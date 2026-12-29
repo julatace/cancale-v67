@@ -25,7 +25,7 @@ import { bleamDe } from '../reglagesAutoLigne.js';
 import { groupesAutomatismes, automatismesAllumes } from '../automatisationsEtat.js';
 import { rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
-import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, etatAutomatisme, effetAutomatisme, ecrireBascule, journalAutomatismes } from './regle.js';
+import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, automatismesMontres, etatAutomatisme, effetAutomatisme, ecrireBascule, journalAutomatismes } from './regle.js';
 import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
 import FeuilleGuide from './FeuilleGuide.jsx';
 import { fermeParOffre } from './offreAuto.js';
@@ -34,10 +34,10 @@ import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
 import { cleNomOffre } from '../abonnement/offresInclus.js';
 import './automatismes.css';
 
-// (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10, src/protegerPrix/ProtegerPrix.jsx) en tête :
-// importé seulement s'il EXISTE dans l'arbre (import.meta.glob rend {} sinon) — l'écran ne casse jamais le build sans lui.
-const MODULE_PROTEGER = Object.values(import.meta.glob('../protegerPrix/ProtegerPrix.jsx'))[0] || null;
-const ProtegerPrix = MODULE_PROTEGER ? lazySur(MODULE_PROTEGER) : null;
+// (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10, src/protegerPrix/ProtegerPrix.jsx) en tête.
+// (28 déc., visuel3) Importé AVEC l'écran (import ordinaire : son français part avec l'écran, src/i18n `francaisDiffere`) : à la
+// demande, sa carte arrivait après les autres, en tête, et poussait toute la page de 184 px au téléphone.
+import ProtegerPrix from '../protegerPrix/ProtegerPrix.jsx';
 const JournalVrm = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
 
 // (#2066) true/false par section `vinted_bleam` sur TOUS ses comptes Vinted ; `null` si la ligne n'est pas lue.
@@ -94,11 +94,11 @@ function ResumeJour({ jour, ouvrir }) {
 const uidsDe = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && c.vinted_user_id != null ? c.vinted_user_id : '')).filter((u) => /^\d{1,20}$/.test(u)))];
 
 const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceOffres: 'clock', offreAcceptee: 'euro', baisse: 'chevronBas', masquer: 'eyeOff', retirerLbc: 'sleep',
-  retirerVc: 'bell2', ebay: 'shop', favorisAuto: 'send', lotFavoris: 'heart', bordereau: 'printer', msgVente: 'chat', msgEvaluation: 'star', eval5: 'avisBulle' };
+  retirerVc: 'bell2', retirerEbay: 'sleep', ebay: 'shop', favorisAuto: 'send', lotFavoris: 'heart', bordereau: 'printer', msgVente: 'chat', msgEvaluation: 'star', eval5: 'avisBulle' };
 // Le titre de chaque groupe : les mots du panneau de l'extension pour ses quatre groupes, « Vendu ailleurs » pour le reste.
 const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto.g.baisse', apresvente: 'auto.g.apresvente', ailleurs: 'ac.g.ailleurs' };
 
-const premierVolet = () => { for (const g of GROUPES) { const a = AUTOMATISMES.find((x) => x.groupe === g && x.sorte !== 'lien'); if (a) return a.cle; } return null; };
+const premierVolet = () => { for (const g of GROUPES) { const a = automatismesMontres().find((x) => x.groupe === g && x.sorte !== 'lien'); if (a) return a.cle; } return null; };
 
 export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
   const [, relu] = React.useState(0);
@@ -204,7 +204,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
         {GROUPES.map((g) => (
           <section key={g} className="n-auto-section" aria-labelledby={'n-auto-t-' + g} data-auto-groupe={g} {...(PANNEAU[g] ? { 'data-auto-type': PANNEAU[g], 'data-auto-etat': etatPanneau(g) || 'passu' } : {})}>
             <h2 id={'n-auto-t-' + g} className="n-auto-section-titre">{tr(TITRES[g])}</h2>
-            {AUTOMATISMES.filter((a) => a.groupe === g).map((a) => {
+            {automatismesMontres().filter((a) => a.groupe === g).map((a) => {   /* (28 déc.) les sites ouverts seulement : Vinted et eBay */
               const e = etats[a.cle];
               const t = traceDe(a);
               const fo = fermeParOffre(a.cle, a.sorte, abo);

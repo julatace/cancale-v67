@@ -24,7 +24,7 @@ const chargerFeuille = () => import('./AideEcranFeuille.jsx');
 const AideEcranFeuille = lazySur(() => chargerFeuille().then((m) => ({ default: m.AideEcranFeuille })));
 const AideCentreFeuille = lazySur(() => chargerFeuille().then((m) => ({ default: m.AideCentreFeuille })));
 const prechargerFeuille = () => { try { AideEcranFeuille.precharger && AideEcranFeuille.precharger(); AideCentreFeuille.precharger && AideCentreFeuille.precharger(); } catch (_) {} };
-const OUVERTURE = <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" style={{ position: 'fixed', left: '50%', bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))', transform: 'translateX(-50%)', zIndex: 2147483000, padding: '8px 14px', borderRadius: 999, background: 'rgba(0,0,0,.72)', color: '#fff', fontSize: 13, pointerEvents: 'none' }}>Ouverture…</div>;
+const Ouverture = () => <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" className="vrm-morceau-pastille"><span className="vrm-morceau-roue" aria-hidden="true"/>{tr('attente.feuille')}</div>;
 import { BoutonIcone } from '../natif/Bouton.jsx';
 import { tr } from '../i18n/index.js';
 
@@ -65,7 +65,7 @@ export function AideEcran({ cle, Feuille = SheetShellBase, Bouton = BoutonBase, 
   return (
     <>
       <BoutonIcone libelle={CLE_NOM_ECRAN_AIDE[cle] ? tr('aide.bouton', { ecran: tr(CLE_NOM_ECRAN_AIDE[cle]) }) : tr('aide.bouton.defaut')} icone={<IconeAide/>} className="vrm-aide-bouton" onClick={ouvrir} attrs={{ 'aria-haspopup': 'dialog', 'data-aide-ouvrir': cle, onPointerEnter: prechargerFeuille, onPointerDown: prechargerFeuille, onFocus: prechargerFeuille }}/>
-      {vue === 'aide' && <React.Suspense fallback={OUVERTURE}><AideEcranFeuille cle={cle} vend={vend} mode={mode} Feuille={Feuille} Bouton={Bouton} onClose={() => setVue(null)} onSignaler={() => setVue('signaler')}/></React.Suspense>}
+      {vue === 'aide' && <React.Suspense fallback={<Ouverture/>}><AideEcranFeuille cle={cle} vend={vend} mode={mode} Feuille={Feuille} Bouton={Bouton} onClose={() => setVue(null)} onSignaler={() => setVue('signaler')}/></React.Suspense>}
       {vue === 'signaler' && Signaler && <Signaler Feuille={Feuille} Bouton={Bouton} entetes={entetes} masque={masque} contexte={() => ({ ...(instantane.current || {}), ecran: (instantane.current && instantane.current.ecran) || (cle === 'colis' ? 'cat_bord' : cle) })} onClose={() => setVue(null)}/>}
     </>
   );
@@ -82,7 +82,7 @@ export function CentreAide({ Feuille = SheetShellBase, Bouton = BoutonBase, Sign
   }, []);
   if (!ouvert) return null;
   if (ouvert === 'signaler') return Signaler ? <Signaler Feuille={Feuille} Bouton={Bouton} entetes={entetes} masque={masque} contexte={() => (contexte ? contexte() : {})} onClose={() => setOuvert(null)}/> : null;
-  return <React.Suspense fallback={OUVERTURE}><AideCentreFeuille key={(ouvert.fiche || '') + '|' + (ouvert.ecran || '')} demande={ouvert} vend={vend} mode={mode} Feuille={Feuille} Bouton={Bouton} onClose={() => setOuvert(null)} onSignaler={() => setOuvert('signaler')}/></React.Suspense>;
+  return <React.Suspense fallback={<Ouverture/>}><AideCentreFeuille key={(ouvert.fiche || '') + '|' + (ouvert.ecran || '')} demande={ouvert} vend={vend} mode={mode} Feuille={Feuille} Bouton={Bouton} onClose={() => setOuvert(null)} onSignaler={() => setOuvert('signaler')}/></React.Suspense>;
 }
 
 export default AideEcran;

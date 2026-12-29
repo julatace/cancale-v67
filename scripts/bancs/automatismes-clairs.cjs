@@ -7,7 +7,7 @@
 // 390 tactile et 1512, clair ET sombre, `?tab=automatisations` :
 //   A1 les groupes du panneau de l'extension, dans SON ordre (favoris, offres, baisse, après-vente) + « Vendu ailleurs » ;
 //      chaque automatisme réglable a SON interrupteur (role switch, nommé, cible ≥ 44 px), tout ÉTEINT par défaut (sauf
-//      « retirée partout » sur Leboncoin, allumé par défaut depuis le 9 déc.) ; « masquer ailleurs » sans interrupteur ;
+//      le retrait eBay, allumé par défaut depuis le 9 déc. ; 28 déc. : Leboncoin et Vestiaire, fermés, ne sont plus montrés) ; « masquer ailleurs » sans interrupteur ;
 //   A2 allumer « Offres auto » ⇒ la feuille guidée (ce qu'il fait, « Si tu l'allumes maintenant », ses gardes), RIEN d'écrit ;
 //      fermer ⇒ toujours éteint ; « Allumer » ⇒ allumé, écrit ;
 //   A3 éteindre ⇒ tout de suite, sans feuille ni question ;
@@ -89,13 +89,15 @@ const toucherSwitch = (pg, cle) => pg.evaluate((c) => { const s = document.query
       // A1
       const ordreOk = JSON.stringify(v.groupes) === JSON.stringify(['favoris', 'offres', 'prix', 'ailleurs', 'apresvente']) && JSON.stringify(v.types) === JSON.stringify(['favoris', 'offres', 'baisse', 'apresvente']);
       dit(ordreOk, `[${nom}] A1 les groupes du panneau, dans son ordre, + « Vendu ailleurs »`, { groupes: v.groupes, types: v.types });
-      const reglables = ['offres', 'paliers', 'relanceOffres', 'baisse', 'retirerLbc', 'retirerVc', 'lotFavoris', 'bordereau', 'msgVente', 'msgEvaluation', 'eval5'];
+      // (28 déc., Julien : « Enlève Le Bon Coin et Vestiaire Collective », « pourquoi j'ai pas eBay ? ») « Vendu ailleurs » montre les sites
+      // OUVERTS : le retrait eBay (allumé par défaut depuis le 9 déc.) ; Leboncoin et Vestiaire, fermés, n'y sont plus.
+      const reglables = ['offres', 'paliers', 'relanceOffres', 'baisse', 'retirerEbay', 'lotFavoris', 'bordereau', 'msgVente', 'msgEvaluation', 'eval5'];
       const sansSw = reglables.filter((k) => !v.rangs[k] || !v.rangs[k].sw);
       const petits = reglables.filter((k) => v.rangs[k] && v.rangs[k].sw && (v.rangs[k].h < 44 || v.rangs[k].w < 44 || !v.rangs[k].nom));
       dit(!sansSw.length && !petits.length, `[${nom}] A1 chaque automatisme réglable a SON interrupteur, nommé, cible ≥ 44 px`, { sansSw, petits: petits.map((k) => [k, v.rangs[k]]) });
-      const allumes = Object.entries(v.rangs).filter(([k, r]) => r.etat === 'on' && !['masquer', 'retirerLbc'].includes(k)).map(([k]) => k);
-      dit(!allumes.length && v.rangs.retirerLbc && v.rangs.retirerLbc.etat === 'on' && v.rangs.masquer && !v.rangs.masquer.sw && v.rangs.masquer.sorte === 'fixe',
-        `[${nom}] A1 tout éteint par défaut (sauf « retirée partout » Leboncoin) ; « masquer ailleurs » fixe, sans interrupteur`, { allumes, lbc: v.rangs.retirerLbc, masquer: v.rangs.masquer });
+      const allumes = Object.entries(v.rangs).filter(([k, r]) => r.etat === 'on' && !['masquer', 'retirerEbay'].includes(k)).map(([k]) => k);
+      dit(!allumes.length && v.rangs.retirerEbay && v.rangs.retirerEbay.etat === 'on' && !v.rangs.retirerLbc && !v.rangs.retirerVc && v.rangs.masquer && !v.rangs.masquer.sw && v.rangs.masquer.sorte === 'fixe',
+        `[${nom}] A1 tout éteint par défaut (sauf le retrait eBay, allumé depuis le 9 déc.) ; Leboncoin et Vestiaire absents ; « masquer ailleurs » fixe, sans interrupteur`, { allumes, ebay: v.rangs.retirerEbay, lbc: v.rangs.retirerLbc, vc: v.rangs.retirerVc, masquer: v.rangs.masquer });
       // A5 le journal
       dit(v.journal === '3' && v.faits.join(',') === 'baisse,offres,bordereau', `[${nom}] A5 le journal : 3 faits du robot, le plus récent d’abord, chacun à son automatisme`, { journal: v.journal, faits: v.faits });
       // A2 allumer ⇒ la feuille, rien d'écrit

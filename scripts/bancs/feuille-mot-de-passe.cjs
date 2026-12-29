@@ -121,8 +121,11 @@ const FEUILLES_P4 = [
     const r = pg.locator('[data-ad-rangee] .n-ar-corps').first(); if (!(await r.count())) return false;
     await r.click({ button: 'right' });
     await pg.waitForSelector('[data-ad-feuille-gestes]', { timeout: 6000 }).catch(() => {}); return !!(await pg.$('[data-ad-feuille-gestes]')); } },
-  { id: 'comptes', nom: 'Comptes', tab: 'annonces', sel: '[data-fsc-feuille="comptes"]', ouvrir: async (pg) => {
+  { id: 'comptes', nom: 'Comptes', tab: 'ventes', sel: '[data-fsc-feuille="comptes"]', ouvrir: async (pg) => {
     await pg.waitForTimeout(1500);
+    // (29 déc.) Depuis d530b1f5c7 (27 déc., capture de Julien : « Vinted ⌄ » poussait « Toutes » hors de l'écran), dans l'ESPACE d'un site
+    // Annonces au téléphone n'a plus la puce des sites : ses comptes sont des puces dans « Filtrer » (jugée plus bas, « Filtres »).
+    // La MÊME feuille « Comptes » (BarreSitesComptes, `data-fsc-feuille="comptes"`) s'ouvre toujours par la puce de Ventes : on la juge là.
     // (20 déc., train 4) Au téléphone, sites et comptes sont UNE puce en tête des statuts (`data-fsc-fusion`) : « Comptes › » est dans SA feuille.
     if (!(await visibleClic(pg, ['[data-fsc-ouvrir="comptes"]', '[data-ad-v4-r="compte"]']))) {
       if (!(await visibleClic(pg, ['[data-fsc-fusion]']))) return false;

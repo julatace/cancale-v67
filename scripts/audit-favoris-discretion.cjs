@@ -21,7 +21,10 @@ const MUTATIONS = {
   'pause-fixe': ['bg', "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };", "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 20, repubJour: 30 };"],
   'plafond-30': ['bg', 'const FAVORIS_HEURE_MAX = 15;', 'const FAVORIS_HEURE_MAX = 30;'],
   '403-sans-pause': ['bg', "  if (r.status === 403) return 'vinted_frein';", ''],
-  'ecriture-hors-file': ['bg', "  return requeteVinted('api', async () => {\n    const pg = await pageVintedPour(acc);\n    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }\n    try {\n      const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {", "  return (async (_, f) => f())('api', async () => {\n    const pg = await pageVintedPour(acc);\n    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }\n    try {\n      const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {"],
+  'ecriture-hors-file': ['bg', "  return requeteVinted(estMsg ? 'message' : 'favori', async () => {\n    filsPartageOublier();", "  return (async (_, f) => f())(estMsg ? 'message' : 'favori', async () => {\n    filsPartageOublier();"],
+  // (29 déc.) le mode auto n'attend plus la carte, ou la relâche quand l'état de son lot n'est pas su
+  'auto-sans-attente': ['bg', 'if (carte && carte.actif && (await carteRetientAgent(carte, maintenant))) {', 'if (false && carte && (await carteRetientAgent(carte, maintenant))) {'],
+  'pas-su-relache': ['bg', 'if (!g.ok || !g.json || !g.json.vue || g.json.vue.active) return true;', 'if (!g.ok || !g.json || !g.json.vue || g.json.vue.active) return false;'],
 };
 const argMut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 if (process.argv.includes('--prouve')) {
@@ -79,16 +82,23 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   dit(!!blocR && /return requeteVinted\((?:'favori'|estMsg \? 'message' : 'favori'), async \(\) => \{\s*(?:filsPartageOublier\(\);\s*)?(?:\/\/[^\n]*\s*)*(?:if \((?:!estMsg && )?!bailFavoriVivant\(\)\)[^\n]*\s*)?const pg = (?:await (?:pageVintedPour|pageFavoriPour)\(acc\)|estMsg \? await pageVintedPour\(acc\) : await pageFavoriPour\(acc\));/.test(vpf) && /^async function pageFavoriPour\(acc\) \{\s*const pg = await pageVintedPour\(acc\);\s*if \(pg\.refus\) return pg;/.test(fnSrc('pageFavoriPour') || 'async function pageFavoriPour(acc) {\n  const pg = await pageVintedPour(acc);\n  if (pg.refus) return pg;') && ecritures === 5 && autres === 0 && (blocR.match(/await garde\(\)/g) || []).length >= 3 && /if \((?:options\.offre === true \? !ecritureOffrePermise\(methodeE, adresse, options\) : )?!ecritureFavoriPermise\(adresse\)\)/.test(vpf),
     `D5a (requêtes, défaut) les 3 écritures (demande, offre, message) passent par la file Vinted une à la fois depuis l’onglet du compte, la garde relue avant chacune, liste blanche`, JSON.stringify({ ecritures, autres }));
   const chemin = [exF.replace(blocR, ''), ...['sequenceFavoriBleam', 'lireConversationPage', 'lirePageVinted', 'lireArticlePage', 'verifierFavorisAVerifier'].map(fnSrc)].join('\n').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-  const iv = fnSrc('interfaceVinted');
+  const iv = fnSrc('interfaceVintedUne');   // 5.818 : le geste ; `interfaceVinted` l'enveloppe (jamais de rejeu d'un favori)
+  const env = fnSrc('interfaceVinted');
   const requetes = (chemin.match(/\bvintedPage(?:Favori)?\(|\bvintedGetHtml\(|fetch\(\s*[`'"]https:\/\/(?:www|api)\.vinted/g) || []).length;
   const gestes = (chemin.match(/interfaceVinted\(acc,\s*'(?:offre|message|favoriOuvrir|favoriListe|favoriLien|favoriAccueil)'/g) || []).length;
-  dit(requetes === 0 && gestes >= 6 && /requeteVinted\('page', async \(\) => \{/.test(iv) && /compteConnecte\(domaine\)/.test(iv) && (chemin.match(/gardeStricte\(uid,\s*acc,\s*\{\s*lecture:\s*true\s*\}\)/g) || []).length >= 3,
+  dit(requetes === 0 && gestes >= 6 && /\(d && d\.favori\)\) return r;/.test(env) && !/requeteVinted\(/.test(env) && /requeteVinted\('page', async \(\) => \{/.test(iv) && /compteConnecte\(domaine\)/.test(iv) && (chemin.match(/gardeStricte\(uid,\s*acc,\s*\{\s*lecture:\s*true\s*\}\)/g) || []).length >= 3,
     `D5b (page, réserve) un favori passe tout entier par la page (gestes et lectures par l’interface, une à la fois, compte de l’onglet relu) : aucune requête de VRM vers Vinted dans ce chemin`, JSON.stringify({ requetes, gestes }));
   // D6 : un compte à la fois (une seule file menée par ce navigateur)
   const lancer = src.slice(src.indexOf("if (quoi === 'lancer') {"), src.indexOf("if (quoi === 'arreter') {"));
   // 5.459.1 : une 2ᵉ sélection du MÊME compte s'AJOUTE à la file menée (une seule file, une requête à la fois) ; un AUTRE compte
   //    est refusé tant qu'une file est menée ; le mode auto attend.
-  dit(/if \(avant && avant\.actif && avant\.uid !== o\.uid\) return refuse\('deja'/.test(lancer) && /if \(carte && carte\.actif\) return fin\('occupe'\)/.test(src), 'D6 un compte à la fois : une file menée sur un compte refuse un envoi d’un autre compte (le même compte s’y ajoute) ; le mode auto attend');
+  // (29 déc.) Le mode auto attend tant que la file de la carte VIT : `carteRetientAgent` la garde quand c'est « pas su » ou que son lot
+  //    est encore actif chez VRM ; seule une série FINIE chez VRM la relâche (lot 7aedea9198, l'agent ne reste plus bloqué par une carte figée).
+  const retient = src.slice(src.indexOf('async function carteRetientAgent('), src.indexOf('async function signalerArretAuto('));
+  const autoAttend = /if \(carte && carte\.actif && \(await carteRetientAgent\(carte, maintenant\)\)\) \{[^}]*?return fin\('occupe'/.test(src)
+    && /if \(!carte \|\| !carte\.actif\) return false;/.test(retient) && /if \(!g\.ok \|\| !g\.json \|\| !g\.json\.vue \|\| g\.json\.vue\.active\) return true;/.test(retient)
+    && (retient.match(/return false;/g) || []).length === 3 && /st\.actif = false;[\s\S]*return false;\s*\}\s*$/.test(retient);
+  dit(/if \(avant && avant\.actif && avant\.uid !== o\.uid\) return refuse\('deja'/.test(lancer) && autoAttend, 'D6 un compte à la fois : une file menée sur un compte refuse un envoi d’un autre compte (le même compte s’y ajoute) ; le mode auto attend');
   // D7 : rien de ce que le §3 refuse
   const man = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8'));
   const tous = fs.readdirSync(path.join(RACINE, 'vinted-sync-extension')).filter((x) => x.endsWith('.js') && !/pdf-lib/.test(x)).map((x) => fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', x), 'utf8')).join('\n');

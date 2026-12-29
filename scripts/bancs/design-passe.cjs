@@ -123,7 +123,7 @@ async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null,
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dsf } : { viewport: { width: 1512, height: 950 }, deviceScaleFactor: dsf }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(video ? { recordVideo: { dir: video, size: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : {}) , ...(contexte || {}) });
   const pg = await ctx.newPage();
   const erreurs = [];
-  pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
+  pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 2000))   /* (27 déc.) entière : coupée à 200, l'adresse d'une lecture cachait SA raison (« due to access control checks ») aux filtres des bancs */);
   // (4 déc., A2) `ls` : des préférences d'affichage de CET appareil posées avant le premier rendu (ex. `vrm_achats_vue` = 'tableau').
   if (ls && typeof ls === 'object') await pg.addInitScript((o) => { try { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); } catch (_) {} }, ls);
   await pg.addInitScript(([s, sombre, sansSession]) => {

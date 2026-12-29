@@ -23,6 +23,7 @@
 //      `vrm_colis_aposter.liste`, la règle `aExpedier`), fraîche (12 h) ; partie, livrée, finie, ou pas su ⇒ pas de bouton.
 import { etatEnLigneLbc } from '../enLigneLbc.js';
 import { cleNum } from '../../api/_lib/numerotation.js';
+import { listeReserveLaPlace } from './placeReservee.js';
 
 export const FRAIS_PREUVE_MS = 24 * 3600e3;          // la borne de « en ligne » (<enligne-regle>, LBC_FRAIS_MS)
 export const PUB_COLIS_FRAICHE_MS = 12 * 3600e3;     // la publication des colis à expédier n'est crue que 12 h (comme le badge)
@@ -61,9 +62,10 @@ export function ventesAMontrer(guide) {
     .map((v) => ({ ...v, aProposer: (v.lignes || []).filter(ligneAProposer) }))
     .filter((v) => v.aProposer.length > 0);
 }
-// La liste rangée suffit-elle à réserver la place de la rangée (synchrone, à la 1re image) ? Une annonce prouvée en ligne.
-export function listeAProposer(liste) {
-  return !!(liste && Array.isArray(liste.items) && liste.items.some((e) => e && e.prouve === true && e.enLigne !== false));
+// La liste rangée suffit-elle à réserver la place de la rangée (synchrone, à la 1re image) ? Une annonce prouvée en ligne, sur un
+// site MONTRÉ, pas déjà marquée « C'est fait » (29 déc., revue colis : src/retrait/placeReservee.js, le même test que le squelette).
+export function listeAProposer(liste, marques = null) {
+  return listeReserveLaPlace(liste, marques);
 }
 
 // ── « IMPRIMER LE BORDEREAU » ──────────────────────────────────────────────────────────────────────────────────────────────

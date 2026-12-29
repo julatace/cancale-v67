@@ -314,7 +314,7 @@ export default function Accueil({ onEntrer }) {
       <header className={`av-nav${defile ? ' defile' : ''}`}>
         <div className="av-in">
           <a className="av-marque" href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: moins ? 'auto' : 'smooth' }); }} aria-label={tr('accueil.hautDePage')}>
-            <img className="vrm-brand-asset" src="/vrm-icon-v5-96.png" alt="" width="28" height="28" />
+            <img className="vrm-brand-asset" src="/vrm-icon-v6-96.png" alt="" width="28" height="28" />
             <b>VRM</b>
           </a>
           <nav className="av-liens" aria-label={tr('accueil.nav.sections')}>
@@ -375,7 +375,7 @@ export default function Accueil({ onEntrer }) {
                   officiel propre disponible, jamais un faux logo). Les tracés : public/marques/*.svg, cadrés serrés depuis src/plateformes/marques.js. */}
               <div className="av-marques" data-marques="">
                 <span className="av-marques-label">{tr('accueil.marques.label')}</span>
-                <span className="av-marque-site av-marque-vinted"><i aria-hidden="true" />Vinted</span>
+                <span className="av-marque-site av-marque-vinted" data-plateforme-ouverte="vinted"><i aria-hidden="true" />Vinted</span>
                 {PLATEFORMES_BIENTOT_PUBLIC.includes('ebay') ? null : <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay" data-plateforme-ouverte="ebay"><i aria-hidden="true" /></span>}
                 {/* (22 déc., Julien) Leboncoin, eBay et Vestiaire Collective : « Bientôt » (api/_lib/plateformes-ouvertes.js, la vue
                     d'un client) — jamais présentés comme déjà disponibles. */}

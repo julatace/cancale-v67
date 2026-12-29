@@ -11,12 +11,13 @@ chrome.runtime.onMessage.addListener((msg, sender, repondre) => {
     if (msg.quoi === 'vrac-etat') { let etat = 'absente'; try { if (api) etat = String(await api.availability({ expectedInputs: [{ type: 'text' }, { type: 'image' }] })); } catch (_) {} return { etat, image: etat === 'available' }; }
     if (msg.quoi === 'vrac-remplir' && msg.moteur === 'en-ligne') return vracRemplir(msg, null);
     if (!api) return msg.quoi === 'etat' ? { etat: 'unavailable' } : { ok: false };
-    const options = msg.options && typeof msg.options === 'object' ? msg.options : {};
+    let options = msg.options && typeof msg.options === 'object' ? msg.options : {};
     if (msg.quoi === 'etat') {
       try { let a = await api.availability(options); if (a === 'unavailable') a = await api.availability(); return { etat: String(a) }; } catch (_) { return { etat: 'unavailable' }; }
     }
     if (msg.quoi === 'demande') {
-      try { if ((await api.availability(options)) !== 'available') return { ok: false }; } catch (_) { return { ok: false }; }
+      // (27 déc.) Langue inconnue de ce Chrome, mais son IA prête : sans la contrainte de langue, comme « etat » ci-dessus (l'appelant vérifie le texte).
+      try { let a = await api.availability(options); if (a === 'unavailable') { a = await api.availability(); options = {}; } if (a !== 'available') return { ok: false }; } catch (_) { return { ok: false }; }
       let s = null;
       try {
         s = await api.create(Object.assign({ initialPrompts: [{ role: 'system', content: String(msg.systeme || '').slice(0, 4000) }] }, options));
@@ -41,7 +42,7 @@ async function vracRemplir(msg, api) {
   const demander = (m) => new Promise((ok) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-ia-hors-ecran' }, m), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
   const images = []; for (const u of Array.isArray(msg.images) ? msg.images.slice(0, 4) : []) { try { const b = atob(String(u).split(',')[1]), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); images.push(new Blob([o], { type: 'image/jpeg' })); } catch (_) {} }
   let dernier = null;
-  const enLigne = async (_u, o) => { let c = null; try { c = JSON.parse(o.body); } catch (_) {} dernier = await demander({ action: 'vracEnLigne', corps: c }); return { ok: !!(dernier && dernier.ok === true), status: dernier ? 200 : 0, json: async () => dernier }; };
+  const enLigne = async (_u, o) => { let c = null; try { c = JSON.parse(o.body); } catch (_) {} if (c && msg.refaire === true) c.nouvelle = true;   /* « Refaire » : jamais la réponse déjà rendue */ dernier = await demander({ action: 'vracEnLigne', corps: c }); return { ok: !!(dernier && dernier.ok === true), status: dernier ? 200 : 0, json: async () => dernier }; };
   const r = await R.remplirVrac({ moteur: msg.moteur, images, brouillon: String(msg.brouillon || ''), catalogue: msg.catalogue || null, marques: msg.marques || null, couleurs: msg.couleurs || null, champsDe: (cat) => demander({ action: 'vracChampsIa', cat: String(cat) }), enLigne, api, etatIA: msg.etatIA || null });
   const d = dernier && typeof dernier === 'object' ? dernier : {}, raison = String(d.raison || '');
   return Object.assign({}, r, r && !r.ok && raison === 'quota' ? { code: 'epuise' } : {}, r && !r.ok && /hors-offre|non-abonne/.test(raison) ? { code: 'hors-offre' } : {}, { utilise: Number.isInteger(d.utilise) ? d.utilise : null, total: Number.isInteger(d.total) ? d.total : null });

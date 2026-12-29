@@ -21,6 +21,10 @@
 //   E  lecture ratée / écriture ratée ⇒ 503, rien rangé ;
 //   N  la notification « Nouvelle vente Vestiaire · 120 € » (une fois) ;
 //   W  Vinted inchangé : la vente Vinted suit son chemin (`email_sale_`), le classeur la reconnaît aussi.
+//   I  (28 déc., mail-ebay — Julien : « Erreur ») le conseil d'eBay « Cet objet n'a pas encore été vendu ? Voici quelques
+//      idées 💡 » (le sujet exact, lien d'objet, désinscription) et ses négations en cinq langues ⇒ JAMAIS une vente (ni sûre, ni
+//      à confirmer), l'e-mail gardé ; les vrais avis de vente d'eBay en cinq langues ⇒ sûrs ; un lien d'objet sous un sujet
+//      qui n'est pas un avis de vente ⇒ rien ; une ligne sans montant, article ni commande ⇒ « à vérifier », hors totaux.
 // Usage : node scripts/audit-ventes-email-plateformes.cjs   (VRM_RACINE=<arbre> pour juger un autre code)
 //         node scripts/audit-ventes-email-plateformes.cjs --prouve   (chaque mutation de la règle doit être attrapée)
 'use strict';
@@ -34,7 +38,7 @@ const R = process.env.VRM_RACINE || path.join(__dirname, '..');
 
 // ── --prouve : chaque mutation de la règle doit faire passer l'audit au ROUGE ──────────────
 if (process.argv.includes('--prouve')) {
-  const MUT = [
+  const MUT_TOUTES = [
     ['faux expéditeur accepté', 'api/_lib/vente-email-classeur.js', "if (exp.verdict === 'imite') return rendu(", "if (false) return rendu("],
     ['sûre sans identité', 'api/_lib/vente-email-classeur.js', 'EXP_SURS.includes(exp.verdict) && identite && !marketing', 'EXP_SURS.includes(exp.verdict) && !marketing'],
     ['une condition au futur constate une annulation', 'api/_lib/vente-email-classeur.js', '(FUTUR.test(p) || !FIN_CONSTATEE.test(p))', '(false)'],
@@ -45,7 +49,15 @@ if (process.argv.includes('--prouve')) {
     ['un montant ambigu gardé', 'api/_lib/vente-email-classeur.js', 'r[k] = null;   // deux valeurs : pas su', 'r[k] = r[k];'],
     ['un rejeu réécrit la ligne', 'api/_lib/vente-email-classeur.js', 'if (prev && JSON.stringify(n) === JSON.stringify(prev)) return undefined;', ''],
     ['probable sans sujet ni identité', 'api/_lib/vente-email-classeur.js', 'score >= SEUIL_PROBABLE && (!!fs || identite)', 'score >= SEUIL_PROBABLE'],
+    ['une négation « pas encore vendu » lue comme une vente (mail-ebay)', 'api/_lib/vente-email-classeur.js', "  if (F.invendu.test(s)) return 'invendu';\n", ''],
+    ['un conseil eBay lu comme une vente (mail-ebay)', 'api/_lib/vente-email-classeur.js', "  if (F.conseil.test(s) && !VENTE_EBAY.test(s)) return 'invendu';\n", ''],
+    ['eBay sûre sur un simple lien d’objet (mail-ebay)', 'api/_lib/vente-email-classeur.js', "const preuveEbay = site !== 'ebay' || (avisEbay && identite) || !!commande;", 'const preuveEbay = true;'],
+    ['eBay « à confirmer » sans avis ni commande (mail-ebay)', 'api/_lib/vente-email-classeur.js', "site === 'ebay' ? !marketing && (avisEbay || !!commande) : (!!fs || identite)", '(!!fs || identite)'],
+    ['un vrai avis de vente eBay pas reconnu (mail-ebay)', 'api/_lib/vente-email-classeur.js', "return !!s && VENTE_EBAY.test(s) && !F.invendu.test(s);", 'return false;'],
+    ['la vente vide reste « à expédier » (mail-ebay)', 'api/_lib/ventes-email-sites.js', "{ x.issue = 'probable'; x.aVerifier = true; }", '{ }'],
   ];
+  // VEP_MUT=<mot> : seulement les mutations dont le nom contient ce mot (une machine chargée) ; sans lui, toutes.
+  const MUT = process.env.VEP_MUT ? MUT_TOUTES.filter((m) => m[0].includes(process.env.VEP_MUT)) : MUT_TOUTES;
   let attrapees = 0;
   for (const [nom, fichier, avant, apres] of MUT) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vep-mut-'));
@@ -368,6 +380,80 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
     await envoyer(VEST.texte);
     dit(base.get(k(J, 'email_sites_vus')) && base.get(k(J, 'email_sites_vus')).vestiaire, 'M4 Vestiaire par le relais Apple : noté');
   });
+
+  // ── I : le conseil « pas encore vendu » d'eBay et ses négations (28 déc., mail-ebay) ──────────────────────────
+  {
+    const pub = (subject) => mail({ from: 'eBay <ebay@ebay.com>', auth: AUTH('ebay.com'), subject,
+      html: `<p>Votre objet est en ligne depuis 30 jours.</p><p><a href="https://www.ebay.fr/itm/${EB.itm}?mkevt=1">Nike Air Max 1</a></p><p>Prix : 89,00 €</p><p><a href="https://www.ebay.fr/sh/lst/active">Modifier</a></p><p><a href="https://www.ebay.fr/unsubscribe">Se désabonner</a></p>` });
+    const negations = [
+      ['le sujet EXACT du 28 déc.', 'Cet objet n\'a pas encore été vendu ? Voici quelques idées 💡'],
+      ['la variante du journal', 'Cet objet n\'a pas encore été vendu ? Voyons comment améliorer Nike Air Max 1...'],
+      ['fr « n’a pas été vendu »', 'Votre objet Nike Air Max 1 n’a pas été vendu'],
+      ['fr invendu + remise en vente', 'Objet invendu : remettez-le en vente gratuitement'],
+      ['fr conseil « vendre plus vite »', 'Vendu plus vite : nos conseils pour votre objet'],
+      ['en', 'Your item hasn\'t sold yet? Here are some ideas'],
+      ['en « not sold »', 'Nike Air Max 1 was not sold – relist it for free'],
+      ['de', 'Ihr Artikel wurde noch nicht verkauft? Hier sind ein paar Tipps'],
+      ['it', 'Il tuo oggetto non è ancora stato venduto? Ecco qualche consiglio'],
+      ['es', '¿Tu artículo aún no se ha vendido? Aquí tienes algunas ideas'],
+    ];
+    for (const [nom, sujet] of negations) {
+      await essaie('I ' + nom, async () => {
+        base = new Map();
+        const r = await envoyer(pub(sujet));
+        dit(r.code === 200 && !ventesEmail().length && !(r.corps && r.corps.type === 'vente-site'), 'I ' + nom + ' ⇒ jamais une vente (ni sûre, ni à confirmer)', JSON.stringify(r.corps).slice(0, 220));
+        dit(inconnus().length >= 1, 'I ' + nom + ' ⇒ l’e-mail est gardé (jamais jeté)', [...base.keys()].join(',').slice(0, 200));
+      });
+    }
+    await essaie('I — le conseil est rangé dans sa famille', async () => {
+      base = new Map();
+      const r = await envoyer(pub(negations[0][1]));
+      dit(r.corps && r.corps.type === 'connu-sans-action' && /conseil eBay/.test(String(r.corps.famille || '')), 'I famille « conseil eBay (objet pas encore vendu) »', JSON.stringify(r.corps).slice(0, 200));
+    });
+    // Les VRAIS avis de vente d'eBay, en cinq langues, avec leur n° de commande ⇒ sûrs.
+    const vrais = [
+      ['fr', 'eBay <ebay@ebay.fr>', 'ebay.fr', 'Vous avez vendu : Nike Air Max 1 blanche 43', `Numéro de commande : ${EB.cmd}\nPrix de vente : 89,00 €`],
+      ['fr expédiez', 'eBay <ebay@ebay.fr>', 'ebay.fr', 'Expédiez maintenant : Nike Air Max 1 blanche 43', `Commande ${EB.cmd}\nL'acheteur a payé.\nPrix de vente : 89,00 €`],
+      ['en', 'eBay <ebay@ebay.com>', 'ebay.com', 'You\'ve sold Nike Air Max 1 white 43!', `Order number: ${EB.cmd}\nSale price: €89.00`],
+      ['de', 'eBay <ebay@ebay.de>', 'ebay.de', 'Sie haben Nike Air Max 1 weiß 43 verkauft', `Bestellnummer: ${EB.cmd}\nVerkaufspreis: 89,00 EUR`],
+      ['it', 'eBay <ebay@ebay.it>', 'ebay.it', 'Hai venduto Nike Air Max 1 bianca 43', `Numero ordine: ${EB.cmd}\nPrezzo di vendita: 89,00 EUR`],
+      ['es', 'eBay <ebay@ebay.es>', 'ebay.es', 'Has vendido Nike Air Max 1 blanca 43', `Número de pedido: ${EB.cmd}\nPrecio de venta: 89,00 EUR`],
+    ];
+    for (const [nom, from, dom, subject, text] of vrais) {
+      await essaie('I vrai avis ' + nom, async () => {
+        base = new Map();
+        const r = await envoyer(mail({ from, auth: AUTH(dom), subject, text }));
+        const v = ventesEmail();
+        dit(r.corps && r.corps.type === 'vente-site' && r.corps.issue === 'sure' && v.length === 1 && v[0].id === 'vente_email_ebay_c12_34567_89012', 'I vrai avis de vente eBay (' + nom + ') ⇒ vente SÛRE, identité = n° de commande', JSON.stringify(r.corps).slice(0, 220));
+        dit(v[0] && v[0].d.sujet === subject, 'I (' + nom + ') le sujet est rangé pour l’affichage', v[0] && v[0].d.sujet);
+      });
+    }
+    await essaie('I — un lien d’objet seul sous un sujet qui n’est pas un avis de vente', async () => {
+      base = new Map();
+      const r = await envoyer(mail({ from: 'eBay <ebay@ebay.com>', auth: AUTH('ebay.com'), subject: 'Votre objet vendu en un clic : voici comment', html: `<p><a href="https://www.ebay.fr/itm/${EB.itm}">Nike Air Max 1</a></p>` }));
+      dit(r.code === 200 && !ventesEmail().length, 'I lien d’objet sans commande ni avis de vente ⇒ aucune ligne de vente', JSON.stringify(r.corps).slice(0, 200));
+    });
+    await essaie('I — règle pure', async () => {
+      if (!C || typeof C.estAvisVenteEbay !== 'function') { dit(false, 'I estAvisVenteEbay absente'); return; }
+      dit(negations.every(([, x]) => !C.estAvisVenteEbay(x) && C.familleDuTexte(x) === 'invendu'), 'I les négations des cinq langues ⇒ famille « invendu », jamais un avis', negations.filter(([, x]) => C.familleDuTexte(x) !== 'invendu').map((x) => x[0]).join(','));
+      dit(vrais.every((x) => C.estAvisVenteEbay(x[3])), 'I les avis de vente des cinq langues reconnus', vrais.filter((x) => !C.estAvisVenteEbay(x[3])).map((x) => x[0]).join(','));
+    });
+    // L'écran : une ligne « vente » SANS montant, SANS article, SANS commande (la forme mesurée le 28 déc., `_a{objet}`) ⇒ à vérifier.
+    await essaie('I — la ligne vide est « à vérifier », jamais à expédier', async () => {
+      const S = await import('file://' + path.join(R, 'api/_lib/ventes-email-sites.js'));
+      const now = Date.parse('2026-12-28T12:00:00Z');
+      const vide = { id: 'vente_email_ebay_a' + EB.itm, site: 'ebay', commande: '', annonce: EB.itm, titre: '', limite: '', issue: 'sure', vente: 'true', venduLe: '2026-12-28T11:40:04.000Z', montant: { net: null, prix: null, total: null }, ev: { vente: '2026-12-28T11:40:04.000Z' }, sujet: 'Cet objet n’a pas encore été vendu ?' };
+      const pleine = { ...vide, id: 'vente_email_ebay_c12_34567_89012', commande: EB.cmd, titre: 'Nike Air Max 1', montant: { net: { valeur: 80, devise: 'EUR' }, prix: { valeur: 89, devise: 'EUR' }, total: null } };
+      const l = S.ventesEmailSites({ lignes: [vide, pleine], ebay: [], maintenant: now });
+      const av = l.aConfirmer.find((x) => x.cle === vide.id);
+      dit(!l.sures.some((x) => x.cle === vide.id) && av && av.aVerifier === true && av.sujet === vide.sujet, 'I vide ⇒ « à vérifier » avec son sujet, hors des sûres', JSON.stringify(l).slice(0, 260));
+      dit(l.sures.length === 1 && l.sures[0].cle === pleine.id, 'I une vraie vente reste sûre');
+      const col = S.colisEmailAEnvoyer(l);
+      dit(col && col.ebay === 1, 'I « à expédier » eBay ne compte que la vraie vente', JSON.stringify(col));
+      dit(!S.pourVendu(l.sures).some((x) => x.id === 'email:' + vide.id), 'I la ligne vide n’entre jamais dans VENDU');
+      dit(/sujet:data->>sujet/.test(S.requeteVentesEmailSites()) && !/select=data(?:,|$)/.test(S.requeteVentesEmailSites()), 'I le sujet est projeté (jamais select=data)');
+    });
+  }
 
   // ── Vinted inchangé ────────────────────────────────────────────────────────────────
   await essaie('W — Vinted', async () => {

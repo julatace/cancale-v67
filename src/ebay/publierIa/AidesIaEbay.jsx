@@ -12,6 +12,7 @@
 import React from 'react';
 import Robot from '../../robot/Robot.jsx';
 import { Bouton, Glyphe, Pourquoi } from '../../natif/index.js';
+import { IaClair } from '../../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { BoutonIaHorsOffre } from '../../abonnement/IaHorsOffre.jsx';
 import { tr } from '../../i18n/index.js';
 import { aidesActives } from './porte.js';
@@ -69,6 +70,7 @@ export default function AidesIaEbay({
           attrs={{ 'data-epia-lancer': '' }}>{fini || travail.etat === 'echec' ? tr('epia.refaire') : tr('epia.remplir')}</Bouton>
       </div>
 
+      {travail.etat !== 'echec' ? <IaClair lieu="annonce"/> : null}
       {enCours ? (
         <ol className="epia-etapes" role="status" aria-live="polite">
           {ETAPES.slice(0, iEtape + 1).map((e, k) => (

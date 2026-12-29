@@ -188,7 +188,7 @@ const marqueDe = (t) => (/\bnike\b/i.test(t) ? 'Nike' : /\badidas\b/i.test(t) ? 
     const cpt = lire('src/ecrans/Comptabilite.jsx');
     dit(/annulee: e\.txn \? \(\) => annulerVente\(\{ tx: String\(e\.txn\)/.test(cpt), 'A7 la rangée à envoyer porte le geste, par SON n° de transaction');
     const v = lire('src/natif/ecrans/Ventes.jsx');
-    dit(v.includes("{ cle: 'annulee', icone: 'close', titre: tr('lan.geste'), onClick: G.annulee }") && /data-lan-indice=/.test(v), 'A8 « ⋯ » porte « Vente annulée sur Vinted ? », la rangée sa ligne d’indice');
+    dit(/\{ cle: 'annulee', icone: 'close', titre: tr\('lan\.geste'\), onClick: (?:puis\()?G\.annulee\)? \}/.test(v) && /data-lan-indice=/.test(v), 'A8 « ⋯ » porte « Vente annulée sur Vinted ? », la rangée sa ligne d’indice');
     dit(/<AvertAnnulation /.test(lire('src/natif/ecrans/Aujourdhui.jsx')) && /<AvertAnnulation /.test(lire('src/natif/ecrans/ArgentV4.jsx')), 'A9 « Peut-être faux » sous le vendu d’Aujourd’hui et le chiffre d’Argent');
     dit(/<NoteVentesVieilles /.test(lire('src/aDistance/EcranADistance.jsx')) && /<NoteVentesVieilles /.test(lire('src/natif/ecrans/ArgentV4.jsx')), 'A10 « Ventes … pas relues » dans Mes comptes et Argent');
     const w = lire('api/widget.js');

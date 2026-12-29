@@ -146,7 +146,7 @@ export default {
   "ext.raison.ouverture": "Vinted se acaba de abrir: empieza a las {heure}",
   "ext.raison.plafond": "{n} acciones esta hora, el máximo: sigue a las {heure}",
   "ext.raison.places": "hacen falta {places} acciones libres, quedan {reste}: sigue a las {heure}",
-  "ext.raison.plafond-jour": "máximo del día alcanzado: sigue mañana",
+  "ext.raison.plafond-jour": "{n} acciones hoy, el máximo: sigue mañana a las 0 h",
   "ext.raison.non-identifie": "cuenta aún no reconocida",
   "ext.raison.site-ferme": "abre {domaine} con la cuenta {compte}",
   "ext.raison.site-passu-ferme": "abre {domaine} con la cuenta {compte}",

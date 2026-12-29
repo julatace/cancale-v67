@@ -2,10 +2,11 @@
 // Un bouton par compte Vinted ⇒ un zip fait dans le navigateur (src/copieAnnonces.js).
 // Lecture seule : rien n'est écrit, rien n'est envoyé à un serveur.
 import React from 'react';
-import { Bouton, C, fetchHarvest, load, telechargerFichier } from './App.jsx';
+import { Bouton, C, SUPABASE_URL, fetchHarvest, load, sbAuth, telechargerFichier } from './App.jsx';
 import { zipStocke } from './exportDonnees.js';
 import { partagerOuTelecharger } from './exportComptableZip.js';
-import { annoncesDuCompte, fichiersCopie, nomZipCopie } from './copieAnnonces.js';
+import { annoncesDuCompte, fichiersCopie, nomZipCopie, avecPhotosEnregistrees } from './copieAnnonces.js';
+import { lirePhotosEnregistrees } from './photosAnnonce.js';
 import { tr } from './i18n/index.js';
 
 const PARALLELE = 4;
@@ -30,8 +31,13 @@ function LigneCompte({ compte }) {
     const dressing = await fetchHarvest(uid, 'listings');
     if (!dressing || !Array.isArray(dressing.items)) { setEtat({ t: 'passu' }); return; }
     let fiches = {}; try { fiches = load('vinted_annonce_numeros', {}) || {}; } catch (_) { fiches = {}; }
-    const annonces = annoncesDuCompte(dressing, fiches);
+    let annonces = annoncesDuCompte(dressing, fiches);
     if (!annonces.length) { setEtat({ t: 'vide' }); return; }
+    // (28 déc., v18-ebay — « photos manquantes dans l'export ZIP ») Le dressing rangé ne garde que la couverture : les autres
+    // photos sont lues dans l'annonce ENREGISTRÉE (projetée, src/photosAnnonce.js). Une lecture ratée ⇒ la couverture, comme avant.
+    const lire = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; } };
+    const enreg = await lirePhotosEnregistrees(annonces.filter((a) => a.photos.length < 2).map((a) => ({ id: a.id, uid })), lire);
+    annonces = avecPhotosEnregistrees(annonces, enreg);
     const urls = [...new Set(annonces.flatMap((a) => a.photos))];
     const photos = new Map(); let fait = 0;
     setEtat({ t: 'photos', fait, total: urls.length });

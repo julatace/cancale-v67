@@ -61,7 +61,8 @@ const entree = (o) => ({
   tx: txt(o.tx) ? o.plateforme + ':' + txt(o.tx) : null,
   num: cleNumFil(o.num) || null,
   at: instantFil(o.at), apercu: txt(o.apercu), deMoi: o.deMoi === true ? true : o.deMoi === false ? false : null,
-  nonLu: o.nonLu === true ? true : o.nonLu === false ? false : null,
+  // (28 déc., Julien) le dernier message PROUVÉ le nôtre (favoris, nos réponses) : jamais « non lu », quel que soit le drapeau du site.
+  nonLu: o.deMoi === true ? false : o.nonLu === true ? true : o.nonLu === false ? false : null,
   titre: txt(o.titre), photo: o.photo || null, nom: txt(o.nom),
   avatar: avatarPersonne(o.avatar),
   aRepondre: o.aRepondre === true,

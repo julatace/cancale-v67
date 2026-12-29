@@ -22,9 +22,9 @@
 .co .co-titre em { font-style: normal; color: var(--co-gris); }
 
 .co-periode { display: grid; grid-template-columns: 1fr 1fr; width: fit-content; margin: 28px auto 0; padding: 4px; gap: 2px; border-radius: 10px; background: var(--co-piste); border: 1px solid var(--co-trait); }
-.co-periode button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 7px; cursor: pointer; white-space: nowrap; font-size: 15px; font-weight: 500; color: var(--co-gris); transition: background-color 150ms ease-out, color 150ms ease-out; }
+.co-periode button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 7px; cursor: pointer; white-space: nowrap; font-size: 15px; font-weight: 500; color: var(--co-gris); transition: background-color 150ms ease-out, color 150ms ease-out; }
 .co-periode button[aria-pressed="true"] { background: var(--co-pilule); color: var(--co-encre); font-weight: 600; }
-.co-periode button span { font-size: 13px; font-weight: 600; color: var(--co-vif); }
+.co-periode button span { font-size: 13px; font-weight: 600; color: var(--co-gris); }   /* (29 déc.) le bleu-vert ne dit que la carte allumée */
 .co-periode button:focus-visible { outline: 2px solid var(--co-encre); outline-offset: -2px; }
 
 /* ── Les cartes ── */
@@ -110,7 +110,7 @@
 
 /* ── Dessous, centré ── */
 .co-bas { margin-top: 36px; display: grid; justify-items: center; gap: 18px; text-align: center; }
-.co-parrain { color: var(--co-encre); font-size: 16px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--co-vif); text-decoration-thickness: 2px; text-underline-offset: 6px; padding: 10px 4px; }
+.co-parrain { color: var(--co-encre); font-size: 16px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--co-gris); text-decoration-thickness: 2px; text-underline-offset: 6px; padding: 10px 4px; }
 .co-toutes { max-width: 44em; font-size: 15px; line-height: 22px; color: var(--co-gris); text-wrap: balance; }
 .co .co-rassure { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; font-size: 15px; line-height: 20px; }
 .co-rassure li { display: inline-flex; align-items: center; gap: 8px; }

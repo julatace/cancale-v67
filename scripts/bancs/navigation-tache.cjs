@@ -58,6 +58,7 @@
 // `BANC_PORT` (défaut 8940), `CAPTURES=<dossier>` pour garder les captures,
 // `BANC_TAILLE=390|1512` pour une seule taille.
 'use strict';
+const { jugerColonneOrdi } = require('./_colonne-ordi.cjs');
 process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin, Vestiaire, eBay « Bientôt » pour un client : ce banc juge ces sites, il joue le propriétaire (_porte-banc.cjs)
 require('./_porte-banc.cjs');
 const path = require('path');
@@ -309,10 +310,9 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           dit(!!f && f.compte && f.entrees.filter((x) => x === 'settings').length === 1, 'I. au téléphone, Paramètres derrière la photo du profil : la carte du compte, en tête du Menu, une fois', JSON.stringify(f && { compte: f.compte }));
           dit(!!f && f.petits === 0, 'I. entrées ≥ 44 px', String(f && f.petits));
         } else {
-          // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») LA COLONNE NATIVE DU NIVEAU 1 (App.jsx `LateraleNative`, src/navigation/espaces.js
-          // `barreColonne`) : en tête Ma journée · les sites PROUVÉS · Stock · Argent (les mêmes entrées que la barre du téléphone, les sites
-          // en `n1-<site>`) ; puis le groupe « Sites » (Leboncoin/Vestiaire = `espace_<site>`), Messages/E-mails, Gestion, Admin… ;
-          // Paramètres = la carte du compte au pied. Un onglet mélangé (Annonces, Ventes, Achats) n'est PLUS au niveau 1 (banc navigation-sites C1).
+          // ⚠️⚠️ (26 déc., maquette VALIDÉE par Julien) LA COLONNE À GROUPES (App.jsx `groupesRefonte`) : Général · un groupe par site
+          // (ses onglets) · Outils… — la règle et ses décisions : _colonne-ordi.cjs. Elle remplace les sites en `n1-<site>` en tête (23 déc.).
+          // Paramètres = la carte du compte au pied.
           await pg.waitForFunction(() => document.querySelector('[data-n-laterale] [data-n-entree="compta"]'), null, { timeout: 15000 }).catch(() => {});
           const col = await pg.evaluate(() => { const s = document.querySelector('[data-n-laterale]'); if (!s) return null; const liste = s.querySelector('.n-laterale-liste');
             return { groupes: [...liste.querySelectorAll('.n-laterale-groupe')].map((g) => ({ titre: !!g.querySelector('.n-laterale-titre'), ids: [...g.querySelectorAll('[data-n-entree]')].map((e) => e.getAttribute('data-n-entree')) })),
@@ -327,14 +327,11 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           if (col) { col.pied = col.pied && menuCompte.includes('settings'); col.menu = menuCompte; }
           await capture(pg, 'colonne-ordinateur');
           const toutes = col ? col.groupes.flatMap((g) => g.ids) : [];
-          // un site : soit l'entrée du niveau 1 (`n1-<site>`, en tête), soit son espace (`espace_<site>`), soit une plateforme brute.
-          const estSite = (x) => PLATEFORMES.test(x) || /^(n1|espace)-/.test(x);
-          dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|n1-vinted|n1-ebay|garage|compta', 'A. la colonne : en tête Ma journée · Vinted · eBay · Stock · Argent (les onglets du niveau 1 ; les sites en n1-<site>, nav « comme Boursorama »)', JSON.stringify(col && col.groupes));
-          dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && col.groupes.slice(1).every((g) => g.ids.every(estSite) || !g.ids.some(estSite)), 'A/J. puis des groupes titrés, jamais vides ; les sites (espaces) seulement dans LEUR groupe', JSON.stringify(col && col.groupes));
+          const juge = jugerColonneOrdi(col && col.groupes, ['vinted', 'ebay']);
+          dit(juge.ok, 'A/J. la colonne : Général (Ma journée · Stock · Argent · E-mails), Vinted et eBay chacun avec SES onglets, puis des groupes titrés, jamais vides, sans aucun site (maquette du 26 déc.)', juge.pourquoi + ' — ' + JSON.stringify(col && col.groupes));
           dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = dans le menu de la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
           dit(!!col && ['garage', 'messages', 'emails'].every((x) => toutes.includes(x)) && (col.menu || []).includes('communaute'), 'J. la colonne porte Stock, Messages, E-mails ; Communauté est dans le menu du compte (14 déc.)', toutes.join('|') + ' / menu ' + (col && (col.menu || []).join('|')));
-          // ⚠️ (24 déc.) Les comptes « à poster » / « à retirer » ne sont PLUS sur la colonne du niveau 1 (ses entrées sont des SITES, pas
-          // Ventes/Achats — ceux-ci vivent dans l'espace d'un site). Ils restent publiés (source unique). Le seul nombre que la colonne du
+          // ⚠️ (24 déc.) Les comptes « à poster » / « à retirer » ne sont PLUS sur la colonne (Ventes et Achats y sont les onglets d'un site, sans nombre). Ils restent publiés (source unique). Le seul nombre que la colonne du
           // niveau 1 peut porter est celui de Messages (`nMessagesPastille`). On vérifie : à-poster publié (> 0), et aucun compteur de colis
           // (ventes/achats) ne traîne sur la colonne du niveau 1.
           pub = await lirePub();
@@ -460,8 +457,9 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // comme à l'ordinateur : En cours (`envoyer`) · Terminées · Annulées · Retours et litiges ; « Toutes » (la somme) les suit ;
         // à l'ordinateur, sous En cours, « En route » (`envoyes`). « À retirer » n'y est jamais (il vit dans Achats).
         const ch = f.choix.split('|');
-        const attendues = ['envoyer', 'terminees', 'annulees', 'retours', 'toutes'];
-        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Annulées · Retours et litiges, puis Toutes (10 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
+        // (27 déc., docs/passation/2026-12-27-rigueur-5807.md) UNE CASE PAR ÉTAT PROUVÉ, les mêmes que l'extension : « Litiges » a la sienne, à part des retours.
+        const attendues = ['envoyer', 'terminees', 'litiges', 'annulees', 'retours', 'toutes'];
+        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Litiges · Annulées · Retours, puis Toutes (10 puis 27 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
         await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500);
         await capture(pg, `retraits-${tel ? 'tel' : 'ordi'}`);

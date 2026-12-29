@@ -35,7 +35,7 @@ const MUTATIONS = {
   'une boucle Range sans fin de liste': [['api/widget.js', '    if (finALaFrontiere(r, from)) break;   // (11 nov.) 416 à une frontière exacte = fin de liste\n', '']],
   'clients partis par offset': [['api/_lib/clients-partis.js', "${apres ? `&owner=gt.${encodeURIComponent(apres)}` : ''}&select=owner,statut,client_stripe,abonnement_stripe,mode_test&order=owner.asc&limit=1000`", "&select=owner,statut,client_stripe,abonnement_stripe,mode_test&order=owner.asc&offset=${n * 1000}&limit=1000`"]],
   'liste tronquée prise pour entière': [['api/_lib/session.js', "    if (j.length >= PLAFOND_SUPABASE && !/(^|[?&])limit=\\d+/.test(chemin)) return null;\n", '']],
-  'widget relit les ventes entières': [['api/widget.js', "export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix';", "export const SELECT_VENTES_EMAIL = 'data';"]],
+  'widget relit les ventes entières': [['api/widget.js', "export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix,tx:data->>transaction';", "export const SELECT_VENTES_EMAIL = 'data';"]],
   'rev chaîne = is.null': [['api/_lib/cas.js', "  const texte = typeof rev === 'object' ? JSON.stringify(rev) : String(rev);", "  if (!Number.isSafeInteger(rev)) return 'data->>rev=is.null';\n  const texte = String(rev);"]],
   'PATCH sans condition de version': [['api/_lib/cas.js', 'const w = await fetcher(`${base}?${filtre}&${conditionRev(d)}&select=id`, {', 'const w = await fetcher(`${base}?${filtre}&select=id`, {']],
   'vinted-pris : pas su = libre': [['api/compte.js', "  const pasSu = () => repondre(res, 503, { ok: false, pris: null, raison: 'pas-su' });", "  const pasSu = () => repondre(res, 200, { ok: true, pris: false });"]],

@@ -56,7 +56,7 @@
   :root:root body [data-arg-v4-declarer] .n-v4-heros { margin-bottom: 28px !important; }
   /* (17 déc., argent-fiche-achats) les pilules de Déclarer à la MÊME hauteur que celles de Mois et Année (`.n-arg-v4 > .n-v4a-barre` :
      0 en haut) — 34 px de plus en haut faisaient sauter la rangée au changement d'onglet. */
-  :root:root body .n-arg-v4dec > [data-arg-pilules="v4"] { padding: 0 22px 28px !important; margin: 0 !important; }
+  :root:root body .n-arg-v4dec > [data-arg-pilules="v4"] { padding: 0 var(--n-gouttiere, 16px) 28px !important; margin: 0 !important; }
   :root:root body .n-arg-v4dec { margin-inline: -16px !important; }
 
   /* 15 et 16 : la page commence à 28 sous le grand titre (les pilules). */
@@ -325,7 +325,7 @@
 @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   /* (14 déc., chiffres-coherents — audit visuel #20) 60 px mesurés entre le titre « Argent » et les pilules (Déclarer : 26) : le même
      écart que Déclarer et Factures, sans les 34 px du haut. */
-  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 0 22px 14px !important; margin: 0 !important; }
+  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 0 var(--n-gouttiere, 16px) 14px !important; margin: 0 !important; }
   :root:root body .n-arg-v4 > .n-v4a-barre > [data-arg-pilules="v4"] { padding: 0 !important; margin: 0 !important; }
   /* Une colonne, dans l'ordre : bénéfice, reçu, graphique, par site, ce qui sort, à venir, annulées. */
   :root:root body .n-v4a-haut { display: flex !important; flex-direction: column !important; }
@@ -396,7 +396,7 @@
    gouttière de la feuille, la coche d'une étape faite à l'encre (jamais verte), la rangée entière se touche. */
 @layer vrm-v3 {
   :root:root body .n-vn-v4-plus-corps > .n-v4a-liste { margin: 0 22px 22px !important; }
-  :root:root body .n-vn-v4-plus-corps > .n-v4-col { padding: 0 22px !important; margin: 0 0 18px !important; }
+  :root:root body .n-vn-v4-plus-corps > .n-v4-col { padding: 0 var(--n-gouttiere, 16px) !important; margin: 0 0 18px !important; }
   :root:root body .n-vn-v4-plus-corps .n-vn-v4-coche { display: flex !important; align-items: center !important; padding: 0 16px 0 8px !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
 }
 /* (12 déc., argent-ecrans) Feuille « Déclaration » (téléphone) : les rangées du Récap du mois sur la surface de leur carte,
@@ -517,7 +517,7 @@
   :root:root body .vrm-ca-par-annee .n-v3-liste.n-v4a-liste { margin-left: 0 !important; margin-right: 0 !important; }
   /* (23 déc., design-partout) Statistiques au téléphone : « Par marque » collait au bord de l'écran (0 px) quand tout le reste de la
      page est à 22 px — la pile des répartitions prend la gouttière de ses voisines. */
-  :root:root body .n-arg-v4page > .vrm-rep-pile { padding-left: 22px !important; padding-right: 22px !important; box-sizing: border-box !important; }
+  :root:root body .n-arg-v4page > .vrm-rep-pile { padding-left: var(--n-gouttiere, 16px) !important; padding-right: var(--n-gouttiere, 16px) !important; box-sizing: border-box !important; }
 }
 /* (14 déc., lot factures-simples) Factures : « Envoyée le … à … » sous l'acheteur et la date, une ligne à elle, à l'encre
    (un état, pas un geste : aucune couleur) ; la rangée à envoyer / envoyées garde les pilules v3. */
@@ -910,7 +910,7 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
    bleu ni violet) ; UN plein (« J'ai déclaré »), les autres gestes au contour fin (44 au doigt). Rien ne bouge à la lecture : la
    place est réservée (`.n-dg-attente`). */
 @layer vrm-v3 {
-  :root:root body .n-dg { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 0 22px 8px !important; box-sizing: border-box !important; }
+  :root:root body .n-dg { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 0 var(--n-gouttiere, 16px) 8px !important; box-sizing: border-box !important; }
   :root:root body .n-dg-attente { min-height: 680px !important; }
   :root:root body .n-dg-os-bloc { display: block !important; width: 100% !important; height: 640px !important; border-radius: 22px !important; }
   :root:root body .n-dg-periode { margin: 0 0 6px !important; padding: 0 !important; }

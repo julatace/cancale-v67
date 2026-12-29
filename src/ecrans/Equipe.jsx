@@ -5,7 +5,8 @@ import React, { Suspense } from 'react';
 import { texteDuCartouche, etiquetteSansNum, etiquetageDe } from '../impression/tampons.js';
 import { tr as trEq, localeCourante } from '../i18n/index.js';   // (14 déc.) un bordereau sans N° : « <titre> · N° ? » (etiquetteSansNum)
 import { estAVerifier, GARDE_MAX_J } from '../../api/_lib/retrait-colis.js';
-import { C, CARRIERS, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, LignePanne, Operations, PhotoVinted, SUPABASE_URL, THEMES, TeteEquipe, aExpedier, boiteEquipe, cadreEquipe, cleanLieu, codeRetrait, enTeteSession, etatColisEmail, finsColis, isAtRelayStatus, joursAvant, libererOngletPdf, lirePdfLigne, messagePdfManquant, orderPhoto, ouvrirPdfOnglet, posePrefsImpression, qrImage, reclassifyTrack, sbAuth, tamponPourPage, tamponnerBordereau } from '../App.jsx';
+import { C, CARRIERS, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, LignePanne, Operations, PhotoVinted, SUPABASE_URL, THEMES, aExpedier, boiteEquipe, cadreEquipe, cleanLieu, codeRetrait, enTeteSession, etatColisEmail, finsColis, isAtRelayStatus, joursAvant, libererOngletPdf, lirePdfLigne, messagePdfManquant, orderPhoto, ouvrirPdfOnglet, posePrefsImpression, qrImage, reclassifyTrack, sbAuth, tamponPourPage, tamponnerBordereau } from '../App.jsx';
+import { TeteEquipe } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 import { prefixeLike } from '../motifLike.js';
 import { tr } from '../i18n/index.js';
 

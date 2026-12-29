@@ -35,7 +35,7 @@ export const CATEGORIES = [
     { id: 'profil', items: ['prenom'], pied: 'profil' },
     // (6 déc.) L'abonnement dans son groupe : la note du prénom (« Pour te dire bonjour… ») reste sous le prénom.
     { id: 'abonnement', items: ['abonnement', 'abonnement-ouvrir'] },
-    { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr'] },
+    { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr', 'claude'] },   // (28 déc.) + brancher Claude
     { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide', 'aidant'] },   // (12 déc., parametres-propres) l'aidant rejoint l'équipe
     { id: 'communaute', items: ['communaute-visible'] },   // (26 déc.) la carte et le classement
     { id: 'sortir', items: ['deconnexion'], pied: 'sortir' },

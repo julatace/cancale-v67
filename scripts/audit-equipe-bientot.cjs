@@ -77,7 +77,9 @@ async function juger(racine) {
   dit(!!brut && brut.bientot === 'equipe' && !ids.includes('reglages-equipe') && ids.length > 30, 'B5 la fiche « Inviter un aide » se tait (gardée, marquée `bientot`)', ids.includes('reglages-equipe') ? 'montrée' : String(ids.length));
   // B6 — rien de supprimé
   const restent = ['function EquipeSetting(', 'function InvitationsEquipe(', 'function PorteEquipeOuverte(', 'async function lireEquipe(', 'async function actionEquipe('];
-  const tout = reg + app + fs.readFileSync(path.join(racine, 'src/ecrans/Equipe.jsx'), 'utf8');
+  // (28 déc., decoupe) InvitationsEquipe est sortie d'App.jsx dans src/ecrans/EcransRares.jsx (chargée à la demande) : lue aussi.
+  const lireSi = (f) => { try { return fs.readFileSync(path.join(racine, f), 'utf8'); } catch (_) { return ''; } };
+  const tout = reg + app + fs.readFileSync(path.join(racine, 'src/ecrans/Equipe.jsx'), 'utf8') + lireSi('src/ecrans/EcransRares.jsx');
   const manquent = restent.filter((x) => !tout.includes(x)).concat(/export function ColisEquipe\(|function ColisEquipe\(/.test(tout) ? [] : ['ColisEquipe']);
   dit(manquent.length === 0 && fs.existsSync(path.join(racine, 'supabase/migrations/016-equipe.sql')), 'B6 le code du mode équipe est gardé entier (le rouvrir = un drapeau)', manquent.join(', '));
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {}
@@ -101,7 +103,7 @@ async function juger(racine) {
     const m = MUTATIONS[MUT];
     if (!m) { console.log(`❌ mutation inconnue « ${MUT} »`); process.exit(2); }
     tmpArbre = fs.mkdtempSync(path.join(os.tmpdir(), 'equipe-bientot-mut-'));
-    for (const f of FICHIERS.concat(['src/ecrans/Equipe.jsx'])) { fs.mkdirSync(path.dirname(path.join(tmpArbre, f)), { recursive: true }); fs.copyFileSync(path.join(R, f), path.join(tmpArbre, f)); }
+    for (const f of FICHIERS.concat(['src/ecrans/Equipe.jsx', 'src/ecrans/EcransRares.jsx'])) { fs.mkdirSync(path.dirname(path.join(tmpArbre, f)), { recursive: true }); fs.copyFileSync(path.join(R, f), path.join(tmpArbre, f)); }
     const p = path.join(tmpArbre, m[0]), avant = fs.readFileSync(p, 'utf8'), apres = m[1](avant);
     if (apres === avant) { console.log(`❌ la mutation « ${MUT} » ne s’applique plus (texte introuvable)`); process.exit(2); }
     fs.writeFileSync(p, apres);

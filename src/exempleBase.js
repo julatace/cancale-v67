@@ -14,7 +14,7 @@
 const TXN = new Set(['id', 'item_id', 'status', 'status_title', 'status_updated_at']);
 export function metaVersData(u) {
   if (!u || u.indexOf('meta') < 0) return u;
-  const txn = /_txn_/.test(u);
+  const txn = /_txn\\?_/.test(u);   // le motif peut arriver échappé (`harvest\_35\_txn\_*`)
   return u.replace(/meta(->>|->)([A-Za-z_]+)(=eq\.true)?/g, (m, fl, k, eqTrue) => {
     if (k === '_pdf') return `data${fl}pdfB64${eqTrue ? '=not.is.null' : ''}`;
     if (txn && TXN.has(k)) return `data->payload->transaction${fl}${k}${eqTrue || ''}`;

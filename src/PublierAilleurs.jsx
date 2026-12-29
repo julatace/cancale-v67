@@ -101,7 +101,7 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
               {c.site !== 'ebay' && c.etat !== 'publiee' ? tr('actionsExt.publier') : c.etat === 'preparee' ? `Reprendre sur ${nom}` : c.etat === 'publiee' ? `Voir dans ${nom}` : VERBE[c.site]}
             </button>{c.enFile ? <small className="vrm-pa-note" data-pa-en-file={c.enFile}>{tr(c.enFile === 'pris' ? 'fd.enFile.pris' : 'fd.enFile.attente')}</small> : vP.ok ? null : <PasConnectee verdict={vP}/>}</>}
         {c.etat === 'publiee' ? <small className="vrm-pa-note" data-pa-attente="">Vue en ligne à la prochaine lecture de tes annonces {nom}.</small> : null}
-        {c.etat === 'pas-su' ? <small className="vrm-pa-note" data-pa-passu="">Tes annonces {nom} ne sont pas lues : publiée à la main ? Vérifie avant.</small> : null}
+        {c.etat === 'pas-su' ? <small className="vrm-pa-note" data-pa-passu="">{tr(c.site === 'ebay' ? 'partout.raison.passuVerifie' : 'partout.raison.passuSite', { site: nom })}</small> : null}
       </div>
     </section>
   );
@@ -127,7 +127,7 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
         <header className="vrm-ao-tete">
           <h2>{!paire && choix ? tr('pac.titre') : tr('rhs.stock.ailleurs')}</h2>
           {paire ? <span className="vrm-ao-num">N°{paire.num}</span> : null}
-          <BoutonIconeNatif libelle="Fermer" icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-pa-fermer': "" }}/>
+          <BoutonIconeNatif libelle={tr('partout.fermer')} icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-pa-fermer': "" }}/>
         </header>
         {/* (24 déc., rendu-sites M0) Le site VISÉ se voit dès le choix de l'article (« Vers ● Leboncoin ») : la feuille ne disait pas où elle publie. */}
         {!paire && !choix && siteDemande ? <p className="vrm-pa-vers" data-pa-vers={siteDemande}>{tr('pa.vers')}<LogoSite site={siteDemande}/>{nomPlateforme(siteDemande)}</p> : null}
@@ -137,8 +137,8 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
             {avis ? <p className="vrm-ao-vide" data-pa-avis="">{avis}</p> : null}
             <input className="vrm-pa-cherche" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('aox.numOuTitre')} aria-label={tr('td.chercherArticleNOu')} data-pa-cherche="" autoComplete="off"/>
             {paires === undefined ? <p className="vrm-ao-vide">…</p>
-              : paires === null ? <p className="vrm-ao-vide" data-pa-passu-paires="">Tes annonces Vinted ne sont pas lues — rien n’est perdu, réessaie dans un moment.</p>
-              : !liste.length ? <p className="vrm-ao-vide" data-pa-aucune="">{q ? 'Aucun article à ce N°' : 'Aucun article en ligne ou chez toi à proposer'}</p>
+              : paires === null ? <p className="vrm-ao-vide" data-pa-passu-paires="">{tr('pa.passuPaires')}</p>
+              : !liste.length ? <p className="vrm-ao-vide" data-pa-aucune="">{tr(q ? 'pa.aucuneNum' : 'pa.aucune')}</p>
               : <ul className="vrm-pa-paires">{liste.slice(0, 60).map((p) => (
                   <li key={p.id}><button type="button" data-pa-choix={p.id} data-pa-choix-num={p.num} onClick={() => onChoisir(p)}>
                     <span className="vrm-pa-paire-photo">{p.cover && Photo ? Photo(p.cover) : null}</span>
@@ -151,16 +151,16 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
             <div className="vrm-pa-article" data-pa-article={paire.id}>
               <span className="vrm-pa-paire-photo">{paire.cover && Photo ? Photo(paire.cover) : null}</span>
               <span className="vrm-pa-paire-txt"><b>{paire.title || '—'}</b>
-                <span data-pa-partout={partout.join(',')} className={partout.length ? 'vrm-pa-partout-ligne' : undefined}>{partout.length ? <>N°{paire.num}{partout.map((s) => <EtatSite key={s} site={s} etat="en-ligne" mot={nomPlateforme(s)} className="vrm-pa-partout" attrs={{ title: tr('a11y.enLigneSur', { site: nomPlateforme(s) }), 'aria-label': tr('a11y.enLigneSur', { site: nomPlateforme(s) }) }}/>)}</> : lecture ? '…' : `N°${paire.num} · le même N° sur chaque site`}</span>
+                <span data-pa-partout={partout.join(',')} className={partout.length ? 'vrm-pa-partout-ligne' : undefined}>{partout.length ? <>{partout.map((s) => <EtatSite key={s} site={s} etat="en-ligne" mot={nomPlateforme(s)} className="vrm-pa-partout" attrs={{ title: tr('a11y.enLigneSur', { site: nomPlateforme(s) }), 'aria-label': tr('a11y.enLigneSur', { site: nomPlateforme(s) }) }}/>)}</> : lecture ? '…' : tr('pa.memeNumero')}</span>
               </span>
-              {onChanger ? <button type="button" className="vrm-ao-second" data-pa-changer="" onClick={onChanger}>Changer</button> : null}
+              {onChanger ? <button type="button" className="vrm-ao-second" data-pa-changer="" onClick={onChanger}>{tr('pa.changer')}</button> : null}
             </div>
             {/* (11 nov., lot photos-comptes) Une photo de cet article déjà EN LIGNE sur un AUTRE compte Vinted :
                 l'encart ambre le dit (miniature, compte) ; publier reste possible (son choix). */}
             <EncartPhotosAutresComptes sources={[{ id: paire.id, compte: paire.uid || '' }]} photos={Array.isArray(paire.photos) ? paire.photos : []} Photo={Photo}/>
             {/* (28 nov.) AVANT de publier : relier l'achat, dire le prix minimum accepté (les contre-offres en partent). */}
             {avant ? <div className="vrm-pa-avant" data-pa-avant="">{avant}</div> : null}
-            {lecture ? <p className="vrm-ao-vide" data-pa-lecture="">Je lis tes annonces sur chaque site…</p> : null}
+            {lecture ? <p className="vrm-ao-vide" data-pa-lecture="">{tr('pa.lectureSites')}</p> : null}
             {ordre.map((c) => <CarteSite key={c.site + ':' + paire.id} c={c} ouvertDefaut={c.site === siteDemande} onPublier={onPublier} Photo={Photo}/>)}
           </>
         )}

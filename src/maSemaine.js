@@ -97,7 +97,9 @@ export function ecart(x, y) {
 // celle qui vient de finir (la notification du lundi en rattrapage l'ouvre) : ce sont des gestes d'AUJOURD'HUI.
 // `gestesSus` : tous les faits lus — sans lui, « rien d'urgent » ne se dit pas (un fait pas su n'est pas un « rien »).
 export function gestesPourEcran({ colis = null, brut = null, dorment = null } = {}) {
-  const prix = brut && brut.n != null && brut.nCout != null ? Math.max(0, brut.n - brut.nCout) : null;
+  // (29 déc., revue) « Pas su » n'est pas « rien » : une publication qui n'a compté AUCUNE vente de la semaine (`publication`), ou
+  // pas toutes (`nonComptees`), ne sait pas combien de prix manquent — jamais « Rien d'urgent » sur ce silence.
+  const prix = brut && brut.raison !== 'publication' && !brut.nonComptees && brut.n != null && brut.nCout != null ? Math.max(0, brut.n - brut.nCout) : null;
   const c = colis && colis.n != null ? colis : null;
   // (15 déc., relecture) Sur l'écran, le prix d'achat à noter a déjà SA place : la tuile « Bénéfice brut » (« 2 sur 3
   // prix d'achat · Saisir les prix d'achat »). La rangée le répéterait (§7 : le même nombre jamais deux fois) ⇒ retirée

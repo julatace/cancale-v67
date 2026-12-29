@@ -206,10 +206,10 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
     dit(!!(f.store.vrmOffresFaites || {})['901'] && !(f.store.vrmOffresPrevues || {})['901'] && dits.length === 1 && gets() === 5, 'C · au 5e échec : close dans le mémo, plus relue, dite UNE fois (« à toi »)', JSON.stringify({ gets: gets(), dits, pv: (f.store.vrmOffresPrevues || {})['901'] }));
     // Budget de lecture épuisé : aucune requête.
     const plein = Array.from({ length: 20 }, (_, i) => Date.now() - (i + 1) * 60000);
-    const b = fil({ vrmLectures: { 111: plein, fil111: Array.from({ length: 40 }, (_, i) => Date.now() - (i + 1) * 60000) } });   // 5.817 : la relecture d'une offre est sur le budget des conversations (40/h)
+    const b = fil({ vrmLectures: { 111: plein, fil111: Array.from({ length: 40 }, (_, i) => Date.now() - (i + 1) * 60000), env111: Array.from({ length: 120 }, (_, i) => Date.now() - (i + 1) * 20000) } });   // 27 déc. : la relecture d'avant un envoi a SA réserve (120/h), hors des conversations
     await deux(b);
     const getsB = b.j.vinted.filter((x) => methode(x) === 'GET' && /\/conversations\//.test(chemin(x))).length;
-    dit(getsB === 0 && ecritures(b).length === 0, 'C · budget des conversations épuisé (40/h) ⇒ la relecture ne part pas, aucun geste', `GET=${getsB}`);
+    dit(getsB === 0 && ecritures(b).length === 0, 'C · réserve des relectures d’envoi épuisée (120/h) ⇒ la relecture ne part pas, aucun geste', `GET=${getsB}`);
     dit(((b.store.vrmOffresPrevues || {})['901'] || {}).at > Date.now() + 4 * 60000, 'C · budget épuisé : l’offre reculée de quelques minutes (pas rejouée chaque minute)', JSON.stringify(b.store.vrmOffresPrevues));
   } catch (e) { dit(false, 'C — exception', e && e.stack); }
 

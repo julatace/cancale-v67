@@ -111,14 +111,15 @@ export const dac7ParPlateforme = ({ ligne, annee } = {}) => {
   // année) y sont versées : comptées, retirées des « peut-être » (src/aDaterAnnee.js).
   const sur = aDaterSurDansAnnee(ligne, annee);
   if (sur) for (const [p, v] of Object.entries(sur.par)) { const c = cts(v && v.ca); if (!v || !isFinite(c)) continue; const q = de(p); q.n += Number(v.n) || 0; q.centimes += c; }
-  const adPar = (ligne.aDater && ligne.aDater.par) || {};
+  // (27 déc.) « Peut-être » = celles qui PEUVENT être de cette année-là (`peut`, src/aDaterAnnee.js) ; publication d'avant : toutes.
+  const ad0 = ligne.aDater || {}, fin = !!(ad0.peut && typeof ad0.peut === 'object'), adPar = fin ? ((ad0.peut[String(annee)] || {}).par || {}) : (ad0.par || {});
   const ncPar = (ligne.nonComptees && ligne.nonComptees.par) || {};
   const noms = [...new Set([...PLATEFORMES.filter((p) => p in src || acc[p]), ...Object.keys(acc)])];
   const liste = noms.map((p) => {
     const q = acc[p] || { plateforme: p, n: 0, centimes: 0 };
     if (src[p] === 'pasSu') return { plateforme: p, etat: 'passu', n: null, centimes: null, nAd: 0, ctsAd: 0, nNc: 0, verdict: null, reste: null };
     const ad = adPar[p] || {};
-    const sp = (sur && sur.par[p]) || {};
+    const sp = fin ? {} : (sur && sur.par[p]) || {};
     const nAd = Math.max(0, (Number(ad.n) || 0) - (Number(sp.n) || 0)), ctsAd = nAd ? Math.max(0, (cts(ad.ca) || 0) - (cts(sp.ca) || 0)) : 0;
     let nNc = 0;
     for (const [k, v] of Object.entries(ncPar)) if (k.split('|')[0] === p) nNc += Number(v) || 0;

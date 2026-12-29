@@ -16,6 +16,7 @@
 //     navigateur (src/atelier/iaFiche.js) — sur iPhone, AUCUNE mention d'IA.
 // ══════════════════════════════════════════════════════════════════════════════
 import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import React from 'react';
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc.) « Créer une nouvelle annonce » avec les photos prises
@@ -487,6 +488,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
                   <input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('atv.ia.ph')} aria-label={tr('atv.ia.ph')} data-atv-ia-texte=""/>
                   <Pilule onClick={lancerIA} desactive={ia.travail} icone={<Glyphe nom="spark" taille={14}/>} attrs={{ 'data-atv-ia-remplir': '' }}>{tr('atv.ia.remplir')}</Pilule>
                 </div>
+                <IaClair lieu="annonce"/>
                 {ia.dit ? <p className="atv-dit" role="status">{ia.dit}</p> : null}
               </div>) : ordinateur && ia.etat === 'absente' && iaHorsOffreIci() ? (
               <div className="atv-ia" data-atv-ia="hors-offre"><BoutonIaHorsOffre ecran="atelier"/></div>) : null}
@@ -862,7 +864,9 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
               en haut, deux gestes clairs — « Prendre des photos », « Importer de la galerie » — et, dès qu'il y a des photos,
               « Créer une nouvelle annonce » avec elles (la création, src/enAttente/EnAttente.jsx). */}
           <div className="stu-gestes" data-stu-gestes="">
-            {cameraPossible() ? <Pilule onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-stu-geste': 'prendre' }}>{tr('na.src.prendre')}</Pilule>
+            {/* (28 déc., finitions) Au téléphone, studio vide : la grande case EST « Prendre les photos » (un vrai bouton, plus bas) ;
+                la pilule du haut n'est pas répétée — UNE entrée vers l'appareil (banc studio-qualite). */}
+            {!n && !ordinateur ? null : cameraPossible() ? <Pilule onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-stu-geste': 'prendre' }}>{tr('na.src.prendre')}</Pilule>
               : <BoutonFichier appareil onFichiers={(l) => ajouter(l, { unArticle: true })} attrs={{ 'data-stu-geste': 'prendre' }}><Glyphe nom="camera" taille={16}/>{tr('na.src.prendre')}</BoutonFichier>}
             <BoutonFichier onFichiers={ajouter} attrs={{ 'data-stu-geste': 'importer' }}><Glyphe nom="image" taille={16}/>{tr('stu.importer')}</BoutonFichier>
             {n ? <Pilule onClick={creerAnnonce} icone={<Glyphe nom="plus" taille={16}/>} attrs={{ 'data-stu-geste': 'creer', 'data-na-creer': 'studio' }}>{tr('ea.nouveau')}</Pilule> : null}
@@ -881,12 +885,22 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           ) : (
             <div className="atv-grande" data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
               {vue ? <img src={vue.img || vue.apercu} alt=""/> : (
-                /* (24 déc.) UNE entrée vers l'appareil : « Prendre des photos » en haut (`data-stu-geste="prendre"`) ; la grande case vide
-                   n'est plus qu'une image d'attente (aucun second bouton vers l'appareil) — banc studio-qualite. */
-                <div className="atv-grande-vide stu-grande-vide" data-atv-vide="">
-                  <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
-                  <b>{tr('stu.videTitre')}</b>
-                </div>)}
+                /* (28 déc., finitions — « Prendre les photos » ressemblait à un bouton et ne faisait rien) La grande case vide EST le geste
+                   « Prendre des photos » : elle ouvre l'appareil (le viseur du Studio), sinon le sélecteur de l'appareil photo. La pilule
+                   du haut n'est alors pas montrée : UNE entrée vers l'appareil (banc studio-qualite). */
+                cameraPossible() ? (
+                  <button type="button" className="atv-grande-vide stu-grande-vide" data-atv-vide="" data-stu-geste="prendre" onClick={ouvrirViseur}>
+                    <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
+                    <b>{tr('stu.videTitre')}</b>
+                  </button>
+                ) : (
+                  <label className="atv-grande-vide stu-grande-vide" data-atv-vide="" data-stu-geste="prendre">
+                    <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
+                    <b>{tr('stu.videTitre')}</b>
+                    <input type="file" accept="image/*" capture="environment" className="atv-fichier" aria-label={tr('stu.videTitre')} data-atv-appareil-input=""
+                      onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) ajouter(l, { unArticle: true }); }}/>
+                  </label>
+                ))}
               {vue && vue.etat === 'erreur' ? (
                 <button type="button" className="atv-grande-rate" onClick={() => reessayer(vue.cle)} data-atv-reessayer={vue.cle}>
                   <Glyphe nom="sync" taille={18}/><span>{tr('atv.rate.court')} · {tr('atv.reessayer')}</span>
@@ -952,6 +966,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             filigrane={!cree || cree.marquees || !imgs.length ? '' : cree.marquer === false ? (filigraneIci().ok ? 'eteint' : 'offre') : 'rate'}/>
           {cree && !cree.marquees ? (cree.marquer === false && !filigraneIci().ok ? <LigneFiligraneOffre raison={filigraneIci().raison}/> : <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p>) : null}
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
+          {sortie === 'pretes' ? <p className="atv-dit" role="status" data-atv-sortie-pretes="">{tr('ea.photosTouche')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
           {sortie === 'sansMarque' ? <p className="atv-dit" role="status" data-atv-sortie-sans-marque="">{tr('stu.sortie.sansMarque')}</p> : null}
         </div>

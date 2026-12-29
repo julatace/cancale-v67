@@ -31,6 +31,8 @@ for (const n of noms) {
   if (!c) { verif(false, `${n} existe dans App.jsx`); continue; }
   code += c + '\n';
 }
+// (29 déc., revue argent n° 1-2) la VRAIE cellule sans formule (src/celluleCsv.js), sans son `export`.
+code += require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'celluleCsv.js'), 'utf8').replace(/^export /gm, '') + '\n';
 const ctx = {};
 try { vm.runInNewContext(code + '\nthis.suiviUrssaf = suiviUrssaf; this.lireMontantSaisi = lireMontantSaisi; this.suiviUrssafCsv = suiviUrssafCsv;', ctx); } catch (e) { verif(false, 'la règle se charge : ' + e.message); }
 const S = ctx.suiviUrssaf;

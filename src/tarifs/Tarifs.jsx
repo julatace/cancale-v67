@@ -102,7 +102,7 @@ export default function Tarifs() {
     <div className="vt" data-tarifs="" data-editeur={editeur === undefined ? 'lecture' : editeur === null ? 'passu' : editeur ? 'complet' : 'incomplet'}>
       <div className="vt-lumiere" aria-hidden="true" />
       <header className="vt-nav">
-        <a className="vt-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
+        <a className="vt-marque" href="/"><img src="/vrm-logo-v6-96.png" srcSet="/vrm-logo-v6-96.png 1x, /vrm-logo-v6-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
         <nav className="vt-nav-droite" aria-label={tr('accueil.nav.sections')}>
           {connecte ? <a href={LIEN_GERER} className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="gerer-abonnement">{tr('tarifs.gerer')}</a> : <>
           <a href="/?connexion" className="vt-lien" data-cta-nav="connexion">{tr('auth.titre.in')}</a>

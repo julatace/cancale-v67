@@ -11,6 +11,9 @@ export default {
   "rp.e.eteint": "Automatische Entfernung aus",
   "rp.e.aFaire": "Selbst entfernen",
   "rp.e.ebay": "eBay-Entfernung von VRM",
+  "rp.e.ebayPause": "Pausiert (Menge 0)",
+  "rp.e.ebayFin": "Angebot beendet",
+  "rp.e.ebayEteint": "eBay-Entfernung aus",
   "rp.retard": "über 30 Min.",
   "rp.pied": "Umkehrbar, nichts wird gelöscht. Entfernungen stellst du im Erweiterungs-Panel ein (Automatisierungen).",
 };

@@ -23,7 +23,7 @@
 //  Exécutée par scripts/audit-favoris-programme.cjs (rouge par mutation sans la règle).
 // ═════════════════════════════════════════════════════════════════════════════
 
-export const ETATS_NOUVEAUX = Object.freeze(['choisir', 'attente', 'cours', 'pas']);
+export const ETATS_NOUVEAUX = Object.freeze(['choisir', 'attente', 'cours', 'pas', 'exclu']);   // (28 déc.) « Exclu » : vu, jamais cochable
 export const ETATS_ENVOYES = Object.freeze(['envoye', 'deja', 'verifier']);
 export const PROGRAMME_MAX = 15;                 // la borne d'un envoi (PILOTE_MAX, jamais relevée ici)
 export const PROGRAMME_VIE_MS = 7 * 864e5;       // un programme plus vieux ne part plus (dit, à refaire)
@@ -53,7 +53,7 @@ export function programmer({ uid, texte = '', choisis, maintenant = Date.now() }
     if (!x || x.cochable !== true || !x.id || vus.has(str(x.id))) continue;
     vus.add(str(x.id));
     const personne = /^[1-9]\d{0,19}$/.test(str(x.acheteurId)) ? str(x.acheteurId) : '';
-    cibles.push({ id: str(x.id), personne, itemId: str(x.itemId), pseudo: str(x.pseudo), titre: str(x.titre), photo: str(x.photo) });
+    cibles.push({ id: str(x.id), personne, itemId: str(x.itemId), pseudo: str(x.pseudo), titre: str(x.titre), photo: str(x.photo), texte: tx || null, at: maintenant });
     if (cibles.length >= PROGRAMME_MAX) break;
   }
   return cibles.length ? { v: 1, uid: str(uid), at: maintenant, texte: tx || null, cibles } : null;
@@ -62,14 +62,61 @@ export function programmer({ uid, texte = '', choisis, maintenant = Date.now() }
 // `conversations` : undefined (pas encore lu) · null (lecture ratée) · { lueA, liste: [{ personne, at }] } — les conversations
 // de CE compte, l'instant de leur dernier mouvement (ms) et l'identifiant de l'autre personne (identité, jamais le pseudo).
 export function trierProgramme(programme, conversations, maintenant = Date.now()) {
-  const out = { envoyer: [], ecrit: [], pasSu: [], perime: false };
+  const out = { envoyer: [], ecrit: [], pasSu: [], perimes: [], perime: false };
   if (!programme || !Array.isArray(programme.cibles)) return out;
   if (maintenant - Number(programme.at || 0) > PROGRAMME_VIE_MS) { out.perime = true; return out; }
   const lue = conversations && Array.isArray(conversations.liste) && Number(conversations.lueA) > 0 && maintenant - Number(conversations.lueA) <= LISTE_FRAICHE_MS;
   for (const c of programme.cibles) {
+    // (29 déc., revue messages) l'âge de CHAQUE personne : une personne programmée il y a 8 jours ne part plus, les autres restent.
+    if (maintenant - Number(c.at || programme.at || 0) > PROGRAMME_VIE_MS) { out.perimes.push(c.id); continue; }
     if (!lue || !c.personne) { out.pasSu.push(c.id); continue; }
-    const bouge = conversations.liste.some((x) => x && str(x.personne) === c.personne && Number(x.at) > Number(programme.at));
+    const bouge = conversations.liste.some((x) => x && str(x.personne) === c.personne && Number(x.at) > Number(c.at || programme.at));
     (bouge ? out.ecrit : out.envoyer).push(c.id);
   }
   return out;
+}
+
+// (28 déc., v18) CHAQUE personne garde SON texte (`null` = « mes modèles ») : une seconde programmation ne change plus la première.
+export const texteDeCible = (programme, c) => (c && c.texte !== undefined ? c.texte : (programme && programme.texte) || null);
+// Fusion avec un programme déjà posé : jamais deux fois la même personne, 15 au plus. (29 déc., revue messages) Le programme prend
+// la date la PLUS RÉCENTE (chaque personne garde la sienne, jugée par `trierProgramme`) : l'ajout d'aujourd'hui n'expire plus
+// avec celui d'il y a 7 jours.
+export function fusionnerProgrammes(avant, prog) {
+  if (!avant || !Array.isArray(avant.cibles) || !avant.cibles.length) return prog;
+  const deja = new Set(avant.cibles.map((c) => c.id));
+  const anciennes = avant.cibles.map((c) => ({ ...c, texte: texteDeCible(avant, c), at: Number(c.at) || Number(avant.at) || prog.at }));
+  return { ...prog, at: Math.max(Number(avant.at) || prog.at, prog.at), texte: null, cibles: [...anciennes, ...prog.cibles.filter((c) => !deja.has(c.id))].slice(0, PROGRAMME_MAX) };
+}
+// Les envois à déposer : UNE commande par texte différent.
+export function lotsParTexte(programme, ids) {
+  const m = new Map();
+  for (const id of ids) {
+    const c = programme.cibles.find((x) => x.id === id); if (!c) continue;
+    const tx = texteDeCible(programme, c); const k = tx == null ? '' : tx;
+    if (!m.has(k)) m.set(k, { texte: tx || null, ids: [] }); m.get(k).ids.push(id);
+  }
+  return [...m.values()];
+}
+// UN passage du programme d'UN compte (l'écran Favoris, ou le fond de l'app : la même règle). `deposer(args)` ⇒ l'issue de la porte.
+// Rend { suite, issues } — `suite` : ce qui reste à envoyer (null : plus rien) ; rien n'est retiré qui n'a pas été pris par la file.
+export async function passerProgramme({ programme, conversations, cochables, deposer, maintenant = Date.now() }) {
+  const t = trierProgramme(programme, conversations, maintenant);
+  if (t.perime) return { suite: null, partis: programme.cibles.map((c) => c.id), issues: [{ cle: 'perime', n: programme.cibles.length }] };
+  // (29 déc., revue messages) Les favoris pas connus (aucune liste, ou vide) : « pas su », la personne RESTE au programme — jamais
+  // comptée partie. Connus : une personne qui n'est plus à écrire est retirée, et c'est DIT (`indispo`).
+  const encore = cochables instanceof Set ? cochables : Array.isArray(cochables) ? new Set(cochables) : new Set();
+  const connu = encore.size > 0;
+  const pasSu = connu ? t.pasSu : [...t.pasSu, ...t.envoyer];
+  const ids = t.envoyer.filter((id) => connu && encore.has(id));
+  const indispo = connu ? t.envoyer.filter((id) => !encore.has(id)) : [];
+  const partis = new Set([...t.ecrit, ...indispo, ...t.perimes]);
+  let envoyes = 0, refuses = 0;
+  for (const lot of lotsParTexte(programme, ids)) {
+    const r = await deposer({ ids: lot.ids, ...(lot.texte ? { texte: lot.texte } : {}) });
+    if (r && (r.ok || (r.raison === 'deja' && r.id))) { envoyes += lot.ids.length; for (const id of lot.ids) partis.add(id); } else refuses += lot.ids.length;
+  }
+  const reste = programme.cibles.filter((c) => !partis.has(c.id));
+  return { suite: reste.length ? { ...programme, cibles: reste } : null, partis: [...partis],
+    issues: [envoyes ? { cle: 'parti', n: envoyes } : null, refuses ? { cle: 'refus', n: refuses } : null, t.ecrit.length ? { cle: 'ecrit', n: t.ecrit.length } : null, indispo.length ? { cle: 'indispo', n: indispo.length } : null,
+      t.perimes.length ? { cle: 'perime', n: t.perimes.length } : null, pasSu.length ? { cle: 'pasSu', n: pasSu.length } : null].filter(Boolean) };
 }

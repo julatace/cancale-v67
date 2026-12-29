@@ -115,7 +115,7 @@ export default function Bienvenue({ prenom = '', dark = false, onTheme, onTermin
           <div className="vrm-bienvenue-progres" aria-hidden="true">
             {Array.from({ length: n + 2 }, (_, i) => <span key={i} data-fait={i <= etape ? '1' : '0'} />)}
           </div>
-          <button type="button" className="vrm-bienvenue-passer" data-bienvenue-passer onClick={fermer}>Passer</button>
+          <button type="button" className="vrm-bienvenue-passer" data-bienvenue-passer onClick={fermer}>{tr('bienvenue.passer')}</button>
         </div>
 
         {etape === 0 && (

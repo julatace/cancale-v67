@@ -1,0 +1,128 @@
+[
+ {
+  "titre": "La date d'inscription n'est jamais gardée : tout l'accueil d'un nouveau vendeur reste muet",
+  "gravite": "bloquant",
+  "scenario": "Un vendeur crée son compte puis ouvre VRM. L'app ne connaît ni sa date d'inscription ni ce qu'il a donné à l'inscription. Les cartes « Bien démarrer » et « Premiers pas », l'annonce de la première lecture finie, l'étape Communauté et « Quoi de neuf » ne s'affichent donc jamais. S'il ouvre le lien de confirmation dans un autre navigateur (Mail de l'iPhone), son prénom, son pays et son code parrain ou créateur, rangés sur le compte, ne sont pas repris non plus : le parrainage est perdu.",
+  "ou": "src/App.jsx:3593-3610 (sessionFrom), 4110 (lien e-mail), 4120-4128 (fetchMe) ; public/recuperation.js:669 ; lecteurs : src/App.jsx:6174-6193, 21042, 21065, 21088, 22723, 22733, 22747, 23069, 34046 ; src/premiersPas/PremiersPas.jsx:146 et 181 ; src/communaute/accueilCommunaute.js:14",
+  "preuve": "`sessionFrom` range `user: { id: j.user.id, email: j.user.email }` et `fetchMe` rend `{ id, email, _totp, _totpNoms }` : `created_at` et `user_metadata` sont jetés. `writeSession` et `authBoot` sont les seuls à remplir AUTH.user, à partir de cette session. Une recherche de `user_metadata` et de `created_at` dans src ne trouve que des lectures. Or `bienDemarrerAMontrer` fait `if (!j || j < debut) return false`, `carteAMontrer` fait la même chose, et `etapeAMontrer` exige `Number.isFinite(cree)`. Seul le mode exemple (src/modeExemple.js:214) pose `created_at` dans la session, comme le banc `nouveau-vendeur` selon docs/passation/2026-12-18-lancement-decisions.md : c'est pourquoi les bancs ne voient rien.",
+  "correction": "Garder `created_at` et les champs utiles de `user_metadata` (prenom, pays, parrain, parrain_montrer, partenaire, groupe) dans `sessionFrom`, `fetchMe` et recuperation.js. Pour les sessions déjà rangées sans date, relire une fois `/auth/v1/user`. Ajouter un banc qui passe par la vraie réponse de connexion, pas par une session fabriquée.",
+  "verdict": {
+   "i": 0,
+   "verdict": "confirme",
+   "raison": "AUTH.user ne vient que de la session (App.jsx:3328 et 4345). Tous les chemins de connexion passent par sessionFrom ou fetchMe, qui ne gardent que id et email. Aucune relecture de /auth/v1/user ne réalimente AUTH.user. bienDemarrerAMontrer et carteAMontrer rendent false sans date : les cartes d'accueil ne s'affichent jamais. Réserve : dans le même navigateur, le parrainage passe encore par le localStorage ; il n'est perdu que si la connexion se fait sur un autre navigateur. L'étape Communauté s'ouvre encore par un lien de groupe gardé sur l'appareil."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "Après « Se déconnecter », le téléphone continue de recevoir les notifications de l'ancien compte",
+  "gravite": "bloquant",
+  "scenario": "Un vendeur se déconnecte de VRM sur son iPhone, ou change de compte VRM, ou prête l'appareil. Les ventes, offres et codes de retrait du compte A continuent d'arriver sur l'écran verrouillé. Si le compte B se connecte ensuite, l'appareil reçoit les notifications des deux comptes mélangées, et toucher une notification de A ouvre l'app connectée à B.",
+  "ou": "src/App.jsx:4180-4212 (authSignOut) ; src/ecrans/Reglages.jsx:4314-4326 (Se déconnecter partout) ; api/push.js, action 'subscribe'",
+  "preuve": "`authSignOut` ferme la session, vide le stockage local et recharge, sans jamais appeler `/api/push` action `unsubscribe` ni `pushManager.unsubscribe()`. Dans tout src, `sub.unsubscribe()` n'existe que dans main.jsx:502 et Reglages.jsx:6707 et 6763. Côté serveur, `subscribe` ajoute l'appareil à la liste du vendeur de la session (`modifierSubs((cur) => … [...cur, sub])`) sans le retirer de la liste d'un autre vendeur qui a le même endpoint.",
+  "correction": "Dans `authSignOut`, avant d'effacer la session, envoyer `unsubscribe` avec le jeton (keepalive) puis désabonner l'appareil. Côté serveur, à l'abonnement, retirer cet endpoint des lignes `push_subs` des autres vendeurs. « Se déconnecter partout » doit vider la liste `push_subs` du compte.",
+  "verdict": {
+   "i": 1,
+   "verdict": "confirme",
+   "raison": "authSignOut et wipeLocalData ne touchent ni à pushManager ni à /api/push. Le service worker affiche tout push reçu sans vérifier la session. À l'abonnement, le serveur ne modifie que la liste du vendeur courant (modifierSubs) et ne retire pas l'endpoint chez un autre vendeur. « Se déconnecter partout » passe par le même chemin."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "Paiement réussi : l'écran Abonnement dit « Abonné » mais le reste de l'app reste fermé",
+  "gravite": "bloquant",
+  "scenario": "Le vendeur paie, revient de Stripe, et la confirmation arrive quelques secondes plus tard (cas courant). L'écran Abonnement passe à « Abonné ». Il va sur Annonces, Stock ou Argent : tout est encore flouté ou cadenassé, comme s'il n'avait rien payé, jusqu'à ce qu'il quitte l'app et revienne plus de 30 s après, ou recharge.",
+  "ou": "src/ecrans/Reglages.jsx:4898-4907 (boucle « merci ») ; src/App.jsx:33283-33305 et 33315-33322 (PorteAbonnement)",
+  "preuve": "La boucle de 8 × 2 s relit l'abonnement puis fait seulement `setE(x)`, sans `publierAbonnement(x)`. Seule la seconde boucle, lancée si ces 16 premières secondes échouent, fait `setE(y); publierAbonnement(y)`. PorteAbonnement a lu une seule fois au montage, avant la confirmation, et a publié « pas d'accès ». Elle ne relit qu'au `visibilitychange` après 30 s. Les cadenas, l'aperçu flouté et la garde d'écriture (`poserLectureSeule`) dépendent tous de `publierAbonnement`.",
+  "correction": "Appeler `publierAbonnement(x)` juste après `setE(x)` dans la première boucle, ou envoyer l'événement `vrm-abonnement-relire`.",
+  "verdict": {
+   "i": 2,
+   "verdict": "confirme",
+   "raison": "La première boucle « merci » (Reglages.jsx:4902-4907) fait setE(x) sans publierAbonnement, et lireAbonnement ne publie pas lui-même. PorteAbonnement a lu au montage, avant le webhook, et ne relit que sur vrm-abonnement-relire ou au retour sur l'onglet après 30 s. La boucle suivante, qui publie, ne démarre pas si x.actif est déjà vrai. Le reste de l'app garde donc l'ancien état."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "« Désactiver » les notifications ne tient pas : elles se réactivent à l'ouverture suivante",
+  "gravite": "important",
+  "scenario": "Dans Réglages → Notifications, le vendeur touche « Désactiver » ; l'écran confirme qu'elles sont coupées. Il ferme VRM et le rouvre : l'appareil est réabonné en silence et sonne de nouveau.",
+  "ou": "src/main.jsx:467-505 ; src/ecrans/Reglages.jsx:6756-6767 (disable)",
+  "preuve": "`disable` désabonne l'appareil mais ne range aucune marque de refus. À chaque ouverture, main.jsx teste seulement `Notification.permission === 'granted'`, qui reste accordée. `getSubscription()` rend alors null, les deux `if (sub …)` sont sautés, et le code arrive à `return reg.pushManager.subscribe(...).then(send)`.",
+  "correction": "Ranger sur l'appareil « coupées par lui » dans `disable`, l'effacer dans `enable` et les autres gestes d'acceptation, et ne rien réabonner dans main.jsx tant que cette marque est là.",
+  "verdict": {
+   "i": 3,
+   "verdict": "confirme",
+   "raison": "disable (Reglages.jsx:6756) désabonne sans ranger de marque. À l'ouverture suivante, main.jsx:472-504 ne teste que la permission, toujours accordée, puis se réabonne et envoie l'abonnement au serveur dès que la session est valide. Aucun autre garde n'a été trouvé."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "« Premiers pas » ne coche pas l'étape qu'il vient de faire",
+  "gravite": "important",
+  "scenario": "Sur la page Premiers pas, l'étape « Vinted » dit que le compte n'a jamais été lu. Le vendeur touche le bouton, vinted.fr s'ouvre dans un autre onglet et l'extension lit tout. Il revient sur VRM : l'étape est toujours à faire avec la même phrase. Il refait le geste pour rien. Il en va de même pour Kops, et pour l'e-mail prouvé dans un autre onglet.",
+  "ou": "src/premiersPas/usePremiersPas.js:37-46 (useLu) et 62-65 ; src/brancher/useBrancher.js:49-53 (useLectures)",
+  "preuve": "`useLu(lire, actif)` lit une seule fois au montage (`[actif]`, toujours vrai) : aucun écouteur de `focus`, `visibilitychange` ou `vrm:ext`, aucun minuteur. Pourtant le geste ouvre un nouvel onglet (`window.open(url, '_blank')`), donc la page n'est pas remontée. L'étape se juge sur `lus[id]`, figé : un compte ajouté entre-temps est absent de `lus` et sort `afaire` / `jamais`. L'écran voisin « Mes sites » relit, lui, au retour sur l'onglet (src/mesSites/MesSites.jsx:57-62).",
+  "correction": "Relire les captures (`{ force: true }`), les preuves d'e-mail et Kops au retour sur l'onglet et au signal `vrm:ext`, comme `useMesSites` ; faire de même dans `useLectures`.",
+  "verdict": {
+   "i": 4,
+   "verdict": "confirme",
+   "raison": "useLu et useLectures lisent une seule fois ([actif]), sans écouteur ni minuteur. Le geste ouvre un nouvel onglet (window.open _blank), donc la page reste montée, et aucune clé ne la remonte (App.jsx:40103). L'étape Vinted reste figée tant qu'il ne quitte pas la page. Changer d'écran puis revenir la corrige."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "Suppression d'un compte ratée : le compte disparaît quand même de la liste",
+  "gravite": "important",
+  "scenario": "Le vendeur supprime définitivement un compte Vinted pendant une coupure. Un message dit que la suppression a échoué et de réessayer, mais le compte a déjà disparu de l'écran : il n'a plus rien à toucher pour réessayer. Le compte revient plus tard tout seul, l'impression exacte de « je l'ai supprimé mais il est toujours là ».",
+  "ou": "src/ecrans/Reglages.jsx:1433-1444 (disconnectAccount)",
+  "preuve": "`toast(!r.ok ? tr('td.echecSuppressionReessaie') : …)` est suivi, sans condition, de `setAccounts(prev => prev.filter(a => a.vinted_user_id !== acc.vinted_user_id))`. La suppression ciblée juste en dessous (`confirmerSuppression`, l. 1513) fait bien `if (!r.ok) { toast(...); return; }`.",
+  "correction": "Sortir après le message d'échec quand `!r.ok`, et ne retirer le compte de la liste que si la suppression est confirmée.",
+  "verdict": {
+   "i": 5,
+   "verdict": "confirme",
+   "raison": "deleteVintedAccount rend ok:false sur une coupure ou un refus. disconnectAccount affiche l'échec puis retire quand même le compte de la liste, sans condition. Le chemin est accessible par « Compte fermé par Vinted ? Le bloquer définitivement » (l. 1727) ; la suppression ordinaire (confirmerSuppression) est correcte. « Actualiser » ramène le compte."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "Notifications dites acceptées alors que l'appareil n'a pas été enregistré",
+  "gravite": "important",
+  "scenario": "Au premier colis, il touche « Oui, préviens-moi ». La base ne répond pas, ou le navigateur ne sait pas s'abonner. VRM ferme la question et ouvre « Tes notifications » comme si tout marchait. Il ne reçoit rien, et la question ne lui sera plus jamais posée.",
+  "ou": "src/accueilNouveaux/AccueilNouveaux.jsx:160-173 (activerNotifs) et 182-190 (oui)",
+  "preuve": "`activerNotifs` rend `'local'` quand le serveur refuse (`return r.ok ? 'ok' : 'local'`), quand `pushManager` manque et sur toute exception. `oui` traite `'local'` comme `'ok'` : il range la réponse « oui » (clé unique par compte, `CLE_NOTIFS_DEMANDE`), ferme la feuille et appelle `ouvrirChoixNotifs('accueil')`. La même action dans src/AppInstallable.jsx:206-219 rend `'panne'` et le dit.",
+  "correction": "Rendre `'panne'` dans ces cas, garder la feuille ouverte avec la raison et « Réessayer », et ne ranger « oui » que sur un enregistrement confirmé par le serveur.",
+  "verdict": {
+   "i": 6,
+   "verdict": "confirme",
+   "raison": "activerNotifs rend 'local' sur un refus du serveur, sans pushManager ou sur exception. oui le traite comme 'ok' : il range « oui », ferme et ouvre l'écran des notifications sans rien dire. Réserve : après une simple panne de base, main.jsx réabonne l'appareil à la prochaine ouverture, puisque la permission est accordée. « Il ne reçoit rien » n'est donc durable que si le navigateur ne peut pas s'abonner ; le faux succès, lui, est réel."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "Essai résilié, mais le bandeau du haut annonce toujours un prélèvement",
+  "gravite": "mineur",
+  "scenario": "À moins de 3 jours de la fin d'un essai avec carte, le vendeur touche « Résilier » ; l'écran confirme. Le bandeau de l'app continue de dire que l'essai se termine et que l'abonnement démarre sauf s'il résilie avant. Il croit que sa résiliation n'a pas marché.",
+  "ou": "src/ecrans/Reglages.jsx:5047-5052 (resilierOuReprendre) ; src/App.jsx:21050-21053 et 21091-21096 (BandeauAbonnement, monté l. 39716)",
+  "preuve": "Après succès, seul `setE((x) => ({ ...x, annuleFinPeriode, finPeriode }))` est fait, sans `publierAbonnement`. Le bandeau lit `abonnementPublie()` et `suivreAbonnement`, donc l'ancienne réponse : `etatAbonnement` rend encore `essai` au lieu de `essai-resilie`, et `rappelEssai` choisit la phrase « … sauf si tu résilies avant ». Les autres gestes du même écran (pause, changement d'offre) publient bien.",
+  "correction": "Relire l'abonnement (`lireAbonnement({ frais: true })`) et le publier après `choisirResiliation`, comme le font la pause et le changement d'offre.",
+  "verdict": {
+   "i": 7,
+   "verdict": "confirme",
+   "raison": "resilierOuReprendre ne fait que setE local, sans publication ni événement, et choisirResiliation non plus. BandeauAbonnement lit seulement l'état publié : il garde « essai » et la phrase « sauf si tu résilies avant » jusqu'à un retour sur l'onglet après 30 s ou un rechargement. Ne se voit qu'à 3 jours ou moins de la fin, si le bandeau n'a pas été masqué pour la journée."
+  },
+  "angle": "demarrage"
+ },
+ {
+  "titre": "« Actualiser » dans la liste des comptes Vinted ne dit rien quand la lecture échoue",
+  "gravite": "mineur",
+  "scenario": "Un compte manque ou semble ancien ; le vendeur touche « Actualiser ». Le bouton affiche « … » puis redevient « Actualiser », sans changement ni message. Il ne sait pas si c'est à jour ou si la lecture a raté, et il appuie en boucle.",
+  "ou": "src/ecrans/Reglages.jsx:1531-1538 (refreshAccounts) et 1763 (bouton)",
+  "preuve": "`const list = await fetchVintedAccounts(); if (Array.isArray(list)) setAccounts(list); setLoading(false);` : le cas `null` (base injoignable, refus, session expirée) n'a aucune branche, ni message ni état. Un succès sans changement n'est pas dit non plus.",
+  "correction": "Sur `null`, dire « Pas pu relire tes comptes, réessaie » ; sur succès, montrer « À jour » brièvement.",
+  "verdict": {
+   "i": 8,
+   "verdict": "confirme",
+   "raison": "refreshAccounts ignore null sans message ni état d'échec, et fetchVintedAccounts rend null sur toute panne, refus ou session absente (il note seulement la cause). Le bouton repasse de « … » à « Actualiser » sans rien dire, et un succès sans changement n'est pas dit non plus."
+  },
+  "angle": "demarrage"
+ }
+]

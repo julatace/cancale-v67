@@ -31,11 +31,14 @@ import { jourParis } from './dateParis.js';
 export const LOURDS = ['harvest_*_txn_*', 'harvest_*_label_*', 'email_bord_*', 'email_html_*', 'email_qpj_*', 'email_ipj_*', 'backup_*', 'lbc_catalogue', 'lbc_recon', 'harvest_*_seen_urls', 'harvest_*_wreq_*', 'harvest_*_pickup_points', 'ebay_categories'];
 export const SECRETS = ['ebay_tokens*', 'push_subs', 'vrm_photoroom_cle', 'photoroom_cle', 'vrm_widget_token', 'vrm_sms_token', 'jeton_*', 'vrm_coffre*'];
 const CLE_SECRETE = /^(access_token|refresh_token|csrf_token|id_token|client_secret|password|mot_de_passe|motDePasse|p256dh|auth|secret|cle_api|api_key|apiKey|token)$/i;
+// Les clés secrètes rangées COMME CHAMP (la ligne `main` porte `vrm_widget_token` et
+// `vrm_sms_token` : api/widget.js les y lit) partent aussi — les mêmes noms que `SECRETS`.
+const CLE_SECRETE_LIGNE = /^(ebay_tokens.*|push_subs|vrm_widget_token|vrm_sms_token|jeton_.*|vrm_coffre.*)$/i;
 export function sansSecrets(v, prof = 0) {
   if (prof > 60 || v === null || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map((x) => sansSecrets(x, prof + 1));
   const o = {};
-  for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k)) o[k] = sansSecrets(v[k], prof + 1);
+  for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k] = sansSecrets(v[k], prof + 1);
   return o;
 }
 const reMotif = (m) => new RegExp('^' + String(m).split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');

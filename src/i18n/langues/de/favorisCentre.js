@@ -104,6 +104,17 @@ export default {
   "fc.e.faute.variable": "Unbekannte Variable oder offene Klammer.",
   "fc.e.faute.risque": "Keine Links, E-Mails oder Telefonnummern: Vinted lehnt ab.",
   "fc.e.envoyerN": {"one": "An {n} senden", "other": "An {n} senden"},
+  "fc.e.risque": "{quoi}: „{mot}“. Entferne es: VRM schützt dein Konto.",
+  "fc.e.risque.telephone": "Eine Telefonnummer",
+  "fc.e.risque.email": "Eine E-Mail-Adresse",
+  "fc.e.risque.lien": "Ein Link zu einer anderen Seite",
+  "fc.e.risque.paiement": "Eine Zahlung außerhalb der Plattform",
+  "fc.e.risque.messagerie": "Ein anderer Messenger",
+  "fc.e.risque.hors": "Ein Verkauf außerhalb der Plattform",
+  "fc.e.risque.mainpropre": "Eine persönliche Übergabe",
+  "fc.e.risque.contrefacon": "Ein Fälschungswort",
+  "fc.e.titreSans": "Nachricht schreiben",
+  "fc.e.refusPorte": "Nichts wurde gesendet: {r}.",
   "fc.e.refus": "Nichts wurde gesendet. Versuche es erneut.",
   "fc.e.a": "An",
   "fc.e.message": "Nachricht",
@@ -134,4 +145,5 @@ export default {
   "fc.e.pq.sansPlancher": {"one": "{n} Artikel ohne Mindest- oder Einkaufspreis: das Angebot geht mit dem gewählten %.", "other": "{n} Artikel ohne Mindest- oder Einkaufspreis: das Angebot geht mit dem gewählten %."},
   "fc.compteurSur": {"one": "{fait} von {n} gesendet", "other": "{fait} von {n} gesendet"},
   "fc.prochainDans": "Nächster in",
+  "fc.msg.exclu": "Ausgeschlossen"
 };

@@ -22,7 +22,8 @@
 //  12. un passage de FOND déclaré accepte une réponse de moins de 15 s (31 oct.) ;
 //  13. une route qui DÉCLARE ses lignes (`vrmEcritLignes`) ne vide que ce qui peut les porter (intégration g1) ;
 //  14. deux lectures `no-store` parties au même moment n'en font qu'une ; jamais une réponse finie (4 déc.) ;
-//  15. jamais deux lectures identiques EN VOL : retirée par une écriture, la suivante attend sa fin puis part (5 déc.).
+//  15. jamais deux lectures identiques EN VOL : retirée par une écriture, la suivante attend sa fin puis part (5 déc.) ;
+//  16. un moteur monté en coulisses (27 déc.) ; 17. l'ouverture de l'app (28 déc.) ; 18. la veille retire ce qu'elle a vu écrit (28 déc.).
 //  `--prouve` réaffaiblit la règle (cinq mutations) et exige du ROUGE.
 //  Lancer : node scripts/audit-lectures-partagees.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
@@ -333,6 +334,47 @@ async function verifier(mod) {
     await lp3.fetch(P, H('A'));
     dit(G.appels.length === 4, '16d. ce moment ne dure pas plus de 10 s', G.appels.length);
   });
+  // 17. (28 déc., vitesse-reseau) L'OUVERTURE DE L'APP : pendant `ouverturePendant`, une lecture identique RÉUSSIE d'il y a 20 s sert (aucun
+  //     module ne relit la même adresse) ; un ÉCHEC n'est jamais gardé ; SON premier toucher y met fin ; au-delà de 40 s, plus rien.
+  await essaie('ouverture', async () => {
+    let t = 2e6; const P = BASE + '/rest/v1/app_data?id=eq.ouv&select=id'; const G = faux(); const lp4 = mod.creerLecturesPartagees(G.f, BASE, { maintenant: () => t });
+    const pause = () => new Promise((r) => setTimeout(r, 5));
+    if (lp4.ouverturePendant) lp4.ouverturePendant(40000);
+    G.servir(() => new Response('[{"id":"v"}]', { status: 200 }));
+    await lp4.fetch(P, H('A')); await pause();
+    t += 20000; await lp4.fetch(P, H('A'));
+    dit(G.appels.length === 1, '17a. à l’ouverture, une lecture identique réussie d’il y a 20 s sert', G.appels.length);
+    const Q = BASE + '/rest/v1/app_data?id=eq.ouv2&select=id';
+    G.servir(() => new Response('oups', { status: 522 }));
+    await lp4.fetch(Q, H('A')); await pause();
+    G.servir(() => new Response('[{"id":"w"}]', { status: 200 }));
+    t += 1000; const r2 = await lp4.fetch(Q, H('A'));
+    dit(G.appels.length === 3 && r2.status === 200, '17b. un échec à l’ouverture n’est jamais gardé : la lecture suivante réessaie', G.appels.length);
+    await pause(); t += 1000; lp4.invalider(); await lp4.fetch(P, H('A'));
+    dit(G.appels.length === 4, '17c. après un signal ou une écriture : jamais la lecture d’avant', G.appels.length);
+    await pause(); t += 5000; if (lp4.finFond) lp4.finFond(); await lp4.fetch(P, H('A'));
+    dit(G.appels.length === 5, '17d. SON premier toucher y met fin', G.appels.length);
+    let u = 3e6; const H2 = faux(); const lp5 = mod.creerLecturesPartagees(H2.f, BASE, { maintenant: () => u });
+    if (lp5.ouverturePendant) lp5.ouverturePendant(600000);
+    H2.servir(() => new Response('[{"id":"v"}]', { status: 200 }));
+    u += 41000; await lp5.fetch(P, H('A')); await pause(); u += 5000; await lp5.fetch(P, H('A'));
+    dit(H2.appels.length === 2, '17e. l’ouverture ne dure pas plus de 40 s', H2.appels.length);
+  });
+  // 18. (28 déc., vitesse-reseau) LA VEILLE A VU UNE LIGNE ÉCRITE (`neuf`) : toute lecture gardée qui peut la porter repart — une ligne d'un SITE
+  //     (fenêtre de 15 s) comprise, pas seulement les e-mails du serveur — et ceux qui gardent plus longtemps sont prévenus ; une autre ligne reste.
+  await essaie('veille precise', async () => {
+    let t = 4e6; const G = faux(); const lp6 = mod.creerLecturesPartagees(G.f, BASE, { maintenant: () => t });
+    const S = BASE + '/rest/v1/app_data?id=eq.ebay_listings&select=id', A = BASE + '/rest/v1/app_data?id=eq.autre_ligne&select=id';
+    G.servir(() => new Response('[{"id":"v"}]', { status: 200 }));
+    await lp6.fetch(S, H('A')); await lp6.fetch(A, H('A')); await new Promise((r) => setTimeout(r, 5));
+    const vus = []; lp6.abonner('app_data?id=eq.ebay_listings&select=id', (info) => vus.push(info));
+    t += 1000; lp6.neuf(['ebay_listings']);
+    await lp6.fetch(S, H('A')); await lp6.fetch(A, H('A'));
+    const nS = G.appels.filter((x) => x.url === S).length, nA = G.appels.filter((x) => x.url === A).length;
+    dit(nS === 2, '18a. la veille voit `ebay_listings` écrite : sa lecture gardée repart', nS);
+    dit(nA === 1, '18b. … une autre ligne reste partagée', nA);
+    dit(vus.length === 1 && vus[0] && Array.isArray(vus[0].ids) && vus[0].ids[0] === 'ebay_listings', '18c. … et ceux qui gardent plus longtemps sont prévenus de CETTE ligne', JSON.stringify(vus));
+  });
   return { ko, echecs };
 }
 
@@ -343,7 +385,8 @@ async function verifier(mod) {
   let ko = r.ko;
   if (process.argv.includes('--prouve')) {
     const MUT = {
-      'echec-garde': [/if \(!r \|\| !r\.ok \|\| monGen !== gen\) \{ cache\.delete\(cle\); return; \}/, 'if (monGen !== gen) { cache.delete(cle); return; }'],
+      // (28 déc.) le motif suit le code d'aujourd'hui (la génération du serveur, 27 déc.) : la même règle, « un échec n'est jamais gardé ».
+      'echec-garde': [/if \(!r \|\| !r\.ok \|\| \(servi \? monGs !== genServeur : monGen !== gen\)\) \{ cache\.delete\(cle\); return; \}/, 'if ((servi ? monGs !== genServeur : monGen !== gen)) { cache.delete(cle); return; }'],
       'sans-session': [/const cle = url \+ '\\n' \+ ENTETES_CLE\.map\(\(n\) => lireEntete\(h, n\)\)\.join\('\\n'\);/, "const cle = url;"],
       'route-ignoree': [/const versRoute = [^;]+;/, 'const versRoute = false;'],
       'vol-sans-fin': [/date - v\.debut >= volMax|maintenant\(\) - e\.debut < volMax/g, m => m.startsWith('date') ? 'false' : 'true'],
@@ -362,6 +405,10 @@ async function verifier(mod) {
       'no-store-sans-borne': [/maintenant\(\) - e\.debut <= JOINT_STRICT_MS/, 'true'],
       'deux-en-vol': [/const avant = strict \? null : retirees\.get\(cle\);/, 'const avant = null;'],
       'attente-sans-borne': [/new Promise\(\(ok\) => setTimeout\(ok, attenteVol\)\)/, 'new Promise(() => {})'],
+      'ouverture-sans-borne': [/Math\.min\(OUVERTURE_MAX_MS, Number\(ms\) \|\| 0\)/, 'Number(ms) || 0'],
+      'ouverture-absente': [/const ouverturePendant = \(ms\) => \{[^\n]*\};/, 'const ouverturePendant = () => {};'],
+      'veille-serveur-seul': [/const l = \(Array\.isArray\(ids\) \? ids : \[\]\)\.map\(String\)\.filter\(Boolean\);/, 'const l = (Array.isArray(ids) ? ids : []).map(String).filter((x) => RE_LIGNE_SERVEUR.test(x));'],
+      'veille-muette': [/ prevenir\(\(c\) => lecturePeutPorter\(c, l\), \{ ids: l \}\); \};/, ' };'],
       'ecriture-ignoree': [/      vider\(\);\n      const p = fetchOrig\(input, init\);\n      Promise\.resolve\(p\)\.then\(vider, vider\);\n      return p;/, '      return fetchOrig(input, init);'],
     };
     for (const [nom, [re, rep]] of Object.entries(MUT)) {

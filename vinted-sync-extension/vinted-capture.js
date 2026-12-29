@@ -16,6 +16,10 @@
   if (window.__vrmCaptureLoaded) return;
   window.__vrmCaptureLoaded = true;
   const vivant = () => { try { return !!(chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
+  // 29 déc. (revue ext-panneau) : hors français, les textes posés sur le formulaire de Vinted dans la langue du navigateur
+  //   (VRM_UI.T, clés `vc29_*`) ; en français, le texte d'origine tel quel.
+  const UI7 = globalThis.VRM_UI, FR7 = !UI7 || typeof UI7.langue !== 'function' || UI7.langue() === 'fr';
+  const TC = (k, fr, v) => (FR7 ? fr : UI7.T(k, v));
   // 5.361 (revue, 110-115 — famille « minuteries et écouteurs orphelins ») :
   // une minuterie permanente de la page s'ARRÊTE quand l'extension a été mise à
   // jour ou retirée (`chrome.runtime.id` disparu) — sinon elle tournait pour
@@ -244,8 +248,8 @@
     if (resa && resa.raison === 'ecrit') { if (deja) deja.remove(); return; }
     if (deja && b && deja.previousElementSibling === b) return;
     if (deja) deja.remove();
-    const texte = resa && resa.ok && resa.numero ? `N°${resa.numero} réservé` : 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM';
-    const e = pilule(texte, resa && resa.ok ? 'Ce numéro est réservé pour cette annonce : VRM le lui donnera après la publication.' : '');
+    const texte = resa && resa.ok && resa.numero ? TC('vc29_reserve', `N°${resa.numero} réservé`, { n: resa.numero }) : TC('vc29_pas_reserve', 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM');
+    const e = pilule(texte, resa && resa.ok ? TC('vc29_reserve_t', 'Ce numéro est réservé pour cette annonce : VRM le lui donnera après la publication.') : '');
     e.setAttribute('data-vrm-num-depot', resa && resa.ok ? String(resa.numero) : 'pas-su');
     e.style.whiteSpace = 'normal'; e.style.maxWidth = 'min(100%, 320px)'; e.style.lineHeight = '1.3';
     if (!(resa && resa.ok)) e.style.borderColor = '#B45309';
@@ -302,12 +306,12 @@
     sr.appendChild(st);
     const b = document.createElement('div'); b.className = 'b';
     const t = document.createElement('div'); t.className = 't'; const marque = document.createElement('i'); marque.textContent = 'VRM'; marque.setAttribute('aria-hidden', 'true');
-    t.append(marque, document.createTextNode(`${vues.length} point${vues.length > 1 ? 's' : ''} à vérifier (tu peux publier)`)); b.appendChild(t);
+    t.append(marque, document.createTextNode(TC(vues.length > 1 ? 'vc29_points_n' : 'vc29_points_1', `${vues.length} point${vues.length > 1 ? 's' : ''} à vérifier (tu peux publier)`, { n: vues.length }))); b.appendChild(t);
     for (const a of vues) {
       const l = document.createElement('div'); l.className = 'l';
       const x = document.createElement('div'); x.className = 'x'; x.textContent = a.texte; l.appendChild(x);
       if (a.pourquoi) { const p = document.createElement('div'); p.className = 'p'; p.textContent = a.pourquoi; l.appendChild(p); }
-      const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Ne plus me le dire'; c.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); couperLocale(a.code); }); l.appendChild(c);
+      const c = document.createElement('button'); c.type = 'button'; c.textContent = TC('vc29_plus_dire', 'Ne plus me le dire'); c.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); couperLocale(a.code); }); l.appendChild(c);
       b.appendChild(l);
     }
     sr.appendChild(b);
@@ -366,6 +370,7 @@
     if (!r || !r.ok) { items.forEach((x) => demandes.items.delete(x)); convs.forEach((x) => demandes.convs.delete(x)); txs.forEach((x) => demandes.txs.delete(x)); return; }
     Object.assign(connus.items, r.items || {}); Object.assign(connus.convs, r.convs || {}); Object.assign(connus.txs, r.txs || {});
   }
+  const posees = new WeakMap();   // lien → sa pastille
   function poserSurLiens() {
     suivrePageNumeros();
     for (const a of document.querySelectorAll('a[href*="/items/"], a[href*="/inbox/"], a[href*="/transactions/"]')) {
@@ -376,15 +381,17 @@
       if (!n) { m = /\/transactions\/(\d{4,15})/.exec(h); n = m && connus.txs[m[1]]; }
       if (!n) continue;
       const cle = (m ? m[0] : h);
+      const deja = posees.get(a); if (deja && deja.isConnected && deja.getAttribute('data-vrm-num-pour') === cle) continue;   // (27 déc.) sa pastille est sur la carte : rien à remesurer
       const pa = getComputedStyle(a).position;
       if (a.querySelector('img') || pa === 'absolute' || pa === 'fixed' || a.getBoundingClientRect().height > 80) {
         const c = carteDe(a);
-        if (c !== a && c.querySelector('[data-vrm-num-pour="' + cle + '"]')) continue;   // déjà posée sur la carte
-        const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
+        const la = c !== a && c.querySelector('[data-vrm-num-pour="' + cle + '"]');
+        if (la) { posees.set(a, la); continue; }   // déjà posée sur la carte
+        const e = pilule(`N°${n}`, TC('vc29_num_article', `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`));
         e.setAttribute('data-vrm-num-pour', cle);
-        epingler(e, a); c.appendChild(e);
+        epingler(e, a); c.appendChild(e); posees.set(a, e);
       } else {
-        const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
+        const e = pilule(`N°${n}`, TC('vc29_num_article', `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`));
         e.style.setProperty('margin-left', '6px', 'important'); e.style.setProperty('vertical-align', 'middle', 'important');
         a.appendChild(e);
       }
@@ -399,7 +406,7 @@
     if (!n) { if (deja) deja.remove(); return; }
     if (deja && deja.getAttribute('data-vrm-num-page') === String(n)) return;
     if (deja) deja.remove();
-    const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
+    const e = pilule(`N°${n}`, TC('vc29_num_article', `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`));
     e.setAttribute('data-vrm-num-page', String(n));
     const h1 = document.querySelector('h1');
     if (h1 && !conv) { e.style.marginLeft = '8px'; e.style.verticalAlign = 'middle'; h1.appendChild(e); }
@@ -407,9 +414,16 @@
   }
   let dernierChemin = '';
   // Une paire numérotée pendant qu'on regarde : on redemande ce qui n'était pas connu.
-  minuterieVivante(() => { demandes.items.clear(); demandes.convs.clear(); demandes.txs.clear(); }, 60000);
+  // (27 déc., audit panneau) SEULEMENT ce qui n'était pas connu, et sur un onglet qu'on regarde : chaque onglet masqué faisait relire
+  // toute la base chaque minute. Un N° déjà affiché est revérifié toutes les 10 min (il peut changer : doublon réglé).
+  let tourNumeros = 0;
+  minuterieVivante(() => {
+    if (document.hidden) return;
+    const tout = ++tourNumeros % 10 === 0;
+    for (const f of ['items', 'convs', 'txs']) for (const id of [...demandes[f]]) if (tout || !connus[f][id]) demandes[f].delete(id);
+  }, 60000);
   minuterieVivante(async () => {
-    if (!vivant()) return;
+    if (!vivant() || (document.hidden && !estDepot())) return;   // un dépôt en cours réserve son N° même en arrière-plan
     if (location.pathname !== dernierChemin) { dernierChemin = location.pathname; resaDemandee = estDepot() ? resaDemandee : false; }
     try { await poserNumeroDepot(); await completer(); poserSurLiens(); poserSurPage(); } catch (_) {}
     try { await verifierDepot(); } catch (_) {}

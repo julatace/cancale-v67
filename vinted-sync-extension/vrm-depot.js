@@ -51,6 +51,8 @@
     brPublierN: { fr: 'Publier N°{n}', en: 'Publish No. {n}', es: 'Publicar N.º {n}', it: 'Pubblica N. {n}', de: 'Nr. {n} veröffentlichen' },
     brPublierQ: { fr: 'Mettre en ligne le brouillon N°{n} ? Il sera visible des acheteurs.', en: 'Put draft No. {n} online? Buyers will see it.', es: '¿Publicar el borrador N.º {n}? Será visible para los compradores.', it: 'Mettere online la bozza N. {n}? Sarà visibile agli acquirenti.', de: 'Entwurf Nr. {n} veröffentlichen? Käufer sehen ihn dann.' },
     brPublie: { fr: 'N°{n} est en ligne.', en: 'No. {n} is online.', es: 'N.º {n} está en línea.', it: 'N. {n} è online.', de: 'Nr. {n} ist online.' },
+    brMuette: { fr: 'L’extension n’a pas répondu.', en: 'The extension did not answer.', es: 'La extensión no respondió.', it: 'L’estensione non ha risposto.', de: 'Die Erweiterung hat nicht geantwortet.' },
+    brRienParti: { fr: 'L’extension n’a pas répondu : rien n’est parti.', en: 'The extension did not answer: nothing was sent.', es: 'La extensión no respondió: no se envió nada.', it: 'L’estensione non ha risposto: non è partito nulla.', de: 'Die Erweiterung hat nicht geantwortet: nichts wurde gesendet.' },
     brSeul: { fr: 'Préparé seul', en: 'Prepared automatically', es: 'Preparado solo', it: 'Preparata da sola', de: 'Automatisch vorbereitet' },
     brPrixMini: { fr: 'Dis d’abord ton prix minimum pour cette paire (ou « Passer »).', en: 'First give your minimum price for this item (or “Skip”).', es: 'Indica primero tu precio mínimo para este artículo (o «Omitir»).', it: 'Indica prima il tuo prezzo minimo per questo articolo (o «Salta»).', de: 'Gib zuerst deinen Mindestpreis an (oder „Überspringen“).' },
     brPrixMini_art: { fr: "Dis d’abord ton prix minimum pour cet article (ou « Passer »).", en: "First give your minimum price for this item (or “Skip”).", es: "Indica primero tu precio mínimo para este artículo (o «Omitir»).", it: "Indica prima il tuo prezzo minimo per questo articolo (o «Salta»).", de: "Gib zuerst deinen Mindestpreis an (oder „Überspringen“)." },
@@ -179,7 +181,7 @@
       demander({ from: 'vrm-badge', action: 'depotFiches' }, (r) => {
         enVol = false;
         if (r && r.ok) { fiches = r.fiches || []; aPreparer = Number(r.aPreparer) || 0; erreur = ''; for (const id of [...sel]) if (!fiches.some((f) => f.id === id && !f.depose)) sel.delete(id); }
-        else { if (fiches === undefined) fiches = null; erreur = (r && r.raison) || 'L’extension n’a pas répondu.'; }
+        else { if (fiches === undefined) fiches = null; erreur = (r && r.raison) || T('brMuette'); }
         lot = r && r.lot ? r.lot : lot;
         suivre(); rendre();
       });
@@ -290,7 +292,7 @@
         const lancer = () => demander({ from: 'vrm-badge', action: 'depotLancer', ids, mode, confirme: true }, (r) => {
           envoi = false;
           if (r && r.ok) { lot = r.lot; recap = false; sel.clear(); refus = null; pm = {}; pmPour = ''; suivre(); }
-          else refus = (r && r.raison) || 'L’extension n’a pas répondu : rien n’est parti.';
+          else refus = (r && r.raison) || T('brRienParti');
           rendre();
         });
         const PMU = UI && UI.PRIX_MINI;
@@ -317,7 +319,7 @@
         const publier = () => demander({ from: 'vrm-badge', action: 'depotPublierUn', id, confirme: true, ...(passe ? { sansPrixMini: true } : {}) }, (r) => {
           envoi = false;
           if (r && r.ok) { pubEtat = { id, ok: true }; pubUn = ''; pm = {}; pmPour = ''; charger(true); }
-          else pubEtat = { id, ok: false, code: (r && r.code) || '', texte: r && r.code === 'prix-mini' ? T('brPrixMini') : ((r && r.raison) || 'L’extension n’a pas répondu : rien n’est parti.') };
+          else pubEtat = { id, ok: false, code: (r && r.code) || '', texte: r && r.code === 'prix-mini' ? T('brPrixMini') : ((r && r.raison) || T('brRienParti')) };
           rendre();
         });
         if (!rep7.length) { publier(); return; }

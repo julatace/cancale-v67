@@ -76,9 +76,12 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
   s.listen(PORT, '127.0.0.1', () => ok(s)); });
 
 // ── Les mesures visuelles ──
+// Cible : 44 au doigt, 32 à la souris (le `compact` de NATIF.md ; la refonte de l'ordinateur du 26 déc. pose 36 aux champs et à la
+// croix des feuilles quand le pointeur est fin, 44 dès qu'il est au doigt : src/natif/refonte-reglages.css).
 const CIBLES = () => { const out = []; const box = document.querySelector('[data-p2]'); if (!box) return ['pas de feuille'];
+  const MIN = matchMedia('(hover: none), (pointer: coarse)').matches ? 44 : 32;
   for (const el of box.querySelectorAll('button, [role="tab"], select, input:not([type="checkbox"]), textarea, a')) { const b = el.getBoundingClientRect(); if (b.width <= 1 || b.height <= 1 || el.disabled) continue;
-    if (b.height < 44 - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
+    if (b.height < MIN - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
   return out; };
 const TEINTES = () => { const mal = []; const box = document.querySelector('[data-p2]'); if (!box) return ['pas de feuille'];
   const interdite = (rgb) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); if (!m) return false; const [r, g, b] = m.slice(1).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.25) return false;
@@ -89,7 +92,7 @@ const TEINTES = () => { const mal = []; const box = document.querySelector('[dat
 const DEBORD = () => { const f = document.querySelector('.p2-feuille .n-feuille-corps'); return f ? f.scrollWidth - f.clientWidth : 0; };
 const PLEINS = () => [...document.querySelectorAll('[data-p2] [data-n-variante="plein"], [data-p2] .n-bouton-plein')].filter((e) => e.getBoundingClientRect().width > 0).length;
 async function visuels(page, nom) {
-  dit(!(await page.evaluate(CIBLES)).length, `${nom} : cibles ≥ 44`, await page.evaluate(CIBLES));
+  dit(!(await page.evaluate(CIBLES)).length, `${nom} : cibles ≥ 44 au doigt, ≥ 32 à la souris`, await page.evaluate(CIBLES));
   dit((await page.evaluate(DEBORD)) <= 0, `${nom} : aucun débordement`, await page.evaluate(DEBORD));
   dit(!(await page.evaluate(TEINTES)).length, `${nom} : ni orange ni violet`, await page.evaluate(TEINTES));
   dit((await page.evaluate(PLEINS)) <= 1, `${nom} : un seul plein`, await page.evaluate(PLEINS));
@@ -107,9 +110,9 @@ async function page0(nav, { largeur = 390, tactile = true, sombre = false, query
   await page.waitForSelector('[data-banc-pret]');
   return { ctx, page, erreurs };
 }
-async function ouvrir(page, { porte = { 'vinted:111': true, 'ebay:principal': true }, proprio = true, plan = null, article = true, sites = ['vinted', 'ebay'] } = {}) {
-  await page.evaluate(({ porte, proprio, plan, article, sites }) => { window.__poserPorte(porte); window.__proprio(proprio); window.__plan = plan;
-    window.__ouvrir({ article: article ? { id: 'p2art214' } : null, sites, depuis: 'creer', sourceRect: { x: 10, y: 20, width: 48, height: 48 } }); }, { porte, proprio, plan, article, sites });
+async function ouvrir(page, { porte = { 'vinted:111': true, 'ebay:principal': true }, proprio = true, plan = null, article = true, sites = ['vinted', 'ebay'], ouvertes = null } = {}) {
+  await page.evaluate(({ porte, proprio, plan, article, sites, ouvertes }) => { window.__poserPorte(porte); window.__proprio(proprio); if (ouvertes) window.__ouvertesServeur(ouvertes); window.__plan = plan;
+    window.__ouvrir({ article: article ? { id: 'p2art214' } : null, sites, depuis: 'creer', sourceRect: { x: 10, y: 20, width: 48, height: 48 } }); }, { porte, proprio, plan, article, sites, ouvertes });
   await page.waitForSelector('[data-p2]');
   await attendre(150);
 }
@@ -272,8 +275,15 @@ async function scenarios(nav, { captures = false } = {}) {
     await ctx.close(); });
 
   // ── G. eBay fermé au client ──
-  await bloc('scénario 7', async () => { const { ctx, page } = await page0(nav);
+  // (28 déc.) Depuis le 24 déc. (ebay-lancement), eBay est ouvert à TOUS (api/_lib/plateformes-ouvertes.js, PLATEFORMES_POUR_TOUS) :
+  // G0 un client a la case eBay ouverte ; G la porte « Bientôt » se joue par ce que le serveur dit fermé pour sa session.
+  await bloc('scénario 7a', async () => { const { ctx, page } = await page0(nav);
     await ouvrir(page, { proprio: false });
+    const c = await page.evaluate(() => ({ ferme: document.querySelector('[data-p2-case="ebay"]').getAttribute('data-p2-ferme'), coche: document.querySelector('[data-p2-case="ebay"] input').checked }));
+    dit(c.ferme !== '1' && c.coche, 'G0 : client, eBay ouvert à tous ⇒ case eBay ouverte et cochée', c);
+    await ctx.close(); });
+  await bloc('scénario 7', async () => { const { ctx, page } = await page0(nav);
+    await ouvrir(page, { proprio: false, ouvertes: ['vinted'] });
     const c = await page.evaluate(() => ({ ferme: document.querySelector('[data-p2-case="ebay"]').getAttribute('data-p2-ferme'), coche: document.querySelector('[data-p2-case="ebay"] input').checked, vinted: document.querySelector('[data-p2-case="vinted"] input').checked }));
     dit(c.ferme === '1' && !c.coche && c.vinted, 'G : client ⇒ eBay « Bientôt », pas coché ; Vinted l’est', c);
     await allerA(page, 'apercu'); await publier(page); await attendre(300);

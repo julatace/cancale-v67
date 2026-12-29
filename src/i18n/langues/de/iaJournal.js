@@ -34,6 +34,8 @@ export default {
   "iaJ.passu": "Protokoll nicht gelesen",
   "iaJ.depuis": "Seit {d} notiert, 30 Tage lang",
   "iaJ.effacer": "Löschen",
+  "iaJ.effacerRate": "Nicht gelöscht: versuch es noch mal.",
+  "iaJ.cetArticle": "diesen Artikel",
   "iaJ.effacer_t": "Dieses Protokoll löschen?",
   "iaJ.aujourdhui": "Heute",
   "iaJ.plus": "Mehr anzeigen",

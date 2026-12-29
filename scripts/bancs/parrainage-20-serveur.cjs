@@ -511,15 +511,15 @@ const facture = (client, o = {}) => {
     const code = (await vue(p)).code;
     await appel({ method: 'POST', mode: 'parrainage', headers: session(f), corps: { action: 'rattacher', code } });
     stripe = [];
-    const c1 = await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true } });
+    const c1 = await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true, risques: true } });
     const s1 = stripe.find((x) => x.chemin === 'checkout/sessions' && x.m === 'POST');
     dit(c1.code === 200 && s1 && s1.corps.get('discounts[0][coupon]') === 'VRM_PARRAINAGE_10', 'le paiement du filleul porte le coupon −10 %', c1.code + ' ' + (s1 && s1.corps.toString().slice(0, 120)));
     dit(coupons.VRM_PARRAINAGE_10 && coupons.VRM_PARRAINAGE_10.percent_off === 10 && coupons.VRM_PARRAINAGE_10.duration === 'repeating' && coupons.VRM_PARRAINAGE_10.duration_in_months === 1, 'coupon créé chez Stripe : 10 %, un mois (jamais consommé par la facture à 0 € de l’essai)');
     stripe = [];
-    await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true } });
+    await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true, risques: true } });
     dit(!stripe.some((x) => x.chemin === 'coupons' && x.m === 'POST'), 'un 2e paiement ne recrée pas le coupon');
     const seul = nouveauCompte(702); stripe = [];
-    await appel({ method: 'POST', mode: 'checkout', headers: session(seul), corps: { cgv: true, accesImmediat: true } });
+    await appel({ method: 'POST', mode: 'checkout', headers: session(seul), corps: { cgv: true, accesImmediat: true, risques: true } });
     dit(!stripe.find((x) => x.chemin === 'checkout/sessions' && x.m === 'POST').corps.get('discounts[0][coupon]'), 'un compte sans parrain : aucune remise');
     // Un compte venu par un code partenaire (coupon LEO50) : le coupon partenaire seul, jamais les deux.
     const rc = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'creer', nom: 'Leo', code: 'LEO' } });
@@ -530,7 +530,7 @@ const facture = (client, o = {}) => {
     await appel({ method: 'POST', mode: 'partenaire', headers: session(pf), corps: { action: 'rattacher', code: 'LEO' } });
     db.t.parrainages.push({ filleul: pf, parrain: p, code, inscrit: iso(NOW) });   // forcé : la base ne devrait jamais l'avoir
     stripe = [];
-    await appel({ method: 'POST', mode: 'checkout', headers: session(pf), corps: { cgv: true, accesImmediat: true } });
+    await appel({ method: 'POST', mode: 'checkout', headers: session(pf), corps: { cgv: true, accesImmediat: true, risques: true } });
     const s3 = stripe.find((x) => x.chemin === 'checkout/sessions' && x.m === 'POST');
     dit(s3 && s3.corps.get('discounts[0][coupon]') === 'LEO50' && !s3.corps.get('discounts[1][coupon]') && !s3.corps.toString().includes('VRM_PARRAINAGE_10'), 'code partenaire : son coupon seul, jamais cumulé avec −10 %', s3 && [...s3.corps.entries()].filter(([k]) => /discount|coupon|promotion/.test(k)).map((e) => e.join('=')).join(' ') || 'aucune remise');
   });

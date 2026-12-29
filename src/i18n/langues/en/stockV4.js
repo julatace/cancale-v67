@@ -15,6 +15,8 @@ export default {
   "v4st.crochetX": "{m} · hook {n}",
   "v4st.caseX": "{m} · slot {n}",
   "v4st.aRanger": "To put away",
+  "v4st.aRangerRien": "Nothing to put away: every item has its place",
+  "v4st.aRangerPasSu": "Not known yet: reading is not finished",
   "v4st.aucunRange": "None put away",
   "v4st.vide.titre": "No furniture yet",
   "v4st.vide.ligne": "Create a piece to store your items.",

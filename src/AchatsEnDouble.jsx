@@ -25,27 +25,27 @@ export function AchatsEnDouble({ groupes = [], masques = [], onGarder, onReaffic
     <section className="vrm-doubles" data-achats-doubles={n} aria-label={tr('td.achatsSaisisDeuxFois')}>
       {n > 0 && <header className="vrm-doubles-tete">
         <span className="vrm-doubles-pastille" aria-hidden="true">{n}</span>
-        <span className="vrm-doubles-titre">{n > 1 ? 'Achats saisis deux fois' : 'Achat saisi deux fois'}</span>
+        <span className="vrm-doubles-titre">{tr('ra29.dbl.titre', { n })}</span>
       </header>}
       {(groupes || []).map((g) => (
         <div key={g.ref} className="vrm-doubles-groupe" data-double-ref={g.ref} data-double-n={g.achats.length}>
-          <p className="vrm-doubles-ref">Même n° <b>{refCourte(g.ref)}</b> · garde le bon</p>
+          <p className="vrm-doubles-ref">{tr('ra29.dbl.memeNo')} <b>{refCourte(g.ref)}</b> · {tr('ra29.dbl.gardeBon')}</p>
           <div className="vrm-doubles-paire">
             {g.achats.map((a) => {
               const src = photo ? photo(a) : '';
               const t = quand ? quand(a) : null;
               const cpt = compte ? compte(a) : '';
-              const ou = a.source === 'vinted' ? (cpt ? `Vinted · ${cpt}` : 'Vinted') : (String((a.achat && a.achat.source) || '').trim() || 'Hors plateforme');
+              const ou = a.source === 'vinted' ? (cpt ? `Vinted · ${cpt}` : 'Vinted') : (String((a.achat && a.achat.source) || '').trim() || tr('ra29.dbl.horsPlateforme'));
               return (
                 <article key={a.id} className="vrm-doubles-fiche" data-double-achat={a.id} data-double-source={a.source}>
                   <span className="vrm-doubles-photo">
                     {src && Photo ? <Photo src={src} alt="" loading="lazy" decoding="async"/> : (Icon ? <Icon name={a.source === 'vinted' ? 'bag' : 'tag'} size={22}/> : null)}
                   </span>
-                  <span className="vrm-doubles-nom">{(a.achat && a.achat.title) || 'Achat'}</span>
+                  <span className="vrm-doubles-nom">{(a.achat && a.achat.title) || tr('ra29.dbl.achat')}</span>
                   <span className="vrm-doubles-ou">{ou}</span>
                   <span className="vrm-doubles-prix" data-double-prix={prixAchat ? String(prixAchat(a) ?? '') : ''}>{eur(prixAchat ? prixAchat(a) : null)}</span>
                   {t ? <span className="vrm-doubles-date">{jour(t)}</span> : <span className="vrm-doubles-date">—</span>}
-                  <button type="button" className="vrm-doubles-garder" data-double-garder={a.id} onClick={() => onGarder && onGarder(g, a.id)}>Garder celle-ci</button>
+                  <button type="button" className="vrm-doubles-garder" data-double-garder={a.id} onClick={() => onGarder && onGarder(g, a.id)}>{tr('ra29.dbl.garder')}</button>
                 </article>
               );
             })}
@@ -53,11 +53,11 @@ export function AchatsEnDouble({ groupes = [], masques = [], onGarder, onReaffic
         </div>
       ))}
       {m > 0 && <details className="vrm-doubles-masques" data-doubles-masques={m}>
-        <summary>{m > 1 ? `${m} achats masqués comme double` : '1 achat masqué comme double'}</summary>
+        <summary>{tr('ra29.dbl.masques', { n: m })}</summary>
         {masques.map((b) => (
           <div key={b.id} className="vrm-doubles-masque" data-double-masque={b.id}>
-            <span className="vrm-doubles-masque-nom">{b.title || 'Achat'}</span>
-            <button type="button" className="vrm-lien-action" data-double-reafficher={b.id} onClick={() => onReafficher && onReafficher(b.id)}>Réafficher</button>
+            <span className="vrm-doubles-masque-nom">{b.title || tr('ra29.dbl.achat')}</span>
+            <button type="button" className="vrm-lien-action" data-double-reafficher={b.id} onClick={() => onReafficher && onReafficher(b.id)}>{tr('ra29.dbl.reafficher')}</button>
           </div>
         ))}
       </details>}

@@ -144,7 +144,7 @@ export default {
   "egm.mini.aConfirmer": {"one": "{n} da confermare", "other": "{n} da confermare"},
   "egm.mini.pourquoi": "Perché",
   "egm.mini.aConfirmerPourquoi": "Letti più di 24 h fa: né contati né elencati. Apri il tuo guardaroba su vinted.fr per rileggerli.",
-  "egalite.jamaisLu": "Non ancora letto",
+  "egalite.jamaisLu": "I tuoi annunci non sono ancora letti",
   "egalite.jamaisLu.ligne": "Apri il tuo guardaroba Vinted: l’estensione lo legge.",
   "egalite.jamaisLu.pied": "Non ancora letto: {noms}"
 };

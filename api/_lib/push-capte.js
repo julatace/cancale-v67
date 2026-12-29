@@ -30,6 +30,7 @@
 
 import { sendPushToAll, prefsDuVendeur, langueDuVendeur } from './push.js';
 import { modifierCas } from './suivi-vinted.js';
+import { estConv, nomConv, filtreFil, memeConv } from './conv-vinted.js';   // (27 déc.) son n° OU son uuid
 import { vuDeConversation, dejaSonneAilleurs, noterCapteSonne } from './push-serveur.js';   // (30 nov.) un message, une notification
 import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
@@ -114,8 +115,8 @@ export function evenementCapte(x) {
   if (p === 'vinted') {
     if (!/^\d{1,20}$/.test(c)) return null;
     if (s === 'vente') return /^\d{1,20}$/.test(id) ? { s, p, c, id, tx: id } : null;
-    const m = /^(\d{1,20})@(.{1,40})$/.exec(id);
-    if (!m) return null;
+    const m = /^([\da-f-]{1,36})@(.{1,40})$/i.exec(id);
+    if (!m || !estConv(m[1])) return null;
     if (s === 'offre') return /^\d{1,20}$/.test(m[2]) ? { s, p, c, id, conv: m[1], oid: m[2] } : null;
     return RE_ISO.test(m[2]) ? { s, p, c, id, conv: m[1], at: m[2] } : null;
   }
@@ -197,10 +198,10 @@ async function relireCapteVinted(e, une) {
       return { d: { titre: propre(o.title, 70), taille: tailleDe(o), prix: prixDe(o.price), photo: photoCommandeVinted(o) }, quand: quandVente(o.date, o.status) };
     }
     if (e.s === 'offre') {
-      const rows = await une('conv:' + e.c + ':' + e.conv, `app_data?id=eq.harvest_${e.c}_conv_${e.conv}&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`);
+      const rows = await une('conv:' + e.c + ':' + e.conv, `app_data?${filtreFil(e.c, e.conv)}&select=cid:data->payload->conversation->>id,uu:data->payload->conversation->>uuid,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`);
       if (rows === null) return null;
       const r = rows[0];
-      if (!r || str(r.cid) !== e.conv) return { rien: 'conversation' };
+      if (!memeConv(r, e.conv)) return { rien: 'conversation' };
       const opp = r.opp != null && r.opp !== '' ? Number(r.opp) : null;
       // L'offre de CETTE conversation, par SON n°, faite par l'autre personne, encore en attente
       // (la règle de l'extension `derniereOffreEnAttente` : statut 10, pas « acceptée / refusée / expirée »).
@@ -214,7 +215,7 @@ async function relireCapteVinted(e, une) {
     const rows = await une('inbox:' + e.c, `app_data?id=eq.harvest_${e.c}_inbox&select=${idx('c', 'data->payload->conversations', INBOX_RELUE)}`);
     if (rows === null) return null;
     const r0 = rows[0] || {};
-    const cv = Object.keys(r0).map((k) => r0[k]).find((x) => x && typeof x === 'object' && str(x.id) === e.conv);
+    const cv = Object.keys(r0).map((k) => r0[k]).find((x) => x && typeof x === 'object' && memeConv({ cid: x.id, uu: x.uuid }, e.conv));
     if (!cv || cv.unread !== true) return { rien: 'pas-non-lu' };
     return { d: { pseudo: pseudoSur(cv.opposite_user && cv.opposite_user.login), titre: propre(cv.item_title || (cv.item && cv.item.title), 70) } };
   }

@@ -11,16 +11,20 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 // de la nouvelle qui la reprend par `recreeDe`) est UNE paire : pas de question
 // « porté par deux paires ». `--prouve` : la mutation (on recompte les fiches)
 // doit rendre l'audit rouge.
-const MUTATION = (s) => s.replace('    for (const k of Object.keys(parCle)) parCle[k] = pairesDe(parCle[k]);\n', '');
+// (28 déc., lot tampon) La règle (deux paires sous un N°, à vérifier) vit dans src/impression/numerosDouteux.js, partagée avec
+// l'extension : `confirmerNumerosAVerifier` l'appelle. Le banc l'exécute AVEC elle ; la mutation (on recompte les fiches) la vise.
+const MUTATION = (s) => s.replace('const p = pairesDe(parCle[k]);', 'const p = parCle[k].map((x) => x.f);');
 const PROUVE = process.argv.includes('--prouve');
-const APP0 = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx'), 'utf8');
-const APP = PROUVE ? MUTATION(APP0) : APP0;
-if (PROUVE && APP === APP0) { console.log('❌ la mutation ne s\'applique plus (texte changé)'); process.exit(1); }
+const APP = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx'), 'utf8');
+const ND0 = fs.readFileSync(path.join(__dirname, '..', 'src', 'impression', 'numerosDouteux.js'), 'utf8');
+const ND = (PROUVE ? MUTATION(ND0) : ND0).replace(/^export /gm, '');
+if (PROUVE && ND === ND0.replace(/^export /gm, '')) { console.log('❌ la mutation ne s\'applique plus (texte changé)'); process.exit(1); }
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log(`${c ? '✅' : '❌'} ${m}${d ? ' — ' + d : ''}`); };
 const prend = (re, nom) => { const m = APP.match(re); if (!m) { dit(false, `${nom} trouvé dans App.jsx`); return ''; } return m[0]; };
 
 const code = [
+  ND,
   prend(/const cleNum = \(v\) => \{[\s\S]*?\n\};/, 'cleNum'),
   prend(/const PANNE_NUMEROS = \{[^\n]*\};/, 'PANNE_NUMEROS'),
   prend(/const ficheAVerifier = \(f\) => \{[\s\S]*?\n\};/, 'ficheAVerifier'),

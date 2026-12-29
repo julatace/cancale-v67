@@ -300,7 +300,7 @@ const facture = (client, o = {}) => {
     ok -= CL.length;
     db.t.partenaire_filleuls.forEach((l) => { l.inscrit = iso(NOW - 24 * J); });
     stripe = [];
-    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(CL[0]), corps: { cgv: true, accesImmediat: true } });
+    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(CL[0]), corps: { cgv: true, accesImmediat: true, risques: true } });
     const s0 = stripe.find((x) => x.chemin === 'checkout/sessions');
     dit(co.code === 200 && s0 && s0.corps.get('discounts[0][coupon]') === 'VRM_PARRAINAGE_10' && !s0.corps.get('discounts[1][coupon]'), 'venu par son code : −10 % le premier mois, une seule remise', co.code + ' ' + JSON.stringify(co.corps).slice(0, 120));
     CL.forEach((id, i) => abonne(id, 'cus_c' + (i + 1)));
@@ -459,7 +459,7 @@ const facture = (client, o = {}) => {
     dit(!err && !stripe.some((x) => x.chemin === 'transfers' && x.m === 'POST'), 'le passage du soir : aucune erreur, aucun virement', err ? err.message : JSON.stringify(p).slice(0, 160));
     const pa = await appel({ mode: 'parrainage', headers: session(AUTRE) });
     dit(pa.code === 200 && (pa.corps.connect === null || pa.corps.connect === undefined || pa.corps.connect === 'aucun'), 'l’écran Parrainage se lit (Connect « — »)', JSON.stringify({ c: pa.code, connect: pa.corps && pa.corps.connect }));
-    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(k), corps: { cgv: true, accesImmediat: true } });
+    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(k), corps: { cgv: true, accesImmediat: true, risques: true } });
     dit(co.code === 200 || co.code === 409, 'le paiement du client s’ouvre (ou refuse proprement), jamais une erreur serveur', String(co.code) + ' ' + JSON.stringify(co.corps).slice(0, 160));
   });
 

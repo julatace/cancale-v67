@@ -15,6 +15,7 @@
 // `api/ebay.js` (autolire · autoregler · autolancer · masse · similaire) ; les règles : src/ebay/automatismes.js.
 // Tout texte par tr() (eauto.*).
 // ════════════════════════════════════════════════════════════════════════════
+import { avecRisques } from '../abonnement/risques.jsx';
 import React, { useEffect, useState, useCallback } from 'react';
 import { tr, monnaie, date as dateTr, heure as heureTr, nombre } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
@@ -26,6 +27,7 @@ import './automatismes.css';
 import { symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) la devise du compte, jamais « € » en dur
 import MessageApresVente from './MessageApresVente.jsx';
 import SourcesEbay from './SourcesEbay.jsx';   // (22 déc. soir) les comptes sources : « Mettre ses articles sur eBay »
+import { useLectureVinted, texteLecture, RAISONS_A_LIRE } from './useLectureVinted.js';   // (28 déc., ext. 5.818 `lireannonce`) l'extension lit l'annonce
 import { aCompleterEbay } from './recapPublier.js';   // (11 déc., lot ebay-publier) « À compléter pour eBay · N »   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
 const PCT = '\u202f%';
 
@@ -51,7 +53,7 @@ function nomsVinted(load) {
   return o;
 }
 
-export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons, onCompleter = null }) {
+export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons, onCompleter = null, lectureVinted = null }) {
   const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
   const [etat, setEtat] = useState(undefined);       // undefined en cours · { ko } pas su · la lecture
   const [reglages, setReglages] = useState(null);
@@ -63,6 +65,8 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   const [resultat, setResultat] = useState(null);
 
   const [apercuUid, setApercuUid] = useState('');
+  // (28 déc.) Les annonces qui attendent leur description ou leurs photos de Vinted : VRM les fait lire par l'extension.
+  const lecturesV = useLectureVinted(etat && etat.ok ? aCompleterEbay(etat.journal) : [], lectureVinted);
   const lire = useCallback(async (apercu) => {
     let r;
     const ap = typeof apercu === 'string' ? apercu : '';
@@ -86,13 +90,18 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       const ok = await confirm({ title: tr('eauto.conf.titre.' + moteur), desc: tr('eauto.conf.desc.' + moteur, { pct: String(apres[moteur].pct || ''), jours: String(apres[moteur].jours || ''), heures: String(apres[moteur].heures || ''), parJour: String(apres[moteur].parJour || '') }), ok: tr('eauto.conf.ok') });
       if (!ok) return;
     }
+    if (allume && !await avecRisques(headers)) return;   // (27 déc.) le risque lié aux plateformes, accepté une fois
     setReglages(apres);
     try {
       const r = await appelerEbay('autoregler', { ...corpsCompte, reglages: { [moteur]: champs }, confirme: allume ? true : undefined }, headers, { write: true });
       setReglages(reglagesCompte(r.reglages));
       if (save) { save('vrm_ebay_auto_actif', unAllume(r.reglages)); if (unAllume(r.reglages)) { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} } }
       setMessage('');
-    } catch (e) { setReglages(avant); setMessage(e.message || tr('eauto.erreur')); }
+    } catch (e) {
+      // (29 déc., revue eBay) incertain : le serveur a peut-être enregistré ⇒ l'état RELU, jamais l'ancien supposé.
+      if (e && e.reason === 'incertain') { setMessage(tr('eauto.relisReglages')); await lire(); return; }
+      setReglages(avant); setMessage(e.message || tr('eauto.erreur'));
+    }
   };
 
   if (etat === undefined) return <div className="eauto" data-eauto="lecture"><Groupe titre={tr('eauto.titre')}><Rangee titre={tr('eauto.lecture')}/></Groupe></div>;
@@ -183,6 +192,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         <Groupe titre={tr('epubl.completer.titre', { n: String(l.length) })} pied={tr('epubl.completer.pied')} attrs={{ 'data-eauto-groupe': 'completer', 'data-eauto-completer': String(l.length) }}>
           {l.slice(0, 20).map((x) => (
             <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison) })} lignes={2} ton="ambre"
+              sousTitre={RAISONS_A_LIRE.includes(x.raison) ? texteLecture(lecturesV[x.vinted], tr) : undefined} sousLignes={2}
               fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
           ))}
         </Groupe>) : null; })()}
@@ -201,7 +211,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       <div data-eauto-groupe="majoration"><ChoixPrixEbay compte={compte} load={load} save={save}/></div>
 
       {/* La modification en masse et « Vendre un similaire » : ses annonces en ligne, chacune avec son N° et son plancher. */}
-      <Groupe titre={tr('eauto.masse.titre')} pied={annonces ? tr('eauto.masse.pied', { max: String(MASSE_MAX) }) : tr('eauto.masse.pasLu')} attrs={{ 'data-eauto-groupe': 'masse' }}>
+      <Groupe titre={tr('eauto.masse.titre')} pied={annonces ? (Number(etat.annoncesTotal) > annonces.length ? tr('eauto.masse.partiel', { n: String(annonces.length), total: String(etat.annoncesTotal) }) + ' ' : '') + tr('eauto.masse.pied', { max: String(MASSE_MAX) }) : tr(etat.raisonAnnonces === 'jeton' ? 'eauto.masse.jeton' : 'eauto.masse.pasLu')} attrs={{ 'data-eauto-groupe': 'masse' }}>
         {annonces && !annonces.length ? <Rangee titre={tr('eauto.masse.aucune')}/> : null}
         {(annonces || []).map((a) => (
           <Rangee key={a.itemId} titre={a.titre || a.itemId} lignes={2} vignette={<Vignette src={a.photo} alt="" taille={44}/>} plaque={a.num ? <Plaque numero={a.num}/> : null}

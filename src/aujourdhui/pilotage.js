@@ -11,9 +11,8 @@
 //    serieActivite      les jours d'affilée, jusqu'à aujourd'hui (ou hier si rien encore aujourd'hui), où VRM a fait
 //                       au moins un geste accepté ;
 //    joursFenetre       les jours de la fenêtre (minuit → minuit), pour les barres « Activité quotidienne » ;
-//    favorisVersVentes  « Messages aux favoris » : envoyés (gestes favori acceptés), puis les ANNONCES vendues dans les
-//                       14 jours après un message, reliées PAR IDENTITÉ (l'identifiant d'annonce du message = celui de la
-//                       transaction de la vente), jamais par titre (§5) ;
+//    favorisVersVentes  « Messages aux favoris » du journal (repli) : envoyés (gestes favori acceptés) — les ventes
+//                       obtenues sont celles de `attribuerVentesFavoris` (src/favorisVentes.js), jamais recalculées ici ;
 //    dernierGeste       le geste accepté le plus récent de VRM (la carte « VRM vient de … ») ;
 //    parPlateforme      CA et ventes par site sur la fenêtre (chaque nombre DEMANDÉ au propriétaire `valeurChiffre`).
 //  Tout le reste (vendu, ventes, panier, bénéfice brut, délai, marge, marques, comptes) est DEMANDÉ à son propriétaire :
@@ -23,7 +22,7 @@
 import { gestesVrmEntre, heureEvenement, statsPeriodes, releveParPeriode, parCompteEtSite } from './modele.js';
 import { secondesGeste } from '../accueil/tempsGagne.js';
 import { vendsMieux } from '../vendsMieux.js';
-import { attribuerVentesFavoris } from '../favorisVentes.js';
+import { attribuerVentesFavoris, FV_JOURS } from '../favorisVentes.js';
 
 const JOUR = 86400000;
 // (17 déc., stats-tous-sites) + « 12 mois » (365 jours glissants), comme les tableaux de bord pros ; les mêmes bornes (`fenetre`).
@@ -83,28 +82,18 @@ export function activiteParJour({ cle, valeur, evenements, maintenant = Date.now
   });
 }
 
-// `lignes` : les lignes de « Vendu » (`ventesFaites` : { plateforme, tx, ts }) ; `itemDeTx(tx)` → l'identifiant de
-// l'annonce de CETTE transaction (le détail de transaction lu, `lireExtrasRepartition`) ou null. Pas su ⇒ null.
-export const DELAI_FAVORI_VENTE_J = 14;
-export function favorisVersVentes({ evenements, lignes, itemDeTx, cle, maintenant = Date.now() }) {
+// Les messages aux favoris du JOURNAL des gestes (repli de la carte quand les envois relus `favoris_reponses_*` ne sont pas
+// lus). ⚠️ 28 déc. (lot attribution) : « Vendues ensuite » / « Taux de vente » calculés ICI (la même annonce vendue dans les
+// 14 jours, N'IMPORTE QUEL acheteur) sont RETIRÉS — c'était une 2e règle de la même notion. LA règle des ventes obtenues
+// par un message est `attribuerVentesFavoris` (src/favorisVentes.js : même article ET même acheteur), plus bas.
+export const DELAI_FAVORI_VENTE_J = FV_JOURS;   // la fenêtre de LA règle (src/favorisVentes.js)
+export function favorisVersVentes({ evenements, cle, maintenant = Date.now() }) {
   if (!Array.isArray(evenements)) return null;
   const F = fenetre(cle, maintenant);
   const msg = evenements.filter((e) => e && e.resultat === 'ok' && (e.type === 'favori' || e.type === 'favori_offre')).map((e) => ({ t: heureEvenement(e.at), item: e.cle && e.cle.item ? String(e.cle.item) : '', offre: e.type === 'favori_offre' }))
     .filter((m) => m.t != null && m.t >= F.de && m.t < F.a);
-  const envoyes = msg.length, avecOffre = msg.filter((m) => m.offre).length;
   const relies = msg.filter((m) => m.item);
-  if (!Array.isArray(lignes) || typeof itemDeTx !== 'function') return { envoyes, avecOffre, relies: relies.length, annonces: new Set(relies.map((m) => m.item)).size, ventes: null, taux: null };
-  const premier = new Map();
-  for (const m of relies) if (!premier.has(m.item) || m.t < premier.get(m.item)) premier.set(m.item, m.t);
-  const vendues = new Set();
-  for (const l of lignes) {
-    if (!l || l.plateforme !== 'Vinted' || l.tx == null) continue;
-    const it = itemDeTx(String(l.tx)); if (!it || !premier.has(String(it))) continue;
-    const t0 = premier.get(String(it)), ts = Number(l.ts);
-    if (Number.isFinite(ts) && ts >= t0 && ts <= t0 + DELAI_FAVORI_VENTE_J * JOUR) vendues.add(String(it));
-  }
-  const annonces = premier.size;
-  return { envoyes, avecOffre, relies: relies.length, annonces, ventes: vendues.size, taux: annonces > 0 ? Math.round((vendues.size / annonces) * 100) : null };
+  return { envoyes: msg.length, avecOffre: msg.filter((m) => m.offre).length, relies: relies.length, annonces: new Set(relies.map((m) => m.item)).size };
 }
 
 // (21 nov., ext. 5.420) LES VENTES OBTENUES PAR LES MESSAGES AUX FAVORIS — la règle unique `attribuerVentesFavoris`
@@ -176,7 +165,7 @@ export function statsFenetre({ cle, valeur, evenements, lignes, itemDeTx, releve
     gestes: gestesFenetre(evenements, cle, maintenant),
     temps: tempsGagneFenetre(evenements, cle, maintenant),
     serie: serieActivite(evenements, maintenant),
-    favoris: favorisVersVentes({ evenements, lignes, itemDeTx, cle, maintenant }),
+    favoris: favorisVersVentes({ evenements, cle, maintenant }),
     favorisVentes: reponsesFavoris === undefined ? undefined : ventesFavorisFenetre({ rowsReponses: reponsesFavoris, releve: Array.isArray(releve) ? releve : null, txn, items, cle, maintenant }),
     dernier: dernierGeste(evenements, maintenant),
     jours,

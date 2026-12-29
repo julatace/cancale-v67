@@ -15,7 +15,7 @@ import { tr } from './i18n/index.js';
 export function DemarrageVRM() {
   return <main className="vrm-demarrage" aria-busy="true" data-demarrage-vrm="">
     <section role="status" aria-live="polite" className="vrm-demarrage-carte">
-      <img src="/vrm-icon-v5-192.png" alt="VRM" width="76" height="76"/>
+      <img src="/vrm-icon-v6-192.png" alt="VRM" width="76" height="76"/>
       <span className="vrm-demarrage-rail" aria-hidden="true"><span/></span>
       <span className="vrm-demarrage-mot">{tr('demarrage.ouverture')}</span>
     </section>

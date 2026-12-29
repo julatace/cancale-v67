@@ -29,7 +29,7 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
   const reg = JSON.parse(fs.readFileSync(path.join(ACC, 'captures.json'), 'utf8'));
   const src = fs.readFileSync(path.join(ACC, SOURCE));
   if (!reg[SOURCE] || reg[SOURCE].modeExemple !== true || reg[SOURCE].sha256 !== sha(src)) throw new Error(`${SOURCE} n'est pas au registre des captures en mode exemple — refusé`);
-  const logo = fs.readFileSync(path.join(RACINE, 'public', 'vrm-icon-v5-192.png')).toString('base64');
+  const logo = fs.readFileSync(path.join(RACINE, 'public', 'vrm-icon-v6-48.png')).toString('base64');
   // (15 nov., lot site-public) Inter (la police de l'app, src/design/polices/, embarquée ici en data: — aucune
   // requête), la nouvelle promesse de la page. (15 nov., « Verre dépoli » : le bleu profond dégradé de la page,
   // la promesse en BLANC, l'adresse sur le plein blanc ; mêmes mots, même capture.)
@@ -57,7 +57,7 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
     <div class="t">
       <div class="m"><img src="data:image/png;base64,${logo}" alt=""><b>VRM</b></div>
       <h1>Vends. VRM s’occupe du reste.</h1>
-      <p>Vinted, Leboncoin, eBay et Vestiaire au même endroit : tes colis, tes numéros et ta compta.</p>
+      <p>Vinted et eBay au même endroit : tes colis, tes numéros et ta compta.</p>
       <div class="u"><b>vrm.center</b><span>À droite : l’app, données d’exemple.</span></div>
     </div>
     <div class="tel"><img src="data:image/webp;base64,${src.toString('base64')}" alt=""></div>

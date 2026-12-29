@@ -11,7 +11,7 @@ let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '  ✅ ' :
 const J = 864e5, iso = (n) => new Date(Date.now() + n * J).toISOString(), jour = (n) => iso(n).slice(0, 10);
 const O = (tx, status, tus) => ({ transaction_id: tx, conversation_id: tx + 1, item_id: tx + 2, title: 'Basket banc 42', price: { amount: '20.0' }, status, transaction_user_status: tus || 'needs_action', date: iso(-5) });
 function monter({ casse = null } = {}) {
-  const T = { 1: 'Colis en transit', 2: 'Commande finalisée', 3: 'Commande finalisée', 4: 'Commande livrée !', 5: 'Colis en transit', 6: 'Transaction en litige', 7: 'Transaction en litige', 8: 'Commande annulée', 9: 'Retour initié', 10: 'Transaction en litige', 11: 'Commande livrée !', 12: 'Commande livrée !', 13: 'Commande finalisée', 14: 'Commande livrée !' };
+  const T = { 1: 'Colis en transit', 2: 'Commande finalisée', 3: 'Commande finalisée', 4: 'Commande livrée !', 5: 'Colis en transit', 6: 'Transaction en litige', 7: 'Transaction en litige', 8: 'Commande annulée', 9: 'Retour initié', 10: 'Transaction en litige', 11: 'Commande livrée !', 12: 'Commande livrée !', 13: 'Commande finalisée', 14: 'Commande livrée !', 15: 'Transaction suspendue - en attente de vérification.' };
   const orders = Object.entries(T).map(([i, s]) => O(700000 + Number(i), s, /finalis/.test(s) ? 'completed' : /annul/.test(s) ? 'failed' : 'needs_action'));
   const lignes = { main: { capturedAt: iso(0) }, [`harvest_${UID}_profile`]: { capturedAt: iso(0), payload: { user: { id: 111, login: 'banc' } } }, [`harvest_${UID}_orders_purchased`]: { capturedAt: iso(0), nItems: orders.length, payload: { my_orders: orders } } };
   const f = faireFond({ src: SRC, lignes, connecte: UID, comptes: [ACC], onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], vinted: () => ({ status: 404, body: {} }) }), c = f.ctx, v = c.sbGet; c.lus = [];
@@ -32,16 +32,16 @@ function monter({ casse = null } = {}) {
 (async () => {
   const lire = async (f) => { const r = await f.ctx.carteAchats({}, S).catch((e) => ({ err: String(e && e.stack) })); return { r, m: new Map((((r.groupes || [])[0] || {}).achats || []).map((a) => [a.tx, a])) }; };
   { const { r, m } = await lire(monter()), k = (i) => (m.get(String(700000 + i)) || {}).case;
-    dit(m.size === 14 && [...m.values()].every((a) => typeof a.case === 'string' && a.case), 'A1 chaque achat porte UNE case', [...m.values()].map((a) => a.case));
+    dit(m.size === 15 && [...m.values()].every((a) => typeof a.case === 'string' && a.case), 'A1 chaque achat porte UNE case', [...m.values()].map((a) => a.case));
     dit(k(2) === 'retires' && m.get('700002').retrait.source === 'transporteur' && m.get('700002').retrait.ms > 0 && /Tabac/.test(m.get('700002').relais), 'A2 fini et retiré (le transporteur, par SON n°) ⇒ Retirés, sa date et son point', m.get('700002'));
     dit(k(3) === 'termines', 'A3 fini sans retrait prouvé ⇒ Terminés (jamais « retiré »)', k(3));
     dit(k(13) === 'termines', 'A4 livré à domicile ⇒ jamais « retiré »', k(13));
     dit(k(4) === 'confirmer' && (m.get('700004').retrait || {}).source === 'email', 'A5 retiré, pas encore validé ⇒ À confirmer, avec SA date', m.get('700004'));
     dit(k(1) === 'route' && k(5) === 'route', 'A6 « Changement de point » n’est pas un retrait : toujours en livraison', [k(1), k(5)]);
-    dit(k(6) === 'litiges' && k(8) === 'annules' && k(9) === 'retours', 'A7 litige, annulé, retour : chacun sa case', [k(6), k(8), k(9)]);
+    dit(k(6) === 'retours' && k(8) === 'annules' && k(9) === 'retours' && k(15) === 'retours', 'A7 litige, retour, suspendue : UNE case « Retours et litiges » (27 déc. nuit, Julien : « c’est la même chose ») ; annulé la sienne', [k(6), k(8), k(9), k(15)]);
     dit(k(7) === 'retours' && m.get('700007').retour.limite === jour(3) && m.get('700007').retour.via === 'Kops' && m.get('700007').retour.pdf === false, 'B1 un litige dont Kops donne la date limite et le bordereau ⇒ À retourner, avec où l’ouvrir', m.get('700007'));
     dit(k(14) === 'retours' && m.get('700014').retour.limite === jour(4), 'B1b une date limite lue sur Kops pour CE n° suffit : À retourner, même si Vinted dit encore « livrée »', m.get('700014'));
-    dit(k(12) === 'litiges' && k(11) === 'confirmer', 'B2 « Problème après la livraison » lu sur l’outil, pour CE n° ⇒ Litiges ; le voisin au même titre ne bouge pas', [k(12), k(11)]);
+    dit(k(12) === 'retours' && k(11) === 'confirmer', 'B2 « Problème après la livraison » lu sur l’outil, pour CE n° ⇒ Retours et litiges ; le voisin au même titre ne bouge pas', [k(12), k(11)]);
     const s = (r.retoursSeuls || []).map((x) => x.tx).sort();
     dit(JSON.stringify(s) === '["990001","990002"]', 'B3 un bordereau dont l’achat n’est pas dans la liste se voit quand même ; jamais celui d’une vente, d’un achat remboursé, ni d’il y a 60 jours', s); }
   { const { m } = await lire(monter({ casse: (q) => /like\.transp_|email_track/.test(q) })); dit((m.get('700002') || {}).case === 'termines' && !(m.get('700002') || {}).retrait, 'A8 lecture ratée ⇒ rien n’est dit retiré', m.get('700002')); }
@@ -55,7 +55,7 @@ function monter({ casse = null } = {}) {
     const acc = {}; require('vm').runInNewContext(fs.readFileSync(path.join(R, 'vinted-sync-extension', 'vrm-accueil.js'), 'utf8').replace('function parJour(', 'globalThis.__pj = parJour; function parJour('), Object.assign(acc, { globalThis: acc, window: acc, document: undefined, console }));
     ven.liste.forEach((x) => { x.date = Date.now() - 1000; x.prix = 50; }); const pj = acc.__pj ? acc.__pj(ven, 7, Date.now()) : null;
     dit(!!pj && pj.eur === 0 && pj.n === 0, 'C3 suspendue, rendue, annulée : aucune ne compte dans l’argent', pj); }
-  dit(/\['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'litiges', 'annules', 'termines'\]\.map\(tab\)/.test(UI) && /'a_expedier', 'sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees'/.test(UI), 'D1 le panneau montre toutes les cases, Achats et Ventes');
+  dit(/\['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines'\]\.map\(tab\)/.test(UI) && /'a_expedier', 'sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees'/.test(UI), 'D1 le panneau montre toutes les cases, Achats et Ventes');
   { const v = cp.spawnSync(process.execPath, [path.join(__dirname, 'recopie-retrait-prouve.cjs'), '--verifie'], { encoding: 'utf8' }); if (!process.env.AUDIT_BG) dit(v.status === 0, 'D2 la règle du retrait est la même dans l’app et l’extension', v.stdout); }
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ cases des achats et des ventes, retours : tout est vert');
   if (process.argv.includes('--mutation') && !ko) {

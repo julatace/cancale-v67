@@ -89,7 +89,7 @@ function PhotoEditor({ refPhoto, refTitle, onClose, toast }) {
       }
       const a = document.createElement('a'); const href = URL.createObjectURL(blob);
       a.href = href; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(href), 5000);
+      setTimeout(() => URL.revokeObjectURL(href), 60000);
       toast && toast(tr('td.photoEnregistreeTeleverseVinted'));
     } catch (_) { toast && toast(tr('td.exportImpossible')); }
     setBusy(false);

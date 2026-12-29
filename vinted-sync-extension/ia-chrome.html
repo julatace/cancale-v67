@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VRM</title>
+  <style>
+    /* (27 déc.) INSTALLER L'IA DE GOOGLE CHROME, sur SON geste : Chrome ne la télécharge que depuis une page, dans un vrai toucher.
+       Un état, un bouton, la vraie progression. Rien n'est lu, rien ne part. */
+    :root { color-scheme: dark; --fond: #0B0B0D; --carte: #131316; --encre: #F5F5F7; --encre-2: #A0A0A8; --trait: #2A2A30; --vif: #5EC8CF; --sur-vif: #06181A; }
+    @media (prefers-color-scheme: light) { :root { color-scheme: light; --fond: #F2F2F4; --carte: #FFFFFF; --encre: #16181D; --encre-2: #5F6068; --trait: #DCDCE1; --vif: #0F6E75; --sur-vif: #FFFFFF; } }
+    * { box-sizing: border-box; }
+    html, body { background: var(--fond); }
+    body { margin: 0 auto; width: 100%; min-width: 320px; max-width: 460px; padding: 24px 20px; color: var(--encre); font: 400 15px/22px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; }
+    img { width: 40px; height: 40px; border-radius: 8px; display: block; margin-bottom: 18px; }
+    h1 { margin: 0 0 6px; font-size: 21px; line-height: 27px; font-weight: 650; letter-spacing: -.01em; text-wrap: balance; }
+    p { margin: 0; } .sous { color: var(--encre-2); }
+    .cadre { margin: 18px 0; padding: 16px; border: 1px solid var(--trait); border-radius: 8px; background: var(--carte); display: grid; gap: 10px; }
+    #etat { font-weight: 600; font-variant-numeric: tabular-nums; } #aide { color: var(--encre-2); font-size: 14px; line-height: 20px; }
+    .barre { height: 6px; border-radius: 3px; background: var(--trait); overflow: hidden; } .barre i { display: block; height: 100%; width: 100%; background: var(--vif); transform: scaleX(0); transform-origin: left; transition: transform 240ms cubic-bezier(.23, 1, .32, 1); }
+    button { width: 100%; min-height: 48px; border-radius: 8px; border: 1px solid var(--trait); background: transparent; color: var(--encre); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 20px; cursor: pointer; } button + button { margin-top: 8px; }
+    button.plein { background: var(--vif); border-color: var(--vif); color: var(--sur-vif); } button:focus-visible { outline: 2px solid var(--vif); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .barre i { transition: none; } }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body data-ia-chrome="lecture">
+  <img src="logo-vrm-96.png" alt="" />
+  <h1 id="titre"></h1>
+  <p class="sous" id="texte"></p>
+  <div class="cadre"><p id="etat" role="status"></p><div class="barre" id="barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div><p id="aide"></p></div>
+  <button class="plein" id="installer" type="button" hidden></button>
+  <button id="fermer" type="button"></button>
+  <script src="vrm-ui.js"></script>
+  <script src="ia-chrome.js"></script>
+</body>
+</html>

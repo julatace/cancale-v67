@@ -219,6 +219,24 @@ async function verifier(racine) {
     dit(aaq().length === 1 && ROWS.ebay_crm_journal.lignes[0].etat === 'incertain', 'L3. un envoi sans réponse d’eBay est « incertain » et n’est JAMAIS renvoyé', JSON.stringify([aaq().length, ROWS.ebay_crm_journal.lignes]));
   });
 
+  await essai('P', async () => {
+    // (29 déc., revue eBay) une commande SORTIE du journal (plus de 3 000) ne redevient jamais « à faire » : le plancher.
+    remettre(); await allumer('apresVente', ['Merci {acheteur} !']); MAINTENANT += 2 * JOUR;
+    const vieille = cmd(1, { acheteur: 'sortie_du_journal', jours: 1 }), neuve = cmd(2, { acheteur: 'nouvelle', jours: 0 });
+    ROWS.ebay_orders.orders = [vieille, neuve];
+    ROWS.ebay_crm_journal = { faits: {}, plancher: Date.parse(vieille.creationDate), lignes: [] };
+    await passer();
+    dit(dest().join() === 'nouvelle', 'P1. commande plus ancienne que le plancher (sortie du journal) : jamais un 2ᵉ message ; la nouvelle reçoit', JSON.stringify(dest()));
+    // Livraison : 20 commandes coincées (jamais datées) ne prennent plus la place de la plus récente.
+    remettre(); await allumer('livraison', ['Bien reçu {acheteur} ?'], { delaiJ: 0 }); MAINTENANT += 2 * JOUR;
+    const coincees = Array.from({ length: 20 }, (_, i) => cmd(100 + i, { acheteur: 'coince_' + i, jours: 1.5, etat: 'FULFILLED' }));
+    const recente = cmd(200, { acheteur: 'recente_livree', jours: 1, etat: 'FULFILLED' });
+    ROWS.ebay_orders.orders = [...coincees, recente];
+    EB.livraisons = { [recente.orderId]: MAINTENANT - 3600000 };
+    { const mr = Math.random; Math.random = () => 0; await passer(); Math.random = mr; }
+    dit(dest().join() === 'recente_livree', 'P2. « après livraison » : les plus récentes relues d’abord, 20 commandes coincées ne bloquent plus les autres', JSON.stringify(dest()));
+  });
+
   await essai('F', async () => {
     remettre();
     await allumer('evalAuto', ['Super acheteur, merci !']);
@@ -314,6 +332,8 @@ const MUTATIONS = {
   'contester-sans-relire': ['api/_lib/ebay-crm.js', "      if (etat !== 'ACTION_NEEDED' || (choix.length && !choix.includes('CONTEST'))) return", '      if (false) return'],
   'ecrire-a-un-autre': ['api/_lib/ebay-crm.js', "    if (b.acheteur != null && !memeAcheteur(b.acheteur, acheteurDeCommande(o))) return", '    if (false) return'],
   'ecrire-sans-commande': ['api/_lib/ebay-crm.js', "    const o = b.orderId != null ? orders.find((x) => x.orderId === String(b.orderId || '') && (x._compte || 'principal') === refCompte(ctx))", "    const o = b.orderId != null ? (orders.find((x) => x.orderId === String(b.orderId || '')) || orders[0])"],
+  'plancher-ignore': ['api/_lib/ebay-crm.js', "    const sousPlancher = (o) => plancher > 0 &&", "    const sousPlancher = (o) => false &&"],
+  'livraison-ordre-stocke': ['api/_lib/ebay-crm.js', "        .sort((x, y) => (Date.parse(y.creationDate || '') || 0) - (Date.parse(x.creationDate || '') || 0))\n", ''],
   'conversation-sans-commande': ['api/_lib/ebay-crm.js', " && memeAcheteur(b.acheteur, acheteurDeCommande(x)) && (x.lineItems || [])", " && (x.lineItems || [])"],
 };
 function copie(mut) {

@@ -102,7 +102,7 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     const r = P.pretsVinted({ achats: a, douteux: new Set(['77']), maintenant: T });
     dit(r.n === 0 && r.vieux.length === 1, '2 l’achat passe « à vérifier » : ni compté, ni perdu', r); dit(P.pretsVinted({ achats: a, maintenant: T }).n === 1, '2 sans doute, il reste compté');
     const C = lire('src/ecrans/Comptabilite.jsx');
-    dit(/regrouperArrivees\(emailList, \{[^}]*attendEncore, finApresLecture \}\)/.test(C) && /douteux: txDoutes/.test(C) && /for \(const tx of txDoutes\) txAVerifier\.add\(tx\)/.test(C), '2 l’écran branche la règle et l’étiquette « à vérifier »');
+    dit(/regrouperArrivees\(emailList, \{[^}]*attendEncore, finApresLecture(?:, vintedFige, memeReseau)? \}\)/.test(C) && /douteux: txDoutes/.test(C) && /for \(const tx of txDoutes\) txAVerifier\.add\(tx\)/.test(C), '2 l’écran branche la règle et l’étiquette « à vérifier »');
   });
 
   console.log('— 3 · « en route » que plus rien ne confirme');
@@ -124,7 +124,7 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(O.total === 6 && O.n.retirer === 2 && O.n.doubles === 1, '4 un colis et l’achat qu’il est peut-être ne comptent qu’une fois : 6 achats, total 6', [O.total, O.n]);
     dit(O.auPoint.some((x) => x.cle === '4') && O.route.length === 1, '4 « à vérifier » reste visible, hors d’« En livraison »'); dit(O.confirmer.some((x) => x.cle === '5'), '4 un retrait prouvé n’est jamais remis « en route »');
     const V = lire('src/natif/ecrans/AchatsV3.jsx'), i = V.indexOf('const contenuTous'), b = V.slice(i, V.indexOf('</>);', i));
-    dit(/\bcontenuRetirer\b/.test(b) && /groupeRet\(probables/.test(b) && /O\.retours\.filter/.test(b) && /O\.litiges\.filter/.test(b) && /groupeRet\(retires/.test(b), '4 « Tous » montre les colis au point, chaque retour et les « sûrement finalisés »');
+    dit(/\bcontenuRetirer\b/.test(b) && /groupeRet\(probables/.test(b) && /\{listeRetours\}|listeRetours/.test(b) && /groupeRet\(retires/.test(b), '4 « Tous » montre les colis au point, chaque retour et les « sûrement finalisés »');
   });
 
   console.log('— 5, 6, 7 · le panneau');
@@ -145,7 +145,7 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(et['5001004'] === 'pas_su' && et['5001005'] === 'expedie', '5 un achat « à vérifier » dans l’app n’est pas « en livraison » au panneau', et);
     dit(et['5001006'] === 'retour' && et['5001007'] === 'livre', '5 un achat que l’app sait en retour, ou retiré, est rangé pareil au panneau', et);
     dit(et['5001008'] === 'pas_su' && et['5001009'] === 'livre', '5 livré depuis plus de 21 jours sans finalisation lue : plus « à confirmer » (la règle de l’app)', et);
-    dit(et['5001002'] === 'expedie', '6 « Order shipped and on its way! » ⇒ expédié', et['5001002']); dit(et['5001003'] === 'paye', '6 une transaction suspendue n’est pas annulée', et['5001003']);
+    dit(et['5001002'] === 'expedie', '6 « Order shipped and on its way! » ⇒ expédié', et['5001002']); dit(et['5001003'] === 'litige', '6 une transaction suspendue n’est pas annulée : un litige en cours (27 déc. nuit, Julien : « ça, c’est un litige »)', et['5001003']);
     dit(R.some((x) => x.id.endsWith('003TS')) && !/DPD Pickup/i.test(de('003TS').point || ''), '7 panneau : « DPD Pickup » n’est pas un point', de('003TS').point);
   });
   await essai('7', async () => {

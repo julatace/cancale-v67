@@ -275,7 +275,7 @@ function prouver() {
     lot: ["  if (T.type === 'lot') return aJulien('lot');", ''],
     risque: ["  if (T.type === 'risque') return aJulien('risque_' + T.risque);", ''],
     dispo: ["  if (type === 'dispo') return c.enLigne === true && c.vendue !== true;", "  if (type === 'dispo') return true;"],
-    sansIA: ["  if (auto && !plan.sansIA) return { texte: null, raison: 'ia_absente' };", ''],
+    sansIA: ["  if (auto && !plan.sansIA) return { texte: null, raison: _raEnLigne.pasSu ? 'ia_pas_su' : 'ia_absente' };", ''],
     variete: ["  const pool = neufs.length ? neufs : l;", '  const pool = l;'],
     eteint: ["if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;", 'if (!B) return 0;'],
     essai: [["    if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],

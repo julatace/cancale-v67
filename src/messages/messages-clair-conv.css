@@ -113,3 +113,18 @@
   :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop { max-width: 820px !important; }
 }
 }
+
+/* (29 déc., revue messages) Les cibles au doigt font 44 px (§7) : les gestes de la réponse proposée (36), les puces de réponse rapide
+   (34), « Autre montant » (40) et les « Pourquoi ? » (32 / 36) gardent leur dessin, et une zone de toucher invisible les porte à 44. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop-gestes .n-bouton,
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-puces .vrm-mp-rr,
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-contre-autre .n-bouton,
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil details.n-pourquoi > summary,
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop > details.n-pourquoi > summary { position: relative !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop-gestes .n-bouton::after,
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop > details.n-pourquoi > summary::before { content: "" !important; position: absolute !important; inset: -4px 0 !important; display: block !important; background: none !important; border: 0 !important; }
+/* la rangée des puces défile (elle rognerait la zone) : 5 px de marge intérieure, rendus par la marge extérieure — même place. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-puces { padding: 5px 0 !important; margin: -5px 0 3px !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-puces .vrm-mp-rr::after { content: "" !important; position: absolute !important; inset: -5px 0 !important; display: block !important; background: none !important; border: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-contre-autre .n-bouton::after { content: "" !important; position: absolute !important; inset: -2px 0 !important; display: block !important; background: none !important; border: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil details.n-pourquoi > summary::before { content: "" !important; position: absolute !important; inset: -6px 0 !important; display: block !important; background: none !important; border: 0 !important; }

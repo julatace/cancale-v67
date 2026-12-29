@@ -193,6 +193,9 @@ function empechement5448(f, id, site) {
   return '';
 }
 
+// (27 déc., banc e2e-extension) La version à INSTALLER, dite au vendeur : celle qui est servie. Le seuil du geste (« installe la 5.336.0 »)
+//    n'est plus téléchargeable nulle part ; il ne sert qu'à juger.
+const versionAInstaller = (servie, exige) => (versionOk(servie) && cmpVersion(str(servie), exige) > 0 ? str(servie) : exige);
 const non = (raison, vars = {}, geste = null) => ({ ok: false, lecture: true, raison, cle: 'agir.raison.' + raison, vars, geste });
 
 // f = {
@@ -279,8 +282,8 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   if (ici) {
     const ver = str(ext.version);
     if (!versionOk(ver)) return non('version-passu', base, 'mettre-a-jour');
-    if (cmpVersion(ver, exige) < 0) return non('retard', { ...base, version: ver, attendue: exige }, 'mettre-a-jour');
-    if (file && (!g.dist || cmpVersion(ver, exigeDist) < 0)) return non(g.dist ? 'retard' : 'ici-seulement', { ...base, version: ver, attendue: exigeDist, ou: '' }, 'mettre-a-jour');
+    if (cmpVersion(ver, exige) < 0) return non('retard', { ...base, version: ver, attendue: versionAInstaller(F.attendue, exige) }, 'mettre-a-jour');
+    if (file && (!g.dist || cmpVersion(ver, exigeDist) < 0)) return non(g.dist ? 'retard' : 'ici-seulement', { ...base, version: ver, attendue: versionAInstaller(F.attendue, exigeDist), ou: '' }, 'mettre-a-jour');
     const e = empechement5448(F, appareilIci, s);
     if (e) return non(e, base, e === 'depassee' ? 'mettre-a-jour' : 'ouvrir-site');
     const pIci = Array.isArray(presences) ? presences.find((x) => x && x.id === appareilIci) : null;
@@ -305,7 +308,7 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
     // elle-même — pas par `cmd_dist_*` ; la version exigée est sa capacité (`distCap`).
     if (!g.fileSite && (!g.dist || !ADIST_GESTES[g.dist] || !ADIST_GESTES[g.dist].includes(s))) return non('ici-seulement', { ...base, ou: nomOrdi(avec[0]) }, 'ouvrir-site');
     const p = avec.find((x) => versionOk(x.ver) && cmpVersion(x.ver, exige) >= 0 && cmpVersion(x.ver, exigeDist) >= 0);
-    if (!p) return non('retard', { ...base, version: versionOk(avec[0].ver) ? avec[0].ver : '?', attendue: [exige, exigeDist].sort(cmpVersion).pop() }, 'mettre-a-jour');
+    if (!p) return non('retard', { ...base, version: versionOk(avec[0].ver) ? avec[0].ver : '?', attendue: versionAInstaller(F.attendue, [exige, exigeDist].sort(cmpVersion).pop()) }, 'mettre-a-jour');
     const e = empechement5448(F, p.id, s);
     if (e) return non(e, base, e === 'depassee' ? 'mettre-a-jour' : 'ouvrir-site');
     return Object.assign({ ok: true, voie: 'distance', par: { id: p.id, nav: p.nav, sys: p.sys, ici: false } }, serveurPret(p, s, id, base.compte));

@@ -76,7 +76,7 @@ function pageOutil(dir, { hote = 'souk.to', chemin = '/app/transactions' } = {})
 }
 // Le fond : `plan` = ce que dit le serveur (`pro`, `solo`, `extension`, `gratuit`, null = permis sans plan, 'muet' = rien ne répond) ;
 // `permis(origine)` = le droit Chrome par origine.
-async function fond(dir, { plan = 'pro', permis = () => true, onglet = 'https://souk.to/app/transactions', serveur = 'ancien', kopsServeur = null } = {}) {
+async function fond(dir, { plan = 'pro', permis = () => true, onglet = 'https://souk.to/app/transactions', serveur = 'actuel', kopsServeur = null } = {}) {
   const store = { vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'r', user_id: OWNER, email: 'vrm@banc.invalid', expires_at: Date.now() + 864e5 }, vrmAppareilId: '0123456789abcdef', vrmTiersMode: 'ouverture' };
   const vrm = (e) => {
     if (e.mode !== 'permis') return null;
@@ -226,6 +226,11 @@ async function juger(ext, src) {
     const repK = [];
     for (const m of PK.envoisRelais) if (m.action === 'achats' || m.action === 'forme') repK.push(await D.envoyer(m, senderDe('https://kops.gg/purchases')));
     ok(repK.length > 0 && !!D.lignes[L_KOPS] && !repK.some((x) => x && (x.code === 'eteint' || x.code === 'offre')), 'D · Kops refusé quand seul Kops est accordé : ' + JSON.stringify(repK));
+    // 5.818 : « Kops » ne s'ouvre que sur SON propre oui (`SORTES_RESERVEES`). Un serveur qui ne connaît pas ce geste (400) ⇒ rien de rangé,
+    // et la phrase dit « mets à jour », jamais « VRM ne répond pas ».
+    const V = await fond(ext, { plan: 'pro', permis: kopsSeul, serveur: 'ancien' }), repV = [];
+    for (const m of PK.envoisRelais) if (m.action === 'achats' || m.action === 'forme') repV.push(await V.envoyer(m, senderDe('https://kops.gg/purchases')));
+    ok(repV.length > 0 && !V.lignes[L_KOPS] && repV.some((x) => x && x.ok === false && x.code === 'permis' && /reconnaît pas ce geste/.test(String(x.error))), 'D · serveur qui ne connaît pas « kops » : ' + JSON.stringify(repV));
     const R = await fond(ext, { plan: 'pro', permis: () => false });
     ok(!R.allume && !R.enr.length, 'D · aucun droit : l’outil s’allume ou pose des scripts');
     await lireSouk(R, ext);

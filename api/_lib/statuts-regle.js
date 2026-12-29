@@ -47,7 +47,7 @@ export function reglesColis({ etats = null, listesLues = null } = {}) {
   const _harvestSeen = listesLues && typeof listesLues === 'object' ? listesLues : {};
   const toucherMemoire = () => {};
 // <copie-etat>
-const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };
+const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null, ...(r.litige === 'conversation' ? { litige: 'conversation', litigeAt: Number.isFinite(Number(r.litigeAt)) ? Number(r.litigeAt) : null } : {}) }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap || a.litigeAt !== n.litigeAt) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };
 const etatTxn = (tx) => (tx == null ? null : TXN_ETATS.get(String(tx)) || null);
 const txnBloqueEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && (e.s === 220 || e.s >= 430)); };
 const txnPartiPlusFrais = (tx, o = null) => {
@@ -55,10 +55,12 @@ const txnPartiPlusFrais = (tx, o = null) => {
   if (!e || !e.ss || !SS_EXPEDIE.test(e.ss)) return false;
   const lu = Date.parse(String(e.cap || ''));
   if (!Number.isFinite(lu)) return false;                          // une lecture non datée ne tranche rien
-  if (!o || o._venteEmail) return true;                            // aucune liste lue pour cette vente : le détail fait foi
-  const uid = o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
-  const liste = uid ? _harvestSeen[`${uid}_orders_sold`] : NaN;
-  return Number.isFinite(liste) && lu > liste;                       // heure de la liste pas sue : la liste garde la main
+  // (28 déc., matrice des états — la vente en litige de Julien) UN COLIS PARTI NE REVIENT PAS « À ENVOYER ». Mesuré : la liste
+  // des ventes garde une copie FIGÉE « Bordereau envoyé au vendeur » même relue après (elle « gagnait » par son heure) ; le
+  // panneau de l'extension (<commande-etat-regle> `cmdFusion` : un état ne recule jamais) la mettait déjà en route. Une
+  // expédition relue et DATÉE qui dit le colis déposé, expédié ou livré le sort d'« À expédier », quelle que soit l'heure de la
+  // liste — la même réponse dans l'app, le widget, les rappels et le panneau. `o` reste lu par les appelants (inchangés).
+  return true;
 };
 const aExpedier = (o) => {
   if (!o) return false;

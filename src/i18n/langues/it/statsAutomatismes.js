@@ -8,6 +8,8 @@ export default {
   "sva.depuis": "Negli ultimi {n} giorni",
   "sva.r.titre": "Ripubblicazione",
   "sva.r.republiees": "Ripubblicati",
+  "sva.r.aRelire": "rilette online · {n} da rileggere",
+  "sva.r.relues": "rilette online",
   "sva.r.vendues": "Venduti dopo",
   "sva.r.taux": "Tasso di vendita",
   "sva.r.delai": "Venduti in",

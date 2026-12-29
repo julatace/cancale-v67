@@ -23,6 +23,7 @@ import { useLangue } from '../i18n/react.js';
 import { saisie, nombreCases, complet, validable, chiffresDe, minutesSecondes, LONGUEUR_CODE, LONGUEUR_MIN } from './regle.js';
 import { useVerrouCode } from '../auth/useVerrouCode.js';
 import './codeEmail.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 const Glyphe = ({ d, taille = 20, trait = 2 }) => (
   <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={trait} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>

@@ -154,4 +154,5 @@ export default {
   "crm.fiche.revient.n": {"one": "{n} Kauf bei dir", "other": "{n} Käufe bei dir"},
   "crm.fiche.revient.pied": "Nur zur Information. Nichts wird gesendet.",
   "crm.fiche.revient.aVerifier": {"one": "{n} Bestellung zu prüfen, nicht gezählt", "other": "{n} Bestellungen zu prüfen, nicht gezählt"},
+  "crm.ecrire.incertain": "Nicht sicher, ob gesendet: sieh in deinen eBay-Nachrichten nach, bevor du erneut sendest."
 };

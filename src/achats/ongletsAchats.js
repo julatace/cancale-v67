@@ -2,23 +2,25 @@
 //  LES ONGLETS D'ACHATS (19 déc. 2026 au soir) — module PUR (exécuté par scripts/audit-onglets-achats.cjs, avec mutations).
 //  Julien : « un onglet à retirer, à confirmer — ceux qui ont été retirés mais pas encore validés —, les achats validés, donc
 //  terminés, les achats annulés ». Les colis encore en chemin ont LEUR onglet, « En route », juste après « À retirer ». « Retours et
-//  litiges » reste un onglet, montré seulement s'il en a (un retour n'est pas une annulation) ; depuis le 27 déc., « Litiges » a le sien.
+//  litiges » est UN onglet (27 déc. nuit) : l'étape est écrite sur la carte.
 //  Le partage part des cases déjà prouvées (src/achats/troisEtats.js `troisCases`, inchangé) et ne fait que les COUPER :
 //    · retirer   — colis comptés à retirer + « à vérifier » de la règle des points + achats que Vinted dit « au point » sans colis relié ;
 //    · route     — payés et en chemin ;
 //    · confirmer — « Arrivé » (livré, remis, retiré selon le transporteur) SANS la finalisation lue (`etape.valide` absent) ;
 //    · termines  — la commande finalisée (`etape.valide`, posé par `etapeAchat`), ou la case « finalisés » lue par un autre site ;
-//    · annules, retours — les cases de troisCases, telles quelles ; litiges — les retours dont la commande dit « litige » (sans retour demandé) ;
+//    · annules, retours (litiges compris) — les cases de troisCases, telles quelles ;
 //    · retires — finalisé ET retiré prouvé.
 //  Chaque achat est dans UN onglet ; la somme des onglets = P.total. Aucune règle d'état ici.
 // ════════════════════════════════════════════════════════════════════════════
-// (27 déc. soir, Julien : « les colis retirés, mets-les dans les achats ; une catégorie litige et annulé ») LES NEUF ONGLETS, les mêmes noms et le même ordre
+// (27 déc. soir, Julien : « les colis retirés, mets-les dans les achats ; une catégorie litige et annulé ») LES HUIT ONGLETS, les mêmes noms et le même ordre
 // dans l'extension (vinted-sync-extension/vrm-badge.js `achatsHtml`), au téléphone et à l'ordinateur ; toujours là, même à 0 (rien ne bouge).
-export const ONGLETS_ACHATS = Object.freeze(['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'litiges', 'annules', 'termines']);   // (27 déc., Julien) « tous » : une VUE de tout, hors du partage
+export const ONGLETS_ACHATS = Object.freeze(['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines']);   // (27 déc., Julien) « tous » : une VUE de tout, hors du partage
 // « Retirés » (26 déc.) est une CASE depuis le 27 déc. au soir : retiré PROUVÉ (src/achats/achatsRetires.js) et plus rien à valider. Retiré mais pas
 // validé ⇒ « À confirmer », avec sa date de retrait. Chaque achat une seule fois.
+// (27 déc. nuit, Julien : « les litiges et à retourner, c'est la même chose ») UN onglet, « Retours et litiges ». Un ancien lien vers « litiges » y mène.
+export const ongletConnu = (cle) => (cle === 'litiges' ? 'retours' : cle);
 export const ONGLETS_TELEPHONE = ONGLETS_ACHATS;
-export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours', confirmer: 'finalises', termines: 'finalises', annules: 'annules', retours: 'retours', litiges: 'retours', retires: 'finalises', tous: 'cours' });
+export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours', confirmer: 'finalises', termines: 'finalises', annules: 'annules', retours: 'retours', retires: 'finalises', tous: 'cours' });
 
 export const attendValidation = (t) => !!(t && t.ligne && t.ligne.etape && t.ligne.etape.step === 4 && !t.ligne.etape.valide);
 export const auPointSansColis = (t) => !!(t && (t.cat === 'confirmer' || (t.cat === 'relier' && t.ligne && t.ligne.statut === 'retirer')));
@@ -41,8 +43,6 @@ export function achatsRetires(P) {
   for (const t of [...(p.finalises || []), ...(p.cours || [])]) { if (!t || !t.ligne || !t.ligne.retrait || vus.has(String(t.cle))) continue; vus.add(String(t.cle)); out.push(t); }
   return out.sort((a, b) => (b.ligne.retrait.ms || 0) - (a.ligne.retrait.ms || 0));
 }
-// Le litige que SA commande dit (« suspendue », « litige »), sans retour prouvé : la même marque que `sorteRetour` (./troisEtats.js).
-export const enLitige = (t) => !!(t && t.ligne && t.ligne.etape && t.ligne.etape.litige);
 export function partagerOnglets(P, maintenant = Date.now()) {
   const p = P || {};
   const cours = p.cours || [], fin = p.finalises || [];
@@ -58,9 +58,12 @@ export function partagerOnglets(P, maintenant = Date.now()) {
   const route = cours.filter((t) => !auPointSansColis(t) && !douteux(t) && !retireAuPoint.includes(t));
   const retire = (t) => !!(t && t.ligne && t.ligne.retrait);
   const probables = fin.filter((t) => finaliseProbable(t, maintenant) && !retire(t));
-  const confirmer = [...retireAuPoint, ...fin.filter((t) => attendValidation(t) && !finaliseProbable(t, maintenant))];
+  // (27 déc., audit) Retiré depuis plus de 21 jours sur un compte plus relu : Vinted a validé seul depuis longtemps ⇒ « Retirés », plus « À valider ».
+  const vieuxRetrait = (t) => { const r = Number(t.ligne.retrait.ms) || Number(t.t) || 0; return r > 0 && Number(maintenant) - r > JOURS_FINALISE_PROBABLE * JOUR_MS; };
+  const retiresAnciens = retireAuPoint.filter(vieuxRetrait);
+  const confirmer = [...retireAuPoint.filter((t) => !vieuxRetrait(t)), ...fin.filter((t) => attendValidation(t) && !finaliseProbable(t, maintenant))];
   const termines = fin.filter((t) => !attendValidation(t) && !retire(t));
-  const litiges = (p.retours || []).filter(enLitige), retours = (p.retours || []).filter((t) => !enLitige(t));
+  const retours = p.retours || [];
   const colis = p.retirer || [], verif = p.verif || [];
   // (19 déc. nuit) La puce « À retirer » = les VRAIS colis à retirer (`compte`), le même nombre que le héros « Colis à retirer » ;
   // les « à vérifier » (colis non comptés, règle des points, achats « au point » sans colis) ont LEUR groupe et LEUR nombre
@@ -68,11 +71,11 @@ export function partagerOnglets(P, maintenant = Date.now()) {
   const comptes = colis.filter((c) => c && c.compte);
   const pretsComptes = prets.filter((t) => t.ligne.pretVinted.compte).length;
   const n = { retirer: comptes.length + pretsComptes, doubles: prets.length - pretsComptes, aVerifier: (colis.length - comptes.length) + verif.length + auPoint.length, route: route.length,
-    confirmer: confirmer.length, termines: termines.length, probables: probables.length, annules: (p.annules || []).length, retours: retours.length, litiges: litiges.length };
-  const retires = achatsRetires({ finalises: fin.filter((t) => !confirmer.includes(t)) }); n.retires = retires.length;
-  return { colis, comptes, verif, prets, auPoint, route, confirmer, termines, probables, retires, annules: p.annules || [], retours, litiges, n,
+    confirmer: confirmer.length, termines: termines.length, probables: probables.length, annules: (p.annules || []).length, retours: retours.length };
+  const retires = achatsRetires({ finalises: [...retiresAnciens, ...fin.filter((t) => !confirmer.includes(t))] }); n.retires = retires.length;
+  return { colis, comptes, verif, prets, auPoint, route, confirmer, termines, probables, retires, annules: p.annules || [], retours, n,
     // (27 déc., audit : « Tous 2 543 » pour 2 539 achats) un `n.doubles` par carte sans achat relié est déjà là par ELLE : une fois.
-    total: n.retirer + n.doubles - Math.min(n.doubles, comptes.filter((c) => !c.tx).length) + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours + n.litiges + n.retires };
+    total: n.retirer + n.doubles - Math.min(n.doubles, comptes.filter((c) => !c.tx).length) + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours + n.retires };
 }
 // Toujours les mêmes, à la même place (27 déc. : un onglet qui apparaît pousse les autres).
 export const ongletsMontres = (n, choisi = '', cles = ONGLETS_ACHATS) => cles.slice();

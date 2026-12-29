@@ -37,7 +37,7 @@ import { DESTINATIONS, lienNotif } from './lien-notif.js';
 // langue du vendeur.
 import { TITRE_MAX as TITRE_R, CORPS_MAX as CORPS_R, couperMot, couperPhrases, sansIdentifiant, titreGroupe, corpsGroupe } from './notif-redaction.js';
 
-export const ICONE_NOTIF = '/vrm-icon-v5-192.png';
+export const ICONE_NOTIF = '/vrm-icon-v6-192.png';
 // Monochrome (blanc sur transparent, 96 px) : Android le dessine dans la barre d'état.
 export const BADGE_NOTIF = '/vrm-badge-96.png';
 export const TITRE_MAX = TITRE_R;

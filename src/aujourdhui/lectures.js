@@ -38,8 +38,18 @@ export function annoncesLues(x, enLigne) {
     marque: String(it.brand || '').trim(), taille: String(it.size || '').trim(), titre: String(it.title || '') }));
 }
 
+// (29 déc., revue « vitesse ») LA DERNIÈRE LECTURE, gardée en mémoire de la page (jamais sur l'appareil), PAR VENDEUR (`o.uid`) et
+// 5 minutes au plus : un retour sur Aujourd'hui la dessine tout de suite, puis la relit en arrière-plan (la valeur relue remplace).
+// Avant, chaque retour d'onglet repartait de « lecture… » et attendait la fonction serveur avant même de lancer les deux autres.
+const GARDE_MS = 5 * 60000;
+const _derniere = new Map();
+const cleGarde = (o, avecCapte) => { try { const u = o && typeof o.uid === 'function' ? String(o.uid() || '') : ''; return u ? u + (avecCapte ? '|c' : '|s') : ''; } catch (_) { return ''; } };
+const gardee = (o, avecCapte) => { const k = cleGarde(o, avecCapte); const g = k ? _derniere.get(k) : null; return g && Date.now() - g.at < GARDE_MS ? g : null; };
+const garder = (o, avecCapte, champ, v) => { const k = cleGarde(o, avecCapte); if (!k) return; const g = _derniere.get(k) || { at: 0 }; g[champ] = v; g.at = Date.now(); _derniere.set(k, g); };
+
 export function useLectures(o, { avecCapte = true } = {}) {
-  const [journal, setJournal] = React.useState(undefined), [capte, setCapte] = React.useState(undefined), [extras, setExtras] = React.useState(undefined);
+  const g0 = gardee(o, avecCapte);
+  const [journal, setJournal] = React.useState(g0 ? g0.journal : undefined), [capte, setCapte] = React.useState(g0 ? g0.capte : undefined), [extras, setExtras] = React.useState(g0 ? g0.extras : undefined);
   const lireReleve = () => { try { const x = o ? o.load('vrm_stats_ventes', null) : null; return x && Array.isArray(x.l) ? x.l : null; } catch (_) { return null; } };
   // (24 nov., lot gains-reels) les commandes eBay dans une autre devise, publiées avec le relevé (jamais converties) : null = pas su.
   const lireHorsEuro = () => { try { const x = o ? o.load('vrm_stats_ventes', null) : null; return x && Number.isSafeInteger(x.ebayHorsEuro) ? x.ebayHorsEuro : null; } catch (_) { return null; } };
@@ -48,11 +58,14 @@ export function useLectures(o, { avecCapte = true } = {}) {
   React.useEffect(() => {
     if (!o) return undefined;
     let vivant = true;
+    // Les trois lectures EN MÊME TEMPS (chacune sa panne : une ratée ⇒ null pour elle seule, pas su). Une lecture ratée ne remplace
+    // jamais une valeur gardée par null en mémoire : seule une réponse lue est gardée.
+    const poser = (champ, set, v) => { if (!vivant) return; set(v); if (v != null) garder(o, avecCapte, champ, v); };
     (async () => {
-      try { const r = await fetch('/api/compte?mode=journal', { headers: o.entete() }); const j = r.ok ? await r.json().catch(() => null) : null; if (vivant) setJournal(j && Array.isArray(j.evenements) ? j.evenements : null); } catch (_) { if (vivant) setJournal(null); }
-      if (avecCapte) { try { const rows = await o.lireTout(SELECT_JOURNAL_CAPTE); if (vivant) setCapte(Array.isArray(rows) ? rows : null); } catch (_) { if (vivant) setCapte(null); } }
-      try { const x = o.extras ? await o.extras() : null; if (vivant) setExtras(x || null); } catch (_) { if (vivant) setExtras(null); }
+      try { const r = await fetch('/api/compte?mode=journal', { headers: o.entete() }); const j = r.ok ? await r.json().catch(() => null) : null; poser('journal', setJournal, j && Array.isArray(j.evenements) ? j.evenements : null); } catch (_) { if (vivant) setJournal(null); }
     })();
+    if (avecCapte) (async () => { try { const rows = await o.lireTout(SELECT_JOURNAL_CAPTE); poser('capte', setCapte, Array.isArray(rows) ? rows : null); } catch (_) { if (vivant) setCapte(null); } })();
+    (async () => { try { const x = o.extras ? await o.extras() : null; poser('extras', setExtras, x || null); } catch (_) { if (vivant) setExtras(null); } })();
     const f = (e) => { if (e && e.detail && e.detail.k === 'vrm_stats_ventes') { setReleve(lireReleve()); setHorsEuro(lireHorsEuro()); } };
     window.addEventListener('vrm:save', f);
     return () => { vivant = false; window.removeEventListener('vrm:save', f); };

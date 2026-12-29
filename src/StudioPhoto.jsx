@@ -73,6 +73,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   const [occupe, setOccupe] = useState('');
   const [reglagesGeste, setReglagesGeste] = useState(lireReglagesGeste);   // UN réglage pour toutes les photos (cet appareil)
   const videoRef = useRef(null), fluxRef = useRef(null), fichierRef = useRef(null);
+  const galerieRef = useRef(null);
   // (18 déc.) SON réglage de détourage : trois états (undefined lecture · null pas su · objet lu). Le tuto s'ouvre seul
   // UNE fois (réglage lu, jamais vu) ; « pas su » n'ouvre rien (on ne redemande pas ce qu'on n'a pas pu lire).
   const [reglage, setReglage] = useState(undefined);
@@ -164,9 +165,8 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     ranger(recadrer(v, v.videoWidth, v.videoHeight));
   };
   const surFichier = async (e) => {
-    const f = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!f) return;
-    ranger(await recadrerFichier(f));
+    const L = [...(e.target.files || [])]; e.target.value = '';
+    for (const f of L) await ranger(await recadrerFichier(f));   // l'une après l'autre : chacune relit la liste avant d'écrire
   };
 
   // (18 déc.) Détourer = poser l'article sur SON fond (dans ce navigateur). `liste` : une photo, ou toutes celles de
@@ -287,12 +287,15 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
             </div>
           )}
           <input ref={fichierRef} type="file" accept="image/*" capture="environment" data-studio-fichier onChange={surFichier} style={{ display: 'none' }} />
+          {/* (28 déc., v18) Les photos DÉJÀ prises : sans `capture` (qui impose l'appareil photo sur iPhone), plusieurs à la fois. */}
+          <input ref={galerieRef} type="file" accept="image/*" multiple data-studio-galerie-fichier onChange={surFichier} style={{ display: 'none' }} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 10 }}>
             {mode === 'camera'
               ? <button type="button" data-studio-declencher className={B.p} disabled={!!occupe} onClick={declencher}>{occupe === 'rangement' ? tr('sp.rangement') : tr('sp.prendre')}</button>
               : mode === 'fichier'
                 ? <button type="button" data-studio-ouvrir-fichier className={B.p} disabled={!!occupe} onClick={() => fichierRef.current && fichierRef.current.click()}>{tr('sp.prendreOuChoisir')}</button>
                 : <button type="button" data-studio-ouvrir className={B.p} onClick={ouvrirCamera}>{tr('sp.ouvrirCamera')}</button>}
+            {mode !== 'camera' && <button type="button" data-studio-galerie className={B.d} disabled={!!occupe} onClick={() => galerieRef.current && galerieRef.current.click()}>{tr('atv.galerie')}</button>}
             {mode === 'camera' && <button type="button" className={B.d} onClick={() => { couper(); setMode('choix'); }}>{tr('sp.fermerCamera')}</button>}
           </div>
           {msg && <div data-studio-msg style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginBottom: 10 }}>{msg}</div>}

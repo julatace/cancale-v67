@@ -149,9 +149,9 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
   await essaie('R3', async () => {
     const a = await abo();
     const r1 = null;
-    const sans = await route('checkout', { accesImmediat: true, plan: 'extension' });
+    const sans = await route('checkout', { accesImmediat: true, risques: true, plan: 'extension' });
     dit(sans.code === 400 && sans.corps.erreur === 'cgv', 'R3 · sans les CGV cochées : refusé, aucune session Stripe', JSON.stringify(sans.corps));
-    const r = await route('checkout', { cgv: true, accesImmediat: true, plan: 'extension' });
+    const r = await route('checkout', { cgv: true, accesImmediat: true, risques: true, plan: 'extension' });
     const s = M.stripe.sessions[sessionDe(r.corps && r.corps.url)];
     dit(r.code === 200 && s && s.f['line_items[0][price]'] === 'price_ext_monde' && s.f.client_reference_id === N.id,
       `R3 · « S’abonner » à ${PX.EXTENSION.virgule} € : une vraie session Stripe, au prix de l’offre à 9,99 €`, JSON.stringify({ http: r.code, corps: r.corps, prix: s && s.f['line_items[0][price]'] }));
@@ -171,7 +171,7 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
     const b = await abo();
     dit(w.every((x) => x.code === 200) && b.statut === 'active' && b.plan === 'extension' && b.prixAbonnement && b.prixAbonnement.texte === PX.EXTENSION.texte,
       `  payé (4242) : « Abonné · ${PX.EXTENSION.texte} », plan 9,99 €`, JSON.stringify({ codes: w.map((x) => x.code), s: b.statut, plan: b.plan, prix: b.prixAbonnement }));
-    const encore = await route('checkout', { cgv: true, accesImmediat: true, plan: 'extension' });
+    const encore = await route('checkout', { cgv: true, accesImmediat: true, risques: true, plan: 'extension' });
     dit(encore.code === 409, '  un 2e paiement : refusé (« déjà abonné »)', `HTTP ${encore.code}`);
   });
   await essaie('R4', async () => {
@@ -555,7 +555,7 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
       remettre('pro', 'active');
       const { ctx, pg, appels } = await ouvrir({ largeur: 1512 });
       await pg.waitForSelector('[data-abonnement-etat="actif"]', { timeout: 12000 }).catch(() => {});
-      await pg.locator('[data-case-cgv] input').first().check().catch(() => {}); await pg.locator('[data-case-acces-immediat] input').first().check().catch(() => {});
+      await pg.locator('[data-case-cgv] input').first().check().catch(() => {}); await pg.locator('[data-case-acces-immediat] input').first().check().catch(() => {}); await pg.locator('[data-case-risques] input').first().check().catch(() => {});
       const b = pg.locator('[data-offre="extension"] button, [data-tuile="extension"] ~ * button').filter({ hasText: /Passer à Essentiel/ }).first();
       await b.waitFor({ timeout: 15000 }).catch(() => {});
       let conf = null;

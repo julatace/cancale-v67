@@ -38,6 +38,7 @@ const MUTATIONS = {
   'carte-sans-sources': ['src/CarteRelais.jsx', "'data-rp-sources': marques.join(',')", "'data-rp-sources': ''"],
   'alerte-ignore-transporteur': ['src/relaisChange.js', '    if (arriveApres(n, at)) continue;', ''],
   'alerte-lecture-ancienne': ['src/relaisChange.js', 'return e != null && (ligneMs == null || e > ligneMs);', 'return true;'],
+  'fusion-codes-perdus': ['src/ecrans/Comptabilite.jsx', 'return { ...m, lieu: lieuF || null, codesLus,', 'return { ...m, lieu: lieuF || null,'],
   'hors-ligne-email-seul': ['src/App.jsx', "const code = desaccord ? '' : (codeRetrait(vC.code) || codeRetrait(t.code));", "const code = codeRetrait(t.code);"],
 };
 if (process.argv.includes('--prouve')) {
@@ -254,7 +255,8 @@ const ligneFausseLivree = (suivi, o) => ({ type: 'suivi', carrier: 'mondialrelay
     const app = sansCom(fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8'));
     dit((app.match(/\.\.\.champsSources\(sc[EVX]\)/g) || []).length === 3, 'les trois sortes de cartes (e-mail, vu par Vinted, à vérifier) portent leurs sources');
     dit(/r: o \? relaisDe\(o\) : null, tr, vs/.test(app), 'le code de la conversation de SA commande (identité) est une source');
-    dit(/const codesLus = \[/.test(app) && /codesLus,\s*\n?\s*code: src\.code/.test(app), 'deux e-mails du même n° gardent chacun ce qu’ils disaient du code (fusion)');
+    // (28 déc.) « emailCode » (mailpreuve) s'est glissé entre codesLus et code dans la MÊME ligne réunie : jugé dans ce return-là.
+    dit(/const codesLus = \[/.test(app) && /return \{ \.\.\.m, lieu: lieuF \|\| null, codesLus,[^;]{0,300}?[\s,]code: src\.code \|\| null/.test(app), 'deux e-mails du même n° gardent chacun ce qu’ils disaient du code (fusion)');
     const carte = sansCom(fs.readFileSync(path.join(R, 'src/CarteRelais.jsx'), 'utf8'));
     dit(/'data-rp-sources': marques\.join\(','\)/.test(carte) && /data-rp-verifie-texte/.test(carte), 'la ligne dit ses sources et l’heure de la dernière vérification');
     dit(/data-rp-code-desaccord/.test(carte) && /data-rp-desaccord-valeur=\{d\.code\}/.test(carte) && /is-ambre/.test(carte), 'deux codes ⇒ bouton ambre « 2 codes » et les deux valeurs dans le détail');

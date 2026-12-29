@@ -34,6 +34,7 @@ import { ficheArticle, planSite, envoiPour, lireMemoireAgent } from '../../src/p
 import { parametresServeur, defautsDepuis } from '../../src/ebay/parametres.js';
 import { livraisonCompte, livraisonAuto } from '../../src/ebay/livraisonEbay.js';
 import { categorieDouble, aspectsDepuisFiche, titreRobotVve } from '../../src/ebay/vintedVersEbay.js';   // (22 déc., lot ebay-poli)
+import { photosAnnonce, completerPhotosFiches } from '../../src/photosAnnonce.js';   // (27 déc., vers-ebay)
 import { lireAspects } from './ebay-parametres.js';
 import { copiesMarqueesEbay, lecteurPhotos } from './ebay-copie-marquee.js';
 
@@ -95,7 +96,10 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
       const r0 = rows[0] || {};
       const out = {};
       l.forEach((id, i) => { const f = json(r0['f' + i]); if (obj(f)) out[id] = f; });
-      return out;
+      // (27 déc., vers-ebay) TOUTES les photos : l'annonce enregistrée (`coffre_{compte}_{id}`, ses photos seules) complète la fiche de la
+      // page (mesuré : 82 annonces en ligne sur 84 n'avaient que la couverture). Pas répondu ⇒ la fiche telle quelle.
+      const refs = lignesL.flatMap((r) => r.data.payload.items.filter((x) => x && l.includes(String(x.id))).map((x) => ({ id: String(x.id), uid: r.data.uid, nPhotos: x.nPhotos, couverture: photoDe(x) })));
+      return completerPhotosFiches(out, refs, lireP);
     },
   };
 }
@@ -105,7 +109,7 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
 // gérée par eBay, mesuré le 27 sept. : son compte refuse tout bloc de livraison), aucun seuil d'offre, prix fixe.
 export function itemXmlVve(it, marche, options, uuid = '') {
   const X = xmlOptions(options || null, marche.devise);
-  const pics = (it.photos || []).filter((u) => /^https:\/\//.test(String(u))).slice(0, 12).map((u) => `<PictureURL>${esc(u)}</PictureURL>`).join('');
+  const pics = (it.photos || []).filter((u) => /^https:\/\//.test(String(u))).slice(0, 24).map((u) => `<PictureURL>${esc(u)}</PictureURL>`).join('');
   const specs = Object.entries(it.aspects || {}).filter(([, v]) => String(v == null ? '' : v).trim()).map(([n, v]) => `<NameValueList><Name>${esc(n)}</Name><Value>${esc(v)}</Value></NameValueList>`).join('');
   return '<Item>'
     + `<Title>${esc(String(it.title || '').slice(0, 80))}</Title>`
@@ -261,6 +265,8 @@ export async function etapeVintedVersEbay(k, h) {
     }
     const photosV = (env.p.photos || []).filter((u) => /^https:\/\//.test(String(u)));
     if (!photosV.length) { await saute('vinted', id, num, 'sans-photo'); continue; }
+    // (27 déc.) Vinted en annonce plus que VRM n'en a lu : elle ATTEND, jamais une annonce à 1 photo sur 14.
+    if (photosAnnonce({ page: photosV, attendu: item.nPhotos }).complete === false) { await saute('vinted', id, num, 'photos-pas-lues'); continue; }
     // (22 déc., lot ebay-poli) LES CARACTÉRISTIQUES OBLIGATOIRES de CETTE catégorie, lues chez eBay, remplies depuis la fiche.
     // Pas lues ⇒ rien ne part (pas su) ; une obligatoire sans fait ⇒ UNE question, l'annonce attend.
     const brutAsp = k.client && typeof k.client.aspects === 'function' ? await k.client.aspects(env.categorie.id) : null;

@@ -1750,8 +1750,8 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
             </div>
             <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' }}>
               <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('rotateView', -22)} title={tr('td.tournerGauche')} style={btn} aria-label={tr('td.tournerVueGauche')}>◀</button>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('zoomView', 0.85)} title={tr('td.zoomAvant')} style={btn} aria-label={tr('td.zoomAvant')}>＋</button>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('zoomView', 1.18)} title={tr('td.zoomArriere')} style={btn} aria-label={tr('td.zoomArriere')}>−</button>
+              <button className="vrm-icon-control" type="button" data-repete="" onPointerDown={stop} onClick={() => call('zoomView', 0.85)} title={tr('td.zoomAvant')} style={btn} aria-label={tr('td.zoomAvant')}>＋</button>
+              <button className="vrm-icon-control" type="button" data-repete="" onPointerDown={stop} onClick={() => call('zoomView', 1.18)} title={tr('td.zoomArriere')} style={btn} aria-label={tr('td.zoomArriere')}>−</button>
               <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('rotateView', 22)} title={tr('td.tournerDroite')} style={btn} aria-label={tr('td.tournerVueDroite')}>▶</button>
             </div>
             </div>

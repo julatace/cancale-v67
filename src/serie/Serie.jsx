@@ -13,6 +13,7 @@
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, ligneMotsCles } from '../publier/annonceVinted.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
@@ -25,6 +26,7 @@ import { analyserArticle, moteurAnalyse } from './analyse.js';
 import { ChampsDetails, ChampsPrix, Proposition } from '../enAttente/FicheGuidee.jsx';
 import { filigraneIci } from '../abonnement/filigraneOffre.js';
 import { mouvementReduit } from '../natif/outils.js';
+import { VoirPublications } from '../enAttente/publicationsEntree.jsx';   // (27 déc.) « Voir la liste »
 import { ProgrammerVue, FileProgrammee } from './Programmer.jsx';   // (22 déc., publication-programmee)
 import { progDemande, tachesProgrammees } from './programme.js';
 import { cleNum } from '../ebay/skuLot.js';   // (22 déc., train ext 11) l'identité d'un N° (§5 : « 007 » = « 7 », B007 = B7)
@@ -36,13 +38,15 @@ import { reprendre as reprendreBrouillon, garderEtat as garderBrouillon, garderP
 // (24 déc., publier-masse) « Publier en masse » : la frise des 4 étapes, la garde dans VRM, En ligne / Brouillon / Plus tard, « Publier à
 // ces prix ? », la galerie des fonds, « Mes modèles d'annonce » ; le journal (identité d'article, jamais deux fois) : src/masse/journal.js.
 import { Frise, Garde, Destination, ChoixSites, PrixAConfirmer, GalerieFonds } from '../masse/Masse.jsx';
-import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix, suivreFile, destinationDe, sitesDe, ouEstGarde } from '../masse/journal.js';
+import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix, suivreFile, serieFinie, destinationDe, sitesDe, ouEstGarde } from '../masse/journal.js';
 import { siteFermeIci, sourcesFermeesIci } from '../abonnement/plateformeOffre.js';
 import { ORDRE_FONDS } from './serie.js';
 import { apercuFond } from './traitement.js';
 import { ChoixEtatIA, RepereDefaut, useEtatIA } from '../publier/ChoixEtatIA.jsx';   // (27 déc.) l'état de l'article : c'est lui qui décide
 import { etatIAPour, etatApresChoix } from '../publier/etatChoisi.js';
 import { CarteDefauts } from '../publier/AnnonceAutonome.jsx';
+import '../enAttente/remplissage.css';   // « Refaire » sur un champ
+import '../masse/masse-refonte.css';   // (27 déc.) le langage des pages Achats et Messages
 import { deciderDefaut, defautsEnAttente } from '../publier/defauts.js';
 const ModelesAnnonce = lazySur(() => import('../masse/ModelesAnnonce.jsx'));   // jamais React.lazy nu (audit-ouverture)
 
@@ -113,7 +117,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const sitesOuverts = ['vinted', 'ebay'].filter((x) => !siteFermeIci(x));
   const deuxOuverts = sitesOuverts.length === 2 && !sourcesFermeesIci();
   const [sitesTous, setSitesTous] = React.useState(() => (siteFermeIci('vinted') && !siteFermeIci('ebay') ? ['ebay'] : ['vinted']));
-  const [garde, setGarde] = React.useState({ ou: 'appareil', ecriture: '' });
+  const sitesGardes = (l) => { const o = (Array.isArray(l) ? l : []).filter((x) => sitesOuverts.includes(x)); return o.length ? o : null; };
+  const [garde, setGarde] = React.useState({ ou: 'rien', ecriture: '' });   // (27 déc., audit) « gardé » n'est dit qu'après une écriture réussie
   const [feuillePrix, setFeuillePrix] = React.useState(null);
   const [modeles, setModeles] = React.useState(false);
   const [fondOuvert, setFondOuvert] = React.useState(false);
@@ -220,6 +225,16 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     let vivant = true;
     (async () => {
       let e = null; try { e = await lireBrouillon(); } catch (_) { e = null; }
+      // (28 déc.) « Tout publier », puis l'écran fermé : la file finit SANS lui. Tout est en ligne (prouvé par la file) ⇒ le brouillon
+      // s'efface ici, jamais « Reprendre ma série » sur une série finie. File pas lue ⇒ rien n'est effacé.
+      if (e && e.phase === 'serie' && Array.isArray(e.articles) && e.articles.length && e.articles.every((x) => x && x.ficheId)) {
+        try {
+          const { lireFileAussi } = await import('../enAttente/fileAussiApp.js'); const jobs = await lireFileAussi(M);
+          if (jobs && serieFinie(suivreFile(e.articles, jobs, cleNum), sitesGardes(e.sitesTous) || sitesTous)) {
+            await effacerBrouillon(); e = null; const G = await import('../masse/garde.js'); await G.viderJournalVrm(M);
+          }
+        } catch (_) {}
+      }
       if (!vivant) return;
       const b = e && Array.isArray(e.cles) && e.cles.length ? { n: e.cles.length, phase: e.phase } : null;
       setBrouillon(b);
@@ -241,6 +256,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li);
       if (r.etat.journal && r.etat.journal.id) refJournal.current = { id: r.etat.journal.id, creeAt: r.etat.journal.creeAt || 0 };
       if (['ligne', 'brouillon', 'plusTard'].includes(r.etat.tous)) setTous(r.etat.tous);
+      if (sitesGardes(r.etat.sitesTous)) setSitesTous(sitesGardes(r.etat.sitesTous));   // SES sites (28 déc. : une série eBay reprise repartait sur Vinted)
       lancer(articlesDepuisPhotos(ph.length, li), Array.isArray(r.etat.articles) && r.photos.length === r.etat.cles.length ? r.etat.articles : null);
       return;
     }
@@ -273,6 +289,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     if (li.length) li[0] = false;
     refJournal.current = { id: j.id || nouvelId(), creeAt: j.creeAt || Date.now() };
     if (['ligne', 'brouillon', 'plusTard'].includes(j.tous)) setTous(j.tous);
+    if (sitesGardes(j.sitesTous)) setSitesTous(sitesGardes(j.sitesTous));
     refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li); setNuage(null);
     lancer(articlesDepuisPhotos(ph.length, li), arts);
   };
@@ -294,10 +311,12 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     articles: refArts.current.map((x) => ({ ...articleGarde(x), photos: x.photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].cle).filter(Boolean) })) });
   React.useEffect(() => {
     if (!refVrac.current || !articles.length) return undefined;
-    const fini = articles.every((x) => x.itemId || x.brouillonId);
+    // (27 déc., audit) Fini SITE PAR SITE : une série eBay seule restait « à reprendre » pour toujours.
+    const fini = serieFinie(articles, sitesTous);
     const t = setTimeout(() => {
       if (fini) { effacerBrouillon(); import('../masse/garde.js').then((G) => G.viderJournalVrm(M)).catch(() => {}); return; }
-      garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, journal: { id: refJournal.current.id, creeAt: refJournal.current.creeAt }, articles: articles.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) });
+      garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, sitesTous, journal: { id: refJournal.current.id, creeAt: refJournal.current.creeAt }, articles: articles.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) })
+        .then((r) => { if (r != null) setGarde((g) => (g.ou === 'rien' ? { ...g, ou: 'appareil' } : g)); });
     }, 400);
     const t2 = fini ? null : setTimeout(async () => {
       setGarde((g) => ({ ...g, ecriture: 'en-cours' }));
@@ -307,7 +326,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       setGarde({ ou: ouEstGarde({ local: true, nuage: ok === true, photosVrm, photosTotal: refPhotos.current.length, articlesSansFiche: sansFiche }), ecriture: '' });
     }, 1500);
     return () => { clearTimeout(t); if (t2) clearTimeout(t2); };
-  }, [articles, tous]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [articles, tous, sitesTous]); // eslint-disable-line react-hooks/exhaustive-deps
   // (24 déc., publier-masse) LES PHOTOS DANS VRM, en tâche de fond : compressées (≤ 1600 px) puis rangées dans le seau privé `studio`
   // — SEULEMENT si l'extension de ce navigateur sait les relire (src/masse/garde.js `photosDansVrmPermis`) ; sinon elles restent ici
   // et la garde le dit (« Annonces gardées dans VRM », jamais « tout »). Une à la fois ; une refusée reste ici, rien n'est perdu.
@@ -338,6 +357,15 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const lancer = async (gs = null, reprise = null) => {
     refStop.current = false;
     const groupesL = Array.isArray(gs) ? gs : groupes;
+    // (27 déc., audit) « Une photo = un article » : gardé sur l'appareil comme le tri en vrac (avant : « Tout est gardé » s'affichait, rien ne l'était).
+    if (!refVrac.current) {
+      const ph0 = refPhotos.current; const li0 = liens.slice(); refJournal.current = { id: nouvelId(), creeAt: Date.now() }; setGarde({ ou: 'rien', ecriture: 'en-cours' });
+      (async () => { let bon = ph0.length > 0;
+        for (const p of ph0) { let f = p.fichier; if (!f && p.src) { try { f = await (await fetch(p.src)).blob(); } catch (_) { f = null; } } if (!f || !(await garderPhotoBrouillon(p.cle, { fichier: f, nom: f.name || '' }))) bon = false; }
+        if (bon) bon = (await garderBrouillon({ phase: 'serie', cles: ph0.map((p) => p.cle), liens: li0, tous, journal: refJournal.current, articles: null })) != null;
+        if (bon) { refVrac.current = true; setGarde({ ou: 'appareil', ecriture: '' }); setArticles((l) => l.slice()); } else setGarde({ ou: 'rien', ecriture: '' });
+      })();
+    }
     // (24 déc., publier-masse) chaque article porte SON identité (gardée à la reprise) : c'est elle qui le désigne, jamais son titre.
     const arts = groupesL.map((g, i) => ({ cle: 'a' + i, id: (reprise && reprise[i] && reprise[i].id) || nouvelId(Date.now() + i), photos: g.photos, phase: 'attente', champs: {}, marques: {}, mode: '', edite: {} }));
     setArticles(arts); refArts.current = arts; setVue('grille'); setDit('');
@@ -400,6 +428,31 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     setProg((p) => (p ? { ...p, fini: true } : p));
   };
 
+  // (27 déc., Julien : « après on les affiche tous et il peut en régénérer un qui ne lui convient pas ») REFAIRE UN article (ou UN champ, `seul`) :
+  // la même analyse, sur lui seul. Ce que VRM avait posé est remplacé ; ce qu'IL a tapé (sans marque VRM) ne bouge jamais ; le prix non plus.
+  // Une réponse vide ⇒ rien ne change, et c'est dit.
+  const [refait, setRefait] = React.useState('');   // 'i' ou 'i:champ'
+  const refaire = async (i, seul = '') => {
+    const o0 = refArts.current[i]; if (refait || !o0 || o0.phase || o0.envoye || o0.ficheId || (prog && !prog.fini)) return;
+    setRefait(seul ? i + ':' + seul : String(i)); setDit('');
+    let an = null;
+    try {
+      const mo = await moteurAnalyse(null); const mode = mo.api ? 'ia' : 'regles';
+      let fiches = []; try { fiches = Object.values((M.load && M.load('vrm_fiches_neuves', {})) || {}); } catch (_) { fiches = []; }
+      let feuilles = null; try { const cv = await import('../publier/categoriesVinted.js'); feuilles = await cv.lireFeuillesVinted(); } catch (_) { feuilles = null; }
+      const src = []; for (const ip of o0.photos) { const p = refPhotos.current[ip]; const x = p && (p.src || (p.fichier ? await lireFichier(p.fichier) : null)); if (x) src.push(x); }
+      an = src.length ? await analyserArticle({ couverture: src[0], photos: src, mode, fiches, feuilles, M, etatIA: etatIADe(o0) }) : null;
+    } catch (_) { an = null; }
+    const ch = (an && an.champs) || {}, vide = (x) => !String(x == null ? '' : x).trim();
+    const cles = Object.keys(ch).filter((k) => k !== 'prix' && !vide(ch[k]) && (seul ? k === seul || (seul === 'categorie' && k === 'catalogId') || (seul === 'couleur' && k === 'couleur2') : vide(o0.champs[k]) || (o0.marques[k] && !o0.edite[k])));
+    if (cles.length) changerArt(i, (o) => { const champs = { ...o.champs }, marques = { ...o.marques }; for (const k of cles) { champs[k] = ch[k]; marques[k] = (an.marques && an.marques[k]) || 'verifier'; }
+      return { ...o, champs, marques, mode: an.mode, maj: Date.now(), ...(seul ? { edite: { ...o.edite, [seul]: false } } : { defautsVus: an.defautsVus || [], etatLu: an.etatLu || '' }), ...(cles.includes('description') ? { descPar: an.descPar || '' } : {}) }; });
+    setRefait(''); setDit(cles.length ? '' : tr('pmasse.refaire.rien'));
+  };
+  const flecheRefaire = (i, seul, nom) => <button type="button" className="se-refaire" onClick={() => refaire(i, seul)} disabled={!!refait || enCoursAnalyse} data-se-refaire={seul ? i + ':' + seul : String(i)} data-tourne={refait === (seul ? i + ':' + seul : String(i)) ? '' : undefined}
+    aria-label={tr(seul ? 'na.rb.refaireChamp' : 'pmasse.refaire.un', { champ: nom, n: i + 1 })} title={tr(seul ? 'na.rb.refaireChamp' : 'pmasse.refaire.un', { champ: nom, n: i + 1 })}><Glyphe nom="sync" taille={18}/></button>;
+  const enCoursAnalyse = !!(prog && !prog.fini);
+
   // (27 déc.) L'état d'un article suit SON choix ; ce qu'il a posé lui-même ne bouge pas ; la description rebâtie si c'est VRM qui l'écrit.
   function suivreEtat(o) {
     if (!o || o.phase || o.envoye || o.ficheId) return o;
@@ -442,6 +495,10 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
 
   // ── 4. « TOUT PUBLIER » : les prêts, dans la place de la file ; un N° chacun ; maintenant ou plus tard ──
   const c = compter(articles);
+  // (27 déc., audit) Le nombre du bouton = EXACTEMENT ce qui partira avec des heures (« Plus tard » compris, un article en question exclu).
+  const evProg = envoyables(articles, fileT || {}, { etatDe: etatSerie, tous, cleNum, sitesTous, programme: true });
+  const listeProg = [...evProg.remettre.filter((x) => !x.envoye), ...evProg.creer, ...evProg.prixAttente];
+  const nProgrammables = listeProg.length;
   // `pl` (22 déc.) : SON plan de programmation (src/serie/programme.js `planifier`) — chaque article part à SON heure, sans
   // attendre le robot (SON « Programmer » vaut son accord), au nom du compte choisi ; sans `pl` : maintenant (ou « plus tard »).
   const toutPublier = async (pl = null, accord = null) => {
@@ -452,17 +509,17 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     setEnvoi(true); setDit('');
     try {
       const { lireFileAussi, mettreEnFileAussi } = await import('../enAttente/fileAussiApp.js');
-      const { FA_MAX } = await import('../enAttente/fileAussi.js');
+      const { faPlace } = await import('../enAttente/fileAussi.js');
       const { demandesFile, modeCompte } = await import('../atelier/publier.js');
       const jobs = await lireFileAussi(M);
       // (24 déc., publier-masse) LE JOURNAL décide (src/masse/journal.js `envoyables`) : les prêts au prix ACCORDÉ, jamais un
       // article déjà créé (il est seulement REMIS en file, la même fiche, le même N°), jamais un article en ligne.
       let arts = refArts.current;
       if (accord && accord.length) { arts = accorderPrix(arts, accord); refArts.current = arts; setArticles(arts); }
-      const ev = envoyables(arts, jobs, { etatDe: etatSerie, tous, cleNum: cleNum, sitesTous });
+      const ev = envoyables(arts, jobs, { etatDe: etatSerie, tous, cleNum: cleNum, sitesTous, programme: !!pl });
       if (ev.raison === 'file-pas-lue') { setDit(tr('se.filePasLue')); return; }
       if (ev.prixAttente.length) { setFeuillePrix({ ids: ev.prixAttente.map((x) => x.id), pl }); return; }   // « Publier à ces prix ? » d'abord
-      const place = Math.max(0, FA_MAX - Object.keys(jobs || {}).length);
+      const place = faPlace({ jobs: jobs || {} });   // (27 déc.) ce qui attend compte, jamais les publications finies
       const remettre = ev.remettre.slice(0, place);
       const creer = ev.creer.slice(0, Math.max(0, place - remettre.length));
       const restent = ev.creer.length - creer.length;
@@ -475,6 +532,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       let marquer = true; try { marquer = filigraneIci().ok && (M.load ? M.load('vrm_marquer_photos', true) !== false : true); } catch (_) { marquer = false; }
       const cle = M.cleNum || ((v) => String(v == null ? '' : v).trim().toUpperCase());
       const demandes = []; const poses = [];
+      let refus = '';   // (27 déc., audit) la raison d'un arrêt reste DITE à la fin (elle était effacée par un message vide)
       const demandeDe = (fiche, art, k) => {
         if (!sitesDe(art, sitesTous).includes('vinted')) return [];   // eBay seul : aucune tâche Vinted
         const dem = demandesFile({ fiche, choix: { vinted: compte }, taches: jobs || {}, avant: {}, cle, attendre: mode === 'plustard' && !pl ? { vinted: true } : {} });
@@ -494,12 +552,12 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         const v = art.champs;
         const siteP = sitesDe(art, sitesTous).includes('vinted') ? 'vinted' : 'ebay';
         const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: siteP, compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
-        if (!r || !r.ok) { setDit(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); break; }
+        if (!r || !r.ok) { refus = tr('ea.refus.' + ((r && r.raison) || 'numeros')); break; }
         const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(v.defauts ? { defauts: v.defauts } : {}), ...(v.mesures ? { mesures: v.mesures } : {}), ...(v.mesuresCm ? { mesuresCm: v.mesuresCm } : {}), ...(v.motsCles ? { motsCles: v.motsCles } : {}), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
         // La PREUVE de création d'abord : une coupure après cette ligne ne recrée jamais la fiche (elle sera remise en file).
         changerArt(i, { ficheId: String((fiche && fiche.id) || ''), numero: String(r.numero), maj: Date.now() });
-        try { await garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, journal: refJournal.current, articles: refArts.current.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) }); } catch (_) {}
+        try { await garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, sitesTous, journal: refJournal.current, articles: refArts.current.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) }); } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}
         demandes.push(...demandeDe(fiche, art, poses.length));
@@ -519,7 +577,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       if (typeof M.appelEbay === 'function' || typeof M.preparerBrouillonEbay === 'function') {
         const { preparerEbayEnAttente } = await import('../enAttente/sites.js');
         const fichesNow = (M.load && M.load('vrm_fiches_neuves', {})) || {};
-        const aFaire = envoyables(refArts.current, jobs, { etatDe: etatSerie, tous, cleNum, sitesTous }).ebay;
+        const aFaire = envoyables(refArts.current, jobs, { etatDe: etatSerie, tous, cleNum, sitesTous, programme: !!pl }).ebay;
         for (const art of aFaire) {
           const f = fichesNow[art.ficheId] || { id: art.ficheId, numero: art.numero, titre: art.champs.titre, marque: art.champs.marque, description: art.champs.description, prix: art.champs.prix };
           let r = null; try { r = await preparerEbayEnAttente(M, { ...f, prix: art.prixAccord || art.champs.prix }, { titre: String(art.champs.titre || '').slice(0, 80), prix: art.prixAccord || art.champs.prix }); } catch (_) { r = null; }
@@ -527,8 +585,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           if (r && r.ok && r.brouillonId) { nEbay++; if (i >= 0) changerArt(i, { ebayBrouillonId: String(r.brouillonId), maj: Date.now() }); } else ebayRefus = (r && r.raison) || 'ebayRefus';
         }
       }
-      if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + (restent ? ' ' + tr('se.restent', { n: restent }) : '')); return; }
-      setDit((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode === 'ok' ? 'se.envoyes' : 'se.enregistres', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : ''));
+      if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')); return; }
+      setDit(((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode === 'ok' ? 'se.envoyes' : 'se.enregistres', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')).trim() || tr('se.rienPret'));
       relireFile();
     } finally { setEnvoi(false); }
   };
@@ -568,16 +626,18 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr('pmasse.fermer')}</Bouton></>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
+    {bilan.enFile > 0 && !enCours ? <VoirPublications avant={onFermer}/> : null}
     <div className="se-pied-duo">
-      {c.pret && !enCours ? <Bouton variante="teinte" className="se-programmer" indisponible={envoi} raison={tr('se.attendre')} icone={<Glyphe nom="calendar" taille={18}/>} onClick={() => { setPlan(null); setDit(''); setHorloge(Date.now()); setVue('programmer'); }} attrs={{ 'data-se-ouvrir-prog': String(c.pret) }}>{tr('se.prog.ouvrir')}</Bouton> : null}
+      {nProgrammables && !enCours ? <Bouton variante="teinte" className="se-programmer" indisponible={envoi} raison={tr('se.attendre')} icone={<Glyphe nom="calendar" taille={18}/>} onClick={() => { setPlan(null); setDit(''); setHorloge(Date.now()); setVue('programmer'); }} attrs={{ 'data-se-ouvrir-prog': String(nProgrammables) }}>{tr('se.prog.ouvrir')}</Bouton> : null}
       <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!(aEnvoyer + aRemettre) || enCours} raison={tr(enCours ? 'se.attendre' : tous === 'plusTard' ? 'pmasse.dest.plusTard' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={() => toutPublier()} attrs={{ 'data-se-publier': String(aEnvoyer + aRemettre) }}>{tr(tous === 'brouillon' ? 'pmasse.publier.brouillon' : 'pmasse.publier.ligne', { n: aEnvoyer + aRemettre })}</Bouton>
     </div></>;
   else if (vue === 'programmer') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
-    <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!plan || !c.pret} raison={tr('se.prog.choisirAvant')} icone={<Glyphe nom="calendar" taille={18}/>}
-      onClick={() => plan && toutPublier({ ...plan, id: 'p' + Date.now().toString(36) })} attrs={{ 'data-se-programmer-ok': plan ? String(plan.heures.length) : '0' }}>{tr('se.prog.valider', { n: c.pret })}</Bouton></>;
+    <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!plan || !nProgrammables} raison={tr('se.prog.choisirAvant')} icone={<Glyphe nom="calendar" taille={18}/>}
+      onClick={() => plan && toutPublier({ ...plan, id: 'p' + Date.now().toString(36) })} attrs={{ 'data-se-programmer-ok': plan ? String(plan.heures.length) : '0' }}>{tr('se.prog.valider', { n: nProgrammables })}</Bouton></>;
   else if (vue === 'file') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
+    <VoirPublications avant={onFermer}/>
     {articles.length ? <Bouton variante="teinte" large icone={<Glyphe nom="grid" taille={18}/>} onClick={() => { setDit(''); setVue('grille'); }} attrs={{ 'data-se-file-retour': '' }}>{tr('se.retour')}</Bouton> : null}</>;
   else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr('se.valider')}</Bouton>;
 
@@ -643,6 +703,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             {prog.fini ? null : <span>{tr('se.etats', { pret: c.pret, verifier: c.verifier, envoye: c.envoye })}</span>}</p>
           <div className="se-prog-barre" role="progressbar" aria-valuemin={0} aria-valuemax={prog.total} aria-valuenow={prog.fait} aria-label={tr('se.progLib')}><span style={{ width: (prog.total ? (100 * prog.fait) / prog.total : 0) + '%' }}/></div>
         </div> : null}
+        <div className="se-colonnes"><div className="se-cote">
         {articles.length ? <Garde ou={garde.ou} bilan={bilan} ecriture={garde.ecriture}/> : null}
         <div className="ms-pourtous" data-ms-pourtous={tous}>
           <div className="ms-pourtous-tete"><span><b>{tr('pmasse.pourTous')}</b><small>{tr('pmasse.pourTousSous')}</small></span>
@@ -661,6 +722,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {comptes && comptes.length > 1 ? <div className="se-comptes" role="radiogroup" aria-label={tr('se.compteVinted')}>
           {comptes.map((x) => <button key={x.uid} type="button" role="radio" aria-checked={compte === x.uid} className={'se-compte-choix' + (compte === x.uid ? ' is-choisi' : '')} onClick={() => setCompte(x.uid)} data-se-compte-choix={x.uid}>{x.login || x.uid}</button>)}
         </div> : null}
+        </div><div className="se-liste">
         {ditIA ? <p className="se-note" role="status" data-se-sans-ia="">{ditIA}</p> : null}
         {prog && prog.fini ? <SuggestionChrome M={M} attrs={{ 'data-se-sc': '' }}/> : null}
         <ol className="se-grille" data-se-grille={String(articles.length)}>
@@ -679,19 +741,20 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
                 {se && sitesDe(x, sitesTous).includes('vinted') ? <span className={'se-etat is-m-' + se} data-ms-ebay={se}>{tr('pmasse.ebay.etat.' + se)}</span> : null}
                 {x.question && !x.envoye ? <span className="se-question" data-se-question={x.question.type}>{x.question.type === 'etiquette' ? tr('na.pret.etiquette') : x.question.type === 'defaut' ? tr('na.pret.defaut') : tr('na.pret.categorie')}</span> : null}</span></>;
             return (
-              <li key={x.cle} className={'se-art is-' + e} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
+              <li key={x.cle} className={'se-art is-' + e + (refait === String(i) ? ' is-refait' : '')} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
                 {/* (23 déc., photos-en-vrac) LE PRIX, saisi dans la grille (le plus vite) : SA saisie, jamais devinée. */}
-                {ouvrable ? <label className="se-art-prix"><input type="text" inputMode="decimal" autoComplete="off" value={(x.champs && x.champs.prix) || ''} placeholder="0"
+                {ouvrable ? <div className="se-art-pied"><label className="se-art-prix"><input type="text" inputMode="decimal" autoComplete="off" value={(x.champs && x.champs.prix) || ''} placeholder="0"
                   onChange={(ev) => { const v = ev.target.value.replace(/[^\d.,]/g, ''); changerArt(i, (o0) => { const m = { ...o0.marques }; delete m.prix; const o = { ...o0, prixPar: 'saisi', maj: Date.now() }; return { ...o, champs: { ...o.champs, prix: v }, marques: m }; }); }}
-                  aria-label={tr('se.prixGrille', { n: i + 1 })} data-se-prix-grille={i}/><span aria-hidden="true">€</span></label> : null}
+                  aria-label={tr('se.prixGrille', { n: i + 1 })} data-se-prix-grille={i}/><span aria-hidden="true">€</span></label>{flecheRefaire(i, '', titre)}</div> : null}
               </li>);
           })}
         </ol>
+        </div></div>
       </div>) : null}
 
       {vue === 'programmer' && typeof M.extSait === 'function' && M.extSait('publierprog') === 'retard' ? <p className="se-raison se-marge" role="status" data-se-prog-maj="">{tr('se.prog.majExt')}</p> : null}
-      {vue === 'programmer' ? <ProgrammerVue n={c.pret} titres={articles.filter((x) => etatArticle(x) === 'pret').map((x) => x.champs && x.champs.titre)} compte={nomCompte} maintenant={horloge} onPlan={setPlan}/> : null}
+      {vue === 'programmer' ? <ProgrammerVue n={nProgrammables} titres={listeProg.map((x) => x.champs && x.champs.titre)} compte={nomCompte} maintenant={horloge} onPlan={setPlan}/> : null}
       {vue === 'file' ? <FileProgrammee taches={fileT} id={progId} maintenant={horloge} titreDe={titreTache} occupe={occupe}
         onAnnuler={(cles) => geste('annuler', cles)} onMaintenant={(cles) => geste('maintenant', cles)} onContinuer={(cles) => geste('continuer', cles)}/> : null}
       {vue === 'article' && a ? (<div className="se-corps" data-se-relu={ici}>
@@ -702,12 +765,14 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
         {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
-          : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
+          : a.mode === 'ia' ? <IaClair lieu="annonce"/> : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
+        <p className="se-refaire-l"><span>{tr('na.champ.titre')}</span>{flecheRefaire(ici, 'titre', tr('na.champ.titre'))}</p>
         <div className="se-titre-prop">
           <Proposition cle="titre" propose={a.edite.titre ? '' : a.champs.titre || ''} par={a.mode} valeur={a.champs.titre || ''} edite={!!a.edite.titre} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, titre: true } }))} onChange={(x) => poser('titre', x)}/>
           {a.champs.titre && !a.edite.titre ? (a.marques.titre === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterTitre} data-se-accepter="titre"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterTitre')}</span></button>
             : <p className="se-accepte" data-se-accepte="titre"><Glyphe nom="check" taille={14}/><span>{tr('se.titreAccepte')}</span></p>) : null}
         </div>
+        <p className="se-refaire-l"><span>{tr('na.champ.description')}</span>{flecheRefaire(ici, 'description', tr('na.champ.description'))}</p>
         <div className="se-titre-prop se-desc-prop">
           <Proposition cle="description" long propose={a.edite.description ? '' : a.champs.description || ''} par={a.descPar === 'ia' ? 'ia' : a.mode} valeur={a.champs.description || ''} edite={!!a.edite.description} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, description: true } }))} onChange={(x) => poser('description', x)}/>
           {a.champs.description && !a.edite.description ? (a.marques.description === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterDesc} data-se-accepter="description"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterDesc')}</span></button>
@@ -717,7 +782,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           : <button type="button" className="se-accepter" onClick={() => choisirArticle(etatIADe(null))} data-se-etat-ouvrir=""><Glyphe nom="spark" taille={16}/><span>{tr('etatia.article')}</span></button>}
         <RepereDefaut defautsVus={a.defautsVus} etatIA={etatIADe(a)}/>
         {etatIADe(a).mode === 'toujours' ? null : <CarteDefauts defauts={a.defautsVus || []} photos={a.photos.map((ip) => photos[ip] && (photos[ip].vig || photos[ip].src))} onDecider={deciderUnDefaut}/>}
-        <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''}/>
+        <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''} rb={{ refaire: (k) => refaire(ici, k), peutRefaire: (k) => !refait && ['marque', 'taille', 'etat', 'categorie', 'couleur', 'matiere'].includes(k) }}/>
         <ChampsPrix v={a.champs} poser={poser} marques={a.marques} vu={vu}/>
         {a.prixPar === 'ia' && a.prixRaison ? <p className="se-note" data-ms-prix-raison=""><Glyphe nom="spark" taille={12}/> {a.prixRaison}</p> : null}
         <div className="ms-pourtous" data-ms-dest-article={destinationDe(a, tous)}>

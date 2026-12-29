@@ -45,5 +45,8 @@ export default {
   "eec.limite": "Dein eBay-Verkaufslimit ist erreicht.",
   "eec.limite.geste": "Prüfe deine Limits oder beantrage mehr.",
   "eec.politique": "Deine eBay-Verkaufsrichtlinien fehlen.",
-  "eec.politique.geste": "Aktiviere sie mit einem Tipp unter „Gut starten“."
+  "eec.politique.geste": "Aktiviere sie mit einem Tipp unter „Gut starten“.",
+  "eec.req.incertain": "Nicht sicher, ob es geklappt hat: prüfe es, bevor du es erneut versuchst.",
+  "eec.req.pasLu": "Nichts gelesen: versuch es gleich noch einmal.",
+  "eec.req.echec": "Das hat nicht geklappt: versuch es gleich noch einmal."
 };

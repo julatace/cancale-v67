@@ -11,6 +11,7 @@
 // vérifie QUELLES transactions sont réellement demandées à Vinted.
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const { metaVersData } = require('./bancs/_meta.cjs');
+const { nomLisible } = require('./_like.cjs');
 const src = fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'background.js'), 'utf8');
 const dual = (v) => function (...a) { const cb = a[a.length - 1]; if (typeof cb === 'function') { cb(v); return; } return Promise.resolve(v); };
 const jours = (n) => new Date(Date.now() - n * 86400000).toISOString();
@@ -37,7 +38,7 @@ function banc({ ventes = [], labels = [], mails = [], commandeRepond = null }) {
         remove: dual(undefined) } },
     },
     fetch: async (url) => {
-      const u = metaVersData(String(url));
+      const u = nomLisible(metaVersData(String(url)));
       const J = (o, st = 200) => ({ ok: st < 400, status: st, json: async () => o, text: async () => JSON.stringify(o), arrayBuffer: async () => new ArrayBuffer(0), headers: { get: () => 'application/json' } });
       // Appels VINTED : c'est ce qu'on mesure.
       // ⚠️ LE PUT « commander le bordereau » se distingue du GET qui va chercher
@@ -54,7 +55,7 @@ function banc({ ventes = [], labels = [], mails = [], commandeRepond = null }) {
       // Supabase : génération explicitement activée par ce vendeur.
       if (/id=eq\.vrm_bordereaux_auto/.test(u)) return J([{data:{active:true}}]);
       if (/orders_sold/.test(u)) return J([{ data: { payload: { my_orders: ventes } } }]);
-      if (/email\\?_bord\\?_/.test(u)) return J(mails.map(t => ({ tx: t })));
+      if (/email\\?_bord\\?_/.test(u)) return J(mails.map(t => ({ tx: t, pdf: true })));   // l’e-mail PORTE le PDF (5.818 : sans PDF, la vente reste à chercher)
       if (/_label_/.test(u)) return J(labels.map(t => ({ tx: t })));
       if (/vinted_accounts/.test(u)) return J([{ vinted_user_id: '111', domain: 'www.vinted.fr', access_token: 'x' }]);
       if (/rest\/v1\//.test(u)) return J([]);

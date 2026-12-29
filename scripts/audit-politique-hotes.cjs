@@ -87,9 +87,13 @@ const COUPLES = {
   'src/lisibleParLaPage.js|cdn.jsdelivr.net': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
   'src/lisibleParLaPage.js|api-adresse.data.gouv.fr': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
   'src/lisibleParLaPage.js|nominatim.openstreetmap.org': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
+  // (28 déc., brancher-claude) L'adresse du connecteur, affichée et copiée dans le presse-papier sur SON toucher (Paramètres → Mon compte), jamais appelée par l'app.
+  'src/BrancherClaude.jsx|vrm.center': ['vrm', 'VRM lui-même (adresse du connecteur https://vrm.center/mcp, affichée et copiée sur SON toucher, jamais appelée)'],
   'src/notifsBonMoment.js|vrm.center': ['vrm', 'VRM lui-même (base pour lire le lien d’une notification, jamais appelé)'],
   // (22 nov., intégration) ext. 5.428 / 5.424 : des liens ouverts d'un clic.
   'src/parrainage/EcranParrainage.jsx|wa.me': ['lien', LIEN + ' — « WhatsApp » du parrainage : le lien de partage (25 nov.)'],
+  // (28 déc.) « Voir » du journal de l'IA : la conversation ou l'annonce, par son n°, ouverte d'un clic.
+  'src/ia/JournalIA.jsx|www.vinted.fr': ['lien', LIEN + ' — « Voir » la conversation ou l’annonce du journal de l’IA (28 déc.)'],
   // (14 déc., publier-article) « Voir » : l'annonce EN LIGNE (vue par identité), bâtie de SON identifiant (`lienAnnonce`), ouverte sur SON toucher.
   'src/atelier/publier.js|www.ebay.fr': ['lien', LIEN + ' — « Voir » l’annonce eBay publiée (14 déc., publier-article)'],
   'src/premiersPas/accueilSites.js|www.vinted.fr': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
@@ -126,8 +130,10 @@ const COUPLES = {
   'src/fiscalitePays.js|www.vmi.lt': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/fiscalitePays.js|www.porezna-uprava.gov.hr': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/pays.js|www.irs.gov': ['lien', LIEN + ' — la SOURCE officielle d’une règle du pays (1099-K), ouverte sur SON toucher (23 déc., international-ebay)'],
+  'src/natif/ecrans/RetoursUnis.jsx|www.vinted.fr': ['lien', LIEN + ' — « Retours et litiges » : ouvrir SA conversation (obtenir le bordereau, voir le litige), sur SON toucher (27 déc.)'],
   'src/taches/Taches.jsx|www.vinted.fr': ['lien', LIEN + ' — tâche en échec : ouvrir la conversation ou l’annonce, sur SON toucher (27 déc.)'],
   'src/secours/BandeauSecours.jsx|www.vinted.fr': ['lien', LIEN + ' — mode secours : « Ouvrir Vinted » sur SON toucher (22 déc., lancement-secours)'],
+  'src/taches/Taches.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » : la conversation ou l’annonce d’une tâche qui a échoué, sur SON toucher (27 déc.)'],
   'src/atelier/publier.js|www.vinted.fr': ['lien', LIEN + ' — « Voir » l’annonce Vinted publiée (14 déc., publier-article)'],
   'src/atelier/publier.js|www.leboncoin.fr': ['lien', LIEN + ' — « Voir » l’annonce Leboncoin publiée (14 déc., publier-article)'],
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],

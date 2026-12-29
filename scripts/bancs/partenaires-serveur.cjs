@@ -385,16 +385,16 @@ const facture = (client, o = {}) => {
     // Sans avantage : le paiement d'un filleul part SANS remise.
     const neuf = nouveauCompte(401); await rattacher(neuf, 'LEO');
     stripe = [];
-    const c0 = await appel({ method: 'POST', mode: 'checkout', headers: session(neuf), corps: { cgv: true, accesImmediat: true } });
+    const c0 = await appel({ method: 'POST', mode: 'checkout', headers: session(neuf), corps: { cgv: true, accesImmediat: true, risques: true } });
     const s0 = stripe.find((x) => x.chemin === 'checkout/sessions');
     dit(c0.code === 200 && s0 && s0.corps.get('discounts[0][coupon]') === 'VRM_PARRAINAGE_10' && !s0.corps.get('discounts[1][coupon]'), '(22 déc.) sans coupon du partenaire : venu par un code ⇒ −10 % le 1er mois (une remise)', c0.code + ' ' + JSON.stringify(c0.corps));
     dit((await admin({ action: 'coupon', id: LEO.id, coupon: 'LEO50' })).corps.ok, 'Julien pose le coupon LEO50 (vérifié chez Stripe)');
     stripe = [];
-    const c1 = await appel({ method: 'POST', mode: 'checkout', headers: session(neuf), corps: { cgv: true, accesImmediat: true } });
+    const c1 = await appel({ method: 'POST', mode: 'checkout', headers: session(neuf), corps: { cgv: true, accesImmediat: true, risques: true } });
     const s1 = stripe.find((x) => x.chemin === 'checkout/sessions');
     dit(c1.code === 200 && s1 && s1.corps.get('discounts[0][coupon]') === 'LEO50' && !s1.corps.get('discounts[1][coupon]'), 'avantage posé : LEO50 (−50 %) l’emporte sur −10 %, jamais les deux');
     const horsCode = nouveauCompte(402); stripe = [];
-    await appel({ method: 'POST', mode: 'checkout', headers: session(horsCode), corps: { cgv: true, accesImmediat: true } });
+    await appel({ method: 'POST', mode: 'checkout', headers: session(horsCode), corps: { cgv: true, accesImmediat: true, risques: true } });
     const s2 = stripe.find((x) => x.chemin === 'checkout/sessions');
     dit(s2 && !s2.corps.get('discounts[0][coupon]'), 'un compte venu sans code : jamais de remise');
     const p = await admin({ action: 'pause', id: LEO.id, pause: true });
@@ -533,7 +533,7 @@ const facture = (client, o = {}) => {
     dit((await liste()).installe === false, "l'écran de Julien dit « pas installé »");
     dit((await rattacher(nouveauCompte(502), 'LEO')).corps.raison === 'ferme', 'rattacher : « pas encore ouvert »');
     stripe = [];
-    const c = await appel({ method: 'POST', mode: 'checkout', headers: session(nouveauCompte(503)), corps: { cgv: true, accesImmediat: true } });
+    const c = await appel({ method: 'POST', mode: 'checkout', headers: session(nouveauCompte(503)), corps: { cgv: true, accesImmediat: true, risques: true } });
     dit(c.code === 200, 'le paiement reste ouvert sans la 043', c.code);
     dit((await appel({ mode: 'partenaire', query: { j: 'y'.repeat(43) } })).code === 404, 'la page partenaire : « lien plus valable »');
   });

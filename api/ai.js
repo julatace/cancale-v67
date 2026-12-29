@@ -22,6 +22,7 @@ import { utilisateurDe } from './_lib/session.js';
 import { sbCle } from './_lib/cle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
+import { planServeur, accesDeRequete } from './_lib/offres-serveur.js';
 import { corsExtension } from './_lib/cors-extension.js';   // (22 déc., 5.764) l'IA en ligne appelée par l'extension (Orion : préalable CORS)
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -56,6 +57,15 @@ export const depsIaEnLigne = () => ({
     if (!UUID.test(owner)) return undefined;
     const a = await lireJson(`abonnements?owner=eq.${encodeURIComponent(owner)}&select=plan,statut,fin_periode&limit=1`);
     return a === undefined ? undefined : (a[0] || null);
+  },
+  // (27 déc.) LE PLAN EFFECTIF de la demande (essai, impayé toléré, propriétaire, « Voir comme ») : { plan, libre } — `libre` : aucune offre
+  // exigée pour ce compte ; undefined = pas su.
+  async planDe(owner, req) {
+    const acc = await accesDeRequete(req).catch(() => undefined);
+    if (!acc || acc.refusVoirComme) return undefined;
+    const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme || null }).catch(() => null);
+    if (!p || p.pasSu) return undefined;
+    return { plan: acc.voirComme ? p.plan : (p.planPaye || p.plan || null), libre: p.plan == null };
   },
   async lireCompteurs(owner, periode) {
     const l = await lireJson(`ia_compteurs?owner=eq.${encodeURIComponent(owner)}&periode=eq.${encodeURIComponent(periode)}&select=sorte,n`);

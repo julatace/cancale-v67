@@ -24,12 +24,17 @@ const RACINE = path.join(__dirname, '..');
 const lire = (r) => fs.readFileSync(path.join(RACINE, r), 'utf8');
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1').replace(/\{\s*\}/g, '{}');
 
+const ORIGINES = { preuves: 'src', arrivee: 'api/_lib', relais: 'src' };
 async function charger(sources) {
   // Copies dans un dossier temporaire (pour les mutations) ; aucun import croisé.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-retrait-preuves-'));
   const mods = {};
   for (const [nom, src] of Object.entries(sources)) {
-    const f = path.join(dir, nom + '.mjs'); fs.writeFileSync(f, src);
+    // (28 déc., mailpreuve) achat-arrive-relais.js importe maintenant ./preuves-email-colis.js : un import relatif d'une copie
+    //   vise le VRAI fichier voisin de l'original (la règle jugée reste la copie, mutée ou non).
+    const orig = path.join(RACINE, ORIGINES[nom] || 'src');
+    const src2 = String(src).replace(/(from\s*['"])(\.{1,2}\/[^'"]+)(['"])/g, (m, a, q, z) => a + pathToFileURL(path.join(orig, q)).href + z);
+    const f = path.join(dir, nom + '.mjs'); fs.writeFileSync(f, src2);
     mods[nom] = await import(pathToFileURL(f).href + '?v=' + Math.random());
   }
   return mods;
@@ -241,7 +246,7 @@ function cablage(dit) {
   dit(tfb.length > 0 && !/normTitle/.test(tfb) && /achatParConversation|parConv/.test(tfb), 'D5 l\'écran Achats relie un colis à SA commande par identité, jamais par le titre');
   const eq = app.slice(app.indexOf('function ColisEquipe('), app.indexOf('function ColisEquipe(') + 6000);
   dit(!/needs_action/.test(eq.slice(eq.indexOf('const achats = d.achats'), eq.indexOf('const achats = d.achats') + 300)), 'D6 équipe : `needs_action` n\'est pas « à retirer » (« Commande livrée ! » le porte)');
-  const ea = app.slice(app.indexOf('function etapeAchat('), app.indexOf('function etapeAchat(') + 2500);
+  const ea = app.slice(app.indexOf('function etapeAchat('), app.indexOf('\n}\n', app.indexOf('function etapeAchat(')));
   dit(/fini = false/.test(ea) && ea.indexOf('commande\\s+livr') > 0 && ea.indexOf('commande\\s+livr') < ea.indexOf("label: 'À retirer'"), 'D7 étape d\'un achat : « Commande livrée » et « fini » passent AVANT « À retirer »');
   const cr = sansCommentaires(lire('src/CarteRelais.jsx'));
   dit(/RANG_SECTION/.test(cr) && /principale/.test(cr), 'D8 Colis → À retirer : un point, une carte (la section de son colis le plus pressé)');

@@ -135,14 +135,14 @@ const attendre = (ms = 30) => new Promise((r) => setTimeout(r, ms));
     dit(A.photosStudioPourVinted(null).length === 0 && A.photosStudioPourVinted({ photos: [] }).length === 0, 'S2 · studio pas lu ou vide ⇒ rien de repris');
     // (20 nov., décision de Julien) « Créer sur Vinted » se fait dans le PANNEAU de l'extension : l'atelier de l'app
     // (src/CreerSurVinted.jsx) est retiré ; la règle (photosStudioPourVinted, ci-dessus) reste, l'app ouvre le panneau sur le N°.
-    const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+    const app = require('./_source-app.cjs').sourceAppCode(RACINE); // (28 déc., decoupe) App.jsx découpé : son texte entier
     dit(!fs.existsSync(path.join(RACINE, 'src', 'CreerSurVinted.jsx')) && /<FeuilleExtension action="creerVinted" ids=\{l\.map\(\(f\) => String\(f\.numero\)\)\}/.test(app), 'S3 · (20 nov.) « Créer sur Vinted » : la feuille ouvre le panneau sur les N° (jamais un titre)');
   });
 
   await essaie('C. branchements', async () => {
     const bg = fs.readFileSync(cheminSource(), 'utf8');
     const man = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8'));
-    const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+    const app = require('./_source-app.cjs').sourceAppCode(RACINE); // (28 déc., decoupe) App.jsx découpé : son texte entier
     const coh = fs.readFileSync(path.join(RACINE, 'scripts', 'audit-coherence.cjs'), 'utf8');
     dit(/msg\.type === 'empreinteImage'\) \{ sendResponse\(await empreintesImagesPourApp\(msg\)\)/.test(bg) && /msg\.type === 'ficheAPublier'\) \{ sendResponse\(await annoncerFicheAPublier\(msg\)\)/.test(bg), 'C1 · les deux messages de l’app (origine vérifiée, `onMessageExternal`)');
     // (23 déc., 5.783 `ebayoptionnel`) eBay est un droit FACULTATIF : i.ebayimg.com est dans `optional_host_permissions` (demandé par

@@ -13,6 +13,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const { metaVersData } = require('./bancs/_meta.cjs');
+const { nomLisible } = require('./_like.cjs');
 const racine = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'background.js'), 'utf8');
 
@@ -51,7 +52,7 @@ function faireCtx({ ventes = VENTES, txn = TXN, gardeStop = null, srcOverride = 
       cookies: { get: dual(null), getAll: dual([]), onChanged: { addListener() {} } },
       downloads: { onCreated: { addListener() {} } },
       action: { setBadgeText() {}, setBadgeBackgroundColor() {}, setTitle() {} },
-      tabs: { onUpdated: { addListener() {} }, query: dual([]), sendMessage: dual(undefined) },
+      tabs: { onUpdated: { addListener() {} }, query: dual([{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }]), sendMessage: dual(undefined) },   // v18 (28 déc.) : une visite = un onglet vinted.fr ouvert (sans onglet, rien n'est lu)
       storage: { local: {
         get: function (k, cb) { const cles = Array.isArray(k) ? k : (typeof k === 'string' ? [k] : Object.keys(k || {})); const out = {}; for (const c of cles) if (store[c] !== undefined) out[c] = store[c]; if (typeof cb === 'function') { cb(out); return; } return Promise.resolve(out); },
         set: function (o, cb) { Object.assign(store, o); if (typeof cb === 'function') { cb(); return; } return Promise.resolve(); },
@@ -59,7 +60,7 @@ function faireCtx({ ventes = VENTES, txn = TXN, gardeStop = null, srcOverride = 
       } },
     },
     fetch: async (url, opts = {}) => {
-      const u = metaVersData(String(url));
+      const u = nomLisible(metaVersData(String(url)));
       const rep = (body, status = 200) => ({ ok: status < 400, status, json: async () => JSON.parse(body), text: async () => body, headers: { get: () => 'application/json' } });
       if ((opts.method || 'GET') === 'POST' && /\/rest\/v1\//.test(u)) {
         try { const corps = JSON.parse(opts.body || '[]'); journal.ecrits.push(corps);

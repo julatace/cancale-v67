@@ -95,6 +95,10 @@ export function fichesOuvertes(neuves) {
   return Object.values(neuves && typeof neuves === 'object' ? neuves : {}).filter((f) => f && f.id && str(f.numero) && !f.retireeAt);
 }
 export const estEnAttente = (f) => !!(f && f.origine === ORIGINE_EN_ATTENTE);
+// (27 déc.) Les articles qui font attendre une nouvelle annonce (src/enAttente/lectureCouverture.js) : ouverts, filigranés, pas encore reliés.
+// (28 déc., budget-vitesse) Rangée ici (lectureCouverture.js la réexporte) : l'écran sait SANS charger la lecture des photos (ni la marque,
+// 14 Ko) qu'aucun article n'attend — le cas de presque chaque ouverture.
+export const fichesQuiFontAttendre = (ouvertes) => (Array.isArray(ouvertes) ? ouvertes : []).filter((f) => estEnAttente(f) && f.marquees && !f.retireeAt);
 
 // L'état d'une fiche du dossier. `portes` : Set des clés de N° portés par une annonce ou une vente (par identité) ;
 // `aConfirmer` : Set des id de fiches proposées à une annonce / vente qui attend sa réponse.

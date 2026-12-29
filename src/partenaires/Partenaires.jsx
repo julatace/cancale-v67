@@ -348,7 +348,7 @@ export default function Partenaires({ enTete, toast = () => {} }) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b); a.download = `partenaire-${p.code}${sorte ? '-' + sorte : ''}.csv`;
       document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     } catch (_) { toast(tr('partenaires.erreur.ecriture')); }
   };
   const titre = tr('partenaires.titre');

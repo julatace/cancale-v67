@@ -119,7 +119,9 @@ function controlesStatiques(bgSrc, apiSrc, dit) {
   const sansBillet = sites.filter((x) => !x.billet), sansGarde = sites.filter((x) => !x.garde);
   dit(!sansBillet.length, 'S1 chaque `interfaceVinted(…, \'prix\' | \'offre\')` porte le billet de la garde (`garde:`)', sansBillet.map((x) => x.nom + ':' + x.geste).join(', '));
   dit(!sansGarde.length, 'S2 … et sa fonction appelle la garde AVANT l\'écriture', sansGarde.map((x) => x.nom).join(', '));
-  const iv = fns.find((f) => f.nom === 'interfaceVinted');
+  // 5.818 : le geste vit dans `interfaceVintedUne` ; `interfaceVinted` l'enveloppe et ne fait que l'appeler (le billet passe tel quel).
+  const iv = fns.find((f) => f.nom === 'interfaceVintedUne'), env = fns.find((f) => f.nom === 'interfaceVinted');
+  dit(!!env && !/etapeFormulaire\(|requeteVinted\(/.test(env.corps) && fns.filter((f) => /\binterfaceVintedUne\(/.test(f.corps || '') && !['interfaceVinted', 'interfaceVintedUne'].includes(f.nom)).length === 0, 'S3a `interfaceVinted` passe toujours par `interfaceVintedUne`, et elle seule');
   dit(!!iv && /geste === 'prix' \|\| geste === 'offre'[\s\S]{0,200}ticketGardeValide\(/.test(iv.corps), 'S3 `interfaceVinted` refuse un prix / une offre sans billet valide');
   const gl = fns.find((f) => f.nom === 'gesteLbcInterface');
   dit(!!gl && /quoi === 'prix' && !ticketGardeValide\(/.test(gl.corps), 'S4 `gesteLbcInterface` refuse un prix sans billet');

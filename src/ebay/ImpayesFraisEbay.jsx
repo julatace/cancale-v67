@@ -72,7 +72,7 @@ function telecharger(nom, texte) {
     const url = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (_) {}
 }
 

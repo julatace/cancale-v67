@@ -112,7 +112,7 @@ export default {
   "majext.e2": "Ersetze den alten Ordner",
   "majext.e2Sous": "Entpacke sie anstelle des alten VRM-Ordners und öffne {page}.",
   "majext.e3": "Lade die Erweiterung neu",
-  "majext.e3Sous": "Tippe auf ⟳ bei der VRM-Karte und komm zurück.",
+  "majext.e3Sous": "Tippe auf ⟳ bei der VRM-Karte und lade Vinted neu.",
   "pastille.envoi.n": {"one":"{n} Änderung wartet","other":"{n} Änderungen warten"},
   "pastille.envoi.reseau": "wird gesendet, sobald du wieder online bist",
   "pastille.envoi.base": "wird gesendet, sobald der Server antwortet",

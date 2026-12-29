@@ -100,7 +100,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
     if (v && v.animate) { try { refAnimVoile.current = v.animate([{ opacity: opaciteVoile(depuis) }, { opacity: opaciteVoile(vers) }], { duration: duree, easing: courbe }); } catch (_) {} }
     poser(vers);
     let fait = false;
-    const finir = () => { if (fait || refAnim.current !== a) return; fait = true; refAnim.current = null; refAnimVoile.current = null; if (fin) fin(); };
+    const finir = () => { if (fait || refAnim.current !== a) return; fait = true; refAnim.current = null; refAnimVoile.current = null; try { a.cancel(); } catch (_) {} if (fin) fin(); };
     a.onfinish = finir;
     setTimeout(finir, duree + 120);   // un onglet en arrière-plan ne joue pas les animations : la fin arrive quand même
   };
@@ -110,8 +110,12 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
     const el = refFeuille.current; if (!el || mouvementReduit() || !el.animate) return undefined;
     const a = el.animate([{ transform: 'translate3d(0,100%,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: DUREE_ENTREE, easing: EASE_FEUILLE });
     refAnim.current = a;
-    a.onfinish = () => { if (refAnim.current === a) refAnim.current = null; };
-    return () => arreterAnim();
+    // (27 déc., banc feuille-intacte sous WebKit : « matrix(1, 0, 0, 1, 0, 0.015065) » au repos) Safari garde parfois l'avant-dernière image d'une
+    // animation finie : on la RETIRE (rien ne bouge, elle n'a pas de remplissage) — la feuille au repos n'est plus transformée du tout.
+    const fini = () => { if (refAnim.current !== a) return; refAnim.current = null; try { a.cancel(); } catch (_) {} };
+    a.onfinish = fini;
+    const t = setTimeout(fini, DUREE_ENTREE + 120);
+    return () => { clearTimeout(t); arreterAnim(); };
   }, []);
   // (8 déc., capture de Julien : feuille déformée) Au RETOUR (l'app revient de l'arrière-plan, l'écran tourne, la page
   // est rendue par le cache), aucune image intermédiaire ne reste : une animation en cours est menée à sa fin (celle

@@ -271,5 +271,15 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     if (!apres || !memesPhotos(apres.photos, j0.photos)) return { status: 200, body: { ok: false, reason: 'pas-relu', error: "eBay a accepté, mais l'annonce relue ne montre pas ces photos — regarde-la sur eBay.", n: apres ? apres.photos.length : null } };
     return { status: 200, body: { ok: true, itemId, n: apres.photos.length, photos: apres.photos, relu: true, ...(b.ordreSeul === true ? { ordreSeul: true } : {}) } };
   }
-  return { diagnostic, corrigerAspects, lierProduit, ajouterPhotos, remplacerPhotos };
+  // ── LECTURE (28 déc., lot v18-ebay2) : les photos d'UNE annonce, relues chez eBay juste après la publication — le
+  // nombre qu'eBay montre vraiment (jamais celui que VRM a envoyé). Rien n'est écrit ; « pas su » ⇒ 503, jamais 0.
+  async function photosLues(b, ctx) {
+    const itemId = String(b.itemId || '');
+    if (!ID.test(itemId)) return echec('Annonce invalide.');
+    const a = await jeton(ctx); if (a.ko) return a.ko;
+    const lu = await getItem(a.token, itemId);
+    if (!lu) return echec("eBay n'a pas rendu l'annonce — le nombre de photos n'est pas su.", 503, 'pas-su');
+    return { status: 200, body: { ok: true, itemId, n: lu.photos.length, photos: lu.photos, statut: lu.statut || null, luA: Date.now() } };
+  }
+  return { diagnostic, corrigerAspects, lierProduit, ajouterPhotos, remplacerPhotos, photosLues };
 }

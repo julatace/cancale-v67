@@ -195,18 +195,24 @@ export function statsAutomatismes(d, periode) {
       if (!garde('Vinted', e.compte)) continue;
       const { dernier, vente } = bout(e.item, e.t);
       const it = items ? items[dernier] : null;
-      lignes.push({ k: 'r:' + e.item, site: 'Vinted', compte: e.compte, t: e.t, item: e.item, ancien: e.ancien, vente,
+      // (28 déc., lot attribution) « Republiée » = la NOUVELLE annonce RELUE en ligne après le geste (lue dans un dressing :
+      // `items[nouvelle]`, ou vendue — une vente prouvée l'a vue en ligne). Acceptée par Vinted mais pas encore relue ⇒
+      // pas comptée, nommée à part (`aRelire`) ; annonces pas lues du tout ⇒ toutes « à relire » (jamais supposées en ligne).
+      const vue = !!vente || !!(items && items[e.item]);
+      lignes.push({ k: 'r:' + e.item, site: 'Vinted', compte: e.compte, t: e.t, item: e.item, ancien: e.ancien, vente, vue,
         jours: vente ? un((vente.ts - e.t) / J) : null,
         favAvant: e.favAvant, vuesAvant: e.vuesAvant,
         favApres: it && nb(it.favourites) != null ? nb(it.favourites) : null, vuesApres: it && nb(it.views) != null ? nb(it.views) : null });
     }
     lignes.sort((x, y) => y.t - x.t);
+    const aRelire = lignes.filter((l) => !l.vue).length;
+    lignes.splice(0, lignes.length, ...lignes.filter((l) => l.vue));
     const vendues = lignes.filter((l) => l.vente);
     const jj = vendues.map((l) => l.jours);
     const paires = (av, ap) => lignes.filter((l) => l[av] != null && l[ap] != null);
     const pf = paires('favAvant', 'favApres'), pv = paires('vuesAvant', 'vuesApres');
     repub = {
-      republiees: metrique(lignes), vendues: metrique(vendues), taux: taux(vendues.length, lignes.length),
+      republiees: metrique(lignes), aRelire, vendues: metrique(vendues), taux: taux(vendues.length, lignes.length),
       delaiMedian: jj.length >= MIN_CAS ? un(mediane(jj)) : null, kDelai: jj.length,
       favoris: { k: pf.length, n: lignes.length, avant: pf.length >= MIN_CAS ? mediane(pf.map((l) => l.favAvant)) : null, apres: pf.length >= MIN_CAS ? mediane(pf.map((l) => l.favApres)) : null, liste: pf },
       vues: { k: pv.length, n: lignes.length, avant: pv.length >= MIN_CAS ? mediane(pv.map((l) => l.vuesAvant)) : null, apres: pv.length >= MIN_CAS ? mediane(pv.map((l) => l.vuesApres)) : null, liste: pv },
@@ -227,7 +233,8 @@ export function statsAutomatismes(d, periode) {
       compter('Vinted', idOk(e.compte), 'messages');
       if (garde('Vinted', idOk(e.compte))) E.push(e);
     }
-    // LA règle des ventes après un message (fvEnvoiDeVente : même annonce, l'envoi le plus récent ≤ 14 j avant, même acheteur).
+    // LA règle des ventes après un message (fvEnvoiDeVente : même annonce, même acheteur LU des deux côtés, l'envoi le plus
+    // récent ≤ 14 j avant) ; acheteur pas lu d'un côté ⇒ `aVerifier` (le nombre devient « au moins »).
     const AF = ventesApresFavoris({ envois: E, arts, de: b.de, a: b.a });
     const ligneEnvoi = (e) => ({ k: 'f:' + e.compte + ':' + e.t + ':' + (e.i || ''), site: 'Vinted', compte: idOk(e.compte), t: Number(e.t), item: idOk(e.i), vente: null });
     const ventes = AF.ventes.map((v) => ({ k: 'fv:' + v.a.id, site: 'Vinted', compte: idOk(v.envoi.compte), t: Number(v.envoi.t), item: v.a.item, vente: v.a, jours: v.jours, verifie: v.verifie }));
@@ -235,7 +242,7 @@ export function statsAutomatismes(d, periode) {
       envoyes: metrique(E.map(ligneEnvoi).sort((x, y) => y.t - x.t)),
       offres: metrique(E.filter((e) => e.o === 1 || e.o === true).map(ligneEnvoi)),
       offresAcceptees: metrique(E.filter((e) => e.oa === 1 || e.oa === true).map(ligneEnvoi)),
-      ventes: metrique(ventes), taux: AF.taux, verifies: AF.verifies,
+      ventes: metrique(ventes), taux: AF.taux, verifies: AF.verifies, aVerifier: AF.aVerifier, auMoins: AF.auMoins,
       argent: AF.ca, argentK: ventes.filter((v) => v.vente.eur != null).length, argentPartiel: AF.caPartiel,
       ...cv,
     };

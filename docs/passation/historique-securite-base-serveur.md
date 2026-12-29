@@ -2750,3 +2750,22 @@ Non traité : la cause du double envoi (deux e-mails identiques à 19:00) n'est 
 
 ### Déplacé de CLAUDE.md §9 le 22 déc. (taille)
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
+
+### 28 déc. · Revue sécurité avant lancement (lot v18-securite)
+Revue défensive de la base, des 12 routes, de l'extension et du dépôt. Rien de critique ni d'élevé trouvé ; les
+contrôles existants (audit-rls-base, audit-routes-auth 1 422 appels, audit-securite-base, audit-cors-extension,
+audit-webhook-evenements, audit-secrets) sont verts.
+- **Base (lecture seule, catalogue)** : RLS sur toutes les tables de `public` ; politiques client par `auth.uid()` ;
+  `anon` n'écrit nulle part ; aucune fonction SECURITY DEFINER sans `search_path` ni ouverte à `anon` ; 4 seaux privés.
+  Les 73 « RLS sans politique » de l'outil Supabase sont VOULUES (tables du serveur seul). `famille(app_data)` sans
+  `search_path` : VOULU (057, l'index).
+- **Constaté** : la 057 n'est PAS appliquée sur la vraie base (`anon` exécute encore 8 fonctions de calcul, sans lecture
+  de données : à coller). `net` (pg_net) est utilisable par `anon`/`authenticated` : droit posé par Supabase
+  (propriétaire `supabase_admin`), que `postgres` ne peut pas retirer — sans risque tant que `net` n'est PAS dans
+  « Exposed schemas » (API settings) : ne jamais l'y ajouter.
+- **084 proposée, pas appliquée** : `parrainage_iban` (IBAN EN CLAIR, route retirée, table vide) n'est plus
+  inscriptible par la clé de service ; `audit-rls-base` B14 (rouge sans la 084).
+- **Nouveau contrôle** `scripts/audit-secrets-client.cjs` : aucune clé du serveur ne peut atteindre le navigateur
+  (variables `import.meta.env` en liste fermée, pas de `process.env` dans l'app, `envPrefix`/`define` sûrs, aucune clé
+  de service/Stripe/webhook/PEM écrite dans src, api, public, l'extension, ni dans `dist/`). `--prouve` : 12 mutations.
+- Gestes de Julien : coller la 057 puis la 084 (SQL Editor) ; vérifier « Exposed schemas » = public, graphql_public.

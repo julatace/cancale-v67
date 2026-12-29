@@ -105,7 +105,7 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
 
 /* ══ 5. FACTURES : tête à soi, une recherche, un segmenté, un état vide ══════════════════════════════════════ */
 .v2-fac { display: flex; flex-direction: column; gap: 16px; }
-.v2-fac-vide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 160px; padding: 24px 20px; background: var(--v2-carte); border-radius: 20px; box-shadow: var(--v2-carte-ombre); text-align: center; color: var(--v2-muet); font-size: 15px; line-height: 20px; }
+.v2-fac-vide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 160px; padding: 24px 20px; background: var(--v2-carte); border-radius: var(--n-r-carte, 12px); box-shadow: var(--v2-carte-ombre); text-align: center; color: var(--v2-muet); font-size: 15px; line-height: 20px; }
 .v2-fac-vide b { color: var(--sv-encre, #1C1C20); font-size: 17px; line-height: 22px; font-weight: 600; }
 :root[data-theme="dark"] .v2-fac-vide b { color: #F6F7F9; }
 .v2-tete-tache.v2-tete-argent { padding: 8px 0 0; gap: 12px; }
@@ -216,7 +216,7 @@ html[data-grand-texte] .v2-tete-argent .v2-titre-ligne h1 { flex: 1 0 100%; padd
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-surface:has(> [data-compta-resultat]) { padding: 0 !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) [data-compta-resultat] { padding: var(--v2-air-carte, 20px) !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-d7-rapport { padding: 16px var(--v2-air-carte, 20px) !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :is(.vrm-surface, .vrm-urssaf-geste, .vrm-mb, .vrm-compta-carte, .vrm-ac-carte, .vrm-d7-carte, .vrm-repli, .vrm-set-liste) { border-radius: 20px !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :is(.vrm-surface, .vrm-urssaf-geste, .vrm-mb, .vrm-compta-carte, .vrm-ac-carte, .vrm-d7-carte, .vrm-repli, .vrm-set-liste) { border-radius: var(--n-r-carte, 12px) !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-argent .vrm-argent-partie { gap: 16px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-argent .vrm-argent-partie > .vrm-compta-q { display: flex !important; flex-direction: column !important; gap: 16px !important; margin: 16px 0 0 !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-argent .vrm-argent-partie > .vrm-compta-q:first-child { margin-top: 0 !important; }
@@ -250,7 +250,7 @@ html[data-grand-texte] .v2-tete-argent .v2-titre-ligne h1 { flex: 1 0 100%; padd
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-pm .vrm-set-desc { line-height: 1.4 !important; }
 
 /* AIR, deuxième passe (le banc a mesuré les restes) */
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :is(.vrm-fu-case, .vrm-stva, .vrm-fp-section, .vrm-tva-marge, .vrm-fu-panneau) { padding: var(--v2-air-carte, 20px) !important; border-radius: 20px !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :is(.vrm-fu-case, .vrm-stva, .vrm-fp-section, .vrm-tva-marge, .vrm-fu-panneau) { padding: var(--v2-air-carte, 20px) !important; border-radius: var(--n-r-carte, 12px) !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) details.vrm-ac-repli > summary { display: flex !important; align-items: center !important; padding: 12px var(--v2-air-carte, 20px) !important; min-height: 64px !important; box-sizing: border-box !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) details.vrm-ac-repli[open] > :not(summary) { padding: 0 20px 16px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-argent .vrm-compta-replis { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
@@ -260,7 +260,7 @@ html[data-grand-texte] .v2-tete-argent .v2-titre-ligne h1 { flex: 1 0 100%; padd
 /* (8 déc., v3) une rangée de pilules de la v3 (Argent à l'ordinateur) reste UNE ligne : elle n'est jamais empilée ici. */
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :has(> :is(.vrm-b, button) + :is(.vrm-b, button) + :is(.vrm-b, button)):not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"], [data-n-rangee-pilules]) { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-liste > button.v2-rangee.v2-pm-rangee { min-height: 64px !important; padding: 12px var(--v2-air-carte, 20px) !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-ac-sites { padding: var(--v2-air-carte, 20px) !important; border-radius: 20px !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-ac-sites { padding: var(--v2-air-carte, 20px) !important; border-radius: var(--n-r-carte, 12px) !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-compta-carte { padding: 24px 20px 20px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-set-liste .vrm-set-ligne { min-height: 64px !important; padding: 12px var(--v2-air-carte, 20px) !important; box-sizing: border-box !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures], .vrm-pm) .vrm-set-liste { padding-block: 8px !important; }

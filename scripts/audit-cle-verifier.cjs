@@ -67,6 +67,9 @@ const EXEMPTS = {
 // Les fichiers IMPORTÉS que le calcul atteint : un état de module (`let`, table vide remplie en place, `new …`)
 // n'y est admis qu'ici, avec sa raison (sinon il serait lu figé). Clé : « fichier:nom ».
 const MODULES_ADMIS = {
+  // (28 déc., v18-defauts) Ventes ne montre plus les ventes d'un site fermé (« Bientôt ») : `estBientotIci` lit l'état du module ;
+  // la liste ouverte est DANS la clé (`clePlateformes` = plateformesOuvertesIci()), `ecoutes` n'est que l'ensemble des écouteurs.
+  'plateformesOuvertesApp.js:ecoutes': 'ensemble des écouteurs, jamais lu par le calcul ; les plateformes ouvertes sont dans la clé (`clePlateformes`)',
   'liensColis.js:memo': 'mémoire d\'UN calcul synchrone, vidée à la microtâche suivante',
   // (30 nov., S5) La mémoire du stockage de l'appareil (src/memoireLocale.js).
   'memoireLocale.js:_memo': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',

@@ -34,7 +34,8 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 let MUT = {};
 const lire = (f) => {
   let t = '';
-  try { t = fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; }
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).
+  try { t = f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(R) : fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; }
   const m = MUT[f];
   if (m) { if (t.split(m[0]).length !== 2) throw new Error(`ancre de mutation introuvable ou pas unique dans ${f}`); t = t.replace(m[0], m[1]); }
   return t;
@@ -122,7 +123,8 @@ function controles() {
     dit(/id:'usage-aide', type:'switch'/.test(reg) && /if \(!on\) localStorage\.removeItem\(CLE_LOT_USAGE\)/.test(reg), 'P3e la mesure d’usage se coupe dans Paramètres (et le lot en attente est effacé)');
     const col = sansCommentaires(lire('src/usage/collecte.js'));
     dit(/export function usageAutorise\(\)/.test(col) && /o\.on === false/.test(col), 'P3f « coupé » est relu à chaque compte et chaque envoi (usageAutorise)');
-    dit(!/^import[^\n]*usage\/collecte/m.test(lire('src/App.jsx')) && !/^import[^\n]*usage\/collecte/m.test(lire('src/main.jsx')), 'P3g la mesure d’usage n’est pas dans le démarrage (import à la demande)');
+    // (28 déc., decoupe) le DÉMARRAGE est App.jsx lui-même (le fichier, sans les écrans à la demande recollés).
+    dit(!/^import[^\n]*usage\/collecte/m.test(fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8')) && !/^import[^\n]*usage\/collecte/m.test(lire('src/main.jsx')), 'P3g la mesure d’usage n’est pas dans le démarrage (import à la demande)');
   }
 
   // ── P4 · e-mails facultatifs : expéditeur, « ne plus recevoir » qui marche ─

@@ -268,7 +268,7 @@ const MUTATIONS = [
   // Vinted — chacune seule suffit (mesuré : en retirer deux laisse D1 vert) ; les trois retirées ⇒ rouge.
   ['reprise-double', "    if (_reprisesEnVol.has(cle)) {", "    if (false) {", "    if (e0.etat === 'en-ligne' || e0.etat === 'brouillon' || e0.etat === 'finie') { noterDiag('reprise_deja_faite');", "    if (false) { noterDiag('reprise_deja_faite');", "    const b = await lireAnnonceRepub(acc, draftId);", "    const b = { etat: 'la', brouillon: true, enLigne: false };"],
   ['coffre-relu-avant-file', "    const lu = await lireCoffreFrais(uid, id);", "    const lu = { vb: vb0, sauve: {} };"],
-  ['journal-local-ignore', "function vbAvecJournal(vb, jl) {\n  if (!vb || typeof vb !== 'object') return vb || null;", "function vbAvecJournal(vb, jl) {\n  return vb || null;"],
+  ['journal-local-ignore', "function vbAvecJournalLu(vb, jl) {\n  if (!vb || typeof vb !== 'object') return vb || null;", "function vbAvecJournalLu(vb, jl) {\n  return vb || null;"],
   ['arret-avant-supp-fait', "{ await marquer('brouillon-range', { draftId, supprime: false, cause: 'suppression-pas-partie', envoi: null });", "{ await marquer('fait', { draftId, supprime: false, cause: 'suppression-pas-partie' });"],
   ['coffre-nouvelle-vide', "  const urlsR = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls;", "  const urlsR = [];"],
 ];

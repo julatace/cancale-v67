@@ -17,6 +17,7 @@
 //   · `publierLot` : un brouillon après l'autre, une requête à la fois, au plus `IMPORT_MAX_LOT` par geste ;
 //     le PREMIER échec arrête tout et dit le geste ; un envoi « incertain » arrête aussi (jamais repris en douce).
 //   · `premiereVenteEbay` : l'écran de réussite à la PREMIÈRE vente eBay prouvée — une fois, jamais deux.
+import { photosAnnonce } from '../photosAnnonce.js';
 import { gardeCentimes, gardePlancher, gardePrixRegle } from '../gardePrix.js';
 
 // Le plafond par geste : celui de l'agent eBay (`AGENT_MAX_PAR_JOUR`, src/agentEbay.js — 20), le seul plafond de
@@ -24,7 +25,7 @@ import { gardeCentimes, gardePlancher, gardePrixRegle } from '../gardePrix.js';
 export const IMPORT_MAX_LOT = 20;
 
 // Les raisons d'une annonce écartée (l'écran les dit une fois, par nombre — tr('eimp.raison.<clé>')).
-export const RAISONS_IMPORT = Object.freeze(['pas-en-ligne', 'sans-numero', 'numero-double', 'vendue', 'deja-ebay', 'brouillon', 'jumelle', 'sans-photo', 'sans-prix', 'sous-plancher']);
+export const RAISONS_IMPORT = Object.freeze(['pas-en-ligne', 'sans-numero', 'numero-double', 'vendue', 'deja-ebay', 'brouillon', 'jumelle', 'sans-photo', 'photos-manquent', 'sans-prix', 'sous-plancher']);
 
 const estSet = (s) => !!(s && typeof s.has === 'function');
 const estMap = (m) => !!(m && typeof m.get === 'function');
@@ -128,9 +129,11 @@ export function annoncesAImporter(o) {
     const j = estMap(x.jumelles) ? x.jumelles.get(id) : null;
     if (j && j.gardeId && String(j.gardeId) !== id) { ecarte('jumelle'); continue; }
     if (!((Array.isArray(p.photos) && p.photos.length) || p.cover)) { ecarte('sans-photo'); continue; }
+    // (27 déc., Julien : « ça a capté qu'une photo sur les 14 ») « Prête » = TOUTES ses photos sont là ; sinon écartée, avec le geste.
+    if (photosAnnonce({ page: p.photos, couverture: p.cover, attendu: p.nPhotos }).complete !== true) { ecarte('photos-manquent'); continue; }
     const px = prixImport(p.prix, { majorer: x.majorer, plancher: estMap(x.planchers) ? x.planchers.get(k) || null : null });
     if (px.prix == null) { ecarte(px.raison); continue; }
-    liste.push({ id, num: String(p.num), cle: k, titre: String(p.title || ''), prix: px.prix, prixVinted: prixNombre(p.prix), cover: p.cover || (Array.isArray(p.photos) ? p.photos[0] : null) || null, paire: p });
+    liste.push({ id, num: String(p.num), cle: k, titre: String(p.title || ''), prix: px.prix, prixVinted: prixNombre(p.prix), cover: p.cover || (Array.isArray(p.photos) ? p.photos[0] : null) || null, nPhotos: (p.photos || []).length, paire: p });
   }
   return { etat: 'lu', liste, ecartees };
 }

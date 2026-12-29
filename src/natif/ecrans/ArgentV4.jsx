@@ -7,6 +7,7 @@
 //  derrière le « ⋯ » du haut ou une rangée qui ouvre sa page.
 // ════════════════════════════════════════════════════════════════════════════
 import { voirFeuille } from '../../reprise/feuilles.js';   // (27 déc.) la vue reprise, dès la première image
+import { QuatreCarres, BarresVenduRecu } from '../../argent/QuatreCarres.jsx';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useBaseKO } from '../../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : « — », jamais une attente sans fin
@@ -87,16 +88,19 @@ export function EntreePartageMois({ V, montant }) {
 }
 
 // (26 déc.) Les graphiques de chaque vue d'Argent (src/graphes/Graphes.jsx) et leur période.
-// Quatre blocs courts, l'essentiel d'abord ; un sujet qui n'a pas de sens dans une période n'y est pas (la fin du mois, le calendrier d'une année).
+// Quatre blocs courts, l'essentiel d'abord ; un sujet qui n'a pas de sens dans une période n'y est pas (la fin du mois).
 const G_ARGENT = {
   mois: [['ventes', ['cumul', 'finMois', 'colonnes', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
-  annee: [['ventes', ['cumul', 'comparer', 'colonnes', 'calendrier', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
-  tout: [['ventes', ['cumul', 'annees', 'comparer', 'colonnes', 'matrice', 'prix']], ['argent', ['cascade', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
+  annee: [['ventes', ['cumul', 'comparer', 'colonnes', 'semaine', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
+  tout: [['ventes', ['cumul', 'annees', 'comparer', 'colonnes', 'semaine', 'prix']], ['argent', ['cascade', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
 };
 // (26 déc., mise en ligne) Six sujets déjà écrits (src/graphes/argentPlus.jsx) attendent d'avoir été vus sur de vrais chiffres : ils ont besoin du
 // relevé des articles de l'appareil. Retirer un nom d'ici suffit à le montrer.
 const SUJETS_SUIVANTS = new Set(['meilleurs', 'margeMarque', 'margeAchat', 'vrm', 'stock', 'auPlus']);
-for (const m of Object.keys(G_ARGENT)) G_ARGENT[m] = G_ARGENT[m].map(([g, L]) => [g, L.filter((k) => !SUJETS_SUIVANTS.has(k))]).filter(([, L]) => L.length);
+// (29 déc., revue argent n° 7) Mois et Année montrent déjà le vendu (carré + courbe), le reçu, le bénéfice et l'à venir : la liste « Plus » ne les
+// répète pas (§7, un nombre ne s'écrit jamais deux fois). « Depuis le début » n'a que la liste : il les garde.
+const DEJA_ECRITS = new Set(['cumul', 'recu', 'cascade', 'avenir']);
+for (const m of Object.keys(G_ARGENT)) G_ARGENT[m] = G_ARGENT[m].map(([g, L]) => [g, L.filter((k) => !SUJETS_SUIVANTS.has(k) && (m === 'tout' || !DEJA_ECRITS.has(k)))]).filter(([, L]) => L.length);
 const BLOCS_ARGENT = Object.fromEntries(Object.entries(G_ARGENT).map(([k, G]) => [k, G.flatMap(([, L]) => L)]));
 // La place du grand graphique et de sa liste, réservée AVANT leur arrivée : le bénéfice et ses gestes, dessous, ne sautent pas sous le doigt.
 const placeGx = (mode) => { const n = (BLOCS_ARGENT[mode] || []).length, g = (G_ARGENT[mode] || []).length; let tel = false; try { tel = window.innerWidth < 760; } catch (_) { /* sans fenêtre */ } return tel ? 368 + n * 52 + g * 34 : n * 46 + g * 34; };
@@ -114,11 +118,45 @@ const PERIODE_TOUT = { type: 'tout' };
 // Un nombre n'est écrit qu'UNE fois : les ventes = le total du graphique, le bénéfice = le héros.
 // `V` : { mode, periode (libellé), choix, heros, recu, graphe, R, sorties, aVenir, annulees }.
 const eurSigne = (x, montant) => (x == null || !Number.isFinite(Number(x)) ? null : (Number(x) < 0 && Math.round(Math.abs(Number(x)) * 100) ? '−' : '') + montant(Math.abs(Number(x))));
+const courtEur = (v) => (v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString(locale()) + ' k€' : Math.round(v).toLocaleString(locale()) + ' €');
+const moisLettre = (ym, m = 'short') => { try { return new Date(ym + '-15T12:00:00').toLocaleDateString(locale(), { month: m }).replace('.', ''); } catch (_) { return ym; } };
+const jourLettre = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return j; } };
+// (28 déc.) UN CÔTÉ (Vinted ou eBay) : sous ses carrés et ses barres, son bénéfice — SA rangée de « Par site » (`beneficeParSite`), avant
+// les dépenses qui ne sont d'aucun site — et, côté Vinted, ses annulées. Ce qui mêle les sites (Par site, Ce qui sort, À venir, les autres
+// graphiques) reste sur « Les deux » : jamais le total des deux sous le nom d'un seul.
+function BlocCote({ C, A, montant }) {
+  const B = C.benefice;
+  const couv = B && B.n > 0 && B.nCout < B.n ? tr('cote.prixConnus', { k: B.nCout, n: B.n }) : '';
+  // (28 déc., v18-defauts) Le côté retenu, encore en lecture (`C.attente`) : la brique du chiffre, jamais « — » (pas su) avant d'avoir lu.
+  const val = C.attente ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : B && B.net != null ? (B.net < 0 && Math.round(Math.abs(B.net) * 100) ? '−' : '') + montant(Math.abs(B.net)) : '—';
+  return (
+    <div className="n-v4a-b-cote" data-arg-cote-bloc={C.valeur}>
+      <ListeChiffres attrs={{ 'data-arg-cote-benef': B && B.net != null ? String(Math.round(B.net * 100)) : '' }} lignes={[{ cle: 'benefice', libelle: <span className="n-v4a-lib2">{tr('cote.benef')}<small>{C.attente ? '\u00a0' : B && B.n > 0 ? (couv || tr('q4.nVentes', { n: B.n })) : tr('cote.pasSu')}</small></span>,
+        valeur: val, attrs: { ...lignesBenefice(true, false), 'data-arg-cote-n': B ? String(B.n) : '', 'data-arg-cote-ncout': B ? String(B.nCout) : '' } }]}/>
+      {A && !A.passu && A.n ? <ListeChiffres attrs={{ 'data-arg-annulees': String(A.n) }} lignes={[{ cle: 'annulees', libelle: <span className="n-v4a-lib2">{tr('v4g.annulees')}<small>{tr('v4g.annuleesSous')}</small></span>,
+        valeur: <span className="n-v4a-benef">{montant(A.c / 100)}<small>{tr('v4.ventes', { n: A.n })}</small></span>, attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': String(A.c) } }]}/> : null}
+    </div>
+  );
+}
+// (28 déc., v18-visuel2) La clé du souvenir du côté (lue aussi par la forme d'avant l'app : scripts/audit-demarrage-titres.cjs `F.compta`).
+export const CLE_COTE_VU = 'vrm_argent_cote_vu';
+// La place des points « Vendu et reçu » pendant la lecture : la MÊME boîte que `BarresVenduRecu` (titre, dessin de 220, légende), sans un point ni
+// un chiffre inventé (« rien lu » ne vaut pas « rien ») — les blocs d'en dessous ne descendent plus quand les points arrivent.
+function BarresAttente({ titre }) {
+  return <section className="q4-g gx" data-q4-attente="" aria-busy="true"><p className="q4-lu">{titre}</p><div className="q4-g-attente" aria-hidden="true"/></section>;
+}
 export function VueArgentV4({ V, montant, avant = null }) {
   // (17 déc., etats-erreur — audit F2, design réel) Base injoignable : le bénéfice et le graphique ne viendront pas. « — » et
   // la raison (sous « Pourquoi ? »), jamais un squelette pour toujours sous le bloc de panne.
   const baseKO = useBaseKO();
+  const [plusGx, setPlusGx] = React.useState(false);
   const [suiteGx, setSuiteGx] = React.useState(null);   // la grille des graphiques, sous les chiffres du mois
+  // (28 déc., v18-visuel2 — Julien : « ça bouge dans tous les sens ») Le côté Vinted · eBay · les deux n'existe que si les DEUX sites ont des
+  // ventes lues : su seulement après la lecture. Cet appareil retient s'il était là (une préférence d'affichage, rien de métier) : pendant la
+  // lecture, sa place est tenue (la même forme que celle d'avant l'app, public/demarrage-titres.js `F.compta`) ; tout ne descend plus d'un bloc.
+  const [coteAvant] = React.useState(() => { try { return localStorage.getItem(CLE_COTE_VU) === '1'; } catch (_) { return false; } });
+  const coteSu = V && Array.isArray(V.quatre) && !V.joursAttente ? (V.cote ? '1' : '0') : '';
+  React.useEffect(() => { if (!coteSu) return; try { if (localStorage.getItem(CLE_COTE_VU) !== coteSu) localStorage.setItem(CLE_COTE_VU, coteSu); } catch (_) {} }, [coteSu]);
   const H = V ? (V.heros === undefined && baseKO ? { valeur: null, raison: 'base' } : V.heros) : undefined;
   const lu = H !== undefined;
   const hv = lu && H && H.valeur != null ? Number(H.valeur) : null;
@@ -192,19 +230,21 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (14 déc., chiffres-coherents — revue du coordinateur) Reçu = vendu : UN nombre écrit, pas deux. La rangée « Reçu » s'efface ;
   // le grand total du graphique est LE chiffre, la comparaison au mois d'avant (celle du reçu) passe sur sa ligne, et le panneau
   // garde ses repères (`data-arg-panneau="recu"`, montant, écart) sur une marque cachée — §7 : un nombre ne s'écrit qu'une fois.
-  const recuFondu = (memeQueVendu || memeQueFinal) && !R.couverture;   // (intégration) « Vendu en … » ou le total des finalisées : le même nombre
+  const unCote = !!(V && V.cote && V.cote.valeur !== 'tous');   // (28 déc.) un seul côté : ses chiffres seulement
+  const Q4 = V && Array.isArray(V.quatre) ? V.quatre : null;   // (27 déc.) les quatre carrés portent Vendu et Reçu : plus de rangée, plus de fusion
+  const recuFondu = !Q4 && (memeQueVendu || memeQueFinal) && !R.couverture;   // (intégration) « Vendu en … » ou le total des finalisées : le même nombre
   const vsFondu = recuFondu && R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', R.vs.bon && 'n-v4-bon')} data-signe={R.vs.bon ? '+' : undefined} data-arg-vs-fondu="">{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
   // (intégration) Avec « Vendu en … » en tête de liste, seule la rangée « Reçu » s'efface ; la rangée du vendu reste.
   const recuLigneR = recuLigne.find((l) => l.cle === 'recu') || null;
   // (17 déc., bancs réparés — décision du coordinateur) « Vendu en … » = « Ventes finalisées en … » (rien en cours, rien de partiel, aucune
   // couverture) : le graphique écrit déjà ce nombre ⇒ la rangée du vendu s'efface (§7 : un nombre ne s'écrit qu'une fois), ses repères
   // (`data-arg-vendu`, ventes, en cours) passent sur le bloc du graphique, qui écrit ce même nombre.
-  const venduFondu = !!(VD && VD.valeur != null && !VD.partiel && !(VD.enCours > 0) && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100));
+  const venduFondu = !Q4 && !!(VD && VD.valeur != null && !VD.partiel && !(VD.enCours > 0) && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100));
   const recuLigneV = recuLigne.find((l) => l.cle === 'vendu') || null;
-  const recuVisible = recuLigne.filter((l) => !(recuFondu && l.cle === 'recu') && !(venduFondu && l.cle === 'vendu'));
+  const recuVisible = recuLigne.filter((l) => !(Q4 && (l.cle === 'recu' || l.cle === 'vendu')) && !(recuFondu && l.cle === 'recu') && !(venduFondu && l.cle === 'vendu'));
   // (26 déc.) « Vendu depuis le début », en dernière rangée ; le même nombre que « Vendu en … » (un vendeur de l'année) ne s'écrit pas deux fois.
   const TT = V && V.tout ? V.tout : null;
-  if (TT && !(VD && VD.valeur != null && Math.round(VD.valeur * 100) === Math.round(TT.valeur * 100))) {
+  if (!Q4 && TT && !(VD && VD.valeur != null && Math.round(VD.valeur * 100) === Math.round(TT.valeur * 100))) {
     const sousT = [TT.n ? tr('v4g.nVentes', { n: TT.n }) : '', TT.partiel ? tr('v4ns.partiel') : ''].filter(Boolean).join(' · ');
     recuVisible.push({ cle: 'tout', libelle: tr('v4g.venduDebut'), valeur: <span className="n-v4a-benef">{montant(TT.valeur)}{sousT ? <small>{sousT}</small> : null}</span>,
       attrs: { 'data-arg-panneau': 'tout', 'data-arg-vendu-tout': String(Math.round(TT.valeur * 100)), 'data-arg-partiel': TT.partiel ? '1' : undefined, ...lignesBenefice(false, !!sousT), 'aria-label': [tr('v4g.venduDebut'), montant(TT.valeur), sousT].filter(Boolean).join(' · ') } });
@@ -214,14 +254,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (10 déc., revue) À l'ordinateur, « Ce qui sort » et « À venir » vont sous le graphique quand « Par site » occupe la colonne de
   // droite ; un seul site (pas de « Par site ») ⇒ ils passent à droite. Au téléphone l'ordre ne change pas (v4-argent.css).
   const plusieursSites = !!(V && V.R && Array.isArray(V.R.parSite) && V.R.parSite.length >= 2);
-  const blocAVenir = V && V.aVenir && V.aVenir.length ? <div className="n-v4a-b-avenir"><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></div> : null;
+  const blocAVenir = !Q4 && V && V.aVenir && V.aVenir.length ? <div className="n-v4a-b-avenir"><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></div> : null;
   const blocsBas = <>
     {S && S.lignes.length ? <div className="n-v4a-b-sorties"><Lab attrs={{ 'data-arg-sorties': '' }}>{tr('v4g.sort')}</Lab><ListeChiffres lignes={S.lignes} attrs={{ 'data-arg-repartition': V.mode === 'annee' ? 'annee' : '' }}/></div> : null}
     {plusieursSites ? null : blocAVenir}
   </>;
   return (
     <div className={cx('n-v4-col', 'n-v4a-vue')} data-arg-v4-vue={V ? V.mode : ''} data-arg-v4-periode={V && V.cle ? V.cle : ''}>
-      {V && V.choix ? <div className="n-v4a-choix" data-arg-choix-mois={V.choix.valeur}>
+      {V && V.choix ? <div className={cx('n-v4a-choix', Array.isArray(V.quatre) && 'is-q4')} data-arg-choix-mois={V.choix.valeur}>
         <PiluleMenu libelle={V.choix.libelle} valeur={V.choix.valeur} options={V.choix.options} onChoisir={V.choix.onChoisir} attrs={{ 'data-arg-choix': 'mois', 'aria-label': tr('v4g.choixMois') }}/>
       </div> : null}
       {/* (10 déc., revue du coordinateur) Des BLOCS rangés : au téléphone une colonne (bénéfice, reçu, graphique, par site, ce qui
@@ -230,8 +270,15 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {/* (26 déc., Julien : « je voudrais que des graphiques… l'argent, c'est toujours pas ouf ») LE PREMIER BLOC EST UN GRAPHIQUE : ce qu'il a
           vendu (date de vente, la source de « Vendu en … »), sa courbe contre la période d'avant ; à l'Année, les deux années côte à côte.
           Le bénéfice et sa saisie viennent ensuite ; rien n'est retiré. */}
-      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
-      <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
+      {/* (28 déc., Julien : « un côté Vinted, un côté eBay, un côté les deux ») Le côté : les mêmes lignes, gardées par plateforme (src/argent/cote.js). */}
+      {V && !V.cote && coteAvant && Array.isArray(V.quatre) && V.joursAttente ? <div className="n-v4a-cote" data-arg-cote-attente="" aria-hidden="true"><div className="n-v4a-cote-attente"><i/><i/><i/></div></div> : null}
+      {V && V.cote ? <div className="n-v4a-cote" data-arg-cote={V.cote.valeur}><Segmente forme="pilules" libelle={tr('cote.aria')} valeur={V.cote.valeur} onChange={V.cote.onChoisir}
+        options={[{ cle: 'vinted', libelle: tr('cote.vinted'), attrs: { 'data-arg-cote-choix': 'vinted' } }, { cle: 'ebay', libelle: tr('cote.ebay'), attrs: { 'data-arg-cote-choix': 'ebay' } }, { cle: 'tous', libelle: tr(V.cote.autres ? 'cote.tous' : 'cote.deux'), attrs: { 'data-arg-cote-choix': 'tous' } }]}/></div> : null}
+      {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
+      {Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
+      {Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
+      {unCote ? <BlocCote C={V.cote} A={V.cote.valeur === 'vinted' ? A : null} montant={montant}/> : <>
+      <div className={cx('n-v4a-haut', Q4 && (V.jours || V.joursAttente) && 'is-q4')} data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
             <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
@@ -242,13 +289,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
             {V && V.cle ? <AvertAnnulation mois={String(V.cle)} lieu="argent"/> : null}
             <NoteVentesVieilles lieu="argent"/>
           </div>
-          <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}
+          {/* (27 déc.) les barres « Vendu et reçu » du haut portent déjà ce graphique : il ne se redessine pas dessous */}
+          {Q4 && (V.jours || V.joursAttente) ? null : <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}
             {...(venduFondu && recuLigneV ? { ...recuLigneV.attrs, 'aria-label': undefined, 'data-arg-panneau': undefined, 'data-arg-vendu-fondu': '' } : {})}>
             {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
             {baseKO && !(G && G.points) ? <div data-arg-graphe-base=""><p className="n-v4-lab">{V ? tr('v4g.venduEn', { p: V.periode }) : ''}</p><p className="n-v4-lab" style={{ margin: '6px 0 0' }}><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p></div> :
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
               suite={vsFondu || (venduFondu && VD.vs && VD.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', VD.vs.bon && 'n-v4-bon')} data-signe={VD.vs.bon ? '+' : undefined} data-arg-vendu-vs-fondu={String(VD.vs.pct)}>{VD.vs.texte}{VD.vs.suite ? ' ' + VD.vs.suite : ''}</span> : null)} redit={!!(VD && VD.valeur != null && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100))} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? (G.pasLus > 0 ? (pasLusH && raison ? tr('v4g.pasCalcule') : tr('v4g.pasPublieComptes', { n: G.pasLus })) : tr('v4g.pasPublie')) : G && G.passu ? tr('v4g.passu') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>}
-          </div>
+          </div>}
           {plusieursSites ? blocsBas : null}
         </div>
         <div className="n-v4a-haut-d">
@@ -262,7 +310,11 @@ export function VueArgentV4({ V, montant, avant = null }) {
           <EntreePartageMois V={V} montant={montant}/>
         </div>
       </div>
-      <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
+      {/* (27 déc.) Les autres graphiques : rangés derrière « Plus de graphiques », montés seulement quand on les demande (la page s'ouvre plus vite). */}
+      {V && V.gx ? <button type="button" className="q4-plus" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
+      {plusGx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
+      <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={plusGx && V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
+      </>}
     </div>
   );
 }

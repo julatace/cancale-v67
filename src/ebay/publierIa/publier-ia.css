@@ -14,7 +14,7 @@
 .epia-etape { display: flex; align-items: center; gap: 8px; font-size: var(--n-t-corps, 14px); color: var(--n-gris);
   animation: epia-entree 220ms var(--n-courbe-entree) both; animation-delay: calc(var(--i, 0) * 60ms); }
 .epia-etape.is-courante { color: var(--n-texte); font-weight: 600; }
-.epia-etape-signe { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--n-vert-fond); color: var(--n-vert); }
+.epia-etape-signe { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--n-carte-2, transparent); color: var(--n-encre); }   /* (29 déc.) fait = encre, le vert reste aux hausses */
 .epia-etape.is-courante .epia-etape-signe { background: none; border: 2px solid var(--n-bord-controle); border-top-color: var(--n-encre);
   animation: epia-tourne 900ms linear infinite; }
 @keyframes epia-entree { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

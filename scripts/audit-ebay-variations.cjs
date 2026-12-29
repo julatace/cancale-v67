@@ -39,7 +39,10 @@ const MUTATIONS = {
   deja: ['api/ebay.js', ",...skusDeVariantes(x).map((s)=>numeroExterne(numDeSku(s),x.itemId,'ebayAnnonces',null,mk))].filter(Boolean);", '].filter(Boolean);'],
   entiere: ['api/_lib/ebay-retrait-serveur.js', '    if (f.variante || variantes) {', '    if (false) {'],
   lecture: ['api/_lib/ebay-variations.js', "  if (v.dispo == null) return { raison: 'sku-pas-su' };", ''],
-  double: ['api/_lib/ebay-retrait-serveur.js', 'dejaComptee = l.some((x) => x && x.itemId === f.itemId && x.cleVente === cleVente);', 'dejaComptee = false;'],
+  double: ['api/_lib/ebay-retrait-serveur.js', 'dejaComptee = l.some((x) => x && x.itemId === f.itemId && x.cleVente === cleVente) || !!(dj && dj.reserves && dj.reserves[cleR]);', 'dejaComptee = false;'],
+  // (29 déc., revue eBay) un refus clair d'eBay lève la réservation ; une baisse pas confirmée n'entre jamais au journal.
+  refusGarde: ['api/_lib/ebay-retrait-serveur.js', "if (!w.ok) { await deps.modifierDonnee(ligneJ, owner, reserver(null));", "if (!w.ok) { await deps.modifierDonnee(ligneJ, owner, reserver('incertain'));"],
+  journalAvant: ['api/_lib/ebay-retrait-serveur.js', "return reserver('en-cours')(dj); });", "return { ...reserver('en-cours')(dj), items: [entreeQ, ...l].slice(0, 50) }; });"],
   survente: ['api/_lib/ebay-retrait-serveur.js', '        if (!apres || apres.dispo == null || apres.dispo > dq.vers) {', '        if (false) {'],
   ecran: ['src/ebayVariations.js', "  const lignes = items.map(({ d, it }) => ({ id: d.id, numero: str(it.numero),", "  const lignes = items.map(({ d, it }) => ({ id: d.id, numero: str(items[0].it.numero),"],
 };
@@ -177,6 +180,7 @@ async function sectionR() {
       const id = (/<ItemID>(\d+)<\/ItemID>/.exec(inner) || [])[1]; const it = etat[id];
       if (appel === 'GetItem') { if (o.getKo || !it) return { status: 0, ok: false, ack: '', xml: '' }; return { status: 200, ok: true, ack: 'Success', xml: itemGet(it) }; }
       if (appel === 'ReviseInventoryStatus') {
+        if (o.refus) return { status: 200, ok: false, ack: 'Failure', err: 'annonce verrouillée', xml: '<Ack>Failure</Ack>' };
         const sku = (/<SKU>([^<]+)<\/SKU>/.exec(inner) || [])[1]; const q = Number((/<Quantity>(\d+)<\/Quantity>/.exec(inner) || [])[1]);
         if (!o.sourd) { if (sku) { const v = it.variantes.find((x) => x.sku === sku); v.quantite = (v.vendus || 0) + q; } else it.quantite = (it.vendus || 0) + q; }
         return { status: 200, ok: true, ack: 'Success', xml: '<Ack>Success</Ack>' };
@@ -220,6 +224,18 @@ async function sectionR() {
   etat = { 146000000600: { id: '146000000600', sku: 'VRM-60', debut: '2026-12-01T10:00:00.000Z', quantite: 5, vendus: 0 } };
   x = deps(etat, { sourd: true }); r = await RS.retirerEbayServeur(x.d, { numeros: ['60'], venteMs: VENTE, ebay: L60, mk: null, cleVente: 'vinted:9061' });
   dit(!r.faits.length && r.echecs.some((e) => e.raison === 'incertain'), 'R8 eBay dit « fait » mais la relecture montre encore 5 ⇒ « incertain », jamais « fait » (pas de survente supposée absente)');
+  const journal60 = (bs) => ((bs.b.get('ebay_retraits_auto') || {}).items || []).filter((e) => e && e.itemId === '146000000600');
+  const r8b = await RS.retirerEbayServeur(x.d, { numeros: ['60'], venteMs: VENTE, ebay: L60, mk: null, cleVente: 'vinted:9061' });
+  dit(!journal60(x.bs).length && !r8b.faits.length && x.eb.appels.filter((a) => a.appel === 'ReviseInventoryStatus').length === 1,
+    'R8b baisse pas confirmée : RIEN au journal (jamais « retirée »), et le 2ᵉ e-mail ne rebaisse pas (réservation « incertain »)', JSON.stringify(journal60(x.bs)));
+  etat = { 146000000600: { id: '146000000600', sku: 'VRM-60', debut: '2026-12-01T10:00:00.000Z', quantite: 5, vendus: 0 } };
+  x = deps(etat, { refus: true }); r = await RS.retirerEbayServeur(x.d, { numeros: ['60'], venteMs: VENTE, ebay: L60, mk: null, cleVente: 'vinted:9063' });
+  const refusJ = journal60(x.bs).length;
+  x.d.client = fauxEbay(etat).client; const eb2 = x.d.client;
+  void eb2;
+  const r10 = await RS.retirerEbayServeur(x.d, { numeros: ['60'], venteMs: VENTE, ebay: L60, mk: null, cleVente: 'vinted:9063' });
+  dit(r.echecs.some((e) => e.raison === 'refus') && refusJ === 0 && r10.faits.length === 1 && etat['146000000600'].quantite === 4,
+    'R10 eBay refuse la baisse : rien au journal, la réservation levée ⇒ l’e-mail suivant de la même vente réessaie (5 → 4)', JSON.stringify({ refusJ, faits: r10.faits.length, q: etat['146000000600'].quantite }));
   etat = { 146000000600: { id: '146000000600', sku: 'VRM-60', debut: '2026-12-01T10:00:00.000Z', quantite: 5, vendus: 4 } };
   x = deps(etat); r = await RS.retirerEbayServeur(x.d, { numeros: ['60'], venteMs: VENTE, ebay: L60, mk: null, cleVente: 'vinted:9062' });
   dit(x.eb.appels.some((a) => a.appel === 'EndFixedPriceItem') && !x.eb.appels.some((a) => a.appel === 'ReviseInventoryStatus'), 'R9 le DERNIER exemplaire vendu ailleurs ⇒ l\'annonce terminée (le retrait d\'avant)');

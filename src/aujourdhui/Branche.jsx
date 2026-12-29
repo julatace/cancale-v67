@@ -70,14 +70,20 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   // REÇU CE MOIS (la règle d'Argent : date de VERSEMENT, `recu`) — pour le pied du héros ; pas su ⇒ « — ».
   { const R = valeurSel('recu', null, SEL_TOUT) || {}; courbe.recu = { valeur: R.valeur == null ? null : R.valeur, partiel: !!R.partiel }; }
   // PAR SITE (la répartition du graphique) : le vendu de chaque site DEMANDÉ au propriétaire avec sa sélection { site }.
+  // (29 déc., revue) Un site PAS LU (nommé dans `venduManque`, la règle de `ventesParSite`) reste dans la liste avec « — » (v null),
+  // à la fin : jamais une répartition « Vinted 80 % · Leboncoin 20 % » présentée complète alors qu'eBay n'est pas lu.
   courbe.parSite = (() => {
     const out = {};
+    const pasLus = new Set(live && Array.isArray(live.venduManque) ? live.venduManque.map(String) : []);
+    const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
+    const autres = new Set(['Leboncoin', 'eBay', 'Vestiaire']);
+    const siteManque = (site) => pasLus.has(NOMS[site]) || (site === 'vinted' && [...pasLus].some((x) => !autres.has(x)));
     for (const jours of [7, 30, 'mois']) {
       const { p } = bornesFen(jours);
       out[jours] = ['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((site) => {
         const V = valeurSel('vendu', p, { site, compte: null, periode: null }) || {}, N = valeurSel('ventes', p, { site, compte: null, periode: null }) || {};
-        return { site, v: V.valeur == null ? null : V.valeur, vp: !!V.partiel, n: N.valeur == null ? null : N.valeur };
-      }).filter((x) => (x.v || 0) > 0).sort((a, b) => b.v - a.v);
+        return { site, v: V.valeur == null ? null : V.valeur, vp: !!V.partiel || (V.valeur != null && siteManque(site)), n: N.valeur == null ? null : N.valeur, pasLu: V.valeur == null && siteManque(site) };
+      }).filter((x) => (x.v || 0) > 0 || x.pasLu).sort((a, b) => (a.v == null) - (b.v == null) || (b.v || 0) - (a.v || 0));
     }
     return out;
   })();
@@ -173,7 +179,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   if (reste.Icon && !iconePosee()) poserIcone(reste.Icon);
   const cartes = useCartes(outils);
   // Une publication neuve d'Annonces (valeur au prix affiché, vues et favoris) redessine la carte, sans relire.
-  const [, publie] = React.useReducer((x) => x + 1, 0);
+  const [nPublie, publie] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { window.addEventListener(EVT_STOCK_VALEUR, publie); window.addEventListener(EVT_VUES_FAVORIS, publie); window.addEventListener(EVT_REPUB_PRIORITE, publie);
     return () => { window.removeEventListener(EVT_STOCK_VALEUR, publie); window.removeEventListener(EVT_VUES_FAVORIS, publie); window.removeEventListener(EVT_REPUB_PRIORITE, publie); }; }, []);
   const L = useLectures(outils);
@@ -183,7 +189,20 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   const gesteRienLu = useGesteRienLu(reste.onNav || null);
   let plus = {};
   try { plus = typeof calculer === 'function' ? (calculer(Mo) || {}) : {}; } catch (_) { plus = {}; /* pas su ⇒ l'écran dit « — » */ }
-  if (plus.plus) { try { const E = cartesEnPlus(plus.plus, { releve: L.releve, extras: L.extras, outils, onNav: reste.onNav }); plus = { ...plus, ...E, chiffres: { ...(plus.chiffres || {}), ...E.chiffresPlus } }; delete plus.chiffresPlus; } catch (_) { /* pas su ⇒ les cartes disent « — » */ } delete plus.plus; }
+  // (29 déc., revue « vitesse ») LES CARTES EN PLUS ne se recalculent que si LEURS sources changent : ~300 demandes au propriétaire
+  // (chacune parcourt toutes les ventes) refaites à CHAQUE rendu du grand écran parent pendant le chargement. La clé : les sources
+  // de la carte (`cle`, stables, posées par l'appelant), la coque, le relevé, les publications d'Annonces et la MINUTE.
+  // Sans `cle` (un autre appelant), rien n'est gardé : le calcul de toujours.
+  const memoE = React.useRef(null);
+  const navRef = React.useRef(null); navRef.current = reste.onNav || null;   // la navigation du jour, jamais une ancienne gardée
+  const navStable = React.useCallback((...a) => (navRef.current ? navRef.current(...a) : undefined), []);
+  if (plus.plus) { try { const P = plus.plus;
+    const cle = Array.isArray(P.cle) ? [...P.cle, P.live, L.releve, L.extras, nPublie, Math.floor(Number(P.maintenant) / 60000), !!reste.onNav, outils] : null;
+    const m = memoE.current;
+    const E = cle && m && m.cle.length === cle.length && m.cle.every((x, i) => x === cle[i]) ? m.E
+      : cartesEnPlus(P, { releve: L.releve, extras: L.extras, outils, onNav: reste.onNav ? navStable : null });
+    if (cle) memoE.current = { cle, E };
+    plus = { ...plus, ...E, chiffres: { ...(plus.chiffres || {}), ...E.chiffresPlus } }; delete plus.chiffresPlus; } catch (_) { /* pas su ⇒ les cartes disent « — » */ } delete plus.plus; }
   const a = typeof alerte === 'function' ? alerte(Mo) : alerte;
   const v = typeof ventes === 'function' ? ventes(Mo) : ventes;
   const lu = (f) => { try { return typeof f === 'function' ? f(Mo) : (f === undefined ? null : f); } catch (_) { return null; } };

@@ -5,8 +5,7 @@ require('./_porte-banc.cjs');
 //  1 achat remboursé ; deux achats livrés (suivi Vinted « delivered » il y a 10 h et 47 h), un livré il y a 3 jours.
 //   J 390 clair / K 1512 sombre · Argent → Déclarer → « Pour mon comptable » (mois) : « 48 reçus sur 50 achats »,
 //     le manque nommé, « PDF des justificatifs » ⇒ un PDF de 1 + 50 pages (téléchargement intercepté, relu par pdf-lib) ;
-//   L 390 sombre / M 1512 clair · Achats : « À vérifier avant la date limite » = les DEUX livrés dont le délai court
-//     (le plus proche d'abord), « Signaler un problème » = un lien vers la conversation Vinted de CET achat.
+//   L 390 sombre / M 1512 clair · Achats → « À valider » : la date limite sur les DEUX livrés dont le délai court (le plus proche d'abord), un seul style.
 //  Lancer : BANC_DIST=<dist> BANC_PORT=4743 node scripts/bancs/achats-plus-cd.cjs ; SHOTS=<dossier> ; SCAN_LETTRES=JK…
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -166,23 +165,17 @@ const justif = async ({ pg }, shot, L) => {
   if (dl) { const f = await dl.path().catch(() => null); if (f) { const { PDFDocument } = require(path.join(__dirname, '..', '..', 'node_modules', 'pdf-lib')); const d = await PDFDocument.load(fs.readFileSync(f)); pages = d.getPageCount(); } }
   dit(pages === 54, `${L} : « PDF des justificatifs » ⇒ un PDF de 54 pages (couverture + une par achat)`, pages);
 };
+// (27 déc. nuit, Julien : « j'ai les deux styles, c'est débile ») plus de bloc en haut : la date limite est sur la carte de « À valider », la plus proche d'abord ;
+// « Signaler un problème » est dans la fiche de l'achat.
 const verifier = async ({ pg }, shot, L) => {
-  const vu = await pg.waitForSelector('[data-achats-a-verifier]', { timeout: 40000 }).then(() => true, () => false);
-  const a = await pg.evaluate(() => [...document.querySelectorAll('[data-achat-a-verifier]')].map((e) => ({ tx: e.getAttribute('data-achat-a-verifier'), lien: (e.querySelector('a[data-signaler]') || {}).href || '' })));
-  dit(vu && a.length === 2 && a[0].tx === '18290000071' && a[1].tx === '18290000070', `${L} : « À vérifier » = les deux livrés dont le délai court, le plus proche d’abord (pas celui d’il y a 3 jours)`, JSON.stringify(a));
-  dit(a.length === 2 && a.every((x, i) => /vinted\.fr\/inbox\/90(71|70)$/.test(x.lien)), `${L} : « Signaler un problème » = la conversation Vinted de CET achat (un lien)`, JSON.stringify(a.map((x) => x.lien)));
-  const lo = await pg.evaluate(() => { const g = document.querySelector('[data-achats-a-verifier]'); if (!g) return null; const w = window.innerWidth; const hors = [...g.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 1 || r.left < -1); }).length;
-    const petits = [...g.querySelectorAll('a,button')].filter((e) => e.getBoundingClientRect().height < 44).length; const y = g.getBoundingClientRect().top; return { hors, petits, y }; });
-  dit(!!lo && lo.hors === 0 && lo.petits === 0, `${L} : rien ne déborde, cibles ≥ 44 px`, JSON.stringify(lo));
-  // (29 nov., finitions-29) La date limite est un GESTE À FAIRE (« ambre » : depuis le 23–24 nov., l'encre FRANCHE + le gras, plus
-  // d'orange) : elle se DISTINGUE d'un sous-titre ordinaire — couleur différente du gris secondaire, OU graisse ≥ 600 —, la nuit
-  // comme le jour. Avant : la nuit, `--n-ambre` = l'encre du titre, en 400 : la date ne se voyait pas comme un geste.
-  const amb = await pg.evaluate(() => { const e = document.querySelector('[data-achat-a-verifier] .n-rangee-sous-texte'); const t = document.querySelector('[data-achat-a-verifier] .n-rangee-titre'); if (!e || !t) return null;
-    const p = document.createElement('span'); p.style.color = 'var(--n-encre-2)'; e.parentElement.append(p); const gris = getComputedStyle(p).color; p.remove();
-    const c = getComputedStyle(e); return { couleur: c.color, gris, titre: getComputedStyle(t).color, graisse: Number(c.fontWeight) }; });
-  dit(!!amb && amb.couleur !== amb.gris && (amb.couleur !== amb.titre || amb.graisse >= 600) && amb.graisse >= 600, `${L} : la date limite se voit comme un geste (encre franche ET gras), jour et nuit`, JSON.stringify(amb));
-  await pg.evaluate(() => { const e = document.querySelector('[data-achats-a-verifier]'); if (e) e.scrollIntoView({ block: 'center' }); });
-  await shot(pg, '1-a-verifier');
+  await pg.addInitScript(() => { try { localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' });   // l'écran d'aujourd'hui, pas celui que la porte des bancs garde
+  await pg.waitForSelector('[data-av3-tuile="confirmer"]', { timeout: 60000 }).catch(() => {}); await pg.evaluate(() => { const e = document.querySelector('[data-av3-tuile="confirmer"]'); if (e) e.click(); });
+  await pg.waitForSelector('[data-av-limite-signaler]', { timeout: 40000 }).catch(() => {});
+  const a = await pg.evaluate(() => ({ bloc: document.querySelectorAll('[data-achats-a-verifier]').length, l: [...document.querySelectorAll('[data-av-limite-signaler]')].map((e) => Number(e.getAttribute('data-av-limite-signaler'))), n: document.querySelectorAll('[data-av3="confirmer"] .apt-carte, [data-av3="confirmer"] [data-av-tx]').length, sig: [...document.querySelectorAll('.av3 a, .av3 button')].filter((e) => /signaler/i.test(e.innerText)).length }));
+  dit(a.bloc === 0 && a.sig === 0, `${L} : plus de bloc « à vérifier » en haut, « Signaler » hors de la liste`, JSON.stringify(a));
+  if (L === 'L') dit(a.l.length === 2 && a.l[0] < a.l[1], `${L} : la date limite sur les DEUX livrés dont le délai court, le plus proche d’abord`, JSON.stringify(a.l));
+  const lo = await pg.evaluate(() => ({ hors: document.documentElement.scrollWidth > window.innerWidth + 1 })); dit(!lo.hors, `${L} : rien ne déborde`, JSON.stringify(lo));
+  await shot(pg, '1-a-valider');
 };
 
 (async () => {

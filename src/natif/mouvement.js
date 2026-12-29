@@ -43,7 +43,10 @@ export function blocsDeLEcran(racine, { visible, dansFenetre, max = BLOCS_MAX } 
   // en place ; seul le contenu dessous entre (banc reperes-fixes R1 : « Stock » descendait de 10 px à l'arrivée du Stock).
   return [...hote.children].filter((el) => vis(el) && fen(el) && !estTeteFixe(el)).slice(0, max);
 }
-const TETE_FIXE = '[data-v3-bloc], [data-n-tete]';
+// (28 déc., v18-visuel2 — Julien : « les boutons ne sont pas fixes ») La tête d'un ESPACE (retour + « ⋯ », sa place tenue pendant la
+// lecture des sites) et la barre du haut de l'ordinateur (Chercher, Notifications) sont des têtes aussi : elles montaient de 10 px
+// à chaque écran ouvert (banc boutons-stables-partout S2 : « Notifications » 12 → 22 → 12 sur 30 écrans à 1512, le retour 8 → 18 → 8).
+const TETE_FIXE = '[data-v3-bloc], [data-n-tete], [data-esp-bandeau], [data-esp-attente], [data-barre-haut]';
 export const estTeteFixe = (el) => { try { return !!(el && el.matches && el.matches(TETE_FIXE)); } catch (_) { return false; } };
 
 // L'entrée des blocs : un décalage de 15 ms par rang, transform seulement, et rien du tout si le mouvement est coupé.

@@ -180,6 +180,17 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   };
   const bloque = cb.etats && typeof cb.etats === 'object' ? { etats: cb.etats, choix: cb.choix || {}, choisir: choisirBloque } : null;
   const nav = vm.navigateur;
+  // (28 déc., visuel3 — « tout doit être fixe ») Tant que le verdict se lit (« Lecture… », sans bouton, 106 px) et que les comptes ne
+  // sont pas lus, l'écran garde UN squelette : avant, la tête passait à « À faire » + bouton (184 px) et poussait les étapes, puis les
+  // cartes des comptes arrivaient. Au plus 10 s : passé ce plafond, l'écran se montre tel qu'il est.
+  const lectureTete = !etat || !etat.global || etat.global.code === 'lecture' || comptesVinted === undefined;
+  const [tetePosee, poserTetePosee] = React.useState(!lectureTete);
+  React.useEffect(() => {
+    if (tetePosee) return undefined;
+    if (!lectureTete) { poserTetePosee(true); return undefined; }
+    const t = setTimeout(() => poserTetePosee(true), 10000);
+    return () => clearTimeout(t);
+  }, [tetePosee, lectureTete]);
 
   const reprendre = (uid) => ecrire(avecReprise(brut && typeof brut === 'object' ? brut : {}, uid));
   const reprendreTout = () => { ecrire(avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now())); try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {} };
@@ -218,6 +229,13 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   const details = detailsBrancher({ etat, vm, faits, attendue: EXT_ATTENDUE, maintenant });
   if (consigne) details.installer.push(consigne);
 
+  if (!tetePosee) {
+    return (
+      <Page titre={tr('br.titre')} attrs={{ 'data-ecran-extension': '', 'data-ext-nav': nav.code, 'data-ext-pastille': vm.pastille.code, 'data-br-global': etat.global.code, 'data-ext-attente': '' }}>
+        <Attente forme="rangees" n={4}/>
+      </Page>
+    );
+  }
   return (
     <Page titre={tr('br.titre')} attrs={{ 'data-ecran-extension': '', 'data-ext-nav': nav.code, 'data-ext-pastille': vm.pastille.code, 'data-br-global': etat.global.code }}>
       {/* (1er déc., brancher-vrm) UN état en tête, puis les quatre étapes cochées sur les vrais états. */}

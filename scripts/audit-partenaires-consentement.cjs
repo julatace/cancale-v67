@@ -91,7 +91,8 @@ if (args.includes('--prouve')) {
   process.exit(rouges === Object.keys(MUTATIONS).length ? 0 : 1);
 }
 
-const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).
+const lire = (f) => (f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(RACINE) : fs.readFileSync(path.join(RACINE, f), 'utf8'));
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 
 (async () => {

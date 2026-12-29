@@ -1815,3 +1815,89 @@ deux numéros) ; `EXT_CAPACITES` : les capacités de la 5.799.0 absentes de la 5
 refaits par `node scripts/zip-extension.cjs`. Geste de Julien : installer la 5.801.0 (remplacer le dossier, ⟳ dans chaque Chrome).
 ### Ligne « … » de §8 déplacée telle quelle (24 déc., fusion train app 6 / main)
 | … | … | … | `accordjetons` (5.706), `robotjournal` (5.670), `obsrecettes` (5.650), `bilanlecture` (5.584), `vcveille` (5.590), `robotlu` `vcfavmessages` (5.627) et `accueiletat` `captevol` (5.594), déplacées le 22 déc., puis `formetiers` (5.565), `repubrequetes` (5.576), `modifannonce` (5.575), déplacées le 16 déc., puis `averifierseul` (5.552), `compterestreint` (5.553) et `travailtenu` (5.559), déplacées le 14 déc., puis `lirecloche` `repubmain` `marquecle` `marqueaccord` `favorispage` (5.476–5.490) `vcfavmessages` (5.562), déplacées le 11 déc., `contreoffrepage` `lbccontreoffre` `vccontreoffre` (5.472), `codepage` (5.495), `aussifile` (5.472), `lbcaccepteroffre` (5.466), `serveur` (5.470), `marquelue` (5.469), `fichevc` `supprimervinted` (5.471), `verroupartage` (5.468), `connexionpanneau` (5.460), `favorislienapp` `favoriscommande` (5.440.1), `reperage` à `fenetrefavoris` (5.440), `vcmoderation` (5.439), `santenote` à `demasquee` (5.438) et `prixminipublier` à `nuitaussi` (5.437), déplacées le 8 déc., puis `adistance` à `retoursautres` (5.436) et `filevisible` à `apprisclic` (5.433), déplacées le 7 déc., puis `gardeprix` à `depotprepare` (5.429–5.432, déplacées le 5 déc.), `relances` `triconversations` (5.425, déplacées le 1er déc.), `publieraussi` `modifavantapres` `pushcapte` `repubprogramme` (déplacées le 30 nov.), puis les capacités de la 5.45 à la `lbcfiche` (12 nov.), puis `confirmer` à `favorisliste` (13 nov.), puis `favoris` à `favorisperso`, `vcsession` à `vcfiche`, `favorisauto` à `republierquestion` et `lbcfil` à `avis` (14 nov.), puis `ventesfusion` à `cartesansonglet` (5.323–5.329), `comptepush`, `cartecode`, `cartecadre`, `numerodescription`, `lbcclair`, puis `baisseprix` à `repubdepart` (5.336–5.372) et `relevemois` à `memephotosure` (5.378–5.393), déplacées le 19 nov., puis `suivinumero` à `popupcapte` (5.372–5.377) et `salutation` à `vccategorie` (5.398–5.399), déplacées le 20 nov., puis `panneautelephone`, `toutinterface` et `lbcinterface` (5.413–5.416), déplacées le 28 nov., puis `fichepublier` `empreinteebay` (5.400), `suivisliste` (5.403), `actionplein` à `repubreprise` (5.406–5.408), `favorisliste2` (5.407), `comptebloque` à `etatici` (5.409), déplacées le 21 nov., puis `prixattente` `baisseregle` `masquerailleurs` (5.409), `panneaucomplet` à `baissevc` (5.410.0), `panneaureste` `imprimerpanneau` (5.410.2), `repubformulaire` à `favfiltres` (5.410.3–5.410.4), déplacées le 22 nov., puis `favorisenvoi9` `commandeslot` (5.419) et `favorisperso2` (5.417), puis `reponsesrapides` à `agentvrm` (5.421) et `bordereauxunpdf` à `ventesfavoris` (5.420), déplacées le 30 nov., puis `retirerpartout` (5.426) et `alertemasquee` `courbeannonce` `endirect` (5.428), déplacées le 2 déc. : déplacées telles quelles dans `docs/passation/historique-vinted-extension.md` — `EXT_CAPACITES` reste la vérité ; `vcecrireui`, `relaisprevu` (23 nov.) |
+
+
+## 27 déc. (v18, lot « panneau ») — la lenteur d'abord, puis la vraie raison
+Preuves : `scripts/audit-v18-panneau.cjs` (exécuté dans Chromium et dans le vm du fond ; rouge sur le code d'avant, `--prouve`).
+- **Dressing** (`vinted-infos.js`, `vrm-dressing.js`) : la grille était relue pour CHAQUE lien, toutes les 1,2 s. Un seul passage maintenant
+  (chaque ancêtre porte son annonce, ou « mêlé »). Mesuré ici à 600 annonces : 158 ms par tour avant, 11,5 ms après. Onglet masqué ⇒ rien.
+- **N° sur les pages** : seuls les N° inconnus sont redemandés, onglet regardé seulement. Le fond garde l'index vente → annonce 15 min
+  (`chrome.storage.session`), une lecture partagée, jeté quand une vente est rangée ici.
+- **Panneau** (`vrm-badge.js`) : fermé ⇒ il n'est pas recomposé (`signeCarte`, `carteARefaire`) ; masqué ⇒ ni demande ni dessin ; les captures
+  se regroupent (`rafraichirBientot`). Une liste qui ne répond pas se retente dans 8 s (avant : une boucle sans fin, ~60 dessins par seconde).
+- **Dit la vraie raison** : plafond de 4 lectures par heure avec l'heure de reprise, 403 sans « celui qui ne paie pas », « demain », recalcul raté.
+- **Autre compte VRM dans le même Chrome** : `vrmReglagesExtProprio` ; les réglages du premier ne partent plus chez le second.
+- **Pilotage** : `etatMiseAJour` applique `cibleExtension` (recopiée par `recopier-gardes-extension.cjs`) : plus de boucle avec un retour de version.
+- **Poids injecté (4 Mo) laissé** : mesuré, ~110 ms par chargement de page dont vrm-badge 47 et vrm-ui 22 ; les modules qu'on peut différer sans
+  refonte (Gestion, Mails) ne pèsent que ~10 ms. Le vrai gain = couper vrm-badge en deux (logo / panneau) et une langue par fichier : un chantier à part.
+- **Le panneau s'ouvre toujours** (photo de Julien : « Vérification… » sans fin, base saturée). Cause : `etatSite` attendait une dizaine de lectures
+  de la base l'une après l'autre, et le toucher attendait la réponse. Maintenant : `panneauGarde` (le dernier état et les dernières listes de CE
+  compte, dans `vrmPanneauGarde`, sans réseau), sinon un état minimal local, sinon le grand panneau en squelette ; `etatSite` a 5 s en tout ;
+  3 s sans réponse ⇒ « VRM ne répond pas · Relancer ». Une réponse incomplète n'efface pas la dernière connue ; les gestes restent jugés par le fond.
+- **« À regarder »** (`vrm-taches.js`) : se pose là où il ne cache aucun bouton, se range en pastille après 8 s, se déplace (`vrmTachesPos`).
+  Message prouvé non parti : `vrmMessagesRejeu` garde son texte 24 h, « Réessayer » retire la ligne AVANT d'envoyer (jamais deux fois) ; un
+  message « incertain » n'y entre jamais.
+- **Robot** : « Rien en cours », « 1 message n'est pas parti · Voir » ; « pas su » ne s'affiche plus dans sa fiche.
+
+## 28 déc. — L'extension ne bouge plus (v18-stable)
+
+Julien : « elle bouge sans cesse, les boutons sont pas fixes » ; « quand j'appuie dessus, ils se déplacent ».
+Mesuré sur le panneau réel (banc `scripts/bancs/extension-stable.cjs`, données inventées, 15 écrans, 1512 et 390 px,
+clair et sombre) sur le code d'avant : à chaque relecture des données (rien de changé), 875 à 3 108 éléments
+RECRÉÉS par écran (`poserHtml` faisait `replaceChildren`) ; chaque appui faisait rétrécir le bouton (`scale(.97)`,
+6,3 px) ; Messages au téléphone sautait de 54 px en y arrivant ; un appui tenu pendant une relecture se perdait.
+- `poserHtml` (bloc `<rendu-garde-regle>`, vrm-badge.js) RÉCONCILIE l'arbre : un élément reconnu par son identité
+  (`id`, `data-annonce`, `data-vente`, `data-conv`, `data-onglet-b`…, liste `CLES_RENDU`) ou par sa place est GARDÉ,
+  seuls ses attributs et textes changent ; ses écouteurs posés par le rendu précédent sont retirés avant que `lier`
+  les repose (le nombre ne monte pas). Le corps de page porte `data-corps-page` : changer de page le remplace.
+  La fenêtre (popup.js) fait de même. Diagnostic : `globalThis.__vrmRenduRemplace = true` revient à l'ancien rendu.
+- Appui : plus aucun `transform` sur `:active`/`:hover` (assombri à la place) dans vrm-badge, vrm-ui, vrm-capte, vrm-accueil.
+- Places fixes : chiffres à chasse fixe ; « Mis à jour … » à largeur réservée ; barre de défilement réservée
+  (`scrollbar-gutter`) ; en-tête du téléphone : « × » toujours en haut à droite, titre et compte sur la 1re ligne ;
+  la place de la pastille « • » réservée sur chaque filtre ; une ligne de filtres ne défile que si le choisi est caché ;
+  onglets d'Annonces : « — » tant que le nombre n'est pas lu, Cloud à la même marge qu'Annonces.
+- Le banc échoue sur le code d'avant et sous `MUTATION=recree` (rendu forcé en remplacement).
+
+
+## 28 déc. — Republier quand la session de la page Vinted a expiré (`<relecture-annonce-regle>`, extension 5.818)
+
+Julien (5.817, Chrome, onglet vinted.fr, Vintex installé aussi) : six republications finies sur « la republication n'a pas
+abouti, le site a refusé », l'écran disant « VRM ne connaît pas la description de cette annonce […] Ouvre-la sur Vinted →
+« Modifier » → « Enregistrer » une fois ». Mesures (lecture seule) : aucun coffre ni trace de republication écrits ce soir-là
+(l'arrêt est AVANT le coffre, rien n'est parti chez Vinted) ; l'Observateur montre la session de la page renouvelée par Vinted
+lui-même à 21:40:17 (`/session-refresh` puis `POST /web/api/auth/refresh` 200), après les essais ; le rapport du 28 déc. au
+matin avait 145 renouvellements en 400 (session morte). Vintex relit l'annonce (`GET /api/v2/item_upload/items/{id}`) et
+republie avec ce que Vinted rend ; il n'a pas eu de session expirée dans les rapports.
+Cause : la copie rangée n'avait pas la description, VRM relisait l'annonce chez Vinted (comme Vintex), la lecture répondait 401
+(session de la page expirée, renouvellement raté) et la raison était PERDUE : l'arrêt accusait la description, demandait un
+geste à la main (§2.10), et son code (`description-absente`) tombait dans « le site a refusé » (`causeRetour`, défaut).
+Correction : `apprendreRecetteVinted` rend SON code (garde, `onglet-vinted`, `session-vinted` sur 401, `lecture-annonce`) ;
+`arretRelectureAnnonce` dit la vraie raison (« Session Vinted expirée : … Recharge l'onglet vinted.fr … Rien n'a été touché. ») ;
+la description lue reste même si le reste de la forme est inconnu ; `vintedPageRepub` refait UNE fois une écriture en 401 après
+le renouvellement par la page (comme les favoris, 5.817) ; resté 401 : attributs/photo/brouillon ⇒ rien supprimé, suppression
+⇒ l'ancienne reste en ligne, le brouillon attend, mise en ligne ⇒ « à reprendre » — jamais retenu comme refus de Vinted ;
+`causeRetour` : `session-vinted` ⇒ « Session Vinted expirée : recharge vinted.fr, puis relance. », `description-absente` ⇒
+« Vinted exige une description (5 caractères au moins). ». Le plafond de l'heure : une favori préparée ne prend pas de place
+(réservée au geste, rendue pour ce qui n'est pas parti, `finally` de l'envoi) ; un refus du plafond dit « Limite de l'heure
+atteinte » + l'heure de reprise et l'atelier attend seul. Défauts et gardes inchangés.
+Banc : `scripts/audit-repub-session-vintex.cjs` (vrai `background.js`) — 19 verts, 9 rouges sur le code d'avant (dont le
+message exact vu par Julien), 7 mutations mordent.
+## 28 déc. 2026 — « Lu avant d'agir » (`<lu-avant-d-agir-regle>`, lot chasse)
+
+Julien, après 6 republications refusées par « VRM ne connaît pas la description… Ouvre-la sur Vinted, enregistre une fois » :
+« des erreurs comme ça, c'est pas possible, on ne peut pas en avoir d'autres ». Règle : ce que la copie de VRM n'a pas se LIT
+chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) juste avant le geste ; la lecture impossible
+⇒ rien ne part et la raison est celle de VRM (sa garde) ou de Vinted (sa réponse), jamais un geste à faire à la main.
+
+- `publierBrouillon` : contenu inconnu (`brouillon-inconnu`), absent du dressing gardé (`pas-dans-dressing`), titre/prix/
+  description/photos manquants : le brouillon est lu UNE fois (`item_upload/items/{id}`, `lireB`), sa lecture sert partout
+  ensuite (aucune seconde lecture comptée) ; `is_draft` et `user_id` lus jugent ; titre et prix lus gagnent (`poserTitrePrixLus`).
+  `audit-recreer` §N (8 rouges sur l'avant, 2 sous mutation).
+- `creerVintedFiche` : arbre des catégories inconnu ⇒ `lireCatalogueVintedIci` (`GET /api/v2/item_upload/catalogs`, rangé par
+  `storeVintedCatalogue`). `audit-catalogue-vinted` E7 (rouge sur l'avant et sous mutation).
+- `baisserPrixVinted` : pas de coffre ⇒ sauvegardé depuis l'annonce LUE pour le prix (`archiverAnnonce`) ; non exigé par les
+  requêtes de la page (comme « Modifier »), exigé par le formulaire de réserve. `audit-baisse-prix` A7 + mutation
+  `coffre_exige_sans_lecture`.
+- Laissé au lot `repub` (même classe, son terrain) : `recreerVinted` / `apprendreRecetteVinted` — la description lue est JETÉE
+  quand la recette est « incomplète » (pas de `package_size_id`…), et la raison d'une lecture bloquée par la garde de VRM est
+  ignorée ; le message dit alors « VRM ne connaît pas… Vinted refuse… ouvre-la sur Vinted ».

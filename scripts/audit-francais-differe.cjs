@@ -47,7 +47,7 @@ function charger(src) {
 
 // Les témoins : des clés et des lectures posées en mémoire, jamais dans le dépôt.
 const TEMOINS = {
-  'zzpre.a': 'x', 'zz.b.zzsuffixe': 'x', 'zzpaire.k.zzfin': 'x', 'zzgab.k.zzfin2': 'x', 'zzautre.k.zzfin': 'x', 'zzlit.c': 'x', 'zzapi.d': 'x', 'zzmain.e': 'x', 'zzlazy.f': 'x', 'zzmort.g': 'x',
+  'zzpre.a': 'x', 'zz.b.zzsuffixe': 'x', 'zzpaire.k.zzfin': 'x', 'zzgab.k.zzfin2': 'x', 'zzautre.k.zzfin': 'x', 'zzlit.c': 'x', 'zzapi.d': 'x', 'zzmain.e': 'x', 'zzlazy.f': 'x', 'zzmort.g': 'x', 'zzdico.h': 'x', 'zzext.i': 'x',
 };
 function textesTemoins() {
   const ajout = (r, l) => [P(r), lireR(r) + '\n' + l + '\n'];
@@ -64,6 +64,8 @@ async function juger(src, dire, opts = {}) {
   const textes = { ...textesTemoins(), ...(opts.textes || {}) };
   // le témoin « serveur » : une clé qu'un fichier de api/ nomme (fichier en mémoire seulement)
   textes[P('api/_lib/__zz-temoin-audit.js')] = "export const T = 'zzapi.d';\n";
+  // (28 déc.) le témoin « extension » : un dictionnaire de l'app recopié dans le paquet (il définit), puis un module qui LIT une clé
+  textes[P('vinted-sync-extension/__zz-temoin-audit.js')] = "  // src/i18n/langues/fr/zz.js\n  var zz_default = { \"zzdico.h\": \"x\" };\n\n  // src/zzlecteur.js\n  dit(\"zzext.i\", \"x\");\n";
   // (21 déc.) l'analyse DU BUILD (Comptabilite livré, sections découpées) — `opts.sections` : la découpe (mutation : aucune)
   const { a, rs } = F.analyserCommeLeBuild(R, fr, { textes, sections: opts.sections });
   if (dire) console.log(`  ·  Comptabilite livré : ${rs ? rs.faites.length + ' sections découpées' : 'AUCUNE section découpée'}`);
@@ -82,6 +84,7 @@ async function juger(src, dire, opts = {}) {
   dit('zzautre.k.zzfin' in Re, 'une clé qui n’a que la même FIN qu’une paire part dans le reste');
   dit('zzlazy.f' in Re, 'une clé lue seulement par un écran à la demande part dans le reste');
   dit('zzmort.g' in Re, 'une clé que personne ne lit part dans le reste');
+  dit('zzext.i' in B && 'zzdico.h' in Re, 'l’extension : une clé qu’elle LIT reste au démarrage ; un dictionnaire de l’app recopié dans son paquet ne retient rien (28 déc.)');
   const inj = (r) => a.injecter.has(P(r));
   const ecrans = ['src/ecrans/Stats.jsx', 'src/ecrans/Compta.jsx', 'src/ecrans/Ebay.jsx', 'src/ecrans/Reglages.jsx', 'src/ecrans/Republier.jsx'];
   const sans = ecrans.filter((r) => !inj(r));
@@ -123,6 +126,7 @@ async function juger(src, dire, opts = {}) {
       ['les préfixes oubliés', () => remplacer("if (/[._-]$/.test(v)) o.prefixes.add(v); if (/^[._-]/.test(v)) o.suffixes.add(v); return; }", "if (/^[._-]/.test(v)) o.suffixes.add(v); return; }"), {}],
       ['les suffixes oubliés', () => remplacer("if (/[._-]$/.test(v)) o.prefixes.add(v); if (/^[._-]/.test(v)) o.suffixes.add(v); return; }", "if (/[._-]$/.test(v)) o.prefixes.add(v); return; }"), {}],
       ['les fichiers de api/ oubliés', () => remplacer("for (const f of ailleurs) {", "for (const f of []) {"), {}],
+      ['les dictionnaires recopiés dans l’extension comptés comme des lecteurs', () => remplacer('for (const w of sansDicosRecopies(s).match(', 'for (const w of s.match('), {}],
       ['les modules ouverts par main.jsx oubliés', () => remplacer("if (d !== APP) for (const g of fermer([d])) demarrage.add(g);", ';'), {}],
       ['aucun écran n’importe le reste', () => remplacer('    if (!lues.length) continue;\n    injecter.add(e);', '    continue;'), {}],
       ['les paires oubliées', () => remplacer("o.paires.add(v(q0) + '\\u0000' + v(qz));", ';').replace("o.paires.add(a.value + '\\u0000' + z.value);", ';'), {}],

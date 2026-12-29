@@ -12,7 +12,8 @@ import Frise from '../design/Frise.jsx';
 import { friseVenteLue } from '../design/friseFusion.js';
 import { nomCompteVente } from '../plateformes.js';
 import { colisLbcVendeur } from '../../api/_lib/colis-sites.js';
-import { AUTH, BulleConv, C, CadreFil, ComposeConv, DEPS_FACTURE, EbayAchats, EbayActionCompte, EbayMessages, FicheConvVolet, FiltresVentes, LigneConv, LigneVente, Operations, PiedSansEnvoi, REPERE_MIN, RapidesConv, SEL_EBAY_ANNONCES, ScreenHead, THEMES, TeteFil, URL_ITEM_EBAY, aLaDemande, authRefresh, authValid, compteEcarte, compteVenteLbc, exemplesActuels, extractModel, ficheUniqueDuNumero, fmt, idCompteLbcApp, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lireDatesLbc, lireEbayTous, load, moyennesParModele, nomCompteEbay, numEbayLu, numeroLbcIdentite, prixAchatDe, rangementDuNum, reponsesRapidesPartagees, useAnnuaireLbc, useCompteLbcOuvert, useVentesCoque, useVueSession, vendActuel } from '../App.jsx';
+import { AUTH, C, DEPS_FACTURE, EbayAchats, EbayActionCompte, EbayMessages, Operations, REPERE_MIN, SEL_EBAY_ANNONCES, ScreenHead, THEMES, URL_ITEM_EBAY, aLaDemande, authRefresh, authValid, compteEcarte, compteVenteLbc, exemplesActuels, extractModel, ficheUniqueDuNumero, fmt, idCompteLbcApp, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lireDatesLbc, lireEbayTous, load, moyennesParModele, nomCompteEbay, numEbayLu, numeroLbcIdentite, prixAchatDe, rangementDuNum, reponsesRapidesPartagees, useAnnuaireLbc, useCompteLbcOuvert, useVentesCoque, useVueSession, vendActuel } from '../App.jsx';
+import { BulleConv, CadreFil, ComposeConv, FicheConvVolet, FiltresVentes, LigneConv, LigneVente, PiedSansEnvoi, RapidesConv, TeteFil } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // ⟦← App.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #11⟧
@@ -178,7 +179,7 @@ function VentesLeboncoin({ lbcVentes = {ventes:[],inconnues:0}, sansTotaux = fal
   return <div>
     <ScreenHead icon="cash" title={tr('vn.titre')}/>
     <FiltresVentes plateforme="leboncoin" value={filtre} onChange={setFiltre} search={recherche} onSearch={setRecherche} count={visibles.length} cancelled/>
-    <FiabiliteVentes perimetre="Leboncoin · ventes finalisées" lignes={visibles.map(o=>{const info=infoVente(o);return {incluse:lbcFinalisee(o)&&!lbcAnnulee(o),achatConnu:info.achat!=null,prixConnu:o.price!=null&&String(o.price).trim()!==''&&Number.isFinite(Number(o.price)),valide:info.benef!=null,fraisSuivis:false};})}/>
+    <FiabiliteVentes perimetre={tr('fv.per.lbc')} lignes={visibles.map(o=>{const info=infoVente(o);return {incluse:lbcFinalisee(o)&&!lbcAnnulee(o),achatConnu:info.achat!=null,prixConnu:o.price!=null&&String(o.price).trim()!==''&&Number.isFinite(Number(o.price)),valide:info.benef!=null,fraisSuivis:false};})}/>
     <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden'}}><ListeParCompte lignes={visibles} ouvert={lbcOuvert} floute={(o)=>lbcFloute(lbcOuvert, o.account)} compteDe={(o)=>idCompteLbcApp(o.account)} unite="vente" libelle="Compte ouvert sur Leboncoin" nomDe={(id)=>nomCompteLbcGroupe(annLbc, id)}
       rendre={(o)=><CarteLbc key={o.txId} o={o} {...infoVente(o)} floute={lbcFloute(lbcOuvert, o.account)}/>}/></div>
     {!visibles.length && <p style={{fontSize:12,color:C.muted,padding:'12px 0'}}>Aucune vente dans cette sélection.</p>}

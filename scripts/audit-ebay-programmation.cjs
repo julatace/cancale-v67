@@ -69,7 +69,7 @@ const dit = (ok, nom, det) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : 
     '3 l’heure de Paris : 19 h l’été = 17 h UTC, l’hiver = 18 h UTC ; aller-retour exact ; illisible ⇒ null', [ete, hiver]);
   const src = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
   const EBS = src(EB), P2 = src('src/publier/PublierDeuxSites.jsx'), API = src('api/ebay.js');
-  dit(/heure: heureE \} : \{\}\) \}\)/.test(P2) && /<QuandEbay key="q"\/>/.test(P2) && /SuiviHeureEbay/.test(P2) && /annulerHeureEbay/.test(P2) && /changerHeureEbay/.test(P2),
+  dit(/heure: heureE \} : \{\}\) \}\)/.test(P2) && /<React\.Fragment key="q">\{QuandEbay\(\)\}<\/React\.Fragment>/.test(P2) && /function QuandEbay\(\)/.test(P2) && /SuiviHeureEbay/.test(P2) && /annulerHeureEbay/.test(P2) && /changerHeureEbay/.test(P2),
     '4 Nouvel article : « Maintenant / Programmer », l’heure passée à la publication, « Programmée / Prévue » avec Modifier, Publier maintenant, Annuler');
   dit(/marche: marcheCourant\(\)\.marketplace/.test(API) && /fraisProgrammation: fp, site: String\(v0\.j\.marche/.test(EBS) && /scheduleTime: quandIso, item: b\.item/.test(EBS) && /traiterPrevuesEbay\(\)\.catch/.test(EBS) && /if \(chemin !== 'ebay'\) \{\s*const w = await modifierBrouillonsEbay[^\n]*prevu: \{ ms/.test(EBS),
     '4 la vérification d’eBay donne le site et le frais de programmation ; la programmation part avec SON heure ; les prévues sont relues');

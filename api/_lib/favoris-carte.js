@@ -26,6 +26,7 @@ import {etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
 import {personnaliserMessageFavori,prixOffreFavori} from '../../src/favorisMessage.js';
 import {progressionFavoris,bilanFavoris} from '../../src/favorisProgression.js';
 import {identiteDirecteFavori} from './favoris-cibles.js';
+import {membreVintedExclu,pseudosSansNumero,pseudoVinted} from './ebay-crm-regle.js';   // (28 déc., lot exclus)
 
 // Une fois lancée depuis la carte, la file part au rythme des gardes de l'extension :
 // 15 favoris par heure au plus (sécurité des comptes). La carte propose donc les 15
@@ -93,7 +94,10 @@ function lusPourCarte(lignes, { statut, parNotif, items }) {
 // dressing  : { cap, pg, items } (harvest_{uid}_listings projeté) ;
 // garde     : itemId → raison de la garde des ventes ailleurs (gardeRefuse) ;
 // prouve    : notificationId → true si le destinataire est prouvé (résolution des cibles).
-export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null, prouve = () => false, maintenant = Date.now() } = {}) {
+// exclus    : (28 déc., lot exclus) SA liste d'exclusion lue (tableau), `null` = pas relue (personne n'est cochable),
+//             `undefined` = pas demandée. Un membre exclu (numéro, ou pseudo tapé par lui) : `exclu: true`, jamais cochable,
+//             hors de « à envoyer » ; un pseudo exclu vu ICI avec son numéro est rendu dans `resoudre` (l'app le pose).
+export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null, prouve = () => false, exclus, maintenant = Date.now() } = {}) {
   const file = resumeFileCarte(vue, maintenant);
   // (21 nov., ext. 5.410.8) Une file ACTIVE chez VRM (le reste d'un envoi d'hier, peut-être sans extension pour la mener)
   // ne cache plus la liste : la carte montre chaque favori (« En attente » pour ceux de la file) et propose « Reprendre »,
@@ -131,11 +135,19 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
   let textes = 0;
   const brutes = new Map(capture.payload.notifications.filter((n) => n && typeof n.id === 'string').map((n) => [n.id, n]));
   const uidCompte = String(capture.uid || '');
-  const ligneTous = (l, itemId, it, prix, e, raison, prixOffre) => {
+  let nExclus = 0;
+  const resoudre = [];
+  // La personne d'un favori : son numéro porté par SA notification (jamais deviné) et son pseudo lu.
+  const qui = (l, itemId) => {
+    const brute = brutes.get(String(l.id));
+    const ident = brute ? identiteDirecteFavori(brute, uidCompte, capture.domain) : null;
+    return { acheteurId: ident && String(ident.itemId) === String(itemId) ? String(ident.recipientId) : '', pseudo: pseudoFavori(l) };
+  };
+  const ligneTous = (l, itemId, it, prix, e, raison, prixOffre, exclu = false) => {
     if (tous.length >= FAVORIS_CARTE_TOUS) return;
     const pseudo = pseudoFavori(l), titre = titreItem(it) || titreNotification(l.body);
     const photoIt = it && it.photo && typeof it.photo.url === 'string' && PHOTO_VINTED.test(it.photo.url) ? it.photo.url : '';
-    const cochable = e.code === 'a_envoyer' && !raison;
+    const cochable = e.code === 'a_envoyer' && !raison && !exclu;
     // 5.554 : l'IDENTITÉ de l'acheteur — l'extension y lit son registre « jamais deux fois » (article + acheteur) pour ne jamais
     //    proposer « Envoyer » à un déjà contacté. ⚠️ 5.602.0 (11 déc.) : c'était `n.user_id` de la notification (`identiteNotification`),
     //    qui est l'id du COMPTE lui-même, le même pour toutes (mesuré sur la vraie base) : le registre, écrit au vrai destinataire,
@@ -144,7 +156,7 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
     const brute = brutes.get(String(l.id));
     const ident = brute ? identiteDirecteFavori(brute, uidCompte, capture.domain) : null;
     const acheteurId = ident && String(ident.itemId) === String(itemId) ? String(ident.recipientId) : '';
-    tous.push({ id: String(l.id), itemId: String(itemId), ...(/^[1-9]\d{0,19}$/.test(acheteurId) ? { acheteurId } : {}), pseudo, titre, prix, ...ficheDressing(it), date: typeof l.date === 'string' ? l.date : null, photo: l.photo || photoIt || '',
+    tous.push({ id: String(l.id), itemId: String(itemId), ...(/^[1-9]\d{0,19}$/.test(acheteurId) ? { acheteurId } : {}), pseudo, titre, prix, ...(exclu ? { exclu: true } : {}), ...ficheDressing(it), date: typeof l.date === 'string' ? l.date : null, photo: l.photo || photoIt || '',
       envoi: e.code, ...(e.code === 'envoye' && e.offre ? { offreFaite: true } : {}), ...(e.code === 'pas_envoye' && e.raison ? { raisonEnvoi: String(e.raison) } : {}), ...(e.code === 'a_envoyer' && e.dernier ? { pasEnvoye: String(e.dernier) } : {}), ...(raison ? { raison } : {}), cochable,
       ...(cochable && offre && prixOffre != null ? { offre: Number(prixOffre) } : {}),
       ...(cochable && textes++ < FAVORIS_CARTE_TEXTES ? { texte: personnaliserMessageFavori(prefs.message, pseudo, () => 0, { article: titre, prix: prixOffre != null ? Number(prixOffre) : prix }).slice(0, FAVORIS_CARTE_TEXTE) } : {}) });
@@ -158,6 +170,14 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
     const e = etatFavori({ job: statut(l), journal: parNotif.get(String(l.id)) || [], vendue: annonce === 'vendue' });
     if (annonce) { retires++; if (e.code === 'a_envoyer') ecartes++; continue; }   // vendue, réservée, en pause, fermée, absente du dressing
     const it = items.get(String(itemId)), prix = prixItem(it);
+    // (28 déc., lot exclus) Un membre de SA liste d'exclusion : « Exclu » (pas « En file »), jamais cochable, hors de « à envoyer ».
+    //    Un message déjà envoyé reste « envoyé » (c'est arrivé). La liste pas relue ⇒ rien n'est cochable (`exclusion_pas_sue`).
+    if (exclus !== undefined && e.code !== 'envoye') {
+      const { acheteurId: aid, pseudo: ps } = qui(l, itemId);
+      const ex = exclus === null ? null : membreVintedExclu(exclus, uidCompte, aid, ps);
+      if (ex === true) { nExclus++; if (aid && pseudosSansNumero(exclus).has(pseudoVinted(ps))) resoudre.push({ pseudo: pseudoVinted(ps), id: aid }); ligneTous(l, itemId, it, prix, e, 'exclu', null, true); continue; }
+      if (exclus === null && e.code === 'a_envoyer') { ligneTous(l, itemId, it, prix, e, 'exclusion_pas_sue', null); continue; }
+    }
     if (e.code !== 'a_envoyer') { ligneTous(l, itemId, it, prix, e, '', null); continue; }   // envoyé, en cours, à vérifier, pas envoyé : jamais reproposé
     // Une offre demandée dont le prix ne se calcule pas : le favori ne partirait pas
     // (l'extension le refuse, `offre_prix_inconnu`) — il n'est pas proposé.
@@ -177,7 +197,7 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
       ...(offre && prixOffre != null ? { offre: Number(prixOffre) } : {}),
       texte: personnaliserMessageFavori(prefs.message, pseudo, () => 0, { article: titre, prix: prixOffre != null ? Number(prixOffre) : prix }).slice(0, 2000) };
   });
-  const plus = { tous, totalTous: lignes.length - retires, retires, max: FAVORIS_CARTE_MAX };
+  const plus = { tous, totalTous: lignes.length - retires, retires, max: FAVORIS_CARTE_MAX, ...(exclus !== undefined ? { exclus: nExclus } : {}), ...(resoudre.length ? { resoudre: resoudre.slice(0, 50) } : {}) };
   if (!liste.length) return { etat: 'rien', ...(ed ? { avertissement: ed } : {}), total: 0, nonProuves, ecartes, lus, totalLus: lignes.length, file, ...plus,
     message: { versions, offre: offre ? { mode: offre.mode, valeur: offre.valeur, arrondi: offre.arrondi } : null, intervalleMinutes: prefs.intervalleMinutes, intervalleMaxMinutes: prefs.intervalleMaxMinutes || null, rythme: ['normal', 'prudent', 'perso'].includes(prefs.rythme) ? prefs.rythme : 'normal' } };
   return { etat: 'pret', ...(ed ? { avertissement: ed } : {}), total: prets.length, liste, selection: liste.map((x) => x.id), nonProuves, ecartes, ...plus,

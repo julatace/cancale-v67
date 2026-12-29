@@ -175,6 +175,31 @@ export const CLES_APPARENCE = ['vinted_dark', 'vrm_apparence'];
 // nuage a été écrit APRÈS le dernier geste pas encore envoyé de l'appareil ; sur
 // une valeur changée des deux côtés, celle du nuage reste (la fusion est la même,
 // les deux côtés échangés — ajouts et retraits de chacun gardés pareil).
+// (27 déc.) LE SERVEUR NUMÉROTE AUSSI, dès la capture (api/_lib/numeroter-serveur.js, `poseParServeur`). Cet appareil a pu donner,
+// au même moment et sans l'avoir encore envoyé, un N° AUTOMATIQUE à la même annonce, ou le même N° à une autre : la base a déjà
+// tranché (comparer-et-échanger), l'appareil CÈDE — sa fiche neuve prend le N° du serveur, ou reste sans N° et la numérotation
+// repasse avec le suivant. Son N° à lui reste brûlé (le pool ne rétrécit jamais). Jamais une fiche déjà connue de la base, jamais
+// un N° posé à la main, relié ou vérifié sur le carton : là, c'est un conflit, comme avant.
+export const cederAuServeur = (base, local, nuage, cleNum) => {
+  const B = estObjet(base) ? base : {}, L = estObjet(local) ? local : {}, N = estObjet(nuage) ? nuage : {};
+  const neuveIci = (id) => { const e = L[id]; return numDe(e, cleNum) && !numDe(B[id], cleNum) && e.auto === true && !e.manuelAt && !e.cartonVerifie && !e.enAttente && !e.recreeDe; };
+  const serveur = Object.keys(N).filter((id) => estObjet(N[id]) && N[id].poseParServeur && numDe(N[id], cleNum) && !numDe(B[id], cleNum));
+  if (!serveur.length) return local;
+  const pris = new Map(serveur.map((id) => [numDe(N[id], cleNum), id]));
+  let out = null;
+  for (const id of Object.keys(L)) {
+    if (!neuveIci(id)) continue;
+    const n = numDe(L[id], cleNum), meme = serveur.includes(id);
+    if (meme ? numDe(N[id], cleNum) === n : !(pris.has(n) && !numDe(N[id], cleNum))) continue;
+    out = out || { ...L };
+    if (meme) out[id] = N[id]; else if (B[id] === undefined) delete out[id]; else out[id] = B[id];
+  }
+  if (!out) return local;
+  // Les fiches du serveur entrent avec : le N° cédé a désormais UN porteur, le même des deux côtés.
+  for (const id of serveur) if (!numDe(out[id], cleNum)) out[id] = N[id];
+  return out;
+};
+
 export const fusionnerLigne = ({ cles, base, local, nuage, cleNum, localGagne = [], nuageGagne = [] }) => {
   const B = estObjet(base) ? base : {}, L = estObjet(local) ? local : {}, N = estObjet(nuage) ? nuage : {};
   const data = {};
@@ -186,9 +211,10 @@ export const fusionnerLigne = ({ cles, base, local, nuage, cleNum, localGagne = 
     else if (CLES_APPARENCE.includes(k) && (N[k] === undefined || N[k] === null) && L[k] !== undefined && L[k] !== null) v = L[k];
     else if (k === CLE_POOL) v = (L[k] === undefined && N[k] === undefined) ? undefined : unionPool(L[k], N[k], cleNum);
     else if (CLES_FICHES.includes(k)) {
+      const Lk = k === 'vinted_annonce_numeros' ? cederAuServeur(B[k], L[k], N[k], cleNum) : L[k];
       const r = inverse
-        ? fusionFichesNumeros(k, B[k], N[k], L[k], cleNum, { base: B[CLE_POOL], local: N[CLE_POOL], nuage: L[CLE_POOL] })
-        : fusionFichesNumeros(k, B[k], L[k], N[k], cleNum, { base: B[CLE_POOL], local: L[CLE_POOL], nuage: N[CLE_POOL] });
+        ? fusionFichesNumeros(k, B[k], N[k], Lk, cleNum, { base: B[CLE_POOL], local: N[CLE_POOL], nuage: L[CLE_POOL] })
+        : fusionFichesNumeros(k, B[k], Lk, N[k], cleNum, { base: B[CLE_POOL], local: L[CLE_POOL], nuage: N[CLE_POOL] });
       if (r.conflit) return { conflit: r.conflit };
       v = r.val;
       if (k === 'vinted_annonce_numeros') v = garderFichesNumerotees(v, N[k], cleNum);

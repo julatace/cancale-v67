@@ -46,6 +46,10 @@ export default {
     "one": "{n} d’un compte personnel",
     "other": "{n} d’un compte personnel"
   },
+  "prio.exclue.decote": {
+    "one": "{n} mise de côté",
+    "other": "{n} mises de côté"
+  },
   "prio.rienNePart": "Rien ne part d’ici : l’atelier Republier de l’extension s’ouvre avec ces annonces cochées, c’est toi qui lances.",
   "prio.vide": "Aucune annonce en ligne depuis {jours} j ou plus à republier.",
   "prio.videRecherche": "Aucune annonce de la liste ne correspond.",

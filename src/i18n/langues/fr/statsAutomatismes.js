@@ -8,6 +8,8 @@ export default {
   "sva.depuis": "Sur les {n} derniers jours",
   "sva.r.titre": "Republication",
   "sva.r.republiees": "Republiées",
+  "sva.r.aRelire": "relues en ligne · {n} à relire",
+  "sva.r.relues": "relues en ligne",
   "sva.r.vendues": "Vendues ensuite",
   "sva.r.taux": "Taux de vente",
   "sva.r.delai": "Vendues en",

@@ -70,7 +70,8 @@ test("le cache de numéros ne traverse pas les propriétaires VRM", async () => 
     sbGetTout: async () => [],
     Date,
   });
-  vm.runInContext("let _numsAffichage=null;" + fn("numerosPourAffichage"), ctx);
+  // (29 déc.) la lecture est passée dans lireNumerosPourAffichage + l'index des ventes (par propriétaire) : les VRAIES, sans stockage de session.
+  vm.runInContext("let _numsAffichage=null,_numsEnVol=null,_indexVentes=null,_indexGen=0,_indexVieilli=false;const INDEX_VENTES='i',INDEX_VENTES_MS=900000;const stockIndex=()=>null;" + fn("numerosPourAffichage") + "\n" + fn("lireNumerosPourAffichage") + "\n" + fn("indexVentes"), ctx);
   assert.equal((await ctx.numerosPourAffichage()).parItem["1234"], "73");
   owner = "b";
   assert.equal((await ctx.numerosPourAffichage()).parItem["1234"], "88");

@@ -45,5 +45,8 @@ export default {
   "eec.limite": "Ta limite de vente eBay est atteinte.",
   "eec.limite.geste": "Vois tes limites, ou demande-en plus.",
   "eec.politique": "Les règles de vente eBay manquent.",
-  "eec.politique.geste": "Active-les en un toucher, dans Bien démarrer."
+  "eec.politique.geste": "Active-les en un toucher, dans Bien démarrer.",
+  "eec.req.incertain": "Pas sûr que ce soit fait : regarde avant de recommencer.",
+  "eec.req.pasLu": "Rien lu : réessaie dans un moment.",
+  "eec.req.echec": "Ça n’a pas marché : réessaie dans un moment."
 };

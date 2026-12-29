@@ -138,6 +138,11 @@ async function verifier(racine, { muet = false } = {}) {
   else {
     const now = Date.parse('2026-12-19T12:00:00Z');
     dit(P.bravoAMontrer({ fiche: {}, etat: {}, uid: '111', maintenant: now }) === true, 'F1 rien rempli, rien reporté ⇒ la feuille se montre');
+    // (27 déc., Julien : « c'est une fois ») Dit par UNE voix (feuille, « Compte pro détecté », robot) ⇒ aucune autre ; retenu dès l'affichage.
+    { const D = P.proDejaDit || (() => null), k = 'vinted:111', H = fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8'), M = fs.readFileSync(path.join(racine, 'src/vu/MomentPro.jsx'), 'utf8');
+      dit(D({}) === false && D({ registre: { vus: { [k]: 1 } } }) === true && D({ questions: { q: { ['comptePro:' + k]: { r: 'vu', at: 1 } } } }) === true && D({ robot: { m: { pro: { etat: 'dit' } } } }) === true
+        && P.bravoAMontrer({ fiche: {}, etat: {}, dejaDit: true }) === false, 'F1b déjà dit par « Compte pro détecté » ou par le robot ⇒ la feuille se tait');
+      dit(/if \(!vue\) return;[\s\S]{0,260}marquerBravo\(deps, \(e\) => etatFerme\(e\)/.test(H) && /noterReponse\(registre, vues, 'vu'\)\);\s*setEtat\(/.test(M), 'F1c les deux feuilles sont retenues dès l’AFFICHAGE (page rechargée sans fermer ⇒ rien ne revient)'); }
     dit(P.bravoAMontrer({ fiche: { siret: SIRET }, etat: {}, uid: '111', maintenant: now }) === false
       && P.bravoAMontrer({ fiche: { siret: SIRET.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, '$1 $2 $3 $4') }, etat: {}, uid: '111', maintenant: now }) === false,
       'F2 Ma facture porte un SIRET valide ⇒ plus jamais (même écrit avec des espaces)');

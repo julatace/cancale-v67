@@ -28,6 +28,7 @@
 //     acheteur pas su ⇒ la vente n'est pas comptée (et le manque est dit).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { FV_JOURS } from './favorisVentes.js';
 export const GESTES_PAR_MESSAGE = 2;      // conversation + message
 export const GESTES_AVEC_OFFRE = 3;       // + l'offre Vinted (X3 : réservées d'un coup)
 export const RYTHME_VINTEX = { min: 6, max: 10 };   // secondes (delaiFavori, intervalle 0)
@@ -181,8 +182,11 @@ export function achatsApresMessage(jobs = [], ventes = []) {
     if (!v || !v.itemId || !items.has(String(v.itemId))) continue;
     if (!v.acheteur) { ventesSansAcheteur++; continue; }
     const at = Number(v.at);
-    const e = envoyes.find((x) => x.itemId === String(v.itemId) && x.personne === String(v.acheteur));
-    if (!e || !Number.isFinite(at) || e.envoyeLe == null || at < e.envoyeLe) continue;
+    // (28 déc., lot attribution) + la fenêtre de LA règle (FV_JOURS, src/favorisVentes.js) : un message de plus de 14 jours
+    // avant l'achat ne l'explique plus — avant, aucune limite (un message de mars « faisait » une vente de novembre).
+    const e = envoyes.filter((x) => x.itemId === String(v.itemId) && x.personne === String(v.acheteur) && x.envoyeLe != null && Number.isFinite(at) && at >= x.envoyeLe && at - x.envoyeLe <= FV_JOURS * 864e5)
+      .sort((x, y) => y.envoyeLe - x.envoyeLe)[0];
+    if (!e) continue;
     const k = String(v.tx || '') + ':' + e.itemId;
     if (vus.has(k)) continue;
     vus.add(k);

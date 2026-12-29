@@ -51,7 +51,7 @@ function juger(APP, COMPTA) {
   dit(/const taken = new Set\(takenNums\)[\s\S]{0,3000}ajouterNumerosHorsEcran\(taken, takenK\)/.test(C), 'D2 la passe annonces compte ce qui est rangé (taken)');
   // D3 — la passe ventes ajoute ses N° neufs au pool, sans rien retirer.
   const d3 = /nouveauxVente\.push\(String\(cand\)\)/.test(C)
-    && /if \(nouveauxVente\.length\) \{\s*const pool = \(chargerPublie\('vinted_used_numeros', \[\]\) \|\| \[\]\)\.slice\(\);[^\n]*\s*for \(const x of nouveauxVente\)[^\n]*pool\.push\(ep\)[^\n]*\n\s*save\('vinted_used_numeros', pool\.sort\(triPool\)\)/.test(C);
+    && /if \(nouveauxVente\.length\) \{\s*const pool = \(chargerPublie\('vinted_used_numeros', \[\]\) \|\| \[\]\)\.slice\(\);[^\n]*\s*(?:const dansPool = new Set\(pool\.map\([^\n]*\n\s*)?for \(const x of nouveauxVente\)[^\n]*pool\.push\(ep\)[^\n]*\n\s*save\('vinted_used_numeros', pool\.sort\(triPool\)\)/.test(C);
   dit(d3, 'D3 la passe ventes ajoute ses N° neufs au pool (relu, complété, jamais retiré)');
   return res;
 }
@@ -60,7 +60,7 @@ const MUTANTS = {
   'sans-attente': (A, C) => { const i = A.indexOf('const ajouterNumerosHorsEcran'); const j = A.indexOf('\n};', i); return [A.slice(0, i) + A.slice(i, j).replace(/chargerPublie\(/g, 'load(') + A.slice(j), C]; },
   'sans-fiches': (A, C) => [A.replace("  try { Object.values(chargerPublie('vinted_annonce_numeros', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}\n", ''), C],
   'sans-ventes': (A, C) => [A.replace("  try { Object.values(chargerPublie('vinted_sale_overrides', {}) || {}).forEach((e) => add(e && e.numero)); } catch (_) {}\n", ''), C],
-  'sans-pool-ventes': (A, C) => [A, C.replace("        save('vinted_used_numeros', pool.sort(triPool)); emettreClesRelues(['vinted_used_numeros']);\n      }\n    }\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [sales.items, numeros, autoNum", "      }\n    }\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [sales.items, numeros, autoNum")],
+  'sans-pool-ventes': (A, C) => [A, C.replace(/(for \(const x of nouveauxVente\)[^\n]*\n)\s*save\('vinted_used_numeros', pool\.sort\(triPool\)\); emettreClesRelues\(\['vinted_used_numeros'\]\);\n/, '$1')],
   'ventes-sans-regle': (A, C) => [A, C.replace('    ajouterNumerosHorsEcran(dejaPris, dejaPrisK);\n', '\n')],
 };
 

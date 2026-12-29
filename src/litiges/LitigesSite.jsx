@@ -11,6 +11,7 @@
 // AUCUNE RÈGLE ICI. « Nouveau » : le registre unique (src/vu/nouveaute.js), genre `litiges_{site}_{sens}` — la pastille de l'onglet
 // Ventes (ou Commandes · Retours) ou Achats de CE site.
 import React from 'react';
+import { usePublierMontrees } from './montresVentes.js';
 import { tr } from '../i18n/index.js';
 import { localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette, Feuille, Faits, Fait, Actions, TIRET } from '../natif/index.js';
@@ -86,15 +87,17 @@ function gesteSite(f, Icon) {
     onClick: () => { try { window.open(g.url, '_blank', 'noopener'); } catch (_) { /* bloqué : rien */ } }, attrs: { 'data-lsi-geste': 'site', 'data-lsi-url': g.url } };
 }
 
-function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
+export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
   const [etatB, setEtatB] = React.useState('');
   const [etatD, setEtatD] = React.useState('');
   if (!f) return null;
   const b = f.bordereau;
   const actions = [];
   if (f.sens === 'achat' && b && b.etat === 'pret' && onBordereau) {
-    actions.push({ cle: 'bord', plein: true, libelle: tr('lsi.b.bordereau'), icone: Icon ? <Icon name="printer" size={18}/> : null,
-      onClick: async () => { setEtatB('occupe'); const r = await onBordereau(f.carte); setEtatB(r === 'passu' ? 'passu' : ''); }, indisponible: etatB === 'occupe', attrs: { 'data-lsi-bordereau': f.identite.valeur } });
+    // (29 déc., revue) 'bouton' : le PDF est prêt mais n'a pas pu s'ouvrir dans le toucher (iPhone, Android, fenêtre bloquée) ⇒ le
+    // bouton devient « Ouvrir le PDF » (le 2ᵉ toucher l'ouvre, dans le geste) — comme `Imprimer` des cartes de retour.
+    actions.push({ cle: 'bord', plein: true, libelle: etatB === 'bouton' ? tr('renv.pdf.ouvrir') : tr('lsi.b.bordereau'), icone: Icon ? <Icon name="printer" size={18}/> : null,
+      onClick: async () => { setEtatB('occupe'); const r = await onBordereau(f.carte); setEtatB(r === 'passu' ? 'passu' : r === 'bouton' ? 'bouton' : ''); }, indisponible: etatB === 'occupe', attrs: { 'data-lsi-bordereau': f.identite.valeur, 'data-lsi-bord-etat': etatB } });
   }
   if (f.sens === 'achat' && b && b.etat === 'pas-recupere' && b.lien) {
     actions.push({ cle: 'outil', libelle: tr('lsi.b.ouvrirDans', { o: nomOutil(b.via) || NOM_SITE[f.site] }), icone: Icon ? <Icon name="ext" size={18}/> : null,
@@ -119,6 +122,7 @@ function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
       {(f.champs || []).length ? <Champs f={f}/> : null}
       <Actions elements={actions} attrs={{ 'data-lsi-actions': String(actions.length) }}/>
       {etatB === 'passu' ? <p className="lsi-note" data-lsi-bord-passu="">{tr('lsi.bord.passu')}</p> : null}
+      {etatB === 'bouton' ? <p className="lsi-note" role="status" data-lsi-bord-pret="">{tr('renv.pdf.pret')}</p> : null}
       {etatD === 'passu' ? <p className="lsi-note" data-lsi-dossier-passu="">{tr('lsi.dossier.passu')}</p> : null}
     </div>
   );
@@ -132,6 +136,7 @@ export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, 
   const fiches = r && Array.isArray(r.fiches) ? r.fiches : null;
   const items = React.useMemo(() => (fiches ? itemsNouveaute(fiches) : null), [fiches]);
   useNouveautes(genre, items);
+  usePublierMontrees(sens === 'vente' && ouvert && fiches ? fiches.filter((x) => x.identite.sorte === 'transaction').map((x) => x.identite.valeur) : []);
   if (!r || r.etat === 'encours') return null;
   const nom = NOM_SITE[site] || site;
   const L = fiches || [];

@@ -185,7 +185,11 @@ const MESSAGES = [
     //    par un `fetch` direct hors file ; elle passe maintenant par `requeteVinted` (pause, une à la fois) — pas une requête de
     //    plus : retirée du compte seulement si elle n'a toujours qu'UN `fetch(` (la même relecture).
     const unSeulFetch = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return false; const k = s.indexOf('\nasync function ', i + 10); return (sansCommentaires(s.slice(i, k < 0 ? s.length : k)).match(/\bfetch\s*\(/g) || []).length === 1; };
-    const sansGestes = (s) => { let t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); if (unSeulFetch(t, 'capterTelechargement')) t = ote(t, 'capterTelechargement'); t = dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t;
+    // 28 déc. (5.818, « toute annonce captée a son numéro ») : la COUVERTURE d'une annonce, une image du CDN (jamais l'API), regardée avant de
+    //    donner un N° — retirée du compte SEULEMENT si elle passe par la garde des images (sa part du budget) avant de partir. Le geste
+    //    d'interface vit dans `interfaceVintedUne` (`interfaceVinted` l'enveloppe) : même règle qu'avant.
+    const couvertureSure = (s) => { const c = sansCommentaires(corpsDe(s, 'couvertureNumero')), g = c.indexOf('gardeImageCdn('), r = c.indexOf("requeteVinted('image', () => imageMarque("); return g >= 0 && r > g && (c.match(/requeteVinted\(/g) || []).length === 1 && !/\/api\/v2/.test(c); };
+    const sansGestes = (s) => { let t = ote(ote(ote(s, 'interfaceVinted'), 'interfaceVintedUne'), 'vintedPageFavori'); t = couvertureSure(t) ? ote(t, 'couvertureNumero') : t; if (unSeulFetch(t, 'capterTelechargement')) t = ote(t, 'capterTelechargement'); t = dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t;
       t = dansFile(t, 'vintedPageMasquer') ? ote(t, 'vintedPageMasquer') : t;   // (26 déc.) masquer / afficher : dans LA file aussi
       t = dansFile(t, 'vintedPageVacances') ? ote(t, 'vintedPageVacances') : t; t = porteListe(t) ? ote(t, 'vintedPagePhotoMsg') : t; t = photoPublique(t) ? ote(t, 'exportUnePhoto') : t;
       return parSerie(t) ? ote(t, 'serieDansLaPage') : t; };

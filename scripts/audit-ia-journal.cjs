@@ -47,7 +47,7 @@ async function controler(racine) {
   const bg = src('vinted-sync-extension/background.js'), bd = src('vinted-sync-extension/vrm-badge.js');
   const sansC = bg.replace(/\/\/[^\n]*/g, '');
   dit((sansC.match(/iaDeposer\(\{/g) || []).length >= 8, 'X1 chaque endroit où l’IA de Chrome écrit dans l’extension dépose', (sansC.match(/iaDeposer\(\{/g) || []).length);
-  dit(/if \(quoi && Number\(quoi\.m\) > 0\) suiteFavoriIa\(nid\)/.test(sansC) && /!refuse && e\.etat === 'fait' && note && note\.source === 'ia'/.test(sansC), 'X2 « Envoyé » seulement quand c’est parti, et seulement si l’IA l’a écrit');
+  dit(/if \(quoi && Number\(quoi\.m\) > 0\) suiteFavoriIa\(nid[,)]/.test(sansC) && /!refuse && e\.etat === 'fait' && note && note\.source === 'ia'/.test(sansC), 'X2 « Envoyé » seulement quand c’est parti, et seulement si l’IA l’a écrit');
   const m = /<ia-journal-regle>[^\n]*\n([\s\S]*?)\n\s*\/\/ <\/ia-journal-regle>/.exec(bd), app = src('src/ia/journalIa.js'), corps = app.slice(app.indexOf('export const FILTRES_IA')).replace(/^export /gm, '').trim();
   dit(!!m && m[1].replace(/^ {2}/gm, '').trim() === corps, 'X3 la règle du panneau est celle de l’app, mot pour mot');
   try { const c = vm.createContext({}); vm.runInContext(corps + ';globalThis.r = texteIa({ s: "prix", e: [["prix","38"],["min","32"],["max","45"]] });', c); dit(c.r === '38 € (32 – 45 €)', 'X4 un prix se lit comme un prix', c.r); } catch (e) { dit(false, 'X4', e.message); }

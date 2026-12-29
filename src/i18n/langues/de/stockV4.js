@@ -15,6 +15,8 @@ export default {
   "v4st.crochetX": "{m} · Haken {n}",
   "v4st.caseX": "{m} · Fach {n}",
   "v4st.aRanger": "Einzuräumen",
+  "v4st.aRangerRien": "Nichts einzuräumen: jeder Artikel hat seinen Platz",
+  "v4st.aRangerPasSu": "Noch nicht bekannt: das Lesen ist nicht fertig",
   "v4st.aucunRange": "Keiner eingeräumt",
   "v4st.vide.titre": "Noch kein Möbel",
   "v4st.vide.ligne": "Leg eins an für deine Artikel.",

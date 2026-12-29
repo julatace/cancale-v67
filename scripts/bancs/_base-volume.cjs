@@ -117,7 +117,9 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
         status: st, date: d, item_id: it, transaction_user_status: st === 'Le paiement a été validé' ? 'needs_action' : (st === 'Commande finalisée' ? 'completed' : 'waiting'),
         photo: { url: `https://images1.vinted.net/t/${it}/f800/v.jpeg?s=abc` }, _pad: pad(volumeReel ? 1250 : 200) });
       rows.push({ id: `harvest_${uid}_txn_${t}`, data: { capturedAt: iso(i * J), payload: { transaction: { id: t, item_id: it, status: st === 'Commande finalisée' ? 450 : 300,
-        status_title: st, status_updated_at: d, shipment: { status_title: 'Livré' }, item: { id: it, title: 'x' }, _pad: pad(6800) } } } });
+        status_title: st, status_updated_at: d, shipment: { status_title: st === 'Le paiement a été validé' ? '' : 'Livré' }, item: { id: it, title: 'x' }, _pad: pad(6800) } } } });
+      // (28 déc.) une vente payée PAS ENCORE postée n'a pas d'expédition « Livré » (forme impossible chez Vinted) : depuis la matrice
+      // des états, une expédition relue qui dit le colis parti la sort d'« À expédier » (api/_lib/statuts-regle.js `txnPartiPlusFrais`).
       // Bordereau capté par l'extension, avec PDF (~100 Ko) — les 3 plus récents.
       if (i < 3) rows.push({ id: `harvest_${uid}_label_${t}`, data: { tx: String(t), item: String(it), capturedAt: iso(i * J), pdfB64: 'JVBERi0' + pad(100000) } });
       // Email de bordereau (PDF ~100 Ko + copie tamponnée) — ~28 par compte.

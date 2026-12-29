@@ -2,7 +2,9 @@
 export default {
   "ar.titre": "À ranger",
   "ar.g.enligne": "En ligne · {n}",
+  "ar.g.enligne.seul": "En ligne",
   "ar.g.aposter": "Fiches à poster · {n}",
+  "ar.g.aposter.seul": "Fiches à poster",
   "ar.l.enligne": "En vente, sans case.",
   "ar.l.aposter": "Préparées, pas encore postées.",
   "ar.ranger": "Ranger",

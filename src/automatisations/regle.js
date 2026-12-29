@@ -21,6 +21,7 @@ import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { rpReglageDe } from '../retirerPartout.js';
 import { rjLu } from '../robotJournal.js';
 import { rlReglage, rlEtatOffre, rlEligible, RL_DELAIS } from '../relancesAcheteurs.js';
+import { estPropose } from '../../api/_lib/plateformes-ouvertes.js';   // (28 déc.) « Vendu ailleurs » : les sites ouverts seulement
 
 // Les groupes, dans l'ordre de l'écran (listes groupées comme Réglages d'iOS) : les QUATRE groupes du panneau de l'extension
 // (`GROUPES_AUTOMATISMES`, src/automatisationsEtat.js — mêmes noms, même ordre ; `prix` = son groupe « baisse »), plus « Vendu
@@ -52,6 +53,10 @@ export const AUTOMATISMES = Object.freeze([
   { cle: 'masquer', groupe: 'ailleurs', sorte: 'fixe', journal: ['masquer'] },
   { cle: 'retirerLbc', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_retirer_partout_reglage', site: 'leboncoin', journal: ['retrait'] },
   { cle: 'retirerVc', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_retirer_partout_reglage', site: 'vestiaire', journal: [] },
+  // (28 déc., Julien : « pourquoi j'ai pas eBay ? C'est débile ») LE RETRAIT eBAY, à côté des autres sites : SON réglage
+  // `vrm_ebay_retrait_auto` (absent = allumé, décision du 9 déc. ; SON « false » l'éteint), le même que l'écran eBay. La route
+  // eBay le fait : quantité 0 si « en rupture de stock » est lue activée chez eBay, sinon fin de l'annonce.
+  { cle: 'retirerEbay', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_ebay_retrait_auto', site: 'ebay', journal: [] },
   { cle: 'ebay', groupe: 'ailleurs', sorte: 'lien', journal: [] },
   { cle: 'favorisAuto', groupe: 'favoris', sorte: 'serveur', journal: ['favori'] },
   { cle: 'lotFavoris', groupe: 'favoris', sorte: 'compte', reglage: 'vinted_bleam', section: 'lotFavoris', journal: ['lot'] },
@@ -60,12 +65,18 @@ export const AUTOMATISMES = Object.freeze([
   { cle: 'msgEvaluation', groupe: 'apresvente', sorte: 'compte', reglage: 'vinted_bleam', section: 'msgEvaluation', journal: ['evaluation'] },
   { cle: 'eval5', groupe: 'apresvente', sorte: 'compte', reglage: 'vinted_bleam', section: 'eval5', journal: [] },
 ]);
+// Le réglage du retrait eBay (src/ecrans/Ebay.jsx, src/retrait/FeuilleRetrait.jsx) : absent = allumé.
+export const EBAY_RETRAIT_CLE = 'vrm_ebay_retrait_auto';
 export const automatisme = (cle) => AUTOMATISMES.find((a) => a.cle === cle) || null;
+// (28 déc., Julien : « Enlève Le Bon Coin et Vestiaire Collective ») CE QUE L'ÉCRAN MONTRE : un automatisme d'un site n'apparaît que si
+// ce site est OUVERT (api/_lib/plateformes-ouvertes.js, la seule liste : Vinted et eBay aujourd'hui). Leboncoin et Vestiaire reviennent
+// seuls quand ils rouvrent ; leurs réglages et leurs moteurs ne changent pas (rien n'est effacé).
+export const automatismesMontres = () => AUTOMATISMES.filter((a) => a.sorte !== 'site' || estPropose(a.site));
 // (17 déc., fusion avec #2066) LA TRACE : chaque automatisme d'ici et SA clé dans la liste fermée (src/automatisations/cles.js),
 // celle que portent les gestes du journal tracé par le serveur (`cleAuto`). `null` : aucune clé de la liste ne le désigne seul
 // (« Refuser » vit dans la clé des offres ; Vestiaire, eBay ont leur propre écran) — jamais une clé voisine prêtée.
 export const TRACE = Object.freeze({ offres: 'offres_accepter', refus: null, paliers: 'offres_paliers', relanceOffres: 'offres_relance', offreAcceptee: null, repondreAcheteurs: null, baisse: 'prix_baisse',
-  masquer: 'masquer_ailleurs', retirerLbc: 'retirer_partout', retirerVc: null, ebay: null, favorisAuto: 'favoris_messages', lotFavoris: 'favoris_lot',
+  masquer: 'masquer_ailleurs', retirerLbc: 'retirer_partout', retirerVc: null, retirerEbay: 'ebay_retrait', ebay: null, favorisAuto: 'favoris_messages', lotFavoris: 'favoris_lot',
   bordereau: 'av_bordereau', msgVente: 'av_msg_vente', msgEvaluation: 'av_msg_evaluation', eval5: 'av_eval5' });
 
 // Allumé sur CE compte ? (la valeur lue du réglage) — 'motif' : SA case et son automatique ; sinon `actif` de la section.
@@ -100,6 +111,11 @@ export function etatAutomatisme(a, { load, comptes = [], serveur = null } = {}) 
     if (a.reglage === 'vinted_offres_auto') return { actif: v === true, on: 0, sur: 0 };
     return { actif: !!(v && typeof v === 'object' && v.actif === true), on: 0, sur: 0 };
   }
+  if (a.sorte === 'site' && a.reglage === EBAY_RETRAIT_CLE) {
+    const v = lireSur(load, a.reglage, true);
+    if (v === undefined) return { actif: null, on: 0, sur: 0 };
+    return { actif: !(v === false || v === 'false'), on: 0, sur: 0 };
+  }
   if (a.sorte === 'site') {
     const v = lireSur(load, a.reglage, null);
     if (v === undefined) return { actif: null, on: 0, sur: 0 };
@@ -133,9 +149,9 @@ export function effetAutomatisme(a, { load } = {}) {
   if (a.cle === 'refus') return { n: F.filter((f) => centimesPoses(f.refuse) != null).length, sur: F.length, k: 'refus' };
   if (a.cle === 'paliers' || a.cle === 'baisse') return { n: avecPlancher, sur: F.length, k: 'plancher' };
   if (a.cle === 'masquer') { const l = lireSur(load, 'vinted_masquer_ailleurs', null); return l === undefined ? null : { n: l && Array.isArray(l.items) ? l.items.length : 0, k: 'liste', ...(l && l.pasSu ? { pasSu: true } : {}) }; }
-  if (a.cle === 'retirerLbc' || a.cle === 'retirerVc') {
+  if (a.cle === 'retirerLbc' || a.cle === 'retirerVc' || a.cle === 'retirerEbay') {
     const l = lireSur(load, 'vrm_retirer_partout', null); if (l === undefined) return null;
-    const site = a.cle === 'retirerLbc' ? 'leboncoin' : 'vestiaire';
+    const site = a.site;
     const items = l && Array.isArray(l.items) ? l.items : [];
     return { n: items.filter((x) => x && (x.site === site || (Array.isArray(x.cibles) && x.cibles.some((c) => c && c.site === site)))).length, k: 'liste', ...(l && l.pasSu ? { pasSu: true } : {}) };
   }
@@ -223,6 +239,7 @@ export function demandeBascule(a, actif, { uids = [], actuelle = null, regle = n
     const v = actuelle && typeof actuelle === 'object' && !Array.isArray(actuelle) ? actuelle : {};
     return { cle: a.reglage, demandes: [{ ...v, actif: on }] };
   }
+  if (a.sorte === 'site' && a.reglage === EBAY_RETRAIT_CLE) return { cle: a.reglage, demandes: [on] };
   if (a.sorte === 'site') return { cle: a.reglage, demandes: [{ site: a.site, actif: on }] };
   if (a.sorte === 'compte') {
     const us = uidsVinted(uids.map((u) => ({ uid: u })));
@@ -249,6 +266,12 @@ export function ecrireBascule({ a, actif, uids, regle = null, confirme = false, 
     let bleam; try { bleam = load('vinted_bleam', null); } catch (_) { return 'lecture'; }
     if (bleam === undefined) return 'lecture';
     if (d.demandes.some((dem) => dem && gaMoteursPrix(null, bleam, dem.uid).cycle)) return 'conflit-cycle';
+  }
+  // (28 déc.) Le retrait eBay : un booléen de `main` (le même que l'écran eBay, `vrm_ebay_retrait_auto`) ; allumer demande SA confirmation.
+  if (d.cle === EBAY_RETRAIT_CLE) {
+    if (d.demandes[0] === true && confirme !== true) return 'confirmation';
+    save(d.cle, d.demandes[0] === true);
+    return '';
   }
   let actuelle = load(d.cle, null);
   for (const dem of d.demandes) {

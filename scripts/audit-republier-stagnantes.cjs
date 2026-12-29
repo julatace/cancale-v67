@@ -34,6 +34,7 @@ const MUTATIONS = {
   'zero-vue-aimee': ['regle', 'const vues = Number(x.vues) === 0 && Number(x.favoris) > 0 ? null : x.vues;', 'const vues = x.vues;'],
   'age-devine': ['regle', 'age: ageDepuis(x.depuis, maintenant)', 'age: ageDepuis(x.depuis, maintenant) ?? 999'],
   'vendue-proposee': ['regle', "if (ann.some((x) => x && x.etat === 'vendue')) { exclues.vendue += enLigne.length; continue; }", ''],
+  'decote-proposee': ['regle', "if (typeof deCote === 'function' && str(art.numero) && deCote(art.numero)) { exclues.decote += enLigne.length; continue; }", ''],
   'reservee-proposee': ['regle', 'if (x.reservee === true) { exclues.reservee += 1; continue; }', ''],
   'compte-exclu-propose': ['regle', 'if (exclus.has(compte)) { exclues.compte += 1; continue; }', ''],
   'pas-en-ligne': ['regle', "x.site === 'vinted' && x.etat === 'enligne'", "x.site === 'vinted' && x.etat !== 'vendue'"],
@@ -132,6 +133,8 @@ async function main(mut) {
   dit(r && r.pasSu === 3, `vues ou favoris pas lus, « 0 vue » sur une aimée ⇒ pas su, compté (${r && r.pasSu})`);
   dit(r && r.sansDate === 1, `date de mise en ligne pas lue ⇒ comptée à part, jamais devinée (${r && r.sansDate})`);
   dit(r && r.exclues.vendue === 1 && r.exclues.reservee === 1 && r.exclues.verification === 1 && r.exclues.compte === 1, `vendue, réservée, en vérification, compte exclu : comptés (${r && JSON.stringify(r.exclues)})`);
+  { const rd = run(jeu, { deCote: (n) => String(n) === '1' });   // (29 déc., revue) mis de côté par lui (par SON N°) : jamais proposé
+    dit(rd && rd.exclues.decote === 1 && !rd.groupes.some((g) => g.lignes.some((l) => l.id === 'a1')), `mis de côté (N° 1) : jamais proposé, compté (${rd && JSON.stringify(rd.exclues)})`); }
   dit(M.annoncesStagnantes(null, { reglage }) === null, 'modèle pas lu ⇒ null (jamais une liste vide)');
   // La règle EST quoiRepublier : même liste sur la même base (aucune copie de la règle).
   const base = jeu.flatMap((a) => a.annonces.filter((x) => x.site === 'vinted' && x.etat === 'enligne' && !x.reservee && !x.verif && x.compte !== '999' && !a.annonces.some((y) => y.etat === 'vendue'))

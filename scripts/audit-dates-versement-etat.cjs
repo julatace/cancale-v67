@@ -71,12 +71,14 @@ async function controles(SRC, dit) {
   });
 
   await essaie('3. garde-fous', async () => {
-    const f = fond({ store: autresRien() });
+    // v18 (28 déc., Julien : « je te laisse gérer ») : SON compte de lectures (40/h, 'dat'), hors du commun (20/h).
+    const V60 = Array.from({ length: 60 }, (_, i) => ({ transaction_id: 8000 + i, title: 'Article ' + i, status: FINALISEE, date: '2026-03-01T10:00:00+01:00' }));
+    const f = fond({ store: autresRien(), lignes: { [`harvest_${UID}_orders_sold`]: { capturedAt: new Date().toISOString(), payload: { my_orders: V60 } } } });
     for (let i = 0; i < 3; i++) { Object.assign(f.store, autresRien()); await f.ctx.capterDatesVersement(UID); }
-    const lect = ((f.store.vrmLectures || {})[UID] || []).length;
-    dit(txLus(f.j).length === 20 && lect <= 20, '3. budget de LECTURE : 20/h, pas une de plus', `${txLus(f.j).length} lue(s), lectures=${lect}`);
+    const lect = ((f.store.vrmLectures || {})[UID] || []).length, dat = ((f.store.vrmLectures || {})['dat' + UID] || []).length;
+    dit(txLus(f.j).length === 40 && dat === 40 && lect === 0, '3. SON budget de lecture : 40/h, pas une de plus, rien pris au commun', `${txLus(f.j).length} lue(s), dat=${dat}, commun=${lect}`);
     const e = f.lignes[`ext_dates_${UID}`];
-    dit(e && e.lus === 0 && e.arret === 'plafond-heure', '3. le plafond se publie (`plafond-heure`), rien de lu', JSON.stringify(e));
+    dit(e && e.lus === 0 && e.arret === 'plafond-heure' && e.finalisees === 60 && e.datees === 40 && e.heure && e.heure.lues === 40 && e.heure.max === 40, '3. le plafond se publie (`plafond-heure`), rien de lu, « 40 sur 60 datées », 40/40 dans l’heure', JSON.stringify(e));
     let k = 0;
     const g = fond({ store: autresRien(), vinted: vintedAvec(() => (++k === 2 ? 429 : 200)) });
     await g.ctx.capterDatesVersement(UID);
@@ -114,11 +116,11 @@ async function lancer(SRC) {
 
 const MUTATIONS = [
   ['formulaire de virement traité en relevé', "if (estFormulaireVirement(sourceUrl)) { noterDiag('releve_pas_un_releve'); return false; }", ''],
-  ['état jamais publié', "await publierEtatDates(uid, { nonDatees, lus: n, ecrites, arret: arret || (resteMaintenant ? '' : 'fini') });", ''],
+  ['état jamais publié', "await publierEtatDates(uid, { nonDatees, finalisees: finalisees.length, luesHeure: Array.isArray(luesHeure) ? luesHeure.length : null, lus: n, ecrites, parHeure: await rythmeVersements(uid, ecrites), mois: moisVersements(finalisees, datees), arret: arret || (resteMaintenant ? '' : 'fini') });", ''],
   ['« lu » sans lecture', 'dernierLuMs: lus > 0 ? t : (Number(av.dernierLuMs) || 0),', 'dernierLuMs: t,'],
   ['arrêt 429 pas dit', "if (memoApresEchec(memo, tx, rep, VERSEMENT_RETRY_MS)) { arret = `vinted-${Number(rep.status) || 0}`; break; }", 'if (memoApresEchec(memo, tx, rep, VERSEMENT_RETRY_MS)) { break; }'],
-  ['plafond horaire retiré', 'const VERSEMENT_MAX_HEURE = 20;', 'const VERSEMENT_MAX_HEURE = 99;'],
-  ['garde du compte retirée', "const refus = await gardeLecture(uid, acc, 'argent', plafond);", 'const refus = null;'],
+  ['plafond horaire retiré', 'const LECTURES_DATES_MAX_HEURE = 40;', 'const LECTURES_DATES_MAX_HEURE = 99;'],
+  ['garde du compte retirée', "const refus = await gardeLecture(uid, acc, 'dates');", 'const refus = null;'],
 ];
 
 (async () => {

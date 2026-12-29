@@ -18,6 +18,8 @@ const { spawnSync } = require('child_process');
 const R = process.env.AF_RACINE || path.join(__dirname, '..');
 const F = (m) => path.join(R, 'src', m);
 const lire = (m) => fs.readFileSync(F(m), 'utf8');
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place.
+const lireApp = () => require('./_source-app.cjs').sourceAppCode(R);
 
 const MUTATIONS = {
   'stats-autre-site-ignore': ['statsNouveau.js', "const connues = (Array.isArray(ventes) ? ventes : [ventes]).reduce((s, v) => s + n(v), 0);", "const connues = n((Array.isArray(ventes) ? ventes : [ventes])[0]);"],
@@ -87,7 +89,7 @@ async function importer(m, rempl = []) {
   dit(e({ comptesLus: true, baseKO: true, nComptes: 0, ventes: [[]] }) === 'pasSu', 'S3 base injoignable ⇒ « pas su » (jamais « vide »)');
   dit(e({ comptesLus: false, nComptes: 0, ventes: [[]] }) === 'attente', 'S4 comptes pas encore lus ⇒ « attente »');
   dit(e({ comptesLus: true, nComptes: 2, ventes: [[]] }) === null, 'S5 un compte relié ⇒ les statistiques');
-  const APP = sans(lire('App.jsx'));
+  const APP = sans(lireApp());
   dit(!/<Onboarding\b/.test(APP) && !/function Onboarding\b/.test(APP), 'S6 l’ancien écran « Bienvenue » (Onboarding) n’est plus rendu');
   // (23 déc., train 6) La porte de l'Argent (`PorteArgent`, offre sans compta) peut envelopper les deux états : la règle ne change pas.
   // (23 déc., train 7) Le garde de l'offre (`calculsCoque`, achats-sans-kops) peut précéder : un seul état reste exigé.
@@ -175,7 +177,7 @@ async function importer(m, rempl = []) {
     n = 0; const ab = new AbortController();
     await f(u, { headers: { authorization: 'x' }, signal: ab.signal }); await f(u, { headers: { authorization: 'x' }, signal: ab.signal });
     dit(n === 2, `F3 une lecture au signal de l'APPELANT n'est jamais partagée (${n})`);
-    const EG = sans(lire('ecransGardes.jsx')), AP = sans(lire('App.jsx'));
+    const EG = sans(lire('ecransGardes.jsx')), AP = sans(lireApp());
     const PS = await importer('publierSiNeuf.js');
     const store = { l: { v: 1, at: 1000, items: [{ id: '1' }], complet: true } }; let ecrits = 0;
     const o = { lire: (k) => store[k], ecrire: (k, v) => { ecrits++; store[k] = v; } };

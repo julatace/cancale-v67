@@ -37,8 +37,10 @@ const MUTATIONS = {
   // Un pays deviné (France) quand il n'est pas lu.
   pays_devine: ['statsVendeur.js', (s) => s.replace("const pays = pLu || (plateforme === 'Leboncoin' ? 'FR' : '');", "const pays = pLu || 'FR';")],
   // Favoris : la vente attribuée par le TITRE, plus par l'annonce.
-  favoris_par_titre: ['statsVendeur.js', (s) => s.replace("const e = fvEnvoiDeVente({ item: x.item, ts: x.ts, dateSure: true, acheteur: x.acheteur, compte: '' }, E);",
+  favoris_par_titre: ['statsVendeur.js', (s) => s.replace("const e = fvEnvoiDeVente(v, E);",
     "const e = E.filter((y) => y.titre === x.titre && Number(y.t) <= x.ts).sort((p, q) => q.t - p.t)[0] || null;")],
+  // (28 déc., lot attribution) Favoris : une vente d'acheteur pas lu oubliée (le « au moins » disparaît).
+  favoris_a_verifier_oublie: ['statsVendeur.js', (s) => s.replace("else if (fvAVerifier(v, E)) aVerifier += 1;", "")],
   // Favoris : le taux calculé sur trop peu de messages.
   favoris_taux_sans_seuil: ['statsVendeur.js', (s) => s.replace('taux: partis.length >= MIN_CAS ? Math.round((ventes.length / partis.length) * 1000) / 10 : null,', 'taux: partis.length ? Math.round((ventes.length / partis.length) * 1000) / 10 : null,')],
   // Après un geste : un geste trop récent compté dans « vendus en 30 j ».
@@ -213,8 +215,9 @@ async function controler(M) {
   // ── 9. Après un message aux favoris : par l'ANNONCE (et l'acheteur), dans les 14 jours, jamais par le titre ──
   // Envois (Nike au MÊME titre, toutes vendues du 21 au 27 nov.) : 70020 (2 j avant la vente, même acheteur) ⇒ compte ;
   // 70022 envoyé APRÈS sa vente ⇒ non ; 70024 envoyé 20 j avant ⇒ non ; 79999 (une autre annonce au même titre, jamais
-  // vendue) ⇒ non ; 70026 à un acheteur DIFFÉRENT ⇒ non ; 70021 sans acheteur côté envoi ⇒ compte, non vérifié.
-  // 6 envois partis en novembre ⇒ 2 ventes, 33,3 %.
+  // vendue) ⇒ non ; 70026 à un acheteur DIFFÉRENT ⇒ non ; 70021 sans acheteur côté envoi ⇒ « à vérifier » (28 déc. : la
+  // même PERSONNE est exigée ; pas lue d'un côté ⇒ jamais attribuée, comptée à part : le nombre devient « au moins »).
+  // 6 envois partis en novembre ⇒ 1 vente (+ 1 à vérifier), 16,7 %.
   const v = (i) => AN.find((a) => a.item === String(70000 + i));
   const envois = [
     { i: '70020', t: v(20).ts - 2 * J, a: v(20).acheteur, titre: 'Nike Air Max 90' },
@@ -226,8 +229,8 @@ async function controler(M) {
   ];
   dit(envois.every((e) => e.t >= nov.de && e.t < nov.a), 'le jeu : les 6 envois partent en novembre');
   const F = S.ventesApresFavoris({ envois, arts: AN, de: nov.de, a: nov.a });
-  dit(F.n === 2 && F.verifies === 1 && F.envoyes === 6, 'ventes après un message : 2 (une vérifiée par l’acheteur) sur 6 envois, jamais par le titre', JSON.stringify({ n: F.n, v: F.verifies, e: F.envoyes }));
-  dit(F.taux === 33.3 && F.ca === v(20).eur + v(21).eur, 'taux 33,3 % (ventes ÷ messages partis), le CA des deux ventes', JSON.stringify({ t: F.taux, ca: F.ca }));
+  dit(F.n === 1 && F.verifies === 1 && F.aVerifier === 1 && F.auMoins === true && F.envoyes === 6, 'ventes après un message : 1 (même article, même acheteur) + 1 « à vérifier » (acheteur pas lu côté envoi) sur 6 envois, jamais par le titre', JSON.stringify({ n: F.n, v: F.verifies, av: F.aVerifier, e: F.envoyes }));
+  dit(F.taux === 16.7 && F.ca === v(20).eur, 'taux 16,7 % (ventes ÷ messages partis), le CA de la vente attribuée', JSON.stringify({ t: F.taux, ca: F.ca }));
   const F2 = S.ventesApresFavoris({ envois: envois.slice(0, 2), arts: AN, de: nov.de, a: nov.a });
   dit(F2.taux === null, 'moins de 3 messages : pas de taux');
   dit(S.ventesApresFavoris({ envois: null, arts: AN, de: nov.de, a: nov.a }) === null, 'messages pas lus : « — » (null), jamais 0');

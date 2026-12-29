@@ -149,15 +149,20 @@ const REPONSE = { uid: UID, method: 'POST', endpoint: '/api/v2/conversations/123
     // 5.817 : le FIL se lit par la page, à la bonne adresse (`lireFilPage`, jugé par audit-fil-avant-reponse) : compté ici.
     ctx.lireFilPage = async (acc, conv) => { envois.push('GET fil ' + conv); return { ok: true, status: 200, json: { conversation: { id: Number(conv), messages: [] } } }; };
     let r = null;
-    // 5.356 (revue, haute 15 — règle voulue) : une LECTURE demandée par l'app passe par le budget de
-    // LECTURE (20/h), plus par le plafond des actions : 20 lectures partent, la 21e attend.
+    // 5.356 : une LECTURE demandée par l'app passe par le budget de LECTURE, plus par le plafond des actions.
+    // 5.818 (Julien, 27 déc. : « pas de plafonds inutiles » ; <lectures-demandees-regle>) : une lecture DEMANDÉE par lui n'est jamais
+    // refusée. Les 20 premières prennent le commun ; les suivantes sont comptées À PART — et le commun, plein, arrête les lectures de fond.
     const lus = [];
-    for (let i = 0; i < 21; i++) { r = await envoyer({ uid: UID, method: 'GET', endpoint: '/api/v2/conversations/987' }); lus.push(r && r.ok); }
-    dit(lus.slice(0, 20).every(Boolean) && lus[20] === false && envois.length === 20, 'LIRE un fil part (20 lectures), dans le budget de LECTURE : la 21e attend', `${envois.length} lecture(s)`);
+    for (let i = 0; i < 25; i++) { r = await envoyer({ uid: UID, method: 'GET', endpoint: '/api/v2/conversations/987' }); lus.push(r && r.ok); }
+    const cpt = (await ctx.chrome.storage.local.get('vrmLectures')).vrmLectures || {};
+    dit(lus.every(Boolean) && envois.length === 25, 'LIRE un fil sur SON clic part toujours (25 lectures)', `${envois.length} lecture(s)`);
+    dit((cpt[UID] || []).length === 20 && (cpt['cli' + UID] || []).length === 5, 'le budget commun ne dépasse jamais 20 : les 5 suivantes sont comptées à part', JSON.stringify(Object.fromEntries(Object.entries(cpt).map(([k, v]) => [k, v.length]))));
+    const fond = await ctx.gardeLecture(UID, { vinted_user_id: UID, domain: 'www.vinted.fr' }, 'photos');
+    dit(!!fond && fond.ok === false && /^(trop-de-lectures|lectures-reservees)$/.test(fond.code) && Number(fond.jusqua) > Date.now(), 'une lecture de FOND, elle, attend — et dit quand elle reprend', JSON.stringify(fond));
     const act = await envoyer(REPONSE);
     dit(act && act.ok === true, 'et les lectures ne consomment pas le plafond des actions : une réponse part encore', JSON.stringify(act));
     const g = await envoyer({ uid: UID, method: 'GET', endpoint: '/api/v2/users/1/items' });
-    dit(g && g.ok === false && envois.length === 21, 'mais une autre lecture (hors liste) ne part pas', envois.slice(21).join(','));
+    dit(g && g.ok === false && envois.length === 26, 'mais une autre lecture (hors liste) ne part pas', envois.slice(26).join(','));
   });
   await essaie('lecture sur un autre compte', async () => {
     const { envois, envoyer } = faireCtx({ connecte: '999' });

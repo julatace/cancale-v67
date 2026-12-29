@@ -147,7 +147,10 @@ async function scenePanneau(nav, cfg, theme, S) {
     dit(!!e && !e.bilan, `${nom} · P1 une seule source : la série du robot dit les envois, aucun « Rien d’envoyé aujourd’hui » à côté`, e && e.bilan);
     dit(!!e && e.autoRythme === 'Envoi automatique · 1 à 2 min, au hasard' && e.rythmeToi === 'Quand tu lances toi-même', `${nom} · P1 un rythme vrai pour chaque envoi : « Envoi automatique · 1 à 2 min » et « Quand tu lances toi-même »`, e && { a: e.autoRythme, t: e.rythmeToi });
     dit(!!e && /^Premier message : 20 à 60 s après le favori/.test(String(e.premier || '')), `${nom} · P1 « Pourquoi ? » dit l’attente vraie du premier message : « 20 à 60 s après le favori » (plus « 10 à 60 min »)`, e && e.premier);
-    dit(!!e && e.retours.length === 1 && new Set(e.titres).size === e.titres.length, `${nom} · P1 un seul retour, aucun titre en double`, e && { r: e.retours, t: e.titres });
+    // (28 déc.) À l'ordinateur, depuis la refonte du 27 déc. (e528cd2702), les groupes en tête et la barre latérale remplacent « ‹ Paramètres » :
+    // aucun retour y est juste ; au téléphone, exactement un. Deux, jamais.
+    const tel = cfg.largeur < 761;
+    dit(!!e && (tel ? e.retours.length === 1 : e.retours.length <= 1) && new Set(e.titres).size === e.titres.length, `${nom} · P1 ${tel ? 'un seul retour' : 'au plus un retour'}, aucun titre en double`, e && { r: e.retours, t: e.titres });
     dit(!!e && !e.couleurs.some((c) => INTERDITS.includes(c) || /rgb\(2[0-5]\d, 1[0-6]\d, [0-6]?\d\)/.test(c)), `${nom} · P1 aucune couleur interdite (ni #2E3339/#22262B/#383E45, ni orange)`, e && e.couleurs);
     await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ag7]'); if (s) s.scrollIntoView({ block: 'center' }); });
     await t.pg.waitForTimeout(300);

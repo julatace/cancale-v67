@@ -47,7 +47,7 @@ import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesCo
 import { modeEnvoiCompte, avecModeCompte, remisesAPlusTard, ID_DEMANDES } from './facturePro/modeEnvoi.js';   // (11 déc., lot factures-pro-11dec)
 import ReglageEnvoiComptes from './facturePro/ReglageEnvoiComptes.jsx';
 import ReglageEmail from './facturePro/ReglageEmail.jsx';   // (14 déc., lot factures-simples) l'e-mail des factures, à lui
-import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES, traceEnvoi, dateHeureEnvoi, rangEnvoi } from './facturePro/envoiAcheteur.js';
+import { etatEnvoiFacture, boutonFactureVente, venteProuveePourFacture, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES, traceEnvoi, dateHeureEnvoi, rangEnvoi } from './facturePro/envoiAcheteur.js';
 
 // (11 déc., budget-stable) La fiche de facturation partagée (lecture, état, régime de TVA) vit dans ./facturePro/fiche.js :
 // Ma journée lit le régime sans charger ce fichier. Même code, même état (une seule lecture en vol).
@@ -756,6 +756,9 @@ export function FactureVente({ vente, deps, ligne = false, groupe = null }) {
   const emise = !!(f && f.emiseLe);
   const pro = mails.length > 0 || proCompte === true || emise;
   if (!pro) return null;
+  // (27 déc.) Pas de vente PROUVÉE ⇒ aucun geste de facture (même règle que la cellule). Le formulaire de retour d'une vente annulée reste.
+  const vendue = venteProuveePourFacture({ tx, emise, commandes: vente.commandes || [], mails, transactions: d.transactions || [], classer: deps.classifyOrderStatus });
+  if (!vendue && !(vente.commandes || []).length) return null;
   const e = f && f.envoi;
   let corps;
   let preuve = null;
@@ -815,6 +818,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
   const cs = commandesMemo(coque.ventes);
   const commandes = (cs && cs.get(tx)) || [];
   const c0 = commandes[0] || null;
+  if (!venteProuveePourFacture({ tx, emise, commandes, mails, transactions: d.transactions || [], etatVinted: vente.etatVinted || null, classer: deps.classifyOrderStatus })) return null;   // pas de vente prouvée ⇒ pas de facture
   const venteF = { ...vente, uid: vente.uid != null ? vente.uid : (c0 && c0.uid) || undefined, compte: vente.compte || (c0 && c0.compte) || '', conv: vente.conv || (c0 && c0.conv) || ((d.transactions || []).find((x) => x && String(x.transaction_id) === tx && x.conv) || {}).conv || '', commandes };
   const stop = (ev) => { try { ev.stopPropagation(); } catch (_) {} };
   const attrs = { 'data-fa-cellule': forme, 'data-fa-site': 'vinted', 'data-fa-tx': tx, 'data-fiche-ligne-ignore': '', 'data-sans-glisse': '',

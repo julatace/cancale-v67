@@ -261,6 +261,10 @@ async function verifier(R) {
   let chSans = null; try { chSans = new Function('chargeAbonnement', corps + '\nreturn comptaChargesMois;')(() => 0); } catch (_) { chSans = null; }
   const d0 = { depenses: [{ date: '2026-11-03', montant: 12 }] };
   dit('F8 le bénéfice (`comptaChargesMois`) retire les frais LUS (12 € + 49,50 €), ne retire rien d’un mois pas lu, et marche sans le module', ch && ch(d0, '2026-11').total === 61.5 && ch(d0, '2026-08').total === 0 && ch(d0, '2026-08').ebay.etat === 'pas-lu' && chSans && chSans(d0, '2026-11').total === 12, ch && ch(d0, '2026-11'));
+  // (29 déc., revue eBay) par commande : un frais hors vente REMBOURSÉ (CREDIT) se retire, il ne s'ajoute pas (3 € puis −3 € ⇒ 0).
+  const pc = tab.parCommande([{ type: 'SALE', orderId: '23-1', sens: 'CREDIT', montant: { v: 50, c: 'EUR' }, frais: { v: 6, c: 'EUR' } },
+    { type: 'NON_SALE_CHARGE', orderId: '23-1', sens: 'DEBIT', montant: { v: 3, c: 'EUR' } }, { type: 'NON_SALE_CHARGE', orderId: '23-1', sens: 'CREDIT', montant: { v: 3, c: 'EUR' } }], []);
+  dit('F9 parCommande : une pub débitée puis remboursée ⇒ autresFrais 0, jamais 6', pc['23-1'] && pc['23-1'].autresFrais === 0, pc['23-1']);
   return res;
 }
 
@@ -275,6 +279,7 @@ const MUTATIONS = [
   { f: 'api/_lib/ebay-vigilance.js', de: "return succes({ fait: !!(f2 && f2.reponse), envoye: true });", a: 'return succes({ fait: true, envoye: true });', cle: 'A9' },
   { f: 'api/_lib/ebay-gpsr.js', de: "if (!adresse && !x.email && !x.telephone) return", a: 'if (false) return', cle: 'G3' },
   { f: 'api/_lib/ebay-frais-hors-vente.js', de: "if (ID_COMMANDE.test(String(t.orderId || '')) || refCommande(t)) continue;", a: '', cle: 'F1' },
+  { f: 'api/_lib/ebay-tableau.js', de: "(t.sens === 'CREDIT' ? -t.montant.v : t.montant.v)) * 100) / 100;\n    }", a: "t.montant.v) * 100) / 100;\n    }", cle: 'F9' },
   { f: 'api/_lib/ebay-frais-hors-vente.js', de: "couvert: complet === true && t0 <= debutMoisParis(ym)", a: 'couvert: complet === true', cle: 'F3' },
   { f: 'src/ebay/gpsr.js', de: "for (const n of NOMS_MARQUE) {", a: "if (aspects) return 'Nike';\n  for (const n of NOMS_MARQUE) {", cle: 'G7' },
 ];

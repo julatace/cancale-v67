@@ -190,7 +190,7 @@ export function ficheLitigeAchat(x) {
 // `dejaMontres` : Set d'identités (« transaction:123 », « retour-ebay:5 ») qu'un AUTRE groupe du même écran montre déjà avec ses gestes
 // (Ventes : « Retours et litiges · N » des colis retour, src/natif/ecrans/RetoursVentes.jsx) — écartées ici, comptées (`nDejaMontres`) :
 // UNE place par retour (Julien, 20 nov. : « 4 litiges avec 2 écritures différentes »).
-export function litigesDuSiteSens({ tous, achats = null, litigesOutil = null, montantDe = null, dejaMontres = null, site, sens } = {}) {
+export function litigesDuSiteSens({ tous, achats = null, litigesOutil = null, montantDe = null, dejaMontres = null, achatDe = null, site, sens } = {}) {
   if (!SITES_LITIGES.includes(site) || !SENS_LITIGES.includes(sens)) return { etat: 'passu', fiches: [], raison: 'site', nPresses: 0 };
   const ps = tous && Array.isArray(tous.parSite) ? tous.parSite.find((p) => p && p.site === site && p.sens === sens) : null;
   // L'état de CE site et de CE sens : celui que la règle d'avant a publié ; un site qu'aucune règle ne lit encore (les achats eBay,
@@ -198,7 +198,7 @@ export function litigesDuSiteSens({ tous, achats = null, litigesOutil = null, mo
   const etatSite = tous === undefined || (tous && tous.etat === 'encours' && !ps) ? 'encours' : ps ? ps.etat : 'jamais-vu';
   const raison = ps ? str(ps.raison) : '';
   const fiches = [];
-  const txVus = new Set();
+  const txVus = new Set(), idsVus = new Set();   // (27 déc., Julien : « le manteau est affiché deux fois ») + la conversation et l'e-mail de chaque carte
   let nDeja = 0;
   if (tous && Array.isArray(tous.lignes)) {
     for (const l of tous.lignes) {
@@ -208,6 +208,7 @@ export function litigesDuSiteSens({ tous, achats = null, litigesOutil = null, mo
       if (f.identite.sorte === 'transaction') txVus.add(f.identite.valeur);
       if (dejaMontres && typeof dejaMontres.has === 'function' && dejaMontres.has(f.identite.sorte + ':' + f.identite.valeur)) { nDeja++; continue; }
       fiches.push(f);
+      if (sens === 'achat') { const c = l.carte || {}; if (c.conv) idsVus.add('conversation:' + str(c.conv).trim().toLowerCase()); if (c.avis && c.avis.id) idsVus.add('email:' + str(c.avis.id)); if (/^d:/.test(str(c.cle))) idsVus.add('email:' + str(c.cle).slice(2)); }
     }
   }
   // Les litiges d'achat que la commande (ou SON e-mail) dit, sans carte de retour au même n° (le même n° = la même ligne, une fois).
@@ -224,6 +225,9 @@ export function litigesDuSiteSens({ tous, achats = null, litigesOutil = null, mo
         // (27 déc.) sa carte de retour est juste au-dessus : par SON n°, SA conversation ou SON e-mail (des identités), jamais le titre.
         const cles = [f.identite.sorte + ':' + f.identite.valeur, x.conv ? 'conversation:' + str(x.conv).trim() : '', /^e:/.test(str(x.cle)) ? 'email:' + str(x.cle).slice(2) : ''].filter(Boolean);
         if (dejaMontres && typeof dejaMontres.has === 'function' && cles.some((k) => dejaMontres.has(k))) { nDeja++; continue; }
+        if (cles.some((k) => idsVus.has(/^conversation:/.test(k) ? k.toLowerCase() : k))) continue;
+        const a = tx && typeof achatDe === 'function' ? achatDe(tx) : null;   // SON achat, par SON n° : la photo, le prix, le compte
+        if (a) { f.photo = str(a.photo); f.compte = str(a.compte); if (a.montant != null && !f.montant) f.montant = { etat: 'attendu', valeur: a.montant }; }
         fiches.push(f);
       }
     }

@@ -17,6 +17,7 @@ import { tr } from '../i18n/index.js';
 import { reglagesDe, couleurMeuble, teinteCarton, etiquetteVue } from '../etageres/reglages.js';
 import { placesCase, caseHors, caseAbsorbee, caseFusionnee, divisionsCase } from '../caseCapacite.js';   // (4 déc., stock-simple)
 import { plancheSous } from './meubleVue.js';
+import { photoAssez, facteurEcran } from '../photoTaille.js';   // (29 déc., revue stock) la plus petite photo connue qui suffit à la case
 import './meubles.css';
 import './meuble-vu.css';
 
@@ -177,7 +178,7 @@ export default function MeubleDessin({ m, info, mode = 'loin', vise = null, ici 
         </span>
       ) : o ? (
         <span className="sm-boite" data-teinte={teinteCarton(reg, o.num)} data-etat={etat || undefined} data-notee={o.notee ? '' : undefined}>
-          {pres && vue.photo && o.photo ? <img className="sm-photo" src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : null}
+          {pres && vue.photo && o.photo ? <img className="sm-photo" src={photoAssez(o.photo, Math.ceil(facteurEcran() * 120))} alt="" loading="lazy" decoding="async" draggable="false"/> : null}
           {sansNum ? null : <span className="sm-etiq"><span className="sm-n" style={{ '--sm-len': Math.max(2, String(o.num).length) }}>{String(o.num)}</span></span>}
           {nArt > 1 && !compte ? <span className="sm-plus" aria-hidden="true" data-sm-plus={nArt - 1}>{tr('cap.plus', { n: nArt - 1 })}</span> : null}
           {compte}

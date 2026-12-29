@@ -289,7 +289,7 @@ const GESTES = {
   texte_interdit: 'texte', texte_refuse: 'texte', variable_manquante: 'texte', offre_annonce_demande: 'texte',
   pause_vinted: 'attendre', vinted_frein: 'attendre', vinted_robot: 'attendre', quota_extension: 'attendre', notification_pas_trouvee: 'attendre',
   element_introuvable: 'relancer', fil_non_relu: 'relancer', ecran_inactif: 'relancer', trop_tard: 'relancer', tout_arrete: 'relancer', autorisation_expiree: 'relancer',
-  telephone_a_verifier: 'telephone', offre_sous_plancher: 'plancher', offre_sans_plancher: 'plancher', offre_prix_inconnu: 'regarder', offre_apres_message: 'offreMain',
+  telephone_a_verifier: 'telephone', offre_sous_plancher: 'plancher', offre_sans_plancher: 'plancher', sous_prix_mini: 'plancher', offre_garde_prix: 'plancher', vrm_muet: 'attendre', exclusion_pas_sue: 'attendre', offre_prix_inconnu: 'regarder', offre_apres_message: 'offreMain',
   acheteur_a_repondu: 'repondre', article_vendu: 'rien', annonce_indisponible: 'rien', conversation_refusee: 'rien', favori_trop_ancien: 'rien',
 };
 export function gesteRaison(raison) { return GESTES[str(raison)] || 'regarder'; }

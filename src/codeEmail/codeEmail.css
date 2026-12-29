@@ -94,10 +94,11 @@
 .vrm-code-pourquoi summary::-webkit-details-marker { display: none; }
 .vrm-code-pourquoi[open] summary { color: var(--vc-encre); }
 .vrm-code-pourquoi p { margin: 4px 0 0; }
-.vrm-code-pourquoi p .vrm-code-lien { min-height: 36px; font-size: 13px; }
+.vrm-code-pourquoi p .vrm-code-lien { min-height: 44px; font-size: 13px; }   /* (28 déc., banc v18-parcours-client) 44 px au doigt, comme partout */
 .vrm-code-coller { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .vrm-code-coller input { flex: 1; min-width: 0; height: 40px; border-radius: var(--n-r-bouton, 8px); border: 1px solid var(--n-bord-controle, var(--vc-bord)); background: var(--vc-surface); color: var(--vc-encre); padding: 0 10px; font: inherit; font-size: 16px; }
-.vrm-code-coller .vrm-code-lien { min-height: 40px; font-size: 13px; white-space: nowrap; }
+.vrm-code-coller input { height: 44px; }
+.vrm-code-coller .vrm-code-lien { min-height: 44px; font-size: 13px; white-space: nowrap; }
 
 @media (min-width: 900px) {
   /* À l'ordinateur : une colonne de 400 au milieu, le retour posé au-dessus d'elle (pas dans le coin de l'écran). */

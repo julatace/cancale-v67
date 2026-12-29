@@ -28,7 +28,7 @@ const J = 864e5, T0 = Date.parse('2026-12-24T15:00:00Z'), T1 = T0 + 3 * J;
   dit((V3.match(/titreAvecNouveau\(t,/g) || []).length >= 3 && /carteAchat = [\s\S]{0,400}titreAvecNouveau/.test(V3), 'V2 En livraison (la carte et la rangée) et les autres cases portent la même marque');
   // L'extension : captes8 et nouveaux8, exécutés.
   const B = lit('BADGE'), bloc = (d, f) => { const i = B.indexOf(d); return i < 0 ? '' : B.slice(i, B.indexOf(f, i)); };
-  const mk = (achatsV) => { const X = { listes: null, etat: null, apercuFav: null, achatsV, vu8: {}, lectureLue9: (g) => g.lecture.etat === 'lu', Date }; vm.createContext(X); vm.runInContext(bloc('  function captes8() {', '  function pageVue8() {') + '; globalThis.C8 = captes8; globalThis.N8 = nouveaux8;', X); return X; };
+  const mk = (achatsV) => { const X = { listes: null, etat: null, apercuFav: null, achatsV, vu8: {}, lectureLue9: (g) => g.lecture.etat === 'lu', Date }; vm.createContext(X); vm.runInContext(bloc('  const lu8 = ', '\n') + ';\n' + bloc('  function captes8() {', '  function pageVue8() {') + '; globalThis.C8 = captes8; globalThis.N8 = nouveaux8;', X); return X; };
   const ax = (tx, j) => ({ tx, date: Date.now() - j * J }), lu = { etat: 'lu' };
   { const X = mk({ ok: true, groupes: [{ id: 'A', lecture: lu, achats: [ax('1', 2)] }] }), c = X.C8().achats; dit(!!c && X.N8('achats', c).size === 0, 'E1 première lecture du panneau : rien n’est nouveau', c);
     X.vu8 = { achats: { achats: { ...Object.fromEntries((c || { items: [] }).items.map((v) => [v[0], ''])), 'c:D': '' } } };

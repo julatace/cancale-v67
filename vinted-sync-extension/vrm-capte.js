@@ -115,10 +115,11 @@
     lu_versements: { fr: ['{n} versement', '{n} versements'], en: ['{n} payout', '{n} payouts'], es: ['{n} pago', '{n} pagos'], it: ['{n} pagamento', '{n} pagamenti'], de: ['{n} Auszahlung', '{n} Auszahlungen'] },
     lu_numerotes: { fr: ['{n} numéro', '{n} numéros'], en: ['{n} number', '{n} numbers'], es: ['{n} número', '{n} números'], it: ['{n} numero', '{n} numeri'], de: ['{n} Nummer', '{n} Nummern'] },
     // 5.656 (`publierpret`) : le robot qui DEMANDE avant de publier ce qui a été préparé pour CE compte.
-    pub_q: { fr: ['1 article prêt à publier. Je le publie ?', '{n} articles prêts à publier. Je les publie ?'], en: ['1 item ready to publish. Shall I publish it?', '{n} items ready to publish. Shall I publish them?'], es: ['1 artículo listo para publicar. ¿Lo publico?', '{n} artículos listos para publicar. ¿Los publico?'], it: ['1 articolo pronto da pubblicare. Lo pubblico?', '{n} articoli pronti da pubblicare. Li pubblico?'], de: ['1 Artikel bereit. Soll ich ihn veröffentlichen?', '{n} Artikel bereit. Soll ich sie veröffentlichen?'] },
+    pub_q: { fr: ['1 article attend ce compte. Je le publie ?', '{n} articles attendent ce compte. Je les publie ?'], en: ['1 item is waiting for this account. Shall I publish it?', '{n} items are waiting for this account. Shall I publish them?'], es: ['1 artículo espera esta cuenta. ¿Lo publico?', '{n} artículos esperan esta cuenta. ¿Los publico?'], it: ['1 articolo aspetta questo account. Lo pubblico?', '{n} articoli aspettano questo account. Li pubblico?'], de: ['1 Artikel wartet auf dieses Konto. Soll ich ihn veröffentlichen?', '{n} Artikel warten auf dieses Konto. Soll ich sie veröffentlichen?'] },
     pub_tard: { fr: 'Plus tard', en: 'Later', es: 'Más tarde', it: 'Più tardi', de: 'Später' },
     pub_voir: { fr: 'Voir', en: 'See', es: 'Ver', it: 'Vedi', de: 'Ansehen' },
     pub_replier: { fr: 'Replier', en: 'Hide', es: 'Ocultar', it: 'Chiudi', de: 'Einklappen' },
+    pub_oui_tout: { fr: 'Publier tout', en: 'Publish all', es: 'Publicar todo', it: 'Pubblica tutto', de: 'Alle veröffentlichen' },   // (27 déc.) tous cochés
     pub_oui_n: { fr: 'Publier {k}', en: 'Publish {k}', es: 'Publicar {k}', it: 'Pubblica {k}', de: '{k} veröffentlichen' },
     pub_aucun: { fr: 'Coche au moins un article.', en: 'Tick at least one item.', es: 'Marca al menos un artículo.', it: 'Seleziona almeno un articolo.', de: 'Wähle mindestens einen Artikel.' },
     pub_reste: { fr: ['1 autre reste en attente.', '{n} autres restent en attente.'], en: ['1 more stays on hold.', '{n} more stay on hold.'], es: ['1 más queda en espera.', '{n} más quedan en espera.'], it: ['1 altro resta in attesa.', 'Altri {n} restano in attesa.'], de: ['1 weiterer bleibt wartend.', '{n} weitere bleiben wartend.'] },
@@ -174,6 +175,10 @@
     b_fait: { fr: 'Fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
     b_fait_l: { fr: 'Action de VRM faite.', en: 'VRM action done.', es: 'Acción de VRM hecha.', it: 'Azione VRM fatta.', de: 'VRM-Aktion erledigt.' },
     b_pas_fait: { fr: 'Pas fait', en: 'Not done', es: 'No hecho', it: 'Non fatto', de: 'Nicht erledigt' },
+    // (28 déc., Julien : « quand je clique sur la croix, ça ne veut pas s'enlever, et pareil sur Réessayer ») — le retour d'un échec.
+    rc_encours: { fr: 'En cours…', en: 'In progress…', es: 'En curso…', it: 'In corso…', de: 'Läuft…' },
+    rc_pas_relance: { fr: 'Pas relancé.', en: 'Not restarted.', es: 'No relanzado.', it: 'Non rilanciato.', de: 'Nicht neu gestartet.' },
+    rc_encore: { fr: 'Relancé, encore refusé.', en: 'Restarted, refused again.', es: 'Relanzado, rechazado otra vez.', it: 'Rilanciato, rifiutato di nuovo.', de: 'Neu gestartet, erneut abgelehnt.' },
     b_pas_fait_l: { fr: 'Action de VRM pas partie.', en: 'VRM action not sent.', es: 'Acción de VRM no enviada.', it: 'Azione VRM non partita.', de: 'VRM-Aktion nicht gesendet.' },
   };
   const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay', kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
@@ -238,7 +243,7 @@
     .fiche .nb{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#F5F5F7;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
     .acts{display:flex;gap:8px;margin-top:10px}
     .act{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-    .act:active{transform:scale(.97)}
+    .act:active{ filter: brightness(.94) }
     .act.sec{background:#202024;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
     .act:disabled{opacity:.55;cursor:default}
     .acts{flex-wrap:wrap}
@@ -269,19 +274,19 @@
     .bandeau small{display:block;font-size:13px;color:#C9C9CF;line-height:1.35}
     @media (prefers-reduced-motion: reduce){.bot,.bulle{transition:opacity 200ms ease}.coin[data-parle] .yeux i{animation:none}}
     /* 5.670 (\`robotjournal\`) : sa fiche — « Maintenant », puis « Pourquoi ? » (les chiffres, ce qu'il a fait). */
-    .fiche-rj{pointer-events:auto;position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);padding:4px 4px 14px 14px;opacity:1;transform:none;transition:opacity 200ms ease,transform 240ms ${EASE};transform-origin:0 100%}
+    .fiche-rj{pointer-events:auto;position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:#0B0B0D;color:#F5F5F7;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);padding:4px 16px 16px;opacity:1;transform:none;transition:opacity 200ms ease,transform 240ms ${EASE};transform-origin:0 100%}
     .fiche-rj[data-part]{opacity:0;transform:translateY(8px) scale(.97)}
     .fiche-rj .haut{display:flex;align-items:center;justify-content:space-between;min-height:44px}
     .fiche-rj .titre{font-size:12px;font-weight:600;color:#C9C9CF;letter-spacing:.01em}
     .fiche-rj .x{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#F5F5F7;cursor:pointer}
-    .fiche-rj .x::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#202024}
+    .fiche-rj .haut .x{margin-right:-14px}.fiche-rj .x::before{content:"";position:absolute;inset:6px;border-radius:8px;background:transparent}.fiche-rj .x:hover::before{background:#202024}
     .fiche-rj .x svg{position:relative;width:16px;height:16px;display:block}
     .fiche-rj .lbl{display:block;font-size:12px;color:#8E8E95;font-weight:500;margin:0 10px 2px 0}
     /* 23 déc. (ext-design) : « Maintenant » porte la diode glacier de l'app (ce qui bouge seul) ; le logo Leboncoin est monochrome, les boutons en rayon 12, la coche « fait » en sauge. */
     .fiche-rj .lbl::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:99px;background:#9BD1E1;vertical-align:middle}
     .fiche-rj .mtn{display:block;font-size:15px;line-height:1.35;font-weight:600;margin-right:10px}
-    .fiche-rj .pq{align-self:flex-start;min-height:44px;margin-top:6px;padding:0 16px;border:0;border-radius:22px;background:#202024;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-    .fiche-rj .pq:active,.fiche-rj .x:active{transform:scale(.97)}
+    .fiche-rj .mtn{margin-bottom:6px}.fiche-rj .pq{align-self:stretch;justify-content:space-between;text-align:left;min-height:44px;margin-top:8px;padding:0 14px;border:1px solid #2C2C32;border-radius:8px;background:transparent;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .fiche-rj .pq:active,.fiche-rj .x:active{ filter: brightness(.94) }
     .fiche-rj .pq svg{width:12px;height:12px;display:block}
     .fiche-rj button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
     .fiche-rj:focus{outline:none}
@@ -328,12 +333,17 @@
   let file = Promise.resolve(), survol = false, reglage = 'tout';
   bulle.addEventListener('pointerenter', () => { survol = true; });
   bulle.addEventListener('pointerleave', () => { survol = false; });
+  // (28 déc., v18-boutons) <clic-garde-regle> Au DOIGT, le survol finit au relâché, AVANT le clic : la bulle ne change ni ne se tait
+  //    pendant l'appui, ni dans les 450 ms qui suivent (le clic d'un toucher arrive après le relâché) — sinon le bouton touché disparaît.
+  let appuiBulle = 0;
+  bulle.addEventListener('pointerdown', () => { appuiBulle = Infinity; }, true);
+  for (const t of ['pointerup', 'pointercancel']) bulle.addEventListener(t, () => { appuiBulle = Date.now(); }, true);
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // 5.656 : une question dont il a DÉROULÉ la liste reste tant qu'il n'a pas répondu (`e.tenir`).
   // 5.667 (`reconnurepub`) : une bulle qui reste longtemps (l'ancienne encore en ligne) porte « × » : son toucher la ferme tout de
   //   suite (la page redevient utilisable dessous) et coupe la suite de CETTE phrase ; la suivante parle normalement.
   let coupe = false;
-  async function tenir(ms, e) { const fin = Date.now() + ms; while ((Date.now() < fin || survol || (e && e.tenir && e.tenir())) && !coupe) await attendre(120); }
+  async function tenir(ms, e) { const fin = Date.now() + ms; while ((Date.now() < fin || survol || Date.now() - appuiBulle < 450 || (e && e.tenir && e.tenir())) && !coupe) await attendre(120); }
   function taper(texte) {
     coin.setAttribute('data-parle', '');
     if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
@@ -346,13 +356,26 @@
   }
   function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); coin.removeAttribute('data-fermable'); coin.removeAttribute('data-liste'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); fiches.onclick = null; fiches.removeAttribute('data-ouvrable'); liste.hidden = true; liste.replaceChildren(); note.hidden = true; note.textContent = ''; }
   try { ombre.querySelector('[data-fermer]').setAttribute('aria-label', T('fermer_b')); } catch (_) {}
-  ombre.querySelector('[data-fermer]').addEventListener('click', (x) => { x.stopPropagation(); coupe = true; survol = false; taire(); });
+  // (28 déc., v18-panneau-ouv) <croix-robot-regle> la croix d'une phrase qui porte une clé (`ferme` : la phrase et SON objet) la ferme POUR
+  //   DE BON : la même phrase sur la même annonce n'est plus redite pendant 24 h (`vrmRobotFermes`, chrome.storage : ni un rechargement,
+  //   ni un autre onglet ne la ramènent) ; une autre phrase, ou la même sur une autre annonce, se dit.
+  const ROBOT_FERMES = 'vrmRobotFermes', ROBOT_FERMES_MS = 24 * 3600000;
+  let etapeDite = null;
+  const robotFermes = () => new Promise((ok) => { try { chrome.storage.local.get(ROBOT_FERMES, (g) => { void chrome.runtime.lastError; const o = g && g[ROBOT_FERMES]; ok(o && typeof o === 'object' ? o : {}); }); } catch (_) { ok({}); } });
+  const robotFerme = async (cle) => !!cle && Date.now() - Number((await robotFermes())[cle]) < ROBOT_FERMES_MS;
+  async function fermerRobotPourDeBon(cle) {
+    if (!cle) return;
+    try { const o = await robotFermes(), t = Date.now(); o[cle] = t; for (const k of Object.keys(o)) if (!(t - Number(o[k]) < ROBOT_FERMES_MS)) delete o[k]; chrome.storage.local.set({ [ROBOT_FERMES]: o }, () => { void chrome.runtime.lastError; }); } catch (_) {}
+  }
+  ombre.querySelector('[data-fermer]').addEventListener('click', (x) => { x.stopPropagation(); const e = etapeDite; coupe = true; survol = false; taire(); if (e && e.ferme) { coin.setAttribute('data-robot-ferme', e.ferme); fermerRobotPourDeBon(e.ferme); } });
   function dire(etapes) {
     if (reglage === 'non' && !(etapes && etapes.some((e) => e && e.force))) return file;   // 5.656 : SA question (« Je les publie ? ») passe même muet
     file = file.then(async () => {
       coupe = false;
       for (const e of etapes) {
         if (coupe) break;
+        if (e.ferme && await robotFerme(e.ferme)) continue;   // <croix-robot-regle> fermée pour de bon
+        etapeDite = e;
         if (e.fermable) coin.setAttribute('data-fermable', ''); else coin.removeAttribute('data-fermable');
         if (e.fiches) { poserFiches(e.fiches, e.site, e.total); if (e.surFiches) { fiches.setAttribute('data-ouvrable', ''); fiches.onclick = e.surFiches; } } else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
         if (e.humeur) coin.setAttribute('data-humeur', e.humeur); else coin.removeAttribute('data-humeur');
@@ -363,9 +386,10 @@
         // 5.656 : une QUESTION reste tant qu'il n'a pas répondu (au plus `ms`) ; sa réponse la ferme aussitôt.
         if (e.attente) await Promise.race([e.attente, tenir(e.ms || 1600, e)]); else await tenir(e.ms || 1600);
       }
+      etapeDite = null;
       taire();
       await attendre(360);
-    }).catch(() => { taire(); });
+    }).catch(() => { etapeDite = null; taire(); });
     return file;
   }
   // La fiche RANGÉE (titre, prix, photo lus dans la base par le fond) : le logo du site, « Vente », puis la pile s'il y en a
@@ -418,7 +442,10 @@
     if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
   const LIENS_MAJ = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi', 'https://vrm.center/VRM-Orion-dossier.zip'];
-  const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; b.addEventListener('click', fn); return b; };
+  // (28 déc., v18-panneau-ouv) <bouton-robot-regle> UN toucher = UN geste : un double clic n'ouvre pas deux onglets ; un geste qui attend le
+  //   fond dit « En cours… » (`enCours`), ne se retouche pas, et revient à son mot si le fond n'a pas répondu (il se retente, jamais mort).
+  const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; let dernier = 0; b.addEventListener('click', (ev) => { if (b.disabled || b.hasAttribute('data-encours') || Date.now() - dernier < 900) return; dernier = Date.now(); fn(ev); }); return b; };
+  const enCours = (b, oui) => { if (oui) { b.setAttribute('data-mot', b.textContent); b.textContent = T('rc_encours'); b.setAttribute('data-encours', ''); b.setAttribute('aria-busy', 'true'); b.disabled = true; } else { if (b.hasAttribute('data-mot')) b.textContent = b.getAttribute('data-mot'); b.removeAttribute('data-encours'); b.removeAttribute('aria-busy'); b.disabled = false; } };
 
   // ── LES BANDEAUX (ce que l'extension a FAIT) : du haut, ressort ; 3 s ; deux au plus ; glisser vers le haut ⇒ il part ─────
   function bandeau(titre, ligne, icone) {
@@ -584,7 +611,8 @@
     // 26 déc. (<robot-parle-vrai>) : la pastille de l'annonce dit déjà le N° — le robot ne parle que s'il y a un geste à faire.
     if (!(r.t1 && MOTS[cleMot(r.t1)])) return;
     const etapes = [];
-    etapes.push({ texte: T(cleMot(r.t1)), humeur: 'doute', ms: 6000, fermable: true,
+    const idAnnonce = (/\/items\/(\d{4,15})/.exec(location.pathname) || [])[1] || '';
+    etapes.push({ texte: T(cleMot(r.t1)), humeur: 'doute', ms: 6000, fermable: true, ferme: 'relie|' + idAnnonce + '|' + String(r.t1),
       ...(r.conseil === 'recharger' ? { actes: [bouton(T('recharger_b'), () => { try { location.reload(); } catch (_) {} })] } : {}) });
     dire(etapes);
   }
@@ -592,8 +620,10 @@
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater). 5.670 (`robotjournal`) : relié ⇒ SA FICHE
   //   (« Maintenant », « Pourquoi ? », ce qu'il a fait) ; pas relié ou pas su ⇒ il le dit, comme avant (le geste « Me connecter »).
   bot.addEventListener('click', async (ev) => {
+    // (28 déc., v18-boutons) <double-envoi-regle> un double clic sur le robot = UN geste (il ouvrait sa fiche puis la refermait aussitôt).
+    if (ev && ev.isTrusted && ev.detail >= 2) return;
     const parPointeur = !!(ev && ev.detail > 0);
-    if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
+    if (coin.hasAttribute('data-parle')) { coupe = true; survol = false; taire(); return; }   // 29 déc. : comme la ×, la file ne reste jamais bloquée
     if (!ficheRj.hidden) { fermerFicheRj(); return; }
     if (!(ici && ici.site)) return;
     const r = await envoyer('capteLien');
@@ -635,7 +665,7 @@
           const etapes = [];   // « N° 12 reconnu » : la pastille le montre ; seule l'ancienne encore en ligne demande un geste
           const anc = /^\d{4,15}$/.test(String(d.ancien || '')) ? String(d.ancien) : '';
           // L'ancienne PROUVÉE encore en ligne : le bouton OUVRE son annonce (la supprimer reste SON clic, confirmé par Vinted).
-          if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, fermable: true, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
+          if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, fermable: true, ferme: 'ancienne|' + anc, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
           if (etapes.length) dire(etapes);
           continue;
         }
@@ -750,15 +780,21 @@
     bordsEnVol = true;
     try {
       const k = cleBords();
-      let g; try { g = await chrome.storage.local.get(['vrmDerniersLus', BORDS_DITS]); } catch (_) { return; }
+      let g; try { g = await chrome.storage.local.get(['vrmDerniersLus', BORDS_DITS, 'vrmRobotLus']); } catch (_) { return; }
       const e = g && g.vrmDerniersLus && g.vrmDerniersLus.v === 1 && g.vrmDerniersLus.c ? g.vrmDerniersLus.c[k] : null;
       if (!e || !Array.isArray(e.b)) return;
       const m = Object.assign({}, g[BORDS_DITS] || {});
       const depuis = Number(m[k]) || 0, t = Date.now();
-      const neufs = e.b.filter((x) => x && Number(x.at) > depuis && t - Number(x.at) < 24 * 3600000);
-      if (!neufs.length) return;
-      m[k] = Math.max(t, ...neufs.map((x) => Number(x.at)));
+      // 29 déc. (revue) : la même écriture acceptée est AUSSI en direct (`vrmRobotLus`, 2 min) — dite par `lireLus`, jamais
+      //   recomptée ici (un bordereau = « 1 bordereau », pas 2). La trace ne dit que ce qui est plus ancien que le direct.
+      const direct = (Array.isArray(g.vrmRobotLus) ? g.vrmRobotLus : []).filter((x) => x && x.s === 'bordereaux' && x.p === ici.site && cleCompteLu(x.c) === cleCompteLu(ici.compte) && t - Number(x.at || 0) < 120000).map((x) => Number(x.at) || t);
+      const borne = direct.length ? Math.min(...direct) - 5000 : Infinity;
+      const recents = e.b.filter((x) => x && Number(x.at) > depuis && t - Number(x.at) < 24 * 3600000);
+      if (!recents.length) return;
+      const neufs = recents.filter((x) => Number(x.at) < borne);
+      m[k] = Math.max(t, ...recents.map((x) => Number(x.at)));
       try { await chrome.storage.local.set({ [BORDS_DITS]: m }); } catch (_) { return; }   // marque pas posée ⇒ rien n'est dit
+      if (!neufs.length) return;
       lusAttente = lusAttente || {};
       const a = lusAttente.bordereaux || { lus: 0, nv: 0 };
       a.lus += neufs.length; a.nv = a.nv == null ? null : a.nv + neufs.length; a.trace = true;
@@ -834,16 +870,17 @@
     const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.innerHTML = CROIX_RJ; x.setAttribute('aria-label', u.fermer || ''); x.title = u.fermer || ''; x.setAttribute('data-rj-fermer', '');
     x.addEventListener('click', () => fermerFicheRj());
     haut.append(ti, x);
-    const lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = u.maintenant || '';
     const m = document.createElement('b'); m.className = 'mtn'; m.textContent = e.maintenant.texte; m.setAttribute('data-rj-maintenant', e.maintenant.cle || '');
-    ficheRj.append(haut, lb, m);
+    ficheRj.append(haut, m);
     // 23 déc. (5.774, `santejour`) : la ligne du bilan de santé du jour, tant qu'elle tient (rien quand tout va bien).
     if (e.sante && e.sante.texte) { const sa = document.createElement('p'); sa.className = 'rien'; sa.setAttribute('data-rj-sante', e.sante.k || ''); sa.textContent = e.sante.texte; ficheRj.appendChild(sa); }
     // 23 déc. (5.774, « Que s'est-il passé ? ») : chaque action ratée — quoi, parti ou non (prouvé, sinon « pas su »), le geste.
     //   Un toucher ouvre la liste ; aucune action ratée ⇒ aucun bouton (jamais une carte de reproche).
     if (Array.isArray(e.comptesRendus) && e.comptesRendus.length) {
       const bc = document.createElement('button'); bc.type = 'button'; bc.className = 'pq'; bc.setAttribute('data-rj-cr', String(e.comptesRendus.length)); bc.setAttribute('aria-expanded', rjCrDeplie ? 'true' : 'false');
-      bc.textContent = (u.cr || '') + ' (' + e.comptesRendus.length + ')';
+      // « 1 message n’est pas parti · Voir » : ce qui s'est passé, dit ; sinon « N actions n’ont pas abouti · Voir ».
+      const nC = e.comptesRendus.length, msgs = e.comptesRendus.every((x) => ['message', 'reponse', 'favori', 'lot', 'relance'].includes(x.s) && x.parti === 'non');
+      bc.textContent = String((msgs ? (nC > 1 ? u.crMsgN : u.crMsg1) : (nC > 1 ? u.crN : u.cr1)) || '').replace('{x}', String(nC));
       bc.addEventListener('click', (ev) => { const parPointeur = rjPointeur || (ev && ev.detail > 0); rjCrDeplie = !rjCrDeplie; rendreFicheRj(); if (parPointeur) focusRj(true); });   // au clavier, le focus reste sur ce bouton
       ficheRj.appendChild(bc);
       if (rjCrDeplie) {
@@ -942,7 +979,7 @@
   //  réponse ne revient qu'après 20 min ou quand la liste change (jamais harcelé). Le réglage « Non » laisse passer CETTE
   //  question (c'est son travail préparé qui attend), rien d'autre.
   const PUB_DEMANDE = 'vrmRobotPubDemande', PUB_FIN = 'vrmRobotPubFin';
-  let pubEnVol = false, pubMinute = null, pubSerieVue = null;
+  let pubEnVol = false, pubMinute = null, pubSerieVue = null, pubRates = 0;
   const pubDits = new Set();
   const surTelephone = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
   const ouvrirVrmPub = () => { try { window.open('https://vrm.center/?tab=annonces', '_blank', 'noopener'); } catch (_) {} };
@@ -995,8 +1032,9 @@
     const relire = bouton(T('pub_relire'), () => { try { window.open(b.lien, '_blank', 'noopener'); } catch (_) {} }); relire.className = 'act sec'; relire.setAttribute('data-pub-relire', '');
     let parti = false;
     const mettre = bouton(T('pub_mettre'), async () => {
-      if (parti) return; parti = true; mettre.disabled = true;
+      if (parti) return; parti = true; enCours(mettre, true);
       const x = await envoyer('publierEnLigne', { cle: b.cle, confirme: true });
+      if (!x) { parti = false; enCours(mettre, false); } else { enCours(mettre, false); mettre.disabled = true; }   // pas de réponse du fond : rien n'est parti, le bouton se retente
       coin.setAttribute('data-pub-brouillon', x && x.ok ? 'en-ligne' : 'ko');
       dire([x && x.ok ? { texte: T('pub_mis', { num: b.numero }), coche: true, humeur: 'content', ms: 3000, force: true } : { texte: T('pub_pas_mis', { r: raisonDite(x && x.raison, 120) || T('pub_ko') }), humeur: 'souci', ms: 5200, force: true }]);
     });
@@ -1013,15 +1051,16 @@
     let repondre; const attente = new Promise((ok) => { repondre = ok; });
     let reponse = '', ouvert = false;
     const coches = new Set(prets.map((p) => p.cle));
+    const motOui = (k) => (k > 1 && k === prets.length ? T('pub_oui_tout') : T('pub_oui_n', { k }));
     const choisir = (x) => () => {
       if (reponse || (x === 'oui' && !coches.size)) return;
       reponse = x; acts.querySelectorAll('button').forEach((b) => { b.disabled = true; }); liste.querySelectorAll('input').forEach((c) => { c.disabled = true; }); repondre();
     };
-    const bOui = bouton(T('pub_oui_n', { k: prets.length }), choisir('oui')); bOui.setAttribute('data-pub-oui', '');
+    const bOui = bouton(motOui(prets.length), choisir('oui')); bOui.setAttribute('data-pub-oui', '');
     const bTard = bouton(T('pub_tard'), choisir('tard')); bTard.setAttribute('data-pub-tard', ''); bTard.className = 'act sec';
     const bVoir = bouton(T('pub_voir'), () => basculer()); bVoir.setAttribute('data-pub-voir', ''); bVoir.className = 'act sec'; bVoir.setAttribute('aria-expanded', 'false');
     const majOui = () => {
-      bOui.textContent = T('pub_oui_n', { k: coches.size }); bOui.disabled = !coches.size || !!reponse; bOui.setAttribute('data-pub-n', String(coches.size));
+      bOui.textContent = motOui(coches.size); bOui.disabled = !coches.size || !!reponse; bOui.setAttribute('data-pub-n', String(coches.size));
       note.textContent = coches.size ? '' : T('pub_aucun'); note.hidden = !!coches.size; coin.setAttribute('data-pub-coches', String(coches.size));
     };
     const ligne = (p) => {
@@ -1073,12 +1112,13 @@
   }
   // SA pause, SA reprise, SON arrêt : deux boutons discrets sur les phrases de la série.
   function gestesSerie(enPause) {
-    const b1 = bouton(T(enPause ? 'pub_reprendre' : 'pub_pause'), async () => { b1.disabled = true; const x = await envoyer(enPause ? 'publierReprendre' : 'publierPause'); if (x && x.ok) { coin.setAttribute('data-pub', x.pause ? 'pause' : 'serie'); if (!x.pause) { pubDits.delete('pause'); setTimeout(() => suivreUnPas(), 800); } else suivreUnPas(); } });
+    const b1 = bouton(T(enPause ? 'pub_reprendre' : 'pub_pause'), async () => { enCours(b1, true); const x = await envoyer(enPause ? 'publierReprendre' : 'publierPause'); if (!x || !x.ok) { enCours(b1, false); dire([{ texte: T('pub_ko'), humeur: 'souci', ms: 3600, force: true }]); return; } enCours(b1, false); b1.disabled = true; if (x && x.ok) { coin.setAttribute('data-pub', x.pause ? 'pause' : 'serie'); if (!x.pause) { pubDits.delete('pause'); setTimeout(() => suivreUnPas(), 800); } else suivreUnPas(); } });
     b1.className = 'act sec'; b1.setAttribute(enPause ? 'data-pub-reprendre' : 'data-pub-pause', '');
     const b2 = bouton(T('pub_arreter'), async () => {
-      b2.disabled = true;
+      enCours(b2, true);
       const x = await envoyer('publierArreter');
-      if (!x || !x.ok) { dire([{ texte: T('pub_ko'), humeur: 'souci', ms: 3600, force: true }]); return; }
+      if (!x || !x.ok) { enCours(b2, false); dire([{ texte: T('pub_ko'), humeur: 'souci', ms: 3600, force: true }]); return; }
+      enCours(b2, false); b2.disabled = true;   // fait : le geste ne se refait pas
       clearInterval(pubMinute); pubMinute = null; coin.setAttribute('data-pub', 'arrete');
       dire([{ texte: x.n ? T('pub_arrete', { n: x.n, a: x.n }) : T('pub_arrete0'), humeur: 'content', ms: 3400, force: true }]);
     });
@@ -1093,15 +1133,20 @@
       for (const x of s.enLigne) pubDits.add(s.id + ':ok:' + x.numero);
       if (retour) dire([{ texte: T('pub_reprend', { k: s.enLigne.length, n: s.n }), humeur: 'content', ms: 2400, force: true }]);
     }
+    // 29 déc. (revue) : une série arrêtée ou finie ne se suit plus (plus de message au fond toutes les 4 s pour rien).
+    if (s.arrete || s.fini) { clearInterval(pubMinute); pubMinute = null; coin.setAttribute('data-pub', s.arrete ? 'arrete' : 'fini'); return; }
     coin.setAttribute('data-pub', 'serie');
     if (!pubMinute) pubMinute = setInterval(() => suivreUnPas(), 4000);
   }
   async function suivreUnPas() {
     if (document.visibilityState !== 'visible') return;
     const r = await envoyer('publierSuivre');
-    if (!r || !r.ok || !r.serie) { if (r && r.ok && !r.serie) { clearInterval(pubMinute); pubMinute = null; } return; }
+    // 29 déc. (revue) : 5 réponses ratées de suite ⇒ on cesse de demander (la page suivante reprend si la série vit encore).
+    if (!r || !r.ok) { pubRates += 1; if (pubRates >= 5) { clearInterval(pubMinute); pubMinute = null; pubRates = 0; } return; }
+    pubRates = 0;
+    if (!r.serie) { clearInterval(pubMinute); pubMinute = null; return; }
     direSerie(r.serie);
-    if (r.serie.fini) { clearInterval(pubMinute); pubMinute = null; }
+    if (r.serie.fini || r.serie.arrete) { clearInterval(pubMinute); pubMinute = null; }
   }
   // Chaque fait de la série est dit UNE fois (par N° et par sorte), dans l'ordre : en cours, en ligne, arrêt, la suivante, la fin.
   function direSerie(s) {
@@ -1112,7 +1157,7 @@
     for (const x of s.enBrouillon || []) if (x.id) direBrouillon({ cle: 'vinted:' + x.numero, numero: x.numero, lien: x.lien });
     for (const x of s.arretes) une(s.id + ':arret:' + x.numero, { texte: T('pub_arret', { num: x.numero, r: raisonDite(x.raison, 90) || T('pub_arret_court') }), humeur: 'souci', actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)], ms: 5200, force: true });
     for (const x of s.attente) if (x.raison) une(s.id + ':attend:' + x.numero + ':' + x.raison, { texte: raisonDite(x.raison, 90) ? T('pub_attend', { num: x.numero, r: raisonDite(x.raison, 90) }) : T('pub_attend_court', { num: x.numero }), humeur: 'doute', ms: 3600, force: true });
-    if (s.arrete) { coin.setAttribute('data-pub', 'arrete'); if (et.length) dire(et); return; }
+    if (s.arrete) { clearInterval(pubMinute); pubMinute = null; coin.setAttribute('data-pub', 'arrete'); if (et.length) dire(et); return; }
     if (s.pause && !s.fini) { if (!pubDits.has('pause')) { pubDits.add('pause'); et.push({ texte: T('pub_en_pause', { k: s.enLigne.length, n: s.n }), humeur: 'content', actes: gestesSerie(true), ms: 30000, force: true }); } coin.setAttribute('data-pub', 'pause'); }
     else if (!s.fini && !s.enCours.length && s.attente.length && Number(s.prochain) > Date.now()) une(s.id + ':suite:' + s.prochain, { texte: T('pub_suivante', { k: s.enLigne.length, n: s.n, m: Math.max(1, Math.round((Number(s.prochain) - Date.now()) / 60000)) }), humeur: 'content', actes: gestesSerie(false), ms: 5200, force: true });
     if (s.fini) une(s.id + ':fini', { texte: s.arretes.length ? T('pub_fini_revoir', { k: s.enLigne.length, n: s.n, a: s.arretes.length }) : T('pub_fini', { k: s.enLigne.length, n: s.n }), coche: !s.arretes.length, humeur: s.arretes.length ? 'doute' : 'content', ...(s.arretes.length ? { actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)] } : {}), ms: s.arretes.length ? 5200 : 3000, force: true });
@@ -1139,7 +1184,7 @@
     });
     chrome.storage.onChanged.addListener((ch, zone) => {
       if (zone !== 'local') return;
-      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') taire(); }
+      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') { coupe = true; taire(); } }
       if (ch.vrmRobotLus) setTimeout(() => lireLus(ch.vrmRobotLus.newValue), 250);
       if (ch.vrmDerniersLus) setTimeout(lireBords, 2600);   // 5.655 : après le direct (1,2 s), la trace ne redit rien de déjà dit
       if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
@@ -1226,7 +1271,7 @@
     .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
     .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
     button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-    button:active{transform:scale(.97)}
+    button:active{ filter: brightness(.94) }
     button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
     .geste{position:relative;min-height:36px;margin-top:8px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600}
     .geste::before{content:"";position:absolute;inset:-4px -2px}
@@ -1249,6 +1294,23 @@
   const UI = () => window.VRM_UI || null;
   const RETOURS_DITS = new Set();
   let ITEMS = [], ouvertR = false, tenuR = false, minuteR = null;
+  // <retour-carte-regle> (28 déc., Julien : « quand je clique sur la croix, ça ne veut pas s'enlever le message, et pareil sur
+  //   Réessayer ») — la croix FERME pour de bon : la MÊME issue de la MÊME action sur la MÊME annonce (`cleFermee` : action, annonce,
+  //   cause, phrase) n'est plus redite pendant 24 h, rangée dans `vrmRetoursFermes` (chrome.storage : un rechargement, un autre
+  //   onglet, le panneau rouvert ne la ramènent pas) ; une AUTRE issue se dit, et l'issue d'un NOUVEAU toucher (`toucher`) aussi. « Réessayer » relance UNE fois par le fond
+  //   (`retourGeste`, mêmes gardes), le bouton dit « En cours… » et ne se retouche pas (`EN_COURS_R`, gardé d'un rendu à l'autre) ;
+  //   la réponse REMPLACE la carte : relancé ⇒ elle part (la série dira son issue, celle-là redite même si fermée) ; pas relancé ⇒
+  //   « Pas relancé. » + la raison du fond, à la place du geste.
+  const FERMES_CLE = 'vrmRetoursFermes', FERMES_MS = 24 * 3600000;
+  const EN_COURS_R = new Set(), RESULTAT_R = new Map();
+  const AVANT_ENVOI_R = ['rien', 'onglet', 'compte', 'lecture', 'confirmation', 'en-cours', 'geste'];   // codes du fond : rien n'est parti
+  const cleFermee = (x) => [x.action || '', x.cible || x.id || '', x.cause || '', x.phrase || ''].join('|');
+  const lireFermes = () => new Promise((ok) => { try { chrome.storage.local.get(FERMES_CLE, (g) => { void chrome.runtime.lastError; const o = g && g[FERMES_CLE]; ok(o && typeof o === 'object' ? o : {}); }); } catch (_) { ok({}); } });
+  async function majFermes(fn) {
+    try { const o = await lireFermes(); fn(o); const t = Date.now(); for (const k of Object.keys(o)) if (!(t - Number(o[k]) < FERMES_MS)) delete o[k]; await new Promise((ok) => { try { chrome.storage.local.set({ [FERMES_CLE]: o }, () => { void chrome.runtime.lastError; ok(); }); } catch (_) { ok(); } }); } catch (_) {}
+  }
+  const fermerPourDeBon = (xs) => majFermes((o) => { for (const x of xs) o[cleFermee(x)] = Date.now(); });
+  // </retour-carte-regle>
   const CROIX = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   // Le robot du coin se tait pendant qu'il parle d'un retour (un seul robot à l'écran).
   const robotDuCoin = (montre) => { try { coin.hidden = !montre; } catch (_) {} };   // [hidden] : display none (sa bulle aussi)
@@ -1257,7 +1319,8 @@
     ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));
     if (ITEMS.length) { rendreR(); return; }
     clearInterval(minuteR); minuteR = null;
-    const fin = () => { coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
+    const fin = () => { if (ITEMS.length) return;   // 29 déc. : une carte arrivée pendant la fermeture n'est jamais effacée
+      coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
     if (reduit()) { fin(); return; }
     coinR.setAttribute('data-part', ''); setTimeout(fin, 220);
   }
@@ -1274,13 +1337,25 @@
     if (principale) l.setAttribute('data-principale', '');
     const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); l.appendChild(l1);
     if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); l.appendChild(l2); }
-    if (m.issue === 'echec' && m.geste) {
-      const g = document.createElement('button'); g.type = 'button'; g.className = 'geste'; g.textContent = m.geste; g.setAttribute('data-retour-geste', m.cleGeste);
+    const res = RESULTAT_R.get(x.id);
+    if (res) { const l3 = document.createElement('small'); l3.textContent = T(res.parti ? 'rc_encore' : 'rc_pas_relance') + (res.raison ? ' ' + res.raison : ''); l3.setAttribute('data-retour-resultat', res.parti ? 'encore-refuse' : 'pas-relance'); l.appendChild(l3); }
+    else if (m.issue === 'echec' && m.geste) {
+      const g = document.createElement('button'); g.type = 'button'; g.className = 'geste'; g.setAttribute('data-retour-geste', m.cleGeste);
+      const enCours = EN_COURS_R.has(x.id);
+      g.textContent = enCours ? T('rc_encours') : m.geste; g.disabled = enCours; if (enCours) { g.setAttribute('data-retour-encours', ''); g.setAttribute('aria-busy', 'true'); }
       g.addEventListener('click', () => {
+        if (EN_COURS_R.has(x.id) || RESULTAT_R.has(x.id)) return;   // un seul envoi, même au double clic ou après un rendu
         g.disabled = true;
         if (m.cleGeste === 'ouvrir') { envoyer('retourVu', { id: x.id }); ouvrirSite(x); finirR([x.id]); return; }
         if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); ouvrirVrm(); finirR([x.id]); return; }   // 5.691 : le même geste que le panneau
-        envoyer('retourGeste', { id: x.id, geste: m.cleGeste }).then(() => finirR([x.id]));
+        EN_COURS_R.add(x.id); g.textContent = T('rc_encours'); g.setAttribute('data-retour-encours', ''); g.setAttribute('aria-busy', 'true');
+        // relancé par SON toucher : l'issue suivante de cette annonce se dit, même si une pareille avait été fermée
+        majFermes((o) => { delete o[cleFermee(x)]; }).then(() => envoyer('retourGeste', { id: x.id, geste: m.cleGeste })).then((r) => {
+          EN_COURS_R.delete(x.id);
+          if (!ITEMS.some((y) => y.x.id === x.id)) return;            // fermée entre-temps : rien à redire
+          if (r && r.ok !== false) { finirR([x.id]); return; }
+          RESULTAT_R.set(x.id, { raison: String((r && r.raison) || '').slice(0, 200), parti: !!(r && r.code && !AVANT_ENVOI_R.includes(String(r.code))) }); rendreR();
+        });
       });
       l.appendChild(g);
     }
@@ -1303,11 +1378,11 @@
       haut.appendChild(c);
     } else haut.appendChild(document.createElement('span'));
     const f = document.createElement('button'); f.type = 'button'; f.className = 'croix'; f.innerHTML = CROIX; f.setAttribute('data-retour-fermer', '');
-    f.setAttribute('aria-label', p.m.fermer); f.title = p.m.fermer; f.addEventListener('click', () => { for (const y of ITEMS) envoyer('retourVu', { id: y.x.id }); finirR(); });   // 5.805 : fermé = vu (il revenait à la page suivante)
+    f.setAttribute('aria-label', p.m.fermer); f.title = p.m.fermer; f.addEventListener('click', () => { const xs = ITEMS.map((y) => y.x); for (const x of xs) envoyer('retourVu', { id: x.id }); fermerPourDeBon(xs.filter((x) => x.issue !== 'ok')); finirR(); });   // 5.805 : fermé = vu (il revenait à la page suivante)
     haut.appendChild(f); b.appendChild(haut);
     b.appendChild(ligneR(p, true));
     if (n > 1 && ouvertR) for (const y of ITEMS.slice(1)) b.appendChild(ligneR(y, false));
-    b.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); finirR(); } });
+    b.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); const xs = ITEMS.map((y) => y.x); for (const x of xs) envoyer('retourVu', { id: x.id }); fermerPourDeBon(xs.filter((x) => x.issue !== 'ok')); finirR(); } });
     b.addEventListener('pointerenter', () => { tenuR = true; }); b.addEventListener('pointerleave', () => { tenuR = false; });
     coinR.append(tete, b);
     robotDuCoin(false);
@@ -1326,11 +1401,15 @@
     if (neuf && !reduit()) { const b = coinR.querySelector('.bulle'); if (b && b.animate) b.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
     return coinR;
   }
-  function lireRetoursPage(liste) {
+  async function lireRetoursPage(liste) {
     if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
-    for (const x of liste.slice(-3)) {
-      if (!x || !x.id || x.vu || RETOURS_DITS.has(x.id) || x.origine === 'auto' || x.issue === 'cours' || !(Date.now() - Number(x.at || 0) < 120000)) continue;
+    const neufs = liste.slice(-3).filter((x) => x && x.id && !x.vu && !RETOURS_DITS.has(x.id) && x.origine !== 'auto' && x.issue !== 'cours' && Date.now() - Number(x.at || 0) < 120000);
+    if (!neufs.length) return;
+    const fermes = await lireFermes();
+    for (const x of neufs) {
+      if (RETOURS_DITS.has(x.id)) continue;
       RETOURS_DITS.add(x.id);
+      if (x.issue !== 'ok' && x.toucher !== true && Date.now() - Number(fermes[cleFermee(x)]) < FERMES_MS) { envoyer('retourVu', { id: x.id }); continue; }   // <retour-carte-regle> fermée pour de bon
       if (carteRetour(x)) envoyer('retourVu', { id: x.id });
     }
   }

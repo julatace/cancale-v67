@@ -57,7 +57,77 @@ try { chrome.storage.local.get('vrmApparence', (g) => { try { if (chrome.runtime
 
 // Un texte saisi n'entre jamais dans du HTML sans être échappé ; nos gabarits passent par DOMParser.
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); el.replaceChildren(...Array.from(d.body.childNodes)); };
+// 28 déc. (v18-stable, <rendu-garde-regle> de vrm-badge.js, même code) : chaque rendu de la fenêtre REMPLAÇAIT tous ses éléments
+//    (à chaque lot capté, l'accueil était recréé : le bouton sous le doigt aussi). Le nouveau rendu est RÉCONCILIÉ avec l'ancien :
+//    un élément de même place ou de même identité est gardé (attributs, texte et valeur de champ du nouveau rendu ; ses écouteurs
+//    et ses marques retirés, comme un élément neuf — le code qui suit le rendu les repose).
+const SUIVI = globalThis.__vrmEcouteurs || (globalThis.__vrmEcouteurs = (() => {
+  const w = new WeakMap(), P = EventTarget.prototype, aj = P.addEventListener, re = P.removeEventListener;
+  const capt = (o) => !!(o === true || (o && typeof o === 'object' && o.capture));
+  P.addEventListener = function (t, f, o) { try { if (f && this instanceof Element) { let l = w.get(this); if (!l) w.set(this, l = []); l.push([t, f, o]); } } catch (_) {} return aj.call(this, t, f, o); };
+  P.removeEventListener = function (t, f, o) { try { const l = this instanceof Element ? w.get(this) : null; if (l) { const i = l.findIndex((x) => x[0] === t && x[1] === f && capt(x[2]) === capt(o)); if (i >= 0) l.splice(i, 1); } } catch (_) {} return re.call(this, t, f, o); };
+  return { vider(el) { const l = w.get(el); if (l) { w.delete(el); for (const [t, f, o] of l) { try { re.call(el, t, f, o); } catch (_) {} } } for (const k of Object.keys(el)) { try { delete el[k]; } catch (_) {} } } };
+})());
+const CLES_RENDU = ['id', 'data-corps-page', 'data-annonce', 'data-vente', 'data-conv', 'data-conv-b', 'data-fiche', 'data-fiche-b', 'data-onglet-b', 'data-notif', 'data-auto-choix', 'data-auto-carte', 'data-achat', 'data-tx', 'data-item', 'data-cle', 'data-k'];
+const cleRendu = (n) => {
+  if (n.nodeType !== 1) return '';
+  for (const a of CLES_RENDU) { const v = n.getAttribute(a); if (v != null && v !== '') return n.nodeName + '|' + a + '=' + v; }
+  return '';
+};
+const sorteRendu = (n) => n.nodeType === 1 ? n.nodeName + '|' + (n.namespaceURI || '') : '#' + n.nodeType;
+function attributsRendu(a, b) {
+  for (const x of Array.from(a.attributes)) if (!(x.namespaceURI ? b.hasAttributeNS(x.namespaceURI, x.localName) : b.hasAttribute(x.name))) { if (x.namespaceURI) a.removeAttributeNS(x.namespaceURI, x.localName); else a.removeAttribute(x.name); }
+  for (const x of Array.from(b.attributes)) {
+    const v = x.namespaceURI ? a.getAttributeNS(x.namespaceURI, x.localName) : a.getAttribute(x.name);
+    if (v !== x.value) { if (x.namespaceURI) a.setAttributeNS(x.namespaceURI, x.name, x.value); else a.setAttribute(x.name, x.value); }
+  }
+}
+function noeudRendu(a, b, neufs) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  SUIVI.vider(a);   // comme un élément neuf : le code du rendu repose ses écouteurs
+  attributsRendu(a, b);
+  if (a.nodeName === 'TEXTAREA') { const t = b.textContent; if (a.textContent !== t) a.textContent = t; if (a.value !== t) a.value = t; return; }
+  enfantsRendu(a, b, neufs);
+  // La valeur d'un champ gardé est celle du rendu (comme un champ neuf) : jamais une valeur d'un rendu précédent.
+  if (a.nodeName === 'INPUT') {
+    const ty = String(a.type || '').toLowerCase();
+    if (ty === 'checkbox' || ty === 'radio') { const c = a.hasAttribute('checked'); if (a.checked !== c) a.checked = c; }
+    else if (ty !== 'file') { const v = a.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+  } else if (a.nodeName === 'SELECT') {
+    const o = Array.from(a.options);
+    if (a.multiple) for (const x of o) { const c = x.hasAttribute('selected'); if (x.selected !== c) x.selected = c; }
+    else { let i = -1; o.forEach((x, k) => { if (x.hasAttribute('selected')) i = k; }); if (i < 0 && o.length && !(a.size > 1)) i = 0; if (a.selectedIndex !== i) a.selectedIndex = i; }
+  }
+}
+function enfantsRendu(a, b, neufs) {
+  const parCle = new Map(), libres = new Map();
+  const range = (m, k, n) => { const l = m.get(k); if (l) l.push(n); else m.set(k, [n]); };
+  for (const n of Array.from(a.childNodes)) { const k = cleRendu(n); if (k) range(parCle, k, n); else range(libres, sorteRendu(n), n); }
+  const voulu = [];
+  for (const n of Array.from(b.childNodes)) {
+    const k = cleRendu(n), l = k ? parCle.get(k) : libres.get(sorteRendu(n));
+    const m = l && l.length ? l.shift() : null;
+    if (m) { noeudRendu(m, n, neufs); voulu.push(m); } else { voulu.push(n); neufs.push(n); }
+  }
+  for (let i = 0; i < voulu.length; i++) { const c = a.childNodes[i]; if (c !== voulu[i]) a.insertBefore(voulu[i], c || null); }
+  while (a.childNodes.length > voulu.length) a.removeChild(a.lastChild);
+}
+const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); enfantsRendu(el, d.body, []); };
+// (28 déc., v18-boutons) <clic-garde-regle> Une relecture venue d'ailleurs (une capture de Vinted, la session) redessine la fenêtre ;
+//    tombée entre l'appui et le relâché, elle faisait disparaître le bouton enfoncé et le clic était perdu. Elle attend le relâché
+//    (1,5 s au plus) ; un clic, lui, rend tout de suite.
+let appuiF = false, appuiFMinut = null; const apresAppuiF = [];
+const relacherF = () => { if (!appuiF) return; appuiF = false; clearTimeout(appuiFMinut); setTimeout(() => { while (apresAppuiF.length && !appuiF) { try { apresAppuiF.shift()(); } catch (_) {} } }, 0); };
+try {
+  document.addEventListener('pointerdown', (ev) => { if (ev.button > 0) return; const c = ev.target && ev.target.closest ? ev.target.closest('button, a[href], summary, label, [role=button], input[type=checkbox], input[type=radio]') : null; if (!c) return; appuiF = true; clearTimeout(appuiFMinut); appuiFMinut = setTimeout(relacherF, 1500); }, true);
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, relacherF, true);
+  window.addEventListener('blur', relacherF);
+} catch (_) {}
+// (28 déc., v18-boutons) <double-envoi-regle> UN double clic = UN geste : le second clic (`detail` ≥ 2) est arrêté avant
+//    tout gestionnaire (il retombait sur le bouton redessiné : « Se connecter », « Réessayer » partaient deux fois). Cases et champs libres.
+function vrmDoubleEnvoiF(ev) { if (!ev || !(ev.detail >= 2) || !ev.isTrusted) return false; const t = ev.target && ev.target.closest ? ev.target : null; return !!(t && !t.closest('[data-repete], input, select, textarea, label')); }
+try { document.addEventListener('click', (ev) => { if (!vrmDoubleEnvoiF(ev)) return; ev.stopImmediatePropagation(); ev.preventDefault(); }, true); } catch (_) {}
+const quandRelache = (fn) => { if (!appuiF) { fn(); return; } if (!apresAppuiF.includes(fn)) apresAppuiF.push(fn); };
 
 // ── LES MOTS (fr, en, es, it, de — la langue du navigateur, comme vrm-ui.js) ──
 // 7 déc. (« fait une intermediaire ») : la PETITE (« VRM Kops », paquet-kops.js posé avant ce script par
@@ -88,6 +158,27 @@ const MOTS = {
   p_deconnecte: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
   // 5.594 (10 déc., « Extension magnifique ») : la page de connexion dit en UNE phrase à quoi sert l'extension, UN bouton.
   cx6_phrase: { fr: "Connecte l’extension à ton compte VRM.", en: 'Connect the extension to your VRM account.', es: 'Conecta la extensión a tu cuenta VRM.', it: 'Collega l’estensione al tuo account VRM.', de: 'Verbinde die Erweiterung mit deinem VRM-Konto.' },
+  // 29 déc. (revue) : le diagnostic des favoris (popup.html, parcours-popup.js) dans les 5 langues.
+  pd_details: { fr: 'Détails', en: 'Details', es: 'Detalles', it: 'Dettagli', de: 'Details' },
+  pd_titre: { fr: 'Diagnostic des favoris', en: 'Favourites diagnostic', es: 'Diagnóstico de favoritos', it: 'Diagnostica dei preferiti', de: 'Favoriten-Diagnose' },
+  pd_p1: { fr: 'Enregistre ton parcours : cloche → notification → conversation. Aucun clic automatique, aucune saisie ni contenu de message enregistré.', en: 'Record your path: bell → notification → conversation. No automatic click, no typing and no message content recorded.', es: 'Graba tu recorrido: campana → notificación → conversación. Ningún clic automático, ni texto escrito ni contenido de mensaje grabado.', it: 'Registra il tuo percorso: campanella → notifica → conversazione. Nessun clic automatico, nessuna digitazione né contenuto dei messaggi registrato.', de: 'Zeichne deinen Weg auf: Glocke → Benachrichtigung → Unterhaltung. Kein automatischer Klick, keine Eingabe und kein Nachrichteninhalt wird gespeichert.' },
+  pd_p2: { fr: 'Un seul onglet Vinted, trois minutes maximum. Rapport local, effaçable, sans envoi à VRM. Le rapport expire 30 minutes après le démarrage, à la prochaine consultation.', en: 'One Vinted tab only, three minutes at most. Local report, erasable, never sent to VRM. The report expires 30 minutes after the start, at the next look.', es: 'Una sola pestaña de Vinted, tres minutos como máximo. Informe local, borrable, sin envío a VRM. El informe caduca 30 minutos después del inicio, en la siguiente consulta.', it: 'Una sola scheda Vinted, tre minuti al massimo. Rapporto locale, cancellabile, mai inviato a VRM. Il rapporto scade 30 minuti dopo l’avvio, alla consultazione successiva.', de: 'Nur ein Vinted-Tab, höchstens drei Minuten. Lokaler, löschbarer Bericht, nie an VRM gesendet. Der Bericht verfällt 30 Minuten nach dem Start, beim nächsten Aufruf.' },
+  pd_demarrer: { fr: 'Enregistrer le parcours', en: 'Record the path', es: 'Grabar el recorrido', it: 'Registra il percorso', de: 'Weg aufzeichnen' },
+  pd_arreter: { fr: 'Arrêter et voir le rapport', en: 'Stop and see the report', es: 'Detener y ver el informe', it: 'Ferma e vedi il rapporto', de: 'Stoppen und Bericht ansehen' },
+  pd_label: { fr: 'Rapport à consulter avant partage', en: 'Report to read before sharing', es: 'Informe para leer antes de compartir', it: 'Rapporto da leggere prima di condividerlo', de: 'Bericht vor dem Teilen lesen' },
+  pd_aria: { fr: 'Rapport du parcours Vinted', en: 'Vinted path report', es: 'Informe del recorrido de Vinted', it: 'Rapporto del percorso Vinted', de: 'Bericht des Vinted-Wegs' },
+  pd_copier: { fr: 'Copier le rapport', en: 'Copy the report', es: 'Copiar el informe', it: 'Copia il rapporto', de: 'Bericht kopieren' },
+  pd_effacer: { fr: 'Effacer le rapport', en: 'Erase the report', es: 'Borrar el informe', it: 'Cancella il rapporto', de: 'Bericht löschen' },
+  pd_en_cours: { fr: 'Enregistrement en cours. Ferme cette fenêtre et ouvre la cloche puis le favori sur Vinted.', en: 'Recording. Close this window, then open the bell and the favourite on Vinted.', es: 'Grabación en curso. Cierra esta ventana y abre la campana y luego el favorito en Vinted.', it: 'Registrazione in corso. Chiudi questa finestra e apri la campanella, poi il preferito su Vinted.', de: 'Aufzeichnung läuft. Schließe dieses Fenster und öffne auf Vinted die Glocke, dann den Favoriten.' },
+  pd_arrete: { fr: 'Enregistrement arrêté · {n} étapes. Lis le rapport avant de le copier.', en: 'Recording stopped · {n} steps. Read the report before copying it.', es: 'Grabación detenida · {n} pasos. Lee el informe antes de copiarlo.', it: 'Registrazione fermata · {n} passaggi. Leggi il rapporto prima di copiarlo.', de: 'Aufzeichnung gestoppt · {n} Schritte. Lies den Bericht, bevor du ihn kopierst.' },
+  pd_ouvre: { fr: 'Ouvre Vinted dans l’onglet actif, puis démarre.', en: 'Open Vinted in the active tab, then start.', es: 'Abre Vinted en la pestaña activa y luego empieza.', it: 'Apri Vinted nella scheda attiva, poi avvia.', de: 'Öffne Vinted im aktiven Tab und starte dann.' },
+  pd_muet: { fr: 'L’extension n’a pas répondu. Aucun démarrage confirmé.', en: 'The extension did not answer. No start confirmed.', es: 'La extensión no respondió. Ningún inicio confirmado.', it: 'L’estensione non ha risposto. Nessun avvio confermato.', de: 'Die Erweiterung hat nicht geantwortet. Kein Start bestätigt.' },
+  pd_indispo: { fr: 'Le rapport local est indisponible.', en: 'The local report is unavailable.', es: 'El informe local no está disponible.', it: 'Il rapporto locale non è disponibile.', de: 'Der lokale Bericht ist nicht verfügbar.' },
+  pd_navigateur: { fr: 'Ce navigateur ne permet pas cette commande.', en: 'This browser does not allow this command.', es: 'Este navegador no permite este comando.', it: 'Questo browser non consente questo comando.', de: 'Dieser Browser erlaubt diesen Befehl nicht.' },
+  pd_verif: { fr: 'Vérification…', en: 'Checking…', es: 'Comprobando…', it: 'Verifica…', de: 'Wird geprüft…' },
+  pd_pas_confirme: { fr: 'Le rapport local n’a pas pu être confirmé.', en: 'The local report could not be confirmed.', es: 'No se pudo confirmar el informe local.', it: 'Non è stato possibile confermare il rapporto locale.', de: 'Der lokale Bericht konnte nicht bestätigt werden.' },
+  pd_copie: { fr: 'Rapport copié. Tu peux le partager avec l’assistance VRM.', en: 'Report copied. You can share it with VRM support.', es: 'Informe copiado. Puedes compartirlo con el soporte de VRM.', it: 'Rapporto copiato. Puoi condividerlo con l’assistenza VRM.', de: 'Bericht kopiert. Du kannst ihn mit dem VRM-Support teilen.' },
+  pd_selectionne: { fr: 'Sélectionne puis copie le rapport ci-dessous.', en: 'Select, then copy the report below.', es: 'Selecciona y copia el informe de abajo.', it: 'Seleziona e copia il rapporto qui sotto.', de: 'Markiere den Bericht unten und kopiere ihn.' },
   cx6_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
   cx6_email: { fr: 'Me connecter avec mon e-mail', en: 'Sign in with my e-mail', es: 'Conectarme con mi correo', it: 'Accedi con la mia e-mail', de: 'Mit meiner E-Mail anmelden' },
   cx6_pas_connecte: { fr: 'Pas connecté', en: 'Not connected', es: 'No conectado', it: 'Non connesso', de: 'Nicht verbunden' },
@@ -132,7 +223,7 @@ const MOTS = {
   l_mdp: { fr: 'Me connecter ici, sans ouvrir VRM', en: 'Sign in here, without opening VRM', es: 'Conectarme aquí, sin abrir VRM', it: 'Accedi qui, senza aprire VRM', de: 'Hier anmelden, ohne VRM zu öffnen' },
   b_fourn: { fr: 'Continuer avec {f}', en: 'Continue with {f}', es: 'Continuar con {f}', it: 'Continua con {f}', de: 'Weiter mit {f}' },
   p_fourn: { fr: '{f} s’ouvre dans un nouvel onglet. Connecte-toi : l’onglet se ferme tout seul et l’extension est reliée.', en: '{f} opens in a new tab. Sign in: the tab closes by itself and the extension is linked.', es: '{f} se abre en una pestaña nueva. Inicia sesión: la pestaña se cierra sola y la extensión queda vinculada.', it: '{f} si apre in una nuova scheda. Accedi: la scheda si chiude da sola e l’estensione è collegata.', de: '{f} öffnet sich in einem neuen Tab. Melde dich an: Der Tab schließt sich selbst und die Erweiterung ist verbunden.' },
-  e_fourn: { fr: 'La connexion n’a pas pu démarrer. Réessaie, ou touche « Relier par vrm.center ».', en: 'The sign-in could not start. Try again, or tap “Link through vrm.center”.', es: 'No se pudo iniciar la conexión. Reinténtalo, o toca «Vincular con vrm.center».', it: 'Impossibile avviare l’accesso. Riprova, oppure tocca «Collega tramite vrm.center».', de: 'Die Anmeldung konnte nicht starten. Versuche es erneut oder tippe auf „Über vrm.center verbinden“.' },
+  e_fourn: { fr: 'La connexion n’a pas pu démarrer. Réessaie, ou touche « Se connecter avec VRM ».', en: 'The sign-in could not start. Try again, or tap “Sign in with VRM”.', es: 'No se pudo iniciar la conexión. Reinténtalo, o toca «Conectarse con VRM».', it: 'Impossibile avviare l’accesso. Riprova, oppure tocca «Accedi con VRM».', de: 'Die Anmeldung konnte nicht starten. Versuche es erneut oder tippe auf „Mit VRM anmelden“.' },
   ou: { fr: 'Ou ici, avec :', en: 'Or here, with:', es: 'O aquí, con:', it: 'Oppure qui, con:', de: 'Oder hier, mit:' },
   g_mdp: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
   ph_mail: { fr: 'E-mail du compte VRM', en: 'VRM account e-mail', es: 'Correo de la cuenta VRM', it: 'E-mail dell’account VRM', de: 'E-Mail des VRM-Kontos' },
@@ -147,7 +238,7 @@ const MOTS = {
   e_mail: { fr: 'Tape l’e-mail de ton compte VRM.', en: 'Type the e-mail of your VRM account.', es: 'Escribe el correo de tu cuenta VRM.', it: 'Scrivi l’e-mail del tuo account VRM.', de: 'Gib die E-Mail deines VRM-Kontos ein.' },
   e_pw: { fr: 'Tape ton mot de passe VRM.', en: 'Type your VRM password.', es: 'Escribe tu contraseña de VRM.', it: 'Scrivi la tua password VRM.', de: 'Gib dein VRM-Passwort ein.' },
   e_forme: { fr: 'Cet e-mail n’a pas la bonne forme (exemple : prenom@exemple.fr).', en: 'This e-mail is not valid (example: name@example.com).', es: 'Este correo no es válido (ejemplo: nombre@ejemplo.es).', it: 'Questa e-mail non è valida (esempio: nome@esempio.it).', de: 'Diese E-Mail ist ungültig (Beispiel: name@beispiel.de).' },
-  e_muet: { fr: 'L’extension n’a pas répondu. Réessaie dans un instant, ou touche « Relier par vrm.center ».', en: 'The extension did not answer. Try again in a moment, or tap “Link through vrm.center”.', es: 'La extensión no respondió. Reinténtalo en un momento, o toca «Vincular con vrm.center».', it: 'L’estensione non ha risposto. Riprova tra poco, oppure tocca «Collega tramite vrm.center».', de: 'Die Erweiterung hat nicht geantwortet. Versuche es gleich noch einmal oder tippe auf „Über vrm.center verbinden“.' },
+  e_muet: { fr: 'L’extension n’a pas répondu. Réessaie dans un instant, ou touche « Se connecter avec VRM ».', en: 'The extension did not answer. Try again in a moment, or tap “Sign in with VRM”.', es: 'La extensión no respondió. Reinténtalo en un momento, o toca «Conectarse con VRM».', it: 'L’estensione non ha risposto. Riprova tra poco, oppure tocca «Accedi con VRM».', de: 'Die Erweiterung hat nicht geantwortet. Versuche es gleich noch einmal oder tippe auf „Mit VRM anmelden“.' },
   mfa_titre: { fr: 'Double vérification', en: 'Two-step verification', es: 'Verificación en dos pasos', it: 'Verifica in due passaggi', de: 'Zwei-Schritt-Bestätigung' },
   mfa_texte: { fr: 'Tape les 6 chiffres de ton application d’authentification.', en: 'Type the 6 digits from your authenticator app.', es: 'Escribe las 6 cifras de tu aplicación de autenticación.', it: 'Digita le 6 cifre della tua app di autenticazione.', de: 'Gib die 6 Ziffern aus deiner Authenticator-App ein.' },
   mfa_valider: { fr: 'Valider le code', en: 'Confirm the code', es: 'Validar el código', it: 'Conferma il codice', de: 'Code bestätigen' },
@@ -160,6 +251,7 @@ const MOTS = {
   v_attente: { fr: 'Vérification anti-robot…', en: 'Anti-robot check…', es: 'Verificación antirobot…', it: 'Verifica anti-robot…', de: 'Anti-Roboter-Prüfung…' },
   v_case: { fr: 'Coche la case de la vérification, puis réessaie.', en: 'Tick the check box, then try again.', es: 'Marca la casilla de la verificación y vuelve a intentarlo.', it: 'Spunta la casella della verifica, poi riprova.', de: 'Setze das Häkchen der Prüfung und versuche es erneut.' },
   v_titre: { fr: 'Vérification anti-robot', en: 'Anti-robot check', es: 'Verificación antirobot', it: 'Verifica anti-robot', de: 'Anti-Roboter-Prüfung' },
+  maj_rouvre: { fr: 'Rouvre cette fenêtre.', en: 'Reopen this window.', es: 'Vuelve a abrir esta ventana.', it: 'Riapri questa finestra.', de: 'Öffne dieses Fenster erneut.' },
   e_captcha: { fr: 'La vérification anti-robot ne se charge pas : désactive un bloqueur pour vrm.center, ou touche « Relier par vrm.center ».', en: 'VRM asks for a check this window cannot show: tap “Link through vrm.center”.', es: 'VRM pide una verificación que esta ventana no puede mostrar: toca «Vincular con vrm.center».', it: 'VRM chiede una verifica che questa finestra non può mostrare: tocca «Collega tramite vrm.center».', de: 'VRM verlangt eine Prüfung, die dieses Fenster nicht anzeigen kann: tippe auf „Über vrm.center verbinden“.' },
 };
 const LANGUE = (() => { try { const l = globalThis.VRM_UI && globalThis.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} return 'fr'; })();
@@ -224,10 +316,21 @@ function rendre(e) {
   // Le formulaire n'est jamais redessiné par une relecture du même état (le texte tapé serait
   // perdu) : seule la phrase change.
   if ((etat === 'deconnecte' || etat === 'expiree') && box.getAttribute('data-rendu') === etat && document.getElementById('mdpForm')) {
-    const ph = box.querySelector('[data-etat-phrase]'); if (ph) ph.textContent = phraseDeconnecte(e);
+    // 29 déc. (revue) : la MÊME ligne que le rendu complet (texte, `fort`, `data-cx-etat3`), jamais une autre phrase pour le même état.
+    const ph = box.querySelector('[data-etat-phrase]');
+    if (ph) { const echec = !!e.attenteExpiree && !e.voulue && etat === 'deconnecte'; ph.textContent = echec ? T('cx_echec') : etat === 'expiree' ? phraseDeconnecte(e) : T('cx6_pas_connecte'); ph.classList.toggle('fort', etat === 'expiree' || echec); ph.setAttribute('data-cx-etat3', etat === 'expiree' ? 'expiree' : 'pas-connecte'); }
     clearTimeout(minuterie);
     return;
   }
+  // 29 déc. (revue) : connectée sans session Vinted, la relecture des 4 s ne redessine RIEN si rien n'a changé (le bouton
+  //    « Autoriser VRM à lire le suivi… » et sa réponse restent, aucun message en plus au fond) ; elle continue de guetter.
+  const sigRendu = etat === 'connecte' ? JSON.stringify([e.email || '', e.vinted || null, e.message || '', reussi]) : '';
+  if (sigRendu && box.getAttribute('data-rendu') === 'connecte' && box.__sigRendu === sigRendu) {
+    clearTimeout(minuterie);
+    if (!PETITE && !(e.vinted && e.vinted.login)) minuterie = setTimeout(() => charger(), 4000);
+    return;
+  }
+  box.__sigRendu = sigRendu;
   box.setAttribute('data-rendu', etat);
   const compte = (e.email ? rangee(T('cx6_connecte'), e.email, 'data-compte-vrm') : '') + (PETITE ? '' : rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted'));
   let html = '';
@@ -335,7 +438,7 @@ try {
     if (o && o.etat === 'mfa') { oauthEnCours = ''; const b = document.getElementById('auth'); if (b && b.querySelector('#mdpForm') && !b.querySelector('[data-mfa]')) poserMfa(b); }   // 5.460
     if (o && o.etat === 'erreur' && oauthEnCours) { oauthEnCours = ''; const err = document.getElementById('authErr'); if (err) { err.textContent = o.message || T('e_fourn'); err.hidden = false; err.classList.remove('info'); } }
     if (REPARER || CARTE) return;
-    if (ch.vrmSession || ch.vrmLiaison || ch.vrmRenouv || ch.vrmDeconnexionVoulue) { clearTimeout(minuterie); minuterie = setTimeout(() => charger(), 150); }
+    if (ch.vrmSession || ch.vrmLiaison || ch.vrmRenouv || ch.vrmDeconnexionVoulue) { clearTimeout(minuterie); minuterie = setTimeout(() => quandRelache(charger), 150); }
   });
 } catch (_) {}
 
@@ -447,7 +550,8 @@ async function lireAccueilFenetre() {
   b.querySelectorAll('[data-ac-connecter]').forEach((x) => x.addEventListener('click', seConnecter));
 }
 // (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
-function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }, 400); }
+function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => quandRelache(relireAccueilF), 400); }
+function relireAccueilF() { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }
 const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
 async function rendreBilans() {
   const b = document.getElementById('bilanBox'); if (!b) return;
@@ -459,25 +563,36 @@ async function rendreBilans() {
     const val = n === null || x.maj === null ? T(x.pasSu === 'premiere' ? 'bl_premiere' : 'bl_pas_su') : T('bl_ligne', { n, m: x.maj || 0 });
     const an = Array.isArray(x.anomalies) && x.anomalies.length ? ' · ' + (x.anomalies.length === 1 ? T('bl_anom1') : T('bl_anom', { n: x.anomalies.length })) : '';
     // Deux lignes : la source et l'heure, puis la phrase entière (jamais coupée par « … »).
-    return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), heure(Number(x.at) || Date.now()), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
+    return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), quandBilan(Number(x.at)), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
   }).join('');
   poserHtml(b, `<div class="groupe"><div class="rangee"><span class="lab fort">${esc(T('bl_titre'))}</span></div>${lignes}</div>`);
 }
+// 29 déc. (revue) : un bilan d'un autre jour (heure de Paris) porte sa date — jamais « 14:32 » pour une lecture d'il y a 3 jours ;
+//    sans date, « — » (jamais « maintenant »).
+function quandBilan(t) {
+  if (!(t > 0)) return '—';
+  const jour = (x) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(x)); } catch (_) { return new Date(x).toDateString(); } };
+  if (jour(t) === jour(Date.now())) return heure(t);
+  let d = ''; try { d = new Date(t).toLocaleDateString(LANGUE === 'en' ? 'en-GB' : LANGUE, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { d = jour(t); }
+  return d + ' · ' + heure(t);
+}
 let kopsMinut = null;
+// 29 déc. (revue) <rendu-garde-regle> : la carte Kops se relit toutes les 5 s par le rendu qui garde les boutons (poserHtml),
+//    après le relâché (quandRelache) ; les clics passent par la carte (un seul gestionnaire, jamais un bouton remplacé sous le doigt).
+const rendreKopsTic = () => rendreKops();
 async function rendreKops(quoi, extra) {
   const b = document.getElementById('kopsBox'); if (!b) return;
   const r = quoi === 'lancer' ? (await demander('tiersParcours', { quoi: 'lancer' }, 8000), await demander('tiers', { quoi: 'etat' }, 6000)) : await demander('tiers', Object.assign({ quoi: quoi || 'etat' }, extra || {}), 6000);
-  clearTimeout(kopsMinut); kopsMinut = setTimeout(() => rendreKops(), 5000);
-  if (!r || !r.ok) { b.innerHTML = `<div class="groupe">${phrase(T('kp_pas_su'), 'geste')}</div>`; return; }
+  clearTimeout(kopsMinut); kopsMinut = setTimeout(() => quandRelache(rendreKopsTic), 5000);
+  if (!b.onclick) b.onclick = (ev) => { const x = ev.target && ev.target.closest ? ev.target.closest('[data-kops-mode], [data-kops-tout]') : null; if (!x || x.disabled) return; if (x.hasAttribute('data-kops-tout')) { x.disabled = true; rendreKops('lancer'); } else rendreKops('mode', { mode: x.getAttribute('data-kops-mode') }); };
+  if (!r || !r.ok) { poserHtml(b, `<div class="groupe">${phrase(T('kp_pas_su'), 'geste')}</div>`); return; }
   const lit = r.lecteur === 'moi' ? phrase(T('kp_moi'), 'ok') : r.lecteur === 'autre' ? phrase(T('kp_autre'), '') : phrase(T('kp_personne'), 'geste');
   const pc = r.parcours && r.parcours.etat === 'marche' ? rangee(T('kp_titre'), T('kp_lecture', { l: r.parcours.lus || 0 }), 'data-kops-lecture') : '';
   const n = rangee(T('kp_titre'), T('kp_n', { a: Number(r.achats) || 0, c: Number(r.comptes) || 0 }), 'data-kops-n');
   const mode = ['auto', 'ouverture', 'eteint'].map((m) => `<button class="lien${r.mode === m ? ' fort' : ''}" type="button" data-kops-mode="${m}" aria-pressed="${r.mode === m ? 'true' : 'false'}">${esc(T('kp_' + m))}</button>`).join('');
-  b.innerHTML = `<div class="groupe" data-kops-lecteur="${esc(r.lecteur || '')}">${lit}${r.deco ? phrase(T('kp_deco'), 'geste') : ''}${pc || n}</div>
+  poserHtml(b, `<div class="groupe" data-kops-lecteur="${esc(r.lecteur || '')}">${lit}${r.deco ? phrase(T('kp_deco'), 'geste') : ''}${pc || n}</div>
     ${r.lecteur === 'moi' && r.mode !== 'eteint' && !(r.parcours && r.parcours.etat === 'marche') ? `<button class="plein" type="button" data-kops-tout>${esc(T('kp_tout'))}</button>` : ''}
-    <div class="actions">${mode}</div>`;
-  b.querySelectorAll('[data-kops-mode]').forEach((x) => x.addEventListener('click', () => rendreKops('mode', { mode: x.getAttribute('data-kops-mode') })));
-  const t = b.querySelector('[data-kops-tout]'); if (t) t.addEventListener('click', () => { t.disabled = true; rendreKops('lancer'); });
+    <div class="actions">${mode}</div>`);
 }
 async function ouvrirPanneauPuisFermer() {
   const t = await ongletDeDepart().catch(() => null);
@@ -819,18 +934,20 @@ function montrerMiseAJour() {
       try { void chrome.runtime.lastError; } catch (_) {}
       // 5.613 : aussi quand la configuration distante dit CETTE version trop ancienne pour une capacité (`depassees`).
       const depassee = Array.isArray(m && m.depassees) && m.depassees.length > 0;
-      if (!m || !m.ok || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET_FENETRE.includes(String(m.lien || ''))) return;
+      if (!m || !m.ok || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !(LIENS_PAQUET_FENETRE.includes(String(m.lien || '')) || /^https:\/\/vrm\.center\/versions\/VRM-extension-\d+\.\d+\.\d+\.zip$/.test(String(m.lien || '')))) return;
       const orion = m.paquet === 'orion';   // 5.691 (`etatunique`) : le PAQUET dit par le fond — un ordinateur n'a jamais le pas à pas d'Orion
       const bloc = document.createElement('section');
       bloc.className = 'maj';
       bloc.setAttribute('data-maj', String(m.servie || ''));
       if (depassee) bloc.setAttribute('data-maj-depassee', m.depassees.join(','));
-      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = (depassee ? 'Extension dépassée · mise à jour nécessaire' : 'Nouvelle version disponible') + (m.servie ? ' · ' + String(m.servie) : '');
+      // (28 déc., relecture Web Store) les textes du panneau (vrm-ui.js `c_maj*`), dans SA langue : plus de français en dur.
+      const TU = (k, v) => { try { return globalThis.VRM_UI.T(k, v); } catch (_) { return ''; } };
+      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = depassee ? TU('c_maj_depassee') + (m.servie ? ' · ' + String(m.servie) : '') : TU('c_maj', { v: String(m.servie || '') }).trim();
       const a = document.createElement('a');
       a.href = m.lien; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('download', ''); a.setAttribute('data-maj-telecharger', '');
-      a.textContent = 'Mettre à jour';   // 5.613 : le mot du bouton (il télécharge le paquet servi)
+      a.textContent = TU('c_maj_b');   // 5.613 : le mot du bouton (il télécharge le paquet servi)
       const ol = document.createElement('ol');
-      for (const x of (orion ? ['Touche « Télécharger ».', 'Fichiers : touche le zip, puis Orion → Extensions → + → le dossier VRM-Orion.', 'Rouvre cette fenêtre.'] : ['Ouvre le fichier téléchargé : il se dézippe.', 'Remplace l’ancien dossier VRM par le nouveau.', 'chrome://extensions → ⟳ sur VRM.'])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
+      for (const x of (orion ? [TU('c_maj_orion1'), TU('c_maj_orion2'), T('maj_rouvre')] : [TU('c_maj_chrome1'), TU('c_maj_chrome2'), TU('c_maj_chrome3')])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
       bloc.append(t, a, ol);
       const tete = document.getElementById('tete');
       if (tete && tete.parentNode) tete.parentNode.insertBefore(bloc, tete.nextSibling); else document.body.prepend(bloc);
@@ -843,7 +960,7 @@ function montrerMiseAJour() {
 // Pas répondu ⇒ aucun jeton ne part ; « Refuser » ⇒ fonctions du serveur éteintes.
 async function montrerAccordJetons() {
   const r = await demander('accordJetons', { lire: true }, 5000);
-  if (!r || !r.ok) return;                       // pas su ⇒ rien d'affiché
+  if (!r || !r.ok || r.connecte === false) { const b0 = document.getElementById('accord-jetons'); if (b0) b0.remove(); return; }   // pas su, ou pas connecté à VRM (l'accord est celui d'un compte VRM) ⇒ rien d'affiché
   const choix = r.choix === 'oui' || r.choix === 'non' ? r.choix : null;
   let bloc = document.getElementById('accord-jetons');
   if (!bloc) {
@@ -853,20 +970,21 @@ async function montrerAccordJetons() {
     const auth = document.getElementById('auth');
     if (auth && auth.parentNode) auth.parentNode.insertBefore(bloc, auth.nextSibling); else document.body.appendChild(bloc);
   }
-  bloc.setAttribute('data-accord-jetons', choix || 'aucun');
+  bloc.setAttribute('data-accord-jetons', choix || 'aucun'); if (choix === 'non') bloc.setAttribute('data-jetons-efface', r.efface === true ? 'oui' : 'non'); else bloc.removeAttribute('data-jetons-efface');
   const t = document.createElement('div'); t.style.fontWeight = '600';
-  t.textContent = choix === 'oui' ? 'Session Vinted partagée avec VRM' : choix === 'non' ? 'Session Vinted gardée ici' : 'Partager ta session Vinted avec VRM ?';
+  const TJ = (k) => { try { return globalThis.VRM_UI.T(k); } catch (_) { return ''; } };   // (27 déc.) les mêmes textes que le panneau, dans SA langue
+  t.textContent = TJ(choix === 'oui' ? 'jt_partagee' : choix === 'non' ? 'jt_gardee' : 'jt_titre');
   const d = document.createElement('div'); d.className = 'gris';
   // (24 déc., Chrome Web Store) dire CE qui part, OÙ, POURQUOI, avant l'accord ; le lien vers la page de confidentialité.
   // (24 déc., banc extension-sobre S4) une phrase courte visible ; CE qui part, OÙ et POURQUOI sous « Pourquoi ? » (§7, ≤ 8 mots).
-  d.textContent = choix === 'non' ? 'Fonctions du serveur éteintes.' : choix === 'oui' ? 'Pour agir depuis l’app.' : 'Rien ne part sans ton accord.';
+  d.textContent = TJ(choix === 'non' ? (r.efface === true ? 'jt_efface' : 'jt_pas_efface') : choix === 'oui' ? 'jt_d_oui' : 'jt_d_rien');
   d.setAttribute('data-jetons-quoi', '');
   if (choix !== 'non') {
     const pq = document.createElement('details'); pq.setAttribute('data-jetons-pourquoi', '');
-    const sm = document.createElement('summary'); sm.textContent = 'Pourquoi ?'; sm.style.minHeight = '44px'; sm.style.cursor = 'pointer';
+    const sm = document.createElement('summary'); sm.textContent = TJ('jt_pourquoi'); sm.style.minHeight = '44px'; sm.style.cursor = 'pointer';
     const tx = document.createElement('div');
-    tx.textContent = choix === 'oui' ? 'Tes jetons de connexion Vinted sont dans ton espace VRM, pour agir depuis l’app. ' : 'Tes jetons de connexion Vinted iront dans ton espace VRM, pour agir depuis l’app. ';
-    const a = document.createElement('a'); a.href = 'https://vrm.center/legal/extension.html'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Confidentialité'; tx.appendChild(a);
+    tx.textContent = TJ(choix === 'oui' ? 'jt_p_oui' : 'jt_p_non') + ' ';
+    const a = document.createElement('a'); a.href = 'https://vrm.center/legal/extension.html'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = TJ('jt_conf'); tx.appendChild(a);
     pq.append(sm, tx); d.appendChild(pq);
   }
   const boutons = [];
@@ -874,14 +992,14 @@ async function montrerAccordJetons() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lien'; b.textContent = texte; b.setAttribute('data-accord-jetons-choix', val);
     b.addEventListener('click', async () => {
       boutons.forEach((x) => { x.disabled = true; });
-      const ok = await demander('accordJetons', { choix: val }, 5000);
-      if (!ok || !ok.ok) { d.textContent = 'Pas noté. Réessaie dans un moment.'; boutons.forEach((x) => { x.disabled = false; }); return; }
+      const ok = await demander('accordJetons', { choix: val }, 20000);
+      if (!ok || !ok.ok) { d.textContent = TJ('jt_ko'); boutons.forEach((x) => { x.disabled = false; }); return; }
       montrerAccordJetons();
     });
     boutons.push(b); return b;
   };
-  if (choix !== 'oui') bouton('Autoriser', 'oui');
-  if (choix !== 'non') bouton(choix === 'oui' ? 'Retirer l’accord' : 'Refuser', 'non');
+  if (choix !== 'oui') bouton(TJ('jt_oui'), 'oui');
+  if (choix !== 'non') bouton(TJ(choix === 'oui' ? 'jt_retirer' : 'jt_non'), 'non');
   bloc.replaceChildren(t, d, ...boutons);
 }
 

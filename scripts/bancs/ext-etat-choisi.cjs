@@ -23,7 +23,7 @@ let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '
         cb(r); })); }; });
   const R = (f, a) => pg.evaluate(new Function('a', `const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s), qq = (s) => [...r.querySelectorAll(s)]; return (${f})(a);`), a);
   const clic = (s) => R("(s) => { const e = q(s); if (!e) return false; e.click(); return !e.disabled; }", s), att = (n) => pg.waitForTimeout(n);
-  const cap = async (n) => { if (DOS) await pg.screenshot({ path: path.join(DOS, n + '.png') }); };
+  const cap = async (n) => { if (DOS) await pg.screenshot({ path: path.join(DOS, n + '.png'), timeout: 90000 }).catch(() => console.log('ℹ️  capture pas prise : ' + n)); };
   const dernier = (a) => pg.evaluate((a) => window.__S.recu.filter((m) => m.action === a).pop(), a);
   const b = await R("() => { const x = q('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; }"); await pg.mouse.move(...b); await pg.mouse.click(...b); await att(800);
   if (!(await clic('[data-onglet-b="publier"]'))) { await clic('[data-onglet-b="annonces"]'); await att(500); await clic('[data-onglet-b="publier"]'); } await att(400);
@@ -34,7 +34,7 @@ let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '
   const ph = await photosInventees(pg, 2, 4);
   await pg.evaluate(async (l) => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vc9]'); const dt = new DataTransfer(); for (const x of l) dt.items.add(new File([Uint8Array.from(atob(x.b), (c) => c.charCodeAt(0))], x.n, { type: 'image/jpeg', lastModified: x.t })); z.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); }, ph.map((p) => ({ b: p.buffer.toString('base64'), n: p.name, t: p.t })));
   for (let i = 0; i < 60 && !(await R("() => !!q('[data-vc9=\"tri\"]')")); i++) await att(250);
-  await R("() => qq('[data-vc9-g=\"ok\"]').forEach((x) => x.click())"); await att(150); await clic('[data-vc9-valider]'); await att(400);
+  await R("() => qq('[data-vc9-g=\"ok\"]').forEach((x) => x.click())"); await att(150); await clic('[data-vc9-valider]'); await att(400); await clic('[data-vc9-art]'); await att(300);
   ok(((await dernier('vracRanger')) || {}).etatIA.mode === 'toujours', 'E3 le choix du lot est gardé avec la série');
   const etat = () => R("() => (q('[data-fo9-case=\"etat\"][aria-pressed=\"true\"]') || { getAttribute: () => null }).getAttribute('data-v')");
   await clic('[data-vc9-ia]'); await att(500); await cap('03-article-toujours');

@@ -28,7 +28,10 @@ ok(r.valeur.fin&&r.valeur.fin.interrompue&&r.valeur.fin.incertains===1&&r.valeur
 const tx=texteFinFavoris(r.valeur.fin);
 // (24 déc., train ext 18) la forme de la notification de fin de lot (ext. 5.791, api/_lib/fin-lot-textes.js) : le titre porte
 // les envoyés, le corps les non envoyés, les « à vérifier » et l'interruption — les mêmes faits qu'avant, aucun de moins.
-ok(/^Favoris\s*:\s*0 message envoyé$/.test(tx.title)&&/^1 non envoyé(?=\s|:|$)/.test(tx.body)&&/1 à vérifier/.test(tx.body)&&/interrompue/.test(tx.body),'texte : '+tx.title+' — '+tx.body);
+// (28 déc., Julien : « tu me dis que tous les messages ont été envoyés ») le titre dit le total de la série (« 0 message envoyé sur 3 ») ;
+// le favori resté en file quand Vinted a ARRÊTÉ la série compte dans les « non envoyés », avec la raison de l'arrêt (api/_lib/fin-lot-textes.js) :
+// 1 refusé + 1 resté = 2 non envoyés, 1 à vérifier — 0 + 2 + 1 = 3, le total.
+ok(/^Favoris\s*:\s*0 message envoyé sur 3$/.test(tx.title)&&/^2 non envoyés\s*:\s*vérification anti-robot/.test(tx.body)&&/1 à vérifier/.test(tx.body)&&/interrompue/.test(tx.body),'texte : '+tx.title+' — '+tx.body);
 // (19 déc.) la forme voulue par Julien : « 23 messages envoyés aux favoris, 2 non envoyés » (le total = envoyés + non envoyés + à vérifier + interrompus).
 ok(PUSH_DEFAUT.favoris===true,'catégorie « favoris » activée par défaut');
 console.log(n+' contrôles de la fin de file réussis');

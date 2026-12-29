@@ -1,0 +1,128 @@
+[
+ {
+  "titre": "« Retiré » sur un colis non relié : le nombre « À retirer » ne baisse pas et un autre achat réapparaît",
+  "gravite": "bloquant",
+  "scenario": "Un colis avec code n'est relié à aucun achat (cas courant). VRM compte ce colis une fois et met de côté un achat du même compte que Vinted dit prêt au point relais, en supposant que c'est le même carton. Le vendeur glisse « Retiré » : la carte part, mais l'achat mis de côté redevient aussitôt compté. L'onglet, Aujourd'hui et le widget affichent le même nombre qu'avant, et une carte « Prêt » neuve apparaît pour le carton qu'il a déjà en main. Elle reste jusqu'à ce que Vinted enregistre le retrait et que l'extension relise les achats, sinon jusqu'à 20 jours. Quand l'e-mail Vinted donne le même lieu, une parade existe, mais elle tombe dès que l'extension relit la liste et que Vinted dit encore « déposé ».",
+  "ou": "src/ecrans/Comptabilite.jsx:23497 (retirerRelais), environ 10440 (orphelins de pretsVinted) et environ 10050 (finApresLecture) ; src/colis/pretsVinted.js:46-75",
+  "preuve": "`orphelins` est construit depuis `emailList`, d'où un colis coché est exclu (isColisEnAttente). `retirerRelais` n'appelle que `markCollected(t)` et ne marque pas l'achat porté par `avec`. J'ai exécuté pretsVinted avec 2 achats prêts : 2 cartes non reliées donnent un total de 2 ; 1 retirée donne 1 + 1 = 2 ; les 2 retirées donnent 0 + 2 = 2. La parade `finApresLecture` exige une fin postérieure à la dernière lecture, donc une relecture l'annule.",
+  "correction": "Garder comme orphelins les colis non reliés cochés « Retiré » (ou finis) tant que Vinted n'a pas confirmé : chacun continue d'absorber un achat du même compte, qui passe en « À confirmer » ou « à vérifier », hors du compte. Pour le témoin coché, ne plus comparer à l'heure de la dernière lecture.",
+  "verdict": {
+   "i": 0,
+   "verdict": "confirme",
+   "raison": "Les orphelins viennent d'emailList, dont isColisEnAttente exclut un colis coché. retirerRelais n'appelle que markCollected. txCoches ne couvre que les lignes cochées reliées à une commande par identité, donc pas ce colis. `x.avec` ne sert qu'à l'affichage. L'achat absorbé redevient donc compté (total = emailList + extra + prets21.n). La seule parade, txDoutes via noterProbable/finApresLecture, demande une moitié d'e-mail Vinted au même point et une fin postérieure à la dernière lecture : elle tombe à la relecture suivante."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "« Retiré » touché par erreur ne se rattrape plus après 6 secondes : le colis et son code disparaissent",
+  "gravite": "bloquant",
+  "scenario": "Sur iPhone, le vendeur glisse la mauvaise carte. La pilule « Annuler » dure 6 s. Ensuite, aucun écran ne permet de remettre le colis « à retirer ». Un colis non relié à un achat n'est même plus visible : l'onglet « Retirés » ne liste que des achats. Le code et le QR sont perdus à l'écran alors que le colis attend encore au point.",
+  "ou": "src/ecrans/Comptabilite.jsx:10421 (listes vidées), 30643-30711 (boutons « Remettre » jamais rendus) ; src/achats/ongletsAchats.js:47 (achatsRetires)",
+  "preuve": "`attente.splice(0, attente.length); attenteMail.splice(0, attenteMail.length);` vide toujours les deux listes. Les seuls boutons qui appellent `unmarkCollected` et `unmarkPickupDone` sont sous `pickupUnion.attenteMail.length>0` et `pickupUnion.attente.length>0`, donc du code mort. Un grep ne trouve aucun autre appel dans src. `achatsRetires` ignore tout ce qui n'a pas de `ligne` d'achat.",
+  "correction": "Ajouter « Remettre à retirer » sur la carte ou la fiche d'un retrait dont la source est « clic ». Montrer dans « Retirés » les colis cochés sans achat relié (transporteur, code, n°), avec le même bouton.",
+  "verdict": {
+   "i": 1,
+   "verdict": "confirme",
+   "raison": "attente et attenteMail sont vidées sans condition par `splice(0)` dans pickupUnion. Les boutons « Remettre » (unmarkCollected, unmarkPickupDone) ne sont rendus que si ces listes ne sont pas vides, et ces fonctions n'ont aucun autre appel. L'écran hors ligne sait démarquer, mais seulement hors réseau. Une fois la pilule de 6 s partie, aucun geste normal ne remet le colis, et un colis sans achat relié n'apparaît pas dans « Retirés »."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "Un retour d'achat terminé reste « À renvoyer » pour toujours",
+  "gravite": "bloquant",
+  "scenario": "L'acheteur ouvre un retour, reçoit le bordereau, puis s'arrange avec le vendeur. Vinted passe la commande à « Commande finalisée ». VRM garde la carte « À renvoyer », date dépassée, dans Achats › Retours et dans Aujourd'hui, et la compte dans l'onglet. Même chose si la commande dit « Commande annulée ». Aucun bouton de la carte ne permet de la clore. Marquer « Déposé » ne la fait pas partir non plus.",
+  "ou": "src/retoursAchat.js (remboursement, étape, retourPerime, classerRetoursAchat) ; api/_lib/suivi-colis.js:195-228 ; src/achats/troisEtats.js (caseDeTuile)",
+  "preuve": "Seuls un e-mail de remboursement ou un statut /rembours/ ferment une carte ; « finalisée » et « annulée » ne sont jamais lus. J'ai exécuté retoursAchat avec une limite passée de 60 jours et un PDF : pour « Commande finalisée » et « Commande annulée », le résultat est `actifs:['a-deposer'], perimes:0, anciennes:0`. `retourPerime` rend faux dès qu'il y a `c.pdf` ou `c.depose`, et « Réglé » n'existe que sur les cartes périmées. `txAchatsEnRetour` garde aussi tout n° ayant eu un bordereau, donc l'achat finalisé reste dans la case « retours ».",
+  "correction": "Clore le retour quand la commande est finalisée ou annulée et lue après l'avis ou le bordereau, dans retoursAchat et dans txAchatsEnRetour. Proposer « Réglé » sur toute carte dont la date limite est passée.",
+  "verdict": {
+   "i": 2,
+   "verdict": "confirme",
+   "raison": "Dans retoursAchat, l'étape ne sort de « a-deposer » que par un remboursement, un fait du transporteur, le libellé de suivi ou « Déposé ». « Finalisée » et « annulée » ne sont lues nulle part. retourPerime rend faux dès qu'il y a un pdf ou un dépôt, donc « Réglé » n'est jamais proposé. Ma journée boucle sur retoursClasses.actifs sans limite d'âge. txAchatsEnRetour garde le n° du bordereau, donc caseDeTuile met l'achat finalisé dans « retours ». Nuance : une commande annulée dont l'e-mail de remboursement est lu se ferme bien."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "« Réglé » sur un retour sans nouvelles : l'achat revient en rangée et le nombre de l'onglet ne change pas",
+  "gravite": "important",
+  "scenario": "Dans Achats › Retours, le vendeur touche « Réglé » sur un retour « Sans nouvelles depuis le… ». La carte s'efface, mais le même achat réapparaît juste en dessous en simple rangée. L'onglet « Retours » garde le même nombre et l'achat n'ira jamais dans « Terminés ».",
+  "ou": "src/ecrans/Comptabilite.jsx:14414 (marquerRetourRegle), 9677 (txRetourAchat), 22344-22354 (retoursLitigesAchats), environ 31215 (txRetours) ; src/natif/ecrans/AchatsV3.jsx (nRetoursCase)",
+  "preuve": "`marquerRetourRegle` n'écrit que `vrm_retours_regles`, lu par le seul `classerRetoursAchat`. `txRetours` est bâti sur `txRetourAchat`, qui ignore cette clé. J'ai exécuté le cas (avis relié par conversation, commande finalisée) avant et après « Réglé » : perimes passe de 1 à 0, mais troisCases rend « case retours 1, finalisés 0 » les deux fois. La rangée n'était masquée que parce que la carte portait ce n° (`dejaLitige`).",
+  "correction": "Retirer de `txRetourAchat` et de `txRetours` les n° dont la carte est dans `retoursRegles`, sauf si le statut lu dit encore « Retour initié ».",
+  "verdict": {
+   "i": 3,
+   "verdict": "confirme",
+   "raison": "marquerRetourRegle n'écrit que vrm_retours_regles, lu par le seul classerRetoursAchat. txRetours reste bâti sur txRetourAchat, qui l'ignore. Une fois la carte réglée, son n° quitte retoursLitigesAchats().ids, donc dejaLitige devient faux. L'achat réapparaît en rangée et nRetoursCase reste égal (une carte de moins, une rangée de plus). Cela vaut pour un avis relié à l'achat par sa conversation ; un avis sans achat relié disparaît correctement."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "« Je l'ai retiré » depuis « Relier un achat » ou la sélection du tableau laisse le colis dans « À retirer »",
+  "gravite": "important",
+  "scenario": "Le vendeur relie un achat à une annonce, ouvre le groupe « au point relais » et touche le bouton de retrait. VRM dit « Colis retiré » et l'achat devient reliable. Dans Achats › À retirer et sur le widget, le même colis reste compté avec son code. Il doit le retirer une deuxième fois. C'est pareil avec « Retiré » en sélection multiple dans la vue tableau.",
+  "ou": "src/ecrans/Comptabilite.jsx:35568 (onRetire={markPickupDone}), 9411, 16656 et 31137 (markPickupDoneSerie), boucle emailList environ 9925-10000",
+  "preuve": "Ces gestes n'écrivent que `vinted_pickup_done[transaction]`. La boucle qui construit `emailList` ne teste que `collected` (`isColisEnAttente`) et `finCommandeAchat`, qui ne lit pas `pickupDone`. Dans pickupUnion, `pickupDone` ne sert qu'à `nCoches` (lignes sans e-mail) et à `attente`, vidée ensuite. L'inverse est géré (`txCoches` : colis coché, achat retiré), pas ce sens-là.",
+  "correction": "Dans la boucle des e-mails, sauter (et noter fini) toute ligne dont la commande reliée par identité est dans `pickupDone`. Sinon, faire écrire à ces gestes les clés du colis relié, comme `retirerRelais`.",
+  "verdict": {
+   "i": 4,
+   "verdict": "confirme",
+   "raison": "markPickupDone et markPickupDoneSerie n'écrivent que vinted_pickup_done. La boucle qui remplit emailList teste collected, fins et finCommandeAchat, jamais pickupDone. pickupDone ne filtre que auRelaisVus (cartes Vinted) et les lignes synthétiques (nCoches). La règle finale regle21 ne le lit pas non plus. Un colis connu par un e-mail et relié à cet achat reste donc dans « À retirer ». Un achat sans e-mail de colis sort normalement."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "Au comptoir, « Annuler » dit que c'est fait alors que rien n'est annulé",
+  "gravite": "important",
+  "scenario": "Le vendeur ouvre le code en grand, touche « Retiré », puis voit au bout de 10 s que le commerçant n'a pas trouvé le colis. Le bouton « Annuler » est toujours affiché dans la fenêtre. Il le touche : l'écran revient à « Retiré » comme si le colis attendait encore. Il ferme : le colis a disparu de la liste. Cela touche un colis seul, ou le dernier retiré.",
+  "ou": "src/natif/Guichet.jsx (fonction annuler de GuichetCorps) ; src/gesteAnnulable.js:217-223 et 291-293",
+  "preuve": "À la fin de la pilule (5 à 6 s), `fermer` fait `gestes.delete(id)`. Ensuite `annuler(id)` rend `false`. L'aide `annuler: (id) => { try { _gestes.annuler(id); } catch (_) {} }` ne transmet pas ce résultat, et le Guichet exécute dans tous les cas `delete u[cle]`, ce qui réaffiche le colis non retiré.",
+  "correction": "Transmettre le résultat. Si l'annulation du geste n'est plus possible, écrire l'inverse (`unmarkCollected` ou `unmarkPickupDone`) et ne changer l'affichage qu'après.",
+  "verdict": {
+   "i": 5,
+   "verdict": "confirme",
+   "raison": "Quand la pilule se ferme, `fermer` supprime le geste, puis annuler(id) rend false. L'aide `annuler` de Comptabilite.jsx ignore ce résultat, et GuichetCorps.annuler efface l'état local dans tous les cas. Le bouton reste affiché tant que etat.id existe, sans limite de temps. Le passage automatique au suivant ne concerne pas le dernier colis ni un colis seul. L'écran montre « pas retiré » alors que l'enregistrement reste « retiré »."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "Un achat retiré par son toucher reste « À confirmer » sans limite de temps",
+  "gravite": "important",
+  "scenario": "Le vendeur a touché « Retiré » il y a 80 jours sur un achat d'un compte que l'extension ne relit plus (compte peu ouvert). L'achat reste dans « À confirmer », alors qu'un achat livré passe dans « Retirés » ou « Sûrement finalisés » après 21 jours. C'est la plainte du 22 décembre (« ça fait 3 mois que j'ai reçu les chaussures ») qui revient par un autre chemin.",
+  "ou": "src/achats/ongletsAchats.js:52-67 (partagerOnglets, retireAuPoint)",
+  "preuve": "`confirmer = [...retireAuPoint, ...fin.filter(... && !finaliseProbable)]` : la règle des 21 jours ne s'applique pas à `retireAuPoint`, et `finaliseProbable` exige l'étape 4. J'ai exécuté le même achat de 90 jours, retiré il y a 80 jours : étape 3 (Vinted dit encore « au point ») donne `confirmer: 1` ; étape 4 donne `retires: 1`.",
+  "correction": "Appliquer les mêmes 21 jours à `retireAuPoint`, depuis la date du retrait ou de l'achat, et le ranger alors dans « Retirés ».",
+  "verdict": {
+   "i": 6,
+   "verdict": "confirme",
+   "raison": "retireAuPoint est placé dans `confirmer` sans aucun filtre d'âge. finaliseProbable exige l'étape 4 (attendValidation). etapeAchat ne lit pas pickupDone : un achat encore dit « au point » reste à l'étape 3, ou passe « à vérifier » si la lecture est vieille, et ces deux cas entrent dans retireAuPoint. preuveDuRetrait rend la date du clic sans limite. Tant que le compte n'est pas relu, l'achat reste donc dans « À confirmer »."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "Chercher dans « Annulés » ou « Retours » ne filtre presque rien",
+  "gravite": "important",
+  "scenario": "Dans Achats › Annulés, le vendeur tape « manteau » dans la recherche. La liste principale ne bouge pas : tous les annulés restent affichés. Dans « Retours », les cartes ne réagissent pas non plus. Dans « Tous », les achats annulés restent tous sous les résultats. Il croit que la recherche est en panne.",
+  "ou": "src/natif/ecrans/AchatsV3.jsx (garderBloc, garderRetours, bloc, blocRetours, contenuTous) ; src/natif/ecrans/AnnulesRetours.jsx (garder)",
+  "preuve": "`garderBloc` et `garderRetours` sont faits de tous les `P.annules` et `P.retours`, sans `.filter(trouve)`, et passés à `argent({ garder })`. AnnulesRetours ne filtre que par ces n°. Seul `horsBloc` (hors bloc, donc presque vide pour Vinted) passe par `trouve`. Dans « Tous », le code est `liste(P.annules, 'annules')`, alors que tous les autres groupes sont filtrés.",
+  "correction": "Filtrer `garderBloc`, `garderRetours` et le groupe annulés de « Tous » par `trouve`, passer la recherche aux cartes de retour, et afficher « rien ici » quand il ne reste rien.",
+  "verdict": {
+   "i": 7,
+   "verdict": "confirme",
+   "raison": "garderBloc et garderRetours sont construits sur tous les P.annules et P.retours, sans `trouve`. AnnulesRetours ne filtre que sur `garder` et ne reçoit pas la recherche. retoursOnglet et blocLitigesSites ne la reçoivent pas non plus. Dans « Tous », le groupe annulés affiche liste(P.annules) brut alors que les autres groupes sont filtrés. Le champ de recherche est bien disponible dans ces onglets."
+  },
+  "angle": "achats"
+ },
+ {
+  "titre": "Deux e-mails « Retourne ta commande » pour le même achat donnent deux cartes de retour",
+  "gravite": "mineur",
+  "scenario": "Vinted envoie un avis de retour puis un second (rappel ou nouvelle date) pour la même conversation, alors que la liste d'achats dit encore « expédiée ». Le vendeur voit deux retours à faire. La seconde carte n'a ni photo, ni montant, ni n° d'article, et l'onglet compte 2.",
+  "ou": "src/retoursAchat.js, étape 3 « Les avis » (boucle `for (const d of D)` avec `parConv` et `vus`)",
+  "preuve": "Au second avis, `lie` est trouvé mais `vus.has(lie.tx)` est déjà vrai, donc `a = null` et une nouvelle carte est créée sans transaction. J'ai exécuté deux avis à la même conversation : le résultat est `[['d:x','123456','Pull'],['d:y','','Pull']]`. La base range chaque avis séparément (`email_retourdemande_{empreinte du Message-ID}`).",
+  "correction": "Quand la conversation désigne un achat qui a déjà sa carte, rattacher l'avis à cette carte (garder la date limite du plus récent) au lieu d'en créer une autre. Regrouper aussi par conversation les avis sans achat.",
+  "verdict": {
+   "i": 8,
+   "verdict": "incertain",
+   "raison": "Le défaut de code est réel. Si la liste ne dit pas encore « retour » et qu'il n'y a pas de bordereau, le second avis de la même conversation trouve `vus.has(lie.tx)` vrai, donc a = null, et une seconde carte sans transaction est créée. Chaque avis est aussi rangé par son Message-ID. Mais rien dans le code ni dans les mesures notées ne montre que Vinted envoie deux avis « Retourne ta commande » pour la même conversation. Dès que l'achat dit « Retour initié » ou qu'un bordereau relié arrive, les deux avis rejoignent la même carte."
+  },
+  "angle": "achats"
+ }
+]

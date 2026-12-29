@@ -11,6 +11,9 @@ export default {
   "rp.e.eteint": "Automatic removal off",
   "rp.e.aFaire": "Remove it yourself",
   "rp.e.ebay": "VRM’s eBay removal",
+  "rp.e.ebayPause": "Paused (quantity 0)",
+  "rp.e.ebayFin": "Listing ended",
+  "rp.e.ebayEteint": "eBay removal off",
   "rp.retard": "over 30 min",
   "rp.pied": "Reversible, nothing is deleted. Removals are set in the extension panel (Automations).",
 };

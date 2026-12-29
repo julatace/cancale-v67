@@ -47,7 +47,12 @@ export const decouperPages = (photos, par = PHOTOS_MAX_PAR_PAIRE) => { const l =
 // (24 déc., studio-storage) Les images rangées dans Storage (références `stockage:studio/…`, src/studioStockage.js) sont
 // rendues en data-URL ; une qui ne se relit pas ⇒ null (pas su). `{ resoudre: false }` : les références restent (écriture
 // qui n'a pas besoin des images, ex. ajouter à la suite).
-export const lireStudioTout = async (base, cle, { resoudre = true } = {}) => {
+// (27 déc., vers-ebay) LES ORIGINAUX (`…-orig-0`, rangés à côté des photos retouchées par « Nouvel article » et la série) ne sont JAMAIS
+// des photos à publier : chaque vue partait deux fois sur eBay, la version brute comprise. Les lecteurs les écartent ici, à un seul
+// endroit ; les écritures du dossier les gardent (`originaux: true`), derrière les autres.
+export const estOriginal = (p) => /-orig-\d+$/.test(String((p && p.id != null ? p.id : p) || ''));
+export const sansOriginaux = (l) => (Array.isArray(l) ? l : []).filter((p) => !estOriginal(p));
+export const lireStudioTout = async (base, cle, { resoudre = true, originaux = false } = {}) => {
   try {
     // ⚠️ (7 déc., lot reglages-donnees) LA LIGNE EXACTE ET SES PAGES, rien d'autre (comme l'extension, `photosStudioToutes`).
     //    Avant : `like.studio_photos_3*` ramenait aussi les dossiers ENTIERS des N° 30–39 et 300–399 (photos en dataURL,
@@ -64,7 +69,8 @@ export const lireStudioTout = async (base, cle, { resoudre = true } = {}) => {
     const vus = new Set(); const photos = [];
     for (const p of pages.flatMap((x) => x.photos)) { const id = p && p.id != null ? String(p.id) : ''; if (id && vus.has(id)) continue; if (id) vus.add(id); photos.push(p); }
     noterEnLigne(photos);
-    const vues = resoudre ? await resoudrePhotos(base, photos) : photos;
+    const voulues = originaux ? photos : sansOriginaux(photos);
+    const vues = resoudre ? await resoudrePhotos(base, voulues) : voulues;
     if (!vues) return null;
     return { photos: vues, pages: pages.length, kMax: pages.reduce((a, x) => Math.max(a, x.k), 0), parPage: pages.map((x) => ({ k: x.k, ids: x.photos.map((p) => (p && p.id != null ? String(p.id) : '')) })) };
   } catch (_) { return null; }
@@ -72,10 +78,11 @@ export const lireStudioTout = async (base, cle, { resoudre = true } = {}) => {
 // AJOUTER des photos à un dossier, sans plafond : relit tout, ajoute, redécoupe en pages, réécrit chaque page par
 // `modifierStudio` (comparer-et-échanger). Une lecture ratée n'écrit RIEN.
 export const ajouterPhotosDossier = async (base, cle, numero, nouvelles) => {
-  const lu = await lireStudioTout(base, cle, { resoudre: false });
+  const lu = await lireStudioTout(base, cle, { resoudre: false, originaux: true });
   if (!lu) return { ok: false, raison: 'lecture' };
-  const pages = decouperPages([...lu.photos, ...(Array.isArray(nouvelles) ? nouvelles : [])]);
-  for (let k = 1; k <= pages.length; k++) {
+  const toutes = [...lu.photos, ...(Array.isArray(nouvelles) ? nouvelles : [])];
+  const pages = decouperPages([...sansOriginaux(toutes), ...toutes.filter(estOriginal)]);   // les originaux derrière
+  for (let k = pages.length; k >= 1; k--) {   // de la dernière à la 1re : une photo qui change de page n'est jamais absente des deux
     const r = await modifierStudio(base, k <= 1 ? cle : `${cle}_s${k}`, numero, () => pages[k - 1]);
     if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture', page: k };
   }
@@ -98,10 +105,11 @@ export const ajouterPhotosDossier = async (base, cle, numero, nouvelles) => {
 //     pages de secours et les pages en trop sont vidées. Un dossier d'une seule page (≤ PHOTOS_MAX_PAR_PAIRE) s'écrit en UNE écriture.
 // Rend { ok: true, photos } · { ok: false, raison: 'lecture' | 'refus' | 'conflit' | 'ecriture', page }.
 export const reecrireDossier = async (base, cle, numero, changer) => {
-  const lu = await lireStudioTout(base, cle);
+  const lu = await lireStudioTout(base, cle, { originaux: true });
   if (!lu) return { ok: false, raison: 'lecture' };
-  let apres = null; try { apres = changer(lu.photos.slice()); } catch (_) { apres = null; }
+  let apres = null; try { apres = changer(sansOriginaux(lu.photos)); } catch (_) { apres = null; }
   if (!Array.isArray(apres)) return { ok: false, raison: 'refus' };
+  apres = [...sansOriginaux(apres), ...lu.photos.filter(estOriginal)];
   const idDe = (p) => (p && p.id != null ? String(p.id) : '');
   if (apres.some((p) => !idDe(p)) || new Set(apres.map(idDe)).size !== apres.length) return { ok: false, raison: 'refus' };
   const pages = decouperPages(apres);
@@ -134,7 +142,7 @@ export const reecrireDossier = async (base, cle, numero, changer) => {
     const e = await ecrire(k, attendu, []);
     if (e) return { ok: false, raison: e, page: k };
   }
-  return { ok: true, photos: apres, pages: pages.length };
+  return { ok: true, photos: sansOriginaux(apres), pages: pages.length };
 };
 
 // La plus grande zone au format du cadre, centrée, dans une image w × h.
@@ -187,7 +195,7 @@ export const lireStudio = async (base, cle) => {
     const rows = await r.json();
     if (!Array.isArray(rows)) return null;
     const d = rows[0] && rows[0].data;
-    const photos = await resoudrePhotos(base, (d && Array.isArray(d.photos)) ? d.photos : []);
+    const photos = await resoudrePhotos(base, (d && Array.isArray(d.photos)) ? sansOriginaux(d.photos) : []);
     if (!photos) return null;   // (24 déc.) une image de Storage qui ne se relit pas : pas su
     return { photos, numero: (d && d.numero) || cle };
   } catch (_) { return null; }

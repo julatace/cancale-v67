@@ -23,6 +23,7 @@ import { cleNomOffre } from '../abonnement/offresInclus.js';
 import { Bouton } from '../natif/Bouton.jsx';
 import { tr } from '../i18n/index.js';
 import './passage.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 export const CLE_VU = 'vrm_passage_calculs_vu';
 export const ATTENTE_MS = 6000;      // la fenêtre où les propriétaires republient après la relance

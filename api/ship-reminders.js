@@ -139,6 +139,11 @@ import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
 // webhook, la règle d'api/_lib/plan-regle.js) : bilans et rappel des offres au prix mini.
 import { regleDuVendeur, moteurEbayOuvert } from './_lib/plan-vendeur.js';
+// (28 déc., lot v18-mcp) « Brancher Claude » : le serveur MCP en LECTURE SEULE (api/_lib/claude-mcp.js), servi ici parce que les
+// lectures du bilan (`lireDonneesBilan`) vivent ici — aucune fonction `api/` de plus (12 au plus). L'accès : api/_lib/claude-acces.js.
+import { verifierAcces, enteteNonAutorise } from './_lib/claude-acces.js';
+import { traiterMcp, droitsDeRegle } from './_lib/claude-mcp.js';
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan, droitsDuPlan } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) L'offre Extension n'ouvre ni compta ni statistiques : ses bilans (semaine, mois) ne partent
 // pas. Le plan est celui de la ligne `abonnements` rangée par le webhook (`regleDuVendeur`) ; pas su ⇒ rien n'est coupé.
@@ -188,6 +193,7 @@ import { prefixeLike } from '../src/motifLike.js';
 import { gabaritMail } from './_lib/mail-gabarit.js';   // (23 déc.) le préavis des créateurs part dans le gabarit de VRM (audit-gabarit-email G1)
 import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
 import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
+import { lireLignesLitiges, ventesAvecLitigesLues } from './_lib/litige-fil.js';   // (28 déc.) l'état relu et le litige, la règle de l'app (une pose)
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
 const RELANCES_JUSQUA_MS = 60000;
@@ -397,12 +403,23 @@ async function lireCommandesEbay() {
 // (21 nov., lot personnel-compta) + `vrm_roles_comptes` : un compte PERSONNEL sort des totaux du bilan (src/rolesComptes.js).
 // (15 déc., bilan du dimanche) + `vrm_benefice_jours` : la publication du bénéfice (Ventes, son propriétaire) — une clé
 // PROJETÉE de `main`, jamais `select=data`.
-const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions', CLE_ANNULEES_LUI];
+const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions', 'vrm_ventes_perso', 'vrm_lbc_dates', 'vrm_lbc_liens', 'vrm_numerotation', CLE_ANNULEES_LUI];
 const ensemble = (v) => new Set(Array.isArray(v) ? v.map(String) : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 // Lit tout ce que le bilan d'UN vendeur demande. Chaque source vaut `null`
 // quand sa lecture a échoué — jamais `[]` à sa place (« rien lu » ≠ « rien »).
+// (28 déc., matrice des états) Les ventes de chaque compte avec leur litige et l'état relu de leur transaction ; une lecture ratée ⇒ `null`.
+function commandesEtatRelu(commandes, txn, litigesL) {
+  const out = {};
+  for (const [u, c] of Object.entries(commandes)) {
+    // (28 déc., réunion des deux règles) LA pose de l'app (`ventesAvecLitigesLues` = `ventesEtatRelu`), l'heure de SA liste.
+    const v = ventesAvecLitigesLues(c.orders, litigesL, txn, Date.parse(c.cap || ''));
+    if (v === null) return null;
+    out[u] = { ...c, orders: v };
+  }
+  return out;
+}
 async function lireDonneesBilan() {
   const [comptesL, m, panneau, lignes, lbcL, ebayL, txn, vcV, vcL, dep, regle, releveL, versConvL, versMailL, ventesMailSites] = await Promise.all([
     fetchPaginated(scoped('vinted_accounts?select=vinted_user_id,login')),
@@ -414,7 +431,7 @@ async function lireDonneesBilan() {
     getRowProjete('lbc_ventes', ['ventes']),
     lireCommandesEbay(),
     // Les dates de versement : trois scalaires par transaction (§4.4), paginé (§4.5).
-    fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,it:meta->>item_id')),
+    fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,it:meta->>item_id,ti:meta->>status_title,cap:meta->>capturedAt')),   // (28 déc.) + intitulé et heure de lecture : l'état relu (api/_lib/litige-fil.js `ventesEtatRelu`)
     // (1er nov.) Les ventes Vestiaire et les liens de ses annonces (identité).
     getRowProjete('vc_ventes', ['ventes']),
     getRowProjete('vc_listings', ['liens']),
@@ -434,11 +451,14 @@ async function lireDonneesBilan() {
   const departs = Array.isArray(dep) ? departsParSuivi(dep) : null;
   // (8 nov., « à envoyer » prouvé) Les bordereaux (leur n° de suivi) et les preuves de départ :
   // le bilan compte les colis à envoyer avec la règle du widget et de Colis (§11).
-  const [bordsB, preuves, mailsVentes] = await Promise.all([
+  const [bordsB, preuves, mailsVentes, litigesL] = await Promise.all([
     lireBordsAvecRelus(BORD_COLIS),
     lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x))),
     // (8 nov.) Les e-mails de vente récents (scalaires `meta->>`, la requête de l'app).
     fetchPaginated(scoped(reqVentesEmail(Date.now()))),
+    // (28 déc.) Les litiges lus dans les conversations (lignes légères, scalaires) : la même lecture que l'app.
+    // (28 déc., réunion) + les conversations déjà rangées qui le disent (côté prouvé), la lecture de l'app (`lireLignesLitiges`).
+    lireLignesLitiges((q) => fetchPaginated(scoped(`app_data?${q}`))).catch(() => null),
   ]);
   const comptes = Array.isArray(comptesL)
     ? comptesL.map((c) => ({ uid: String((c && c.vinted_user_id) || ''), login: String((c && c.login) || '') })).filter((c) => c.uid)
@@ -459,6 +479,10 @@ async function lireDonneesBilan() {
   const mm = m === undefined ? null : objet(m);
   // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » est « Commande annulée » pour le bilan, comme dans l'app.
   if (commandes && mm) { const idx = indexDecisions(mm[CLE_ANNULEES_LUI]); if (idx.size) for (const [u, c] of Object.entries(commandes)) c.orders = appliquerDecisions(c.orders, idx, u, c.cap); }
+  // (28 déc., matrice des états) Le litige lu dans la conversation et l'état RELU de la transaction, posés sur chaque vente comme
+  // dans l'app (api/_lib/litige-fil.js `ventesEtatRelu`, copie de src/litigeFil.js) : une vente en litige, en retour ou annulée
+  // n'entre pas dans le Vendu du bilan. Transactions ou litiges pas lus ⇒ les ventes « pas su » (`null`), jamais comptées à l'aveugle.
+  if (commandes) commandes = commandesEtatRelu(commandes, txn, litigesL);
   return {
     comptes, commandes,
     masquesTx: mm ? new Set() : null,   // (29 oct.) une vente ne se masque plus
@@ -475,6 +499,8 @@ async function lireDonneesBilan() {
     mailsVentes: Array.isArray(mailsVentes) ? mailsVentes : null,
     ebay: ebayL,
     versements: versementsDeLignes(txn, releveL, versConvL, versMailL),
+    // (27 déc.) SES choix que l'app applique : vente personnelle, date Leboncoin saisie, lien Leboncoin, numérotation.
+    ventesPerso: mm ? objet(mm.vrm_ventes_perso) : null, datesLbc: mm ? objet(mm.vrm_lbc_dates) : null, liensLbc: mm ? objet(mm.vrm_lbc_liens) : null, numerotation: mm ? mm.vrm_numerotation || null : null,
     // (11 nov., saisie rapide) « Vendu ailleurs » et la table transaction → annonce (jamais un titre).
     decisions: mm && Array.isArray(txn) ? objet(mm.vrm_cycle_decisions) : null,   // table illisible ⇒ pas de dédoublonnage sûr ⇒ rien
     txItem: Array.isArray(txn) ? Object.fromEntries(txn.filter((r) => r && r.tx && r.it).map((r) => [String(r.tx), String(r.it)])) : {},
@@ -694,7 +720,9 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
     // la langue du vendeur (`redaction`) ; rangé pour plus tard, il dit le JOUR en clair, jamais « aujourd'hui ».
     const echeance = x.limiteAt || finDuJourParis(x.limite) || null;
     envoi = await sendPushToAll({ cat: 'colis', evt: 'retirer', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
-      redaction: { sorte: 'retrait', etat: x.etat, article: x.article || '', transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
+      // (29 déc., revue colis) Groupés : l'article du PREMIER et le nombre des autres, la sorte écrit « Parcel Mondial Relay + 2 »
+      // dans la langue du compte (avant : « Colis Mondial Relay + 2 », le français passait tel quel).
+      redaction: { sorte: 'retrait', etat: x.etat, article: groupe.length > 1 ? (groupe[0].article || '') : (x.article || ''), autres: groupe.length - 1, transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
   }
   // Aucun n° de suivi ni lieu dans la réponse d'un cron : des nombres.
   return { retrait: 'envoyé', dernier: nouveaux.filter((x) => x.etat === 'dernier').length, veille: nouveaux.filter((x) => x.etat === 'demain').length, aVerifier: nouveaux.filter((x) => x.etat === 'a_verifier').length,
@@ -714,7 +742,9 @@ async function retraitsDuJour(maintenant = Date.now(), jourCible = 0) {
   // « pas su » ⇒ rien n'est envoyé (un « dernier jour » pour un colis retiré
   // ferait courir pour rien).
   const [lignes, m, bords, transp0] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
+    // (29 déc., revue colis) + « transit » : relue, une ligne peut devenir « à retirer » (code + date
+    // limite lus) ; `rappelsRetraitDuJour` ne garde que « available » APRÈS la relecture.
+    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,transit,delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
     getRowProjete('main', MAIN_RETRAIT),
     fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi`)),
     fetchPaginated(scoped(`app_data?id=like.transp_*&select=${SELECT_TRANSP_META}`)),
@@ -2111,7 +2141,8 @@ async function repubProgrammeSur(maintenant = instantNotif()) {
     if (!(await pushCategorieActive('rappel'))) return { etat: 'coupe', n: dus.length };
     if (!(await ecrireDedup(MEMO_REPUB_PROG, { envoyes: memoRepubApres(envoyes, dus, maintenant), at: new Date(maintenant).toISOString() }))) return { etat: 'memo-non-ecrit', n: dus.length };
     const t = texteRepubManque(dus);
-    const envoi = await sendPushToAll({ cat: 'rappel', title: t.title, body: t.body, tag: 'repub-prog-' + dus.map((a) => a.id).sort().join('-').slice(0, 60), cle: 'repub-prog-' + dus.map(cleRepubManque).sort().join('|').slice(0, 120), url: URL_REPUBLIER });
+    // (29 déc., revue api) rédigée dans la langue du vendeur (sorte `repubManque`) ; le texte français reste le repli.
+    const envoi = await sendPushToAll({ cat: 'rappel', title: t.title, body: t.body, redaction: { sorte: 'repubManque', n: dus.length, at: dus.length === 1 ? dus[0].at : null, compte: dus.length === 1 ? String(dus[0].compte || '') : '' }, tag: 'repub-prog-' + dus.map((a) => a.id).sort().join('-').slice(0, 60), cle: 'repub-prog-' + dus.map(cleRepubManque).sort().join('|').slice(0, 120), url: URL_REPUBLIER });
     return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
@@ -2398,12 +2429,68 @@ export function cronAutorise(authorization, env = process.env) {
 }
 
 // (24 déc., moment-inconnu) les seuls `?moment=` que cette route sait servir ('' = absent = le matin).
-export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille', 'ebayprevues']);
+// ── (28 déc., lot v18-mcp) LE CONNECTEUR CLAUDE : POST /mcp (vercel.json → `?moment=mcp`) ──────────────────────────────────
+// Public (ce sont les serveurs de Claude qui appellent), gardé par SON jeton OAuth : vérifié AVANT toute lecture ; le vendeur
+// est celui du jeton (signé ET retrouvé dans SA ligne `vrm_claude`), jamais un argument. Sans jeton valable ⇒ 401 et l'en-tête
+// `WWW-Authenticate` qui dit où s'autoriser. Débit : par jeton (avant la base) et par connexion. Les lectures : celles du bilan,
+// au nom de CE vendeur (`contexteVendeur`), gardées 60 s (Claude enchaîne plusieurs outils sur une question : une lecture).
+const memoClaude = new Map();
+function lecteursClaude(owner) {
+  const vu = memoClaude.get(owner);
+  if (vu && Date.now() - vu.t < 60000) return vu.l;
+  // Une lecture par source ; une lecture RATÉE (`undefined`) n'est pas gardée : l'outil suivant relit.
+  const une = (f) => { let p = null; return () => p || (p = Promise.resolve().then(f).catch(() => undefined).then((x) => { if (x === undefined) p = null; return x; })); };
+  const L = {};
+  L.donnees = une(async () => (await lireDonneesBilan()) || undefined);
+  L.pub = une(async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; });
+  // (29 déc., revue api) RATÉE ⇒ `undefined` (pas gardée 60 s, l'outil suivant relit) ; `colis` en fait « pas su » (`main || null`).
+  L.main = une(() => getRowProjete('main', MAIN_RESUME_MOIS));
+  L.relecture = (m) => relectureRetraits(m).catch(() => null);
+  L.colis = une(async () => { const d = await L.donnees(); if (!d) return null; const n = colisAExpedier(d); if (!Number.isInteger(n)) return null; const manque = colisManque(txsAExpedier(d)); return { n, auMoins: manque.length > 0, manque }; });
+  L.widget = une(() => getRow('widget_stats'));
+  L.favoris = une(() => fetchPaginated(scoped('app_data?id=like.favoris_reponses_%25&select=id,e:data->e')));
+  memoClaude.delete(owner);
+  if (memoClaude.size >= 20) memoClaude.delete(memoClaude.keys().next().value);
+  memoClaude.set(owner, { t: Date.now(), l: L });
+  return L;
+}
+async function routeClaudeMcp(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const repondreMcp = (r) => { for (const [k, v] of Object.entries(r.entetes || {})) res.setHeader(k, v); res.status(r.status); return r.corps == null ? res.end() : res.json(r.corps); };
+  const refus = (status, error) => { if (status === 401) res.setHeader('WWW-Authenticate', enteteNonAutorise()); return res.status(status).json({ error }); };
+  const brut = String((req.headers && req.headers.authorization) || '');
+  const jeton = /^Bearer\s+/i.test(brut) ? brut.replace(/^Bearer\s+/i, '').trim() : '';
+  if (!jeton || jeton.length > 4000) return refus(401, 'invalid_token');
+  { const d = prendreDebit('claude-jeton', jeton.slice(-24)); if (!d.ok) return refuserTropVite(res, d); }
+  const v = await verifierAcces({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, jeton });
+  if (!v.ok) return v.status === 401 ? refus(401, 'invalid_token') : refus(503, 'temporarily_unavailable');
+  { const d = prendreDebit('claude', `${v.owner}:${v.x}`); if (!d.ok) return refuserTropVite(res, d); }
+  const corps = await new Promise((ok) => {
+    if (req.body != null) return ok(req.body);
+    const parts = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n <= 100000) parts.push(c); });
+    req.on('end', () => ok(n > 100000 ? '' : Buffer.concat(parts).toString('utf8')));
+    req.on('error', () => ok(''));
+  });
+  // L'offre : abonnement coupé ⇒ rien ; 9,99 € Vinted ⇒ rien (l'app est fermée) ; sans les calculs ⇒ pas d'argent ni de ventes.
+  // « Pas su » (null) ne coupe pas, comme le widget.
+  const [acces, regle] = await Promise.all([accesVendeur(v.owner).catch(() => null), regleDuVendeur(v.owner).catch(() => null)]);
+  const droits = droitsDeRegle(acces, regle);
+  return contexteVendeur.run({ owner: v.owner }, async () => {
+    const r = await traiterMcp({ methode: req.method, entetes: req.headers || {}, corps, lecteurs: lecteursClaude(v.owner), droits, maintenant: Date.now() });
+    return repondreMcp(r);
+  });
+}
+
+export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille', 'ebayprevues', 'mcp']);
 
 export default async function handler(req, res) {
   // CRON_SECRET est obligatoire : un endpoint public ne doit pas déclencher des envois.
   // (Vercel envoie « Authorization: Bearer <CRON_SECRET> » sur les crons).
   res.setHeader?.('Cache-Control','no-store');
+  // (28 déc., lot v18-mcp) Le connecteur Claude : SA porte (le jeton OAuth du vendeur), jamais la clé du cron. Rien d'autre
+  // ne se fait par ce chemin (aucun envoi, aucune écriture : api/_lib/claude-mcp.js n'a que des lectures).
+  if (String((req.query && req.query.moment) || '') === 'mcp') return routeClaudeMcp(req, res);
   const autorise = cronAutorise(req.headers?.authorization);
   if (autorise === null) { res.status(503).json({ok:false,error:'cron-non-configure'});return; }
   if (!autorise) { res.status(401).json({error:'clé invalide'});return; }

@@ -147,7 +147,13 @@ async function controles({ mut = {} } = {}) {
       'V7 « Imprimer » seulement pour un N° à expédier (un lot « 12+15 » compris) ; publication vieille, absente, sans liste, autre N° ⇒ jamais');
     // V8 — la place.
     const vide = R.rp.listeRetirerPartout(donnees(R, t, { lectures: 'vieille' }), t);
-    dit(R.am.listeAProposer(A.liste) && !R.am.listeAProposer(vide) && !R.am.listeAProposer(null), 'V8 la place n\'est réservée que pour une annonce prouvée en ligne', { avec: R.am.listeAProposer(A.liste), sans: R.am.listeAProposer(vide) });
+    // (29 déc., revue colis) + sur un site MONTRÉ (Vinted, eBay : `sitesGuideMontres`) et pas déjà « C'est fait » : une annonce
+    // Leboncoin prouvée en ligne ne réserve plus la place (la rangée ne la montre plus), comme la carte.
+    const eb = vues({ ebay: { complet: true, age: 2 * H } });
+    const lEb = (eb.liste.items || []).find((e) => e.site === 'ebay' && e.prouve === true);
+    const marqueEb = lEb ? { [R.g.cleMarque('ebay', lEb.compte, lEb.id)]: { at: t, numero: lEb.num } } : null;
+    dit(!!lEb && R.am.listeAProposer(eb.liste) && !R.am.listeAProposer(A.liste) && !R.am.listeAProposer(vide) && !R.am.listeAProposer(null) && !R.am.listeAProposer(eb.liste, marqueEb),
+      'V8 la place n\'est réservée que pour une annonce prouvée en ligne, sur un site montré, pas déjà « C\'est fait »', { eb: R.am.listeAProposer(eb.liste), lbc: R.am.listeAProposer(A.liste), sans: R.am.listeAProposer(vide), marque: marqueEb && R.am.listeAProposer(eb.liste, marqueEb) });
   } catch (e) { dit(false, 'les contrôles s\'exécutent', String(e && e.stack || e).slice(0, 500)); }
   // V9 — le câblage (commentaires retirés).
   const sans = (p) => fs.readFileSync(path.join(RACINE, p), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');

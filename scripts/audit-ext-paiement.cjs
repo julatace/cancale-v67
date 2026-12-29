@@ -28,7 +28,7 @@ const MUTATIONS = {
   'changer-sans-les-cases': ['background.js', "if (confirme && (msg.cgv !== true || msg.accesImmediat !== true)) return { ok: false, code: 'cases' };", ''],
   'montant-pas-lu-confirmable': ['background.js', "!ENTIER_CENT(a.aujourdhui)) return false;", "false) return false;"],
   'reponse-perdue-dite-ratee': ['background.js', "if (confirme && !r.status) return { ok: false, code: 'inconnu' };", ''],
-  'cases-pas-exigees': ['background.js', "    if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };\n", ''],
+  'cases-pas-exigees': ['background.js', "    if (msg.cgv !== true || msg.accesImmediat !== true || msg.risques !== true) return { ok: false, code: 'cases' };\n", ''],
   'stripe-url-libre': ['background.js', "if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
   'portail-url-libre': ['background.js', "if (!r.ok || !RE_PORTAIL_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
   'retour-autre-compte': ['background.js', "  if (!s || String(s.user_id || '') !== String(enCours.owner || '')) return null;\n  try { await chrome.storage.local.remove(PAIEMENT_EN_COURS); }", "  try { await chrome.storage.local.remove(PAIEMENT_EN_COURS); }"],
@@ -47,7 +47,7 @@ const MUTATIONS = {
   'ebay-injecte-sans-droit': ['background.js', "  if ((await ebayAutorise()) !== true) return false;\n  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });", "  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });"],
   'app-ebay-sans-porte': ['@src/App.jsx', "  if (cap === 'publication-ebay' && etatAutorisationEbay({ sait: extSait('ebayoptionnel'), etat: __vmrEtat }) === 'absente') return { code: CODE_AUTORISATION_EBAY, texte: tr('ebayAut.raison') };\n", ''],
   'app-ebay-oui-par-defaut': ['@src/autorisationEbay.js', "return v === true ? 'ok' : v === false ? 'absente' : 'pas-su';", "return v === false ? 'absente' : 'ok';"],
-  'ebay-carte-injectee': ['manifest.json', '        "https://*.vinted.hr/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",\n        "vrm-depot.js",', '        "https://*.vinted.hr/*",\n        "https://*.ebay.fr/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",\n        "vrm-depot.js",'],   // (23 déc., 5.793) le bloc du panneau est Vinted seul (Leboncoin, Vestiaire : enregistrés à la demande)
+  'ebay-carte-injectee': ['manifest.json', '        "https://*.vinted.hr/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",\n        "vrm-publier.js",', '        "https://*.vinted.hr/*",\n        "https://*.ebay.fr/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",\n        "vrm-publier.js",'],   // (28 déc., `panneaudemande` : vrm-depot.js est injecté à la demande, le bloc commence par vrm-publier.js) (23 déc., 5.793) le bloc du panneau est Vinted seul (Leboncoin, Vestiaire : enregistrés à la demande)
 };
 if (process.argv.includes('--prouve')) {
   const dir0 = fs.mkdtempSync(path.join(os.tmpdir(), 'paiement-'));
@@ -142,10 +142,10 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const avant = f.j.vrmApi.length;
     let r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true }, ONGLET);
     dit(r && r.ok === false && r.code === 'cases' && !f.j.vrmApi.slice(avant).some((x) => x.mode === 'checkout'), 'B1 sans SES deux cases (CGV + accès immédiat) : rien ne part', JSON.stringify(r));
-    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'ebay', cgv: true, accesImmediat: true }, ONGLET);
+    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'ebay', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     dit(r && r.ok === false && r.code === 'plan', 'B2 une offre inconnue : refusée avant tout appel');
     const nOnglets = (await f.ctx.chrome.tabs.query({})).length;
-    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', intervalle: 'mensuel', cgv: true, accesImmediat: true }, ONGLET);
+    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', intervalle: 'mensuel', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     const co = f.j.vrmApi.find((x) => x.mode === 'checkout');
     dit(r && r.ok === true && !!co && co.methode === 'POST' && co.corps && co.corps.plan === 'extension' && co.corps.cgv === true && co.corps.accesImmediat === true && co.corps.intervalle === 'mensuel',
       'B3 SES cases cochées ⇒ POST mode=checkout (plan, rythme, cgv, accès immédiat) : le SERVEUR crée la session Stripe', JSON.stringify({ r, co: co && co.corps }));
@@ -153,7 +153,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     dit(ong.length === nOnglets + 1 && /^https:\/\/checkout\.stripe\.com\//.test(ong[ong.length - 1].url), 'B4 la page de paiement Stripe s’ouvre dans un onglet', JSON.stringify(ong.map((x) => x.url)));
     etat.urlCheckout = 'https://pirate.example/pay';
     const n2 = (await f.ctx.chrome.tabs.query({})).length;
-    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true }, ONGLET);
+    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     dit(r && r.ok === false && (await f.ctx.chrome.tabs.query({})).length === n2, 'B5 une adresse rendue qui n’est pas checkout.stripe.com : aucun onglet', JSON.stringify(r));
   }
   // ── C. LE RETOUR ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const etat = { plan: 'gratuit', planPaye: 'extension' };
     const f = faireFond({ src, connecte: '111', vrm: fauxVrm(etat), ongletsVrais: true });
     f.ctx.PAIEMENT_RELIRE_MS = 5;
-    await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true }, ONGLET);
+    await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     etat.lectures = 0; etat.payeApres = 2;   // le webhook de Stripe arrive après deux lectures
     const etatRetour = await f.ctx.paiementRetour('https://vrm.center/?tab=settings&vue=abonnement&abonnement=merci');
     const lu = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'retour' }, ONGLET);
@@ -172,13 +172,13 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const etatL = { plan: 'gratuit', planPaye: 'extension', payeApres: 1e9 };
     const fL = faireFond({ src, connecte: '111', vrm: fauxVrm(etatL), ongletsVrais: true });
     fL.ctx.PAIEMENT_RELIRE_MS = 1;
-    await fL.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true }, ONGLET);
+    await fL.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     const rL = await fL.ctx.paiementRetour('https://vrm.center/?abonnement=merci');
     dit(rL === 'en-cours', 'C1 le plan payé n’est pas encore relu : « paiement reçu, ton offre arrive », jamais « débloqué »', rL);
     // Un autre compte VRM sur ce navigateur pendant le paiement ⇒ rien.
     const etat2 = { plan: 'gratuit', planPaye: 'extension', payeApres: 0 };
     const f2 = faireFond({ src, connecte: '111', vrm: fauxVrm(etat2), ongletsVrais: true });
-    await f2.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true }, ONGLET);
+    await f2.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     f2.store.vrmSession = Object.assign({}, f2.store.vrmSession, { user_id: 'autre-compte' });
     require('vm').runInContext('VRM_SESSION = null;', f2.ctx);   // le compte VRM a changé (la session est relue du stockage)
     const r2 = await f2.ctx.paiementRetour('https://vrm.center/?abonnement=merci');
@@ -186,7 +186,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     // Annulé.
     const etat3 = { plan: 'gratuit' };
     const f3 = faireFond({ src, connecte: '111', vrm: fauxVrm(etat3), ongletsVrais: true });
-    await f3.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true }, ONGLET);
+    await f3.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     const r3 = await f3.ctx.paiementRetour('https://vrm.center/?tab=settings&vue=abonnement&abonnement=annule');
     const l3 = await f3.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'retour' }, ONGLET);
     dit(r3 === 'annule' && l3.retour && l3.retour.etat === 'annule', 'C4 paiement annulé : dit (« rien n’a été prélevé »)');
@@ -264,8 +264,8 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     dit(/carte\.addEventListener\('click', \(ev\) => \{\s*const b = ev\.target && ev\.target\.closest \? ev\.target\.closest\('\[data-offre-passer\], \[data-upsell-voir\], \[data-offres-ouvrir\]'\) : null;\s*if \(!b \|\| \(b\.closest && b\.closest\('\.of8-voile'\)\)\) return;\s*ev\.preventDefault\(\); ev\.stopPropagation\(\);[^{}]{0,400}ouvrirOffres8\(/.test(b),
       'F1 chaque bouton d’offre du panneau ouvre la feuille des offres (plus de détour par le site)');
     dit(/const prixUp6 = \(cible\) => \{ const o = offreE\(\); const t = o && o\.prix && typeof o\.prix\[cible\] === 'string' \? o\.prix\[cible\] : ''; return t; \};/.test(b) && !/PRIX_OFFRES6/.test(b), 'F2 les prix des propositions sont lus du serveur, aucune copie');
-    dit(/action: 'offresCompte', quoi: 'payer'/.test(b) === false && /envoiOffres8\(\{ quoi: 'payer', plan: b\.getAttribute\('data-of8-payer'\), intervalle: of8An \? 'annuel' : 'mensuel', cgv: of8Cases\.cgv === true, accesImmediat: of8Cases\.acces === true \}/.test(b),
-      'F3 « Payer » envoie SES deux cases telles qu’il les a cochées');
+    dit(/action: 'offresCompte', quoi: 'payer'/.test(b) === false && /envoiOffres8\(\{ quoi: 'payer', plan: b\.getAttribute\('data-of8-payer'\), intervalle: of8An \? 'annuel' : 'mensuel', cgv: of8Cases\.cgv === true, accesImmediat: of8Cases\.acces === true, risques: of8Cases\.risques === true \}/.test(b),
+      'F3 « Payer » envoie SES trois cases (CGV, accès immédiat, risque des plateformes) telles qu’il les a cochées');
     dit(/data-pp-creer/.test(b) && /modeCx = 'creer'/.test(b), 'F4 les premiers pas commencent par « Créer mon compte » dans l’extension');
   }
   // ── G. AUCUN eBay VISIBLE ─────────────────────────────────────────────────────────────────────────────────────────
@@ -275,7 +275,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const ui = lire('vrm-ui.js'), acc = lire('vrm-accueil.js'), vos = lire('vrm-offre-site.js'), badge = lire('vrm-badge.js');
     // Seule exception : la carte « Autoriser eBay ? » (clés `ae_`, autoriser.html), ouverte par l'APP sur un geste eBay qu'il a lancé.
     // (26 déc.) et ce que l'offre Elite ajoute (Vinted et eBay ensemble), dit sur les cartes d'offres : `of8_n_ordi`, `up_b_sites`.
-    const uiSansAe = ui.split('\n').filter((l) => !/^\s*(?:ae_[a-z_]+|of8_n_ordi|up_b_sites):/.test(l)).join('\n');
+    // (28 déc., 5.818, Julien : « pourquoi j'ai pas eBay ? ») et la rangée eBay de « Retirée partout » (`rp_ebay_note`) : SON réglage
+    //    lu et dit, sans interrupteur (il se règle dans VRM → eBay) — gardée par audit-retirer-sites-ouverts.
+    const uiSansAe = ui.split('\n').filter((l) => !/^\s*(?:ae_[a-z_]+|of8_n_ordi|up_b_sites|rp_ebay_note):/.test(l)).join('\n');
     const fautifs = [...valeurs(uiSansAe), ...valeurs(acc), ...valeurs(vos)].filter((x) => /ebay/i.test(x));
     dit(fautifs.length === 0, 'G1 aucun texte du panneau, de l’accueil ni de la ligne d’offre ne parle d’eBay (sauf les cartes d’offres)', fautifs.slice(0, 5).join(' | '));
     let man = {}; try { man = JSON.parse(lire('manifest.json')); } catch (_) {}
@@ -283,7 +285,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const surEbay = (man.content_scripts || []).filter((c) => (c.matches || []).some((m) => /ebay/i.test(m))).flatMap((c) => c.js || []);
     dit(!surEbay.includes('vrm-badge.js') && !surEbay.includes('vrm-offre-site.js') && !surEbay.includes('vrm-capte.js') && !surEbay.includes('vrm-accueil.js'), 'G3 sur eBay : ni carte, ni accueil, ni ligne d’offre, ni robot', surEbay.join(', '));
     dit(!/data-ac-ebay|tab=plat_ebay/.test(acc), 'G4 l’accueil n’a plus de ligne eBay');
-    dit(!/'of_site_ebay'|'rp_ebay_note'|'pp_dit_ebay'|'bm_ebay_jamais'|\['vinted', 'vestiaire', 'leboncoin', 'ebay'\]/.test(badge), 'G5 le panneau ne dessine plus aucune ligne eBay (comptes, retraits, prix)');
+    // (28 déc.) seule la rangée eBay de « Retirée partout » est permise : SON réglage lu, une pastille d'état, jamais un interrupteur.
+    const badgeSansRp = badge.replace("ebay: () => ligneSite('ebay', 'rp_ebay_note', pastilleEtat(rg.ebay === true ? true : rg.ebay === false ? false : null))", '');
+    dit(!/'of_site_ebay'|'rp_ebay_note'|'pp_dit_ebay'|'bm_ebay_jamais'|\['vinted', 'vestiaire', 'leboncoin', 'ebay'\]|bascule\('ebay'\)/.test(badgeSansRp), 'G5 le panneau ne dessine plus aucune ligne eBay (comptes, prix) ; « Retirée partout » : l’état eBay lu, sans interrupteur');
     dit(/if \(\/\(\^\|\\\.\)ebay\\\.\/\.test\(location\.hostname\)\) return;/.test(vos), 'G6 la ligne d’offre se tait sur eBay');
   }
   // ── H. L'AUTORISATION eBay, À LA DEMANDE (optional_host_permissions) ─────────────────────────────────────────────

@@ -32,6 +32,7 @@ import { useChampsSite } from '../publier/FicheSites.jsx';
 import { lireAspectsEbay } from '../publier/arbresLecture.js';
 import { depuisVinted } from '../publier/tables.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
+import { VoirPublications } from '../enAttente/publicationsEntree.jsx';
 import { lireFileAussi, mettreEnFileAussi, annulerFileAussi, demanderEnLigneAussi } from '../enAttente/fileAussiApp.js';
 import { replierModifsFiches } from '../publier/fichesModifsApp.js';
 import { lireEspacePage } from '../navigation/espaces.js';   // (23 déc.) le « + » d'un espace : prérempli sur ce site
@@ -667,6 +668,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
             <AnneauPublication frises={choisis.map((s) => friseSite(s, { etat: etats[s], tache: tacheDe(s), ebay, enLigne: etats[s].etat === 'enligne' }))} fini={fini}/>
             {fini ? <div className="atv-carte atv-ligne pg-partout" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}
             {dit ? <p className="atv-dit atvp-dit-haut" role="status" data-atvp-dit="">{dit}</p> : null}
+            {/* (27 déc., publications) Où retrouver ce qui attend : la liste, d'un toucher. */}
+            {Object.values(etats).some((e) => e && e.etat === 'file') ? <VoirPublications avant={onFermer}/> : null}
             {listeSuivi}
             {ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi">{finBouton}</div> : null}
           </div>

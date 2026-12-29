@@ -459,7 +459,8 @@ function base() {
     for (let k = iIf; k < src.length; k++) { const ch = src[k]; if (ch === '{') prof++; else if (ch === '}') { prof--; if (prof === 0) { fin = k + 1; break; } } }
     const bloc = src.slice(i0, fin);
     const TRANSPORTEURS_CARTE = { colissimo: 'Colissimo', mondialrelay: 'Mondial Relay', chronopost: 'Chronopost' };
-    const executer = new Function('lignes', 'sbGet', 'TRANSPORTEURS_CARTE', `return (async () => { ${bloc} })();`);
+    const executer = new Function('lignes', 'sbGet', 'TRANSPORTEURS_CARTE', 'lireAffiche', `return (async () => { ${bloc} })();`);
+    const lireAffiche = (lire, q) => lire(q);   // 5.818 : la même lecture, gardée une minute à l'écran (ici : jamais gardée)
     const H = 3600e3, NOW = Date.parse('2026-12-09T08:00:00Z');
     const lignes0 = () => TX10.map((tx) => ({ tx, etat: 'a_expedier', suivi: '', bordereau: { tx }, date: NOW - 50 * H }));
     const deposeLu = { suivi: SV10(I_DEPOSE), carrier: 'colissimo', at: new Date(NOW - 20 * H).toISOString() };
@@ -472,17 +473,17 @@ function base() {
     };
     const parTx = Object.fromEntries(TX10.map((tx, i) => [tx, { s: SV10(i), at: '2026-12-09T05:00:00Z' }]));
     const l1 = lignes0();
-    await executer(l1, sbGetDe({ pdf: {}, parTx }), TRANSPORTEURS_CARTE);
+    await executer(l1, sbGetDe({ pdf: {}, parTx }), TRANSPORTEURS_CARTE, lireAffiche);
     const partis = l1.filter((x) => x.etat === 'en_route').map((x) => x.tx);
     dit(partis.length === 1 && partis[0] === TX10[I_DEPOSE] && l1.find((x) => x.tx === TX10[I_DEPOSE]).bordereau === null, 'T11 extension : n° relu ⇒ seule la vente de CE n° passe En route (50 au même titre)', JSON.stringify(partis));
     const l2 = lignes0();
-    await executer(l2, sbGetDe({ pdf: {} }), TRANSPORTEURS_CARTE);
+    await executer(l2, sbGetDe({ pdf: {} }), TRANSPORTEURS_CARTE, lireAffiche);
     dit(l2.every((x) => x.etat === 'a_expedier'), 'T11 extension : ligne sans n° relu ⇒ rien ne change', JSON.stringify(l2.filter((x) => x.etat !== 'a_expedier').map((x) => x.tx)));
     const l3 = lignes0();
-    await executer(l3, sbGetDe(undefined), TRANSPORTEURS_CARTE);
+    await executer(l3, sbGetDe(undefined), TRANSPORTEURS_CARTE, lireAffiche);
     dit(l3.every((x) => x.etat === 'a_expedier'), 'T11 extension : ligne illisible ⇒ rien ne change');
     const l4 = lignes0(); l4[I_DEPOSE].suivi = 'XW123456789TS';
-    await executer(l4, sbGetDe({ pdf: {}, parTx }), TRANSPORTEURS_CARTE);
+    await executer(l4, sbGetDe({ pdf: {}, parTx }), TRANSPORTEURS_CARTE, lireAffiche);
     dit(l4.every((x) => x.etat === 'a_expedier'), 'T11 extension : un n° déjà rangé n\'est jamais remplacé par le n° relu');
   });
 

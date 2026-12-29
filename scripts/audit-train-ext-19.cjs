@@ -280,7 +280,7 @@ const monter = (o = {}) => faireFond(Object.assign({ src: SRC, store: Object.ass
       F.ctx.chrome.notifications = { create: (id, o, cb) => { crees.push([id, o]); if (cb) cb(); } };
       await ev(F, 'creerNotifBureau')('vrm-ra-123', { type: 'basic', iconUrl: 'icon-128.png', title: 'acheteuse_7 a accepté', message: 'Offre de 45 € acceptée sur Nike Dunk 42', imageUrl: 'https://images1.vinted.net/x.jpg' });
       const o = crees[0] && crees[0][1];
-      if (on) dit(o && o.title === 'Nouvelle offre' && o.message === 'Ouvre VRM pour voir le détail.' && !o.imageUrl && !/acheteuse|45|Nike/.test(JSON.stringify(o)), 'L1 réglage allumé : la sorte seule — ni pseudo, ni montant, ni titre, ni image', o);
+      if (on) dit(o && o.title === 'Nouveau message' && o.message === 'Ouvre VRM pour voir le détail.' && !o.imageUrl && !/acheteuse|45|Nike/.test(JSON.stringify(o)), 'L1 réglage allumé (la main rendue par l’IA = un message, 29 déc.) : la sorte seule — ni pseudo, ni montant, ni titre, ni image', o);
       else dit(o && /acheteuse_7/.test(o.title) && /45 €/.test(o.message), 'L2 réglage éteint (défaut) : la notification entière, comme avant', o);
     }
     const src = fs.readFileSync(SRC, 'utf8');

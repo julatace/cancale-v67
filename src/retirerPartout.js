@@ -101,7 +101,8 @@ function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
     return 'attente';
   }
   const r = registre && typeof registre === 'object' ? registre[rpCle(item.site, item.id)] : null;
-  if (r && r.etat === 'retiree') return 'retiree';
+  // (27 déc.) Relue EN LIGNE plus d'une heure après le retrait (réactivée à la main) : elle n'est plus retirée.
+  if (r && r.etat === 'retiree' && !(item.enLigne === true && Number(r.retireeLe) > 0 && Number(item.lu) > Number(r.retireeLe) + 3600000)) return 'retiree';
   if (item.enLigne === false) return 'hors-ligne';
   // eBay (9 déc.) : le journal de VRM dit « en pause » ou « terminée » ⇒ fait ; sinon le retrait automatique de VRM s'en charge
   // (allumé par défaut, toute vente prouvée : Vinted, Leboncoin, Vestiaire).
@@ -117,7 +118,8 @@ function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
 }
 // Le tableau : une rangée par PAIRE (N°), une case par AUTRE site, et ce qui est en retard (> 30 min, risque de double
 // vente). `depuis` : la 1re fois que l'extension a vu ce retrait à faire (registre), sinon rien (pas de retard inventé).
-function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay }) {
+// `sites` (28 déc.) : les sites MONTRÉS (l'écran passe les sites ouverts : Vinted et eBay) ; absent ⇒ tous. Rien d'autre ne change.
+function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay, sites }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
   if (rpListeDit(liste, t)) return { lignes: [], enRetard: 0, attente: {}, lu: false };
   const parNum = new Map();
@@ -125,6 +127,7 @@ function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay }) {
   let enRetard = 0;
   for (const e of liste.items) {
     if (!e || typeof e !== 'object' || !RP_SITES.includes(e.site) || e.id == null) continue;
+    if (Array.isArray(sites) && !sites.includes(e.site)) continue;
     const num = String(e.num || '');
     if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), sites: [] });
     const etat = rpEtatSite({ item: e, registre, masquees, reglage, ebay });
@@ -230,10 +233,10 @@ function enrichir(l, vente) {
 const cleTri = (x) => x.site + ':' + x.id;
 
 // Ce que la fiche « Sites et comptes » d'une paire montre : les retraits de CE N° (une case par site), ou null.
-export function retraitsDuNumero(num, { liste, registre, masquees, reglage, ebay, maintenant = Date.now() } = {}) {
+export function retraitsDuNumero(num, { liste, registre, masquees, reglage, ebay, sites, maintenant = Date.now() } = {}) {
   const n = cleNum(num);
   if (!n) return null;
-  const tab = rpTableau({ liste, registre, masquees, reglage, maintenant, ebay });
+  const tab = rpTableau({ liste, registre, masquees, reglage, maintenant, ebay, sites });
   if (!tab.lu) return null;
   // (7 déc.) Par clé, et un lot « 12+15 » se montre sur la fiche « 12 » comme sur la « 15 » (`listeARetirer` fait pareil).
   return tab.lignes.find((l) => String(l.num == null ? '' : l.num).split('+').map(cleNum).includes(n)) || null;

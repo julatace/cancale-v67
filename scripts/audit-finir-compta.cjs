@@ -72,7 +72,7 @@ function controle(APP, MSG) {
   // ── B ─────────────────────────────────────────────────────────────────────
   let regle = null;
   try {
-    const code = MSG.replace(/^export /gm, '') + '\n;this.r={conversationNonLue,conversationNonLueAncienne,messageRecent};';
+    const code = MSG.replace(/^export /gm, '') + '\n;this.r={conversationNonLue,conversationNonLueAncienne,messageRecent,conversationALire};';
     const c2 = vm.createContext({ Date, Number }); vm.runInContext(code, c2); regle = c2.r;
   } catch (_) {}
   const now = Date.parse('2026-10-31T12:00:00Z'), iso = (h) => new Date(now - h * 3600e3).toISOString();
@@ -83,11 +83,13 @@ function controle(APP, MSG) {
     dit(regle.conversationNonLue({ unread: true, updated_at: 'n/a' }, now) === false, 'B. date illisible : ancienne, jamais récente par défaut');
     dit(regle.conversationNonLueAncienne({ unread: true, updated_at: iso(24 * 42) }, now) === true, 'B. elle est comptée à part (dite)');
     dit(regle.conversationNonLue({ unread: false, updated_at: iso(1) }, now) === false, 'B. lue : jamais comptée');
+    // (28 déc., Julien : « pas de surlignage quand le dernier message est le nôtre ») « à lire » = la règle « non lue », moins notre dernier message PROUVÉ.
+    dit(typeof regle.conversationALire === 'function' && regle.conversationALire({ unread: true, updated_at: iso(30) }, null, now) === true && regle.conversationALire({ unread: true, updated_at: iso(24 * 42) }, null, now) === false && regle.conversationALire({ unread: false, updated_at: iso(1) }, null, now) === false, 'B. « à lire » suit la règle « non lue » (pas su ⇒ rien de caché)');
   }
   const code = sansCommentaires(APP);
   dit(!/\.filter\(c\s*=>\s*c\.unread\)/.test(code), 'B. aucun compte de non-lues par le seul drapeau `c.unread` (Messages)');
   dit(!/c\.unread\s*&&\s*\(Date\.now\(\)/.test(code), 'B. Ma journée ne garde pas sa propre fenêtre de 7 jours (une seule règle)');
-  dit(/messageFilter==='offres'\?!!offreDeConv\(c\):conversationNonLue\(c\)/.test(code), 'B. le filtre « Non lues » lit la règle');
+  dit(/messageFilter==='offres'\?!!offreDeConv\(c\):aLireConv\(c\)/.test(code) && /const aLireConv = \(c\) => conversationALire\(c, extraitDe\(c\)\);/.test(code) && /return conversationNonLue\(c, now\) && !dernierDeMoiProuve\(ex\);/.test(sansCommentaires(MSG)), 'B. le filtre « Non lues » lit la règle (conversationALire, src/messagesNonLus.js)');
   dit(/unreadConvs\.filter\(x=>[^\n]*messageRecent\(x\.updated_at\)/.test(code), 'B. le point « nouveau » de l’onglet lit la règle');
 
   // ── C ─────────────────────────────────────────────────────────────────────
@@ -110,7 +112,9 @@ if (process.argv.includes('--prouve')) {
   const mutations = {
     'ebay-ancienne-phrase': [APP0.replace("NOTE_CA_EBAY[etatCaEbay(ebayCommandes)] }", "'total des ventes payées en euros indisponible' }"), MSG0],
     'ebay-aucune-vaut-passu': [APP0.replace("? 'illisible' : 'aucune';", "? 'illisible' : 'passu';"), MSG0],
-    'messages-drapeau-seul': [APP0.replace('const nonLus = liste.filter(c=>conversationNonLue(c)).length;', 'const nonLus = liste.filter(c=>c.unread).length;'), MSG0],
+    'messages-drapeau-seul': [APP0.replace('const nonLus = liste.filter(c=>aLireConv(c)).length;', 'const nonLus = liste.filter(c=>c.unread).length;'), MSG0],
+    'filtre-drapeau-seul': [APP0.replace("messageFilter==='offres'?!!offreDeConv(c):aLireConv(c)", "messageFilter==='offres'?!!offreDeConv(c):c.unread"), MSG0],
+    'a-lire-sans-regle': [APP0, MSG0.replace('return conversationNonLue(c, now) && !dernierDeMoiProuve(ex);', 'return !!(c && c.unread) && !dernierDeMoiProuve(ex);')],
     'regle-sans-fenetre': [APP0, MSG0.replace('return now - ms < MSG_RECENT_MS;', 'return true;')],
     'date-illisible-recente': [APP0, MSG0.replace('if (!Number.isFinite(ms)) return false;', 'if (!Number.isFinite(ms)) return true;')],
     'menthe-revenue': [APP0.replace("get color() { return C.text; }", "color: '#0F8A6A'"), MSG0],

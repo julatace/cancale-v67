@@ -180,7 +180,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
   {
     const ra = async (exclus, auGeste = false) => {
       const L2 = { ['harvest_' + UID + '_inbox']: { payload: { conversations: [{ id: 654 }] } },
-        ['harvest_' + UID + '_conv_654']: { capturedAt: new Date().toISOString(), payload: { conversation: { id: 654, opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: 7002 }, messages: [{ entity_type: 'message', created_at_ts: Math.floor(Date.now() / 1000) - 60, entity: { user_id: 888, body: 'Encore dispo ?' } }] } } } };
+        ['harvest_' + UID + '_conv_654']: { capturedAt: new Date().toISOString(), payload: { conversation: { id: 654, opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: 7002, current_user_side: 'seller' }, messages: [{ entity_type: 'message', created_at_ts: Math.floor(Date.now() / 1000) - 60, entity: { user_id: 888, body: 'Encore dispo ?' } }] } } } };
       if (exclus) L2.vrm_crm_exclus = EXCL(exclus);
       const Fd = faireFond({ src: argSrc, lignes: L2, connecte: UID }); const c = Fd.ctx; const decides = [], envois = [], notes = [];
       c.bleamCompte = async () => ({ repondreAcheteurs: { actif: true, allumeAt: 1 } }); c.precieuxBloque = async () => false; c.garde = async () => null; c.lireFreinRepub = async () => null;
@@ -316,9 +316,9 @@ function prouver() {
     ['relance des offres', "if ((await membreExclu(uid, x.l.acheteur, 'relance_offre')) !== false) continue;"],
     ['relances acheteurs', "if (mode !== 'clic') {\n    const fx"],
     ['réponses (décision)', "if ((await membreExclu(uid, f.opp, 'reponse_auto')) !== false) continue;"],
-    ['réponses (geste)', "{ const ex = await membreExclu(uid, f && f.opp, 'reponse_auto'); if (ex !== false)"],
+    ['réponses (geste)', "{ const ex = await membreExclu(uid, f && f.opp, 'reponse_auto'); if (ex === null)"],   // (28 déc.) le motif suit le code d'aujourd'hui (pas su ⇒ plus tard)
     ['après-vente', "{ const ex = await membreExclu(uid, c0 && c0.opp, 'apres_vente');"],
-    ['favori au geste', "{const ex=await membreExclu(uid,body.recipientId,'favori');if(ex!==false)"],
+    ['favori au geste', "{const ex=await membreExclu(uid,body.recipientId,'favori',body&&body.nom);if(ex===null)"],   // (28 déc., lot exclus) + le pseudo de la tâche
     // E12 : le membre pris dans le panneau, ou un lien d'un autre article ⇒ rouge.
     ['panneau : acheteur de l’offre', "membre = /^\\d{1,20}$/.test(String(off.acheteur || '')) ? String(off.acheteur) : '';", "membre = String(msg.membre || off.acheteur || '');"],
     ['panneau : lien du favori', "const r = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '')", "const r = prof ? prof.userId"],

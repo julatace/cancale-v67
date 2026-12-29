@@ -18,7 +18,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { V4Dialogue } from '../natif/V4Dialogue.jsx';
 // (12 déc., notifs-iphone) plus de robot : l'icône de VRM (celle de l'écran d'accueil) en tête du dialogue.
-const IconeVrm = () => <img src="/vrm-icon-v5-96.png" alt="" width="40" height="40" style={{ display: 'block', borderRadius: 10 }} aria-hidden="true" draggable="false"/>;
+const IconeVrm = () => <img src="/vrm-icon-v6-96.png" alt="" width="40" height="40" style={{ display: 'block', borderRadius: 10 }} aria-hidden="true" draggable="false"/>;
 import { useFactures, useEtatEnvoi, useFicheFacturation, listeVentesPro, commandesDeCoque, routeFacture, FeuilleFP, FeuilleFactureVente, FicheFacturation, relireFactures, relireEtatEnvoi, bloqueEnvoi, ecrireChampsFiche } from '../FacturePro.jsx';
 import { aDemander, ID_DEMANDES, canalVente, avecModeCompte } from './modeEnvoi.js';
 import { champsManquantsFacture } from './envoiAcheteur.js';

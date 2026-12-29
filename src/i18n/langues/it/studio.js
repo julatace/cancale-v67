@@ -2,6 +2,8 @@
 export default {
   "studio.actions": "Azioni",
   "studio.ouvrirActions": "Apri le azioni: cerca, scansiona, pubblica, stampa",
+  "studio.ouvrirActionsVente": "Apri le azioni: {titre}",
+  "studio.venteSansTitre": "vendita",
   "studio.fermerActions": "Chiudi le azioni",
   "studio.chercher": "Cerca",
   "studio.scanner": "Scansiona",

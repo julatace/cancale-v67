@@ -167,7 +167,8 @@ async function banc(src, titre) {
     const g = nouveau({ items: [item(1001, 'a1')], lectureKO: (u) => panne && /vrm_cle_marque/.test(u) });
     await tours(g, 3);
     const rien = g.images.length === 0 && !Object.keys(g.store.vrmMarquesMemo || {}).length && !Object.keys(marques(g, 'photo_marque_111')).length;
-    panne = false; await tours(g, 2);
+    // 5.818 : après plusieurs réponses ratées, les lectures de confort se taisent le temps d'une pause (5 s à 2 min) : elle est écoulée ici.
+    panne = false; require('vm').runInContext("if (typeof _base === 'object') { _base.jusqua = 0; _base.essai = 0; }", g.ctx); await tours(g, 2);
     dit(rien && marques(g, 'photo_marque_111')['1001'] === 'k4242', 'K6 · clé pas lue ⇒ aucune image lue ni notée ; clé relue ⇒ la photo est lue (k4242)', JSON.stringify({ rien, img: g.images.length, m: marques(g, 'photo_marque_111') })); }
   // K3 · sans clé posée : l'ancienne marque seule
   if (PARTIE(2)) { const g = nouveau({ sansCle: true, items: [item(1001, 'a1'), item(1005, 'v1')] }); await tours(g, 4);

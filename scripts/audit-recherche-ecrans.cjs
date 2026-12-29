@@ -87,7 +87,7 @@ async function juger(src) {
 }
 
 (async () => {
-  const src = { regle: lire('src/rechercheEcransReglages.js'), panneau: lire('src/ecrans/PanneauRecherche.jsx'), app: lire('src/App.jsx') };
+  const src = { regle: lire('src/rechercheEcransReglages.js'), panneau: lire('src/ecrans/PanneauRecherche.jsx'), app: require('./_source-app.cjs').sourceAppCode(RAC) }; // (28 déc., decoupe) App.jsx découpé : son texte entier
   if (process.argv.includes('--prouve')) {
     const muts = [
       ['le nom ne compte plus', (s) => ({ ...s, regle: s.regle.replace('if (debut(e.n, w)) score += 3;', 'if (false) score += 3;') })],

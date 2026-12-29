@@ -153,7 +153,7 @@ export function useComptesConnectes() {
 
 export function initialeDe(login) { const s = String(login || '').replace(/^[^0-9a-zA-ZÀ-ÿ]+/, ''); return s ? s.charAt(0).toLocaleUpperCase() : '?'; }
 
-export function AvatarCompte({ compte = null, taille = 28, site = true }) {
+export function AvatarCompte({ compte = null, taille = 28, site = true, horsPhoto = false }) {
   const c = compte || {};
   const url = useAvatar(cleAvatar(c));
   const [ko, setKo] = React.useState(false);
@@ -163,15 +163,18 @@ export function AvatarCompte({ compte = null, taille = 28, site = true }) {
   const petitSansPhoto = !!marque && taille <= 22 && !(url && !ko);
   const pro = useComptePro(c);
   const connecte = useComptesConnectes().has(cleAvatar(c));
-  return (
+  // (27 déc., Julien : « la pastille est coupée, posée sur l'avatar ») Sur une photo de 22 px, un badge de 18 px la cachait : la marque se pose À CÔTÉ.
+  const aCote = horsPhoto && !!marque && !petitSansPhoto;
+  const rond = (
     <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'initiale'} data-v4-connecte={connecte ? '1' : undefined} aria-hidden="true">
       {url && !ko ? (PhotoRendu && SITE_PHOTO_VINTED.test(url)
         ? <PhotoRendu src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} repli={<b data-initiale={initialeDe(c.login)}/>} onError={() => setKo(true)}/>
         : <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} referrerPolicy="no-referrer" onError={() => setKo(true)}/>) : petitSansPhoto ? <MarqueSite site={marque} taille={12}/> : <b data-initiale={initialeDe(c.login)}/>}
-      {marque && !petitSansPhoto ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12}/></i> : null}
+      {marque && !petitSansPhoto && !aCote ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12}/></i> : null}
       {pro && taille > 22 ? <i className="n-v4-av-pro" data-v4-av-pro="">{tr('cpro.badge')}</i> : null}
     </span>
   );
+  return aCote ? <>{rond}<i className="n-v4-compte-site" data-v4-av-site={marque} aria-hidden="true"><MarqueSite site={marque} taille={12}/></i></> : rond;
 }
 
 // LE COMPTE : la photo puis le pseudo. `taille` 28 (rangée) · 22 (petit, pseudo 13/600) · 44 (en-tête, pseudo 17/600).
@@ -179,7 +182,7 @@ export function CompteV4({ compte = null, taille = 28, site = true, sansNom = fa
   const c = compte || {};
   return (
     <span className={cx('n-v4-compte', taille <= 22 && 'is-petit', taille >= 44 && 'is-grand', className)} data-v4-compte={c.uid != null ? String(c.uid) : ''} {...(attrs || {})}>
-      <AvatarCompte compte={c} taille={taille} site={site}/>
+      <AvatarCompte compte={c} taille={taille} site={site} horsPhoto={taille <= 22}/>
       {sansNom ? null : <span className="n-v4-compte-nom vrm-sensible">{c.login || ''}</span>}
     </span>
   );

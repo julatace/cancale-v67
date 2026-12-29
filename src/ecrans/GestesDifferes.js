@@ -101,7 +101,7 @@ async function lireExtraFiche(rn) {
     achats.length ? sb(`app_data?id=in.(${achats.map((a) => 'email_invoice_tx' + a).join(',')})&select=id`) : Promise.resolve([]),
     lbcListingsSession().catch(() => null),
     lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens`).catch(() => null),
-    txAchat ? sb(`app_data?id=like.harvest_*_txn_${txAchat}&select=id,side:data->payload->transaction->>user_side,livSt:data->payload->transaction->shipment->>status,livAt:data->payload->transaction->shipment->>status_updated_at`) : Promise.resolve([]),
+    txAchat ? sb(`app_data?id=like.harvest_%25_txn_%25&meta->>id=eq.${txAchat}&select=id,side:data->payload->transaction->>user_side,livSt:data->payload->transaction->shipment->>status,livAt:data->payload->transaction->shipment->>status_updated_at`) : Promise.resolve([]),
   ]);
   let reception = null, receptionRaison = '';
   if (achats.length > 1) receptionRaison = trOu('gd.plusieursAchats', 'plusieurs achats reliés à ce N° : on ne choisit pas');

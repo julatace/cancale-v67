@@ -19,7 +19,10 @@ const lireRegle = (f) => { const p = path.join(RACINE, 'src', 'impression', f); 
 const numerosOffre = () => { const p = path.join(RACINE, 'src', 'abonnement', 'numerosOffre.js'); if (!fs.existsSync(p)) return '';
   return sansExport(fs.readFileSync(p, 'utf8')).replace(/^import [^\n]*\n/gm, '')
     + '\nif (typeof globalThis.reglePlanCourante === "undefined") globalThis.reglePlanCourante = () => null;'
-    + '\nif (typeof globalThis.lireNumeroEcrit === "undefined") globalThis.lireNumeroEcrit = () => ({ etat: "absent" });\n'; };
+    + '\nif (typeof globalThis.lireNumeroEcrit === "undefined") globalThis.lireNumeroEcrit = () => ({ etat: "absent" });'
+    // (28 déc., lot tampon2) l'offre « pas obligatoire » (libre) : la même hypothèse qu'avant (« N° de VRM permis ») ; une offre
+    // PAS LUE écrit le titre seul (audit-tampon-sites le prouve, pas ce banc de mise en page).
+    + '\nif (typeof globalThis.abonnementPublie === "undefined") globalThis.abonnementPublie = () => ({ ok: true, obligatoire: false });\n'; };
 // (22 déc., lot extension-etiquetage) `poserBordereau` demande à src/etiquetage/numeroVendeur.js ce que le bordereau porte
 // (`numeroImprime`, le VRAI module sans ses imports) ; le choix et le droit (numeroVendeurApp.js, qui lit le réglage du
 // vendeur, absent du banc) ⇒ le défaut (imprimer le N° de VRM, pas d'étiquetage vendeur), stubs comme numerosOffre().

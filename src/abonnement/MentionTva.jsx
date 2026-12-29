@@ -17,6 +17,9 @@ function chargerEditeur() {
   if (!charge) charge = new Promise((ok) => { try { const s = document.createElement('script'); s.src = '/legal/editeur.js'; s.async = true; s.onload = () => ok(); s.onerror = () => ok(); document.head.appendChild(s); } catch (_) { ok(); } });
   return charge;
 }
+// (29 déc., revue compte) Chargé dès que ce module l'est (avant le premier prix affiché) : la mention ne change plus de
+// longueur sous les yeux (« TTC » ⇒ « TVA non applicable… ») une fois les offres dessinées.
+try { if (typeof window !== 'undefined' && typeof document !== 'undefined') chargerEditeur(); } catch (_) { /* rien */ }
 export const texteMentionTva = (x) => tr('tva.mention.' + mentionTva(x));
 export function MentionTva({ x, className = '' }) {
   const [, relire] = React.useState(0);

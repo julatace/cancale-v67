@@ -183,7 +183,8 @@ const dit = (v, t, d = '') => { if (v) { ok++; console.log('  ✅ ' + t); } else
   { const g = nouveau({ items: [], lbcTab: false, lbc: { 77001: { id: 77001, account: 'lbc-account:987', status: 'active', images: [uL('l1')] } } }); await tours(g, 3);
     dit(g.images.length === 0, 'M7 · aucun onglet leboncoin.fr de CE compte ⇒ rien', String(g.images.length)); }
   // M8 · l'app : marques Vinted seulement depuis `photo_marque_{uid}` ; Leboncoin / Vestiaire à part
-  { const t = fs.readFileSync(path.join(RACINE, 'src', 'enAttente', 'marquesLues.js'), 'utf8');
+  { const src = (n) => { try { return fs.readFileSync(path.join(RACINE, 'src', 'enAttente', n), 'utf8'); } catch (_) { return ''; } };
+    const t = src('marquesLues.js') + src('marquesRegle.js');   // (27 déc.) la règle pure est partagée avec le serveur
     dit(/\^photo_marque_\\d\+\$/.test(t) && /photo_marque_lbc/.test(t) && /photo_marque_vc/.test(t), 'M8 · l’app sépare les marques Vinted (`photo_marque_{uid}`) de Leboncoin / Vestiaire', ''); }
 
   if (MUTATION) { try { fs.unlinkSync(src); } catch (_) {} }

@@ -42,14 +42,16 @@ process.env.SUPABASE_SERVICE_KEY = 'cle-service-fictive';
 test('/api/vinted-refresh : la colonne `domain` (écrite par le vendeur) ne choisit jamais l’hôte appelé', async () => {
   const { default: refresh } = await import('../../api/vinted-refresh.js');
   const expire = JWT({ exp: Math.floor(Date.now() / 1000) - 60 });
-  const comptes = ['www.attaquant.example/x?', 'www.127.0.0.1.nip.io', 'www.vinted.fr.attaquant.example', 'www.vinted.it']
+  // (29 déc.) `api/_lib/pays-vinted.js` : un domaine INCONNU ne part plus vers www.vinted.fr à la place (le jeton d'un pays
+  // n'est jamais envoyé à un autre) — il n'est pas renouvelé du tout. Une ancienne ligne SANS domaine garde www.vinted.fr.
+  const comptes = ['www.attaquant.example/x?', 'www.127.0.0.1.nip.io', 'www.vinted.fr.attaquant.example', 'www.vinted.it', null]
     .map((domain, i) => ({ owner: A, vinted_user_id: String(100 + i), domain, access_token: expire, refresh_token: 'r' }));
   const net = fauxReseau({ rest: (u, o) => new Response((o.method || 'GET') === 'GET' ? JSON.stringify(comptes) : '', { status: (o.method || 'GET') === 'GET' ? 200 : 204 }) });
   try {
     const r = reponse();
     await refresh({ method: 'GET', query: {}, headers: { authorization: `Bearer ${SESSION_A}` } }, r);
     const sortants = net.appels.filter((x) => !x.url.includes('.supabase.co/'));
-    assert.equal(sortants.length, 4, 'un renouvellement par compte');
+    assert.equal(sortants.length, 2, 'un renouvellement par compte au domaine connu ou absent, aucun pour un domaine inconnu');
     for (const x of sortants) {
       const h = new URL(x.url).hostname;
       assert.match(h, /^www\.vinted\.(fr|it)$/, `hôte appelé : ${h}`);
@@ -57,6 +59,7 @@ test('/api/vinted-refresh : la colonne `domain` (écrite par le vendeur) ne choi
       assert.ok(x.opts.signal, 'aucun délai');
     }
     assert.equal(sortants.filter((x) => new URL(x.url).hostname === 'www.vinted.it').length, 1, 'un site Vinted connu reste servi');
+    assert.equal(sortants.filter((x) => new URL(x.url).hostname === 'www.vinted.fr').length, 1, 'une ancienne ligne sans domaine reste servie sur www.vinted.fr');
   } finally { net.rendre(); }
 });
 

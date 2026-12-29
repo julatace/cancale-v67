@@ -13,7 +13,7 @@ import React from 'react';
 import { SUPABASE_URL, sbAuth } from './App.jsx';
 
 export const DATES_EN_COURS_MS = 30 * 60 * 1000;
-export const SELECT_DATES_ETAT = 'id,n:data->>nonDatees,lu:data->>dernierLuMs,arret:data->>arret';
+export const SELECT_DATES_ETAT = 'id,n:data->>nonDatees,lu:data->>dernierLuMs,arret:data->>arret,h:data->parHeure,mois:data->mois';
 
 // Les comptes Vinted dont des ventes attendent leur détail (publication de Ventes). `null` = pas su.
 export function comptesADater(aDater) {
@@ -33,6 +33,17 @@ export function lectureDatesEnCours(rows, comptes, maintenant = Date.now()) {
     const lu = Number(x.lu), n = Number(x.n);
     return Number.isFinite(lu) && lu > 0 && lu <= maintenant + 120000 && maintenant - lu < DATES_EN_COURS_MS && n > 0;
   });
+}
+
+// (27 déc.) OÙ EN EST LE RATTRAPAGE, compte par compte, avec la VRAIE durée : `heures` = restantes ÷ dates lues par heure de Vinted ouvert,
+// mesurées sur 7 jours par l'extension ; pas encore mesuré ⇒ `null` (jamais un rythme supposé). `mois` : { 'AAAA-MM' (de la VENTE) : [finalisées, sans date] }.
+export function rattrapageDates(rows, comptes = null) {
+  if (!Array.isArray(rows)) return null;
+  return rows.map((x) => {
+    const uid = String((x && x.id) || '').replace(/^ext_dates_/, ''), n = x && x.n != null ? Number(x.n) : NaN, h = Number(x && x.h);
+    return { uid, reste: Number.isFinite(n) ? n : null, parHeure: h > 0 ? h : null, heures: n === 0 ? 0 : n > 0 && h > 0 ? Math.ceil(n / h) : null,
+      mois: x && x.mois && typeof x.mois === 'object' ? x.mois : {} };
+  }).filter((x) => /^\d{1,20}$/.test(x.uid) && (!(comptes instanceof Set) || comptes.has(x.uid)));
 }
 
 export function useEtatDates(actif = true) {

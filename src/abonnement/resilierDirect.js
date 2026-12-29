@@ -15,7 +15,12 @@ export function resiliationDirecteVisible(abo) {
   const et = etatAbonnement(abo);
   return et.etat === 'actif' || et.etat === 'essai';
 }
-export function demanderResiliation(maintenant = Date.now()) { _demande = maintenant; }
+// (29 déc., revue compte) + un signal : Paramètres → Abonnement DÉJÀ ouvert ne se remonte pas, il prend la demande à ce signal.
+export const EVT_RESILIER_DEMANDE = 'vrm:resilier-demande';
+export function demanderResiliation(maintenant = Date.now()) {
+  _demande = maintenant;
+  try { if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVT_RESILIER_DEMANDE)); } catch (_) {}
+}
 export function prendreDemandeResiliation(maintenant = Date.now()) {
   const ok = _demande > 0 && maintenant - _demande >= 0 && maintenant - _demande < DUREE_DEMANDE_MS;
   _demande = 0;

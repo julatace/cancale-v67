@@ -94,6 +94,7 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
   try {
     const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant, ...(lot ? { lot } : {}) });
     if (r && r.deja) return { ok: false, raison: 'deja', id: r.deja };
+    if (r && r.forme) return { ok: false, raison: 'forme' };   // (27 déc.) la commande est mal formée, pas « la base n'a pas répondu »
     if (r && r.refus) return refusOffre();   // (23 déc.) hors de l'offre (Gratuit) : rien n'est parti, la phrase de l'offre dite
     return r && r.id ? { ok: true, id: r.id, voie: v.voie } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
@@ -148,6 +149,7 @@ export async function deposerSuppressionDifferee({ compte, id, numero = '', titr
   try {
     const r = await depsEnvoi.deposer({ geste: 'supprimer', site: 'vinted', compte: String(compte), args: { id: String(id), numero: String(numero || ''), titre: String(titre || '') }, confirme: true, num: String(numero || '') });
     if (r && r.deja) return { ok: true, id: r.deja, deja: true };
+    if (r && r.forme) return { ok: false, raison: 'forme' };   // (27 déc.) la commande est mal formée, pas « la base n'a pas répondu »
     if (r && r.refus) return refusOffre();
     return r && r.id ? { ok: true, id: r.id } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }

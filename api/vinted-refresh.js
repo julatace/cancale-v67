@@ -3,6 +3,7 @@ import { sbCle } from './_lib/cle.js';
 import { vendeurExige } from './_lib/session.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
+import { hoteSiteVinted } from './_lib/pays-vinted.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
 import { renouvelerSousBail, bailRenouv } from './_lib/renouvellement-vinted.js';   // (16 nov., H21/H22)   // (11 nov.) chaque appel sortant a un délai
 // api/vinted-refresh.js
@@ -68,8 +69,7 @@ function readSetCookie(headers, name) {
 // lui-même (RLS) : elle ne choisit qu'un site Vinted CONNU, jamais un hôte
 // quelconque (le serveur aurait posté vers n'importe quelle adresse). Même liste
 // que `vinted-connect`. Aucune redirection suivie, délai borné, comptes bornés.
-export const HOTE_VINTED = /^www\.vinted\.(fr|com|it|de|be|es|nl|pl)$/;
-export const hoteRefresh = (domain) => (typeof domain === 'string' && HOTE_VINTED.test(domain)) ? domain : 'www.vinted.fr';
+export const hoteRefresh = (domain) => hoteSiteVinted(domain);   // '' : pays inconnu, rien n'est envoyé
 const REFRESH_MAX_COMPTES = 25;
 const REFRESH_DELAI_MS = 10000;
 const REFRESH_PARALLELE = 4;
@@ -77,6 +77,7 @@ const REFRESH_BUDGET_MS = 40000;
 
 async function refreshOne(acc) {
   const host = hoteRefresh(acc.domain);
+  if (!host) return null;
   const cookie = [
     `access_token_web=${acc.access_token}`,
     acc.refresh_token ? `refresh_token_web=${acc.refresh_token}` : '',

@@ -15,6 +15,8 @@ export default {
   "cexp.l.limite": "À déclarer avant le",
   "cexp.l.ligne": "Ligne à remplir",
   "cexp.l.montant": "Chiffre d’affaires",
+  "cexp.l.couvert": "Déjà déclaré par la plateforme",
+  "cexp.l.averifier": "À vérifier",
   "cexp.l.taux": "Taux",
   "cexp.l.cotisation": "Cotisation estimée",
   "cexp.ventesDerriere": "Ventes derrière ce chiffre : {n}",

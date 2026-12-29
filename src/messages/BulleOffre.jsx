@@ -37,9 +37,9 @@ export function BulleOffre({ offre, quand = null, tranchee = null, close = false
           {ecart != null ? <span className="vmo-ecart">−{ecart} %</span> : null}
         </div>
         {enfants}
+        {h ? <time className="vmo-heure" dateTime={new Date(quand).toISOString()}>{h}</time> : null}
         {gestes ? <div className="vmo-gestes">{gestes}</div> : null}
       </div>
-      {h ? <time className="vmo-heure" dateTime={new Date(quand).toISOString()}>{h}</time> : null}
     </div>
   );
 }

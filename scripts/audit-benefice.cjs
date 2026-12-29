@@ -330,7 +330,7 @@ essaie('le code', () => {
   dit(/for \(const x of \(autresBenefice \|\| \[\]\)\)[^\n]*ajouterVenteBenefice\(acc, x\.eur, x\.achat, x\.frais, x\.plateforme\)/.test(t), 'l’écran Ventes ajoute Leboncoin et eBay par la même règle');
   const pubJ = pubI >= 0 ? src.slice(Math.max(0, pubI - 6000), pubI) : '';   // (23 nov., bugs-totale) + les ventes en cours publiées à part : le bloc a grandi
   const VJ = (() => { try { return fs.readFileSync(path.join(R, 'src', 'ventesJours.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1'); } catch (_) { return ''; } })();
-  dit(/autres: autresBenefice\b/.test(pubJ) && /for \(const x of \(autres \|\| \[\]\)\)[\s\S]{0,700}ajouter\(caseDe\(jours, k\), x\.eur, x\.achat, x\.frais, x\.plateforme\)/.test(VJ), 'la publication par jour aussi');
+  dit(/autres: autresBenefice\b/.test(pubJ) && /for \(const x of \(autres \|\| \[\]\)\)[\s\S]{0,1100}ajouter\(caseDe\(jours, k\), x\.eur, x\.achat, x\.frais, x\.plateforme\)/.test(VJ), 'la publication par jour aussi');
   dit(/if \(!Array\.isArray\(autresBenefice\)\) return;/.test(pubJ), 'Leboncoin ou eBay pas lus ⇒ rien n’est publié (aucune publication partielle)');
   const va = corps('ventesAutresBenefice') + corps('numeroLbcIdentite') + corps('ficheUniqueDuNumero');
   dit(!/normTitle|motsDeTitre|numDeTitreLbc|\.title\b|\.subject\b|suggestionsPaires/.test(va), 'le rapprochement Leboncoin/eBay ne lit aucun titre', (va.match(/normTitle|motsDeTitre|numDeTitreLbc|\.title\b|\.subject\b|suggestionsPaires/) || [''])[0]);

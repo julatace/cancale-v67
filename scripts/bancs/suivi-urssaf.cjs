@@ -184,8 +184,10 @@ const ligneSuivi = (pg, label) => pg.evaluate((lb) => { const c = document.query
         dit(((await attrs(pg, '[data-micro-impots]', 'data-micro-impots-')) || {}).cases === '5KO', `I ${T} : « Non » ⇒ case 5KO seule`);
         if (process.env.SHOTS) { const el = await pg.$('[data-micro-impots]'); if (el) await el.screenshot({ path: `${process.env.SHOTS}/impots-${vp.width}.png` }); }
         await touche(pg, '[data-micro-freq-choix="trimestriel"]', vp);
-        await pg.waitForTimeout(1600);
-        dit(opts.main && opts.main.vinted_urssaf_freq === 'trimestriel' && (await attrs(pg, '[data-micro-calendrier]', 'data-micro-') || {}).calendrier === 'trimestriel' && (await attrs(pg, '[data-urssaf-rythme]', 'data-urssaf-') || {}).rythme === 'trimestriel', `M ${T} : changer le rythme ⇒ un seul réglage, suivi par le calendrier et la carte du mois`);
+        // (27 déc.) la condition réelle — l'écriture regroupée au nuage ET les deux écrans — 10 s au plus, comme « Non » ci-dessus (§6.5).
+        const suivi = async () => opts.main && opts.main.vinted_urssaf_freq === 'trimestriel' && (await attrs(pg, '[data-micro-calendrier]', 'data-micro-') || {}).calendrier === 'trimestriel' && (await attrs(pg, '[data-urssaf-rythme]', 'data-urssaf-') || {}).rythme === 'trimestriel';
+        for (let i = 0; i < 40 && !(await suivi()); i++) await pg.waitForTimeout(250);
+        dit(await suivi(), `M ${T} : changer le rythme ⇒ un seul réglage, suivi par le calendrier et la carte du mois`, JSON.stringify({ nuage: opts.main && opts.main.vinted_urssaf_freq, calendrier: (await attrs(pg, '[data-micro-calendrier]', 'data-micro-') || {}).calendrier, carte: (await attrs(pg, '[data-urssaf-rythme]', 'data-urssaf-') || {}).rythme }));
         await touche(pg, '[data-micro-freq-choix="mensuel"]', vp);
         await pg.waitForTimeout(1200);
         await touche(pg, '[data-suivi-completer="2026-09"]', vp);

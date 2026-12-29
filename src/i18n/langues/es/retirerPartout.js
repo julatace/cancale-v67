@@ -11,6 +11,9 @@ export default {
   "rp.e.eteint": "Retirada automática apagada",
   "rp.e.aFaire": "Retíralo tú",
   "rp.e.ebay": "Retirada eBay de VRM",
+  "rp.e.ebayPause": "En pausa (cantidad 0)",
+  "rp.e.ebayFin": "Anuncio finalizado",
+  "rp.e.ebayEteint": "Retirada eBay desactivada",
   "rp.retard": "más de 30 min",
   "rp.pied": "Reversible, no se borra nada. Las retiradas se ajustan en el panel de la extensión (Automatizaciones).",
 };

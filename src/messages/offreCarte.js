@@ -21,7 +21,8 @@
 
 export const ETATS_OFFRE = Object.freeze(['proposee', 'contre', 'acceptee', 'refusee', 'expiree', 'remplacee', 'averifier']);
 // La teinte de l'étiquette (NATIF.md §0 : vert = fait · ambre = geste à faire · teal = en route · gris = en attente/fini).
-export const TON_OFFRE = Object.freeze({ proposee: 'ambre', contre: 'teal', acceptee: 'vert', refusee: 'gris', expiree: 'gris', remplacee: 'gris', averifier: 'gris' });
+// (29 déc., revue messages) le vert ne dit qu'une hausse (§3) : une offre acceptée est dite à l'encre.
+export const TON_OFFRE = Object.freeze({ proposee: 'ambre', contre: 'teal', acceptee: 'encre', refusee: 'gris', expiree: 'gris', remplacee: 'gris', averifier: 'gris' });
 
 // Le code d'état depuis le LIBELLÉ seul (les fils lus avant ce lot n'ont que lui : « Offre acceptée », « En attente »…).
 export function codeDuLibelle(l) {

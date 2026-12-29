@@ -16,6 +16,8 @@ const SRC = path.join(R, 'src');
 const lire = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
 
 const MUTATIONS = {
+  // (28 déc.) une republication acceptée par Vinted mais jamais RELUE en ligne comptée « republiée ».
+  repub_pas_relue: ['statsAutomatismes.js', (s) => s.replace('const vue = !!vente || !!(items && items[e.item]);', 'const vue = true;')],
   // §5 : la vente d'une republication retrouvée par ressemblance (toute vente Vinted après le geste), plus par l'annonce.
   repub_par_ressemblance: ['statsAutomatismes.js', (s) => s.replace('const l = venteParItem.get(String(item)) || [];', "const l = (arts || []).filter((a) => a.plateforme === 'Vinted');")],
   // La chaîne des republications oubliée (la vente sur la 2e nouvelle annonce n'est plus celle de la 1re republication).
@@ -116,7 +118,10 @@ function sources(A) {
   // Journal de VRM : 70000..70002 (favoris / vues de l'ancienne lus au lancement) ; une republication il y a 60 j (hors 30 j).
   const repub = { 70000: { anc: '60000', at: il(20), fav: 2, vues: 30 }, 70001: { anc: '60001', at: il(20, 1), fav: 1, vues: 20 }, 70002: { anc: '60002', at: il(20, 2), fav: 3, vues: 10 },
     70050: { anc: '60050', at: il(60), fav: null, vues: null } };
-  const items = { 70000: { uid: '111', favourites: 5, views: 50 }, 70001: { uid: '111', favourites: 4, views: 60 }, 70002: { uid: '111', favourites: 6, views: 40 }, 70050: { uid: '111' } };
+  // (28 déc., lot attribution) une republication ne compte que RELUE en ligne : les nouvelles annonces lues (ou vendues) ;
+  // 70009 acceptée par Vinted mais jamais relue ⇒ « à relire », pas comptée.
+  const items = { 70000: { uid: '111', favourites: 5, views: 50 }, 70001: { uid: '111', favourites: 4, views: 60 }, 70002: { uid: '111', favourites: 6, views: 40 }, 70050: { uid: '111' },
+    70005: { uid: '111' }, 70007: { uid: '111' }, 70008: { uid: '111' } };
   const envois = [
     ...[0, 1, 2].map((i) => ({ t: il(5), i: String(70010 + i), a: String(500 + i), compte: '111', ...(i === 0 ? { o: 1, oa: 1 } : i === 1 ? { o: 1 } : {}) })),
     { t: il(5), i: '70013', a: '501', compte: '111', o: 1 },          // vendue à un AUTRE acheteur
@@ -159,19 +164,19 @@ async function controler(M) {
 
   // ── Republication : 30 j ⇒ les 10 du journal + 80006 = 11 (70050 il y a 60 j : dehors ; 222 exclu).
   const Rp = X.repub;
-  dit(Rp && Rp.republiees.n === 11, `republication : 11 republiées sur 30 j (lu ${Rp && Rp.republiees.n})`);
+  dit(Rp && Rp.republiees.n === 10 && Rp.aRelire === 1, `republication : 10 republiées RELUES en ligne sur 30 j + 1 à relire (70009) (lu ${Rp && Rp.republiees.n}, ${Rp && Rp.aRelire})`);
   // Vendues ensuite : 70000..70004 (5) + 70006 par la chaîne (80006) + 80006 elle-même = 7 ; ni 70005 (vendue avant), ni 99999.
   const vend = Rp ? Rp.vendues.liste.map((l) => l.item).sort() : [];
   dit(JSON.stringify(vend) === JSON.stringify(['70000', '70001', '70002', '70003', '70004', '70006', '80006']), `republication : vendues par identité, chaîne comprise (lu ${vend.join(',')})`);
   dit(Rp && !Rp.vendues.liste.some((l) => l.vente && l.vente.item === '99999'), 'republication : l’autre annonce au même titre n’est attribuée à personne');
-  dit(Rp && Rp.taux === Math.round((7 / 11) * 1000) / 10, `republication : taux 7 sur 11 (lu ${Rp && Rp.taux})`);
+  dit(Rp && Rp.taux === Math.round((7 / 10) * 1000) / 10, `republication : taux 7 sur 10 relues (lu ${Rp && Rp.taux})`);
   // Délais : 70000 vendue il y a 15 j, republiée il y a 20 j ⇒ 5 j ; 70001 : 14 j ⇒ 6 j − 1 h… médiane des 7.
   dit(Rp && Rp.delaiMedian != null && Rp.kDelai === 7, 'republication : délai médian sur les 7 vendues');
   dit(Rp && Rp.favoris.k === 3 && Rp.favoris.avant === 2 && Rp.favoris.apres === 5, `republication : favoris avant 2 → après 5 sur 3 annonces lues (lu ${Rp && Rp.favoris.avant}→${Rp && Rp.favoris.apres}, k ${Rp && Rp.favoris.k})`);
   dit(Rp && Rp.vues.k === 3 && Rp.vues.avant === 20 && Rp.vues.apres === 50, 'republication : vues avant 20 → après 50');
   dit(Rp && Rp.partiel === false, 'republication : 30 j tenus par le journal (pas partiel)');
   const X90 = A.statsAutomatismes(d, 90);
-  dit(X90.repub && X90.repub.republiees.n === 12 && X90.repub.partiel === true && Math.round((X90.a - X90.repub.depuis) / J) === 30, '90 j : la republication du journal de VRM d’il y a 60 j compte, et la période se dit partielle (journal : 30 j)');
+  dit(X90.repub && X90.repub.republiees.n === 11 && X90.repub.partiel === true && Math.round((X90.a - X90.repub.depuis) / J) === 30, '90 j : la republication du journal de VRM d’il y a 60 j compte, et la période se dit partielle (journal : 30 j)');
   dit(X90.favoris && X90.favoris.partiel === true && Math.round((X90.a - X90.favoris.depuis) / J) === 60, '90 j : messages aux favoris partiels (60 j gardés)');
   const X7 = A.statsAutomatismes(d, 7);
   dit(X7.repub && X7.repub.republiees.n === 0 && X7.repub.partiel === false, '7 j : aucune republication (0 LU, pas « pas su »)');

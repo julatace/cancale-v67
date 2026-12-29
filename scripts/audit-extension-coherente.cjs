@@ -40,6 +40,9 @@ const ETATS = {
 
 function fond(cas) {
   const f = faireFond({ src: SRC, store: Object.assign({}, cas.store), globales: cas.globales, onglets: [{ id: 7, url: 'https://www.vinted.fr/catalog', status: 'complete', windowId: 1 }] });
+  // 5.818 : le panneau répond avec ce que l'appareil a gardé au bout de 8 s. Le banc raccourcit toutes les minuteries à 2 ms : celle-là
+  // passait alors AVANT la réponse. Elle garde sa place, après les attentes de session.
+  { const st0 = f.ctx.setTimeout; f.ctx.setTimeout = (fn, ms, ...a) => (Number(ms) >= 8000 && Number(ms) < 9000 ? setTimeout(fn, 4000, ...a) : st0(fn, ms, ...a)); }
   if (cas.renouvellementMuet) {
     const fetch0 = f.ctx.fetch;
     f.ctx.fetch = (u, o) => (/\/auth\/v1\/token/.test(String(u)) ? new Promise(() => {}) : fetch0(u, o));

@@ -13,6 +13,10 @@
 //   S  rien ne bouge : la place du groupe ne saute pas une fois posé (deux relevés à 1,5 s d'écart).
 //   S2 2e ouverture : la 1re vente d'« À envoyer » et le groupe ne bougent pas du tout pendant le chargement (place tenue) ;
 //   C  les quatre cases : chaque vente (rangée ou SÛRE par e-mail) dans UNE case et dans « Toutes », la somme = Toutes (11 déc.) ;
+//   (28 déc., v18-defauts) Le vendeur est le PROPRIÉTAIRE (les quatre sites ouverts) : depuis le 22 déc., un client a Leboncoin et
+//   Vestiaire « Bientôt » (la règle : api/_lib/plateformes-ouvertes.js) — ses ventes n'y sont pas des ventes montrées. CC (client) : aucune vente d'un site fermé, ni sous « À expédier » ni
+//   sous « Toutes », et le nombre d'une case n'est jamais au-dessus de « Toutes » (avant : À expédier 4, Toutes 2).
+//   (29 déc.) … SAUF ses ventes Leboncoin LUES par l'extension (il utilise Leboncoin) : elles restent, sous À expédier comme dans « Toutes ».
 //   T  « trop d'écriture » (10 déc.) : aucun texte visible de plus de 12 mots (groupe, guide iCloud et Gmail), la phrase sous le groupe ≤ 8 mots.
 //  390 px tactile et 1512 px, sombre et clair (`THEMES`, `LARGEURS`), captures dans `SHOTS`. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -51,7 +55,13 @@ const LIGNES = (pire) => [
   ve({ site: 'leboncoin', cle: 'c2600123456', commande: '2600123456', annonce: '2789012345', titre: pire ? 'New Balance 550 blanche et verte édition limitée collaboration très longue taille 41 boîte d’origine' : 'New Balance 550 blanche 41', montant: { net: null, prix: eur(pire ? 123456 : 65), total: null }, limite: limite(4), j: 0.2 }),
   ve({ site: 'leboncoin', cle: 'c2600999999', commande: '2600999999', titre: 'Asics Gel-1130 argent T42', montant: { net: null, prix: eur(70), total: null }, j: 0.3 }),
   ve({ site: 'ebay', cle: 'c12_34567_89012', commande: '12-34567-89012', annonce: '254433221100', titre: 'Nike Air Max 90 blanche 42', montant: { net: null, prix: eur(89), total: null }, limite: limite(3), j: 0.15 }),
-  ve({ site: 'ebay', cle: 'mabc123', titre: '', issue: 'probable', montant: { net: null, prix: null, total: null }, j: 0.4 }),
+  // (28 déc., mail-ebay) « à confirmer » : un titre lu, aucun montant ⇒ « — ». Une ligne SANS titre, SANS montant, SANS commande est
+  // désormais « à vérifier » (ci-dessous) : la fixture d'avant (titre vide) porte un titre pour garder la règle « à confirmer » jugée.
+  ve({ site: 'ebay', cle: 'mabc123', titre: 'Adidas Samba noire 42', issue: 'probable', montant: { net: null, prix: null, total: null }, j: 0.4 }),
+  // (28 déc., mail-ebay — Julien : « Erreur ») la forme mesurée du conseil « pas encore vendu » rangé « sûr » : `_a{objet}`, ni titre,
+  // ni montant, ni commande ⇒ « à vérifier » avec son SUJET, jamais à expédier ni comptée.
+  { id: 'vente_email_ebay_a254400000001', data: { site: 'ebay', commande: '', annonce: '254400000001', titre: '', limite: '', montant: { net: null, prix: null, total: null }, issue: 'sure',
+    evenements: { vente: iso(0.2) }, messages: ['<banc-verif@vep>'], premierAt: iso(0.2), vente: true, venduLe: iso(0.2), sujet: 'Cet objet n’a pas encore été vendu ? Voici quelques idées' } },
   // Même montant (70 €) et même jour que la vente Leboncoin captée, AUCUNE identité commune : « peut-être déjà dans tes ventes ».
   ve({ site: 'leboncoin', cle: 'c2600777777', commande: '2600777777', titre: 'Asics Gel-1130 argent', montant: { net: null, prix: eur(70), total: null }, j: 0.3 }),
   // Le premier e-mail eBay noté par le serveur ; Vestiaire et Leboncoin : aucun.
@@ -93,7 +103,7 @@ const etat = (pg) => pg.evaluate(`(() => { ${MESURE} return (${(() => {
 
 async function un(nav, { W, theme, pire }) {
   const T = `[${W}px ${theme}${pire ? ' pire' : ''}]`, nom = (x) => `${W}-${theme}-${x}${pire ? '-pire' : ''}`;
-  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(pire), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes' });
+  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(pire), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes', proprio: true });
   const pg = o.pg;
   const vu = await pg.waitForSelector('[data-ventes-email-sites]', { timeout: 25000 }).then(() => true).catch(() => false);
   dit(vu, `G ${T} · le groupe « Reçues par e-mail » paraît dans Ventes`, await pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)));
@@ -102,10 +112,12 @@ async function un(nav, { W, theme, pire }) {
     const a = await etat(pg);
     await pg.waitForTimeout(1500);
     const b = await etat(pg);
-    dit(a.n === 4 && a.lignes.length === 4, `G ${T} · quatre ventes : Leboncoin, eBay sûres, une eBay à confirmer, une Leboncoin « peut-être déjà » — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
+    dit(a.n === 5 && a.lignes.length === 5, `G ${T} · cinq rangées : Leboncoin, eBay sûres, une eBay à confirmer, une Leboncoin « peut-être déjà », un e-mail eBay à vérifier — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
     dit(a.lignes.some((x) => x.issue === 'probable' && /en double/i.test(x.texte) && /hors totaux/.test(x.texte)), `D ${T} · même montant, même jour qu'une vente captée : « En double ? · hors totaux »`, JSON.stringify(a.lignes.map((x) => x.texte)));
     dit(a.lignes.every((x) => x.logo), `G ${T} · chaque rangée porte le logo de SON site`);
     dit(a.lignes.some((x) => x.issue === 'probable' && /confirmer|confirm/i.test(x.texte) && /—/.test(x.texte)), `G ${T} · « à confirmer · hors des totaux », montant pas lu ⇒ « — »`, JSON.stringify(a.lignes));
+    // (28 déc., mail-ebay) la ligne vide : « à vérifier », le SUJET de son e-mail à la place du titre, aucun montant, jamais « Vente eBay ».
+    dit(a.lignes.some((x) => x.issue === 'a-verifier' && /pas encore été vendu/.test(x.texte) && /vérifier|check|revisar|verificare|prüfen/i.test(x.texte) && !/Vente eBay|—/.test(x.texte)), `I ${T} · le conseil eBay « pas encore vendu » : « à vérifier » avec son sujet, sans montant`, JSON.stringify(a.lignes.map((x) => [x.issue, x.texte])));
     dit(a.gesteFois === 1 && /Leboncoin/.test(a.geste) && /eBay/.test(a.geste) && a.gesteMots <= 8, `G ${T} · la phrase du geste, une fois, nomme les sites, 8 mots au plus`, `${a.geste} (${a.gesteMots} mots)`);
     dit(!a.longs.length, `T ${T} · aucun texte de plus de 12 mots dans le groupe`, JSON.stringify(a.longs));
     dit(a.lignes.every((x) => x.h >= 44), `P ${T} · cibles ≥ 44 px`, JSON.stringify(a.lignes.map((x) => x.h)));
@@ -116,11 +128,15 @@ async function un(nav, { W, theme, pire }) {
     // C (11 déc., coordinateur : « un total ne peut pas être plus petit qu'une de ses cases ») chaque vente dans UNE case et dans
     // « Toutes » : les 2 ventes captées/rangées (Vestiaire, Leboncoin) + les 2 SÛRES reçues par e-mail (Leboncoin, eBay) = 4 ;
     // les « à confirmer » / « en double ? » hors totaux. La vente Leboncoin capturée (à envoyer) n'est pas recomptée parmi les « autres ».
-    const C = await pg.waitForFunction(() => { const v = window.__vrmVq; return v && v.toutes != null && v.coursMontre != null ? v : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+    // (28 déc., bancs v18) Le nombre lu une fois l'écran POSÉ (la même valeur 1,5 s de suite, 20 s au plus) : le premier publié peut précéder
+    // l'arrivée des e-mails. Depuis le 27 déc. (1eddde81ed, onglets de l'extension) les cases sont À expédier · En route · Terminées · Litiges ·
+    // Retours · Annulées : « En cours » = À expédier + En route, la somme des six = Toutes.
+    const C = await pg.waitForFunction(() => { const v = window.__vrmVq; if (!(v && v.toutes != null && v.coursMontre != null)) return null; const k = JSON.stringify(v); const w = window.__bancVq || (window.__bancVq = { k: '', t: 0 }); if (w.k !== k) { w.k = k; w.t = Date.now(); return null; } return Date.now() - w.t >= 1500 ? v : null; }, null, { timeout: 20000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
     // Le nombre ÉCRIT sur la case (pas seulement l'attribut) : attendu jusqu'à 10 s, comme l'écran le montre à Julien.
     const tuileCours = await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="envoyer"]'); return x && /\d/.test(x.innerText) ? x.innerText.replace(/\s+/g, ' ') : null; }, null, { timeout: 10000 }).then((h) => h.jsonValue()).catch(() => '');
     const casesN = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].map((x) => [x.getAttribute('data-vq-case'), Number(x.getAttribute('data-colis-onglet-n'))])));
-    const sommeC = ['cours', 'terminees', 'annulees', 'retours'].reduce((t, k) => t + (Number.isFinite(casesN[k]) ? casesN[k] : NaN), 0);
+    if (!('cours' in casesN) && 'envoyer' in casesN) casesN.cours = (Number.isFinite(casesN.envoyer) ? casesN.envoyer : NaN) + (Number.isFinite(casesN.route) ? casesN.route : NaN);
+    const sommeC = ('envoyer' in casesN ? ['envoyer', 'route', 'terminees', 'litiges', 'retours', 'annulees'] : ['cours', 'terminees', 'annulees', 'retours']).reduce((t, k) => t + (Number.isFinite(casesN[k]) ? casesN[k] : NaN), 0);
     dit(!!C && C.toutes === 4 && casesN.cours === 4 && /\b4\b/.test(tuileCours) && sommeC === C.toutes && C.autres === 0, `C ${T} · Toutes = 4 (2 rangées + 2 sûres par e-mail), En cours = 4, somme des cases = Toutes, aucune vente comptée deux fois`, JSON.stringify({ vq: C, cases: casesN, tuile: tuileCours }));
     if (pire) dit(a.lignes.some((x) => /123\s?456/.test(x.texte)), `P ${T} · montant à 6 chiffres écrit entier`, JSON.stringify(a.lignes.map((x) => x.texte)));
     await capture(pg, nom('ventes'));
@@ -134,8 +150,12 @@ async function un(nav, { W, theme, pire }) {
         const t0 = performance.now();
         const tic = () => {
           const doc = (e) => (e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null);
-          const r = document.querySelector('[data-vn-rang]');
-          const gq = document.querySelector('[data-ventes-email-sites]'); rel.push({ t: Math.round(performance.now() - t0), rang: doc(r), groupe: doc(gq), hg: gq ? Math.round(gq.getBoundingClientRect().height) : null, txt: gq ? [...gq.querySelectorAll('[data-vem-ligne]')].map((x) => x.getAttribute('data-vem-ligne') + ':' + x.getAttribute('data-vem-issue')).join(',') : '' });
+          // (28 déc., v18-defauts) Ce que la personne VOIT : jamais une rangée de l'écran vrai encore caché derrière la copie ou le
+          // squelette (`.vrm-attente-cache`, invisible, sans hauteur) — sa place y suivait la lecture en cours (ligne d'état de 10 px au
+          // téléphone ; 76 px plus haut à l'ordinateur, où l'attente est statique — refonte-ventes.css), sans que rien ne bouge à l'écran.
+          const vue = (q) => [...document.querySelectorAll(q)].find((x) => !x.closest('.vrm-attente-cache')) || null;
+          const r = vue('[data-vn-rang]');
+          const gq = vue('[data-ventes-email-sites]'); rel.push({ t: Math.round(performance.now() - t0), rang: doc(r), groupe: doc(gq), hg: gq ? Math.round(gq.getBoundingClientRect().height) : null, txt: gq ? [...gq.querySelectorAll('[data-vem-ligne]')].map((x) => x.getAttribute('data-vem-ligne') + ':' + x.getAttribute('data-vem-issue')).join(',') : '' });
           if (r && window.__vemVu == null) window.__vemVu = performance.now();
           const fin = window.__vemVu != null ? window.__vemVu + 9000 : t0 + 30000;
           if (performance.now() < fin) requestAnimationFrame(tic); else window.__vemFini = true;
@@ -154,7 +174,7 @@ async function un(nav, { W, theme, pire }) {
   await o.ctx.close();
   if (pire) return;
   // Aujourd'hui (VENDU compte les ventes sûres reçues par e-mail).
-  const j = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'journee' });
+  const j = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'journee', proprio: true });
   await j.pg.waitForTimeout(9000);
   await capture(j.pg, nom('aujourdhui'));
   dit(!j.journal.erreurs.length, `J ${T} · Aujourd'hui : aucune erreur JS`, j.journal.erreurs.join(' ¦ '));
@@ -184,6 +204,33 @@ async function un(nav, { W, theme, pire }) {
   await p.ctx.close();
 }
 
+// CC (28 déc.) Un CLIENT (Leboncoin et Vestiaire « Bientôt ») avec ces mêmes lignes : Ventes ne montre que ses sites ouverts.
+async function client(nav, { W, theme }) {
+  const T = `[${W}px ${theme} client]`;
+  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes' });
+  const pg = o.pg;
+  const V = await pg.waitForFunction(() => { const v = window.__vrmVq; const c = document.querySelector('[data-vq-case="envoyer"]'); if (!(v && v.toutes != null && c && c.getAttribute('data-colis-onglet-n') !== '')) return null; const k = JSON.stringify(v) + c.getAttribute('data-colis-onglet-n'); const w = window.__bancCc || (window.__bancCc = { k: '', t: 0 }); if (w.k !== k) { w.k = k; w.t = Date.now(); return null; } return Date.now() - w.t >= 2500 ? v : null; }, null, { timeout: 30000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
+  const e = await pg.evaluate(() => ({ cases: Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].map((x) => [x.getAttribute('data-vq-case'), Number(x.getAttribute('data-colis-onglet-n'))])),
+    rangs: [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-vn-rang')),
+    groupeSites: (() => { const g = document.querySelector('[data-ventes-email-sites]'); return g && g.getClientRects().length ? [...g.querySelectorAll('[data-vem-ligne]')].map((x) => x.getAttribute('data-vem-ligne')) : []; })() }));
+  // Les sites fermés à un client : LA règle (api/_lib/plateformes-ouvertes.js), jamais une liste recopiée (eBay est ouvert à tous depuis le 24 déc.).
+  const PO = await import(path.join(__dirname, '..', '..', 'api', '_lib', 'plateformes-ouvertes.js'));
+  const bientot = PO.plateformesBientot({ proprietaire: false });
+  const PREF = { leboncoin: 'l', vestiaire: 'vc', ebay: 'e' };
+  // (29 déc.) « Bientôt » ne cache jamais une vraie vente d'un site qu'il UTILISE (un colis caché est un colis perdu, §5) : les ventes
+  // Leboncoin LUES par l'extension (`lbc_ventes`) restent sous À expédier, comme dans « Toutes » ; seules celles connues par e-mail se taisent.
+  const ligneLbc = LIGNES(false).find((r) => r.id === 'lbc_ventes');
+  const captesLbc = new Set(Object.keys((ligneLbc && ligneLbc.data && ligneLbc.data.ventes) || {}).map((t) => 'l:' + t));
+  const fermes = e.rangs.filter((k) => bientot.some((s) => String(k).startsWith(PREF[s] + ':')) && !captesLbc.has(String(k)));
+  const groupeFerme = e.groupeSites.filter((s) => bientot.includes(s));
+  dit(!!V && Number.isFinite(e.cases.envoyer) && Object.entries(e.cases).every(([, n]) => !Number.isFinite(n) || n <= V.toutes), `CC ${T} · aucune case au-dessus de « Toutes »`, JSON.stringify({ toutes: V && V.toutes, cases: e.cases }));
+  dit(bientot.length > 0 && !fermes.length && !groupeFerme.length, `CC ${T} · aucune vente d'un site fermé (« Bientôt » : ${bientot.join(', ')}) sous À expédier ni dans « Reçues par e-mail »`, JSON.stringify({ bientot, fermes, groupe: e.groupeSites }));
+  dit(!bientot.includes('leboncoin') || [...captesLbc].every((k) => e.rangs.includes(k)), `CC ${T} · la vente Leboncoin LUE par l'extension reste sous À expédier (jamais cachée par « Bientôt »)`, JSON.stringify({ captes: [...captesLbc], rangs: e.rangs }));
+  dit(!o.journal.erreurs.length, `CC ${T} · aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
+  if (SHOTS) await capture(pg, `${W}-${theme}-client`);
+  await o.ctx.close();
+}
+
 module.exports = { LIGNES };
 if (require.main === module) (async () => {
   await new Promise((okk) => NV.srv.listen(NV.PORT, okk));
@@ -192,6 +239,7 @@ if (require.main === module) (async () => {
     try { await un(nav, { W, theme, pire: false }); } catch (e) { dit(false, `[${W}px ${theme}] le banc a planté`, e && e.stack); }
   }
   try { await un(nav, { W: LARGEURS[0], theme: THEMES[0], pire: true }); } catch (e) { dit(false, 'pire cas : le banc a planté', e && e.stack); }
+  for (const W of LARGEURS) { try { await client(nav, { W, theme: THEMES[0] }); } catch (e) { dit(false, `[${W}px client] le banc a planté`, e && e.stack); } }
   await nav.close(); try { NV.srv.close(); } catch (_) {}
   console.log(`ventes-email-sites : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);

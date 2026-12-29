@@ -37,6 +37,7 @@ export default {
   "atelier.certificat.photo": "Photo",
   "atelier.certificat.ajouter": "Add a certificate",
   "atelier.certificat.rangement": "Storing…",
+  "atelier.certificat.ouvrir": "Open the PDF",
   "atelier.certificat.voir": "View",
   "atelier.certificat.envoyer": "Send",
   "atelier.certificat.retirer": "Remove",

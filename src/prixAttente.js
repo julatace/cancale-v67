@@ -42,7 +42,7 @@ const PRIX_ATT_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 // bon compte ouvert, une place dans l'heure, la fin d'une pause) : elle ATTEND.
 // Tout autre refus est une issue (dite), jamais une attente.
 const PRIX_ATT_ATTENDRE = {
-  vinted: ['vinted-absent', 'vinted-autre', 'vinted-pause', 'onglet-vinted', 'absente', 'plafond', 'plafond-bordereaux', 'plafond-jour', 'quota-jour', 'discretion', 'prudence', 'frein-refus', 'stockage', 'coffre-lecture', 'modele-lecture'],
+  vinted: ['vinted-absent', 'vinted-autre', 'vinted-pause', 'onglet-vinted', 'absente', 'plafond', 'plafond-bordereaux', 'plafond-jour', 'quota-jour', 'discretion', 'tour', 'prudence', 'frein-refus', 'stockage', 'coffre-lecture', 'modele-lecture'],
   leboncoin: ['en-cours', 'lbc-pause', 'lbc-absent', 'autre-compte', 'entetes', 'plafond', 'stockage', 'lecture'],
   vestiaire: ['en-cours', 'vc-pause', 'vc-absent', 'autre-compte', 'annonce-non-vue', 'entetes', 'plafond', 'stockage', 'lecture'],
 };
@@ -110,7 +110,7 @@ function prixAttIssue(site, r, vouluC) {
   const change = code === 'prix-change' || (site === 'leboncoin' && code === 'perime');
   if (change && Number.isInteger(vuC) && vuC === vouluC) return { etat: 'fait', code: 'deja', raison: '', prixVu: vu };
   if (change) return { etat: 'refuse', code: 'prix-change', raison, prixVu: vu };
-  if (prixAttAttend(site, code)) return { etat: 'attendre', code, raison, prixVu: null, attendreMs: Number(r.attendreMs) > 0 ? Number(r.attendreMs) : 0 };
+  if (prixAttAttend(site, code) || (r.rienParti === true && Number(r.attendreMs) > 0 && !PRIX_ATT_ARRETS.test(code))) return { etat: 'attendre', code, raison, prixVu: null, attendreMs: Number(r.attendreMs) > 0 ? Number(r.attendreMs) : 0 };
   return { etat: 'refuse', code: code || 'refus', raison, prixVu: vu };
 }
 // </prix-attente-regle>

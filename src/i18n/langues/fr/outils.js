@@ -1,7 +1,7 @@
 // fr · Kops / VTools : suivi de connexion, e-mails reliés, reçu d’achat (7 déc., ext. 5.578) — docs/passation/2026-12-07-vtools-mails-recus.md
 export default {
   "vtools.pastille": "via VTools",
-  "souk.pastille": "via Souk",
+  "souk.pastille": "via un autre outil",   // (28 déc.) aucun nom d’outil montré
   "outil.tete.passu": "{o} : pas su",
   "outil.tete.lecture": "{o} : lecture…",
   "outil.tete.marche": "VRM lit {o} · étape {e}/{n}",

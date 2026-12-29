@@ -67,6 +67,7 @@ export default {
   "impr.retour.dont": {"one": "dont {n} retour", "other": "dont {n} retours"},
   "impr.retour.pdfHaut": "RETOUR",
   "impr.retour.pdfBas": "Achat renvoyé · pas une vente",
+  "impr.offrePasLue": "Offre pas lue : titre seul, sans N°",
   "impr.retour.pdfPied": "Bordereau de retour VRM · tu renvoies un achat",
   "impr.retour.titreBouton": {"one": "+ {n} bordereau de retour (un achat que tu renvoies), tamponné RETOUR", "other": "+ {n} bordereaux de retour (des achats que tu renvoies), tamponnés RETOUR"},
   "impr.raison.retourSansPdf": "bordereau de retour pas encore là : ouvre l’e-mail de Vinted",

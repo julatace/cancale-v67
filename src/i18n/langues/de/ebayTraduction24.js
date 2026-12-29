@@ -40,7 +40,7 @@ export default {
   "ebx.sousMemePhoto": "(unter N°{via}, gleiches Foto)",
   "ebx.memeArticleMemePhoto": "· gleicher Artikel wie N°{v} (gleiches Foto)",
   "ebx.recupereAutresPhotosVinted": "Ich hole seine anderen Fotos von Vinted…",
-  "ebx.photosRecupereesOuvreAnnonce": "Fotos nicht geholt: {raison}. Öffne seine Anzeige auf Vinted und wähle den Artikel erneut.",
+  "ebx.photosRecupereesOuvreAnnonce": "Fotos nicht geholt: {raison}.",
   "ebx.photosVintedSontReprises": "Seine Vinted-Fotos stehen unten in „Fotos“.",
   "ebx.trouverCategorieEbay": "eBay-Kategorie finden",
   "ebx.categorieEbay": "eBay-Kategorie:",
@@ -504,6 +504,11 @@ export default {
   "ebm.photos.avantRetirees": {
     "one": "{n} für den vorherigen Artikel hinzugefügtes Foto ist entfernt: Es geht nicht mit N°{num}.",
     "other": "Die {n} für den vorherigen Artikel hinzugefügten Fotos sind entfernt: Sie gehen nicht mit N°{num}."
+  },
+  "ebm.photos.partielles": "{n} / {total} Fotos",
+  "ebm.photos.publierAvec": {
+    "one": "Mit {n} Foto veröffentlichen",
+    "other": "Mit {n} Fotos veröffentlichen"
   },
   "ebm.photos.extMuette": "die Erweiterung hat nicht geantwortet",
   "ebm.photos.aucune": "Vinted hat keine Fotos geliefert",
@@ -1012,5 +1017,6 @@ export default {
   },
   "ebm.val.peutEtre": "vielleicht {n}",
   "ebm.val.aRelire": "neu zu lesen",
-  "ebm.val.aucune": "keine"
+  "ebm.val.aucune": "keine",
+  "ebx.annonceEbayN": "eBay-Angebot {id}"
 };

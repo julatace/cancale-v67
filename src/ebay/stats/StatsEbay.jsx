@@ -27,7 +27,7 @@ import { debutsEbay } from '../chiffres.js';
 import { lignesDuReleve } from '../../lignesReleve.js';
 import {
   ventesDeclarables, useExcluAutre, lireEbayParCompte, lireEbayTous, lireReleveVentes, lireExtrasRepartition,
-  clesVenteStats, dateMiseEnLigneMs, telechargerFichier, load, nomCompteEbay, voirAbonnement,
+  clesVenteStats, dateMiseEnLigneMs, telechargerFichier, load, nomCompteEbay, voirAbonnement, SEL_EBAY_ANNONCES,
 } from '../../App.jsx';
 import {
   PERIODES_STATS, MIN_TAUX, bornes, lignesStats, filtrer, resume, variation, serie, parAxe, grilleHeures, delaiAvantVente,
@@ -169,21 +169,17 @@ function Classement({ lignes, valeur = (l) => l.ca, format = eurs, nom = (l) => 
     </ol>
   );
 }
-// La carte heure × jour : une teinte, du clair au foncé (5 marches) ; chaque case a son nom accessible.
+// Les ventes par jour de la semaine, puis par tranche de trois heures : des barres (plus de cases plus ou moins foncées, Julien, 27 déc.).
+function Barrettes({ L, cle }) {
+  const max = Math.max(1, ...L.map((x) => x.v));
+  return <div className="ebst-bar" role="list" data-ebst-barres={cle}>{L.map((x) => <span key={x.lib} role="listitem" aria-label={x.lib + ' · ' + x.v} title={x.lib + ' · ' + x.v}><b>{x.v || ''}</b><i style={{ height: x.v ? Math.max(3, Math.round((x.v / max) * 84)) : 1 }}/><small>{x.lib}</small></span>)}</div>;
+}
 function Chaleur({ g }) {
   const jours = ['ebst.j.1', 'ebst.j.2', 'ebst.j.3', 'ebst.j.4', 'ebst.j.5', 'ebst.j.6', 'ebst.j.0'].map((k) => tr(k));
-  const marche = (v) => (!v || !g.max ? 0 : Math.min(4, Math.ceil((v / g.max) * 4)));
-  return (
-    <div className="ebst-chaleur" role="table" aria-label={tr('ebst.ventes.chaleur')} data-ebst-chaleur={g.n}>
-      {g.grille.map((ligne, j) => (
-        <div key={jours[j]} className="ebst-ch-ligne" role="row">
-          <span className="ebst-ch-jour" role="rowheader">{jours[j]}</span>
-          {ligne.map((v, h) => <span key={h} role="cell" className="ebst-ch-case" data-m={marche(v)} aria-label={jours[j] + ' ' + h + ' h · ' + v} title={jours[j] + ' ' + h + ' h · ' + v}/>)}
-        </div>
-      ))}
-      <div className="ebst-ch-heures" aria-hidden="true"><span/>{[0, 6, 12, 18].map((h) => <span key={h} style={{ gridColumn: (h + 2) + ' / span 6' }}>{h} h</span>)}</div>
-    </div>
-  );
+  return <div data-ebst-chaleur={g.n}>
+    <Barrettes cle="jours" L={g.grille.map((l, j) => ({ lib: jours[j], v: l.reduce((a, b) => a + b, 0) }))}/>
+    <Barrettes cle="heures" L={Array.from({ length: 8 }, (_, k) => ({ lib: k * 3 + ' h', v: g.grille.reduce((t, l) => t + l[k * 3] + l[k * 3 + 1] + l[k * 3 + 2], 0) }))}/>
+  </div>;
 }
 
 // ── L'ÉCRAN ──────────────────────────────────────────────────────────────────
@@ -211,10 +207,16 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
       if (mort) return;
       if (!r || r.lignes.some((x) => x.ligne === undefined)) { setFin(null); return; }
       const commandes = {}; let hors = {};
-      for (const { ligne } of r.lignes) { if (ligne && ligne.c && typeof ligne.c === 'object') Object.assign(commandes, ligne.c); if (ligne && ligne.h && ligne.h.EUR) hors = { EUR: { total: Math.round(((hors.EUR ? hors.EUR.total : 0) + ligne.h.EUR.total) * 100) / 100, types: { ...(hors.EUR ? hors.EUR.types : {}), ...ligne.h.EUR.types } } }; }
+      for (const { ligne } of r.lignes) { if (ligne && ligne.c && typeof ligne.c === 'object') Object.assign(commandes, ligne.c); if (ligne && ligne.h && typeof ligne.h === 'object') for (const [dev, x] of Object.entries(ligne.h)) {
+        // (29 déc., revue eBay) chaque type SOMMÉ d'un compte à l'autre (jamais écrasé) ; une autre devise gardée pour être nommée.
+        if (!x || typeof x !== 'object') continue;
+        const h0 = hors[dev] || { total: 0, types: {} }; const types = { ...h0.types };
+        for (const [k, v] of Object.entries(x.types || {})) if (Number.isFinite(Number(v))) types[k] = Math.round(((types[k] || 0) + Number(v)) * 100) / 100;
+        hors = { ...hors, [dev]: { total: Math.round((h0.total + (Number(x.total) || 0)) * 100) / 100, types } };
+      } }
       setFin({ commandes, hors });
     }, () => { if (!mort) setFin(null); });
-    lireEbayTous('ebay_listings', 'items:data->items', 'items', cmdTous && cmdTous.comptes).then((r) => { if (!mort) setAnnonces(r && !r.illisibles.length ? r.items : null); }, () => { if (!mort) setAnnonces(null); });
+    lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items', cmdTous && cmdTous.comptes).then((r) => { if (!mort) setAnnonces(r && !r.illisibles.length ? r.items : null); }, () => { if (!mort) setAnnonces(null); });
     lireExtrasRepartition().then((x) => { if (!mort) setExtras(x || null); }, () => { if (!mort) setExtras(null); });
     return () => { mort = true; };
   }, [comptesCle]); // eslint-disable-line react-hooks/exhaustive-deps

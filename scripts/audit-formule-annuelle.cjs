@@ -136,21 +136,21 @@ async function serveur() {
 
   await essaie('A4-A5 paiement', async () => {
     reset(); partenaire = true;
-    let r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, intervalle: 'annuel' } });
+    let r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, intervalle: 'annuel' } });
     dit(r.code === 503 && r.corps.erreur === 'annuel-ferme' && sessions().length === 0, 'A5 annuel demandé mais fermé : 503, AUCUNE session (jamais un mensuel à la place)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
-    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, intervalle: 'trimestre' } });
+    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, intervalle: 'trimestre' } });
     dit(r.code === 400 && sessions().length === 0, 'A5b formule inconnue : 400, rien chez Stripe', `HTTP ${r.code}`);
     annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 19999, 'year');
     extMensuel = prixS('price_em', 'vrm_extension_mensuel', 999, 'month');
     annuels.vrm_extension_annuel = prixS('price_ea', 'vrm_extension_annuel', 9999, 'year');
-    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, intervalle: 'annuel' } });
+    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, intervalle: 'annuel' } });
     let s = sessions().pop();
     dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_pa' && !s.corps.get('discounts[0][coupon]') && s.corps.get('subscription_data[metadata][vrm_formule]') === 'annuel',
       'A4 paiement annuel sans offre nommée ⇒ Tout VRM : le prix ANNUEL part chez Stripe, sans coupon, marqué « annuel »', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code}`);
-    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, intervalle: 'annuel', plan: 'extension' } });
+    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, intervalle: 'annuel', plan: 'extension' } });
     s = sessions().pop();
     dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_ea', 'A4b paiement annuel Extension : le prix annuel Extension', s ? s.corps.get('line_items[0][price]') : `HTTP ${r.code}`);
-    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true } });
+    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true } });
     s = sessions().pop();
     dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_pro' && s.corps.get('discounts[0][coupon]') === 'PART10', 'A4c sans formule : le mensuel, comme avant (avec le coupon du partenaire)', `HTTP ${r.code} ${JSON.stringify(r.corps).slice(0,200)} ` + (s ? s.corps.toString().slice(0, 200) : ""));
   });

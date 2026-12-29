@@ -31,7 +31,8 @@ if (process.argv.includes('--prouve')) {
   prouver(__filename, path.join(__dirname, '..'), {
     'filtre owner oublié (résumés)': [['api/_lib/export-rgpd.js', "app_data?owner=eq.${o}&${ou}", "app_data?${ou}"]],
     'secrets laissés': [['api/_lib/export-rgpd.js', "export const SECRETS = ['ebay_tokens*', 'push_subs',", "export const SECRETS = ['zz_rien',"]],
-    'champs de jeton laissés': [['api/_lib/export-rgpd.js', 'for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k)) o[k] = sansSecrets(v[k], prof + 1);', 'for (const k of Object.keys(v)) o[k] = sansSecrets(v[k], prof + 1);']],
+    'champs de jeton laissés': [['api/_lib/export-rgpd.js', 'for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k] = sansSecrets(v[k], prof + 1);', 'for (const k of Object.keys(v)) o[k] = sansSecrets(v[k], prof + 1);']],
+    'clé du widget laissée dans main (29 déc.)': [['api/_lib/export-rgpd.js', 'if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k]', 'if (!CLE_SECRETE.test(k)) o[k]']],
     'lourds en entier': [['api/_lib/export-rgpd.js', "&and=(${pas(SECRETS)},${pas(LOURDS)})", "&and=(${pas(SECRETS)})"]],
     'PDF sautés (22 déc.)': [['api/_lib/export-rgpd.js', "const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 }", "const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 }"]],
     'PDF sans filtre owner (22 déc.)': [['api/_lib/export-rgpd.js', "app_data?${ou}&owner=eq.${o}&and=", "app_data?${ou}&and="], ['api/_lib/export-rgpd.js', "if (l.owner && l.owner !== utilisateur.id) return pasSu;", ""]],
@@ -56,7 +57,7 @@ const JETONS = { 'aa.bb.A': { id: A, email: 'a@exemple.test', created_at: '2026-
 const ENORME = { capturedAt: '2026-11-01T10:00:00Z', payload: Array.from({ length: 13000 }, (_, i) => ({ id: 900000 + i, title: `Article A n°${i} « guillemets » \\ ${'x'.repeat(320)}`, price: { amount: String(10 + (i % 90)) } })) };
 const GROS_PDF = Array.from({ length: 34000 }, (_, i) => (i * 7919).toString(36).padStart(100, 'Q')).join('');   // ≈ 3,4 Mo de base64 inventé
 const lignesDe = (o, m) => [
-  { owner: o, id: 'main', data: { reglages: { theme: 'clair' }, marqueur: m + '-main' } },
+  { owner: o, id: 'main', data: { reglages: { theme: 'clair' }, marqueur: m + '-main', vrm_widget_token: m + '-CLEWIDGET', vrm_sms_token: m + '-CLESMS' } },
   { owner: o, id: 'vinted_sales', data: { payload: [{ id: 1, title: m + ' vente 1', price: { amount: '42.0' } }], capturedAt: '2026-11-01T10:00:00Z' } },
   { owner: o, id: 'email_vente_17', data: { sujet: m + ' — vendu', corps: 'Bonjour', compte: { access_token: m + '-JETON-SECRET', login: m + '-login' } } },
   { owner: o, id: 'email_invoice_tx1', data: { numero: 'F2026-0001', marqueur: m + '-facture' } },
@@ -167,6 +168,8 @@ global.fetch = async (u, o = {}) => {
     dit(relu && JSON.stringify(relu.donnees) === JSON.stringify(ENORME) && e.length > 3e6, `la ligne de ${(e ? e.length / 1e6 : 0).toFixed(1)} Mo traverse en morceaux et se recolle à l’octet`);
     const v = JSON.parse(parNom.get('donnees/email_vente_17.json'));
     dit(v.donnees.sujet === 'AAA — vendu' && v.donnees.compte.login === 'AAA-login'.replace('AAA-login', 'AAA-login') && !('access_token' in v.donnees.compte), 'R3 · le contenu reste, le champ de jeton part (access_token retiré au fond de la ligne)', JSON.stringify(v.donnees.compte));
+    const mn = JSON.parse(parNom.get('donnees/main.json') || '{}');
+    dit(mn.donnees && mn.donnees.marqueur === 'AAA-main' && !('vrm_widget_token' in mn.donnees) && !('vrm_sms_token' in mn.donnees) && !/CLEWIDGET|CLESMS/.test(parNom.get('donnees/main.json')), 'R3b · la ligne main part sans la clé du widget ni le jeton SMS (29 déc.)', JSON.stringify(mn.donnees));
     const dossiers = new Set(res.fichiers.map((f) => f.nom.split('/')[0]));
     dit(dossiers.size === 1 && /^VRM-mes-donnees-\d{4}-\d{2}-\d{2}$/.test([...dossiers][0]), 'tout dans UN dossier « VRM-mes-donnees-AAAA-MM-JJ »', [...dossiers].join(','));
   });

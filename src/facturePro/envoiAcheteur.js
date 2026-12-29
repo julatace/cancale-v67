@@ -70,6 +70,25 @@ export function champsManquantsFacture(cfg) {
   if (cfg.envoiPar !== 'boite' && !emailValide(cfg.email)) out.push('email');
   return [...new Set(out)];
 }
+// (27 déc., Julien : « il n'y a pas la moindre trace d'une vente, pourquoi il me dit d'envoyer la facture ? ») UNE VENTE, ou RIEN : la rangée
+// « Facture » n'existe, sur AUCUN écran, que pour une vente PROUVÉE. Preuves, par SON n° de transaction seulement (§5) :
+//   · une facture déjà émise (elle se revoit toujours, même si la vente est annulée depuis) ;
+//   · la liste des ventes la porte, avec un état ; annulée, retour, remboursée… ⇒ non, même si un e-mail ou la transaction disaient oui avant ;
+//   · l'e-mail de vente que Vinted a envoyé pour CE n° ;
+//   · la transaction ou la conversation à un état PAYÉ, côté vendeur (200 à 499 : ni un simple message, 1, ni une annulation, 500 et plus).
+// Une offre acceptée n'est PAS une vente : rien n'est payé. « Pas su » ⇒ rien. `classer` : la règle d'état de l'app (`classifyOrderStatus`).
+export function venteProuveePourFacture({ tx, emise = false, commandes = [], mails = [], transactions = [], etatVinted = null, classer = null } = {}) {
+  if (emise) return true;
+  const t = txt(tx); if (!t) return false;
+  const c = (Array.isArray(commandes) ? commandes : []).filter((x) => x && txt(x.transaction_id) === t && txt(x.status));
+  const annulee = (x) => (typeof classer === 'function' ? classer(x.status) === 'cancelled' : /annul|cancel|refus|rembours|retour|suspend|[ée]chou/i.test(txt(x.status)));
+  if (c.length) return !c.some(annulee);
+  const L = (Array.isArray(transactions) ? transactions : []).filter((x) => x && txt(x.transaction_id) === t).map((x) => ({ cote: txt(x.cote), n: Number(x.statut) }));
+  if (etatVinted && typeof etatVinted === 'object') L.push({ cote: txt(etatVinted.cote), n: Number(etatVinted.statut) });
+  if (L.some((x) => x.cote === 'buyer' || x.n >= 500)) return false;
+  if ((Array.isArray(mails) ? mails : []).some((m) => m && txt(m.transaction) === t)) return true;
+  return L.some((x) => x.cote === 'seller' && x.n >= 200 && x.n < 500);
+}
 export function boutonFactureVente({ cfg, emise = false, preuve = null } = {}) {
   if (emise) return { cle: 'emise' };
   if (cfg === undefined) return { cle: 'lecture' };

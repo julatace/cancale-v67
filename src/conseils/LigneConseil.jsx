@@ -158,7 +158,8 @@ function texte(p) {
     const d = v.jour ? date(String(v.jour).slice(0, 10) + 'T12:00:00', { day: 'numeric', month: 'short' }) : '';
     v.quand = tr('rc.quand.' + v.quand, { date: d });
   }
-  return tr(p.cle, v);
+  // (28 déc.) Un mois abrégé (« 31 déc. ») en fin de phrase ne double pas le point : « au plus tard le 31 déc.. » ⇒ « … 31 déc. ».
+  return String(tr(p.cle, v)).replace(/([^.])\.\.$/, '$1.');
 }
 
 // Le titre en gras de la notification : ce dont il s'agit (une clé par règle ; un site ou l'urgence sinon).

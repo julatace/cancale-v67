@@ -388,6 +388,9 @@ function chargeApp(noms, injecte) {
       base.set(`${A}|email_track_vinted_bb27`, { status: 'delivered', suivi: '', subject: 'Ton colis a été retiré #30000027', receivedAt: '2026-10-26T11:00:00Z', carrier: 'vinted' });
       tr('mondialrelay_30000028', { suivi: '30000028', receivedAt: '2026-10-26T08:00:00Z', arriveLe: '2026-10-26T08:00:00Z' });
       tr('vinted_bb', { suivi: '', subject: 'Ton colis est arrivé à la consigne #VGS12345678027', carrier: 'vinted', limite: '2026-10-27' });
+      // (29 déc., revue colis) Une ligne RANGÉE « transit » que la relecture rend « à retirer » (sujet « disponible »,
+      // n° lu) : l'app la compte, le rappel du dernier jour part aussi.
+      tr('mondialrelay_30000029', { status: 'transit', suivi: '30000029', subject: 'Votre colis 30000029 est disponible', limite: '2026-10-27' });
     };
     const retraitDe = () => pushes.filter((p) => /^retrait-/.test(p.tag || ''));
     prepare(); await oublis();
@@ -397,7 +400,7 @@ function chargeApp(noms, injecte) {
     const dm = p1.find((p) => p.tag === 'retrait-demain-30000026') || {};
     dit(/^(📍 )?Demain dernier jour\b/.test(dm.title || '') && /Baskets cuir/.test(`${dm.title} ${dm.body}`) && (dm.body || '').length <= 90 && /À retirer demain · Bar Test · code 512345 · Mondial Relay n°30000026/.test(dm.body || '') && !p1.some((p) => /3000002[78]/.test(p.tag || '')),
       'cron : la VEILLE (date limite lue demain) — « Demain dernier jour · <article> », point, code, n° ; jamais pour un retiré ni sans date limite lue (13 nov.)', `${dm.title} | ${dm.body} | ${tags.join(' · ')}`);
-    dit(JSON.stringify(tags.filter((t) => !/demain/.test(t))) === JSON.stringify(['retrait-dernier-30000021', 'retrait-dernier-VGS12345678027']),
+    dit(JSON.stringify(tags.filter((t) => !/demain/.test(t))) === JSON.stringify(['retrait-dernier-30000021', 'retrait-dernier-30000029', 'retrait-dernier-VGS12345678027']),
       'cron : « dernier jour » (dont le n° lu dans le sujet) — « à vérifier » ne sonne plus (3 nov. : un délai passé n\'est pas un fait) — jamais le colis retiré ailleurs, coché, ni fini pour l\'app', `HTTP ${r1.code} · ${tags.join(' · ')}`);
     const d = p1.find((p) => p.tag === 'retrait-dernier-30000021') || {};
     dit(/^Dernier jour · /.test(d.title || '') && /30000021/.test(d.body || '') && /Bar Test/.test(`${d.title} ${d.body}`) && /^\/\?tab=achats&cible=retrait(&tx=\d+)?&suivi=30000021$/.test(d.url || ''), '« 📍 Dernier jour · <lieu> », le n° dans le texte, ouvre Achats → « À retirer », SA carte (31 oct. ; Achats depuis le 11 nov.)', `${d.title} | ${d.body}`);
@@ -430,7 +433,7 @@ function chargeApp(noms, injecte) {
     await lancer();
     dit(retraitDe().length === 0, 'abonnement coupé ⇒ rien');
     // Lecture ratée (lignes de suivi, ou réglages) ⇒ rien.
-    prepare(); await oublis(); pannes.add('lire:id=like.email_track_*&meta->>status=in.(available,delivered,retour,info)');
+    prepare(); await oublis(); pannes.add('lire:id=like.email_track_*&meta->>status=in.(available,transit,delivered,retour,info)');
     await lancer();
     dit(retraitDe().length === 0, 'lignes de suivi illisibles ⇒ rien');
     prepare(); await oublis(); pannes.add('lire:vrm_colis_collected:data->vrm_colis_collected');
@@ -455,6 +458,14 @@ function chargeApp(noms, injecte) {
     let c = {};
     try { const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
     dit(c.pickup === 1, 'widget : un « retiré » au n° du SUJET (autre clé) et un retiré NL (« info » relue) sortent du compte ; le colis toujours là reste', `pickup=${c.pickup} sortis=${c.pickupSortis}`);
+    // (29 déc., revue colis) Une ligne RANGÉE « transit » que la relecture rend « à retirer » (sujet « disponible »,
+    // n° lu) : l'app la compte et la publie ; le widget la lit aussi — elle ne « sort » pas du compte.
+    { const m0 = base.get(`${A}|main`); const pub = m0.vrm_colis_retirer;
+      base.set(`${A}|main`, { ...m0, vrm_colis_retirer: { ...pub, total: 4, colis: [...pub.colis, ['2099-01-01', T0, 'mondialrelay', 'e:30000034']], vus: [...pub.vus, '30000034'] } });
+      tr('mondialrelay_30000034', { status: 'transit', suivi: '30000034', carrier: 'mondialrelay', subject: 'Votre colis 30000034 est disponible' });
+      Date.now = () => Date.parse('2026-10-24T10:00:00Z');
+      try { const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
+      dit(c.pickup === 2, 'widget : une ligne rangée « transit » que la relecture rend « disponible » reste comptée (elle n\'est pas « sortie »)', `pickup=${c.pickup} sortis=${c.pickupSortis}`); }
   });
 
   // ══ 7. REVUE DU 23 OCTOBRE (n° 1, 2, 3, 4, 7) ══════════════════════════════

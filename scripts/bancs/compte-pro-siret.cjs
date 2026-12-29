@@ -142,8 +142,19 @@ async function jusquaRevue(o) {
           const cs = getComputedStyle(i), ln = getComputedStyle(i.closest('.n-champ-ligne'));
           return { focus: true, outline: cs.outlineStyle === 'none' ? 'none' : cs.outlineStyle + ' ' + cs.outlineWidth, ombre: cs.boxShadow, bord: cs.borderTopWidth, ligne: ln.boxShadow };
         }).catch((e) => ({ err: String(e) }));
-        dit(foc.focus && foc.outline === 'none' && (foc.ombre === 'none' || !foc.ombre) && parseFloat(foc.bord) === 0 && /2px/.test(foc.ligne || ''),
-          `${T('remplir')} K7 champ e-mail au focus : un seul anneau (celui de la ligne), aucun cadre de l'input`, foc);
+        // (27 déc.) L'épaisseur est celle du design : 2 px au téléphone, 1 px à l'ordinateur (refonte de l'ordinateur du 26 déc., refonte-ordi.css
+        // « .n-champ-ligne:focus-within »). Ce qui compte est jugé en plus : l'anneau n'existe qu'AU focus, et il se voit (contraste ≥ 3:1).
+        const repos = await o.pg.evaluate(async () => {
+          const i = document.querySelector('[data-cps-champ="email"] input'); if (!i) return null;
+          const ln = i.closest('.n-champ-ligne'), nb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || [, ''])[1].split(',').map(Number);
+          const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          let f = ln, fond = null; while (f && !fond) { const c = nb(getComputedStyle(f).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] === 1)) fond = c.slice(0, 3); f = f.parentElement; }
+          const an = nb(getComputedStyle(ln).boxShadow).slice(0, 3), L = [lum(an), lum(fond || [255, 255, 255])].sort((x, y) => y - x);
+          i.blur(); await new Promise((r) => setTimeout(r, 400)); const sans = getComputedStyle(ln).boxShadow; i.focus();
+          return { sans, contraste: Math.round((L[0] + 0.05) / (L[1] + 0.05) * 10) / 10 };
+        }).catch((e) => ({ err: String(e) }));
+        dit(foc.focus && foc.outline === 'none' && (foc.ombre === 'none' || !foc.ombre) && parseFloat(foc.bord) === 0 && (W >= 1000 ? /\b[12]px/ : /2px/).test((foc.ligne || '').replace(/0px/g, '')) && !!repos && repos.sans !== foc.ligne && repos.contraste >= 3,
+          `${T('remplir')} K7 champ e-mail au focus : un seul anneau (celui de la ligne), aucun cadre de l'input`, { ...foc, repos });
         await capture(o.pg, `${W}-${theme}-4b-email`);
         // K8 (retour de main) : « Répondre » ouvre les questions sur leur titre, visible en haut sans défiler.
         await o.pg.click('[data-cps-geste="regime"]', { timeout: 1500 }).catch(() => {});

@@ -82,7 +82,7 @@ const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Fir
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
 // (16 déc., ext. 5.670) « Maintenant » : ce que fait l'extension, en tête de Mes comptes — chargé à la demande.
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
-const BilanSemaine = lazySur(() => import('../semaine/BilanSemaine.jsx'));   // (23 déc., ext. 5.779 `bilansemaine`) « Cette semaine », une rangée
+import BilanSemaine from '../semaine/BilanSemaine.jsx';   // (28 déc., visuel3) chargée avec l'écran : sa rangée tient sa place dès le 1er rendu
 const PauseTout = lazySur(() => import('../agir/PauseTout.jsx'));   // (23 déc., ext. 5.778 `pausetout`) « Tout mettre en pause » sous « Maintenant »
 const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
@@ -232,7 +232,7 @@ function useBoite(compte) {
 function useFil(compte, conv) {
   const site = compte ? compte.site : '', id = compte ? compte.id : '';
   return useLecture(compte && conv ? `fil:${site}:${id}:${conv}` : '', async () => {
-    if (site === 'vinted') { const r = await lireLignes(`id=eq.harvest_${encodeURIComponent(id)}_conv_${encodeURIComponent(conv)}&select=${SELECT_FIL}`); return r ? (r[0] ? filDe(r[0], id) : { vide: true, messages: [] }) : null; }
+    if (site === 'vinted') { const r = await lireLignes(`${/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(conv)) ? `id=like.harvest_${encodeURIComponent(id)}_conv_*&data->payload->conversation->>uuid=eq.${String(conv).toLowerCase()}` : `id=eq.harvest_${encodeURIComponent(id)}_conv_${encodeURIComponent(conv)}`}&select=${SELECT_FIL}`); return r ? (r[0] ? filDe(r[0], id) : { vide: true, messages: [] }) : null; }
     const r = await lireLignes(`id=eq.${site === 'leboncoin' ? 'lbc_fil_' : 'vc_fil_'}${encodeURIComponent(conv)}&select=messages:data->messages,cap:data->>updatedAt`);
     if (!r) return null;
     const m = r[0] ? filAutreDe(r[0].messages) : null;

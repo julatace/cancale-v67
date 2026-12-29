@@ -123,7 +123,7 @@ const { fauxInbound, A } = require(path.join(__dirname, '_faux-inbound.cjs'));
     prepare(); ligne({ frein: { h: T + 3 * H, n: 4, d: T - 10 * 60000 } });
     const r = await appel({ uid: '111', quoi: 'frein' });
     const p = pushes[0] || {};
-    dit(r.code === 200 && n() === 1 && /freine/i.test(p.title || '') && /ne relance rien/.test(p.body || '') && /\d\d:\d\d/.test(p.body || '') && /shop_a/.test(p.body || ''), 'S1 frein LONG (2 h, palier 4) prouvé par SA ligne : une notification, le geste et l’heure de reprise', JSON.stringify([r.code, r.corps, pushes]));
+    dit(r.code === 200 && n() === 1 && /Pause de prudence/.test(p.title || '') && /rien à faire/i.test(p.body || '') && /\d\d:\d\d/.test(p.body || '') && /shop_a/.test(p.body || ''), 'S1 frein LONG (2 h, palier 4) prouvé par SA ligne : une notification, le geste et l’heure de reprise', JSON.stringify([r.code, r.corps, pushes]));
     const r2 = await appel({ uid: '111', quoi: 'frein' });
     dit(r2.code === 200 && n() === 0 && /déjà dit/.test(String(r2.corps && r2.corps.raison)), 'S1 … redemandé (même arrêt, un autre Chrome) : rien ne sonne une 2e fois', JSON.stringify([r2.code, r2.corps]));
   });

@@ -26,7 +26,8 @@ const R = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : pa
 let MUT = {};
 const lire = (f) => {
   let t = '';
-  try { t = fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; }
+  // (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier (tel qu'écrit), la mutation s'y applique.
+  try { t = f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(R) : fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; }
   const m = MUT[f];
   if (m) { if (t.split(m[0]).length !== 2) throw new Error(`ancre de mutation introuvable ou pas unique dans ${f}`); t = t.replace(m[0], m[1]); }
   return t;
@@ -76,10 +77,11 @@ function controles() {
     dit(mains.length === 0, `A2 ${cle} : aucun prix calculé à côté du récapitulatif`, mains.join(', '));
   }
   // A3 : la porte paie l'offre dont elle dit le prix.
+  // (28 déc., decoupe) lire('src/App.jsx') rend le texte entier de l'app (morceaux de src/ecrans/*.jsx recollés).
   const app = sansCommentaires(lire('src/App.jsx'));
   const ip = app.search(/^function AbonnementRequis\(/m);
   const porte = ip >= 0 ? fonctionDe(app, ip + 5).corps : '';
-  dit(/<RecapPaiement x=\{info\} offre="pro"/.test(porte) && /'checkout', impaye \? null : \{ cgv: true, accesImmediat: true, plan: 'pro' \}/.test(porte),
+  dit(/<RecapPaiement x=\{info\} offre="pro"/.test(porte) && /'checkout', impaye \? null : \{ cgv: true, accesImmediat: true, risques: true, plan: 'pro' \}/.test(porte),
     'A3 la porte (AbonnementRequis) : le prix dit est celui de Tout VRM, et le paiement demande Tout VRM');
   // A4 : un seul composant, qui lit la règle.
   const defs = fichiers.filter((f) => /function RecapPaiement\(/.test(sansCommentaires(lire(f))));
@@ -111,7 +113,7 @@ const MUTATIONS = [
   ['porte sans récapitulatif', 'src/App.jsx', '        {!impaye && !paiementFerme && <RecapPaiement x={info} offre="pro" style={{ marginTop: 12 }}/>}\n', ''],
   ['porte : prix fait à la main', 'src/App.jsx', ": tr('porte.offre', { nom: tr('offres.nom.pro') })}", ': `${prixLisible(info && info.prix)}, sans engagement.`}'],
   ['abonnement terminé : l’ancien prix dans la phrase', 'src/ecrans/Reglages.jsx', "`reprends l’abonnement${portePaiementFerme ? '' : ', sans engagement'}`", "`reprends l’abonnement${portePaiementFerme ? '' : ` : ${prixLisible(e.prix)}, sans engagement`}`"],
-  ['porte : paie une autre offre', 'src/App.jsx', "{ cgv: true, accesImmediat: true, plan: 'pro' }", '{ cgv: true, accesImmediat: true }'],
+  ['porte : paie une autre offre', 'src/App.jsx', "{ cgv: true, accesImmediat: true, risques: true, plan: 'pro' }", '{ cgv: true, accesImmediat: true, risques: true }'],
   ['vitrine : récapitulatif retiré', 'src/ecrans/Reglages.jsx', "      <RecapPaiement x={e} offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>\n", ''],
   ['composant : remise du serveur pas lue', 'src/abonnement/RecapPaiement.jsx', 'recapPaiement(offre, annuel, remisesDe(x, annuel))', 'recapPaiement(offre, annuel)'],
   ['règle : à vie oublié', 'src/abonnement/recapPaiement.js', '  const v = remises.vie;', '  const v = null;'],

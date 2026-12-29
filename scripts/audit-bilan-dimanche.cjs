@@ -273,6 +273,11 @@ const vraiNow = Date.now;
     dit(manque.liste.length === 0 && manque.sus === false, 'un prix d’achat manque ⇒ « rien d’urgent » n’est PAS dit (la tuile le réclame)');
     const pasSu = M.gestesPourEcran({ colis: { n: null }, brut: { n: null, nCout: null }, dorment: { etat: 'pas-su', n: null } });
     dit(pasSu.liste.length === 0 && pasSu.sus === false, 'faits pas sus ⇒ aucun geste, et « rien d’urgent » n’est PAS dit');
+    // (29 déc., revue Aujourd'hui) la publication n'a compté AUCUNE vente de la semaine (`publication`, n = nCout = 0) ou pas toutes :
+    // combien de prix manquent n'est pas su ⇒ jamais « rien d'urgent ».
+    const pub0 = M.gestesPourEcran({ colis: { n: 0 }, brut: { valeur: null, raison: 'publication', n: 0, nCout: 0 }, dorment: { etat: 'su', n: 0 } });
+    const pubPart = M.gestesPourEcran({ colis: { n: 0 }, brut: { valeur: 20, partiel: true, n: 1, nCout: 1, nonComptees: true }, dorment: { etat: 'su', n: 0 } });
+    dit(pub0.sus === false && pubPart.sus === false, 'ventes pas (toutes) comptées par la publication ⇒ « rien d’urgent » n’est PAS dit', JSON.stringify({ pub0, pubPart }));
     const vieux = G.gestesSemaine({ colis: { n: null }, prix: null, dorment: { etat: 'pas-su', n: 7 } });
     dit(vieux.length === 0, 'une publication « qui dorment » pas sue (trop vieille) ne donne aucun geste, même avec un nombre', JSON.stringify(vieux));
     const rien = M.gestesPourEcran({ colis: { n: 0 }, brut: { n: 2, nCout: 2 }, dorment: { etat: 'su', n: 0 } });

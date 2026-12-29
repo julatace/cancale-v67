@@ -75,12 +75,12 @@ const bilan = async (C) => (((await C.chrome.storage.local.get('vrmPiloteFavoris
     }
     const o = monde({ onglet: null });
     const ro = await o.C.piloteFavorisTick(Date.now());
-    dit(ro.etat === 'onglet' && !o.appels.length, 'P5 pas d’onglet sur ce compte : rien (jamais un autre compte)', { ro, ap: o.appels });
+    dit(ro.etat === 'onglet' && !o.appels.some((a) => !['lire', 'auto_arret'].includes(a)), 'P5 pas d’onglet sur ce compte : rien n’est demandé ni envoyé (jamais un autre compte) — seulement l’arrêt dit à VRM (28 déc., `auto_arret`)', { ro, ap: o.appels });
     o.C.compteOngletPourAuto = async () => UID;
     const ro2 = await o.C.piloteFavorisTick(Date.now() + 6 * 60000);
     dit(ro2.etat === 'envoye', 'P5 au retour du compte, il reprend seul (au tour suivant)', ro2);
     const src = fs.readFileSync(BG, 'utf8');
-    dit(/if\(body&&body\.auto===true&&offre\)\{const pl=await plancherFavori\(body\.itemId\)[^\n]*return rep\('ignore',0,'sous_prix_mini'\);\}\}/.test(src) && src.indexOf("return rep('ignore',0,'sous_prix_mini')") < src.indexOf("etape('cloche');"), 'P6 au geste : une annonce déjà au plancher est sautée AVANT toute écriture (aucune conversation ouverte)');
+    dit(/if\(body&&body\.auto===true&&offre(?:&&!moitieT)?\)\{const pl=await plancherFavori\(body\.itemId\)[^\n]*return rep\('ignore',0,'sous_prix_mini'\);\}\}/.test(src) && src.indexOf("return rep('ignore',0,'sous_prix_mini')") < src.indexOf("etape('cloche');"), 'P6 au geste : une annonce déjà au plancher est sautée AVANT toute écriture (aucune conversation ouverte)');
   } catch (e) { dit(false, 'exception', e && e.stack); }
   console.log(`\n${ko ? '❌' : '✅'} audit-favoris-auto-pilote : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

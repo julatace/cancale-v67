@@ -74,8 +74,17 @@ export function journalSemaine({ maintenant = Date.now(), vendu, joursBenef, col
     const V = out.ventes;
     const aVendu = !V || V.valeur == null || V.partiel || V.valeur > 0;
     if (CB.n === 0 && aVendu) out.brut = { ...pasSu('publication'), n: 0, nCout: 0 };
-    else out.brut = CB.valeur == null ? { ...pasSu('achats'), n: CB.n, nCout: CB.nCout }
-      : { valeur: CB.valeur, partiel: !!CB.partiel, manque: [], raison: '', n: CB.n, nCout: CB.nCout, couverture: CB.partiel ? `${CB.nCout} sur ${CB.n}` : '' };
+    else {
+      // (29 déc., revue Aujourd'hui) Moins de ventes comptées par la publication que de ventes dans la semaine (ou des ventes
+      // « au moins ») : le brut n'est qu'une PARTIE — « k sur n » sur TOUTES les ventes, et aucune flèche contre la semaine
+      // d'avant (la règle `pasCouvertes` de statsPeriodes). Avant : 1 vente finalisée sur 5 ⇒ « 20 € » présenté complet.
+      const nV = V && V.valeur != null ? V.valeur : null;
+      const nonComptees = CB.n > 0 && (!!(V && V.partiel) || (nV != null && nV > CB.n));
+      const tot = nonComptees ? Math.max(nV || 0, CB.n) : CB.n;
+      out.brut = CB.valeur == null ? { ...pasSu('achats'), n: CB.n, nCout: CB.nCout }
+        : { valeur: CB.valeur, partiel: !!CB.partiel || nonComptees, manque: [], raison: '', n: CB.n, nCout: CB.nCout,
+          couverture: CB.partiel || nonComptees ? `${CB.nCout} sur ${tot}` : '', ...(nonComptees ? { nonComptees: true } : {}) };
+    }
   }
 
   const tables = [colisFaits.vinted, colisFaits.lbc, colisFaits.vc];

@@ -37,4 +37,8 @@ export default {
   "gve.ensuite": "Dann kommen deine Verkäufe von selbst in Verkäufe.",
   "gve.propose": "{site}-Verkäufe per E-Mail erhalten",
   "gve.plusTard": "Später",
+  "vem.aVerifier": "Zu prüfen · nicht gezählt",
+  "vem.titreVerifier": {"one": "{n} E-Mail zu prüfen", "other": "{n} E-Mails zu prüfen"},
+  "vem.gesteVerifier": "Kein sicherer Verkauf: E-Mail nochmal lesen.",
+  "vem.ouvrirEmail": "E-Mail {sujet} in VRM öffnen",
 };

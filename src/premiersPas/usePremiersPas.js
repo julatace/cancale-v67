@@ -17,6 +17,7 @@ import { etatAbonnement } from '../abonnement/etatAbonnement.js';
 import { CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import { MOTIF_LIGNES_TIERS } from '../kopsCapte.js';
+import { surRetour } from '../relireAuRetour.js';
 import { etapesPremiersPas, etatPremiersPas } from './regle.js';
 
 // Les adresses de réception et leur preuve (la même route que Paramètres → E-mails).
@@ -28,13 +29,17 @@ export async function lirePreuvesPremiersPas() {
     return j && j.ok ? j : null;
   } catch (_) { return null; }
 }
+// (28 déc., audit 5.818) Relu au retour sur VRM et au signal de l'extension (src/relireAuRetour.js) : le geste se fait dans un
+// AUTRE onglet, l'étape restait « à faire ». Une relecture ratée ne fait pas oublier ce qu'on savait.
 function useLu(lire, actif) {
   const [v, setV] = React.useState(undefined);
   React.useEffect(() => {
     if (!actif) return undefined;
     let mort = false;
-    Promise.resolve().then(lire).then((x) => { if (!mort) setV(x === undefined ? null : x); }, () => { if (!mort) setV(null); });
-    return () => { mort = true; };
+    const tour = (force) => Promise.resolve().then(() => lire(force)).then((x) => { if (!mort) setV((avant) => (x == null ? (avant === undefined ? null : avant) : x)); }, () => { if (!mort) setV((avant) => (avant === undefined ? null : avant)); });
+    tour(false);
+    const arreter = surRetour(() => tour(true));
+    return () => { mort = true; arreter(); };
   }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
 }
@@ -52,7 +57,7 @@ export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = tr
   const br = useBrancher({ comptesVinted, ecarte });
   const kops = useLu(() => lireTout(`id=like.${MOTIF_LIGNES_TIERS}&select=id`).then((l) => (Array.isArray(l) ? l : null)), actif);
   const emails = useLu(lirePreuvesPremiersPas, actif);
-  const lusVinted = useLu(() => lireCapturesDetail().then(lusDressingVentes), actif);
+  const lusVinted = useLu((force) => lireCapturesDetail(force ? { force: true } : undefined).then(lusDressingVentes), actif);
   const abo = useAbonnementLu();
   const etapesBr = br.etat && Array.isArray(br.etat.etapes) ? br.etat.etapes : [];
   const plateformes = lirePlateformes(load(CLE_PLATEFORMES, null));

@@ -132,17 +132,18 @@ async function scenarios() {
   const lecturesBoite = (b) => b.etat.appels.filter((u) => u.searchParams.get('id') === `eq.harvest_${UID}_inbox` && u.searchParams.has('data->payload->conversations')).length;
   try {
     console.log('F1. Famine : des favoris anciens toujours écartés ne cachent plus les suivants');
-    // F1a : 5 favoris anciens sur des paires VENDUES (prouvé par le dressing lu) + 1 favori valide récent.
+    // 5.818 (27 déc.) : le tri part du plus RÉCENT ⇒ les écartés sont mis en tête par leur date (récents), le valide derrière (ancien).
+    // F1a : 5 favoris sur des paires VENDUES (prouvé par le dressing lu) + 1 favori valide récent.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 71 * H;
-      const favoris = [201, 202, 203, 204, 205].map((p, i) => ['v' + i, p, 101 + i, 70 * H - i * MIN]).concat([['ok', 206, 106, 2 * H]]);
+      const favoris = [201, 202, 203, 204, 205].map((p, i) => ['v' + i, p, 101 + i, 2 * H + i * MIN]).concat([['ok', 206, 106, 70 * H]]);
       monde(b, { maintenant: horloge, favoris, dressing: [vendue(101), vendue(102), vendue(103), vendue(104), vendue(105), enVente(106)] });
-      const t = []; for (let k = 0; k < 3; k++) { t.push(await call('auto', { extension: { disponible: true } })); horloge += 5 * MIN; }
+      const t = []; for (let k = 0; k < 3 && !t.some((x) => x.body && x.body.ajoute === true); k++) { t.push(await call('auto', { extension: { disponible: true } })); horloge += 5 * MIN; }
       const pose = t.findIndex((x) => x.body && x.body.ajoute === true);
       dit(pose === 0, `F1a 5 paires vendues en tête, 1 favori valide derrière : il est posé au 1ᵉʳ tour (posé au tour ${pose + 1 || 'jamais'})`, JSON.stringify(t.map((x) => x.body && x.body.etat)));
       dit(lecturesBoite(b) === 1, `F1a les paires vendues (lues dans le dressing) ne consomment aucune lecture de la boîte (${lecturesBoite(b)} lue(s))`); }
     // F1b : 5 favoris anciens dont la personne est DÉJÀ en conversation (5 lectures) + 1 favori valide.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 71 * H;
-      const favoris = [201, 202, 203, 204, 205].map((p, i) => ['c' + i, p, 101 + i, 70 * H - i * MIN]).concat([['ok', 206, 106, 2 * H]]);
+      const favoris = [201, 202, 203, 204, 205].map((p, i) => ['c' + i, p, 101 + i, 2 * H + i * MIN]).concat([['ok', 206, 106, 70 * H]]);
       monde(b, { maintenant: horloge, favoris, boite: [201, 202, 203, 204, 205].map((p, i) => ({ id: 50 + i, opposite_user: { id: p } })) });
       const t = []; for (let k = 0; k < 3; k++) { t.push(await call('auto', { extension: { disponible: true } })); horloge += 5 * MIN; }
       const pose = t.findIndex((x) => x.body && x.body.ajoute === true);

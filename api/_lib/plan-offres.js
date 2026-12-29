@@ -99,8 +99,8 @@ export const OFFRES = Object.freeze({
 //  l'IA de Chrome reste gratuite et illimitée là où l'offre ouvre l'IA ; l'IA EN LIGNE (une IA plus forte, sur téléphone et sur tout
 //  navigateur) n'est donnée qu'à un abonné PAYÉ (jamais pendant l'essai de 3 jours), par mois civil, sans report :
 //    (23 déc., intégration IA) LA PORTE est `iaPermise` (plan-regle.js) ; ce tableau ne donne que les QUANTITÉS.
-//    · 19,99 € (`pro`) : 25 annonces et 500 réponses par mois, compteur visible (ancien solo et propriétaire : les mêmes) ;
-//    · 24,99 € (`illimite`) : 300 annonces et 5 000 réponses par mois, compteur visible (26 déc.) ;
+//    · 19,99 € (`pro`) : 25 annonces et 1 000 réponses par mois, compteur visible (ancien solo et propriétaire : les mêmes) ;
+//    · 24,99 € (`illimite`) : 300 annonces et 2 000 réponses par mois, compteur visible (27 déc., Julien : « 1000 et 2000 » ; avant : 500 et 5 000) ;
 //    · Gratuit et 9,99 € (`extension`) : AUCUNE IA (ni en ligne ni celle de Chrome, grille du 22 déc.).
 //  `budgetCentimes` : la dépense IA maximale d'UN compte sur un mois (au-delà, « usage inhabituel » : un usage anormal
 //  ne coûte jamais plus que ce que l'abonné paie). Calcul et sources : docs/passation/2026-12-22-ia-en-ligne.md.
@@ -117,11 +117,11 @@ export const IA_EN_LIGNE = Object.freeze({
   // (26 déc., le soir, Julien : « à 9,99, on peut mettre 10 annonces en fait ; 10 par mois, c'est déjà énorme ») 20 ⇒ 10, budget en proportion. Un
   // compteur déjà au-dessus de 10 ce mois-ci ⇒ « épuisé » (`droitsIa` compare, jamais une soustraction affichée).
   extension: Object.freeze({ annonces: 10, reponses: 0, illimiteAffiche: false, budgetCentimes: 25, offertes: true, generationsParCredit: 50 }),
-  pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
+  pro: Object.freeze({ annonces: 25, reponses: 1000, illimiteAffiche: false, budgetCentimes: 220 }),
   // (23 déc., correction légale) 24,99 € est PLAFONNÉ : jamais affiché « illimité » (pratique trompeuse) ;
   // le compteur montre le vrai plafond, comme à 19,99 €.
   // (26 déc., Julien : « il faut forcément le baisser, c'est obligé ») À 2 000 / 20 000, un client qui utilisait tout coûtait ≈ 17 € d'IA pour
   // 24,99 € : ramené à 300 annonces et 5 000 réponses par mois, 5 € d'IA au plus (offre pas encore en vente).
-  illimite: Object.freeze({ annonces: 300, reponses: 5000, illimiteAffiche: false, budgetCentimes: 500 }),
+  illimite: Object.freeze({ annonces: 300, reponses: 2000, illimiteAffiche: false, budgetCentimes: 500 }),
 });
 

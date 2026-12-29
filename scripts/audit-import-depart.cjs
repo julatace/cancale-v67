@@ -183,8 +183,11 @@ async function controles(SRC, dit) {
     const f = fond({ store: {} });               // argent et colis : pas su ⇒ réserve entière (5 + 3 + 2 + 3)
     for (let i = 0; i < 4; i++) await f.ctx.tickImport();
     const n = pagesLues(f.j).length;
-    dit(n === 7, '10. argent et colis « pas su » : l’import s’arrête à 7 (20 − 13 réservées ; le suivi des achats a son compte — 5.806)', `${n} page(s)`);
-    dit(f.j.diags.includes('import_laisse_la_place') && etat(f).pause && etat(f).pause.cause === 'budget', '10. et il le dit (pause « budget »)');
+    // 27 déc. (Julien : « Fais attention aux plafonds inutiles » ; « ventes : sauté, budget » dès la première visite) : l'import ne prend toujours que 7
+    //   places du commun (les 13 de l'argent et des colis restent), puis continue sur SA réserve — à son plafond de 12 pages, qu'il dit.
+    dit(lect(f.store) === 7, '10. argent et colis « pas su » : l’import ne prend que 7 places du commun (20 − 13 réservées)', `${lect(f.store)} dans le commun`);
+    dit(n === 12 && ((f.store.vrmLectures || {})['imp' + UID] || []).length === 5, '10. la suite vient de SA réserve, sans dépasser ses 12 pages par heure', `${n} page(s)`);
+    dit(etat(f).pause && etat(f).pause.cause === 'rythme' && Number(etat(f).pause.jusqua) > Date.now(), '10. et il dit sa pause et l’heure de reprise', JSON.stringify(etat(f).pause));
     await f.ctx.capterDatesVersement(UID).catch(() => 0);
     dit(lect(f.store) <= 20, '10. le total reste sous 20', `lectures=${lect(f.store)}`);
   });

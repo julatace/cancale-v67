@@ -2,7 +2,9 @@
 export default {
   "ar.titre": "Einzuräumen",
   "ar.g.enligne": "Online · {n}",
+  "ar.g.enligne.seul": "Online",
   "ar.g.aposter": "Entwürfe zum Posten · {n}",
+  "ar.g.aposter.seul": "Entwürfe zum Posten",
   "ar.l.enligne": "Im Verkauf, ohne Fach.",
   "ar.l.aposter": "Vorbereitet, noch nicht gepostet.",
   "ar.ranger": "Einräumen",

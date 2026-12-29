@@ -116,9 +116,12 @@ async function verifier(SRC, BG) {
   dit(N.actif === false && N.un.length === 2 && N.un[0].id === 'u1' && N.un[1].id === 'u2' && N.regles.length === 1 && JSON.stringify(N.regles[0].jours) === '[1]', 'P7 fpReglage ne normalise pas : ' + JSON.stringify(N));
   // P9 — statistiques
   const J = 864e5, t = 1e12;
-  const S = F.statsVersionsFavoris([...Array.from({ length: 10 }, (_, i) => ({ k: 'u1', t, i: String(i), o: i < 4 })), { k: 'u2', t, i: '50' }, { k: 'u2', t, i: '51' }, { v: 3, t, i: '52' }],
-    new Map([['0', t + 2 * J], ['1', t + 15 * J], ['2', t - J], ['50', null], ['52', t + J]]));
-  dit(S.u1 && S.u1.envoyes === 10 && S.u1.avecOffre === 4 && S.u1.vendus === 1 && S.u1.mesure === true, 'P9 statistiques de u1 fausses : ' + JSON.stringify(S.u1));
+  // (28 déc., attribution) la MÊME personne : '0' vendue à 700 (le destinataire) ⇒ vendue ; '3' vendue à 999 (un autre) ⇒ rien ;
+  // '4' vendue, acheteur pas lu ⇒ « à vérifier » ; '52' (message d'avant, a: 752) vendue à 752 ⇒ vendue.
+  const VS = new Map([['0', t + 2 * J], ['1', t + 15 * J], ['2', t - J], ['3', t + J], ['4', t + J], ['50', null], ['52', t + J]]);
+  VS.acheteurs = new Map([['0', '700'], ['1', '701'], ['3', '999'], ['4', ''], ['52', '752']]);
+  const S = F.statsVersionsFavoris([...Array.from({ length: 10 }, (_, i) => ({ k: 'u1', t, i: String(i), a: String(700 + i), o: i < 4 })), { k: 'u2', t, i: '50' }, { k: 'u2', t, i: '51' }, { v: 3, t, i: '52', a: '752' }], VS);
+  dit(S.u1 && S.u1.envoyes === 10 && S.u1.avecOffre === 4 && S.u1.vendus === 1 && S.u1.vendusAVerifier === 1 && S.u1.mesure === true, 'P9 statistiques de u1 fausses (même annonce ET même personne ; un autre acheteur ne compte pas ; pas lu ⇒ à vérifier) : ' + JSON.stringify(S.u1));
   dit(S.u2 && S.u2.mesure === false && S.u2.vendus === 0 && S.u2.vendusSansDate === 1 && S.a3 && S.a3.vendus === 1, 'P9 statistiques de u2 / a3 fausses : ' + JSON.stringify([S.u2, S.a3]));
   // P8 / P10 — sur le vrai moteur
   try {
@@ -135,14 +138,15 @@ async function verifier(SRC, BG) {
     // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : DEUX chemins exclusifs (les requêtes de la page par défaut, la page en
     //    réserve) — le texte choisi une fois CHACUN, comme en 5.455–5.475.
     const kV = ex.indexOf("(await cheminFavoris())==='requetes'"), kC = ex.indexOf("etape('cloche')");
-    const nbV = kV >= 0 && kC > kV ? (ex.slice(kV, kC).match(/choixMessageFavori\(/g) || []).length : -1;
-    const nb = (ex.match(/choixMessageFavori\(/g) || []).length;
+    const nbV = kV >= 0 && kC > kV ? (ex.slice(kV, kC).match(/choixMessage(?:Favori|SansOffre)\(/g) || []).length : -1;
+    const nb = (ex.match(/choixMessage(?:Favori|SansOffre)\(/g) || []).length;
     dit(nbV === 1 && nb === 2, 'P10 executerMessageFavori doit appeler choixMessageFavori une fois par chemin (requêtes : ' + nbV + ', total : ' + nb + ')');
     dit(!/choisirVariante\(envoyables/.test(ex), 'P10 le moteur tire encore le texte par choisirVariante(envoyables, …) (hors de la règle)');
     // 5.476 : une offre demandée part TOUJOURS avant le message (l'ordre de sa décision) — la séquence « message seul » n'a jamais d'offre.
     dit(/if\(versionB&&!offre\)\{/.test(ex), 'P10 une offre demandée doit partir avant le message (la séquence « message seul » sans offre)');
     const ann = vm.runInNewContext(BG.slice(BG.indexOf('const annonceOffreFavori'), BG.indexOf('\n', BG.indexOf('const annonceOffreFavori'))) + ';annonceOffreFavori');
     dit(ann('À {prix_offre} pour toi') && ann('{remise} de moins') && !ann('Elle te plaît {prénom} ?'), 'P10 {prix_offre} / {remise} n’annoncent pas l’offre (elle partirait APRÈS le texte qui la dit)');
+    dit(/choixMessageFavori\(x\)/.test(fonction(BG, 'choixMessageSansOffre')), 'P10 (27 déc.) « sans offre » passe par la même règle, choixMessageFavori');
     const cm = fonction(BG, 'choixMessageFavori');
     dit(/choisirMessageFavori\(/.test(cm) && /derniere/.test(cm) && /refusee/.test(cm) && /sur:/.test(cm), 'P10 choixMessageFavori n’appelle pas la règle avec ses gardes');
   } catch (e) { fautes.push('P8/P10 : ' + e.message); }

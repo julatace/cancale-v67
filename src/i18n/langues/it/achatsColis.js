@@ -49,4 +49,18 @@ export default {
   "tableau.trier": "Ordina",
   "tableau.trierPar": "Ordine: {col}",
   "tableau.ordreEcran": "Per punto, poi per data",
+  // (28 déc., lot mailpreuve) Les preuves d'un colis à retirer et l'e-mail de chacune.
+  "mailpreuve.titre": "Prove",
+  "mailpreuve.voir": "Vedi l’e-mail",
+  "mailpreuve.retour": "Indietro",
+  "mailpreuve.introuvable": "E-mail non trovata",
+  "mailpreuve.role.arrivee": "Arrivo al punto",
+  "mailpreuve.role.code": "Codice di ritiro",
+  "mailpreuve.role.fin": "Ritirato",
+  "mailpreuve.role.renvoye": "Rispedito",
+  "mailpreuve.role.dernier": "Ultima e-mail di questo pacco",
+  "mailpreuve.source.email": "E-mail ricevuta",
+  "mailpreuve.source.pasGarde": "E-mail non conservata",
+  "mailpreuve.source.extension": "Letto su Vinted dall’estensione",
+  "mailpreuve.source.sms": "Ricevuto per SMS",
 };

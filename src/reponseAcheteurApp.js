@@ -8,7 +8,7 @@
 //   · `plancherDe()` : prix mini posé à côté du N°, sinon SA règle générale, sinon rien (aucune négociation ; 23 déc.).
 // Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
-  RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
+  RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT } from './reponseAcheteur.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur, marquerSession } from './iaNavigateur.js';
 import { apiEnLigne, etatEnLigne, identiteArticle, nouvelleGeneration } from './iaEnLigne.js';
 import { etatIaEnLigne } from './iaNavigateur.js';
@@ -95,7 +95,7 @@ export async function proposerReponse(o) {
   let iaEtat = null;
   const generation = nouvelleGeneration();   // (27 déc.) UNE réponse proposée = UNE génération (un crédit), montant relu compris
   // Un montant écrit par l'acheteur : l'IA le relit ; retenu seulement si elle lit LE MÊME (sinon : aucun montant retenu).
-  if (plan.geste === 'negocier' && plan.question && raLireMontant(plan.question).montantC) {
+  if (plan.montantLu && plan.question) {   // (27 déc.) aussi quand la règle seule le rend au vendeur : l'IA peut confirmer SON montant
     const r = await demanderIA(c.ia, 'You read an amount in a message. Answer in JSON.', raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, c.iaEnLigne, c.conv, generation);
     iaEtat = r.etat;
     plan = raDecider(Object.assign({}, ctx, { montantIaC: raMontantIA(r.objet) }));

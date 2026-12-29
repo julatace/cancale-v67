@@ -104,7 +104,8 @@ const prioritaires = async (ctx) => { await ctx.capterPreuvesVente(UID); await c
     const lu = f.j.vinted.length;
     dit(actions(f.store) === 0, 'ces lectures ne consomment AUCUNE action (bordereau, réponse gardent leurs 20)', `actions=${actions(f.store)} pour ${lu} lecture(s)`);
     const sui = ((f.store.vrmLectures || {})['sui' + UID] || []).length;   // 5.806 : le suivi des achats a SON compte
-    dit(lect(f.store) + sui === lu && lu > 0, 'elles sont comptées sur le budget de LECTURE, une par requête', `lectures=${lect(f.store)} · requêtes=${lu}`);
+    const dat = ((f.store.vrmLectures || {})['dat' + UID] || []).length;   // v18 (28 déc.) : les dates de versement aussi
+    dit(lect(f.store) + sui + dat === lu && lu > 0 && dat === 6, 'elles sont comptées sur le budget de LECTURE, une par requête', `lectures=${lect(f.store)} · requêtes=${lu}`);
   });
 
   console.log('── 2. les photos s’arrêtent avant la réserve de l’argent et des colis');
@@ -117,7 +118,7 @@ const prioritaires = async (ctx) => { await ctx.capterPreuvesVente(UID); await c
     const avant = f.j.vinted.length;
     await prioritaires(f.ctx);
     const pr = f.j.vinted.length - avant;
-    dit(pr === 16, 'et l’argent + les colis y tiennent : 5 versements, 3 codes, 2 relevés, 3 preuves de vente, 3 suivis d’achats expédiés', `${pr} lecture(s) prioritaire(s)`);
+    dit(pr === 17, 'et l’argent + les colis y tiennent : 3 codes, 2 relevés, 3 preuves de vente, 3 suivis d’achats expédiés — et les 6 dates de versement sur SON compte (v18, 28 déc.)', `${pr} lecture(s) prioritaire(s)`);
     dit(lect(f.store) <= 20, 'le plafond total de 20 lectures/heure n’est jamais dépassé', `lectures=${lect(f.store)}`);
   });
 

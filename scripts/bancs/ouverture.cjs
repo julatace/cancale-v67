@@ -36,6 +36,8 @@
 //   9  (5 déc.) l'app ouverte sur A, B mis en ligne, elle part au second plan et revient : B sans geste (9a) ;
 //      un champ en cours de saisie ⇒ pas de rechargement, « Mettre à jour » proposé (9b).
 //   8  la transition ralentie dix fois : une capture au milieu du fondu.
+//  14  (28 déc.) l'app ouverte sur A voit B en ligne : B est rangée avant le retour au premier plan, puis s'ouvre sans
+//      qu'aucun de ses fichiers d'ouverture passe par le serveur (A = un build qui préchauffe ; B = tout autre build).
 //   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
 //   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
 //   7  `prefers-reduced-motion` : rien ne bouge, la sortie est immédiate.
@@ -484,6 +486,61 @@ function vagues(lect, L) {
       await ctx.close();
     });
   }
+
+  // ── 14. (28 déc., vitesse-ouverture — Julien : « l'application doit être beaucoup plus rapide ») LA NOUVELLE VERSION RANGÉE
+  //    AVANT D'ÊTRE OUVERTE. L'app ouverte sur A (au premier plan) voit B en ligne (`vrm:verifier-version`, la relecture de la
+  //    minute) : « Mettre à jour » proposé, et le service worker range les fichiers d'ouverture de B (public/sw.js
+  //    `prechaufferVersion`). Puis elle part au second plan et revient : elle recharge sur B (9a). Jugé : V1 la coquille rangée
+  //    est celle de B avant le retour ; V2 après le retour, AUCUN fichier d'ouverture de B (index.html de B : entrée, feuilles,
+  //    `data-js`, `data-css`, `data-js-ensuite`, `data-js-ouverture`) n'est demandé au serveur jusqu'à l'écran prêt ; V3 B prête,
+  //    sans erreur. Mesuré (dit) : fichiers et octets demandés au serveur, temps du retour à l'écran prêt.
+  //    ⚠️ A doit être un build qui préchauffe (cette branche) ; B tout autre build. Sur un A d'avant le 28 déc., V1-V2 sont rouges.
+  if (veut(14)) await essaie('14 nouvelle version rangée avant d\'être ouverte', async () => {
+    site.dist = DIST_A;
+    const htmlB = fs.readFileSync(path.join(DIST_B, 'index.html'), 'utf8');
+    const ouvB = [...new Set(htmlB.replace(/\sdata-js-accueil="[^"]*"/g, '').match(/\/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g) || [])];
+    const ctx = await contexte();
+    const { pg, vu } = await nouvellePage(ctx);
+    await pg.goto(URL0, { waitUntil: 'commit' });
+    await attendrePret(pg);
+    await coquilleRangee(pg);
+    // Comme dans la vraie vie (une mise en ligne arrive pendant que l'app est ouverte depuis un moment) : le service worker de
+    // A a fini de ranger SES morceaux (`rechaufferMorceaux`, 15 s après l'ouverture, la liste `/hors-ligne-assets.json` de A).
+    // Sans cette attente, ce réchauffage partirait APRÈS la mise en ligne de B, lirait la liste de B et rangerait B par hasard
+    // (mesuré : 152/152 sur le code d'avant) — un préchauffage qui n'existe pas quand la mise en ligne vient plus tard.
+    const listeA = (JSON.parse(fs.readFileSync(path.join(DIST_A, 'hors-ligne-assets.json'), 'utf8')).fichiers || []).filter((n) => /^\/assets\/[A-Za-z0-9._-]+\.(?:js|css)$/.test(n));
+    let manquent = listeA.length; const tP = Date.now();
+    for (let i = 0; i < 600 && manquent > 0; i++) {
+      manquent = await pg.evaluate(async (n) => { try { const c = await caches.open('vrm-shell-v6'); let k = 0; for (const u of n) if (!(await c.match(u))) k++; return k; } catch (_) { return -1; } }, listeA).catch(() => -1);
+      if (manquent !== 0) await attendre(1000);
+    }
+    console.log(`   14 A : ses ${listeA.length} morceaux rangés par son service worker ${manquent === 0 ? 'en ' + (Date.now() - tP) + ' ms' : '— PAS tous en 600 s (' + manquent + ' manquent)'}`);
+    await attendre(1000);
+    const vA = await versionDe(pg);
+    site.dist = DIST_B; const marqueB = site.journal.length;
+    await pg.evaluate(() => window.dispatchEvent(new Event('vrm:verifier-version'))).catch(() => {});
+    let rangee = null; const t0 = Date.now();
+    for (let i = 0; i < 150 && rangee !== vB; i++) { await attendre(400); rangee = await coquilleRangee(pg, 1000); }
+    const dureeRangement = Date.now() - t0;
+    dit(rangee === vB, `14 V1 la coquille rangée est celle de la nouvelle version avant le retour au premier plan (${rangee === vB ? 'en ' + dureeRangement + ' ms' : 'toujours ' + rangee})`);
+    const avantRetour = site.journal.slice(marqueB).filter((x) => ouvB.includes(x.u)).length;
+    console.log(`   14 entre la mise en ligne de B et le retour : ${avantRetour}/${ouvB.length} fichiers d'ouverture de B rangés en arrière-plan`);
+    const marque = site.journal.length, tRetour = Date.now();
+    await cacheEtRevient(pg, 3000);
+    let v = vA;
+    for (let i = 0; i < 360 && v !== vB; i++) { await attendre(250); v = await versionDe(pg); }
+    const pret = v === vB ? await attendrePret(pg) : null;
+    const dureeRetour = Date.now() - tRetour;
+    const apres = site.journal.slice(marque).filter((x) => /^\/assets\//.test(x.u));
+    const ouvertureAuReseau = apres.filter((x) => ouvB.includes(x.u));
+    const octets = ouvertureAuReseau.reduce((t, x) => { try { return t + fs.statSync(path.join(DIST_B, x.u)).size; } catch (_) { return t; } }, 0);
+    console.log(`   14 retour au premier plan → ${v === vB ? 'B prête' : 'pas B'} en ${dureeRetour} ms · ${ouvertureAuReseau.length}/${ouvB.length} fichiers d'ouverture de B demandés au serveur (${Math.round(octets / 1024)} Ko bruts) · ${apres.length} fichiers /assets/ en tout`);
+    dit(v === vB && ouvertureAuReseau.length === 0, `14 V2 au retour, aucun fichier d'ouverture de B ne passe par le serveur (${ouvertureAuReseau.length} sur ${ouvB.length})`, ouvertureAuReseau.slice(0, 5).map((x) => x.u).join(' '));
+    dit(v === vB && pret != null, '14 V3 la nouvelle version s\'ouvre, prête', `version ${v}, prêt ${pret}`);
+    juger('14', vu, await etatPage(pg));
+    await shot(pg, '14-apres-retour');
+    await ctx.close();
+  });
 
   // ── 10. (5 déc., audit-site-3 — Julien, iPhone : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») LA PREMIÈRE IMAGE
   //    GRISE. Une version A « noire » (la même, fond sombre #000 : la palette d'hier) ouvre l'app en sombre et y laisse sa copie

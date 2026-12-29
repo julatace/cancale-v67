@@ -96,7 +96,7 @@ const ONGLET = { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https
 const JETON = 'jeton-de-la-page-0123456789abcdef';
 const RECETTE = { on: { methode: 'PUT', chemin: '/api/v2/users/{moi}', corps: JSON.stringify({ user: { is_on_holiday: true } }), cle: ['user', 'is_on_holiday'] },
   off: { methode: 'PUT', chemin: '/api/v2/users/{moi}', corps: JSON.stringify({ user: { is_on_holiday: false } }), cle: ['user', 'is_on_holiday'] } };
-const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { conversation: { id: Number(CONV), opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: Number(ITEM) },
+const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { conversation: { id: Number(CONV), opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: Number(ITEM), current_user_side: 'seller' },
   messages: [{ entity_type: 'message', created_at_ts: Math.floor(Date.now() / 1000) - 60, entity: { user_id: 888, body: question } }] } } });
 
 (async () => {
@@ -408,7 +408,11 @@ const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { c
         const r4 = await f3.ctx.premiersPasCarte({ quoi: 'lire' }, ONGLET);
         dit(r4.ouvrir === true, 'P5 base muette ⇒ rien n’est déduit (le parcours reste ouvert, jamais « fini »)', JSON.stringify(r4).slice(0, 160));
       }
-      dit(/const montrees = tous \? ORDRE : ORDRE\.filter\(\(id\) => !E\(id\)\.fait\)\.slice\(0, 3\);/.test(fs.readFileSync(path.join(path.dirname(argSrc), 'vrm-badge.js'), 'utf8')), 'P5 le panneau : trois étapes visibles au plus (les faites en une ligne)');
+{   // (27 déc., v18) la règle est EXÉCUTÉE : trois étapes au plus, dans tous les états ; « Déjà fait » sur une ligne
+        const B = fs.readFileSync(path.join(path.dirname(argSrc), 'vrm-badge.js'), 'utf8'), m = /const BASE = \[[\s\S]{0,700}?const montrees = [^\n]*/.exec(B);
+        const lire = m && new Function('E', 'tous', m[0] + '\nreturn { montrees, faites };'); let max = 0, juste = !!lire;
+        for (let n = 0; lire && n < 32; n++) { const f = Object.fromEntries(['vrm', 'vinted', 'lu', 'repub', 'rythme'].map((k, i) => [k, !!(n & (1 << i))])), r = lire((id) => ({ fait: f[id] }), false); max = Math.max(max, r.montrees.length); if (!(f.vrm && f.vinted && f.lu) && r.montrees.join() !== 'vrm,vinted,lu') juste = false; if (r.montrees.length + (r.faites.length ? 1 : 0) > 3) juste = false; }
+        dit(juste && max <= 3, 'P5 le panneau : trois étapes visibles au plus (les faites en une ligne)', String(max)); }
     }
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-ext-accueil : ${ok} vert(s), ${ko} rouge(s)`);

@@ -26,7 +26,7 @@ const telecharger = (contenu, nom, type) => {
   const blob = contenu instanceof Blob ? contenu : new Blob([contenu], { type });
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
   a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 
 // La liste publiée, pour CE compte VRM ; suit chaque publication.

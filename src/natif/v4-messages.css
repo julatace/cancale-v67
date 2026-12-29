@@ -11,10 +11,10 @@
   :root:root body .vrm-main .vrm-ms-colonne, :root:root body .vrm-main .vrm-ms-tete-liste, :root:root body .vrm-main .vrm-ms-liste-defile { padding: 0 !important; margin: 0 !important; background: none !important; }
   :root:root body .vrm-main .vrm-ms-msg-outils { margin: 0 22px 20px !important; }
   :root:root body .vrm-main .vg-ms-vues { padding: 0 !important; margin: 0 !important; }
-  :root:root body .vrm-main .vg-ms-vues .n-segmente[data-v3-forme="pilules"] { padding: 0 22px 28px !important; margin: 0 !important; }
+  :root:root body .vrm-main .vg-ms-vues .n-segmente[data-v3-forme="pilules"] { padding: 0 var(--n-gouttiere, 16px) 28px !important; margin: 0 !important; }
   /* L'en-tête d'un compte : son nom, 13 gris, 10 au-dessus de la liste ; ni logo, ni « onglet », ni cadenas (l'état est dans le « ⋯ »). */
   :root:root body .vrm-main .vg-ms-groupe { margin: 0 0 28px !important; padding: 0 !important; }
-  :root:root body .vrm-main .vg-ms-groupe-h { display: block !important; margin: 0 !important; padding: 0 22px 10px !important; min-height: 0 !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .vrm-main .vg-ms-groupe-h { display: block !important; margin: 0 !important; padding: 0 var(--n-gouttiere, 16px) 10px !important; min-height: 0 !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .vrm-main .vg-ms-groupe-h b { font: inherit !important; color: inherit !important; }
   :root:root body .vrm-main .vg-ms-groupe-h > :not(b, .n-v4-compte) { display: none !important; }
   :root:root body .vrm-main .vg-ms-groupe-h .n-v4-compte-nom { font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }

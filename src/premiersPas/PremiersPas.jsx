@@ -25,6 +25,7 @@ import '../mentor/conseiller.css';
 import { LIENS_PREMIERS_PAS, carteAMontrer, clePhrase, requise } from './regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import './premiers-pas.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 // (23 déc., accueil-parcours) UN SEUL parcours : les premiers gestes de l'essai s'ajoutent à Premiers pas (src/parcoursEssai/).
 import { ecrireParcoursServeur } from '../parcoursEssai/usePremiersGestes.js';
 import { useParcoursEssai, GroupeGestes, GroupeDejaFait, LigneEssai, LigneFete } from '../parcoursEssai/PremiersGestes.jsx';

@@ -134,8 +134,9 @@ const copieAffaiblie = (rel, de, vers) => {
     const badge = lire(`${EXT}/vrm-badge.js`) || '';
     const envoi = /chrome\.runtime\.sendMessage\((?:demande \|\| )?\{ from: 'vrm-badge', action: ([^,]+), txs: ids \}/.exec(badge);
     // (27 déc.) La seule autre demande possible : UN bordereau de retour, qui charge le MÊME assembleur avant de répondre.
+    // (28 déc., lot tampon) cherché dans TOUTE la fonction (son tampon RETOUR l'a allongée), plus dans ses 2 200 premiers signes.
     const autres = [...badge.matchAll(/imprimerTout9\(\[[^\]]*\], \{ from: 'vrm-badge', action: '(\w+)'/g)].map((m) => m[1]), bgT = lire(`${EXT}/background.js`) || '', iR = bgT.indexOf('async function bordereauRetour(');
-    dit(autres.every((a) => a === 'bordereauRetour') && (!autres.length || /files: FICHIERS_PDF/.test(bgT.slice(iR, iR + 2200))), 'D4b. un bordereau de RETOUR passe par le même assembleur', autres.join(','));
+    dit(autres.every((a) => a === 'bordereauRetour') && (!autres.length || /files: FICHIERS_PDF/.test(bgT.slice(iR, iR < 0 ? 0 : bgT.indexOf('\n}\n', iR)))), 'D4b. un bordereau de RETOUR passe par le même assembleur', autres.join(','));
     dit(!!envoi && envoi[1].trim() === "'bordereauxUnPdf'", 'D4. « Imprimer » du panneau demande l’assembleur, même pour UN bordereau', envoi ? envoi[1] : 'envoi introuvable');
     dit(/\(r\.pdfs \|\| \[\]\)\.length >= 1\) unSeulPdf\(r\)/.test(badge), 'D5. et l’assembleur tourne dès UN PDF');
   });

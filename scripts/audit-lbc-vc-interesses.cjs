@@ -52,7 +52,7 @@ if (process.argv.includes('--prouve')) {
     ['sansRecetteDepose', 'src', "  if (!(rec && rec.recette && rec.recette.rejouable === true)) return { saute: 'sansRecette' };", ''],
     ['comptePrete', 'src', "      if (String(it.compte || '') !== compteVc) { if (!it.compte) compte('sansCompte'); continue; }", "      if (it.compte && String(it.compte) !== compteVc) continue;"],
     ['doublonDevine', 'src', "    if (f === null) return { c: null, doublon: true };            // deux fiches sous ce N° : rien n'est deviné\n", ''],
-    ['depuisMaintenant', 'src', "      const due = baisseDue({ prixC, depuis: Math.max(dep.t, derniere), regle, plancher: pl, maintenant: t });", "      const due = baisseDue({ prixC, depuis: Math.max(dep.t - 60 * 864e5, derniere), regle, plancher: pl, maintenant: t });"],
+    ['depuisMaintenant', 'src', "      const due = baisseDue({ prixC, depuis: Math.max(dep.t, derniere, changementPrixVu(vusPrix, cle, prixC, derniere, t)), regle, plancher: pl, maintenant: t });", "      const due = baisseDue({ prixC, depuis: Math.max(dep.t - 60 * 864e5, derniere, changementPrixVu(vusPrix, cle, prixC, derniere, t)), regle, plancher: pl, maintenant: t });"],
     ['appAuMoinsExact', 'date', "  return d.exacte ? tr('vcDate.depuis', { jour }) : tr('vcDate.auMoins', { jour });", "  return tr('vcDate.depuis', { jour });"],
     // (3 déc.) textes recalés sur le lbc-inject.js d'aujourd'hui (le fil porte aussi `offres`, `partenaire`) : « texte introuvable » sur main.
     ['partenaireSort', 'lbcinject', "page: cheminPage(), annonce, offres,", "page: cheminPage(), annonce, qui: ctxConv && ctxConv.partnerName, offres,"],

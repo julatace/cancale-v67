@@ -1,5 +1,7 @@
 // de · (24 déc.) propositions 101 à 113 : bon colis en deux scans, jumelle, même acheteur, relecture avant d'imprimer, offres sur deux sites, enchère eBay, prix à vérifier
 export default {
+  "impr.relu.annuleeLigne": "{nums} wurde storniert: dieses Paket nicht senden.",
+  "impr.occupe": "Ein Versandschein wird vorbereitet: gleich nochmal versuchen.",
   "impr.relu.annulee": "{nums} wurde inzwischen storniert: aus dem PDF entfernt.",
   "impr.relu.annulees": "{nums} wurden inzwischen storniert: aus dem PDF entfernt.",
   "impr.relu.annuleesN": {"one": "{n} Verkauf inzwischen storniert: aus dem PDF entfernt.", "other": "{n} Verkäufe inzwischen storniert: aus dem PDF entfernt."},

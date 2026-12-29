@@ -4848,3 +4848,8 @@ n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'a
 > vendu » se tait quand une annonce plus récente porte ce N° ; la séance « Ranger », l'inventaire (et son tirage du jour), « Arrivés · à
 > ranger » (par n° de transaction de l'achat) écartent la vente PROUVÉE. « Pas su » n'est pas « vendu ». Banc `stock-meuble-vu.cjs`.
 > ⚠️ La pièce 3D (`RoomPlan`, `Room3D`) n'est montée par aucun écran depuis avant ce lot (constaté, pas changé).
+
+
+## Déplacé de CLAUDE.md §9 le 28 déc.
+
+- **26 déc. · Julien : « refonte totale dans le style de Vintex, en noir, sobre, minimaliste », app ET extension** ; ⚠️ **puis : « Ne modifie pas sur iPhone, mais sur l'ordi »** ⇒ refonte à l'ORDINATEUR seul, l'iPhone garde son design ; fenêtre Republication refaite, vinted.com, IA (modèle retiré), Observateur 2.3 · `2026-12-26-vintex-et-pannes.md`.

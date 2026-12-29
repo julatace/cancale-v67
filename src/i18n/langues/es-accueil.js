@@ -8,6 +8,8 @@ export default {
   "commun.deuxPoints": ": ",
   // ── erreur
   "erreur.copier": "Copiar el error",
+  "erreur.copie": "Copiado ✓",
+  "erreur.copieRatee": "Copia bloqueada: selecciona el texto y cópialo",
   "erreur.demarrage.texte": "Tus datos están intactos (están en la nube, no en esta página). Recarga — si el error vuelve, «Empezar de cero» borra solo los ajustes de ESTE navegador y vuelve a descargarlo todo desde tu cuenta.",
   "erreur.demarrage.titre": "La aplicación no pudo iniciarse",
   "erreur.recharger": "Recargar",

@@ -2062,3 +2062,52 @@ W10-W11 (13/13 mutations rouges), banc `ebay-parite` V3. Geste de Julien : aucun
 - **22 déc. soir · Train eBay** (`claude/train-ebay-22dec`) : eBay fini + Statistiques ; eBay « Bientôt » pour les clients · `2026-12-22-ebay-fini.md` · geste : le test réel (`docs/lancement/ebay-test-reel.md`).
 ## 22 déc. 2026 — eBay complet
 Voir `docs/passation/2026-12-22-ebay-complet.md` (tableau fonction → route officielle → pays → déjà dans VRM).
+
+## 28 déc. 2026 — Vers eBay : toutes les photos, brouillon publié sorti, export ZIP complet (lot v18-ebay)
+- **La cause de « une seule photo téléchargée sur eBay »** (Julien, 27-28 déc.) : la correction cb50beab09 (`src/photosAnnonce.js`, annonce enregistrée lue) n'est pas encore sur `main` ; et il restait un trou : l'extension (`articleMaigre`) écrivait `nPhotos = 1` quand une réponse ne portait que la COUVERTURE (`/api/v2/items?user_id=…`, une lecture d'un autre outil). L'app coupait alors les 14 photos enregistrées à 1 et disait l'annonce « complète ». Corrigé : pas de liste ⇒ pas de nombre (« pas su ») ; et nombre pas su + fiche de page réduite à la couverture ⇒ l'annonce enregistrée si elle commence par la même photo. `audit-v18-ebay-photos-brouillon` (vrai `background.js` exécuté ; rouge sur 37c728d07a ; 10 mutations).
+- **Brouillon pas effacé après une publication** : `src/ebay/brouillonPublie.js` — ItemID rendu par eBay (la preuve) ⇒ les brouillons du MÊME article (son annonce, son N° par `cleNum`, jamais un lot ni un titre) passent « en ligne » (ou « programmé »), dans le formulaire, la mise en ligne d'un brouillon et « Tout publier ». Sans ItemID rien ne bouge.
+- **Photos manquantes dans l'export ZIP** : les deux exports (« Exporter mes annonces » de l'extension, « Télécharger mes annonces » de l'app) ne lisaient que la fiche captée ou la couverture du dressing : ils lisent maintenant l'annonce enregistrée (`coffre_{compte}_{id}`, projetée, paquets de 60), prise seulement si elle commence par SA couverture. `audit-ext-qualite` F6, `audit-copie-annonces` C6.
+- **Pastille « Envoi en cours » sur les cases** : `src/natif/PastilleEtat.jsx` réserve sa place au bas du défilement (`data-pastille-flotte`, `--vrm-pastille-h`) et s'efface pendant la saisie dans un champ (`data-pastille-saisie`). Banc `pastille-saisie` (390/1512, clair/sombre, 4 mutations).
+- Bancs : `publier-serie` attend la barre finie rangée (`ms-cache`, voulue) ; `publier-deux-sites` juge 44 px au doigt et 32 à la souris (refonte de l'ordinateur du 26 déc.), eBay ouvert à tous depuis le 24 déc. (G0) et fermé par le serveur (G).
+
+## 28 déc. 2026 · Un e-mail eBay « pas encore vendu » rangé « à expédier » (lot mail-ebay)
+
+Julien (iPhone, 12:41) : eBay → Commandes montrait « À expédier 1 · Vente eBay · Par e-mail · — ». Seul e-mail eBay de la minute :
+« Cet objet n'a pas encore été vendu ? Voici quelques idées 💡 » (le contraire d'une vente). « Erreur ».
+
+- **Cause** : `api/_lib/vente-email-classeur.js` lisait la famille sur le sujet par le mot `vendu` (aucune négation) ; l'expéditeur
+  était signé, et un lien `/itm/{objet}` de la lettre donnait une « identité » ⇒ issue `sure`, ligne `vente_email_ebay_a{objet}`
+  (ni titre, ni montant, ni commande). Mesuré en base (scalaires seulement) : 1 seule ligne `vente_email_*` en tout, c'est elle ;
+  aucune entrée « vendu-retirer » n'en est née.
+- **Règle après** : familles `invendu` (négations fr/en/de/it/es, invendu, remise en vente) et `conseil` (idées, astuces, tips…,
+  sauf devant un vrai avis de vente) exclues ; sur eBay, `sure` = un VRAI avis de vente (`estAvisVenteEbay`, sujets en 5 langues)
+  avec identité, OU un n° de commande 12-34567-89012 ; « à confirmer » seulement sous un vrai avis ou avec une commande ; sinon
+  rien (l'e-mail suit son chemin, gardé). `familleConnue` (serveur) = `familleEmail` (app) : « conseil eBay (objet pas encore
+  vendu) » ; la branche des ventes Vinted (`/vendu/` du sujet) ne le prend plus pour une vente illisible. Le sujet est rangé
+  dans la ligne (`sujet`, affichage seulement, projeté).
+- **Écran** : `ventesEmailSites` — une ligne sans montant (toute devise), sans titre et sans commande passe `aVerifier` (hors
+  sûres : ni À expédier, ni VENDU, ni widget) ; `VentesEmailSites.jsx` la montre dans SON groupe « N e-mails à vérifier », le sujet
+  à la place du titre, le toucher ouvre E-mails (pas de lien profond vers un e-mail précis : l'écran E-mails n'en a pas ; cet
+  e-mail-là, rangé « sûr », n'a d'ailleurs pas été gardé en entier).
+- **Réparation** : inutile pour l'écran (la règle le range déjà « à vérifier ») ; `supabase/brouillons/085-vente-email-ebay-reclasse.sql`
+  marque la ligne `vente: false, issue: 'exclu'` (1 ligne, compte vérifié), PAS appliquée.
+- **Preuve** : `audit-ventes-email-plateformes.cjs` section I (la vraie route) — 32 rouges sur le code d'avant, 164/164 après ;
+  6 mutations `VEP_MUT=mail-ebay` attrapées ; `audit-ventes-email-sites` 34/34 ; `audit-email-formes` (familles alignées) ;
+  banc `ventes-email-sites` : fixture « à vérifier » ajoutée (non lancé : pas de `dist`, machine sans mémoire pour un build).
+## 28 déc. 2026 — eBay contrôlé avant et après la publication, espace sobre (lot v18-ebay2)
+Julien : « sur eBay, essaye d'améliorer tout ça, parce que j'aime pas trop le design ».
+- **Règles pures** `src/ebay/controleEbay.js`, écran `src/ebay/ControleEbay.jsx` (+ `controle-ebay.css`), clés `ebq.*` (5 langues).
+- **a. Avant l'envoi** (`bilanPhotosEnvoi`) : « 14 photos sur 14 vont partir », vignettes numérotées dans l'ordre ; moins que l'annonce Vinted (son `nPhotos`, sinon sa liste complète, sinon le `photosTotal` du brouillon) ⇒ « Publier » refusé (`gardePublier`, `photos-manquent`), geste « Relire Vinted » ou SON « Publier avec N ». Une photo qu'il retire à la main n'est pas un manque (`retireesMain`). Nombre pas su ⇒ dit, pas bloquant (comme avant). Le brouillon garde `photosTotal` ⇒ jamais « prêt » avec 1 sur 14.
+- **b. Après** : lecture `photoslues` (api/_lib/ebay-gestes.js, GetItem, rien écrit, 503 « pas su » jamais 0) sur l'écran de fin ; eBay renomme chaque photo (i.ebayimg.com) : on ne reconnaît PAS une photo par son adresse. Renvoi seulement si prouvé : eBay a exactement ce que VRM a envoyé et l'envoi était le début de la liste voulue ⇒ les manquantes, à la suite, dans l'ordre, par `ajouterphotos` (nombre vu exigé, relu). Sinon « Lesquelles manquent : pas su » + le geste (fiche eBay). Un toucher, jamais seul.
+- **c. Vinted et eBay différents** (rangée + feuille, sous la liste des annonces eBay) : identité `numEbayLu` (lien posé, SKU VRM-…) ; un N° en double d'un côté ou de l'autre ⇒ écarté et dit ; titre, prix (euros seulement), nombre de photos. Correction par toucher, dans SON sens : eBay ← Vinted par `modifierannonce` (prix vu / titre vu exigés), Vinted ← eBay par la commande `modifier` de l'extension (`peutAgir`) ; photos seulement vers eBay et seulement si prouvé (b).
+- **d. Caractéristiques** (`controleAspects`) : toutes les obligatoires vides nommées ensemble, au bloc et dans le refus de `buildItem`, avant tout appel.
+- **e. Brouillons** rangés par complétude (titre, prix, état, catégorie, caractéristiques, photos, livraison) ; « N prêts sur M » + « Publier les N prêts » (le seul plein) par `publierBrouillons` (confirmation, plancher, un à la fois) ; série 20, quota eBay pas su ou proche 5, épuisé 0 ; livraison gérée par eBay ou SA règle, « gratuite » jamais prête (§2.8). « Programmer la sélection » passe en touche à filet.
+- **Design** `src/ebay/sobre-ebay.css` : carré (rayon 4), encadré (filet, aucune ombre), rien ne bouge au chargement dans l'espace eBay ; le seul plein à l'encre (comme l'app), le teal pour les points et la jauge ; la barre vide du haut de la liste cachée ; la phrase du formulaire passe à la ligne.
+- Preuve : `scripts/audit-v18-ebay-qualite.cjs` (50 contrôles ; 16/16 mutations rougies ; `--avant` rouge). Vraie route api/ebay.js contre un faux eBay (GetItem, ReviseItem).
+- **Revue du même jour** : un seul compte de photos dans le formulaire (« 3 sur 14 photos de Vinted » ; le plafond de 24 sous « Pourquoi ? »), une seule rangée de vignettes (celle qu'il modifie, numérotée), « Relire Vinted » puis « Publier avec 3 » en vraies touches ; brouillons : « ⋯ » à gauche de « Publier » sur la même ligne, « Pourquoi ? » dans la tête des prêts, le manque dit une fois ; la pastille « À faire » de l'espace eBay devient « Conseils » (elle compte des conseils, pas des brouillons) ; « Je n'ai pas pu lire… » (≈ 30 mots) devient « Vinted pas lu · réessaie plus tard » + « Pourquoi ? » (la phrase entière, rien retiré). Extension (5.818.0, zips refaits) : l'assistant de mise en vente sur ebay.fr et le bandeau de l'étiquette déjà payée, carrés et encadrés, une ligne courte, le reste sous « Pourquoi ? ».
+- Banc `scripts/bancs/ebay-annonces.cjs` : 26 rouges identiques avant (bb85a2c701) et après — il clique des chemins d'écran qui n'existent plus sur la base ; pas lié à ce lot.
+
+
+## Déplacé de CLAUDE.md §9 le 28 déc. (place pour la ligne « Chrome Web Store »)
+
+- **28 déc. · Vers eBay : toutes les photos ; brouillon publié sorti ; export ZIP complet ; pastille qui ne cache rien** : « couverture seule » ≠ « 1 photo » (extension + `src/photosAnnonce.js`), `src/ebay/brouillonPublie.js` (ItemID = preuve), photos du coffre dans les deux exports ZIP · `historique-ebay.md` (28 déc.) · geste : installer l'extension 5.818.0.

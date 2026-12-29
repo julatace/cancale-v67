@@ -47,7 +47,7 @@
 
 import './_lib/sans-bruit.js';
 import {nettoyerAbonnementPush} from './_lib/abonnement-push.js';
-import { loadSubs, modifierSubs, sendPushToAll, pushConfigure, PUSH_MAX_APPAREILS } from './_lib/push.js';
+import { loadSubs, modifierSubs, retirerAppareilAilleurs, sendPushToAll, pushConfigure, PUSH_MAX_APPAREILS, vendeurDeLAppareil } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
 import { utilisateurDe } from './_lib/session.js';
@@ -95,9 +95,30 @@ export default async function handler(req, res) {
   res.setHeader?.('Cache-Control','no-store');
   const u = await utilisateurDe(req);
   if (u === undefined) { res.status(503).json({ erreur: 'connexion-injoignable', message: "Le service de connexion ne répond pas — rien n'est activé, réessaie dans un instant." }); return; }
-  if (!u) { res.status(401).json(SANS_SESSION); return; }
+  if (!u) {
+    // (29 déc., revue coque) Sans session, UN seul geste : le renouvellement d'un appareil par le service worker (app fermée),
+    // prouvé par son ANCIEN point d'envoi déjà inscrit chez UN vendeur. Rien d'autre n'est lu ni écrit.
+    let b = null; try { b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || null); } catch (_) {}
+    if (req.method === 'POST' && b && b.action === 'renouveler') { await renouveler(res, b); return; }
+    res.status(401).json(SANS_SESSION); return;
+  }
   const owner = u.id;
   return contexteVendeur.run({ owner }, () => traiter(req, res));
+}
+
+async function renouveler(res, b) {
+  const sub = nettoyerAbonnementPush(b.sub), ancien = typeof b.ancien === 'string' ? b.ancien : '';
+  if (!sub || !ancien || ancien === sub.endpoint) { res.status(400).json({ error: 'abonnement invalide' }); return; }
+  const owner = await vendeurDeLAppareil(ancien);
+  if (owner === undefined) { res.status(503).json(PAS_LU); return; }
+  if (!owner) { res.status(401).json(SANS_SESSION); return; }
+  await contexteVendeur.run({ owner }, async () => {
+    const r = await modifierSubs((cur) => (cur.some((s) => s && s.endpoint === ancien)
+      ? [...cur.filter((s) => s && s.endpoint !== ancien && s.endpoint !== sub.endpoint), sub].slice(-PUSH_MAX_APPAREILS) : null));
+    if (!r.ok) { res.status(503).json(PAS_ECRIT); return; }
+    if (r.ecrit) await retirerAppareilAilleurs(sub.endpoint);
+    res.status(200).json({ ok: true, renouvele: !!r.ecrit });
+  });
 }
 
 async function traiter(req, res) {
@@ -298,12 +319,16 @@ async function traiter(req, res) {
       // abonnement en boucle ne fait pas grossir la ligne sans fin (les plus récents gardés).
       const r = await modifierSubs((cur) => (cur.some((s) => s && s.endpoint === sub.endpoint) ? null : [...cur, sub].slice(-PUSH_MAX_APPAREILS)));
       if (!r.ok) { res.status(503).json(echec(r.raison)); return; }
+      // (28 déc., audit 5.818) Un appareil = UN compte VRM : nouveau ici, il quitte la liste du vendeur qui s'en servait avant.
+      // (29 déc., revue api) À CHAQUE abonnement réussi, même déjà dans sa liste : un retrait perdu une fois se rattrape au suivant.
+      await retirerAppareilAilleurs(sub.endpoint);
       res.status(200).json({ ok: true, devices: r.subs.length });
       return;
     }
 
     if (body.action === 'unsubscribe') {
       const r = await modifierSubs((cur) => {
+        if (body.tous === true) return cur.length ? [] : null;   // « Se déconnecter partout »
         const reste = cur.filter((s) => !(s && s.endpoint === body.endpoint));
         return reste.length === cur.length ? null : reste;
       });

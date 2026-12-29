@@ -10,7 +10,8 @@ import { consigneReponse, SCHEMA_REPONSE_MESSAGE, messageReponse, aRepondre, lir
 
 export default function ReponseNavigateur({ messages = [], vars = {}, sur, onChoisir }) {
   const [modele, setModele] = React.useState(undefined);
-  const [etat, setEtat] = React.useState('idle');   // idle | charge | ko
+  const [etat, setEtat] = React.useState('idle');   // idle | charge | ko | pose (le texte est dans la case, rien n'est parti ; la puce devient la flèche « Refaire »)
+  const dernier = React.useRef('');
   React.useEffect(() => { let vivant = true; etatModele({ langue: langueCourante() }).then((e) => { if (vivant) setModele(e); }); return () => { vivant = false; }; }, []);
   // (23 déc., parcours 9,99 €) L'offre ferme l'IA (à l'ordinateur) : la puce reste, éteinte, avec l'offre qui l'ouvre.
   if (modele !== undefined && modele !== 'disponible' && onChoisir && aRepondre(messages) && iaHorsOffreIci()) {
@@ -26,15 +27,17 @@ export default function ReponseNavigateur({ messages = [], vars = {}, sur, onCho
     setEtat('charge');
     const s = await ouvrirSession({ systeme: consigneReponse(langueCourante()), langue: langueCourante() });
     marquerSession(s, { sorte: 'reponse' });   // (27 déc.) le journal de l'IA
-    const j = s ? await demanderJSON(s, messageReponse({ messages, vars }), SCHEMA_REPONSE_MESSAGE) : { ok: false };
+    const j = s ? await demanderJSON(s, messageReponse({ messages, vars }) + (dernier.current ? '\nDo NOT reuse this wording: ' + JSON.stringify(dernier.current.slice(0, 300)) : ''), SCHEMA_REPONSE_MESSAGE) : { ok: false };
     fermerSession(s);
     const t = j.ok ? lireReponse(j.objet, { sur }) : null;
-    if (t) { setEtat('idle'); onChoisir(t); } else setEtat('ko');
+    if (t) { dernier.current = t; setEtat('pose'); onChoisir(t); } else setEtat('ko');
   };
-  return (
+  // (27 déc., « qu'on soit au courant de tout ») une fois écrit : la flèche refait CE texte, et il est dit que rien n'est parti.
+  return (<>
     <button type="button" className="vrm-mp-rr" data-rr-ia-navigateur={etat} data-n-famille="second" onClick={proposer} disabled={etat === 'charge'}
-      title={etat === 'ko' ? tr('iaNav.rep.ko') : tr('iaNav.rep.titre')}>
-      <Glyphe nom="spark" taille={15}/><span>{etat === 'charge' ? tr('iaNav.rep.charge') : etat === 'ko' ? tr('iaNav.rep.koCourt') : tr('iaNav.rep.b')}</span>
+      title={etat === 'ko' ? tr('iaNav.rep.ko') : etat === 'pose' ? tr('iaC.refaire') : [tr('iaC.l.proposer.fera'), tr('iaC.l.proposer.jamais'), tr('iaC.moteur.chrome')].join(' ')}>
+      <Glyphe nom={etat === 'pose' ? 'sync' : 'spark'} taille={15}/><span>{etat === 'pose' ? tr('iaC.refaire') : etat === 'charge' ? tr('iaNav.rep.charge') : etat === 'ko' ? tr('iaNav.rep.koCourt') : tr('iaNav.rep.b')}</span>
     </button>
-  );
+    {etat === 'pose' ? <small role="status" data-rr-ia-pose="" style={{ alignSelf: 'center', flex: 'none', fontSize: 13, color: 'var(--n-encre-2, var(--n-gris))' }}>{tr('iaC.pose')}</small> : null}
+  </>);
 }

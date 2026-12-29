@@ -18,6 +18,7 @@ import frMS from '../../src/i18n/langues/fr/masse.js';   // (24 déc., publier-m
 import frSC from '../../src/i18n/langues/fr/styleClarte.js';
 import frET from '../../src/i18n/langues/fr/etatChoisi.js';   // (27 déc.) l'état de l'article
 import frAV from '../../src/i18n/langues/fr/annonceVinted.js';   // (24 déc.) « Pourquoi ? » (natif.pourquoi)
+import frIAC from '../../src/i18n/langues/fr/iaClair.js';   // (28 déc.) la bande « IA claire » (27 déc.) : ses mots, sinon des clés crues
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 // (23 déc., photos-en-vrac) la porte de l'IA, posée comme par l'entrée de l'app (src/abonnement/porteIa.js) : sans elle, le plan
@@ -29,7 +30,7 @@ import { reprogrammer } from '../../src/serie/programme.js';
 import * as SERIE from '../../src/serie/serie.js';
 import { workerActif } from '../../src/serie/traitement.js';
 
-ajouterSourceApp(frET); ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
+ajouterSourceApp(frIAC); ajouterSourceApp(frET); ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -92,7 +93,9 @@ const store = { vrm_fiches_neuves: {
   vinted_used_numeros: ['1', '2', '5', '230'], vrm_marquer_photos: true };
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
 let file = { v: 1, jobs: {} };
-if (Number(P.get('filePleine')) > 0) for (let i = 0; i < Number(P.get('filePleine')); i++) file.jobs['vinted:' + (9000 + i)] = { site: 'vinted', brouillon: 'eautre' + i, numero: String(9000 + i), etat: 'fait', at: 1, maj: 1, compte: '111', reponses: {}, pct: 0 };
+// (28 déc.) Depuis le 27 déc. (src/enAttente/fileAussi.js `faPlace`), seules les tâches QUI ATTENDENT prennent la place : la file presque
+// pleine est faite de tâches en attente ; `pleineFaite=1` : de publications finies (elles ne bloquent plus, les plus anciennes sortent).
+if (Number(P.get('filePleine')) > 0) for (let i = 0; i < Number(P.get('filePleine')); i++) file.jobs['vinted:' + (9000 + i)] = { site: 'vinted', brouillon: 'eautre' + i, numero: String(9000 + i), etat: P.get('pleineFaite') === '1' ? 'fait' : 'attente', at: 1, maj: 1, compte: '111', reponses: {}, pct: 0 };
 window.__file = () => file; window.__crees = []; window.__originaux = []; window.__ecritures = 0;
 window.__verdict = { ok: true };
 const M = {
@@ -117,8 +120,9 @@ const M = {
     window.__ecritures++;
     const L = faLigne(file);
     for (const d of demandes) { const x = faDemande(d, L, Date.now(), cleNum); if (!x.ok) return { ok: false, raison: x.code }; L.jobs[x.cle] = x.job; }
-    if (Object.keys(L.jobs).length > FA_MAX) return { ok: false, raison: 'trop' };
-    file = { v: 1, jobs: L.jobs }; return { ok: true };
+    // (28 déc.) Comme la vraie écriture (src/enAttente/fileAussiApp.js) : aucune limite à l'écriture, la ligne se replie par `faLigne`
+    // (au-delà de FA_MAX, les plus anciennes tâches FINIES sortent ; une tâche qui attend ne sort jamais) — la place se juge à la demande.
+    file = faLigne({ v: 1, jobs: L.jobs }); return { ok: true };
   },
   // (22 déc., publication-programmee) SES gestes sur la file, par les VRAIES règles (faAnnuler, reprogrammer)
   annulerFileAussi: async (cles) => { window.__ecritures++; const x = faAnnuler(file, cles, Date.now()); if (!x.ok) return { ok: false, raison: x.code }; file = { v: 1, jobs: x.jobs }; return { ok: true }; },

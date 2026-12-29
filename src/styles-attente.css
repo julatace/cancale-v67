@@ -46,7 +46,7 @@
    arrive d'un bloc, net, à sa place. */
 
 /* ── Les briques ─────────────────────────────────────────────────────────── */
-.vrm-squelette { display: block; padding-bottom: 8px; animation: vrm-sq-pouls 1.6s ease-in-out infinite alternate; }
+.vrm-squelette { display: block; padding-bottom: 8px; animation: vrm-sq-pouls 1.6s ease-in-out 8 alternate; }   /* (28 déc., visuel3) huit battements (≈ 13 s, nombre pair : il finit opaque), jamais sans fin */
 /* UNE seule pulsation, celle du squelette entier (un seul calque animé, jamais une
    animation par barre) ; à l'arrêt tant que l'écran de démarrage le couvre. */
 body[data-vrm-d26]:not(#_) .vrm-squelette { animation: none; }

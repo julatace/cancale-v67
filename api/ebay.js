@@ -2139,7 +2139,13 @@ async function handleSync(ctx) {
     // (23 déc., ebay-bases) Plus de 1 000 annonces : la liste tronquée de la synchro ne remplace plus la liste COMPLÈTE de l'import
     // (§4.2) — elle met à jour ce qu'elle a lu (`fusionListePartielle`). Lecture de la ligne ratée ⇒ rien n'est écrit.
     annoncesRange=liste.complet
-      ? await storeData(ligneDe('ebay_listings', ctx), { items: lst, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 }, ctx.owner)===true
+      // (29 déc., revue eBay) Liste complète : les annonces que les 20 GetItem n'ont pas relues GARDENT leur détail et leur photo
+      // d'avant (fusion par n°, comme `handleRelire`) ; lecture de la ligne ratée ⇒ rien n'est écrit.
+      ? await modifierDonnee(ligneDe('ebay_listings', ctx), ctx.owner, (cur) => {
+        const ancien = new Map(((cur && Array.isArray(cur.items)) ? cur.items : []).filter((x) => x && x.itemId).map((x) => [String(x.itemId), x]));
+        const items = lst.map((it) => { const a = ancien.get(String(it.itemId)); if (!a) return it; return { ...it, ...(a.detail && !it.detail ? { detail: a.detail } : {}), ...(!it.photo && a.photo ? { photo: a.photo } : {}) }; });
+        return { items, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 };
+      })===true
       : await modifierDonnee(ligneDe('ebay_listings', ctx), ctx.owner, (cur) => fusionListePartielle(cur, lst, { ack: liste.ack, status: liste.status, complet: false, at: at2 }))===true;
     if (annoncesRange) await rangerMarquesEbay(ctx, lst);   // (17 déc., stats-tous-sites) la marque LUE, gardée après la vente
     programmeesRange=await storeData(ligneDe('ebay_programmees', ctx), { items: liste.programmees.map(resumeProgrammee), enLigne: lst.map((x) => ({ itemId: x.itemId, sku: x.sku })), complet: liste.complet, capturedAt: at2 }, ctx.owner)===true;
@@ -2903,7 +2909,7 @@ async function handleApp(req, res) {
   // protège une vente déjà faite (état, commandes, envoi, argent, retirer) reste ouvert : un colis caché est un colis perdu.
   // Accès pas lu ⇒ « pas su » ⇒ fermé (jamais ouvert à un client sur un hoquet).
   if (EBAY_FERME_CLIENT.has(action) && !plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: await accesDeRequete(req) }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
-  if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key', error: 'eBay indisponible : EBAY_APP_ID / EBAY_CERT_ID ne sont pas configurés sur Vercel.' }); return; }
+  if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key', error: 'eBay n’est pas encore branché dans VRM — rien n’a changé.', detail: 'EBAY_APP_ID / EBAY_CERT_ID absents (Vercel)' }); return; }   // (29 déc., revue eBay) la phrase du vendeur ; les variables dans le détail seulement
   try {
     if (action === 'authurl') {
       if (!ruName()) { res.status(503).json({ ok: false, reason: 'no-runame', error: 'Le RuName (EBAY_RUNAME) n\'est pas configuré.' }); return; }
@@ -3110,6 +3116,8 @@ async function handleApp(req, res) {
       ajouterphotos: (ctx) => gestesEbay.ajouterPhotos(b, ctx),
       // (4 déc., lot ebay-complet F2) Les photos d'une annonce en ligne, changées depuis sa fiche (retirer, ordre, ajout).
       photosannonce: (ctx) => gestesEbay.remplacerPhotos(b, ctx),
+      // (28 déc., lot v18-ebay2) LECTURE : les photos de l'annonce relues chez eBay après la publication (renvoi des manquantes).
+      photoslues: (ctx) => gestesEbay.photosLues(b, ctx),
       // (9 déc., lot ebay-analyse) api/_lib/ebay-analyse.js
       entonnoir: (ctx) => analyseEbay.entonnoir(b, ctx),
       niveauvendeur: (ctx) => analyseEbay.niveauvendeur(b, ctx),

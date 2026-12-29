@@ -230,11 +230,13 @@
     enAttente.set(id, (d) => { clearTimeout(t); res({ id, tab: monOnglet, status: d.status, ok: d.ok, json: d.json, origine: d.origine }); });
     if (!versPage({ __tag: 'CANCALE_VINTED_REQ', id, p: req.p, h: req.h })) { enAttente.delete(id); clearTimeout(t); res(null); }
   });
+  let annoncerCopie = null;
   try {
     chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
       // 5.371 : « Réparer » demande si le canal privé de la page est là, et s'il est sûr.
       // 5.648 : et si la page se VOIT (iOS gèle l'onglet passé derrière : le relais n'y répondrait pas).
       if (m && m.vrm === 'canalEtat') { let visible = true; try { visible = document.visibilityState !== 'hidden'; } catch (_) {} try { sendResponse({ canal: !!canal, douteux: !canalSur(), visible }); } catch (_) {} return false; }
+      if (m && m.vrm === 'copieAnnonce') { let a = false; try { a = !!(annoncerCopie && annoncerCopie()); } catch (_) {} try { sendResponse({ annonce: a }); } catch (_) {} return false; }
       if(m?.vrm==='parcours')return traiterCommandeParcours(m,sender,sendResponse);
       if(m?.vrm==='favoriPage')return traiterFavoriPage(m,sender,sendResponse);
       if (!m || m.vrm !== 'fetchPage') return false;
@@ -326,7 +328,7 @@
    releverParcours({type:'page',route:parcoursRoute(location.href)||'autre'});
    parcoursTimer=setInterval(()=>{if(!parcoursActif)return;if(Date.now()>parcoursActif.fin){arreterParcoursPage();return;}if(location.href!==parcoursPage){parcoursPage=location.href;releverParcours({type:'page',route:parcoursRoute(location.href)||'autre'});}},400);
    try{parcoursObs=new PerformanceObserver(l=>{for(const r of l.getEntries()){if(!['fetch','xmlhttprequest'].includes(r.initiatorType))continue;const route=parcoursRoute(r.name);if(['api_notifications','api_conversations'].includes(route))releverParcours({type:'requete',route});}});parcoursObs.observe({type:'resource',buffered:false});}catch{}
-   const afficher=()=>{if(!parcoursActif||document.getElementById('vrm-parcours-local'))return;const box=document.createElement('aside');box.id='vrm-parcours-local';box.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483647;background:#17171A;color:#F5F5F7;padding:14px 16px;border-radius:22px;font:14px system-ui;max-width:280px';const txt=document.createElement('span');txt.textContent='VRM · Parcours local en cours ';const stop=document.createElement('button');stop.textContent='Arrêter';stop.type='button';stop.style.cssText='margin-left:8px;padding:8px';stop.onclick=()=>{const nonce=parcoursActif?.nonce;arreterParcoursPage();parcoursSend({action:'stop',nonce});};box.append(txt,stop);document.body?.append(box);};
+   const afficher=()=>{if(!parcoursActif||document.getElementById('vrm-parcours-local'))return;const box=document.createElement('aside');box.id='vrm-parcours-local';box.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483647;background:#17171A;color:#F5F5F7;padding:14px 16px;border-radius:22px;font:14px system-ui;max-width:280px';const txt=document.createElement('span');const lg=(()=>{try{return String((chrome.i18n&&chrome.i18n.getUILanguage&&chrome.i18n.getUILanguage())||navigator.language||'fr').slice(0,2).toLowerCase();}catch(_){return 'fr';}})();const M29={en:['VRM · Local path recording ','Stop'],es:['VRM · Grabación local del recorrido ','Detener'],it:['VRM · Registrazione locale del percorso ','Ferma'],de:['VRM · Lokale Wegaufzeichnung ','Stoppen']}[lg]||['VRM · Parcours local en cours ','Arrêter'];/* 29 déc. (revue) : dans la langue du navigateur */txt.textContent=M29[0];const stop=document.createElement('button');stop.textContent=M29[1];stop.type='button';stop.style.cssText='margin-left:8px;padding:8px';stop.onclick=()=>{const nonce=parcoursActif?.nonce;arreterParcoursPage();parcoursSend({action:'stop',nonce});};box.append(txt,stop);document.body?.append(box);};
    if(document.body)afficher();else document.addEventListener('DOMContentLoaded',afficher,{once:true});
    return true;
   }
@@ -347,6 +349,7 @@
     if (window.top === window) {
       const COPIE = 'VRM_COPIE';
       let moi = null, dites = 0;
+      annoncerCopie = () => { if (!moi) return false; dites = Math.min(dites, 5); annoncer(); return true; };   // (27 déc.) le fond demande si l'autre copie est encore là
       const annoncer = () => { if (!moi || dites > 6) return; dites++; try { window.postMessage({ __tag: COPIE, id: moi.id, origine: moi.origine, version: moi.version }, location.origin); } catch (_) {} };
       window.addEventListener('message', (ev) => {
         try {

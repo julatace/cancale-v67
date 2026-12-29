@@ -40,18 +40,31 @@ const base = () => {
     vinted_urssaf_mois: { at: Date.now() - 3600000, mois: [{ ym: YM, ca: 300, n: 3, par: { Vinted: { n: 3, ca: 300 } } }], aDater: { n: 0, ca: 0, par: {} }, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'nonRelie' } } });
   return { lignes, comptes: NV.JEU_COMPTES, ecritures: 0 };
 };
-const ATTENDU = { journee: 'journee', annonces: 'paires', garage: 'paires', achats: 'achats', ventes: 'ventes', cat_bord: 'ventes', compta: 'compta', dashboard: 'compta' };
+const ATTENDU = { journee: 'journee', annonces: 'annonces', garage: 'garage', achats: 'achats', ventes: 'ventes', cat_bord: 'ventes', compta: 'compta', dashboard: 'compta' };
 
 const etat = (pg) => pg.evaluate(() => {
   const m = document.querySelector('.vrm-main'); const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]');
   const seg = document.querySelector('[data-plat-sub-actif], .vrm-plat-subnav [aria-pressed="true"], .vrm-plat-subnav [aria-selected="true"]');
-  return { ecran: m ? m.getAttribute('data-ecran') : null, top: m ? Math.round(m.scrollTop) : null, haut: m ? m.scrollHeight - m.clientHeight : 0, actif: a ? a.getAttribute('data-nav-entree') : null, seg: seg ? seg.innerText.trim() : '', url: location.search };
+  return { ecran: m ? m.getAttribute('data-ecran') : null, top: m ? Math.round(m.scrollTop) : null, haut: m ? m.scrollHeight - m.clientHeight : 0, actif: a ? a.getAttribute('data-nav-entree') : null, n1: [...document.querySelectorAll('nav[data-n-onglets] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')).join('|'), seg: seg ? seg.innerText.trim() : '', url: location.search };
 });
 const defiler = (pg, y) => pg.evaluate((y) => { const m = document.querySelector('.vrm-main'); m.scrollTop = Math.min(y, m.scrollHeight - m.clientHeight); return Math.round(m.scrollTop); }, y);
 const attendre = (pg, ms = 1200) => pg.waitForTimeout(ms);
 // Le geste « pause » : la mémoire du défilement range la position à la sortie ; on laisse le temps au tenir (2,5 s) de finir.
 const poser = async (pg) => { await pg.mouse.move(5, 300).catch(() => {}); await attendre(pg, 2800); };
-const barre = async (pg, id) => { await pg.locator(`nav[data-n-onglets] [data-nav-entree="${id}"]`).first().tap(); await attendre(pg, 1800); };
+// (23 déc., Julien : « comme sur Boursorama ») La barre a deux niveaux : Aujourd'hui · Vinted · Stock · Argent ; Annonces, Ventes, Achats sont
+// dans l'espace Vinted (toucher « Vinted », puis l'onglet ; « ‹ » ramène au niveau 1). Le même chemin que son doigt, jamais une adresse.
+const DANS_VINTED = { paires: 'annonces', annonces: 'annonces', ventes: 'ventes', achats: 'achats', messages: 'messages', favoris: 'favoris' };
+const onglet = (pg, id) => pg.locator(`nav[data-n-onglets] [data-nav-entree="${id}"]`).first();
+const barre = async (pg, id) => {
+  const sub = DANS_VINTED[id], cible = sub || id;
+  if (!(await onglet(pg, cible).count())) {
+    if (!sub || !(await onglet(pg, 'vinted').count())) { await pg.locator('[data-esp-retour]:visible').first().tap({ timeout: 8000 }); await onglet(pg, 'journee').waitFor({ timeout: 8000 }); }
+    if (sub) { await onglet(pg, 'vinted').tap({ timeout: 8000 }); await onglet(pg, sub).waitFor({ timeout: 8000 }); await attendre(pg, 1200);
+      // Vinted rouvre SON dernier onglet : s'il est déjà celui voulu, on y est — le retoucher serait un autre geste (N4 : remonter en haut).
+      if ((await onglet(pg, sub).getAttribute('aria-current')) === 'page') { await attendre(pg, 600); return; } }
+  }
+  await onglet(pg, cible).tap({ timeout: 8000 }); await attendre(pg, 1800);
+};
 const segment = async (pg, libelle) => {
   const l = pg.locator('.vrm-main').getByRole('button', { name: new RegExp('^' + libelle + '$') }).first();
   if (await l.count()) await l.tap(); else await pg.locator(`.vrm-main :text-is("${libelle}")`).first().tap();
@@ -137,13 +150,18 @@ const segment = async (pg, libelle) => {
         await l.first().tap({ timeout: 4000 }).catch((e) => console.log(`   (N3 « ${c.t} » : toucher impossible : ${String(e.message).split('\n')[0]})`));
         await pg.waitForFunction((a) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') !== a; }, avant.ecran, { timeout: 8000 }).catch(() => {});
         await attendre(pg, 1500);
+        // L'onglet allumé suit l'écran (l'espace du site se pose avec lui) : l'état attendu, 8 s au plus — jamais allumé ⇒ rouge (§6.5).
+        await pg.waitForFunction((A) => { const m = document.querySelector('.vrm-main'); const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); const v = m && A[m.getAttribute('data-ecran')]; if (v && !a && ['ventes', 'messages'].includes(v) && document.querySelector('nav[data-n-onglets] [data-nav-entree="ebay"]')) return true; return !v || (a && a.getAttribute('data-nav-entree') === v); }, ATTENDU, { timeout: 8000 }).catch(() => {});
         const e = await etat(pg);
         if (e.ecran === avant.ecran) { console.log(`   (N3 « ${c.t} » : reste sur ${e.ecran})`); continue; }
         vues++;
         // En haut — ou sur l'élément que la carte vise (« À envoyer » mène à la section des colis, près du haut) ; jamais la
         // position d'une visite d'avant (800 px posés plus haut).
         dit(e.top < 300, `N3 Ma journée → carte « ${c.t} » ouvre ${e.ecran} en haut (ou sur ce qu’elle vise), pas à la position d’avant`, JSON.stringify(e));
-        dit(e.actif === ATTENDU[e.ecran] || !ATTENDU[e.ecran], `N6 carte « ${c.t} » : l’onglet allumé (${e.actif}) est celui de ${e.ecran}`, JSON.stringify(e));
+        // (23 déc., src/navigation/espaces.js `espaceCourant`) Deux sites prouvés : « Toutes les ventes » (tous sites) est un écran du niveau 1 qui
+        // n'est à AUCUN onglet — rien n'est allumé, jamais un mauvais onglet. Tout autre cas : l'onglet de l'écran, allumé.
+        const tousSites = ['ventes', 'messages'].includes(e.ecran) && e.actif === null && /^journee\|vinted\|ebay\|/.test(e.n1);
+        dit(e.actif === ATTENDU[e.ecran] || !ATTENDU[e.ecran] || tousSites, `N6 carte « ${c.t} » : l’onglet allumé (${e.actif}) est celui de ${e.ecran}`, JSON.stringify(e));
       }
       dit(vues >= 1, `N3 au moins une carte de Ma journée mène à un écran (${vues} ; les autres ouvrent une feuille)`);
     });

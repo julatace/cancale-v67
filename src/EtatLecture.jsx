@@ -17,6 +17,7 @@ import { Actions } from './natif/Actions.jsx';
 import { LigneAlerte } from './natif/v3.jsx';   // (8 déc.) la ligne d'alerte des onglets v3
 import { Glyphe } from './natif/icones.jsx';
 import { SUFFIXES, TYPES_ECRAN, lusDeLignes, etatEcran } from './etatLecture.js';
+import { useVivant, estCache } from './ecransGardes.jsx';
 
 const GARDE_MS = 60e3;
 const memo = new Map();   // clé → { t, p }
@@ -107,11 +108,15 @@ function feuilleOuverte() {
   } catch (_) {}
   return false;
 }
+// (28 déc., fluide2) Un écran gardé CACHÉ (src/ecransGardes.jsx) ne relève plus rien : sa ligne n'est pas dans la page, et chaque relevé
+// forçait le style et la mise en page de l'écran montré (4 fois par seconde et par écran gardé), y compris pendant un changement d'onglet.
+// Il relit au premier tour après son retour (250 ms au plus).
 function useFeuilleOuverte(actif) {
   const [oui, setOui] = React.useState(false);
+  const vivant = useVivant();
   React.useEffect(() => {
     if (!actif) { setOui(false); return undefined; }
-    const voir = () => setOui(feuilleOuverte());
+    const voir = () => { if (estCache(vivant)) return; setOui(feuilleOuverte()); };
     voir(); const t = setInterval(voir, 250);
     return () => clearInterval(t);
   }, [actif]);
@@ -126,15 +131,21 @@ function poserEspaceFlottant() {
   try {
     const root = document.documentElement; let h = 0;
     for (const v of FLOTTANTES.values()) if (v > h) h = v;
-    if (h > 0) { root.setAttribute('data-etat-flotte', ''); root.style.setProperty('--vrm-etat-flotte-h', Math.ceil(h) + 'px'); }
-    else { root.removeAttribute('data-etat-flotte'); root.style.removeProperty('--vrm-etat-flotte-h'); }
+    // (28 déc., fluide2) La hauteur reste posée quand plus rien ne flotte : seul l'ATTRIBUT dit si l'espace est ajouté (la seule règle qui
+    // la lit est `html[data-etat-flotte] .vrm-main::after`, v3.css / v4.css). Une variable posée ou retirée sur <html> fait recalculer le
+    // style de TOUTE la page (mesuré, 390 px ×4 : 190 à 290 ms ; l'attribut seul : 14 ms) — et elle changeait à chaque passage entre un
+    // écran qui a sa ligne flottante (Messages) et un autre. Elle ne change plus que si la hauteur change.
+    if (h > 0) { root.setAttribute('data-etat-flotte', ''); const v = Math.ceil(h) + 'px'; if (root.style.getPropertyValue('--vrm-etat-flotte-h') !== v) root.style.setProperty('--vrm-etat-flotte-h', v); }
+    else root.removeAttribute('data-etat-flotte');
   } catch (_) {}
 }
 function useEspaceFlottant(ref, actif) {
+  const vivant = useVivant();
   React.useEffect(() => {
     if (!actif) return undefined;
     const cle = {};
-    const voir = () => { const el = ref.current; const r = el && el.getClientRects().length ? el.getBoundingClientRect() : null; const h = r && r.height > 0 ? r.height : 0; if ((FLOTTANTES.get(cle) || 0) !== h) { FLOTTANTES.set(cle, h); poserEspaceFlottant(); } };
+    // Caché : sa ligne n'est pas dans la page — compté 0 une fois (l'attribut suit l'écran montré), puis plus aucun relevé.
+    const voir = () => { if (estCache(vivant)) { if (FLOTTANTES.get(cle)) { FLOTTANTES.set(cle, 0); poserEspaceFlottant(); } return; } const el = ref.current; const r = el && el.getClientRects().length ? el.getBoundingClientRect() : null; const h = r && r.height > 0 ? r.height : 0; if ((FLOTTANTES.get(cle) || 0) !== h) { FLOTTANTES.set(cle, h); poserEspaceFlottant(); } };
     voir(); const t = setInterval(voir, 250);
     return () => { clearInterval(t); FLOTTANTES.delete(cle); poserEspaceFlottant(); };
   }, [ref, actif]);

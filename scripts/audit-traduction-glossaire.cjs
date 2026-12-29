@@ -41,6 +41,7 @@ const EXCEPTIONS = new Set([
   'offresAutoSites.js eauto.j.seuil.incertain', 'offresAutoSites.js eauto.j.seuilretire.incertain',
   'sitesSoignes.js ss.promo.titre', 'sitesSoignes.js ss.ret.retour.annonce', 'sitesSoignes.js ss.tete.sante.ligne',
   'sitesSoignes.js ss.tete.trafic.ligne', 'sitesSoignes.js ss.tete.promo.ligne',
+  'automatismesClairs.js ac.a.retirerEbay.g2', 'retirerPartout.js rp.e.ebayFin',   // fin d'une annonce eBay : « Angebot beendet » est le mot d'eBay.de
   'annonces.js annonces.ouvrirAnnonceVinted3',   // en : « to offer a discount » (le verbe, pas une offre)
 ]);
 

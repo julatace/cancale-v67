@@ -73,7 +73,7 @@ export function BilanPartage({ ouverte, onFermer, tous, outils = {}, maintenant:
       }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       setInfo(tr('bilanPartage.telecharge'));
     } catch (_) { setInfo(tr('bilanPartage.pasPartage')); }
   };

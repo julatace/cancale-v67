@@ -146,7 +146,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     dit(r0.code === 400 && r0.corps && r0.corps.erreur === 'cgv' && !appelsStripe.some((x) => x.chemin === 'checkout/sessions'),
       'sans la case « j’accepte les CGV » cochée dans VRM : 400, aucune session de paiement', `HTTP ${r0.code} · ${r0.corps && r0.corps.erreur}`);
     appelsStripe.length = 0;
-    const r1 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true });
+    const r1 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true });
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     const corps = (s && s.corps) || '';
     dit(r1.code === 200 && /consent_collection\[terms_of_service\]=required/.test(corps), 'la session de paiement exige la case « j’accepte les CGV » (required)', `HTTP ${r1.code}`);
@@ -159,7 +159,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     dit(/subscription_data\[metadata\]\[cgv_version\]=\d{4}-\d{2}-\d{2}/.test(corps) && /subscription_data\[metadata\]\[cgv_acceptees_le\]=\d{4}-\d{2}-\d{2}T/.test(corps) && vers === majIso,
       'l’acceptation est DATÉE et rangée dans l’abonnement, avec la version des CGV (= leur date de mise à jour)', `version ${vers} · CGV du ${majIso}`);
     refusCgv = true; appelsStripe.length = 0;
-    const r2 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true });
+    const r2 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true });
     const re = appelsStripe.filter((x) => x.chemin === 'checkout/sessions');
     // (24 déc., claude/retractation-24dec) La case de Stripe porte le consentement complet (accès immédiat, part non
     // écoulée dans les 14 jours, fin de période sans remboursement) : sans elle, AUCUN paiement (le repli sans case est retiré).
@@ -211,7 +211,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
   });
   await essaie('écrans CGV', async () => {
     const n = (app.match(/<CaseCgv /g) || []).length;
-    dit(n >= 2 && /disabled=\{!!occupe \|\| !cgv\}/.test(app) && /\(!impaye && !cgv\)/.test(app),
+    dit(n >= 2 && (app.match(/disabled=\{!!occupe \|\| !cgvPaiement\}/g) || []).length === 2 && (app.match(/<CaseCgv [^\n]*?avecCode paiement\/>/g) || []).length === 3 && /const cgv = casesPaiementCochees\(cases\)/.test(app) && /\(!impaye && !cgv\)/.test(app),
       'les deux écrans qui vendent l’abonnement montrent la case et gardent « S’abonner » grisé tant qu’elle n’est pas cochée', `${n} case(s)`);
   });
 

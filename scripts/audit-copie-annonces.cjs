@@ -59,6 +59,23 @@ const lire = (f) => { try { return sansCommentaires(fs.readFileSync(path.join(R,
     const lis = zip.find((f) => /LISEZ-MOI/.test(f.nom)).texte;
     dit(resume.descriptions === 1 && /Descriptions : 1 sur 4/.test(lis) && /pas été lues/.test(lis), 'C3 description pas lue : vide et DITE', lis.replace(/\r\n/g, ' | ').slice(0, 200));
     dit(resume.photos === 2 && resume.photosManquees === 1 && /1 pas lisibles/.test(lis), 'C4 photo illisible comptée et dite, le zip part quand même', JSON.stringify(resume));
+    // (28 déc., v18-ebay — dossier : « photos manquantes dans l'export ZIP ») Le dressing rangé ne garde que la couverture :
+    // les photos de l'annonce ENREGISTRÉE entrent dans le zip, dans leur ordre, si elles commencent par la même photo.
+    if (typeof c.avecPhotosEnregistrees !== 'function') dit(false, 'C6 avecPhotosEnregistrees existe');
+    else {
+      const couv = c.annoncesDuCompte({ items: [{ id: 555, title: 'Jordan 1', photo: { url: P(50) } }, { id: 666, title: 'Jordan 1', photo: { url: P(60) } }, { id: 777, title: 'X', photo: { url: P(70) } }] }, {});
+      dit(couv.every((a) => a.photos.length === 1), 'C6 (avant) le dressing rangé : la couverture seule', couv.map((a) => a.photos.length).join());
+      const enr = { 555: [P(50), P(51), P(52), P(53)], 666: [P(99), P(98)] };
+      const av = c.avecPhotosEnregistrees(couv, enr);
+      dit(av[0].photos.join() === [P(50), P(51), P(52), P(53)].join(), 'C6 les 4 photos enregistrées, dans l’ordre', av[0].photos.length);
+      dit(av[1].photos.join() === P(60), 'C6 un enregistrement qui ne commence pas par SA photo n’est jamais pris', av[1].photos.join());
+      dit(av[2].photos.join() === P(70) && c.avecPhotosEnregistrees(couv, null) === couv, 'C6 rien d’enregistré, ou pas su : rien ne change');
+      const ph4 = new Map([[P(50), new Uint8Array([1])], [P(51), new Uint8Array([2])], [P(52), new Uint8Array([3])], [P(53), new Uint8Array([4])]]);
+      const r4 = c.fichiersCopie({ login: 'shop_banc', annonces: av.slice(0, 1), photos: ph4, quand: new Date(2026, 11, 28) });
+      dit(r4.resume.photos === 4 && r4.fichiers.filter((f) => /\/photos\//.test(f.nom)).length === 4, 'C6 le zip porte les 4 photos de l’article', JSON.stringify(r4.resume));
+    }
+    const compC = lire('src/CopieAnnonces.jsx');
+    dit(/lirePhotosEnregistrees\(/.test(compC) && /annonces = avecPhotosEnregistrees\(annonces, enreg\)/.test(compC) && compC.indexOf('avecPhotosEnregistrees(annonces') < compC.indexOf('const urls = [...new Set(annonces.flatMap'), 'C6 « Télécharger mes annonces » lit l’annonce enregistrée AVANT de chercher les photos');
   } catch (e) { dit(false, 'src/copieAnnonces.js s’exécute', String(e && e.message || e).slice(0, 160)); }
   const comp = lire('src/CopieAnnonces.jsx');
   dit(comp && !/\bsave\(/.test(comp) && !/method:\s*'(POST|PATCH|PUT|DELETE)'/.test(comp) && /credentials: 'omit'/.test(comp) && !/vmrCmd|appelEbay|\/api\//.test(comp), 'C5 lecture seule : rien écrit, rien envoyé, photos lues sans cookie');
@@ -89,6 +106,9 @@ function prouver() {
     ['src/copieAnnonces.js', 'else nManquees++;', ';'],
     ['src/CarteDoubleVerif.jsx', "if (!Array.isArray(t)) return null;", "if (!Array.isArray(t)) return 'inactive';"],
     ['src/CopieAnnonces.jsx', "credentials: 'omit'", "credentials: 'include'"],
+    ['src/copieAnnonces.js', 'if (c.length <= a.photos.length || (a.photos.length && fichierPhotoAnnonce(c[0]) !== fichierPhotoAnnonce(a.photos[0]))) return a;', 'if (c.length <= a.photos.length) return a;'],
+    ['src/copieAnnonces.js', 'return { ...a, photos: c };', 'return a;'],
+    ['src/CopieAnnonces.jsx', 'annonces = avecPhotosEnregistrees(annonces, enreg);', ''],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'copie-'));
   for (const d of ['src', 'package.json']) fs.cpSync(path.join(R, d), path.join(tmp, d), { recursive: true });

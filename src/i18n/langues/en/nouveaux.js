@@ -56,6 +56,8 @@ export default {
   "nouveaux.notifs.ok": "It’s on for this device.",
   "nouveaux.notifs.refuse": "Nothing will ring. You can change your mind in the browser settings.",
   "nouveaux.notifs.plusTard": "Nothing changed. Settings → Notifications, whenever you like.",
+  "nouveaux.notifs.panne": "This device could not be registered.",
+  "nouveaux.notifs.reessayer": "Try again",
   "nouveaux.langue.texte": "VRM is in {langue}, your phone’s language.",
   "nouveaux.parcours.extension.pourquoi": "It reads your {site} listings and sales, from your browser.",
   "nouveaux.parcours.lbc.titre": "Open Leboncoin once",

@@ -160,7 +160,7 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   dit(!manques.length, 'chaque catégorie a un titre et une phrase dans les cinq langues', manques);
   dit(C.CATEGORIES.filter((c) => c.expert).map((c) => c.id).join() === 'donnees' && C.CATEGORIES.find((c) => c.id === 'donnees').groupes[0].items[0] === 'securite', '« Sécurité des données » est l’expert, à part, son panneau en tête (tel quel, §5)');
   // Le panneau expert reste le même composant.
-  dit(/\{ id:'securite', type:'panneau', ic:'shield', lib:tr\('parametres\.securiteDonnees\.lib'\)[^\n]*el:<SecuriteSetting\/> \}/.test(bReg), 'le panneau « Sécurité des données » est le même composant (`SecuriteSetting`), sous son propre nom');
+  dit(/\{ id:'securite', type:'panneau', (?:paresseux:true, )?ic:'shield', lib:tr\('parametres\.securiteDonnees\.lib'\)[^\n]*el:<SecuriteSetting\/> \}/.test(bReg), 'le panneau « Sécurité des données » est le même composant (`SecuriteSetting`), sous son propre nom');
   // ── La clé écrite deux fois.
   const doublesCle = [];
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', `${l}.js`), 'utf8'); const k = (t.match(/"reglages\.securite\.lib"/g) || []).length; if (k > 1) doublesCle.push(`${l}:${k}`); }

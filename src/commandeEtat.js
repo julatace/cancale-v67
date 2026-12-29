@@ -38,9 +38,12 @@ function cmdLecture(l) {
   if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
   if (tus === 'completed' || code === 450 || /finalis|commande terminee|vente cloturee/.test(t)) return 'finalisee';
   if (/\blivre(e)?\b|\bremise?\b|receptionn/.test(t)) return 'livree';
-  if (/disponible|a retirer|arrive au point|attend.{0,20}retrait/.test(t)) return 'point_relais';
+  if (/disponible|a retirer|arrive au point|attend.{0,20}retrait|pret a etre retire/.test(t)) return 'point_relais';
   if (/transit|achemin|en route|en cours de livraison|expedie/.test(t)) return 'en_route';
   if (/depose/.test(t)) return 'deposee';
+  // 5.818 (28 déc., matrice des états) `waiting` sur une VENTE : Vinted n'attend rien du vendeur — jamais « à envoyer » ni un
+  // bordereau à imprimer, même sous la copie figée « Bordereau envoyé au vendeur » (la vente en litige de Julien) ; en route.
+  if (tus === 'waiting') return 'en_route';
   if (tus === 'needs_action' || /bordereau\s+envoye\s+au\s+vendeur|bordereau\s+d.envoi\s+command|commande\s+du\s+bordereau|a expedier|a envoyer/.test(t)) return 'attente_envoi';
   if (/paiement.{0,12}(valid|accept)|\bpaye(e)?\b/.test(t)) return 'payee';
   return 'a_verifier';

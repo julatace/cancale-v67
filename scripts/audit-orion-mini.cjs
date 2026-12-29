@@ -272,11 +272,18 @@ function fondAvant() {
       const formeB = !/\bSOLIDE_FONCTIONS\b/.test(fs.readFileSync(AVANT, 'utf8')) && /\bSOLIDE_FONCTIONS\b/.test(fs.readFileSync(SRC, 'utf8'));
       const APP = '["ext_appareil_<id>"]';
       const sansFiche = (j) => { const l = JSON.parse(j).map((x) => JSON.stringify(x)); return JSON.stringify([l.filter((x) => x !== APP), l.filter((x) => x === APP).length]); };
-      const egalOrdre = formeB ? sansFiche(attendu) === sansFiche(ecrituresB()) : attendu === ecrituresB();
+      // 28 déc. (5.818, « toute annonce captée a son numéro ») : avant de donner un N°, l'extension regarde la COUVERTURE de l'annonce
+      //   (`couvertureNumero`, une image du CDN, sur la part des photos) — ces lectures-là sont comptées, donc publiées dans la jauge du
+      //   compte (`actions_compte_`). TANT QUE le fond d'avant ne le fait pas : la jauge seule est retirée des deux côtés, et jugée à
+      //   part (une ligne, jamais plus que la part des photos, aucune action). Le reste, et les requêtes à Vinted : tel quel.
+      const partsB = !/\bcouvertureNumero\b/.test(fs.readFileSync(AVANT, 'utf8')) && /\bcouvertureNumero\b/.test(fs.readFileSync(SRC, 'utf8'));
+      const sansJauge = (j) => (partsB ? JSON.stringify(JSON.parse(j).filter((x) => !/^actions_compte_/.test(String(Array.isArray(x) ? x[0] : x)))) : j);
+      if (partsB) { const l = Object.entries(b.lignes).filter(([k]) => /^actions_compte_/.test(k)), g = (l[0] || [])[1] || {}, n = (g.lec || []).length; dit(l.length === 1 && /^actions_compte_111_[0-9a-f]{16}$/.test(l[0][0]) && g.uid === '111' && !(g.ts || []).length && n > 0 && n <= 4 && n <= (b.j.cdn || 0), `T5 ${nom} : la jauge ne compte que les couvertures lues (${n}), sous la part des photos, aucune action`, JSON.stringify([n, b.j.cdn, g.ts])); }
+      const egalOrdre = formeB ? sansFiche(sansJauge(attendu)) === sansFiche(sansJauge(ecrituresB())) : sansJauge(attendu) === sansJauge(ecrituresB());
       dit(a.j.posts.length > 0 && egalOrdre, `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${attendu} ≠ ${ecrituresB()}`);
       if (process.env.MINI_DEBUG) { const A = JSON.parse(lignesBase(a)), B = JSON.parse(lignesBase(b)); for (let i = 0; i < Math.max(A.length, B.length); i++) if (JSON.stringify(A[i]) !== JSON.stringify(B[i])) console.log('   diff', (A[i] || [])[0], (B[i] || [])[0], JSON.stringify(A[i]).slice(0, 300), '\n   ', JSON.stringify(B[i]).slice(0, 300)); }
       const sansJaugeLecture = (x) => (orion && !/\bgardeRelectureDressing\b/.test(fs.readFileSync(AVANT, 'utf8')) && /\bgardeRelectureDressing\b/.test(fs.readFileSync(SRC, 'utf8')) && !Object.keys(b.lignes).some((k) => /^actions_compte_/.test(k)) ? JSON.stringify(JSON.parse(x).filter((r) => !/^actions_compte_/.test(r[0]))) : x);
-      dit(sansJaugeLecture(lignesBase(a)) === lignesB(), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);
+      dit(sansJauge(sansJaugeLecture(lignesBase(a))) === sansJauge(lignesB()), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);
       const ca = coffre(a), cb = coffre(b);
       dit(ca.every((k) => cb.includes(k)), `T5 ${nom} : le coffre d’après garde tout ce que celui d’avant avait (${ca.length} ⊂ ${cb.length})`);
       dit(JSON.stringify(a.j.vinted.map((x) => [x.methode, x.chemin])) === JSON.stringify(b.j.vinted.map((x) => [x.methode, x.chemin])), `T5 ${nom} : les mêmes requêtes à Vinted (${b.j.vinted.length})`);

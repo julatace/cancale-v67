@@ -18,6 +18,7 @@ import { SUPABASE_URL, sbAuth, load, lireCapturesDetail, useComptesAutresSites, 
 import { nomCompteLie } from '../comptesLies.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import { signalFrais } from '../aDistance.js';
+import { surRetour } from '../relireAuRetour.js';
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
@@ -41,7 +42,12 @@ export function useAppareils(actif = true) {
 // La fraîcheur des lectures Vinted (`harvest_*`) : `undefined` · `null` · { uid: ms }.
 export function useLectures(actif = true) {
   const [v, setV] = React.useState(undefined);
-  React.useEffect(() => { if (!actif) return undefined; let mort = false; lireCapturesDetail().then((d) => { if (!mort) setV(d ? d.by : null); }).catch(() => { if (!mort) setV(null); }); return () => { mort = true; }; }, [actif]);
+  React.useEffect(() => { if (!actif) return undefined; let mort = false;
+    const pas = () => { if (!mort) setV((avant) => (avant === undefined ? null : avant)); };
+    const tour = (force) => lireCapturesDetail(force ? { force: true } : undefined).then((d) => { if (!mort) { if (d) setV(d.by); else pas(); } }).catch(pas);
+    tour(false);
+    const arreter = surRetour(() => tour(true));   // (28 déc.) relu au retour sur VRM : le geste se fait dans un autre onglet
+    return () => { mort = true; arreter(); }; }, [actif]);
   return v;
 }
 export function useMaintenant(ms = 20000) {

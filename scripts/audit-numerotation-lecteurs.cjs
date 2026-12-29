@@ -39,14 +39,19 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '�
 const essaie = async (nom, f) => { try { return await f(); } catch (e) { dit(false, nom, 'a levé : ' + String(e && e.message || e).slice(0, 300)); return undefined; } };
 
 // ── LES MUTATIONS : chacune réaffaiblit UNE règle ────────────────────────────
-const remplace = (s, avant, apres, nom) => { if (!s.includes(avant)) throw new Error('mutation ' + nom + ' : ancre introuvable'); return s.split(avant).join(apres); };
+// (28 déc., v18-rouges2) `avant` peut être une RegExp sur la RÈGLE (pas son orthographe) : elle doit trouver UNE occurrence.
+const remplace = (s, avant, apres, nom) => {
+  if (avant instanceof RegExp) { const g = new RegExp(avant.source, avant.flags.replace('g', '') + 'g'); const n = (s.match(g) || []).length; if (n !== 1) throw new Error('mutation ' + nom + ' : ancre introuvable (' + n + ' occurrence(s))'); return s.replace(g, apres); }
+  if (!s.includes(avant)) throw new Error('mutation ' + nom + ' : ancre introuvable'); return s.split(avant).join(apres);
+};
 const MUTATIONS = {
   // L'archive redevient « reprenable ».
   'archive-reprenable': { app: (s) => remplace(s, "return n && !estArchive(n, arch) ? n : null; };", "return n || null; };", 'archive-reprenable') },
-  // Toute annonce se numérote, quelle que soit sa date.
-  'sans-date': { app: (s) => remplace(s, "if (coupure == null) return true; const t = dateMiseEnLigneMs(it, dates); return t != null && t >= coupure; };", "return true; };", 'sans-date') },
-  // Une annonce sans date lisible se numérote quand même.
-  'date-inconnue-admise': { app: (s) => remplace(s, "return t != null && t >= coupure; };", "return t == null || t >= coupure; };", 'date-inconnue-admise') },
+  // (14 déc., numeros-partout : TOUTE annonce reçoit un N°, `annonceNumerotablePartout`) La règle d'avant revient : une annonce
+  // sans date lisible, ou d'avant la coupure, reste sans N°.
+  'sans-date': { app: (s) => remplace(s, /const annonceNumerotable = \(\) => annonceNumerotablePartout\(\);/, "const annonceNumerotable = (it, dates) => { const coupure = coupureNumerotation(); if (coupure == null) return true; const t = dateMiseEnLigneMs(it, dates); return t != null && t >= coupure; };", 'sans-date') },
+  // (14 déc.) Seule la date inconnue est admise : une annonce d'avant la coupure reste sans N°.
+  'date-inconnue-admise': { app: (s) => remplace(s, /const annonceNumerotable = \(\) => annonceNumerotablePartout\(\);/, "const annonceNumerotable = (it, dates) => { const coupure = coupureNumerotation(); if (coupure == null) return true; const t = dateMiseEnLigneMs(it, dates); return t == null || t >= coupure; };", 'date-inconnue-admise') },
   // Le repli `vinted_listing_dates` oublié.
   'sans-dates-captees': { app: (s) => remplace(s, "  const d = dates && it ? dates[String(it.id)] : null;\n  return d ? ms(d.ts) : null;", "  return null;", 'sans-dates-captees') },
   // Le SKU d'une vieille annonce eBay lu comme la nouvelle série.
@@ -70,8 +75,11 @@ const MUTATIONS = {
   'serveur-titre': { lib: (s) => remplace(s, "  return ok ? { numero: n, numeroTitre: '' } : { numero: '', numeroTitre: n };", "  return { numero: n, numeroTitre: '' };", 'serveur-titre') },
   // Le serveur lit « pas su » comme « aucune coupure ».
   'serveur-pas-su': { lib: (s) => remplace(s, "if (mk === undefined || !fiches || typeof fiches !== 'object') return { numero: '', numeroTitre: n };", "if (mk === undefined || !fiches || typeof fiches !== 'object') return { numero: n, numeroTitre: '' };", 'serveur-pas-su') },
-  // Le repli par titre du serveur rend un numéro d'archive.
-  'serveur-repli-archive': { route: (s) => remplace(s, "    if (n && !(arch && estArchive(n, arch))) out.numero = n;", "    if (n) out.numero = n;", 'serveur-repli-archive') },
+  // (28 déc., v18-rouges) Le repli PAR TITRE du serveur (`findNumeroByTitle`) est retiré : la mutation le remet (une fiche au même titre
+  // donne son N°) — le contrôle « jamais par titre » doit rougir.
+  'serveur-repli-titre': { route: (s) => remplace(s, "  return numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});\n}", "  const o = numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});\n  if (!o.numero) { const f = (await fichesVendeur()) || {}; const e = Object.values(f).find((x) => x && String(x.title || '').toLowerCase() === String(titre || '').toLowerCase()); if (e) o.numero = String(e.numero); }\n  return o;\n}", 'serveur-repli-titre') },
+  // (28 déc.) L'app admet un `numero` d'e-mail qui n'est pas écrit dans le titre reçu (celui que le serveur trouvait par titre).
+  'email-admis-par-titre': { app: (s) => remplace(s, "  if (!numeroEcritDansArticle(b)) return false;\n", "", 'email-admis-par-titre') },
   // La photo relie une vente d'après la coupure à une fiche d'archive.
   'photo-archive': { app: (s) => remplace(s, "    if (k && venteApresCoupure(o) && !numeroReprenable((numeros[k] || {}).numero)) return null;\n", "", 'photo-archive') },
   // La bannière ♻️ propose un numéro d'archive.
@@ -83,7 +91,7 @@ const MUTATIONS = {
   // L'extension lit la référence d'une vieille annonce Leboncoin comme la nouvelle série.
   'extension-lbc': { ext: (s) => remplace(s, "  if (!ad || ad.id == null || !carte || typeof carte !== 'object' || Array.isArray(carte)) return k;", "  return k;", 'extension-lbc') },
   // L'extension ne projette plus le marqueur (la clé vaudrait `undefined`, en silence).
-  'extension-projection': { ext: (s) => remplace(s, "'vinted_pairs_lost', 'vrm_lbc_liens', 'vrm_numerotation'];", "'vinted_pairs_lost', 'vrm_lbc_liens'];", 'extension-projection') },
+  'extension-projection': { ext: (s) => remplace(s, /(const MAIN_FILE = \[[^\]]*'vrm_lbc_liens'), 'vrm_numerotation'/, "$1", 'extension-projection') },
   // Réglages laisse choisir « B » (la lettre des anciens) pour les nouveaux numéros.
   'reglage-lettre-archive': { app: (s) => remplace(s, "    if (n && arch && n === arch) { setRefusee(n); setP(prefixeNumeros()); return; }\n", "", 'reglage-lettre-archive') },
   // Cliquer « Avec une lettre » enregistre une lettre par défaut (C), en silence.
@@ -97,9 +105,11 @@ const MUTATIONS = {
   // Le tampon d'un bordereau reprend le N° d'un email sans le juger.
   'tampon-email-sans-garde': { app: (s) => remplace(s, "if (b.numero && numeroEmailAdmis(b, numeros)) return String(b.numero);", "if (b.numero) return String(b.numero);", 'tampon-email-sans-garde') },
   // La carte « via bordereau » affiche le N° d'un email sans le juger.
-  'carte-bordereau-sans-garde': { app: (s) => remplace(s, "desc={pending.map(b=>(b.numero&&numeroEmailAdmis(b,numeros)?", "desc={pending.map(b=>(b.numero?", 'carte-bordereau-sans-garde') },
+  // (28 déc.) La carte « via bordereau » est retirée (13 oct.) : le N° d'un email sert encore à montrer la PHOTO de la paire à côté
+  // du bordereau (`bordPhoto`) — sans le juger, la photo d'une AUTRE paire.
+  'carte-bordereau-sans-garde': { app: (s) => remplace(s, /(const bordPhoto = \(b\) => \{[\s\S]{0,400}?)if \(b\.numero && numeroEmailAdmis\(b, numeros\)\) \{/, "$1if (b.numero) {", 'carte-bordereau-sans-garde') },
   // Le serveur range le N° d'un bordereau sans `numeroDEmail`.
-  'serveur-bordereau-sans-numeroDEmail': { route: (s) => remplace(s, "{ const jn = await numeroDEmail(data.numero, data.article, { title: data.modele || data.article, size: data.taille });\n        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; }", "if (!data.numero) data.numero = await findNumeroByTitle(data.modele || data.article, data.taille);", 'serveur-bordereau-sans-numeroDEmail') },
+  'serveur-bordereau-sans-numeroDEmail': { route: (s) => remplace(s, "{ const jn = await numeroDEmail(data.numero, data.article);\n        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; numeroLu = jn.numero; }", "numeroLu = data.numero;", 'serveur-bordereau-sans-numeroDEmail') },
   // Le serveur range le N° d'une vente sans `numeroDEmail`.
   'serveur-vente-sans-numeroDEmail': { route: (s) => remplace(s, "{ const jn = await numeroDEmail(data.numero, data.designation);\n        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; }", "", 'serveur-vente-sans-numeroDEmail') },
   // Les copies d'appareil qui portent des numéros ne sont plus jetées au changement de version.
@@ -109,7 +119,7 @@ const MUTATIONS = {
   // (relecture du 11 octobre) Une ANCIENNE annonce vendue après la coupure perd son N° d'identité.
   'vieille-vendue-renumerotee': { app: (s) => remplace(s, "if (reuse && !parIdentite && venteApresCoupure(o) && !numeroReprenable(reuse)) reuse = null;", "if (reuse && venteApresCoupure(o) && !numeroReprenable(reuse)) reuse = null;", 'vieille-vendue-renumerotee') },
   // Effacer un N° à la main supprime la fiche (refusée par la base après la coupure).
-  'fiche-videe-supprimee': { app: (s) => remplace(s, "if (emptyNum && emptyBuy && emptyMp && !(etaitNumerotee && archiveNumeros())) delete u[item.id];", "if (emptyNum && emptyBuy && emptyMp) delete u[item.id];", 'fiche-videe-supprimee') },
+  'fiche-videe-supprimee': { app: (s) => remplace(s, /(if \(emptyNum && emptyBuy && emptyMp(?: && empty\w+)*) && !\(etaitNumerotee && archiveNumeros\(\)\)\) delete u\[item\.id\];/, "$1) delete u[item.id];", 'fiche-videe-supprimee') },
   // L'écran rechargé rejoue des CARTES entières de gestes.
   'rejouer-carte-entiere': { app: (s) => remplace(s, "    out.gestes[k] = g; n++;\n", "    out.gestes[k] = loc; n++;\n", 'rejouer-carte-entiere') },
   // Le bloc choisit sa phrase sans relire la version.
@@ -119,13 +129,13 @@ const MUTATIONS = {
   // Les paires qui reviennent ne sortent jamais de la liste (B… jamais porté par une annonce en ligne).
   'retours-jamais-republiees': { app: (s) => remplace(s, "      if (num && !numeroReprenable(num) && republiee(o)) continue;", "", 'retours-jamais-republiees') },
   // L'app ne dit plus au serveur quelle version de numérotation elle a lue (publier / programmer sur eBay).
-  'ebay-sans-version': { app: (s) => remplace(s, "const avecVersion = corps && (corps.action === 'publish' || corps.action === 'programmer' || corps.action === 'relancer');", "const avecVersion = false;", 'ebay-sans-version') },
+  'ebay-sans-version': { app: (s) => remplace(s, /const avecVersion = corps && \(corps\.action === 'publish' \|\| corps\.action === 'programmer'(?: \|\| corps\.action === '\w+')*\);/, "const avecVersion = false;", 'ebay-sans-version') },
   // Restaurer une sauvegarde d'avant la remise à zéro : pas de contrôle de version.
   'restaure-sans-version': { app: (s) => remplace(s, "if(vF!==vIci){ toast(SAUVEGARDE_AVANT_REMISE); return; }", "", 'restaure-sans-version') },
   // L'écran ne relit plus la version avant de numéroter.
   'sans-version': { app: (s) => remplace(s, "    if (!numerotationPermise()) return;\n    // ⚠️ TOUTE ANNONCE EN LIGNE DOIT AVOIR UN NUMÉRO", "    // ⚠️ TOUTE ANNONCE EN LIGNE DOIT AVOIR UN NUMÉRO", 'sans-version') },
   // Un refus de la base n'arrête plus les envois.
-  'refus-ignore': { app: (s) => remplace(s, "if (code) { _pushBloque = true; _emitSync('refus'); signalerNumerosPerimes(code); _cloudTimer = null; return; }", "", 'refus-ignore') },
+  'refus-ignore': { app: (s) => remplace(s, /if \(code\) \{ _pushBloque = true; _emitSync\('refus'(?:, '[^']*')?\); signalerNumerosPerimes\(code\);[^}]*\}/, "", 'refus-ignore') },
 };
 
 if (PROUVE) {
@@ -184,6 +194,7 @@ const charge = () => {
   const src = 'const load = (k, d) => (k === "vrm_numerotation" ? (__lire() == null ? d : JSON.parse(JSON.stringify(__lire()))) : d);\n'
     + '/* (9 déc.) les LOTS eBay (src/ebay/lotDetails.js) sont jugés par audit-ebay-lot-boite-defauts : ici, aucun SKU ne vaut un lot */ const numerosDeSkuLot = () => null;\n'
     + '/* (14 déc., numeros-partout) la règle de src/numeroPartout.js, lue telle quelle */ ' + require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'numeroPartout.js'), 'utf8').match(/export const annonceNumerotablePartout = [^\n]*/)[0].replace('export ', '') + '\n'
+    + '/* (28 déc.) le N° écrit en toutes lettres dans le titre reçu (src/bordereauVenteEmail.js), lu tel quel */ const cleNumero = (v) => cleNum(v); ' + (() => { const B = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'bordereauVenteEmail.js'), 'utf8'); return B.match(/const RE_N_TITRE = [^\n]*/)[0] + '\n' + B.match(/export function numeroEcritDansArticle\(b\) \{[\s\S]*?\n\}/)[0].replace(/^export /, ''); })() + '\n'
     + 'const CLE_NUMERO_ECRIT = "vrm_numero_ecrit"; const lireReglageNumeroEcrit = (o) => ({ actif: !!(o && o.actif === true) }); const lireNumeroEcrit = () => ({ etat: "rien" }); const lireNumeroTexte = () => ({ etat: "rien" });\n'
     + NOMS.map((n) => extraire(APP, n)).join('\n')
     + '\n;this.R = { ' + NOMS.join(', ') + ' };';
@@ -212,7 +223,8 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     dit(R.annonceNumerotable({ id: 1, createdTs: null }, {}) === true, 'une annonce sans date se numérote, comme avant');
     dit(R.numeroReprenable('B230') === 'B230', '« B230 » (une série à lettre choisie par un vendeur) reste un numéro ordinaire');
     dit(R.numEbayLu('VRM-22', '110000000001') === '22', 'le SKU eBay se lit comme avant');
-    dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'x' }, {}) === true, 'le N° d\'un email est admis comme avant');
+    dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike n230' }, {}) === true, 'le N° écrit dans le titre d\'un email est admis comme avant');
+    dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air' }, {}) === false, '(28 déc.) un N° que le titre reçu ne porte pas (retrouvé par ressemblance) n\'est jamais admis');
   });
 
   console.log('\n2. LE NUMÉRO D\'ARCHIVE NE SE REDONNE JAMAIS');
@@ -237,7 +249,8 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     dit(R.annonceNumerotable({ id: 2, createdTs: avant }, {}) === true, 'mise en ligne AVANT la coupure ⇒ un N° neuf quand même (14 déc.)');
     dit(R.annonceNumerotable({ id: 3, createdTs: TMS + 1 }, {}) === true, 'date en millisecondes comprise aussi');
     dit(R.annonceNumerotable({ id: 4, createdTs: null }, {}) === true, 'sans date lisible ⇒ un N° quand même (14 déc. : aucune annonce « sans N° »)');
-    dit(R.annonceNumerotable({ id: 5, createdTs: null }, { 5: { ts: TMS + 60e3 } }) === true, 'la date « Ajouté il y a… » captée sur la page sert de repli (même source que la migration)');
+    // (28 déc.) Toute annonce se numérote (14 déc.) : le repli sert l'ORDRE de mise en ligne (1, 2, 3…) — c'est lui qu'on juge.
+    dit(R.annonceNumerotable({ id: 5, createdTs: null }, { 5: { ts: TMS + 60e3 } }) === true && R.dateMiseEnLigneMs({ id: 5, createdTs: null }, { 5: { ts: TMS + 60e3 } }) === TMS + 60e3, 'la date « Ajouté il y a… » captée sur la page sert de repli (même source que la migration)');
     dit(R.dateMiseEnLigneMs({ id: 6, createdTs: apres }, { 6: { ts: 1 } }) === apres * 1000, 'la date Vinted passe AVANT la date captée (même ordre que la migration)');
   });
 
@@ -266,7 +279,7 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     const cas = [[ad, {}], [ad, { 2900000001: '7' }], [{ id: '2900000099', ref: '230', subject: 'Nike n230' }, {}], [{ id: '2900000001', customRef: 'VRM-B12', subject: 'x' }, {}]];
     const ecarts = cas.filter(([a, l]) => JSON.stringify(ctxE.E.adRefKeys(a, l, MK)) !== JSON.stringify(R.clesAnnonceLbc(a, l)));
     dit(!ecarts.length, 'l\'extension (file Leboncoin) lit les mêmes clés que l\'app, marqueur compris (§11)', ecarts.map(([a, l]) => JSON.stringify(ctxE.E.adRefKeys(a, l, MK)) + ' ≠ ' + JSON.stringify(R.clesAnnonceLbc(a, l))).join(' · '));
-    dit(/'vrm_lbc_liens', 'vrm_numerotation'[,\]]/.test(EXT) && /adRefKeys\(ad, liens, main\.vrm_numerotation\)/.test(EXT), 'et la file Leboncoin de l\'extension projette le marqueur et le passe à ses deux lecteurs');
+    dit(/const MAIN_FILE = \[[^\]]*'vrm_lbc_liens', 'vrm_numerotation'[,\]]/.test(EXT) && /adRefKeys\(ad, liens, main\.vrm_numerotation\)/.test(EXT), 'et la file Leboncoin de l\'extension projette le marqueur et le passe à ses deux lecteurs');
     cas.push([{ id: '2900000553', ref: '553', subject: 'Autry n553' }, {}], [{ id: '2900000553', ref: '7', subject: 'Autry' }, {}]);
     const ecarts2 = cas.filter(([a, l]) => JSON.stringify(ctxE.E.adRefKeys(a, l, MK)) !== JSON.stringify(R.clesAnnonceLbc(a, l)));
     dit(!ecarts2.length, 'et l\'extension lit pareil le numéro provisoire et la référence réécrite (§11)', ecarts2.map(([a, l]) => JSON.stringify(ctxE.E.adRefKeys(a, l, MK)) + ' ≠ ' + JSON.stringify(R.clesAnnonceLbc(a, l))).join(' · '));
@@ -308,11 +321,12 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
   console.log('\n6. LE N° LU DANS UN EMAIL (app)');
   await essaie('email app', () => {
     MARQUEUR = MK;
-    const fiches = { 8100000007: { numero: '7', title: 'Nike Air n230' }, 8100000230: { numero: '230', title: 'Adidas Samba' } };
+    const fiches = { 8100000007: { numero: '7', title: 'Nike Air n230' }, 8100000230: { numero: '230', title: 'Adidas Samba' }, 8100000019: { numero: '19', title: 'Puma Suede n19' } };
     dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air n230' }, fiches) === false, 'email d\'après : « n230 » du titre d\'une paire republiée (devenue 7) n\'est PAS admis');
-    dit(R.numeroEmailAdmis({ numero: '7', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air n230' }, fiches) === true, 'admis s\'il désigne une fiche ACTUELLE au même titre');
+    dit(R.numeroEmailAdmis({ numero: '19', receivedAt: '2026-10-11T00:00:00Z', article: 'Puma Suede n19' }, fiches) === true, 'admis s\'il est écrit dans le titre ET désigne une fiche ACTUELLE au même titre');
+    dit(R.numeroEmailAdmis({ numero: '7', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air n230' }, fiches) === false, '(28 déc.) le N° de la fiche au même titre (« 7 », pas écrit dans « Nike Air n230 ») : jamais admis — une ressemblance');
     dit(R.numeroEmailAdmis({ numero: 'B17', receivedAt: '2026-10-11T00:00:00Z', article: 'x' }, { 1: { numero: 'B17', title: 'x' } }) === false, 'un numéro d\'archive dans un email d\'après : jamais');
-    dit(R.numeroEmailAdmis({ numero: 'B17', receivedAt: '2026-10-05T00:00:00Z', article: 'x' }, {}) === true, 'un email d\'AVANT la conversion (l\'histoire, déjà convertie) est admis');
+    dit(R.numeroEmailAdmis({ numero: '17', receivedAt: '2026-10-05T00:00:00Z', article: 'Puma n17' }, {}) === true, 'un email d\'AVANT la conversion (l\'histoire, déjà convertie), N° écrit dans son titre, est admis');
   });
 
   console.log('\n7. LE N° LU DANS UN EMAIL (serveur — la même règle)');
@@ -365,17 +379,17 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     try { route = await import('file://' + tmp); } finally { try { fs.unlinkSync(tmp); } catch (_) {} }
     const {contexteVendeur}=await import('../api/_lib/owner.js');
     const nd = (...args)=>contexteVendeur.run({owner:'11111111-2222-4333-8444-555555555555'},()=>route.numeroDEmail(...args));
-    let r = await nd('230', 'Nike Air n230', { title: 'Nike Air', size: '42' });
+    let r = await nd('230', 'Nike Air n230');
     dit(r.numero === '' && r.numeroTitre === '230', 'bordereau d\'une paire republiée sous « … n230 » : rien n\'est tamponné, 230 gardé à part', JSON.stringify(r));
-    r = await nd('', 'Puma Suede', { title: 'Puma Suede', size: '' });
-    dit(r.numero === '', 'le repli par titre ne rend JAMAIS un numéro d\'archive (fiche « B17 » au même titre)', JSON.stringify(r));
-    r = await nd('', 'Nike Air n230', { title: 'Nike Air n230', size: '' });
-    dit(r.numero === '7', 'le repli par titre rend la fiche ACTUELLE au même titre', JSON.stringify(r));
+    r = await nd('', 'Puma Suede');
+    dit(r.numero === '', 'aucun N° écrit ⇒ aucun N°, même une fiche d\'archive « B17 » au même titre', JSON.stringify(r));
+    r = await nd('', 'Nike Air n230');
+    dit(r.numero === '', '(28 déc., §5) aucun N° écrit ⇒ aucun N°, même la fiche ACTUELLE « 7 » au même titre : jamais par titre', JSON.stringify(r));
     BASE = { ...BASE, mk: null };
-    r = await nd('230', 'Nike Air n230', null);
+    r = await nd('230', 'Nike Air n230');
     dit(r.numero === '230', 'aucune remise à zéro : exactement comme avant', JSON.stringify(r));
     BASE = { ...BASE, mk: MK, mkKo: true };
-    r = await nd('230', 'x', { title: 'Puma Suede', size: '' });
+    r = await nd('230', 'x');
     dit(r.numero === '' && r.numeroTitre === '230', 'marqueur illisible ⇒ aucun numéro, ni lu ni deviné par le titre', JSON.stringify(r));
   });
 
@@ -408,9 +422,14 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     // (relecture du 11 octobre, mutations du relecteur) Ce qui était prouvé par RIEN :
     const numForBord = corps('const numForBord = (b) => {', '\n  };');
     dit(/if \(b\.numero && numeroEmailAdmis\(b, numeros\)\) return String\(b\.numero\);/.test(numForBord) && !/if \(b\.numero\) return/.test(numForBord), 'le N° TAMPONNÉ sur un bordereau ne reprend celui d\'un email qu\'après `numeroEmailAdmis`');
-    dit(!/desc=\{pending/.test(A) || /desc=\{pending\.map\(b=>\(b\.numero&&numeroEmailAdmis\(b,numeros\)\?/.test(A), 'la carte « repérée via bordereau » ne montre le N° d\'un email qu\'après `numeroEmailAdmis`');
+    // (28 déc.) La carte « repérée via bordereau » n'existe plus (13 oct.) : ce contrôle ne pouvait plus échouer. La règle vit où le N°
+    // d'un email s'affiche encore : la PHOTO à côté du bordereau (`bordPhoto`), jamais sans `numeroEmailAdmis`.
+    { const bp = corps('const bordPhoto = (b) => {', '\n  };');
+      dit(!/desc=\{pending/.test(A) && /if \(b\.numero && numeroEmailAdmis\(b, numeros\)\) \{\s*for \(const k in numeros\)/.test(bp) && !/if \(b\.numero\) \{/.test(bp), 'la photo à côté d\'un bordereau ne suit le N° d\'un email qu\'après `numeroEmailAdmis` (la carte « repérée via bordereau » est retirée)'); }
     const tE = ROUTE.slice(ROUTE.indexOf('export async function traiterEmail'));
-    dit(/\{ const jn = await numeroDEmail\(data\.numero, data\.article, \{[^}]*\}\);\s*data\.numero = jn\.numero;/.test(tE), 'serveur : le N° d\'un BORDEREAU passe par `numeroDEmail` avant d\'être rangé (et tamponné)');
+    dit(/\{ const jn = await numeroDEmail\(data\.numero, data\.article\);\s*data\.numero = jn\.numero;[^}]*numeroLu = jn\.numero; \}/.test(tE), 'serveur : le N° d\'un BORDEREAU passe par `numeroDEmail` avant d\'être rangé');
+    { const sc = ROUTE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+      dit(!/findNumeroByTitle|pdfTamponneB64|stampBordereau/.test(sc), '(28 déc., §5) serveur : aucun N° par titre, aucune copie tamponnée du bordereau'); }
     dit(/\{ const jn = await numeroDEmail\(data\.numero, data\.designation\);\s*data\.numero = jn\.numero;/.test(tE), 'serveur : le N° d\'une VENTE passe par `numeroDEmail` avant d\'être rangé');
     dit(/const jn = await numeroDEmail\(\(article\.match\(/.test(tE) && /const numero = jn\.numero;/.test(tE), 'serveur : le N° d\'une FINALISATION aussi');
     dit(/if \(verNuage !== verLocale\) purgerCopiesNumeros\(\);/.test(A), 'au démarrage, une version de numérotation qui change fait JETER les copies d\'appareil (garage, local, numéros présents)');

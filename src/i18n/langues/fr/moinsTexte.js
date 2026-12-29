@@ -13,6 +13,7 @@ export default {
   "disc.tout.marche": "Un toucher coupe tout, sur tous les comptes",
   "disc.tout.arreteLigne": "Offres, favoris, republications, baisses : rien ne part",
   "attente.feuille": "Ouverture…",
+  "attente.lente": "Ça ne s’ouvre pas. Réessaie.",
   "disc.tout.pourquoi": "Arrêter ne supprime rien. Aucun geste automatique ne part, sur aucun de tes comptes, tant que tu n’as pas rallumé l’interrupteur. Tes propres gestes passent toujours.",
   "v2.retirer.code": "code {code}",
   "jour.t.vendu": "Vendu",

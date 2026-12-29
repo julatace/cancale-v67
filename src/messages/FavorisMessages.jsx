@@ -53,12 +53,42 @@ function Avion({ depart, onFin }) {
   </svg>;
 }
 
+// (28 déc., favoris-tel) La rangée des comptes qui glisse LE MONTRE : un fondu du côté où il reste des comptes (`data-vmf-deborde`),
+// l'arrêt sur un compte entier (scroll-snap), et le compte choisi amené dans la vue. Une rangée qui tient n'a aucun fondu.
+function useDebord(ref, cle) {
+  const [d, setD] = React.useState('');
+  React.useEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const mesurer = () => { const g = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2; setD(g && r ? 'deux' : g ? 'gauche' : r ? 'droite' : ''); };
+    const actif = el.querySelector('[aria-checked="true"]');
+    if (actif && (actif.offsetLeft + actif.offsetWidth > el.scrollLeft + el.clientWidth || actif.offsetLeft < el.scrollLeft)) el.scrollLeft = Math.max(0, actif.offsetLeft - 16);
+    mesurer();
+    el.addEventListener('scroll', mesurer, { passive: true });
+    let ro = null; try { ro = new ResizeObserver(mesurer); ro.observe(el); } catch (_) { window.addEventListener('resize', mesurer); }
+    return () => { el.removeEventListener('scroll', mesurer); if (ro) ro.disconnect(); else window.removeEventListener('resize', mesurer); };
+  }, [ref, cle]);
+  return d;
+}
+
+// (28 déc., favoris-tel) Ce que fait l'envoi en file, en clair — tiré des sources publiées (la présence du navigateur qui MÈNE l'envoi
+// de CE compte, l'état de la file), jamais deviné : présences pas lues ⇒ « pas lu », aucun navigateur qui mène ⇒ « en attente de
+// l'ordinateur » (rien ne peut partir), « en cours » SEULEMENT quand le navigateur le dit. La phrase dessous dit pourquoi.
+export function etatEnvoiFile(envoi) {
+  if (!envoi) return { cle: 'passu', pourquoi: 'passu' };
+  if (!envoi.lu) return { cle: 'passu', pourquoi: 'passu' };
+  if (!envoi.mene) return { cle: 'ordinateur', pourquoi: envoi.porte ? 'porte' : 'ordinateur' };
+  if (['pause', 'pauseApres', 'vinted', 'verification'].includes(envoi.etat)) return { cle: 'pause', pourquoi: envoi.etat };
+  if (envoi.etat === 'cours') return { cle: 'cours', pourquoi: '' };
+  if (envoi.etat === 'prochain' && envoi.dans) return { cle: 'prochain', pourquoi: 'rythme' };
+  return { cle: 'prepare', pourquoi: '' };
+}
+
 function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
   const etatTag = programme ? 'programme' : x.etat;
   const tag = etatTag === 'choisir' ? null
     : etatTag === 'envoye' ? tr('mf.etat.envoye', { heure: heure(x.heure) || '—' })
     : tr('mf.etat.' + etatTag);
-  const ton = etatTag === 'envoye' ? 'vert' : etatTag === 'programme' || etatTag === 'cours' || etatTag === 'attente' ? 'teal' : etatTag === 'pas' || etatTag === 'verifier' ? 'ambre' : 'gris';
+  const ton = etatTag === 'envoye' ? 'encre' : etatTag === 'programme' || etatTag === 'cours' || etatTag === 'attente' ? 'teal' : etatTag === 'pas' || etatTag === 'verifier' ? 'ambre' : 'gris';
   const cochable = x.cochable === true && !programme;
   const corps = <>
     <Vignette src={x.photo} taille={56} alt=""/>
@@ -88,11 +118,15 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const choisis = S.nouveaux.filter((x) => x.cochable && choix && choix.has(x.cle) && !programmes.has(x.id));
   const n = choisis.length;
   const porteOk = !porte;
-  const basculer = (x) => { const s = new Set(choix || []); if (s.has(x.cle)) s.delete(x.cle); else if (n < PROGRAMME_MAX) s.add(x.cle); poserChoix(s); };
+  // (28 déc., v18) La 16e case ne se coche pas : la limite, dite à côté du nombre (au téléphone aussi), s'affiche en gras.
+  const [refusee, setRefusee] = React.useState(false);
+  const basculer = (x) => { const s = new Set(choix || []); if (s.has(x.cle)) s.delete(x.cle); else if (n < PROGRAMME_MAX) s.add(x.cle); else { setRefusee(true); return; } setRefusee(false); poserChoix(s); };
   const cochables = S.nouveaux.filter((x) => x.cochable && !programmes.has(x.id));
   const toutCoche = cochables.length > 0 && cochables.slice(0, PROGRAMME_MAX).every((x) => choix && choix.has(x.cle));
   // ── « Envoyé » relu : le nombre d'envoyés relus monte pendant que l'écran est ouvert ⇒ l'avion part du bouton.
   const nEnvoyes = S.envoyes.length;
+  // (29 déc., revue messages) « Écrits » = les envois PROUVÉS (relus `envoye`) ; « déjà en conversation » et « à vérifier » restent listés, pas comptés.
+  const nRelus = S.envoyes.filter((x) => x.etat === 'envoye').length;
   // Les envois RELUS (`envoye` de la file) ; un identifiant qui y entre pendant que l'écran est ouvert ⇒ l'avion.
   const relus = S.envoyes.filter((x) => x.etat === 'envoye').map((x) => x.id).sort().join(',');
   const avantN = React.useRef(null);
@@ -101,7 +135,8 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const [envoyeIci, setEnvoyeIci] = React.useState(false);
   React.useEffect(() => {
     // Le premier compte LU sert de base (jamais d'« Envoyé » à l'ouverture de l'écran) ; une lecture en cours ne compte pas.
-    if (lecture) return undefined;
+    // (29 déc., revue messages) une lecture (changement de compte) remet la base à zéro : les envois d'un AUTRE compte ne font pas l'avion.
+    if (lecture) { avantN.current = null; return undefined; }
     const a = avantN.current; avantN.current = relus;
     if (a == null) return undefined;
     const vus = new Set(a ? a.split(',') : []);
@@ -117,6 +152,10 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const [progEnCours, setProgEnCours] = React.useState(false);
   const enFile = !!(envoi && envoi.total > 0 && envoi.actif);
   const etatBouton = envoyeIci ? 'envoye' : envoi && envoi.depot ? 'depot' : enFile ? 'file' : 'pret';
+  const run = etatBouton === 'file' ? etatEnvoiFile(envoi) : null;
+  const runPourquoi = !run || !run.pourquoi ? '' : run.pourquoi === 'porte' ? tr('fp.raison.' + envoi.porte) : tr('mf.run.pq.' + run.pourquoi);
+  // Rien de choisi et un envoi en file : la barre DIT l'envoi (ce qu'il fait, pourquoi rien ne part) au lieu de deux boutons éteints.
+  const barreEtat = !n && etatBouton === 'file';
 
   // (26 déc.) L'ordinateur : recherche, période et statut ; ils cachent des rangées, jamais le choix déjà fait.
   const ordinateur = useOrdinateur();
@@ -128,8 +167,10 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const toutVuCoche = cochablesVus.length > 0 && cochablesVus.every((x) => choix && choix.has(x.cle));
   const filtre = !!(q || jours || statut !== 'tous');
 
+  const refComptes = React.useRef(null);
+  const deborde = useDebord(refComptes, comptes.map((c) => c.uid).join(',') + '|' + uid);
   const compteNoeud = comptes.length > 1 ? (
-    <div className="vmf-comptes" role="radiogroup" aria-label={tr('fp.comptes')} data-vmf-comptes="">
+    <div className="vmf-comptes" ref={refComptes} role="radiogroup" aria-label={tr('fp.comptes')} data-vmf-comptes="" data-vmf-deborde={deborde || undefined}>
       {comptes.map((c) => { const on = String(c.uid) === String(uid);
         return <button key={c.uid} type="button" role="radio" aria-checked={on} className={'vmf-compte' + (on ? ' is-actif' : '')} data-vmf-compte={c.uid} onClick={() => setUid(String(c.uid))}>
           <span className="vmf-diode" aria-hidden="true"/><span className="vmf-compte-nom vrm-sensible" data-stream-type="compte">{c.nom || c.uid}</span>
@@ -149,7 +190,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
           <Bouton variante="texte" onClick={onAnnulerProgramme} attrs={{ 'data-vmf-annuler-programme': '' }}>{tr('mf.programme.annuler')}</Bouton>
         </div>) : null}
 
-      {lecture || pasSu ? null : <FavorisChiffres personnes={personnes} aEcrire={S.cochables || 0} ecrits={nEnvoyes} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(String(a.titre || '')); } : null}/>}
+      {lecture || pasSu ? null : <FavorisChiffres personnes={personnes} aEcrire={S.cochables || 0} ecrits={nRelus} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(String(a.titre || '')); } : null}/>}
       {ordinateur ? <>
         <div className="vft-outils" data-vft-outils="">
           <input type="search" className="vft-cherche" value={cherche} onChange={(e) => setCherche(e.target.value)} placeholder={tr('fc.chercher')} aria-label={tr('fc.chercher')} data-vft-cherche=""/>
@@ -203,17 +244,19 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
 
       {/* La barre du bas, au pouce : UN plein (« Envoyer à N personnes »), « Programmer » à côté. Fermée ⇒ visibles, éteints. */}
       <div className="vmf-barre" data-vmf-barre="" data-vmf-n={String(n)} data-vft-flotte={n || etatBouton !== 'pret' ? 'oui' : 'non'}>
-        <span className="vmf-barre-sel" aria-live="polite">{ordinateur && n ? tr('mf.selCourt', { n }) + (n >= PROGRAMME_MAX ? ' · ' + tr('fc.sel.plein', { n: PROGRAMME_MAX }) : '') : n ? tr('mf.sel', { n }) : tr('mf.choisir')}</span>
-        <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{n ? tr('mf.programmerN', { n }) : tr('mf.programmer')}</Bouton>
-        <span ref={refBouton} className={'vmf-envoyer is-' + etatBouton} data-vmf-etat-bouton={etatBouton}>
-          <Bouton variante="plein" ajuste indisponible={!porteOk || etatBouton === 'depot' || (!n && etatBouton !== 'envoye')} onClick={n ? onEcrire : () => {}} attrs={{ 'data-vmf-envoyer': String(n), 'data-vmf-permis': porteOk && n ? 'oui' : 'non' }}>
+        <span className="vmf-barre-sel" aria-live="polite" data-vmf-plein={refusee ? 'refusee' : n >= PROGRAMME_MAX ? 'oui' : undefined} style={refusee ? { fontWeight: 700 } : undefined}>{/* (29 déc., revue messages) le nombre choisi est dit UNE fois, dans « Envoyer à N » ; ici, la limite atteinte seulement */}{n && n >= PROGRAMME_MAX ? tr('fc.sel.plein', { n: PROGRAMME_MAX }) : n ? '' : tr('mf.choisir')}</span>
+        {barreEtat ? null : <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{tr('mf.programmer')}</Bouton>}
+        <span ref={refBouton} className={'vmf-envoyer is-' + etatBouton + (barreEtat ? ' is-etat' : '')} data-vmf-etat-bouton={etatBouton} data-vmf-run={run ? run.cle : undefined}>
+          {barreEtat ? <span className="vmf-barre-etat" role="status" aria-live="polite" data-vmf-run-etat={run.cle} data-vmf-run-pourquoi={run.pourquoi || undefined}>
+            <b>{run.cle === 'cours' || run.cle === 'prepare' ? <span className="vmf-roue" aria-hidden="true"/> : null}{tr('mf.run.' + run.cle, { fait: envoi.fait, n: envoi.total, d: envoi.dans || '' })}</b>
+            {runPourquoi ? <small>{runPourquoi}</small> : null}
+          </span> : <Bouton variante="plein" ajuste indisponible={!porteOk || etatBouton === 'depot' || (!n && etatBouton !== 'envoye')} onClick={n ? onEcrire : () => {}} attrs={{ 'data-vmf-envoyer': String(n), 'data-vmf-permis': porteOk && n ? 'oui' : 'non' }}>
             <span className="vmf-env-lab" key={etatBouton}>
               {etatBouton === 'depot' ? <><span className="vmf-roue" aria-hidden="true"/>{tr('mf.depot')}</>
                 : etatBouton === 'envoye' ? <><svg className="vmf-coche" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/></svg>{tr('mf.envoye')}</>
-                : etatBouton === 'file' && !n ? tr('mf.enFile', { fait: envoi.fait, n: envoi.total })
                 : n ? tr('mf.envoyerN', { n }) : tr('mf.envoyer')}
             </span>
-          </Bouton>
+          </Bouton>}
         </span>
         {ordinateur && n ? <Bouton variante="texte" ajuste onClick={() => poserChoix(new Set())} attrs={{ 'data-vft-desel': '' }}>{tr('mf.desel')}</Bouton> : null}
       </div>
@@ -226,7 +269,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
           <textarea id="vmf-prog-texte" className="vmf-prog-zone" rows={4} maxLength={2000} value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('mf.prog.modeles')} data-vmf-prog-texte=""/>
           <div className="vmf-prog-qui">{choisis.slice(0, 6).map((x) => <span key={x.cle} className="vmf-prog-p vrm-sensible">{x.pseudo || '—'}</span>)}{choisis.length > 6 ? <span className="vmf-prog-p">+{choisis.length - 6}</span> : null}</div>
           <Bouton variante="plein" indisponible={!n || progEnCours} onClick={async () => { setProgEnCours(true); try { const ok = await onProgrammer({ choisis, texte }); if (ok) { setProgOuvert(false); setTexte(''); } } finally { setProgEnCours(false); } }}
-            attrs={{ 'data-vmf-prog-confirmer': String(n) }}>{tr('mf.prog.confirmer', { n })}</Bouton>
+            attrs={{ 'data-vmf-prog-confirmer': String(n) }}>{tr('mf.programmer')}</Bouton>
         </div>
       </Feuille>
     </section>

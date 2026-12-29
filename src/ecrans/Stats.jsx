@@ -21,7 +21,9 @@ import { lignesDuReleve } from '../lignesReleve.js';
 import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
-import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur } from '../App.jsx';
+import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur, etatTxn } from '../App.jsx';
+import { retourParTransaction } from '../retoursStock.js';   // (29 déc., revue) un retour prouvé par SA transaction n'est pas une annulation
+import { versionMemoire } from '../versionDonnees.js';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -29,7 +31,8 @@ import { recuPublieEntre, valeurObjectif, valeurObjectifMois } from '../design/c
 import { TYPES_OBJECTIF, estEuros, lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, phraseResteObjectif, resteObjectif, rythmeObjectif, phraseRythme, moisPleinsAvant, objectifDuMoisYm } from '../objectifMois.js';
 import { PropositionObjectif, BilanObjectif, bilanObjectif } from '../design/CarteStats.jsx';
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, chiffreBenefice, chiffreBrut } from '../beneficeNoms.js';
-import { STUDIO_BASE, AUTH, FermeAuRetour, Bouton, SheetShell, save, C, Card, DEMANDE_SAISIE_PRIX, FraicheurAnnonces, Icon, LAYOUT, LiveStatsCarte, MOIS_COURTS, PeriodePicker, Pourquoi, REGLES_CARTE, RepartitionsVentes, SUPABASE_URL, ScreenHead, Segmente, StatBox, aPayerUrssaf, beneficeDesJours, beneficeDuMoisPub, bilanLignes, caEbayPayees, classifyOrderStatus, clesVenteStats, commandeEbayEngagee, compteEcarte, dateLocaleISO, dateMiseEnLigneMs, demanderVue, fmt, isCloudReady, lbcAnnulee, lbcFinalisee, lireBeneficeJours, lireComptaSynchro, lireExtrasRepartition, lireReleveVentes, lireTout, load, montantCommande, netApresUrssafDe, nonCompteesDe, onCloudReady, phraseNonComptees, recuAvecADater, sbAuth, tauxUrssaf, useBeneficeCalcul, useExcluAutre, useLigneSynchro, useLigneUrssaf, useObjectifMois, useRegimeFiscal, useSourcesCarte, useVentesCoque, ymCourant, lireDatesLbc, avecDatesLbc, montantRecuEbay, useSansCompte, chargeAbonnement, RELIER_VENTES } from '../App.jsx';
+import { STUDIO_BASE, AUTH, FermeAuRetour, Bouton, SheetShell, save, C, Card, DEMANDE_SAISIE_PRIX, Icon, LAYOUT, LiveStatsCarte, MOIS_COURTS, PeriodePicker, Pourquoi, REGLES_CARTE, SUPABASE_URL, ScreenHead, Segmente, StatBox, aPayerUrssaf, beneficeDesJours, beneficeDuMoisPub, bilanLignes, caEbayPayees, classifyOrderStatus, clesVenteStats, commandeEbayEngagee, compteEcarte, dateLocaleISO, dateMiseEnLigneMs, demanderVue, fmt, isCloudReady, lbcAnnulee, lbcFinalisee, lireBeneficeJours, lireComptaSynchro, lireExtrasRepartition, lireReleveVentes, lireTout, load, montantCommande, netApresUrssafDe, nonCompteesDe, onCloudReady, phraseNonComptees, recuAvecADater, sbAuth, tauxUrssaf, useBeneficeCalcul, useExcluAutre, useLigneSynchro, useLigneUrssaf, useObjectifMois, useRegimeFiscal, useSourcesCarte, useVentesCoque, ymCourant, lireDatesLbc, avecDatesLbc, montantRecuEbay, useSansCompte, chargeAbonnement, RELIER_VENTES } from '../App.jsx';
+import { FraicheurAnnonces, RepartitionsVentes } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // ⟦← App.jsx #1⟧
 import { notesParCompte } from '../notesRecues.js';
@@ -146,7 +149,9 @@ const texteEnLigneSites = (liveStats, pub) => {
   if (!liveStats) return { txt: '—', n: null };
   const vinted = liveStats.online != null && !(liveStats.annAConfirmer || []).length ? liveStats.online : null;
   const E = enLigneTousSites({ vinted, pub, sitesRelies: liveStats.sitesRelies || null });
-  if (E.valeur == null) return { txt: '—', n: null, manque: E.manque };
+  const ko = Array.isArray(liveStats.annPasLus) ? liveStats.annPasLus : [];   // (27 déc.) un compte pas lu : un minimum, nommé
+  if (E.valeur == null || (ko.length && !(E.valeur > 0))) return { txt: '—', n: null, manque: [...ko, ...E.manque] };
+  if (ko.length) return { txt: tr('sts.auMoins') + ' ' + nombreI18n(E.valeur), n: E.valeur, manque: [...ko, ...E.manque] };
   return { txt: (E.partiel ? tr('sts.auMoins') + ' ' : '') + nombreI18n(E.valeur), n: E.valeur, manque: E.manque };
 };
 const texteEnLigne = (liveStats) => {
@@ -1466,8 +1471,9 @@ function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
     vinted: ventes, ko, lbc: autres ? autres.lbc : undefined, ebay: autres ? autres.ebay : undefined, vestiaire: autres ? autres.vestiaire : undefined,
     ecarteVinted: ecarteUid, excluAutre: excluAutreA || (() => false), lbcRoleInconnu: autres ? autres.lbcRoleInconnu : 0,
     R: { annuleeVinted: (o) => classifyOrderStatus(o.status) === 'cancelled', montantVinted: (o) => { const v = o && o.price && typeof o.price === 'object' ? (o.price.currency_code && String(o.price.currency_code).toUpperCase() !== 'EUR' ? null : o.price.amount) : o && o.price; const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : null; },
-      lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc },
-  }), { de: b.de, a: b.a }), [ventes, ko, b, ecarteUid, autres, excluAutreA]);
+      lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc,
+      retourVinted: (o) => retourParTransaction(o, etatTxn) },
+  }), { de: b.de, a: b.a }), [ventes, ko, b, ecarteUid, autres, excluAutreA, versionMemoire()]);
   const N = React.useMemo(() => notesParCompte({ profils, comptes }), [profils, comptes]);
   const pl = (n, s1, p) => `${n} ${n > 1 ? (p || s1 + 's') : s1}`;
   const pctTxt = (t) => (t == null ? '—' : `${String(t).replace('.', ',')}\u00a0%`);
@@ -2951,8 +2957,11 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
       {!Dl ? <div style={{ ...sNote, marginTop: 8 }}>{!releve ? tr('stats.encoreCalcule') : tr('messages.lecture')}</div>
         : Dl === 'passu' ? <div style={{ ...sNote, marginTop: 8 }}>{tr('stats.annoncesOntPu2')}</div> : (<>
         <div style={grille}>
-          {fig(tr('stats.moitiePart'), jFmt(Dl.mediane), `médiane, sur ${pl(Dl.nDelai, 'vente datée', 'ventes datées')} (sur ${Dl.n})`, { 'data-stat-delai-mediane': Dl.mediane == null ? '' : Dl.mediane })}
-          {fig(tr('stats.moyenne2'), jFmt(Dl.moyenne), 'de la mise en ligne à la vente')}
+          {/* (28 déc., lot attribution) la MÉDIANE seule (jamais une moyenne), sur au moins 3 ventes datées ; le nombre de ventes
+              datées est dit UNE fois, dans la 2e case. Le délai part de la mise en ligne de l'annonce ACTUELLE (après une
+              republication : de la republication). */}
+          {fig(tr('stats.moitiePart'), jFmt(Dl.nDelai >= 3 ? Dl.mediane : null), tr('stats.delaiMedianeSous'), { 'data-stat-delai-mediane': Dl.nDelai >= 3 && Dl.mediane != null ? Dl.mediane : '' })}
+          {fig(tr('stats.delaiDatees'), `${Dl.nDelai} / ${Dl.n}`, tr('stats.delaiDateesSous'), { 'data-stat-delai-k': String(Dl.nDelai) })}
         </div>
         <Segmente label={tr('stats.tempsVente')} value={axeDelai} onChange={setAxeDelai} options={Object.entries(AXES_DELAI).map(([v, l]) => ({ v, l, data: { 'data-stats-delai-axe': v } }))} style={{ marginTop: 14 }}/>
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>

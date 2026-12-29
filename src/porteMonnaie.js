@@ -80,3 +80,14 @@ export function porteMonnaieParCompte({ billing, releves, comptes = [], ecarte =
   virements.sort((a, b) => b.date - a.date);
   return { etat: 'lu', lignes, total, virements, virementsPasSu: releves === null };
 }
+
+// LE PORTE-MONNAIE DE TOUTE L'APP (27 déc., Julien : « à côté, on a le porte-monnaie : en attente et disponible ») : UNE somme, celle des
+// comptes que `garde(uid)` accepte (un compte écarté n'entre dans aucun total). `parCompte` : les soldes LUS (`fetchWalletEscrow`) ;
+// `sur` : combien de comptes on attend. Rien de lu ⇒ null, jamais 0. `at` : la lecture la plus ancienne (l'argent bouge, on la dit).
+export function resumePorteMonnaie(parCompte, garde = null, sur = null) {
+  const L = (Array.isArray(parCompte) ? parCompte : []).filter((x) => x && (x.attente != null || x.dispo != null) && (!garde || garde(String(x.uid))));
+  if (!L.length) return null;
+  const somme = (k) => { const v = L.filter((x) => x[k] != null); return v.length ? v.reduce((t, x) => t + Math.round(Number(x[k]) * 100), 0) / 100 : null; };
+  const ats = L.map((x) => Number(x.at)).filter((t) => t > 0), jours = L.map((x) => x.jours).filter((j) => Number.isFinite(j)), m = Number.isInteger(sur) && sur >= L.length ? sur : null;
+  return { attente: somme('attente'), dispo: somme('dispo'), n: L.length, m, partiel: m != null && L.length < m, at: ats.length ? Math.min(...ats) : null, jours: jours.length ? Math.max(...jours) : null, parCompte: L };
+}

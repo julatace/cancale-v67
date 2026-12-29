@@ -31,7 +31,7 @@ import { CLE_CORRESPONDANCES } from '../correspondances.js';
 import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { BoutonExtension } from '../BoutonExtension.jsx';   // (20 nov.) « Publier sur … dans l'extension »
 import { majorationDe, prixEbayAjuste, MAJORATION_CLE } from '../ebay/automatismes.js';   // (28 nov., lot cote-entonnoir-prix) le prix eBay ajusté
-import { lireFichesPage, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, vmrCmd, extSait, relaisVivant, load, save, isCloudReady, appelEbay, vintedDeChrome, __vmrJobs, __vmrNotifier } from '../App.jsx';
+import { avecToutesPhotos, lireFichesPage, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, vmrCmd, extSait, relaisVivant, load, save, isCloudReady, appelEbay, vintedDeChrome, __vmrJobs, __vmrNotifier } from '../App.jsx';
 import '../natif/jetons.css';
 import '../natif/natif.css';
 import './publierAgent.css';
@@ -55,7 +55,8 @@ function attendreFin(jobId, ms = 20 * 60000) {
 export async function lireSources(articles) {
   const ids = [...new Set(arr(articles).flatMap((a) => arr(a.annonces).filter((x) => x.site === 'vinted').map((x) => String(x.id))))];
   const [vinted, lbc, eb, formes, listes] = await Promise.all([
-    ids.length ? lireFichesPage(ids).catch(() => null) : Promise.resolve({}),
+    // (27 déc., vers-ebay) toutes les photos : la fiche de la page, complétée par l'annonce enregistrée (null reste « pas su »).
+    ids.length ? lireFichesPage(ids).then((v) => (v === null ? null : avecToutesPhotos(v, arr(articles).flatMap((a) => arr(a.annonces).filter((x) => x.site === 'vinted').map((x) => ({ id: String(x.id), uid: x.compte, nPhotos: x.nPhotos, couverture: x.photo })))))).catch(() => null) : Promise.resolve({}),
     lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_listings&select=items:data->items`).catch(() => null),
     lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null),
     // Les formulaires de dépôt Leboncoin appris (petite ligne, écrite par l'extension) et les couleurs de Vinted (libellés du site).

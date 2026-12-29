@@ -5,11 +5,14 @@ import vm from 'node:vm';
 import { createRequire as creerRequireSourceApp } from 'node:module';
 creerRequireSourceApp(import.meta.url)('../_source-app.cjs').brancher(); // (8 nov.) App.jsx découpé : sa lecture texte rend aussi src/ecrans/*.jsx
 const source = fs.readFileSync(new URL('../../src/App.jsx', import.meta.url), 'utf8');
-const code = source.slice(source.indexOf('const seDeconnecterPartout = async () => {'), source.indexOf('function AppareilsConnectes()')) + ';globalThis.lancer=seDeconnecterPartout;';
+// (29 déc.) `seDeconnecterPartout` coupe d'abord SES connexions Claude par la vraie `appelClaude` (même fichier) : extraite telle quelle.
+const appelClaudeSrc = source.slice(source.indexOf('async function appelClaude(methode, corps) {'), source.indexOf('function SettingsScreen('));
+if (!appelClaudeSrc.includes('appelClaude')) throw new Error('appelClaude introuvable dans la source');
+const code = appelClaudeSrc + source.slice(source.indexOf('const seDeconnecterPartout = async () => {'), source.indexOf('function AppareilsConnectes()')) + ';globalThis.lancer=seDeconnecterPartout;';
 function fixture() {
   let confirmer, terminer, appels=0, sorties=0;
   const timers=[];
-  const c = vm.createContext({ SUPABASE_URL:'https://base.invalid',SUPABASE_KEY:'fictive', AUTH:{user:{id:'A'},session:{access_token:'A'}}, vmrExtPresent:()=>false,extSait:()=> 'ok', cleConfirmationPartout:()=>'', tr:(k)=>k, askConfirm:()=>new Promise(r=>confirmer=r), deconnecterPartout:()=>{appels++;return new Promise(r=>terminer=r);}, toast(){}, authSignOut:()=>sorties++,location:{reload(){}},setTimeout:fn=>timers.push(fn) });
+  const c = vm.createContext({ SUPABASE_URL:'https://base.invalid',SUPABASE_KEY:'fictive', AUTH:{user:{id:'A'},session:{access_token:'A'}}, vmrExtPresent:()=>false,extSait:()=> 'ok', cleConfirmationPartout:()=>'', tr:(k)=>k, askConfirm:()=>new Promise(r=>confirmer=r), quitterPush:async()=>true, deconnecterPartout:()=>{appels++;return new Promise(r=>terminer=r);}, toast(){}, authSignOut:()=>sorties++,location:{reload(){}},setTimeout:fn=>timers.push(fn) });
   vm.runInContext(code,c);
   return {c,timers,confirm:()=>confirmer(true),done:()=>terminer('ok'),calls:()=>appels,logouts:()=>sorties};
 }

@@ -80,6 +80,21 @@
     box-sizing: border-box; flex: 0 0 auto; width: 18px; height: 18px; border-radius: var(--n-r-rond);
     border: 2px solid currentColor; border-right-color: transparent; animation: n-tourne .8s linear infinite;
   }
+  /* (28 déc., v18-visuel — Julien : « énormément de bugs visuels sur les boutons ») La roue d'un bouton OCCUPÉ ne prend aucune
+     place (src/natif/Bouton.jsx) : posée SUR l'icône qu'elle masque, ou, sans icône, au centre du bouton, le libellé masqué
+     gardant sa largeur (il reste lu par le lecteur d'écran). Avant, la roue remplaçait l'icône (20 ⇒ 16 px) ou s'ajoutait
+     devant le libellé (+24 px) : le bouton changeait de taille au toucher. `:where` : toute règle qui pose déjà le bouton
+     (absolu, collé) passe devant. Banc : scripts/bancs/bouton-occupe-immobile.cjs. */
+  :where(.n-bouton-icone[data-n-occupe]) { position: relative; }
+  .n-bouton-icone[data-n-occupe] > :not(.n-roue) { visibility: hidden; }
+  .n-bouton-icone[data-n-occupe] > .n-roue, .n-bouton[data-n-roue-seule] > .n-roue[data-n-roue-seule] { position: absolute; inset: 0; margin: auto; }
+  :where(.n-bouton[data-n-roue-seule]) { position: relative; }
+  .n-bouton[data-n-roue-seule] > .n-bouton-libelle { opacity: 0; }
+  /* (28 déc., v18-visuel) Le bouton destructif garde sa largeur quand il demande confirmation : ses deux libellés occupent la
+     même case, un seul visible (src/natif/Bouton.jsx). */
+  .n-bouton-deux { display: inline-grid; justify-items: center; }
+  .n-bouton-deux > * { grid-area: 1 / 1; }
+  .n-bouton:not([data-n-arme]) .n-bouton-deux > [data-n-confirme], .n-bouton[data-n-arme] .n-bouton-deux > [data-n-repos] { visibility: hidden; }
   .n-bouton-icone-seule {
     appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; margin: 0; padding: 0; border: 0;
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
@@ -155,7 +170,7 @@
   /* (20 nov., affichage instantané) Très pâle (≤ 6 %), un reflet doux qui passe (jamais un clignotement) ; coupé par « réduire les animations ». */
   .n-os { display: block; flex: 0 0 auto; border-radius: var(--n-r-plaque); background-color: var(--n-squelette);
     background-image: linear-gradient(90deg, transparent 0%, var(--n-squelette-reflet, transparent) 50%, transparent 100%);
-    background-size: 220% 100%; background-repeat: no-repeat; animation: n-reflet 1.8s cubic-bezier(.4, 0, .2, 1) infinite; }
+    background-size: 220% 100%; background-repeat: no-repeat; animation: n-reflet 1.8s cubic-bezier(.4, 0, .2, 1) 6; }   /* (28 déc., visuel3) six passages (≈ 11 s) puis immobile : un squelette qui dure ne clignote pas sans fin */
   .n-os-ligne { height: 14px; margin: 4px 0; }
   .n-os-second { height: 12px; margin: 4px 0; }
   .n-os-legende { height: 10px; margin: 4px 0; }
@@ -234,7 +249,7 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .n-groupe-tete[data-n-grand] .n-groupe-titre { font: var(--n-t-section); text-transform: none; letter-spacing: var(--n-ap-section); color: var(--n-encre); white-space: normal; }
-  .n-groupe-n { margin-inline-start: 6px; }
+  .n-groupe-n { margin-inline-start: 0; }
   .n-groupe-n::before { content: "· "; }
   .n-groupe-action { flex: 0 0 auto; margin: -13px -8px -13px 0; }
   .n-groupe-repli {

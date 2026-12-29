@@ -83,7 +83,8 @@ export async function notifierRetourVente(tx, uid) {
   let reglage = null;
   try { reglage = jv && jv[0] && jv[0].jv ? JSON.parse(jv[0].jv) : null; } catch (_) { reglage = null; }
   const n = texteRetourArrive(vente ? vente.title : '', motsServeur(reglage, proprietaireCourant()));
-  const r = await sendPushToAll({ ...n, tag: `vrm-retour-${tx}`, url: DESTINATIONS.vente({ tx }), cat: 'colis' });
+  // (29 déc., revue api) rédigée dans la langue du vendeur (sorte `retourArrive`) ; le texte français reste le repli.
+  const r = await sendPushToAll({ ...n, redaction: { sorte: 'retourArrive', article: vente ? propre(vente.title, 60) : '', mots: { e: (motsServeur(reglage, proprietaireCourant()) || {}).e || '' } }, tag: `vrm-retour-${tx}`, url: DESTINATIONS.vente({ tx }), cat: 'colis' });
   if (r && r.coupe) return { status: 200, envoye: false, raison: r.coupe === 'preference' ? 'preference' : 'abonnement' };
   if (r && (r.attente || r.doublon)) return { status: 200, envoye: false, raison: r.attente ? 'dans-le-resume' : 'deja-dite' };
   if (!r || !(Number(r.sent) > 0)) return { status: 200, envoye: false, raison: r && r.erreur ? 'envoi-impossible' : 'aucun-appareil' };

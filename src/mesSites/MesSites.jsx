@@ -31,7 +31,15 @@ import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 
 // La connexion OFFICIELLE d'eBay : la même route que Paramètres → Comptes (`authurl`), puis la page d'eBay.
-export async function relierEbay({ ajout = false } = {}) {
+// (28 déc., v18-clics-app) Une connexion à la fois : un second toucher pendant que la première demande court ne repart pas
+// (deux `authurl`, deux pages d'eBay ouvertes l'une sur l'autre).
+let relierEbayEnCours = null;
+export function relierEbay(opts = {}) {
+  if (relierEbayEnCours) return relierEbayEnCours;
+  relierEbayEnCours = relierEbayUneFois(opts).finally(() => { setTimeout(() => { relierEbayEnCours = null; }, 1500); });
+  return relierEbayEnCours;
+}
+async function relierEbayUneFois({ ajout = false } = {}) {
   try {
     const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'authurl', state: 'vrm', ...(ajout ? { ajout: true } : {}) }) });
     const j = await r.json();

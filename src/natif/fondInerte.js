@@ -91,8 +91,19 @@ export function demarrerFondInerte() {
   if (observateur || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   observateur = new MutationObserver((records) => { if (concerne(records)) evaluerFondInerte(); });
   observateur.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['role', 'aria-modal', 'hidden', 'class', 'style', 'data-n-etat'] });
-  try { document.addEventListener('pointerdown', () => evaluerFondInerte(), true); } catch (_) {}
-  try { document.addEventListener('focusin', (e) => { const t = e.target; try { if (t && t.nodeType === 1 && t.closest(COQUE)) dernierDansCoque = t; } catch (_) {} evaluerFondInerte(); }, true); } catch (_) {}
+  // (28 déc., fluide2) Le filet ne force plus la mise en page AU DÉBUT de chaque toucher (`getClientRects` de chaque fenêtre, avant
+  // même que le geste ne soit traité : mesuré jusqu'à 1,8 s de mise en page forcée au toucher d'une rangée d'Achats, CPU ×4).
+  // Coque INERTE (posé par nous) : relu tout de suite, comme avant (jamais d'app morte). Sinon rien ne peut être bloqué : relu au
+  // repos, après le geste (l'observateur de mutations, lui, relit toujours aussitôt qu'une fenêtre s'ouvre ou se ferme).
+  let differe = 0;
+  const relire = () => {
+    let inerte = false; try { inerte = !!document.querySelector(COQUE + '[' + MARQUE + ']'); } catch (_) { inerte = true; }
+    if (inerte) { evaluerFondInerte(); return; }
+    if (differe) return;
+    differe = setTimeout(() => { differe = 0; evaluerFondInerte(); }, 300);
+  };
+  try { document.addEventListener('pointerdown', relire, true); } catch (_) {}
+  try { document.addEventListener('focusin', (e) => { const t = e.target; try { if (t && t.nodeType === 1 && t.closest(COQUE)) dernierDansCoque = t; } catch (_) {} relire(); }, true); } catch (_) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => evaluerFondInerte(), { once: true });
   else evaluerFondInerte();
   try { window.__vrmFondInerte = evaluerFondInerte; } catch (_) {}

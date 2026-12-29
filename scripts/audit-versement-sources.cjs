@@ -182,7 +182,9 @@ function regle(nom, f) {
     const tx_ = f.j.vinted.filter((x) => /\/transactions\//.test(x.chemin)).length;
     const rang = Object.keys(f.lignes).filter((k) => /^harvest_111_versement_\d+$/.test(k));
     dit(conv_ > 0 && rang.length > 0, '3. le détail répond 404 ⇒ la conversation de CETTE vente est lue, la date rangée', `${tx_} détail(s), ${conv_} conversation(s), ${rang.length} rangée(s)`);
-    dit(tx_ + conv_ <= 20 && ((f.store.vrmLectures || {})[UID] || []).length <= 20, '3. dans le budget : 20 lectures d’argent par heure au plus (détails + conversations ; 5.390), 20 en tout', `${tx_ + conv_} lecture(s) d’argent`);
+    // v18 (28 déc.) : SON budget (40/h, 'dat'), détails + conversations ; le commun (20/h) n'est pas touché.
+    const dat_ = ((f.store.vrmLectures || {})['dat' + UID] || []).length, com_ = ((f.store.vrmLectures || {})[UID] || []).length;
+    dit(tx_ + conv_ <= 40 && dat_ === tx_ + conv_ && com_ === 0, '3. dans le budget : 40 lectures de dates par heure au plus (détails + conversations, SON compte), rien pris au commun', `${tx_ + conv_} lecture(s), dat ${dat_}, commun ${com_}`);
     dit(f.j.vinted.every((x) => x.methode === 'GET'), '3. rien n’est écrit chez Vinted (des GET seulement)');
     const l = rang.length ? f.lignes[rang[0]] : null;
     dit(!!l && l.source === 'conversation' && /^\d+$/.test(l.tx) && l.at === J3 && !JSON.stringify(l).includes('acheteuse_x') && !JSON.stringify(l).includes('Paire secrète') && !JSON.stringify({ ...l, capturedAt: '' }).includes('45'), // l'heure de capture (« 17:45 ») n'est pas un montant

@@ -4,7 +4,7 @@ import React from 'react';
 import { lienAjouterExtension, ajoutParBoutique } from '../extensionLien.js';
 import { tr } from '../i18n/index.js';
 import { boutiqueIci, boutiqueOrion, installerExtensionIci, estAndroid, nomNavigateurIci, mobileIci, LIENS_BOUTIQUES, LIEN_FIREFOX_ANDROID, LIEN_ORION_FICHIER, NOTICE_ORION } from '../navigateurExtension.js';
-import { AUTH, Bouton, C, EXT_ATTENDUE, INV_STATUS, NAV, Pourquoi, boutonLierExt, deconnecterExtensionAncienne, fenetreAncienne, minutesAvantReessai, useEtapePont, useSansSouris, vmrExtVersion, voieConnexionExt } from '../App.jsx';
+import { AUTH, Bouton, C, EXT_ATTENDUE, INV_STATUS, NAV, Pourquoi, boutonLierExt, deconnecterExtensionAncienne, fenetreAncienne, minutesAvantReessai, useEtapePont, useSansSouris, vmrExtVersion, voieConnexionExt, texteGesteSessExt } from '../App.jsx';
 
 
 // ⟦← App.jsx #1⟧
@@ -129,6 +129,8 @@ function PremiersPas({ onNav, titreNeuf, introNeuf, dansGuide = false }) {
         Tout part dans l’autre boutique ; celle-ci reste vide.{' '}
         {voie === 'retard'
           ? <>Et celle-ci ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM : mets-la à jour (bouton ci-dessous) et je la reconnecterai à <b style={{color:C.text}}>{(AUTH.user&&AUTH.user.email)||'ton compte'}</b> — ou déconnecte-la d’ici, puis clique son icône {NAV.hautDe} et connecte-toi avec l’e-mail et le mot de passe de ton compte VRM.</>
+          : voie === 'compte'
+            ? <span data-etat-geste="compte">{texteGesteSessExt()}</span>
           : voie === 'serveur'
             ? <>Le serveur n’a pas pu préparer sa connexion : je réessaie dans {minutesAvantReessai()} min, cette page ouverte.</>
             : <>Je la reconnecte à <b style={{color:C.text}}>{(AUTH.user&&AUTH.user.email)||'ton compte'}</b> dès que cette page est devant toi — rien à taper. Si ça persiste, recharge cette page.</>}
@@ -139,6 +141,8 @@ function PremiersPas({ onNav, titreNeuf, introNeuf, dansGuide = false }) {
       <p style={{margin:'0 0 10px'}}>Ton extension est là 👍, mais pas encore reliée à ton compte.</p>
       {voie === 'retard' ? (
         <><p style={{margin:'0 0 6px'}}>Version {vmrExtVersion() || '?'} trop ancienne : mets-la à jour.</p><p style={{margin:0}}>Sinon, son icône {NAV.hautDe} : <b style={{color:C.text}}>e-mail et mot de passe VRM</b> (pas Vinted).</p></>
+      ) : voie === 'compte' ? (
+        <p style={{margin:0}} data-etat-geste="compte">{texteGesteSessExt()}</p>
       ) : voie === 'serveur' ? (
         fenetreAncienne()
           ? <p style={{margin:0}}>Clique son icône {NAV.hautDe} : <b style={{color:C.text}}>e-mail et mot de passe VRM</b> (pas Vinted).</p>

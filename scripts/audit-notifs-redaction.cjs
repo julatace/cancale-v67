@@ -61,7 +61,7 @@ if (process.argv.includes('--mutations')) {
       for (const x of ['api', 'src', 'package.json']) fs.cpSync(path.join(R, x), path.join(t, x), { recursive: true });
       fs.symlinkSync(NM, path.join(t, 'node_modules'), 'dir');
       fs.mkdirSync(path.join(t, 'public'), { recursive: true });
-      for (const f of ['sw.js', 'vrm-icon-v5-192.png', 'vrm-badge-96.png']) fs.copyFileSync(path.join(R, 'public', f), path.join(t, 'public', f));
+      for (const f of ['sw.js', 'vrm-icon-v6-192.png', 'vrm-badge-96.png']) fs.copyFileSync(path.join(R, 'public', f), path.join(t, 'public', f));
       const p = path.join(t, fic); const src = fs.readFileSync(p, 'utf8');
       if (!src.includes(avant)) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${fic}`); rouges = -999; continue; }
       fs.writeFileSync(p, src.replace(avant, apres));
@@ -171,7 +171,7 @@ function serviceWorker() {
   const SW = serviceWorker();
   const auTelephone = async (p, nom, url) => {
     const m = await SW.montrer(p);
-    dit(m.titre === p.title && m.o.body === p.body && m.o.tag === (p.tagGroupe || p.tag) && m.o.icon === '/vrm-icon-v5-192.png' && m.o.badge === '/vrm-badge-96.png', `${nom} : le service worker montre ce titre, ce corps, cette étiquette, l’icône et le badge VRM`, JSON.stringify({ t: m.titre, o: { body: m.o.body, tag: m.o.tag } }));
+    dit(m.titre === p.title && m.o.body === p.body && m.o.tag === (p.tagGroupe || p.tag) && m.o.icon === '/vrm-icon-v6-192.png' && m.o.badge === '/vrm-badge-96.png', `${nom} : le service worker montre ce titre, ce corps, cette étiquette, l’icône et le badge VRM`, JSON.stringify({ t: m.titre, o: { body: m.o.body, tag: m.o.tag } }));
     if (url) dit(String(m.ouvre || '').split('&notif=')[0] === url, `${nom} : toucher ⇒ ${url}`, m.ouvre);
     return m;
   };
@@ -255,6 +255,17 @@ function serviceWorker() {
     const vc = RD.rediger({ sorte: 'offre', montant: '40', article: 'Salomon XT-6 blanc taille 40', site: 'vestiaire' }, { langue: 'fr' });
     const vi = RD.rediger({ sorte: 'offre', montant: '40', article: 'Salomon XT-6 blanc taille 40' }, { langue: 'fr' });
     dit(/expire dans 24 h/.test(String(vc && vc.body)) && !/expir/i.test(String(vi && vi.body) + String(vi && vi.ligne)), '4 la règle : « expire dans 24 h » pour Vestiaire seulement', `${vc && vc.body} | ${vi && vi.body}`);
+    // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente se dit dans la langue du compte (le français d'origine
+    // à l'identique) ; un rappel groupé dit « Parcel Mondial Relay + 2 », jamais « Colis … » en anglais.
+    { const SO = await import(pathToFileURL(path.join(R, 'api', '_lib', 'notif-sortes.js')).href);
+      const G = await import(pathToFileURL(path.join(R, 'api', '_lib', 'retrait-guide.js')).href);
+      const tb = G.texteBilan({ num: '12', venduSur: 'Vinted', fini: true, lignes: [{ site: 'ebay', etat: 'vu' }, { site: 'leboncoin', etat: 'vu' }] });
+      const bf = SO.rediger(tb.redaction, { langue: 'fr', maintenant: Date.now(), relatif: true }), be = SO.rediger(tb.redaction, { langue: 'en', maintenant: Date.now(), relatif: true });
+      dit(bf && bf.title === tb.title && bf.body === tb.body && be && /^✅ Sold on Vinted · N°12$/.test(be.title) && !/Vendue|retirée/.test(be.body), '4 « Retirée partout » : le bilan en français à l’identique, en anglais traduit', `${bf && bf.title} | ${be && be.title} · ${be && be.body}`);
+      const ge = SO.rediger({ sorte: 'retrait', etat: 'demain', article: '', autres: 2, transporteur: 'Mondial Relay', lieu: 'Bar', code: '', suivi: '123', limite: '2026-12-30' }, { langue: 'en', maintenant: Date.now(), relatif: true });
+      dit(ge && /Mondial Relay parcel \+ 2/.test(`${ge.title} ${ge.body}`) && !/Colis/.test(`${ge.title} ${ge.body}`), '4 rappel groupé : « Mondial Relay parcel + 2 » en anglais', ge && `${ge.title} | ${ge.body}`);
+      const src = fs.readFileSync(path.join(R, 'api', '_lib', 'retraits-retard-notif.js'), 'utf8'), sr = fs.readFileSync(path.join(R, 'api', 'ship-reminders.js'), 'utf8');
+      dit(/sendPushToAll\(\{[^\n]*redaction: x\.redaction/.test(src) && /autres: groupe\.length - 1/.test(sr), '4 le bilan et le rappel groupé passent leur rédaction à sendPushToAll'); }
     await auTelephone(p, '4 huit offres', L.DESTINATIONS.offres());
   });
 
@@ -287,9 +298,31 @@ function serviceWorker() {
     dit((b.body || '').length <= 90 && /Reçu : 380 €\./.test(b.body || '') && !/ depuis plus$| en ligne d…$/.test(b.body || ''), '5 un long corps garde ses phrases entières (≤ 90)', b.body);
   });
 
+  // ── 5b. (29 déc., revue api) Les alertes qui partaient en français seul : rédigées dans la langue du vendeur, et
+  //        chaque expéditeur porte sa rédaction (sans elle, push.js envoie le texte tel quel, en français).
+  await essaie('5b alertes traduites', async () => {
+    const RD = await import(pathToFileURL(path.join(R, 'api', '_lib', 'notif-redaction.js')).href);
+    const cas = [['compteRestriction', { quoi: 'restreint', nom: 'xyz', jusqua: '2027-01-08' }], ['compteRestriction', { quoi: 'suspendu', nom: 'xyz' }],
+      ['venteAnnulee', { article: 'Nike Air Max 90' }], ['colisPerdu', { article: 'Samba' }], ['retourARenvoyer', { article: 'Samba', limite: '2027-01-05' }],
+      ['retourArrive', { article: 'Nike Dunk Low', mots: { e: '' } }], ['enLigne', { numero: '124', site: 'Leboncoin' }], ['repubManque', { n: 1, at: '2026-12-29T09:30:00Z' }], ['repubManque', { n: 3 }], ['retraitBilan', { venduSur: 'Vinted', num: '124', faits: ['eBay'], reste: [], fini: true, mots: { e: '' } }]];
+    const FR = /\b(compte|revenu|programmée|appareil|ouvert|restreint|suspendu|annulée|remboursé|peut-être|perdu|renvoyer|bordereau|reparti|expéditeur|retiré|partout|Vendu)\b/i;
+    for (const [sorte, d] of cas) {
+      const en = RD.rediger({ sorte, ...d }, { langue: 'en', maintenant: Date.parse('2026-12-29T10:00:00Z') });
+      dit(en && en.title && en.body && !FR.test(en.title + ' ' + en.body) && en.title.length <= 44, `5b ${sorte} (${d.quoi || ''}) rédigée en anglais`, en && en.title + ' / ' + en.body);
+    }
+    const src = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+    dit(/redaction: \{ sorte: 'venteAnnulee'/.test(src('api/email-inbound.js')) && /redaction: \{ sorte: 'colisPerdu'/.test(src('api/email-inbound.js'))
+      && /redaction: \{ sorte: 'retourARenvoyer'/.test(src('api/email-inbound.js'))
+      && /sorte: 'compteRestriction'/.test(src('api/_lib/compte-bloque-notif.js')) && /\.\.\.\(redaction \? \{ redaction \} : \{\}\)/.test(src('api/_lib/compte-bloque-notif.js'))
+      && /redaction: \{ sorte: 'retourArrive'/.test(src('api/_lib/retour-vente-notif.js')) && /redaction: \{ sorte: 'enLigne'/.test(src('api/_lib/enligne-notif.js'))
+      && /redaction: \{ sorte: 'repubManque'/.test(src('api/ship-reminders.js')),
+      '5b chaque expéditeur passe sa rédaction à push.js');
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) { const r = RD.rediger({ sorte: 'repubManque', n: 1, at: '2026-12-29T09:30:00Z', compte: 'shop_a' }, { langue: l }); dit(r && /VRM/.test(r.body.split(/[:：]/)[0]) && /shop_a/.test(r.body), `5b ${l} : le geste de « republication pas partie » tient dans le corps`, r && r.body); }
+  });
+
   // ── 6. L'icône et le badge ──────────────────────────────────────────────
   await essaie('6 icône', async () => {
-    const ic = fs.readFileSync(path.join(R, 'public', 'vrm-icon-v5-192.png'));
+    const ic = fs.readFileSync(path.join(R, 'public', 'vrm-icon-v6-192.png'));
     const ba = fs.readFileSync(path.join(R, 'public', 'vrm-badge-96.png'));
     dit(ic.length < 50e3 && ic.readUInt32BE(16) === 192, '6 l’icône VRM : 192 px, légère (< 50 Ko)', `${ic.length} o`);
     dit(ba.length < 10e3 && ba.readUInt32BE(16) === 96 && ba[25] === 6, '6 le badge : 96 px, monochrome sur transparent (RGBA), < 10 Ko', `${ba.length} o, type ${ba[25]}`);

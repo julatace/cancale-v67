@@ -34,6 +34,8 @@ export default {
   "iaJ.passu": "Registro non letto",
   "iaJ.depuis": "Annotato dal {d}, per 30 giorni",
   "iaJ.effacer": "Cancella",
+  "iaJ.effacerRate": "Non cancellato: riprova.",
+  "iaJ.cetArticle": "questo articolo",
   "iaJ.effacer_t": "Cancellare questo registro?",
   "iaJ.aujourdhui": "Oggi",
   "iaJ.plus": "Mostra altro",

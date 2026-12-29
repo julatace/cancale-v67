@@ -21,6 +21,7 @@ import CoutsVente from './CoutsVente.jsx';
 import './ebay-interface.css';
 import './messages/refonte-tel-messages.css';   // (27 déc.) … ni la conversation ouverte celle de Messages
 import './ebay/refonte-tel-ebay.css';   // (27 déc.) Messages et Retours ne chargent pas ecrans/Ebay.jsx : la feuille du téléphone n'y arrivait jamais
+import './ebay/sobre-ebay.css';   // (28 déc., v18-ebay2) l'espace eBay sobre : carré, encadré, rien ne bouge au chargement
 import {offresAffichees} from './ebayOffresVue.js';
 import {ecartOffre,pucesContre,sousMini,cleSucces,MOT_MAX} from './ebay/offreCarte.js';   // (24 déc., ebay-finitions2) la carte d'offre : écart, puces, garde, issue
 import {etatCommandeEbay} from '../api/_lib/ebay-etat-commande.js';

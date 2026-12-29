@@ -1,4 +1,5 @@
 import test from "node:test";
+import { utilisateurDe } from "../../src/utilisateurSession.js"; // (28 déc.) la vraie règle de ce que la session garde du compte (App.jsx l'appelle)
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -28,7 +29,7 @@ const ancienne = () => ({
 function banc(reponse, { session = ancienne() } = {}) {
   let appels = 0,
     ecritures = 0;
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     AUTH: { session },
     // (16 nov., parcours-vert) Depuis le 14 nov. (src/jetonFrais.js) le bloc branche aussi la garde « jamais un jeton
     // expiré » sur CE renouvellement : le banc la reçoit et vérifie qu'elle passe par authRefresh (un seul en vol).
@@ -184,7 +185,7 @@ function identite(reponse, { bloque = false } = {}) {
   let expirer,
     signal,
     nettoye = false;
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     SUPABASE_URL: "https://projet.supabase.co",
     SUPABASE_KEY: "publique",
     AbortController,

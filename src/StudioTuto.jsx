@@ -13,6 +13,7 @@ import { tr } from './i18n/index.js';
 import { Bouton, Pourquoi, Interrupteur } from './natif/index.js';
 import { FONDS_PRETS, FAMILLES, ANGLES, reglageNet, preparerFondImage, rendreSurFond, chargerImage } from './studioDetourage.js';
 import './StudioTuto.css';
+import './design/debut.css';   // (27 déc.) le style commun des moments du début
 
 // ── Les dessins (traits, couleur du texte) ──
 const T = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' };

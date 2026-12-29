@@ -391,7 +391,7 @@ function PorteMfa({ session }) {
           </>)}
         </form>
         <div style={{textAlign:'center',marginTop:8}}>
-          <button type="button" data-mfa-deconnexion="" onClick={() => { authSignOut(); location.reload(); }} style={lien}>{tr('cx.mfa.deconnexion')}</button>
+          <button type="button" data-mfa-deconnexion="" onClick={() => { authSignOut(); }} style={lien}>{tr('cx.mfa.deconnexion')}</button>
         </div>
       </div>
     </div>

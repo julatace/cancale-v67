@@ -15,6 +15,8 @@ import { lireReglagesPublier, changerReglagePublier } from './reglagesPublier.js
 import { prDescriptionType } from './pretRobot.js';
 import { publierSeulDansOffre } from './publierSeul.js';
 import { abonnementPublie } from '../abonnement/etatAbonnement.js';
+import { ReglageMarquer } from '../reconnu/Decouverte.jsx';
+import { avecRisques } from '../abonnement/risques.jsx';   // (27 déc.) publier tout seul : le risque des plateformes, accepté une fois
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 // Les cases dans SA langue (src/publier/pretRobot.js `PR_CASES` les lit toutes) — écrites ici, pas dans les textes
@@ -27,7 +29,7 @@ const EXEMPLES = { fr: '{marque} {modèle}, taille {taille}, {état}.', en: '{br
 const EXEMPLE = { marque: 'Nike', modele: 'Air Max 90', taille: '42', etat: 'Très bon état', numero: '12' };
 
 // `valeur` : la ligne `vrm_publier_reglages` ; `onChange(ligne)` : SON toucher, écrit par l'écran ; `comptes` : [{ site, uid, login }].
-export default function ReglagesPublier({ valeur, onChange, comptes: tousComptes = [], abonnement }) {
+export default function ReglagesPublier({ valeur, onChange, comptes: tousComptes = [], abonnement, entetes = null }) {
   const comptes = tousComptes.filter((c) => estPropose(c.site));   // (27 déc., Julien) seuls les sites proposés
   const R = lireReglagesPublier(valeur);
   const offreSeul = publierSeulDansOffre(abonnement !== undefined ? abonnement : (() => { try { return abonnementPublie(); } catch (_) { return null; } })());
@@ -42,6 +44,8 @@ export default function ReglagesPublier({ valeur, onChange, comptes: tousComptes
           interrupteur={{ actif: R.brouillon, onChange: (v) => poser('brouillon', !!v), libelle: tr('pubr.brouillon'), attrs: { 'data-pubr-brouillon': R.brouillon ? '1' : '0' } }}/>
         <Pourquoi>{tr('pubr.brouillonPq')}</Pourquoi>
       </Groupe>
+      {/* (27 déc.) La marque invisible : l'interrupteur et « Comment ça marche », toujours retrouvables ici. */}
+      <ReglageMarquer/>
       <Groupe titre={tr('etatia.titre')} attrs={{ 'data-pubr-etat-groupe': '' }}>
         <ReglageEtatIA/>
         <Pourquoi>{tr('etatia.pq')}</Pourquoi>
@@ -51,7 +55,7 @@ export default function ReglagesPublier({ valeur, onChange, comptes: tousComptes
         {comptes.length ? comptes.map((c) => {
           const on = offreSeul.ok && R.seul.includes(c.site + ':' + c.uid);
           return <Rangee key={'seul:' + c.site + ':' + c.uid} titre={c.login || c.uid} sousTitre={offreSeul.ok ? (NOMS[c.site] || c.site) : tr('pubr.seulOffre')} indisponible={!offreSeul.ok}
-            interrupteur={offreSeul.ok ? { actif: on, onChange: (v) => poser('seul', { site: c.site, compte: String(c.uid), actif: !!v }), libelle: tr('pubr.seulLib', { compte: c.login || c.uid }), attrs: { 'data-pubr-seul': c.site + ':' + c.uid, 'data-pubr-seul-actif': on ? '1' : '0' } } : undefined}
+            interrupteur={offreSeul.ok ? { actif: on, onChange: async (v) => { if (v && typeof entetes === 'function' && !await avecRisques(entetes)) return; poser('seul', { site: c.site, compte: String(c.uid), actif: !!v }); }, libelle: tr('pubr.seulLib', { compte: c.login || c.uid }), attrs: { 'data-pubr-seul': c.site + ':' + c.uid, 'data-pubr-seul-actif': on ? '1' : '0' } } : undefined}
             attrs={offreSeul.ok ? undefined : { 'data-pubr-seul-ferme': c.site + ':' + c.uid }}/>;
         }) : <Rangee titre={tr('pubr.aucunCompte')} indisponible/>}
         <Rangee titre={tr('pubr.marge')} sousTitre={tr('pubr.margeSous', { x: String(R.marge).replace('.', ',') })} sousLignes={2}

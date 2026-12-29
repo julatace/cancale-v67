@@ -302,14 +302,14 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-discret .ac-av{background:transparent;color:var(--n-encre-3,#5C5C63)}
 .ac-tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .ac-tu{position:relative;display:flex;flex-direction:column;gap:2px;min-height:84px;padding:14px 14px 12px;border-radius:22px;background:var(--n-carte,#17171A);color:inherit;text-decoration:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-.ac-tu:active{transform:scale(.97)}
+.ac-tu:active{ filter: brightness(.94) }
 .ac-tu-n{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--n-encre,#F5F5F7);line-height:1.1}
 .ac-tu span{font-size:13px;color:var(--n-encre-2,#8E8E95)}
 .ac-coche{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--t-sauge,#9ED7B5) var(--t-fond,16%),transparent);color:var(--t-sauge,#9ED7B5)}
 .ac-note{margin:0;padding:14px 16px;border-radius:22px;background:var(--n-carte,#17171A);font-size:14px;line-height:1.45;color:var(--n-encre-2,#8E8E95)}
 .ac-ok{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--t-sauge,#9ED7B5) var(--t-fond,16%),transparent);color:var(--t-sauge,#9ED7B5)}
 .ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-.ac-touche:active{transform:scale(.97)}
+.ac-touche:active{ filter: brightness(.94) }
 .ac-touche.ac-petit{margin:0;flex:none;min-width:76px}
 .ac-peux{list-style:none;margin:0;padding:4px 0;background:var(--n-carte,#17171A);border-radius:22px}
 .ac-peux li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;font-size:15px;color:var(--n-encre,#F5F5F7)}
@@ -361,16 +361,20 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     if (!ventes || !Array.isArray(ventes.liste)) return null;
     const fin = minuit(maintenant), jours = [];
     for (let i = n - 1; i >= 0; i--) { const d = new Date(fin); d.setDate(d.getDate() - i); jours.push({ d, n: 0, eur: 0 }); }
-    const de = jours[0].d.getTime(); let plusVieille = Infinity;
+    const de = jours[0].d.getTime(); let plusVieille = Infinity, partiel = false;
     for (const x of ventes.liste) {
       const t = Number(x.date); if (!(t > 0)) continue; plusVieille = Math.min(plusVieille, t);
-      if (t < de || x.etat === 'annulee' || x.vendue === false) continue;   // ni annulée, ni rendue, ni suspendue (PAS_UNE_VENTE)
-      const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.prix) || 0; }
+      // (28 déc., v18-stats) Sur Vinted, VENDU est la règle de l'app (`vf`, <vendu-compte-regle> du fond) : comptée et ses euros, ou vendue
+      //   sans argent lisible (null ⇒ « au moins »), ou pas une vente. Leboncoin, Vestiaire : l'état de leur ligne (annulée, rendue).
+      const compte = x.vf !== undefined ? x.vf === true : !(x.etat === 'annulee' || x.vendue === false);
+      if (t >= de && x.vf === null) partiel = true;
+      if (t < de || !compte) continue;
+      const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.vf !== undefined ? x.vfEur : x.prix) || 0; }
     }
     // 5.813 : la liste lue s'arrête avant le début de la période ⇒ ces jours-là ne sont PAS à 0, ils ne sont pas lus (`n: null`).
     const auMoins = Number(ventes.total) > ventes.liste.length && plusVieille > de, n2 = jours.reduce((s, j) => s + j.n, 0);
     if (auMoins) { const lim = plusVieille < Infinity ? minuit(plusVieille).getTime() : Infinity; for (const j of jours) if (j.d.getTime() < lim) j.n = null; }
-    return { jours, n: n2, eur: jours.reduce((s, j) => s + j.eur, 0), auMoins };
+    return { jours, n: n2, eur: jours.reduce((s, j) => s + j.eur, 0), auMoins: auMoins || partiel, coupe: auMoins };
   }
 
   function page({ TU, esc, d, H }) {
@@ -382,29 +386,39 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 
     // 1. LES SIX NOMBRES
     const K = d.nombres, B0 = (d.chiffres || {}).benefice;
-    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}" data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${k === 'v6_non_lus' && K.nonLusAuMoins && n != null ? nb(n) + '+' : nb(n)}</b></button>`;
-    const nombres = `<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, globalThis.VRM_OFFRES ? 'offres' : 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
+    const VERS = { v6_ventes_jour: 'ventes:tous', v6_a_expedier: 'ventes:a_expedier', v6_non_lus: 'messages:nonlu', retirer: 'achats:retirer', v6_en_vente: 'annonces:en_vente' };   // (v18) le nombre ouvre SA liste, filtrée
+    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}"${VERS[k] && n ? ` data-vers12="${VERS[k]}"` : ''} data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${((k === 'v6_non_lus' && K.nonLusAuMoins) || (k === 'v6_ventes_jour' && K.ventesJourAuMoins)) && n != null ? nb(n) + '+' : nb(n)}</b>${k === 'retirer' && d.portee ? `<small class="mz-tous" data-mz-portee="tous">${T('portee_tous')}</small>` : ''}</button>`;
+    // (28 déc., v18-stats) LA PORTÉE, DITE : ce que montre le panneau est CE compte ; ce qui vient de l'app (colis à retirer, achats, bénéfice)
+    //   est le total de tous ses comptes comptés (les écartés et les personnels n'y sont pas) — écrit à côté, jamais deviné.
+    const portee = d.portee && d.portee.compte ? `<p class="mz-portee" data-mz-portee="compte">${T('portee_compte', { c: d.portee.compte })}</p>` : '';
+    const nombres = `${portee}<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, globalThis.VRM_OFFRES ? 'offres' : 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
 
     // 2. LES VENTES, JOUR PAR JOUR
     const pj = parJour(d.ventes, d.jours, d.maintenant), max = pj ? Math.max(1, ...pj.jours.map((j) => j.n)) : 1;
     const court = (j, i) => (d.jours === 7 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'short' }).replace('.', '') : i % 5 === 4 || i === 0 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { day: 'numeric', month: 'numeric' }) : '');
     const choix = `<span class="mz-choix" role="group" aria-label="${T('periode')}">${[7, 30].map((n) => `<button type="button" data-mz-jours="${n}" aria-pressed="${d.jours === n}">${T('jours', { n })}</button>`).join('')}</span>`;
-    const graphe = pj ? `<div class="mz-g" data-mz-graphe="${d.jours}" data-n="${pj.n}"><p class="mz-gros"><b>${pj.auMoins ? T('au_moins', { n: nb(pj.n) }) : nb(pj.n)}</b> ${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${d.pro && pj.n ? `<i>${pj.auMoins ? T('au_moins', { n: eur(pj.eur) }) : esc(eur(pj.eur))}</i>` : !d.pro && d.offre ? `<button type="button" class="mz-ca" data-offres-ouvrir="pro" data-mz-verrou="ca" aria-label="${T('ca')}, ${T('avec')}">${T('ca')}${I.verrou}</button>` : ''}</p>
-      <div class="mz-barres" role="img" aria-label="${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')} : ${pj.jours.map((j) => j.n == null ? '—' : j.n).join(', ')}">${pj.jours.map((j, i) => `<span class="mz-b" title="${esc(j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))} : ${j.n == null ? T('pas_lu') : j.n}"${i === pj.jours.length - 1 ? ' data-auj' : ''}${j.n == null ? ' data-pas-lu' : ''}><em>${j.n && (d.jours === 7 || j.n === max) ? j.n : ''}</em><i style="height:${j.n ? Math.max(6, Math.round(j.n / max * 100)) : 0}%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+    // (28 déc., Julien : « l'extension bouge sans cesse ») PAS ENCORE LU ⇒ le MÊME graphe, à sa taille finale : les jours de la période
+    //   hachurés (`data-pas-lu`), « — » à la place du nombre ; les listes gardent leur place (`attente`). Les données arrivent DEDANS,
+    //   rien en dessous ne descend.
+    const attente = (corps, h) => `<div class="mz-att" data-mz-attente style="min-height:${h}px">${corps}</div>`;
+    const grapheAttente = () => { const fin = minuit(d.maintenant), l = []; for (let i = d.jours - 1; i >= 0; i--) { const x = new Date(fin); x.setDate(x.getDate() - i); l.push({ d: x }); }
+      return `<div class="mz-g" data-mz-graphe="${d.jours}" data-mz-attente data-n=""><p class="mz-gros"><b>—</b> ${T('pas_lu')}</p><div class="mz-barres" role="img" aria-label="${T('pas_lu')}">${l.map((j, i) => `<span class="mz-b" data-pas-lu${i === l.length - 1 ? ' data-auj' : ''}><em></em><i style="height:0%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>`; };
+    const graphe = !pj ? grapheAttente() : `<div class="mz-g" data-mz-graphe="${d.jours}" data-n="${pj.n}"><p class="mz-gros"><b>${pj.auMoins ? T('au_moins', { n: nb(pj.n) }) : nb(pj.n)}</b> ${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${d.pro && pj.n ? `<i>${pj.auMoins ? T('au_moins', { n: eur(pj.eur) }) : esc(eur(pj.eur))}</i>` : !d.pro && d.offre ? `<button type="button" class="mz-ca" data-offres-ouvrir="pro" data-mz-verrou="ca" aria-label="${T('ca')}, ${T('avec')}">${T('ca')}${I.verrou}</button>` : ''}</p>
+      <div class="mz-barres" role="img" aria-label="${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${esc(TU('dp'))}${pj.jours.map((j) => j.n == null ? '—' : j.n).join(', ')}">${pj.jours.map((j, i) => `<span class="mz-b" title="${esc(j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}${esc(TU('dp'))}${j.n == null ? T('pas_lu') : j.n}"${i === pj.jours.length - 1 ? ' data-auj' : ''}${j.n == null ? ' data-pas-lu' : ''}><em>${j.n && (d.jours === 7 || j.n === max) ? j.n : ''}</em><i style="height:${j.n ? Math.max(6, Math.round(j.n / max * 100)) : 0}%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>`;
 
     // 3. À FAIRE MAINTENANT
     const F = d.afaire;
     const geste = (k, ico, titre, sous, bouton) => `<li data-mz-faire="${k}">${ico}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${bouton}</li>`;
-    const voir = (p) => `<button type="button" class="vu-btn" data-onglet-b="${p}">${T('voir')}</button>`;
+    const voir = (p, vers) => `<button type="button" class="vu-btn" data-onglet-b="${p}"${vers ? ` data-vers12="${vers}"` : ''}>${T('voir')}</button>`;
     const lignes = [
       F.prets.length ? geste('imprimer', I.imprimer, T(F.prets.length > 1 ? 'f_imprimer' : 'f_imprimer_1', { n: F.prets.length }), H.ecrit ? esc(H.ecrit) : '', `<span class="mz-duo"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc((F.lot || F.prets.slice(0, 10)).join(','))}"${H.enVol ? ' disabled' : ''}>${F.prets.length > 10 ? T('imprimer_n', { n: (F.lot || F.prets.slice(0, 10)).length }) : T('imprimer')}</button><button type="button" class="mz-ic" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${I.reglage}</button></span>`) : '',
-      F.sansBordereau ? geste('bordereau', I.colis, T(F.sansBordereau > 1 ? 'f_bordereau' : 'f_bordereau_1', { n: F.sansBordereau }), F.arretes ? T(F.arretes > 1 ? 'f_arretes' : 'f_arrete', { n: F.arretes }) : H.auto === true ? T('f_auto_oui') : H.auto === false ? T('f_auto_non') : '', voir('ventes')) : '',
+      F.sansBordereau ? geste('bordereau', I.colis, T(F.sansBordereau > 1 ? 'f_bordereau' : 'f_bordereau_1', { n: F.sansBordereau }), F.arretes ? T(F.arretes > 1 ? 'f_arretes' : 'f_arrete', { n: F.arretes }) : H.auto === true ? T('f_auto_oui') : H.auto === false ? T('f_auto_non') : '', voir('ventes', 'ventes:sans_bord')) : '',
       F.offres ? geste('offres', I.offre, T(F.offres > 1 ? 'f_offres' : 'f_offre', { n: F.offres }), F.offreDit ? esc(F.offreDit) : '', voir(globalThis.VRM_OFFRES ? 'offres' : 'messages')) : '',
-      F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: K.nonLusAuMoins ? F.nonLus + '+' : F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages')) : '',
-      F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats')) : '',
+      F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: K.nonLusAuMoins ? F.nonLus + '+' : F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages', 'messages:nonlu')) : '',
+      F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats', 'achats:retirer')) : '',
       ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),
     ].filter(Boolean);
-    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `<p class="mz-vide">${F.su ? I.fait + T('rien_a_faire') : '— ' + T('pas_lu')}</p>`) + (H.etatImpression || '');
+    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `${F.su ? `<p class="mz-vide">${I.fait + T('rien_a_faire')}</p>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 174)}${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
 
     // 4. À 19,99 € ET PLUS : LES CHIFFRES
     const P = d.chiffres || {};
@@ -412,16 +426,16 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const chiffre = (k, ico, titre, valeur, sous, bas) => `<section class="mz-c mz-3" data-mz-pro="${k}"><header><h3>${ico}${titre}</h3></header><p class="mz-gros"><b>${valeur}</b></p><p class="mz-s">${sous}</p>${bas || ''}</section>`;
     const b = P.benefice, s = P.stock, ac = P.achats, cl = P.acheteurs;
     // Le bénéfice jour par jour (au-dessus de la ligne : gagné ; en dessous : perdu ; un jour sans prix d'achat connu : rien).
-    const fil = (l) => { const h = Math.max(1, ...l.map((x) => Math.abs(x.net || 0))); return `<div class="mz-fil" role="img" aria-label="${T('g_benefice')}">${l.map((x) => `<span title="${esc(x.j)} : ${x.net == null ? '—' : esc(eur(x.net))}">${x.net ? `<i${x.net < 0 ? ' data-moins' : ''} style="height:${Math.max(4, Math.round(Math.abs(x.net) / h * 100))}%"></i>` : ''}</span>`).join('')}</div>`; };
+    const fil = (l) => { const h = Math.max(1, ...l.map((x) => Math.abs(x.net || 0))); return `<div class="mz-fil" role="img" aria-label="${T('g_benefice')}">${l.map((x) => `<span title="${esc(/^de/.test(d.langue || '') ? String(x.j).replace(/^(\d+)\/(\d+)$/, '$1.$2.') : x.j)}${esc(TU('dp'))}${x.net == null ? '—' : esc(eur(x.net))}">${x.net ? `<i${x.net < 0 ? ' data-moins' : ''} style="height:${Math.max(4, Math.round(Math.abs(x.net) / h * 100))}%"></i>` : ''}</span>`).join('')}</div>`; };
     const parts = (l, lib) => { const t = Math.max(1, ...l.map((x) => x.n)); return `<ul class="mz-parts" aria-label="${lib}">${l.map((x) => `<li><span>${x.t}</span><i class="mz-j" aria-hidden="true"><i style="width:${Math.round(x.n / t * 100)}%"></i></i><b>${nb(x.n)}</b></li>`).join('')}</ul>`; };
-    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && !b.perime && b.nCout && b.net != null ? esc(eur(b.net)) : '—', b ? T('benefice_sur', { n: b.nCout, m: b.n }) : T('pas_lu'), (b && b.dit ? `<div class="mz-age" data-mz-age="${b.perime ? 'perime' : 'ancien'}"><span>${esc(b.dit)}</span><button type="button" class="mz-lien" data-mz-calculer${b.enVol ? ' disabled' : ''}>${T(b.enVol ? 'calcul_vol' : 'calculer')}</button></div>` : '') + (b && !b.perime && b.jours && b.jours.length ? fil(b.jours) : ''))
+    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && !b.perime && b.nCout && b.net != null ? esc(eur(b.net)) : '—', (d.portee ? T('portee_tous') + ' · ' : '') + (b ? (!b.perime && b.nCout && b.net == null && b.fraisInconnus > 0 ? T('frais_pas_lus', { n: b.fraisInconnus }) : T('benefice_sur', { n: b.nCout, m: b.n })) : T('pas_lu')), (b && b.dit ? `<div class="mz-age" data-mz-age="${b.perime ? 'perime' : 'ancien'}"><span>${esc(b.dit)}</span><button type="button" class="mz-lien" data-mz-calculer${b.enVol ? ' disabled' : ''}>${T(b.enVol ? 'calcul_vol' : 'calculer')}</button></div>` : '') + (b && !b.perime && b.jours && b.jours.length ? fil(b.jours) : ''))
       + chiffre('stock', I.annonce, T('stock'), s ? nb(s.num) : '—', s ? T('stock_sous', { m: nb(s.n) }) + (s.nCout ? ' · ' + T('stock_cout', { v: eur(s.cout), n: s.nCout }) : '') : T('pas_lu'), s ? parts(s.ages.map((n, i) => ({ n, t: ['&lt; ' + T('g_7j'), '&lt; ' + T('g_30j'), '&lt; ' + T('g_60j'), T('g_plus')][i] })), T('g_age')) : '')
-      + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.paye + ac.expedie + ac.relais) : '—', ac ? T('achats_sous', { k: nb(ac.relies) }) : T('pas_lu'), ac ? parts([{ t: T('e_paye'), n: ac.paye }, { t: T('e_expedie'), n: ac.expedie }, { t: T('e_relais'), n: ac.relais }], T('achats')) : '')
+      + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.paye + ac.expedie + ac.relais) : '—', (d.portee ? T('portee_tous') + ' · ' : '') + (ac ? T('achats_sous', { k: nb(ac.relies) }) : T('pas_lu')), ac ? parts([{ t: T('e_paye'), n: ac.paye }, { t: T('e_expedie'), n: ac.expedie }, { t: T('e_relais'), n: ac.relais }], T('achats')) : '')
       + `<section class="mz-c mz-3" data-mz-pro="acheteurs"><header><h3>${I.acheteurs}${T('acheteurs')}</h3></header>${cl && cl.length ? `<ul class="mz-a">${cl.slice(0, 5).map((x) => { const c = `${H.avatar(x)}<b>${esc(x.qui || '—')}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.nonlu ? '<i class="mz-pt"></i>' : ''}`; return `<li>${x.ici ? `<button type="button" data-mz-conv="${esc(x.conv)}">${c}</button>` : /^(?:[1-9]\d{0,19}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(String(x.conv || '')) ? `<a href="${esc((typeof location !== 'undefined' && /(^|\.)vinted\./.test(location.hostname) ? location.origin : 'https://www.vinted.fr') + '/inbox/' + x.conv)}" target="_blank" rel="noopener" data-mz-conv-vinted="${esc(x.conv)}">${c}</a>` : `<span>${c}</span>`}</li>`; }).join('')}</ul>` : cl ? `<p class="mz-vide">${T('ach_aucun')}</p>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`}</section>`;
 
     // 5. LES DERNIÈRES VENTES
     const vs = d.ventes && Array.isArray(d.ventes.liste) ? d.ventes.liste.slice().sort((x, y) => (Number(y.date) || 0) - (Number(x.date) || 0)).slice(0, 5) : null;
-    const dernieres = vs === null ? `<p class="mz-vide">— ${T('pas_lu')}</p>` : !vs.length ? `<p class="mz-vide">${T('aucune_vente')}</p>` : `<ul class="mz-v">${vs.map((x) => `<li data-accueil-vente="${esc(x.tx)}">${H.vignette(x.photo)}<span class="mz-vt"><b>${esc(x.titre || '—')}</b><small>${esc(H.depuis(x.date) || '')}</small></span><span class="mz-vl">${H.transporteur(x)}</span><span class="mz-ve">${H.etat(x)}</span><span class="mz-vp">${esc(H.euros(x.prix))}</span><span class="mz-vb">${H.bouton(x)}</span></li>`).join('')}</ul>`;
+    const dernieres = vs === null ? attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 300) : !vs.length ? `<p class="mz-vide">${T('aucune_vente')}</p>` : `<ul class="mz-v">${vs.map((x) => `<li data-accueil-vente="${esc(x.tx)}">${H.vignette(x.photo)}<span class="mz-vt"><b>${esc(x.titre || '—')}</b><small>${esc(H.depuis(x.date) || '')}</small></span><span class="mz-vl">${H.transporteur(x)}</span><span class="mz-ve">${H.etat(x)}</span><span class="mz-vp">${esc(H.euros(x.prix))}</span><span class="mz-vb">${H.bouton(x)}</span></li>`).join('')}</ul>`;
 
     // 6. L'ACTIVITÉ
     const j = d.jauge, ma = d.semaine;
@@ -429,7 +443,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const activite = (j ? mesure(T('a_heure'), j.h, j.maxH, !j.complet) + mesure(T('a_jour'), j.j, j.maxJ, !j.complet) : mesure(T('a_heure'), null, 0) + mesure(T('a_jour'), null, 0))
       + (ma ? `<dl class="mz-dl"><div><dt>${T('a_repub')}</dt><dd>${nb(ma.republications)}</dd></div><div><dt>${T('a_msg')}</dt><dd>${nb(ma.messages)}</dd></div></dl>` : '') + (H.sante || '');
     // 7. LES AUTOMATISATIONS ; ce que l'extension a lu
-    const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="pro" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.retenu ? 'retenu' : x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i${x.retenu ? ` data-mz-retenu="${esc(x.retenu)}"` : ''}>${x.retenu ? esc(TU(x.retenu)) : x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+    const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="pro" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.retenu ? 'retenu' : x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i${x.retenu ? ` data-mz-retenu="${esc(x.retenu)}"` : ''}>${x.retenu ? esc(TU(x.retenu)) : x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 220);
     const lus = `<ul class="mz-o" data-mz-lus>${d.lus.map((x) => `<li data-mz-lu="${x.k}"><button type="button" data-onglet-b="${x.page}"><span>${esc(TU(x.titre))}</span><i>${x.at ? esc(H.depuis(x.at) || '') : '—'}</i></button></li>`).join('')}</ul>`;
 
     // 8. SON offre ; et, sous 19,99 €, UNE carte à la place exacte des quatre blocs Pro (mêmes cases, même ordre) : l'offre au-dessus
@@ -441,7 +455,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const avec = d.pro || !E ? '' : `<section class="mz-c mz-12 mz-avec" data-mz-avec><header><h3>${T('avec')}</h3><button type="button" class="vu-btn" data-offres-ouvrir="pro">${T('avec_voir')}</button></header><ul>${[['benefice', I.benefice], ['stock', I.annonce], ['achats', I.achats], ['acheteurs', I.acheteurs]].map(([k, ico]) => `<li><button type="button" data-offres-ouvrir="pro" data-offres-sujet="${{ benefice: 'comptabilite', stock: 'stock', achats: 'stock', acheteurs: 'historique' }[k]}" data-mz-avec-case="${k}">${ico}<span class="mz-vr">${I.verrou}</span><b>${T('avec_' + k)}</b><small>${T('avec_' + k + '_quoi')}</small></button></li>`).join('')}</ul></section>`;
     return `<div class="mz" data-mz data-mz-offre="${d.pro ? 'pro' : E ? 'starter' : 'autre'}">
       ${H.avis || ''}
-      ${nombres}
+      ${nombres}${H.ia || ''}
       ${carreau('mz-8', T('t_ventes'), choix, graphe)}
       ${carreau('mz-4', T('t_afaire'), '', aFaire, 'data-mz-afaire')}
       ${pro}${avec}
@@ -470,6 +484,8 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-k:first-child{border-left:0}
 .mz-k span{display:flex;align-items:center;gap:8px;color:var(--n-encre-2);font:400 13px/18px var(--n-police,system-ui)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mz-k span svg{flex:none}
 .mz-k b{display:block;margin-top:6px;font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em}
+.mz-portee{margin:0 0 -4px;color:var(--n-encre-2);font:400 12.5px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mz-ks .mz-k{position:relative}.mz-k small.mz-tous{position:absolute;left:0;right:0;padding-left:inherit;padding-right:inherit;bottom:6px;color:var(--n-encre-2);font:400 11.5px/16px var(--n-police,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mz-k:hover,.mz-o button:hover,.mz-a li>*:hover{background:var(--mz-f2)}
 .mz-k:active,.mz .vu-btn:active,.mz-ic:active,.mz-choix button:active{box-shadow:inset 0 0 0 1.5px var(--mz-a)!important}
 .mz :is(button,a):focus-visible{outline:2px solid var(--mz-a);outline-offset:-2px}
@@ -483,8 +499,8 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-b em{font:600 12px/18px var(--n-police,system-ui);font-style:normal;align-self:end}.mz-b i{grid-row:2;align-self:end;width:100%;max-width:44px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--mz-a) 45%,transparent)}
 .mz-b em{grid-row:1}.mz-b small{grid-row:3;align-self:end;font:400 12px/16px var(--n-police,system-ui);color:var(--n-encre-2);white-space:nowrap}
 .mz-b[data-auj] i,.mz-b:hover i{background:var(--mz-a)}.mz-b[data-auj] small{color:var(--n-encre);font-weight:600}
-.mz-vide{margin:0;padding:22px 16px;color:var(--n-encre-2);display:flex;align-items:center;gap:8px}
-.mz ul{list-style:none;margin:0;padding:0}
+.mz-lance{display:grid;justify-items:start;gap:12px;padding:0 16px 18px}.mz-lance p{margin:0;color:var(--n-encre-2)}.mz-lance .vu-btn{min-height:44px;width:auto!important}.mz-vide{margin:0;padding:22px 16px;color:var(--n-encre-2);display:flex;align-items:center;gap:8px}
+.mz ul{list-style:none;margin:0;padding:0}.mz-att{flex:1;box-sizing:border-box}
 .mz-f{flex:1;display:flex;flex-direction:column}
 .mz-f li{flex:1 1 0;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 16px}.mz-f li+li,.mz-v li+li,.mz-o li+li{border-top:1px solid var(--mz-f2)}
 .mz-f li>svg{flex:none;color:var(--n-encre-2)}.mz-f li>span:nth-child(2){flex:1;min-width:0}
@@ -507,7 +523,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-fil{display:flex;align-items:flex-end;gap:2px;height:64px;margin:4px 16px 14px;border-bottom:1px solid var(--mz-f2)}.mz-fil span{flex:1;height:100%;display:flex;align-items:flex-end}.mz-fil i{width:100%;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--mz-a) 60%,transparent)}.mz-fil span:hover i{background:var(--mz-a)}.mz-fil i[data-moins]{background:var(--n-encre-2)}
 .mz .mz-parts{padding:0 16px 12px}.mz-parts li{display:grid;grid-template-columns:58px minmax(0,1fr) 20px;align-items:center;gap:10px;min-height:20px;font-size:12.5px;color:var(--n-encre-2)}.mz-parts b{text-align:right;font-weight:600;color:var(--n-encre)}.mz-parts .mz-j{height:5px;border-radius:3px;overflow:hidden}
 .mz-neuf{font-style:normal;align-self:center;margin-right:8px;color:var(--mz-a);font:600 13px/18px var(--n-police,system-ui)}.mz-bas{margin-top:auto;padding-top:14px}
-.mz-barre{display:flex;flex-wrap:wrap;border:1px solid var(--mz-f);border-radius:10px;overflow:hidden;color:var(--n-encre-2);font-size:13px}.mz-barre>span{flex:1 1 auto;padding:11px 16px;box-shadow:-1px 0 0 var(--mz-f2);min-width:0}.mz-barre b{font-weight:600;color:var(--n-encre)}.mz-barre em{font-style:normal}.mz-barre a{color:var(--mz-a);text-decoration:none}.mz-barre a:hover{text-decoration:underline}.mz-barre .mz-pt{display:inline-block;margin:0 8px 1px 0}
+.mz-barre{display:flex;flex-wrap:wrap;border:1px solid var(--mz-f);border-radius:10px;overflow:hidden;color:var(--n-encre-2);font-size:13px}.mz-barre>span{flex:1 1 auto;padding:11px 16px;box-shadow:-1px 0 0 var(--mz-f2);min-width:0}.mz-barre b{font-weight:600;color:var(--n-encre)}.mz-barre em{font-style:normal}.mz-barre a{color:var(--mz-a);text-decoration:none;display:inline-flex;align-items:center;min-height:32px;margin-block:-8px}.mz-barre a:hover{text-decoration:underline}.mz-barre .mz-pt{display:inline-block;margin:0 8px 1px 0}
 .mz-avec ul{flex:1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.mz-avec li{display:flex;border-left:1px solid var(--mz-f2)}.mz-avec li:first-child{border-left:0}.mz-vr{position:absolute;top:14px;right:14px;color:var(--n-encre-2)}.mz .mz-vr svg,.mz-ca svg{width:15px!important;height:15px!important;margin:0!important;color:var(--n-encre-2)!important;stroke-width:1.4}.mz-ca{appearance:none;float:right;min-height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 10px;margin-right:-10px;border:0;border-radius:8px;background:transparent;color:var(--n-encre-2);font:500 13px/18px var(--n-police,system-ui);cursor:pointer;position:relative}.mz-ca::after{content:"";position:absolute;inset:-6px 0}.mz .mz-ca:is(:hover,:focus-visible){background:color-mix(in srgb,var(--mz-a) 9%,transparent);box-shadow:inset 0 0 0 1.5px var(--mz-a)}.mz-avec li button{position:relative;appearance:none;flex:1;min-width:0;padding:16px;border:0;background:transparent;text-align:left;cursor:pointer;transition:background-color .16s ease}.mz :is(.mz-avec li button,[data-on="offre"] button):is(:hover,:focus-visible){background:color-mix(in srgb,var(--mz-a) 9%,transparent);box-shadow:inset 0 0 0 1.5px var(--mz-a)}.mz-avec li button:active{background:color-mix(in srgb,var(--mz-a) 18%,transparent)}.mz-o [data-on="offre"] i{display:flex;color:var(--mz-a)}.mz-avec li svg{display:block;margin-bottom:10px;color:var(--mz-a)}.mz-avec li b{display:block;font:600 13.5px/18px var(--n-police,system-ui)}.mz-avec li small{display:block;margin-top:2px;font:400 12.5px/17px var(--n-police,system-ui);color:var(--n-encre-2)}.mz-avec header .vu-btn{min-height:32px!important;width:auto!important;flex:none}.mz-nom{font:600 13px/18px var(--n-police,system-ui);color:var(--mz-a)}.mz-o1{padding-top:12px}.mz-pied{appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border:0;border-top:1px solid var(--mz-f2);background:transparent;cursor:pointer;text-align:left;font:500 13.5px/18px var(--n-police,system-ui)}.mz-pied:hover{background:var(--mz-f2)}
 .mz .imp-etat6{margin:0!important;padding:10px 16px!important;border-top:1px solid var(--mz-f2)!important}
 .mz [data-accueil-note]{margin:14px 0 0!important;padding:10px 16px!important;border:0!important;border-top:1px solid var(--mz-f2)!important}.mz [data-accueil-sante] .pq7{padding:0 16px 10px!important;margin:0!important}
@@ -571,7 +587,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const T = (k, v) => esc(TU(k, v)), g = x.garde, r = x.rappel; if (!g && !r) return '';
     const bt = (a, t, plein) => `<button type="button" class="vu-btn${plein ? ' vu-plein' : ' vu-sec'}" ${a}="${esc(x.tx)}"${enVol ? ' disabled' : ''}>${t}</button>`;
     const conv = /^(?:[1-9]\d{0,19}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(String(x.conv || '')) ? `<a class="vu-btn vu-sec" href="${esc((typeof location !== 'undefined' && /(^|\.)vinted\./.test(location.hostname) ? location.origin : 'https://www.vinted.fr') + '/inbox/' + x.conv)}" target="_top" data-gb-conv>${T('gb_ouvrir')}</a>` : '';
-    return `<div class="gb-v" data-ven-garde="${esc(g ? g.etat : 'rappel')}" data-famille="${esc((g && g.famille) || '')}"><p>${g ? `<b>${g.etat === 'arrete' ? T('gb_l_arrete', { m: g.mot }) : T('gb_l_passu')}</b>` : ''}${r ? `<b>${r.du ? T('gb_rappel_du') : T('gb_rappel', { d: jour(r.date) })}</b>` : ''}${g && g.texte ? `<span>${g.qui ? T('gb_' + g.qui) + ' : ' : ''}« ${esc(g.texte)} »</span>` : ''}</p><div>${g && g.date && !r ? bt('data-gb-rappeler', T('gb_rappeler', { d: jour(g.date) })) : ''}${conv}${g ? bt('data-gb-forcer', T('gb_forcer')) : ''}</div></div>`;
+    return `<div class="gb-v" data-ven-garde="${esc(g ? g.etat : 'rappel')}" data-famille="${esc((g && g.famille) || '')}"><p>${g ? `<b>${g.etat === 'arrete' ? T('gb_l_arrete', { m: g.mot }) : T(g.raison === 'vinted-pause' ? 'gb_l_pause' : g.raison === 'autre-compte' ? 'gb_l_compte' : g.raison === 'page' || g.raison === 'vinted-absent' ? 'gb_l_page' : g.raison === 'trop-d-actions' || g.raison === 'discretion' || g.raison === 'tour' ? 'gb_l_plafond' : 'gb_l_passu')}</b>` : ''}${r ? `<b>${r.du ? T('gb_rappel_du') : T('gb_rappel', { d: jour(r.date) })}</b>` : ''}${g && g.texte ? `<span>${g.qui ? T('gb_' + g.qui) + T('dp') : ''}${T('gq_o')}${esc(g.texte)}${T('gq_f')}</span>` : ''}</p><div>${g && g.date && !r ? bt('data-gb-rappeler', T('gb_rappeler', { d: jour(g.date) })) : ''}${conv}${g ? bt('data-gb-forcer', T('gb_forcer')) : ''}</div></div>`;
   }
   const CSS = `
 .etq-voile,.gb,.gb-v,.etq-pt{--mz-a:#5EC8CF;--mz-f:color-mix(in srgb,var(--n-encre) 15%,transparent);--mz-f2:color-mix(in srgb,var(--n-encre) 9%,transparent)}

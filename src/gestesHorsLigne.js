@@ -67,7 +67,7 @@ export const REGLES_GESTES = Object.freeze({
   vrm_rappels: { sorte: 'champ', quoi: 'rappel' },
   vinted_offvinted_buys: { sorte: 'champ', quoi: 'achat' },
   vinted_annonce_numeros: { sorte: 'champ', forme: 'fiches', quoi: 'fiche' },
-  vrm_vc_liens: { sorte: 'champ', forme: 'fiches', quoi: 'ecrit' },
+  vrm_vc_liens: { sorte: 'champ', forme: 'fiches', quoi: 'lienvc' },   // (29 déc., revue coque) « Lien Vestiaire », plus « C'est écrit »
 });
 export const CLES_GESTES_HORS_LIGNE = Object.freeze(Object.keys(REGLES_GESTES));
 

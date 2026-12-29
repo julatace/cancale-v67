@@ -11,7 +11,9 @@ import React from 'react';
 import { tr, langueCourante } from '../i18n/index.js';
 import { Bouton, Pourquoi } from '../natif/index.js';
 import { proposerReponse, iaEnLigneDe, langueDetecteeDe } from '../reponseAcheteurApp.js';
-import { envoyerGeste, agirMaintenant, useFaitsAgir } from '../agir/porte.js';
+import { envoyerGeste, agirMaintenant, useFaitsAgir, suivreCommande } from '../agir/porte.js';
+import { lancerOffrePuisMessage, suivreOffrePuisMessage, etatOffrePuisMessage, reessayerMessage, reprendreOffre } from './offrePuisMessage.js';
+import { raisonPorte } from '../favorisPilote/pilote.js';
 import { raEuros, raReglage } from '../reponseAcheteur.js';
 import { IAM_CLE, iamNormalise, iamApprendre } from '../iaMemoire.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
@@ -24,10 +26,13 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
   const [res, setRes] = React.useState(undefined);
   const [cache, setCache] = React.useState(false);
   const [offreEtape, setOffreEtape] = React.useState('');
+  const [offreRaison, setOffreRaison] = React.useState('');
+  const cleCourse = `vinted:${uid}:${conv}`;
   // (23 déc., audit-agir-boutons) « Envoyer avec l'offre » est ÉTEINT d'avance si la porte (`peutAgir`) dit non pour CE compte.
   useFaitsAgir();
-  const vOffre = agirMaintenant('vinted', uid, 'offrir');   // '' · 'confirmer' · 'envoi' · 'ok' · 'refus'
+  const vOffre = agirMaintenant('vinted', uid, 'offrir');   // '' · 'confirmer' · les états de ./offrePuisMessage.js
   const utilise = React.useRef(null);
+  const suivreCourse = () => suivreOffrePuisMessage(cleCourse, (e, r) => { setOffreEtape(e); setOffreRaison(r || ''); });
   React.useEffect(() => {
     let vif = true; setRes(undefined); setCache(false); setOffreEtape(''); utilise.current = null;
     if (!der || der.deMoi !== false) { setRes(null); return undefined; }
@@ -39,7 +44,10 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
       .then(async (iaEnLigne) => proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), langueDetectee: R.langueAcheteur ? await langueDetecteeDe(der.texte) : null, memoire: mem, owner, ia, iaEnLigne }))
       .then((r) => { if (vif) setRes(r); }, () => { if (vif) setRes(null); });
     return () => { vif = false; };
-  }, [cleFil]);   // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleFil]);
+  // Revenir sur la conversation pendant que l'offre attend : son état réel, et la suite (le suivi vit hors de l'écran).
+  React.useEffect(() => { const c = etatOffrePuisMessage(cleCourse); if (!c || c.etat === 'ok') return undefined; setOffreEtape(c.etat); setOffreRaison(c.raison); return suivreCourse(); }, [cleFil, cleCourse]);   // eslint-disable-line react-hooks/exhaustive-deps
   // APPRENDRE de ce qui part après « Utiliser » : l'envoi réel (l'évènement du champ de réponse), pas un brouillon.
   React.useEffect(() => {
     const f = (e) => {
@@ -54,9 +62,12 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
     return () => window.removeEventListener('vrm:agir-envoye', f);
   }, [conv, owner, save, load]);
   if (res === null || cache || !der || der.deMoi !== false) return null;
-  if (res === undefined) return <div className="n-rac-prop" data-rac-prop="lecture" role="status"><span className="n-rac-prop-titre">{tr('rac.prop.titre')}</span><span className="n-rac-prop-texte">{tr('rac.prop.lecture')}</span></div>;
+  // (29 déc., revue messages) rien tant que la proposition se calcule : l'encart n'apparaît plus pour disparaître ou changer de taille
+  //    (la conversation et le champ ne sautent plus) ; il s'insère une fois, quand il y a quelque chose à proposer.
+  if (res === undefined) return null;
   const a = res.plan && res.plan.action;
-  const sousTitre = [a && a.prixC ? tr(a.geste === 'dernier' ? 'rac.essai.dernier' : a.geste === 'offre' ? 'rac.essai.accepte' : 'rac.essai.palier', { m: raEuros(a.prixC) }) : '',
+  // (29 déc., revue messages) le montant est dit UNE fois : dans le bouton de l'offre quand il y en a un, sinon ici.
+  const sousTitre = [a && a.prixC && !tx ? tr(a.geste === 'dernier' ? 'rac.essai.dernier' : a.geste === 'offre' ? 'rac.essai.accepte' : 'rac.essai.palier', { m: raEuros(a.prixC) }) : '',
     res.manque ? tr('rac.prop.manque', { s: tr('rac.sujet.' + res.manque) }) : ''].filter(Boolean).join(' · ');
   const refuser = () => {
     if (owner && typeof save === 'function' && res.texte && res.plan) {
@@ -79,17 +90,19 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
             // (revue du 22 déc.) « Envoyer avec l'offre de X € » : l'OFFRE au montant de la RÈGLE, puis le message — par la porte
             // `peutAgir` (envoyerGeste : extension connectée à CE compte, garde du prix, plafonds) ; deux touchers ; le message ne
             // part que si l'offre est acceptée par la porte.
-            <><Bouton variante="teinte" taille="compact" disabled={!vOffre.ok || offreEtape === 'envoi' || offreEtape === 'ok'} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
+            <><Bouton variante="teinte" taille="compact" disabled={!vOffre.ok || ['depot', 'offre', 'message', 'ok'].includes(offreEtape)} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
               onClick={async () => {
                 if (!vOffre.ok) return;
+                if (offreEtape === 'sansMessage') { suivreCourse(); await reessayerMessage(cleCourse); return; }
+                if (offreEtape === 'attente') { suivreCourse(); await reprendreOffre(cleCourse); return; }   // (29 déc.) la même offre relue, jamais une 2de   // l'offre est partie : le message SEUL
                 if (offreEtape !== 'confirmer') { setOffreEtape('confirmer'); return; }
-                setOffreEtape('envoi');
-                const r1 = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } });
-                if (!r1 || !r1.ok) { setOffreEtape('refus'); return; }
-                const r2 = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } });
-                setOffreEtape(r2 && r2.ok ? 'ok' : 'refus');
-              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : offreEtape === 'ok' ? 'rac.prop.offreOk' : offreEtape === 'refus' ? 'rac.prop.offreRefus' : 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>{vOffre.ok ? null : <PasConnectee verdict={vOffre}/>}</>
-          ) : null}
+                setOffreEtape('depot'); setOffreRaison('');
+                const p = lancerOffrePuisMessage(cleCourse, { envoyer: (x) => envoyerGeste(x), suivre: suivreCommande,
+                  offre: { site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } },
+                  message: { site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } } });
+                suivreCourse(); await p;
+              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : ({ depot: 'rac.prop.offreFile', offre: 'rac.prop.offreFile', message: 'rac.prop.offreFile', ok: 'rac.prop.offreOk', refus: 'rac.prop.offreRefus', sansMessage: 'rac.prop.offreSansMsg', attente: 'rac.prop.offreAttente' })[offreEtape] || 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>{offreEtape === 'refus' && offreRaison ? <span className="n-rac-prop-sous" role="status" data-rac-prop-offre-raison="">{/\s/.test(offreRaison) ? offreRaison : ['base', 'forme', 'deja', 'envoi-absent', 'arguments'].includes(offreRaison) ? tr('fc.e.refus') : tr('fp.raison.' + raisonPorte({ ok: false, raison: offreRaison }))}</span> : null}{vOffre.ok ? null : <PasConnectee verdict={vOffre}/>}</>
+          ) : a && a.prixC ? <span className="n-rac-prop-sous" role="status" data-rac-prop-sans-tx="">{tr('rac.prop.offreSansTx')}</span> : null}
           <Bouton variante="texte" taille="compact" onClick={refuser} attrs={{ 'data-rac-prop-non': '' }}>{tr('rac.essai.pasCa')}</Bouton>
         </span>
       ) : null}

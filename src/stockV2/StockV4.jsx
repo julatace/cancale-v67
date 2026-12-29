@@ -80,6 +80,9 @@ function useSuiteDefile(cle = '') {
 
 // Ce qu'une case porte, lu chez l'appelant (`s.caseInfo`) : les clés des articles, dans l'ordre côte à côte.
 const articlesDe = (s, mid, i) => { const o = s.caseInfo(mid, i); return o ? (o.articles || [o]) : []; };
+// (29 déc., revue stock) Les places d'un meuble : `t` = cases utilisables (ni hors service ni absorbées), `n` = celles qui n'ont plus
+// de place. LE chiffre de « Places libres », le même au téléphone (StockV4) et à l'ordinateur (StockV2).
+export const placesMeuble = (s, m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, (i) => articlesDe(s, m.id, i).length); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { n: Math.max(0, t - libres), t }; };
 
 // UN MEUBLE VU DE FACE. `taille` : 'compact' (vue d'ensemble), 'grand' (ouvert, Ranger). `choisie` : la case touchée ;
 // `vise` : la case proposée (Ranger) ; `onCase(i)` : le toucher d'une case (absent ⇒ le meuble entier se touche, chez l'appelant).
@@ -233,12 +236,14 @@ function ARangerGroupes({ s, ar, pasSu, onRanger, site = '', filtre = null }) {
   return (
     <section className="v4st-ar" data-ar="" data-ar-n={String(lignes.length)} aria-label={tr('ar.titre')}>
       {filtre}
-      {['enligne', 'aposter'].map((g) => {
+      {['enligne', 'aposter'].map((g, _, tous) => {
         const L = lignes.filter((l) => l.groupe === g); if (!L.length) return null;
+        // (29 déc., revue stock) Un seul groupe : son nombre est celui de « À ranger », déjà écrit plus haut — jamais deux fois.
+        const seul = tous.every((h) => h === g || !lignes.some((l) => l.groupe === h));
         const vus = ouverts[g] ? L : L.slice(0, AR_RAIL);
         return (
           <div key={g} className="v4st-ar-groupe" data-ar-groupe={g} data-ar-groupe-n={String(L.length)}>
-            <h2 className="ro-titre" data-ar-titre={g}>{tr('ar.g.' + g, { n: nombre(L.length) })}</h2>
+            <h2 className="ro-titre" data-ar-titre={g}>{seul ? tr('ar.g.' + g + '.seul') : tr('ar.g.' + g, { n: nombre(L.length) })}</h2>
             <div className="ro-rail">
               {vus.map((l) => { const f = s.ficheDe(l.cle); const brut = l.titre || (f && f.title) || ''; return (
                 <CarteRail key={l.key} photo={(f && f.photo) || l.photo || ''} titre={brut ? titreTaille(brut, l.taille || null) : '—'} gros={String(l.numero)} avant={tr('ro.numero')} doublon={!!l.double}
@@ -332,7 +337,6 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
     return () => { window.removeEventListener('vrm:v4-plus', f); window.removeEventListener('vrm:v4-chercher', g); };
   }, [ouvrirPlus, ouvrirChercher]);
 
-  const nArtDe = (mid) => (i) => articlesDe(s, mid, i).length;
   const lancerRanger = () => { if (aRangerCles && aRangerCles.length) setVue({ ranger: aRangerCles.slice() }); };
 
   // ── LA RECHERCHE (Julien, 9 déc. : « la loupe ouvre directement l'étagère ou le portant de la paire, sa case allumée ») ──
@@ -450,10 +454,10 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
           <div className="ro-legende">
             {!lit && nAffiche != null && nAffiche !== nTotal ? <span className="ro-leg" data-v4st-en-ligne={String(nEnLigne)}><i data-ton="enligne" aria-hidden="true"/><span>{tr('et.statut.enligne')}</span><b>{nombre(nEnLigne)}</b></span> : null}
             {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><b aria-hidden="true">›</b></button>
-              : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit || litVentes ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : arValeur == null ? '—' : arValeur}</b></button>}
+              : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} title={aRangerCles.length ? undefined : tr(lit || litVentes || arPasSu || (ar && ar.attente) ? 'v4st.aRangerPasSu' : 'v4st.aRangerRien')} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit || litVentes ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : arValeur == null ? '—' : arValeur}</b></button>}
           </div>
         </section>}
-        meubles={lit ? [] : s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), n: Math.max(0, t - libres), t }; })}
+        meubles={lit ? [] : s.meubles.map((m) => ({ id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), ...placesMeuble(s, m) }))}
         ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} setTaille={ouvrirTaille}/>
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>

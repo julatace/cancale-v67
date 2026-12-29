@@ -267,6 +267,10 @@ function appli() {
     dit(t.includes('"lotachat.diviserEn"') && /ecran_lotachat/.test(idx), `textes en ${l}`);
   }
   dit(/id: 'achats-lot-diviser'/.test(lire('src/nouveautes.js')), 'Quoi de neuf : une ligne');
+  // (29 déc., revue achats) « Relier un N° » depuis un lot : un achat qui porte déjà un article est un lot (jamais son prix
+  // entier sur l'article ajouté) ; une saisie par N° n'est jamais écrasée.
+  { const c = lire('src/ecrans/Comptabilite.jsx'), i = c.indexOf('const asoRelier = (tx, f) => {'), b = i >= 0 ? c.slice(i, i + 1500) : '';
+    dit(/const lot = estLotApp\(a\) \|\| autresLies\.length >= 1;/.test(b) && /ecritureLienAchat\(ficheAvecSaisie\(numeros\[f\.cle\] \|\| \{\}, buyByNum, cleNum\), a,/.test(b), '« Relier un N° » d’un lot : jamais le prix entier, jamais une saisie par N° écrasée'); }
   return { ok, ko };
 }
 

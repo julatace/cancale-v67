@@ -25,7 +25,7 @@ const apple = () => { try { return /iPhone|iPad|iPod|Macintosh/.test(navigator.u
 const jour = (ms) => { try { return dateLangue(new Date(ms), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 export const moisEnMots = (m) => { try { const t = dateLangue(new Date(m + '-15T12:00:00'), { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
 // Un n° de suivi se lit en groupes de 4 — l'affichage seulement : la valeur entière reste sur `data-av-suivi` et dans la copie.
-export const groupesDe4 = (n) => { const x = String(n == null ? '' : n).replace(/\s+/g, ''); return x.length > 8 ? x.replace(/(.{4})(?=.)/g, '$1\u2009') : x; };
+export const groupesDe4 = (n) => { const x = String(n == null ? '' : n).replace(/\s+/g, ''); const p = /^([A-Z]{2})(\d{3})(\d{3})(\d{3})([A-Z]{2})$/.exec(x); if (p) return p.slice(1).join('\u202f'); /* le n° postal international : XW 708 578 522 TS */ return x.length > 8 ? x.replace(/(.{4})(?=.)/g, '$1\u2009') : x; };
 export const IcItineraire = () => <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/></svg>;
 const IcPoint = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>;
 const IcMaison = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>;
@@ -177,7 +177,17 @@ export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieurs
 
 // UN ACHAT. `mode` : 'route' (frise et lieu) · 'retire' (la date du retrait, l'état) · '' (À confirmer, Terminés, Annulés…).
 export { Vendeur };
-export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', groupe = false, plusieursComptes = false, avatar = null, marques = null }) {
+// Un colis marqué « Retiré » sans achat relié : son transporteur, son code, son n°, et l'inverse du geste.
+export function CarteColisRetire({ c, nomTransp }) {
+  const nomT = (nomTransp && nomTransp(c.transp)) || '';
+  return (
+    <article className="apt-carte apt-retire" data-av-coche-seul={c.cle}>
+      <div className="apt-tete"><CaseLogo cle={c.transp} nom={nomT}/><div className="apt-textes"><span className="apt-titre n-v3-ligne-titre">{c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis'))}</span><Meta>{[c.lieu, c.code, c.suivi ? groupesDe4(c.suivi) : ''].filter(Boolean).join(' · ')}</Meta></div></div>
+      <p className="apt-retire-le"><span className="apt-coche" aria-hidden="true"><IconeV3 nom="coche" taille={13}/></span><b>{c.ms ? tr('atel.retireLe', { date: jour(c.ms) }) : tr('atel.o.retires1')}</b></p>
+      <div className="apt-retour-gestes"><button type="button" className="sb-touche apt-touche" data-av-remettre={c.cle} onClick={c.remettre}>{tr('atel.remettre')}</button></div>
+    </article>);
+}
+export function CarteAchat({ t, Photo, onRemettre = null, onToucher, attrs = {}, titre, mode = '', groupe = false, plusieursComptes = false, avatar = null, marques = null }) {
   const l = t.ligne || null;
   const quand = quandRelatif(t.t);
   const mention = l && !l.lot ? mentionRecu(l.recuEtat) : null;
@@ -203,6 +213,8 @@ export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', 
       </div>
       {mode === 'retire' && l && l.retrait ? <p className="apt-retire-le" data-av-retire-le={l.retrait.ms ? String(l.retrait.ms) : 'pas-lu'} data-av-retire-source={l.retrait.source}>
         <span className="apt-coche" aria-hidden="true"><IconeV3 nom="coche" taille={13}/></span><b>{l.retrait.ms ? tr('atel.retireLe', { date: jour(l.retrait.ms) }) : tr('atel.o.retires1')}</b><span>{l.etape && l.etape.valide ? tr('atel.fini') : tr('a3.o.confirmer')}</span></p> : null}
+      {onRemettre && l && l.retrait && l.retrait.source === 'clic' && !(l.etape && l.etape.valide) ? <div className="apt-retour-gestes"><button type="button" className="sb-touche apt-touche" data-av-remettre={t.cle} onClick={() => onRemettre(l)}>{tr('atel.remettre')}</button></div> : null}
+      {t.limiteSignaler ? <p className="apt-retour-etape est-presse" data-av-limite-signaler={String(t.limiteSignaler)}>{t.etat}</p> : null}
       {frise ? <div className="apt-suivi">{arrivee ? <p className="apt-arrivee" data-av-arrivee-prevue="">{arrivee}</p> : null}<Frise f={frise}/></div> : null}
       <PiedLieu l={l && !l.lot ? l : null} lieu={lieu} sansLieu={groupe} geste={mode !== 'retire'}/>
     </article>

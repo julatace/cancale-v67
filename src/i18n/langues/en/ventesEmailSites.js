@@ -37,4 +37,8 @@ export default {
   "gve.ensuite": "Then your sales arrive in Sales on their own.",
   "gve.propose": "Get your {site} sales by e-mail",
   "gve.plusTard": "Later",
+  "vem.aVerifier": "To check · not counted",
+  "vem.titreVerifier": {"one": "{n} e-mail to check", "other": "{n} e-mails to check"},
+  "vem.gesteVerifier": "Not a sure sale: reread the e-mail.",
+  "vem.ouvrirEmail": "Open the e-mail {sujet} in VRM",
 };

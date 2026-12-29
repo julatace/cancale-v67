@@ -34,6 +34,8 @@ export default {
   "iaJ.passu": "Log not read",
   "iaJ.depuis": "Logged since {d}, kept 30 days",
   "iaJ.effacer": "Clear",
+  "iaJ.effacerRate": "Not cleared: try again.",
+  "iaJ.cetArticle": "this item",
   "iaJ.effacer_t": "Clear this log?",
   "iaJ.aujourdhui": "Today",
   "iaJ.plus": "Show more",

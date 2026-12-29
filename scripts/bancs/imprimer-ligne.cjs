@@ -153,6 +153,10 @@ async function ouvrir(b, { tactile, sombre = false, imprimante = null, LIGNES })
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (29 déc.) La réponse VRAIE de l'offre (`/api/compte?mode=abonnement`, la forme d'api/compte.js : le propriétaire). Depuis le
+  // lot tampon2 (28 déc., 088ba91f90) une offre PAS LUE tamponne le titre seul (audit-tampon-sites) : servir `{"pret":true}` à
+  // cette route mesurait une offre jamais lue, pas ce banc. La garantie reste : CE bordereau, tamponné de SON N°.
+  await pg.route(/\/api\/compte\?(.*&)?mode=abonnement(&|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: true, acces: true, statut: 'active', configure: true }) }));
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await srvPret;
   await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });

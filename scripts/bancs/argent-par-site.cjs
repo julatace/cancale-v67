@@ -123,7 +123,8 @@ async function page(b, T, opts = {}) {
     const lk = /id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  // (28 déc., bancs v18) Depuis le 27 déc. (bd411fb6d6), Argent attend l'offre LUE (`mode=abonnement`) : la vraie forme, le propriétaire.
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r2.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true,"devices":1}' }));
   return { ctx, pg, errs };
 }
 const aller = async (pg, tab) => { await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); };
@@ -141,7 +142,9 @@ const lireVue = (pg, racine) => pg.evaluate((racine) => {
   const sites = [...R.querySelectorAll('[data-arg-site]')].filter(vis).map((e) => ({ site: e.getAttribute('data-arg-site'), ca: e.getAttribute('data-arg-site-ca'), net: e.getAttribute('data-arg-site-net'), sur: e.getAttribute('data-arg-site-sur'),
     porte: e.getAttribute('data-v2-porte') === 'prix', bouton: e.tagName === 'BUTTON', h: Math.round(e.getBoundingClientRect().height), texte: e.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | ') }));
   const rep = R.querySelector('[data-arg-repartition]');
-  const ventes = R.querySelector('[data-arg-graphe-ecrit]');
+  // (28 déc., v18 « Chiffres ») le total des ventes s'écrit dans le carré Vendu (plus de total écrit sous un graphique).
+  const ventes = R.querySelector('[data-arg-graphe-ecrit]') || document.querySelector('[data-q4-cle="vendu"] .q4-n');
+  const venduC = (document.querySelector('[data-q4-cle="vendu"]') || { getAttribute: () => null }).getAttribute('data-q4-c');
   // Les montants VISIBLES (hors « Pourquoi ? » replié, hors barres), pour P4.
   // Le héros (« Reçu », daté au VERSEMENT) est une autre notion que « Ventes » (datées à la VENTE) : il peut tomber sur le même
   // nombre quand tout est versé (c'est le cas de ce jeu à l'année) ; les montants comparés sont ceux de la liste et des sites.
@@ -151,7 +154,7 @@ const lireVue = (pg, racine) => pg.evaluate((racine) => {
   const montants = (tout.match(/−?\d{1,3}(?: \d{3})*(?:,\d{2})? €/g) || []).map((x) => x.replace(/^−/, ''));
   const comptes = [...R.querySelectorAll('[data-arg-compte]')].filter(vis).map((e) => ({ cle: e.getAttribute('data-arg-compte'), ca: e.getAttribute('data-arg-compte-ca'), net: e.getAttribute('data-arg-compte-net'), sur: e.getAttribute('data-arg-compte-sur'),
     h: Math.round(e.getBoundingClientRect().height), coupe: [...e.querySelectorAll('b')].some((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > e.getBoundingClientRect().right + 1), texte: e.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | ') }));
-  return { sites, comptes, ventes: ventes ? ventes.innerText.replace(/[\u00a0\u202f]/g, ' ') : null, base: !!R.querySelector('[data-arg-base="vente"]'), baseTexte: (R.querySelector('[data-arg-base="vente"]') || {}).textContent || '',
+  return { sites, comptes, venduC, ventes: ventes ? ventes.innerText.replace(/[\u00a0\u202f]/g, ' ') : null, base: !!R.querySelector('[data-arg-base="vente"]'), baseTexte: (R.querySelector('[data-arg-base="vente"]') || {}).textContent || '',
     heros: (R.querySelector('[data-arg-panneau="recu"], [data-arg-panneau="annee"]') || { innerText: '' }).innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | '),
     // (14 déc., chiffres-coherents) Reçu = vendu : la rangée « Reçu » est FONDUE dans le total du graphique (un nombre écrit une fois) ;
     // la marque cachée dit l'égalité, le total du graphique est le chiffre.
@@ -203,7 +206,8 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
         const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])), comptes: p.comptes ? Object.fromEntries(Object.entries(p.comptes).map(([m, o]) => [m, Object.keys(o)])) : null } : null; } catch (_) { return null; } });
         console.log('   publication', JSON.stringify(pub));
-        dit(!!pub && Number(pub.v) === 3, 'la publication de Ventes passe en v: 3', JSON.stringify(pub));
+        // (28 déc.) v4 depuis le 14 déc. (6fa35fb1ff : + `versees`, au jour du versement) : la même règle, la version courante.
+        dit(!!pub && Number(pub.v) === 4, 'la publication de Ventes passe en v: 4', JSON.stringify(pub));
         const tel = T.vp.width < 760;
         // P5 : la place de la liste, mesurée à chaque image pendant le chargement d'Argent.
         await pg.addInitScript(() => {});
@@ -241,9 +245,14 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
           dit(s.Leboncoin && s.Leboncoin.ca === '4700' && s.Leboncoin.net === '' && /bénéfice —/.test(s.Leboncoin.texte), 'P1 · Leboncoin : 47 €, « bénéfice — » (aucun prix d’achat, jamais 0)', s.Leboncoin && s.Leboncoin.texte);
           const somme = (V ? V.sites : []).reduce((t, x) => t + Number(x.ca), 0);
           const ventesTxt = V && V.ventes ? V.ventes.replace(/\s+/g, ' ') : '';
-          dit(sommeOk(V) && somme === 52480 && /524,80 €|525 €/.test(ventesTxt), 'P1 · la somme des sites = le total écrit du graphique (524,80 €)', `${somme} · ${ventesTxt}`);
+          dit(sommeOk(V) && somme === 52480 && V.venduC === '52480' && /524,80 €|525 €/.test(ventesTxt), 'P1 · la somme des sites = le carré Vendu, écrit ET data-* (524,80 €)', `${somme} · ${ventesTxt}`);
           dit(s.Vinted && s.Vinted.porte && s.Vinted.bouton && s.Leboncoin.porte, 'P2 · un site aux prix manquants est la porte de la saisie', s.Vinted && `${s.Vinted.porte} ${s.Leboncoin && s.Leboncoin.porte}`);
-          dit(V && V.base && /finalisées/.test(V.baseTexte) && (/^Reçu/.test(V.heros) || V.recuFondu), 'P3 · la base est dite : « Reçu » (au versement) — ou fondu quand reçu = vendu —, le graphique « Ventes finalisées en … »', V && `${V.heros} / ${V.baseTexte}`);
+          // P3 (28 déc., les quatre carrés « sans phrase ») : la base de chaque nombre est dite dans SA feuille — Vendu « au jour de la
+          // vente », Reçu « au jour où l'argent arrive » (finalisées) ; deux carrés, deux notions, jamais mêlées.
+          const base = async (cle) => { await pg.locator(`[data-q4-cle="${cle}"]`).first().click().catch(() => {}); await pg.waitForSelector(`[data-q4-liste="${cle}"] .q4-dit`, { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(300);
+            const t = await pg.evaluate((cle) => ((document.querySelector(`[data-q4-liste="${cle}"] .q4-dit`) || {}).textContent || ''), cle); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); return t; };
+          const bV = await base('vendu'), bR = await base('recu');
+          dit(/jour de la vente/.test(bV) && /finalisées/.test(bR) && /argent arrive/.test(bR), 'P3 · la base est dite : Vendu « au jour de la vente », Reçu « ventes finalisées, au jour où l’argent arrive »', `${bV} / ${bR}`);
           const dbl = V ? doublons(V.montants) : ['?'];
           dit(V && dbl.length === 0, 'P4 · Mois : aucun montant écrit deux fois', dbl.join(', ') + ' · ' + (V ? V.montants.join(' ; ') : ''));
           dit(V && !/encaiss/i.test(V.tout), 'P4 · jamais « encaissé »');
@@ -349,7 +358,10 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         console.log('   vue', JSON.stringify({ sites: V && V.sites.map((x) => x.texte), parSite: V && V.parSite, benef, montants: V && V.montants }));
         if (nom === 'sans prix') {
           dit(V && V.sites.length >= 2 && V.sites.every((x) => x.net === '' && /bénéfice —/.test(x.texte) && x.porte), 'aucun prix connu : chaque site « bénéfice — », porte de la saisie (jamais 0 €)', V && V.sites.map((x) => x.texte).join(' ; '));
-          dit(!!benef && /—/.test(benef) && /prix manquants/.test(benef) && !/\b0 €/.test(benef), 'aucun prix connu : le bénéfice en tête dit « — » et « N prix manquants »', benef);
+          // (28 déc., bancs v18) Depuis la refonte du 27 déc. (e528cd2702, v4-argent.css), à l'ordinateur le « — » du bénéfice inconnu cède la place
+          // à la porte pleine largeur « N prix manquants › » : aucun nombre écrit (ni 0 €), la raison et le geste dits. Au téléphone, le « — ».
+          const porteSeule = await pg.evaluate(() => { const h = document.querySelector('[data-arg-v4] [data-arg-heros][data-arg-heros-inconnu]'); const p = h && h.querySelector('.n-v4a-manque'); return !!(p && p.getBoundingClientRect().width > 0 && !(h.querySelector('[data-arg-heros-cents]') || {}).textContent); });
+          dit(!!benef && (/—/.test(benef) || porteSeule) && /prix manquants/.test(benef) && !/\b0 €/.test(benef) && !/\d,\d\d €/.test(benef.split('|').slice(0, 3).join('|')), 'aucun prix connu : le bénéfice en tête dit « — » (ou, à l’ordinateur, sa seule porte) et « N prix manquants », aucun montant', benef);
           dit(V && !/≥ 0 €/.test(V.tout) && /Achats —/.test(V.tout.replace(/\s+/g, ' ')), 'aucun prix connu : Achats « — », jamais « ≥ 0 € » (au moins 0 ne se dit jamais)', V && (V.tout.match(/Achats[^€—]*[€—]/) || [''])[0]);
         } else {
           dit(V && V.parSite === 'un' && V.sites.length === 0, 'une seule plateforme : pas de « Par site » (ses chiffres seraient ceux de Ventes et Bénéfice)', V && V.parSite);

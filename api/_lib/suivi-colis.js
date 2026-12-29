@@ -192,14 +192,26 @@ export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false,
 // CONVERSATION (une identité), et seulement quand UN seul achat lu (`achats` : { transaction_id,
 // conversation_id }) la porte. Sans conversation (les 3 avis rangés le 15 nov.), il n'écarte rien : jamais
 // par le titre ni par la date (§5). `achats` pas lus ⇒ les avis ne comptent pas (pas su).
-export function txAchatsEnRetour(bords, { demandes = null, achats = null } = {}) {
+// (27 déc., audit : « un retour d'achat terminé reste à renvoyer pour toujours ») LE RETOUR EST CLOS : la commande est FINALISÉE ou ANNULÉE dans une liste
+// lue APRÈS l'avis (ou le bordereau) — il s'est arrangé avec le vendeur. `luMs` : l'heure de cette lecture ; pas sue, ou plus ancienne ⇒ rien n'est clos.
+const COMMANDE_CLOSE = /finalis|completed|annul[ée]|cancel/i;
+export function retourClos(o, recuLe, luMs) {
+  if (!o || RETOUR_OUVERT.test(String(o.status || ''))) return false;
+  if (!COMMANDE_CLOSE.test(String(o.status || '')) && String(o.transaction_user_status || '') !== 'completed') return false;
+  const r = typeof recuLe === 'number' ? recuLe : Date.parse(String(recuLe || ''));
+  return Number.isFinite(luMs) && luMs > 0 && Number.isFinite(r) && luMs > r;
+}
+// `luDe(achat)` : l'heure de lecture de SA liste ; `regles` : { [clé de carte]: iso }, les retours qu'il a dits réglés (« r:{n°} », « d:{avis} »).
+export function txAchatsEnRetour(bords, { demandes = null, achats = null, luDe = null, regles = null } = {}) {
   if (!Array.isArray(bords)) return null;
-  const out = new Set();
+  const out = new Set(), R = regles && typeof regles === 'object' ? regles : {};
+  const parTx = new Map((Array.isArray(achats) ? achats : []).map((o) => [String((o && o.transaction_id) == null ? '' : o.transaction_id), o]));
+  const fini = (tx, recuLe) => !!(luDe && parTx.has(tx) && retourClos(parTx.get(tx), recuLe, luDe(parTx.get(tx))));
   for (const b of bords) {
     if (!b || String(b.sens || '').toLowerCase() === 'vente') continue;
     const v = b.transaction != null ? b.transaction : b.tx;
     const tx = String(v == null ? '' : v).trim();
-    if (/^\d{3,20}$/.test(tx)) out.add(tx);
+    if (/^\d{3,20}$/.test(tx) && !R['r:' + tx] && !fini(tx, b.at || b.receivedAt)) out.add(tx);
   }
   if (Array.isArray(demandes) && Array.isArray(achats)) {
     const parConv = new Map();
@@ -214,7 +226,7 @@ export function txAchatsEnRetour(bords, { demandes = null, achats = null } = {})
       if (!d || String(d.sens || '').toLowerCase() === 'vente') continue;
       const c = String(d.conv == null ? '' : d.conv).trim().toLowerCase();
       const txs = c ? parConv.get(c) : null;
-      if (txs && txs.size === 1) out.add([...txs][0]);
+      if (txs && txs.size === 1 && !R['d:' + String(d.id || '')] && !R['r:' + [...txs][0]] && !fini([...txs][0], d.recuLe)) out.add([...txs][0]);
     }
   }
   return out;

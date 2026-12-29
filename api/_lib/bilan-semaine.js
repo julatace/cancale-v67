@@ -46,6 +46,8 @@ import { versementsDuReleveVerifies, porterVerifReleve } from '../../src/verseme
 // (11 nov., saisie rapide) « Vendu ailleurs » : LA règle de l'app (src/venteAilleurs.js), importée telle quelle.
 import { ventesAilleursPour } from '../../src/venteAilleurs.js';
 import { excluAutreDe } from './comptes-exclus.js';
+import { numerosVendusSitesServeur, avecDatesLbcServeur } from './ventes-ailleurs-sites.js';   // (27 déc.) les mêmes ventes que l'app
+import { estPersoDe } from '../../src/ventePersonnelle.js';
 // (21 nov., lot personnel-compta) Le rôle des comptes Vinted : LA règle de l'app (src/rolesComptes.js), importée telle
 // quelle — un compte PERSONNEL sort des totaux comme un compte écarté (`comptesHorsTotaux`), jamais une copie à la main.
 import { comptesHorsTotaux } from '../../src/rolesComptes.js';
@@ -180,7 +182,7 @@ export function calculerBilan(e) {
   // Une vente Leboncoin captée AVANT le lundi existait déjà : elle ne peut pas
   // être de cette semaine. On ne garde que les autres — la règle reste celle de
   // l'app, ce n'est qu'un tri sur la date de capture.
-  const lbc = (e.lbc || []).filter((v) => !(Date.parse((v && v.at) || '') < debut));
+  const lbc = (avecDatesLbcServeur(e.lbc, e.datesLbc) || []).filter((v) => !(Date.parse((v && v.at) || '') < debut));
   const ebay = e.ebay || [];
   const cachee = vintedLisible ? (o) => e.masquesTx.has(String(o && o.transaction_id)) || compteEcarte(o && o._acc && o._acc.vinted_user_id, horsTotaux, e.panneau, e.regle) : () => false;
 
@@ -190,7 +192,8 @@ export function calculerBilan(e) {
   const excluAutre = excluAutreDe(e.exclusAutres, e.regle);
   // (11 nov., saisie rapide) Les ventes « vendu ailleurs » (main propre…) : `decisions` = `vrm_cycle_decisions`,
   // `txItem` = transaction → annonce lue (une paire vendue AUSSI sur Vinted n'entre qu'une fois). Absent ⇒ aucune.
-  const main = e.decisions ? ventesAilleursPour(e.decisions, vinted, e.txItem || {}, classifyOrderStatus) : [];
+  const main = e.decisions ? ventesAilleursPour(e.decisions, vinted, e.txItem || {}, classifyOrderStatus,
+    numerosVendusSitesServeur({ ebay, vestiaire, lbc: e.lbc || [], liensLbc: e.liensLbc || {}, mk: e.numerotation || null })) : [];
   // (16 nov., lot ecrans-restes) Les ventes IMPORTÉES d'un autre outil (`vrm_ventes_importees`) : la même règle que
   // l'app (`importees` — une importée dont le n° est celui d'une vente lue ne compte pas deux fois ; sans date de
   // versement, « à dater »). `null` = ligne `main` illisible : nommé ; absent (un appelant d'avant) : aucune.
@@ -202,7 +205,13 @@ export function calculerBilan(e) {
   let n = 0, eur = 0, meilleure = null;
   // (8 nov.) La plus haute vente de la fenêtre (le bilan du MOIS la cite : son
   // montant, son site, son n° de transaction — jamais dans la réponse du cron).
-  for (const l of vf.lignes) if (dansSemaine(l.ts, debut, fin)) { n += 1; eur += l.eur; if (!meilleure || l.eur > meilleure.eur) meilleure = { eur: l.eur, plateforme: l.plateforme, tx: l.tx || '' }; }
+  // (28 déc., lot v18-mcp) + LA PART DE CHAQUE SITE : les MÊMES lignes, triées par `plateforme` (l'outil « ventes » de
+  // Claude, api/_lib/claude-mcp.js) — aucune règle de plus ; la somme des parts = `n` / `eur`.
+  const parPlateforme = {};
+  for (const l of vf.lignes) if (dansSemaine(l.ts, debut, fin)) {
+    n += 1; eur += l.eur; if (!meilleure || l.eur > meilleure.eur) meilleure = { eur: l.eur, plateforme: l.plateforme, tx: l.tx || '' };
+    const pp = parPlateforme[l.plateforme] || (parPlateforme[l.plateforme] = { n: 0, c: 0 }); pp.n += 1; pp.c += Math.round(l.eur * 100);
+  }
   const manqueVendu = [...manque];
   if (vf.sansDate) manqueVendu.push(`${vf.sansDate} vente${vf.sansDate > 1 ? 's' : ''} Leboncoin sans date`);
   manqueVendu.push(...phraseNc((vf.nonComptees || []).filter((x) => x.ts == null || dansSemaine(x.ts, debut, fin))));
@@ -213,13 +222,14 @@ export function calculerBilan(e) {
   // (9 déc.) La part eBay : les MÊMES lignes, triées (src/ebay/recapSemaine.js) ; eBay illisible ⇒ « pas su ».
   out.ebay = partEbaySemaine({ lignes: vf.lignes, nonComptees: vf.nonComptees, ebayLu: Array.isArray(e.ebay), debut, fin });
   out.vendu = { etat: manqueVendu.length ? 'partiel' : 'su', n, eur: Math.round(eur * 100) / 100, manque: manqueVendu, meilleure,
+    parPlateforme: Object.fromEntries(Object.entries(parPlateforme).map(([k, v]) => [k, { n: v.n, eur: v.c / 100 }])),
     comptesPasRelus, mailsVente, ...(vintedLisible ? {} : { vintedIllisible: true }) };
 
   // ── REÇU : `ventesDeclarables`, au jour du VERSEMENT ──
   if (e.versements == null && vintedLisible) {
     out.recu = { etat: 'pas-su', eur: 0, manque: ['dates de réception illisibles'] };
   } else {
-    const vd = ventesDeclarables({ vinted, lbc, ebay, vestiaire, exclu: vintedLisible ? (o) => compteEcarte(o && o._acc && o._acc.vinted_user_id, horsTotaux, e.panneau, e.regle) : undefined, excluAutre, versements: e.versements || {}, importees, main });
+    const vd = ventesDeclarables({ vinted, lbc, ebay, vestiaire, exclu: vintedLisible ? (o) => compteEcarte(o && o._acc && o._acc.vinted_user_id, horsTotaux, e.panneau, e.regle) : undefined, excluAutre, versements: e.versements || {}, importees, main, perso: estPersoDe(e.ventesPerso) || undefined });
     let r = 0;
     for (const l of vd.lignes) if (dansSemaine(l.ts, debut, fin)) r += l.eur;
     const manqueRecu = [...manque];

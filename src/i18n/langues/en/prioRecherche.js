@@ -46,6 +46,10 @@ export default {
     "one": "{n} from a personal account",
     "other": "{n} from a personal account"
   },
+  "prio.exclue.decote": {
+    "one": "{n} set aside",
+    "other": "{n} set aside"
+  },
   "prio.rienNePart": "Nothing is sent from here: the extension’s Relist workshop opens with these listings ticked, and you start it.",
   "prio.vide": "No listing online for {jours} d or more to relist.",
   "prio.videRecherche": "No listing in the list matches.",

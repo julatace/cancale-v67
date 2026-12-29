@@ -20,6 +20,8 @@
   .n-graphe-moyenne { stroke: var(--n-encre-2); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
   .n-graphe-ligne { fill: none; stroke: var(--n-graphe-ligne); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .n-graphe-point { fill: var(--n-graphe-ligne); }
+  /* (29 déc., revue) Un jour au bénéfice INCOMPLET (prix d'achat manquants, ventes pas comptées) : un rond creux sur la ligne. */
+  .n-graphe-point-partiel { fill: var(--n-carte, transparent); stroke: var(--n-graphe-ligne); stroke-width: 1.5; }
   .n-graphe-curseur { stroke: var(--n-encre-3); stroke-width: 1; opacity: .5; }
   .n-graphe-axe { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 6px; }
   .n-graphe-graduation { min-width: 0; overflow: visible; white-space: nowrap; text-align: center; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }

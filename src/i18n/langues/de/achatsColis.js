@@ -49,4 +49,18 @@ export default {
   "tableau.trier": "Sortieren",
   "tableau.trierPar": "Sortiert: {col}",
   "tableau.ordreEcran": "Nach Stelle, dann nach Datum",
+  // (28 déc., lot mailpreuve) Les preuves d'un colis à retirer et l'e-mail de chacune.
+  "mailpreuve.titre": "Nachweise",
+  "mailpreuve.voir": "E-Mail ansehen",
+  "mailpreuve.retour": "Zurück",
+  "mailpreuve.introuvable": "E-Mail nicht gefunden",
+  "mailpreuve.role.arrivee": "Am Abholpunkt angekommen",
+  "mailpreuve.role.code": "Abholcode",
+  "mailpreuve.role.fin": "Abgeholt",
+  "mailpreuve.role.renvoye": "Zurückgeschickt",
+  "mailpreuve.role.dernier": "Letzte E-Mail zu diesem Paket",
+  "mailpreuve.source.email": "E-Mail erhalten",
+  "mailpreuve.source.pasGarde": "E-Mail nicht gespeichert",
+  "mailpreuve.source.extension": "Von der Erweiterung auf Vinted gelesen",
+  "mailpreuve.source.sms": "Per SMS erhalten",
 };

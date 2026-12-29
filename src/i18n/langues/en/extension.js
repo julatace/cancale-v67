@@ -146,7 +146,7 @@ export default {
   "ext.raison.ouverture": "Vinted was just opened: starts at {heure}",
   "ext.raison.plafond": "{n} actions this hour, the maximum: resumes at {heure}",
   "ext.raison.places": "needs {places} free actions, {reste} left: resumes at {heure}",
-  "ext.raison.plafond-jour": "daily maximum reached: resumes tomorrow",
+  "ext.raison.plafond-jour": "{n} actions today, the maximum: resumes tomorrow at midnight",
   "ext.raison.non-identifie": "account not recognised yet",
   "ext.raison.site-ferme": "open {domaine} signed in as {compte}",
   "ext.raison.site-passu-ferme": "open {domaine} signed in as {compte}",

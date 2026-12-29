@@ -51,6 +51,8 @@ export default {
   "ia3.lit.preuve": "Photo {n} de l’annonce",
   "ia3.lit.pourquoi": "Seuls les faits lus par VRM sont écrits : annonce, défauts déclarés, suivi. Aucune promesse de remboursement. Rien n’est envoyé sans ton toucher.",
   "ia3.lit.utiliser": "Mettre dans ma réponse",
+  "ia3.lit.copie": "Copié : colle-le sur Vinted",
+  "ia3.lit.rate": "Sélectionne le texte pour le copier",
   "ia3.lit.pose": "Dans ta réponse",
   "ia3.pg.titre": "Publier {n} annonces",
   "ia3.pg.facon": "Comment publier",

@@ -280,7 +280,10 @@ async function auditer(S) {
     dit(accepts(f) === 0 && gr && gr.ok === false, 'J1 compte connecté illisible : `garde` refuse, aucun geste AUTOMATIQUE (« pas su » ne vaut pas « oui »)', JSON.stringify({ n: accepts(f), gr }));
     const g = fond({ vinted: () => ({ status: 200, body: { conversation: { id: 1, messages: [] } } }) });
     for (let i = 0; i < 26; i++) await g.envoyer({ from: 'vmr-bridge', action: 'exec', uid: UID, method: 'GET', endpoint: '/api/v2/conversations/' + (100 + i) }, { origin: 'https://vrm.center', url: 'https://vrm.center/' });
-    dit(g.j.vinted.length > 0 && g.j.vinted.length <= 20, 'J2 26 lectures de fil demandées par l’app : au plus 20 partent (budget de lecture 20/h)', `${g.j.vinted.length} lecture(s)`);
+    // 27 déc. (Julien : « Fais attention aux plafonds inutiles ») : une lecture qu'IL demande n'est plus refusée par le budget de fond — mais chacune passe
+    //   par la garde et y est comptée : 20 dans le commun, jamais plus, la suite dans le compte de ses clics.
+    const vl = g.store.vrmLectures || {}, commun = (vl[UID] || []).length, clics = (vl['cli' + UID] || []).length;
+    dit(g.j.vinted.length === 26 && commun === 20 && clics === 6, 'J2 26 lectures de fil demandées par l’app : toutes passées par la garde et comptées (20 dans le commun, jamais plus)', JSON.stringify({ n: g.j.vinted.length, commun, clics }));
     const h = fond();
     await h.ctx.storeWriteReq('www.vinted.fr', 'POST', '/api/v2/conversations/5/replies', JSON.stringify({ reply: { body: 'Bonjour Camille, mon 06 00 00 00 00' } }), null, 7);
     await h.ctx.storeWriteReq('www.vinted.fr', 'PUT', '/api/v2/users/111', JSON.stringify({ user: { real_name: 'Camille Inventée', birthday: '1990-01-01' } }), null, 7);
@@ -317,7 +320,7 @@ const MUTATIONS = {
   sans_delai: { f: 'bg', m: (s) => s.replace("headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`}, signal: signalDelai(SB_DELAI_LECTURE_MS) });", "headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`} });"), attendu: 'F1' },
   ecriture_sans_delai: { f: 'bg', m: (s) => s.replace("      signal: signalDelai(SB_DELAI_ECRITURE_MS),\n", ''), attendu: 'F2' },
   compte_lu_au_debut: { f: 'bg', m: (s) => s.replace("{ const encore = await activeAccountId(domain); if (!encore || String(encore) !== String(uid)) { noterDiag('moisson_compte_change'); return; } }", ''), attendu: 'G1' },
-  garde_credule: { f: 'bg', m: (s) => s.replace(`  if (!actif) return { ok: false, code: 'vinted-absent', error: "aucun compte Vinted lisible dans ce Chrome — VRM n'agit pas tout seul sans savoir quel compte est connecté" };\n`, ''), attendu: 'J1' },
+  garde_credule: { f: 'bg', m: (s) => s.replace(/  if \(!actif\) return \{ ok: false, code: 'vinted-absent', error: `aucun compte Vinted lisible dans ce Chrome — VRM n'agit pas tout seul sans savoir quel compte est connecté[^\n]*\n/, ''), attendu: 'J1' },
   lecture_hors_budget: { f: 'bg', m: (s) => s.replace("    const gl = await gardeLecture(msg.uid, acc, 'clic');\n    if (gl) return gl;\n", ''), attendu: 'J2' },
   reponse_rangee: { f: 'bg', m: (s) => s.replace('|\\/replies\\b|phone|verification|\\/users\\/\\d+\\/?$/i;', '/i;'), attendu: 'J3' },
   rechargement_aveugle: { f: 'popup', m: (s) => s.replace("  if (typeof code !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(code)) return 'pas-su';\n", ''), attendu: 'J4' },

@@ -3,6 +3,7 @@ import {etatColisDepuisTexte,conserverRetrait,retraitTenu,annonceArriveeFuture,c
 import { urlQrPropre } from './_lib/qr-retrait.js';
 import { marqueCompteMail } from './_lib/compte-mail-vu.js';   // (14 déc., lot comptes-par-mails)
 import { accuseEmail, empreinteEmail, idReceptionDeLigne, ID_RECEPTION_RE } from "./_lib/accuse-email.js";
+import { preuvesEmailLigne } from "./_lib/preuves-email-colis.js";   // (28 déc., mailpreuve)
 import { resumeClassement, texteBorne } from "./_lib/resume-email.js";
 import { listePieces } from "./_lib/boite-email.js";
 import { ligneHtml, idHtml } from "./_lib/email-html.js";
@@ -40,7 +41,6 @@ import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, 
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
 import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
-import { stampBordereau } from './_lib/stamp.js';
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
 import { transporteurDuPdf, champsPdf } from './_lib/transporteur-pdf.js';
 import { estEtiquetteEbay, lireEtiquetteEbay, idEtiquetteEbay, estEmailEbayAApprendre, formeEmailEbay, fusionFormesEbay, ID_FORMES_EMAIL_EBAY, indexSuivisEbay } from './_lib/ebay-livraison.js';
@@ -56,7 +56,7 @@ import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, reti
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
 import { sbCle } from './_lib/cle.js';
-import { numeroDuTitreApresCoupure, lireMarqueur, archiveDe, estArchive } from './_lib/numerotation.js';
+import { numeroDuTitreApresCoupure, lireMarqueur, archiveDe } from './_lib/numerotation.js';
 import { numerosDeVente, annoncesEbayParNumero, annoncesLbcParNumero, annoncesVcEnLigne, annoncesVintedParNumero, numerosRetiresEbay, numerosAnnonceLbc, numeroAnnonceEbay } from './_lib/double-vente.js';
 // (18 déc., vendue-retirer-partout) Vendu sur un site ⇒ à retirer sur les autres, dès l'e-mail (une notification par vente, la ligne que l'app joint).
 import { planVenduRetirer, notifVenduRetirer, entreeVenduEmail, venduEmailApres, LIGNE_VENDU_EMAIL } from './_lib/vendu-retirer.js';
@@ -133,6 +133,15 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KE
 // ⚠️ Certains services de réception fournissent DÉJÀ un `text` qui n'est que
 //    cette feuille de style (mesuré sur « Votre colis est entre de bonnes
 //    mains ») — d'où `texteUtile()` plus bas, qui choisit la meilleure source.
+// (29 déc., revue api) UN MONTANT EN EUROS PEUT AVOIR DES MILLIERS : « 1 250,00 € » écrit avec une espace insécable
+// ou fine (la forme de Vinted, `&nbsp;` entre chiffres gardé insécable par `htmlToText`) ou « 1.250,00 € ». L'ancien
+// `\d+[,.]\d{2}` n'en gardait que « 250,00 » : un faux chiffre rangé comme lu. Une espace ORDINAIRE n'est jamais un
+// séparateur de milliers : « … N°231 600,00 € » (le N° au bout du titre) n'est pas 231 600 €.
+const MONTANT_EUR = String.raw`(?:(?<!\d)\d{1,3}(?:[\u00A0\u202F.]\d{3})+|(?<!\d[\u00A0\u202F.])(?<!\d)\d+)[,.]\d{2}`;
+// Retire les séparateurs de milliers, garde la virgule ou le point décimal : « 1 250,00 » ⇒ « 1250,00 ».
+const sansMilliers = (x) => String(x || '').replace(/[\s\u00A0\u202F]/g, '').replace(/[.,](?=.*[.,])/g, '');
+const reMontant = (avant, apres, flags = '') => new RegExp(avant + '(' + MONTANT_EUR + ')' + apres, 'u' + flags);
+
 function htmlToText(html) {
   if (!html) return '';
   const t = String(html)
@@ -144,6 +153,8 @@ function htmlToText(html) {
     .replace(/<[^>]+>/g, ' ')
     // (23 oct.) Les entités (accents, apostrophes) se DÉCODENT au lieu de
     // devenir une espace — une règle partagée avec l'app (api/_lib/entites-html.js).
+    // (29 déc.) « 1&nbsp;250,00 € » : l'insécable ENTRE chiffres reste insécable (séparateur de milliers, voir MONTANT_EUR).
+    .replace(/(\d)&nbsp;(?=\d{3}(?!\d))/g, '$1\u00A0')
     .replace(/&nbsp;/g, ' ');
   return decoderEntitesHtml(t);
 }
@@ -539,13 +550,15 @@ function parseSaleEmail({ subject, text, html, attachments }) {
   const pseudoMatch = cleanBody.match(/(\S+)\s+a\s+achet/i);
   if (pseudoMatch) data.pseudo = pseudoMatch[1].trim();
 
-  const prixMatch = cleanBody.match(/(\d+[,.]\d{2})\s*€/);
-  if (prixMatch) data.prix = prixMatch[1].replace(',', '.');
+  const prixMatch = cleanBody.match(reMontant('', String.raw`\s*€`));
+  if (prixMatch) data.prix = sansMilliers(prixMatch[1]).replace(',', '.');
 
-  let designMatch = cleanBody.match(/a\s+achet[éeè]\s*\n?([\s\S]+?)\s*\n?\s*\d+[,.]\d{2}\s*€/i);
+  let designMatch = cleanBody.match(new RegExp(String.raw`a\s+achet[éeè]\s*\n?([\s\S]+?)\s*\n?\s*` + MONTANT_EUR + String.raw`\s*€`, 'iu'));
+  // Montant refusé (groupe douteux) : le titre se lit comme avant, sur le premier « 12,34 € ».
+  if (!designMatch) designMatch = cleanBody.match(/a\s+achet[éeè]\s*\n?([\s\S]+?)\s*\n?\s*\d+[,.]\d{2}\s*€/i);
   if (designMatch) data.designation = stripBrackets(designMatch[1].trim().replace(/\s+/g, ' '));
   if (!data.designation) {
-    const d2 = cleanBody.match(/a\s+achet[éeè]\s+(.+?)\s+\d+[,.]\d{2}\s*€/i);
+    const d2 = cleanBody.match(new RegExp(String.raw`a\s+achet[éeè]\s+(.+?)\s+` + MONTANT_EUR + String.raw`\s*€`, 'iu'));
     if (d2) data.designation = stripBrackets(d2[1].trim().replace(/\s+/g, ' '));
   }
 
@@ -921,6 +934,9 @@ export function familleConnue(subject, from) {
   if (/a ajout[ée] un nouvel article/i.test(s)) return "nouvel article d'un membre suivi";
   if (/Termes et conditions|Partagez votre exp[ée]rience avec Vinted/i.test(s)) return 'information de Vinted';
   if (/partag[ée] certaines donn[ée]es de votre compte Google/i.test(s)) return 'email de compte Vinted';
+  // (28 déc., mail-ebay) « Cet objet n'a pas encore été vendu ? Voici quelques idées » (eBay, 28 déc.) : un CONSEIL, le contraire
+  // d'une vente — une famille, jamais une vente ni une alerte (l'e-mail reste gardé). Cinq langues ; toute adresse d'eBay.
+  if (/@(?:[a-z0-9-]+\.)*ebay\.(?:com|fr|de|it|es|be|nl|at|ch|ie|pl|ca|co\.uk|com\.au)\b/i.test(f) && /n['’]a pas (?:encore )?[ée]t[ée] vendu|pas encore [ée]t[ée] vendu|pas encore vendu|invendu|not (?:yet )?(?:been )?sold|(?:hasn|haven|didn|isn)['’]?t (?:yet )?(?:been )?sold|unsold|noch nicht verkauft|nicht verkauft|unverkauft|non [èe] (?:ancora )?stat[oa] vendut|non (?:ancora )?vendut|invendut|no se ha vendido|a[uú]n no se ha vendido|todav[ií]a no se ha vendido|sin vender/i.test(s)) return 'conseil eBay (objet pas encore vendu)';
   // Une publicité seulement : un sujet qui parle d'une commande, d'une vente, d'un colis ou d'un paiement n'est jamais pris ici.
   if (/@reply\.ebay\./i.test(f) && !/commande|order|vendu|sold|achat|purchase|paiement|payment|colis|livraison|envoi|offre|offer|litige|retour/i.test(s)) return 'publicité eBay';
   if (/@(?:[a-z0-9-]+\.)*ebay\.com\b/i.test(f) && /\bAPIs?\b|Security Advisory|developer/i.test(s)) return 'programme développeur eBay';
@@ -1107,31 +1123,10 @@ async function signalerIncoherences(faits, url) {
   return nouvelles;
 }
 
-// Retrouve le N° d'une paire par le titre de l'annonce (annonces numérotées
-// de l'app, synchronisées). Refuse de deviner si deux annonces ont le même titre.
-async function findNumeroByTitle(title) {
-  if (!title) return '';
-  try {
-    const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const t = norm(title);
-    if (!t) return '';
-    const res = await fetchAvecDelai(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=data->vinted_annonce_numeros`), {
-      headers: { ...sbCle(SUPABASE_KEY) },
-    });
-    if (!res.ok) return '';
-    const rows = await res.json();
-    const map = (rows[0] && rows[0].vinted_annonce_numeros) || {};
-    // Une entrée par numéro, titre identique.
-    const byNum = new Map();
-    for (const e of Object.values(map)) { if (e && e.numero != null && norm(e.title) === t) byNum.set(String(e.numero), e); }
-    // (16 nov., H9 de la revue serveur) UN SEUL titre identique ⇒ ce N° ; plusieurs ⇒ RIEN.
-    // Le départage par TAILLE est retiré : « jamais par titre, marque, taille » (§2.4, §5) —
-    // deux paires au même titre et à la même pointure sont courantes, mieux vaut un blanc qu'un faux.
-    const cands = [...byNum.values()];
-    if (cands.length === 1) return String(cands[0].numero);
-    return '';
-  } catch (_) { return ''; }
-}
+// (28 déc., v18-rouges — §5) `findNumeroByTitle` (le N° d'une fiche au MÊME titre) est RETIRÉ : il rangeait dans
+// `email_bord_*.numero` un N° trouvé par ressemblance, et tamponnait avec lui une copie du PDF (`pdfTamponneB64`) que
+// personne ne lisait plus. Le N° d'un e-mail est celui qu'IL a écrit dans le titre (« … n12 »), jugé par `numeroDEmail` ;
+// sinon aucun — l'app et l'extension le retrouvent par IDENTITÉ (transaction → annonce → N°).
 
 // ── LE N° D'UN EMAIL, APRÈS LA REMISE À ZÉRO (migration 013) ───────────────
 // Le « nXXX » du titre n'est qu'une ressemblance, et après la coupure il peut
@@ -1140,7 +1135,6 @@ async function findNumeroByTitle(title) {
 // série, ou un numéro d'archive. Règle (`api/_lib/numerotation.js`, la même
 // que `numeroEmailAdmis` dans l'app) : retenu seulement s'il désigne une fiche
 // actuelle de la nouvelle série AU MÊME TITRE ; sinon gardé dans `numeroTitre`.
-// Le repli par titre (`findNumeroByTitle`) ne rend jamais un numéro d'archive.
 // Marqueur illisible ⇒ aucun numéro (pas su ne vaut pas « pas de coupure »).
 // Aucune remise à zéro ⇒ exactement comme avant.
 async function marqueurVendeur() {
@@ -1181,20 +1175,12 @@ async function fichesVendeur() {
     return f && typeof f === 'object' ? f : {};
   } catch (_) { return undefined; }
 }
-export async function numeroDEmail(numeroLu, titre, viaTitre) {
+export async function numeroDEmail(numeroLu, titre) {
   const mk = await marqueurVendeur();
   const arch = mk && typeof mk === 'object' ? archiveDe(mk) : '';
   const lu = String(numeroLu == null ? '' : numeroLu).trim();
-  let out;
-  if (mk === null || (mk !== undefined && !arch)) out = { numero: lu, numeroTitre: '' };
-  else out = numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});
-  if (!out.numero && viaTitre && mk !== undefined) {
-    const n = await findNumeroByTitle(viaTitre.title);
-    // `parTitre` : retrouvé par RESSEMBLANCE de titre, pas lu dans l'email. Bon
-    // pour tamponner un bordereau, jamais pour affirmer une double vente (§5).
-    if (n && !(arch && estArchive(n, arch))) { out.numero = n; out.parTitre = true; }
-  }
-  return out;
+  if (mk === null || (mk !== undefined && !arch)) return { numero: lu, numeroTitre: '' };
+  return numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});
 }
 
 // ── DOUBLE VENTE, APP FERMÉE (api/_lib/double-vente.js) ────────────────────
@@ -1225,7 +1211,22 @@ const objetJson = (v) => {
   if (v == null) return null;
   return typeof v === 'object' && !Array.isArray(v) ? v : undefined;
 };
-export async function lireAnnoncesAilleurs() {
+// (29 déc., revue api) UNE lecture par e-mail : le retrait eBay du serveur, la notification « vendu, retire-le » et la
+// double vente d'un même e-mail lisaient 2 à 3 fois les 12 familles (≈ 24 à 36 allers-retours). Gardée dans le magasin de
+// CETTE requête (`contexteVendeur`, un e-mail), par vendeur ; le journal du retrait eBay, lui, est RELU après un retrait
+// (`relireRetraitsEbay`). Sans magasin (un banc, un appel isolé) : lu comme avant.
+export function lireAnnoncesAilleurs() {
+  const st = contexteVendeur.getStore();
+  if (!st) return lireAnnoncesAilleursBrut();
+  const cle = String(proprietaireCourant() || '');
+  if (!st.annoncesAilleurs || st.annoncesAilleurs.cle !== cle) st.annoncesAilleurs = { cle, p: lireAnnoncesAilleursBrut() };
+  return st.annoncesAilleurs.p;
+}
+async function relireRetraitsEbay() {
+  const retL = await lirePagine('id=eq.ebay_retraits_auto&select=items:data->items');
+  return retL ? { items: retL[0] && Array.isArray(retL[0].items) ? retL[0].items : [] } : null;
+}
+async function lireAnnoncesAilleursBrut() {
   const cl = await baseCloisonnee();
   if (cl === null || (cl && !proprietaireCourant())) return { ebay: null, lbc: null, vc: null, vinted: null, retraitsEbay: null };
   const [mainL, reg, ebayL, lbcL, ventesL, comptesLbc, vcL, vcV, vL, vP, vS, retL] = await Promise.all([
@@ -1321,8 +1322,12 @@ export async function lireAnnoncesAilleurs() {
 // `v` : { site: 'vinted' | 'vestiaire', numeroLu, tx, uid, venteMs }. Toute panne se tait (l'app reprend à l'ouverture).
 async function lireTxnVinted(uid, tx) {
   if (!/^\d{1,15}$/.test(String(uid || '')) || !/^\d{3,20}$/.test(String(tx || ''))) return null;
+  // (29 déc., revue api) une fois par e-mail (retrait eBay puis notification) ; une lecture ratée n'est pas gardée.
+  const st = contexteVendeur.getStore(), cle = String(proprietaireCourant() || '') + ':' + uid + ':' + tx;
+  if (st && st.txnVinted && st.txnVinted.has(cle)) return st.txnVinted.get(cle);
   const rows = await lirePagine(`id=eq.harvest_${uid}_txn_${tx}&select=it:meta->>item_id,ti:meta->>status_title`);
   if (rows === null) return undefined;
+  if (st) { if (!st.txnVinted) st.txnVinted = new Map(); st.txnVinted.set(cle, rows[0] || null); }
   return rows[0] || null;
 }
 export async function retirerDEbayServeur(v, deps = {}) {
@@ -1381,7 +1386,9 @@ async function notifierVenduRetirer(v) {
     if (!owner || owner === PROPRIETAIRE_NEUTRE) return null;   // quarantaine : jamais au nom de personne
     let numeros = numerosDeVente(v.numeroLu);
     if (!numeros.length) return null;
-    const lu = await lireAnnoncesAilleurs();
+    // Le journal du retrait eBay est RELU (le retrait du serveur vient peut-être d'y écrire) ; le reste, lu une fois par e-mail.
+    const lu0 = await lireAnnoncesAilleurs();
+    const lu = { ...lu0, retraitsEbay: lu0.retraitsEbay === null && lu0.ebay === null && lu0.vinted === null ? null : await relireRetraitsEbay() };
     const venduSur = ['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(v.venduSur) ? v.venduSur : 'vinted';
     let prouve = venduSur !== 'vinted' && v.prouve === true;
     if (venduSur === 'vinted' && lu.fiches !== undefined) {
@@ -3267,6 +3274,7 @@ export async function traiterEmail(req, res) {
         type: 'retour-demande', sens: lu.sens, subject: court(subject, 300), article: lu.article, limiteJour: lu.limiteJour, limiteIso: lu.limiteIso,
         conv: lu.conv || '', account: acc.login || '', uid: acc.uid || '', receivedAt: now } }]);
       if (ok) try { await pushOnce({ title: '↩️ Retour à renvoyer', body: `${lu.article ? court(lu.article, 50) + ' · ' : ''}avant le ${lu.limiteJour.split('-').reverse().slice(0, 2).join('/')} — le bordereau arrive par e-mail`,
+        redaction: { sorte: 'retourARenvoyer', article: lu.article || '', limite: lu.limiteJour || '' },   // (29 déc.) dans sa langue
         tag: `retourdemande-${id}`, url: DESTINATIONS.achat({}) }, 'colis'); } catch (_) {}
       await logEmail({ type: 'retour-demande', subject, from: mail.from, article: lu.article });
       await repondre(res, 200, { ok: true, type: 'retour-demande', id, sens: lu.sens, limiteJour: lu.limiteJour });
@@ -3460,7 +3468,7 @@ export async function traiterEmail(req, res) {
         const ligne = ligneAnnulation(an, { tx: v.tx, uid: v.uid || uid, emailAt, recuLe: now, messageId: mail.messageId, account: acc.login || '' });
         const ecrit = await modifierCas(rowId, (cur) => (cur && String(cur.tx) === v.tx ? undefined : ligne));
         if (ecrit === null) { await ko503(); return; }
-        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
+        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", redaction: { sorte: 'venteAnnulee', article: an.titre || '' }, tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
         await logEmail({ type: 'vente-annulee', subject, from: mail.from, transaction: v.tx, account: acc.login || '' });
         await repondre(res, 200, { ok: true, type: 'vente-annulee', transaction: v.tx, conv: c, ligne: rowId, deja: ecrit === false });
         return;
@@ -3500,7 +3508,7 @@ export async function traiterEmail(req, res) {
         const retire = !!(prev && prev.status === 'delivered');
         const st = contexteVendeur.getStore();
         const recu = (st && st.reception && Array.isArray(st.reception.adresses) && st.reception.adresses.length) ? st.reception.adresses : adresses;
-        const ok = await supabaseUpsert([{ id: rowId, data: ligneArrivee(arr, { cleLigne: rowId, subject, emailAt: dateDeLEmail(corpsBrut) || now, recuLe: now, prev, account: acc.login || '', recuSur: recu }) }]);
+        const ok = await supabaseUpsert([{ id: rowId, data: ligneArrivee(arr, { cleLigne: rowId, subject, emailAt: dateDeLEmail(corpsBrut) || now, recuLe: now, prev, account: acc.login || '', recuSur: recu, emailId: idReceptionDeLigne(st, proprietaireCourant()) }) }]);
         if (!ok) { await repondre(res, 503, { ok: false, erreur: 'base-injoignable' }); return; }
         // (3 nov.) Sonne SEULEMENT la consigne qui porte son CODE (« t'attend ici …
         // Utilise le code X ») — partagé avec l'e-mail du transporteur par la clé du
@@ -3569,6 +3577,8 @@ export async function traiterEmail(req, res) {
       // (22 déc., lot emails-ia) Le code tel que CET e-mail l'écrit (lu par les règles), avant que la ligne d'avant ne
       // complète quoi que ce soit : la vérification de cohérence le compare à celui déjà rangé pour le même colis.
       const codeDeCetEmail = track.code || null;
+      // (28 déc., mailpreuve) L'état que CET e-mail dit, avant que la ligne d'avant ne le complète : il pose (ou non) sa preuve.
+      const statutDeCetEmail = track.status;
       const rowId = `email_track_${carrier}_${track.suivi || (txLu && !(track.sansSuivi && track.code) ? `tx${txLu}` : shortHash(track.sansSuivi && track.code ? `${subject}|${track.code}` : subject))}`;
       // Le même colis passe par plusieurs emails (transit → à retirer → livré).
       // Le QR/code/lieu n'arrivent qu'à l'étape « à retirer » : on les GARDE si un
@@ -3688,6 +3698,9 @@ export async function traiterEmail(req, res) {
         ...((() => { const id = idReceptionDeLigne(contexteVendeur.getStore(), proprietaireCourant());
           if (id) return { emailRecu: id };
           return (prevLigne && ID_RECEPTION_RE.test(String(prevLigne.emailRecu || ''))) ? { emailRecu: prevLigne.emailRecu } : {}; })()),
+        // (28 déc., Julien : « le lien du mail qui a permis de voir que c'était bien ça ») L'e-mail de CHAQUE preuve — arrivée, code,
+        // fin — par SON identité (api/_lib/preuves-email-colis.js) ; « Voir l'e-mail » dans le détail du colis à retirer.
+        ...preuvesEmailLigne({ id: idReceptionDeLigne(contexteVendeur.getStore(), proprietaireCourant()), prev: prevLigne, statutEmail: statutDeCetEmail, statut: track.status, codeEmail: codeDeCetEmail, code: track.code || null }),
         account: acc.login || '',
         // (23 oct.) L'ADRESSE DE RÉCEPTION quand aucun compte n'est reconnu :
         // mesuré, le Mondial Relay du 21 octobre est arrivé le 21 sur une adresse
@@ -3792,7 +3805,7 @@ export async function traiterEmail(req, res) {
       if (colisPerdu(subject)) try {
         const art = (String(subject).split(/\s[—–-]\s/).slice(1).join(' — ') || '').trim();
         const conv = conversationVinted(mail);
-        await pushOnce({ title: `⚠️ Colis peut-être perdu${art ? ` · ${court(art, 50)}` : ''}`, body: 'Vinted te demande une action : ouvre la conversation.',
+        await pushOnce({ title: `⚠️ Colis peut-être perdu${art ? ` · ${court(art, 50)}` : ''}`, body: 'Vinted te demande une action : ouvre la conversation.', redaction: { sorte: 'colisPerdu', article: art || '' },
           tag: `perdu-${conv || shortHash(subject)}`, url: DESTINATIONS.message({ conv }) }, 'action');
       } catch (_) {}
       // (15 nov., lot retours-suivi) « Retour déposé · <article> » au premier fait (sauf s'il a touché « Déposé »
@@ -3824,14 +3837,11 @@ export async function traiterEmail(req, res) {
       if (!data) { await garderInconnu(corpsBrut, mail, 'reconnu bordereau, analyse impossible', 'bordereau', true);
         await repondre(res, 200, { ok: false, type: 'bordereau', error: 'parse échec', garde: true }); return; }
       const pdf = (mail.attachments || []).find(a => /application\/pdf/i.test(a.contentType || '') || /\.pdf$/i.test(a.filename || ''));
-      // N° absent du titre de l'annonce ? On le retrouve dans les annonces
-      // numérotées de l'app (correspondance de titre, jamais si ambigu).
+      // Le N° qu'IL a écrit dans le titre de l'annonce (« … n12 »), jugé après la remise à zéro. Aucun N° écrit ⇒ aucun :
+      // jamais un N° retrouvé par ressemblance de titre (§5) ; l'app et l'extension le retrouvent par identité.
       let numeroLu = '';
-      { const jn = await numeroDEmail(data.numero, data.article, { title: data.modele || data.article, size: data.taille });
-        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; numeroLu = jn.parTitre ? '' : jn.numero; }
-      // Tamponnage AUTOMATIQUE : N° + titre imprimés sur le PDF à l'emplacement
-      // mémorisé pour ce format d'étiquette (réglé une fois dans l'app).
-      let pdfTamponneB64 = null, posKnown = false;
+      { const jn = await numeroDEmail(data.numero, data.article);
+        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; numeroLu = jn.numero; }
       // (9 nov.) LE TRANSPORTEUR ÉCRIT SUR L'ÉTIQUETTE (le PDF de CETTE transaction) : un seul
       // nom ⇒ sa clé, deux ⇒ rien ; un n° gardé seulement s'il a la forme propre de CE
       // transporteur. Rangé en SCALAIRES (⇒ meta) : le PDF n'est plus jamais relu pour ça.
@@ -3840,22 +3850,13 @@ export async function traiterEmail(req, res) {
       if (pdf) { lu = await transporteurDuPdf(pdf.contentB64); Object.assign(data, champsPdf(lu)); }
       // Un bordereau sans n° dans l'e-mail : celui de l'étiquette (même transaction, forme propre).
       if (lu && lu.s && !String(data.suivi || '').trim()) { data.suivi = lu.s; data.suiviSource = 'pdf'; }
-      if (pdf) {
-        try {
-          const rf = await fetchAvecDelai(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=data->vinted_bordereau_formats`), {
-            headers: { ...sbCle(SUPABASE_KEY) },
-          });
-          const rfRows = rf.ok ? await rf.json() : [];
-          const formats = (rfRows[0] && rfRows[0].vinted_bordereau_formats) || {};
-          const st = await stampBordereau(pdf.contentB64, data.numero, data.modele || data.article || '', formats);
-          pdfTamponneB64 = st.b64; posKnown = st.posKnown;
-        } catch (_) { /* PDF récalcitrant → tamponnage manuel dans l'app */ }
-      }
+      // (28 déc.) Plus de copie tamponnée par le serveur (`pdfTamponneB64`) : l'impression tamponne le PDF d'origine, au moment
+      // d'imprimer, avec le N° trouvé par identité (l'app, l'extension).
       const row = {
         id: `email_bord_${data.transaction}`,
         data: { type: 'bordereau', ...data, account: acc.login || '', uid: acc.uid || '',
           pdfB64: pdf ? pdf.contentB64 : null, filename: pdf ? pdf.filename : null,
-          pdfTamponneB64, posKnown, receivedAt: now },
+          receivedAt: now },
       };
       // (11 nov., robustesse) UN 2e E-MAIL SANS PIÈCE JOINTE N'EFFACE JAMAIS UN PDF
       // DÉJÀ RANGÉ. L'upsert remplace `data` en entier : une copie transférée ou un
@@ -3869,14 +3870,14 @@ export async function traiterEmail(req, res) {
       else if (!pdfDeja) await supabaseUpsert([row]);
       // Notif push : bordereau prêt = colis à expédier.
       // (8 nov.) La notification ne nomme que le N° LU dans l'e-mail (écrit par lui dans le titre) —
-      // jamais celui retrouvé par ressemblance de titre (`parTitre`) : 50 paires au même titre, un
+      // jamais un N° retrouvé par ressemblance de titre : 50 paires au même titre, un
       // seul N° serait le bon (src/bordereauVenteEmail.js). L'app tamponne par identité.
-      try { await pushOnce({ ...texteBordereau({ modele: data.modele, numero: numeroLu, tamponne: !!pdfTamponneB64, dateLimite: data.dateLimite }), tag: `bord-${data.transaction}`, url: DESTINATIONS.colis({ tx: data.transaction }), evt: 'bordereau', site: 'vinted' }, 'expedier'); } catch (_) {}
+      try { await pushOnce({ ...texteBordereau({ modele: data.modele, numero: numeroLu, dateLimite: data.dateLimite }), tag: `bord-${data.transaction}`, url: DESTINATIONS.colis({ tx: data.transaction }), evt: 'bordereau', site: 'vinted' }, 'expedier'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
       await notifierDoubleVente(numeroLu, data.modele || data.article, 'vinted', { tx: data.transaction, uid: acc.uid || '', cle: /^\d{3,20}$/.test(String(data.transaction || '')) ? 'vinted-' + data.transaction : '' });
-      { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { parTitre: !!(data.numero && !numeroLu), article: data.modele || data.article }; }
-      await logEmail({ type: 'bordereau', subject, from: mail.from, numero: data.numero, transaction: data.transaction, tamponne: !!pdfTamponneB64 });
-      await repondre(res, 200, { ok: true, type: 'bordereau', transaction: data.transaction, numero: data.numero, pdf: !!pdf, tamponne: !!pdfTamponneB64 });
+      { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: data.modele || data.article }; }
+      await logEmail({ type: 'bordereau', subject, from: mail.from, numero: data.numero, transaction: data.transaction });
+      await repondre(res, 200, { ok: true, type: 'bordereau', transaction: data.transaction, numero: data.numero, pdf: !!pdf });
       return;
     }
 
@@ -3913,9 +3914,10 @@ export async function traiterEmail(req, res) {
       // recours le plus gros montant € de l'email (le crédit) — avant ce
       // correctif, beaucoup d'emails de finalisation ressortaient à 0 € et
       // faussaient le total « encaissé ».
-      let montant = (finText.match(/vir[ée]\s+sur\s+ton\s+compte(?:\s+vinted)?\s*:?\s*(\d+[,.]\d{2})\s*€/i) || [])[1] || '';
-      if (!montant) montant = (finText.match(/(\d+[,.]\d{2})\s*€\s*(?:ont|a)?\s*(?:[ée]t[ée]\s+)?(?:vir[ée]s?|ajout[ée]s?|cr[ée]dit[ée]s?|re[çc]us?)/i) || [])[1] || '';
-      if (!montant) montant = (finText.match(/(?:re[çc]u|ajout[ée]s?|cr[ée]dit[ée]s?|porte-monnaie|solde|gagn[ée])[^€\d]{0,40}(\d+[,.]\d{2})\s*€/i) || [])[1] || '';
+      let montant = (finText.match(reMontant(String.raw`vir[ée]\s+sur\s+ton\s+compte(?:\s+vinted)?\s*:?\s*`, String.raw`\s*€`, 'i')) || [])[1] || '';
+      if (!montant) montant = (finText.match(reMontant('', String.raw`\s*€\s*(?:ont|a)?\s*(?:[ée]t[ée]\s+)?(?:vir[ée]s?|ajout[ée]s?|cr[ée]dit[ée]s?|re[çc]us?)`, 'i')) || [])[1] || '';
+      if (!montant) montant = (finText.match(reMontant(String.raw`(?:re[çc]u|ajout[ée]s?|cr[ée]dit[ée]s?|porte-monnaie|solde|gagn[ée])[^€\d]{0,40}`, String.raw`\s*€`, 'i')) || [])[1] || '';
+      montant = sansMilliers(montant);
       // (16 nov., H29) PLUS DE « PLUS GROS MONTANT » : il pouvait être le prix de vente ou un total,
       // rangé comme le net viré. Aucune tournure reconnue ⇒ montant vide (« pas su ») et la ligne
       // le dit (`montantPasLu`) : jamais un chiffre deviné présenté comme lu.
@@ -3930,7 +3932,9 @@ export async function traiterEmail(req, res) {
       await supabaseUpsert([{ id: `email_final_${key}`, data: {
         type: 'finalisation', subject, article, montant, ...(montantPasLu ? { montantPasLu: true } : {}), numero, ...(jn.numeroTitre ? { numeroTitre: jn.numeroTitre } : {}),
         ...(ident.transaction ? { transaction: ident.transaction } : {}), ...(mail.messageId ? { messageId: String(mail.messageId).slice(0, 300) } : {}),
-        account: acc.login || '', uid: acc.uid || '', receivedAt: now,
+        // (29 déc., revue api) La date du VERSEMENT est celle de l'e-mail (sa date Gmail), pas l'heure du traitement :
+        // un e-mail rejoué (503) le 1er avril ne déplace plus en avril l'argent viré le 31 mars. `recuLe` = le traitement.
+        account: acc.login || '', uid: acc.uid || '', receivedAt: jourPourLireDates(corpsBrut, now), recuLe: now,
       } }]);
       // Notif push : l'argent arrive dans le porte-monnaie.
       if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({
@@ -3958,7 +3962,7 @@ export async function traiterEmail(req, res) {
     // (envoyés aussi au vendeur) sont retirés.
     const cotéVendeur = /vendu|a\s+achet[ée]\s+ton\s+article|pr[ée]pare\s+ta\s+commande|[àa]\s+exp[ée]dier|bordereau\s+d['’]envoi|ton\s+article/i.test(achText);
     if (!cotéVendeur && /(?:tu as|vous avez)\s+achet|merci pour (?:ton|votre) achat|confirmation d['']achat|(?:ton|votre)?\s*re[çc]u pour (?:la |ta |votre )?commande/i.test(achText)) {
-      const prix = (achText.match(/(\d+[,.]\d{2})\s*€/) || [])[1] || '';
+      const prix = sansMilliers((achText.match(reMontant('', String.raw`\s*€`)) || [])[1] || '');
       // ⚠️ LE TITRE DE L'ARTICLE N'EST PAS UN MORCEAU DE PHRASE.
       // L'ancienne 2e alternative rendait les deux-points FACULTATIFS
       // (`article\s*:?\s*`), donc n'importe quelle phrase contenant le mot
@@ -4002,8 +4006,13 @@ export async function traiterEmail(req, res) {
         (lu) => String(lu.s || '') === String(subject || '') && String(lu.tx || '') === String(transaction || ''));
       if (idAchat === undefined) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable' }); return; }
       const key = idAchat.slice('email_achat_'.length);
+      // (29 déc., revue achats) L'AUTHENTICITÉ du reçu, comme pour une vente : 'authentifie' / 'relais' / 'domaine' (domaine
+      // Vinted), 'imite', 'autre-site', 'inconnu' (aucun domaine Vinted). Le prix d'achat ne se pose SEUL que depuis un reçu
+      // venu de Vinted (src/prixAchatRecu.js `recuDeVinted`) ; un autre reste montré et proposé, jamais écrit sans son clic.
+      let expediteurAchat = 'inconnu';
+      try { const v = verdictExpediteurSite(mail.from, enteteAuthentification(corpsBrut), { sujet: subject, texte: corpsTexte }); expediteurAchat = v.site === 'vinted' ? String(v.verdict || 'inconnu') : (v.site ? 'autre-site' : 'inconnu'); } catch (_) { expediteurAchat = 'inconnu'; }
       await supabaseUpsert([{ id: `email_achat_${key}`, data: {
-        type: 'achat', subject, article, prix, transaction,
+        type: 'achat', subject, article, prix, transaction, expediteur: expediteurAchat,
         account: acc.login || '', uid: acc.uid || '',
         texte: corpsTexte.slice(0, 4000),
         pdfB64: pdfA ? pdfA.contentB64 : null, filename: pdfA ? pdfA.filename : null,
@@ -4024,7 +4033,9 @@ export async function traiterEmail(req, res) {
     }
 
     // 3) VENTE ("Ton article s'est vendu") → facture.
-    if (/vendu/i.test(subject) || /a\s+achet/i.test(corpsMetier)) {
+    // (28 déc., mail-ebay) « Cet objet n'a pas encore été vendu ? » (conseil d'eBay, `familleConnue`) n'est jamais une vente Vinted
+    // « illisible » : il va à sa famille plus bas, gardé, sans alerte.
+    if (!/^conseil eBay/.test(familleDuSujet || '') && (/vendu/i.test(subject) || /a\s+achet/i.test(corpsMetier))) {
       const data = parseSaleEmail(mail);
       // ⚠️ §5 « ON NE JETTE AUCUN EMAIL ». Un email RECONNU dont l'analyse
       //    échoue tombait ici sans être conservé nulle part : le jour où Vinted
@@ -4056,7 +4067,7 @@ export async function traiterEmail(req, res) {
       let expediteur = '';
       try { const v = verdictExpediteurSite(mail.from, enteteAuthentification(corpsBrut), { sujet: subject, texte: corpsTexte }); expediteur = v.site === 'vinted' ? String(v.verdict || '') : (v.site ? 'autre-site' : ''); } catch (_) { expediteur = ''; }
       const recue = (() => { const st = contexteVendeur.getStore(); const a = st && st.reception && Array.isArray(st.reception.adresses) ? st.reception.adresses : []; return a.length === 1 ? String(a[0]).toLowerCase().slice(0, 200) : ''; })();
-      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: now, ...(data.pro ? { expediteur, ...(recue ? { adresseReception: recue } : {}) } : {}) } }]);
+      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: jourPourLireDates(corpsBrut, now), recuLe: now, ...(data.pro ? { expediteur, ...(recue ? { adresseReception: recue } : {}) } : {}) } }]);
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
@@ -4259,7 +4270,7 @@ export async function traiterEmail(req, res) {
       const m = textAll.match(/(\S+)\s+a ajouté ton article\s*[«"“']?\s*(.+?)\s*[»"”']?\s+dans ses favoris/i);
       const qui = (m && m[1]) || '';
       const article = (m && m[2]) || '';
-      const prix = (textAll.match(/(\d+[,.]\d{2})\s*€/) || [])[1] || '';
+      const prix = sansMilliers((textAll.match(reMontant('', String.raw`\s*€`)) || [])[1] || '');
       const key = shortHash(subject + corpsTexte.slice(0, 200));
       try { await pushOnce({
         title: '❤️ Nouveau favori !',

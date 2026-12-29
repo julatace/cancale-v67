@@ -67,6 +67,7 @@ export default {
   "impr.retour.dont": {"one": "davon {n} Rücksendung", "other": "davon {n} Rücksendungen"},
   "impr.retour.pdfHaut": "RÜCKSENDUNG",
   "impr.retour.pdfBas": "Kauf zurückgeschickt · kein Verkauf",
+  "impr.offrePasLue": "Abo nicht gelesen: nur der Titel, ohne Nummer",
   "impr.retour.pdfPied": "VRM-Rücksendeetikett · du schickst einen Kauf zurück",
   "impr.retour.titreBouton": {"one": "+ {n} Rücksendeetikett (ein Kauf, den du zurückschickst), gestempelt RÜCKSENDUNG", "other": "+ {n} Rücksendeetiketten (Käufe, die du zurückschickst), gestempelt RÜCKSENDUNG"},
   "impr.raison.retourSansPdf": "Rücksendeetikett noch nicht da: öffne die E-Mail von Vinted",

@@ -91,7 +91,7 @@ export function libererCasesPartis({ slots, meubles, candidats, garder = {}, cle
 
 // Remettre (sur SON clic) un article sorti tout seul : dans SA case si elle
 // est encore libre et que le meuble existe ; sinon rien n'est posé (il choisit).
-// Rend { slots, remise: true | false, raison, vendu? }.
+// Rend { slots, remise: true | false, raison, code, vendu? } — `code` : la raison à traduire à l'écran (tr('stock.raison.' + code)), 29 déc.
 // (4 déc., sortis-remettre) Deux règles de plus :
 //   · un article VENDU et pas annulé (`vendus` : la preuve de vente, une vente annulée en sort) n'est JAMAIS remis :
 //     il est parti chez son acheteur, le remettre ferait un faux « chez toi » ; rien ne change (`vendu: true`) ;
@@ -103,15 +103,15 @@ export function peutRemettre(sorti, { vendus, cle = cleDefaut } = {}) {
 }
 export function remettreCase({ slots, meubles, sorti, vendus, cle = cleDefaut } = {}) {
   const k = cle(sorti && (sorti.cle || sorti.num));
-  if (!k || !slots) return { slots, remise: false, raison: 'numéro illisible' };
-  if (!peutRemettre(sorti, { vendus, cle })) return { slots, remise: false, vendu: true, raison: 'vendu, parti chez son acheteur' };
-  if (slots[k]) return { slots, remise: true, raison: 'déjà rangé' };
+  if (!k || !slots) return { slots, remise: false, raison: 'numéro illisible', code: 'illisible' };
+  if (!peutRemettre(sorti, { vendus, cle })) return { slots, remise: false, vendu: true, raison: 'vendu, parti chez son acheteur', code: 'vendu' };
+  if (slots[k]) return { slots, remise: true, raison: 'déjà rangé', code: 'dejaRange' };
   const m = (Array.isArray(meubles) ? meubles : []).find((x) => x && x.id != null && String(x.id) === String(sorti.meubleId));
-  if (!m) return { slots, remise: false, raison: 'le meuble n’existe plus' };
+  if (!m) return { slots, remise: false, raison: 'le meuble n’existe plus', code: 'meublePlus' };
   const i = Number(sorti.i);
-  if (!(Number.isInteger(i) && i >= 0 && i < (Number(m.cols) || 1) * (Number(m.rows) || 1))) return { slots, remise: false, raison: 'la case n’existe plus' };
+  if (!(Number.isInteger(i) && i >= 0 && i < (Number(m.cols) || 1) * (Number(m.rows) || 1))) return { slots, remise: false, raison: 'la case n’existe plus', code: 'casePlus' };
   const n = Object.keys(slots).filter((c) => slots[c] && String(slots[c].m) === String(m.id) && Number(slots[c].i) === i).length;
-  if (n >= placesCase(m, i)) return { slots, remise: false, raison: placesCase(m, i) ? 'sa case est prise' : 'sa case est hors service' };
+  if (n >= placesCase(m, i)) return { slots, remise: false, raison: placesCase(m, i) ? 'sa case est prise' : 'sa case est hors service', code: placesCase(m, i) ? 'casePrise' : 'caseHors' };
   return { slots: { ...slots, [k]: { m: m.id, i } }, remise: true, raison: '' };
 }
 
@@ -119,7 +119,7 @@ export function remettreCase({ slots, meubles, sorti, vendus, cle = cleDefaut } 
 // la sortie automatique (`auto: true`) ; la même pose que « Remettre » (SA case si elle a de la place, sinon rien n'est
 // posé), MÊME pour un article vendu — il a dit qu'il est chez lui. L'écran pose aussi `garder` : plus jamais sortie seule.
 export function annulerSortieSeule({ slots, meubles, sorti, cle = cleDefaut } = {}) {
-  if (!sorti || sorti.auto !== true) return { slots, remise: false, raison: 'pas une sortie automatique' };
+  if (!sorti || sorti.auto !== true) return { slots, remise: false, raison: 'pas une sortie automatique', code: 'pasAuto' };
   return remettreCase({ slots, meubles, sorti, vendus: null, cle });
 }
 

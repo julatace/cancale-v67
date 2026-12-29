@@ -158,7 +158,7 @@ function CaseSite({ l, x, coche, onCoche, resultat, vu, enCours, seul, saisie, o
     : x.raison === 'pas-de-numero' ? tr('partout.raison.numero')
     : x.raison === 'hors' ? tr('corr.hors', { site: NOM_PARTOUT[x.site] })
     : x.raison === 'manque' ? tr('partout.raison.manque', { n: bloquants.length })
-    : x.deja === null ? tr('partout.raison.passu', { site: NOM_PARTOUT[x.site] }) : '';
+    : x.deja === null ? tr(x.site === 'ebay' ? 'partout.raison.passu' : 'partout.raison.passuSite', { site: NOM_PARTOUT[x.site] }) : '';   // (29 déc.) seul eBay a une case
   // (15 nov.) eBay : SA catégorie (choisie parmi celles d'eBay), jamais « suggérée au départ ».
   const categorie = x.site === 'ebay' ? ((x.corr && texteFiche(x.corr)) || tr('corr.aChoisir'))
     : x.vocab && x.vocab.categorieQuand === 'sur-le-site' ? tr('partout.cat.site', { site: NOM_PARTOUT[x.site] })
@@ -318,7 +318,7 @@ export default function PublierPartout({ lignes: toutes, lecture = false, exclue
               <section key={l.id} className="vrm-pp-article" data-pp-article={l.id} data-pp-num={l.num}>
                 <header className="vrm-pp-article-tete">
                   <span className="vrm-pp-photo">{l.cover && Photo ? Photo(l.cover) : null}</span>
-                  <span className="vrm-pp-article-txt"><b>{l.num ? `N°${l.num}` : tr('partout.sansNumero')}</b><span>{l.titre || '—'}</span></span>
+                  <span className="vrm-pp-article-txt">{seul && l.num ? null : <b>{l.num ? `N°${l.num}` : tr('partout.sansNumero')}</b>}<span>{l.titre || '—'}</span></span>
                   <span className="vrm-pp-article-prix" data-pp-prix-vinted={l.prixSource == null ? '' : String(l.prixSource)}>{eur(l.prixSource)}</span>
                 </header>
                 {l.sites.some((x) => x.demandes.includes('prix')) ? (

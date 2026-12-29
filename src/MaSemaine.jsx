@@ -120,6 +120,11 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
   const periode = periodeCourte(M.lundi, M.dimanche);
   const brutPorte = c.brut && (c.brut.raison === 'achats' || (c.brut.n != null && c.brut.nCout != null && c.brut.nCout < c.brut.n));
   const d = M.dorment;
+  // (29 déc., revue) Toutes les ventes de la semaine sur eBay : la part eBay redirait le héros et « Ventes » (le même nombre deux
+  // fois) — elle ne paraît que si eBay est une PART du total (autres sites vendus, ou eBay pas lu / en partie).
+  const ebayTout = !!(M.ebay && M.ebay.etat === 'su' && c.ventes && c.ventes.valeur != null && c.ventes.valeur === M.ebay.ventes
+    && c.vendu && c.vendu.valeur != null && M.ebay.eur != null && Math.abs(Number(c.vendu.valeur) - Number(M.ebay.eur)) < 0.005);
+  const ebayPart = !!(M.ebay && M.ebay.etat !== 'rien' && !ebayTout);
   return (
     <div className="vrm-ms" data-ma-semaine={M.lundi} data-ms-en-cours={M.enCours ? '1' : '0'}>
       {entete}
@@ -168,7 +173,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           onClick={onNav ? () => onNav('annonces') : null}/>}
         {/* (15 déc., « Bilan du dimanche ») vendu, bénéfice brut, ce qui dort… puis les gestes de la semaine. */}
         <GestesSemaine gestes={M.gestes} onNav={onNav} Icone={Icone}/>
-        {M.ebay && M.ebay.etat !== 'rien' ? (
+        {ebayPart ? (
           // (9 déc.) La part eBay : seulement s'il y a des ventes eBay cette semaine (ou si eBay n'a pas été lu).
           <Widget cle="ebay" l={tr('eimp.semaine.titre')} t="eur" large
             x={M.ebay.etat === 'pas-su' || M.ebay.eur == null ? { valeur: null, hors: tr('eimp.semaine.pasLu') } : { valeur: M.ebay.eur, partiel: M.ebay.etat === 'partiel', manque: [] }}
@@ -190,7 +195,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
       </div>
       <Pourquoi attrs={{ 'data-ms-pourquoi': '' }}>
         <p className="vrm-ms-pied">{tr('ms17.pied')}</p>
-        {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
+        {ebayPart ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
       </Pourquoi>
     </div>
   );

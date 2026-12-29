@@ -49,6 +49,10 @@ export default {
     "one": "{n} with the same photo as another",
     "other": "{n} with the same photo as another"
   },
+  "eimp.raison.photosManquent": {
+    "one": "{n}: photos to read, open Vinted on the computer",
+    "other": "{n}: photos to read, open Vinted on the computer"
+  },
   "eimp.raison.sansPhoto": {
     "one": "{n} without a photo",
     "other": "{n} without a photo"

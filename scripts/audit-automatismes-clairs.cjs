@@ -139,9 +139,12 @@ async function verifier({ R: REG, sources, fond, textes }) {
   // ── C. Les défauts ne bougent pas ──────────────────────────────────────────────────────────────────────────
   const vide = (k, d) => d;
   const etats = Object.fromEntries(REG.AUTOMATISMES.map((a) => [a.cle, REG.etatAutomatisme(a, { load: vide, comptes })]));
-  const allumesDefaut = Object.entries(etats).filter(([k, e]) => e.actif === true && !['masquer', 'retirerLbc'].includes(k)).map(([k]) => k);
-  dit(!allumesDefaut.length && etats.retirerLbc.actif === true && etats.retirerVc.actif === false && etats.offres.actif === false && etats.baisse.actif === false,
-    'C1 sans réglage, tout est éteint (sauf « retirée partout » sur Leboncoin, allumé par défaut depuis le 9 déc.)', { allumesDefaut, retirerLbc: etats.retirerLbc, retirerVc: etats.retirerVc });
+  // (28 déc.) « Retrait sur eBay » est montré à côté des autres sites : SON défaut est celui du 9 déc. (`vrm_ebay_retrait_auto` absent =
+  // allumé, src/ecrans/Ebay.jsx) — aucun défaut ne change, il est seulement DIT ici.
+  const allumesDefaut = Object.entries(etats).filter(([k, e]) => e.actif === true && !['masquer', 'retirerLbc', 'retirerEbay'].includes(k)).map(([k]) => k);
+  dit(!allumesDefaut.length && etats.retirerLbc.actif === true && etats.retirerVc.actif === false && etats.retirerEbay.actif === true && etats.offres.actif === false && etats.baisse.actif === false
+    && REG.etatAutomatisme(REG.automatisme('retirerEbay'), { load: (k, d) => (k === 'vrm_ebay_retrait_auto' ? false : d), comptes }).actif === false,
+    'C1 sans réglage, tout est éteint (sauf « retirée partout » sur Leboncoin et le retrait eBay, allumés par défaut depuis le 9 déc. ; SON « false » éteint eBay)', { allumesDefaut, retirerLbc: etats.retirerLbc, retirerVc: etats.retirerVc, retirerEbay: etats.retirerEbay });
   dit(REG.automatisme('masquer').sorte === 'fixe' && !REG.automatisme('masquer').reglage, 'C2 « masquer ailleurs » reste fixe (aucun réglage, aucun interrupteur : décision du 19 nov.)');
   const sv = REG.etatAutomatisme(REG.automatisme('favorisAuto'), { load: vide, comptes, serveur: {} });
   dit(sv.actif === null, 'C3 le mode automatique des favoris pas lu ⇒ « pas su », jamais « éteint »', sv);

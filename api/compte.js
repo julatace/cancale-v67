@@ -1,4 +1,6 @@
 import './_lib/sans-bruit.js';
+import { routeNumeroter } from './_lib/numeroter-serveur.js';   // (27 déc.) le N° dès la capture
+import { routeRisques, metaRisques, preuveRisques } from './_lib/risques.js';   // (27 déc.) le risque lié aux plateformes, accepté par une case à part
 import { etatChiffrement } from './_lib/ebay-jeton-chiffre.js';   // (24 déc., n° 71) l'état du chiffrement du jeton eBay
 import { plateformesOuvertes, plateformeOuverte, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import {routeProfilAvatar,routeAvatarPublic} from './_lib/profil-avatar.js';
@@ -112,7 +114,10 @@ import { traiterAppareils, lireJournal } from './_lib/securite-compte.js';
 import { verifierNouvelAppareil } from './_lib/appareil-nouveau.js';   // (10 nov., lot H)
 import { traiterAgenda } from './_lib/agenda-ics.js';
 import { traiterCatalogue, langueVisiteur, CSP_CATALOGUE } from './_lib/catalogue-prive.js';   // (14 nov., lot messages-achats-plus) le catalogue privé                 // (10 nov., lot H)
-import { traiterAidant } from './_lib/aidant-lien.js';   // (16 nov., lot partage-aidant) le stock en lecture seule pour un aidant sans compte
+import { traiterAidant } from './_lib/aidant-lien.js';
+// (28 déc., lot v18-mcp) « Brancher Claude » : l'OAuth 2.1 + PKCE du connecteur (api/_lib/claude-acces.js) ; le serveur MCP lui-même
+// est servi par api/ship-reminders.js (`?moment=mcp`), où vivent les lectures du bilan.
+import { metaRessource, metaServeur, inscrireClient, autoriser, voirDemande, accorder, jeton as jetonClaude, revoquer as revoquerClaude, connexionsVendeur, cleSignature as cleClaude } from './_lib/claude-acces.js';   // (16 nov., lot partage-aidant) le stock en lecture seule pour un aidant sans compte
 import { prendreDebit } from './_lib/debit-vendeur.js';
 import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
@@ -206,7 +211,8 @@ import { routeParcours } from './_lib/parcours-essai.js';   // (23 déc., accuei
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
-import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
+import { VERRE } from './_lib/mail-verre.js';   // (29 déc., revue api) le noir du kit pour la page de désinscription
+import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
@@ -917,6 +923,8 @@ export function preuveConsentement(session) {
     langue: ['fr', 'en', 'es', 'it', 'de'].includes(m.cgv_langue) ? m.cgv_langue : (['fr', 'en', 'es', 'it', 'de'].includes(o.locale) ? o.locale : null),
     le: iso(m.cgv_acceptees_le) || cree,
     acces_immediat_le: iso(m.acces_immediat_demande_le),
+    // (27 déc.) SON acceptation du risque lié aux plateformes (case à part, api/_lib/risques.js) ; absente ⇒ null, jamais devinée.
+    risques: preuveRisques(m),
     paye_le: cree,
   };
 }
@@ -933,6 +941,20 @@ async function rangerPreuveConsentement(owner, preuve) {
   } catch (_) { console.warn('[stripe] preuve du consentement non rangée en base (réseau) — elle reste chez Stripe.'); return false; }
 }
 
+// (27 déc.) Une lecture de service (`undefined` = pas su) et l'écriture d'UNE ligne `app_data` d'un vendeur (true · false).
+async function lireServiceJson(chemin) {
+  const S = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!S) return undefined;
+  try { const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${chemin}`, { headers: sbCle(S), signal: AbortSignal.timeout(8000) }); return r.ok ? await r.json() : undefined; } catch (_) { return undefined; }
+}
+async function ecrireLigneVendeur(owner, id, data) {
+  const S = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!S || !owner) return false;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ owner, id, data, updated_at: new Date().toISOString() }]), signal: AbortSignal.timeout(8000) });
+    return r.ok;
+  } catch (_) { return false; }
+}
 async function webhook(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret) return repondre(res, 503, { erreur: 'webhook non configuré' });
@@ -1383,7 +1405,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-27.12';   // (27 déc., version 12, audit serveur) l'IA en ligne : messages aux favoris et prix dits, avec ce qui est envoyé ; aucun prix, aucune durée ne change. (26 déc., version 11, claude/ro-offres) les NOMS des offres : Starter (9,99 €), Pro (19,99 €), Elite (24,99 €) ; 10 annonces IA de test par mois à 9,99 € (décisions de Julien). Les acceptations d’avant gardent leur version : rien n’y est réécrit.   // (24 déc., version 10, claude/retractation-24dec) rétractation et résiliation : accès immédiat demandé ⇒ dans les 14 jours, remboursement de la seule part non écoulée (L221-25) ; ensuite résiliation en fin de période, sans remboursement (décision de Julien du 24 déc.) ; + l'essai de 3 jours vaut pour les trois offres payantes (claude/essai-toutes-offres-24dec)  //   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
+const CGV_VERSION = '2026-12-27.13';   // (27 déc., version 13) article 9 « Les risques liés aux plateformes », accepté par une case à part au paiement ; aucun prix, aucune durée ne change.   // (27 déc., version 12, audit serveur) l'IA en ligne : messages aux favoris et prix dits, avec ce qui est envoyé ; aucun prix, aucune durée ne change. (26 déc., version 11, claude/ro-offres) les NOMS des offres : Starter (9,99 €), Pro (19,99 €), Elite (24,99 €) ; 10 annonces IA de test par mois à 9,99 € (décisions de Julien). Les acceptations d’avant gardent leur version : rien n’y est réécrit.   // (24 déc., version 10, claude/retractation-24dec) rétractation et résiliation : accès immédiat demandé ⇒ dans les 14 jours, remboursement de la seule part non écoulée (L221-25) ; ensuite résiliation en fin de période, sans remboursement (décision de Julien du 24 déc.) ; + l'essai de 3 jours vaut pour les trois offres payantes (claude/essai-toutes-offres-24dec)  //   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 // ⚠️⚠️ (24 déc., claude/retractation-24dec — Julien : « on ne fait pas de remboursement ; on peut juste résilier, et il
 //    s'arrête à la fin de la période » ; « tu fais comme eux ») LA CASE PORTE TROIS ÉLÉMENTS, chacun exigé par
@@ -1461,6 +1483,11 @@ async function checkout(req, res) {
   //    des 14 jours, ce qu'un abonnement mensuel n'est pas, et l'article 5 des
   //    CGV garde ce droit) : il reste, au prorata de la période écoulée.
   if (corps.accesImmediat !== true) return repondre(res, 400, { erreur: 'acces-immediat', message: "Coche « Je demande l'accès immédiat » avant de payer." });
+  // (27 déc., Julien : « quand elle prend le paiement, elle accepte bien de prendre les risques ») LE RISQUE LIÉ AUX PLATEFORMES :
+  // une case à elle, non précochée, exigée ICI (article 9 des CGV). `undefined` : un écran d'avant cette case ⇒ on dit le geste.
+  if (corps.risques !== true) return repondre(res, 400, { erreur: 'risques', message: corps.risques === undefined
+    ? (/^(chrome|moz)-extension:\/\//.test(String((req.headers && req.headers.origin) || '')) ? "Mets l'extension VRM à jour, ou abonne-toi sur vrm.center : rien n'a été prélevé." : "Recharge VRM pour voir la nouvelle case, puis paie : rien n'a été prélevé.")
+    : "Coche la case sur le risque pour tes comptes de vente avant de payer." });
   const accepteLe = new Date().toISOString();
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
@@ -1542,12 +1569,12 @@ async function checkout(req, res) {
     cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule`,
     client_reference_id: u.id,
     // (24 déc., retractation) La preuve du consentement : version des CGV, date, LANGUE de la case et identifiant de SON texte.
-    metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE },
+    metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE, ...metaRisques({ langue: langueStripe, le: accepteLe }) },
     subscription_data: {
       // (23 déc., prix gelé) `vrm_plan` : l'offre achetée, rangée sur l'abonnement. Si Julien change un jour le prix d'une offre
       // (clé de recherche transférée au nouveau prix), l'ancien prix perd sa clé : le plan se relit d'ici
       // (planDeLAbonnement), l'abonné garde SON prix ET son offre (audit-pause-abonnement, Z).
-      metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE,
+      metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE, ...metaRisques({ langue: langueStripe, le: accepteLe }),
         vrm_plan: veutExt ? PLAN_EXTENSION : (veutIll ? PLAN_ILLIMITE : PLAN_PRO),
         ...(plateformeSolo ? { [META_PLATEFORME]: plateformeSolo } : {}),
         ...(avecEssai ? { essai: ESSAI_METADONNEE, essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
@@ -2347,6 +2374,76 @@ async function comptable(req, res) {
 // (16 nov., lot partage-aidant) Le lien de l'aidant : `j` = le jeton (sans session, GET seulement, le stock
 // projeté, débit limité par adresse ET par jeton) ; sinon la session du vendeur (créer, publier, couper).
 // Règle : api/_lib/aidant-lien.js.
+// (28 déc., lot v18-mcp) « BRANCHER CLAUDE » — l'OAuth du connecteur. Étapes publiques (métadonnées, inscription, autorisation,
+// jeton, révocation : ce sont les serveurs de Claude qui appellent, sans session VRM) et étapes à SESSION (l'accord du vendeur,
+// SES connexions). Règle : api/_lib/claude-acces.js ; tenu par scripts/audit-claude-mcp.cjs.
+async function claudeOauth(req, res) {
+  const etape = String((req.query && req.query.etape) || '');
+  const m = req.method;
+  const cle = process.env.SUPABASE_SERVICE_KEY || '';
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const sig = cleClaude(process.env);
+  if (etape === 'ressource' || etape === 'serveur') {
+    if (m !== 'GET' && m !== 'HEAD') return repondre(res, 405, { error: 'method_not_allowed' });
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return repondre(res, 200, etape === 'ressource' ? metaRessource() : metaServeur());
+  }
+  if (!cle || !sig) return repondre(res, 503, { error: 'temporarily_unavailable' });
+  // Le corps : JSON (inscription, app) ou formulaire (jeton, révocation — RFC 6749). Illisible ⇒ 400.
+  const corpsDe = async () => {
+    const b = await corpsBrut(req);
+    const t = b && b.length ? b.toString('utf8') : '';
+    if (t.length > 20000) return null;
+    const type = String((req.headers && req.headers['content-type']) || '');
+    if (/application\/x-www-form-urlencoded/i.test(type)) return Object.fromEntries(new URLSearchParams(t));
+    if (!t) return {};
+    try { const o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; }
+  };
+  if (etape === 'inscrire') {
+    if (m !== 'POST') return repondre(res, 405, { error: 'method_not_allowed' });
+    const c = await corpsDe();
+    if (!c) return repondre(res, 400, { error: 'invalid_client_metadata' });
+    const r = inscrireClient(c, sig);
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'autoriser') {
+    if (m !== 'GET') return repondre(res, 405, { error: 'method_not_allowed' });
+    const r = autoriser(req.query || {}, sig);
+    if (r.status === 302) { res.setHeader('Location', r.location); res.status(302); return res.end(); }
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'jeton' || etape === 'revoquer') {
+    if (m !== 'POST') return repondre(res, 405, { error: 'method_not_allowed' });
+    const c = await corpsDe();
+    if (!c) return repondre(res, 400, { error: 'invalid_request' });
+    const r = etape === 'jeton' ? await jetonClaude({ base: SUPABASE_URL, cle, env: process.env, corps: c }) : await revoquerClaude({ base: SUPABASE_URL, cle, env: process.env, corps: c });
+    res.setHeader('Pragma', 'no-cache');
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'voir') {
+    if (m !== 'GET') return repondre(res, 405, { ok: false });
+    const r = voirDemande(String((req.query && req.query.d) || ''), sig);
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'accord' || etape === 'connexions') {
+    const user = await vendeurExige(req, res);
+    if (!user) return;
+    const corps = m === 'POST' ? await corpsDe() : null;
+    if (m === 'POST' && !corps) return repondre(res, 400, { ok: false, erreur: 'corps-invalide' });
+    if (etape === 'accord') {
+      if (m !== 'POST') return repondre(res, 405, { ok: false });
+      if (await refuseSansDoubleVerif(req, res)) return;
+      const r = await accorder({ base: SUPABASE_URL, cle, env: process.env, user, corps, acces: accesVendeur });
+      return repondre(res, r.status, r.body);
+    }
+    const r = await connexionsVendeur({ base: SUPABASE_URL, cle, env: process.env, user, methode: m, corps });
+    return repondre(res, r.status, r.body);
+  }
+  return repondre(res, 404, { error: 'not_found' });
+}
+
 async function aidant(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
   let user = null, corps = null;
@@ -2378,6 +2475,18 @@ async function journalVrm(req, res) {
   return repondre(res, 200, { ok: true, ...j });
 }
 
+// (29 déc., revue api) UN ACCÈS FABRIQUÉ PAR LE SERVEUR NE SAUTE PAS LA DOUBLE VÉRIFICATION : la règle de qr-connexion
+// (`aDoubleVerif(u) && aalDe(jeton) !== 'aal2'` ⇒ 403 'mfa'), pour la session de l'extension et l'accord donné à Claude.
+// Facteurs pas lus (Supabase injoignable) ⇒ 503, jamais « pas de double vérification ». Rend true si la réponse est partie.
+async function refuseSansDoubleVerif(req, res) {
+  const jeton = jetonDe(req);
+  const uf = await utilisateurAvecFacteurs(jeton);
+  if (uf === undefined) { repondre(res, 503, { ok: false, erreur: 'connexion-injoignable', message: "Je n'ai pas pu vérifier ta connexion : réessaie dans un instant." }); return true; }
+  if (!uf) { repondre(res, 401, { ok: false, erreur: 'session' }); return true; }
+  if (aDoubleVerif(uf) && aalDe(jeton) !== 'aal2') { repondre(res, 403, { ok: false, erreur: 'mfa', message: "Entre d'abord le code de ton application d'authentification dans VRM, puis réessaie." }); return true; }
+  return false;
+}
+
 async function sessionExtension(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   // Sans clé de service, impossible de fabriquer quoi que ce soit : on le dit
@@ -2389,6 +2498,7 @@ async function sessionExtension(req, res) {
   const email = String(u.email || '').trim();
   if (!email) return repondre(res, 409, { erreur: 'sans-email', message: "Ton compte VRM n'a pas d'adresse email : connecte l'extension depuis sa fenêtre." });
   if (!u.emailConfirme) return repondre(res, 409, { erreur: 'email-non-confirme', message: "Ton adresse email n'est pas encore confirmée : clique le lien reçu par email, puis réessaie." });
+  if (await refuseSansDoubleVerif(req, res)) return;
   const attente = await freinFork({ uid: u.id, url: SUPABASE_URL, entetes: sbCle(SERVICE) });
   if (attente) {
     res.setHeader('Retry-After', String(attente));
@@ -2711,7 +2821,8 @@ async function annulerSuppression(req, res) {
   if (!u) return repondre(res, 401, { ok: false, erreur: 'session', message: 'Connecte-toi à VRM pour annuler la suppression.' });
   if (!UUID_RE.test(u.id) || u.id === PROPRIETAIRE_NEUTRE) return repondre(res, 400, { ok: false, erreur: 'identite' });
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
-  if (!SERVICE) return repondre(res, 200, { ok: true, annule: false, rien: true, message: "Aucune suppression n'était prévue : ton compte est là." });
+  // (29 déc., revue api) Sans clé, la demande ne se LIT pas : « pas su », jamais « aucune suppression prévue ».
+  if (!SERVICE) return repondre(res, 503, { ok: false, erreur: 'non-configure', message: "Je ne peux pas vérifier ta demande pour l'instant : rien n'a changé. Réessaie plus tard." });
   const p = await lirePrevue({ url: SUPABASE_URL, service: SERVICE, owner: u.id });
   if (p === undefined) return repondre(res, 503, { ok: false, erreur: 'pas-su', message: "Je n'ai pas pu lire ta demande : rien n'a changé. Réessaie dans un instant." });
   if (!p) return repondre(res, 200, { ok: true, annule: false, rien: true, message: "Aucune suppression n'était prévue : ton compte est là." });
@@ -2965,11 +3076,15 @@ const pageRelance = (res, code, titre, texte, bouton, langue = 'fr') => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Referrer-Policy', 'no-referrer');
   const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  res.status(code).send(`<!doctype html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VRM</title><meta name="robots" content="noindex"></head>`
-    + `<body style="margin:0;padding:40px 16px;background:#fff;color:#1d1d1f;font:17px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">`
-    + `<main style="max-width:480px;margin:0 auto"><h1 style="font-size:22px;margin:0 0 12px">${e(titre)}</h1><p style="margin:0 0 20px;color:#3a3a3c">${e(texte)}</p>`
-    + (bouton ? `<form method="post" action="${e(bouton)}" style="margin:0 0 20px"><button type="submit" style="font:inherit;font-weight:600;color:#fff;background:#0071e3;border:0;border-radius:12px;min-height:44px;padding:10px 20px;cursor:pointer">${e(tm(L, 'desinsc.bouton'))}</button></form>` : '')
-    + `<a href="${APP_URL}" style="color:#0071e3">${e(tm(L, 'desinsc.ouvrir'))}</a></main></body></html>`);
+  // (29 déc., revue api) Le noir du kit des e-mails (`VERRE`, api/_lib/mail-verre.js) : la page où l'on arrive depuis un
+  // e-mail noir n'est plus un blanc et un bleu d'un autre produit ; LE bouton = la pilule blanche au mot noir ; le lien
+  // « Ouvrir VRM » est un bloc de 44 px (le doigt), dans le gris du kit.
+  const V = VERRE;
+  res.status(code).send(`<!doctype html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>VRM</title><meta name="robots" content="noindex"></head>`
+    + `<body style="margin:0;padding:40px 16px;background:${V.toile};color:${V.texte};font:17px/1.5 ${V.police}">`
+    + `<main style="max-width:480px;margin:0 auto"><h1 style="font-size:22px;margin:0 0 12px;color:${V.titre}">${e(titre)}</h1><p style="margin:0 0 20px;color:${V.texte}">${e(texte)}</p>`
+    + (bouton ? `<form method="post" action="${e(bouton)}" style="margin:0 0 20px"><button type="submit" style="font:inherit;font-weight:600;color:${V.pleinMot};background:${V.plein};border:0;border-radius:${V.rayonBouton}px;min-height:44px;padding:10px 24px;cursor:pointer">${e(tm(L, 'desinsc.bouton'))}</button></form>` : '')
+    + `<a href="${APP_URL}" style="display:inline-flex;align-items:center;min-height:44px;color:${V.gris};text-decoration:underline">${e(tm(L, 'desinsc.ouvrir'))}</a></main></body></html>`);
 };
 // ── (24 déc., lot comptes-confiance) ÊTRE PRÉVENU DES PANNES (api/_lib/statut-abonnes.js) ──────────────────
 //   GET/POST ?mode=statut-abonnement (session)   son choix, depuis Réglages → Notifications (opt-in) ;
@@ -3501,6 +3616,8 @@ export default async function handler(req, res) {
   if (mode === 'automatismes') return m === 'POST' ? routeAutomatismes(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les réglages des automatismes, Gratuit et Extension
   // (23 déc., « À distance » à 9,99 €) la prise et l'issue d'une commande à distance, comparer-et-échanger (Gratuit refusé, dit)
   if (mode === 'commande-etat') return m === 'POST' ? routeCommandeEtat(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (27 déc., Julien : « des annonces captées qui n'ont pas de numéro ») le N° donné dès la capture, app fermée (api/_lib/numeroter-serveur.js)
+  if (mode === 'numeroter') return m === 'POST' ? routeNumeroter(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'lignes-geste') return m === 'POST' ? routeLignesGeste(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les lignes de travail d'un geste, Gratuit et Extension
   if (mode === 'lignes-tiers') return m === 'POST' ? routeLignesTiers(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe }) : repondre(res, 405, { erreur: 'POST seulement' });   // (24 déc., compte-unique-tiers) les lignes lues chez un outil tiers, confrontées au registre des comptes Vinted
   if (mode === 'lecture-ponctuelle') return m === 'POST' ? routeLecturePonctuelle(req, res, { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (22 déc.) la fenêtre de lecture du Gratuit, sa dernière utilisation
@@ -3516,6 +3633,8 @@ export default async function handler(req, res) {
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire
   if (mode === 'affiliation') return (m === 'GET' || m === 'POST') ? routeAffiliation(req, res, depsAffiliation) : repondre(res, 405, { erreur: 'GET ou POST' });   // (23 déc.) tableau, codes, candidatures
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (27 déc.) L'acceptation du risque lié aux plateformes, au premier automatisme allumé (api/_lib/risques.js).
+  if (mode === 'risques') return (m === 'GET' || m === 'POST') ? routeRisques(req, res, m === 'POST' ? await lireCorpsJson(req) : null, { utilisateurDe, repondre, lireJson: lireServiceJson, ecrire: ecrireLigneVendeur }) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   // (26 déc., art. L221-21) La rétractation en ligne d'un consommateur, 14 jours ; le remboursement reste le geste du propriétaire.
   if (mode === 'retractation') return (m === 'GET' || m === 'POST') ? routeRetractation(req, res, m === 'POST' ? await lireCorpsJson(req) : null, depsRetractation({ utilisateurDe, accesDe, ligneDe, stripeApi, ecrireStatut, ligneDeLAbonnement,
@@ -3523,7 +3642,7 @@ export default async function handler(req, res) {
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });
   // (23 déc., Julien : « Oui, 1 à 3 mois ») La pause d'abonnement (api/_lib/pause-abonnement.js) : la même fonction, pas une 13e.
   // (24 déc., passage-1999) Le robot du passage a été montré jusqu'au bout : le serveur ne le rend plus (api/_lib/passage-calculs.js).
-  if (mode === 'passage-calculs-vu') { if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' }); const u = await utilisateurDe(req); if (!u) return repondre(res, 401, { erreur: 'session' }); const corps = await lireCorpsJson(req).catch(() => null); const fait = await marquerPassageVu(u.id, corps && typeof corps.id === 'string' ? corps.id : ''); return repondre(res, fait ? 200 : 409, { ok: fait }); }
+  if (mode === 'passage-calculs-vu') { if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' }); const u = await utilisateurDe(req); if (u === undefined) return repondre(res, 503, { erreur: 'connexion-injoignable' }); if (!u) return repondre(res, 401, { erreur: 'session' }); const corps = await lireCorpsJson(req).catch(() => null); const fait = await marquerPassageVu(u.id, corps && typeof corps.id === 'string' ? corps.id : ''); return repondre(res, fait ? 200 : 409, { ok: fait }); }
   if (mode === 'pause') return m === 'POST' ? routePause(req, res, await lireCorpsJson(req), { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre-pause') return m === 'POST' ? routeReprendrePause(req, res, { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre') return m === 'POST' ? resilier(req, res, true) : repondre(res, 405, { erreur: 'POST seulement' });
@@ -3672,6 +3791,7 @@ export default async function handler(req, res) {
   if (mode === 'catalogue') return (m === 'GET' || m === 'POST') ? catalogue(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'agenda') return (m === 'GET' || m === 'POST') ? agenda(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'comptable') return (m === 'GET' || m === 'POST') ? comptable(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'claude') return claudeOauth(req, res);   // (28 déc., lot v18-mcp) le connecteur Claude (OAuth)
   if (mode === 'aidant') return (m === 'GET' || m === 'POST') ? aidant(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'journal') return m === 'GET' ? journalVrm(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   // (5 nov.) Les e-mails de l'essai gratuit : état, choix, lien de désinscription.

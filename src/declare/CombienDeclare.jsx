@@ -212,7 +212,7 @@ export default function CombienDeclare() {
   return (
     <div className="cd" data-combien-declare="" data-cd-statut={r.statut || ''}>
       <header className="cd-nav">
-        <a className="cd-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28"/><b>VRM</b></a>
+        <a className="cd-marque" href="/"><img src="/vrm-logo-v6-96.png" srcSet="/vrm-logo-v6-96.png 1x, /vrm-logo-v6-192.png 2x" alt="" width="28" height="28"/><b>VRM</b></a>
       </header>
       <main className="cd-in">
         <section className="cd-hero">

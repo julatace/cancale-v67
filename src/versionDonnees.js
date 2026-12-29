@@ -36,6 +36,12 @@ export function suivreStockage(f) {
   const lu = { epoque, cles: [...ici].map((k) => [k, versionCle(k)]) };
   return { r, lu };
 }
+// (28 déc., lot fluidite) Un calcul GARDÉ (src/memoPartage.js) rendu sans être refait, DANS un calcul suivi : ses clés lues
+// sont notées pour celui-ci aussi (sinon le calcul englobant ne saurait pas qu'il dépend d'elles).
+export function noterCles(lu) {
+  if (!notees || !lu || !Array.isArray(lu.cles)) return;
+  for (const [k] of lu.cles) notees.add(k);
+}
 export function stockageInchange(lu) {
   if (!lu || lu.epoque !== epoque) return false;
   for (const [k, v] of lu.cles) if (versionCle(k) !== v) return false;

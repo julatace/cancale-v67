@@ -114,6 +114,10 @@ function SqueletteParrainage() {
   );
 }
 
+// (29 déc., revue api) Une panne (`pas-su`, `ecriture`) dite dans la langue choisie, jamais la phrase française du serveur ;
+// les autres refus (le nom lui-même) gardent la phrase du serveur.
+const messageParrain = (j) => (!j || j.raison === 'pas-su' || j.raison === 'ecriture' || !j.message) ? tr('parrain.erreur.ecriture') : j.message;
+
 // ── Le nom « Offert par … » (feuille) ───────────────────────────────────────
 function FeuilleNom({ ouverte, nom, onFermer, onFait }) {
   const [v, setV] = React.useState('');
@@ -121,7 +125,7 @@ function FeuilleNom({ ouverte, nom, onFermer, onFait }) {
   React.useEffect(() => { if (ouverte) { setV(nom || String(load('vrm_prenom', '') || '').trim().slice(0, 24)); setMsg(''); } }, [ouverte, nom]);
   const envoyer = async (valeur) => {
     const j = await poster({ action: 'nom', nom: valeur });
-    if (j && j.ok) { onFait(j.nom || null); toast(tr('parrain.nom.fait')); onFermer(); } else setMsg((j && j.message) || tr('parrain.erreur.ecriture'));
+    if (j && j.ok) { onFait(j.nom || null); toast(tr('parrain.nom.fait')); onFermer(); } else setMsg(messageParrain(j));
   };
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('parrain.nom.titre')} attrs={{ 'data-parrainage-nom-form': '' }}
@@ -216,7 +220,7 @@ function MontrerPrenom({ montrer, onChange }) {
   const envoyer = async (oui, nom) => {
     const j = await poster({ action: 'montrer', montrer: oui, ...(oui ? { nom } : {}) });
     if (j && j.ok) { onChange({ montrer: !!j.montrer, nom: j.nom || null }); toast(tr(oui ? 'parrain.montrer.fait' : 'parrain.montrer.retire')); setFeuille(false); return true; }
-    setMsg((j && j.message) || tr('parrain.erreur.ecriture')); return false;
+    setMsg(messageParrain(j)); return false;
   };
   return (
     <>

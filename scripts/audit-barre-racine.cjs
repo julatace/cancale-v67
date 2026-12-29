@@ -92,7 +92,7 @@ function jugerCoque(app) {
   dit(/const idsNiv=String\(idsBarre\|\|''\)/.test(bb) && /<Natif\.BarreOnglets onglets=\{ongletsNiveaux\}/.test(bb), 'R4 la barre du bas dessine `idsBarre` (la règle), aucune autre liste');
   dit(/if\(SITES_ESPACE\.includes\(id\)\)\{ setVise\(id\); revenirSurOnglet\(\); allerEspace\(id,''\); return; \}/.test(bb), 'R4 toucher un site ouvre SON espace');
   dit(/\? idsNiv\.map\(\(id\)=>\{ const o=ongletEspace\(espSite,id\); if\(!o\) return null;/.test(bb), 'R4 dans un espace, la barre ne porte que les onglets de ce site');
-  dit(/onRetour=\{retourNiveau1\}/.test(app) && /setTab\(dernierN1Ref\.current \|\| 'journee'\)/.test(app), 'R4 « ‹ » ramène au niveau 1, à l’écran où il était');
+  dit(/<BandeauEspace key=\{espace\.site\} site=\{espace\.site\} onRetour=\{(?:tab === 'annonces' && annoncesAncien && !vueSite \? \(\) => \{ setAnnoncesAncien\(null\); setPlatSub\(null\); \} : )?retourNiveau1\}/.test(app) && /const versN1 = \(\) => \{[^\n]*setTab\(dernierN1Ref\.current \|\| 'journee'\); \};/.test(app) && /if \(espaceRef\.current\) versN1\(\); \}\); return; \}\s*versN1\(\);/.test(app), 'R4 « ‹ » ramène au niveau 1, à l’écran où il était');
   dit(!!lat && /const tete = idsNiv\.map\(entreeTete\)/.test(lat) && !/\.\.\.\(idsNiv\.includes\('messages'\) \? \[\] : \['messages'\]\)/.test(lat), 'R4 la tête de la colonne = SA barre, sans Messages ajouté d’office');
   dit(/const tete = ordi \? \[\{ titre: '', tuiles: idsN1\.filter\(\(id\) => id !== 'messages'\)\.map\(tuileOnglet\)\.filter\(Boolean\) \}\] : \[\];/.test(app)
     && /cle: 'gestion', tuiles: \[tuile\('messages'\),/.test(app), 'R4 ordinateur : Messages quitte la tête et reste joignable (1re entrée de « Gestion »)');

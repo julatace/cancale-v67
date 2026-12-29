@@ -25,6 +25,7 @@ export default {
   "v2v.sansBordereau": "no label",
   "v2v.vide.lecture": "Reading your sales…",
   "v2v.vide.recherche": "No parcel for “{q}”",
+  "v2v.vide.filtre": "No parcel with this filter",
   "v2v.vide.envoyer": "Nothing to send",
   "v2v.vide.route": "No parcel on the way in the last 45 days",
   "v2v.outils.titre": "Parcels",

@@ -15,6 +15,8 @@ export default {
   "cexp.l.limite": "Declarar antes del",
   "cexp.l.ligne": "Línea que rellenar",
   "cexp.l.montant": "Volumen de negocio",
+  "cexp.l.couvert": "Ya declarado por la plataforma",
+  "cexp.l.averifier": "Por verificar",
   "cexp.l.taux": "Tipo",
   "cexp.l.cotisation": "Cotización estimada",
   "cexp.ventesDerriere": "Ventas detrás de esta cifra: {n}",

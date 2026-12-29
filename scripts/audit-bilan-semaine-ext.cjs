@@ -155,6 +155,9 @@ const J = 864e5;
   const s2 = M.bilanDesComptes(L5, ['111', '112'], NOW);
   dit(s2 && s2.auMoins === false && s2.apresAuMoins === false, 'B5 app : tous les comptes sélectionnés ont leur bilan ⇒ pas de « au moins »', JSON.stringify(s2));
   dit(M.bilanDesComptes(null, ['111'], NOW) === null, 'B5 app : rien de lu ⇒ null (« — »)');
+  // (29 déc., revue Aujourd'hui) le seul compte n'a pu lire ni ses ventes ni « après » : « — », jamais « au moins 0 » (§5).
+  const s3 = M.bilanDesComptes([ligneDe('111', { messages: 8, republications: 3, ventes: null, apres: null })], ['111'], NOW);
+  dit(s3 && s3.ventes === null && s3.apres === null && s3.messages === 8, 'B5 app : ventes pas lues sur tous les comptes ⇒ null (« — »), jamais « au moins 0 »', JSON.stringify(s3));
   const JSX = fs.readFileSync(path.join(R, 'src/semaine/BilanSemaine.jsx'), 'utf8');
   dit(/bilanDesComptes\(lignes, comptes/.test(JSX) && /tr\('bs\.phrase'/.test(JSX), 'B5 l’écran écrit la phrase depuis `bilanDesComptes` (une seule source)');
 

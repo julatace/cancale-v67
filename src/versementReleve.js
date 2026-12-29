@@ -96,8 +96,21 @@ export const RELEVE_ACCORDS_MIN = 5;
 
 let FMT_PARIS = null;
 // Le jour (AAAA-MM-JJ) d'un instant, heure de Paris. `null` = date illisible.
+// (28 déc., vitesse-ventes) Le résultat ne dépend QUE du texte de la date (`String(d)`, la seule chose lue) : il est gardé par texte
+// (`formatToParts` coûtait ~0,3 ms par appel, des milliers d'appels par visite d'Achats ou de Messages au volume d'un gros vendeur —
+// les mêmes dates de vente relues par les règles « à dater »). Même entrée, même réponse ; au plus 20 000 textes gardés.
+const JOURS_PARIS = new Map();
 export function jourParis(d) {
-  const t = Date.parse(String(d == null ? '' : d));
+  const k = String(d == null ? '' : d);
+  const deja = JOURS_PARIS.get(k);
+  if (deja !== undefined) return deja;
+  const r = jourParisCalcule(k);
+  if (JOURS_PARIS.size >= 20000) JOURS_PARIS.clear();
+  JOURS_PARIS.set(k, r);
+  return r;
+}
+function jourParisCalcule(k) {
+  const t = Date.parse(k);
   if (!Number.isFinite(t)) return null;
   try {
     if (!FMT_PARIS) FMT_PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });

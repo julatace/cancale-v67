@@ -285,6 +285,12 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     if (rc.right > rd.right - marge) d.scrollLeft += rc.right - (rd.right - marge);
     else if (rc.left < rd.left) d.scrollLeft -= rd.left - rc.left;
   }, [choixSites.join(','), sites.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (28 déc., vitesse-ventes) La mesure du fondu lisait la mise en page (`scrollWidth`, `getBoundingClientRect`) à CHAQUE rendu de la
+  // barre — et la barre se rend à chaque rendu de l'écran : une mise en page forcée par rendu (1 s mesurée au retour sur Achats, processeur
+  // ×4). Elle se refait quand ce que la rangée MONTRE change (pilules, nombres, choix) ; une taille qui change (police, largeur, nombre
+  // plus long) est suivie par l'observateur de tailles, le défilement par son écouteur — comme avant.
+  const sigRangee = [rangement, total, attente ? 1 : 0, unSeul ? 1 : 0, seulSansNombre ? 1 : 0, seulCache ? 1 : 0, choixSites.join(','), choixComptes.join(','),
+    sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n)).join(',')].join('|');
   React.useLayoutEffect(() => {
     const d = refDefile.current; if (!d) return undefined;
     const mesurer = () => {
@@ -305,7 +311,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     if (ro) { ro.observe(d); for (const c of d.children) ro.observe(c); }
     d.addEventListener('scroll', mesurer, { passive: true });
     return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
-  });
+  }, [sigRangee]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (15 déc., ventes-iphone — capture iPhone de Julien : sous « Terminées », la pilule Vestiaire COCHÉE était sous le fondu, hors de
   // l'écran : « Terminées 2 173 » (Vinted + Vestiaire) semblait ne pas valoir « Vinted 2 172 ») Une pilule cochée est à l'écran : la
   // rangée se pose sur les cochées (toutes si elles tiennent, sinon la première) quand le choix (ou les sites) change — jamais pendant que le doigt la fait défiler.

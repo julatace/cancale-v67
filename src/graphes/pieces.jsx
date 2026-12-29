@@ -7,6 +7,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { gradues } from './calculs.js';
+import { geometrie, morceaux, chemin, reperesX, pointsVisibles, indexSous } from './lignePoints.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 export function useLargeur() {
@@ -20,12 +21,16 @@ export function useLargeur() {
   return [ref, w];
 }
 // Le choix d'une marque : `i` reste après un toucher (on lit la valeur sans garder le doigt), part avec la souris ou Échap.
-function useChoix(n, indexDe) {
+function useChoix(n, indexDe, dernier = n - 1) {
   const [i, setI] = React.useState(null);
   React.useEffect(() => { setI(null); }, [n]);
-  const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = indexDe(e.clientX - r.left, e.clientY - r.top); setI(k == null || k < 0 || k >= n ? null : k); };
-  return [i, { tabIndex: 0, onPointerDown: pose, onPointerMove: (e) => { if (e.pointerType === 'mouse') pose(e); }, onPointerLeave: (e) => { if (e.pointerType === 'mouse') setI(null); }, onBlur: () => setI(null),
-    onKeyDown: (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); } }];
+  // (28 déc.) au doigt, toucher le point déjà choisi rend le total (le grand chiffre revient) ; la souris suit, et part avec elle.
+  const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = indexDe(e.clientX - r.left, e.clientY - r.top), ok = k == null || k < 0 || k >= n ? null : k; setI((v) => (e.type === 'pointerdown' && e.pointerType !== 'mouse' && ok === v ? null : ok)); };
+  // (28 déc., bancs v18) Le MÊME graphique sert un autre jeu de points (Statistiques : d'un graphique à l'autre) : l'index d'avant vit encore un
+  // rendu (l'effet qui le remet à zéro passe APRÈS) — lu tel quel, il désignait un point qui n'existe pas (« reading 'avant' », écran en erreur).
+  const iSur = i != null && i >= 0 && i < n ? i : null;
+  return [iSur, { tabIndex: 0, onPointerDown: pose, onPointerMove: (e) => { if (e.pointerType === 'mouse') pose(e); }, onPointerLeave: (e) => { if (e.pointerType === 'mouse') setI(null); }, onBlur: () => setI(null),
+    onKeyDown: (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : dernier) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); } }];
 }
 // La valeur touchée se lit dans l'en-tête du graphique (à la place de son grand chiffre, même hauteur) : rien ne bouge, rien ne se superpose.
 export const LectureCtx = React.createContext(null);
@@ -70,6 +75,34 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
   );
 }
 
+// ── LA COURBE À POINTS (28 déc., Julien : « des graphiques en points reliés ») : le vendu (le reçu) par jour ou par mois, un point par pas,
+// reliés ; `null` = pas su ⇒ un TROU, jamais un zéro. La géométrie est src/graphes/lignePoints.js, la même que le panneau de l'extension.
+// series : [{ k, nom, v: [centimes | null], avant (gris, tirets) }] · libs : [texte du bas] · lire(i) : la phrase du point touché.
+export function Points({ series, libs, lire, court, aria, h = 230, legende = null, attrs: extra = null }) {
+  const [ref, w] = useLargeur();
+  const n = libs.length, m = { g: 52, d: 14, h: 14, b: 26 };
+  const geo = geometrie({ n, series, l: Math.max(1, w), h, m }), { X, Y, G } = geo;
+  // (28 déc., bancs v18) Au clavier, la flèche ← part du DERNIER point connu : les jours à venir sont des trous (« — »), jamais le premier lu.
+  let dernier = n - 1; while (dernier > 0 && series.every((s) => s.v[dernier] == null)) dernier--;
+  const [i, attrs] = useChoix(n, (x) => indexSous(x, geo), dernier);
+  const vis = pointsVisibles(geo.pas), larg = (k) => String(libs[k] || '').length * 7 + 4, bas = w ? reperesX(n, X, larg) : [];
+  return (
+    <div>
+      <Lecture texte={i == null ? '' : lire(i)}/>
+      <Zone h={h} ref={ref}>{w ? (
+        <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})} data-gx-points-serie={series.map((s) => s.v.map((x) => (x == null ? '' : x)).join(',')).join('|')}>
+          <AxeY G={G} y={(g) => Y(g * 100)} x0={m.g} x1={w - m.d} court={court}/>
+          {bas.map((k) => <text key={k} x={X(k)} y={h - 7} textAnchor={n > 1 && k === 0 ? 'start' : n > 1 && k === n - 1 ? 'end' : 'middle'} className="gx-axe" aria-hidden="true">{libs[k]}</text>)}
+          {i != null ? <line x1={X(i)} x2={X(i)} y1={m.h} y2={h - m.b} className="gx-viseur"/> : null}
+          {series.map((s) => morceaux(s.v).map((idx) => (idx.length > 1 ? <path key={s.k + idx[0]} d={chemin(idx, s.v, X, Y)} className={s.avant ? 'gx-ligne-avant' : 'gx-ligne'}/> : null)))}
+          {series.map((s) => morceaux(s.v).map((idx) => idx.filter((k, j) => vis || j === idx.length - 1).map((k) => <circle key={s.k + k} cx={X(k)} cy={Y(s.v[k])} r={s.avant ? 2.5 : 3.5} className={s.avant ? 'gx-point-avant' : 'gx-point'} data-gx-pt={s.k}/>)))}
+          {i != null ? series.map((s) => (s.v[i] == null ? null : <circle key={'c' + s.k} cx={X(i)} cy={Y(s.v[i])} r="5.5" className={s.avant ? 'gx-point-avant is-choisi' : 'gx-point is-choisi'}/>)) : null}
+        </svg>) : null}</Zone>
+      {legende ? <Legende L={legende}/> : null}
+    </div>
+  );
+}
+
 // ── DES COLONNES : une ou deux par groupe (l'année d'avant en gris derrière, la nôtre devant), ou empilées par site. ──
 // groupes : [{ k, lib, barres: [{ v, couleur, creux }] | piles: [[{ v, couleur }…]…], ecrit }] ; `lire(g)` : la phrase touchée.
 export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = null, libs = null, axeEntier = false, attrs: extra = null }) {
@@ -85,6 +118,11 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
   const sel = i == null ? null : groupes[i];
   // Les libellés : tous s'ils tiennent, sinon un sur deux, trois… (jamais deux qui se touchent).
   const pasL = libs || Math.max(1, Math.ceil((Math.max(0, ...groupes.map((g) => String(g.lib).length)) * 7.4 + 9) / Math.max(1, pas)));
+  // (28 déc., favoris-tel) Les nombres écrits au-dessus des colonnes : tous s'ils tiennent chacun dans SA colonne, sinon seulement
+  //    le plus haut et le choisi (jamais deux qui se touchent — « 2124252665206837 » à l'iPhone sur les favoris).
+  const ecrits = groupes.filter((g) => g.ecrit), tiennent = ecrits.every((g) => String(g.ecrit).length * 7 + 6 <= pas);
+  const kHaut = tiennent ? -1 : groupes.reduce((b, g, k) => (g.ecrit && (b < 0 || Math.max(...g.barres.map(tot)) > Math.max(...groupes[b].barres.map(tot))) ? k : b), -1);
+  const ecritVu = (k) => tiennent || k === (i != null ? i : kHaut);
   return (
     <div>
       <Lecture texte={sel ? lire(sel) : ''}/>
@@ -105,7 +143,7 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
                   const hh = b.v > 0 ? Math.max(2, Y(0) - Y(b.v)) : 0;
                   return <path key={cle} d={barreV(x, Y(0) - hh, lar, hh)} style={{ fill: b.hachure ? `url(#${idH})` : b.couleur }}/>;
                 })}
-                {g.ecrit ? <text x={m.g + pas * (k + 0.5)} y={Math.max(13, Y(Math.max(...g.barres.map(tot))) - 7)} textAnchor="middle" className="gx-valeur">{g.ecrit}</text> : null}
+                {g.ecrit && ecritVu(k) ? <text x={m.g + pas * (k + 0.5)} y={Math.max(13, Y(Math.max(...g.barres.map(tot))) - 7)} textAnchor="middle" className="gx-valeur">{g.ecrit}</text> : null}
                 {g.sous ? <text x={m.g + pas * (k + 0.5)} y={h - 5} textAnchor="middle" className="gx-coche" aria-hidden="true">{g.sous}</text> : null}
                 {k % pasL === 0 ? <text x={m.g + pas * (k + 0.5)} y={h - (sousL ? 25 : 7)} textAnchor="middle" className={cx('gx-axe', g.fort && 'is-fort')} aria-hidden="true">{g.lib}</text> : null}
               </g>);
@@ -130,6 +168,7 @@ export function Anneau({ parts, centre, sousCentre, aria, valeurDe, taille = 184
           {arcs.map(({ p, d: deb, l }) => <circle key={p.k} cx="50" cy="50" r={R} fill="none" strokeWidth={sel === p.k ? 15 : 12} style={{ stroke: p.couleur }} className={cx('gx-part', sel && sel !== p.k && 'is-eteint')}
             strokeDasharray={`${l} ${T - l}`} strokeDashoffset={-deb} transform="rotate(-90 50 50)" onClick={() => bascule(p.k)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSel(p.k); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setSel(''); }}/>)}
         </svg>
+        <Lecture texte={s ? `${s.nom} · ${valeurDe(s)} · ${s.pct}\u00a0%` : ''}/>
         <span className="gx-anneau-centre" aria-hidden="true"><b>{s ? `${s.pct}\u00a0%` : centre}</b><span>{s ? s.nom : sousCentre}</span></span>
       </div>
       <ul className="gx-parts">{parts.map((p) => (
@@ -137,31 +176,6 @@ export function Anneau({ parts, centre, sousCentre, aria, valeurDe, taille = 184
           <i className="gx-carre" style={{ '--gx-c': p.couleur }} aria-hidden="true"/><span className="gx-parts-nom" title={p.nom}>{p.nom}</span><b>{valeurDe(p)}</b><span className="gx-parts-pct">{p.pct}&nbsp;%</span>
         </li>))}
       </ul>
-    </div>
-  );
-}
-
-// ── LA GRILLE DE CHALEUR : une seule teinte, plus c'est vif plus c'est fort. `cases[ligne][colonne]` : { v, lire } | null (rien à dire). ──
-export function Grille({ lignes, colonnes, cases, aria, hCase = 30, attrs: extra = null }) {
-  const [ref, w] = useLargeur();
-  const nl = lignes.length, nc = colonnes.length, gauche = 46, haut = 22;
-  const [i, attrs] = useChoix(nl * nc, (x, y) => { const c = Math.floor((x - gauche) / ((w - gauche) / nc)), l = Math.floor((y - haut) / hCase); return c < 0 || l < 0 || c >= nc || l >= nl ? null : l * nc + c; });
-  const max = Math.max(0, ...cases.flat().map((c) => (c ? c.v : 0))), h = haut + nl * hCase, pas = w ? (w - gauche) / nc : 0;
-  const s = i == null ? null : cases[Math.floor(i / nc)][i % nc];
-  const saute = Math.max(1, Math.ceil(Math.max(...colonnes.map((c) => String(c).length)) * 7.2 / Math.max(1, pas)));
-  return (
-    <div>
-      <Lecture texte={s ? s.lire : ''}/>
-      <Zone h={h} ref={ref}>{w ? (
-        <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})}>
-          {colonnes.map((c, k) => (k % saute === 0 ? <text key={c + '-' + k * 1} x={gauche + pas * (k + 0.5)} y={14} textAnchor="middle" className="gx-axe" aria-hidden="true">{c}</text> : null))}
-          {lignes.map((l, r) => <g key={l}>
-            <text x={0} y={haut + hCase * (r + 0.5) + 4} className="gx-axe" aria-hidden="true">{l}</text>
-            {cases[r].map((c, k) => <rect key={colonnes[k] + '-' + k * 1} x={gauche + pas * k + 1.5} y={haut + hCase * r + 1.5} width={Math.max(1, pas - 3)} height={hCase - 3} rx="3"
-              className={cx('gx-case', !c && 'is-vide', i === r * nc + k && c && 'is-choisi')} style={c && c.v > 0 ? { fillOpacity: (0.16 + 0.84 * (c.v / max)).toFixed(3) } : undefined} data-v={c ? String(c.v) : ''}/>)}
-          </g>)}
-        </svg>) : null}</Zone>
-      <div className="gx-echelle" aria-hidden="true"><span>{tr('gx.moins')}</span><i/><span>{tr('gx.plus')}</span></div>
     </div>
   );
 }
@@ -194,13 +208,14 @@ export function Cascade({ etapes, montant, court, aria, h = 240 }) {
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} data-gx-cascade={etapes.map((e) => e.v).join(',')}>
           <line x1={m.g} x2={w - m.d} y1={Y(0)} y2={Y(0)} className="gx-trait is-base"/>
-          {P.map((p, k) => { const x = m.g + pas * k + (pas - lar) / 2, y = Y(p.haut), hh = Math.max(2, Y(p.bas) - y); return (
+          {P.map((p, k) => { const x = m.g + pas * k + (pas - lar) / 2, y = Y(p.haut), hh = Math.max(2, Y(p.bas) - y), fin = k === n - 1 && !!p.total; return (
             <g key={p.k} className={cx('gx-groupe', i != null && i !== k && 'is-eteint')}>
               <rect x={x} y={y} width={lar} height={hh} rx="3" style={{ fill: p.couleur }}/>
               {k < n - 1 ? <line x1={x + lar} x2={x + pas} y1={Y(p.fin)} y2={Y(p.fin)} className="gx-lien"/> : null}
-              <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur">{p.total ? '' : '−'}{court(p.v / 100)}</text>
+              {/* (29 déc., revue argent n° 22) La dernière marche est le chiffre de la carte (son en-tête) : ni sa valeur ni sa part n'y sont répétées. */}
+              {fin ? null : <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur">{p.total ? '' : '−'}{court(p.v / 100)}</text>}
               <text x={x + lar / 2} y={h - 22} textAnchor="middle" className="gx-axe is-fort">{p.lib}</text>
-              {p.part ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
+              {p.part && !fin ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
             </g>); })}
         </svg>) : null}</Zone>
     </div>
@@ -224,47 +239,6 @@ export function Entonnoir({ marches, aria, h = 240 }) {
   );
 }
 
-// ── LA MOSAÏQUE : une tuile par marque, sa surface = ses ventes ; toucher une tuile dit tout. ──
-// L'algorithme « squarified » (Bruls, Huizing, van Wijk) : des tuiles aussi carrées que possible, la plus grande en premier.
-export function mosaique(L, w, h) {
-  const tot = L.reduce((s, x) => s + x.v, 0); if (!(tot > 0) || !(w > 0)) return [];
-  const T = L.filter((x) => x.v > 0).map((x) => ({ x, a: (x.v / tot) * w * h })), out = [];
-  let X = 0, Y = 0, W = w, H = h, i = 0;
-  const pire = (R, c) => { const s = R.reduce((t, r) => t + r.a, 0); return Math.max(...R.map((r) => Math.max((c * c * r.a) / (s * s), (s * s) / (c * c * r.a)))); };
-  while (i < T.length) {
-    const c = Math.min(W, H); let R = [T[i]]; i += 1;
-    while (i < T.length && pire([...R, T[i]], c) <= pire(R, c)) { R.push(T[i]); i += 1; }
-    const s = R.reduce((t, r) => t + r.a, 0), e = s / c; let d = 0;
-    for (const r of R) { const l = r.a / e; out.push(W >= H ? { p: r.x, x: X, y: Y + d, w: e, h: l } : { p: r.x, x: X + d, y: Y, w: l, h: e }); d += l; }
-    if (W >= H) { X += e; W -= e; } else { Y += e; H -= e; }
-  }
-  return out;
-}
-const tient = (t) => t.w > t.p.nom.length * 7.6 + 16 && t.h > 26;
-const deboutTient = (t) => t.h > (t.p.nom.length + t.p.ecrit.length + 1) * 7.8 + 16 && t.w > 28;
-const nomme = (t) => tient(t) || deboutTient(t);
-export function Mosaique({ L, aria, lire, h = 226, attrs: extra = null }) {
-  const [ref, w] = useLargeur(); const T = mosaique(L, w, h);
-  const [i, attrs] = useChoix(T.length, (x, y) => T.findIndex((t) => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h));
-  return (
-    <div>
-      <Lecture texte={i == null || !T[i] ? '' : lire(T[i].p)}/>
-      <Zone h={h} ref={ref}>{w ? (
-        <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})}>
-          {T.map((t, k) => { const nom = t.p.nom, debout = !tient(t) && deboutTient(t), dit = tient(t), gros = t.w > nom.length * 10 + 20 && t.h > 74; return (
-            <g key={t.p.k} className={cx('gx-groupe', i != null && i !== k && 'is-eteint')} data-ton={t.p.ton || 'n'} data-gx-tuile={t.p.k} data-v={String(t.p.v)}>
-              <rect x={t.x + 1} y={t.y + 1} width={Math.max(1, t.w - 2)} height={Math.max(1, t.h - 2)} rx="4" style={{ fill: t.p.couleur }}/>
-              {dit ? <text x={t.x + 11} y={t.y + (gros ? 26 : 20)} className={gros ? 'gx-tuile-gros' : 'gx-tuile'}>{nom}</text> : null}
-              {debout ? <text transform={`translate(${t.x + 21} ${t.y + 11}) rotate(90)`} dy="4" className="gx-tuile">{nom} <tspan className="gx-tuile-n">{t.p.ecrit}</tspan></text> : null}
-              {!debout && (dit ? t.h > 46 : t.h > 24 && t.w > 36) ? <text x={t.x + 11} y={t.y + (!dit ? 20 : gros ? 46 : 37)} className="gx-tuile-n">{t.p.ecrit}</text> : null}
-            </g>); })}
-        </svg>) : null}</Zone>
-      {/* Un nom qui ne tient pas dans sa tuile est dit dessous, avec sa couleur : jamais une tuile muette, jamais un mot coupé. */}
-      {T.some((t) => !nomme(t)) ? <Legende L={T.filter((t) => !nomme(t)).map((t) => ({ k: t.p.k, nom: t.p.nom, couleur: t.p.couleur }))}/> : null}
-    </div>
-  );
-}
-
 // ── LA PILE COUCHÉE : une ligne = 100 %, ses morceaux côte à côte (les transporteurs), la légende dessous. ──
 export function Piles({ lignes, legende, attrs = null }) {
   const [sel, setSel] = React.useState('');
@@ -281,35 +255,12 @@ export function Piles({ lignes, legende, attrs = null }) {
   );
 }
 
-// ── LE CALENDRIER : une case par jour, une colonne par semaine ; au téléphone deux moitiés d'année l'une sous l'autre (des cases qu'on voit). ──
-export function Calendrier({ R, lire, moisCourt, aria, h = 0 }) {
-  const [ref, w] = useLargeur();
-  const deux = w > 0 && w < 560, moitie = deux ? new Date(R.annee, 6, 1).getTime() : Infinity, haut = 20;
-  const blocs = (deux ? [R.jours.filter((j) => j.de < moitie), R.jours.filter((j) => j.de >= moitie)] : [R.jours]).map((L) => { const dec = (new Date(L[0].de).getDay() + 6) % 7; return { L, dec, sem: Math.ceil((L.length + dec) / 7) }; });
-  const pas = w ? w / Math.max(...blocs.map((b) => b.sem)) : 0, hc = deux ? Math.max(8, pas) : Math.max(pas, Math.min(46, ((h || 0) - haut) / 7)), hb = haut + 7 * hc + (deux ? 14 : 0), H = w ? hb * blocs.length : h || 200;
-  const [i, attrs] = useChoix(R.jours.length, (x, y) => { const q = Math.floor(y / hb), b = blocs[q]; if (!b) return null; const l = Math.floor((y - q * hb - haut) / hc), k = Math.floor(x / pas) * 7 + l - b.dec; return l < 0 || l > 6 || k < 0 || k >= b.L.length ? null : k + (q ? blocs[0].L.length : 0); });
-  const s = i == null ? null : R.jours[i];
-  return (
-    <div>
-      <Lecture texte={s && !s.futur && !(s.avant && !s.n) ? lire(s) : ''}/>
-      <Zone h={H} ref={ref}>{w ? <svg width={w} height={H} role="img" aria-label={aria} {...attrs} data-gx-calendrier={String(R.c)}>
-        {blocs.map((b, q) => <g key={b.L[0].de} transform={`translate(0 ${q * hb})`}>
-          {b.L.map((j, k) => { const d = new Date(j.de), col = Math.floor((k + b.dec) / 7), lig = (k + b.dec) % 7, tot = k + (q ? blocs[0].L.length : 0), rien = j.futur || (j.avant && !j.n); return <React.Fragment key={j.de}>
-            {d.getDate() === 1 && (pas * 4.3 > 30) ? <text x={Math.min(w - 26, col * pas)} y={12} className="gx-axe" aria-hidden="true">{moisCourt(d.getMonth())}</text> : null}
-            <rect x={col * pas + 1} y={haut + lig * hc + 1} width={Math.max(1, pas - 2)} height={hc - 2} rx="2" className={cx('gx-case', rien && 'is-vide', i === tot && !rien && 'is-choisi')} style={j.c > 0 ? { fillOpacity: (0.22 + 0.78 * Math.sqrt(j.c / R.max)).toFixed(3) } : undefined} data-v={String(j.c)}/></React.Fragment>; })}
-        </g>)}
-      </svg> : null}</Zone>
-    </div>
-  );
-}
-
 // ── LE PETIT DESSIN D'UNE LIGNE (72 × 28) : la forme du graphique, sans texte ; la valeur est écrite à côté. ──
 export function Mini({ m }) {
   const L = 72, H = 28; let d = null;
   if (m && m.t === 'ligne' && m.v.length > 1) { const mx = Math.max(1, ...m.v), X = (i) => 1 + (i / (m.v.length - 1)) * (L - 2), Y = (v) => H - 2 - (v / mx) * (H - 4), p = m.v.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(''); d = <><path d={`${p}L${L - 1},${H}L1,${H}Z`} className="gx-mini-aire"/><path d={p} className="gx-mini-ligne"/></>; }
   else if (m && m.t === 'barres' && m.v.length) { const mx = Math.max(1, ...m.v), p = L / m.v.length, l = Math.max(1, p - (p > 4 ? 2 : p > 2.4 ? 1 : 0.4)); d = m.v.map((v, i) => <rect key={i * 1} x={i * p} width={l} y={H - Math.max(v > 0 ? 1.5 : 0, (v / mx) * (H - 1))} height={Math.max(v > 0 ? 1.5 : 0, (v / mx) * (H - 1))} rx={Math.min(1.5, l / 3)} style={{ fill: m.c ? m.c[i % m.c.length] : i === m.i ? 'var(--vrm-vif)' : 'var(--gx-doux)' }}/>); }
   else if (m && m.t === 'parts' && m.v.length) { const tot = m.v.reduce((s, x) => s + x.v, 0) || 1; let x = 0; d = m.v.map((q) => { const w = (q.v / tot) * L, r = <rect key={q.k} x={x} y={9} width={Math.max(0.5, w - 1.5)} height={10} rx="2" style={{ fill: q.couleur }}/>; x += w; return r; }); }
-  else if (m && m.t === 'grille' && m.v.length) { const nl = m.v.length, nc = m.v[0].length, mx = Math.max(1, ...m.v.flat()), a = L / nc, b = H / nl; d = m.v.flatMap((r, i) => r.map((v, k) => <rect key={i * nc + k} x={k * a} y={i * b} width={Math.max(0.6, a - (a > 3 ? 1 : 0.4))} height={Math.max(0.6, b - (b > 3 ? 1 : 0.4))} style={{ fill: 'var(--vrm-vif)', fillOpacity: (0.1 + 0.9 * (v / mx)).toFixed(2) }}/>)); }
   else if (m && m.t === 'jauge') d = <><rect x="0" y="9" width={L} height="10" rx="2" style={{ fill: 'var(--gx-trait)' }}/><rect x="0" y="9" width={Math.max(1, Math.min(1, Math.max(0, m.v)) * L)} height="10" rx="2" style={{ fill: 'var(--vrm-vif)' }}/></>;
   return <svg className="gx-mini" viewBox={`0 0 ${L} ${H}`} width={L} height={H} aria-hidden="true">{d}</svg>;
 }
@@ -355,7 +306,7 @@ export const Tableau = ({ table, remplit = false }) => <div className={cx('gx-ta
 
 // ── LE CADRE D'UN GRAPHIQUE : son nom, SA valeur (et sa couverture en chiffres), le dessin. Rien d'autre : la phrase et les précisions sont
 // derrière « ? », le tableau derrière sa grille (ou sous le dessin, à l'ordinateur, dans le grand cadre). ──
-export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null }) {
+export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null, sansVal = false }) {
   const [plus, setPlus] = React.useState(''), [lu, setLu] = React.useState('');
   React.useEffect(() => { setPlus(''); setLu(''); }, [d.id]);
   const vide = d.etat !== 'lu', aide = (d.aide || []).filter(Boolean), table = !vide && d.table && d.table.lignes.length ? d.table : null, sous = table && tableVue;
@@ -370,7 +321,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = 
           {table && !sous ? <button type="button" className="gx-outil" aria-expanded={plus === 'table' ? 'true' : 'false'} aria-label={tr('gx.voirChiffres')} onClick={() => bascule('table')} data-gx-table=""><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg></button> : null}
         </span>
       </header>
-      <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <><b className={String(d.val || '').length > 13 ? 'is-long' : undefined}>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>{d.couv ? <span className="gx-couv">{d.couv}</span> : null}</>}</p>
+      <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <>{sansVal ? null : <b className={String(d.val || '').length > 13 ? 'is-long' : undefined}>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>}{d.couv && !sansVal ? <span className="gx-couv">{d.couv}</span> : null}</>}</p>
       {plus === 'aide' ? <div className="gx-aide" data-gx-aide-texte="">{aide.map((t) => <p key={t}>{t}</p>)}</div> : null}
       {d.choix || null}
       <LectureCtx.Provider value={setLu}>

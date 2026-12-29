@@ -72,6 +72,8 @@ const total = gardees.length;
 const pays = {}; for (const t of gardees) if (t[6]) pays[t[6]] = (pays[t[6]] || 0) + 1;
 const jours = gardees.filter((t) => t[7] != null).map((t) => t[7]);
 const moyenne = jours.reduce((a, b) => a + b, 0) / jours.length;
+// (28 déc., lot attribution) « Ce qui se vend » dit la MÉDIANE (jamais la moyenne) : c'est elle que porte `data-repart-delai`.
+const mediane = (() => { const s = jours.slice().sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; })();
 const marques = {}; for (const t of gardees) { const b = t[3].split(' ')[0]; marques[b] = (marques[b] || 0) + 1; }
 
 // La ligne publiée par l'écran Ventes : posée, Compta la consomme.
@@ -129,21 +131,28 @@ const ouvrir = async (b, vp, tab, opts = {}) => {
     if (opts.txnKO && /_txn_/.test(u) && /country_code/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
     const forme = (r) => {
-      if (/^[a-z]+:data->/i.test(sel)) {
+      // (28 déc., v18-defauts) Une projection MÊLÉE (`id,items:data->payload->items`, la lecture des annonces depuis le 17 déc.) est servie
+      // projetée elle aussi : avant, seule une projection qui COMMENÇAIT par `alias:data->` l'était — la ligne entière revenait, sans
+      // `items`, et le temps de vente (date de mise en ligne de l'annonce reliée) tombait à « 0 vente datée » (§6.3 : la vraie forme).
+      if (/(^|,)[a-z_]+:data->/i.test(sel)) {
         const o = {};
         // (6 nov.) chemin JSON lu comme PostgREST (getPath : `->>` = texte, absent ⇒ null) ; `alias:data->>x` était lu comme la clé « >x », toujours absente (§6.3).
-        for (const champ of sel.split(',')) { const m = /^([a-z_]+):(data->.+)$/i.exec(champ); if (!m) continue; o[m[1]] = getPath(r, m[2]); }
+        for (const champ of sel.split(',')) { if (champ === 'id') { o.id = r.id; continue; } const m = /^([a-z_]+):(data->.+)$/i.exec(champ); if (!m) continue; o[m[1]] = getPath(r, m[2]); }
         return o;
       }
       return { ...r, updated_at: maintenant.toISOString(), cap: r.data.capturedAt };
     };
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq) return j(L.filter((r) => r.id === eq[1]).map(forme));
+    // (28 déc., v18-defauts) `id=in.(…)` : la lecture des annonces par leur copie (src/App.jsx `lireItemsDressings`) — servie comme PostgREST.
+    const dans = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (dans) { const ids = dans[1].split(','); return j(L.filter((r) => ids.includes(r.id)).map(forme)); }
     const lk = /id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(L.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (28 déc., bancs v18) Depuis le 27 déc. (bd411fb6d6), les calculs attendent l'offre LUE (`mode=abonnement`) : la vraie forme, le propriétaire.
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true}' }));
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   // (29 oct.) les packs vivent dans « Avancé », replié : il l'ouvre comme Julien.
   if (tab === 'compta') await ouvrirAvanceCompta(pg).catch(() => {});
@@ -160,6 +169,10 @@ const ouvrir = async (b, vp, tab, opts = {}) => {
       await essaie(`stats ${vp.width}`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, vp, 'dashboard');
         // 26 oct. : le détail de « Ce qui se vend » est replié (Tailles, modèles et délais) : on l'ouvre comme lui.
+        // (28 déc., v18-defauts) Statistiques monte ses cartes en plusieurs fois (les graphiques d'abord, « Répartition des ventes » en
+        // bas de la liste, ~10 000 px plus bas au téléphone) : le banc attend que la carte soit là avant de l'ouvrir, comme le cas
+        // « pays illisible » ci-dessous — avant, il touchait un repli pas encore monté et jugeait une carte « absente ».
+        await pg.waitForSelector('.vrm-stats-analyses details', { timeout: 30000 }).catch(() => {});
         await pg.evaluate(() => { const d = [...document.querySelectorAll('.vrm-stats-analyses details')][0]; if (d && !d.open) d.querySelector('summary').click(); });
         await pg.waitForSelector('[data-stats-carte="repartitions"][data-repart-etat="lu"]', { timeout: 15000 }).catch(() => {});
         await pg.waitForFunction(() => { const e = document.querySelector('[data-repart-delai-n]'); return e && e.getAttribute('data-repart-delai-n') !== ''; }, null, { timeout: 8000 }).catch(() => {});
@@ -187,8 +200,8 @@ const ouvrir = async (b, vp, tab, opts = {}) => {
         dit(!lu.urssaf, 'la déclaration URSSAF (à payer, prochaine échéance) n’est plus dans Statistiques');
         dit(!lu.recap, 'le récap comptable mensuel n’est plus dans Statistiques');
         dit(lu.repart && lu.repart.total === total, '« Ce qui se vend » : les ventes des comptes gardés, annulée et compte exclu écartés', lu.repart ? `${lu.repart.total} ≠ ${total}?` : 'absente');
-        dit(lu.repart && Math.abs(Number(lu.repart.delai) - Math.round(moyenne * 10) / 10) < 0.05 && Number(lu.repart.delaiN) === jours.length,
-          'temps moyen de vente = moyenne (mise en ligne → vente) sur les ventes dont la date est connue', lu.repart ? `${lu.repart.delai} j sur ${lu.repart.delaiN} (attendu ${moyenne.toFixed(1)} sur ${jours.length})` : '');
+        dit(lu.repart && Math.abs(Number(lu.repart.delai) - Math.round(mediane * 10) / 10) < 0.05 && Number(lu.repart.delaiN) === jours.length,
+          'temps de vente = MÉDIANE (mise en ligne → vente) sur les ventes dont la date est connue', lu.repart ? `${lu.repart.delai} j sur ${lu.repart.delaiN} (attendu ${mediane.toFixed(1)} sur ${jours.length})` : '');
         dit(lu.repart && new RegExp(`sur ${jours.length} ventes? dont la date de mise en ligne est connue \\(sur ${total}\\)`).test(lu.repart.texte), 'la couverture du temps de vente est écrite à côté');
         // Marques (onglet par défaut)
         const ligne = async (k) => pg.evaluate((k) => { const e = document.querySelector(`[data-repart-ligne="${k}"]`); return e ? Number(e.getAttribute('data-repart-n')) : null; }, k);

@@ -369,6 +369,7 @@
   .stu-repris { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px; font-size: 14px; color: var(--n-encre-2); }
   .stu-repris .atv-lien { margin-left: auto; }
   .stu-grande-vide { border: 0; width: 100%; height: 100%; cursor: pointer; font: inherit; color: inherit; background: transparent; }
+  .stu-grande-vide:focus-visible, .stu-grande-vide:has(.atv-fichier:focus-visible) { outline: 2px solid var(--n-encre); outline-offset: -4px; border-radius: 22px; }   /* (28 déc.) la grande case est un vrai bouton */
   .stu-pied { grid-template-columns: auto 1fr; align-items: center; }
   .stu-pied.stu-pied-seul { grid-template-columns: minmax(0, 1fr); }
   .stu-pied-rond { width: 54px; height: 54px; }

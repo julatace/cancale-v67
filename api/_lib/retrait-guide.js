@@ -21,7 +21,14 @@
 //  vérifie » ; une lecture du site POSTÉRIEURE à sa marque qui montre encore l'annonce ⇒ « encore en ligne », redemandé.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { estPropose } from './plateformes-ouvertes.js';
+import { motsArticle } from '../../src/profilVendeur.js';
+
 export const SITES_GUIDE = ['leboncoin', 'ebay', 'vestiaire', 'vinted'];
+// (28 déc., Julien devant « Retirée partout » : « pourquoi j'ai pas eBay ? C'est débile. Enlève Le Bon Coin et Vestiaire
+// Collective. ») Les sites MONTRÉS : ceux qui sont ouverts à tous (api/_lib/plateformes-ouvertes.js `PLATEFORMES_POUR_TOUS`, la
+// seule liste) — Vinted et eBay aujourd'hui. Un site rouvert revient seul ; aucun moteur ne change (ce qui est montré seulement).
+export const sitesGuideMontres = () => SITES_GUIDE.filter((s) => estPropose(s));
 export const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 export const PLATEFORME = NOM_SITE;   // la clé de « À retirer ailleurs » (src/retirerAilleurs.js `cleSite`) : « Leboncoin:compte:id »
 const ID_OK = /^[\w-]{3,40}$/;
@@ -97,11 +104,11 @@ export function etatLigne({ item, registre, masquees, ebay, marques, reglage, eb
 
 // Le guide : une carte par VENTE (N°), ses annonces encore à retirer ailleurs, et la progression. `null` = pas su (liste absente
 // ou illisible : rien n'est dit, jamais « rien à retirer »).
-export function guideRetraits({ liste, registre, masquees, ebay, marques, reglage, ebayAuto = true }) {
+export function guideRetraits({ liste, registre, masquees, ebay, marques, reglage, ebayAuto = true, sites = SITES_GUIDE }) {
   if (!liste || typeof liste !== 'object' || !Array.isArray(liste.items)) return null;
   const parNum = new Map();
   const ajouter = (e, pasSur) => {
-    if (!e || typeof e !== 'object' || !SITES_GUIDE.includes(e.site) || e.id == null || !ID_OK.test(String(e.id))) return;
+    if (!e || typeof e !== 'object' || !SITES_GUIDE.includes(e.site) || !(Array.isArray(sites) ? sites : SITES_GUIDE).includes(e.site) || e.id == null || !ID_OK.test(String(e.id))) return;
     const num = String(e.num || '');
     if (!num) return;
     if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), venteC: Number.isInteger(e.venteC) ? e.venteC : null, titre: String(e.titre || ''), photo: e.photo || null, taille: e.taille || '', lignes: [] });
@@ -125,16 +132,21 @@ export function guideRetraits({ liste, registre, masquees, ebay, marques, reglag
   return ventes.sort((a, b) => (a.fini === b.fini ? a.num.localeCompare(b.num, 'fr', { numeric: true }) : a.fini ? 1 : -1));
 }
 
-// La notification d'UNE vente, une fois (le serveur, en français ; la clé de l'étiquette la rend unique par vente).
-//   « Vendue sur Vinted · retirée sur Leboncoin, eBay » · « … · reste à faire : Vestiaire »
-export function texteBilan(v) {
+// La notification d'UNE vente, une fois (la clé de l'étiquette la rend unique par vente).
+//   « Vendu sur Vinted · retiré sur Leboncoin, eBay » · « … · reste à faire : Vestiaire »
+// (29 déc., revue api) L'accord suit le mot du vendeur (`mots`, motsServeur : « article », masculin — 11 déc.), jamais
+// l'ancien féminin de « paire » ; `redaction` porte les mêmes faits pour la traduction (notif-sortes.js `retraitBilan`).
+export function texteBilan(v, mots = motsArticle('autre')) {
   if (!v) return null;
+  const m = mots || motsArticle('autre');
+  const e = m.e == null ? '' : m.e;
   const faits = [...new Set(v.lignes.filter((l) => l.etat === 'vu').map((l) => NOM_SITE[l.site]))];
   const reste = [...new Set(v.lignes.filter((l) => l.etat !== 'vu').map((l) => NOM_SITE[l.site]))];
-  const tete = `Vendue sur ${v.venduSur || '—'}${v.num ? ' · N°' + v.num : ''}`;
+  const tete = `Vendu${e} sur ${v.venduSur || '—'}${v.num ? ' · N°' + v.num : ''}`;
   if (!faits.length && !reste.length) return null;
-  const body = [faits.length ? `retirée sur ${faits.join(', ')}` : '', reste.length ? `reste à faire : ${reste.join(', ')}` : ''].filter(Boolean).join(' · ');
-  return { title: v.fini ? `✅ ${tete}` : tete, body: v.fini ? `Retirée partout · ${body}` : body };
+  const body = [faits.length ? `retiré${e} sur ${faits.join(', ')}` : '', reste.length ? `reste à faire : ${reste.join(', ')}` : ''].filter(Boolean).join(' · ');
+  return { title: v.fini ? `✅ ${tete}` : tete, body: v.fini ? `Retiré${e} partout · ${body}` : body,
+    redaction: { sorte: 'retraitBilan', venduSur: v.venduSur || '', num: v.num || '', faits, reste, fini: !!v.fini, mots: { e } } };
 }
 // Une vente est-elle prête à être dite ? Tout est constaté, ou il ne reste que ce que VRM ne peut pas faire seul (à lui),
 // ou 30 min ont passé depuis le premier retrait vu à faire (`depuis`, registre) — jamais pendant qu'un retrait part.

@@ -245,6 +245,8 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
   const [convs, refMsg] = useQuandVisible(() => (outils.lireTout ? lireConversations(outils) : null), !!outils.lireTout && msgDemande);
   const AF = React.useMemo(() => (Array.isArray(A) && envois !== undefined && b ? S.ventesApresFavoris({ envois, arts: A, de: b.de, a: b.a }) : envois === undefined ? undefined : null), [A, envois, b]);
   const evRepub = React.useMemo(() => (journal === undefined ? undefined : evenementsRepublication({ journal, repub: repubVrm, items: extras && extras.items })), [journal, repubVrm, extras]);
+  // (28 déc., lot attribution) le délai depuis la PREMIÈRE mise en ligne (chaîne des republications, par identité), à côté.
+  const DP = React.useMemo(() => (Array.isArray(A) && Array.isArray(evRepub) ? S.delaiDepuisPremiere(A, evRepub) : null), [A, evRepub]);
   const AR = React.useMemo(() => (Array.isArray(tous) && b && Array.isArray(evRepub) ? S.apresGeste({ evenements: evRepub, arts: S.filtrer(tous, { ...F }, offreDe), de: b.de, a: b.a, maintenant }) : evRepub === undefined ? undefined : null), [tous, b, evRepub, F, offreDe, maintenant]);
   const AB = React.useMemo(() => (Array.isArray(tous) && b && journal ? S.apresGeste({ evenements: journal.baisses, arts: S.filtrer(tous, { ...F }, offreDe), de: b.de, a: b.a, maintenant }) : journal === undefined ? undefined : null), [tous, b, journal, F, offreDe, maintenant]);
   const ventesTx = React.useMemo(() => (Array.isArray(tous) ? new Set(tous.filter((a) => a.plateforme === 'Vinted').map((a) => a.id)) : null), [tous]);
@@ -353,8 +355,8 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
             sous={R ? (R.panier.valeur == null ? tr('svd.pasAssez') : tr('svd.sur', { k: R.panier.k, n: R.n })) : ''} attrs={{ 'data-svd-v': R && R.panier.valeur != null ? cts(R.panier.valeur) : '' }}
             onClick={R && R.n ? () => ouvrirListe('panier', tr('svd.c.panier'), listeDe(A)) : null}/>
           <Case k="delai" lib={tr('svd.c.delai')} etat={etatR} val={R && R.delai.mediane != null ? jours(R.delai.mediane) : null}
-            sous={R ? (R.delai.mediane == null ? tr('svd.pasAssez') : tr('svd.moyenne', { v: jours(R.delai.moyenne) }) + ' · ' + tr('svd.datees', { k: R.delai.k, n: R.n })) : ''}
-            attrs={{ 'data-svd-v': R && R.delai.mediane != null ? String(R.delai.mediane) : '', 'data-svd-k': R ? String(R.delai.k) : '' }}
+            sous={R ? (R.delai.mediane == null ? tr('svd.pasAssez') : [tr('svd.mediane'), tr('svd.datees', { k: R.delai.k, n: R.n }), DP && DP.republiees && DP.mediane != null ? tr('svd.depuisPremiere', { v: jours(DP.mediane), k: DP.k }) : ''].filter(Boolean).join(' · ')) : ''}
+            attrs={{ 'data-svd-v': R && R.delai.mediane != null ? String(R.delai.mediane) : '', 'data-svd-k': R ? String(R.delai.k) : '', 'data-svd-premiere': DP && DP.republiees && DP.mediane != null ? String(DP.mediane) : '', 'data-svd-premiere-k': DP ? String(DP.k) : '' }}
             onClick={R && R.delai.k ? () => ouvrirListe('delai', tr('svd.c.delai'), listeDe(A.filter((a) => a.enLigne != null && a.ts >= a.enLigne)).sort((x, y) => (y.jours || 0) - (x.jours || 0))) : null}/>
           <Case k="benefice" lib={tr('svd.c.benefice')} etat={etatR} bon={!!(R && R.benefice.brut > 0)} val={R && R.benefice.brut != null ? eur(R.benefice.brut) : null}
             sous={R ? (R.benefice.brut == null ? tr('svd.aucunAchat') : tr('svd.relies', { k: R.benefice.k, n: R.n })) : ''}
@@ -449,10 +451,10 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
               phrase={AF && AF.taux != null ? tr('svd.apresFavorisPhrase', { p: nombre(AF.taux, { maximumFractionDigits: 1 }) }) : ''}>
               <div className="svd-cases svd-cases-2">
                 <Case k="af-ventes" lib={tr('svd.c.afVentes')} etat={AF === undefined ? 'lecture' : 'lu'} val={AF ? nombre(AF.n) : null}
-                  sous={AF ? tr('svd.surMessages', { n: AF.envoyes }) : tr('svd.pasLu')} attrs={{ 'data-svd-v': AF ? String(AF.n) : '', 'data-svd-envoyes': AF ? String(AF.envoyes) : '', 'data-svd-verifies': AF ? String(AF.verifies) : '' }}
+                  sous={AF ? tr('svd.surMessages', { n: AF.envoyes }) + (AF.aVerifier ? ' · ' + tr('svd.afAVerifier', { n: AF.aVerifier }) : '') : tr('svd.pasLu')} attrs={{ 'data-svd-v': AF ? String(AF.n) : '', 'data-svd-envoyes': AF ? String(AF.envoyes) : '', 'data-svd-verifies': AF ? String(AF.verifies) : '', 'data-svd-a-verifier': AF ? String(AF.aVerifier || 0) : '' }}
                   onClick={AF && AF.n ? () => ouvrirListe('af', tr('svd.c.afVentes'), listeDe(AF.ventes.map((v) => v.a))) : null}/>
                 <Case k="af-taux" lib={tr('svd.c.afTaux')} etat={AF === undefined ? 'lecture' : 'lu'} val={AF && AF.taux != null ? pct(AF.taux) : null}
-                  sous={AF ? (AF.taux != null ? tr('svd.afCa', { v: eur(AF.ca) }) : tr('svd.pasAssez')) : ''} attrs={{ 'data-svd-v': AF && AF.taux != null ? String(AF.taux) : '' }}/>
+                  sous={AF ? (AF.taux != null ? (AF.caPartiel || AF.auMoins ? tr('svd.afCaAuMoins', { v: eur(AF.ca) }) : tr('svd.afCa', { v: eur(AF.ca) })) : tr('svd.pasAssez')) : ''} attrs={{ 'data-svd-v': AF && AF.taux != null ? String(AF.taux) : '' }}/>
                 <Case k="af-delai" lib={tr('svd.c.afDelai')} etat={AF === undefined ? 'lecture' : 'lu'} val={AF && AF.delaiMedian != null ? jours(AF.delaiMedian) : null}
                   sous={AF ? (AF.delaiMedian != null ? tr('svd.mediane') : tr('svd.pasAssez')) : ''} attrs={{ 'data-svd-v': AF && AF.delaiMedian != null ? String(AF.delaiMedian) : '' }}/>
                 <Case k="af-sites" lib={tr('svd.c.afSites')} val={tr('svd.vintedSeul')} sous={tr('svd.autresBientot')}/>
@@ -671,7 +673,7 @@ function MesAutomatismes({ tous, items, txn, outils, maintenant }) {
           <div className="svd-geste" data-sva-section="repub">
             {tete('r', R)}
             <div className="svd-cases svd-cases-2">
-              <Case k="sva-r-n" lib={tr('sva.r.republiees')} etat={etat(R)} val={R ? nbV(R.republiees) : null} attrs={vAttr(R && R.republiees)} onClick={R ? ouvrir('r-n', tr('sva.r.republiees'), R.republiees) : null}/>
+              <Case k="sva-r-n" lib={tr('sva.r.republiees')} etat={etat(R)} val={R ? nbV(R.republiees) : null} sous={R ? (R.aRelire ? tr('sva.r.aRelire', { n: R.aRelire }) : tr('sva.r.relues')) : ''} attrs={{ ...vAttr(R && R.republiees), 'data-sva-a-relire': R ? String(R.aRelire || 0) : '' }} onClick={R ? ouvrir('r-n', tr('sva.r.republiees'), R.republiees) : null}/>
               <Case k="sva-r-vendues" lib={tr('sva.r.vendues')} etat={etat(R)} val={R ? nbV(R.vendues) : null} sous={R ? tr('svd.sur', { k: R.vendues.n, n: R.republiees.n }) : ''} attrs={vAttr(R && R.vendues)} onClick={R ? ouvrir('r-vendues', tr('sva.r.vendues'), R.vendues) : null}/>
               <Case k="sva-r-taux" lib={tr('sva.r.taux')} etat={etat(R)} val={R && R.taux != null ? pct(R.taux) : null} sous={R ? (R.taux != null ? tr('svd.sur', { k: R.vendues.n, n: R.republiees.n }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': R && R.taux != null ? String(R.taux) : '' }} onClick={R ? ouvrir('r-vendues', tr('sva.r.vendues'), R.vendues) : null}/>
               <Case k="sva-r-delai" lib={tr('sva.r.delai')} etat={etat(R)} val={R && R.delaiMedian != null ? jours_(R.delaiMedian) : null} sous={R ? (R.delaiMedian != null ? tr('svd.mediane') : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': R && R.delaiMedian != null ? String(R.delaiMedian) : '' }} onClick={R ? ouvrir('r-vendues', tr('sva.r.vendues'), R.vendues) : null}/>
@@ -686,7 +688,7 @@ function MesAutomatismes({ tous, items, txn, outils, maintenant }) {
               <Case k="sva-f-envoyes" lib={tr('sva.f.envoyes')} etat={etat(F)} val={F ? nbV(F.envoyes) : null} attrs={vAttr(F && F.envoyes)} onClick={F ? ouvrir('f-envoyes', tr('sva.f.envoyes'), F.envoyes) : null}/>
               <Case k="sva-f-offres" lib={tr('sva.f.offres')} etat={etat(F)} val={F ? nbV(F.offres) : null} attrs={vAttr(F && F.offres)} onClick={F ? ouvrir('f-offres', tr('sva.f.offres'), F.offres) : null}/>
               <Case k="sva-f-acceptees" lib={tr('sva.f.acceptees')} etat={etat(F)} val={F ? nbV(F.offresAcceptees) : null} sous={F ? tr('svd.sur', { k: F.offresAcceptees.n, n: F.offres.n }) : ''} attrs={vAttr(F && F.offresAcceptees)} onClick={F ? ouvrir('f-acceptees', tr('sva.f.acceptees'), F.offresAcceptees) : null}/>
-              <Case k="sva-f-ventes" lib={tr('sva.f.ventes')} etat={etat(F)} val={F ? nbV(F.ventes) : null} sous={F ? tr('svd.surMessages', { n: F.envoyes.n }) : ''} attrs={vAttr(F && F.ventes)} onClick={F ? ouvrir('f-ventes', tr('sva.f.ventes'), F.ventes) : null}/>
+              <Case k="sva-f-ventes" lib={tr('sva.f.ventes')} etat={etat(F)} val={F ? nbV(F.ventes) : null} sous={F ? tr('svd.surMessages', { n: F.envoyes.n }) + (F.aVerifier ? ' · ' + tr('svd.afAVerifier', { n: F.aVerifier }) : '') : ''} attrs={vAttr(F && F.ventes)} onClick={F ? ouvrir('f-ventes', tr('sva.f.ventes'), F.ventes) : null}/>
               <Case k="sva-f-taux" lib={tr('sva.f.taux')} etat={etat(F)} val={F && F.taux != null ? pct(F.taux) : null} sous={F ? (F.taux != null ? tr('svd.sur', { k: F.ventes.n, n: F.envoyes.n }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': F && F.taux != null ? String(F.taux) : '' }} onClick={F ? ouvrir('f-ventes', tr('sva.f.ventes'), F.ventes) : null}/>
               <Case k="sva-f-argent" lib={tr('sva.f.argent')} etat={etat(F)} val={F && F.argent != null ? eur(F.argent) : null} bon={!!(F && F.argent > 0)}
                 sous={F ? (F.argentPartiel ? tr('sva.auMoins', { k: F.argentK, n: F.ventes.n }) : F.ventes.n ? tr('svd.ventes', { n: F.ventes.n }) : '') : ''} attrs={{ 'data-sva-v': F && F.argent != null ? cts(F.argent) : '' }} onClick={F ? ouvrir('f-ventes', tr('sva.f.argent'), F.ventes) : null}/>

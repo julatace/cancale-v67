@@ -50,8 +50,15 @@
   .ro-cols .ro-col[aria-pressed="true"] > span { font-weight: 600; }
   /* (27 déc., audit) Beaucoup de tailles : des colonnes lisibles qui défilent DANS la carte (elles se chevauchaient et en sortaient). */
   .ro-ts-tai { min-width: 0; } .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), minmax(30px, 1fr)); gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; } .ro-ts-tai .ro-cols::-webkit-scrollbar { display: none; } .ro-ts-tai .ro-col > span { max-width: 100%; overflow: hidden; text-overflow: clip; }
+  /* (28 déc., v18-clics-app — banc app-chaque-clic, 390) Au doigt, chaque colonne de taille (elle filtre le stock) fait 44 px : 30 px
+     ratait la voisine. La barre garde sa largeur de 30 px ; la rangée défile déjà. */
+  @media (pointer: coarse) { .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), minmax(44px, 1fr)); gap: 0; } }
   .ro-cols.is-petit { gap: 4px; height: 112px; }
   .ro-cols.is-petit .ro-col { cursor: default; }
+  /* (28 déc., favoris-tel) Par jour : un seul nombre écrit, celui du jour choisi ; au bord, il s'aligne sur le bord (jamais coupé). */
+  .ro-cols.is-choix .ro-col { cursor: pointer; }
+  .ro-cols.is-choix .ro-col > b { white-space: nowrap; }
+  .ro-cols.is-choix .ro-col.is-debut > b { justify-self: start; } .ro-cols.is-choix .ro-col.is-fin > b { justify-self: end; }
   .ro-cols.is-petit .ro-col > i { max-width: 22px; }
   /* une clé seule (sous une pile) et de petites rangées d'articles */
   .ro-c .ro-cle { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 0; min-height: 28px; font: 400 13.5px/20px var(--n-police); color: var(--rg-t2); }
@@ -101,6 +108,8 @@
   .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"], [data-ecran="parrainage"]) .n-groupe-carte { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; box-shadow: none !important; }
   .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"], [data-ecran="litiges"], [data-ecran="garage"]) :is(.n-page-contenu, .cnx-pourquoi, .n-groupe-carte, .etqv-plein, .sm-ar, .v4st-ar, .n-tc) > .n-pourquoi { width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; justify-self: start; }
   .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"], [data-ecran="litiges"], [data-ecran="garage"]) .n-pourquoi > summary { display: inline-flex !important; width: auto !important; gap: 6px !important; justify-content: flex-start !important; padding: 0 !important; min-height: 36px !important; font: 400 13px/20px var(--n-police) !important; color: var(--rg-t2) !important; }
+  /* (28 déc., v18-visuel2) au doigt, le mot « Pourquoi ? » se touche sur 44 px (§7 ; banc boutons-stables-partout S4 : 88 × 36 sur six pages), comme les légendes plus haut */
+  @media (hover: none) { .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"], [data-ecran="litiges"], [data-ecran="garage"]) .n-pourquoi > summary { min-height: 44px !important; } }
   .vrm-main .n-groupe-carte > .n-pourquoi.n-pourquoi.n-pourquoi { display: block !important; width: 100% !important; box-sizing: border-box !important; padding: 0 16px !important; border-top: 1px solid var(--rg-trait) !important; }
   .vrm-main .n-groupe-carte > .n-pourquoi.n-pourquoi > .n-pourquoi-texte { padding: 0 0 14px !important; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
@@ -388,7 +397,7 @@
   .ro-ep-num { position: absolute; left: 4px; bottom: 4px; min-width: 12px; padding: 1px 6px; border-radius: 5px; background: rgb(10 10 11 / .84); color: #F4F4F5; font: 600 13px/18px var(--n-police); font-variant-numeric: tabular-nums; }
   .ro-ep-case { display: block; font: 500 12px/20px var(--n-police); color: var(--rg-t2); font-variant-numeric: tabular-nums; }
   .ro-ep-place.is-libre .ro-ep-photo { border-style: dashed; background: transparent; }
-  .ro-ep-place.is-doublon .ro-ep-photo { border: 2px solid var(--n-doublon); } .ro-ep-place.is-doublon .ro-ep-num { background: var(--n-doublon); }
+  .ro-ep-place.is-doublon .ro-ep-photo { border: 2px solid var(--n-doublon); } .ro-ep-place.is-doublon .ro-ep-num { background: var(--n-doublon); color: var(--n-sur-doublon, #FFFFFF); }
   .ro-ep-place:active .ro-ep-photo { border-color: var(--vrm-vif); }
   .ro-ep-vide { margin: 0; padding: 20px 0; text-align: center; font: 400 14px/20px var(--n-police); color: var(--rg-t2); }
 
@@ -412,11 +421,25 @@
 
   @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
     /* les cadres de chiffres : la largeur de chacun laisse voir le début du suivant */
-    .v4st .ro-ts, .ro-fav.ro-ts { display: flex !important; gap: 10px !important; margin: 0 -16px !important; padding: 0 16px !important; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
-    :is(.v4st .ro-ts, .ro-fav.ro-ts)::-webkit-scrollbar { display: none; }
-    :is(.v4st .ro-ts, .ro-fav.ro-ts) > .ro-c { flex: 0 0 auto; scroll-snap-align: start; padding: 12px 14px; }
+    .v4st .ro-ts { display: flex !important; gap: 10px !important; margin: 0 -16px !important; padding: 0 16px !important; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
+    .v4st .ro-ts::-webkit-scrollbar { display: none; }
+    .v4st .ro-ts > .ro-c { flex: 0 0 auto; scroll-snap-align: start; padding: 12px 14px; }
+    /* (28 déc., favoris-tel — capture de Julien) Les cadres des favoris TIENNENT dans l'écran : « À écrire » et « Par jour » côte à côte,
+       « Les plus aimés » sur toute la largeur dessous (titres entiers jusqu'aux « … »). Plus de rangée qui glisse avec un cadre coupé. */
+    .ro-fav.ro-ts { display: grid !important; grid-template-columns: minmax(0, 132px) minmax(0, 1fr); gap: 10px !important; margin: 0 !important; padding: 0 !important; overflow: visible; }
+    .ro-fav.ro-ts:not([data-ro-jours]) { grid-template-columns: minmax(0, 1fr); }
+    .ro-fav.ro-ts > .ro-c { min-width: 0; padding: 12px 14px; }
+    .ro-fav.ro-ts > .ro-fav-aimes { grid-column: 1 / -1; }
+    .ro-fav.ro-ts .ro-cle > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* « Envoyés » jamais coupé au milieu */
+    /* (27 déc., banc reperes-fixes `garage`) la hauteur de la rangée REMPLIE (« En ligne » et « À ranger », ou les tailles), tenue dès le
+       premier dessin : elle passait de 151 à 216 puis 257 px pendant la lecture, et poussait toute la page. */
+    .v4st .ro-ts { min-height: 257px; }
     .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 272px; } .v4st .ro-ts-tai { width: auto; min-width: 236px; }
+    /* (27 déc.) Deux tuiles seulement (aucune taille lue) : la seconde prend la place qui reste, jamais coupée par le bord de l'écran. */
+    .v4st .ro-ts-meu:last-child { flex: 1 1 0; width: auto; min-width: 0; }
     .v4st .ro-ts .ro-col { min-width: 0 !important; } .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 30px); gap: 4px; }
+    /* (28 déc., v18-clics-app) Au doigt, 44 px par colonne de taille (la règle de la carte, plus haut, était reprise ici à 30 px). */
+    @media (pointer: coarse) { .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 44px); gap: 0; } }
     .v4st .ro-ts-art { display: flex; flex-direction: column; } .v4st .ro-ts-art .ro-legende { margin: auto -14px -12px; border-top: 1px solid var(--rg-trait); }
     .v4st .ro-ts-art .ro-leg { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; padding: 12px 14px !important; border-radius: 0 0 10px 10px !important; } .v4st .ro-ts-art .ro-leg > i { display: none; }
     .v4st .ro-ts-art .ro-leg > span { font: 500 14px/20px var(--n-police); } .v4st .ro-ts-art .ro-leg > b { font: 650 28px/36px var(--n-police); letter-spacing: -.025em; } .v4st button.ro-leg { min-height: 44px !important; }
@@ -437,7 +460,6 @@
 
     /* Favoris : la photo au bord, le titre entier, la case au bout ; la barre du bas seulement quand quelqu'un est choisi */
     .vmf { display: grid; gap: 14px; }
-    .ro-fav.ro-ts > .ro-c:nth-child(1) { width: 124px; } .ro-fav.ro-ts > .ro-c:nth-child(2) { width: 204px; } .ro-fav.ro-ts > .ro-c:nth-child(3) { width: 280px; }
     .ro-fav .ro-cols.is-petit { gap: 3px; height: 92px; } .ro-fav .ro-cols.is-petit .ro-col > span { font-size: 10px; } .ro-fav .ro-cols.is-petit .ro-col:nth-child(even) > span { visibility: hidden; }
     .vmf-groupe { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; box-shadow: none !important; overflow: hidden; }
     .vmf .vmf-rangee { gap: 12px !important; min-height: 76px !important; padding: 0 14px 0 0 !important; align-items: center !important; }

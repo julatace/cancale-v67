@@ -131,6 +131,15 @@ const J = (x) => JSON.stringify(x);
       'saisie refusée : montant illisible, avant 2027, plateforme pas confirmée');
     const pose = M.poserReleve({}, '2027-01', 'eBay', { ca: 900, cotisations: 111.6 }, 7);
     dit(pose && pose['2027-01'].eBay.cot === 111.6 && J(M.retirerReleve(pose, '2027-01', 'eBay')) === '{}', 'saisie posée puis retirée (rien d’autre touché)', J(pose));
+    // ── (29 déc., revue argent n° 6) L'EXPORT « À recopier » (src/exportUrssaf.js) : le RESTE, comme la prévision — jamais le CA entier.
+    { const EU = await import(path.join(ICI, 'src', 'exportUrssaf.js'));
+      const D = { periode: '2027-01', libelle: 'janvier 2027', regime: 'micro', caDeclare: 1500, partielCa: false, taux: 12.3, urssaf: R.aPayerUrssaf(1500, 12.3), caParMois: [], couverture: [] };
+      const pcX = { concerne: true, etat: 'partiel', totalC: 150000, couvertC: 100000, aVerifierC: 5000, resteC: 45000 };
+      const U = EU.donneesExportUrssaf(D, { rythme: 'mensuel', precompte: pcX, aPayer: R.aPayerUrssaf }), U0 = EU.donneesExportUrssaf(D, { rythme: 'mensuel' });
+      const Ue = EU.donneesExportUrssaf(D, { rythme: 'mensuel', precompte: { ...pcX, etat: 'encours' }, aPayer: R.aPayerUrssaf });
+      const lg = EU.lignesARecopier(U).map((l) => l[2]);
+      dit(U.montant === 450 && U.partiel === true && U.cotisation === R.aPayerUrssaf(450, 12.3) && U.couvert === 1000 && U.aVerifier === 50 && lg.includes('couvert') && lg.includes('averifier')
+        && U0.montant === 1500 && U0.couvert === null && Ue.montant === null && Ue.cotisation === null, 'export URSSAF : le reste après précompte (« au moins » s’il reste à vérifier) ; sans précompte inchangé ; en lecture ⇒ « — »', J([U.montant, U.partiel, U.cotisation, U.couvert, U.aVerifier, U0.montant, Ue.montant])); }
     // ── Le serveur : la VRAIE notification (rappel du 1er), particulier inchangé, pro au reste.
     const PROFILS = [{ id: 'harvest_111_profile', uid: '111', business: false }, { id: 'harvest_222_profile', uid: '222', business: true, business_account: { id: 9 } }];
     const S2 = await import(path.join(ICI, 'api', '_lib', 'rappel-urssaf.js'));

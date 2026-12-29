@@ -54,12 +54,13 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
   const conv = (m, id) => m.Fd.lignes['harvest_' + UID + '_conv_' + id].payload.conversation;
 
   console.log('── B1–B3 : une fois par conversation, après le départ seulement');
-  let m = monter({ 81: { msgs: [msgA('Toujours dispo ?')] }, 82: { msgs: [msgA('Bonjour'), msgMoi('Oui !')] } });
+  let m = monter({ 81: { msgs: [msgA('Toujours dispo ?', PARTI - 60000)] }, 82: { msgs: [msgA('Bonjour'), msgMoi('Oui !')] } });
   if (!m.c.absenceTick) { dit(false, 'absenceTick existe dans background.js'); console.log(`\n❌ audit-absence-vacances : ${ok} verts, ${ko} rouges`); process.exitCode = 1; return; }
   await tick(m);
   dit(m.gestes.length === 0, 'B1 1er passage : les conversations sont notées, personne ne reçoit rien', JSON.stringify(m.gestes));
   await tick(m, 2);
   dit(m.gestes.length === 0, 'B1 rien de neuf ⇒ toujours rien (la vieille question de 81 n’est pas « arrivée pendant »)');
+  { const dA = m.Fd.ctx.absenceDecision({ actif: { parti: PARTI, texte: TEXTE }, memo: { sejour: PARTI, base: true, c: { 81: 3 }, r: {} }, conv: '81', n: 3, dernierDeMoi: false, dernierAt: T }); dit(dA.geste === 'rien' && dA.raison === 'rien_de_neuf', 'B1 un message déjà compté ne reçoit rien, même écrit après le départ', JSON.stringify(dA)); }
   conv(m, 81).messages.push(msgA('Tu es là ?'));
   await tick(m, 3);
   dit(m.gestes.length === 1 && m.gestes[0].conv === '81' && m.gestes[0].texte === TEXTE && m.gestes[0].g === 'message', 'B2 l’acheteur écrit ⇒ SON texte, tel quel, une fois (3 passages)', JSON.stringify(m.gestes));
@@ -182,7 +183,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
 function prouver() {
   const M = {
     unefois: ["if (m.r && m.r[conv]) return { geste: 'rien', raison: 'deja_repondu' };", ''],
-    base: ["    if (!memo.base) {\n      for (const f of fils)", "    if (false) {\n      for (const f of fils)"],
+    base: ["    if (!memo.base) {\n", "    if (false) {\n"],
     neuf: ["if (!(Number(n) > base)) return { geste: 'rien', raison: 'rien_de_neuf' };", ''],
     auteur: ["if (dernierDeMoi !== false) return", "if (dernierDeMoi === true) return"],
     rentre: ["if (s.rentre && Number(s.rentre.at) >= pa) return null;", ''],

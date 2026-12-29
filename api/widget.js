@@ -1,5 +1,6 @@
 import './_lib/sans-bruit.js';
 import { sbCle } from './_lib/cle.js';
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues, litigeFilEtat } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import { contexteVendeur, proprietaireCourant } from './_lib/owner.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { comptesActifs, normaliserRegistre } from './_lib/ebay.js';
@@ -105,11 +106,15 @@ function scoped(path) {
 // (revue du 17 octobre, `audit-routes-revue.cjs` D) : toutes les lectures
 // partaient SANS filtre de vendeur, avec la clé de service — le défaut corrigé
 // le 4 octobre dans push.js et ship-reminders, resté ici.
+// (29 déc., revue api) La réponse SÛRE (oui / non) est gardée pour la vie de l'instance — la sonde partait à CHAQUE
+// rafraîchissement, en série devant tout le reste ; une sonde ratée (`null` ⇒ 503) n'est jamais gardée.
+let _cloisonneeSure = null;
 async function cloisonnee() {
+  if (_cloisonneeSure !== null) return _cloisonneeSure;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?select=owner&limit=1`, { headers: HEADERS });
-    if (r.ok) return true;
-    if (r.status === 400) return false;
+    if (r.ok) return (_cloisonneeSure = true);
+    if (r.status === 400) return (_cloisonneeSure = false);
     return null;
   } catch (_) { return null; }
 }
@@ -207,7 +212,7 @@ async function ownerDuToken(req, res) {
 // (11 nov., familles-serveur) Les ventes lues dans les e-mails : le widget n'en
 // veut que la date, le compte et le prix. `select=data` ramenait chaque e-mail
 // de vente ENTIER (corps, article…) à chaque rafraîchissement : projeté (§4.4).
-export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix';
+export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix,tx:data->>transaction';
 // (7 déc., banc des milliers) Le widget ne compte que les ventes du MOIS (`moisVenteEmail(…) === ym`, plus bas) :
 // il relisait TOUT l'historique des e-mails de vente à chaque rafraîchissement (~70 o par vente ; 3 000 ventes ⇒
 // 214 Ko, 4 fois par heure, jour et nuit — mesuré par scripts/charge/banc-milliers.cjs). La lecture s'arrête au
@@ -365,10 +370,48 @@ async function comptesAExpedierOuRetirer(kind, vivants) {
   } catch (_) { return null; }
 }
 // (17 déc., D4) Les états des transactions des ventes lues (repli seulement) : `null` = pas su.
+// (28 déc., matrice des états) Le résumé « à expédier » de l'extension est posé à la lecture de la LISTE : une transaction relue
+// APRÈS (colis parti, annulée, retour, litige ouvert) n'y est pas encore — l'app, elle, la sort déjà. Ses quelques n° relus
+// (scalaires `meta->>`, §4.4) passent par la règle de l'app (`reglesColis`, api/_lib/statuts-regle.js) et celle des litiges.
+// Lecture ratée ⇒ le résumé tel quel (pas su ne cache rien de plus).
+// (28 déc., réunion) LA lecture des litiges de l'app (`lireLignesLitiges`) : les lignes rangées par l'extension ET les conversations
+// déjà rangées qui le disent (côté prouvé). Une seule lecture par appel du widget (trois lecteurs ci-dessous), 20 s au plus, par vendeur.
+let _litigesLus = null;
+function litigesLus() {
+  const cle = scoped('app_data?'), now = Date.now();
+  if (_litigesLus && _litigesLus.cle === cle && now - _litigesLus.at < 20000) return _litigesLus.p;
+  const p = lireLignesLitiges((q) => fetchPaginated(scoped(`app_data?${q}`))).catch(() => null);
+  _litigesLus = { cle, at: now, p };
+  p.then((r) => { if (!Array.isArray(r) && _litigesLus && _litigesLus.p === p) _litigesLus = null; });
+  return p;
+}
+async function txSoldAJour(txSold) {
+  try {
+    if (!Array.isArray(txSold) || !txSold.length) return txSold;
+    const txs = [...new Set(txSold.map(String))].filter((t) => /^\d{1,20}$/.test(t));
+    if (!txs.length) return txSold;
+    const rows = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`));
+    const lit = await litigesLus();
+    if (!Array.isArray(rows) || !Array.isArray(lit)) return txSold;
+    const m = litigesParTransaction(lit);
+    const relues = new Set(rows.map((r) => String((r && r.tx) || '')));
+    const rc = reglesColis({ etats: m.size ? rows.map((r) => txnAvecLitige(r, m)) : rows });
+    const garde = (t) => !rc.txnBloqueEnvoi(t) && !rc.txnPartiPlusFrais(t, null) && !(!relues.has(t) && litigeFilEtat(m.get(t), null));
+    const out = txSold.filter((t) => garde(String(t)));
+    for (const k of ['ligneDe', 'capDe', 'capParUid', 'lueParUid', 'dateDe']) if (txSold[k] !== undefined) Object.defineProperty(out, k, { value: txSold[k] });
+    return out;
+  } catch (_) { return txSold; }
+}
 async function etatsTxnRepli(sold) {
   try {
     if (!Array.isArray(sold) || !sold.length) return [];
-    return await fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt'));
+    const rows = await fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt'));
+    // (28 déc.) Les litiges lus dans les conversations (api/_lib/litige-fil.js, la règle de l'app) : ouvert ⇒ l'état d'une vente
+    // suspendue (hors des colis à poster). Litiges pas lus ⇒ pas su (`null`), jamais une vente en litige comptée « à expédier ».
+    const lit = await litigesLus();
+    if (!Array.isArray(rows) || !Array.isArray(lit)) return null;
+    const m = litigesParTransaction(lit);
+    return m.size ? rows.map((r) => txnAvecLitige(r, m)) : rows;
   } catch (_) { return null; }
 }
 async function harvestOrders(kind, vivants) {
@@ -385,7 +428,21 @@ async function harvestOrders(kind, vivants) {
       const uidL = uidDeLigne(row.id);
       for (const o of items) if (o && o.transaction_id != null) { if (uidL && !o._acc) Object.defineProperty(o, '_acc', { value: { vinted_user_id: uidL } }); out[o.transaction_id] = o; if (Number.isFinite(c)) capDe[String(o.transaction_id)] = c; } // dédoublonne par transaction
     }
-    const liste = Object.values(out); Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); Object.defineProperty(liste, 'capDe', { value: capDe }); return liste;
+    let vus = Object.values(out);
+    // (28 déc.) Les ventes en LITIGE (lu dans la conversation, api/_lib/litige-fil.js — la règle de l'app) : hors du Vendu et
+    // du Reçu, comme dans l'app. Seules les transactions en litige sont relues (quelques lignes). Pas lu ⇒ pas su (`null`).
+    if (kind === 'sold') {
+      const lit = await litigesLus();
+      if (!Array.isArray(lit)) return null;
+      const txs = [...litigesParTransaction(lit).keys()];
+      if (txs.length) {
+        const et = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.slice(0, 200).join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ti:meta->>status_title,cap:meta->>capturedAt`));
+        const v2 = ventesAvecLitigesLues(vus, lit, et, (o) => capDe[String(o && o.transaction_id)]);
+        if (v2 === null) return null;
+        vus = v2;
+      }
+    }
+    const liste = vus; Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); Object.defineProperty(liste, 'capDe', { value: capDe }); return liste;
   } catch (_) { return null; }
 }
 // (8 nov.) LES VENTES VUES PAR E-MAIL DONT LE BORDEREAU EST LÀ — la règle de Ma journée et de
@@ -524,7 +581,9 @@ const normSuivi = (v) => String(v || '').toUpperCase().replace(/[\s\u00a0-]+/g, 
 // fin est alors « pas relu », jamais « toujours là »).
 async function lireSuivisEmail() {
   const [dispo0, partis0, transp0] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=eq.available&select=${SELECT_SUIVI_META}`)),
+    // (29 déc., revue colis) + les lignes « transit » : relues (`relireLigneMeta`), un sujet
+    // « disponible » ou un nouveau point (code + date limite) les rend « à retirer », comme dans l'app.
+    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,transit)&select=${SELECT_SUIVI_META}`)),
     fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
     fetchPaginated(scoped(`app_data?id=like.transp_*&select=${SELECT_TRANSP_META}`)),
   ]);
@@ -892,16 +951,23 @@ export default async function handler(req, res) {
     // commandes (791 Ko) ne repart que si aucune ligne n'a encore de résumé,
     // c'est-à-dire tant que l'extension n'a pas recapté une fois.
     const vivants = await comptesVivants();
-    const [bords, txSold, txBuy, sales, m, snap, eb, departs, regle] = await Promise.all([
+    const [bords, txSold0, txBuy, sales, m, snap, eb, departs, regle] = await Promise.all([
       bordRows(), comptesAExpedierOuRetirer('sold', vivants), comptesAExpedierOuRetirer('purchased', vivants),
       ventesEmails(), main(), snapshot(), colisEbayDuVendeur(), lireDeparts(),
       regleDuVendeur(owner).catch(() => null),
     ]);
-    const sold = txSold ? [] : await harvestOrders('sold', vivants);
-    const autres = m ? await colisAutresSites(m.vrm_lbc_colis_done, m, departs) : { leboncoin: null, vestiaire: null };
+    // (29 déc., revue api) Les lectures qui ne dépendent pas l'une de l'autre partent ENSEMBLE (le temps de réponse était la
+    // SOMME d'une douzaine d'allers-retours) ; les preuves de départ, qui ne dépendent de rien, partent dès maintenant.
+    const preuvesP = lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
+    preuvesP.catch(() => {});   // attendue plus bas (une erreur y remonte comme avant)
+    const [txSold, sold, autres, purchased] = await Promise.all([
+      txSold0 ? txSoldAJour(txSold0) : txSold0,   // (28 déc.) relu après le résumé : la règle de l'app
+      txSold0 ? [] : harvestOrders('sold', vivants),
+      m ? colisAutresSites(m.vrm_lbc_colis_done, m, departs) : { leboncoin: null, vestiaire: null },
+      txBuy ? [] : harvestOrders('purchased', vivants),
+    ]);
     const lbcC = autres.leboncoin, vcC = autres.vestiaire;
     const emailC = m ? await colisEmailDuVendeur(autres) : null;
-    const purchased = txBuy ? [] : await harvestOrders('purchased', vivants);
 
     // ⚠️ AVANT TOUT LE RESTE : a-t-on seulement pu LIRE ? Un chiffre absent est
     //    honnête, un zéro inventé ne l'est pas — et c'est lui qu'il regarde le
@@ -952,7 +1018,7 @@ export default async function handler(req, res) {
     // vide (« pas su » ne cache rien de plus qu'avant).
     const regleRepli = txSold ? null : reglesColis({ etats: await etatsTxnRepli(sold), listesLues: Object.fromEntries(Object.entries(sold.lueParUid || {}).map(([u, t]) => [`${u}_orders_sold`, t])) });
     const txsVinted = (txSold ? txSold : sold.filter(o => regleRepli.aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t) && pasAnnuleeLui(t));
-    const preuves = await lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
+    const preuves = await preuvesP;
     const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null,
       // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » : relié par transaction, conversation, ou pseudo unique.
       recuesLignes: preuves.recues || null, acheteurs: preuves.acheteurs || null,
@@ -1059,7 +1125,7 @@ export default async function handler(req, res) {
       // pas de prix (jamais deviné) ⇒ le repli sur les e-mails dit « au moins ».
       else sansPrixEmails += 1;
     }
-    let moneySource = 'emails';
+    let moneySource = 'emails', sansPrixPhoto = 0, photoVieille = false;
     // (30 nov., lot benefices-jours) Le mois de la photo = celui que l'app y écrit (`ym`, mois de Paris), sinon le mois de
     // PARIS de son heure. Avant : `updatedAt.slice(0, 7)`, le mois UTC — une photo publiée le 1er entre 0 h et 1 h (2 h
     // l'été) était datée du mois d'avant et refusée : le widget repassait aux e-mails (Vinted seul) jusqu'au matin.
@@ -1068,11 +1134,25 @@ export default async function handler(req, res) {
       moneyMonth = Number(snap.caMois) || 0;
       salesMonth = snap.ventesMois != null ? Number(snap.ventesMois) || 0 : salesMonth;
       moneySource = 'app';
+      // (27 déc.) L'app n'a pas été ouverte depuis : les ventes arrivées par e-mail APRÈS la photo s'ajoutent ; une photo de plus de 24 h
+      // ne peut dire qu'un minimum (`moneyAuMoins`), comme « reçu » et « en ligne » ont leur âge.
+      const atPhoto = Date.parse(snap.updatedAt || '');
+      // (29 déc., revue api) PAR IDENTITÉ : une vente dont la transaction était déjà captée (moisson) AVANT la photo est
+      // déjà dans les chiffres de l'app — l'e-mail traité ou rejoué plus tard ne la compte pas une 2e fois.
+      const capVente = (txSold ? txSold.capDe : sold && sold.capDe) || {};
+      const dejaDansPhoto = (s) => s.tx != null && Number.isFinite(Number(capVente[String(s.tx)])) && Number(capVente[String(s.tx)]) <= atPhoto;
+      if (Number.isFinite(atPhoto)) {
+        for (const s of sales) {
+          if (!(Date.parse(s.receivedAt || '') > atPhoto) || dejaDansPhoto(s) || moisVenteEmail(s.receivedAt) !== ym || venteHorsPlan(regle, s.uid) || (s.uid != null && horsTotaux.has(String(s.uid)))) continue;
+          salesMonth += 1; const p = parseFloat(String(s.prix || '').replace(',', '.')); if (!isNaN(p) && p > 0) moneyMonth += p; else sansPrixPhoto += 1;
+        }
+        photoVieille = Date.now() - atPhoto > 864e5;
+      }
     }
     // (1er nov., audits A2/A10) Des ventes du mois dont l'argent ne se lit pas
     // (prix Vinted pas lu, montant Vestiaire pas sûr) : publiées par l'app à
     // côté du montant ⇒ « au moins » (jamais un total partiel présenté complet).
-    const moneyNonComptees = moneySource === 'app' ? (Number(snap.caMoisNonComptees) || 0) : (sansPrixEmails > 0 ? sansPrixEmails : null);
+    const moneyNonComptees = moneySource === 'app' ? (Number(snap.caMoisNonComptees) || 0) + sansPrixPhoto : (sansPrixEmails > 0 ? sansPrixEmails : null);
     // Argent REÇU ce mois : la ligne publiée par l'app (voir `recuDuMoisPublie`),
     // plus les emails de finalisation — une seule règle, celle de Ma journée.
     const recu = recuDuMoisPublie(m.vinted_urssaf_mois, ym);
@@ -1131,11 +1211,14 @@ export default async function handler(req, res) {
       moneySource, // 'app' = identique à l'écran de l'app · 'emails' = repli
       // (17 déc., lot stats-tous-sites) Le repli sur les e-mails ne voit que les ventes VINTED : Leboncoin, eBay et Vestiaire
       // n'y sont pas ⇒ « au moins », les sites manquants NOMMÉS (jamais Vinted seul présenté comme le CA du mois).
-      moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails', moneyNonComptees,
+      moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails' || photoVieille, moneyNonComptees,
       moneyManque: moneySource === 'emails' ? ['Leboncoin', 'eBay', 'Vestiaire'] : [],
 
       ...recu,
+      // (27 déc.) `pending` et `available` : le porte-monnaie LU (en attente, disponible) ; `aVenir` : les ventes en cours, tous sites.
       pending: snap && snap.enAttente != null ? snap.enAttente : null,
+      available: snap && snap.disponible != null ? snap.disponible : null, walletAt: snap && snap.porteMonnaieAt ? snap.porteMonnaieAt : null,
+      aVenir: snap && snap.aVenir != null ? snap.aVenir : null,
       // (1er déc., audit des données : « 21 en ligne » affiché au 17 nov., 14 jours plus tard) Le nombre et SA date ;
       // compté il y a plus de 2 jours, ou sans date ⇒ `online: null` (« — »), la date et la raison à côté.
       ...enLigneWidget(snap),

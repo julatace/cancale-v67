@@ -8,6 +8,8 @@ export default {
   "commun.deuxPoints": " : ",
   // ── erreur
   "erreur.copier": "Copier l'erreur",
+  "erreur.copie": "Copié ✓",
+  "erreur.copieRatee": "Copie refusée : sélectionne le texte puis copie-le",
   "erreur.demarrage.texte": "Tes données sont intactes (elles sont dans le nuage, pas dans cette page). Recharge — si l'erreur revient, « Repartir propre » efface seulement les réglages de CE navigateur, puis retélécharge tout depuis ton compte.",
   "erreur.demarrage.titre": "L'application n'a pas pu démarrer",
   "erreur.recharger": "Recharger",

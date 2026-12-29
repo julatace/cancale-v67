@@ -2,7 +2,9 @@
 export function fusionnerConversation(avant, neuf) {
   const a = avant && (avant.conversation || avant), n = neuf && (neuf.conversation || neuf);
   if (!n || !Array.isArray(n.messages)) return null;
-  if (a?.id != null && n.id != null && String(a.id) !== String(n.id)) return null;
+  // (27 déc.) Vinted peut donner son n° à une conversation d'abord nommée par son uuid : l'un OU l'autre en commun = la même.
+  const noms = c => [c?.id, c?.uuid].filter(v => v != null && v !== '').map(v => String(v).toLowerCase());
+  if (a?.id != null && n.id != null && !noms(a).some(v => noms(n).includes(v))) return null;
   const messages = [], index = new Map();
   for (const m of [...(Array.isArray(a?.messages) ? a.messages : []), ...n.messages]) {
     if (!m || typeof m !== 'object') continue;

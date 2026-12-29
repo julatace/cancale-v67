@@ -92,6 +92,27 @@ export function poseEgale(set) {
   return f;
 }
 
+// ── (27 déc., fluidité) UNE POSE ÉGALE NE COÛTE MÊME PLUS UN RENDU ─────────────────────────────────────────────────────
+// `poseEgale` donnait à React une FONCTION : il ne sait ce qu'elle rend qu'en rendant le composant — une pose sans effet refaisait donc tout
+// le corps de `Comptabilite` (30 000 lignes) pour s'apercevoir à la fin que rien n'avait changé. Mesuré à l'ouverture (vraies données) : 67
+// rendus d'Aujourd'hui, dont une trentaine n'apportaient rien. `useEtatEgal(init)` tient la dernière valeur POSÉE : une fonction est calculée
+// tout de suite, dans l'ordre des poses, sur cette valeur ; même contenu ⇒ React n'est pas appelé. Même valeur finale que React (un seul
+// poseur par état, les poses dans l'ordre) ; hors d'un rendu seulement, comme tout poseur.
+const AUCUNE = {};
+export function useEtatEgal(init) {
+  const [v, set] = React.useState(init);
+  const der = React.useRef(AUCUNE);
+  if (der.current === AUCUNE) der.current = { v };
+  const poser = React.useCallback((x) => {
+    const p = der.current.v;
+    const n = garderSiEgal(p, typeof x === 'function' ? x(p) : x);
+    if (Object.is(n, p)) return;
+    der.current.v = n;
+    set(() => n);
+  }, []);
+  return [v, poser];
+}
+
 // ── Un calcul mémorisé qui retombe sur le même contenu garde l'identité d'avant ───────────────────────────────────────────
 // Mesuré (sonde jetable sur chaque `useMemo` / `useEffect` de `Comptabilite`, banc iphone-rapide, chaud) : la moitié des
 // recalculs et des effets repartaient parce qu'une dépendance avait changé d'IDENTITÉ sans changer de CONTENU (un filtre

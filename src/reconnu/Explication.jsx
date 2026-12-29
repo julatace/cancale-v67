@@ -11,6 +11,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import Robot from '../robot/Robot.jsx';
 import './reconnu.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 const ETAPES = [
   { cle: 'marque', robot: 'pose', texte: 'rec.ex1' },

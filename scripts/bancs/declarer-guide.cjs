@@ -54,7 +54,9 @@ function ligne({ vinted = 0, nV = 0, ebay = 0, nE = 0, lbc = 0, nL = 0, aDater =
 const CAS = {
   rien: { titre: 'rien à déclarer', ligne: ligne(), attendu: { etat: 'pret', ca: 0, manque: false } },
   partiel: { titre: 'ventes à dater', ligne: ligne({ vinted: 150, nV: 3, aDater: { n: 2, ca: 90, par: { Vinted: { n: 2, ca: 90 } }, estMois: { [YM]: { n: 2, ca: 90 } }, parMois: { [YM]: 2 } } }),
-    attendu: { etat: 'pret', ca: 15000, manque: true, adater: 2 } },
+    // (28 déc., Julien : « enlève les ventes sans date de versement ») plus de rangée Vinted « à dater » ni de geste : le manque est NOMMÉ
+    // sous le montant (« 2 ventes reçues, date en lecture · + 90 € estimés »), jamais additionné.
+    attendu: { etat: 'pret', ca: 15000, manque: false, enLecture: 2 } },
   exclu: { titre: 'compte exclu (la ligne ne porte que les comptes choisis)', ligne: ligne({ vinted: 412.5, nV: 7, ebay: 96, nE: 1 }),
     attendu: { etat: 'pret', ca: 50850, manque: false, sites: 2 } },
   devise: { titre: 'vente eBay dans une autre devise', ligne: ligne({ vinted: 300, nV: 4, ebay: 80, nE: 1, nonComptees: { n: 1, par: { 'eBay|autre devise': 1 }, parC: { 'eBay|autre devise': null } } }),
@@ -116,6 +118,7 @@ const lire = (pg) => pg.evaluate(() => {
     etat: g.getAttribute('data-dg'), etapes, ca: ca ? ca.getAttribute('data-dg-ca') : null, caTxt: caVal ? caVal.textContent : '', tab,
     caseTxt: (q('[data-dg-case]') || {}).textContent || '', copier: q('[data-dg-copier]') ? q('[data-dg-copier]').getAttribute('data-dg-copier') : null,
     sites: g.querySelectorAll('[data-dg-site]').length, sitesOuverts: [...g.querySelectorAll('[data-dg-site]')].filter(vu).length,
+    enLecture: q('[data-dg-en-lecture]') ? q('[data-dg-en-lecture]').getAttribute('data-dg-en-lecture') : null, estimeC: q('[data-urssaf-estime-c]') ? q('[data-urssaf-estime-c]').getAttribute('data-urssaf-estime-c') : null,
     manque: !!q('[data-dg-etape="manque"]'), adater: q('[data-dg-adater]') ? q('[data-dg-adater]').getAttribute('data-dg-adater') : null,
     devise: q('[data-dg-nc="devise"]') ? q('[data-dg-nc="devise"]').getAttribute('data-dg-nc-n') : null, gestesManque: g.querySelectorAll('[data-dg-etape="manque"] [data-dg-geste]').length,
     cotis: q('[data-dg-cotis]') ? q('[data-dg-cotis]').getAttribute('data-dg-cotis') : null, taux: q('[data-dg-taux]') ? q('[data-dg-taux]').textContent : '',
@@ -198,6 +201,8 @@ const lire = (pg) => pg.evaluate(() => {
           dit(L.logos.length > 0 ? L.logos.every((x) => x.tuile && x.c >= 3) : true, `${tag} : le logo de chaque site sur sa tuile (celle de « Mes sites »), contraste ≥ 3:1`, L.logos);
           if (A.sites) dit(L.sites === A.sites, `${tag} : ${A.sites} sites dans le détail`, L.sites);
           dit(L.manque === !!A.manque, `${tag} : « Ce qui manque » ${A.manque ? 'montré' : 'caché'}`, L.manque);
+          if (A.enLecture) dit(L.enLecture === String(A.enLecture) && L.estimeC === '9000' && L.adater == null && L.gestesManque === 0 && /^2 ventes reçues, date en lecture · \+ 90/.test(L.couverture.trim()) && L.ca === String(A.ca),
+            `${tag} : ${A.enLecture} ventes en lecture NOMMÉES sous le montant, sans rangée ni geste, hors du montant`, L);
           if (A.adater) dit(L.adater === String(A.adater) && L.gestesManque >= 1, `${tag} : ${A.adater} ventes à dater, avec leur geste`, L);
           if (A.devise) dit(L.devise === String(A.devise), `${tag} : la vente eBay en autre devise est nommée, hors du total`, L.devise);
           dit(L.cotis === String(Math.round(A.ca * 0.124)), `${tag} : cotisations = montant × 12,4 %`, L.cotis);

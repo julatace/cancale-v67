@@ -23,6 +23,7 @@ import Robot from '../mentor/Robot.jsx';
 import { etapesParcours, avecFaits, faitsARanger, feteAMontrer, resteEssai, ceQueVrmAFait, recapAMontrer } from './regle.js';
 import { usePremiersGestes } from './usePremiersGestes.js';
 import './parcours-essai.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 export const GESTES_VISIBLES = Object.freeze(['numeros', 'benefice', 'colis', 'republier', 'favoris']);
 const ICONES = { numeros: 'tag', benefice: 'euro', colis: 'printer', republier: 'sync', favoris: 'heart' };

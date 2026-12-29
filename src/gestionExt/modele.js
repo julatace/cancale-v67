@@ -9,13 +9,17 @@
 import { poserDonnees, beneficeDe, beneficeDuMoisPub, beneficePeriode, joursAuVersement, tauxUrssaf, regimeFiscal, comptaChargesAnnee, urssafConcerne, montantPeriodeUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, aPayerUrssaf, suiviUrssaf } from 'app-regles';
 import { previsionUrssaf } from '../previsionUrssaf.js';
 import { precomptePour, lireReleve } from '../urssafPrecompte.js';
-import { jaugeSeuils, caAnnee } from '../microEntreprise.js';
+import { jaugeSeuils, caAnnee, cotisationsAnnee } from '../microEntreprise.js';
 import { dac7ParPlateforme, DAC7 } from '../seuilsAnnee.js';
 import { ligneDatesVersement } from '../versementRaisons.js';
 import { poserFraisHorsVente } from '../ebay/fraisHorsVente.js';
 import { CLE_PAYS } from '../pays.js';
 import { finDuMois } from '../beneficeNoms.js';
 import { livreDesRecettes } from '../registres.js';
+import { cascadeDe } from '../argent/reste.js';
+import { porteMonnaieParCompte } from '../porteMonnaie.js';
+import { comptesHorsTotaux } from '../rolesComptes.js';
+import { jourVente } from '../ventesJours.js';
 import { donneesExportComptable, csvExportComptable, csvImportComptable, nomFichierExport, nomFichierImport, bornesPeriode } from '../exportComptable.js';
 import { favorisEtVente } from '../statsVendeur.js';
 import { delaisPar } from '../statsVentes.js';
@@ -38,19 +42,22 @@ export function preparer({ main, pub, ext } = {}) {
   poserFraisHorsVente(fe ? fe.lus.map((x) => (x ? { ligne: { m: x.mois } } : null)) : []);
   return m;
 }
+// LES QUATRE CARRÉS (27 déc.) : Vendu et Reçu du mois `ym` (ou de l'année 'AAAA'), En attente et Disponible LUS chez Vinted. Les sources sont
+// celles de l'app : la liste VENDU publiée (`s.v`), la ligne `vinted_urssaf_mois` (`recu`, `caAnnee`), les soldes de chaque compte
+// (`porteMonnaieParCompte`) moins les comptes écartés. Pas lu ⇒ null.
+export function quatreCarres({ main, pub, ext, s = null, pm = null, periode, maintenant = Date.now() } = {}) {
+  const m = preparer({ main, pub, ext }), ligne = ligneDe(m), p = String(periode), an = p.length === 4, T = ventesDeStats(s), dans = (l) => jourVente(l.ts).slice(0, p.length) === p;
+  const V = T ? T.filter(dans) : null, hors = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
+  const A = an ? caAnnee(ligne, Number(p)) : null, x = !an && ligne ? ligne.mois.find((q) => q && q.ym === p) : null, r = !ligne ? null : an ? (A ? A.ca : null) : ligne.recu && ligne.recu[p] != null ? nombre(ligne.recu[p]) : 0;
+  const P = pm && Array.isArray(pm.lignes) ? porteMonnaieParCompte({ billing: pm.lignes, releves: [], comptes: (pm.comptes || []).map((c) => ({ uid: c.uid, nom: c.login })), ecarte: (u) => hors.has(String(u)), maintenant }) : null, t = P && P.etat === 'lu' ? P.total : null;
+  const ats = P && P.lignes ? P.lignes.filter((l) => !l.exclu && !l.jamais && l.at).map((l) => l.at) : [];
+  const J = an ? null : Array.from({ length: new Date(Number(p.slice(0, 4)), Number(p.slice(5)), 0).getDate() }, (_, i) => { const j = `${p}-${deuxChiffres(i + 1)}`; return { j, v: V ? V.filter((l) => jourVente(l.ts) === j).reduce((q, l) => q + Math.round(l.eur * 100), 0) : null, r: ligne && ligne.recuJours ? Math.round((Number(ligne.recuJours[j]) || 0) * 100) : null, futur: j > jourVente(maintenant) }; });
+  return { periode: p, vendu: V ? { v: V.reduce((q, l) => q + Math.round(l.eur * 100), 0) / 100, n: V.length, L: V.slice().sort((a, b) => b.ts - a.ts) } : null,
+    recu: r == null ? null : { v: r, n: an ? A.n : x ? Number(x.n) || 0 : 0, partiel: an ? A.partiel : !!(ligne.aDater && ligne.aDater.parMois && ligne.aDater.parMois[p]) },
+    attente: t && t.attente != null ? { v: t.attente } : null, dispo: t && t.dispo != null ? { v: t.dispo } : null, pm: t ? { lus: t.lus, sur: t.sur, at: ats.length ? Math.min(...ats) : null, L: P.lignes.filter((l) => !l.exclu && !l.jamais) } : null, jours: J };
+}
 const ligneDe = (m) => (m.vinted_urssaf_mois && Array.isArray(m.vinted_urssaf_mois.mois) ? m.vinted_urssaf_mois : null);
 const benefDe = (m) => (m.vrm_benefice_jours && m.vrm_benefice_jours.jours ? m.vrm_benefice_jours : null);
-
-// LA CASCADE : ce qui est reçu, puis ce qui en part, jusqu'à ce qui reste. Une seule source : `beneficePeriode` (« Ton bénéfice »).
-// La somme des lignes = `reste`, au centime. Les ventes au prix d'achat inconnu sortent en une ligne (jamais comptées à 0 €).
-export function cascadeDe(B) {
-  if (!B || !(B.n > 0 || B.charges > 0)) return null;
-  const c = (x) => Math.round(Number(x) * 100);
-  const sans = B.n - B.nCout, net = B.netFinal != null ? B.netFinal : B.netConnu;
-  const cot = B.sansCotis ? 0 : B.netFinal != null ? B.cotis : (net == null ? null : (c(B.net) - c(B.charges) - c(net)) / 100);
-  const frais = B.net == null || B.nCout === 0 ? null : (c(B.caCouvert) - c(B.cout) - c(B.net)) / 100;
-  return { recu: B.ca, n: B.n, sansPrix: sans > 0 ? { n: sans, ca: (c(B.ca) - c(B.caCouvert)) / 100 } : null, achats: B.nCout ? B.cout : null, frais, charges: B.charges, cotisations: B.sansCotis ? null : cot, sansCotis: !!B.sansCotis, reste: net, complet: B.netFinal != null, connus: B.nCout, raison: net == null ? B.raison : '', fraisInconnus: Number(B.fraisInconnus) || 0 };
-}
 
 export function modeleCompta({ main, pub, ext, maintenant = Date.now(), annee = null } = {}) {
   const m = preparer({ main, pub, ext }), now = new Date(maintenant), ligne = ligneDe(m);
@@ -72,19 +79,23 @@ export function modeleCompta({ main, pub, ext, maintenant = Date.now(), annee = 
   const B = benefDe(m), enCours = an === now.getFullYear();
   const pubV = joursAuVersement(B);
   const bAn = !pubV ? null : enCours ? beneficeDe({ pub: B, compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, 'annee')
-    : beneficePeriode({ jours: pubV.jours, comptes: pubV.comptes, compta: m.vrm_compta || null, ligneUrssaf: ligne, taux: tauxUrssaf(`${an}-12`), periode: 'annee', maintenant: fin23(an), toutes: Number(pubV.v) >= 2, urssaf: micro });
+    : beneficePeriode({ jours: pubV.jours, comptes: pubV.comptes, sansMois: pubV.sansMois, compta: m.vrm_compta || null, ligneUrssaf: ligne, taux: tauxUrssaf(`${an}-12`), periode: 'annee', maintenant: fin23(an), toutes: Number(pubV.v) >= 2, urssaf: micro });
   const J = regime === 'micro' ? jaugeSeuils({ ligne, now, activite: m.vrm_micro_options && m.vrm_micro_options.activite === 'services' ? 'services' : 'vente', debut: m.vrm_debut_activite || null }) : null;
   const D = dac7ParPlateforme({ ligne, annee: now.getFullYear() });
   const cadences = ligneDatesVersement(ad ? { ...ad, total: ad.datees && Number.isInteger(ad.datees.n) ? ad.datees.n + Number(ad.n) : undefined } : null);
+  // LES COTISATIONS DE L'ANNÉE, sur la base du « Reçu » : les mois à leur taux, les ventes sans mois au taux de fin d'année.
+  const cot = micro ? cotisationsAnnee({ ligne, annee: an, taux: tauxUrssaf, payer: aPayerUrssaf }) : null;
   // LES DÉPENSES DE L'ANNÉE PAR TYPE : les morceaux de `comptaChargesAnnee`, dont la somme est la ligne « Dépenses » de la cascade.
   const ch = m.vrm_compta && an <= now.getFullYear() ? comptaChargesAnnee(m.vrm_compta, an, maintenant) : null, dep = new Map(), aj = (k, v) => { if (v > 0) dep.set(k, Math.round(((dep.get(k) || 0) + v) * 100) / 100); };
   if (ch) { for (const x of ch.depLignes) aj('=' + (String(x.cat || '').trim() || '?'), Number(x.montant) || 0); aj('packs', ch.packTotal); aj('abos', ch.aboTotal); aj('fixes', ch.fixesTotal); aj('ebay', ch.ebayTotal); }
   const at = ligne ? (typeof ligne.at === 'number' ? ligne.at : Date.parse(ligne.at || '') || null) : null;
   return { lu: !!ligne, at, annee: an, annees: ligne ? [...new Set([now.getFullYear(), ...ligne.mois.map((x) => Number(String(x && x.ym).slice(0, 4)))])].filter((y) => y > 2000).sort((a, b) => b - a) : [now.getFullYear()],
     regime, rythme, micro, taux: micro ? tauxUrssaf() : null, prevision: prev, suivi, mois: mois(an), avant: ligne && ligne.mois.some((x) => x && String(x.ym).startsWith(String(an - 1))) ? mois(an - 1) : null,
-    total: tot, totalAvant: totAvant && totAvant.mois ? totAvant : null, cascade: cascadeDe(bAn), cascadeRaison: !B ? 'publication' : !pubV ? 'versements' : '',
+    total: tot, totalAvant: totAvant && totAvant.mois ? totAvant : null, cotis: cot, cascade: cascadeDe(bAn, tot ? { ca: tot.ca, n: tot.n, cotis: cot ? cot.total : null } : null), cascadeRaison: !B ? 'publication' : !pubV ? 'versements' : '',
     depenses: ch ? { total: Math.round(ch.total * 100) / 100, L: [...dep].map(([k, v]) => ({ k, v })).sort((x, y) => y.v - x.v) } : null,
-    seuils: J, dac7: D ? { ventes: DAC7.ventes, centimes: DAC7.centimes, L: D.plateformes } : null, aDater: ad && Number(ad.n) > 0 ? { n: Number(ad.n), ca: nombre(ad.ca), ligne: cadences } : null };
+    seuils: J, dac7: D ? { ventes: DAC7.ventes, centimes: DAC7.centimes, L: D.plateformes } : null, aDater: ad && Number(ad.n) > 0 ? { n: Number(ad.n), ca: nombre(ad.ca), ligne: cadences } : null,
+    // Les ventes de l'année sans mois connu (comptées dans l'année) et celles qui peuvent être de cette année (jamais comptées).
+    sansMois: tot && tot.aDaterSur ? tot.aDaterSur : null, peut: tot && tot.peut ? tot.peut : null };
 }
 
 // UN MOIS : ses ventes (la ligne `vrm_gestion`, les lignes mêmes de `ventesDeclarables`), sa cascade, ses cotisations.
@@ -94,7 +105,7 @@ export function modeleMois({ main, pub, ext, ym, maintenant = Date.now() } = {})
   const B = benefDe(m) ? beneficeDuMoisPub({ pub: benefDe(m), compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, ym, finDuMois(ym) > maintenant ? maintenant : null) : null;
   const d = m.vrm_urssaf_declare && moisDeclare(m.vrm_urssaf_declare, ym) ? m.vrm_urssaf_declare[ym] : null;
   const somme = livre ? livre.total : null;
-  return { ym, ca: x ? nombre(x.ca) : null, n: x ? Number(x.n) || 0 : null, cotis: urssafConcerne(regime) && x && nombre(x.ca) != null ? aPayerUrssaf(nombre(x.ca), tauxUrssaf(ym)) : null, cascade: cascadeDe(B),
+  return { ym, ca: x ? nombre(x.ca) : null, n: x ? Number(x.n) || 0 : null, cotis: urssafConcerne(regime) && x && nombre(x.ca) != null ? aPayerUrssaf(nombre(x.ca), tauxUrssaf(ym)) : null, cascade: cascadeDe(B, x && nombre(x.ca) != null ? { ca: nombre(x.ca), n: Number(x.n) || 0, cotis: urssafConcerne(regime) ? aPayerUrssaf(nombre(x.ca), tauxUrssaf(ym)) : null } : null),
     declare: d ? { ca: d.ca, montant: d.montant == null ? null : d.montant, at: d.at || null } : null,
     ventes: livre ? donneesExportComptable({ ...entreeExport(m, pub, ligne, regime, livre, ym, maintenant), periode: ym }).ventes : null, somme,
     // Le détail et le total publié parlent-ils des mêmes ventes ? Sinon rien n'est noté « déclaré » depuis le panneau.
@@ -140,7 +151,7 @@ export function noterDeclares({ main, pub, ext, mois, maintenant = Date.now() } 
 export function modeleStats({ s, P, site = '', main = null, ext = null, pub = null, maintenant = Date.now() } = {}) {
   const T = ventesDeStats(s); if (!T) return null;
   const V = K.ventesValides(T, site), b = K.bornesG(P, V, maintenant), L = K.dansG(V, b), A = L.map((l) => ({ ...l }));
-  const ch = K.chaleur(L), sem = ch ? ch.grille.map((r) => r.reduce((x, y) => x + y, 0)) : [];
+  const ch = K.chaleur(L);
   const Y = K.annees(V, maintenant), an = P.type === 'tout' ? Y[Y.length - 1] : P.annee, som = K.somme(L), pr = K.prixClasses(L), dl = K.delaisClasses(A), cas = K.cascade(A);
   const TP = Array.isArray(s.top) ? s.top.filter((t) => t[0] >= b.de && t[0] < b.a && (!site || t[5] === site)) : null, D = delaisPar(L, (a) => a.marque), vues = L.map((l) => l.vues).filter((x) => x != null).sort((x, y) => x - y);
   // Les acheteurs LUS sur la transaction (un rang, jamais leur nom) : combien ont acheté plus d'une fois sur la période.
@@ -151,15 +162,18 @@ export function modeleStats({ s, P, site = '', main = null, ext = null, pub = nu
   const benef = m && benefDe(m) && !site ? ymsP.map((ym) => { const B = beneficeDuMoisPub({ pub: benefDe(m), compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, ym, finDuMois(ym) > maintenant ? maintenant : null); return { ym, v: B ? (B.netFinal != null ? B.netFinal : B.netConnu) : null, k: B ? B.nCout : 0, n: B ? B.n : 0 }; }) : null;
   return { n: som.n, c: som.c, b, sites: s.d.site.slice(), periode: P, precedente: K.voisine(P, -1, V, maintenant), suivante: K.voisine(P, 1, V, maintenant), annees: Y, depuis: K.premiereVente(V),
     cumul: V.length ? K.cumul(V, P, maintenant) : null, colonnes: V.length ? K.colonnesPeriode(V, P, maintenant) : null, comparer: an ? K.comparerAnnees(V, an, maintenant) : null,
-    chaleur: ch, semaine: sem, prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 6), categorie: K.rangs(A, (a) => a.cat, 6), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 6),
+    heures: ch ? { n: ch.n, sansHeure: ch.sansHeure, C: Array.from({ length: 8 }, (_, k) => ch.grille.reduce((t, l) => t + l[k], 0)) } : null, semaine: K.semaineVentes(L).jours.map((x) => x.n), prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 5), categorie: K.rangs(A, (a) => a.cat, 5), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 5),
     comptes: K.parts(L, (l) => (l.compte ? l.plateforme + '|' + l.compte : ''), 6), cascade: cas,
     top: TP ? triTop(TP) : null, topMarge: TP ? triMarge(TP) : null, points: s.pts || null, transporteurs: s.tr || null, envoi: s.env || null,
     margeMarque: K.margeParMarque(A, 6), margeAchat: K.margeParAchat(A), delaiMarque: D ? D.groupes.filter((g) => g.k && g.mediane != null && g.nDelai >= 3).sort((x, y) => x.mediane - y.mediane).slice(0, 6) : [], favoris: favorisEtVente(L), vues: vues.length ? { n: vues.length, mediane: vues.length % 2 ? vues[(vues.length - 1) / 2] : (vues[vues.length / 2 - 1] + vues[vues.length / 2]) / 2 } : null,
     acheteurs: { lus: fois.reduce((x, y) => x + y, 0), gens: fois.length, reviennent: fois.filter((x) => x > 1).length, C: [1, 2, 3, 4].map((n) => fois.filter((x) => (n === 4 ? x >= 4 : x === n)).length) },
-    offres: off.length ? { recues: so(0), acceptees: so(1), parOffre: so(2), cout: so(3) } : null, calendrier: K.calendrier(V, P.type === 'tout' ? new Date(maintenant).getFullYear() : P.annee, maintenant),
+    offres: off.length ? { recues: so(0), acceptees: so(1), parOffre: so(2), cout: so(3) } : null,
     benefice: benef, annulations: ann && (!site || site === 'Vinted') ? ymsP.map((ym) => ({ ym, n: Array.isArray(ann[ym]) ? Number(ann[ym][0]) || 0 : 0 })) : null };
 }
 // Les mois civils d'une période, jusqu'au mois en cours (24 au plus).
 const moisDeBornes = (b, maintenant) => { const out = []; for (let d = new Date(b.de); d.getTime() < b.a && d.getTime() <= maintenant; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push(`${d.getFullYear()}-${deuxChiffres(d.getMonth() + 1)}`); return out.slice(-24); };
 export const echelle = K.gradues;
 export { cleMois } from './publication.js';
+// (28 déc.) les dessins du panneau : la courbe à points et le camembert, les mêmes que l'app (src/graphes/lignePoints.js).
+export { svgPoints, svgAnneau, sommePoints } from '../graphes/lignePoints.js';
+export { serieCases, partsDeRangs } from '../graphes/calculs.js';

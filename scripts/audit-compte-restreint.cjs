@@ -278,9 +278,10 @@ async function serveur() {
     const T = Date.now();
     const R = { sorte: 'restreint', jusqua: '2026-12-09', depuis: iso(T - H), vu: iso(T - H), preuve: 'bandeau de la page Vinted' };
     tables = { app_data: { lignes: [SUB, ligne('panel_comptes_etat', { comptes: { 111: { etat: 'actif', at: iso(T), restriction: R } } })] }, vinted_accounts: { lignes: [compte(111, 'boutique_a')] } };
+    // (29 déc.) La notification traduite (notif-sortes.js, revue api) date la fin au format de la langue, jour de la semaine compris (« mer. 9 déc. ») : la date du 9 reste exigée.
     await essaie('S1', async () => {
       const r = await appel();
-      dit(r.st === 200 && pushes.length === 1 && /Compte boutique_a restreint/.test(pushes[0].title) && /Jusqu’au 9 déc\./.test(pushes[0].body), 'S1 « Compte boutique_a restreint · Jusqu’au 9 déc. »', JSON.stringify([r, pushes]));
+      dit(r.st === 200 && pushes.length === 1 && /Compte boutique_a restreint/.test(pushes[0].title) && /^Jusqu’au (?:\p{L}+\. )?9 déc\./u.test(pushes[0].body), 'S1 « Compte boutique_a restreint · Jusqu’au 9 déc. »', JSON.stringify([r, pushes]));
       await appel();
       dit(pushes.length === 1, 'S2 rappelée ⇒ rien de plus (une fois par épisode)', String(pushes.length));
     });

@@ -5,13 +5,17 @@ import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
-import { exempleActif } from './modeExemple.js';
+import { exempleActif, bacASableAnim } from './modeExemple.js';
 // (20 nov., iphone-rapide) Les dates et nombres mis en forme par un formateur gardé (src/formatsRapides.js) : le même
 // texte, sans reconstruire un formateur Intl à chaque date d'une liste.
 // (30 nov., toucher-fantome) Un clic né d'un doigt ne part que sur ce qui était sous ce doigt quand il s'est posé
 // (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
 import { poserToucherJuste } from './toucherJuste.js';
 poserToucherJuste();
+// (28 déc., v18-clics-app) Un clic de souris perdu parce que l'écran s'est redessiné pendant l'appui est refait sur le même
+// contrôle ; le second clic d'un double clic est arrêté (src/clicsSurs.js, banc scripts/bancs/app-chaque-clic.cjs).
+import { poserClicsSurs } from './clicsSurs.js';
+poserClicsSurs();
 // (12 déc., audit de prod) `fetch` ne demande plus rien hors de la politique de la page (`connect-src`) : la même
 // erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
 import { poserGardeConnexion } from './lisibleParLaPage.js';
@@ -31,6 +35,7 @@ import './drapeauxRacine.js';
 import './natif/saisie.js';   // (17 déc., lot boutons-propres) le doigt ou le clavier : les anneaux de focus seulement au clavier
 import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
+import './toucherCopie.js';   // (27 déc.) un toucher sur la copie d'un écran est refait sur l'écran vrai, jamais perdu
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 import { resoudreLienUniversel, garderUtm, codeUniverselDe } from './affiliation/lienUniversel.js';   // (23 déc.) `?p=CODE` et les sources
 import NavigateurIntegre from './NavigateurIntegre.jsx';   // (24 déc., arrivee-client) TikTok, Instagram, Facebook, Messenger : « ouvre dans Safari / Chrome »
@@ -39,8 +44,10 @@ import BandeauCodePartenaire from './partenaires/BandeauCode.jsx';   // (22 déc
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
 installerJournalLectures();
+import { installerBaseDouce } from './baseDouce.js';   // (27 déc.) la toute première garde de `fetch` : ne jamais noyer la base
 import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., ventes-rapide) posé plus bas, après les exclusions
 import { cleVapid, abonnementAJour } from './vapid.js';
+import { pushCoupeIci } from './pushAppareil.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 // (24 déc., vitesse) La page d'accueil publique est un morceau à part : l'app (une session) ne la télécharge plus à chaque
@@ -59,7 +66,7 @@ import { suivreDemarrage, etapeDemarrage } from './demarrage.js';
 // (15 nov., chantier « ouverture ») Un morceau de l'app qui ne se charge pas : relancé une fois, puis
 // rechargement PROPRE vers la nouvelle version, sinon « Mettre à jour VRM » — jamais un écran tombé ni
 // `undefined … default` (src/chargementSur.js).
-import { lazySur, verifierMorceauPerime, rechargerVersNouvelle, estErreurMorceau, relancerFeuilles } from './chargementSur.js';
+import { travailEnCours, lazySur, verifierMorceauPerime, rechargerVersNouvelle, estErreurMorceau, relancerFeuilles } from './chargementSur.js';
 import MettreAJourVRM, { useCarteUnique } from './composants/MettreAJourVRM.jsx';
 // (16 nov., lot vitesse-lectures) Le journal lui-même (src/plantages.js) arrive après l'accueil ; un tampon
 // minuscule écoute dès maintenant et lui rend tout (src/plantagesTampon.js).
@@ -192,7 +199,7 @@ function PorteInstallation({ children }) {
   const installee = installeeIci();
   return children({ maj, aide: !installee && (iphoneIci() || invite), installee });
 }
-import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE } from './miseAJour.js';
+import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE, doitPrechauffer } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
 // qui la propose UNE fois (src/aideInstallation.js). Plus de mini-bandeau surprise.
@@ -213,6 +220,7 @@ if (typeof window !== 'undefined') {
 // EN MÊME TEMPS que l'app et l'app attend qu'elle soit posée (un échec ne bloque rien) ; le téléphone ne la télécharge toujours pas.
 // (27 déc.) Celle de la refonte (refonte-large.css, huit feuilles en une) part avec elle : l'écran ne change plus de dessin après coup.
 const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return Promise.all([import('./natif/v4-ordinateur.css').catch(() => null), import('./natif/refonte-large.css').catch(() => null)]); } catch (_) {} return null; };
+const ScenesAnim = lazySur(() => Promise.all([import('./admin/animations/Scenes.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));   // (27 déc.) Administration → « Animations » : une animation jouée seule, dans le bac à sable
 const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
@@ -239,6 +247,9 @@ const pageDeclare = () => /^\/combien-je-declare\/?$/.test(window.location.pathn
 import { suivreRangeesDefilantes } from './rangeesDefilantes.js';
 import './abonnement/porteIa.js';   // (23 déc.) pose la porte de l'IA (plan courant, règle unique) dans iaNavigateur
 if (typeof document !== 'undefined') { if (document.body) suivreRangeesDefilantes(); else document.addEventListener('DOMContentLoaded', suivreRangeesDefilantes); }
+// (29 déc., revue coque) L'app s'est ouverte : la page « Pas de réseau » du service worker (public/sw.js) pourra de nouveau
+// réessayer seule une fois, à la prochaine coupure.
+try { sessionStorage.removeItem('vrm_sw_reessai'); } catch (_) {}
 
 // ⚠️ DERNIER FILET : même si l'application entière tombe (erreur AVANT que le
 // garde-fou d'écran soit monté), on ne laisse jamais une page blanche. Une page
@@ -247,7 +258,7 @@ if (typeof document !== 'undefined') { if (document.body) suivreRangeesDefilante
 // (17 déc., urgence-ecran) Le dernier filet porte LA carte de la page (plein écran, devant celles des écrans).
 function CarteFilet({ err }) { useCarteUnique(true); return <MettreAJourVRM pleinEcran err={err}/>; }
 class DernierFilet extends React.Component {
-  constructor(p) { super(p); this.state = { err: null }; }
+  constructor(p) { super(p); this.state = { err: null, copie: null }; }
   static getDerivedStateFromError(err) { return { err }; }
   componentDidCatch(err, info) { try { console.error('[VRM] application en erreur', err, info && info.componentStack); } catch (_) {} plantages.noter(err, { origine: 'demarrage', version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); }
   render() {
@@ -255,25 +266,39 @@ class DernierFilet extends React.Component {
     // (15 nov.) Un morceau introuvable : « Mettre à jour VRM », un bouton — pas « l'application n'a pas pu démarrer ».
     if (estErreurMorceau(this.state.err)) return <CarteFilet err={this.state.err}/>;
     const msg = String((this.state.err && this.state.err.message) || this.state.err);
-    const btn = { border: '1px solid #E5E5EA', background: 'transparent', borderRadius: 12, padding: '10px 15px',
+    // (29 déc., revue coque) Les couleurs du v4 selon l'apparence de la page (sombre par défaut), des boutons de 44 px.
+    let sombre = true; try { sombre = document.documentElement.getAttribute('data-theme') !== 'light'; } catch (_) {}
+    const c = sombre ? { page: '#0B0B0D', carte: '#17171A', bord: '#2A2A2F', encre: '#F4F4F5', doux: '#A1A1AA', plein: '#F4F4F5', surPlein: '#0B0B0D' }
+      : { page: '#F2F2F7', carte: '#fff', bord: '#E5E5EA', encre: '#1C1C1E', doux: '#636366', plein: '#1C1C1E', surPlein: '#fff' };
+    const btn = { border: `1px solid ${c.bord}`, background: 'transparent', color: c.encre, borderRadius: 12, padding: '0 15px', minHeight: 44,
       fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };
+    const copier = () => {
+      const rate = () => { this.setState({ copie: 'ratee' }); try { const el = document.querySelector('[data-filet-erreur]'); const r = document.createRange(); r.selectNodeContents(el); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch (_) {} };
+      try { const pr = navigator.clipboard && navigator.clipboard.writeText(msg); if (pr && pr.then) pr.then(() => this.setState({ copie: 'ok' }), rate); else rate(); } catch (_) { rate(); }
+    };
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22,
-        fontFamily: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif', background: '#F2F2F7', color: '#1C1C1E' }}>
-        <div style={{ maxWidth: 420, width: '100%', background: '#fff', border: '1px solid #E5E5EA', borderRadius: 20, padding: '20px 18px' }}>
+        fontFamily: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif', background: c.page, color: c.encre }}>
+        <div style={{ maxWidth: 420, width: '100%', background: c.carte, border: `1px solid ${c.bord}`, borderRadius: 20, padding: '20px 18px' }}>
           <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>{tr('erreur.demarrage.titre')}</div>
-          <div style={{ fontSize: 13, color: '#636366', lineHeight: 1.5, marginBottom: 12 }}>
+          <div style={{ fontSize: 13, color: c.doux, lineHeight: 1.5, marginBottom: 12 }}>
             {tr('erreur.demarrage.texte')}
           </div>
-          <div style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', background: '#F2F2F7', border: '1px solid #E5E5EA',
-            borderRadius: 12, padding: '9px 11px', overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{msg}</div>
+          <div data-filet-erreur="" style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', background: c.page, border: `1px solid ${c.bord}`,
+            borderRadius: 12, padding: '9px 11px', overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text', WebkitUserSelect: 'text' }}>{msg}</div>
+          {this.state.copie ? <div role="status" data-filet-copie={this.state.copie} style={{ fontSize: 13, color: c.doux, marginTop: 8 }}>{tr(this.state.copie === 'ok' ? 'erreur.copie' : 'erreur.copieRatee')}</div> : null}
           <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-            <button type="button" style={{ ...btn, border: 'none', background: '#1C1C1E', color: '#fff' }} onClick={() => location.reload()}>{tr('erreur.recharger')}</button>
-            <button type="button" style={btn} onClick={() => { try { navigator.clipboard.writeText(msg); } catch (_) {} }}>📋 {tr('erreur.copier')}</button>
-            <button type="button" style={btn} onClick={() => {
+            <button type="button" style={{ ...btn, border: 'none', background: c.plein, color: c.surPlein }} onClick={() => location.reload()}>{tr('erreur.recharger')}</button>
+            <button type="button" style={btn} onClick={copier}>{tr('erreur.copier')}</button>
+            <button type="button" style={btn} onClick={async () => {
               // On ne touche QU'AUX clés de l'app, et on garde la session : le
               // nuage est la source de vérité, tout revient au rechargement.
-              try { Object.keys(localStorage).forEach(k => { if (/^(vinted_|vrm_)/.test(k) && k !== 'vrm_session') localStorage.removeItem(k); }); } catch (_) {}
+              // (29 déc., revue coque) …sauf ce qui n'est PAS encore dans le nuage : les gestes faits hors ligne
+              // (`vrm_gestes_faits`) et la valeur locale de chaque clé dont un geste attend son envoi (REGLES_GESTES,
+              // lues dans src/gestesHorsLigne.js — chargé ici seulement, pas à l'ouverture). Pas lues ⇒ rien n'est effacé.
+              let gardees = null;
+              try { const g = await import('./gestesHorsLigne.js'); gardees = new Set(['vrm_session', g.CLE_FAITS, ...g.CLES_GESTES_HORS_LIGNE]); } catch (_) {}
+              if (gardees) { try { Object.keys(localStorage).forEach(k => { if (/^(vinted_|vrm_)/.test(k) && !gardees.has(k)) localStorage.removeItem(k); }); } catch (_) {} }
               location.reload();
             }}>{tr('erreur.repartirPropre')}</button>
           </div>
@@ -353,6 +378,7 @@ const apercuPossible = (() => {
     return !!ls.getItem('vrm_journee_instantane:' + uid);
   } catch (_) { return false; }
 })();
+installerBaseDouce((import.meta.env && import.meta.env.VITE_SUPABASE_URL) || 'https://lgonxzrzjcqthjtbdpzo.supabase.co');
 // (19 déc., ventes-rapide) Les lectures de la base que CET écran a faites à la dernière ouverture partent MAINTENANT, avec la
 // session de l'appareil (src/lecturesAvance.js) : l'app (3 à 4 s à s'exécuter au téléphone) les trouve arrivées au lieu de
 // les lancer après elle. Les mêmes exclusions que l'ouverture instantanée (film, comptable, partenaire, aidant, pages
@@ -371,7 +397,7 @@ const apercuPeint = apercuPossible
 // public/demarrage-app.js, seule son exécution attend la peinture).
 // (15 nov.) Le morceau arrivé est un JALON de la progression de l'écran de démarrage (src/demarrage.js).
 const telechargerApp = () => { try { import('./App.jsx').then(() => etapeDemarrage('telechargee'), () => {}); } catch (_) {} };
-if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
+if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && !bacASableAnim() && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
 
 const FondApp = DemarrageVRM;
 function Racine() {
@@ -382,6 +408,7 @@ function Racine() {
     window.addEventListener('popstate', f);
     return () => window.removeEventListener('popstate', f);
   }, []);
+  if (bacASableAnim()) return <React.Suspense fallback={null}><ScenesAnim id={bacASableAnim()} /></React.Suspense>;
   if (comptableDemande) return <React.Suspense fallback={null}><VueComptable /></React.Suspense>;
   if (partenaireDemande) return <React.Suspense fallback={null}><VuePartenaire /></React.Suspense>;
   if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;
@@ -465,7 +492,7 @@ if ('serviceWorker' in navigator) {
       // courant (ou on le recrée s'il a disparu) et on renvoie le jeton FRAIS au
       // serveur. Silencieux, ne redemande jamais la permission.
       try {
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !pushCoupeIci()) {   // (28 déc.) coupées par lui : rien n'est réabonné
           // ⚠️ La MÊME clé que le serveur (src/vapid.js). Elle valait une autre
           // clé ici : chaque ouverture recréait un abonnement que le service de
           // push refuse, et en renvoyait un périmé tel quel.
@@ -549,6 +576,7 @@ if ('serviceWorker' in navigator) {
   // src/miseAJour.js décide (recharger si rien n'est en cours, sinon « Mettre à
   // jour » discret, une fois par version).
   let cacheeA = null;
+  let prechauffee = null;
   const check = async () => {
     if (reloading) return;
     const fp = await fingerprint();
@@ -562,10 +590,12 @@ if ('serviceWorker' in navigator) {
       demarrageVisible: !!(demarrage && !demarrage.hasAttribute('data-sortie')),
       saisieEnCours: estSaisie(document.activeElement),
       // (5 déc.) Une feuille ou une fenêtre ouverte : on ne la ferme pas sous ses yeux (« Mettre à jour » à la place).
-      feuilleOuverte: (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
+      feuilleOuverte: travailEnCours() || (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
       cacheeDepuisMs: cacheeA == null ? null : Date.now() - cacheeA,
     });
-    cacheeA = null;
+    // (29 déc., revue coque) Le moment où la page a été cachée ne se consomme qu'à un contrôle fait page VISIBLE : le
+    // contrôle de la minute, page cachée, le gardait pas (au retour, « proposer » au lieu de « recharger »).
+    if (!document.hidden) cacheeA = null;
     // (15 nov., chantier « ouverture ») Le rechargement OUBLIE la coquille gardée par le service worker : sans
     // ça, un rechargement que le navigateur ne marque pas « sans cache » retombait sur l'ancienne version, qui
     // revoyait la nouvelle, et rechargeait encore (mesuré au banc ouverture : A ▸ A ▸ B). Une fois par version
@@ -574,6 +604,12 @@ if ('serviceWorker' in navigator) {
       reloading = true;
       if (await rechargerVersNouvelle({ cible: fp, raison: 'version' })) return;
       reloading = false;
+    }
+    // (28 déc., vitesse-ouverture) Une nouvelle version vue sans recharger (ou dont le rechargement n'a pas pu partir) : ses
+    // fichiers d'ouverture sont rangés maintenant, une fois par version et par page ; le rechargement suivant (retour au premier
+    // plan, « Mettre à jour ») les trouve sur l'appareil (public/sw.js, `prechaufferVersion`).
+    if (doitPrechauffer({ actuelle: current, serveur: fp, decision: d === 'recharger' ? 'proposer' : d }) && prechauffee !== fp) {
+      try { const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (sw) { sw.postMessage({ type: 'VRM_PRECHAUFFER_VERSION', index: '/' + fp }); prechauffee = fp; } } catch (_) {}
     }
     if (d === 'recharger' || d === 'proposer') {
       if (window.__vrmMajDispo !== fp) {
@@ -599,8 +635,12 @@ if ('serviceWorker' in navigator) {
 
 // Mise à jour MANUELLE forcée : vide tous les caches, désenregistre le service
 // worker, puis recharge. Bouton « Forcer la mise à jour » dans le garage.
+// (29 déc., revue coque) Les réserves du hors connexion (`vrm-hl-*` : QR, codes de retrait, photos, bordereaux) sont des
+// DONNÉES du vendeur, gardées comme à l'activation du service worker (public/sw.js) ; sans réseau, rien n'est vidé (la
+// coquille gardée est la seule qui s'ouvrira) : on recharge seulement.
 window.__vrmForceUpdate = async () => {
-  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (_) {}
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { location.reload(); return; }
+  try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => !String(k).startsWith('vrm-hl-')).map((k) => caches.delete(k))); } catch (_) {}
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); } catch (_) {}
   location.reload();
 };

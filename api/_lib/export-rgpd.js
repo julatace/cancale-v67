@@ -39,11 +39,14 @@ export const PIECES = ['harvest_*_label_*', 'email_bord_*', 'email_qpj_*', 'emai
 export const SECRETS = ['ebay_tokens*', 'push_subs', 'vrm_photoroom_cle', 'photoroom_cle', 'vrm_widget_token', 'vrm_sms_token', 'jeton_*', 'vrm_coffre*'];
 // Un champ de jeton, où qu'il soit dans une ligne, est retiré.
 const CLE_SECRETE = /^(access_token|refresh_token|csrf_token|id_token|client_secret|password|mot_de_passe|motDePasse|p256dh|auth|secret|cle_api|api_key|apiKey|token)$/i;
+// Les clés secrètes rangées COMME CHAMP (la ligne `main` porte `vrm_widget_token` et
+// `vrm_sms_token` : api/widget.js les y lit) partent aussi — les mêmes noms que `SECRETS`.
+const CLE_SECRETE_LIGNE = /^(ebay_tokens.*|push_subs|vrm_widget_token|vrm_sms_token|jeton_.*|vrm_coffre.*)$/i;
 export function sansSecrets(v, prof = 0) {
   if (prof > 60 || v === null || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map((x) => sansSecrets(x, prof + 1));
   const o = {};
-  for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k)) o[k] = sansSecrets(v[k], prof + 1);
+  for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k] = sansSecrets(v[k], prof + 1);
   return o;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

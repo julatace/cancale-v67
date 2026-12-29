@@ -232,7 +232,7 @@
      (38 / 16 / titre 22 à 390 ; 470 / 454 à 1512). La carte suit le bord de la page ; au téléphone, la page suit celui du grand titre
      posé par la coque (22 px). */
   .n-pm > .n-carte { margin-left: 0 !important; margin-right: 0 !important; }
-  @media (max-width: 1023px) { .n-pm[data-prix-marche] { padding-left: 22px !important; padding-right: 22px !important; } }
+  @media (max-width: 1023px) { .n-pm[data-prix-marche] { padding-left: var(--n-gouttiere, 16px) !important; padding-right: var(--n-gouttiere, 16px) !important; } }
   .n-pm-modeles { display: flex; flex-direction: column; border-radius: var(--n-r-carte); background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); overflow: hidden; }
   .n-pm-modele + .n-pm-modele { border-top: 1px solid var(--n-trait); }
   .n-pm-modele > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer; }

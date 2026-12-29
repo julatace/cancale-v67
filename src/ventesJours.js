@@ -53,13 +53,18 @@ export const JOURS_EN_COURS = 35;
 // mois d'Argent) ; `comptesVersees` : la même chose par compte ; `versesADater` : les finalisées SANS date de versement — dans
 // AUCUN jour, comptées pour être DITES (jamais datées à la vente, §5). `jours` (au jour de la VENTE) ne change pas : Ma journée
 // et « Vendu » en vivent.
-export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statut, montant, achat, frais, ajouter, vide, enTableau, compte = null, versement = null, maintenant = Date.now(), joursEnCours = JOURS_EN_COURS } = {}) {
+export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statut, montant, achat, frais, ajouter, vide, enTableau, compte = null, versement = null, anneeDe = null, maintenant = Date.now(), joursEnCours = JOURS_EN_COURS } = {}) {
   const an0 = Number(jourVente(maintenant).slice(0, 4)) - 1;   // l'année d'avant suffit (périodes en cours)
   const depuisEnCours = maintenant - joursEnCours * 86400000;
   const jours = {}, encours = {}, annulees = {}, comptes = {};
   const avecVers = typeof versement === 'function';
   const versees = {}, comptesVersees = {};
   let versesADater = 0;
+  // (27 déc., Julien : « UNE base par année ») `anneeDe({ plateforme, id, ts, compte })` : l'année SÛRE d'une vente finalisée sans date
+  // de versement (`anneeVersee`, src/aDaterAnnee.js). Fourni ⇒ `sansMois` : { AAAA: tableau }, la part de l'année qui n'est dans aucun
+  // jour. versees(AAAA) + sansMois[AAAA] = les ventes de l'année, les mêmes que le plafond micro et les cotisations.
+  const sansMois = {}, comptesSansMois = {};
+  const caseSansMois = (y, cle) => { const m = comptesSansMois[y] || (comptesSansMois[y] = {}); return m[cle] || (m[cle] = vide()); };
   const caseCompteV = (k, cle) => { const m = comptesVersees[k.slice(0, 7)] || (comptesVersees[k.slice(0, 7)] = {}); return m[cle] || (m[cle] = vide()); };
   // Le jour de Paris du versement ('' = pas de date lue : la vente n'est dans aucun jour).
   const jourVers = (t) => { const x = typeof t === 'string' ? Date.parse(t) : t; return Number.isFinite(x) && x > 0 ? jourVente(x) : ''; };
@@ -91,7 +96,11 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
     }
     if (avecVers) {
       const kv = jourVers(versement(o));
-      if (!kv) { if (Number(k.slice(0, 4)) >= an0) versesADater += 1; }
+      if (!kv) {
+        if (Number(k.slice(0, 4)) >= an0) versesADater += 1;
+        const y = anneeDe ? anneeDe({ plateforme: 'Vinted', id: 'vinted:' + o.transaction_id, dateVente: o.date, compteVinted: String((o._acc && o._acc.vinted_user_id) || '') }) : null;
+        if (y != null && y >= an0) { ajouter(caseDe(sansMois, String(y)), eur == null ? 0 : eur, a, frais(o)); if (compte) ajouter(caseSansMois(String(y), 'Vinted|' + String(compte(o) || '')), eur == null ? 0 : eur, a, frais(o)); }
+      }
       else if (Number(kv.slice(0, 4)) >= an0) {
         ajouter(caseDe(versees, kv), eur == null ? 0 : eur, a, frais(o));
         if (compte) ajouter(caseCompteV(kv, 'Vinted|' + String(compte(o) || '')), eur == null ? 0 : eur, a, frais(o));
@@ -105,7 +114,11 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
     if (!x || !premiere(x.id)) continue;
     if (avecVers) {
       const kv = jourVers(x.tsVers);
-      if (!kv) { const k0 = jourVente(x.ts); if (k0 && Number(k0.slice(0, 4)) >= an0) versesADater += 1; }
+      if (!kv) {
+        const k0 = jourVente(x.ts); if (k0 && Number(k0.slice(0, 4)) >= an0) versesADater += 1;
+        const y = anneeDe ? anneeDe({ plateforme: x.plateforme, id: x.id, tsVente: x.ts }) : null;
+        if (y != null && y >= an0) { ajouter(caseDe(sansMois, String(y)), x.eur, x.achat, x.frais, x.plateforme); if (compte) ajouter(caseSansMois(String(y), String(x.plateforme || 'Ailleurs') + '|' + String(x.compte || '')), x.eur, x.achat, x.frais); }
+      }
       else if (Number(kv.slice(0, 4)) >= an0) {
         ajouter(caseDe(versees, kv), x.eur, x.achat, x.frais, x.plateforme);
         if (compte) ajouter(caseCompteV(kv, String(x.plateforme || 'Ailleurs') + '|' + String(x.compte || '')), x.eur, x.achat, x.frais);
@@ -128,6 +141,7 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
   if (avecVers) {
     out.versees = ranger(versees);
     out.versesADater = versesADater;
+    if (anneeDe) { out.sansMois = ranger(sansMois); if (compte) out.comptesSansMois = Object.fromEntries(Object.entries(comptesSansMois).map(([y, m]) => [y, ranger(m)])); }
     if (compte) out.comptesVersees = Object.fromEntries(Object.keys(comptesVersees).sort().map((m) => [m, ranger(comptesVersees[m])]));
   }
   return out;

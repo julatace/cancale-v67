@@ -30,7 +30,7 @@ export function direPremiereLecture({ montrerIle, textes, ouvrir, doc = (typeof 
   try {
     if (Notif && Notif.permission === 'granted' && doc && doc.visibilityState === 'hidden' && nav && nav.serviceWorker && nav.serviceWorker.ready) {
       notif = true;
-      nav.serviceWorker.ready.then((r) => r.showNotification(textes.titre, { body: textes.corps, tag: 'vrm-premiere-lecture', icon: '/vrm-icon-v5-192.png', badge: '/vrm-badge-96.png', data: { url: '/?tab=annonces' } })).catch(() => {});
+      nav.serviceWorker.ready.then((r) => r.showNotification(textes.titre, { body: textes.corps, tag: 'vrm-premiere-lecture', icon: '/vrm-icon-v6-192.png', badge: '/vrm-badge-96.png', data: { url: '/?tab=annonces' } })).catch(() => {});
     }
   } catch (_) { notif = false; }
   return { at: new Date(maintenant).toISOString(), notif };

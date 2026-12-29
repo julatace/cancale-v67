@@ -27,11 +27,11 @@ const LANGUE_LIGNE = ['en', 'es', 'it', 'de'];
   const exe = fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {};
   const nav = await chromium.launch({ ...exe, args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
-  const logo = fs.readFileSync(path.join(APRES, 'public', 'vrm-logo-v5-192.png'));
+  const logo = fs.readFileSync(path.join(APRES, 'public', 'vrm-logo-v6-192.png'));
   const capture = async (html, fichier, { largeur, sombre }) => {
     const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, colorScheme: sombre ? 'dark' : 'light', deviceScaleFactor: 1 });
     const page = await ctx.newPage();
-    await page.route('**/*', (r) => (/vrm-logo-v5-192\.png$/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'image/png', body: logo }) : r.abort()));
+    await page.route('**/*', (r) => (/vrm-logo-v6-192\.png$/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'image/png', body: logo }) : r.abort()));
     await page.setContent(html, { waitUntil: 'load' });
     await page.screenshot({ path: fichier, fullPage: true });
     await ctx.close();

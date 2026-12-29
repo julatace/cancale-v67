@@ -79,15 +79,19 @@ const MODES = {
   operations: ['porte', 'api/_lib/operations.js', 'Organisation (écrit pour un membre)'], catalogue: ['porte', 'api/_lib/catalogue-prive.js', 'catalogue privé'],
   // (21 déc., train 7 de main) Gratuit et Extension : la décision du serveur lit l'accès (`deps.accesDe`) et l'offre (`deps.planDe`).
   automatismes: ['porte', 'api/_lib/automatismes.js', 'réglages des automatismes (accès + offre lus)'], 'lignes-geste': ['porte', 'api/_lib/lignes-geste.js', 'lignes de travail d’un geste (accès + offre lus)'],
+  numeroter: ['porte', 'api/_lib/numeroter-serveur.js', 'le N° dès la capture (accès + offre lus, 27 déc.)'],
   'commande-etat': ['porte', 'api/_lib/lignes-geste.js', 'prise et issue d’une commande à distance, comparer-et-échanger (accès + offre lus, 23 déc.)'],
   'lignes-tiers': ['porte', 'api/_lib/tiers-comptes.js', 'lignes lues chez Kops / V-Tools / Souk : la porte des gestes pour chaque compte Vinted (accès + offre lus, 24 déc.)'],
   'lecture-ponctuelle': ['porte', 'api/_lib/lecture-ponctuelle.js', 'fenêtre de lecture du Gratuit (accès + offre lus, 22 déc.)'],
+  // (28 déc., lot v18-mcp) le connecteur Claude (OAuth) : l'accord donne à Claude la lecture de SES données ⇒ l'accès est lu (402 sinon).
+  claude: ['porte', 'api/_lib/claude-acces.js', 'connecteur Claude : l’accord lit l’accès (abonnement coupé ⇒ 402, aucun jeton)'],
   'bilan-mois': ['porte', 'api/_lib/bilan-mois.js', 'e-mail du bilan'], 'bilan-semaine-mail': ['porte', 'api/_lib/bilan-semaine-mail.js', 'e-mail de la semaine'],
   // base : au nom du vendeur (RLS) ou fonction SQL qui vérifie vrm_acces_pour
   commandes: ['base', null, 'ventes et achats légers : jeton du vendeur, fonctions SQL « security invoker » (042)'],
   equipe: ['base', null, 'fonctions SQL 016 : vrm_acces_pour'], communaute: ['base', null, 'fonctions SQL 018-047 : vrm_acces_pour'],
   // libre : permis sans abonnement, chacun sa raison
   retractation: ['libre', null, 'renoncer au contrat (L221-21) ; la liste et le remboursement, propriétaire seulement'],
+  risques: ['libre', null, 'SA preuve d’avoir lu les risques (27 déc.) : sa session, sa ligne seule, avant même de payer'],
   abonnement: ['libre', null, 'lire son abonnement'], checkout: ['libre', null, 'payer'], portail: ['libre', null, 'gérer son paiement'],
   'changer-plan': ['libre', null, 'changer d’offre'], resilier: ['libre', null, 'résilier'], reprendre: ['libre', null, 'reprendre'],
   pause: ['libre', null, 'mettre en pause (23 déc.)'], 'reprendre-pause': ['libre', null, 'reprendre après une pause'],

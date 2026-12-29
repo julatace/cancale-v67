@@ -2,11 +2,17 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { tsLigne } from '../abonnement/offresApp.js';   // (20 déc.) la date d'une vente, pour l'aperçu d'un ancien abonné (nette avant sa fin)
 import { filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from '../repriseSynchro.js';
-import { souvenir } from '../memoireEcrans.js';
+import { souvenir, retenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
 import { statutEnLitige } from '../litiges.js';   // (27 déc.) la case « Litiges »
 import React from 'react';
 import { versionMemoire } from '../versionDonnees.js';
+import { retourParTransaction } from '../retoursStock.js';
+// (29 déc., revue « ventes ») une vente dont la TRANSACTION dit le retour (440 — la règle des retours, src/retoursStock.js) est un retour,
+// même remboursée ensuite : rangée dans « Retours », jamais dans « Annulées » (src/ventesAnnulees.js `R.retourVinted`).
+const retourVintedTxn = (o) => retourParTransaction(o, etatTxn);
+// (29 déc., revue « ventes ») le dernier état des factures Pro (par vendeur) : la colonne Facture ne s'insère plus en retard à chaque visite.
+const PRO_F_DERNIER = { qui: null, v: null };
 import { formaterMontantEbay } from '../montantsEbay.js';
 import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
@@ -32,7 +38,8 @@ import * as Natif from '../natif/index.js';
 import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '../natif/FiltrePlateformes.jsx';
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc, localeCourante } from '../i18n/index.js';
-import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import { useMontreesVentes } from '../litiges/montresVentes.js';
+import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, etatTxn, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { VentePerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-restes, 165) « Affaire personnelle » aussi pour eBay et Leboncoin   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
 
@@ -42,7 +49,7 @@ import { etatVenteVc } from '../etatVenteVc.js';   // (15 nov.) l'état d'une ve
 import { texteEtatVc } from '../etatVenteVcTexte.js';
 // ⟦← App.jsx #3⟧
 import { photoVentePubliee, useVersionPhotosVentes } from "../ventes/photosVentesPub.js";
-import { PLATEFORMES_BIENTOT_PUBLIC } from "../plateformesOuvertesApp.js";
+import { PLATEFORMES_BIENTOT_PUBLIC, estBientotIci } from "../plateformesOuvertesApp.js";
 import { numeroVentePublie, useVersionNumerosVentes } from "../ventes/numerosVentesPub.js";   // (15 déc., ventes-iphone) le N° de chaque vente Vinted
 // ⟦← App.jsx #4⟧
 import { transporteurDeVente, quandEnvoye, rangerEnvoyes, filtresTransporteurs, filtrerEnvoyes, nomEnvoye, INCONNU as TRANSP_INCONNU, raisonInconnu, compterRaisons, libelleTransp, transporteurDeLigne, transporteurParTx, txDeLigne, tuilesTransporteursConnus, pourquoiSansTransporteur, resumePasLus } from "../colisEnvoyes.js";
@@ -94,7 +101,7 @@ function useEbayPariteVentes() {
     return () => { vivant = false; }; }, [m]);
   return m;
 }
-function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null }) {
+function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
   const caseL = caseListe || (seulesAnnulees ? 'annulees' : '');
@@ -128,10 +135,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   }, [bordsT]);
   // (5 nov.) Le compte de CHAQUE vente, toutes plateformes (`nomCompteVente`).
   const annLbc = useAnnuaireLbc();
-  const [vc, setVc] = React.useState(undefined);   // undefined en cours · null pas su · objet
+  // (29 déc., revue « ventes ») la lecture de Vestiaire (l'objet entier des ventes) est GARDÉE 3 min par vendeur (src/memoireEcrans.js) :
+  // revenir sur Ventes remonte avec elle — plus de « Vestiaire : lecture en cours… » ni de nombres « pas sus » à chaque visite ;
+  // relue seulement quand elle est périmée ou que l'extension dit « maj vestiaire ».
+  const [vc, setVc] = React.useState(() => souvenir('vcVentesT', AUTH.user?.id));   // undefined en cours · null pas su · objet
   React.useEffect(() => {
     if (!voit('vestiaire')) return undefined;
     let vivant = true;
+    const deja = souvenir('vcVentesT', AUTH.user?.id) !== undefined;
     const lire = async () => {
       try {
         const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_listings)&select=id,ventes:data->ventes,liens:data->liens,lectures:data->lectures`, { headers: sbAuth() });
@@ -139,10 +150,12 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         const j = await r.json();
         if (!Array.isArray(j)) throw new Error('forme');
         const par = Object.fromEntries(j.map((x) => [x.id, x]));
-        if (vivant) setVc({ ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, liens: (par.vc_listings && par.vc_listings.liens) || {}, lectures: (par.vc_ventes && par.vc_ventes.lectures) || {} });
-      } catch (_) { if (vivant) setVc(null); }
+        const v = { ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, liens: (par.vc_listings && par.vc_listings.liens) || {}, lectures: (par.vc_ventes && par.vc_ventes.lectures) || {} };
+        retenir('vcVentesT', AUTH.user?.id, v);
+        if (vivant) setVc(v);
+      } catch (_) { if (vivant) setVc((x) => (x === undefined ? null : x)); }   // une relecture ratée garde la lecture d'avant (« rien lu » ≠ « rien »)
     };
-    lire();
+    if (!deja) lire();
     const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') lire(); };
     window.addEventListener('vrm:ext', f);
     return () => { vivant = false; window.removeEventListener('vrm:ext', f); };
@@ -231,6 +244,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     if (ventesEmail && Array.isArray(ventesEmail.sures)) {
       for (const x of ventesEmail.sures) {
         if (!x || x.issue !== 'sure') continue;   // pas `voit` : une vente reçue par e-mail rend son site présent (eBay sans compte relié, par ex.)
+        // (28 déc., v18-defauts) … sauf un site FERMÉ à ce compte (« Bientôt ») : ni ici ni sous « À expédier » (Comptabilite `voitSite`).
+        if (estBientotIci(x.site)) continue;
         out.push({ cle: x.site + ':' + (x.commande || ('email:' + x.cle)), site: x.site, id: x.commande || x.cle, titre: x.titre || tr('vem.sansTitre', { site: ({ ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' })[x.site] || x.site }),
           t: Number.isFinite(x.t) ? x.t : null, prix: x.eur != null ? x.eur : null, devise: 'EUR',
           // Rien ne prouve l'envoi : « À envoyer » ; reçue par le site ou versée (`parti`) ⇒ « En cours » (l'étape exacte n'est pas lue).
@@ -249,12 +264,12 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     const A = ventesAnnulees({
       vinted: voit('vinted') && Array.isArray(ventesVinted) ? ventesVinted : [], lbc: voit('leboncoin') && lbcLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : [],
       ebay: voit('ebay') && ebayTous && Array.isArray(ebayTous.items) ? ebayTous.items : [], vestiaire: voit('vestiaire') && vc && vc.ventes ? Object.entries(vc.ventes).filter(([, v]) => v).map(([id, v]) => ({ ...v, id })) : [],
-      R: { annuleeVinted: (o) => classifyOrderStatus(o.status) === 'cancelled', montantVinted: montantCommandeLu, lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc },
+      R: { annuleeVinted: (o) => classifyOrderStatus(o.status) === 'cancelled', montantVinted: montantCommandeLu, lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc, retourVinted: retourVintedTxn },
     });
     const SITE = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
     return new Map(A.lignes.map((x) => [SITE[x.plateforme] + ':' + x.id, x]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites, ventesVinted, lbcVentes, lbcLu, ebayTous, vc]);
+  }, [sites, ventesVinted, lbcVentes, lbcLu, ebayTous, vc, versionMemoire()]);   // (29 déc.) + les états relus des transactions (440)
   // (15 déc., ventes-iphone) UNE vente = UNE clé (`site:n°`) partout : les pilules des sites comptaient chaque ligne, les cases
   // (quatreCases) chaque clé une fois — une clé vue deux fois faisait « Tous » ≠ la somme des cases. La première vue reste.
   const lignesTous = React.useMemo(() => { const vus = new Set(); return toutesLignes.filter((l) => { if (l.hp || l.cle == null) return false; const k = String(l.cle); if (vus.has(k)) return false; vus.add(k); return true; }).map((l) => { const x = annulParCle.get(l.cle); return x ? { ...l, annul: { motif: x.motif, sorte: x.sorte }, detail: ['passu', 'remboursee'].includes(x.motif) ? '' : tr('annul.motif.' + x.motif) } : l; }); }, [toutesLignes, annulParCle]);
@@ -288,9 +303,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const ordiT = Natif.useOrdinateur();
   // (29 nov., lot factures-acheteur) La colonne « Facture » : seulement chez un vendeur qui a un compte Pro (e-mail Vinted Pro,
   // profil « professionnel ») ou une fiche « Ma facture » avec SIRET ; la cellule ne paraît que sur une vente de ces comptes.
-  const [proF, setProF] = React.useState(null);
+  const [proF, setProF] = React.useState(() => (PRO_F_DERNIER.qui === (AUTH.user?.id || '') ? PRO_F_DERNIER.v : null));   // (29 déc.) remonte avec le dernier état connu
   // (24 déc., vitesse) `etatFacturePro` seul (src/facturePro/donnees.js) : plus tout FacturePro (≈ 43 Ko) à chaque ouverture de Ventes.
-  React.useEffect(() => { let vivant = true; import('../facturePro/donnees.js').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
+  React.useEffect(() => { if (compteSeul) return undefined; let vivant = true; import('../facturePro/donnees.js').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (x) { PRO_F_DERNIER.qui = AUTH.user?.id || ''; PRO_F_DERNIER.v = x; } if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const factureDe = proF && (proF.siret || proF.comptes.size || proF.tx.size) ? (l, forme = 'cellule') => {
     const ok = l.site === 'vinted' ? (proF.comptes.has(String(l.compteCle || '').replace(/^vinted:/, '')) || proF.tx.has(String(l.id))) : proF.siret;
     return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : (forme === 'cellule' ? <span data-fa-vide=""/> : null);
@@ -319,7 +334,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const catDe = (l) => (l.annul && l.annul.sorte === 'annulee' ? 'annulee' : categorieVente(l.etat ? motEtatVente(l.etat) : ''));
   // (8 déc.) « À vérifier » (Ma journée « N ventes à vérifier sur Vinted › ») : les ventes `douteEnvoi`, par leur n°.
   const garderStatut = (l) => (vFiltre === 'averifier' ? !!l.doute : !statutsV.length || statutsV.includes(catDe(l)));
-  const lignesTel = React.useMemo(() => (caseL ? lignes : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (27 déc.) Un retour ou un litige déjà montré par SA carte, au-dessus (même n° de transaction) : pas une seconde rangée.
+  const dejaHaut = useMontreesVentes(), cleHaut = caseL === 'retours' || caseL === 'litiges' ? [...dejaHaut].sort().join() : '';
+  const lignesTel = React.useMemo(() => (caseL ? (cleHaut ? lignes.filter((l) => !(l.site === 'vinted' && dejaHaut.has(String(l.id)))) : lignes) : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL, cleHaut]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignesAnnul = React.useMemo(() => (caseL ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
     ...[['aexpedier', 'envoyer'], ['transit', 'route'], ['finalisees', 'terminee'], ['annulees', 'annulee']].map(([cle, c]) => ({ cle, libelle: tr('tableau.vente.' + c) }))];
@@ -377,7 +394,10 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   };
   // Une devise étrangère est DITE (« 12,50 £ » sur un compte eBay en livres), jamais convertie ; l'euro par `montant()`.
   const dit = (n, d) => (d && d !== 'EUR' ? formaterMontantEbay(Number(n).toFixed(2), d) : montant(n, { devise: 'EUR' }));
-  const prix = (l) => l.prix == null ? '' : dit(l.prix, l.devise);
+  // (29 déc., revue « ventes ») `prix`, `nomSite` et les lignes du tableau gardent leur IDENTITÉ d'un rendu à l'autre : le tableau de
+  // travail (VentesTableau → TableauTravail) ne refait ni ses rangées ni son tri, et « Voir plus » ne se replie plus sous le curseur.
+  const prix = React.useCallback((l) => (l.prix == null ? '' : dit(l.prix, l.devise)), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nomSiteT = React.useCallback((x) => NOM[x] || x, []);
   const enCours = etats.some((e) => e[1] === 'lecture');
   // (5 déc.) Les nombres du segmenté (« Toutes », « Annulées ») : ceux de la liste filtrée ; une lecture en cours ⇒ pas su (null).
   // (10 déc. après-midi) LES QUATRE CASES (src/ventes/quatreCases.js) : chaque vente dans UNE case, la somme = « Toutes » ; les
@@ -455,13 +475,15 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (9 déc., lot vestiaire-vente-parfaite) « Voir la vente » de la feuille « Nouvelle vente » (src/ecrans/VenteArrivee.jsx) :
   // la vente demandée PAR SON IDENTITÉ (`vestiaire:{productId}`), ouverte dès que sa ligne est là (dans les 60 s).
   const lignesRef = React.useRef([]);
+  const ouvrirRef = React.useRef(() => {});   // le geste de « Toutes » lui-même (Vinted compris, 28 déc.)
   const ouvrirDemandee = React.useCallback(() => {
+    if (compteSeul) return false;   // (29 déc.) l'instance cachée ne prend jamais la vente demandée (rien n'y est dessiné)
     let d = null; try { d = window.__vrmVenteAOuvrir; } catch (_) { d = null; }
     if (!d || !d.cle || !(Date.now() - Number(d.at) < 60000)) return false;
     const l = (lignesRef.current || []).find((x) => x && x.cle === d.cle);
     if (!l) return false;
     try { window.__vrmVenteAOuvrir = null; } catch (_) {}
-    setVenteEbay(l);
+    ouvrirRef.current(l);
     return true;
   }, []);
   lignesRef.current = lignesTous;
@@ -469,6 +491,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   React.useEffect(() => { const f = () => { ouvrirDemandee(); }; window.addEventListener('vrm:ouvrir-vente', f); return () => window.removeEventListener('vrm:ouvrir-vente', f); }, [ouvrirDemandee]);
   const ouvrirToutes = (l) => { const a = ficheToutes(l); if (a['data-fiche-ligne']) { const el = document.createElement('div'); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); const x = lireLigne(el); if (x) ouvrirLigne(x); return; }
     if (l && ((l.site === 'ebay' && l.ordre) || l.site === 'leboncoin' || l.site === 'vestiaire')) { setVenteEbay(l); return; } onOuvrir(l); };
+  ouvrirRef.current = ouvrirToutes;
   const feuilleEbay = venteEbay ? (() => {
     const l = venteEbay; const eb = l.site === 'ebay'; let recu = null; if (eb) { try { recu = montantRecuEbay(l.ordre); } catch (_) { recu = null; } }
     const pourToi = recu && Number.isFinite(recu.eur) ? montant(recu.eur) : '—';
@@ -514,10 +537,18 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (src/natif/ecrans/VentesTableau.jsx) — les MÊMES
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
-  if (ordiT) {
+  const pasSuT = visibles.some((e) => e[1] === 'pas-su');
+  const lignesT = React.useMemo(() => {
+    if (!ordiT) return undefined;
     const depuisT = { tout: null, j7: 7, j30: 30 }[filtreT.periode];
-    const lignesT = enCours && !lignes.length ? undefined : (visibles.some((e) => e[1] === 'pas-su') && !lignes.length ? null
+    return enCours && !lignes.length ? undefined : (pasSuT && !lignes.length ? null
       : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute)));
+  }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre]);
+  // (29 déc., revue « ventes ») L'instance CACHÉE qui ne sert qu'à publier les nombres des onglets (`compteSeul`, src/App.jsx) : tous
+  // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
+  // téléphone) et ne lit pas les factures Pro.
+  if (compteSeul) return null;
+  if (ordiT) {
     // (11 déc., train #1869) Ma journée « N ventes à vérifier sur Vinted › » à l'ordinateur : le tableau aussi n'a que celles-là
     // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
     // (5 déc.) Le site et le compte : la barre Plateformes · Comptes au-dessus du tableau (plus une entrée cachée du menu).
@@ -533,7 +564,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
-          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
+          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
           imprimable={(l) => l.site === 'vinted' && motEtatVente(l.etat) === L.aEnvoyer}

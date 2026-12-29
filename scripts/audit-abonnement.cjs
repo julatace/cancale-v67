@@ -287,8 +287,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   await essaie('checkout A', async () => {
     reset();
     const r = faireRes();
-    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A', origin: 'https://site-pirate.example' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true, owner: B, client_reference_id: B }) });
-    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true, owner: B, client_reference_id: B };
+    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A', origin: 'https://site-pirate.example' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, owner: B, client_reference_id: B }) });
+    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, owner: B, client_reference_id: B };
     await compte(q, r);
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     const corps = decodeURIComponent((s && s.corps) || '');
@@ -324,8 +324,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   const payer = async () => {
     viderFrein();
     const r = faireRes();
-    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true }) });
-    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true };
+    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true }) });
+    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true };
     await compte(q, r);
     return { r, session: appelsStripe.some((x) => x.chemin === 'checkout/sessions') };
   };
@@ -376,8 +376,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   const checkoutDeA = async () => {
     viderFrein();
     const r = faireRes();
-    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true }) });
-    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true };
+    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true }) });
+    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true };
     await compte(q, r);
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     return { r, corps: decodeURIComponent((s && s.corps) || '') };

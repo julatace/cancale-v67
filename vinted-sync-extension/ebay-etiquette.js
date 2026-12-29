@@ -128,14 +128,18 @@
       const hote = document.createElement('div'); hote.id = 'vrm-etiq-ebay'; hote.setAttribute('data-vrm-hote', 'etiquette-ebay');
       hote.style.cssText = 'all:initial;position:fixed;left:0;right:0;top:0;z-index:2147483647;display:block;pointer-events:none;';
       const om = hote.attachShadow({ mode: 'open' });
-      om.innerHTML = '<style>:host{all:initial}.b{pointer-events:auto;margin:12px auto 0;max-width:560px;width:calc(100% - 24px);box-sizing:border-box;background:#17171A;color:#F5F5F7;border-radius:22px;padding:14px 16px;border:1px solid #26262B;box-shadow:0 14px 40px rgb(0 0 0/.35);font:14px/1.4 -apple-system,system-ui,sans-serif}'
-        + '.b b{display:block;font-weight:650;font-size:15px;margin-bottom:4px}.b small{display:block;color:#8E8E95;font-size:12.5px}.g{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}'
-        + 'button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;background:#202024;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>'
-        + '<div class="b" role="dialog" aria-live="polite" data-etiq-bandeau><b data-t></b><small data-n></small><div class="g"><button type="button" data-etiq-annuler></button></div></div>';
+      om.innerHTML = '<style>:host{all:initial}.b{pointer-events:auto;margin:12px auto 0;max-width:560px;width:calc(100% - 24px);box-sizing:border-box;background:#17171A;color:#F5F5F7;border-radius:4px;padding:14px 16px;border:1px solid #303036;box-shadow:none;font:14px/1.4 -apple-system,system-ui,sans-serif}'
+        + '.b b{display:block;font-weight:650;font-size:15px;margin-bottom:4px}.b small{display:block;color:#8E8E95;font-size:12.5px}.b details{margin-top:4px;color:#8E8E95;font-size:12.5px}.b summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.g{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}'
+        + 'button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:4px;border:1px solid #303036;background:transparent;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>'
+        + '<div class="b" role="dialog" aria-live="polite" data-etiq-bandeau><b data-t></b><small data-n></small><details data-etiq-pourquoi><summary data-etiq-pq></summary><span data-pq></span></details><div class="g"><button type="button" data-etiq-annuler></button></div></div>';
       (document.documentElement || document.body).appendChild(hote);
       const $ = (s) => om.querySelector(s);
       $('[data-t]').textContent = T('eb8_touche', 'Touche le lien qui imprime l’étiquette déjà payée');
-      $('[data-n]').textContent = T('eb8_touche_note', 'Une fois : VRM s’en souviendra. Ce toucher ne fait rien sur eBay, et VRM n’achète jamais d’étiquette.');
+      // (28 déc., lot v18-ebay2) Une ligne courte à l'écran ; la note entière sous « Pourquoi ? ». `[data-n]` reste la ligne
+      // qui dit ce qui arrive (achat refusé, pas de lien) : vide tant qu'il n'y a rien à dire.
+      $('[data-n]').textContent = '';
+      $('[data-etiq-pq]').textContent = T('jt_pourquoi', 'Pourquoi ?');
+      $('[data-pq]').textContent = T('eb8_touche_note', 'Une fois : VRM s’en souviendra. Ce toucher ne fait rien sur eBay, et VRM n’achète jamais d’étiquette.');
       $('[data-etiq-annuler]').textContent = T('ra_annuler', 'Annuler');
       let fin = false;
       const TYPES = ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'auxclick', 'dblclick', 'keydown'];

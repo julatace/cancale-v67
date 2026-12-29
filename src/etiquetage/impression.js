@@ -27,9 +27,10 @@ ${grille}
 </style></head><body data-etiquettes="${liste.length}" data-format="${esc(f.v)}">${corps}</body></html>`;
 }
 
-// Imprime par un cadre caché posé dans la page (rendu `true` si l'impression a été demandée).
+// Imprime par un cadre caché posé dans la page. (28 déc., v18) Rend une PROMESSE : `true` une fois la fenêtre d'impression réellement demandée,
+// `false` si elle n'a pas pu s'ouvrir (avant : `true` dès le cadre posé, « envoyées à l'imprimante » même en échec).
 export function imprimerEtiquettes(etiquettes, options = {}) {
-  try {
+  return new Promise((rendre) => { try {
     const html = pageEtiquettes(etiquettes, options);
     const ancien = document.querySelector('iframe[data-vrm-etiquettes]'); if (ancien) ancien.remove();
     const f = document.createElement('iframe');
@@ -37,8 +38,8 @@ export function imprimerEtiquettes(etiquettes, options = {}) {
     f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
     f.srcdoc = html;
-    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} };
+    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); rendre(true); } catch (_) { rendre(false); } };
+    setTimeout(() => rendre(false), 8000);
     document.body.appendChild(f);
-    return true;
-  } catch (_) { return false; }
+  } catch (_) { rendre(false); } });
 }

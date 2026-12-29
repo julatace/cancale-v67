@@ -344,6 +344,27 @@ export function fusionnerRec(ancien, neuf) {
 
 // Les identités d'un enregistrement / d'une commande captée.
 export const identitesRec = (r) => [...(r && r.tx ? ['tx:' + r.tx] : []), ...((r && r.items) || []).map((i) => 'item:' + i)];
+// Deux n° de transaction DIFFÉRENTS = deux achats, même pour le MÊME article (annulé, remis en vente, racheté) : l'article ne relie que si l'un des
+// deux n'a pas de n°. Plusieurs achats possibles ⇒ `null` (ambigu : rien n'est relié) ; aucun ⇒ `undefined`.
+export function indexAchats() {
+  const parTx = new Map(), parArticle = new Map();   // article ⇒ Map(clé de l'achat ⇒ son n°, ou '')
+  const txDe = (ids) => { const t = ids.find((x) => x.startsWith('tx:')); return t || ''; };
+  return {
+    poser(ids, cle, remplace) {
+      const t = txDe(ids);
+      if (remplace !== undefined && remplace !== cle) for (const m of parArticle.values()) m.delete(remplace);
+      if (t) parTx.set(t, cle);
+      for (const x of ids) { if (x === t) continue; if (!parArticle.has(x)) parArticle.set(x, new Map()); parArticle.get(x).set(cle, t); }
+    },
+    trouver(ids) {
+      const t = txDe(ids); if (t && parTx.has(t)) return parTx.get(t);
+      const vus = new Map(); for (const x of ids) if (x !== t) for (const [c, n] of parArticle.get(x) || []) if (!t || !n) vus.set(c, n);
+      if (vus.size === 1) return [...vus.keys()][0];
+      const sansNo = [...vus].filter(([, n]) => !n); if (!t && sansNo.length === 1) return sansNo[0][0];
+      return vus.size ? null : undefined;
+    },
+  };
+}
 export function identitesCommande(o) {
   if (!o) return [];
   const ids = [];
@@ -364,24 +385,25 @@ export function apercuImportCsv({ rows, existants = {}, captes = null } = {}) {
   const entetes = reconnaitreEntetes(R[0] || []);
   const vide = { entetes, recs: [], nouveaux: 0, connus: 0, dejaImportes: 0, ecartees: {}, nEcartees: 0, ventes: 0, devises: [], lignes: Math.max(0, R.length - 1), capteSu: Array.isArray(captes) };
   if (!entetes.suffisant) return vide;
-  const parId = new Map(); const recs = []; const ecartees = {}; let ventes = 0; const devises = new Set();
+  const parId = indexAchats(); const recs = []; const ecartees = {}; let ventes = 0; const devises = new Set();
   for (const cellules of R.slice(1)) {
     const r = lireLigneCsv(cellules, entetes.index);
     if (r.vente) { ventes++; continue; }
     if (r.ecartee) { ecartees[r.ecartee] = (ecartees[r.ecartee] || 0) + 1; if (r.devise) devises.add(r.devise); continue; }
-    // Deux lignes du MÊME achat (même n° de transaction ou même article) : une seule, fusionnée.
+    // Deux lignes du MÊME achat (même n° de transaction, ou même article quand l'une n'a pas de n°) : une seule, fusionnée.
     const ids = identitesRec(r.rec);
-    const deja = ids.map((k) => parId.get(k)).find((x) => x != null);
-    if (deja != null) { recs[deja] = fusionnerRec(recs[deja], r.rec); for (const k of identitesRec(recs[deja])) parId.set(k, deja); continue; }
-    const n = recs.push(r.rec) - 1; for (const k of ids) parId.set(k, n);
+    const deja = parId.trouver(ids);
+    if (deja === null) { ecartees[RAISONS.identite] = (ecartees[RAISONS.identite] || 0) + 1; continue; }   // sans n°, et plusieurs achats de cet article
+    if (deja !== undefined) { recs[deja] = fusionnerRec(recs[deja], r.rec); parId.poser(identitesRec(recs[deja]), deja); continue; }
+    parId.poser(ids, recs.push(r.rec) - 1);
   }
-  const idsCaptes = new Set(); if (Array.isArray(captes)) for (const o of captes) for (const k of identitesCommande(o)) idsCaptes.add(k);
-  const idsExistants = new Map(); for (const [cle, e] of Object.entries(existants || {})) for (const k of identitesRec(e)) idsExistants.set(k, cle);
+  const idsCaptes = indexAchats(); if (Array.isArray(captes)) captes.forEach((o, i) => idsCaptes.poser(identitesCommande(o), i));
+  const idsExistants = indexAchats(); for (const [cle, e] of Object.entries(existants || {})) idsExistants.poser(identitesRec(e), cle);
   let nouveaux = 0, connus = 0, dejaImportes = 0;
   for (const rec of recs) {
     const ids = identitesRec(rec);
-    if (ids.some((k) => idsCaptes.has(k))) connus++;
-    else if (ids.some((k) => idsExistants.has(k))) dejaImportes++;
+    if (idsCaptes.trouver(ids) !== undefined) connus++;
+    else if (idsExistants.trouver(ids) !== undefined) dejaImportes++;
     else nouveaux++;
   }
   const nEcartees = Object.values(ecartees).reduce((a, b) => a + b, 0);
@@ -395,18 +417,18 @@ export function apercuImportCsv({ rows, existants = {}, captes = null } = {}) {
 export function donneesApresImport(actuel, recs, maintenant = new Date().toISOString()) {
   const base = actuel && typeof actuel === 'object' && actuel.achats && typeof actuel.achats === 'object' ? actuel : { v: VERSION_IMPORT, achats: {} };
   const achats = { ...base.achats };
-  const idx = new Map(); for (const [cle, e] of Object.entries(achats)) for (const k of identitesRec(e)) idx.set(k, cle);
+  const idx = indexAchats(); for (const [cle, e] of Object.entries(achats)) idx.poser(identitesRec(e), cle);
   let change = 0;
   for (const rec of Array.isArray(recs) ? recs : []) {
     if (!rec || !identitesRec(rec).length) continue;
-    const cleAncienne = identitesRec(rec).map((k) => idx.get(k)).find(Boolean);
+    const cleAncienne = idx.trouver(identitesRec(rec)); if (cleAncienne === null) continue;
     const ancien = cleAncienne ? achats[cleAncienne] : null;
     const { importeA: _ia, majA: _ma, ...ancienSans } = ancien || {};
     const fus = fusionnerRec(ancien ? ancienSans : null, rec);
     if (ancien && JSON.stringify(fus) === JSON.stringify(ancienSans)) continue;
     if (cleAncienne && cleAncienne !== fus.cle) delete achats[cleAncienne];
     achats[fus.cle] = { ...fus, importeA: (ancien && ancien.importeA) || maintenant, majA: maintenant };
-    for (const k of identitesRec(fus)) idx.set(k, fus.cle);
+    idx.poser(identitesRec(fus), fus.cle, cleAncienne);
     change++;
   }
   if (!change) return undefined;
@@ -537,11 +559,11 @@ export function fusionAchatsImportes(captes, importes, { exclus = null, liensKop
   // (6 déc.) TOUJOURS un nouveau tableau : les appelants vident le leur (`out.length = 0`) puis y versent le résultat —
   // rendre le même tableau effaçait TOUS les achats captés quand aucun achat n'était importé.
   if (!recs.length) return C.slice();
-  const parId = new Map(); C.forEach((o, i) => { for (const k of identitesCommande(o)) if (!parId.has(k)) parId.set(k, i); });
+  const parId = indexAchats(); C.forEach((o, i) => { parId.poser(identitesCommande(o), i); });
   const out = C.slice(); const ajoutes = [];
   const parTxLie = new Map(); C.forEach((o, i) => { const t = String(o && o.transaction_id != null ? o.transaction_id : ''); if (/^\d{4,20}$/.test(t) && !parTxLie.has(t)) parTxLie.set(t, i); });
   for (const rec of recs) {
-    let i = identitesRec(rec).map((k) => parId.get(k)).find((x) => x != null);
+    let i = parId.trouver(identitesRec(rec)); if (i === null) continue;   // déjà là deux fois : on ne sait pas lequel il complète
     let par = i != null ? 'identite' : '';
     if (i == null && liensKops && rec.cle && Object.prototype.hasOwnProperty.call(liensKops, rec.cle)) { const j = parTxLie.get(String(liensKops[rec.cle])); if (j != null) { i = j; par = 'toi'; } }
     if (i != null) {

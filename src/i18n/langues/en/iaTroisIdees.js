@@ -51,6 +51,8 @@ export default {
   "ia3.lit.preuve": "Listing photo {n}",
   "ia3.lit.pourquoi": "Only facts read by VRM are written: listing, declared defects, tracking. No refund promise. Nothing is sent without your tap.",
   "ia3.lit.utiliser": "Put in my reply",
+  "ia3.lit.copie": "Copied: paste it on Vinted",
+  "ia3.lit.rate": "Select the text to copy it",
   "ia3.lit.pose": "In your reply",
   "ia3.pg.titre": "Publish {n} listings",
   "ia3.pg.facon": "How to publish",

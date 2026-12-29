@@ -35,7 +35,7 @@ export function offreFavori({pourcentage=null,offreMode=null,offreValeur=null,ar
   return {pourcentage:null,offreMode:mode,offreValeur:v,arrondi:arrondi===true};
 }
 export function validerReglagesFavoris({message='',variantes=[],pourcentage=null,offreMode=null,offreValeur=null,arrondi=false,intervalleMinutes,intervalleMaxMinutes=null,rythme='normal',style=null},{graine=null,langue='fr'}={}) {
-  if(!RYTHMES_REGLAGE.includes(rythme))throw Error('Choisis un rythme : au hasard (40 à 90 s), plus prudent (2 à 4 min), ou tes minutes.');
+  if(!RYTHMES_REGLAGE.includes(rythme))throw Error('Choisis un rythme : au hasard (20 à 60 s, ou ta cadence), plus prudent (2 à 4 min), ou tes minutes.');
   if(typeof message!=='string')throw Error('Le message doit être du texte.');
   // (12 nov., ext. 5.369) Ses AUTRES versions du message (2 à 5) : VRM en tire une au
   // hasard à chaque envoi, jamais celle du message précédent. Vides retirées.

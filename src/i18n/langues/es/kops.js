@@ -1,6 +1,6 @@
 // es · Kops : comptes et achats lus sur kops.gg (7 déc., ext. 5.577 kopscapte) — docs/passation/2026-12-07-kops-tout-capter.md
 export default {
-  "kops.pastille": "vía Kops",
+  "kops.pastille": "vía otra herramienta",   // (28 déc.) aucun nom d’outil montré
   "kops.titre": "Kops",
   "kops.n.comptes": "cuentas",
   "kops.n.achats": "compras leídas",

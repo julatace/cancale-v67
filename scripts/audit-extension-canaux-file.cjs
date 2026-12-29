@@ -289,6 +289,22 @@ function mondeMain({ host, origin, extra = {} }) {
     const donnees = vs.filter((x) => x.data && /^CANCALE_VC($|_ORDRE)/.test(String(x.data.__tag)));
     dit(!!cote && !!rep && voles.length === 0 && donnees.length === 0, 'D4 vc-inject.js : canal privé remis au chargement, port non volé par une page qui remplace méthode et getter, rien sur `window`', { port: !!cote, reponse: !!rep, portsVoles: voles.length, surWindow: donnees.length });
     portsFermer(cote);
+    // D5 (29 déc., revue ext-panneau) : vc-inject.js passé AVANT vc.js — son offre est passée sans personne ; au « prêt » du
+    //   relais il en remet UNE, aussitôt ; l'accusé désigne ce port, et l'ordre y est servi. Une offre pas encore passée
+    //   (elle arrive APRÈS « prêt ») n'est jamais doublée.
+    const ec5 = []; const { w: w5, surWindow: s5 } = mondeMain({ host: 'fr.vestiairecollective.com', origin: 'https://fr.vestiairecollective.com', extra: { addEventListener(t, fn) { if (t === 'message') ec5.push(fn); } } });
+    vm.runInContext(lire('vc-inject.js'), w5, { filename: 'vc-inject.js' });
+    const win5 = vm.runInContext('window', w5), dis5 = (data) => { const e = new MessageEvent('message', { data, origin: 'https://fr.vestiairecollective.com' }); Object.defineProperty(e, 'source', { value: win5 }); for (const fn of ec5) fn(e); };   // un vrai MessageEvent (le getter natif de `data`)
+    const offres5 = () => s5.filter((x) => x.data && x.data.__tag === 'CANCALE_VC_CANAL');
+    dis5({ __tag: 'CANCALE_VC_RELAY', kind: 'pret' });   // « prêt » AVANT que notre offre passe : rien de plus
+    const avant5 = offres5().length;
+    dis5({ __tag: 'CANCALE_VC_CANAL' });                 // notre offre passe (personne n'écoutait : perdue)
+    dis5({ __tag: 'CANCALE_VC_RELAY', kind: 'pret' });   // le relais arrive
+    dis5({ __tag: 'CANCALE_VC_RELAY', kind: 'pret' });   // un second « prêt » (rejoué) : jamais une troisième offre
+    const o5 = offres5(), b5 = o5.length === 2 ? o5[1].ports[0] : null, recus5 = [];
+    if (b5) { b5.on('message', (d) => recus5.push(d)); envoiSur(b5, { __tag: 'CANCALE_VC_RELAY', kind: 'canal-ok' }); await attendre(20); envoiSur(b5, { __tag: 'CANCALE_VC_ORDRE', kind: 'moietat', jeton: 'jeton-banc-0005' }); await attendre(60); }
+    dit(avant5 === 1 && o5.length === 2 && !!recus5.find((d) => d && d.kind === 'vcmoietat' && d.jeton === 'jeton-banc-0005'), 'D5 vc-inject.js passé avant vc.js : au « prêt », UNE seconde offre, aussitôt ; l’accusé la désigne et l’ordre y est servi', { avant5, offres: o5.length, recus: recus5.length });
+    portsFermer(...o5.map((x) => x.ports[0]));
   }
 
   // ═══ E : storeLabel — identité de la vente ou rien (constat 4) ═══

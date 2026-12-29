@@ -54,6 +54,7 @@ export function texteManque(m) {
   const d = m && m.detail;
   if (m.cle === 'frein' || m.cle === 'frein-restreint') return tr(`rp.manque.${m.cle}`, { heure: heureLoc(Number(d)) });
   if (m.cle === 'plafond') return tr('rp.manque.plafond', { n: Number(d) || 0 });
+  if (m.cle === 'partielle') return tr('rp.manque.partielle', { n: String(d || '').replace('/', ' / ') });   // (27 déc.) « 15 / 20 republiés »
   if (m.cle === 'jour') return tr('rp.manque.jour', { n: Number(d) || 0 });
   return tr(`rp.manque.${m.cle}`);
 }
@@ -178,9 +179,9 @@ export function ProgrammesRepubCarte({ progs, onModifier }) {
       ) : (
         <div key={p.id} className="vrm-rp-carte vrm-rp-carte-ambre" data-rp-carte={p.id} data-rp-etat="pas-partie" role="status">
           <div className="vrm-rp-carte-txt">
-            <b>{tr('rp.carte.pasPartie', { quand: quand(p.at) })}</b>
+            <b>{tr(p.raisons.some((m) => m.cle === 'partielle') ? 'rp.carte.partielle' : 'rp.carte.pasPartie', { quand: quand(p.at) })}</b>
             {p.raisons.map((m, i) => <small key={i} data-rp-raison={m.cle}>{texteManque(m)}</small>)}
-            <small>{tr('rp.carte.rienParti')}</small>
+            {p.raisons.some((m) => m.cle === 'partielle') ? null : <small>{tr('rp.carte.rienParti')}</small>}
           </div>
           <div className="vrm-rp-carte-btns">
             <button type="button" className="vrm-rp-second" data-rp-reprogrammer={p.id} onClick={() => onModifier && onModifier(p)}>{tr('rp.carte.reprogrammer')}</button>

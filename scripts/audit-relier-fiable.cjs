@@ -208,6 +208,14 @@ const enLigne = (r) => Object.values(r.parArticle).reduce((n, l) => n + (l || []
     const corpsDelier = (A.split('const delierAchatFiche=')[1] || '').split('\n  };')[0];
     dit(/askConfirm\(/.test(corpsDelier) && corpsDelier.indexOf('askConfirm(') < corpsDelier.indexOf('gesteVrm(') && /if\(ok!==true\) return;/.test(corpsDelier), 'D1 « Délier » demande d’abord (une phrase), puis un geste annulable (`gesteVrm`)');
     dit(/patchDelier\(l\.e\)/.test(corpsDelier) && /k:'vrm_liaison_refus', type:'cle', id, apres:/.test(corpsDelier), 'D2 délier retire le lien (et le prix posé par lui) et range le couple dans « Ce n’est pas lui »');
+    // (29 déc., revue achats) le prix posé depuis le REÇU de CET achat part avec le lien (sa provenance aussi, « Annuler » la remet) ;
+    // le prix de SON N° aussi ; un prix tapé reste.
+    { let RA = null; try { RA = await import(require('url').pathToFileURL(path.join(SRC, 'relierAutreAchat.js')).href); } catch (_) {}
+      const e = { numero: '12', buyFromId: '9100017', buyFrom: { price: 38 }, buyPrice: '41,50', buyPriceSource: 'recu', buyPriceRecuTx: '9100017' };
+      const p1 = RA && RA.patchDelier(e), p2 = RA && RA.patchDelier({ ...e, buyPriceSource: null }), o1 = RA && RA.opPrixParNumDelier(e, { 12: '41,50' }), o2 = RA && RA.opPrixParNumDelier({ ...e, buyPriceSource: null }, { 12: '41,50' });
+      dit(!!RA && p1.buyPrice === '' && p1.buyPriceSource === null && p1.buyPriceRecuTx === null && !('buyPrice' in p2) && o1 && o1.id === '12' && o1.apres === undefined && o2 === null
+        && RA.avantDelier(e).buyPriceSource === 'recu' && /avant:avantDelier\(l\.e\)/.test(corpsDelier) && /opPrixParNumDelier\(l\.e,/.test(corpsDelier),
+        'D4 délier : le prix du REÇU de cet achat part (et celui de SON N°), « Annuler » remet sa provenance ; un prix tapé reste', { p1, p2, o1, o2 }); }
     const corpsRecu = (A.split('const [recuFicheDispo,setRecuFicheDispo]')[1] || '').split('const ouvrirRecuFiche')[0];
     dit(/String\(a\.transaction_id\)===l\.tx/.test(corpsRecu) && /recuDeLAchat\(achat,/.test(corpsRecu) && !/\.find\(\(a\)=>[^\n]*title/.test(corpsRecu), 'D3 le reçu se trouve par le N° DE TRANSACTION de l’achat relié, jamais par titre (§5)');
     // (20 nov., chasse-bugs) Fiche refaite (19 nov., fiche-directe) : l'achat relié vit dans l'histoire de la fiche native

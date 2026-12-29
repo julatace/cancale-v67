@@ -64,7 +64,8 @@ const stockage = () => { const m = new Map(); return { getItem: (k) => (m.has(k)
       extSait: () => (opts.extension ? 'ok' : 'absente'),
       vmrExec: async () => { appels.exec++; return { ok: true, data: { conversations: [{ id: 10 }] } }; },
       classifyOrderStatus: () => 'pending',
-      appliquerPrixProCompte: async (uid, items) => items,   // (11 nov., intégration) lot vinted-pro : prix Pro appliqué aux ventes lues (sans effet ici)
+      appliquerPrixProCompte: async (uid, items) => items,
+      ventesAvecLitiges: async (items) => items,   // (28 déc.) le litige lu dans la conversation (src/litigeFil.js, sans effet ici — audit-litige-vente)   // (11 nov., intégration) lot vinted-pro : prix Pro appliqué aux ventes lues (sans effet ici)
     };
     vm.createContext(ctx);
     vm.runInContext([fonction('vintedApiCall'), fonction('fetchVintedOrders'), fonction('fetchVintedConversations')].join('\n')

@@ -59,6 +59,7 @@ export default {
   "agir.envoi.distance": "Sent to your computer",
   "agir.envoi.deja": "Already waiting",
   "agir.envoi.base": "Not sent: try again",
+  "agir.envoi.forme": "Not sent: do it on the site",
   "agir.suivi.attente": "Queued: not sent to Vinted yet",
   "agir.suivi.attend": "Not sent yet: {raison}",
   "agir.suivi.pris": "Sending on Vinted…",

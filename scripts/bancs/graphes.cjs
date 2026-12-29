@@ -39,37 +39,46 @@ const lire = (pg) => pg.evaluate(() => {
   const at = (n) => { const e = C.querySelector(`[${n}]`); return e ? e.getAttribute(n) : null; };
   return { id: C.getAttribute('data-gx'), etat: C.getAttribute('data-gx-etat'), val: b ? b.textContent.trim() : '', coupe: !!b && !b.classList.contains('is-long') && b.scrollWidth > b.clientWidth + 1, h: Math.round(C.getBoundingClientRect().height), sur,
     petits: feuilles.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.textContent.slice(0, 30)), phrases: feuilles.map((e) => e.textContent.trim()).filter((t) => t.split(/\s+/).filter((m) => /[A-Za-zÀ-ÿ]{2}/.test(m)).length > 8),
-    total: Number(mur.getAttribute('data-gx-total')), courbe: at('data-gx-courbe'), colonnes: at('data-gx-colonnes'), svg: !!C.querySelector('.gx-zone svg'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
+    total: Number(mur.getAttribute('data-gx-total')), courbe: at('data-gx-courbe'), colonnes: at('data-gx-colonnes'), serie: at('data-gx-points-serie'), trous: C.querySelectorAll('svg circle.gx-point').length, svg: !!C.querySelector('.gx-zone svg'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
 });
 (async () => {
   if (process.env.BANC_DEV !== '1') await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
-    for (const [qui, W] of [['gros', 390], ['gros', 1440], ['neuf', 390], ['neuf', 1440]]) {
+    for (const [qui, W] of (process.env.BANC_LARGEURS ? process.env.BANC_LARGEURS.split(',').flatMap((w) => [['gros', Number(w)], ['neuf', Number(w)]]) : [['gros', 390], ['gros', 1440], ['neuf', 390], ['neuf', 1440]])) {
       const mode = `${qui}-${W}`; if (process.env.MODES && !process.env.MODES.split(',').includes(mode)) continue;
       console.log('── ' + mode);
-      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre: true, b: base(qui === 'neuf'), url: '/?tab=dashboard', ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '0' } });
+      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre: process.env.BANC_CLAIR !== '1', b: base(qui === 'neuf'), url: '/?tab=dashboard', ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '0' } });
       try {
         if (W > 600) await pg.setViewportSize({ width: W, height: 900 });
         await P.pret(pg);
         for (const [lieu, onglet] of [['stats', ''], ['mois', 'mois'], ['annee', 'annee'], ['tout', 'tout']]) {
           if (onglet === 'mois') await pg.goto(`http://localhost:${P.PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
           else if (onglet) { await pg.waitForSelector(`[data-section="${onglet}"]`, { timeout: 40000 }).catch(() => {}); await pg.evaluate((s) => { const e = document.querySelector(`[data-section="${s}"]`); if (e) e.click(); }, onglet); }
+          // (28 déc., bancs v18) Argent, depuis le 27 déc. (0ff98b9fb7 : quatre carrés, « le reste derrière Plus ») : la liste des graphiques
+          // s'ouvre par SON « Plus » (`data-arg-plus`) ; le banc la déplie comme lui, puis juge la même liste.
+          if (lieu === 'mois' || lieu === 'annee') { await pg.waitForSelector('[data-arg-plus]', { timeout: 30000 }).catch(() => {}); await pg.evaluate(() => { const p = document.querySelector('[data-arg-plus]'); if (p && p.getAttribute('aria-expanded') !== 'true') p.click(); }); }
           await pg.waitForFunction(() => { const c = document.querySelector('[data-gx-poste] [data-gx]'); return c && c.getAttribute('data-gx-etat') !== 'lecture'; }, null, { timeout: 60000 }).catch(() => {});
           await pg.waitForTimeout(2500);
-          const L = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].map((e) => ({ id: e.getAttribute('data-gx-choix'), v: e.querySelector('b').textContent.trim() })));
+          const L = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].map((e) => ({ id: e.getAttribute('data-gx-choix'), v: e.getAttribute('data-gx-choix-val') })));   // (29 déc., revue argent n° 8) la ligne choisie laisse son nombre à la grande carte : sa valeur se lit dans son attribut
           const nom = `${mode} ${lieu}`; dit(L.length >= 7, `${nom} : la liste (${L.length} graphiques)`, L); if (!L.length) { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}-vide.png`) }); continue; }
           const premier = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].filter((e) => e.getBoundingClientRect().bottom <= innerHeight).length);
-          if (lieu === 'stats' || W > 600) dit(premier >= (W > 600 ? 5 : 1), `G7 ${nom} : la liste commence sur le premier écran`, premier);
-          if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}.png`) });
+          // (28 déc., bancs v18) Argent v4 (27 déc., 0ff98b9fb7) range la liste sous les quatre carrés et la courbe, derrière « Plus » : ouverte, elle
+          // COMMENCE sur le premier écran (une rangée au moins) ; Statistiques, dont c'est tout l'écran, en montre cinq à l'ordinateur.
+          if (lieu === 'stats' || W > 600) dit(premier >= (W > 600 && lieu === 'stats' ? 5 : 1), `G7 ${nom} : la liste commence sur le premier écran`, premier);
+          if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${process.env.BANC_CLAIR === '1' ? 'clair' : 'sombre'}-${mode}-${lieu}.jpg`), type: 'jpeg', quality: 72, fullPage: !!process.env.BANC_PLEINE });
           const faux = { g1: [], g2: [], g3: [], g4: [], g5: new Set(), g6: [] };
           for (const l of L) {
-            await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"]`).click(), l.id); await pg.waitForTimeout(W < 600 ? 650 : 250);
-            l.v = await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"] b`).textContent.trim(), l.id);   // relue : le relevé des articles arrive après la liste
+            if (!(await pg.evaluate((id) => { const e = document.querySelector(`[data-gx-choix="${id}"]`); if (e) e.click(); return !!e; }, l.id))) { faux.g1.push(l.id + ' : sa rangée a disparu de la liste'); if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}-disparu-${l.id}.jpg`), type: 'jpeg', quality: 70 }); continue; }
+            await pg.waitForTimeout(W < 600 ? 650 : 250);
+            l.v = await pg.evaluate((id) => { const e = document.querySelector(`[data-gx-choix="${id}"]`); return e ? e.getAttribute('data-gx-choix-val') : null; }, l.id);   // relue : le relevé des articles arrive après la liste
+            if (l.v === null) { faux.g1.push(l.id + ' : sa rangée a disparu de la liste après le toucher'); continue; }   // (28 déc.) un banc ne meurt pas, il rapporte
             const r = await lire(pg); if (!r) { faux.g1.push(l.id + ' rien'); continue; }
             if (r.id !== l.id || (r.val !== l.v && r.etat === 'lu')) faux.g1.push([l.id, r.id, l.v, r.val]);
             if (r.courbe != null && Number(r.courbe) !== r.total) faux.g2.push([l.id, r.courbe, r.total]);
             if (r.colonnes != null && r.colonnes.split(',').reduce((s, x) => s + Number(x), 0) !== r.total) faux.g2.push([l.id, r.total]);
+            // (28 déc.) la courbe à points : la somme de SES points (un trou = rien) = le total de la période
+            if (l.id === 'colonnes' && r.serie != null && r.serie.split('|').pop().split(',').reduce((s, x) => s + (x === '' ? 0 : Number(x)), 0) !== r.total) faux.g2.push([l.id, 'points', r.total]);
             if (r.coupe || r.sur.length || r.petits.length || r.sw > r.cw) faux.g4.push([l.id, r.coupe, r.sur, r.petits, r.sw - r.cw]);
             r.phrases.forEach((t) => faux.g5.add(t)); if (qui === 'neuf' && (r.val !== '—' || l.v !== '—')) faux.g6.push([l.id, l.v, r.val]);
             if (SHOTS && process.env.TOUS) { const c = await pg.$('.gx-scene'); if (c) await c.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}-${l.id}.png`) }); }

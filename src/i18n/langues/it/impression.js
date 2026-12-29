@@ -67,6 +67,7 @@ export default {
   "impr.retour.dont": {"one": "di cui {n} reso", "other": "di cui {n} resi"},
   "impr.retour.pdfHaut": "RESO",
   "impr.retour.pdfBas": "Acquisto rispedito · non una vendita",
+  "impr.offrePasLue": "Piano non letto: solo il titolo, senza numero",
   "impr.retour.pdfPied": "Etichetta di reso VRM · rispedisci un acquisto",
   "impr.retour.titreBouton": {"one": "+ {n} etichetta di reso (un acquisto che rispedisci), timbrata RESO", "other": "+ {n} etichette di reso (acquisti che rispedisci), timbrate RESO"},
   "impr.raison.retourSansPdf": "etichetta di reso non ancora arrivata: apri l’e-mail di Vinted",

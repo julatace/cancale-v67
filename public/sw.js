@@ -51,6 +51,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   // (27 déc.) Les scripts de démarrage gardés par la version d'AVANT de ce fichier : relus une fois, derrière (jamais attendu ici :
   // tant que l'activation dure, le navigateur retient les demandes de la page ; réseau absent ⇒ gardés).
   relireDemarrageGardes().catch(() => {});
+  retenirPointPush().catch(() => {});   // (29 déc.) le point d'envoi de l'appareil, pour un renouvellement app fermée
 })()));
 
 self.addEventListener('message', event => {
@@ -71,6 +72,12 @@ self.addEventListener('message', event => {
   // (src/reserveMorceaux.js) : le ménage (`purgerAncienneVersion`) ne les retire pas tant qu'elle est ouverte.
   if (event.data && event.data.type === 'VRM_GARDER_VERSION' && event.source && event.source.id) {
     event.waitUntil(noterPage(event.source.id, event.data.version, event.data.fichiers).catch(() => {}));
+    return;
+  }
+  // (28 déc., vitesse-ouverture) La page a vu une NOUVELLE version en ligne sans recharger (« Mettre à jour » proposé) :
+  // ses fichiers d'ouverture sont rangés maintenant, la coquille en dernier (`prechaufferVersion`).
+  if (event.data && event.data.type === 'VRM_PRECHAUFFER_VERSION') {
+    event.waitUntil(prechaufferVersion(event.data.index).catch(() => {}));
     return;
   }
   if (event.data && event.data.type === 'STORE_PDF') {
@@ -216,6 +223,62 @@ async function relireDemarrageGardes() {
     if (res && res.status === 200 && res.type === 'basic') await ranger(cache, p, res);
   }
 }
+// ── (28 déc., vitesse-ouverture — Julien : « l'application doit être beaucoup plus rapide ») LA NOUVELLE VERSION RANGÉE AVANT
+// D'ÊTRE OUVERTE. Une mise en ligne pendant que l'app est ouverte : la page la voit (src/main.jsx, `autoUpdate`, chaque minute)
+// et propose « Mettre à jour » ; elle se recharge au prochain retour au premier plan (src/miseAJour.js). Ce rechargement
+// partait au RÉSEAU : la coquille gardée était l'ancienne (`versionEnLigne` ≠), et chaque fichier de la nouvelle version
+// (≈ 1,8 Mo compressés : App, sa feuille, Comptabilite…) était téléchargé PENDANT l'écran de démarrage. Ici, dès que la page la
+// voit, ses fichiers d'ouverture sont rangés un par un (jamais une rafale), puis la coquille en DERNIER : l'ouverture suivante
+// la trouve complète et à jour (règle 2 : servie tout de suite), ses fichiers viennent de la réserve.
+// Les MÊMES fichiers que cette ouverture aurait téléchargés de toute façon, plus tôt. Garde-fous : seulement le nom d'un
+// script principal ; seulement si le serveur sert ENCORE cette version (sinon rien) ; une version à la fois ; un fichier qui
+// manque ou un réseau coupé ⇒ la coquille n'est PAS rangée (l'ouverture suivante passe au réseau, comme avant) ; jamais la
+// page d'accueil publique (`data-js-accueil`) ; au plus PRECHAUFFE_MAX fichiers. Rien n'est purgé ici (la page ouverte garde
+// les siens, `VRM_GARDER_VERSION`) : le ménage reste celui de la navigation suivante.
+const RE_PRINCIPAL = /^\/assets\/index-[A-Za-z0-9_-]+\.js$/;
+const PRECHAUFFE_MAX = 300;
+let _prechauffe = null;
+function fichiersOuverture(html) {
+  const sansAccueil = String(html).replace(/\sdata-js-accueil="[^"]*"/g, '');
+  return [...new Set(sansAccueil.match(/\/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g) || [])].slice(0, PRECHAUFFE_MAX);
+}
+function prechaufferVersion(index) {
+  if (typeof index !== 'string' || !RE_PRINCIPAL.test(index)) return Promise.resolve(false);
+  if (_prechauffe && _prechauffe.index === index) return _prechauffe.p;
+  if (_prechauffe) return _prechauffe.p.then(() => prechaufferVersion(index));
+  const etat = { index, arret: false, p: null };
+  const p = (async () => {
+    const cache = await caches.open(CACHE);
+    const gardee = await cache.match('/');
+    if (gardee && (await principalDe(gardee)) === index && (await coquilleComplete(cache))) return true;   // déjà rangée
+    const fresh = await fetch('/', { cache: 'no-store', credentials: 'same-origin' });
+    if (!fresh || !fresh.ok || fresh.type !== 'basic') return false;
+    const html = await fresh.clone().text();
+    if ((html.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0] !== index) return false;   // une AUTRE version est en ligne
+    for (const n of fichiersOuverture(html)) {
+      if (etat.arret) return false;   // une navigation est partie : elle télécharge elle-même ce qui manque
+      if (await cache.match(n)) continue;
+      const r = await fetch(n, { credentials: 'same-origin' });   // réseau coupé : lève, la coquille n'est pas rangée
+      if (!r || r.status !== 200 || r.type !== 'basic') return false;
+      await ranger(cache, n, r);
+    }
+    // Les scripts de démarrage et la coquille se rangent ENSEMBLE, à la fin : jamais une coquille d'une version avec les scripts
+    // d'une autre (audit-demarrage-a-jour).
+    const demarrage = [];
+    for (const n of nomsDemarrage(html)) {
+      const r = await fetch(n, { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+      if (!r || r.status !== 200 || r.type !== 'basic') return false;
+      demarrage.push([n, r]);
+    }
+    if (etat.arret) return false;
+    for (const [n, r] of demarrage) await ranger(cache, n, r);
+    await ranger(cache, '/', fresh);
+    return true;
+  })().catch(() => false);
+  etat.p = p.finally(() => { if (_prechauffe === etat) _prechauffe = null; });
+  _prechauffe = etat;
+  return etat.p;
+}
 const DEMARRAGE_AU_RESEAU = new Set();
 async function relireDemarrage(cache) {
   try { for (const r of await cache.keys()) { const p = new URL(r.url).pathname; if (RE_DEMARRAGE.test(p)) DEMARRAGE_AU_RESEAU.add(p); } } catch (_) {}
@@ -301,7 +364,7 @@ const avecNotif = (url, n) => {
 // (Android, Chrome, Edge ; iOS l'ignore) qui ouvre le même écran que le toucher.
 // L'image n'arrive que prouvée (la photo de l'e-mail de CETTE vente).
 const cheminApp = (u) => (typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') ? u : '/');
-const ICONE_VRM = '/vrm-icon-v5-192.png', BADGE_VRM = '/vrm-badge-96.png';
+const ICONE_VRM = '/vrm-icon-v6-192.png', BADGE_VRM = '/vrm-badge-96.png';
 const SAFARI = (() => { try { const u = String(self.navigator && self.navigator.userAgent || ''); return /AppleWebKit/.test(u) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(u); } catch (_) { return false; } })();
 async function signalerApp() {
   const fen = await clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -320,6 +383,7 @@ async function montrerDansApp(ev) {
   } catch (_) { return false; }
 }
 self.addEventListener('push', event => {
+  try { event.waitUntil(retenirPointPush()); } catch (_) {}   // (29 déc.) le dernier point d'envoi vu (renouvellement app fermée)
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : '' }; }
   const title = data.title || 'VRM';
@@ -412,11 +476,29 @@ function vapidKey(b64) {
   for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
   return arr;
 }
+// (29 déc., revue coque) Le service worker n'a pas de session : sans elle, `/api/push` refusait (401) le nouvel abonnement en
+// silence, et les notifications se taisaient jusqu'à la prochaine ouverture de l'app. Il prouve maintenant l'appareil par SON
+// ANCIEN point d'envoi (`oldSubscription`, sinon le dernier qu'il a vu, retenu ici à l'activation et à chaque notification
+// reçue) : `action: 'renouveler'`, que la route n'accepte que si cet ancien point est inscrit chez UN vendeur.
+const PUSH_POINT = 'vrm-hl-push', PUSH_POINT_URL = '/__vrm_push_point';
+async function retenirPointPush() {
+  try {
+    const s = await self.registration.pushManager.getSubscription();
+    const c = await caches.open(PUSH_POINT);
+    if (s && s.endpoint) await c.put(PUSH_POINT_URL, new Response(s.endpoint));
+  } catch (_) {}
+}
+async function pointPushRetenu() {
+  try { const c = await caches.open(PUSH_POINT); const r = await c.match(PUSH_POINT_URL); return r ? await r.text() : ''; } catch (_) { return ''; }
+}
 self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil((async () => {
     try {
-      const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey(VAPID_PUBLIC) });
-      await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'subscribe', sub: sub.toJSON() }) });
+      const ancien = (event.oldSubscription && event.oldSubscription.endpoint) || await pointPushRetenu();
+      const sub = event.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey(VAPID_PUBLIC) });
+      if (!ancien || ancien === sub.endpoint) return;   // rien pour prouver l'appareil : l'app le refera à la prochaine ouverture
+      const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'renouveler', ancien, sub: sub.toJSON() }) });
+      if (r && r.ok) await retenirPointPush();
     } catch (_) { /* ré-abonnement impossible : l'app le refera à la prochaine ouverture */ }
   })());
 });
@@ -650,6 +732,7 @@ self.addEventListener('fetch', event => {
   //    elle va au réseau, comme les pages légales.
   if (req.mode === 'navigate' && !estCoquille(url)) return;
   if (req.mode === 'navigate') {
+    if (_prechauffe) _prechauffe.arret = true;   // (28 déc.) la navigation télécharge elle-même : le préchauffage s'arrête
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       // (11 nov.) OUVERTURE INSTANTANÉE au 2e lancement : la coquille gardée est
@@ -696,16 +779,27 @@ self.addEventListener('fetch', event => {
         // qui rend l'app inaccessible est pire que pas de secours. On renvoie
         // une petite page qui explique et propose de réessayer — jamais un
         // cul-de-sac. Elle réessaie une fois toute seule, sans boucler.
+        // (29 déc., revue coque) Elle dit CE qui manque (le réseau) et le geste ; sombre comme l'app (clair seulement si
+        // c'est SON choix, mêmes réglages que public/demarrage-theme.js) ; elle réessaie UNE fois (marque de l'onglet), puis
+        // au retour du réseau (`online`) — plus un rechargement toutes les 4 s, sans fin.
         return new Response(
           '<!doctype html><html lang="fr"><head><meta charset="utf-8">' +
           '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-          '<title>VRM</title></head>' +
-          '<body style="margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f6f7f9;color:#14181d;display:flex;min-height:100vh;align-items:center;justify-content:center">' +
+          '<meta name="theme-color" content="#0B0B0D">' +
+          '<title>VRM</title><style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0B0B0D;color:#F4F4F5;display:flex;min-height:100vh;align-items:center;justify-content:center}' +
+          '.d{color:#A1A1AA}.b{border:none;background:#F4F4F5;color:#0B0B0D;border-radius:12px;min-height:44px;padding:0 18px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}' +
+          'html.c body{background:#F2F2F7;color:#1C1C1E}html.c .d{color:#636366}html.c .b{background:#1C1C1E;color:#fff}</style></head>' +
+          '<body data-vrm-sw-secours="">' +
           '<div style="max-width:360px;padding:24px;text-align:center">' +
-          '<div style="font-size:17px;font-weight:700;margin-bottom:8px">Connexion en cours…</div>' +
-          '<div style="font-size:13px;color:#5b6675;line-height:1.5;margin-bottom:16px">La page n\'a pas pu se charger. Tes données sont intactes.</div>' +
-          '<button onclick="location.reload()" style="border:none;background:#14181d;color:#fff;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer">Réessayer</button>' +
-          '<script>setTimeout(function(){location.reload()},4000)</script>' +
+          '<div style="font-size:17px;font-weight:700;margin-bottom:8px">Pas de réseau</div>' +
+          '<div class="d" style="font-size:13px;line-height:1.5;margin-bottom:16px">Reconnecte-toi à Internet, puis touche « Réessayer ». Tes données sont intactes.</div>' +
+          '<button class="b" onclick="location.reload()">Réessayer</button>' +
+          '<script>(function(){function l(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}' +
+          'try{var m=l("vrm_apparence"),a=l("vinted_dark"),h=new Date().getHours(),s=false;try{s=matchMedia("(prefers-color-scheme: dark)").matches}catch(e){}' +
+          'if(m!=="clair"&&m!=="sombre"&&m!=="auto"&&m!=="soir")m=a===false?"clair":"sombre";' +
+          'var c=m==="clair"||(m==="auto"&&!s)||(m==="soir"&&h>=7&&h<19);if(c){document.documentElement.className="c";var t=document.querySelector("meta[name=theme-color]");if(t)t.setAttribute("content","#F2F2F7")}}catch(e){}' +
+          'addEventListener("online",function(){location.reload()});' +
+          'try{if(!sessionStorage.getItem("vrm_sw_reessai")){sessionStorage.setItem("vrm_sw_reessai","1");setTimeout(function(){location.reload()},4000)}}catch(e){}})()</script>' +
           '</div></body></html>',
           { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
         );

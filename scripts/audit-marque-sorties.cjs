@@ -139,7 +139,7 @@ async function juger(src) {
       && /fillStyle = '#fff'/.test(fMc),
       'S4a `marquerPhotosCle` relit le JPEG qu’il produit ; ratée ⇒ rien');
     const fSm = (() => { const i = photosJs.indexOf('export async function sortirPhotosMarquees('); return i < 0 ? '' : photosJs.slice(i, photosJs.indexOf('\n}', i)); })();
-    dit(/if \(!f\) return \{ sortie: 'sansMarque'/.test(fSm) && /if \(!g \|\| !g\.ok[^\n]*return \{ sortie: 'sansMarque'/.test(fSm) && /sortirPhotos\(g\.imgs, nom\)/.test(fSm),
+    dit(/if \(!f\) return \{ sortie: 'sansMarque'/.test(fSm) && /if \(!g \|\| !g\.ok[^\n]*return \{ sortie: 'sansMarque'/.test(fSm) && /const fichiers = await fichiersDe\(g\.imgs, nom\);\s*const sortie = await sortirFichiers\(fichiers\);/.test(fSm) && !/fichiersDe\(imgs/.test(fSm) && /PRET = [^\n]*\bfichiers\b/.test(fSm),
       'S4b `sortirPhotosMarquees` : ne sort que les photos marquées rendues par l’app ; sans porte ou marque ratée ⇒ rien');
     const fichiers = [];
     const parcourir = (d) => { for (const e of fs.readdirSync(path.join(RAC, d), { withFileTypes: true })) { const r = path.join(d, e.name); if (e.isDirectory()) parcourir(r); else if (/\.(jsx?|mjs)$/.test(e.name)) fichiers.push(r); } };

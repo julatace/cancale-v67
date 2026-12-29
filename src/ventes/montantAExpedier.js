@@ -62,7 +62,9 @@ export function lireMontantPublie(m) {
   if (connus == null || inconnus == null) return null;
   const centimes = connus > 0 && Number.isInteger(m.centimes) && m.centimes > 0 ? m.centimes : null;
   if (connus > 0 && centimes == null) return null;
-  return { centimes, connus, inconnus, n: connus + inconnus };
+  // (29 déc., revue « ventes ») + les ventes dans une autre devise (eBay £ / $), chacune dans SA devise (jamais convertie) : [{ devise, montant }].
+  const autres = Array.isArray(m.autresDevises) ? m.autresDevises.filter((a) => a && /^[A-Z]{3}$/.test(String(a.devise || '')) && String(a.devise) !== DEVISE_EUR && Number(a.montant) > 0).map((a) => ({ devise: String(a.devise), montant: Number(a.montant) })) : [];
+  return { centimes, connus, inconnus, n: connus + inconnus, autres };
 }
 
 // (27 déc.) Les ventes d'un compte eBay en livres ou en dollars : un total PAR devise à côté des euros, jamais mélangés ni convertis.

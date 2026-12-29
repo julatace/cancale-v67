@@ -37,7 +37,7 @@ const sombre = () => { try { return document.documentElement.getAttribute('data-
 const COULEURS_CLAIR = ['#16181D', '#16181D', '#3D4B5B', '#3D4B5B', '#55657A', '#6B7785', '#9AA4B0', '#C4CBD3'];
 const COULEURS_SOMBRE = ['#F4F4F5', '#F4F4F5', '#D5DAE0', '#AEB8C4', '#7D8FA3', '#5B6B7D', '#E4E4E7', '#9AA4B0'];
 
-function FeteRobot({ n, cles, reduit, onFin }) {
+export function FeteRobot({ n, cles, reduit, onFin }) {
   const couche = React.useRef(null), robot = React.useRef(null), toile = React.useRef(null), etiquette = React.useRef(null);
   const finRef = React.useRef(onFin); finRef.current = onFin;
   React.useEffect(() => {

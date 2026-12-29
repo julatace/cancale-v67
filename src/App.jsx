@@ -2,6 +2,7 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
@@ -23,7 +24,7 @@ import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
 // (19 déc., refonte d'Achats) La vitrine d'Achats porte SA ligne « N colis à vérifier » : « À régler » ne la redit pas (un doublon vu par Julien).
 const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
-const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
+// ⟦→ ecrans/FeuillesRares.jsx #1⟧
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
 import { tauxEnVigueur } from './acre.js';   // (24 déc., compta-juste) le taux d'un JOUR : ACRE datée, remontée seule
@@ -52,13 +53,33 @@ import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir, agirMaintenant } from
 import { poserSourcesSneakers } from './sneakers/sources.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande (main-vert : le registre seul au démarrage)
 import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
 // (25 nov.) `requeteConnexions` chargé À LA DEMANDE (src/connexions/connexions.js n'est plus dans le premier JS de chaque écran).
+import { photosAnnonce, completerPhotosFiches } from './photosAnnonce.js';
 import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as commandeDistanceAgir, deposerCommandeDistance as deposerDistanceAgir, lireUneCommande as lireUneCommandeAgir } from './aDistance.js';
 import { CLE_DISCRETION as CLE_DISCRETION_AGIR } from './discretion.js';
-
-import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov., onglets-menu) l'écran « Menu » en tuiles
-import { AvecCssConversationV4 } from './messages/v4Messages.js';   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
-import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
-import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
+// ⟦→ ecrans/EcransRares.jsx #1⟧
+import './natif/icones.css';
+// ⟦→ ecrans/PiecesEcrans.jsx #1⟧   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
+import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';
+// ⟦→ ecrans/PiecesEcrans.jsx #2⟧
+import './natif/jetons.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/natif.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/mouvements.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/finitions.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/premium-ecrans.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/styles-choix-jetons.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/styles-choix.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/fluidite-listes.css'; // (28 déc., fluide2) les longues listes ne se recalculent plus au changement d'onglet
+import './natif/v3.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/v4.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/ordi-sobre.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/boutons-parfaits.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/revolut.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/touches-couleur.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/couleur-active.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/mouvement-v5.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/listes-cartes.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './agir/agir.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './messages/messages-parfaits.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 // (13 déc., automatismes-clairs) `evenementsRetraitsPartout` (src/journalVrmPlus.js), les pauses Leboncoin du journal tracé : chargé à la
 // demande par `lireJournalAutomatismes` (17 déc., budget-ventes : seul l'écran Automatismes le lit)
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
@@ -84,8 +105,7 @@ import { noterPause, montantSeuil } from './offresSures.js';   // (11 nov., lot 
 import { jugerBrouillon, lectureBrouillons } from './brouillonsProposables.js';
 // ⟦→ ecrans/Comptabilite.jsx #6⟧
 import { prendrePlaceRelais } from './freinRelaisVinted.js';
-// ⟦→ ecrans/Comptabilite.jsx #7⟧
-import {trierRecents,sansDate as convsSansDate,sansDoublons as convsSansDoublons,heureListe} from './ordreConversations.js';
+// ⟦→ ecrans/PiecesEcrans.jsx #3⟧
 // ⟦→ ecrans/Comptabilite.jsx #8⟧
 import { lignesRisqueMessage, phraseRisqueMessage, risquesMessage, erreurMessageAuto } from './messageSur.js';
 import { problemesAnnonce, problemesLot, champsNonJuges, CLE_VERIF_COUPEES, sansCoupees, couperAlerte, rallumerAlerte, lireCoupees, POURQUOI_ALERTE, NOMS_ALERTES, numeroEcritAttendu } from './verifAnnonce.js';
@@ -113,7 +133,7 @@ import { annonceAMontrer, lireFermees as lireAnnoncesFermees, noterFermee as not
 // « 105 € » (un montant entier sans « ,00 »), « 44,50 € » sinon — la contre-offre en un tap.
 const eurCourt = (v) => (Number.isInteger(Number(v)) ? `${Number(v)}\u00a0€` : `${Number(v).toFixed(2).replace('.', ',')}\u00a0€`);
 import {CONVERSATIONS_RETIREES,cleConversation,conversationRetiree,retirerConversation,remettreConversations,majAuGeste,phraseRetour} from './conversationsRetirees.js';
-import {conversationNonLue,conversationNonLueAncienne,messageRecent} from './messagesNonLus.js';
+import {conversationNonLue,conversationNonLueAncienne,messageRecent,dernierDeMoiPublie} from './messagesNonLus.js';
 // ⟦→ ecrans/Plateformes.jsx #1⟧
 // ⟦→ ecrans/Reglages.jsx #1⟧
 import { creerBrouillonsReglages, dateImportValide } from './brouillonsReglages.js';
@@ -335,8 +355,7 @@ import './design/accessibilite.css'; // (8 nov.) style de ./RepubProgramme.jsx, 
 import './design/arnaque.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './paireHistoire/idees.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import { useJournalRepub, BlocHistoriqueRepub } from './HistoriqueRepub.jsx';
-// ⟦→ ecrans/GestesDifferes.js #2⟧
-import RepartitionAnneau from './RepartitionAnneau.jsx';
+// ⟦→ ecrans/PiecesEcrans.jsx #4⟧
 // ⟦→ ecrans/Leboncoin.jsx #1⟧
 import './bilanSynchronisation.css'; // (8 nov.) style de ./AnnoncesLeboncoin.jsx, gardé à sa place (son écran est chargé à la demande)
 import './annonces-leboncoin.css'; // (8 nov.) style de ./AnnoncesLeboncoin.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -361,6 +380,8 @@ import './design/studio-reste.css';   // (14 nov., Studio bleu clair) Argent, Me
 import {preparerLiaisonOAuth,lireLiaisonOAuth,resultatLiaisonPermis} from './auth/liaisonOAuth.js';
 import {poserIntention as poserIntentionOAuth,lireIntention as lireIntentionOAuth,CLE_INTENTION as CLE_INTENTION_OAUTH} from './auth/compteNeuf.js';
 import {messageErreurOAuth} from './auth/erreursOAuth.js';   // (11 nov., lot connexions-oauth)
+import { utilisateurDe } from './utilisateurSession.js';
+import { appareilPeutSonner, quitterPush } from './pushAppareil.js';
 import { fermerCetteSession } from './securiteSession.js';   // (16 déc., securite-connexion) · (17 déc., budget-ventes) son seul module, pas tout securiteCompte.js
 import {nouvelIdEssai,poserEssai,prendreEssais,oterEssai,candidatsVerificateur,ESSAIS_MAX} from './auth/essaisPkce.js';   // (11 nov., lot DJ6)
 import {poserReconnexion,lireReconnexion,reconnexionPermise,RETOUR_RECONNEXION,CLE_RECONNEXION} from './auth/reconnexion.js';   // (11 nov., lot suppression-oauth)
@@ -381,9 +402,7 @@ import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
 import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
-// (28 nov., messages-parfaits) la photo de profil dans l'en-tête du fil — (main-vert) chargée avec le premier fil ouvert, sa feuille
-// de style avec elle (le démarrage ne l'emporte plus, budget-vitesse) ; en attendant, un rond vide de la même taille.
-const AvatarPersonne = lazySur(() => import('./messages/AvatarPersonne.jsx').then((m) => ({ default: m.AvatarPersonne })));
+// ⟦→ ecrans/PiecesEcrans.jsx #5⟧
 import { SqLignes, SqBarre, Squelette } from './Squelette.jsx';
 import { usePreparation, useEnPreparation } from './preparations.js';
 import { souvenir, retenir } from './memoireEcrans.js';
@@ -457,7 +476,7 @@ import { retoursAchat, avecRemboursementsProuves, remboursementsParTx, ACHAT_A_R
 // ⟦→ ecrans/Comptabilite.jsx #27⟧
 // (14 nov., lot argent-prix — 114 soldes, 121 écarts) règles pures : src/soldes.js, src/ecartsPrix.js
 import { CLE_SOLDES, enregistrerSolde, soldesARemettre, lignesRemise, commandeRemise, issueRemise, noterRemise, garderSolde, clePaire as clePaireSolde } from "./soldes.js";
-import { ecartsPrix } from "./ecartsPrix.js";
+// ⟦→ ecrans/FeuillesRares.jsx #2⟧
 import { prixAchatSaisi, ecriturePrixSaisi, prixADemander, suggestionNumerotage, MONTANT_ILLISIBLE } from "./prixAuNumerotage.js";
 import "./vague2-ventes.css";
 import { etatCycle, cartesSupprimees, majVusEnLigne, indexPresentes, montantSaisi as montantCycle, CHOIX as CHOIX_CYCLE, LIBELLE_CHOIX, ORDRE_CHOIX as ORDRE_CHOIX_CYCLE, opsChezToi, PLUS_TARD as CYCLE_PLUS_TARD } from "./cycleArticle.js";
@@ -468,6 +487,8 @@ import { polyDe, estRectangle, normaliserPoly, FORMES, rectDans, empreinte, chev
 import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
 // ⟦→ ecrans/Comptabilite.jsx #28⟧
 import {argentAVenir,aVenirPour,texteDatePrevue} from './argentAVenir.js';
+import {resumePorteMonnaie} from './porteMonnaie.js';
+import {VERSEMENT_VUES_SELECT,vuesFinalisees} from './versementPeriode.js';
 import { parcoursVenteVc } from './parcoursVestiaire.js';   // (15 nov.) l'étape d'une vente Vestiaire à venir (une règle)
 import { resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './argentAVenirResume.js';   // (15 nov.) l'écran « Argent à venir » : son résumé ici ; l'écran (`ArgentAVenirEcran`) à son ouverture (17 déc., budget-ventes)
 import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat, categorieVente } from './ventesEcran.js';
@@ -534,12 +555,13 @@ import {appelerFavorisDirect} from './favorisTransport.js';
 // ⟦→ ecrans/Comptabilite.jsx #37⟧
 import React, { useState, useMemo, useEffect, useRef, Suspense } from "react";
 import { lireTotalComptes, phraseComptesLaterale, EVT_COMPTES_TOTAL } from './aDistance/comptesTotal.js';   // (17 déc., sites-suite #2180) « 5 comptes · 3 sites »
-import { poseEgale, useIdentiteStable } from "./poseEgale.js";
+import { poseEgale, useEtatEgal, useIdentiteStable } from "./poseEgale.js";
 // (15 nov., chantier « ouverture ») JAMAIS `React.lazy` nu : un morceau qui rate (une mise en ligne entre-temps)
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
 import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
+import { demandeClaude, oublierDemandeClaude, ecouterDemandeClaude } from './claudeDemande.js';   // (28 déc., lot v18-mcp) brancher Claude
 import { carteConnexionEbay } from './ebay/santeConnexion.js';   // (24 déc., vitesse) la règle de la carte eBay, pour sa porte (CarteConnexionEbay)
 const TachesDiff = lazySur(() => import('./taches/Taches.jsx'));   // (26 déc.) « Tâches », en bas à droite, à l'ordinateur seulement
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
@@ -565,6 +587,7 @@ const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
 import { ouvrirAtelierVente, EVT_ATELIER_VENTE } from "./atelier/ouvrir.js";   // (9 déc., atelier-vente)
 import { ouvrirScannerFiligrane, EVT_SCANNER_FILIGRANE } from "./scanner/ouvrir.js";
+import { ouvrirPublications, EVT_PUBLICATIONS, poserModulePublications, useNbPublications } from "./enAttente/publicationsEntree.jsx";   // (27 déc., publications)
 import { ouvrirSerie, EVT_SERIE } from "./serie/ouvrir.js";   // (21 déc., publier-serie)   // (20 déc., scanner-filigrane)
 import { EVT_PUBLICATION } from "./publier/ouvrirPublication.js";   // (23 déc., publier-deux-sites)
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
@@ -647,6 +670,17 @@ function HoteSerie() {
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><PublierSerie key={etat.n} M={M} ouverte={etat.ouverte} fichiers={etat.fichiers} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }
+// (27 déc., publications) « PUBLICATIONS EN ATTENTE » : la liste (src/enAttente/Publications.jsx), montée à la demande — le Menu, la colonne,
+// Annonces, « Voir la liste » après une préparation. Le nombre du menu est lu dans la même file (src/enAttente/publicationsEntree.jsx).
+const Publications = lazySur(() => import("./enAttente/Publications.jsx"));
+function HotePublications() {
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false, n: 0 });
+  React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, ouverte: true, n: o.n + 1 })); window.addEventListener(EVT_PUBLICATIONS, f); return () => window.removeEventListener(EVT_PUBLICATIONS, f); }, []);
+  const M = React.useMemo(() => ({ load, save, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth, withOwner, get AUTH() { return AUTH; } }), []);
+  React.useEffect(() => { poserModulePublications(M); }, [M]);
+  if (!etat.monte) return null;
+  return <React.Suspense fallback={null}><Publications key={etat.n} M={M} ouverte={etat.ouverte} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
+}
 function HoteNouveau() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
   React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener(EVT_NOUVEAU, f); return () => window.removeEventListener(EVT_NOUVEAU, f); }, []);
@@ -684,8 +718,7 @@ function HoteEnAttente() {
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><DossierEnAttenteSeul key={etat.n} seul onFermerSeul={() => setEtat((o) => ({ ...o, monte: false }))}/></React.Suspense>;
 }
-// (5 nov.) L'écran « E-mails » : boîte de réception + « Relier ma boîte » (src/BoiteEmails.jsx).
-const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
+// ⟦→ ecrans/EcransRares.jsx #2⟧
 // ── (6 nov., vitesse 2) LES ÉCRANS ET FEUILLES CHARGÉS À LA DEMANDE ─────────
 // Mesuré (`npx vite build`, analyse des morceaux) : le morceau `App` pesait
 // 3 832 Ko (1 194 Ko compressés), téléchargé et compilé EN ENTIER avant le
@@ -706,10 +739,21 @@ const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
 // (30 nov., apparition fluide) La pastille « Ouverture… » répond à un GESTE : une feuille montée sans qu'on ait rien touché
 // (à l'ouverture de l'app, une feuille rendue d'office pendant que son morceau arrive) ne fait plus surgir puis disparaître
 // une pastille sur la barre d'onglets (vu au banc apparition-fluide, Ventes au chaud : 0,65 s). Un geste = un toucher, un
-// clic ou une touche dans les 3 dernières secondes.
+// clic ou une touche dans les 3 dernières secondes. (27 déc.) FAIRE DÉFILER n'est pas un geste : la pastille surgissait pendant un défilement.
 let _dernierGesteMs = 0;
-try { if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { _dernierGesteMs = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
+try { if (typeof window !== 'undefined') for (const ev of ['click', 'keydown']) window.addEventListener(ev, () => { _dernierGesteMs = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
 const gesteRecent = () => Date.now() - _dernierGesteMs < 3000;
+// (27 déc., Julien : la pastille « Ouverture… » restait posée sur la barre d'onglets et cachait « Achats ») Elle est AU-DESSUS de la barre, part
+// dès qu'il change d'écran, et ne tourne jamais pour rien : passé 6 s, elle dit que ça ne s'ouvre pas, 4 s, puis s'en va.
+const OUVERTURE_LENTE_MS = 6000, OUVERTURE_FIN_MS = 10000;
+function PastilleOuverture() {
+  const [etape, setEtape] = React.useState('ouvre');
+  React.useEffect(() => { const fin = () => setEtape('fin'), a = setTimeout(() => setEtape('lente'), OUVERTURE_LENTE_MS), b = setTimeout(fin, OUVERTURE_FIN_MS);
+    window.addEventListener('vrm:aller', fin); window.addEventListener('popstate', fin);
+    return () => { clearTimeout(a); clearTimeout(b); window.removeEventListener('vrm:aller', fin); window.removeEventListener('popstate', fin); }; }, []);
+  if (etape === 'fin') return null;
+  return <div role="status" aria-live="polite" aria-busy={etape === 'ouvre' ? 'true' : undefined} data-morceau-attente="" data-morceau-etape={etape} className="vrm-morceau-pastille">{etape === 'ouvre' ? <span className="vrm-morceau-roue" aria-hidden="true"/> : null}{tr(etape === 'ouvre' ? 'attente.feuille' : 'attente.lente')}</div>;
+}
 function MorceauAttente({ feuille = false, ecran = null }) {
   // (29 nov., vitesse-4) Un morceau d'écran encore en route : l'écran est EN LECTURE — derrière sa copie, il ne prend pas
   // sa place avec ce squelette (src/AttenteEcran.jsx, `useLectureEcran` ; sans copie : sans effet).
@@ -720,7 +764,7 @@ function MorceauAttente({ feuille = false, ecran = null }) {
     // Une feuille (portail plein écran) : une pastille discrète en bas, rien d'autre.
     // (30 nov., chargements) Dite dans la langue choisie, aux couleurs du thème (l'encre inversée de VRM natif, clair ET sombre),
     // une petite roue immobile si « réduire les animations » (src/styles-chargement.css `.vrm-morceau-pastille`).
-    ? <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" className="vrm-morceau-pastille"><span className="vrm-morceau-roue" aria-hidden="true"/>{tr('attente.feuille')}</div>
+    ? <PastilleOuverture/>
     // (17 déc., finitions — audit perf « trois squelettes à l'ouverture », UX #21) Un écran qui a SA forme (src/Squelette.jsx
     // `FORMES`) l'attend aussi pendant que son morceau arrive : la même attente que celle de `AttenteEcran` juste avant, au
     // lieu de trois rangées génériques — UNE attente, à la forme de l'écran, rien ne saute entre les deux.
@@ -796,7 +840,7 @@ const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'))
 // (20 déc.) L'écran « Tes notifications » (src/notifications/ChoixNotifs.jsx) : chargé à sa première ouverture (`vrm:choix-notifs`),
 // hors du démarrage ; ouvert juste après qu'il a accepté les notifications, et depuis Réglages → Notifications.
 const ChoixNotifsHoteLazy = aLaDemandeDiscret(() => import('./notifications/ChoixNotifs.jsx').then((m) => ({ default: m.ChoixNotifsHote })));
-const ArgentAVenirEcran = aLaDemandeFeuille(() => import('./ArgentAVenirEcran.jsx').then((m) => ({ default: m.ArgentAVenirEcran })));
+// ⟦→ ecrans/FeuillesRares.jsx #3⟧
 // (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
 // pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
 function TirerApresPremierToucher() {
@@ -1055,6 +1099,51 @@ const EcranServeur = lazySur(() => import('./serveur/EcranServeur.jsx'));   // (
 // quand ils sont rendus, comme les morceaux ci-dessus. Leur code n’a pas changé ; ce qu’ils empruntent
 // à App.jsx est exporté tout en bas (`export { … }`).
 // ⟦démarrage léger⟧ racines paresseuses
+const LigneVenteCompacte = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.LigneVenteCompacte })));
+const RepartitionsVentes = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.RepartitionsVentes })));
+const FraicheurAnnonces = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.FraicheurAnnonces })));
+const CaseCgv = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.CaseCgv })));
+const CoutAchatVente = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.CoutAchatVente })));
+const LigneConv = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.LigneConv })));
+const BlocComptesMuets = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.BlocComptesMuets })));
+const BienDemarrerApp = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.BienDemarrerApp })));
+const TeteFil = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.TeteFil })));
+const FicheConvVolet = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.FicheConvVolet })));
+const ComposeConv = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.ComposeConv })));
+const LigneVente = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.LigneVente })));
+const FiltresVentes = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.FiltresVentes })));
+const TeteEquipe = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.TeteEquipe })));
+const BlocBarrerVc = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.BlocBarrerVc })));
+const BulleConv = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.BulleConv })));
+const RecapFrise = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.RecapFrise })));
+const QrColis = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.QrColis })));
+const RapidesConv = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.RapidesConv })));
+const LigneRelais = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.LigneRelais })));
+const TamponPose = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.TamponPose })));
+const PiedSansEnvoi = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.PiedSansEnvoi })));
+const GardeEcranAllume = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.GardeEcranAllume })));
+const PhotoArticleAgrandissable = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.PhotoArticleAgrandissable })));
+const CadreFil = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.CadreFil })));
+const FeuilleCreerVinted = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.FeuilleCreerVinted })), true);   // (28 déc.) une feuille : la pastille « Ouverture… »
+const CarteParrainageApp = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.CarteParrainageApp })));
+const ChipsModeles = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((m) => ({ default: m.ChipsModeles })));
+const EcranMenu = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranMenu })));
+const StatsNouveau = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsNouveau })));
+const StatsPilotageApp = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsPilotageApp })));
+const EcranEmails = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranEmails })));
+const AchatsVestiaire = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AchatsVestiaire })));
+const AbonnementRequis = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AbonnementRequis })));
+const EquipeSansAcces = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EquipeSansAcces })));
+const InvitationsEquipe = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.InvitationsEquipe })));
+const AskTextSheet = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.AskTextSheet })), true);
+const ApercuUnFeuille = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.ApercuUnFeuille })), true);
+const HoteRemiseSoldes = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.HoteRemiseSoldes })), true);
+const HoteEcartsPrix = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.HoteEcartsPrix })), true);
+const ArgentAVenirOuvert = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.ArgentAVenirOuvert })), true);
+const PrixAchatCoque = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PrixAchatCoque })), true);
+const ConfigurationDepartApp = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.ConfigurationDepartApp })), true);
+const PorteCommunaute = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PorteCommunaute })), true);
+const PanneauSync = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PanneauSync })), true);
 const lireExtraFiche = async (...a) => (await import('./ecrans/GestesDifferes.js')).lireExtraFiche(...a);
 const creerArticleEnAttente = async (...a) => (await import('./ecrans/GestesDifferes.js')).creerArticleEnAttente(...a);
 const retirerUnSiteRA = async (...a) => (await import('./ecrans/GestesDifferes.js')).retirerUnSiteRA(...a);
@@ -1199,6 +1288,15 @@ const ArgentEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => 
 const TraficEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.TraficEbay })));
 // (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » (lecture seule, sauf SON toucher).
 const AnalyseEbay = aLaDemande(() => import('./ebay/AnalyseEbay.jsx'));
+// (29 déc., revue eBay) STABLES d'un rendu à l'autre (l'analyse de l'écran ne se recalcule plus à chaque rendu de l'app) :
+// le N° d'une annonce par identité, et la fiche de SON N° (une seule fiche porte ce N°, sinon rien — §5).
+const numDeAnalyseEbay = (a) => numEbayLu(a && a.sku, a && a.itemId, null, null) || '';
+let _ficheDeAnalyse = { inv: undefined, f: null };
+const ficheDeAnalyseEbay = (inventory) => {
+  if (_ficheDeAnalyse.f && _ficheDeAnalyse.inv === inventory) return _ficheDeAnalyse.f;
+  const f = (num) => { const k = cleNum(num); if (!k) return null; const fs = Object.entries(fichesPourEbay() || {}).filter(([, x]) => x && x.numero != null && cleNum(x.numero) === k); if (fs.length !== 1) return null; const it = (Array.isArray(inventory) ? inventory : []).find((x) => x && String(x.id) === fs[0][0]); if (!it) return null; return { marque: it.brand || '', taille: it.size || '', couleur: '', reference: '' }; };
+  _ficheDeAnalyse = { inv: inventory, f }; return f;
+};
 const SanteEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.SanteEbay })));
 // (9 déc., lot ebay-chiffres) eBay → Chiffres : où la paire rapporte le plus, ce qui part vite, le relevé du mois.
 const ChiffresEbay = aLaDemande(() => import('./ebay/ChiffresEbay.jsx'));
@@ -1258,7 +1356,10 @@ async function photosFicheEbay(num) {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=ph:data->${encodeURIComponent('"' + fs[0][0] + '"')}->photos`, { headers: sbAuth() });
     if (!r.ok) return null;
-    const j = await r.json(); const l = Array.isArray(j) && j[0] && Array.isArray(j[0].ph) ? j[0].ph : [];
+    const j = await r.json(); let l = Array.isArray(j) && j[0] && Array.isArray(j[0].ph) ? j[0].ph : [];
+    // (27 déc., vers-ebay) la fiche de la page manque souvent : l'annonce enregistrée (son compte, son identifiant) porte toutes ses photos.
+    const uidF = String((fs[0][1] && fs[0][1].accountId) || '');
+    if (l.length < 2 && /^\d+$/.test(uidF)) { const x = await avecToutesPhotos({ [fs[0][0]]: { photos: l } }, [{ id: fs[0][0], uid: uidF }]); l = (x[fs[0][0]] && x[fs[0][0]].photos) || l; }
     const urls = l.map((x) => (typeof x === 'string' ? x : x && (x.full_size_url || x.url))).filter((u) => /^https:\/\//.test(String(u || '')));
     return urls.length ? urls : null;
   } catch (_) { return null; }
@@ -1335,6 +1436,9 @@ import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif �
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 // (16 nov., lot partage-aidant) À la demande : ses textes ne pèsent pas dans la part du démarrage (audit-francais-differe).
 const PartageAidant = lazySur(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
+// (28 déc., lot v18-mcp) « Brancher Claude » : l'écran d'accord, à la demande (src/BrancherClaude.jsx). La demande de l'adresse
+// (`?claude=`) est captée au chargement par src/claudeDemande.js (un petit module : retirée de l'adresse, gardée dans l'onglet).
+const AccordClaude = lazySur(() => import("./BrancherClaude.jsx").then((m) => ({ default: m.AccordClaude })));
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
 import { publierVentesAccueil, brancherOutilsAccueil } from "./accueilSites.js";   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
@@ -1343,7 +1447,7 @@ import { sitesUtilises, sitesAuMoins } from "./sitesUtilises.js";   // (19 déc.
 import { sitesEspaces, cibleOnglet, poserContexteOnglets, contexteOnglets, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";   // (24 déc.) le contexte et le site en cours seulement : LE catalogue de la barre est src/navigation/espaces.js
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
-import { cleTete, teteVue, noterTete } from './navigation/tetesVues.js';   // (26 déc.) la tête de chaque écran, la même dès la 1re image
+import { cleTete, teteVue, noterTete, noterTetesSues } from './navigation/tetesVues.js';   // (26 déc.) la tête de chaque écran, la même dès la 1re image
 import { noterFormeVue } from './attente/formesVues.js';
 import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
@@ -1357,9 +1461,7 @@ import { demanderReglagesSite } from "./navigation/reglagesSites.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
 import { espaceDe } from "./design/espace.js";
-// (19 nov., « VRM natif ») `design/ondulation.js` n'est plus importé : aucun anneau ne se pose au changement d'onglet.
-// Importés ICI une fois pour les chantiers C à H (aucun n'a à retoucher cette ligne).
-import { ChampRecherche } from "./composants/ChampRecherche.jsx";
+// ⟦→ ecrans/PiecesEcrans.jsx #6⟧
 // ⟦→ ecrans/Comptabilite.jsx #50⟧   // (11 nov., limites-client) longues listes par paquets
 import { PhotoVide } from "./composants/PhotoVide.jsx";
 import { Numero } from "./composants/Numero.jsx";
@@ -1514,8 +1616,7 @@ import {DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, te
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from "./photosArticles.js";
 // ⟦→ ecrans/VentesToutes.jsx #3⟧
 import { ecrireEmailsLus } from "./emailsLusEcriture.js";
-// ⟦→ ecrans/Comptabilite.jsx #63⟧
-import {ResponsiveChatPortal, telFil} from "./ChatPortal.jsx";
+// ⟦→ ecrans/PiecesEcrans.jsx #7⟧
 import "./ebay-interface.css";
 const _ecranEbay = (nom) => aLaDemande(() => import("./ebayGestion.jsx").then((m) => ({ default: m[nom] })));
 const EbayCommande = _ecranEbay("EbayCommande"), EbayMessages = _ecranEbay("EbayMessages"), EbayOffres = _ecranEbay("EbayOffres"), EbayAgent = _ecranEbay("EbayAgent");
@@ -1562,8 +1663,10 @@ import { creerLectureGroupee, idGroupable, idLigneData } from "./lectureGroupee.
 import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerCopies, etatCopies } from "./copieLignes.js";   // (10 nov., lot K) listes gardées, revalidées par leur version
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
+import ProgrammesFond from "./favorisPilote/ProgrammesFond.jsx";   // (28 déc., v18) un message aux favoris programmé part, VRM ouvert
+export { PIECES_ANIM } from './admin/animations/piecesApp.js';   // (28 déc., budget-vitesse) les pièces qu'une animation joue (Administration → Animations), demandées DEPUIS ce morceau : rien ne sort du morceau App
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
-import { requeteVeille, veilleVivante } from "./tempsReel.js";
+import { requeteVeille, noterMajParLaBase, veilleVivante } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
 import { rythme, relireSiVisible } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
@@ -2076,7 +2179,7 @@ import './ui/ui.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa 
 const CarteStats = aLaDemandeDiscret(() => import("./design/CarteStats.jsx"));
 // ⟦→ ecrans/Stats.jsx #5⟧
 import { poserPastilleIcone } from "./pastilleIcone.js";
-import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, valeurChiffre, sansCompteSur, valeursCarte, CHIFFRES as CHIFFRES_CARTE } from "./design/carteChiffres.js";
+import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, invariantsColisRetirer, valeurChiffre, sansCompteSur, valeursCarte, CHIFFRES as CHIFFRES_CARTE } from "./design/carteChiffres.js";
 const CLE_CARTES_AUJOURDHUI = 'vrm_aujourdhui_cartes';   // (19 nov.) les cartes d'Aujourd'hui, cochées et ordonnées par lui (synchronisé)
 import { aExpedierPourCarte } from "./resumeCarte.js";
 // ⟦→ ecrans/Comptabilite.jsx #77⟧
@@ -2135,12 +2238,42 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
 import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
-import { DEBUT_PREMIERS_PAS } from './premiersPas/debut.js';   // (16 déc., premier-jour) UN accueil : la carte du parcours d'un nouveau se tait une fois « Premiers pas » en place
-import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
-// (1er déc., lot parrainage-visible) « Invite un vendeur » — (2 déc., main-vert) chargée à la demande (budget de vitesse : la carte
-// et parrainage.css hors du morceau App) ; l'attente ne montre rien (la carte arrive à sa place, en bas d'Aujourd'hui).
-const CarteParrainage = lazySur(() => import('./parrainage/CarteParrainage.jsx'));
-import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
+import { DEBUT_PREMIERS_PAS } from './premiersPas/debut.js';
+// ⟦→ ecrans/PiecesEcrans.jsx #8⟧
+import './natif/jetons.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/natif.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/mouvements.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/finitions.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/premium-ecrans.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/styles-choix-jetons.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/styles-choix.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/v3.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/v4.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/ordi-sobre.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/boutons-parfaits.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/revolut.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/touches-couleur.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/couleur-active.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/mouvement-v5.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/listes-cartes.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './bienDemarrer/accompagnement.css'; // (8 nov.) style de ./bienDemarrer/BienDemarrer.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/jetons.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/natif.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/mouvements.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/finitions.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/premium-ecrans.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/styles-choix-jetons.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/styles-choix.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/v3.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/v4.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/ordi-sobre.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/boutons-parfaits.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/revolut.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/touches-couleur.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/couleur-active.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/mouvement-v5.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/listes-cartes.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './bienDemarrer/accompagnement.css'; // (8 nov.) style de ./bienDemarrer/Accompagnement.jsx, gardé à sa place (son écran est chargé à la demande)   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
 // ne se montre qu'une fois le nuage lu (`pret`, plus bas) ; la liste et ses règles arrivent avec le premier rendu du
 // crochet. Pas encore là ⇒ rien à montrer (le même « [] » qu'avant le nuage) ; les règles sont les MÊMES fonctions.
@@ -2165,7 +2298,7 @@ import { SEGMENTS_ARGENT, ONGLET_SEGMENT, CHEMINS_ARGENT, segmentArgent, vueComp
 import { useArgentLarge } from "./natif/ecrans/argentQuestion.js";   // (8 déc., v3) la rangée de pilules d'Argent
 import { useAucunCompte } from "./aucunCompte.js";   // (12 déc., premier-contact) le scanner se tait sans aucun compte
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
-import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
+import { fusionnerLigne, cederAuServeur, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
 import { autresPorteurs, chaineDe, entreeDe } from "./relier/lienFige.js";
 import ChaineLien from "./relier/ChaineLien.jsx";
@@ -2231,8 +2364,7 @@ import { CLE_JOURNAL_PRIX, CLES_PRIX_JOURNAL, evenementsPrixAchat, ajouterAuJour
 import { chargeDesEcheances, echeancesDe } from "./tarifsAbonnements.js";   // (24 déc., compta-juste-2, 154) tarifs datés
 // ⟦→ ecrans/Comptabilite.jsx #97⟧
 import { CLE_MODELES, lireModeles } from "./modelesDescription.js";
-// (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { MesModeles, InsererModele } (était importé en statique)
-const InsererModele = aLaDemandeDiscret(() => import('./ModelesDescription.jsx').then((m) => ({ default: m.InsererModele })));
+// ⟦→ ecrans/PiecesEcrans.jsx #9⟧
 // ⟦→ ecrans/Comptabilite.jsx #98⟧
 import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroTexte, lireNumeroEcrit as lireNumeroEcritRegle, lectureRecue, apercuNumeroEcrit, decisionEcrite, PHRASE_ETAT as PHRASE_NUMERO_ECRIT, NOM_SOURCE as NOM_SOURCE_NUMERO } from "./numeroEcrit.js";
 // ⟦→ ecrans/Comptabilite.jsx #99⟧
@@ -2290,8 +2422,7 @@ import { CLE_RAPPELS, lireRappels, nouveauRappel, reporterRappel, marquerFait, s
 import { lienNotif as lienNotifRappel } from '../api/_lib/lien-notif.js';
 import { FeuilleRappel, CarteRappelsJour, ListeRappels, BandeauRappel, BoutonRappelVue } from './Rappels.jsx';
 import { NotePaireVue } from './NotePaire.jsx';
-// ⟦→ ecrans/Feuilles2.jsx #2⟧
-import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, lignePartout, planPartout, executerPartout, aussiSur, texteAussiSur } from "./publierPartout.js";
+// ⟦→ ecrans/FeuillesRares.jsx #4⟧
 // ⟦→ ecrans/Feuilles.jsx #5⟧
 import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE } from "./urssafPrecompte.js";
 import { typesVintedDesProfils } from "./comptePro.js";
@@ -2378,14 +2509,7 @@ import "./design/verre-argent.css";   // (16 nov., lot argent-mieux) Argent lisi
 // Ses règles (src/designV2/design-v2.css, importée par ses composants) sont toutes sous
 // `html[data-design="v2"]` ou des classes `.v2-*` neuves.
 import { useDesignV2, designV2Actif } from "./designV2/reglage.js";
-// ⟦→ ecrans/Comptabilite.jsx #109⟧
-// (21 nov., lot journee-stats) Statistiques · Pilotage et Finances (7 · 30 · 90 j) : le morceau et son modèle (src/aujourdhui/pilotage.js).
-// (11 déc., bugs-ordi) Pendant que son morceau arrive, le Pilotage tient SA place (un écran de haut au moins) : avant, rien n'était
-// posé (fallback null) et ~1 000 px arrivaient d'un coup au-dessus de la vitrine — la page sautait (CLS 0,38, banc ordi-bugs-10dec X1).
-const StatsPilotageV2Paresseux = lazySur(() => import("./aujourdhui/StatsBranche.jsx"));   // l'écran + son modèle (src/aujourdhui/modele.js)
-const StatsPilotageV2 = function StatsPilotageV2(props) {
-  return <Suspense fallback={<div className="n-ps-place" data-ps-place="" aria-hidden="true" style={{ minHeight: 'max(100vh, 1000px)' }}/>}><StatsPilotageV2Paresseux {...props}/></Suspense>;
-};
+// ⟦→ ecrans/EcransRares.jsx #3⟧
 // (19 nov.) « À régler » : chaque chose à faire dans SON onglet — le bloc à la demande, la publication (pastilles) au démarrage.
 const ARegler = aLaDemandeDiscret(() => import("./designV2/ARegler.jsx"));
 import { useARegler } from "./designV2/useARegler.js";
@@ -2401,7 +2525,7 @@ import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneConversa
 import './designV2/argent-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/messages-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
-import { groupesParCompte as groupesParCompteV2, rangerEmails as rangerEmailsV2 } from "./designV2/messagesV2.js";
+// ⟦→ ecrans/EcransRares.jsx #4⟧
 // ⟦→ ecrans/Comptabilite.jsx #112⟧
 import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2422,7 +2546,7 @@ import "./design/accessibilite.css";   // (17 nov.) audit WCAG 2.1 AA : focus do
 import { enregistrerGaleries, ouvrirVisionneuse, galerieDe, origineVignette } from "./visionneuse.js";
 import { noterPhotos, photoPour, largeurPhoto, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
 import { noterSuspens } from "./journalSuspens.js";
-import { EcransGardes, noterNavigationSimple, useVivant, estCache, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
+import { EcransGardes, noterNavigationSimple, useVivant, estCache, ecouteRattrapee, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
 import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 nov., lot vitesse-cache) l'histoire des N° gardée entre deux fiches
 import { fonduEntree } from "./passageOnglet.js";
 import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
@@ -2431,7 +2555,11 @@ import { langueNavigateur, poserLangueUneFois, alignerLangueCompte, langueDesMai
 // ⟦→ ecrans/Connexion.jsx #1⟧
 import { BandeauSecours } from "./secours/BandeauSecours.jsx";   // (22 déc.) le mode secours : Vinted bloque ou casse l'extension ⇒ lecture claire, une phrase
 import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
-import { RecapPaiement } from './abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
+import { CaseRisques, avecRisques } from './abonnement/risques.jsx';
+// ⟦→ ecrans/EcransRares.jsx #5⟧
+import './abonnement/plans.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/logo-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './plateformes/marque-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
 import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
@@ -2441,7 +2569,7 @@ import { noterBarreDessinee, signatureBarres } from './barreDessin.js';
 import frApp from "./i18n/langues/fr.js";
 ajouterSourceApp(frApp);
 poserTraductionComptes((k, v) => tr(k, v));   // (19 déc., clic partout) src/comptesLies.js : ses mots dans la langue de l’app
-import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from "./relierAutreAchat.js";
+import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer, avantDelier, opPrixParNumDelier } from "./relierAutreAchat.js";
 // ⟦→ ecrans/Comptabilite.jsx #114⟧   // (16 nov.) achats Leboncoin et Vestiaire dans « Relier »
 import { appliquerPrixPro, relevesParTx as relevesProParTx, SELECT_TXN_PRO, SELECT_PROFIL_PRO, lectureProDeLignes } from "./vintedPro.js";
 // ⟦→ ecrans/Comptabilite.jsx #115⟧
@@ -2475,8 +2603,9 @@ import { ACCES_OFFERT as ACCES_OFFERT_PN, PRIX_MOIS as PRIX_MOIS_PN, PRIX_PRO_MO
 import { poserForfaitEmballage, coutsVente as coutsVenteFiche } from './beneficePaire.js';
 import { CLE_MARGE as CLE_MARGE_MINI } from './clesDemarrage.js';   // (29 nov., idees-29) SA marge de la calculette du prix mini   // (22 nov., intégration finale)
 import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentabilite ; 22 nov., intégration finale) le forfait de la fiche
-import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
-import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
+import RetraitsFiche from './RetraitsFiche.jsx';
+// ⟦→ ecrans/PiecesEcrans.jsx #10⟧
+import './styles-traduire.css'; // (8 nov.) style de ./TraduireLocal.jsx, gardé à sa place (son écran est chargé à la demande)   // (22 nov., intégration finale)
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
 import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
 import './retrait/lien.js';   // (9 déc., retirer-partout-auto) le lien de la notification « à retirer » capté tôt
@@ -2488,6 +2617,7 @@ import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc.,
 import { useCoherence } from './coherence/useCoherence.js';   // (11 déc., lot coherence-donnees) la garde avant l'affichage
 import { FAMILLES as FAMILLES_COHERENCE } from './coherence/invariants.js';
 import { etatPause as etatPauseVacances, CLE_PAUSE as CLE_PAUSE_VACANCES } from './pauseVacances.js';
+import { numerosDouteux } from './impression/numerosDouteux.js';   // (28 déc., lot tampon) la règle des N° qui demandent, partagée avec l'extension
 import { repriseDue as repriseDueVacances, normaliserSejour as normaliserSejourVacances, relancesAFaire as relancesAFaireVacances, CLE_SEJOUR as CLE_SEJOUR_VACANCES } from './vacancesPartout.js';   // (22 déc., bilan-vacances) mode vacances « tout en pause »
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
@@ -2521,7 +2651,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.817.0';
+const EXT_ATTENDUE = '5.818.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -2996,7 +3126,7 @@ const extEnRetard = (v) => !!v && cmpVersion(v, EXT_ATTENDUE) < 0;
 //    posé sur la copie par identité ; version posée par le train de l'extension).
 // (20 déc., repub-photos) `repubretouches` : SES photos retouchées une à une voyagent avec « Republier » ; `repubreglages` : SES réglages
 // (titre, prix − / + %, délai avant la mise en ligne) aussi — le panneau complet de l'app (src/republier/reglagesRepub.js).
-const EXT_CAPACITES = {parrainlien: '5.802.0', notifdiscretes: '5.802.0', boitecurseur: '5.802.0', boitearchive: '5.802.0', reapprendre: '5.802.0', reculrelecture: '5.802.0', tvapanneau: '5.802.0', gestesite: '5.802.0', apercuapp: '5.802.0', stagpanneau: '5.802.0', tierslignes: '5.802.0', studiostockage: '5.802.0', imagesgardees: '5.802.0', numtuile: '5.802.0', comptebloquediscret: '5.802.0', marquesites: '5.803.0', voircommeext: '5.803.0', abonnementpanneau: '5.803.0', comptespanneau: '5.803.0', bienvenueinstall: '5.803.0', pagedesinstall: '5.803.0', ebaypays: '5.803.0', restrictionlangue: '5.803.0', favorisia: '5.801.0', redigeria: '5.801.0', arrivebientot: '5.800.0', bilanplus: '5.800.0', bravovente: '5.800.0', gestesauto: '5.800.0', annoncesfroides: '5.782.0', deuxfoispanneau: '5.782.0', exportannonces: '5.782.0', photosavant: '5.782.0', ebayoptionnel: '5.783.0', premierspas: '5.783.0', reponsesarticle: '5.783.0', lotgroupe: '5.783.0', vacancespage: '5.783.0', photomessage: '5.784.0', exclumembre: '5.784.0', bilansemaine: '5.784.0', arretpush: '5.784.0', enverification: '5.786.0', brouillonsupprimer: '5.786.0', botstout: '5.785.0', botsreperes: '5.785.0', publierrelu: '5.780.0', repub30j: '5.778.0', pausetout: '5.778.0', annulergeste: '5.778.0', aidepanneau: '5.777.0', payshorseuro: '5.776.0', repubjour30: '5.776.0', copieseule: '5.775.0', resteheure: '5.775.0', prete: '5.775.0', reglagesext: '5.775.0', autreoutil: '5.775.0', diagnostic: '5.775.0', navcompat: '5.775.0', pannesvrm: '5.774.0', coupesites: '5.774.0', formeporte: '5.774.0', coupees: '5.774.0', quesestil: '5.774.0', santejour: '5.774.0', retirerphotoetiquette: '5.771.0', absencevacances: '5.771.0', remettreretour: '5.771.0', payseuro: '5.771.0', remiseenvente: '5.762.0', reponsesia: '5.762.0', publierprog: '5.761.0', kopsretours: '5.761.0', relanceacceptee: '5.761.0', soukcapte: '5.761.0', tiersoffre: '5.761.0', publierfrise: '5.761.0', offresplan: '5.761.0', achatsliens: '5.747.0', ongletachats: '5.747.0', repubretoucheslbc: '5.743.0', kopstout: '5.743.0', permisgeste: '5.742.0', repubreglages: '5.740.0', repubretouches: '5.740.0', robotdiff: '5.738.0', offreaccepteemsg: '5.737.0', visiteext: '5.736.0', marquesrelevees: '5.735.0', relecturefond: '5.728.0', cataloguechamps: '5.727.0', clocheapprise: '5.726.0', lbcpanneauprouve: '5.725.0', compteajoute: '5.724.0', gesteappris: '5.724.0', lecturenouveau: '5.719.0', achatsdest: '5.714.0', relancesregles: '5.713.0', vcrelirearticles: '5.711.0', lbcinteret: '5.711.0', dressingbout: '5.710.0', accordjetons: '5.706.0', repubchoix: '5.705.0', partoutfiche: '5.703.0', kopsrequetes: '5.702.0', kopsmessages: '5.702.0', arretlevelu: '5.693.0', vccanalappris: '5.693.0', captetout: '5.693.0', etatunique: '5.693.0', boiteapprise: '5.676.0', robotjournal: '5.670.0', reconnurepub: '5.667.0', publierpret: '5.666.0', lbcgrille: '5.665.0', repubmodes: '5.663.0', minitel: '5.655.0', obsrecettes: '5.650.0', favorislot: '5.651.0', robotfavoris: '5.651.0', agentcloche: '5.647.0', expeditionapprise: '5.649.0', lbcboite: '5.643.0', lbccatchemin: '5.643.0', robotlu: '5.642.0', lbcrepubseul: '5.642.0', panneausimple: '5.633.0', datesetat: '5.624.0', robotrelie: '5.619.0', kopsbilan: '5.619.0', vcacheteur: '5.620.0', vcnumpage: '5.620.0', marquetoutes: '5.620.0', configdistante: '5.617.0', autodiag: '5.617.0', ventesescrow: '5.583.0', retourrassurant: '5.614.0', vcprofil: '5.608.0', vcachatsots: '5.608.0', robotcompte: '5.608.0', vcaction: '5.608.0', vcventeslues: '5.597.0', accueiletat: '5.594.0', captevol: '5.594.0', bilanlecture: '5.594.0', retirerdefaut: '5.592.0', vcveille: '5.590.0', vintedfile: '5.589.0', marquev2: '5.587.0', avatarsites: '5.586.0', commandecycle: '5.583.0', messageriepage: '5.583.0', ecranfin: '5.583.0', seriefiable: '5.583.0', commandesfrais: '5.583.0', modelestirage: '5.582.0', panneaulibre: '5.579.0', nouveauxpanneau: '5.579.0', arretferme: '5.579.0', vtoolscapte: '5.578.0', outilsuivi: '5.578.0', outilrelecture: '5.578.0', kopscapte: '5.577.0', kopsparcours: '5.577.0', repubrequetes: '5.576.0', modifannonce: '5.575.0', commandesboite: '5.570.0', formetiers: '5.565.0', favorispilote: '5.560.0', travailtenu: '5.559.0', favorissas: '5.557.0', compterestreint: '5.553.0', averifierseul: '5.552.0', lbcrepublier: '5.539.0', vcsupprime: '5.539.0', etiquetteebay: '5.538.0', paritesites: '5.537.0', offresautosites: '5.535.0', commandesmodele: '5.533.0', favorisdemande: '5.521.0', distanceonglet: '5.518.0', commandesnouvelle: '5.510.0', favorispiste: '5.501.0', codepage: '5.495.0', lirecloche: '5.490.0', ventesdetail: '5.477.0', versementspage: '5.478.0', marqueaccord: '5.489.0', repubmain: '5.489.0', marquecle: '5.489.0', favorispage: '5.476.0', offreacheteur: '5.474.0', offrespanneau: '5.474.0', aussifile: '5.472.0', contreoffrepage: '5.472.0', lbccontreoffre: '5.472.0', vccontreoffre: '5.472.0', fichevc: '5.471.0', supprimervinted: '5.471.0', serveur: '5.470.0', marquelue: '5.469.0', verroupartage: '5.468.0', vcaccepteroffre: '5.467.0', lbcaccepteroffre: '5.466.0', repubsansrisque: '5.464.0', accepteroffre: '5.463.0', connexionpanneau: '5.460.0', vcfavmessages: '5.642.0', favorisfenetreoffre: '5.453.2', favorisdistance: '5.453.1', favorishumains: '5.453.0', envoisurs: '5.452.0', agirtout: '5.450.1', suiviescrow: '5.450.1', observation: '5.440.3', favorislienapp: '5.440.1', favoriscommande: '5.440.1', reperage: '5.440.0', clocheauto: '5.440.0', messagerieuuid: '5.440.0', fenetrefavoris: '5.440.0', vcmoderation: '5.439.0', prixminipublier: '5.437.0', negointelligente: '5.437.0', formulairerythme: '5.437.0', descriptioncoller: '5.437.0', favorisautobilan: '5.437.0', repubverification: '5.437.0', nuitaussi: '5.437.0', santenote: '5.438.0', precieux: '5.438.0', relancesansachat: '5.438.0', lotauto: '5.438.0', brouillonsauto: '5.438.0', demasquee: '5.438.0', adistance: '5.436.0', sauvegardereglages: '5.436.0', lbcoffres: '5.436.0', retoursautres: '5.436.0', noteacheteur: '5.430.0', traductionlocale: '5.430.0', alertemasquee: '5.428.0', courbeannonce: '5.428.0', endirect: '5.428.0', retirerpartout: '5.426.0', relances: '5.425.0', triconversations: '5.425.0', publieraussi: '5.424.0', depotprepare: '5.429.0', ordrephotos: '5.429.0', suiviboost: '5.429.0', depotpanneau: '5.429.0', gardeprix: '5.432.0', prixpartout: '5.432.0', pushcapte: '5.422.0', repubprogramme: '5.422.0', reponsesrapides: '5.421.0', lotfavoris: '5.421.0', relanceoffres: '5.421.0', agentvrm: '5.421.0', modifavantapres: '5.423.0', filevisible: '5.433.0', pauseapres: '5.433.0', reessai: '5.433.0', apprisclic: '5.433.0', retoursuivi: '5.431.0', bordereauxunpdf: '5.420.0', vacancesinterface: '5.420.0', favorisreponses: '5.420.0', santecomptes: '5.420.0', favorisetapes: '5.420.0', ventesfavoris: '5.420.0', relaisprevu: '5.411.0', vcecrireui: '5.412.0', vcfilpanneau: '5.412.0', vcaimespanneau: '5.412.0', panneautelephone: '5.413.0', toutinterface: '5.414.0', connexionsimple: '5.415.0', lbcinterface: '5.416.0', favorisperso2: '5.417.0', favorisenvoi9: '5.419.0', commandeslot: '5.419.0', ongletravail: '5.410.5', marquelu: '5.410.5', repubformulaire: '5.410.3', favorisbleam: '5.410.3', apresvente: '5.410.4', stockauto: '5.410.4', cyclevie: '5.410.4', sauvegardeauto: '5.410.4', dressingplus: '5.410.4', negotranches: '5.410.4', favfiltres: '5.410.4', panneaureste: '5.410.2', imprimerpanneau: '5.410.2', vcdatemise: '5.410.0', baissevc: '5.410.0', lbcinteresses: '5.410.0', lbcecrireinteresses: '5.410.0', repubfidele: '5.410.0', repubverif: '5.410.0', messagesmalins: '5.410.0', panneaucomplet: '5.410.0', lienpanneau: '5.410.0', lbcpubliee: '5.409.0', vcpubliee: '5.409.0', masquercarte: '5.409.0', baisselbc: '5.409.0', contreoffres: '5.409.0', repondrecarte: '5.409.0', publierfiche: '5.409.0', listesvinted: '5.409.0', lbcformulaire: '5.409.0', vcrelu: '5.409.0', captejournal: '5.409.0', etatici: '5.409.0', suivicolis: '5.409.0', comptebloque: '5.409.0', prixattente: '5.409.0', baisseregle: '5.409.0', masquerailleurs: '5.409.0', repubetapes: '5.408.0', repubreprise: '5.408.0', favorisliste2: '5.407.0', actionplein: '5.406.0', carte5: '5.406.0', suivisliste: '5.403.0', fichepublier: '5.400.0', empreinteebay: '5.400.0', vccategorie: '5.399.0', relueoffre: '5.398.0', salutation: '5.398.0', photovrm: '5.393.0', vcaimes: '5.393.0', versementsauto: '5.393.0', memephotosure: '5.393.0', memephoto: '5.384.0', numerotes: '5.382.0', lbccriteres: '5.381.0', relevemois: '5.378.0', popupcapte: '5.377.0', cartelistes: '5.377.0', favoriscoches: '5.377.0', versementconv: '5.376.0', remiseprix: '5.376.0', rechercheachat: '5.376.0', carteliens: '5.376.0', favoriscarte: '5.376.0', bordrelance: '5.376.0', filecaptures: '5.376.0', capturecarte: '5.376.0', importpasse: '5.375.0', vcventeorion: '5.374.0', vcventedate: '5.374.0', favoriattente: '5.372.0', suivinumero: '5.372.0', majdispo: '5.371.0', carte4: '5.371.0', reparer: '5.371.0', rapportext: '5.371.0', fileReseau: '5.371.0', barresfixes: '5.371.0', ecriturehumaine: '5.372.0', variantes: '5.372.0', formevinted: '5.372.0', prudence: '5.372.0', importsites: '5.365.0', empreintes: '5.358.0', resumemois: '5.354.0', verifdepot: '5.353.0', avisnegatif: '5.352.0', moderation: '5.350.0', importdepart: '5.344.0', offrespage: '5.342.0', versementrapide: '5.341.0', journalvacances: '5.340.0', vcprixvente: '5.340.0', avishisto: '5.340.0', infosvinted: '5.339.0', achatvinted: '5.339.0', vacances: '5.338.0', jauge: '5.337.0', journal: '5.337.0', baisseprix: '5.336.0', lbcclair: '5.335.0', cartecadre: '5.332.0', comptepush: '5.331.0', cartecode: '5.330.0', cartesansonglet: '5.329.0', connexioncarte: '5.328.0', appareil: '5.327.0', secoursenvoi: '5.327.0', ventesleger: '5.326.0', lieroauth: '5.325.0', plafondcompte: '5.312.0', freinrepub: '5.311.0', numeroscompte: '5.311.0', republierquestion: '5.310.0', favorisauto: '5.309.0', offresgarde: '5.308.0', transp: '5.291.0', favorisouvrir: '5.225.0', favorisliste: '5.218.0', suivivinted: '5.217.0', favoris: '5.217.0', liaison: '5.171.0', supprimees: '5.165.0', enligne: '5.170.0', codes: '5.45.0', releve: '5.52.0', places: '5.54.0', ebay: '5.55.0', lbctitre: '5.55.4', photoslbc: '5.58.0', photosebay: '5.59.0', commande: '5.129.0', publication: '5.160.0', lbcdate: '5.131.0', versement: '5.133.0', messagerie: '5.135.0', lbcpdf: '5.136.0', lbcmsg: '5.153.0', vestiaire: '5.154.0', preuves: '5.172.0', etatcompte: '5.181.0', lbcfiche: '5.182.0', relais: '5.183.0', lbcpack: '5.185.0', annulee: '5.185.0', confirmer: '5.206.0', retraitnotif: '5.206.0', offresauto: '5.234.0', vcpublier: '5.235.0', vcauto: '5.236.0', vcventes: '5.237.0', vcmessages: '5.238.0', vcachats: '5.239.0', republier: '5.240.0', republiermodif: '5.247.0', recreer: '5.248.0', brouillon: '5.251.0', versbrouillon: '5.253.0', republierbrouillon: '5.254.0', refaire: '5.255.0', republierpage: '5.277.0', republierfile: '5.279.0', favorisperso: '5.281.0', lbcsupprime: '5.291.0', lbcstats: '5.291.0', vcsession: '5.295.0', vcfil: '5.317.0', vcrepondre: '5.295.0', vcfavoris: '5.295.0', relaisdest: '5.295.0', vcfiche: '5.296.0', lbcfil: '5.318.0', lbcrepondre: '5.318.0', vcoffres: '5.319.0', vcoffrerepondre: '5.319.0', avis: '5.319.0', ventesfusion: '5.323.0', releveidentite: '5.323.0', numeroecrit: '5.324.0', numerodescription: '5.334.0', discretion: '5.370.0', repubdepart: '5.368.0', creervinted: '5.367.0', securite: '5.366.0', vcprix: '5.368.0', lbcprix: '5.368.0', routesadaptatives: '5.724.0', placespanneau: '5.800.0', prixminipanneau: '5.800.0', favorisordi: '5.800.0', distanceserveur: '5.800.0', lbcvcoptionnel: '5.800.0', arretvisible: '5.800.0', sansprixmini: '5.804.0', prixreference: '5.804.0', fluxlegers: '5.804.0', boiteforme: '5.805.0'};
+const EXT_CAPACITES = {parrainlien: '5.802.0', notifdiscretes: '5.802.0', boitecurseur: '5.802.0', boitearchive: '5.802.0', reapprendre: '5.802.0', reculrelecture: '5.802.0', tvapanneau: '5.802.0', gestesite: '5.802.0', apercuapp: '5.802.0', stagpanneau: '5.802.0', tierslignes: '5.802.0', studiostockage: '5.802.0', imagesgardees: '5.802.0', numtuile: '5.802.0', comptebloquediscret: '5.802.0', marquesites: '5.803.0', voircommeext: '5.803.0', abonnementpanneau: '5.803.0', comptespanneau: '5.803.0', bienvenueinstall: '5.803.0', pagedesinstall: '5.803.0', ebaypays: '5.803.0', restrictionlangue: '5.803.0', favorisia: '5.801.0', redigeria: '5.801.0', arrivebientot: '5.800.0', bilanplus: '5.800.0', bravovente: '5.800.0', gestesauto: '5.800.0', annoncesfroides: '5.782.0', deuxfoispanneau: '5.782.0', exportannonces: '5.782.0', photosavant: '5.782.0', ebayoptionnel: '5.783.0', premierspas: '5.783.0', reponsesarticle: '5.783.0', lotgroupe: '5.783.0', vacancespage: '5.783.0', photomessage: '5.784.0', exclumembre: '5.784.0', bilansemaine: '5.784.0', arretpush: '5.784.0', enverification: '5.786.0', brouillonsupprimer: '5.786.0', botstout: '5.785.0', botsreperes: '5.785.0', publierrelu: '5.780.0', repub30j: '5.778.0', pausetout: '5.778.0', annulergeste: '5.778.0', aidepanneau: '5.777.0', payshorseuro: '5.776.0', repubjour30: '5.776.0', copieseule: '5.775.0', resteheure: '5.775.0', prete: '5.775.0', reglagesext: '5.775.0', autreoutil: '5.775.0', diagnostic: '5.775.0', navcompat: '5.775.0', pannesvrm: '5.774.0', coupesites: '5.774.0', formeporte: '5.774.0', coupees: '5.774.0', quesestil: '5.774.0', santejour: '5.774.0', retirerphotoetiquette: '5.771.0', absencevacances: '5.771.0', remettreretour: '5.771.0', payseuro: '5.771.0', remiseenvente: '5.762.0', reponsesia: '5.762.0', publierprog: '5.761.0', kopsretours: '5.761.0', relanceacceptee: '5.761.0', soukcapte: '5.761.0', tiersoffre: '5.761.0', publierfrise: '5.761.0', offresplan: '5.761.0', achatsliens: '5.747.0', ongletachats: '5.747.0', repubretoucheslbc: '5.743.0', kopstout: '5.743.0', permisgeste: '5.742.0', repubreglages: '5.740.0', repubretouches: '5.740.0', robotdiff: '5.738.0', offreaccepteemsg: '5.737.0', visiteext: '5.736.0', marquesrelevees: '5.735.0', relecturefond: '5.728.0', cataloguechamps: '5.727.0', clocheapprise: '5.726.0', lbcpanneauprouve: '5.725.0', compteajoute: '5.724.0', gesteappris: '5.724.0', lecturenouveau: '5.719.0', achatsdest: '5.714.0', relancesregles: '5.713.0', vcrelirearticles: '5.711.0', lbcinteret: '5.711.0', dressingbout: '5.710.0', accordjetons: '5.706.0', repubchoix: '5.705.0', partoutfiche: '5.703.0', kopsrequetes: '5.702.0', kopsmessages: '5.702.0', arretlevelu: '5.693.0', vccanalappris: '5.693.0', captetout: '5.693.0', etatunique: '5.693.0', boiteapprise: '5.676.0', robotjournal: '5.670.0', reconnurepub: '5.667.0', publierpret: '5.666.0', lbcgrille: '5.665.0', repubmodes: '5.663.0', minitel: '5.655.0', obsrecettes: '5.650.0', favorislot: '5.651.0', robotfavoris: '5.651.0', agentcloche: '5.647.0', expeditionapprise: '5.649.0', lbcboite: '5.643.0', lbccatchemin: '5.643.0', robotlu: '5.642.0', lbcrepubseul: '5.642.0', panneausimple: '5.633.0', datesetat: '5.624.0', robotrelie: '5.619.0', kopsbilan: '5.619.0', vcacheteur: '5.620.0', vcnumpage: '5.620.0', marquetoutes: '5.620.0', configdistante: '5.617.0', autodiag: '5.617.0', ventesescrow: '5.583.0', retourrassurant: '5.614.0', vcprofil: '5.608.0', vcachatsots: '5.608.0', robotcompte: '5.608.0', vcaction: '5.608.0', vcventeslues: '5.597.0', accueiletat: '5.594.0', captevol: '5.594.0', bilanlecture: '5.594.0', retirerdefaut: '5.592.0', vcveille: '5.590.0', vintedfile: '5.589.0', marquev2: '5.587.0', avatarsites: '5.586.0', commandecycle: '5.583.0', messageriepage: '5.583.0', ecranfin: '5.583.0', seriefiable: '5.583.0', commandesfrais: '5.583.0', modelestirage: '5.582.0', panneaulibre: '5.579.0', nouveauxpanneau: '5.579.0', arretferme: '5.579.0', vtoolscapte: '5.578.0', outilsuivi: '5.578.0', outilrelecture: '5.578.0', kopscapte: '5.577.0', kopsparcours: '5.577.0', repubrequetes: '5.576.0', modifannonce: '5.575.0', commandesboite: '5.570.0', formetiers: '5.565.0', favorispilote: '5.560.0', travailtenu: '5.559.0', favorissas: '5.557.0', compterestreint: '5.553.0', averifierseul: '5.552.0', lbcrepublier: '5.539.0', vcsupprime: '5.539.0', etiquetteebay: '5.538.0', paritesites: '5.537.0', offresautosites: '5.535.0', commandesmodele: '5.533.0', favorisdemande: '5.521.0', distanceonglet: '5.518.0', commandesnouvelle: '5.510.0', favorispiste: '5.501.0', codepage: '5.495.0', lirecloche: '5.490.0', ventesdetail: '5.477.0', versementspage: '5.478.0', marqueaccord: '5.489.0', repubmain: '5.489.0', marquecle: '5.489.0', favorispage: '5.476.0', offreacheteur: '5.474.0', offrespanneau: '5.474.0', aussifile: '5.472.0', contreoffrepage: '5.472.0', lbccontreoffre: '5.472.0', vccontreoffre: '5.472.0', fichevc: '5.471.0', supprimervinted: '5.471.0', serveur: '5.470.0', marquelue: '5.469.0', verroupartage: '5.468.0', vcaccepteroffre: '5.467.0', lbcaccepteroffre: '5.466.0', repubsansrisque: '5.464.0', accepteroffre: '5.463.0', connexionpanneau: '5.460.0', vcfavmessages: '5.642.0', favorisfenetreoffre: '5.453.2', favorisdistance: '5.453.1', favorishumains: '5.453.0', envoisurs: '5.452.0', agirtout: '5.450.1', suiviescrow: '5.450.1', observation: '5.440.3', favorislienapp: '5.440.1', favoriscommande: '5.440.1', reperage: '5.440.0', clocheauto: '5.440.0', messagerieuuid: '5.440.0', fenetrefavoris: '5.440.0', vcmoderation: '5.439.0', prixminipublier: '5.437.0', negointelligente: '5.437.0', formulairerythme: '5.437.0', descriptioncoller: '5.437.0', favorisautobilan: '5.437.0', repubverification: '5.437.0', nuitaussi: '5.437.0', santenote: '5.438.0', precieux: '5.438.0', relancesansachat: '5.438.0', lotauto: '5.438.0', brouillonsauto: '5.438.0', demasquee: '5.438.0', adistance: '5.436.0', sauvegardereglages: '5.436.0', lbcoffres: '5.436.0', retoursautres: '5.436.0', noteacheteur: '5.430.0', traductionlocale: '5.430.0', alertemasquee: '5.428.0', courbeannonce: '5.428.0', endirect: '5.428.0', retirerpartout: '5.426.0', relances: '5.425.0', triconversations: '5.425.0', publieraussi: '5.424.0', depotprepare: '5.429.0', ordrephotos: '5.429.0', suiviboost: '5.429.0', depotpanneau: '5.429.0', gardeprix: '5.432.0', prixpartout: '5.432.0', pushcapte: '5.422.0', repubprogramme: '5.422.0', reponsesrapides: '5.421.0', lotfavoris: '5.421.0', relanceoffres: '5.421.0', agentvrm: '5.421.0', modifavantapres: '5.423.0', filevisible: '5.433.0', pauseapres: '5.433.0', reessai: '5.433.0', apprisclic: '5.433.0', retoursuivi: '5.431.0', bordereauxunpdf: '5.420.0', vacancesinterface: '5.420.0', favorisreponses: '5.420.0', santecomptes: '5.420.0', favorisetapes: '5.420.0', ventesfavoris: '5.420.0', relaisprevu: '5.411.0', vcecrireui: '5.412.0', vcfilpanneau: '5.412.0', vcaimespanneau: '5.412.0', panneautelephone: '5.413.0', toutinterface: '5.414.0', connexionsimple: '5.415.0', lbcinterface: '5.416.0', favorisperso2: '5.417.0', favorisenvoi9: '5.419.0', commandeslot: '5.419.0', ongletravail: '5.410.5', marquelu: '5.410.5', repubformulaire: '5.410.3', favorisbleam: '5.410.3', apresvente: '5.410.4', stockauto: '5.410.4', cyclevie: '5.410.4', sauvegardeauto: '5.410.4', dressingplus: '5.410.4', negotranches: '5.410.4', favfiltres: '5.410.4', panneaureste: '5.410.2', imprimerpanneau: '5.410.2', vcdatemise: '5.410.0', baissevc: '5.410.0', lbcinteresses: '5.410.0', lbcecrireinteresses: '5.410.0', repubfidele: '5.410.0', repubverif: '5.410.0', messagesmalins: '5.410.0', panneaucomplet: '5.410.0', lienpanneau: '5.410.0', lbcpubliee: '5.409.0', vcpubliee: '5.409.0', masquercarte: '5.409.0', baisselbc: '5.409.0', contreoffres: '5.409.0', repondrecarte: '5.409.0', publierfiche: '5.409.0', listesvinted: '5.409.0', lbcformulaire: '5.409.0', vcrelu: '5.409.0', captejournal: '5.409.0', etatici: '5.409.0', suivicolis: '5.409.0', comptebloque: '5.409.0', prixattente: '5.409.0', baisseregle: '5.409.0', masquerailleurs: '5.409.0', repubetapes: '5.408.0', repubreprise: '5.408.0', favorisliste2: '5.407.0', actionplein: '5.406.0', carte5: '5.406.0', suivisliste: '5.403.0', fichepublier: '5.400.0', empreinteebay: '5.400.0', vccategorie: '5.399.0', relueoffre: '5.398.0', salutation: '5.398.0', photovrm: '5.393.0', vcaimes: '5.393.0', versementsauto: '5.393.0', memephotosure: '5.393.0', memephoto: '5.384.0', numerotes: '5.382.0', lbccriteres: '5.381.0', relevemois: '5.378.0', popupcapte: '5.377.0', cartelistes: '5.377.0', favoriscoches: '5.377.0', versementconv: '5.376.0', remiseprix: '5.376.0', rechercheachat: '5.376.0', carteliens: '5.376.0', favoriscarte: '5.376.0', bordrelance: '5.376.0', filecaptures: '5.376.0', capturecarte: '5.376.0', importpasse: '5.375.0', vcventeorion: '5.374.0', vcventedate: '5.374.0', favoriattente: '5.372.0', suivinumero: '5.372.0', majdispo: '5.371.0', carte4: '5.371.0', reparer: '5.371.0', rapportext: '5.371.0', fileReseau: '5.371.0', barresfixes: '5.371.0', ecriturehumaine: '5.372.0', variantes: '5.372.0', formevinted: '5.372.0', prudence: '5.372.0', importsites: '5.365.0', empreintes: '5.358.0', resumemois: '5.354.0', verifdepot: '5.353.0', avisnegatif: '5.352.0', moderation: '5.350.0', importdepart: '5.344.0', offrespage: '5.342.0', versementrapide: '5.341.0', journalvacances: '5.340.0', vcprixvente: '5.340.0', avishisto: '5.340.0', infosvinted: '5.339.0', achatvinted: '5.339.0', vacances: '5.338.0', jauge: '5.337.0', journal: '5.337.0', baisseprix: '5.336.0', lbcclair: '5.335.0', cartecadre: '5.332.0', comptepush: '5.331.0', cartecode: '5.330.0', cartesansonglet: '5.329.0', connexioncarte: '5.328.0', appareil: '5.327.0', secoursenvoi: '5.327.0', ventesleger: '5.326.0', lieroauth: '5.325.0', plafondcompte: '5.312.0', freinrepub: '5.311.0', numeroscompte: '5.311.0', republierquestion: '5.310.0', favorisauto: '5.309.0', offresgarde: '5.308.0', transp: '5.291.0', favorisouvrir: '5.225.0', favorisliste: '5.218.0', suivivinted: '5.217.0', favoris: '5.217.0', liaison: '5.171.0', supprimees: '5.165.0', enligne: '5.170.0', codes: '5.45.0', releve: '5.52.0', places: '5.54.0', ebay: '5.55.0', lbctitre: '5.55.4', photoslbc: '5.58.0', photosebay: '5.59.0', commande: '5.129.0', publication: '5.160.0', lbcdate: '5.131.0', versement: '5.133.0', messagerie: '5.135.0', lbcpdf: '5.136.0', lbcmsg: '5.153.0', vestiaire: '5.154.0', preuves: '5.172.0', etatcompte: '5.181.0', lbcfiche: '5.182.0', relais: '5.183.0', lbcpack: '5.185.0', annulee: '5.185.0', confirmer: '5.206.0', retraitnotif: '5.206.0', offresauto: '5.234.0', vcpublier: '5.235.0', vcauto: '5.236.0', vcventes: '5.237.0', vcmessages: '5.238.0', vcachats: '5.239.0', republier: '5.240.0', republiermodif: '5.247.0', recreer: '5.248.0', brouillon: '5.251.0', versbrouillon: '5.253.0', republierbrouillon: '5.254.0', refaire: '5.255.0', republierpage: '5.277.0', republierfile: '5.279.0', favorisperso: '5.281.0', lbcsupprime: '5.291.0', lbcstats: '5.291.0', vcsession: '5.295.0', vcfil: '5.317.0', vcrepondre: '5.295.0', vcfavoris: '5.295.0', relaisdest: '5.295.0', vcfiche: '5.296.0', lbcfil: '5.318.0', lbcrepondre: '5.318.0', vcoffres: '5.319.0', vcoffrerepondre: '5.319.0', avis: '5.319.0', ventesfusion: '5.323.0', releveidentite: '5.323.0', numeroecrit: '5.324.0', numerodescription: '5.334.0', discretion: '5.370.0', repubdepart: '5.368.0', creervinted: '5.367.0', securite: '5.366.0', vcprix: '5.368.0', lbcprix: '5.368.0', routesadaptatives: '5.724.0', placespanneau: '5.800.0', prixminipanneau: '5.800.0', favorisordi: '5.800.0', distanceserveur: '5.800.0', lbcvcoptionnel: '5.800.0', arretvisible: '5.800.0', sansprixmini: '5.804.0', prixreference: '5.804.0', fluxlegers: '5.804.0', boiteforme: '5.805.0', lireannonce: '5.818.0'};
 // Trois états, jamais un seul : pas d'extension ici · en retard · à jour.
 // (22 déc., canal test — docs/passation/2026-12-22-canal-test.md) Une capacité livrée « EN TEST » : { capacité: id du registre
 // src/canal/enTest.js (entrée `extension: true`) }. Promise SEULEMENT quand l'extension l'a allumée : validée pour tous, ou
@@ -3014,6 +3144,9 @@ const extSait = (quoi) => {
   return cmpVersion(v, EXT_CAPACITES[quoi] || EXT_ATTENDUE) < 0 ? 'retard' : 'ok';
 };
 const extSaitLireCodes = () => extSait('codes');
+// (28 déc., ext. 5.818 `lireannonce`) La lecture d'UNE annonce Vinted par l'extension (src/lireAnnonce.js) : eBay › Automatismes la
+//    demande pour une annonce qui attend sa description ou ses photos — jamais « ouvre-la sur Vinted ». Un objet stable (pas de rerendu).
+const LECTURE_VINTED_APP = Object.freeze({ sait: () => extSait('lireannonce'), cmd: (m, d) => vmrCmd(m, d) });
 // ── COMPTE PRO OU PARTICULIER (17 octobre). La MÊME règle, texte pour texte,
 //    que l'extension (`typeCompteVinted`, background.js — §11 ; audit-etat-compte
 //    compare les deux). Lue dans le profil `users/current` que l'extension range
@@ -3592,7 +3725,7 @@ const sessionFrom = (j) => ({
   access_token: j.access_token,
   refresh_token: j.refresh_token,
   expires_at: Date.now() + ((j.expires_in || 3600) * 1000),
-  user: j.user ? { id: j.user.id, email: j.user.email } : (AUTH.user || null),
+  user: j.user ? utilisateurDe(j.user) : (AUTH.user || null),   // (28 déc.) + date d'inscription et champs de l'inscription (src/utilisateurSession.js)
   // Double vérification (16 octobre) : les facteurs TOTP VÉRIFIÉS de ce compte,
   // lus dans la réponse de GoTrue (son `user` les porte — `factors`, absent
   // quand il n'y en a aucun). Sans `user` dans la réponse, on garde ce qu'on
@@ -4095,7 +4228,7 @@ const consumeAuthRedirect = async () => {
     if(verdict!=='oui')return{error:MSG_LIEN_PAS_DEMANDE};
     oublierLienDemande(localStorage);
     if (type === 'recovery') RECOVERY_PENDING = true;
-    writeSession({ ...sess, user: me ? { id: me.id, email: me.email } : null, ...(me ? { totp: me._totp, totpNoms: me._totpNoms } : {}) });
+    writeSession({ ...sess, user: utilisateurDe(me), ...(me ? { totp: me._totp, totpNoms: me._totpNoms } : {}) });
     return { ok: true, recovery: type === 'recovery' };
   }
   return null;
@@ -4111,7 +4244,7 @@ const fetchMe = async (token) => {
     if(typeof j?.id!=='string'||!j.id.trim())return null;
     // `_totp` : les facteurs TOTP vérifiés (double vérification), rangés à part
     // dans la session par l'appelant — jamais dans `user`.
-    return { id: j.id, email: j.email, _totp: totpVerifies(j), _totpNoms: totpNoms(j) };
+    return { ...utilisateurDe(j), _totp: totpVerifies(j), _totpNoms: totpNoms(j) };
   } catch (_) { return null; }
   finally{clearTimeout(delai);}
 };
@@ -4162,13 +4295,17 @@ const authReauthDemander = async () => {
 // adressé, et seulement si elle écrit sous CE compte. Une session qui meurt
 // toute seule, elle, ne fait plus rien oublier à l'extension (11 octobre).
 const authSignOut = (opts) => {
-  const uid = AUTH.user && AUTH.user.id;
+  const uid = AUTH.user && AUTH.user.id; let depart = null;
   // (16 déc., securite-connexion) Supabase ferme AUSSI cette session (src/securiteCompte.js `fermerCetteSession`) :
   // un jeton copié avant la déconnexion ne rouvre plus le compte. Lancé AVANT d'effacer la session locale.
   // `{ sessionDejaFermee: true }` : « Se déconnecter partout » vient de toutes les fermer (scope=global) — rien à redemander.
   // (Le test est strict : appelé comme gestionnaire de clic, l'argument est un événement, jamais ce drapeau.)
   const dejaFermee = !!(opts && opts.sessionDejaFermee === true);
-  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}
+  try { const jeton = AUTH.session && AUTH.session.access_token;
+    // (28 déc., audit 5.818) L'appareil quitte d'abord les notifications de CE compte, avec son jeton encore vivant ; la
+    // session se ferme juste après. Jamais abonné ⇒ rien n'attend.
+    const fermer = () => { if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); };
+    if (appareilPeutSonner()) depart = quitterPush({ fetch: (...a) => fetch(...a), jeton: dejaFermee ? '' : jeton }).then(fermer, fermer); else fermer(); } catch (_) {}
   try { viderNombresAnnonces(); } catch (_) {}
   try { if (uid) deconnecterExtension(String(uid)); } catch (_) {}
   // ⚠️ Revue du 11 octobre : une extension d'avant la 5.171 n'entend pas le
@@ -4196,7 +4333,7 @@ const authSignOut = (opts) => {
   // voyait. Un rechargement les remet tous à zéro (le délai laisse partir le
   // message à l'extension, comme Réglages le faisait déjà).
   // Droit sur l'écran de connexion (`?connexion`), pas la page d'accueil publique.
-  try { setTimeout(() => { try { location.replace('/?connexion'); } catch (_) {} }, 300); } catch (_) {}
+  try { const partir = () => { try { location.replace('/?connexion'); } catch (_) {} }; Promise.all([depart, new Promise((r) => setTimeout(r, 300))]).then(partir, partir); } catch (_) {}
 };
 // « Se déconnecter » (le GESTE) : rien ne part sans le dire (src/deconnexionSure.js).
 // Une saisie pas encore envoyée ⇒ « Envoyer d'abord » / « Me déconnecter quand
@@ -4228,7 +4365,7 @@ const seDeconnecter = async (opts = {}) => {
 // le cloud sous SON compte. On efface donc toutes les clés de données quand
 // l'identité change (on garde les préférences d'affichage, elles ne trahissent
 // personne).
-const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_cloisonne'];
+const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_cloisonne', 'vrm_push_coupe'];   // (28 déc.) « Désactiver » les notifications est un choix de l'APPAREIL
 // (7 déc., fix-premiere-connexion) LES CLÉS « D'AVANT COMPTE » : posées sur l'écran de connexion, AVANT
 // toute session — la langue choisie (et celle notée au premier lancement), le prénom tapé à l'inscription,
 // le code de parrainage ou de partenaire du lien (/r/CODE, /p/CODE), « montrer mon prénom à mon parrain ».
@@ -4306,6 +4443,14 @@ const RECHERCHE_OUVERTURE = (() => { try { return window.location.search || ''; 
 // Restaure la session au démarrage, et renouvelle le jeton s'il a expiré.
 let AUTH_REDIRECT = null;   // résultat du retour OAuth / lien email, lu par l'écran de connexion
 let _langueAbonnee = false;   // (15 nov.) une seule écoute du changement de langue (alignerLangueCompte)
+// (28 déc.) Une session rangée AVANT que la date d'inscription le soit : le compte est relu une fois, sans rien retarder.
+const completerUtilisateur = async () => {
+  const s = AUTH.session, uid = s && s.user && s.user.id;
+  if (!uid || s.user.created_at || !authValid() || RECOVERY_PENDING) return;
+  const me = await fetchMe(s.access_token);
+  if (!me || me.id !== uid || !me.created_at || !AUTH.session || !AUTH.user || AUTH.user.id !== uid) return;
+  writeSession({ ...AUTH.session, user: utilisateurDe(me) });
+};
 const authBoot = async () => {
   // ⚠️ NE PAS BLOQUER LE PREMIER AFFICHAGE SUR LE RÉSEAU.
   // Avant, on attendait DEUX appels réseau ici : l'app restait sur un écran
@@ -4339,6 +4484,7 @@ const authBoot = async () => {
   if (AUTH.user && AUTH.user.id) ensureLocalOwner(AUTH.user.id);
   prechargerDemarrage();
   _emitAuth();
+  completerUtilisateur();
   // (8 nov.) Un compte créé avant que la langue soit rangée la reçoit une fois,
   // plus tard (rien ne doit retarder le premier écran). Raté ⇒ réessayé au
   // prochain chargement ; jamais par-dessus une langue déjà rangée.
@@ -5006,7 +5152,7 @@ const SYNC_KEYS = [
   // annonce Vestiaire qui n'en portait pas ({ [productId]: { numero, numberedAt,
   // auto } }, src/numerosVestiaire.js — fusionné comme les fiches, §5), « Colis
   // fait » et « Imprimé » posés par lui ({ [id de vente]: ts }).
-  'vrm_vc_numeros','vrm_vc_colis_done','vrm_vc_imprimes',
+  'vrm_vc_numeros','vrm_vc_colis_done','vrm_vc_imprimes','vrm_ebay_imprimes',
   // (19 nov., src/articles/modele.js) Les faits d'un article SANS annonce Vinted (prix d'achat, achat relié, prix mini,
   // N° donné à écrire), sous l'identifiant de l'annonce de SON site (« Leboncoin:123 ») — écrits par `gesteVrm` seulement.
   'vrm_articles_sites',
@@ -5140,7 +5286,7 @@ const SYNC_KEYS = [
   // réponses « Non, c'est une autre paire » et la première fois qu'une annonce a attendu (borne de 24 h).
   'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente', 'vrm_sans_filigrane_reponses',
   // (29 nov., src/enAttente.js) SES réponses « C'est celle-ci ? » d'un article en attente, et « Marquer mes photos ».
-  'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_cle_marque',
+  'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_filigrane_decouverte', 'vrm_cle_marque',
   // (14 déc., src/reconnu/regle.js) « Reconnu par VRM » : l'historique (une reconnaissance dite UNE fois, sur tous ses appareils),
   // SES « Ce n'est pas la même paire » (la marque ne relie plus cette annonce à ce dossier) et la courte explication vue une fois.
   'vrm_reconnu_historique', 'vrm_reconnu_refus', 'vrm_filigrane_explique',
@@ -5521,6 +5667,14 @@ function sheetTexte(q, defaut) {
 // entrée est retirée (history.back) — ou remplacée par le nouvel écran si la
 // fermeture a changé d'écran (sinon le retour défairait cette navigation).
 // Une feuille qui refuse de se fermer (envoi en cours) retrouve son entrée.
+// (27 déc.) Le SECOURS d'un « ‹ » (le retour du navigateur n'a pas mené où il dit) attend 350 ms. Un toucher posé entre-temps gagne :
+// « ‹ » puis « Vinted » aussitôt ouvrait Vinted… et le secours ramenait à Aujourd'hui (banc barre-depuis-journee, WebKit).
+function secoursDuRetour(secours) {
+  let touche = false;
+  const vu = () => { touche = true; };
+  window.addEventListener('pointerdown', vu, true); window.addEventListener('keydown', vu, true);
+  setTimeout(() => { window.removeEventListener('pointerdown', vu, true); window.removeEventListener('keydown', vu, true); if (!touche) secours(); }, 350);
+}
 const _feuillesOuvertes = [];
 let _idFeuille = 0;
 // Qui veut savoir qu'une feuille est ouverte (23 oct.) : les messages (Toaster)
@@ -5778,63 +5932,7 @@ const DEMANDE_REGLAGE_SOUS = { id: null };
 const DEMANDE_SEMAINE = { lundi: null };
 // (11 nov., ebay-complet) Le retour de connexion eBay, gardé pour Comptes eBay (lu une fois à son montage).
 const DEMANDE_RETOUR_EBAY = { v: null };
-// ⟦→ ecrans/Feuilles.jsx #7⟧
-
-// Feuille de SAISIE (remplace window.prompt).
-// (9 nov., DA4) Fermée par Échap, le glisser, le voile ou « retour », elle GARDE ce
-// qui a été tapé : la même question rouverte retrouve la saisie (mémoire de la page,
-// rien d'écrit nulle part). « Annuler » et « Valider » l'oublient.
-const _saisiesGardees = new Map();
-const cleSaisie = (q) => String(q.data || '') + '|' + String(q.title || q.titre || q.desc || '');
-function AskTextSheet({ q, close }) {
-  const initial = q.value == null ? '' : String(q.value);
-  const [v, setV] = React.useState(() => { const g = _saisiesGardees.get(cleSaisie(q)); return g && g.initial === initial ? g.v : initial; });
-  const oublier = () => _saisiesGardees.delete(cleSaisie(q));
-  const garderEtFermer = () => { if (v !== initial) _saisiesGardees.set(cleSaisie(q), { v, initial }); else oublier(); close(null); };
-  const ref = React.useRef(null);
-  // Sur téléphone le clavier ne s'ouvre que si le champ prend le focus tout
-  // seul ; sinon il faut taper dessus, ce que window.prompt n'imposait pas.
-  React.useEffect(() => { const t = setTimeout(() => { try { ref.current.focus(); ref.current.select(); } catch (_) {} }, 60); return () => clearTimeout(t); }, []);
-  const { titre, corps } = sheetTexte(q, tr('rt.ask.saisir'));
-  return (
-    <SheetShell onClose={garderEtFermer} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)}>
-      {/* (15 nov.) L'article dont on parle (la feuille « Quel N° pour cet article ? ») : sa photo, en tête. */}
-      {q.photo !== undefined ? <div data-ask-photo="" style={{marginBottom:10}}>{q.photo ? <PhotoVinted src={q.photo} alt="" style={{width:64,height:64,borderRadius:12,objectFit:'cover',display:'block'}}/> : <PhotoVide taille={64} rayon={12}/>}</div> : null}
-      <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:'-0.02em',lineHeight:1.35}}>{titre}</div>
-      {corps.length > 0 && (
-        <div style={{fontSize:13,color:C.muted,marginTop:6,lineHeight:1.55,whiteSpace:'pre-wrap'}}>{corps.join('\n')}</div>
-      )}
-      {/* (6 nov.) Une suggestion PROPOSÉE à côté du champ (le prix d'achat au
-          numérotage : « Relier · 32 € ») : SON tap rend { relier: true }, l'appelant
-          relie par l'écriture de « Relier un achat ». Le champ reste vide. */}
-      {q.suggestion ? (
-        <div className="vrm-ask-sugg" data-ask-suggestion="" style={{display:'flex',alignItems:'center',gap:10,marginTop:12,padding:'8px 10px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card}}>
-          {q.suggestion.photo ? <PhotoVinted src={q.suggestion.photo} alt="" loading="lazy" style={{width:40,height:40,borderRadius:8,objectFit:'cover',flexShrink:0}}/> : null}
-          <span style={{flex:1,minWidth:0,fontSize:13,color:C.muted,lineHeight:1.4,overflow:'hidden',textOverflow:'ellipsis',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{q.suggestion.detail}</span>
-          <Bouton variante="secondaire" icone="link" data-ask-relier="" onClick={() => { oublier(); close({ relier: true }); }} style={{flexShrink:0}}>{q.suggestion.bouton}</Bouton>
-        </div>
-      ) : null}
-      {q.suggestion && q.suggestion.autre ? <Bouton variante="discret" icone="search" data-ask-autre="" onClick={() => { oublier(); close({ autre: true }); }} style={{marginTop:4}}>{tr('rt.ask.autreAchat')}</Bouton> : null}
-      <form onSubmit={(e) => { e.preventDefault(); oublier(); close(v); }}>
-        <input ref={ref} value={v} onChange={e => setV(e.target.value)}
-          aria-label={titre}
-          placeholder={q.placeholder || ''}
-          data-ask-champ={q.data || undefined}
-          maxLength={q.max || undefined}
-          inputMode={q.decimal ? 'decimal' : q.numeric ? 'numeric' : undefined}
-          style={{width:'100%',boxSizing:'border-box',marginTop:14,border:`1px solid ${C.border}`,borderRadius:12,background:C.surface,color:C.text,fontSize:17,fontWeight:600,padding:'12px 13px',fontFamily:'inherit',outline:'none'}}/>
-        <div style={{display:'flex',gap:9,marginTop:12}}>
-          <Bouton variante="discret" onClick={() => { oublier(); close(null); }} style={{flex:1}}>
-            {q.cancel || tr('rt.annuler')}
-          </Bouton>
-          <Bouton variante="primaire" type="submit" style={{flex:2}}>
-            {q.ok || tr('rt.ask.valider')}
-          </Bouton>
-        </div>
-      </form>
-    </SheetShell>
-  );
-}
+// ⟦→ ecrans/FeuillesRares.jsx #5⟧
 
 // (11 nov., lot verif-publication) La liste de « vérifier avant de publier » : une
 // ligne par alerte, son geste, POURQUOI elle est là (`POURQUOI_ALERTE`), et
@@ -6105,35 +6203,7 @@ const raisonSyncTr = (r) => {
   for (const [re, cle] of RAISONS_SYNC) { const m = re.exec(t); if (m) return tr(cle, { n: m[1] || '' }); }
   return t;
 };
-function PanneauSync({ onFermer, onReglages }) {
-  const [, maj] = React.useReducer((x) => x + 1, 0);
-  React.useEffect(() => { const off = onSyncChange(() => maj()); const t = setInterval(maj, 5000); const f = (e) => { if (!e.target.closest || !e.target.closest('[data-sync-panneau],.vrm-sync-status')) onFermer(); }; document.addEventListener('pointerdown', f);
-    // (1er nov., banc tous-boutons) Échap le referme aussi, comme toucher à côté.
-    const echap = (e) => { if (e.key === 'Escape') onFermer(); }; document.addEventListener('keydown', echap);
-    return () => { off(); clearInterval(t); document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', echap); }; }, []);
-  const i = _syncInfo;
-  const h = (t) => t ? heureLangue(t) : null;
-  // (2 nov.) Jamais « tout est sauvegardé » tant que la file d'envoi n'est pas vide.
-  let enAttente = 0; try { enAttente = compterEnAttente(localStorage, AUTH.user?.id) || 0; } catch (_) { enAttente = 0; }
-  const titre = enAttente && i.etat !== 'saving' ? tr('rt.sync.enAttenteN', { n: enAttente }) : i.etat === 'synced' ? tr('rt.sync.toutSauve') : i.etat === 'saving' ? tr('rt.sync.enCours') : i.etat === 'loading' ? tr('rt.sync.chargement') : i.etat === 'refus' ? tr('rt.sync.bloquee') : i.etat === 'error' ? tr('rt.sync.pasPartie') : tr('rt.sync.attente');
-  const sec = i.reprise ? Math.max(0, Math.round((i.reprise - Date.now()) / 1000)) : null;
-  return (
-    <div data-sync-panneau={i.etat} role="dialog" aria-label={tr('rt.sync.nom')} data-noswipe="1"
-      style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 9500, width: 'min(320px, calc(var(--vrm-vw100, 100vw) - 32px))', background: C.card, color: C.text, border: `1px solid ${C.border}`, borderRadius: 14, boxShadow: C.shadowLg || '0 16px 48px rgba(0,0,0,.18)', padding: '14px 16px', fontSize: 13, lineHeight: 1.5, textAlign: 'left' }}>
-      <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4, letterSpacing: '-.01em' }}>{titre}</div>
-      {i.okAt && <div style={{ color: C.muted }}>{tr('rt.sync.reussieA', { h: h(i.okAt) })}</div>}
-      {!i.okAt && i.etat !== 'synced' && <div style={{ color: C.muted }}>{tr('rt.sync.aucune')}</div>}
-      {(i.etat === 'error' || i.etat === 'refus') && <div data-sync-raison style={{ marginTop: 6 }}>{tr('rt.sync.pourquoi', { raison: raisonSyncTr(i.raison) })}</div>}
-      {i.etat === 'error' && <div style={{ color: C.muted, marginTop: 6 }}>{sec != null ? tr('rt.sync.rienPerduDans', { s: sec }) : tr('rt.sync.rienPerdu')}</div>}
-      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-        {/* (5 nov., chantier H) Les boutons de l'app (`Bouton`), plus trois dessins faits main. */}
-        {i.etat === 'error' && <Bouton variante="primaire" taille="petit" data-sync-reessayer="" onClick={() => { reprendreSyncMaintenant(); maj(); }}>{tr('rt.sync.reessayer')}</Bouton>}
-        {i.etat === 'refus' && <Bouton variante="primaire" taille="petit" onClick={() => location.reload()}>{tr('rt.sync.recharger')}</Bouton>}
-        <Bouton variante="secondaire" taille="petit" onClick={onReglages}>{tr('rt.sync.parametres')}</Bouton>
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/FeuillesRares.jsx #6⟧
 if (typeof window !== 'undefined') window.addEventListener('online', () => { if (_syncInfo.etat === 'error' || fileNonVide()) { _repriseN = 0; setTimeout(() => reprendreSyncMaintenant(), 500); } signalerFile(); });
 const reprendreSyncMaintenant = () => { if (_repriseT) { clearTimeout(_repriseT); _repriseT = null; } cloudPush(); };
 
@@ -6276,6 +6346,21 @@ const lireItemsLigne = async (id) => {
   } catch (_) { return null; }
 };
 const chargerCleRetraits = (k) => load(k, null);
+// (28 déc.) Le journal eBay de VRM (`ebay_retraits_auto`, une ligne par compte) pour le vrai état eBay de « Vendue sur X → retirée sur » :
+// itemId → l'entrée la plus récente ; une ligne illisible ⇒ `null` (pas su, jamais « retirée »).
+const lireJournalEbayRetraits = async () => {
+  const owner = AUTH.user?.id;
+  if (!owner || !AUTH.session?.access_token) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ebay_retraits_auto*&owner=eq.${encodeURIComponent(owner)}&select=id,items:data->items`, { headers: sbAuth(), cache: 'no-store' });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || AUTH.user?.id !== owner) return null;
+    const out = {};
+    for (const x of rows) for (const e of (Array.isArray(x && x.items) ? x.items : [])) if (e && e.itemId != null && (!out[String(e.itemId)] || Number(e.at) > Number(out[String(e.itemId)].at))) out[String(e.itemId)] = e;
+    return out;
+  } catch (_) { return null; }
+};
 const appliquerReglagesAutoLigne = async () => {
   const l = await lireReglagesAutoLigne();
   if (l === undefined) return;   // pas lu ⇒ rien (une ligne ABSENTE, null, laisse renvoyer un réglage en attente)
@@ -6645,32 +6730,14 @@ async function enregistrerPhotosProduites(photos, numero, src, uid) {
 // republication, masquer…) : la liste choisie en lecture (N°, titre, prix lu, prix conseillé) et UN bouton qui ouvre
 // le panneau de l'extension sur ces annonces (identifiants de la plateforme, jamais le titre).
 const prixLigneExt = (n) => (n == null || !isFinite(Number(n)) ? '' : String(Math.round(Number(n) * 100) / 100).replace('.', ',') + '\u00a0€');
-// ⟦→ ecrans/Comptabilite.jsx #130⟧
-// (20 nov., décision de Julien) « Créer sur Vinted » se fait dans l'extension : la feuille ne garde que la liste
-// des fiches (lecture) et UN bouton qui ouvre le panneau sur ces N°. L'ancien atelier (src/CreerSurVinted.jsx) est retiré.
-function FeuilleCreerVinted({ fiches, onFermer }) {
-  const l = (fiches || []).filter((f) => f && f.numero);
-  return <FeuilleExtension action="creerVinted" ids={l.map((f) => String(f.numero))} onFermer={onFermer} attrs={{ 'data-creer-vinted': l.length }}>
-    {/* (24 nov., lot agir-tout) DEPUIS VRM, un brouillon par fiche, sur le compte choisi (la file, par la porte). */}
-    <CreerVintedAgir fiches={l}/>
-    <Natif.Groupe>{l.slice(0, 30).map((f) => <Natif.Rangee key={f.id || f.numero} titre={f.titre || tr('actionsExt.sansTitre')} plaque={<Natif.Plaque numero={f.numero}/>}/>)}</Natif.Groupe>
-  </FeuilleExtension>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #11⟧
 // ⟦→ ecrans/Comptabilite.jsx #131⟧
 // (3 nov.) Mes modèles de description (src/modelesDescription.js), synchronisés.
 const lireModelesRanges = () => lireModeles(load(CLE_MODELES, []));
 // (14 nov., idée 154) Les dates des photos du studio d'UN N° — projection scalaire (jamais `select=data` :
 // la ligne porte les images). null : la base n'a pas répondu (« pas su »).
 const lireStudioDates = (num) => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent('studio_photos_' + cleNum(num))}&select=${selectStudio()}`);
-// ⟦→ ecrans/Reglages.jsx #21⟧
-// La rangée de chips au-dessus d'une description (Leboncoin, eBay, brouillon de Republier).
-// (9 déc., lot modeles-fiche-photo) `site` : la fiche est créée pour CE site — son modèle par défaut se pose dans une
-// description vide (src/modelesSite.js).
-function ChipsModeles({ valeur, surChange, champ, vars, site = '' }) {
-  const [modeles, setModeles] = React.useState(() => lireModelesRanges());
-  React.useEffect(() => { const f = () => setModeles(lireModelesRanges()); const off = onCloudReady(f); window.addEventListener('vrm:save', f); return () => { if (typeof off === 'function') off(); window.removeEventListener('vrm:save', f); }; }, []);
-  return <InsererModele modeles={modeles} valeur={valeur} surChange={surChange} champ={champ} vars={vars} site={site}/>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #12⟧
 // (8 nov.) La préférence de l'appareil (`prefers-color-scheme`), pour l'apparence
 // « Automatique » : lue à l'instant, et suivie en direct quand on l'écoute.
 const systemeSombreMaintenant = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (_) { return false; } };
@@ -6686,8 +6753,7 @@ function useSystemeSombre(ecouter) {
   return v;
 }
 function useStateEgal(init) {
-  const [v, set] = React.useState(init);
-  return [v, poseEgale(set)];
+  return useEtatEgal(init);   // (27 déc.) une pose au même contenu ne rend plus la coque du tout (src/poseEgale.js)
 }
 function useStateCle(k, init) {
   const [v, setV] = React.useState(init);
@@ -7008,6 +7074,8 @@ if (typeof window !== 'undefined') {
   // (5 déc., échelle — « une seule sonde ») Veille vivante ⇒ ce minuteur se tait : la veille voit `main` changer (quoi
   // `nuage`) et c'est SON signal qui relit (ci-dessous). Veille muette ⇒ la sonde de 60 s reprend seule.
   setInterval(() => { if (!veilleVivante() && rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
+  // (27 déc.) Le serveur vient de donner des N° (l'extension le dit) : la ligne est relue, les écrans les montrent sans rechargement.
+  window.addEventListener('vrm:ext', (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'numeros') { rythme().noter('nuage'); relireNuage({ force: true }); } });
   window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q && q.quoi === 'nuage')) { rythme().noter('nuage'); relireNuage(); } });
   rythme().surReveil(() => { rythme().noter('nuage'); relireNuage(); });
   // (9 déc., tirer pour actualiser — src/TirerActualiser.jsx) Le geste relance la MÊME lecture (version scalaire de `main`, la ligne
@@ -7024,6 +7092,7 @@ const _saveRun = {};   // (11 nov.) la sauvegarde en attente de chaque clé (`vi
 // (13 nov., source unique) La VALEUR en attente de chaque clé (500 ms) : une publication qui compare à « ce qui
 // est publié » doit comparer à elle, pas au navigateur pas encore réécrit (src/versementsConnus.js).
 const _saveEnAttente = {};
+const cleEnAttente = (k) => Object.prototype.hasOwnProperty.call(_saveEnAttente, k);   // une sauvegarde de cette clé n'est pas encore posée (500 ms)
 const chargerPublie = (k, def) => (Object.prototype.hasOwnProperty.call(_saveEnAttente, k) ? _saveEnAttente[k] : load(k, def));
 // (21 nov., lot transp-depenses) LA LECTURE QUI PRÉCÈDE UNE ÉCRITURE de `vrm_compta` (« + Dépense ») : la valeur en
 // attente d'abord (un 2e geste dans la demi-seconde prolonge le 1er), sinon le navigateur — et une ligne ILLISIBLE LÈVE
@@ -7210,7 +7279,9 @@ const save = (k,v,quand) => {
     // qui relit les ventes masquées) savent ainsi qu'une clé vient de changer.
     // (22 nov., « beaucoup plus fluide ») `inchange` : la même valeur réécrite (une publication refaite à chaque passage) —
     // les écrans gardés (src/ecransGardes.jsx) ne s'en croient plus périmés (ils étaient remontés, tout recalculé).
-    try { window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k, inchange: txt === avantTxt } })); } catch {}
+    // (27 déc., fluidité) `leger` : une publication dont SEULE l'heure `at` a changé (src/envoiParesseux.js) — la même valeur, redatée à
+    // chaque passage d'écran : elle non plus ne fait plus remonter les écrans gardés.
+    try { const ev = new CustomEvent('vrm:save', { detail: { k, inchange: txt === avantTxt } }); try { if (txt !== avantTxt && changementParesseux(k, avantTxt, r.v)) ev.detail.leger = true; } catch (_) {} window.dispatchEvent(ev); } catch {}
     // La valeur gardée n'est pas celle de l'écran (un autre geste y est entré) :
     // l'écran se relit.
     if (r.fusionne && !egalStable(r.v, v)) emettreClesRelues([k]);
@@ -7399,13 +7470,7 @@ function gesteChezToi(carte, reponse, raison, apres = null) {
 // (13 nov., point 14) La même feuille, ouverte PAR-DESSUS la fiche « Tout sur le N° » (z 9000) : un relais stable
 // (défini une fois : un composant recréé à chaque rendu viderait le champ tapé).
 const SheetShellSurFiche = (props) => <SheetShell {...props} z={Z_CONFIRMATION}/>;
-function PrixAchatCoque({ txs, onPoser, onFermer }) {
-  const l = React.useSyncExternalStore(abonnerDemandesPrix, lireDemandesPrix);
-  if (l === undefined) return null;
-  const voulu = Array.isArray(txs) && txs.length ? new Set(txs.map(String)) : null;
-  const ventes = (Array.isArray(l) ? l : []).filter((v) => !voulu || voulu.has(String(v.tx)));
-  return <FeuillePrixAchat ventes={ventes} onEnregistrer={onPoser} onFermer={onFermer} Feuille={SheetShell} Bouton={Bouton}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #7⟧
 function PiluleAnnulerCoque() {
   const enHaut = React.useSyncExternalStore(abonnerFeuilles, uneFeuilleOuverte);
   return <PiluleAnnuler gestes={_gestes} enHaut={enHaut}/>;
@@ -8097,7 +8162,13 @@ const fetchVintedAccounts = async () => {
     lireComptesTiers().catch(() => null);
     garderComptesCopie(owner, list);
     return list;
-  } catch (_) { noterCausePanne(null); return comptesCopieHorsLigne(owner); }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
+  } catch (x) {
+    // (29 déc., banc pannes-balayage p429) Une lecture RETENUE par la garde de la base (src/baseDouce.js : `vrm_base_lente` après
+    // trois 429/5xx de suite, `vrm_base_occupee`) n'est pas une coupure : la cause du dernier refus LU reste (429 ⇒ « ça reprend
+    // seul à HH:MM »). Avant : elle devenait « le serveur ne répond pas » dès le troisième écran.
+    if (!(x && /^vrm_base_(lente|occupee)$/.test(String(x.message || '')))) noterCausePanne(null);
+    return comptesCopieHorsLigne(owner);
+  }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
 };
 
 // Retire un compte de l'app : supprime sa ligne dans Supabase "vinted_accounts".
@@ -8637,8 +8708,7 @@ const lireSupprimeesTous = () => cachedRow('s:*', async () => {
 const SELECT_ENLIGNE = 'id,cap:data->>capturedAt,complet:data->complet,ids:data->ids,items:data->items';
 let _dernieresLecturesPubliques = null;
 let _lecturesPubliquesKO = false;
-// `false` · `'cache'` (la dernière connue sert) · `'passu'` (aucune connue).
-const lecturesPubliquesKO = () => (_lecturesPubliquesKO ? (_dernieresLecturesPubliques ? 'cache' : 'passu') : false);
+// ⟦→ ecrans/PiecesEcrans.jsx #13⟧
 const lireEnLigneBrut = () => cachedRow('e:*', async () => {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_*_enligne&select=${SELECT_ENLIGNE}`, { headers: sbAuth() });
@@ -8712,31 +8782,7 @@ const messagesRetires = () => {
   try { const m = load(MESSAGES_RETIRES, {}); return new Set(m && typeof m === 'object' && !Array.isArray(m) ? Object.keys(m).map(String) : []); }
   catch (_) { return new Set(); }
 };
-// ── DE QUAND DATE LA LECTURE DU DRESSING, COMPTE PAR COMPTE (5.165) ─────────
-// L'écran Annonces n'en disait RIEN : la lecture du 8 au soir de cinq comptes
-// s'affichait comme l'état du 9 (§4.3, §5 : un chiffre qu'on ne peut pas
-// vérifier est invendable). Il ne prévenait qu'au-delà de 7 JOURS, et seulement
-// avec au moins deux comptes. ⇒ Au-delà de 30 min, on le DIT — une fois, au-
-// dessus de la grille (§7), en nommant les comptes et l'heure, avec le geste
-// vrai. Sans couleur : rien n'est cassé, c'est une date. Heure inconnue ⇒ on ne
-// dit rien de ce compte (« pas su » ne vaut ni « à jour » ni « vieux »).
-// ⚠️ REVUE DE LA 5.165 — 30 MIN ÉTAIT DU BRUIT PERMANENT. L'extension ne relit
-//    que le compte ouvert dans Chrome : avec sept comptes, au bout d'une demi-
-//    heure TOUS étaient « anciens », à chaque ouverture — une consigne qu'on ne
-//    peut ni suivre ni faire disparaître (§7). Un compte est nommé quand :
-//      · sa lecture a plus de 12 h (une suppression faite ailleurs — téléphone,
-//        autre navigateur — n'y est peut-être pas ; mesuré : celle du 8 au soir
-//        affichée le 9 à 18 h 40) ;
-//      · OU l'extension l'a vu actif APRÈS cette lecture (ses ventes rangées plus
-//        de 10 min après son dressing) : il est passé dessus, et le dressing n'a
-//        pas été relu — c'est l'échec qu'il faut voir.
-const DRESSING_FRAIS_MS = 12 * 3600 * 1000;
-const DRESSING_ACTIVITE_MARGE_MS = 10 * 60 * 1000;
-// (28 oct.) L'app fait relire les VENTES à chaque ouverture (commande `ventes`,
-// toutes les 90 s au plus) : « ventes rangées après le dressing » ne prouve plus
-// une visite sur Vinted. Mesuré : vendeurx_k « annonces lues il y a 24 min »
-// signalé comme ancien. La règle d'activité ne joue qu'au-delà de 2 h.
-const DRESSING_ACTIVITE_AGE_MIN_MS = 2 * 3600 * 1000;
+// ⟦→ ecrans/PiecesEcrans.jsx #14⟧
 const MOIS_COURT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const quandFr = (ts, maintenant = Date.now()) => {
   const d = new Date(Number(ts)); if (isNaN(d)) return '';
@@ -8750,38 +8796,7 @@ const quandFr = (ts, maintenant = Date.now()) => {
   if (dj === 1) return `hier à ${hm}`;
   return `le ${d.getDate()} ${MOIS_COURT_FR[d.getMonth()]} à ${hm}`;
 };
-// (7 déc., revue textes/boutons) La même chose dans la langue affichée (heure et jour par la locale courante) :
-// « il y a 5 min », « aujourd'hui à 14:05 », « hier à … », « le 3 déc. à … ».
-const quandTr = (ts, maintenant = Date.now()) => {
-  const d = new Date(Number(ts)); if (isNaN(d)) return '';
-  const min = Math.round((maintenant - d.getTime()) / 60000);
-  if (min < 60) return tr('rt.q.min', { n: Math.max(1, min) });
-  const h = heureLangue(d);
-  const j0 = new Date(maintenant); j0.setHours(0, 0, 0, 0);
-  const t0 = new Date(d.getTime()); t0.setHours(0, 0, 0, 0);
-  const dj = Math.round((j0 - t0) / 86400000);
-  if (dj === 0) return tr('rt.q.auj', { h });
-  if (dj === 1) return tr('rt.q.hier', { h });
-  return tr('rt.q.le', { date: dateLangueCR(d, { day: 'numeric', month: 'short' }), h });
-};
-const depuisTr = (ts, maintenant = Date.now()) => {
-  const h = (maintenant - Number(ts)) / 3600000;
-  if (!isFinite(h) || !(Number(ts) > 0)) return '';
-  return h < 48 ? tr('rt.q.depuisH', { n: Math.max(1, Math.round(h)) }) : tr('rt.q.depuisJ', { n: Math.round(h / 24) });
-};
-// Les comptes AFFICHÉS (au moins une annonce en ligne à l'écran) dont le dressing
-// est ANCIEN (règle ci-dessus) — du plus ancien au plus récent. `activite` :
-// uid → heure de la dernière capture de ses ventes (absente ⇒ la règle des 12 h).
-const dressingsAnciens = (lues, enLigne, maintenant = Date.now(), activite = null) =>
-  Object.keys(enLigne || {})
-    .filter((u) => {
-      if (!((enLigne[u] || 0) > 0 && lues && Number(lues[u]) > 0)) return false;
-      const lu = Number(lues[u]);
-      if (maintenant - lu > DRESSING_FRAIS_MS) return true;
-      const act = activite && Number(activite[u]);
-      return !!(act > 0 && act - lu > DRESSING_ACTIVITE_MARGE_MS && maintenant - lu > DRESSING_ACTIVITE_AGE_MIN_MS);
-    })
-    .sort((a, b) => Number(lues[a]) - Number(lues[b]));
+// ⟦→ ecrans/PiecesEcrans.jsx #15⟧
 // « il y a 5 h », « il y a 3 j » : l'âge d'une lecture, quand il dépasse un jour.
 const depuisFr = (ts, maintenant = Date.now()) => {
   const h = (maintenant - Number(ts)) / 3600000;
@@ -8832,123 +8847,7 @@ function connexionExtensionVrm() {
   const autre = (monId && sonId) ? monId !== sonId : !!(monMail && sonMail && monMail !== sonMail);
   return autre ? 'autre' : 'ok';
 }
-// ⟦→ ecrans/Stats.jsx #6⟧
-function FraicheurAnnonces({ lues, enLigne, noms, supprimees, aConfirmer, numeros, activite, attr = 'data-ann-fraicheur', style }) {
-  // 5.188 : un téléphone qui a l'extension (Firefox pour Android) fait le geste ICI.
-  const sansSouris = useSansSouris() && !vmrExtPresent();
-  const [, majExt] = React.useReducer((x) => x + 1, 0);
-  React.useEffect(() => onVmrExt(majExt), []);
-  const [ouvert, setOuvert] = useState(false);
-  const vieux = dressingsAnciens(lues, enLigne, Date.now(), activite);
-  const nSuppr = Object.keys(supprimees || {}).filter((u) => enLigne && u in enLigne).reduce((t, u) => t + (Number(supprimees[u]) || 0), 0);
-  const ac = Array.isArray(aConfirmer) ? aConfirmer.filter(Boolean) : [];
-  const parC = {};
-  for (const it of ac) { const u = String((it._acc && it._acc.vinted_user_id) || ''); if (u) (parC[u] = parC[u] || []).push(it); }
-  const uidsAC = Object.keys(parC).sort((a, b) => (Number(lues && lues[a]) || 0) - (Number(lues && lues[b]) || 0));
-  // Les lectures publiques de ses autres comptes n'ont pas pu être lues (la base a
-  // hoqueté) — dit seulement quand l'écran montre déjà quelque chose (une panne
-  // totale a son propre bloc, sur la coque : une voix, pas deux, §7).
-  const pubKO = !!lecturesPubliquesKO() && (Object.keys(enLigne || {}).length > 0 || ac.length > 0);
-  if (!vieux.length && !nSuppr && !ac.length && !pubKO) return null;
-  const nom = (u) => (noms && noms[u]) || `#${u}`;
-  const cap = extSait('enligne');                 // relit le dressing public des autres comptes (5.170)
-  const capS = extSait('supprimees');             // voit une suppression faite dans ce Chrome (5.165)
-  const plusieurs = !!__vmrPlusieurs;
-  const ailleurs = cap === 'absente' || sansSouris;          // le geste ne se fait pas sur CET appareil
-  const connexion = ailleurs ? 'ailleurs' : connexionExtensionVrm();
-  // ⚠️⚠️ Fusion du 11 octobre (deux chantiers) : un code PÉRIMÉ (manifeste neuf,
-  //    service worker d'avant, ⟳ jamais cliqué) ne fait pas ce que la version
-  //    annoncée sait faire. La pastille dit « Lecture seule — clique ⟳ » ; on ne
-  //    promet donc ici aucune relecture (§11, une voix) : on dit le même geste.
-  const perime = !ailleurs && !!codePerime();
-  const relit = connexion === 'ok' && !perime;                 // la relecture aura vraiment lieu
-  const promet = capS === 'ok' && !plusieurs && !sansSouris && relit;
-  const s = nSuppr > 1 ? 's' : '';
-  const nAC = ac.length;
-  const ageAC = (u) => { const t = Number(lues && lues[u]); return t > 0 ? tr('rt.fr.derniere', { quand: depuisTr(t) }) : tr('rt.fr.jamaisDatee'); };
-  // Le geste, UNE fois, pour ce qui est à confirmer ET ce qui date de quelques heures.
-  const aRelire = [...uidsAC, ...vieux];
-  // (7 déc., revue textes/boutons) dans la langue affichée : des MORCEAUX de phrase entiers (`rt.fr.*`), jamais un « s » collé.
-  const ceux = tr(aRelire.length > 1 ? 'rt.fr.ceuxPlus' : 'rt.fr.ceuxUn');
-  const cleElles = nAC > 0 ? (nAC > 1 ? 'rt.fr.ellesVerif' : 'rt.fr.elleVerif') : 'rt.fr.ellesRelues';
-  const elles = tr(cleElles);
-  const visite = tr(aRelire.length > 3 ? 'rt.fr.visiteTrois' : 'rt.fr.visite');
-  const geste = !aRelire.length ? null
-    : ailleurs ? tr('rt.fr.g.ailleurs', { elles, visite, ceux })
-    : perime ? tr('rt.fr.g.perime', { de: NAV.de, ouvrir: NAV.ouvrirPageExt, recharger: NAV.rechargerExt })
-    : cap === 'ok' && relit ? tr('rt.fr.g.relit', { elles: tr(cleElles + 'Cap'), visite })
-    : cap === 'ok' && (connexion === 'non' || connexion === 'autre') ? tr(connexion === 'autre' ? 'rt.fr.g.autre' : 'rt.fr.g.non', { de: NAV.de })
-    : cap === 'ok' ? tr('rt.fr.g.attend', { de: NAV.de, elles, visite })
-    : tr('rt.fr.g.maj', { v: EXT_ATTENDUE, visite, ceux, dans: NAV.dansNu });
-  const num = (it) => { if (!numeros) return ''; const n = numeros[it.id] && numeros[it.id].numero; return n != null && String(n).trim() !== '' ? `N°${n}` : 'sans N°'; };
-  // (9 nov., lot AI — Julien : « ça fait très moche ») L'écran ne garde qu'UNE ligne courte
-  // (le signal : retirées, à confirmer, l'heure de lecture) ; TOUT le texte d'avant passe,
-  // tel quel, dans la pop-up (src/composants/InfoPop.jsx). Ambre : un geste à faire.
-  // (10 nov., Julien : « ça n'a rien changé ») Des PASTILLES sans phrase ; la feuille dit UNE phrase (le fait +
-  // le geste, 12 mots au plus) et replie le détail d'avant sous « Pourquoi ? ».
-  const puces = [];
-  if (nSuppr > 0) puces.push({ texte: tr('annonces.retireeVinted', { nSuppr: String(nSuppr), s: String(s) }) });
-  if (nAC > 0) puces.push({ texte: tr('annonces.confirmer', { nAC: String(nAC) }), ton: 'ambre' });
-  if (vieux.length === 1) puces.push({ texte: tr('annonces.lu', { quandFr: String(quandTr(Number(lues[vieux[0]]))) }) });
-  else if (vieux.length > 1) puces.push({ texte: tr('annonces.comptesRelire', { vieuxN: String(vieux.length) }), ton: relit ? undefined : 'ambre' });
-  if (pubKO) puces.push({ texte: tr('annonces.relectureLue'), ton: 'ambre' });
-  const ambre = nAC > 0 || pubKO || (!!geste && !relit);
-  const unCompte = aRelire.length === 1 ? nom(aRelire[0]) : '';
-  const compteDit = unCompte || tr('rt.fr.chaqueCompte');
-  const phrase = pubKO ? tr('rt.fr.ph.pubKO')
-    : nAC > 0 ? (relit ? tr('rt.fr.ph.acRelit') : tr('rt.fr.ph.acOuvre', { compte: compteDit }))
-    : aRelire.length ? (relit ? tr('rt.fr.ph.relues') : tr('rt.fr.ph.ouvre', { compte: compteDit }))
-    : tr('rt.fr.ph.retirees', { n: nSuppr });
-  return (
-    <InfoPop nom="fraicheur-annonces" titre={tr('annonces.annoncesVinted')} ton={ambre ? 'ambre' : 'neutre'} puces={puces} phrase={phrase}
-      style={{ ...(style || {}) }}
-      attrs={{ [attr]: '', 'data-vieux': vieux.join(','), 'data-supprimees': nSuppr, 'data-cap': cap, 'data-cap-suppr': capS,
-        'data-promesse': promet ? '1' : '0', 'data-ailleurs': ailleurs ? '1' : '0', 'data-relit': relit ? '1' : '0', 'data-perime': perime ? '1' : '0', 'data-pub-ko': pubKO ? '1' : '0',
-        'data-a-confirmer': nAC, 'data-a-confirmer-comptes': uidsAC.join(',') }}>
-    <div data-fraicheur-detail={attr} style={{ fontSize: 15, color: C.text, lineHeight: 1.5 }}>
-      {pubKO && <span data-pub-ko-dit>{lecturesPubliquesKO() === 'cache'
-        ? tr('annonces.derniereRelectureAutres')
-        : tr('annonces.relecturesAutresComptes')}</span>}
-      {nSuppr > 0 && <span data-suppr-dit>{trj('annonces.annoncePlusLigne', { nSuppr: nSuppr, s: s })}</span>}
-      {nAC > 0 && <span data-a-confirmer-dit>
-        <button type="button" data-a-confirmer-ouvrir aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}
-          className="vrm-lien-action" style={{ border: 'none', background: 'transparent', padding: 0, font: 'inherit', color: C.text, fontWeight: 600, cursor: 'pointer', textAlign: 'left', minHeight: 0 }}>
-          {ouvert ? '▾' : '▸'} {uidsAC.length === 1 ? tr('rt.fr.acBoutonDe', { n: nAC, nom: String(nom(uidsAC[0])) }) : tr('rt.fr.acBouton', { n: nAC })}
-        </button>
-        {' '}— {uidsAC.length === 1
-          ? ageAC(uidsAC[0])
-          : uidsAC.map((u, i) => <React.Fragment key={u}>{i ? ', ' : ''}<b style={{ color: C.text }}>{nom(u)}</b> ({parC[u].length}, {ageAC(u)})</React.Fragment>)}
-        {' '}: {tr('rt.fr.acPasComptee', { n: nAC })}{' '}
-      </span>}
-      {vieux.length > 0 && <span data-vieux-dit>
-        {vieux.length === 1
-          ? <><b style={{ color: C.text }}>{nom(vieux[0])}</b> {tr('annonces.annoncesLues')} {quandTr(Number(lues[vieux[0]]))}</>
-          : <>{tr('annonces.annoncesLues2')} {vieux.map((u, i) => <React.Fragment key={u}>{i ? ', ' : ''}<b style={{ color: C.text }}>{nom(u)}</b> {quandTr(Number(lues[u]))}</React.Fragment>)}</>}
-        {' '}{tr('annonces.asSupprimeMis')}{nSuppr > 0 ? tr('annonces.horsCellesEnlevees') : ''}.{' '}
-      </span>}
-      {geste && <span data-geste-dit>
-        {geste}
-        {promet && tr('annonces.suppressionFaiteVinted', { dans: String(NAV.dans) })}
-        {plusieurs && tr('annonces.deuxExtensionsVrm', { dans: String(NAV.dans) })}
-      </span>}
-      {ouvert && nAC > 0 && (
-        <div data-a-confirmer-liste style={{ marginTop: 8, borderTop: `1px solid ${C.border}`, paddingTop: 6 }}>
-          {ac.slice(0, 40).map((it) => (
-            <div key={`${(it._acc && it._acc.vinted_user_id) || ''}_${it.id}`} data-a-confirmer-annonce={String(it.id)}
-              style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '3px 0', minWidth: 0 }}>
-              {numeros && <span style={{ color: C.text, fontWeight: 600, flex: '0 0 auto' }}>{num(it)}</span>}
-              <span style={{ color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: '1 1 auto' }}>{it.title || '—'}</span>
-              <span style={{ flex: '0 0 auto' }}>{it.price != null ? fmt(it.price) : '—'}</span>
-              <span style={{ flex: '0 0 auto' }}>{nom(String((it._acc && it._acc.vinted_user_id) || ''))}</span>
-            </div>
-          ))}
-          {ac.length > 40 && <div style={{ paddingTop: 4 }}>{trj('annonces.autres', { n: ac.length - 40 })}</div>}
-        </div>
-      )}
-    </div>
-    </InfoPop>
-  );
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #16⟧
 // ⚠️⚠️ REVUE DE LA 5.165 — UN SIGNAL DE L'EXTENSION NE FAIT JAMAIS PARTIR LE
 //    RELAIS SERVEUR. Chaque « maj · annonces » (une par suppression rangée, une
 //    par dressing rangé) relançait les lectures de l'app — et pour un compte lié
@@ -9111,7 +9010,13 @@ const lireFamilleCopiee = async (famille, filtre, select, opts = {}) => {
 const realtimeTempsReelPret = () => fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_temps_reel`, { headers: sbAuth(), cache: 'no-store' })
   .then((r) => (r.ok ? r.json() : null)).then((v) => v === true).catch(() => false);
 // (3 déc.) La requête vit dans src/tempsReel.js (`requeteVeille`) : elle lit aussi `updatedAt`/`at` (lignes Leboncoin, journal capté…).
-const lireVeilleTempsReel = (uid) => (x) => lireTout(requeteVeille(uid, x)).catch(() => null);
+// (27 déc.) La base date-t-elle elle-même chaque écriture (migration 083) ? Demandé une fois par ouverture ; pas de réponse ⇒ la sonde d'avant.
+let _majParLaBase = null;
+const lireVeilleTempsReel = (uid) => async (x) => {
+  if (!_majParLaBase) _majParLaBase = fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_maj_par_la_base_prete`, { headers: sbAuth() }).then((r) => (r.ok ? r.json() : null)).then((v) => noterMajParLaBase(v === true)).catch(() => {});
+  await _majParLaBase;
+  return lireTout(requeteVeille(uid, x)).catch(() => null);
+};
 
 // ── UNE LIGNE MOISSONNÉE N'EST TÉLÉCHARGÉE QU'UNE FOIS ────────────────────
 // Mesuré au chronomètre : au démarrage, l'app demandait 24 fois les lignes
@@ -9162,9 +9067,9 @@ const oublierCommandesCompte = (uid) => { const k = String(uid), t = _oubliComma
 // Ne s'emploie QUE pour une lecture de montage ; une relecture voulue (« maj »,
 // boucle qui guette un changement) garde `fetch`.
 const _memoLectures = new Map();       // clé -> { at, promesse }
-const viderLecturesMemo = () => _memoLectures.clear();
+const viderLecturesMemo = () => { _memoLectures.clear(); try { oublierVersementsMemo(); } catch (_) { /* pas encore déclarée : rien à oublier */ } };
 const viderMemoPourEcriture = (url, methode, init, base) => fonctionVidage(_memoLectures, url, methode, init, base);
-const viderMemoLignes = (ids) => viderLignesMemo(_memoLectures, ids, SUPABASE_URL);
+const viderMemoLignes = (ids) => { try { oublierVersementsMemo(); } catch (_) { /* pas encore déclarée */ } return viderLignesMemo(_memoLectures, ids, SUPABASE_URL); };
 const _cloner = (v) => { try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); } catch (_) { return JSON.parse(JSON.stringify(v)); } };
 // (8 nov., démarrage) Les petites lignes `select=data` du montage, groupées par session.
 const _groupeLignesData = creerLectureGroupee(async (ids, auth) => {
@@ -10034,7 +9939,7 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     const l = regle.ventesEmailSites({ lignes: rows, vc: vcG, lbc: lbcG, ebay: ebayG });
     // (26 déc.) `pourSite` : la part d'UN site (l'espace d'un site impose le sien, src/navigation/espaces.js `siteImpose`).
     const tout = { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
-    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site) };
+    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site), pourSites: (sites) => regle.ventesEmailDuSite(tout, Array.isArray(sites) ? sites : []) };
   }, [regle, rows, vcG, lbcG, ebayG]);
 }
 // (12 déc., lot chiffres-alignes) L'entrée `importees` de VENDU (`ventesFaites`), UNE pour Aujourd'hui, Ventes et Argent : les
@@ -10159,6 +10064,23 @@ const lireFichesPage = async (ids, lire) => {
   res.forEach((rows, k) => { const ligne = rows[0]; if (!ligne) return; lots[k].forEach((id, i) => { const f = ligne['f' + i]; if (f != null) out[id] = f; }); });
   return out;
 };
+// (27 déc., vers-ebay) TOUTES LES PHOTOS : une fiche de page absente ou incomplète est complétée par l'annonce ENREGISTRÉE
+// (`coffre_{compte}_{id}`, projetée : ses photos seules) — src/photosAnnonce.js. `refs` : [{ id, uid, nPhotos, couverture }].
+const lireLigneApp = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; } };
+// Le coffre des SEULS articles demandés ({ id, uid }), par clé, en scalaires + ses photos ; gardé 5 min (rouvrir l'écran ne relit rien). Raté ⇒ sans.
+const _coffreLu = new Map();
+const lireCoffreDe = async (refs) => {
+  const t = Date.now(), out = {}, manque = [];
+  for (const r of refs) { if (!/^\d{4,15}$/.test(String(r.id)) || !/^\d{1,20}$/.test(String(r.uid || ''))) continue; const k = `coffre_${r.uid}_${r.id}`, g = _coffreLu.get(k);
+    const bon = g && t - g.t < 5 * 60000 && (!r.nPhotos || (g.r && Array.isArray(g.r.ph) && g.r.ph.length >= r.nPhotos));
+    if (bon) { if (g.r) out[String(r.id)] = g.r; } else manque.push(k); }
+  for (let i = 0; i < manque.length; i += 60) {
+    const rows = await lireLigneApp(`app_data?id=in.(${manque.slice(i, i + 60).join(',')})&select=id,brand:data->>brand,etat:data->>etat,size:data->>size,desc:data->>desc,ph:data->photos`);
+    for (const x of rows || []) { const m = /^coffre_\d+_(\d+)$/.exec(String(x.id || '')); if (m) { out[m[1]] = x; _coffreLu.set(String(x.id), { t, r: x }); } }
+  }
+  return out;
+};
+const avecToutesPhotos = (pages, refs) => completerPhotosFiches(pages, refs, lireLigneApp);
 // ⟦→ ecrans/Comptabilite.jsx #142⟧
 // ⚠️ TROIS EFFETS DEMANDAIENT LA MÊME LISTE EN MÊME TEMPS. Mesuré le
 //    15 septembre à l'ouverture de Colis : `email_track_*` était lu **3 fois**
@@ -10304,7 +10226,7 @@ const fetchWalletEscrow = async (uidsVivants) => {
         uid,
         attente: isNaN(attente) ? null : attente,
         dispo: isNaN(dispoN) ? null : dispoN,
-        jours: tCap ? Math.floor((Date.now() - tCap) / 86400000) : null,
+        jours: tCap ? Math.floor((Date.now() - tCap) / 86400000) : null, at: tCap || null,
         format: (p.escrow || p.main) ? 'solde' : 'versements',
       });
       if (!isNaN(n)) {
@@ -10422,7 +10344,7 @@ const fetchProInvoices = async ({metadata=false}={}) => {
 // ne partent qu'au clic (`lirePdfLigne`, la feuille du reçu).
 const SELECT_RECUS_ACHAT = 'id,subject:meta->>subject,article:meta->>article,prix:meta->>prix,transaction:meta->>transaction,'
   + 'account:meta->>account,uid:meta->>uid,receivedAt:meta->>receivedAt,filename:meta->>filename,type:meta->>type,'
-  + 'texte:data->>texte,pdf:meta->>_pdf';
+  + 'texte:data->>texte,pdf:meta->>_pdf,expediteur:data->>expediteur';
 // (26 nov., vitesse-webkit) Achats, Ventes, la feuille du reçu… : chaque écran monté relisait les reçus à l'ouverture (banc
 // budget-vitesse, Achats : ×2). Une réponse RÉUSSIE sert 20 s aux voisins (src/memoCourt.js : jamais un « pas su », jamais un
 // autre vendeur, oubliée à toute écriture et à tout signal de l'extension) ; chaque appelant reçoit SES lignes (copiées).
@@ -10878,10 +10800,60 @@ const TXN_FILTRE = 'id=like.harvest_%25_txn_%25';
 const TXN_COPIE_SELECT = `${VERSION_META},tx:meta->>id,item:meta->>item_id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,ti:meta->>status_title`;
 const TXN_FAMILLE = 'txn2';
 let _txnMeta = null;
+// Les lignes de litige (une par vente en litige : quelques-unes) ⇒ Map n° de transaction → { at, cid } ; ratée ⇒ `null`.
+let _litigesTxn = null;
+const lireLitigesTxn = () => {
+  const qui = AUTH.user?.id || '';
+  if (_litigesTxn && _litigesTxn.qui === qui && Date.now() - _litigesTxn.at < ROW_TTL_MS) return _litigesTxn.p;
+  // (28 déc., réunion) les lignes rangées par l'extension ET les conversations déjà rangées qui le disent (côté prouvé par
+  // identité, src/litigeFil.js `lireLignesLitiges`) : le manteau est juste dès cette version de l'app, avant la 5.818.
+  // (29 déc., revue « ventes ») La passe des conversations rangées est LOURDE (un filtre sur `data` de chaque conversation) :
+  // une lecture ratée (délai de la base) reprend la DERNIÈRE réponse complète de CETTE requête (6 h au plus, même compte) — les
+  // conversations rangées avant la 5.818 ne changent plus — au lieu de rendre toute la famille des transactions « pas su » ;
+  // sans réponse connue, « pas su » (null) comme avant. Et un échec n'est relancé qu'après 30 s (jamais à chaque écran).
+  // Les conversations rangées lues il y a moins de 10 min ne se relisent pas (un litige NEUF arrive par sa ligne légère, que l'écoute
+  // `harvest_%_litige_%` signale) : la requête lourde part au plus une fois par 10 min, plus à chaque minute.
+  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).then((r) => litigeLuOuDernier(qui, q, r), () => litigeLuOuDernier(qui, q, null)), { convsGardees: () => convsLitigeFraiches(qui) })
+    .then((r) => (Array.isArray(r) ? litigesParTransaction(r) : null)).catch(() => null);
+  const e = { qui, at: Date.now(), p }; _litigesTxn = e;
+  p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) e.at = Date.now() - ROW_TTL_MS + 30 * 1000; });
+  return p;
+};
+const _litigesDerniers = new Map();
+const convsLitigeFraiches = (qui) => { const d = _litigesDerniers.get(qui + '|' + FILTRE_LITIGES_CONV + '&select=' + SELECT_LITIGES_CONV); return d && Date.now() - d.at < 10 * 60 * 1000 ? d.r : undefined; };
+const litigeLuOuDernier = (qui, q, r) => {
+  const k = qui + '|' + q;
+  if (Array.isArray(r)) { _litigesDerniers.set(k, { at: Date.now(), r }); return r; }
+  const d = _litigesDerniers.get(k);
+  return d && Date.now() - d.at < 6 * 3600 * 1000 ? d.r : null;
+};
+// Les ventes d'une liste lue, avec leur litige ET l'état relu de leur transaction (src/litigeFil.js `ventesEtatRelu`, 28 déc.,
+// matrice des états : une liste figée « Bordereau envoyé au vendeur » dont la transaction relue dit 440 n'est ni « à expédier »
+// ni dans le Vendu) ; `uid` : le compte de la liste (l'heure de SA lecture). Litiges ou transactions pas lus ⇒ `null`.
+const ventesAvecLitiges = async (items, uid) => {
+  const [lit, rows] = await Promise.all([lireLitigesTxn(), lireTxnMeta()]);
+  if (!(lit instanceof Map) || !Array.isArray(rows)) return null;
+  const parTx = new Map(rows.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
+  const listeMs = uid != null ? _harvestSeen[`${uid}_orders_sold`] : NaN;
+  return avecHeureLitige(ventesEtatRelu(items || [], lit, (tx) => parTx.get(tx) || null, listeMs), lit);
+};
+// (28 déc., matrice des états) Les ACHATS d'une liste lue avec l'état relu de leur transaction (src/litigeFil.js `achatsEtatRelu`) :
+// relu 440 ⇒ « À renvoyer », 430 ⇒ suspendu, ≥ 500 ⇒ annulé. Transactions pas lues ⇒ la liste telle quelle (pas su ne change rien).
+const achatsAvecEtatRelu = async (items, uid) => {
+  const rows = await lireTxnMeta().catch(() => null);
+  if (!Array.isArray(rows)) return items;
+  const parTx = new Map(rows.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
+  return achatsEtatRelu(items || [], (tx) => parTx.get(tx) || null, uid != null ? _harvestSeen[`${uid}_orders_purchased`] : NaN);
+};
 const lireTxnMeta = () => {
   const qui = AUTH.user?.id || '';
   if (_txnMeta && _txnMeta.qui === qui && Date.now() - _txnMeta.at < ROW_TTL_MS) return _txnMeta.p;
-  const p = lireFamilleCopiee(TXN_FAMILLE, TXN_FILTRE, TXN_COPIE_SELECT).catch(() => null);
+  // (28 déc., Julien : « le manteau est un litige […] ne doit pas être considéré comme une vente ») Les LITIGES lus dans les
+  // conversations (src/litigeFil.js, lignes légères `harvest_{uid}_litige_{tx}`) posés sur l'état de LEUR transaction (par son n°) :
+  // ouvert ⇒ l'état d'une vente suspendue (430) — hors d'« À expédier », hors du Vendu, rangée dans Litiges, par les règles qui le
+  // disent déjà. Litiges pas lus ⇒ toute la lecture est « pas su » (`null`) : jamais une vente en litige dite « à expédier ».
+  const p = Promise.all([lireFamilleCopiee(TXN_FAMILLE, TXN_FILTRE, TXN_COPIE_SELECT).catch(() => null), lireLitigesTxn()])
+    .then(([rows, lit]) => (Array.isArray(rows) && lit instanceof Map ? rows.map((r) => txnAvecLitige(r, lit)) : null));
   const e = { qui, at: Date.now(), p };
   _txnMeta = e;
   p.then((rows) => { if (!Array.isArray(rows) && _txnMeta === e) _txnMeta = null; });
@@ -10921,7 +10893,7 @@ const MEMO_LECTURES_MS = 20000;
 const _memoCaptures = creerMemoCourt({ dureeMs: MEMO_LECTURES_MS });
 const _memoCapturesLignes = creerMemoCourt({ dureeMs: MEMO_LECTURES_MS });   // (24 déc.) les LIGNES lues des captures, voir `lireCapturesLignes`
 const _memoPreuvesTxn = creerMemoCourt({ dureeMs: MEMO_LECTURES_MS });
-const oublierMemosLectures = () => { _memoCaptures.oublier(); _memoPreuvesTxn.oublier(); _memoEmailBords.oublier(); _memoRecusAchat.oublier(); };
+const oublierMemosLectures = () => { _litigesTxn = null; _memoCaptures.oublier(); _memoPreuvesTxn.oublier(); _memoEmailBords.oublier(); _memoRecusAchat.oublier(); };
 try {
   const lp = typeof window !== 'undefined' ? window.__vrmLecturesPartagees : null;
   if (lp && typeof lp.abonner === 'function') {
@@ -10933,6 +10905,7 @@ try {
     lp.abonner(`app_data?id=eq.${ID_BORD_TRANSPORTEURS}`, () => _memoEmailBords.oublier());
     // (et la mémoire de 60 s des transactions, `_txnMeta` : une écriture qui peut les toucher la fait oublier)
     lp.abonner('app_data?id=like.harvest_%25_txn_%25', () => { _memoPreuvesTxn.oublier(); _txnMeta = null; });
+    lp.abonner('app_data?id=like.harvest_%25_litige_%25', () => { _memoPreuvesTxn.oublier(); _txnMeta = null; _litigesTxn = null; });   // (28 déc.) un litige rangé
   }
   if (typeof window !== 'undefined') { window.addEventListener('vrm:ext', oublierMemosLectures); window.addEventListener('online', oublierMemosLectures); }
   // (24 déc.) Les LIGNES lues des captures : oubliées au signal de l'extension et au retour du réseau, PAS au nuage prêt (il ne
@@ -10980,7 +10953,7 @@ let TXN_ETATS_LU;
 // ⟦→ ecrans/Comptabilite.jsx #151⟧
 // (22 nov., latence-totale) La version ne monte que si une ligne a CHANGÉ : la même table relue (trois lecteurs à
 // l'ouverture, puis chaque relecture) refaisait tous les calculs qui la lisent dans tous les écrans gardés.
-const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };   // (18 nov.) table remplie en place : les calculs mémorisés qui la lisent sont refaits (src/versionDonnees.js)
+const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null, ...(r.litige === 'conversation' ? { litige: 'conversation', litigeAt: Number.isFinite(Number(r.litigeAt)) ? Number(r.litigeAt) : null } : {}) }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap || a.litigeAt !== n.litigeAt) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };   // (28 déc.) + le litige de la conversation et son heure (src/litigeFil.js `listeGardeSonEtat`)   // (18 nov.) table remplie en place : les calculs mémorisés qui la lisent sont refaits (src/versionDonnees.js)
 const lireEtatsTxn = async () => { try { const rows = await lireTxnMeta(); if (rows === null) return false; noterEtatsTxn(rows); return true; } catch (_) { return false; } };
 const etatTxn = (tx) => (tx == null ? null : TXN_ETATS.get(String(tx)) || null);
 const txnBloqueEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && (e.s === 220 || e.s >= 430)); };
@@ -10999,15 +10972,18 @@ const txnAnnuleeAvantEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && e.s
 // On le croit seulement s'il a été lu APRÈS la liste de CE compte (l'état le plus frais gagne, §5) ; sans liste (vente
 // connue par son bordereau), le détail fait foi. « déposer », « expédier » (un geste à faire) ne disent RIEN de parti.
 const SS_EXPEDIE = /d[ée]pos[ée]e?s?(?![a-zà-ÿ])|exp[ée]di[ée]e?s?(?![a-zà-ÿ])|achemin|transit|livr[ée]e?s?(?![a-zà-ÿ])|r[ée]ceptionn|(?:^|[^a-zà-ÿ])remis(?![a-zà-ÿ])/i;   // (`\b` ne voit pas « é » ; « remise en main propre » n’est pas un départ)
+const txnPartiEtiquette = (o) => !!(o && o.transaction_id != null && txnPartiPlusFrais(o.transaction_id, o));
 const txnPartiPlusFrais = (tx, o = null) => {
   const e = etatTxn(tx);
   if (!e || !e.ss || !SS_EXPEDIE.test(e.ss)) return false;
   const lu = Date.parse(String(e.cap || ''));
   if (!Number.isFinite(lu)) return false;                          // une lecture non datée ne tranche rien
-  if (!o || o._venteEmail) return true;                            // aucune liste lue pour cette vente : le détail fait foi
-  const uid = o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
-  const liste = uid ? _harvestSeen[`${uid}_orders_sold`] : NaN;
-  return Number.isFinite(liste) && lu > liste;                       // heure de la liste pas sue : la liste garde la main
+  // (28 déc., matrice des états — la vente en litige de Julien) UN COLIS PARTI NE REVIENT PAS « À ENVOYER ». Mesuré : la liste
+  // des ventes garde une copie FIGÉE « Bordereau envoyé au vendeur » même relue après (elle « gagnait » par son heure) ; le
+  // panneau de l'extension (<commande-etat-regle> `cmdFusion` : un état ne recule jamais) la mettait déjà en route. Une
+  // expédition relue et DATÉE qui dit le colis déposé, expédié ou livré le sort d'« À expédier », quelle que soit l'heure de la
+  // liste — la même réponse dans l'app, le widget, les rappels et le panneau. `o` reste lu par les appelants (inchangés).
+  return true;
 };
 // (11 nov., saisie rapide) La période demandée à l'écran Ventes par la loupe (« vendues en octobre »).
 const DEMANDE_PERIODE_VENTES = { p: null, at: 0 };
@@ -11101,29 +11077,49 @@ const VERSEMENT_EMAIL_SELECT = 'id=like.email_final_%25&data->>transaction=not.i
 // date (paiement, envoi) n'est pas un versement. `null` = la base n'a pas
 // répondu (« pas su » ≠ « aucune date »). Paginé : la famille dépasse 800
 // lignes et Supabase coupe à 1 000 sans le dire (§4.5).
+// (29 déc., revue argent n° 0) UNE carte des versements PARTAGÉE : Argent monte six cartes qui la demandent chacune ; avant, chacune
+// relançait `datesDeVersement` + `versementsDuReleveVerifies` sur toutes les transactions et recevait un objet neuf (chaque `calc`
+// recalculé). Même vendeur, même lecture des transactions (`lireTxnMeta`, même promesse) et moins de 60 s (la durée des lectures
+// mémorisées, `ROW_TTL_MS`) ⇒ la MÊME promesse, le même objet. Une carte « pas su » (`null`) ne se garde pas ; vidée avec les lectures.
+let _versementsMemo = null;
+const oublierVersementsMemo = () => { _versementsMemo = null; };
 const fetchVersementsVinted = async () => {
-  try {
-    const rows = await lireTxnMeta();
-    if (rows === null) return null;
-    noterEtatsTxn(rows);
-    // (6 nov., extension 5.323) Le relevé du porte-monnaie COMPLÈTE une vente que
-    // la transaction 450 ne date pas — par SON n° de transaction seulement
-    // (src/versementReleve.js). Relevé illisible : les dates 450 restent, rien n'est deviné.
-    // (14 nov., lot dates-versement) + la conversation de la transaction et l'e-mail
-    // « Transaction finalisée » qui porte son n° : LA règle `datesDeVersement` (au-dessus),
-    // la même que le serveur (api/_lib/ventes-regle.js, refabriquée par --recopie).
-    // Petites lignes projetées (§4.4) ; une source illisible se tait, les autres datent.
-    const [releveL, convL, emailsL] = await Promise.all([
-      lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
-      lireTout(VERSEMENT_CONV_SELECT, { memo: true }).catch(() => null),
-      lireTout(VERSEMENT_EMAIL_SELECT, { memo: true }).catch(() => null),
-    ]);
-    // (15 nov.) Le relevé ne date une vente que sur un compte VÉRIFIÉ (src/versementReleve.js :
-    // ≥ 5 accords au jour près avec le détail 450, aucun désaccord) ; le verdict suit la carte.
-    let releve = null;
-    try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
-    return porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
-  } catch (_) { return null; }
+  const qui = AUTH.user?.id || '';
+  const txnP = lireTxnMeta();
+  const m = _versementsMemo;
+  if (m && m.qui === qui && m.txnP === txnP && Date.now() - m.at < ROW_TTL_MS) return m.p;
+  const p = (async () => {
+    try {
+      const rows = await txnP;
+      if (rows === null) return null;
+      noterEtatsTxn(rows);
+      // (6 nov., extension 5.323) Le relevé du porte-monnaie COMPLÈTE une vente que
+      // la transaction 450 ne date pas — par SON n° de transaction seulement
+      // (src/versementReleve.js). Relevé illisible : les dates 450 restent, rien n'est deviné.
+      // (14 nov., lot dates-versement) + la conversation de la transaction et l'e-mail
+      // « Transaction finalisée » qui porte son n° : LA règle `datesDeVersement` (au-dessus),
+      // la même que le serveur (api/_lib/ventes-regle.js, refabriquée par --recopie).
+      // Petites lignes projetées (§4.4) ; une source illisible se tait, les autres datent.
+      // (27 déc., v18-releves) + la première vue « finalisée » de chaque vente, figée par l'extension : elle prouve l'ANNÉE (src/versementPeriode.js).
+      const [releveL, convL, emailsL, vuesL] = await Promise.all([
+        lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
+        lireTout(VERSEMENT_CONV_SELECT, { memo: true }).catch(() => null),
+        lireTout(VERSEMENT_EMAIL_SELECT, { memo: true }).catch(() => null),
+        lireTout(VERSEMENT_VUES_SELECT, { memo: true }).catch(() => null),
+      ]);
+      // (15 nov.) Le relevé ne date une vente que sur un compte VÉRIFIÉ (src/versementReleve.js :
+      // ≥ 5 accords au jour près avec le détail 450, aucun désaccord) ; le verdict suit la carte.
+      let releve = null;
+      try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
+      const carteV = porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
+      try { if (carteV) Object.defineProperty(carteV, '__vrmVues', { value: vuesFinalisees(vuesL), enumerable: false }); } catch (_) { /* figée : sans les vues */ }
+      return carteV;
+    } catch (_) { return null; }
+  })();
+  const e = { qui, txnP, at: Date.now(), p };
+  _versementsMemo = e;
+  p.then((v) => { if (v == null && _versementsMemo === e) _versementsMemo = null; });
+  return p;
 };
 // ⟦→ ecrans/Comptabilite.jsx #153⟧
 // Prochaine échéance de déclaration URSSAF (micro-entrepreneur), selon la
@@ -11156,20 +11152,7 @@ const nextUrssafDeadline = (freq, now = new Date()) => {
   for (const c of cands) if (_startOfDay(c.dueDate) >= today) return c;
   return null;
 };
-// ⟦→ ecrans/Comptabilite.jsx #154⟧
-// L'heure d'un message : aujourd'hui « 14:32 », hier « hier 14:32 », sinon
-// « 12 oct. 14:32 » (l'année si ce n'est pas celle-ci).
-const heureMessage = (t) => {
-  if (!t || !isFinite(t)) return '';
-  const d = new Date(t), auj = new Date();
-  const hh = d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
-  const jour = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
-  if (jour(d) === jour(auj)) return hh;
-  const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
-  if (jour(d) === jour(hier)) return `hier ${hh}`;
-  const opts = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== auj.getFullYear()) opts.year = 'numeric';
-  return `${d.toLocaleDateString(localeCourante(), opts)} ${hh}`;
-};
+// ⟦→ ecrans/PiecesEcrans.jsx #17⟧
 // ⟦→ ecrans/Comptabilite.jsx #155⟧
 
 // Vinted utilise DEUX hosts differents selon l'endpoint (constate via
@@ -11604,8 +11587,10 @@ const couvertureBenefice = (r) => ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire', '
   .map((p) => `${p === 'Ailleurs' ? tr('compta.couvertureAilleurs') : p} ${r.par[p].nCout}/${r.par[p].n}`).join(' · ');
 // Cumul des jours publiés compris dans [de, a[ (dates locales, AAAA-MM-JJ) :
 // la même borne que `dansPeriode` de l'écran Ventes (jour local entier).
-const beneficeDesJours = (jours, de, a) => {
+// `enPlus` : un tableau de plus (les ventes sûres de l'année sans mois, `sansMois` de la publication), cumulé par la même règle.
+const beneficeDesJours = (jours, de, a, enPlus = null) => {
   const acc = beneficeVide();
+  if (enPlus) cumulerBenefice(acc, enPlus);
   const k0 = jourClef(de), k1 = jourClef(a);
   for (const [k, b] of Object.entries(jours || {})) if (k >= k0 && k < k1) cumulerBenefice(acc, b);
   return resumeBenefice(acc);
@@ -11791,6 +11776,14 @@ const finaliseeAuVersement = (o, versement) => {
   if (classifyOrderStatus(o.status) === 'completed') return false;
   if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
   if (String(o.transaction_user_status || '') === 'failed') return false;
+  // (28 déc., matrice des états) Un litige ENCORE OUVERT lu dans la conversation (`_litige`, src/litigeFil.js : posé seulement si
+  // aucune transaction relue après le signalement ne l'a clos) n'est pas « finalisé » par une date de versement. Un « retour
+  // initié » ou une « suspension » lus sur la LISTE le sont, eux : c'est la décision de Julien du 11 déc. (litige clos sans
+  // retour, l'argent versé ⇒ la vente compte au mois du versement ; audit-litige-sans-retour, audit-retours-litiges C2).
+  // (29 déc., revue « ventes ») … SAUF un versement daté APRÈS le signalement (`_litigeAt`, posé par `avecHeureLitige`, src/litigeFil.js) :
+  // Vinted ne verse qu'une fois le litige réglé (la règle de `commandeClose`, src/litiges.js) — le manteau réglé en faveur du vendeur,
+  // payé, revient dans le Reçu. Le même jour, ou l'heure du signalement pas sue ⇒ le litige reste (jamais deviné).
+  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 const ventesAuVersement = (ventes, versements) => {
@@ -11802,7 +11795,7 @@ const ventesAuVersement = (ventes, versements) => {
     const v = versements[String(tx)];
     if (!finaliseeAuVersement(o, v)) return o;
     change = true;
-    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v };
+    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v, ...(o._litige ? { _litige: null, _litigeClosAuVersement: o._litige } : {}) };
   });
   return change ? out : ventes;
 };
@@ -12413,16 +12406,31 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   // texte de Vinted tranche — « Remboursement » ou non. Jamais deviné au-delà.
   // La transaction le dit annulée alors que la liste ne l'a pas encore vu
   // (« Bordereau envoyé au vendeur ») : c'est une vente annulée (17 oct.).
-  const annuleeTxn = o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id);
+  // (28 déc., matrice des états) La transaction relue ne compte que si la LISTE ne garde pas son état (src/litigeFil.js
+  // `listeGardeSonEtat`, la MÊME décision que le Vendu, le Reçu et les onglets) : une liste finalisée n'est défaite ni par un
+  // 430/440 figé ni par une annulation plus ancienne qu'elle ; une liste revenue ne devient pas « Retour en cours ».
+  const et00 = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
+  const uidListe = o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
+  const etTxnVente = et00 && !listeGardeSonEtat(o, et00, uidListe ? _harvestSeen[`${uidListe}_orders_sold`] : NaN) ? et00 : null;
+  const annuleeTxn = !!etTxnVente && txnAnnuleeAvantEnvoi(o.transaction_id);
   if (annuleeTxn) return { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti. Son bordereau ne sert plus." };
   // Litige : la liste montre le statut du colis de RETOUR (« déposé en point
   // relais ») — la transaction dit ce qui se passe vraiment (17 oct.).
-  const et = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
+  // (28 déc., Julien : « nous, on ne reçoit pas le bordereau, c'est l'acheteur qui le reçoit ») Une VENTE en litige lu dans sa
+  // conversation (src/litigeFil.js) : l'acheteur renvoie l'article — aucun bordereau pour lui, rien à imprimer ni à déposer.
+  if (o._litige === 'conversation') return { label: tr('vente.litige.renvoie'), color: C.warn, step: 0, aide: tr('vente.litige.renvoieAide') };
+  const et = etTxnVente;
   if (et && et.s === 440) return { label: 'Retour en cours', color: C.warn, step: 0, aide: "L'acheteur a ouvert un retour (litige) : rien à expédier. L'article doit te revenir — marque-le reçu sur Vinted quand il arrive." };
   if (et && et.s === 430) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   // (7 déc., ventes par la boîte) Annulée APRÈS un envoi parti (510/520, l'expédition a bougé) : remboursée, lu sur le
   // champ machine — le détail dit seulement « Annulée » là où l'ancienne liste disait « Remboursement effectué » (30/30).
-  if (et && et.s >= 500 && SS_PARTI.test(et.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
+  // (28 déc., v18-rouges2) Une LISTE déjà annulée garde son état (rien ne la ressuscite) ; mais la transaction relue NOMME cette
+  // annulation : annulée APRÈS un envoi parti ⇒ « Remboursée » (le 7 déc., audit-commandes-boite 14-15), jamais « Annulée ».
+  const etRemb = et || (et00 && classifyOrderStatus(o.status) === 'cancelled' ? et00 : null);
+  if (etRemb && etRemb.s >= 500 && SS_PARTI.test(etRemb.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
+  // (28 déc., matrice des états) Une vente SUSPENDUE (litige lu dans la conversation, « Order suspended. », 430 sans transaction
+  // relue) n'est pas annulée : Vinted tranche encore — la même case que l'écran Ventes (Litiges), jamais « Annulée ».
+  if (/suspend/i.test(s) && !/annul|rembours|cancel|refund/i.test(s)) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   if (classifyOrderStatus(o.status) === 'cancelled') return (expediee ? expediee(o) : /rembours/i.test(s))
     ? { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." }
     : { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti." };
@@ -12445,6 +12453,9 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
     if (dv) return { label: tr('envoi.doute.label'), color: C.warn, step: 1, doute: dv.cause, aide: texteDouteEnvoi(dv) };
     return { label: 'À expédier', color: C.warn, step: 1 };
   }
+  // (28 déc., matrice des états) Le DÉTAIL relu dit le colis parti (`txnPartiPlusFrais`, la règle qui le sort d'« À expédier ») alors
+  // que la liste figée dit encore « Bordereau envoyé au vendeur » : en route, jamais « En cours ».
+  if (txnPartiEtiquette(o)) return { label: 'En transit', color: C.blue || C.accent, step: 2 };
   if (isAtRelayStatus(s)) return { label: 'Au relais', color: C.blue || C.accent, step: 3 };
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s)) return { label: 'Livrée', color: C.blue || C.accent, step: 3 };
   if (/transit|achemin|exp[ée]di[ée]|en\s+route/i.test(s) || tus === 'waiting') return { label: 'En transit', color: C.blue || C.accent, step: 2 };
@@ -12485,7 +12496,9 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifi
   //    Motif précis (comme venteStage) pour ne pas attraper « Retournée à
   //    l'expéditeur », qui est autre chose.
   if (ACHAT_A_RENVOYER.test(s)) return { label: 'À renvoyer', step: 1, color: C.warn, retour: true };
-  if (/annul|rembours|refus|cancel|refund/i.test(s) || tusDe(o) === 'failed') return { label: 'Annulé', step: 0, color: C.danger };   // (10 déc.) + Vinted en anglais et le champ machine `failed` (src/registres.js `achatAnnule`)   // (17 nov.) le motif de `achatAnnule` (src/registres.js), celui du filtre « Annulés » (gardé en ligne : les audits exécutent cette fonction seule)
+  // (27 déc., sa photo) « Transaction suspendue - en attente de vérification » : le problème est signalé, le vendeur doit répondre. Rien à faire, et surtout pas « Payé ».
+  if (/suspend|on hold/i.test(s)) return { label: 'Suspendue', step: 1, color: C.muted, litige: true, suspendue: true };
+  if (/annul|rembours|refus|cancel|refund|paiement\s+a\s+[ée]chou|[ée]chec\s+du\s+paiement|payment\s+failed/i.test(s) || tusDe(o) === 'failed') return { label: 'Annulé', step: 0, color: C.danger };   // (10 déc.) + Vinted en anglais et le champ machine `failed` (src/registres.js `achatAnnule`)   // (17 nov.) le motif de `achatAnnule` (src/registres.js), celui du filtre « Annulés » (gardé en ligne : les audits exécutent cette fonction seule)
   // (5 nov.) Mots retenus (revue du 5 nov.) : « Arrivé » (« Reçu » est réservé à l'argent),
   // « En route ». Et « à retirer » SEULEMENT si la règle des colis à retirer le compte
   // (`pickupUnion`) : un achat que Vinted dit encore « déposé » mais dont le transporteur
@@ -12528,7 +12541,10 @@ const lecturePrixPro = (uid) => cachedRow(`prixpro_${uid}`, async () => {
   const u = String(uid || '');
   if (!/^\d{1,20}$/.test(u)) return { pro: null };
   // (16 nov. au soir) La mise en forme est celle du serveur (`lectureProDeLignes`, src/vintedPro.js) : une règle.
-  const p = await lireTout(`id=eq.harvest_${u}_profile&select=${SELECT_PROFIL_PRO}`, { strict: true }).catch(() => null);
+  // (28 déc., vitesse-reseau) LA lecture partagée des profils (src/lectureProfils.js, mêmes champs `SELECT_PROFIL_PRO` sous les mêmes noms) au
+  // lieu d'une lecture PAR compte : 7 comptes = 7 requêtes à l'ouverture de Ventes (banc reseau-onglets). Ratée ⇒ `null`, comme avant.
+  const tousProfils = await lireProfilsComptesApp(lireTout).catch(() => null);
+  const p = Array.isArray(tousProfils) ? tousProfils.filter((x) => x && x.id === `harvest_${u}_profile`) : null;
   const l0 = lectureProDeLignes({ profil: p, typeCompte: typeCompteVinted });
   if (l0.pro !== true) return l0;
   const [t, r] = await Promise.all([
@@ -12572,7 +12588,10 @@ const fetchVintedOrders = async (account, type, page = 1, statusFilter = 'comple
       if (h.my_orders.length > 0) {
         // (11 nov., lot vinted-pro) Sur un compte Vinted PRO (profil lu), le prix de chaque vente
         // est confronté à sa transaction et au relevé (src/vintedPro.js, `_prixPro`).
-        const lus = type === 'sold' ? await appliquerPrixProCompte(account.vinted_user_id, h.my_orders) : h.my_orders;
+        const lus0 = type === 'sold' ? await appliquerPrixProCompte(account.vinted_user_id, h.my_orders) : h.my_orders;
+        // (28 déc.) Une vente en LITIGE (lu dans sa conversation) prend l'état qui le dit ; litiges pas lus ⇒ « pas su », jamais « à expédier ».
+        const lus = type === 'sold' ? await ventesAvecLitiges(lus0, account.vinted_user_id) : await achatsAvecEtatRelu(lus0, account.vinted_user_id);
+        if (lus === null) return { ok: false, error: 'lecture', items: [], pagination: null, source: 'harvest-ko' };
         return { ok: true, items: applyStatus(lus), pagination: h.pagination || null, source: 'harvest' };
       }
       // Moisson PRÉSENTE mais vide. On ne va PAS interroger Vinted pour autant :
@@ -13357,19 +13376,7 @@ async function relaisExec(q) {
 }
 // ⟦→ ecrans/Comptabilite.jsx #166⟧
 const libelleRelais = (etape) => etape === 'relais-attente' ? 'Envoyé à ton ordinateur…' : etape === 'relais-pris' ? 'En cours sur ton ordinateur…' : '';
-// ⟦→ ecrans/Comptabilite.jsx #167⟧
-function LigneRelais({ quoi }) {
-  useExtVivante();
-  const rl = etatRelais();
-  if (rl.niveau !== 'vivant') return null;
-  return (
-    <div data-relais-info={rl.vinted ? rl.vinted.uid : ''} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
-      border: `1px solid ${C.border}`, borderRadius: 12, padding: '9px 12px', marginBottom: 10, lineHeight: 1.45 }}>
-      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 6, background: C.accent, flexShrink: 0, marginTop: 5 }}/>
-      <span style={{ minWidth: 0 }}><b>{quoi} {viaOrdinateur(rl.vinted)}</b>{rl.vinted ? '' : ' — ouvre vinted.fr dans le navigateur de ton ordinateur pour agir.'}</span>
-    </div>
-  );
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #18⟧
 let __vmrBattementEnVol = false, __vmrRelance = null;
 // (28 nov., messages-parfaits) REVÉRIFIER MAINTENANT : à l'ouverture de Messages et avant chaque geste (src/agir/porte.js),
 // on redemande l'état au pont au lieu de croire le dernier battement. Rend quand la réponse (ou le raté) est rangée ; au
@@ -13479,9 +13486,16 @@ function connexionParLaPage() {
   const e = __vmrEtat;
   return !!(e && e.ok && e.vrm && typeof e.vrm === 'object');
 }
+// (29 déc., revue api) Le serveur a refusé pour une raison que SEUL son geste lève (adresse pas confirmée, code de double
+// vérification pas entré, compte sans adresse) : ce geste est dit, dans sa langue — jamais « le serveur n'a pas pu » ni un
+// nouvel essai toutes les 5 min qui ne peut pas réussir (un essai par heure, ou au rechargement de la page).
+const SESS_EXT_GESTES = { 'email-non-confirme': 'sessExt.emailNonConfirme', mfa: 'sessExt.mfa', 'sans-email': 'sessExt.sansEmail' };
+function sessExtAttendSonGeste() { return !!(__sessExtErreur && SESS_EXT_GESTES[__sessExtErreur.erreur]); }
+function texteGesteSessExt() { return sessExtAttendSonGeste() ? tr(SESS_EXT_GESTES[__sessExtErreur.erreur]) : ''; }
 function voieConnexionExt() {
   const ancienne = extSait('liaison') !== 'ok';
   if (ancienne && !connexionParLaPage()) return 'retard';
+  if (sessExtAttendSonGeste()) return 'compte';
   if (__sessExtErreur) return 'serveur';
   return ancienne ? 'page' : 'app';
 }
@@ -13727,9 +13741,9 @@ async function assurerSessionExtension(opts) {
       // ⚠️ PLUS DE REPLI SUR NOTRE PROPRE SESSION (11 octobre) : c'était
       //    exactement le cas qui faisait s'entre-tuer les deux familles. On DIT
       //    ce que le serveur a répondu, et le geste de secours.
-      __sessExtErreur = { status: r ? r.status : 0, message: (j && j.message) || '' };
-      __sessExtPasAvant = Date.now() + (r && r.status === 429 ? 15 * 60000 : 5 * 60000);
-      if (lierIci) poserLier(Object.assign({}, lier, { etat: 'erreur', message: __sessExtErreur.message }));
+      __sessExtErreur = { status: r ? r.status : 0, message: (j && j.message) || '', erreur: (j && typeof j.erreur === 'string') ? j.erreur : '' };
+      __sessExtPasAvant = Date.now() + (sessExtAttendSonGeste() ? 60 * 60000 : r && r.status === 429 ? 15 * 60000 : 5 * 60000);
+      if (lierIci) poserLier(Object.assign({}, lier, { etat: 'erreur', message: texteGesteSessExt() || __sessExtErreur.message }));
       return;
     }
     // 3. Remise À CETTE extension, avec son nonce. Aucune autre ne l'entend.
@@ -13785,8 +13799,8 @@ async function sessionParLaPage(s, u, e) {
     if (!connexionParLaPage()) return;
     const neuve = r && r.ok && j && j.ok && j.session && j.session.access_token && j.session.refresh_token ? j.session : null;
     if (!neuve || String(neuve.user_id || '') !== monId) {
-      __sessExtErreur = { status: r ? r.status : 0, message: (j && j.message) || '' };
-      __sessExtPasAvant = Date.now() + (r && r.status === 429 ? 15 * 60000 : 5 * 60000);
+      __sessExtErreur = { status: r ? r.status : 0, message: (j && j.message) || '', erreur: (j && typeof j.erreur === 'string') ? j.erreur : '' };
+      __sessExtPasAvant = Date.now() + (sessExtAttendSonGeste() ? 60 * 60000 : r && r.status === 429 ? 15 * 60000 : 5 * 60000);
       return;
     }
     try { window.postMessage({ __vmr: 'session', session: neuve }, window.location.origin); } catch (_) { __sessExtPasAvant = Date.now() + 60000; return; }
@@ -14365,6 +14379,8 @@ function raisonExtGlobale(sansSouris, opt) {
     ? "Je connecte l'extension à ton compte VRM…"
     : voie === 'retard'
       ? `L'extension n'est pas connectée à ton compte VRM, et celle-ci (${vmrExtVersion() || 'version ?'}) ne sait pas encore recevoir la connexion de VRM : mets-la à jour (${EXT_ATTENDUE}), ou clique son icône et connecte-toi avec ton mot de passe VRM.`
+      : voie === 'compte'
+        ? texteGesteSessExt()
       : voie === 'serveur'
         ? `L'extension n'est pas connectée à ton compte VRM et le serveur n'a pas pu préparer sa connexion${__sessExtErreur.message ? ' (' + __sessExtErreur.message + ')' : ''} — clique son icône et connecte-toi avec ton mot de passe VRM.`
         : voie === 'page'
@@ -14390,6 +14406,8 @@ function raisonExtGlobale(sansSouris, opt) {
       ? `L'extension écrivait dans le compte VRM ${sonMail || 'd’un autre'} — je la reconnecte au tien…`
       : voie === 'retard'
         ? `L'extension est connectée au compte VRM ${sonMail || 'd’un autre'}, pas au tien (${monMail}), et celle-ci (${vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM : mets-la à jour (${EXT_ATTENDUE}), ou déconnecte-la (bouton « Lecture seule », en haut) puis connecte-toi avec ton mot de passe VRM.`
+        : voie === 'compte'
+          ? texteGesteSessExt()
         : voie === 'serveur'
           ? `L'extension est connectée au compte VRM ${sonMail || 'd’un autre'}, pas au tien (${monMail}), et le serveur n'a pas pu préparer sa connexion${__sessExtErreur.message ? ' (' + __sessExtErreur.message + ')' : ''} — je réessaie dans ${minutesAvantReessai()} min, cette page ouverte.`
           : `L'extension est connectée au compte VRM ${sonMail || 'd’un autre'}, pas au tien (${monMail}) — je la reconnecte au tien ; si ça persiste, recharge cette page.` };
@@ -15233,7 +15251,7 @@ const CHAMPS_NUMERO_VENTE = ['numero', 'autoAssigned', 'autoShip', 'manuelAt'];
 // Les clés « gestes » rejouées telles quelles (objets fusionnés, listes unies).
 const CLES_GESTES = ['vinted_ship_done', 'vinted_bords_printed', 'vinted_bords_hidden', 'vinted_bords_shipped', 'vinted_pickup_done',
   'vinted_offers_done', 'vinted_sales_hidden', 'vinted_purchases_hidden', 'vinted_annonces_vendues', 'vinted_retours_recus',
-  'vinted_retours_dismissed', 'vinted_retours_remis', 'vrm_retours_deposes', 'vrm_retours_regles', 'vrm_colis_collected', 'vrm_colis_collected_at', 'vrm_colis_qr_poses', 'vinted_achat_notes', 'vrm_notes_paires', 'vrm_infos_paires', 'vrm_rappels', 'vrm_remises', 'vrm_lbc_repub_journal', 'vrm_achats_hors_masques', 'vrm_urssaf_declare', 'vrm_urssaf_precompte', 'vrm_cloture_annee', 'vrm_cloture_vue', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_imprimes'];
+  'vinted_retours_dismissed', 'vinted_retours_remis', 'vrm_retours_deposes', 'vrm_retours_regles', 'vrm_colis_collected', 'vrm_colis_collected_at', 'vrm_colis_qr_poses', 'vinted_achat_notes', 'vrm_notes_paires', 'vrm_infos_paires', 'vrm_rappels', 'vrm_remises', 'vrm_lbc_repub_journal', 'vrm_achats_hors_masques', 'vrm_urssaf_declare', 'vrm_urssaf_precompte', 'vrm_cloture_annee', 'vrm_cloture_vue', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_ebay_imprimes', 'vrm_vc_imprimes'];
 const SAISIES_A_REJOUER = 'vrm_saisies_a_rejouer';
 const memoriserSaisies = () => {
   const avant = _instantaneCharge; if (!avant) return 0;
@@ -15392,6 +15410,8 @@ const fusionNumerosAuChargement = (k, nuage, local) => {
     }
     if (k === 'vinted_annonce_numeros') {
       if (!nuage || typeof nuage !== 'object' || Array.isArray(nuage) || !local || typeof local !== 'object' || Array.isArray(local)) return { val: nuage, ajoute: 0 };
+      // (27 déc.) Un N° donné au même moment par le serveur : l'appareil cède (src/fusionNuage.js).
+      if (typeof cederAuServeur === 'function') local = cederAuServeur({}, local, nuage, cleNum);
       const out = { ...nuage }; let ajoute = 0;
       const repris = new Set(Object.values(nuage).map((e) => e && e.repriseDe).filter(Boolean).map(String));
       for (const [id, e] of Object.entries(local)) {
@@ -15434,6 +15454,7 @@ const CLES_FUSION_LIENS = ['vrm_lbc_liens'];
 // listée dans « Numéros à vérifier sur tes cartons » jusqu'à ce qu'il la
 // confirme ou la corrige (`cartonVerifie`). Une donnée datée, pas une règle :
 // rien d'autre ne lit cette fenêtre.
+// <fiche-a-verifier> — recopiée TELLE QUELLE dans l'extension (scripts/recopier-tampon-extension.cjs) : la modifier ICI.
 const PANNE_NUMEROS = { de: '2026-10-11T14:58:00.000Z', a: '2026-10-18T09:30:00.000Z' };
 // ⟦→ ecrans/Comptabilite.jsx #175⟧
 const ficheAVerifier = (f) => {
@@ -15443,6 +15464,7 @@ const ficheAVerifier = (f) => {
   if (f.manuelAt && String(f.manuelAt) > PANNE_NUMEROS.a) return false;
   return t >= PANNE_NUMEROS.de && t <= PANNE_NUMEROS.a;
 };
+// </fiche-a-verifier>
 const purgerCopiesNumeros = () => { ['vinted_nums_physiques', 'vrm_room_plan', 'vrm_local_plan'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); };
 // Annote un bordereau (PDF) en imprimant le NUMERO de la paire (en gros) et le
 // TITRE en bas de la premiere page, sur un bandeau blanc, puis declenche le
@@ -16468,7 +16490,7 @@ function VisionneusePdf() {
   const btn = { minHeight:44, padding:'0 16px', borderRadius:12, border:`1px solid ${C.border}`, background:'transparent', color:C.text, fontSize:15, fontWeight:600, cursor:'pointer', fontFamily:'inherit', textDecoration:'none', display:'inline-flex', alignItems:'center' };
   return createPortal(
     <div data-visionneuse-pdf={v.prep ? 'prep' : 'pret'} data-visionneuse-auto={v.auto ? (autoLancee === v.url ? 'lancee' : 'attend') : undefined} role="dialog" aria-modal="true" aria-label={v.titre || tr('popups.vis.bordereau')} onClick={fermer}
-      style={{ position:'fixed', inset:0, zIndex:9500, background:'rgba(0,0,0,.55)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
+      style={{ position:'fixed', inset:0, zIndex:19500, background:'rgba(0,0,0,.55)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
       <FermeAuRetour fermer={fermer}/>
       <div onClick={(e) => e.stopPropagation()} style={{ width:'min(980px,100%)', height:'min(92vh,100%)', background:C.card, color:C.text, border:`1px solid ${C.border}`, borderRadius:12, display:'flex', flexDirection:'column', overflow:'hidden' }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 12px', borderBottom:`1px solid ${C.border}`, flexWrap:'wrap' }}>
@@ -16500,31 +16522,14 @@ const NUM_A_VERIFIER_ANNULE = { toString: () => tr('popups.impr.annulee') };
 const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
   try {
     const fiches = load('vinted_annonce_numeros', {}) || {};
-    const cles = new Set((numeros || []).filter(Boolean).map((n) => cleNum(n)));
-    if (!cles.size) return true;
+    // (28 déc., lot tampon) LA règle (deux articles sous un N°, N° à vérifier) vit dans src/impression/numerosDouteux.js :
+    // l'extension l'appelle aussi avant de tamponner. Ici, seulement la question.
+    const nd = numerosDouteux({ fiches, numeros, cleNum, aVerifier: ficheAVerifier });
     // ⚠️ 20 octobre (« j'ai failli perdre 100 euros ») : DEUX fiches sous le même
     // numéro, c'est deux paires — tamponner ce numéro peut envoyer la mauvaise.
-    // ⚠️ 1er nov. (audit X5) : une paire REPUBLIÉE laisse DEUX fiches au même N°
-    // — celle de l'annonce supprimée et celle de la nouvelle, qui la reprend par
-    // `recreeDe` (une IDENTITÉ posée par VRM, `src/repriseNumero.js`). C'est UNE
-    // paire, un carton : la question sortait sur presque chaque colis republié,
-    // et serait cliquée sans lire le jour où elle est vraie. On compte les PAIRES
-    // (fiches reliées par `recreeDe`, de proche en proche), jamais les fiches.
-    const parCle = {};
-    for (const [id, f] of Object.entries(fiches)) { const k = f && cleNum(f.numero); if (k && cles.has(k)) (parCle[k] = parCle[k] || []).push({ id: String(id), f }); }
-    const pairesDe = (liste) => {
-      const chef = new Map(liste.map((x) => [x.id, x.id]));
-      const trouve = (a) => { while (chef.get(a) !== a) a = chef.get(a); return a; };
-      for (const x of liste) {
-        const de = x.f && x.f.recreeDe != null ? String(x.f.recreeDe) : '';
-        if (de && chef.has(de)) chef.set(trouve(x.id), trouve(de));
-      }
-      const groupes = new Map();
-      for (const x of liste) { const r = trouve(x.id); if (!groupes.has(r)) groupes.set(r, x.f); }
-      return [...groupes.values()];
-    };
-    for (const k of Object.keys(parCle)) parCle[k] = pairesDe(parCle[k]);
-    const doubles = Object.keys(parCle).filter((k) => parCle[k].length > 1);
+    // ⚠️ 1er nov. (audit X5) : une paire REPUBLIÉE laisse DEUX fiches au même N° (reliées par `recreeDe`) : UNE paire.
+    const parCle = Object.fromEntries(nd.doubles.map((d) => [d.cle, d.fiches]));
+    const doubles = nd.doubles.map((d) => d.cle);
     if (doubles.length) {
       if (sonde) { sonde.demande = true; return false; }
       const liste = doubles.slice(0, 3).map((k) => `N°${k} : ${parCle[k].slice(0, 3).map((f) => f.title || tr('popups.impr.unArticle')).join(' · ')}`).join('\n');
@@ -16536,15 +16541,9 @@ const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
       });
       if (!ok) return false;
     }
-    // La fiche d'une annonce REMPLACÉE par sa republication (même N°) ne se redit
-    // pas : la nouvelle porte la même paire (X5, ci-dessus).
-    const remplacees = new Set();
-    for (const f of Object.values(fiches)) { if (f && f.recreeDe != null && cles.has(cleNum(f.numero))) { const a = fiches[String(f.recreeDe)]; if (a && cleNum(a.numero) === cleNum(f.numero)) remplacees.add(String(f.recreeDe)); } }
-    // (7 déc., revue n° 52) Les fiches gardent leur IDENTIFIANT : « J'ai vérifié » se RETIENT sur elles.
-    const vivantesId = Object.entries(fiches).filter(([id]) => !remplacees.has(String(id)));
-    // (11 déc., décision de Julien) Plus de question « As-tu écrit le N° … là où l’article est rangé ? » avant d'imprimer : un N°
-    // changé (doublon réglé) ne fait plus écrire quoi que ce soit. Restent les deux garde-fous : deux fiches au même N°, « à vérifier ».
-    const doute = vivantesId.filter(([, f]) => f && cles.has(cleNum(f.numero)) && ficheAVerifier(f));
+    // La fiche d'une annonce REMPLACÉE par sa republication (même N°) ne se redit pas ; les fiches gardent leur IDENTIFIANT
+    // (« J'ai vérifié » se RETIENT sur elles). (11 déc.) Restent les deux garde-fous : deux fiches au même N°, « à vérifier ».
+    const doute = nd.doute;
     if (!doute.length) return true;
     if (sonde) { sonde.demande = true; return false; }
     const liste = doute.slice(0, 4).map(([, f]) => `N°${f.numero} · ${f.title || tr('popups.impr.unArticle')}`).join('\n');
@@ -16782,7 +16781,7 @@ function pushNotif(title, body, vers){
   try{
     if(typeof Notification!=='undefined' && Notification.permission==='granted'){
       // (5 nov.) En mode stream, la notification affichée suit la même règle que l'écran.
-      const n=new Notification(textePourStream(title), { body: textePourStream(body), icon:'/vrm-icon-v5-192.png', badge:'/vrm-icon-v5-192.png' });
+      const n=new Notification(textePourStream(title), { body: textePourStream(body), icon:'/vrm-icon-v6-192.png', badge:'/vrm-icon-v6-192.png' });
       if(vers) n.onclick=()=>{ try{ window.focus(); }catch(_){} try{ window.dispatchEvent(new CustomEvent('vrm:aller',{detail:vers})); }catch(_){} try{ n.close(); }catch(_){} };
       return true;
     }
@@ -16954,57 +16953,7 @@ const dateLocaleISO = () => { try { return (dateLocaleISO._f || (dateLocaleISO._
 // Le prix tapé, relu en centimes (« 12,5 » → « 12,50 ») : `prixAchatSaisi`,
 // importé de src/prixAuNumerotage.js — la même lecture pour toutes les saisies.
 const prixAchatHorsNombre = (b) => { const p = parseFloat(String(b && b.price != null ? b.price : '').replace(',', '.')); return isNaN(p) ? null : p; };
-// ⟦→ ecrans/Achats.jsx #5⟧
-// ── LE COÛT D'UNE VENTE, SANS OBLIGATION DE RELIER (écran Ventes) ───────────
-// Julien : « enregistrer un prix d'achat sans relier ». Le champ existait, mais
-// caché derrière « Modifier », et le seul geste visible était « Relier
-// l'achat » — qui exige un achat VINTED (une paire de brocante n'en a pas).
-// Les deux gestes sont maintenant côte à côte, visibles tant que le coût
-// manque : « Saisir le prix » écrit `saleOv[tx].buyPrice` — la MÊME écriture
-// que le champ de « Modifier », déjà lue par `effEntry` → `beneficePaire` (§11).
-// Un montant illisible n'est jamais enregistré : on le dit (§2.5, on ne devine pas).
-// (1er nov.) `recap` : dans le récapitulatif de la vente, à la place du montant
-// d'achat qui manque — un seul geste AMBRE « Saisir le prix d'achat » (§7 : un
-// geste à faire), « ou relier un achat » à côté, discret. Mêmes écritures.
-function CoutAchatVente({ onSaisir, onRelier, surLigne = false, recap = false, propose = null, onUtiliser = null }) {
-  const [edit, setEdit] = useState(false);
-  const [txt, setTxt] = useState('');
-  const [err, setErr] = useState('');
-  const valider = () => {
-    const p = prixAchatSaisi(txt);
-    if (p === undefined) { setEdit(false); setErr(''); return; }
-    if (p === null) { setErr(tr('ventes.montantEurosEx')); return; }
-    onSaisir(p); setEdit(false); setTxt(''); setErr('');
-  };
-  return (
-    <div data-cout-vente={surLigne ? 'ligne' : recap ? 'recap' : ''} className={recap ? 'vrm-cout-vente vrm-cout-recap' : 'vrm-cout-vente'} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-      <div className="vrm-cout-rangee" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        {recap ? null : <span className="vrm-cout-label" style={{ fontSize: 12, color: C.muted, flex: '0 0 auto' }}>{tr('ventes.coutAchat')}</span>}
-        {edit ? (
-          <form onSubmit={ev => { ev.preventDefault(); valider(); }} style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 200px', minWidth: 0 }}>
-            <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-              <input data-cout-vente-champ autoFocus value={txt} onChange={e => { setTxt(e.target.value); setErr(''); }} inputMode="decimal" enterKeyHint="done" placeholder={tr('ventes.prixPaye')} aria-label={tr('ventes.prixAchatArticle')}
-                onKeyDown={e => { if (e.key === 'Escape') { setEdit(false); setTxt(''); setErr(''); } }}
-                style={{ width: '100%', boxSizing: 'border-box', height: 44, border: `1px solid ${C.border}`, borderRadius: 12, padding: '0 28px 0 12px', fontSize: 17, background: C.card, color: C.text, outline: 'none', fontFamily: 'inherit' }} />
-              <span aria-hidden="true" style={{ position: 'absolute', right: 11, top: '50%', transform: 'translateY(-50%)', color: C.muted, pointerEvents: 'none' }}>€</span>
-            </div>
-            <Bouton type="submit" variante="primaire" data-cout-vente-ok>OK</Bouton>
-            {/* (16 nov., lot ventes-clair) Sur la ligne, « Relier un achat » vient avec la saisie (la puce seule reste discrète). */}
-            {surLigne && onRelier ? <Bouton variante="discret" icone="link" data-cout-vente-relier="" onClick={() => onRelier(false)} title={tr('ventes.choisirAchatVinted')}>{tr('ventes.puceRelier')}</Bouton> : null}
-          </form>
-        ) : (
-          <>
-            {propose && onUtiliser ? <Bouton variante="primaire" data-prix-propose={propose.centimes} data-prix-propose-par={propose.par} onClick={onUtiliser}>{trj('ventes.utiliser2', { texte: propose.texte })}</Bouton> : null}
-            <Bouton variante="secondaire" icone="pencil" className={recap ? 'vrm-geste-ambre' : undefined} data-cout-vente-saisir onClick={() => setEdit(true)} title={tr('ventes.taperPrixPaye')}>{recap ? tr('ventes.saisirPrixAchat') : surLigne ? tr('ventes.puceAchat') : 'Prix d’achat'}</Bouton>
-            {onRelier && !(surLigne && !(propose && onUtiliser)) && <Bouton variante={recap ? 'discret' : 'secondaire'} icone="link" data-cout-vente-relier data-cout-vente-autre={propose && onUtiliser ? '1' : undefined} onClick={() => onRelier(!!(propose && onUtiliser))} title={tr('ventes.choisirAchatVinted')}>{propose && onUtiliser ? tr('ventes.choisirAutreAchat') : recap ? tr('ventes.relierAchat') : surLigne ? tr('ventes.puceRelier') : tr('ventes.relierAchat2')}</Bouton>}
-          </>
-        )}
-      </div>
-      {propose && onUtiliser && !edit ? <div className="vrm-prix-propose-detail" data-prix-propose-detail="" style={{ fontSize: 12, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{propose.detail}</div> : null}
-      {err && <div role="alert" style={{ fontSize: 12, color: C.warn }}>{err}</div>}
-    </div>
-  );
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #19⟧
 // ⟦→ ecrans/Comptabilite.jsx #185⟧
 // La règle du bandeau, une fois (§11) : présente ET (muette OU plus vieille qu'attendu).
 const extEstEnRetard = (ext) => !!(ext && ext.on && (!ext.v || extEnRetard(ext.v)));
@@ -17542,6 +17491,7 @@ const ICON_PATHS = {
   copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>,
   doc: <><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></>,
   chat: <><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></>,
+  prise: <><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></>,   // (28 déc.) brancher Claude
   home: <><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></>,
   receipt: <><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></>,
   mail: <><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
@@ -17715,111 +17665,7 @@ function MicDictee({ onText, onDirect, onErreur, titre = 'Dicter', nu = false, c
       attrs={{ 'data-mic-dictee': '', 'data-micro-ecoute': ecoute ? '1' : '0', title: ecoute ? tr('commun.ecouteParlePuis') : titre }}/>
   );
 }
-// ── TRADUCTION DES MESSAGES (G35) ─────────────────────────────────────────────
-// Un acheteur écrit en anglais, en espagnol… (mesuré : « Trainers are in post »,
-// cf. la section IA). On traduit en français AVEC LE TRADUCTEUR INTÉGRÉ du
-// navigateur (API `Translator`/`LanguageDetector` de Chrome), SANS clé ni
-// serveur — ce que le navigateur fait SEUL (§2.9). Jamais sur SA clé, jamais
-// l'IA de réponse. Le bouton n'apparaît QUE si l'API existe (Safari, vieux
-// Chrome : rien — §2.7) et UNIQUEMENT sur le clic (pas de téléchargement de
-// modèle ni d'appel en rafale). On n'écrase pas le message : la traduction
-// s'ajoute dessous, et on DIT de quelle langue — jamais « traduit » sans dire
-// d'où, et un message déjà en français n'est pas « traduit » pour rien.
-// (21 nov., ext. 5.430) « Traduire » : src/TraduireLocal.jsx (langue reconnue, vers SA langue, sur l'appareil, textes par tr()).
-// ══════════════════════════════════════════════════════════════════════════════
-// MESSAGES EN VOLETS — LA COMPOSITION PARTAGÉE (1er nov.)
-// ══════════════════════════════════════════════════════════════════════════════
-// Julien a choisi la mise en page de Messages · Vinted (31 oct.) : liste · fil ·
-// fiche de la paire. Ces morceaux la portent pour les QUATRE sites (Vinted,
-// Leboncoin, eBay, Vestiaire) : une ligne de liste, l'en-tête du fil, une bulle,
-// les pastilles de réponses rapides, le champ (dictée du navigateur, §2.9),
-// la fiche de la paire, et le pied « on ne peut pas répondre d'ici ».
-// Rien de métier ici : AUCUN envoi, aucune règle d'identité. Chaque site garde
-// SES gestes (ceux qui existaient), et décide lui-même ce que la fiche dit —
-// toujours par identité (§5), sinon « Pas reliée ». Un site qui ne permet pas
-// de répondre depuis VRM pose `PiedSansEnvoi` : il le dit, il ne fait pas semblant.
-function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensible = false, compte, quand, couleurHeure, titre, num, etat, extrait, couleurExtrait, toi = false, apres = null, point = null, attrsExtrait, nouveau = null }) {   // (21 déc.) `nouveau` : { genre, id, t } ⇒ « Nouveau » (src/vu/Nouveaute.jsx)
-  const morceaux = [titre || null, num ? `N°${num}` : null].filter(Boolean);
-  return (
-    <button className={'vrm-inbox-row' + (actif ? ' is-current' : '') + (point ? ' is-nonlu' : '')} type="button" {...(attrs || {})} data-nonlu={point ? '1' : undefined} aria-label={ariaLabel} onClick={onClick} style={style}>
-      <span className="vrm-msg-av" style={{background:C.card2||C.bg}}>
-        {photo ? <PhotoVinted src={photo} alt="" loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',borderRadius:12}}/> : <span className={sensible ? 'vrm-msg-ini vrm-sensible' : 'vrm-msg-ini'} data-stream-type="acheteur" style={{color:C.muted}}>{String(nom || '').trim().charAt(0).toUpperCase() || '·'}</span>}
-      </span>
-      <span className="vrm-msg-body">
-        <span className="vrm-msg-l1">
-          {nouveau ? <MarqueNouveau {...nouveau}/> : null}
-          <span className="vrm-msg-name" title={sensible ? undefined : (typeof nom === 'string' ? nom : undefined)}>{sensible ? <span className="vrm-sensible" data-stream-type="acheteur">{nom}</span> : nom}</span>
-          <time className="vrm-msg-time" dateTime={quand ? new Date(quand).toISOString() : undefined} title={quand ? new Date(quand).toLocaleString(localeCourante(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : undefined} style={{color:couleurHeure||C.muted}}>{quand ? heureListe(quand) : ''}</time>
-        </span>
-        {/* (5 nov., chantier G, revue 2.23) Le COMPTE passe sur la ligne de la paire : sur la ligne du
-            pseudo il le coupait (« mathilde_sn… · bou… »). Le pseudo a toute la ligne, l'heure à droite. */}
-        {(morceaux.length > 0 || etat || compte) && (
-          <span className="vrm-msg-article vrm-msg-paire" data-conv-paire="">
-            {/* (31 oct., maquettes) « modèle · N° » : le N° vient de l'identité, jamais du titre. */}
-            {/* (9 nov., direction artistique 3) Le N° est son propre élément de la ligne : au téléphone
-                c'est le modèle qui se coupe (« Nike samba ta… · N°368 »), jamais le N°. Même texte, même ordre. */}
-            {morceaux.length > 0 && (() => { const iN = num ? morceaux.indexOf(`N°${num}`) : -1;
-              if (iN < 0) return <span className="vrm-msg-paire-t">{morceaux.join(' · ')}</span>;
-              const av = morceaux.slice(0, iN), ap = morceaux.slice(iN + 1);
-              return <>{av.length ? <span className="vrm-msg-paire-t">{av.join(' · ')}</span> : null}<b className="vrm-msg-paire-num" style={{color:C.text,fontWeight:600}}>{av.length ? '· ' : ''}{morceaux[iN]}</b>{ap.length ? <span className="vrm-msg-paire-t vrm-msg-paire-suite">{'· ' + ap.join(' · ')}</span> : null}</>; })()}
-            {compte && <span className="vrm-msg-acc" data-conv-compte-nom="" style={{color:C.muted}}>{morceaux.length ? '· ' : ''}{compte}</span>}
-            {etat && <span className="vrm-msg-etat" data-etat={etat.k} style={{color:C.muted,borderColor:C.border}}>{etat.t}</span>}
-          </span>
-        )}
-        <span className="vrm-msg-l2">
-          <span className="vrm-msg-extrait" {...(attrsExtrait || {})} style={{color:couleurExtrait||C.muted}}>{toi?<span className="vrm-msg-toi" style={{color:C.muted}}>{tr('messages.toi')} </span>:null}{extrait||''}</span>
-          {apres}
-          {/* (22 déc., nouveau-fin) « non lu » (`point`) = le nom et l'aperçu en GRAS, plus un point : le seul point de l'app est « Nouveau » (src/vu/nouveaute.js). */}
-          {point ? <span className="vrm-sr-seul" data-conv-nonlu-dit=""> · {tr('messages.nonLu')}</span> : null}
-        </span>
-      </span>
-    </button>
-  );
-}
-// Le cadre du fil : plein écran au téléphone (portail), volet du milieu sur ordinateur.
-function CadreFil({ etiquette, onFermer, refPanneau, attrs, children }) {
-  return (
-    <AvecCssConversationV4><ResponsiveChatPortal><div className="vrm-chat-overlay vrm-chat-inline">
-      <FermeAuRetour fermer={onFermer}/>
-      <div ref={refPanneau} className="vrm-chat-panel" role="dialog" aria-label={etiquette} aria-modal={telFil() ? 'true' : undefined} {...(attrs || {})} style={{display:'flex',flexDirection:'column',background:C.bg,overflow:'hidden'}}>{children}</div>
-    </div></ResponsiveChatPortal></AvecCssConversationV4>
-  );
-}
-function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = null, sousV4 = null, children }) {
-  return (
-    <div className="vrm-chat-head" style={{borderBottom:`1px solid ${C.border}`,background:C.card}} title={title}>
-      <button type="button" className="vrm-chat-back" aria-label={libelleFermer || tr('dv17.fermerConv')} onClick={onFermer} style={{color:C.accentTexte}}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
-      {/* (28 nov., messages-parfaits) La photo de profil de la personne (ronde, 36 px fixes), sinon son initiale — plus la bulle. */}
-      <React.Suspense fallback={<span className="vrm-chat-head-av" aria-hidden="true" style={{width:36,height:36,flex:'none',borderRadius:'50%',display:'inline-block'}}/>}>
-        <AvatarPersonne photo={photo} nom={typeof nom === 'string' ? nom : ''} taille={36} Photo={PhotoVinted} sensible={sensible} className="vrm-chat-head-av" attrs={{ 'data-fil-avatar': photo ? 'photo' : 'initiale' }}/>
-      </React.Suspense>
-      <div className="vrm-chat-head-t">
-        <div className="vrm-chat-head-n" style={{color:C.text}}>{sensible ? <span className="vrm-sensible" data-stream-type="acheteur">{nom}</span> : nom}</div>
-        {/* (revue) Le compte a sa propre place, jamais coupé : sur téléphone le
-            titre de la paire se coupe, le nom du compte reste lisible. */}
-        <div className="vrm-chat-head-s" style={{color:C.muted}}>{titre&&<span className="vrm-chat-head-titre">{titre}</span>}{titre&&compte&&<span aria-hidden="true" className="vrm-chat-head-sep"> · </span>}{compte&&<span className="vrm-chat-head-compte" data-fil-compte="">{compte}</span>}</div>
-        {/* (9 déc., v4 maquette 20) Au téléphone, sous le nom : la note de l'acheteur (« ★ 4,9 · 132 ») ; la paire et le compte sont dans la carte. */}
-        {sousV4 ? <div className="vrm-chat-head-v4" data-fil-tete-v4="">{sousV4}</div> : null}
-      </div>
-      {children}
-    </div>
-  );
-}
-// Une bulle : lui = encre pleine, l'autre = surface ; l'heure DANS la bulle.
-// `qui` est dit aux lecteurs d'écran (« Toi », « L'autre personne »), jamais un nom
-// que le site ne donne pas.
-function BulleConv({ moi, qui, texte, quand, avecDate = false, attrs, apres = null, traduire = '' }) {
-  const d = quand ? new Date(quand) : null; const ok = d && isFinite(d.getTime());
-  return (
-    <div className={moi?'vrm-bulle-l vrm-bulle-moi':'vrm-bulle-l'} {...(attrs || {})}>
-      <div className="vrm-bulle" data-bulle={moi?'moi':'acheteur'} style={moi?{background:C.text,color:C.bg}:{background:C.card2||C.card,color:C.text}}>{qui?<span className="vrm-sr">{qui} : </span>:null}<span className="vrm-bulle-t">{texteSansBalises(texte)}</span>{ok && <time className="vrm-bulle-h" dateTime={d.toISOString()}>{avecDate ? heureMessage(d.getTime()) : d.toLocaleTimeString(localeCourante(),{hour:'2-digit',minute:'2-digit'})}</time>}</div>
-      {apres}
-      {!moi && traduire ? <div className="vrm-bulle-pied"><BoutonTraduire texte={traduire}/></div> : null}
-    </div>
-  );
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #20⟧
 // SES réponses rapides (éditables dans « Réponses rapides », `vinted_quick_replies`) :
 // les MÊMES sur les quatre sites. Un tap REMPLIT le champ, rien ne part.
 const listeRapides = (q) => (q && q.length ? q.map(t=>({e:'',t})) : QUICK_REPLIES);
@@ -17829,77 +17675,7 @@ const listeRapides = (q) => (q && q.length ? q.map(t=>({e:'',t})) : QUICK_REPLIE
 const REPONSE_DISPONIBLE = /disponible|\bdispo\b|available|disponibile|verfügbar/i;   // (7 déc.) les réponses par défaut traduites aussi
 const rapidesDuFil = (liste, partie) => (partie ? (liste || []).filter((q) => !REPONSE_DISPONIBLE.test(String(q && q.t || ''))) : liste);
 const reponsesRapidesPartagees = () => { let q = null; try { q = load('vinted_quick_replies', null); } catch (_) {} return listeRapides(Array.isArray(q) && q.length ? q.filter(t => typeof t === 'string' && t.trim()) : reponsesParDefaut()); };
-// (11 nov., demande de Julien : « plus naturel et simple ») UNE seule entrée pour les réponses
-// rapides : cette rangée, qui défile au doigt, au texte lisible (coupé par la largeur, plus à
-// 24 signes) ; le crayon au bout ouvre leur réglage (`onModifier`). La barre « Réponses
-// rapides » posée sous la liste (le doublon) n'existe plus.
-function RapidesConv({ liste, onChoisir, desactive = false, style, onModifier = null }) {
-  return (
-    <div className="vrm-chat-rapides" data-rapides-rangee="" role="group" aria-label={tr('rr.app.titre')} style={style}>
-      {liste.map((q,i)=>(
-        <button key={i} type="button" className="vrm-chat-rapide" data-reponse-rapide={i} disabled={desactive} onClick={()=>onChoisir(q.t)} title={q.t}>
-          {q.t.length>60?q.t.slice(0,60)+'…':q.t}
-        </button>
-      ))}
-      {onModifier && <button type="button" className="vrm-chat-rapide vrm-chat-rapides-modifier" data-rapides-modifier="" aria-label={tr('td.modifierMesReponsesRapides')} title={tr('td.modifierMesReponsesRapides')} onClick={onModifier}><Icon name="pencil" size={15}/></button>}
-    </div>
-  );
-}
-function ComposeConv({ valeur, onChange, onEnvoyer, desactive = false, placeholder = 'Écris ta réponse…', etiquette = 'Réponse à la conversation', libelleEnvoyer = 'Envoyer', entreeEnvoie = false, envoiBloque = false, enCours = false, attrsChamp, attrsEnvoyer, site = 'vinted' }) {
-  // (12 nov., sécurité des comptes) Un mot qui fait bannir (src/messageSur.js) : dit en
-  // ambre PENDANT la saisie, puis la feuille « Envoyer quand même » avant de partir.
-  const risques = risquesMessage(valeur, site);
-  const envoyerSur = async () => { if (risques.length && !(await verifierMessageAvantEnvoi(valeur, site))) return; onEnvoyer(); };
-  // (1er nov., finition) Un Envoyer grisé dit POURQUOI (infobulle) : champ vide,
-  // envoi en cours, ou la raison déjà écrite au-dessus du champ. Le libellé
-  // lu par les lecteurs d'écran reste « Envoyer ».
-  const raisonBloque = !envoiBloque ? libelleEnvoyer : enCours ? 'Envoi en cours…' : !String(valeur || '').trim() ? 'Écris d’abord ta réponse' : 'Envoi impossible ici pour le moment — la raison est écrite au-dessus';
-  return (<>
-    {risques.length > 0 && <p className="vrm-message-risque" role="status" data-message-risque={risques.map((r) => r.code).join(' ')} style={{margin:'0 0 6px',fontSize:13,lineHeight:1.4,fontWeight:600,color:C.warn}}>{risques[0].texte} · {phraseRisqueMessage(site)}</p>}
-    <div className="vrm-chat-compose">
-      <textarea aria-label={etiquette} disabled={desactive} value={valeur} onChange={e=>onChange(e.target.value)} rows={1} placeholder={placeholder} onKeyDown={entreeEnvoie ? (e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); envoyerSur(); } }) : undefined} style={{color:C.text}} {...(attrsChamp || {})}/>
-      {/* (31 oct.) La dictée : la reconnaissance vocale DU NAVIGATEUR
-          (`MicDictee`, déjà celle de la recherche) — aucune IA, aucune
-          clé (§2.9). Elle AJOUTE au champ ; rien ne part sans « Envoyer ». */}
-      {!desactive && <MicDictee titre={tr('td.t.dicterLaReponse')} onText={(t)=>onChange((valeur&&valeur.trim()?valeur.replace(/\s*$/,' '):'')+t)}/>}
-      <button type="button" className="vrm-chat-send" aria-label={enCours?'Envoi en cours':libelleEnvoyer} title={raisonBloque} data-envoi-bloque={envoiBloque?'':undefined} onClick={envoyerSur} disabled={envoiBloque} {...(attrsEnvoyer || {})}><Icon name={enCours?'sync':'send'} size={19}/></button>
-    </div>
-  </>);
-}
-// Le pied d'un fil où VRM NE PEUT PAS répondre : la raison, puis le seul geste qui marche.
-function PiedSansEnvoi({ raison, lien, texteLien, attrs, children }) {
-  return (
-    <div className="vrm-chat-foot" data-pied-envoi="impossible" {...(attrs || {})} style={{borderTop:`1px solid ${C.border}`,background:C.card}}>
-      <p className="vrm-chat-pied-raison" style={{margin:'0 0 10px',fontSize:13,lineHeight:1.5,color:C.muted}}>{raison}</p>
-      {children}
-      {lien && <a className="vrm-chat-vinted" data-pied-ouvrir="" href={lien} target="_blank" rel="noreferrer" style={{background:C.accent,color:C.onAccent||'#fff'}}>{texteLien}</a>}
-    </div>
-  );
-}
-// LA FICHE DE LA PAIRE (volet de droite, ordinateur ≥ 1024 px). `fc` est déjà
-// RELIÉE par identité par le site qui l'appelle ; sans elle : « Pas reliée » et
-// la raison du site. Lecture seule : aucun geste ici.
-function FicheConvVolet({ etat, fc, raison, site }) {
-  const a = { className: 'vrm-msg-fiche', 'aria-label': 'Fiche de l’article', 'data-fiche-site': site || undefined };
-  // (11 nov., Julien : pas de grand vide) Sans conversation ouverte, pas de volet : la fiche arrive AVEC le fil.
-  if (etat === 'aucune') return null;
-  if (etat === 'attente') return <aside {...a} data-fiche-conv="attente"/>;
-  if (!fc) return (
-    <aside {...a} data-fiche-conv="non-reliee">
-      <div className="vrm-msg-fiche-ph"><Icon name="image" size={36}/></div>
-      <p className="vrm-msg-fiche-vide"><b>Pas reliée à une annonce.</b> {raison}</p>
-    </aside>);
-  return (
-    <aside {...a} data-fiche-conv="reliee" data-fiche-item={fc.item != null ? String(fc.item) : undefined} data-fiche-num={fc.num||undefined}>
-      <div className="vrm-msg-fiche-ph">{fc.photo?<PhotoVinted src={fc.photo} alt="" loading="lazy"/>:<Icon name="image" size={36}/>}</div>
-      {fc.titre&&<div className="vrm-msg-fiche-t" data-fiche-titre="">{fc.titre}{fc.taille?` · ${fc.taille}`:''}</div>}
-      <div className="vrm-msg-fiche-s">{(fc.sous||[]).filter(Boolean).join(' · ')}</div>
-      {/* (5 nov., chantier G) La pastille N° commune (`Numero`) : plus la pastille blanche en sombre. */}
-      {fc.num&&<Numero n={fc.num} taille="grand" className="vrm-msg-fiche-num"/>}
-      {(fc.blocs||[]).filter(x=>x&&x.val).map(x=><div key={x.cle} className="vrm-msg-fiche-bloc" {...{['data-fiche-'+x.cle]:''}}><small>{x.lib}</small><b>{x.val}</b></div>)}
-      {fc.lien&&fc.lien.href&&<a className="vrm-msg-fiche-lien" href={fc.lien.href} target="_blank" rel="noreferrer">{fc.lien.texte}</a>}
-    </aside>);
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #21⟧
 // La place d'un N° dans « Mes meubles » (par `cleNum`), écrite comme dans la fiche Vinted.
 const rangementDuNum = (num) => { if (!num) return null; try { const o = ouDansMeubles(num); if (o) return `${o.meuble.name || 'Meuble'} · ${o.libelle}`; } catch (_) {} return null; };
 // ⟦→ ecrans/Plateformes.jsx #8⟧
@@ -18076,7 +17852,7 @@ function titreEcran(tab) {
   if (tab === 'semaine') return tr('ecran.semaine');
   if (tab === 'menu') return nomDuMenu();
   if (tab === 'connexions') return tr('cnx.titre');
-  if (tab === 'ia') return tr('iaJ.titre');   // (27 déc.) tout ce que l'IA a fait
+  if (tab === 'ia') return tr('iaC.nom');   // (27 déc.) tout ce que l'IA a fait
   if (tab === 'premierspas') return tr('pp.titre');
   if (tab === 'administration') return tr('adm.titre');   // (22 déc., admin-visible)
   if (tab === 'messites') return tr('ms.titre');   // (17 déc., brancher-sites)   // (15 déc., premier-jour)   // (24 nov.) Paramètres → Connexions de l'extension
@@ -18211,55 +17987,7 @@ function useEtatEmailsComptes(comptes, actif = true) {
   }), [comptes, reception, ventes, ko, bloquesCB]);
 }
 const dateCourteFr = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); };
-// Ce que dit un compte muet, sur sa ligne : la PREUVE (ses ventes sans email),
-// jamais une supposition sur la cause.
-const phraseCompteMuet = (l) => l.jamais
-  ? `aucun e-mail de Vinted n’est jamais arrivé — ${l.nSansEmail} vente${l.nSansEmail > 1 ? 's' : ''} depuis le ${dateCourteFr(l.premiereSansEmail)}, aucune n’a eu son e-mail`
-  : `plus aucun e-mail depuis le ${dateCourteFr(l.depuis)} — ${l.nSansEmail} vente${l.nSansEmail > 1 ? 's' : ''} depuis, sans leur e-mail`;
-// ⟦→ ecrans/Comptabilite.jsx #197⟧
-// Le bloc : qui, depuis quand, ce que ça coûte (une fois), et LE geste (une fois).
-// ⚠️ « Masquer mon adresse » n'est PAS la cause prouvée (deux comptes à adresse
-//    Apple recevaient très bien leurs emails, relecture du 11 octobre) : c'est
-//    UNE vérification de plus, dite seulement pour les comptes concernés. La
-//    première vérification est celle des notifications email de Vinted.
-function BlocComptesMuets({ muets }) {
-  if (!muets || !muets.length) return null;
-  const n = muets.length;
-  const apple = muets.filter((l) => l.relaisApple);
-  const tousApple = apple.length === n;
-  return (
-    <div data-comptes-muets={n} style={{border:`1px solid ${C.warn}`,borderLeft:`3px solid ${C.warn}`,background:`${C.warn}10`,borderRadius:12,padding:'9px 11px'}}>
-      <div style={{fontSize:13,fontWeight:700,color:C.text}}>
-        {n} compte{n>1?'s':''} Vinted n’envoie{n>1?'nt':''} aucun e-mail à VRM
-      </div>
-      <div style={{display:'flex',flexDirection:'column',gap:3,marginTop:5}}>
-        {muets.map((l) => (
-          <div key={l.uid} data-compte-muet={l.login} style={{fontSize:12,color:C.muted,lineHeight:1.45}}>
-            <b style={{color:C.text}}>{l.login}</b> — {phraseCompteMuet(l)}{l.relaisApple && !tousApple ? ' (adresse « Masquer mon adresse » d’Apple)' : ''}.
-          </div>
-        ))}
-      </div>
-      {/* ⚠️ REVUE DU 11 OCTOBRE : ce qui est PROUVÉ, pas plus. « Leurs codes de
-          retrait n'arrivent pas » n'était pas prouvé (ils viennent des
-          transporteurs, côté achats), et la phrase parlait au pluriel pour un
-          seul compte.
-          ⚠️ (22 oct.) « Pas de rappel du matin pour leurs colis » est devenu
-          FAUX : le rappel du matin compte maintenant toutes les ventes à
-          expédier (la liste du soir). Ce qui reste vrai et prouvé : sans
-          l'email du bordereau, la date limite de leurs colis est ESTIMÉE (vente
-          + 7 jours, sans l'heure — 90 bordereaux sur 205 disent « avant 10 h »). */}
-      <div style={{fontSize:12,color:C.muted,marginTop:6,lineHeight:1.45}} data-effet-muets>
-        Sans e-mail&nbsp;: <b style={{color:C.text}}>date limite estimée</b> (vente + 7 j), pas d’alerte sur ton téléphone. <Pourquoi>{n>1?'Leurs':'Ses'} ventes s’affichent bien (l’extension les capte), mais {n>1?'leurs':'ses'} bordereaux n’arrivent pas par e-mail&nbsp;: la date limite de {n>1?'leurs':'ses'} colis est estimée (vente + 7 jours, sans l’heure), et ton téléphone ne sonne ni pour {n>1?'leurs':'ses'} ventes ni pour {n>1?'leurs':'ses'} messages.</Pourquoi>
-      </div>
-      <div style={{fontSize:12,color:C.text,marginTop:6,lineHeight:1.5}} data-geste-muets>
-        <b>Pour {n>1?'chacun':'ce compte'}&nbsp;:</b> 1. sur Vinted, connecté sur {n>1?'ce compte':muets[0].login}&nbsp;: <b>Paramètres → Notifications</b>, active les e-mails (messages, offres, ventes).
-        {' '}2. {tousApple
-          ? <>{n>1?'Leur':'Son'} adresse est une adresse « Masquer mon adresse » d’Apple&nbsp;: sur l’iPhone, <b>Réglages → ton nom → Connexion et sécurité → Se connecter avec Apple → Vinted → Transférer à</b>, choisis la boîte reliée à VRM.</>
-          : <>Vérifie que sa boîte fait suivre les e-mails de Vinted vers celle reliée à VRM{apple.length ? <> — pour {apple.map((l) => l.login).join(', ')} (adresse « Masquer mon adresse » d’Apple)&nbsp;: sur l’iPhone, <b>Réglages → ton nom → Connexion et sécurité → Se connecter avec Apple → Vinted → Transférer à</b></> : null}.</>}
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #22⟧
 // ⟦→ ecrans/Comptabilite.jsx #198⟧
 // (29 oct.) LE CALENDRIER « COMME AIRBNB » — Julien : « pour le filtre des
 // périodes je veux que ce soit mieux, un calendrier comme avec Airbnb ». Le
@@ -19218,6 +18946,8 @@ function Toaster() {
       if (vv) { vv.removeEventListener('resize', clavier); vv.removeEventListener('scroll', clavier); }
     };
   }, []);
+  // (27 déc., src/baseDouce.js) La base peine : dit UNE fois par ouverture ; ce qui est à l'écran reste, les lectures s'espacent seules.
+  React.useEffect(() => { let dit = false; const f = (e) => { if (dit || !(e && e.detail && e.detail.lente)) return; dit = true; toast(tr('base.lente'), 'info'); }; window.addEventListener('vrm:base-lente', f); try { if (window.__vrmBaseDouce && window.__vrmBaseDouce.etat().lente) f({ detail: { lente: true } }); } catch (_) {} return () => window.removeEventListener('vrm:base-lente', f); }, []);
   // (23 nov.) Un message court demandé par un module sans accès à `toast` (et par les bancs) : `vrm:toast` { texte }.
   React.useEffect(() => { const f = (e) => { const t = e && e.detail && e.detail.texte; const ton = e && e.detail && ['ok','err','info'].includes(e.detail.ton) ? e.detail.ton : undefined; if (typeof t === 'string' && t.trim() && t.length <= 300) toast(t, ton); }; window.addEventListener('vrm:toast', f); return () => window.removeEventListener('vrm:toast', f); }, []);
   // (19 nov., fiche directe) Une fiche ouverte pose sa zone (src/natif/zoneMessages.js) : la pile s'y range DANS le flux, en
@@ -19295,6 +19025,35 @@ const NAV_LARGEUR = 236;   // (31 oct., Vitrine) colonne blanche avec les libell
 // (31 oct.) Ouvrir une entrée de navigation : son écran, et la vue qu'elle
 // demande (Republier, Favoris…). L'écran déjà ouvert l'apprend par
 // l'évènement `vrm:vue` ; un écran qui monte la lit dans DEMANDE_VUE.
+// ── (27 déc., fluidité — Julien : « j'appuie sur des boutons, il se passe rien », « ça fait que recharger ») L'IMAGE D'ABORD, L'ÉCRAN ENSUITE,
+// POUR TOUTES LES BARRES. La barre à deux niveaux (23 déc.) et la colonne de l'ordinateur appelaient `setTab` DANS le toucher : l'écran entier
+// était calculé avant la moindre image (mesuré, vraies données : 2 à 8 s entre le toucher et la réponse), et comme rien ne disait « simple
+// changement d'onglet », un écran gardé (src/ecransGardes.jsx) n'était JAMAIS repris : tout repartait de zéro à chaque onglet.
+// `demanderEcran(tab, faire)` : l'onglet s'allume (peint), puis l'écran est demandé en tâche interruptible (`startTransition`) ; un second
+// toucher remplace le premier ; un filet rejoue la demande d'un bloc si elle n'a pas abouti en 1,5 s (la même règle qu'`allerA`, BottomBar).
+// Déjà sur cet écran (Messages ↔ Favoris) : la zone est posée juste après l'image, d'un bloc.
+const NAV_TACHE = { jeton: 0, filet: 0, montre: '' };
+function apresLImage(faire) {
+  let fait = false; const partir = () => { if (!fait) { fait = true; faire(); } };
+  try { requestAnimationFrame(() => setTimeout(partir, 0)); } catch (_) { partir(); return; }
+  // Une image en retard n'est pas une image qui ne viendra pas : l'écran ne passe devant elle qu'onglet caché, ou après 700 ms.
+  setTimeout(() => { let cache = false; try { cache = document.hidden; } catch (_) {} if (cache) partir(); else setTimeout(partir, 580); }, 120);
+}
+function demanderEcran(tab, faire) {
+  const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet);
+  noterNavigationSimple(tab);
+  // (29 déc., barre-achats A9) L'ENTRÉE D'HISTORIQUE EST POSÉE AU TOUCHER, pas au rendu : l'écran arrive après l'image (jusqu'à 700 ms) puis en
+  // tâche interruptible ; un « retour » touché entre-temps retombait sur l'écran d'avant SANS entrée à retirer, puis l'écran demandé
+  // s'ouvrait quand même (E-mails ouvert du Menu, retour ⇒ toujours E-mails). La coque empile ICI (`entreeTot`) ; le retour annule la demande.
+  try { if (NAV_TACHE.entreeTot) NAV_TACHE.entreeTot(tab); } catch (_) {}
+  apresLImage(() => {
+    if (NAV_TACHE.jeton !== jeton) return;
+    noterNavigationSimple(tab);
+    if (!NAV_TACHE.montre || NAV_TACHE.montre === tab) { faire(); return; }
+    React.startTransition(faire);
+    NAV_TACHE.filet = setTimeout(() => { if (NAV_TACHE.jeton === jeton && NAV_TACHE.montre !== tab && !window.__vrmSansSecours) { noterSuspens('secours', tab); noterNavigationSimple(tab); try { flushSync(faire); } catch (_) { faire(); } } }, 1500);
+  });
+}
 function ouvrirEntree(t, setTab) {
   // (31 oct., soir) Une entrée « Plateformes » mène à l'endroit que son compteur
   // promet (Leboncoin : le bloc « à retirer de Leboncoin »), comme la cloche.
@@ -19305,7 +19064,7 @@ function ouvrirEntree(t, setTab) {
   }
   // (8 nov.) Une entrée SANS demande est un simple changement d'écran : un écran gardé
   // revient tel quel (src/ecransGardes.jsx). Avec une demande, il est remonté (il la lit au montage).
-  if (!t.vue && typeof t.avant !== 'function') noterNavigationSimple(t.id);
+  if (!t.vue && typeof t.avant !== 'function') { demanderEcran(t.id, () => setTab(t.id)); return; }
   setTab(t.id);
 }
 // L'entrée est-elle « l'écran où l'on est » ? Une entrée qui ouvre une VUE d'un
@@ -19700,8 +19459,7 @@ const entreeOnglet = (id) => {
 // Ouvrir une place de la barre (ou sa tuile dans « Plus ») : le même chemin que la barre d'aujourd'hui.
 // (23 déc.) Un SITE ouvre SON espace (le dernier onglet ouvert), d'où qu'on le touche (Menu « Sites », colonne) — jamais l'écran d'avant.
 const ouvrirOnglet = (id, setTab) => { const t = entreeOnglet(id); if (!t || !setTab) return; revenirSurOnglet(); if (t.site) { noterNavigationSimple(t.id); if (NAV_ESPACE.aller) allerEspace(t.site, ''); else setTab(t.id); } else ouvrirEntree(t, setTab); };
-// (23 déc., navigation « comme Boursorama ») « Modifier les onglets » ouvre « Modifier la barre » du NIVEAU 1 (SA barre, `vrm_barres`).
-const ouvrirModifierOnglets = () => { try { window.dispatchEvent(new CustomEvent('vrm:barre-modifier', { detail: { barre: 'n1' } })); } catch (_) {} };
+// ⟦→ ecrans/EcransRares.jsx #6⟧
 // ⚠️ (14 déc., barre-laterale) UNE LIGNE DU MENU DU COMPTE (colonne de l'ordinateur) : icône 20 · libellé · coche quand l'outil
 // est allumé (`coche` défini ⇒ `menuitemcheckbox`). `ferme` : le menu se referme au clic (une destination, un geste qui ouvre
 // une feuille) ; un interrupteur le laisse ouvert (on voit la coche changer).
@@ -19788,7 +19546,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const proprioLat = useEstProprietaire();   // (22 déc., admin-visible) « Administration » dans les Outils de la colonne
   // (24 déc., audit train 7 I7) Les groupes « Sites » et « Arrive bientôt » étaient une rangée de logos SANS nom (le « V » de Vinted
   // nu à côté de la tuile eBay) : ils sont maintenant des entrées nommées, logo + nom, comme le reste de la colonne.
-  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, idsN1: idsNiveau1(), proprio: proprioLat }).map((g) => ({ titre: g.titre, rangee: false, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
+  const nPubLat = useNbPublications();   // (27 déc.) ses publications en attente
+  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, idsN1: idsNiveau1(), proprio: proprioLat, nPub: nPubLat }).map((g) => ({ titre: g.titre, rangee: false, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
   // ⚠️ (14 déc., barre-laterale — plan validé par Julien) LA CARTE DU COMPTE OUVRE UN MENU (avant : Paramètres directement, et
   // quatre icônes muettes dessous). Le menu porte, NOMMÉS : Mes comptes · Brancher VRM · Paramètres · Communauté (· Parrainage) ·
   // Aide, puis les outils (Scanner, Mode stream / Cacher les montants, Mode présentation). Deux clics au plus pour chacun.
@@ -19982,7 +19741,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   const allerMenu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
   const retourMenu = () => {
     if (precedent.current.avant === 'menu' && window.history.state && window.history.state.vrmTab === tab) {
-      try { window.history.back(); setTimeout(() => { const s = window.history.state || {}; if (s.vrmTab !== 'menu') allerMenu(); }, 350); return; } catch (_) {}
+      try { window.history.back(); secoursDuRetour(() => { const s = window.history.state || {}; if (s.vrmTab !== 'menu') allerMenu(); }); return; } catch (_) {}
     }
     allerMenu();
   };
@@ -20027,7 +19786,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     // L'écran a été EMPILÉ (hors de la barre : src/navHistorique.js) ⇒ le retour du système ; sinon (remplacé) ⇒ l'écran d'avant.
     const empile = !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsBarreN1().includes(groupeBarre(tab, BAR_GROUPE));
     if (avantV4 && empile && window.history.state && window.history.state.vrmTab === tab) {
-      try { window.history.back(); setTimeout(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }, 350); return; } catch (_) {}
+      try { window.history.back(); secoursDuRetour(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }); return; } catch (_) {}
     }
     revenirSurOnglet(); if (setTab) setTab(origineV4);
   };
@@ -20100,13 +19859,13 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       // (17 déc., achats-comptes) Achats : sa feuille (et le choix « Comptes » qu'elle porte) est rendue par la coque et existe dès
       // l'ouverture ; touché AVANT que la vitrine du téléphone soit montée (lecture en cours), le « ⋯ » menait au Menu.
       if (!pris && ongletV4 === 'achats') { try { const b = document.querySelector('[data-ach-plus]'); if (b) { b.click(); pris = true; } } catch (_) {} }
-      // (27 déc.) Argent : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
+      // (27 déc.) Argent (et Ventes) : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
       // le geste à l'écran jusqu'à ce qu'il le prenne, 3 s au plus ; sinon le Menu, comme avant.
       const menu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
-      if (!pris && ongletV4 === 'argent' && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
+      if (!pris && (ongletV4 === 'argent' || ongletV4 === 'ventes') && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
         const fin = Date.now() + 3000, chemin = window.location.href; let n = 0;
         const t = setInterval(() => { n += 1; if (window.location.href !== chemin) { clearInterval(t); return; }
-          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
+          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ongletV4 } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
           if (p2) clearInterval(t); else if (n >= 20 || Date.now() > fin) { clearInterval(t); menu(); } }, 150);
         return;
       }
@@ -20154,7 +19913,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         navigation (Comptes, Réglages, Menu), pas ces gestes : sans ce rond, le prix mini et les actions en lot étaient injoignables au
         téléphone dans l'espace Vinted (banc prix-mini-en-ligne, 12 rouges au 390). Annonces PREND toujours `vrm:v4-plus` (le repli vers le
         Menu ne se déclenche pas). L'espace eBay (ongletV4 'ebay') garde zéro rond (navigation-sites E7). */}
-    {ongletV4 === 'annonces' || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
+    {/* ⚠️ (27 déc., banc tout-imprimer) Même exception pour VENTES et ACHATS dans l'espace Vinted : leur feuille (Choisir les bordereaux, Imprimante,
+        Exporter, Carte de remerciement, Relier en série · Comptes, Trier…) n'avait plus AUCUNE porte au téléphone. L'espace eBay reste sans rond (E7). */}
+    {/* (28 déc., v18-visuel2) Et PENDANT l'attente de l'espace (sites pas encore lus) : la tête de l'espace Vinted, le cas le plus courant (le « ⋯ »
+        arrivait après la loupe, qui glissait de 44 px) — la même que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `e`). */}
+    {ongletV4 === 'annonces' || ((ongletV4 === 'ventes' || ongletV4 === 'achats') && enEspace && (attenteEsp || (lireEspacePage().espace && lireEspacePage().espace.site !== 'ebay'))) || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
         Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent
@@ -20230,7 +19993,7 @@ const ouvrirCentreNotifs = () => { try { window.dispatchEvent(new Event('vrm:cen
 const ONGLETS_RETOUCHE = new Set(['journee', 'annonces', 'ventes', 'achats', 'compta']);
 // (23 déc.) Les sites dont le bouton reste visible « Arrive bientôt » quand ils sont fermés à ce compte (décision de Julien).
 const SITES_BIENTOT_MENU = Object.freeze(['leboncoin', 'vestiaire']);
-function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, idsN1 = [], proprio = false }) {
+function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, idsN1 = [], proprio = false, nPub = null }) {
   const vus = new Set(groupesVisibles(sites, () => true, ordi).flatMap((g) => g.items.map((t) => t.id)));
   const actif = (cle) => cle === tab || (cle === 'compta' && tab === 'dashboard');
   const tuile = (id, extra = {}) => { const t = ENTREE_NAV(id); if (!t) return null; const v = badges ? badges[cleEntree(t)] : undefined;
@@ -20337,7 +20100,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   const administration = proprio === true ? { cle: 'administration', libelle: tr(ordi ? 'adm.titre' : 'adm.menu'),   /* une tuile du téléphone : un mot court, sans coupure */ icone: <Icon name="key" size={taille}/>, actif: tab === 'administration',
     onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('administration'); }, attrs: { 'data-n-plus-entree': 'administration', 'data-nav-entree': 'administration', 'data-admin-menu': '' } } : null;
   // (27 déc.) « Ce que l'IA a fait » : à côté des Automatismes, au téléphone comme à l'ordinateur (src/ia/JournalIA.jsx).
-  const journalIa = { cle: 'ia', libelle: tr(ordi ? 'iaJ.titre' : 'iaJ.court'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
+  const journalIa = { cle: 'ia', libelle: tr('iaC.nom'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
+  // (27 déc., publications) « Publications en attente » et leur nombre (pas su ⇒ rien d'écrit).
+  const publications = { cle: 'publications', libelle: tr('pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
   if (!ordi) {
     const ext = tuile('extension'), dist = tuile('adistance');
     // ⚠️ (12 déc., studio-ouverture) « Photos » du Menu = le geste « Photos » du « + » (maquette 23 : « Photos ici ») : il ouvre LE
@@ -20346,7 +20111,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     // et le studio n'avait AUCUNE entrée à 390. La feuille reste joignable (Annonces → « ⋯ » → Préparer photos). Banc studio-photo.
     const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
     const v4 = [
-      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
+      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, publications, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa,
         ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
@@ -20377,7 +20142,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
   const reste = [
     // (24 déc.) Messages (tous sites) n'est plus en tête de la colonne (décision « rien de mélangé dans la barre ») : il est ici, à l'ordinateur aussi.
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [tuile('messages'), vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails')].filter(Boolean) },
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [tuile('messages'), publications, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails')].filter(Boolean) },
     // (21 déc., après la fusion de main) « Scanner colis » reste au MENU du téléphone ; à l'ordinateur la barre du haut, Ventes et Achats
     // portent déjà LE scanner (aucun doublon, §7), et l'entrée de plus faisait déborder la colonne à 900 px (banc navigation-tache J).
     // (22 déc., banc onglets-v3) À l'ordinateur, « Administration » ferme les Outils : la réponse « propriétaire » arrive après le
@@ -20398,84 +20163,14 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
 // rapides (cacher les montants, mode stream) et l'état de la synchronisation. Tout ce qu'il y avait dans « Plus » y est,
 // sauf ce qui est déjà dans la barre et l'en-tête (les cinq onglets, la bulle Messages) ou dans Paramètres (Tout va bien ?, Mon profil, État des actions).
 // (13 déc., revue navigation) Le Menu porte la barre du bas seulement quand SA barre a « Plus » (le Menu est alors l'onglet « Plus »).
-function BarreCoqueMenu() { return null; }   // (24 déc.) le Menu n'est jamais une place de la barre (plus de « Plus ») : pas de barre sous lui
-function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null }) {
-  useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
-  const aboMenu = useAbonnementLu();   // (22 déc., audit légal) « Résilier mon abonnement » à un abonnement vivant seul
-  const nbNotifsMenu = useNbNotifsNonLues();   // (23 déc.) la rangée « Notifications · N » en tête
-  const montants = useMontantsCaches();
-  const presentation = usePresentation();
-  const stream = useStream();
-  const uid = (AUTH.user && AUTH.user.id) || '';
-  const mail = String((AUTH.user && AUTH.user.email) || '').trim();
-  // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
-  // la personne partout : son prénom (`vrm_prenom`, celui de la carte de Paramètres), sinon le nom de « Ma facture ». Banc : nom-partout.
-  const prenomCoque = String(load('vrm_prenom', '') || '').trim();
-  const nomCompte = prenomCoque || (entreprise && entreprise.nom) || '';
-  const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
-  // (9 déc., onglets-au-choix ; 10 déc., barre eBay) SA barre : quand elle porte « Plus » (ou qu'eBay y a pris la place d'Argent), ce
-  // Menu porte en tête ses écrans hors de la barre, et « Modifier ».
-  const proprioMenu = useEstProprietaire();   // (22 déc., admin-visible) « Administration » en tête des Outils
-  const tousGroupes = groupesMenu({ tab, setTab, badges, sites, taille: 22, idsN1: idsNiveau1(), proprio: proprioMenu });
-  const groupePlus = tousGroupes.find((g) => g.cle === 'plus') || null;
-  const groupes = tousGroupes.filter((g) => g !== groupePlus);
-  const boutonModifier = <Natif.Bouton variante="texte" onClick={ouvrirModifierOnglets} className="n-grille-menu-action" attrs={{ 'data-onglets-modifier-ouvrir': 'plus' }}>{tr('onglets.modifier')}</Natif.Bouton>;
-  void etats; void sombre; void basculerSombre;   // (9 déc., v4) plus dans le Menu : Paramètres les porte
-  // (12 déc., lot apercu-net) `streamVisible` est de nouveau LU : le 9 déc. (v4) l'interrupteur Stream était montré à tous dans le
-  // Menu (rangée entière touchable) alors que Julien l'avait voulu caché tant qu'il ne l'a pas choisi (6 nov.) ; allumé par
-  // mégarde, il floutait l'aperçu des bordereaux sans rien dire au téléphone. Allumé, il reste visible pour l'éteindre.
-  // (10 déc., budget de vitesse) sa feuille v4 arrive à l'ouverture (src/natif/cssArgentV4.js) : rien n'est dessiné sans elle.
-  const [cssPret, poserCssPret] = React.useState(cssMenuV4Pret);
-  React.useEffect(() => { if (cssPret) return undefined; let vivant = true; chargerCssMenuV4().then(() => { if (vivant) poserCssPret(true); }); return () => { vivant = false; }; }, [cssPret]);
-  if (!cssPret) return null;
-  return (
-    <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
-      {/* (26 déc.) À l'ordinateur, le nom de l'écran sur la ligne du haut (au téléphone, la coque l'écrit). */}
-      <h1 className="ro-menu-titre">{nomDuMenu()}</h1>
-      {/* (26 déc.) Deux colonnes à l'ordinateur (les écrans · le compte et l'état) ; au téléphone, l'ordre d'avant (CSS `order`). */}
-      <div className="ro-menu-cote">
-      {/* (23 déc., finitions — décision réversible) Le centre de notifications en tête du Menu : 2 touchers au téléphone (rond grille,
-          puis cette rangée) au lieu de 3 par Paramètres. Le nombre vient de la même source que la cloche ; rien à 0 ni pas su. */}
-      <Natif.Groupe attrs={{ 'data-n-menu-notifs': String(nbNotifsMenu) }}>
-        <Natif.Rangee titre={nbNotifsMenu ? tr('menu.notifications') + ' · ' + (nbNotifsMenu > 99 ? '99+' : String(nbNotifsMenu)) : tr('menu.notifications')} icone={<Icon name="bell2" size={22}/>} fin="chevron"
-          onClick={ouvrirCentreNotifs} attrs={{ 'data-n-plus-entree': 'notifications', 'data-menu-ouvrir-centre': '' }}/>
-      </Natif.Groupe>
-      {/* (19 déc., extension-etat-visible) l'état de l'extension, atteignable de chaque onglet : un toucher ⇒ sa feuille. */}
-      <div className="n-voyant-menu" data-voyant-menu="">{voyantApp('pied')}</div>
-      {/* (22 déc., recherche-unique) LA recherche de VRM, atteignable de chaque onglet au téléphone (le rond du Menu est partout ;
-          Aujourd'hui n'a pas de place pour une 4e icône — banc onglets-v3, 3 ronds au plus) : la même loupe que ⌘K. */}
-      <Natif.Groupe attrs={{ 'data-n-menu-recherche': '' }}><Natif.Rangee titre={tr('rechu.menu')} sousTitre={tr('rechu.menuSous')} icone={<Icon name="search" size={22}/>} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} }} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '' }}/></Natif.Groupe>
-      <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
-        nom={<span className="vrm-sensible">{uid ? (prenomCoque || nomCoque.texte) : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
-        onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
-      {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
-          Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
-      <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
-        {resiliationDirecteVisible(aboMenu) ? <Natif.Rangee titre={tr('abo.resilierDirect')} icone={<Icon name="close" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }} attrs={{ 'data-resilier-direct': 'telephone' }}/> : null}
-        {/* (22 déc.) « Administration » : au PROPRIÉTAIRE seul, un toucher ⇒ Paramètres → Propriétaire → Administration. */}
-        {/* (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
-            filmes : comme le Stream (#2005), ils ne sont ici que ALLUMÉS (pour les éteindre d'un toucher). */}
-        {montants ? <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/> : null}
-        {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
-        {presentation ? <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/> : null}
-        {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
-            (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait. */}
-        {groupePlus ? null : <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>}
-      </Natif.Groupe>
-      </div>
-      <div className="ro-menu-ecrans">
-      {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
-      {groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
-      </div>
-    </div>
-  );
-}
+function BarreCoqueMenu() { return null; }
+// ⟦→ ecrans/EcransRares.jsx #7⟧
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») LES DEUX NIVEAUX. La coque (AppCoeur) calcule l'espace de l'écran montré et pose ici
 // ses gestes (`NAV_ESPACE`) : entrer dans un espace sur un onglet (le dernier ouvert, sinon le premier de SA barre), revenir au niveau 1
 // (le retour du navigateur quand l'espace a été empilé depuis le niveau 1, sinon le dernier écran du niveau 1), ouvrir son « Plus ».
 // La barre du bas, la colonne de l'ordinateur et la tête de l'espace appellent les MÊMES gestes (une source).
 const NAV_ESPACE = { aller: null, retour: null, plus: null };
-const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet); };
+const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, demanderEcran); };   // SON toucher : l'image d'abord (`demanderEcran`)
 const retourNiveau1 = () => { if (NAV_ESPACE.retour) NAV_ESPACE.retour(); };
 // L'icône d'un site au niveau 1 (maquette validée : le sac pour Vinted, la vitrine pour eBay) ; sa pastille de couleur à côté du nom.
 const ICONE_SITE = { vinted: 'bag', ebay: 'shop', leboncoin: 'tag', vestiaire: 'cintre' };
@@ -20543,8 +20238,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
       demarrer(()=>setTab(id));
       clearTimeout(secoursRef.current);
       secoursRef.current=setTimeout(()=>{ if(enCoursRef.current && !window.__vrmSansSecours){ try{ window.__vrmSecoursOnglet=(window.__vrmSecoursOnglet||0)+1; }catch(_){} noterSuspens('secours', id); try{ flushSync(()=>setTab(id)); }catch(_){ setTab(id); } } },1500); };
-    try{ requestAnimationFrame(()=>setTimeout(partir,0)); }catch(_){ partir(); }
-    setTimeout(partir,120); };   // (17 nov.) l'anneau posé au repos : un toucher ne l'insère plus (ondulation.js)
+    apresLImage(partir); };   // (17 nov.) l'anneau posé au repos : un toucher ne l'insère plus (ondulation.js)
   // (17 nov., chasse-bugs) L'onglet allumé suit l'écran MONTRÉ ; le toucher en cours ne l'emporte que pendant sa transition.
   const tabMontre=(vise&&(enCours||attenteOngletRef.current))?vise:tab;
   const navRef=React.useRef(null);
@@ -20646,6 +20340,8 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   const idsNiv=String(idsBarre||'').split(',').filter(Boolean);
   const [viseEsp,setViseEsp]=React.useState('');
   React.useEffect(()=>{ setViseEsp(''); },[espSite,espOnglet]);
+  // (27 déc.) L'onglet touché s'allume au toucher ; s'il n'a mené nulle part (écran fermé par l'offre), il s'éteint.
+  React.useEffect(()=>{ if(!viseEsp) return undefined; const t=setTimeout(()=>setViseEsp(''),4000); return ()=>clearTimeout(t); },[viseEsp]);
   // Le sens du dernier passage (entrée dans un espace, retour au niveau 1) : la poussée latérale courte, une fois.
   const espAvant=React.useRef(espSite); const [sensEsp,setSensEsp]=React.useState('');
   React.useEffect(()=>{ if(espAvant.current===espSite) return; const s0=espSite&&!espAvant.current?'entree':!espSite&&espAvant.current?'sortie':espSite?'entree':''; espAvant.current=espSite; setSensEsp(s0); const id=setTimeout(()=>setSensEsp(''),320); return ()=>clearTimeout(id); },[espSite]);
@@ -20901,7 +20597,11 @@ function BandeauSuppressionPrevue({ tab }) {
     let j = null;
     try { const r = await fetch('/api/compte?mode=supprimer-annuler', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: '{}' }); j = await r.json().catch(() => null); if (!r.ok && j) j.ok = false; } catch (_) { j = null; }
     setOccupe(false);
-    toast((j && j.message) || tr('popups.suppr.pasAnnulee'));
+    // (29 déc., revue api) Dit dans SA langue par l'issue (annulée · rien de prévu · pas annulée) ; la phrase française du serveur
+    // ne reste que pour un refus d'une autre sorte (session, identité…). L'abonnement remis : la phrase du serveur à la suite.
+    const aboAnnul = j && j.abonnement === 'repris' ? ' ' + tr('supprAnnul.aboRepris') : j && j.abonnement === 'pas-su' ? ' ' + tr('supprAnnul.aboPasSu') : j && j.abonnement === 'fini' ? ' ' + tr('supprAnnul.aboFini') : '';
+    toast(j && j.ok ? (j.annule ? tr('supprAnnul.fait') + aboAnnul : j.rien ? tr('supprAnnul.rien') : (j.message || tr('supprAnnul.fait')))
+      : j && !['session-pas-su', 'non-configure', 'pas-su', 'retrait'].includes(j.erreur) && j.message ? j.message : tr('popups.suppr.pasAnnulee'));
     if (j && j.ok) { setP(null); try { window.dispatchEvent(new Event('vrm:suppression-annulee')); } catch (_) {} }
   };
   return (
@@ -20910,6 +20610,14 @@ function BandeauSuppressionPrevue({ tab }) {
       <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={annuler} chargement={occupe} attrs={{'data-bandeau-suppression-annuler':''}}>{occupe ? tr('popups.suppr.enCours') : tr('popups.suppr.annuler')}</Natif.Bouton>
     </div>
   );
+}
+// (28 déc., lot v18-mcp) Claude demande à se brancher (`?claude=`) : l'écran d'accord, une fois connecté (monté sous la session).
+function AccordClaudeEnAttente() {
+  const [, force] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => ecouterDemandeClaude(force), []);
+  const d = demandeClaude();
+  if (!d) return null;
+  return <React.Suspense fallback={null}><AccordClaude demande={d} enTete={enTeteSession} aller={(u) => { try { window.location.assign(u); } catch (_) {} }} fermer={oublierDemandeClaude} Bouton={Bouton} SheetShell={SheetShell} z={Z_CONFIRMATION}/></React.Suspense>;
 }
 function BandeauConfirmationAdresse({ onVoir }) {
   const [, force] = React.useReducer((n) => n + 1, 0);
@@ -20983,6 +20691,7 @@ function texteRappelEssai(r) {
   const t = Date.parse(r.finIso || '');
   const date = Number.isFinite(t) ? dateLangueCR(t, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
   const fin = date ? tr('abo.rappel.le', { date }) : '';
+  if (r.sansCarte) return tr('abo.rappel.sansCarte', { quand, fin });
   const prix = prixRappelTexte(r);
   return prix ? tr('abo.rappel.prix', { quand, fin, prix }) : tr('abo.rappel.sansPrix', { quand, fin });
 }
@@ -20999,30 +20708,7 @@ function PorteRetourVacances({ comptes }) {
   if (!due) return null;
   return <Suspense fallback={null}><VacancesRetourSeul comptes={comptes || []} auto/></Suspense>;
 }
-// (26 déc., Julien : « au moment de son inscription, il doit dire est-ce que tu voudrais t'afficher dans la carte… ») LA PORTE DE LA
-// COMMUNAUTÉ d'un nouveau compte : son groupe d'abord (le lien d'invitation gardé pendant l'inscription ouvre « Mes groupes », une fois
-// par ouverture), sinon l'étape « Me montrer », UNE fois (src/communaute/accueilCommunaute.js). Rien n'est chargé pour un compte d'avant.
-const EtapeCommunaute = aLaDemandeDiscret(() => import('./communaute/Visibilite.jsx').then((m) => ({ default: m.EtapeCommunaute })));
-let groupeOuvertIci = false;
-function PorteCommunaute({ user, tab, setTab, occupe }) {
-  const abo = useAbonnementLu();
-  const [etat, setEtat] = useStateCle(CLE_ACCUEIL_COMMUNAUTE, () => load(CLE_ACCUEIL_COMMUNAUTE, null));
-  const [montree, setMontree] = React.useState(false);
-  const acces = abo && typeof abo === 'object' && typeof abo.acces === 'boolean' ? (abo.proprietaire === true || (abo.acces === true && !etatAbonnement(abo).lectureSeule)) : null;
-  const attente = groupeEnAttente({ stock: typeof localStorage === 'undefined' ? null : localStorage, meta: user && user.user_metadata, fait: (etat && etat.groupe) || '' });
-  const poser = (e) => { setEtat(e); save(CLE_ACCUEIL_COMMUNAUTE, e); };
-  React.useEffect(() => {
-    if (acces !== true || occupe || montree) return undefined;
-    if (attente && !groupeOuvertIci) { groupeOuvertIci = true; if (tab !== 'communaute') setTab('communaute'); return undefined; }
-    if (attente || tab !== 'journee' || !etapeCommunauteDue({ user, etat: load(CLE_ACCUEIL_COMMUNAUTE, null), nuageLu: isCloudReady(), acces, occupe })) return undefined;
-    // Un court répit après l'arrivée ; marquée DÈS qu'elle s'ouvre (réglage synchronisé) : plus jamais, répondue ou non.
-    const t = setTimeout(() => { const e = load(CLE_ACCUEIL_COMMUNAUTE, null); if (!etapeCommunauteDue({ user, etat: e, nuageLu: isCloudReady(), acces, occupe: false })) return; poser(marquerCommunauteVue(e)); setMontree(true); }, 1500);
-    return () => clearTimeout(t);
-  }, [acces, occupe, montree, tab, attente && attente.code]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!montree) return null;
-  return <EtapeCommunaute headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}
-    onFini={(r) => { poser({ ...marquerCommunauteVue(load(CLE_ACCUEIL_COMMUNAUTE, null)), ...r }); setMontree(false); if (r.carte) toast(tr('l13.cm.teVoila')); }}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #8⟧
 const nouveauPourCommunaute = (u) => { const t = Date.parse((u && u.created_at) || ''); let lien = false; try { lien = !!localStorage.getItem('vrm_groupe_lien'); } catch (_) {} return lien || !!(u && u.user_metadata && u.user_metadata.groupe) || (Number.isFinite(t) && t >= Date.parse(COMMUNAUTE_DEPUIS)); };
 function PorteBandeauVacances({ tab }) {
   const lirePause = () => etatPauseVacances(load(CLE_PAUSE_VACANCES, null)).on;
@@ -21151,7 +20837,10 @@ function ApercuSansAbonnement({ tab, setTab }) {
       if (!r) { setTimeout(brancher, 120); return; }
       racine = r; marquer();
       defaire = bloquerGestes(r, () => setSigne((n) => n + 1));
-      obs = new MutationObserver(prevoir);
+      // (29 déc., revue compte) Un changement DANS une zone déjà floutée (une photo, une ligne, un texte sous le flou) reste
+      // couvert par le flou de son ancêtre : rien à refaire. Tout autre changement remarque l'écran, comme avant.
+      const sousFlou = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el !== r && el.closest && el.closest('[data-apercu-floute]')); };
+      obs = new MutationObserver((recs) => { if (recs.some((m) => !sousFlou(m.target))) prevoir(); });
       obs.observe(r, { childList: true, subtree: true, characterData: true, attributes: !!ap.zoneNette, attributeFilter: ap.zoneNette ? ['data-vv-toutes'] : undefined });
     };
     brancher();
@@ -22352,7 +22041,9 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   //    passe. Une règle (`voieConnexionExt`), les mêmes gestes partout (§11).
   // ⚠️ Relecture croisée de la 5.174 : la voie 'page' (une 5.164/5.170 que l'app
   //    connecte par l'ancien message) — sa fenêtre n'a que email et mot de passe.
-  else if (code === 'vrm') { const voie = voieConnexionExt(); geste = <span data-etat-geste={voie === 'retard' ? 'maj-ou-mdp' : voie === 'serveur' ? 'mdp' : voie === 'page' ? 'page' : 'liaison'}>{__sessExtEnVol ? 'Un instant…'
+  else if (code === 'vrm') { const voie = voieConnexionExt(); geste = <span data-etat-geste={voie === 'retard' ? 'maj-ou-mdp' : voie === 'compte' ? 'compte' : voie === 'serveur' ? 'mdp' : voie === 'page' ? 'page' : 'liaison'}>{__sessExtEnVol ? 'Un instant…'
+    : voie === 'compte'
+      ? texteGesteSessExt()
     : voie === 'retard'
       ? <>Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM : mets-la à jour en {EXT_ATTENDUE} (Paramètres → Aide → Tout va bien ? → État des connexions) — ou clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>).</>
       : voie === 'serveur'
@@ -22370,6 +22061,8 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   else if (code === 'autre-vrm') { const voie = voieConnexionExt(); geste = __sessExtEnVol ? <span>Un instant…</span>
     : voie === 'retard'
       ? <span data-etat-geste="deconnecter">Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM. <Bouton variante="discret" data-etat-geste-deconnecter="1"  onClick={() => { deconnecterExtensionAncienne(); }}>Déconnecter l'extension {NAV.de}</Bouton>, puis clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>) — ou mets-la à jour en {EXT_ATTENDUE} (Paramètres → Aide → Tout va bien ? → État des connexions).</span>
+      : voie === 'compte'
+        ? <span data-etat-geste="compte">{texteGesteSessExt()}</span>
       : voie === 'serveur'
         ? <span data-etat-geste="attendre-serveur">Le serveur n'a pas pu préparer sa connexion{__sessExtErreur.message ? ` (${__sessExtErreur.message})` : ''} : je réessaie dans {minutesAvantReessai()} min, cette page ouverte.</span>
         : <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>; }
@@ -22697,80 +22390,7 @@ function CartePremiersPasApp({ comptes, comptesLus }) {
 function CarteMesSitesApp({ comptes, comptesLus }) {
   return <CarteMesSites comptesVinted={comptesLus ? comptes : undefined}/>;
 }
-function BienDemarrerApp({ comptes, comptesLus, lecture, lectureComplete = null, onNav }) {
-  useLangue();
-  const proprio = useEstProprietaire();
-  // (24 déc., arrivee-client — 54) La première lecture COMPLÈTE d'un dressing, dite UNE fois (île + notification si permise).
-  // Le nuage d'abord (`isCloudReady`) : un autre appareil qui l'a déjà dite ne la redit pas.
-  const [luDite, setLuDite] = useStateCle(CLE_PREMIERE_LECTURE, () => load(CLE_PREMIERE_LECTURE, null));
-  React.useEffect(() => {
-    if (!premiereLectureADire({ complete: lectureComplete, dite: luDite, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), pret: isCloudReady() })) return;
-    const v = direPremiereLecture({ montrerIle, ouvrir: () => { if (onNav) onNav('annonces'); },
-      textes: { t0: tr('pl.t0'), t1: tr('pl.t1'), titre: tr('pl.notifTitre'), corps: tr('pl.notifCorps') } });
-    save(CLE_PREMIERE_LECTURE, v); setLuDite(v);
-  }, [lectureComplete, luDite, proprio]);
-  const ext = useExtVivante();
-  const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
-  const nComptes = Array.isArray(comptes) ? comptes.length : null;
-  // (23 nov., lot demarrage-guide) Un compte Leboncoin, Vestiaire ou eBay relié compte aussi (lu par le chemin de
-  // Paramètres → Plateformes → Mes comptes, seulement pour un compte NOUVEAU : jamais pour le propriétaire) ; l'accompagnement ouvert.
-  const nouveauCompte = proprio === false && String((AUTH.user && AUTH.user.created_at) || '').slice(0, 10) >= DEBUT_BIEN_DEMARRER;
-  const [autresLus] = useComptesAutresSites(nouveauCompte);
-  const listes = [autresLus.leboncoin, autresLus.vestiaire, autresLus.ebay];
-  const autres = listes.some((x) => Array.isArray(x) && x.length > 0) ? true : listes.every((x) => Array.isArray(x)) ? false : null;
-  const [guide, setGuide] = React.useState(null);
-  // (1er déc., lot demarrage-visible) TROIS étapes : l'extension installée ET connectée à CE compte VRM (sa dernière
-  // réponse le dit), un compte relié, les premiers chiffres lus. Une extension qui répond sans être connectée : « à faire »
-  // avec la raison (`uxr.bd.extConnecter`), jamais cochée.
-  const extConnectee = preuveExtensionConnectee({ present: ext.present, etat: ext.etat, uid: AUTH.user && AUTH.user.id });
-  const etapes = etapesBienDemarrer({
-    extension: extConnectee,
-    comptes: comptesLus ? nComptes > 0 : null, autres,
-    lecture: comptesLus && nComptes === 0 ? (autres === true ? true : false) : lecture,
-  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat !== 'fait' && ext.present ? { ...e, etat: 'afaire', attente: 'uxr.bd.extConnecter' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
-  const montrer = bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() });
-  // (1er déc., lot demarrage-visible) Vue inachevée PUIS tout prouvé sous ses yeux : « Tout est prêt » 4 s, puis elle part.
-  const vueInachevee = React.useRef(false);
-  const [fini, setFini] = React.useState(false);
-  const toutFait = etapes.every((e) => e.etat === 'fait');
-  if (montrer) vueInachevee.current = true;
-  React.useEffect(() => {
-    if (!toutFait || !vueInachevee.current) return undefined;
-    vueInachevee.current = false; setFini(true);
-    const t = setTimeout(() => setFini(false), 4000);
-    return () => clearTimeout(t);
-  }, [toutFait]);
-  if (fini) return <BienDemarrer etapes={etapes} fini/>;
-  // (15 déc., premier-jour) « Bien démarrer » fini (ou pas pour lui) : la carte « Premiers pas » prend sa place — UNE carte à
-  // la fois, le même « × » (pour de bon). Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée.
-  if (!montrer) return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
-  const allerA = (cle) => {
-    if (!onNav) return;
-    if (cle === 'extension' || cle === 'lecture') return onNav('extension');
-    if (cle === 'compte') return onNav('vintedaccounts');
-    if (cle === 'numeros') return onNav('annonces');
-    if (cle === 'fiscal') { DEMANDE_REGLAGE_SOUS.id = 'regime'; onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }
-  };
-  return <>
-    <BienDemarrer etapes={etapes} Icon={Icon} onEtape={allerA} onGuider={setGuide} onMasquer={() => { const v = reglageMasqueBD(); save(CLE_BIEN_DEMARRER, v); setReglage(v); }}/>
-    {guide ? <Accompagnement ouverte Icon={Icon} etapes={etapes} cle={guide} setCle={setGuide} nav={boutiqueIci().nav} mobile={mobileIci()}
-      onGeste={(cle) => { setGuide(null); allerA(cle); }} onFermer={() => setGuide(null)}/> : null}
-  </>;
-}
-// (1er déc., lot parrainage-visible — Julien : « il ne doit pas y avoir de frictions ») LA CARTE « INVITE UN VENDEUR »
-// (src/parrainage/CarteParrainage.jsx) : Aujourd'hui (masquable, son « × » rangé dans `vrm_parrainage_carte`, SYNC_KEYS) et
-// Paramètres → Compte et abonnement → Abonnement (toujours là, à la place de la simple rangée). La règle et les nombres viennent du serveur.
-const CLE_PARRAINAGE_CARTE = 'vrm_parrainage_carte';
-function CarteParrainageApp({ onNav, masquable = false }) {
-  useLangue();
-  const proprio = useEstProprietaire();
-  const [reglage, setReglage] = useStateCle(CLE_PARRAINAGE_CARTE, () => load(CLE_PARRAINAGE_CARTE, null));
-  if (exempleActif()) return null;
-  if (masquable && reglage && reglage.masque) return null;
-  return <Suspense fallback={null}><CarteParrainage Icon={Icon} toast={toast} enTete={enTeteSession} proprio={masquable ? null : proprio}
-    onOuvrir={onNav ? () => onNav('parrainage') : null}
-    onMasquer={masquable ? () => { const v = { masque: true, at: new Date().toISOString() }; save(CLE_PARRAINAGE_CARTE, v); setReglage(v); } : null}/></Suspense>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #23⟧
 // (1er déc., lot avis-clients) LA QUESTION « TU RECOMMANDERAIS VRM ? » sur Aujourd'hui : le serveur décide (30 jours
 // d'abonnement payé, une seule fois, jamais au propriétaire) ; ici seulement la session et le prénom connu (pré-rempli,
 // jamais envoyé sans la case cochée). Rien dans l'exemple.
@@ -22800,42 +22420,7 @@ function useAbonnementLu() {
 }
 // ⟦→ ecrans/ReglagesPanneaux.jsx #8⟧
 export { PlateformesSetting };
-// ── MA CONFIGURATION, BRANCHÉE (9 nov.) ─────────────────────────────────────
-// Ce que l'écran plein écran reçoit : les clés TELLES QU'ENREGISTRÉES (rien
-// d'interprété ici, src/configurationDepart.js pré-sélectionne), la ligne
-// `push_prefs` LUE (trois états), et l'écriture : `save` rend son issue locale
-// (`quand(ok)`), la ligne des notifications est réécrite entière, comme dans
-// Paramètres → Notifications. Un refus n'avance pas l'étape.
-// (12 nov., revue de robustesse, point 18) Seul ce que Ma configuration a changé
-// (de `avant`, la ligne qu'elle a lue, à `next`) est posé sur la ligne RELUE, par
-// comparer-et-échanger (src/ligneCas.js) : un réglage fait ailleurs entre-temps reste.
-async function ecrirePushPrefs(next, avant) {
-  try {
-    const res = await ecrireDifference({ base: SUPABASE_URL, id: 'push_prefs', entetes: (x) => ({ ...sbAuth(), ...(x || {}) }), estampille: withOwner,
-      avant: avant && typeof avant === 'object' ? avant : {}, apres: next });
-    return !!(res && res.ok);
-  } catch (_) { return false; }
-}
-function ConfigurationDepartApp({ onFin, seule = null }) {
-  const p = useProfilVendeur();
-  const lus = React.useMemo(() => ({
-    jeVends: load(CLE_JE_VENDS, null), plateformes: load(CLE_PLATEFORMES, null), regime: load('vinted_regime', null),
-    pays: load(CLE_PAYS, null), paysMeta: (AUTH.user && AUTH.user.user_metadata && AUTH.user.user_metadata.pays) || null, paysDevine: paysDevine(),   // (22 déc.)
-    microOptions: load('vrm_micro_options', null), rythme: load('vinted_urssaf_freq', null), tauxBrut: load('vinted_urssaf_taux', null),
-    societeTva: load(CLE_SOCIETE_TVA, null), numeroEcrit: load(CLE_NUMERO_ECRIT, null),
-    affichage: load(CLE_AFFICHAGE, null), configuration: load(CLE_CONFIGURATION, null),
-    // (19 nov., lot stock-etiquetage) la série des prochains N°, la lettre des anciens (refusée), l'étiquette.
-    prefixe: load('vrm_num_prefixe', ''), archive: archiveNumeros(), etiquetage: load('vrm_etiquetage', null),
-  }), []);
-  // La lettre des N° passe aussi par la copie locale (lue tout de suite par les champs N°, comme Paramètres).
-  const ecrire = React.useCallback((liste) => Promise.all((liste || []).map((w) => w.ligne
-    ? ecrirePushPrefs(w.valeur, w.avant)
-    : new Promise((res) => { if (w.cle === 'vrm_num_prefixe' && !ecrireCopieLocale(w.cle, w.valeur)) { res(false); return; } save(w.cle, w.valeur, (ok) => res(ok !== false)); if (w.cle === 'vrm_num_prefixe') { try { window.dispatchEvent(new Event('vrm-prefixe')); } catch (_) {} } }))).then((r) => r.every(Boolean)), []);
-  // (11 nov., lot DJ2) La question seule « Tu vends quoi ? » : « Plus tard » ⇒ `vu` (rien d'autre).
-  const vuSeule = React.useCallback(() => { const w = ecritureVendsVu(load(CLE_JE_VENDS, null)); return w ? ecrire([w]) : Promise.resolve(true); }, [ecrire]);
-  const fermer = () => { if (seule) { vuSeule(); onFin && onFin('plusTard'); return; } if (!lireConfiguration(load(CLE_CONFIGURATION, null))) save(CLE_CONFIGURATION, { etat: 'plusTard', at: new Date().toISOString(), statut: null, version: 1 }); onFin && onFin('plusTard'); };
-  return <><FermeAuRetour fermer={fermer}/><ConfigurationDepart seule={seule} onPlusTardSeule={seule ? vuSeule : null} lus={lus} relies={p.relies || {}} contexte={p.contexte || null} entreprise={{ lireReglage, ecrireReglage, chercherEntreprise }} lirePushPrefs={() => lireReglage('push_prefs')} ecrire={ecrire} onFin={(etat) => { toast(seule ? (etat === 'fait' ? tr('td.cfg.motsAdaptes') : tr('td.cfg.choisirPlusTard')) : etat === 'fait' ? tr('td.cfg.enregistree') : tr('td.cfg.choixGardes')); onFin && onFin(etat); }}/></>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #9⟧
 // La carte de Ma journée qui RAMÈNE à la configuration (elle remplace la question
 // « Où vends-tu ? » posée ici avant le 9 nov.) : seulement si elle a été mise de côté,
 // ou jamais faite ni le choix des plateformes (un propriétaire, qui n'est pas interrompu).
@@ -23140,23 +22725,7 @@ function ParcoursArriveeApp({ comptes, retenu = false, onNav, onOuvert }) {
 }
 // ⟦→ ecrans/ReglagesPanneaux.jsx #9⟧
 export { VerifierInstallationApp };
-
-// (22 nov., choix n° 1 de Julien) STATISTIQUES D'UN COMPTE NEUF : l'ancien écran « Bienvenue » (logo, guide, « Déjà des
-// données ? ») posé PAR-DESSUS les cartes vides de Statistiques est remplacé par UN état natif, un seul à la fois —
-// la règle `etatStatsNouveau` (src/statsNouveau.js) : 'attente' (squelette), 'pasSu' (pas pu lire + Réessayer), 'vide'
-// (le `Vide` : icône, une phrase, « Relier un compte »). La tête (titre et segments d'Argent) reste la même que l'écran plein.
-function StatsNouveau({ etat, onNav, sousNav = null }) {
-  return (
-    <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" data-stats-nouveau={etat} style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
-      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}</div> : null}/>
-      {etat === 'attente' ? <Natif.Attente forme="faits" n={4} colonnes={2}/>
-        : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
-            action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
-        : <div className="ux-vide-hote" data-ux-vide="" data-ux-vide-ecran="stats"><Natif.Vide icone={<Icon name="chart" size={40}/>} phrase={tr('af.stats.vide')} detail={tr('af.stats.videDetail')}
-            action={onNav ? <Bouton variante="secondaire" icone="link" data-stats-relier="" onClick={() => onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton> : null}/></div>}
-    </div>
-  );
-}
+// ⟦→ ecrans/EcransRares.jsx #8⟧
 
 // ── CA eBay = commandes PAYÉES (propriétaire unique de la règle, §11) ───────
 // La MÊME règle que la carte « payées » de l'écran eBay : une commande compte
@@ -23696,26 +23265,7 @@ function useVueSession(nom, initial) {
   React.useEffect(()=>{ const m=_vuesMontees.get(cle); if(m&&m.valeur!==valeur){ m.valeur=valeur; m.touche=touche.current; signalerVuesMontees(); } },[cle,valeur]);
   return [valeur,changer];
 }
-// ⟦→ ecrans/Comptabilite.jsx #218⟧
-
-// (11 nov., lot clics-directs) Julien : « dans les ventes, quand je clique sur les photos, je ne
-// veux pas voir la loupe mais la photo en plus grand ». Toucher la photo ouvre DIRECTEMENT LA
-// visionneuse de l'app (src/Visionneuse.jsx — la seule ; l'ancien panneau à part et sa loupe
-// sont retirés) : les autres photos de l'article (`galerieDe`, par fichier — jamais par titre)
-// se balaient dedans. Le bouton reste (clavier, lecteur d'écran) ; le titre de l'article est
-// passé à la visionneuse (`article`, mode stream : la photo en grand dit son article).
-function PhotoArticleAgrandissable({src,titre,children}) {
-  const url=photoArticle({photo:src});
-  const bouton=React.useRef(null);
-  if(!url) return children;
-  const ouvrir=()=>{
-    const image=bouton.current?.querySelector('img');
-    const vue=image&&image.complete&&image.naturalWidth>0?origineVignette(image):'';
-    const g=galerieDe(vue||url);
-    ouvrirVisionneuse(g.photos.length?g.photos:[url],g.index,{titre:titre||'',article:titre||''});
-  };
-  return <button ref={bouton} type="button" className="vrm-photo-open" data-photo-grand="" aria-label={`Voir la photo de ${titre || 'cet article'} en grand`} onClick={ouvrir}>{children}</button>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #24⟧
 // ⟦→ ecrans/Comptabilite.jsx #219⟧
 
 function PhotoVente({ src, size = 64, portrait = false }) {
@@ -23729,63 +23279,7 @@ function PhotoVente({ src, size = 64, portrait = false }) {
   if (url && !ko) return <PhotoVinted src={url} alt="" loading="lazy" decoding="async" onError={()=>setKo(true)} style={{...box,objectFit:'cover'}}/>;
   return <span style={box} role="img" aria-label={tr('rt.lbc.photoIndispo')} title={tr('rt.lbc.photoIndispo')}><Icon name="image" size={20} style={{color:C.muted,opacity:.55}}/></span>;
 }
-function FiltresVentes({ value, onChange, search, onSearch, cancelled = false, doneLabel = 'Finalisées', count, plateforme }) {
-  // (5 nov., chantier E2) Les mots retenus (src/libelles.js), la recherche partagée, et le
-  // filtre choisi dessiné comme celui de Vinted (la règle commune `.vrm-filtres`, plus un aplat bleu à part).
-  const tabs=[['all','Toutes'],['pending',L.aEnvoyer],['done',doneLabel],...(cancelled?[['cancelled','Annulées']]:[])];
-  return <div className="vrm-workbar vrm-shared-workbar">
-    <ChampRecherche valeur={search} onChange={onSearch} label={tr('ventes.rechercherVente')} placeholder={tr('ventes.rechercherVente')} micro style={{marginBottom:10}} data-ventes-recherche=""/>
-    {/* (27 oct., « pareil que Vinted ») « Mes vues » ne prend plus une ligne à
-        lui seul : il est au bout de la ligne des filtres, et ne reprend toute
-        la largeur que déplié (styles-annonces-ventes.css). */}
-    <div className="vrm-ventes-filtres-ligne">
-    <div className="vrm-rangee vrm-sales-filters vrm-filtres" role="group" aria-label={tr('td.filtrerVentes')} style={{display:'flex',gap:6,marginBottom:10}}>{tabs.map(([id,label])=><button key={id} type="button" aria-pressed={value===id} onClick={()=>onChange(id)} style={{whiteSpace:'nowrap',flexShrink:0,padding:'7px 14px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{label}</button>)}</div>
-    {plateforme && <VuesVentes owner={AUTH.user?.id} plateforme={plateforme} valeur={{filtre:value,recherche:search}} onAppliquer={v=>{onChange(v.filtre);onSearch(v.recherche);}}/>}
-    </div>
-    {(search || value!=='all') && <div className="vrm-filter-recap"><span role="status">Filtres actifs</span><Bouton variante="discret" onClick={()=>{onSearch('');onChange('all');}}>Réinitialiser</Bouton></div>}
-  </div>;
-}
-
-// (26 oct., « trop brouillon ») La ligne repliée dit aussi QUAND et SUR QUEL
-// COMPTE (`sous`, une seconde ligne discrète), et l'état qui demande un geste
-// (`ton="action"` : à expédier) se distingue des autres — sans autre couleur
-// que l'ambre des choses à faire (§7).
-// (31 oct., Julien : « on est obligé d'appuyer sur les points pour remplir le
-// prix d'achat ou relier un achat ») `gestes` : ce qui MANQUE à la vente se fait
-// sur la ligne elle-même, sous le titre — les MÊMES composants et les MÊMES
-// écritures que dans le tiroir (`CoutAchatVente`), rien de neuf. Le tiroir ne
-// change pas.
-// (1er nov.) `benef` : les colonnes Achat · Bénéfice de la ligne (src/beneficeLigne.js,
-// la règle de `beneficePaire`) — { etat, achatTxt, benefTxt, achatCentimes,
-// benefCentimes }. Absent ⇒ la ligne d'avant, rien de plus.
-// (1er nov., « je veux que ce soit clair ») `recap` : le RÉCAPITULATIF de la vente
-// (maquette A, « fiche en lignes nettes ») — une fonction ({ titreId, fermerRef,
-// fermer }) ⇒ le contenu ENTIER du tiroir (en-tête photo · N° · nom, phrase
-// d'état et frise, l'argent en lignes, les détails, les gestes). Absent ⇒ le
-// tiroir d'avant (Leboncoin, eBay). Rien d'autre ne change : même feuille, même
-// fermeture d'un toucher à côté, même `FermeAuRetour`, même portail.
-// (2 nov., Fusion) `frise` : la frise de suivi de la vente (src/design/Frise.jsx),
-// posée sous la ligne ; `bas` : le geste principal (« Imprimer le bordereau ») et
-// le transporteur. Absents ⇒ la ligne d'avant.
-// (2 nov., 22 h, maquette FusionVentes « à l'identique ») `fusion` : { nom, num, site } —
-// la ligne prend la forme de la maquette : photo 60 px, le nom et le prix sur la première
-// ligne, la puce N° noire et le site, l'état ; les colonnes Achat · Bénéfice restent dans
-// la page (mêmes `data-*`) mais ne s'affichent plus sur la carte (le tiroir les porte).
-// (3 nov., critique #6) La frise du récapitulatif = celle de la ligne (Frise.jsx, 4 segments,
-// « Vendue · Postée · Livrée · Payée »), projetée par `friseVenteFusion` des étapes PROUVÉES de
-// `friseVente` (aucune règle neuve). Le bordereau n'est plus une 5ᵉ étape : une ligne de détail
-// (« Bordereau reçu le 2 nov. »), seulement s'il est prouvé. Les dates des étapes faites suivent.
-function RecapFrise({ etapes, cle = '', verification = false }) {
-  const f = friseVenteFusion(etapes, { verification });
-  if (!f) return null;
-  const jour = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
-  const bord = etapes.find((x) => x.cle === 'bordereau');
-  const dates = ETAPES_VENTE_FUSION.map(([c, l, src]) => { const x = etapes.find((y) => y.cle === src); return x && x.fait && x.t != null && src !== 'argent' ? `${l} le ${jour(x.t)}` : null; }).filter(Boolean);
-  return <div className="vrm-recap-frise" data-recap-frise="" data-recap-bordereau={bord ? (bord.fait ? '1' : '0') : undefined}>
-    <Frise etapes={f} cle={cle} className="vrm-fu-recap-frise" label={tr('ventes.vente3')}/>
-    {(bord && bord.fait) || dates.length ? <p className="vrm-recap-frise-detail">{[bord && bord.fait ? (bord.t != null ? `Bordereau reçu le ${jour(bord.t)}` : 'Bordereau reçu') : null, ...dates].filter(Boolean).join(' · ')}</p> : null}
-  </div>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #25⟧
 // ⚠️ (5 nov., Julien : « le compte sur lequel l'article a été vendu doit
 // apparaître ») LE COMPTE EST ÉCRIT SUR CHAQUE VENTE — Vinted, Leboncoin, eBay,
 // Vestiaire quand son compte est relevé — ligne repliée (les deux formes :
@@ -23807,181 +23301,7 @@ function CompteVente({ compte, plateforme, ou = '' }) {
   if (!compteFourni(compte)) return null;
   return <span className="vrm-vente-compte vrm-sensible" data-vente-compte={compte ? String(compte) : ''} data-vente-compte-ou={ou || undefined} data-vente-compte-passu={compte ? undefined : ''} title={compte ? `Vendue sur le compte ${compte}` : undefined}>{texteCompteVente(compte, plateforme)}</span>;
 }
-// ⟦→ ecrans/Comptabilite.jsx #220⟧
-function LigneVenteCompacte({ photo, photoNoeud = null, titre: titreNom, numTitre = '', sous = '', compte: compteBrut = undefined, etat, etatNoeud = null, ton = '', montant, children, numerosArticle = [], plateforme = '', initialOuvert = false, gestes = null, montantCentimes, benef, recap = null, friseEtat = null, frise = null, bas = null, basSeul = false, fusion = null, glisse = null, fl = null, ...props }) {
-  const compte = compteFourni(compteBrut) ? compteBrut : undefined;
-  // (5 nov., chantier E2) Le N° du titre en pastille `Numero` (la même qu'au téléphone) ; le texte
-  // complet « N°x · nom » reste le nom lu et l'infobulle.
-  const titre = numTitre ? `N°${numTitre} · ${titreNom || ''}` : titreNom;
-  const [ouvert, setOuvert] = React.useState(initialOuvert);
-  const panneau = React.useId();
-  const declencheur = React.useRef(null);
-  const fermer = React.useRef(null);
-  React.useEffect(()=>{if(initialOuvert)setOuvert(true);},[initialOuvert]);
-  React.useEffect(()=>{
-    const autre=e=>{if(e.detail!==panneau)setOuvert(false);};
-    window.addEventListener('vrm:vente-ouverte',autre);
-    return()=>window.removeEventListener('vrm:vente-ouverte',autre);
-  },[panneau]);
-  React.useEffect(()=>{
-    if(!ouvert)return;
-    window.dispatchEvent(new CustomEvent('vrm:vente-ouverte',{detail:panneau}));
-    fermer.current?.focus({preventScroll:true});
-  },[ouvert,panneau]);
-  const close=()=>{setOuvert(false);declencheur.current?.focus({preventScroll:true});};
-  // (1er nov.) LE TIROIR SE CONDUIT COMME UNE FEUILLE. Ouvert, il gardait la
-  //  main sur l'écran : sur téléphone la feuille du bas couvrait les filtres
-  //  (« À expédier ») et un toucher au-dessus ne faisait rien d'autre que passer
-  //  (banc `compact` : « un tiroir intercepte le clic »). Désormais :
-  //   · un toucher sur la PAGE, hors du tiroir, le referme ET atteint sa cible
-  //     (rien n'est empêché) — jamais un toucher dans le tiroir, sur sa propre
-  //     ligne (elle bascule d'elle-même), ni dans une autre feuille ou une
-  //     confirmation ouverte par-dessus (portail, `role="dialog"`) ;
-  //   · au téléphone, la ligne ouverte remonte AU-DESSUS de la feuille (une
-  //     marge de la hauteur de la feuille est réservée au bas de la page le
-  //     temps qu'elle est ouverte) : la vente qu'on lit et les filtres restent
-  //     visibles et touchables.
-  React.useEffect(()=>{
-    if(!ouvert)return undefined;
-    const racine=document.documentElement;
-    const dehors=(e)=>{
-      const t=e.target;if(!t||typeof t.closest!=='function')return;
-      const tiroir=document.getElementById(panneau);
-      if(tiroir&&tiroir.contains(t))return;
-      if(declencheur.current&&declencheur.current.contains(t))return;
-      if(t.closest('.vrm-ledger-drawer-host,[role="dialog"],[role="alertdialog"],[aria-modal="true"]'))return;
-      if(!t.closest('.vrm-app-shell'))return;
-      setOuvert(false);
-    };
-    document.addEventListener('pointerdown',dehors,true);
-    let posee=false;
-    const raf=requestAnimationFrame(()=>{
-      try{
-        if(!window.matchMedia(MQ_TELEPHONE).matches)return;
-        const tiroir=document.getElementById(panneau);const ligne=declencheur.current&&declencheur.current.closest('[data-ligne-ouverte]');
-        if(!tiroir||!ligne)return;
-        const haut=tiroir.getBoundingClientRect().top,r=ligne.getBoundingClientRect();
-        const main=ligne.closest('.vrm-main');const z=(main&&typeof main.currentCSSZoom==='number'&&main.currentCSSZoom>0)?main.currentCSSZoom:1;
-        racine.style.setProperty('--vrm-feuille-vente',Math.ceil((window.innerHeight-haut)/z)+'px');racine.setAttribute('data-feuille-vente',panneau);posee=true;
-        const depasse=Math.min(r.bottom,r.top+declencheur.current.getBoundingClientRect().height)-(haut-12);
-        if(depasse<=0)return;
-        let defile=ligne.parentElement;
-        while(defile&&defile!==document.body){const cs=getComputedStyle(defile);if(/(auto|scroll)/.test(cs.overflowY)&&defile.scrollHeight>defile.clientHeight)break;defile=defile.parentElement;}
-        if(!defile||defile===document.body)defile=document.scrollingElement||racine;
-        defile.scrollBy({top:depasse,behavior:'auto'});
-      }catch(_){}
-    });
-    return()=>{document.removeEventListener('pointerdown',dehors,true);cancelAnimationFrame(raf);if(posee&&racine.getAttribute('data-feuille-vente')===panneau){racine.removeAttribute('data-feuille-vente');racine.style.removeProperty('--vrm-feuille-vente');}};
-  },[ouvert,panneau]);
-  // ⚠️ LE TIROIR N'EST MONTÉ QU'À SA PREMIÈRE OUVERTURE, PUIS GARDÉ (31 oct.).
-  //    Depuis le 21 oct., chaque ligne montait d'avance son tiroir complet
-  //    (photo, coûts, bordereau, facture…), même fermé : c'était l'essentiel du
-  //    coût d'une lettre tapée dans Ventes (banc `ventes-frappe`). Fermé, il
-  //    n'existait que caché (`hidden`) : rien de visible ne change. Une fois
-  //    ouvert il reste monté (une saisie en cours survit à « Fermer »). Ce que
-  //    les bancs lisaient dans un tiroir fermé, ils le lisent après l'avoir
-  //    ouvert — ou sur la ligne quand la donnée y a sa place.
-  const dejaOuvert = React.useRef(false);
-  if (ouvert) dejaOuvert.current = true;
-  const numerosFiche=[...new Set(numerosArticle.map(n=>String(n||'').trim()).filter(Boolean))];
-  const numerosNote=[...new Set([...numerosFiche, fusion && fusion.num, numTitre].map(n=>String(n||'').trim()).filter(Boolean).map(cleNum))];
-  // (14 nov., proposition 62) Toucher la ligne ouvre LA fiche de la paire (src/ficheLigne.js), désignée par
-  // les N° que la liste a trouvés PAR IDENTITÉ (`numerosArticle`), son n° de transaction, son annonce — jamais
-  // le titre. Le récapitulatif (ou le détail) de la vente y est rendu EN HAUT (`DansFiche`, place « contexte »).
-  // Une vente sans N° ni transaction a sa clé de ligne (`panneau`) : la fiche de la LIGNE, « pas de paire reliée ».
-  const attrsFl = attrsFicheLigne({ contexte: 'vente', site: plateforme || (fl && fl.site) || '', nums: numerosFiche, tx: fl && fl.tx, item: fl && fl.item,
-    cle: 'l' + panneau, photo: typeof photo === 'string' ? photo : '',
-    titre: titreNom || '', prix: typeof montant === 'string' ? montant : (fusion && typeof fusion.prix === 'string' ? fusion.prix : ''), sous: typeof etat === 'string' ? etat : '' });
-  const ouvrirFiche = (e) => { const el = e && e.currentTarget && e.currentTarget.closest('[data-fiche-ligne]'); const l = el ? lireLigne(el) : null; if (l) { ouvrirLigne(l); return true; } return false; };
-  const cleFl = attrsFl['data-fiche-ligne'] || '';
-  return <div {...props} {...attrsFl} data-ligne-ouverte={ouvert} data-plateforme-vente={plateforme||undefined} data-vente-compte={compte||undefined} data-benef-cols={benef?'':undefined} data-fu-forme={fusion?'':undefined}>
-    <button ref={declencheur} type="button" className="vrm-ledger-sale-toggle" aria-expanded={ouvert} aria-controls={panneau} aria-haspopup="dialog" aria-label={`Ouvrir les actions : ${titre || 'vente'}`} onClick={(e)=>{ if (!ouvrirFiche(e)) setOuvert(v=>!v); }}>
-      <span className="vrm-ledger-photo-empty">{photoNoeud || <PhotoVente src={photo} size={46} portrait/>}</span>
-      {fusion ? <span className="vrm-fu-vente-txt" data-fu-deux-lignes={fusion.deuxLignes ? '' : undefined}>
-        <span className="vrm-fu-vente-l1"><span className="vrm-fu-vente-nom">{fusion.nom || tr('journee.sansTitre')}</span>{fusion.sousPrix || fusion.benefSu ? <span className="vrm-fu-vente-prixbloc" aria-hidden="true"><span className="vrm-fu-vente-prix">{fusion.prix || montant}</span>{fusion.sousPrix ? <span className="vrm-fu-vente-recu" data-fu-recu="">{fusion.sousPrix}</span> : null}{fusion.benefSu ? <span className="vrm-fu-vente-benefsu" data-fu-benef-su="">{fusion.benefSu}</span> : null}</span> : <span className="vrm-fu-vente-prix" aria-hidden="true">{fusion.prix || montant}</span>}</span>
-        <span className="vrm-fu-vente-l2">{fusion.lot ? <span className="vrm-fu-lot" data-vente-lot={fusion.lot.n || ""} data-lot-nums={(fusion.lot.nums || []).join(",")} data-lot-non-relies={fusion.lot.nonRelies || 0}>{fusion.lot.n && new RegExp(`\\b${fusion.lot.n}\\s*articles?\\b`, "i").test(fusion.nom || "") ? null : <span className="vrm-fu-lot-mot">{fusion.lot.n ? tr('ventes.lotArticles', { x: String(fusion.lot.n) }) : tr('ventes.lot')}</span>}{(fusion.lot.nums || []).map((n) => <Numero key={n} n={n} taille="petit" data-fu-num=""/>)}{fusion.lot.nonRelies ? <span className="vrm-fu-lot-mot vrm-fu-lot-manque" data-lot-ligne-manque={fusion.lot.nonRelies}>{trj('ventes.nonRelies', { n: fusion.lot.nonRelies })}</span> : null}</span> : fusion.num ? <Numero n={fusion.num} taille="petit" data-fu-num=""/> : null}<span className="vrm-fu-site" data-site={fusion.site || plateforme}>{fusion.siteNom || ''}</span>{fusion.ref ? <span className="vrm-fu-vente-ref" data-fu-ref="">· {fusion.ref}</span> : null}{fusion.transp && fusion.transp.cle ? <span className="vrm-fu-vente-transp" title={fusion.transp.nom || ''} aria-label={fusion.transp.nom || ''} data-fu-transp-ligne={fusion.transp.cle} data-transporteur={fusion.transp.cle}><LogoTransporteur cle={fusion.transp.cle} taille={16}/></span> : null}{compte !== undefined ? <span className="vrm-fu-vente-compte" data-fu-compte="">· <CompteVente compte={compte} plateforme={plateforme} ou="ligne-court"/></span> : null}{fusion.taille ? <span className="vrm-fu-vente-taille" data-fu-taille={fusion.taille}>· {/^\d/.test(String(fusion.taille)) ? `T${fusion.taille}` : fusion.taille}</span> : null}</span>
-        <span className="vrm-fu-vente-l3" data-ton={ton || undefined}>{etatNoeud || etat}</span>
-      </span> : null}
-      <span className="vrm-ledger-sale-title" title={titre}><span className="vrm-ledger-sale-nom">{numTitre ? <><Numero n={numTitre} taille="petit" data-titre-num=""/>{' '}{titreNom || tr('journee.sansTitre')}</> : (titre || tr('journee.sansTitre'))}</span>{(sous || compte !== undefined) ? <span className="vrm-ledger-sale-sous" data-vente-sous="">{/* (11 nov., Julien : « il MANQUE les logos de transporteur ») À l'ordinateur (colonne Article), le logo du transporteur connu au même endroit sur chaque ligne ; au téléphone c'est celui de la ligne « N° · Vinted · logo ». */}{fusion && fusion.transp && fusion.transp.cle ? <span className="vrm-ledger-sale-transp" title={fusion.transp.nom || ''} aria-label={fusion.transp.nom || ''} data-fu-transp-ligne={fusion.transp.cle} data-transporteur={fusion.transp.cle}><LogoTransporteur cle={fusion.transp.cle} taille={16}/></span> : null}<CompteVente compte={compte} plateforme={plateforme} ou="ligne"/>{compte !== undefined && sous ? ' · ' : ''}{sous}</span> : null}</span>
-      <span className="vrm-ledger-sale-state" title={etat} data-ton={ton || undefined}>{etatNoeud || etat}</span>
-      {/* (11 nov., lot ventes-achats-visuel) La frise FINE, dans la ligne : sous l'état au téléphone,
-          dans la colonne « État » à l'ordinateur (une grille alignée : photo · N° + titre · état · prix ·
-          bénéfice). Rien d'interactif dedans (des <span>) : un toucher ouvre la vente, comme avant. */}
-      {friseEtat ? <span className="vrm-ledger-sale-frise" data-frise-ligne="">{friseEtat}</span> : null}
-      <span className="vrm-ledger-sale-amount" data-prix-vente={montantCentimes ?? undefined}>{montant}</span>
-      {benef ? <span className="vrm-ledger-sale-achat" data-achat-ligne={benef.achatCentimes ?? ''} data-achat-etat={benef.achatCentimes == null ? 'manque' : 'lu'}>{benef.achatTxt}</span> : null}
-      {benef ? <span className="vrm-ledger-sale-benef" data-benef-ligne={benef.benefCentimes ?? ''} data-benef-etat={benef.etat} aria-label={benef.aria || undefined}>{benef.etat === 'partiel' ? <><span className="vrm-benef-borne">{tr('ventes.plus')} </span>{benef.benefTxt}</> : benef.benefTxt}</span> : null}
-      <span className="vrm-ledger-sale-plus" aria-hidden="true">{ouvert?'−':'⋯'}</span>
-    </button>
-    {/* (3 nov., critique #5) Maquette FusionVentes : deux commandes au plus sur la carte (puce +
-        bordereau). Le reste (prix d'achat, relier un achat, « Déposé », « sur Vinted ») passe
-        derrière « … », le même motif que Colis — rien n'est retiré, un toucher l'ouvre. */}
-    {/* (6 nov., vague 2) `basSeul` : la rangée du bas est toute visible (« Remettre en vente ») — pas de « … » vide. */}
-    {/* (16 nov., lot ventes-clair — Julien : « les points doivent être remplacés ») Plus de « ⋯ » sur la ligne : toucher la vente
-        ouvre sa fiche avec TOUS ses gestes ; « Prix d'achat ? » / « Relier un achat » sont des puces toujours visibles quand
-        ils manquent, « Imprimer » et « Déposé » restent compacts sur la ligne. */}
-    {frise}
-    {/* (10 nov., lot BD) La note privée de chaque paire de la vente, par SON N° (jamais le titre). */}
-    {numerosNote.length ? <div className="vrm-note-rangee" data-vente-notes="">{numerosNote.map((n) => <NotePaireCoque key={n} numero={n}/>)}</div> : null}
-    {gestes ? <div className="vrm-ledger-gestes" data-gestes-ligne="">{gestes}</div> : null}
-    {bas}
-    {/* (11 nov., gestes-glisser) Le tiroir de LigneGlissable : un enfant DIRECT de la ligne. */}
-    {glisse}
-    {/* « Retour » (geste du téléphone, ← du navigateur) ferme d'abord le tiroir. */}
-    {ouvert && <FermeAuRetour fermer={close}/>}
-    {cleFl ? <DansFiche cle={cleFl} place="contexte" seulementFiche>
-      {recap ? <div className="vrm-recap vrm-recap-fiche" data-recap-vente="">{recap({ titreId: panneau+'-titre', fermerRef: fermer, fermer: fermerLigne })}</div>
-        : <div className="vrm-ventes-liste"><div className={props.className} data-ligne-ouverte="true"><div className="vrm-ledger-sale-content">{children}</div></div></div>}
-    </DansFiche> : null}
-    {dejaOuvert.current && createPortal(<div className="vrm-app-shell vrm-ledger-drawer-host" hidden={!ouvert}>
-      <section className={recap?'vrm-ledger-drawer vrm-recap':'vrm-ledger-drawer'} role="dialog" aria-modal="false" aria-labelledby={panneau+'-titre'} id={panneau} data-recap-vente={recap?'':undefined} onKeyDown={e=>{if(e.target.matches('input,textarea,select,[contenteditable=true]'))return;if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();close();}}}>
-        {recap ? <div className="vrm-main vrm-ledger-drawer-body vrm-recap-corps">{recap({ titreId: panneau+'-titre', fermerRef: fermer, fermer: close })}</div> : <>
-        <header className="vrm-ledger-drawer-head"><div><span>{tr('ventes.vente')}</span><h2 id={panneau+'-titre'}>{titre || tr('ventes.vente2')}</h2><p>{etat}{etat&&montant?' · ':''}{montant}</p></div><button ref={fermer} type="button" aria-label={tr('ventes.fermerDetailsVente')} onClick={close}><Icon name="close" size={18}/></button></header>
-        <div className="vrm-main vrm-ledger-drawer-body">
-          <div className="vrm-fiche-vente-acces"><span data-vente-acces="">{plateforme?plateforme[0].toUpperCase()+plateforme.slice(1):tr('ventes.vente2')}{compte !== undefined ? <> {tr('ventes.vendue')} <CompteVente compte={compte} plateforme={plateforme} ou="detail"/></> : null}{sous ? ` · ${sous}` : (compte === undefined ? tr('ventes.compteDateDans') : '')}</span>
-          {numerosFiche.length?numerosFiche.map(n=><Bouton variante="discret" key={n} onClick={()=>{close();window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:n}));}}>{trj('ventes.fiche3', { x: n })}</Bouton>):<small title={tr('ventes.numeroVrmConfirme')}>{tr('ventes.sansVrm')}</small>}</div>
-          <div className="vrm-ventes-liste"><div className={props.className} data-ligne-ouverte="true"><div className="vrm-ledger-sale-content">{children}</div></div></div></div>
-        </>}
-      </section>
-    </div>,document.body)}
-  </div>;
-}
-function LigneVente({ photo, titre, meta, montant, actions, etat, etatNoeud = null, details, sous = '', compte = undefined, ton = '', data = null, numerosArticle = [], plateforme = '', floute = false, gestes = null, frise = null, suite = null, fl = null }) {
-  return <LigneVenteCompacte fl={fl} {...(data || {})} gestes={gestes} frise={frise} numerosArticle={numerosArticle} plateforme={plateforme} photo={photo} titre={titre} sous={sous} compte={compte} ton={ton} etat={etat} etatNoeud={etatNoeud} montant={montant} initialOuvert={!!details?.props.ouvrir} className="vrm-sale-row vrm-shared-sale" style={{padding:'12px 14px',borderBottom:`1px solid ${C.border}`,...(floute?STYLE_FLOU:null)}}>
-    <div className="vrm-sale-overview" style={{display:'flex',gap:12,alignItems:'flex-start'}}>
-      <div className="vrm-sale-photo"><PhotoArticleAgrandissable src={photo} titre={titre}><PhotoVente src={photo} size={64} portrait/></PhotoArticleAgrandissable></div>
-      <div className="vrm-sale-info" style={{flex:1,minWidth:0}}>
-        <div className="vrm-sale-title" style={{fontSize:15,fontWeight:600,lineHeight:1.3,color:C.text}}>{titre || '(sans titre)'}</div>
-        <div className="vrm-sale-meta" style={{fontSize:12,color:C.muted,marginTop:4}}>{meta}</div>
-      </div>
-      <div className="vrm-sale-price" style={{textAlign:'right',flexShrink:0}}><span className="vrm-display" style={{fontSize:17,fontWeight:700,color:C.text}}>{montant}</span>{actions}</div>
-    </div>
-    {details}
-    {suite /* (10 nov., lot S) sous le détail : la facture Pro d'une vente d'un autre site */}
-  </LigneVenteCompacte>;
-}
-// (5 nov.) L'ÉCRAN RESTE ALLUMÉ tant que le code / QR est affiché en grand (Screen Wake Lock) :
-// au comptoir, un écran qui s'éteint fait tout recommencer. Refusé ou absent ⇒ rien (aucune erreur).
-function GardeEcranAllume() {
-  React.useEffect(() => {
-    let verrou = null, vivant = true;
-    const prendre = () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((v) => { if (vivant) verrou = v; else v.release().catch(() => {}); }).catch(() => {}); } catch (_) {} };
-    prendre();
-    const vis = () => { if (document.visibilityState === 'visible') prendre(); };
-    document.addEventListener('visibilitychange', vis);
-    return () => { vivant = false; document.removeEventListener('visibilitychange', vis); try { if (verrou) verrou.release().catch(() => {}); } catch (_) {} };
-  }, []);
-  return null;
-}
-// Le QR d'un colis Leboncoin : l'image si elle charge, sinon un lien (api.leboncoin
-// peut exiger la session). On ne PROMET pas l'image — on la montre si elle vient,
-// sinon la porte vers elle. Même principe que PhotoVente.
-function QrColis({ url, size = 88 }) {
-  const [ko, setKo] = React.useState(false);
-  if (!url || !/^https?:\/\//.test(String(url))) return null;
-  if (ko) return <a href={url} target="_blank" rel="noreferrer" style={{ flexShrink: 0, width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', border: `1px solid ${C.border}`, borderRadius: 12, background: C.bg, color: C.accentTexte, fontSize: 11, fontWeight: 700, textDecoration: 'none', padding: 6 }}>Voir le QR ↗</a>;
-  return <a href={url} target="_blank" rel="noreferrer" style={{ flexShrink: 0, lineHeight: 0 }}><img src={url} alt={tr('ac.codes.qr')} data-stream-image="code" width={size} height={size} onError={() => setKo(true)} style={{ width: size, height: size, borderRadius: 12, background: '#fff', border: `1px solid ${C.border}`, objectFit: 'contain' }} /></a>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #26⟧
 // ⟦→ ecrans/Leboncoin.jsx #3⟧
 // Une transaction Leboncoin est FINALISÉE (argent reçu côté vente, colis reçu
 // côté achat) ou EN COURS — exactement comme Vinted sépare « CA finalisé » et
@@ -24334,7 +23654,7 @@ poserReverifAgir(async () => { if (Date.now() - __vmrEtatAt < 10000) return; awa
 poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, avant, lot = '' }) => {
   const owner = AUTH.user && AUTH.user.id;
   const c = commandeDistanceAgir({ geste, site, compte, args, owner, confirme, num, avant, lot, alea: aleaAgir() });
-  if (!c) return null;
+  if (!c) return { forme: true };   // (27 déc., audit) refusée par SA FORME : la base n'y est pour rien, réessayer ne changerait rien
   const r = await deposerDistanceAgir(depAgir(), c).catch(() => null);
   if (r && r.deja) return { deja: r.deja };
   if (r && r.refus) return { refus: r.refus };   // (23 déc.) Gratuit : « À distance » est dans l'offre à 9,99 € (dit par le serveur)
@@ -25038,11 +24358,6 @@ function useEbayPaires(comptes) {
       // (`brand`, 372/373) — elle est lue là d'abord, le coffre n'est qu'un
       // repli (annonce absente du dressing). Projeté en scalaires (§4.4), paginé (§4.5) ; illisible ⇒
       // on fait sans (rien n'est inventé à la place).
-      let coffre = {};
-      try {
-        const rows = await lireTout('id=like.coffre_*&select=id,brand:data->>brand,etat:data->>etat,size:data->>size,desc:data->>desc');
-        for (const r of (Array.isArray(rows) ? rows : [])) { const m = /^coffre_[^_]+_(.+)$/.exec(String(r.id || '')); if (m) coffre[m[1]] = r; }
-      } catch (_) { coffre = {}; }
       const norm = (p) => typeof p === 'string' ? p : (p && (p.url || p.full_size_url)) || '';
       // (3 nov., Julien) + les articles supprimés de Vinted qu'il a dits
       // « Toujours chez moi » : leur fiche et les photos de leur dernière annonce
@@ -25062,11 +24377,17 @@ function useEbayPaires(comptes) {
       // (6 nov., vague 2) Les fiches lues sur la page, SEULEMENT pour les paires
       // retenues (§4.4 : jamais la ligne entière). Illisible ⇒ on se contente de
       // la couverture, comme avant.
-      const details = (await lireFichesPage(retenues.map(([id]) => id)).catch(() => null)) || {};
+      // (27 déc., vers-ebay — Julien : « ça a capté qu'une photo sur les 14 ») Toutes les photos : la fiche de la page, complétée par
+      // l'annonce ENREGISTRÉE (le coffre), lue pour les SEULS articles retenus, par sa clé (avant : tout le coffre parcouru à chaque
+      // ouverture, un millier de lignes décompressées). Le compte vient du dressing, sinon de SA fiche.
+      const refsP = retenues.map(([id, f]) => ({ id: String(id), uid: compteMap[String(id)] || String(f.accountId || ''), nPhotos: nPhotosMap[String(id)], couverture: f.photo || couvMap[String(id)] || '' }));
+      const [pagesLues, coffre] = await Promise.all([lireFichesPage(retenues.map(([id]) => id)).catch(() => null), lireCoffreDe(refsP)]);
+      const details = await completerPhotosFiches(pagesLues || {}, refsP, async () => Object.entries(coffre).map(([id, r]) => ({ id: `coffre_${(refsP.find((x) => x.id === id) || {}).uid}_${id}`, ph: r.ph })));
       for (const [id, f, n] of retenues) {
         const cover = f.photo || couvMap[String(id)] || null;
         const dphotos = Array.isArray(details[id] && details[id].photos) ? details[id].photos.map(norm).filter(Boolean) : [];
-        const photos = dphotos.length ? dphotos : (cover ? [cover] : []);
+        const toutesPh = photosAnnonce({ page: dphotos, couverture: cover, attendu: nPhotosMap[String(id)] });
+        const photos = toutesPh.photos;
         const cf = coffre[String(id)] || {};
         const dsc = String((details[id] && details[id].description) || cf.desc || '').trim();
         // (17 oct.) « Description » collé devant le texte (le libellé de la page
@@ -25078,7 +24399,7 @@ function useEbayPaires(comptes) {
         const marque = String(marqueMap[String(id)] || cf.brand || '').trim();
         const etatV = String(etatMap[String(id)] || cf.etat || '').trim();
         const tailleV = String(tailleMap[String(id)] || cf.size || '').trim();
-        out.push({ id: String(id), num: n, min: f.min != null && String(f.min).trim() !== '' ? f.min : null, photoK: f.photoK || null, title: titreP, taille: tailleV || extractSize(titreP) || '', tailleVinted: tailleV, marque, etat: etatV, ...(etatIdMap[String(id)] ? { etatId: etatIdMap[String(id)] } : {}), cover, photos, desc, nPhotos: nPhotosMap[String(id)], prix: prixMap[String(id)] ?? null, uid: compteMap[String(id)] || '',
+        out.push({ id: String(id), num: n, min: f.min != null && String(f.min).trim() !== '' ? f.min : null, photoK: f.photoK || null, title: titreP, taille: tailleV || extractSize(titreP) || '', tailleVinted: tailleV, marque, etat: etatV, ...(etatIdMap[String(id)] ? { etatId: etatIdMap[String(id)] } : {}), cover, photos, desc, nPhotos: nPhotosMap[String(id)], photosCompletes: toutesPh.complete, prix: prixMap[String(id)] ?? null, uid: compteMap[String(id)] || '',
           // (15 nov.) la catégorie Vinted lue sur la page de l'annonce est aussi rangée sous `codes.catalog_id` (mesuré : 56 fiches sur 330 l'ont, AUCUNE `catalogId`).
           catalogId: catMap[String(id)] ?? (details[id] && details[id].catalogId) ?? (details[id] && details[id].codes && details[id].codes.catalog_id != null && details[id].codes.catalog_id !== '' ? String(details[id].codes.catalog_id) : null) ?? null, couleur: couleurMap[String(id)] || String((details[id] && details[id].couleur) || '').trim(),
           // (27 déc.) Les couleurs choisies sur Vinted, par identifiant, quand le dressing ne les nomme pas (nom : `vinted_listes`, à la demande).
@@ -25572,19 +24893,7 @@ function LiaisonCoque() {
     <LiaisonSitesParesseux key={cible.n} cible={cible} actions={ACTIONS_LIAISON} Photo={photoMemePhoto} Icon={Icon} onFermer={fermer}/>
   </GardeEcran>;
 }
-// Les N° à barrer (une liaison a remplacé un N° déjà donné), jusqu'à « C'est écrit ».
-function BlocBarrerVc({ titres = {} }) {
-  const vcLoc = useVcLocal();
-  const liste = numerosABarrer(vcLoc.liens);
-  if (!liste.length) return null;
-  return <section className="vrm-lvc-barrer" data-vc-a-barrer={liste.length} aria-label={tr('annonces.barrer')}>
-    <h3>{liste.length > 1 ? tr('annonces.barrer2', { listeN: String(liste.length) }) : tr('annonces.barrer3')}</h3>
-    {liste.map((x) => <div key={x.productId} className="vrm-lvc-barrer-ligne" data-vc-barrer={x.productId} data-vc-barrer-de={x.de} data-vc-barrer-vers={x.vers}>
-      <span><s>N°{x.de}</s> → <b>N°{x.vers}</b>{titres[x.productId] ? ` · ${String(titres[x.productId]).slice(0, 48)}` : ''}</span>
-      <button type="button" className="vrm-lvc-geste" data-vc-barre={x.productId} onClick={() => { const e = lienDe(vcCarte('vrm_vc_liens'), x.productId); if (e) gesteVrm(`N°${x.de} barré`, [{ k: 'vrm_vc_liens', type: 'champs', id: String(x.productId), apres: { ecrit: new Date().toISOString() }, avant: { ecrit: e.ecrit } }], { vrm_vc_liens: vcSetter('vrm_vc_liens') }); }}>{tr('annonces.ecrit')}</button>
-    </div>)}
-  </section>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #27⟧
 // ⟦→ ecrans/Feuilles2.jsx #3⟧
 // L'entrée, en tête d'Annonces · Leboncoin / eBay / Vestiaire.
 function EntreePublierAilleurs({ site }) {
@@ -25599,93 +24908,7 @@ function EntreePublierAilleurs({ site }) {
     </div>
   );
 }
-// ⟦→ ecrans/Feuilles.jsx #17⟧
-// ══════════════════════════════════════════════════════════════════════════════
-// (14 nov., lot argent-prix) LES DEUX FEUILLES DE LA COQUE — chargées à la demande (src/ArgentPrix.jsx)
-// ══════════════════════════════════════════════════════════════════════════════
-const EcartsPrixFeuilleL = lazySur(() => import('./ArgentPrix.jsx').then((m) => ({ default: m.EcartsPrixFeuille })));
-// ⟦→ ecrans/Comptabilite.jsx #227⟧
-// Les listes Leboncoin et Vestiaire (trois états : undefined en cours · null pas lu · objet).
-function useAnnoncesAutresSites() {
-  const [autres, setAutres] = React.useState(undefined);
-  React.useEffect(() => {
-    let mort = false;
-    Promise.all([lbcListingsSession().catch(() => null),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens`).catch(() => null)]).then(([lbc, vc]) => {
-      const vcL = Array.isArray(vc) ? (vc[0] || {}) : null;
-      if (!mort) setAutres({ lbcItems: lbc ? lbc.items || {} : null, lbcPubliees: lbc ? lbc.publiees || {} : null, vcItems: vcL ? (vcL.items || {}) : null, vcLiens: vcL ? (vcL.liens || {}) : {} });
-    });
-    return () => { mort = true; };
-  }, []);
-  return autres;
-}
-// 121 — LA MÊME PAIRE À DEUX PRIX : chaque N° EN LIGNE sur Vinted, ses autres sites PAR IDENTITÉ
-// (`sitesPrixDe`, la règle de « Changer le prix »), comparés par `ecartsPrix`. Rien n'est changé :
-// « Changer le prix » ouvre la feuille habituelle de ce N°.
-function HoteEcartsPrix({ comptes, numData, onFermer, onChanger }) {
-  const { paires, pret } = useEbayPaires(comptes);
-  const autres = useAnnoncesAutresSites();
-  const res = React.useMemo(() => {
-    if (!pret || !Array.isArray(paires) || autres === undefined || !numData) return null;
-    const vus = new Set(), groupes = [], manques = new Set();
-    for (const p of paires) {
-      if (!p || p.chezMoi) continue;
-      const k = cleNum(p.num);
-      if (!k || vus.has(k)) continue;
-      vus.add(k);
-      const { rn } = rechercheParNumero(String(p.num), numData, comptes);
-      if (!rn || rn.etat === 'invalide') continue;
-      const r = sitesPrixDe(String(p.num), rn, autres);
-      for (const m of r.manques) manques.add(m);
-      groupes.push({ num: k, sites: r.sites.map((x) => ({ site: x.site, id: x.id, prix: x.prix, devise: x.devise, titre: x.titre })) });
-    }
-    const reglage = load(CLE_PRIX_PARTOUT, null);
-    return { ...ecartsPrix(groupes, { prixAttendu: (site, p) => prixParSite(site, p, reglage) }), manques: [...manques] };
-  }, [pret, paires, autres, numData, comptes]);
-  return <Suspense fallback={null}><EcartsPrixFeuilleL res={res} manques={res ? res.manques : []} onChanger={onChanger} onFermer={onFermer} Retour={FermeAuRetour}/></Suspense>;
-}
-// 114 — REMETTRE LES PRIX D'UN SOLDE FINI : le prix ACTUEL lu par identité (Vinted : la paire en ligne ;
-// Leboncoin, Vestiaire : leurs annonces captées), puis UNE commande par paire, seulement depuis le bouton
-// « Remettre N prix » (RemiseSoldesFeuille) — `commandeRemise` porte `remise:true` + le prix d'origine,
-// l'extension 5.376 refuse toute hausse sans eux. 45/h, compte de l'onglet, relu : le chemin de baisse.
-function HoteRemiseSoldes({ comptes, onFermer }) {
-  const { paires, pret, enLigne } = useEbayPaires(comptes);
-  const autres = useAnnoncesAutresSites();
-  const [etat, setEtat] = React.useState(() => load(CLE_SOLDES, null));
-  const proposes = React.useMemo(() => soldesARemettre(etat), [etat]);
-  const lignes = React.useMemo(() => {
-    const prixVinted = (p) => {
-      if (!pret || !Array.isArray(paires)) return undefined;
-      const x = paires.find((q) => String(q.id) === String(p.id) && String(q.uid || '') === String(p.uid || ''));
-      if (x) return x.prix == null ? undefined : Number(x.prix);
-      return enLigne instanceof Set && !enLigne.has(String(p.id)) ? null : undefined;
-    };
-    const prixAutre = (p) => {
-      if (autres === undefined) return undefined;
-      if (p.site === 'leboncoin') { if (!autres.lbcItems) return undefined; const a = autres.lbcItems[String(p.id)]; return !a || String(a.status || '').toLowerCase() !== 'active' ? null : (a.price == null ? undefined : Number(a.price)); }
-      if (!autres.vcItems) return undefined;
-      const it = autres.vcItems[String(p.id)];
-      if (!it || etatAnnonceVcBrut(it, false, null) !== 'en-ligne') return null;   // (12 déc., lot vestiaire) la règle unique « en ligne »
-      const v = it.prix && typeof it.prix === 'object' ? it.prix.valeur : it.prix;
-      return v == null ? undefined : Number(v);
-    };
-    return proposes.flatMap((s) => lignesRemise(s.paires, (p) => (p.site === 'vinted' ? prixVinted(p) : prixAutre(p))).map((l) => ({ ...l, soldeId: s.id })));
-  }, [proposes, pret, paires, enLigne, autres]);
-  const sites = new Set(lignes.filter((l) => l.action === 'remettre').map((l) => l.site));
-  const rx = sites.has('vinted') ? raisonExtGlobale(false, { cap: 'remiseprix', role: 'remet tes prix sur Vinted' }) : null;
-  const ecrire = (f) => { if (!isCloudReady()) return; const n = f(load(CLE_SOLDES, null)); save(CLE_SOLDES, n); setEtat(n); };
-  // (20 nov., décision de Julien) « Remettre les prix » se fait dans l'extension : la feuille dit les prix (lu → origine)
-  // et ouvre le panneau, site par site, sur ces annonces. Rien n'est remis d'ici ; « Garder » (SA base) reste.
-  void rx; void commandeRemise; void issueRemise; void noterRemise;
-  const aRemettre = (lignes || []).filter((l) => l.action === 'remettre');
-  const sitesR = [...new Set(aRemettre.map((l) => l.site))];
-  return <FeuilleExtension action="remettrePrix" site={sitesR[0] || 'vinted'} ids={aRemettre.filter((l) => l.site === (sitesR[0] || 'vinted')).map((l) => String(l.id))} onFermer={onFermer} attrs={{ 'data-remise-ext': aRemettre.length }}>
-    <Natif.Groupe>{(lignes || []).slice(0, 40).map((l) => <Natif.Rangee key={l.site + ':' + l.id} titre={l.titre || tr('actionsExt.sansTitre')} sousTitre={l.site}
-      valeur={l.de != null ? prixLigneExt(l.de) + ' → ' + prixLigneExt(l.vers) : prixLigneExt(l.vers)}/>)}</Natif.Groupe>
-    {sitesR.slice(1).map((sx) => <BoutonExtension key={sx} action="remettrePrix" site={sx} ids={aRemettre.filter((l) => l.site === sx).map((l) => String(l.id))}/>)}
-    <Natif.Bouton variante="texte" large onClick={() => { for (const so of proposes) ecrire((e) => garderSolde(e, so.id)); onFermer(); }}>{tr('actionsExt.garderSoldes')}</Natif.Bouton>
-  </FeuilleExtension>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #10⟧
 // ⟦→ ecrans/Feuilles.jsx #18⟧
 // ⟦→ ecrans/Vestiaire.jsx #9⟧
 // ══════════════════════════════════════════════════════════════════════════════
@@ -25834,7 +25057,7 @@ function useVentesVestiaireBrut() {
     let vivant = true;
     const lire = (force) => lireVentesVestiaire(force).then((r) => { if (vivant) setD((v) => (v !== undefined && JSON.stringify(v) === JSON.stringify(r)) ? v : r); });
     lire(false);
-    const f = (e) => { if (estCache(ecranGarde)) return; const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') lire(true); };
+    const f = ecouteRattrapee(ecranGarde, (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire' && vivant) lire(true); });   // (27 déc.) manqué caché ⇒ relu au retour
     window.addEventListener('vrm:ext', f);
     return () => { vivant = false; window.removeEventListener('vrm:ext', f); };
   }, [ecranGarde]);
@@ -25966,25 +25189,7 @@ function AchatsSiteLeboncoin({ lbcVentes }) {
   const lbcOuvert = useCompteLbcOuvert();
   return <AchatsSiteLazy site="leboncoin" lbcVentes={lbcVentes} floute={(o) => lbcFloute(lbcOuvert, o.account)}/>;
 }
-function AchatsVestiaire() {
-  const [d, setD] = React.useState(undefined);   // undefined en cours · null pas su · objet
-  const vcOuvert = useCompteVcOuvert();
-  const relire = React.useCallback(async () => {
-    // (1er nov.) Relue une fois sur un échec passager (`lireBaseRelue`).
-    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_achats&select=achats:data->achats,lecture:data->lecture`);
-    if (!Array.isArray(j)) { setD(null); return; }
-    const a = j[0] && j[0].achats;
-    setD({ achats: a && typeof a === 'object' && !Array.isArray(a) ? a : null, lecture: (j[0] && j[0].lecture) || null });
-  }, []);
-  React.useEffect(() => { relire(); }, [relire]);
-  React.useEffect(() => {
-    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
-    window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
-  }, [relire]);
-  // (20 nov.) La disposition des achats Vinted : `src/achats/AchatsSite.jsx` (chargé avec l'écran).
-  // (20 nov., intégration 5.410) Le flou des achats d'un AUTRE compte Vestiaire (`vcFloute`, audit-regroupe-comptes S7) reste.
-  return <AchatsSiteLazy site="vestiaire" d={d} floute={(v) => vcFloute(vcOuvert, v.compte)}/>;
-}
+// ⟦→ ecrans/EcransRares.jsx #9⟧
 function VestiaireMesure() {
   const [m, setM] = useState(undefined);
   useEffect(() => { let stop = false; (async () => {
@@ -29907,7 +29112,7 @@ const telechargerFichier = (contenu, nom, type) => {
   const blob = contenu instanceof Blob ? contenu : new Blob([contenu], { type });
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
   a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 // ⟦→ ecrans/Comptabilite.jsx #245⟧
 const lireLigneUrssaf = () => { try { const v = load('vinted_urssaf_mois', null); return v && Array.isArray(v.mois) ? v : null; } catch (_) { return null; } };
@@ -29940,7 +29145,9 @@ const pctFr = (n) => `${String(n).replace('.', ',')}\u00a0%`;
 // vente. Une publication sans `versees` (d'avant le 14 déc., ou dates de versement illisibles) ⇒ `null` : « pas su », jamais
 // la date de vente à la place (§5). Les ventes finalisées sans date de versement ne sont dans aucun mois (`versesADater`).
 const joursAuVersement = (pub) => (pub && pub.versees && typeof pub.versees === 'object' && !Array.isArray(pub.versees)
-  ? { jours: pub.versees, comptes: pub.comptesVersees && typeof pub.comptesVersees === 'object' ? pub.comptesVersees : null, v: pub.v } : null);
+  ? { jours: pub.versees, comptes: pub.comptesVersees && typeof pub.comptesVersees === 'object' ? pub.comptesVersees : null, v: pub.v,
+    // (27 déc.) La part de l'année sans mois : versees(AAAA) + sansMois[AAAA] = les ventes de l'année du plafond micro.
+    sansMois: pub.sansMois && typeof pub.sansMois === 'object' ? pub.sansMois : null, comptesSansMois: pub.comptesSansMois && typeof pub.comptesSansMois === 'object' ? pub.comptesSansMois : null } : null);
 const beneficeDuMoisPub = ({ pub: pubBrut, compta, ligneUrssaf, regime }, ym, jusqua = null) => {
   const pub = joursAuVersement(pubBrut);
   if (!pub || !moisCouvertParPublication(ym)) return null;
@@ -29949,7 +29156,7 @@ const beneficeDuMoisPub = ({ pub: pubBrut, compta, ligneUrssaf, regime }, ym, ju
 // (26 déc., Déclarer comme la Comptabilité de l'extension) La MÊME règle, sur l'année civile en cours : « Ce qu'il te reste ».
 const beneficeAnneePub = ({ pub: pubBrut, compta, ligneUrssaf, regime }) => {
   const pub = joursAuVersement(pubBrut);
-  return !pub ? null : beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'annee', maintenant: Date.now(), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) });
+  return !pub ? null : beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, sansMois: pub.sansMois, comptesSansMois: pub.comptesSansMois, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'annee', maintenant: Date.now(), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) });
 };
 // ⟦→ ecrans/Compta.jsx #32⟧
 
@@ -30063,49 +29270,7 @@ const lireExtrasRepartitionNeuve = async (owner) => {
   if (AUTH.user?.id !== owner) return {txn:null,items:null,dates:null};
   return { owner, at: Date.now(), txn, items: idx, dates };
 };
-// ⟦→ ecrans/Stats.jsx #14⟧
-const nomPays = (cc) => {
-  try { if (typeof Intl !== 'undefined' && Intl.DisplayNames) { const n = new Intl.DisplayNames(['fr'], { type: 'region' }).of(cc); if (n && n !== cc) return n; } } catch (_) {}
-  return cc;
-};
-// LA RÈGLE, pure (testée par scripts/audit-repartitions.cjs) : des ventes, un
-// index transaction → {item, cc}, un index annonce → {brand, size, createdTs},
-// les dates lues sur la page. Rend des comptes PAR NOTION avec leur couverture.
-const repartitionsVentes = ({ ventes, txn, items, dates, ecarte }) => {
-  const garde = (Array.isArray(ventes) ? ventes : []).filter((o) => o && classifyOrderStatus(o.status) !== 'cancelled' && !(typeof ecarte === 'function' && ecarte(o)));
-  const vide = () => ({ par: {}, n: 0 });
-  const R = { total: garde.length, marques: vide(), tailles: vide(), modeles: vide(), pays: txn ? vide() : null, delai: null };
-  const ajoute = (b, k, eur) => { if (!k) return; const e = b.par[k] || (b.par[k] = { k, n: 0, eur: 0 }); e.n += 1; e.eur += eur; b.n += 1; };
-  const jours = [];
-  for (const o of garde) {
-    const eur = montantCommande(o);
-    const tx = String(o.transaction_id || '');
-    const t = (txn && tx && txn[tx]) || null;
-    const it = (t && t.item && items && items[t.item]) || null;
-    // (31 oct.) La clé vient de `clesVenteStats` — la même pour les marges de
-    // « Bénéfice et marge » (§11).
-    const cles = clesVenteStats(o.title, it);
-    ajoute(R.marques, cles.marque, eur);
-    ajoute(R.tailles, cles.taille, eur);
-    ajoute(R.modeles, cles.modele, eur);
-    if (R.pays && t && t.cc) ajoute(R.pays, t.cc, eur);
-    if (it) {
-      const enLigne = dateMiseEnLigneMs(it, dates || null);
-      const vendu = Date.parse(o.date || '');
-      if (enLigne != null && vendu > 0 && vendu >= enLigne) jours.push((vendu - enLigne) / 86400000);
-    }
-  }
-  if (items) {
-    jours.sort((a, b) => a - b);
-    R.delai = jours.length ? {
-      n: jours.length,
-      moyenne: jours.reduce((a, b) => a + b, 0) / jours.length,
-      mediane: jours.length % 2 ? jours[(jours.length - 1) / 2] : (jours[jours.length / 2 - 1] + jours[jours.length / 2]) / 2,
-      rapide: jours.filter((j) => j <= 7).length,
-    } : { n: 0 };
-  }
-  return R;
-};
+// ⟦→ ecrans/PiecesEcrans.jsx #28⟧
 // ══════════════════════════════════════════════════════════════════════════════
 // STATISTIQUES DÉTAILLÉES (31 octobre) — Julien : « beaucoup plus de
 // statistiques, de la vraie data ». Les règles sont PURES (src/statsVentes.js,
@@ -30203,104 +29368,7 @@ function JournalSemaineCarte({ liveStats }) {
     </section>
   );
 }
-// ⟦→ ecrans/Comptabilite.jsx #246⟧
-function RepartitionsVentes({ panelOff, apercu = false }) {
-  const { ventes, ko } = useVentesCoque();
-  const [extras, setExtras] = React.useState(undefined);
-  React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x); }).catch(() => { if (!mort) setExtras({ txn: null, items: null, dates: null }); }); return () => { mort = true; }; }, []);
-  const [mode, setMode] = React.useState('marques');
-  const R = React.useMemo(() => {
-    if (!Array.isArray(ventes)) return null;
-    const hAcc = comptesHorsTotauxLus(load);   // (12 déc., chiffres-alignes) une répartition est un total : écartés ET personnels
-    const ecarte = (o) => compteEcarte(o && o._acc && o._acc.vinted_user_id, hAcc, panelOff || {});
-    const x = extras || {};
-    return repartitionsVentes({ ventes, txn: extras ? x.txn : {}, items: extras ? x.items : null, dates: x.dates, ecarte });
-  }, [ventes, extras, panelOff]);
-  const sCarte = {padding:18,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,boxShadow:C.shadow};
-  const sNote = {fontSize:13,color:C.muted,lineHeight:1.5};
-  const titre = <div style={{fontSize:15,fontWeight:600,color:C.text,letterSpacing:-0.15}}>Ce qui se vend</div>;
-  if (ventes === undefined) return <div data-stats-carte="repartitions" data-repart-etat="encours" style={sCarte}>{titre}<div style={{...sNote,marginTop:8}}>Je lis tes ventes…</div></div>;
-  if (!R) return <div data-stats-carte="repartitions" data-repart-etat="passu" style={sCarte}>{titre}<div style={{...sNote,marginTop:8}}>Tes ventes n'ont pas pu être lues : rien n'est réparti. Rouvre l'écran dans un moment.</div></div>;
-  if (apercu) return <section className="vrm-analyses-ventes" aria-label={tr('journee.analysesVentes')}>
-    <p className="vrm-analyses-perimetre">Vinted · toutes périodes · données reçues</p>
-    <div className="vrm-analyses-duo">{[['marques','Marques vendues'],['pays','Pays des acheteurs']].map(([cle,titre])=>{
-      const bloc=R[cle];const lignes=bloc?Object.values(bloc.par).sort((a,b)=>b.n-a.n):[];
-      const top=lignes.slice(0,5);const nom=k=>cle==='pays'?nomPays(k):k;
-      const attente=cle==='pays'&&extras===undefined;
-      return <div key={cle} className="vrm-analyse-mini" data-analyse={cle}><h4>{titre}</h4>
-        {attente?<p>Lecture des pays…</p>:!bloc?<p>Lecture indisponible.</p>:!bloc.n?<p>{cle==='pays'?'Aucun pays reçu.':'Aucune marque identifiée.'}</p>:<>
-          <RepartitionAnneau elements={top.map(e=>({...e,k:nom(e.k)}))} total={bloc.n}/>
-          <ul>{top.map(e=><li key={e.k}><span title={nom(e.k)}>{nom(e.k)}</span><b>{Math.round(e.n/bloc.n*100)}&nbsp;%</b></li>)}{lignes.length>5&&<li><span>Autres</span><b>{Math.round((bloc.n-top.reduce((n,e)=>n+e.n,0))/bloc.n*100)}&nbsp;%</b></li>}</ul>
-          <small>{bloc.n} sur {R.total} ventes renseignées</small>
-        </>}
-      </div>;
-    })}</div>
-    {!!(ko||[]).length&&<p className="vrm-analyses-perimetre">Lecture partielle : certains comptes n’ont pas pu être lus.</p>}
-  </section>;
-  const libelles = { marques: 'Marques', tailles: 'Tailles', modeles: 'Modèles', pays: 'Pays' };
-  const bloc = R[mode];
-  const lignes = bloc ? Object.values(bloc.par).sort((a, b) => b.n - a.n || b.eur - a.eur) : [];
-  const top = lignes.slice(0, 6);
-  const autres = lignes.slice(6).reduce((a, e) => ({ n: a.n + e.n, eur: a.eur + e.eur, k: a.k + 1 }), { n: 0, eur: 0, k: 0 });
-  const maxN = Math.max(1, ...top.map((e) => e.n));
-  const lib = (k) => mode === 'pays' ? nomPays(k) : mode === 'tailles' && /^\d/.test(k) ? `T${k}` : k;
-  const extrasPasSu = extras && extras.txn === null;
-  const delai = R.delai;
-  const jFmt = (j) => (j < 1 ? 'moins d’un jour' : `${Math.round(j)} j`);
-  const manque = (ko || []).length;
-  return (
-    <div data-stats-carte="repartitions" data-repart-etat="lu" data-repart-total={R.total} style={sCarte}>
-      <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
-        {titre}
-        <span style={{fontSize:13,color:C.muted}}>{R.total} vente{R.total > 1 ? 's' : ''} Vinted, tous comptes</span>
-      </div>
-      {/* Le temps de vente : la moyenne, la médiane, et SUR combien de ventes. */}
-      <div data-repart-delai={delai && delai.n ? Math.round(delai.moyenne * 10) / 10 : ''} data-repart-delai-n={delai ? delai.n : ''} style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'4px 16px',marginTop:14,paddingTop:12,borderTop:`1px solid ${C.border}`}}>
-        <div style={{minWidth:0}}>
-          <div style={{fontSize:13,color:C.muted,fontWeight:400}}>Temps moyen de vente</div>
-          <div className="vrm-display" style={{fontSize:20,fontWeight:700,color:delai && delai.n ? C.text : C.muted,letterSpacing:-0.5,marginTop:4,fontVariantNumeric:'tabular-nums'}}>{delai && delai.n ? jFmt(delai.moyenne) : '—'}</div>
-        </div>
-        <div style={{minWidth:0}}>
-          <div style={{fontSize:13,color:C.muted,fontWeight:400}}>La moitié part en</div>
-          <div className="vrm-display" style={{fontSize:20,fontWeight:700,color:delai && delai.n ? C.text : C.muted,letterSpacing:-0.5,marginTop:4,fontVariantNumeric:'tabular-nums'}}>{delai && delai.n ? jFmt(delai.mediane) : '—'}</div>
-        </div>
-        <div style={{...sNote,fontSize:11,gridColumn:'1 / -1',marginTop:2}}>
-          {extras === undefined ? 'Je lis les dates de mise en ligne…'
-            : !delai ? "Tes annonces n'ont pas pu être lues : le temps de vente n'est pas calculé."
-            : delai.n === 0 ? "Aucune vente n'a encore sa date de mise en ligne connue."
-            : <>De la mise en ligne à la vente · sur {delai.n} vente{delai.n > 1 ? 's' : ''} dont la date de mise en ligne est connue (sur {R.total}) · {delai.rapide} en moins d'une semaine.</>}
-        </div>
-      </div>
-      <div role="group" aria-label={tr('td.repartition')} style={{display:'flex',gap:3,background:C.card2||C.bg,borderRadius:12,padding:3,marginTop:14,width:'fit-content',maxWidth:'100%',flexWrap:'wrap'}}>
-        {Object.entries(libelles).map(([k, l]) => (
-          <button key={k} type="button" data-repart-mode={k} aria-pressed={mode === k} onClick={() => setMode(k)} style={{border:'none',borderRadius:999,padding:'5px 12px',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit',minHeight:32,background:mode === k ? C.card : 'transparent',color:mode === k ? C.text : C.muted,boxShadow:mode === k ? C.shadow : 'none'}}>{l}</button>
-        ))}
-      </div>
-      <div className="vrm-repartition-visuel">
-      {bloc?.n>0 && <RepartitionAnneau elements={top.map(e=>({...e,k:lib(e.k)}))} total={bloc.n}/>}
-      <div data-repart-liste={mode} style={{marginTop:12}}>
-        {mode === 'pays' && extrasPasSu ? <div style={sNote}>Le détail des transactions n'a pas pu être lu : pays non affiché.</div>
-          : mode === 'pays' && extras === undefined ? <div style={sNote}>Je lis le pays de tes clients…</div>
-          : !top.length ? <div style={sNote}>Rien à répartir pour l'instant.</div>
-          : <div style={{display:'flex',flexDirection:'column',gap:9}}>
-              {top.map((e) => (
-                <div key={e.k} data-repart-ligne={e.k} data-repart-n={e.n} style={{display:'grid',gridTemplateColumns:'minmax(70px, 34%) 1fr auto',alignItems:'center',gap:10}}>
-                  <span style={{fontSize:13,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={lib(e.k)}>{lib(e.k)}</span>
-                  <div style={{height:8,background:C.card2||C.bg,borderRadius:6,overflow:'hidden'}}><div style={{width:`${Math.max(4, e.n / maxN * 100)}%`,height:'100%',background:C.accent,borderRadius:6}}/></div>
-                  <span style={{fontSize:13,color:C.muted,whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',textAlign:'right'}}><b style={{color:C.text,fontWeight:600}}>{e.n}</b> · {fmt(e.eur)}</span>
-                </div>
-              ))}
-              {autres.n > 0 && <div style={{fontSize:13,color:C.muted}}>+ {autres.k} autre{autres.k > 1 ? 's' : ''} · {autres.n} vente{autres.n > 1 ? 's' : ''} · {fmt(autres.eur)}</div>}
-            </div>}
-        {bloc && <div data-repart-couverture={`${bloc.n}/${R.total}`} style={{...sNote,fontSize:11,marginTop:10}}>
-          Sur {bloc.n} vente{bloc.n > 1 ? 's' : ''} dont {mode === 'pays' ? 'le pays du client' : mode === 'marques' ? 'la marque' : mode === 'tailles' ? 'la taille' : 'le modèle'} est connu{mode === 'marques' || mode === 'tailles' ? 'e' : ''} (sur {R.total}){mode === 'pays' ? ' · lu dans le détail de la transaction' : mode === 'modeles' ? ' · lu dans le titre' : ' · lue sur l’annonce, sinon dans le titre'}.
-        </div>}
-        {manque > 0 && <div style={{...sNote,fontSize:11,marginTop:4}}>Sans {manque} compte{manque > 1 ? 's' : ''} dont les ventes n'ont pas pu être lues.</div>}
-      </div>
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #29⟧
 // ⟦→ ecrans/Compta.jsx #33⟧
 const lireBeneficeJours = () => { try { const v = load('vrm_benefice_jours', null); return v && v.jours && typeof v.jours === 'object' ? v : null; } catch (_) { return null; } };
 const CLES_BENEFICE = ['vrm_benefice_jours'];
@@ -30350,13 +29418,15 @@ const caBeneficeDuMois = (m, toutes) => {
 // (21 nov., lot journee-stats — Julien : « bénéfice dans Ma journée, brut et net du mois, et d'aujourd'hui ») `periode`
 // 'jour' : minuit → minuit, la MÊME règle (frais de vente, URSSAF de ces ventes) SANS les dépenses — elles se notent au
 // mois et ne se partagent pas entre les jours (`chargesAuMois: true`, l'écran le dit) ; jamais une dépense devinée.
-const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null }) => {
+const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null, sansMois = null, comptesSansMois = null }) => {
   const auJour = periode === 'jour';
   const de = auJour ? (() => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); return d; })() : debutPeriode(maintenant, periode);
   const a = auJour ? new Date(de.getFullYear(), de.getMonth(), de.getDate() + 1) : decalerPeriode(de, periode, 1);
   // La publication est au JOUR : la coupe garde le jour entier où elle tombe.
   const finJ = jusqua != null ? (() => { const d = new Date(jusqua); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); return d; })() : null;
-  const v = beneficeDesJours(jours, de, finJ && finJ < a ? finJ : a);
+  // (27 déc., Julien : « UNE base par année ») À l'année : + ses ventes sûres dont le mois n'est pas connu (jamais dans un mois).
+  const anP = periode === 'annee' && jusqua == null ? String(de.getFullYear()) : '';
+  const v = beneficeDesJours(jours, de, finJ && finJ < a ? finJ : a, (anP && sansMois && sansMois[anP]) || null);
   // Les mois de la période, jusqu'au mois en cours (une charge à venir n'est pas une charge).
   const yms = [];
   for (let d = new Date(de); d < a && d.getTime() <= maintenant; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) yms.push(ymCourant(d.getTime()));
@@ -30403,6 +29473,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
   const parCompte = (!comptes || typeof comptes !== 'object' || auJour || jusqua != null || !(periode === 'mois' || periode === 'annee')) ? null : (() => {
     const accs = {};
     for (const ym of yms) for (const [cle, t] of Object.entries(comptes[ym] || {})) cumulerBenefice(accs[cle] || (accs[cle] = beneficeVide()), t);
+    for (const [cle, t] of Object.entries((anP && comptesSansMois && comptesSansMois[anP]) || {})) cumulerBenefice(accs[cle] || (accs[cle] = beneficeVide()), t);
     return Object.entries(accs).map(([cle, acc]) => {
       const r = resumeBenefice(acc), i = cle.indexOf('|');
       const cot = !urssaf ? 0 : aPayerUrssaf(r.caCouvert, taux);
@@ -30419,7 +29490,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
 // bénéfice de PLUSIEURS périodes à la fois (une case au mois, le grand à l'année),
 // par les mêmes entrées et la même `beneficePeriode`.
 // (14 déc.) Au jour du VERSEMENT (`joursAuVersement`, au-dessus) : la publication sans `versees` ⇒ `null` (pas su).
-const beneficeDe = ({ pub: pubBrut, compta, ligneUrssaf, regime }, periode) => { const pub = joursAuVersement(pubBrut); return pub ? beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null; };
+const beneficeDe = ({ pub: pubBrut, compta, ligneUrssaf, regime }, periode) => { const pub = joursAuVersement(pubBrut); return pub ? beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, sansMois: pub.sansMois, comptesSansMois: pub.comptesSansMois, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null; };
 function useBeneficeCalcul(compta, periode) {
   const [pub, pret] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const ligneUrssaf = useLigneUrssaf();
@@ -30662,13 +29733,26 @@ const RESERVE_RETIRER_MS = 15000;
 // au plus 15 s après ; un geste qui la vise (`GESTES_MOTEUR_CACHE`) la monte aussitôt et est rejoué. Montrée (pas de vitrine) ⇒ tout de suite.
 const GESTES_MOTEUR_CACHE = ['vrm:retirer-ouvrir', 'vrm:retrouver', 'vrm:arrivee-ouvrir'];
 const REPOS_MOTEUR_MS = 2500;
+// (27 déc., fluidité) … et il attend que le DOIGT soit au repos : monter un moteur (des centaines de ms d'un bloc) pendant qu'on lit, défile ou touche
+// rendait l'écran sourd. Aucun toucher, aucune frappe, aucun défilement depuis ce temps ⇒ il se monte ; un geste qui le vise le monte aussitôt.
+const REPOS_DOIGT_MS = 6000;
+// (29 déc.) Les durées de repos se mesurent sur l'horloge MONOTONE (`instantMono`, performance.now) : `Date.now()` peut reculer ou se figer
+// (heure de l'appareil corrigée, horloge figée d'un banc) — un doigt « à l'instant » pour toujours, le moteur caché jamais monté et la
+// vague des données jamais posée (« Lecture en cours » sans fin dans le rapport comptable, banc suivi-urssaf D et S).
+const instantMono = () => { try { if (typeof performance !== 'undefined' && typeof performance.now === 'function') return performance.now(); } catch (_) { /* rien */ } return Date.now(); };
+let _dernierDoigt = -1e9, _dernierTouche = -1e9;
+const dernierDoigt = () => _dernierDoigt;
+if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown', 'scroll', 'touchmove', 'wheel']) { try { window.addEventListener(ev, () => { const t = instantMono(); if (ev === 'scroll' && t - _dernierTouche > 3000) return; _dernierDoigt = t; if (ev !== 'scroll') _dernierTouche = t; }, { capture: true, passive: true }); } catch (_) {} }   // un défilement sans doigt (l'app qui remonte en haut) ne compte pas ; l'élan d'un doigt levé, oui
 function MoteurCache({ attendre, ecran, children }) {
   const [monte, setMonte] = React.useState(!attendre);
   React.useEffect(() => {
     if (monte) return undefined;
     if (!attendre) { setMonte(true); return undefined; }
     let fini = false, t = null; const ok = () => { if (!fini) { fini = true; try { window.__vrmLecturesPartagees.fondPendant(8000); } catch (_) {} React.startTransition(() => setMonte(true)); } };   // (27 déc.) ses lectures : celles que l'écran vient de faire
-    apresEcran('moteurCache:' + ecran, { plafondMs: 12000 }).then(() => { if (!fini) t = setTimeout(() => { try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(ok, { timeout: 1500 }); return; } } catch (_) {} ok(); }, REPOS_MOTEUR_MS); });
+    apresEcran('moteurCache:' + ecran, { plafondMs: 12000 }).then(() => {
+      const voir = () => { if (fini) return; const reste = REPOS_DOIGT_MS - (instantMono() - _dernierDoigt); if (reste > 0) { t = setTimeout(voir, reste + 50); return; } try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(ok, { timeout: 1500 }); return; } } catch (_) {} ok(); };
+      if (!fini) t = setTimeout(voir, REPOS_MOTEUR_MS);
+    });
     const geste = (ev) => { if (fini) return; fini = true; setMonte(true); setTimeout(() => { try { window.dispatchEvent(new ev.constructor(ev.type, ev)); } catch (_) {} }, 60); };
     for (const g of GESTES_MOTEUR_CACHE) window.addEventListener(g, geste);
     return () => { fini = true; clearTimeout(t); for (const g of GESTES_MOTEUR_CACHE) window.removeEventListener(g, geste); };
@@ -30764,6 +29848,7 @@ function useATrancher(liveStats) {
 // `ventesFaites`, le porte-monnaie, les annonces), le reste = les publications.
 // L'état de « vendu » dans le `liveStats` de la coque : 'encours' (pas encore là) · 'pasSu' · 'lu'.
 const venduEtat = (liveStats) => !liveStats ? 'encours' : liveStats.venduPasSu ? 'pasSu' : Array.isArray(liveStats.venduLignes) ? 'lu' : 'encours';
+const BORNE_COQUE_MS = 12000;
 const CLES_PREPAREES = ['vrm_paires_dorment', 'vrm_colis_retirer', 'vrm_benefice_jours', 'vinted_urssaf_mois'];
 function useSourcesCarte(liveStats) {
   const [compta] = useLigneSynchro('vrm_compta', lireComptaSynchro);
@@ -30785,8 +29870,19 @@ function useSourcesCarte(liveStats) {
   // (mesuré : Argent les disait 5 à 10 s à l'ouverture, puis les chiffres arrivaient). Pas su = la coque a répondu ET
   // personne ne prépare.
   const coqueEnCours = venduEtat(liveStats) === 'encours';
+  // (28 déc., v18-defauts — banc argent-graphiques « jamais publié ») La coque qui ne revient JAMAIS (une lecture des ventes tenue sans
+  // réponse) gardait le bénéfice « en cours » pour toujours : un squelette sans fin, ni « — » ni raison. L'attente est BORNÉE : au-delà de
+  // `BORNE_COQUE_MS`, cloud prêt et personne ne préparant, une publication absente est « pas su » (« — » et sa raison) ; elle redevient
+  // « lu » dès qu'elle arrive. Rien n'est écrit, rien n'est deviné (§5 : trois états).
+  const [coqueBornee, setCoqueBornee] = useState(false);
+  useEffect(() => {
+    if (!coqueEnCours) { setCoqueBornee(false); return undefined; }
+    if (!pret) return undefined;
+    const t = setTimeout(() => setCoqueBornee(true), BORNE_COQUE_MS);
+    return () => clearTimeout(t);
+  }, [coqueEnCours, pret]);
   // (6 nov.) Jamais publié mais un écran ouvert le prépare : « lecture… » (src/preparations.js).
-  const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && !coqueEnCours ? 'passu' : 'encours');
+  const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && (!coqueEnCours || coqueBornee) ? 'passu' : 'encours');
   return React.useMemo(() => ({
     sansCompte: !!sansCompte,
     baseKO: !!baseKOCarte,
@@ -30814,26 +29910,8 @@ const OUTILS_BARRES = { load, save, onCloudReady, cle: CLE_BARRES };
 const OUTILS_AUJOURDHUI = { load, save, onCloudReady, lireTout, entete: () => enTeteSession(), uid: () => AUTH.user?.id || '', extras: lireExtrasRepartition, enLigne: dateMiseEnLigneMs, vue: demanderVue, aVenir: ouvrirArgentAVenir, cle: CLE_CARTES_AUJOURDHUI };
 // (13 déc., lot stats-achats) Ce que lit la marge par marque des Statistiques d'achats (le relevé des ventes et ses annonces).
 const OUTILS_STATS_ACHATS = { lireReleveVentes, lireExtrasRepartition, dateMiseEnLigneMs, extractBrand, load, save, fetchVintedAccounts, lireComptesTiers, relier: relierDepuisPlus };   // (15 déc., parcours) + sa réponse synchronisée, ses comptes d'achat (Vinted, Kops, V-Tools), « relier »   // (15 déc.) + la marque écrite dans le titre d'une vente (coefficient par marque)
-poserOutilsAchats({ ...OUTILS_STATS_ACHATS, owner: () => AUTH.user?.id || '' });   // (15 déc. soir) la section « Achats » de Ma journée
-// ⟦→ ecrans/Comptabilite.jsx #249⟧
-// (21 nov., lot journee-stats) STATISTIQUES · PILOTAGE ET FINANCES — la question au propriétaire (`valeurChiffre` sur les
-// sources de la carte des chiffres : les MÊMES que Ma journée et Argent), les ventes de la coque et les outils de lecture ;
-// le morceau (src/aujourdhui/StatsBranche.jsx) range tout par `statsFenetre` (src/aujourdhui/pilotage.js). Aucune règle ici.
-function StatsPilotageApp({ liveStats, onNav, comptes = null, panelOff = null }) {
-  const liveCoque = React.useContext(LiveStatsCarte);
-  const live = liveStats || liveCoque;
-  const S = useSourcesCarte(live);
-  const valeurSel = React.useCallback((id, p, sel) => sansCompteSur(valeurChiffre(id, { id, p }, S, sel, REGLES_CARTE, Date.now()), S), [S]);
-  const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
-  // Les automatisations actives : LA règle de la rangée de Paramètres (src/automatisationsEtat.js), lue, jamais devinée.
-  let auto = null; try { auto = { n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }; } catch (_) { auto = null; }
-  const large = useArgentLarge();
-  const comptesLien = large && onNav ? <BoutonComptesArgent comptes={comptes} panelOff={panelOff} className="n-arg-comptes n-ps-comptes" onClick={() => onNav('vintedaccounts')}/> : null;
-  return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto} comptesLien={comptesLien}
-    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
-    onAutomatisations={() => { try { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); } catch (_) { if (onNav) onNav('settings'); } }}
-    onDorment={() => { demanderVue('dorment'); if (onNav) onNav('cat_annonces'); }}/>;
-}
+poserOutilsAchats({ ...OUTILS_STATS_ACHATS, owner: () => AUTH.user?.id || '' });
+// ⟦→ ecrans/EcransRares.jsx #10⟧
 // ⟦→ ecrans/MaSemaine.jsx #3⟧
 // Le liveStats de la coque, donné à toute carte sans le passer de main en main
 // (les écrans eBay ou Vestiaire ne le reçoivent pas) : la MÊME valeur que Ma journée.
@@ -30914,26 +29992,7 @@ export function useNumAVenir() {
     };
   }, [txItem]);
 }
-// ═══════════════════════════════════════════════════════════════════════════
-// (15 nov.) L'ÉCRAN « ARGENT À VENIR », MONTÉ PAR LA COQUE — un toucher depuis Ma journée,
-// Ventes et Argent (`ouvrirArgentAVenir`, l'événement `vrm:argent-a-venir`). Il lit trois
-// sommes, chacune de SA règle, jamais additionnées : l'argent à venir (`liveStats.aVenir`,
-// src/argentAVenir.js), le porte-monnaie Vinted (`walletDispo`, déjà versé) et le reçu du mois
-// (`valeurChiffre('recu')`, la case de la carte des chiffres : daté au versement).
-// ═══════════════════════════════════════════════════════════════════════════
-function ArgentAVenirOuvert({ liveStats, onClose }) {
-  const S = useSourcesCarte(liveStats);
-  const sel = { site: 'toutes', compte: null, periode: null };
-  const r = sansCompteSur(valeurChiffre('recu', { id: 'recu', p: 'mois' }, S, sel, REGLES_CARTE), S);
-  const mois = new Date().toLocaleDateString(localeCourante(), { month: 'long' });
-  const recu = r && r.valeur != null ? { valeur: r.valeur, partiel: !!r.partiel, mois } : { valeur: null, mois, raison: r ? raisonCourte(r) : '' };
-  const L = liveStats || {};
-  const porteMonnaie = L.walletDispo != null || Array.isArray(L.walletParCompte)
-    ? { dispo: L.walletDispo != null ? L.walletDispo : null, attente: L.walletAttente != null ? L.walletAttente : null, comptes: Array.isArray(L.walletParCompte) ? L.walletParCompte : [] }
-    : null;
-  const numDe = useNumAVenir();
-  return <ArgentAVenirEcran A={L.aVenir || null} porteMonnaie={porteMonnaie} recu={recu} Feuille={SheetShell} onClose={onClose} numDe={numDe}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #11⟧
 function ChoixNotifsHoteApp() {
   const [demande, setDemande] = React.useState(null);   // la dernière demande d'ouverture ({ mode })
   React.useEffect(() => {
@@ -30968,17 +30027,7 @@ const compteCarte = (uid, accounts) => {
 function Skeleton({ variant='row', count=6 }) {
   return <SqueletteChargement variant={variant} count={count}/>;
 }
-// ⟦→ ecrans/Comptabilite.jsx #251⟧
-
-// Ce que le tampon a dû faire quand la page n'avait pas de zone libre (3 nov.).
-function TamponPose({ r }) {
-  const f = (r && r.fiches) || 0, b = (r && r.bandes) || 0;
-  if (!f && !b) return null;
-  return <div data-tampon-pose={f ? 'fiche' : 'bande'} style={{ fontSize: 12, color: C.muted, lineHeight: 1.45, marginBottom: 8, textAlign: 'left' }}>
-    {f > 0 && <div>Pas de place sur {f > 1 ? `${f} étiquettes` : 'l’étiquette'} : N° et titre sur une <b style={{ color: C.text }}>fiche colis</b> juste après.</div>}
-    {b > 0 && <div>Pas de place sur {b > 1 ? `${b} bordereaux` : 'le bordereau'} : N° et titre dans une <b style={{ color: C.text }}>bande dessous</b>, taille réelle gardée.</div>}
-  </div>;
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #30⟧
 // ── L'APERÇU DU TAMPON : LE POSER OÙ ON VEUT (3 nov., 18 h 59) ───────────────
 // Julien : « il faut améliorer le positionnement du tampon sur le bordereau :
 // on doit pouvoir être LIBRE de le mettre où on veut, MÊME SUR DU TEXTE, si
@@ -31004,42 +30053,7 @@ function ApercuUnCoque() {
   const fin = (r) => { const res = q.resolve; setQ(null); res(r); };
   return <ApercuUnFeuille q={q} fin={fin}/>;
 }
-function ApercuUnFeuille({ q, fin }) {
-  // (2 déc., lot bordereau-format) `format` : le papier de CET aperçu (la pastille le rappelle ; un toucher passe d'A4 à
-  // 10×15 et retour, écrit `vrm_imprimante` — LE réglage — et l'impression suit le papier montré).
-  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true, format: imprMode(q.imprimante) === 'thermique' ? 'thermique' : 'normale' });
-  const [entree, setEntree] = React.useState({ etat: 'encours', res: null });
-  const n0 = React.useRef(0);
-  const etatRef = React.useRef(etat); etatRef.current = etat;
-  const composer = React.useCallback(async (places, fmt) => {
-    const k = ++n0.current; setEntree((e) => ({ ...e, etat: 'encours' }));
-    try {
-      const it = { numero: q.numero || '', title: q.title || '', pdfBuf: q.octets, cle: 'un', site: q.site || '', places: places && places.un ? places.un : null };
-      const r = await composerBordereaux([it], null, { imprimante: fmt || etatRef.current.format, apercu: false });
-      if (k === n0.current) setEntree({ etat: 'pret', res: { ...r, items: [{ cle: 'un', numero: q.numero || '', title: q.title || '' }] } });
-    } catch (e) { if (k === n0.current) setEntree({ etat: 'echec', res: null, err: e }); }
-  }, [q]);
-  React.useEffect(() => { composer({}); }, [composer]);
-  const poser = (cle, quoi, b, pose, facteur = 1) => {
-    const v = (pose.place && pose.place.v) || 0;
-    const place = quoi === 'n' ? { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W), v } : { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W) };
-    if (etat.tous) {
-      let r = reglageTamponsChoisi();
-      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: etat.format !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
-      ecrireReglageTampons(avecPlace(r, pose.cle, quoi, place));
-    }
-    const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: place } };
-    setEtat((x) => ({ ...x, places })); composer(places);
-  };
-  const origine = (cle, quoi, pose) => {
-    if (etat.tous) ecrireReglageTampons(avecPlace(reglageTamponsChoisi(), pose.cle, quoi, null));
-    const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: null } };
-    setEtat((x) => ({ ...x, places })); composer(places);
-  };
-  const changerPapier = () => { const f = etat.format === 'thermique' ? 'normale' : 'thermique'; try { save('vrm_imprimante', f); } catch (_) {} setEtat((x) => ({ ...x, format: f, places: {} })); composer({}, f); };
-  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false} onPapier={changerPapier}
-    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null, imprimante: etat.format })} onFermer={() => fin(null)}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #12⟧
 function PlaceurTampon() {
   const [q, setQ] = React.useState(null);
   React.useEffect(() => { _placeurTampon = (o) => setQ(o); return () => { _placeurTampon = null; }; }, []);
@@ -31122,7 +30136,7 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => {
     _prechargeComptes = null; _prechargeLancePour = ''; prechargerDemarrage();
     // Les familles gardées (transactions, dates de capture — `lireFamilleCopiee`) : relues par la même
     // règle ; la mémoire de 60 s des transactions est oubliée d'abord. Lectures seules.
-    _txnMeta = null; lireTxnMeta().catch(() => {}); lireCapturesDetail({ force: true }).catch(() => {});
+    _txnMeta = null; _litigesTxn = null; lireTxnMeta().catch(() => {}); lireCapturesDetail({ force: true }).catch(() => {});
   } catch (_) {}
 });
 const _persistAcctCacheBientot = ()=>{ if(_persistAcctTimer) return;
@@ -32781,7 +31795,7 @@ const ecrireReglage = async (id, data, avant) => {
 // (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » (src/CompteProSiret.jsx) : les outils de l'app,
 // jamais une copie — la règle Pro (`typeCompteVinted`), la recherche au registre (`chercherEntreprise`, route serveur), la fiche
 // « Ma facture » par lire-fusionner-réécrire (`lireReglage` / `ecrireReglage`), les réglages URSSAF par `save`.
-const DEPS_COMPTE_PRO = { pays: () => paysFiscal(), lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, isCloudReady, z: Z_CONFIRMATION };
+const DEPS_COMPTE_PRO = { pays: () => paysFiscal(), lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, isCloudReady, noterQuestion: (id, r) => noterQuestion(id, r), z: Z_CONFIRMATION };
 // (22 déc.) Le moment « compte pro détecté » (src/vu/MomentPro.jsx) : les types LUS (Vinted, eBay), la fiche « Ma facture »
 // (l'entreprise saisie UNE fois), le registre synchronisé des comptes reliés.
 const DEPS_MOMENT_PRO = { typesVinted: () => lireTypesVinted(false), typesEbay: () => lireComptesEbay(false).then((e) => (e ? typesEbayDuRegistre(e) : null)).catch(() => null), lireFiche: () => lireReglageMontage('vrm_pro_facture'), load, save, isCloudReady, estRelie: (k) => !!(lireRegistreComptesPro(load(CLE_COMPTES_PRO, null)).liens[k]), z: Z_CONFIRMATION,
@@ -32891,7 +31905,7 @@ const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout,
 // (22 nov., latence-totale) PARTAGÉE : à l'ouverture, cinq lecteurs (porte d'abonnement, propriétaire, cartes d'accueil,
 // note de satisfaction, Paramètres) la demandaient chacun — 5 allers-retours au serveur (une fonction serverless chacun)
 // dans les premières secondes, banc latence-repos. Une lecture EN COURS sert les appels qui arrivent pendant elle, et une
-// réponse LUE (jamais un « pas su ») sert 10 s, pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
+// réponse LUE (jamais un « pas su ») sert 60 s (10 s avant le 28 déc.), pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
 // de Stripe : l'attente du webhook relit toutes les 2 s).
 const ABO_PARTAGE = { cle: null, p: null, v: null, at: 0 };
 const MARGE_WEBHOOK_MS = 90000;   // (23 déc., lancement) une descente prévue est relue 90 s après sa date (le webhook de Stripe)
@@ -32920,10 +31934,14 @@ function lireAbonnement({ frais = false } = {}) {
   const P = ABO_PARTAGE;
   if (!frais && P.cle === cle) {
     if (P.p) return P.p;
-    if (P.v && Date.now() - P.at < 10000) return Promise.resolve(P.v);
+    // (28 déc., vitesse-reseau) 10 s ⇒ 60 s : l'offre ne change que par Stripe, et chaque geste qui en dépend relit `{ frais: true }`.
+    if (P.v && Date.now() - P.at < 60000) return Promise.resolve(P.v);
   }
+  // (29 déc., revue compte) `frais` : une relecture partie il y a moins d'une seconde sert (la porte et Paramètres écoutent le
+  // même `vrm-abonnement-relire` : une requête, un objet publié deux fois = aucun second rendu).
+  if (frais && P.cle === cle && P.p && Date.now() - (P.pAt || 0) < 1000) return P.p;
   const p = lireAbonnementServeur().then((v) => { if (P.p === p) { P.p = null; P.v = v || null; P.at = v ? Date.now() : 0; } return v; });
-  P.cle = cle; P.p = p; P.v = null;
+  P.cle = cle; P.p = p; P.v = null; P.pAt = Date.now();
   return p;
 }
 // (14 nov., accueil, le reste) Les outils de l'app prêtés aux cartes de src/accueilReste/ (sans import
@@ -33181,58 +32199,10 @@ const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourant
 // après 14 jours, la résiliation arrête l'abonnement en fin de période payée, SANS remboursement. Textes par tr().
 // `cases` = { cgv, acces } ; « S'abonner » exige les deux (`casesCgvCochees`).
 const casesCgvCochees = (c) => !!(c && c.cgv && c.acces);
-function CaseCgv({ cases, onChange, avecCode }) {
-  const c = cases || {};
-  const [code, setCode] = React.useState(CODE_CREATEUR_TAPE.v);
-  const [voirCode, setVoirCode] = React.useState(!!CODE_CREATEUR_TAPE.v);
-  // (24 déc.) « J'ai un code » : le serveur dit, pendant la frappe, si le code existe et de qui il est (créateur ou
-  // parrain) — `undefined` rien · { etat } (src/abonnement/codePaiement.js). Rattaché au toucher ⇒ « Code appliqué ».
-  const [verdict, setVerdict] = React.useState(undefined);
-  React.useEffect(() => {
-    if (!avecCode || !code) { setVerdict(undefined); CODE_CREATEUR_TAPE.sorte = null; return undefined; }
-    let mort = false;
-    setVerdict({ etat: 'verif' }); CODE_CREATEUR_TAPE.sorte = null;
-    const t = setTimeout(async () => {
-      const v = await lireVerdictCode(code);
-      if (mort) return;
-      if (v.etat === 'ok' && CODE_CREATEUR_TAPE.v === code) CODE_CREATEUR_TAPE.sorte = v.sorte;
-      setVerdict(v.etat === 'court' ? undefined : v);
-    }, 450);
-    return () => { mort = true; clearTimeout(t); };
-  }, [code, avecCode]);
-  React.useEffect(() => {
-    if (!avecCode) return undefined;
-    const relu = () => { if (code && !CODE_CREATEUR_TAPE.v) setVerdict({ etat: 'applique' }); };
-    window.addEventListener('vrm-abonnement-relire', relu);
-    return () => window.removeEventListener('vrm-abonnement-relire', relu);
-  }, [code, avecCode]);
-  const phrase = phraseVerdict(verdict);
-  const pose = (k) => (ev) => onChange({ ...c, [k]: ev.target.checked });
-  // (24 déc., parcours-client) Chaque case se touche au doigt sur toute sa ligne : 44 px au moins (la 1re faisait 38 px à 390).
-  const ligne = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, marginTop: 10, lineHeight: 1.45, cursor: 'pointer', minHeight: 44, boxSizing: 'border-box' };
-  const boite = { marginTop: 2, width: 16, height: 16, flex: '0 0 auto' };
-  return (<>
-    <label data-case-cgv={c.cgv ? 'cochee' : 'vide'} style={ligne}>
-      <input type="checkbox" checked={!!c.cgv} onChange={pose('cgv')} style={boite}/>
-      <span>{tr('abo.case.cgv.avant')} <a href="/legal/cgv.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>{tr('abo.case.cgv.lien')}</a> {tr('abo.case.cgv.apres')}</span>
-    </label>
-    <label data-case-acces-immediat={c.acces ? 'cochee' : 'vide'} style={ligne}>
-      <input type="checkbox" checked={!!c.acces} onChange={pose('acces')} style={boite}/>
-      <span>{tr('abo.case.acces')} (<a href="/legal/retractation.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>{tr('abo.case.acces.lien')}</a>).</span>
-    </label>
-    {avecCode ? (voirCode ? (
-      <div data-code-createur-paiement="" data-code-paiement-etat={verdict ? verdict.etat : ''} data-code-paiement-sorte={verdict && verdict.sorte ? verdict.sorte : undefined} style={{ ...ligne, flexDirection: 'column', gap: 6, cursor: 'auto' }}>
-        <label htmlFor="vrm-code-paiement">{tr('paiement.code.champ')} <span style={{ color: C.muted }}>{tr('auth.champ.facultatif')}</span></label>
-        <input id="vrm-code-paiement" type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} placeholder={tr('paiement.code.exemple')} value={code}
-          aria-describedby={phrase ? 'vrm-code-paiement-verdict' : undefined} aria-invalid={verdict && verdict.etat === 'inconnu' ? 'true' : undefined}
-          onChange={(ev) => { const v = codeSaisi(ev.target.value); CODE_CREATEUR_TAPE.v = v; CODE_CREATEUR_TAPE.sorte = null; setCode(v); }}
-          data-code-paiement-champ=""
-          style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, font: 'inherit', fontSize: 16, letterSpacing: '.06em' }}/>
-        {phrase ? <span id="vrm-code-paiement-verdict" role="status" aria-live="polite" data-code-paiement-phrase="" style={{ color: verdict.etat === 'ok' || verdict.etat === 'applique' ? C.text : C.muted, fontWeight: verdict.etat === 'ok' || verdict.etat === 'applique' ? 600 : 400, overflowWrap: 'anywhere' }}>{tr(phrase.cle, phrase.vars)}</span> : null}
-      </div>
-    ) : <button type="button" className="sb-lien" style={{ minHeight: 44, marginTop: 6 }} onClick={() => setVoirCode(true)} data-code-createur-paiement-ouvrir="">{tr('paiement.code.ouvrir')}</button>) : null}
-  </>);
-}
+// (27 déc., Julien : « quand elle prend le paiement, elle accepte bien de prendre les risques ») Pour PAYER, une 3e case à elle, non
+// précochée : le risque lié aux plateformes (`risques: true`, exigé et daté par le serveur — api/_lib/risques.js, article 9 des CGV).
+const casesPaiementCochees = (c) => casesCgvCochees(c) && c.risques === true;
+// ⟦→ ecrans/PiecesEcrans.jsx #31⟧
 // ⟦→ ecrans/Reglages.jsx #40⟧
 
 // La porte de l'abonnement : quand le propriétaire l'a rendu OBLIGATOIRE, un
@@ -33331,79 +32301,7 @@ function PorteAbonnement({ uid, children }) {
 // ⇒ rien n'est proposé. Les autres vendeurs : rien ne change.
 const MFA_PLUS_TARD_MS = 7 * 86400000;
 const cleMfaPlusTard = (uid) => 'vrm_mfa_plus_tard_' + String(uid || '');
-function AbonnementRequis({ info }) {
-  const [occupe, setOccupe] = React.useState(false);
-  const [msg, setMsg] = React.useState('');
-  // Un prélèvement qui échoue depuis plus de 14 jours : l'abonnement existe
-  // encore chez Stripe, on ne lui en vend pas un second — on l'envoie mettre
-  // sa carte à jour (sinon « S'abonner » répondrait « tu es déjà abonné »).
-  const impaye = !!(info && info.peutGerer && (info.statut === 'past_due' || info.statut === 'unpaid'));
-  // ⚠️ LE PAIEMENT EST FERMÉ (revue du 11 octobre) : le prix réglé chez Stripe
-  //    n'est pas celui des CGV (`prixConforme: false`), ou Stripe n'est pas
-  //    branché. Le serveur refuserait le paiement (api/compte.js, 503
-  //    `prix-cgv`) : la porte — second écran qui vend l'abonnement, comme la
-  //    carte « Mon compte » (§11) — ne propose donc NI la case des CGV NI
-  //    « S'abonner », et ne dit aucun prix. Elle disait « 12,99 € / mois » et
-  //    menait au refus. Un impayé, lui, garde « Mettre à jour ma carte » (son
-  //    abonnement existe : rien à voir avec le prix de l'offre).
-  //    « Pas su » (`info` pas encore lu, `prixConforme: null`) ne ferme rien.
-  // 22 oct. — et les mentions légales vides (`mentionsCompletes: false`) : même
-  //    fermeture, même phrase générique (le détail n'est dit qu'au propriétaire).
-  // ⚠️ 23 oct. (revue) — ET ILLISIBLES (`null`, un editeur.js mal écrit) : le
-  //    serveur traite « pas su » comme FERMÉ (503 `mentions-legales`), la porte
-  //    aussi. Elle proposait les deux cases et « S'abonner » sur un refus certain
-  //    — le défaut de la revue du 11 octobre, refait sur l'état « pas su ».
-  //    (≠ `prixConforme: null` : Stripe muet est passager et le serveur relit le
-  //    prix au clic ; un fichier illisible le reste, le refus est certain.)
-  const paiementFerme = !impaye && !!info && (info.prixConforme === false || info.configure === false || info.mentionsCompletes !== true);
-  const [cases, setCases] = React.useState({ cgv: false, acces: false });
-  const cgv = casesCgvCochees(cases);
-  const agir = async () => {
-    if (paiementFerme) return;
-    if (!impaye && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
-    setOccupe(true); setMsg('');
-    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true, plan: 'pro' });   // (23 déc.) l'offre dont le prix est dit (RecapPaiement offre="pro")
-    if (m) { setMsg(m); setOccupe(false); }
-  };
-  return (
-    <div data-abonnement-requis="" style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ width: '100%', maxWidth: 420, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '26px 22px', boxShadow: C.shadowLg || 'none' }}>
-        <VrmLogo size={44} style={{ color: C.text }}/>
-        <div style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 16, letterSpacing: -0.4 }}>{paiementFerme ? tr('auth.porte.fermee.titre') : 'Ton abonnement VRM'}</div>
-        <div style={{ fontSize: 15, color: C.muted, marginTop: 8, lineHeight: 1.55 }} data-impaye={impaye ? '' : undefined} data-paiement-ferme={paiementFerme ? '' : undefined}>
-          {impaye
-            ? "Prélèvement échoué depuis 14 jours : VRM en pause. Mets ta carte à jour."
-            : paiementFerme
-              // (12 déc., premier-contact) Un inconnu lisait « Paiement pas encore ouvert » sous « Ton abonnement » :
-              // il croyait devoir payer. Dit en clair : le compte existe, rien n'est prélevé, revenir plus tard.
-              ? tr('auth.porte.fermee.phrase')
-              // (23 déc., piège légal n° 5) Plus de prix calculé ICI (il disait le prix de la clé `vrm_mensuel`, et
-              // « 3 jours gratuits » alors que le paiement n'ouvre plus d'essai chez Stripe depuis le 20 déc.) : le prix
-              // PAYÉ est dit par `RecapPaiement`, juste avant le bouton, avec la remise que le serveur posera.
-              : tr('porte.offre', { nom: tr('offres.nom.pro') })}
-        </div>
-        {/* (1er nov., vendeur neuf) L'essai (3 jours depuis le 15 déc.) que promettent les CGV se dit
-            AUSSI sur la porte — `essaiDispo` vient du serveur (une règle, la même
-            que la carte de Paramètres) : jamais annoncé s'il ne peut pas être tenu. */}
-        {/* (23 déc.) « Essai gratuit une seule fois » retiré d'ici : ce bouton paie (mode=checkout, plus d'essai chez Stripe) ;
-            l'essai sans carte se lance dans Réglages → Abonnement. */}
-        {!paiementFerme && info && info.modeTest && <div style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>Mode test : aucune vraie carte n'est débitée.</div>}
-        {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases} avecCode/>}
-        {!impaye && !paiementFerme && <RecapPaiement x={info} offre="pro" style={{ marginTop: 12 }}/>}
-        {!paiementFerme && (
-          <Bouton variante="primaire" plein disabled={occupe || (!impaye && !cgv)} data-sabonner="" onClick={agir}  style={{ marginTop: 18 }} title={!impaye && !cgv ? 'Coche d’abord les conditions de vente' : undefined}>
-            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : "S'abonner")}
-          </Bouton>
-        )}
-        {msg && !paiementFerme && <div style={{ fontSize: 13, color: C.warn, marginTop: 8 }}>{msg}</div>}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, fontSize: 13 }}>
-          <a href="/legal/cgv.html" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Conditions de vente</a>
-          <Bouton variante="discret" onClick={() => { seDeconnecter({ question: false }); }}>Se déconnecter</Bouton>
-        </div>
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/EcransRares.jsx #11⟧
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE MODE ÉQUIPE (fonction n°37, migration 016) — l'aide qui prépare les colis
@@ -33535,61 +32433,8 @@ function PorteEquipeOuverte({ uid, children }) {
 
 const cadreEquipe = () => ({ minHeight: '100vh', background: C.bg, padding: '20px 16px 40px', boxSizing: 'border-box' });
 const boiteEquipe = () => ({ maxWidth: 760, margin: '0 auto' });
-function TeteEquipe({ titre, sous, onPropre }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-      <VrmLogo size={36} style={{ color: C.text }}/>
-      <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: -0.3 }}>{titre}</div>
-        {sous && <div style={{ fontSize: 13, color: C.muted, marginTop: 2, overflowWrap: 'anywhere' }}>{sous}</div>}
-      </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" data-equipe-propre="" onClick={onPropre} style={{ border: `1px solid ${C.border}`, background: C.card, color: C.text, borderRadius: 12, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Ma propre boutique</button>
-        <button type="button" onClick={() => { seDeconnecter({ question: false }); }} style={{ border: 'none', background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, padding: '8px 4px' }}>Se déconnecter</button>
-      </div>
-    </div>
-  );
-}
-function EquipeSansAcces({ nonInstalle, onPropre }) {
-  return (
-    <div data-equipe-sans-acces={nonInstalle ? 'non-installe' : 'revoque'} style={cadreEquipe()}>
-      <div style={boiteEquipe()}>
-        <TeteEquipe titre={tr('td.t.colisDeLEquipe')} onPropre={onPropre}/>
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 18px', fontSize: 15, color: C.text, lineHeight: 1.55 }}>
-          {nonInstalle ? <>{EQUIPE_NON_INSTALLE_AIDE}<div data-equipe-geste="aide" style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{EQUIPE_NON_INSTALLE_GESTE_AIDE}</div></> : "Plus d'accès aux colis de cette équipe. Invitation retirée ou quittée."}
-        </div>
-      </div>
-    </div>
-  );
-}
-function InvitationsEquipe({ invitations, uid, onPropre, onFait }) {
-  const [occupe, setOccupe] = React.useState('');
-  const [msg, setMsg] = React.useState('');
-  const accepter = async (inv) => {
-    setOccupe(inv.id); setMsg('');
-    const r = await actionEquipe('accepter', { id: inv.id });
-    setOccupe('');
-    if (!r.ok) { setMsg(r.message); return; }
-    onFait();
-  };
-  return (
-    <div data-equipe-invitations="" style={cadreEquipe()}>
-      <div style={boiteEquipe()}>
-        <TeteEquipe titre={tr('td.t.tuEsInviteDans')} onPropre={onPropre}/>
-        {invitations.map((inv) => (
-          <div key={inv.id} data-invitation={inv.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 18px', marginBottom: 10 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>{inv.de || 'Un vendeur'} t'invite à préparer ses colis</div>
-            <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>{CE_QUE_VOIT_UN_MEMBRE}</div>
-            <button type="button" data-accepter={inv.id} disabled={!!occupe} onClick={() => accepter(inv)} style={{ marginTop: 12, border: 'none', background: C.accent, color: C.onAccent || '#fff', borderRadius: 12, padding: '11px 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {occupe === inv.id ? 'Acceptation…' : 'Accepter'}
-            </button>
-          </div>
-        ))}
-        {msg && <div data-equipe-msg="" style={{ fontSize: 13, color: C.warn, marginTop: 6 }}>{msg}</div>}
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/PiecesEcrans.jsx #32⟧
+// ⟦→ ecrans/EcransRares.jsx #12⟧
 // Ce qu'un membre voit et ne voit pas — UNE phrase, pour l'invitation et pour
 // le panneau du vendeur (§11). Elle dit la règle de la base (016), rien de plus.
 // (11 nov.) Phrases courtes (≤ 12 mots), même règle qu'avant.
@@ -33747,64 +32592,14 @@ function ouvrirEmailsRelier(vers, filtre){DEMANDE_ADRESSES.on=true;DEMANDE_ADRES
 // (6 nov., onglets C) « Relier la boîte de <compte> » : ouvre E-mails → Relier ma boîte sur le
 // pas-à-pas DE CE COMPTE (src/RelierCompte.jsx). Un seul chemin pour Comptes liés, Colis, Ma journée.
 function relierBoiteDe(uid){DEMANDE_ADRESSES.on=true;DEMANDE_ADRESSES.vers='reception';DEMANDE_ADRESSES.compte=String(uid||'');try{window.dispatchEvent(new CustomEvent('vrm:relier-compte',{detail:String(uid||'')}));window.dispatchEvent(new CustomEvent('vrm:aller',{detail:'emails'}));}catch(_){}}
-// ⟦→ ecrans/Reglages.jsx #45⟧
-// ── « RELIER LA BOÎTE DE <COMPTE> » (6 nov., onglets C) ──────────────────────
-// La règle des comptes muets (`etatEmailsComptes`, §11) projetée par src/relierCompte.js :
-// les comptes dont les e-mails n'arrivent pas, avec LE geste. La preuve de la
-// vérification : la date du dernier e-mail rangé AU NOM du compte (le même champ que
-// la règle : `meta->>account` des lignes `email_*` et le journal), lue à la demande —
-// deux lectures scalaires (une ligne, `limit=1`) et le journal (`data->entries`).
-// Lecture ratée ⇒ `null` (pas su), jamais « relié ».
-async function lireDernierEmailCompte(login) {
-  const l = String(login || '').trim(); if (!l) return null;
-  // Bornée (15 s) et annulable : une vérification est un GESTE, elle lit la base à neuf
-  // (une lecture avec `signal` n'est jamais servie par le partage des lectures, src/lecturesPartagees.js).
-  const ac = typeof AbortController === 'function' ? new AbortController() : null;
-  const t = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 15000) : null;
-  const opt = ac ? { headers: sbAuth(), signal: ac.signal } : { headers: sbAuth() };
-  try {
-    const [r1, r2] = await Promise.all([
-      fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.email_*&meta->>account=eq.${encodeURIComponent(l)}&select=at:meta->>receivedAt&order=meta->>receivedAt.desc.nullslast&limit=1`, opt),
-      fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.email_journal&select=entries:data->entries`, opt),
-    ]);
-    if (!r1.ok || !r2.ok) return null;
-    const a = await r1.json(), b = await r2.json();
-    if (!Array.isArray(a) || !Array.isArray(b)) return null;
-    let d = '';
-    const prend = (v) => { const t = Date.parse(String(v || '')); if (Number.isFinite(t) && (!d || t > Date.parse(d))) d = new Date(t).toISOString(); };
-    for (const x of a) prend(x && x.at);
-    for (const e of ((b[0] && Array.isArray(b[0].entries)) ? b[0].entries : [])) if (e && String(e.account || '').trim() === l) prend(e.at);
-    return d;
-  } catch (_) { return null; } finally { if (t) clearTimeout(t); }
-}
+// ⟦→ ecrans/EcransRares.jsx #13⟧
 function useComptesARelier(comptes, actif = true) {
   const etat = useEtatEmailsComptes(comptes, actif);
   const adresses = load('vinted_account_emails', {}) || {};
   const liste = comptesARelier(etat, adresses);
   return { etat, liste, boites: boitesQuiArrivent(etat, adresses) };
 }
-// L'écran E-mails, avec les comptes à relier (en tête) et la demande venue d'ailleurs.
-// (26 déc.) À 9,99 € (`portee` réduite) : le N° mène à l'offre Pro, seuls les gestes dont l'écran est ouvert se montrent, et « Ranger »
-// (rangé dans la ligne `main`, que cette offre n'écrit pas) se tait plutôt que de se perdre.
-function EcranEmails({ comptes, portee = 'complete', ...props }) {
-  const reduit = portee === 'extension' || portee === 'ebay';
-  const gesteMontre = React.useCallback((g) => gesteEmailMontre(portee, g), [portee]);
-  const { liste, boites } = useComptesARelier(comptes);
-  // La demande « Relier la boîte de <compte> » (Comptes liés, Colis, Ma journée) est servie une fois.
-  // ⚠️ Consommée APRÈS le montage (effet), jamais dans l'initialiseur : au premier montage, l'écran
-  //    (chargé à la demande) suspend et React rejoue l'initialiseur — la demande était déjà vidée.
-  const [compteInitial] = useState(() => DEMANDE_ADRESSES.compte || '');
-  useEffect(() => { DEMANDE_ADRESSES.compte = ''; const f = () => { DEMANDE_ADRESSES.compte = ''; }; window.addEventListener('vrm:relier-compte', f); return () => window.removeEventListener('vrm:relier-compte', f); }, []);
-  // (17 nov., nouveau design) « Ranger » (glisser à gauche) : une marque synchronisée (`vrm_emails_ranges`, { id: date }),
-  // jamais une suppression ; au retour du nuage, seule une valeur vide est remplacée. (20 déc., décision de Julien) Plus
-  // d'« e-mails à rattacher » : la réclamation « C'est à moi » n'existe plus (la route la refuse, 410).
-  const designV2 = useDesignV2();
-  const [ranges, setRanges] = useStateCle('vrm_emails_ranges', () => load('vrm_emails_ranges', {}) || {});
-  useEffect(() => onCloudReady(() => setRanges((v) => (v && Object.keys(v).length ? v : (load('vrm_emails_ranges', {}) || {})))), []);
-  const ranger = React.useCallback((e, oui) => { setRanges((v) => { const n = rangerEmailsV2(v, e && e.id, oui); save('vrm_emails_ranges', n); return n; }); }, []);
-  return <BoiteEmails {...props} {...(reduit ? { gesteMontre, onNum: () => montrerIleOffreApp(portee, 'garage') } : {})} Photo={PhotoVinted} aRelier={liste} boites={boites} compteInitial={compteInitial} lireDernier={lireDernierEmailCompte}
-    ranges={designV2 && !reduit ? ranges : null} onRanger={designV2 && !reduit ? ranger : null}/>;
-}
+// ⟦→ ecrans/EcransRares.jsx #14⟧
 // ⟦→ ecrans/Adresses.jsx #4⟧
 // ⟦→ ecrans/Masques.jsx #1⟧
 // ⟦→ ecrans/Reglages.jsx #47⟧
@@ -34521,6 +33316,13 @@ function AppCoeur() {
   // (`redirigerOnglet`, src/navigationTache.js). Même onglet ⇒ seule la section
   // (ou le filtre) change.
   const tabCourant=React.useRef(tab); tabCourant.current=tab;
+  React.useLayoutEffect(()=>{ NAV_TACHE.montre=tab; },[tab]);   // l'écran VALIDÉ (jamais celui d'un rendu abandonné) : le filet de `demanderEcran`
+  // (28 déc., vitesse-reseau — Julien : « beaucoup trop lent ») CHANGER D'ÉCRAN N'EST PAS « ACTUALISER ». Le toucher de la barre vide le partage
+  // (`finFond`) ; l'écran qui s'ouvre relisait alors tout ce qu'il venait de lire il y a quelques secondes (banc reseau-onglets). Pendant 8 s après
+  // le changement validé, une lecture identique RÉUSSIE de moins de 30 s sert (src/lecturesPartagees.js `fondPendant`) : une écriture, un signal
+  // de l'extension, la veille qui voit la ligne écrite la retirent toujours ; un échec n'est jamais gardé ; « ↻ Actualiser » (un toucher) relit.
+  const ecranVu=React.useRef(tab);
+  React.useLayoutEffect(()=>{ if(ecranVu.current===tab) return; ecranVu.current=tab; try{ window.__vrmLecturesPartagees.fondPendant(8000); }catch(_){} },[tab]);
   // (5 déc., webkit-vert) Où le DERNIER `setTab` mène vraiment (après « Paires », Colis, vues déplacées et redirection) :
   // `goto` le range pour la reprise dès qu'il nettoie l'adresse (voir plus bas) — jamais l'identifiant brut du lien
   // (`cat_ventes` rouvert tel quel par la reprise montrait l'ancien écran de Comptabilité, pas Ventes).
@@ -34610,9 +33412,13 @@ function AppCoeur() {
   // la porte le temps du changement d'onglet.
   const subVoulue=React.useRef(null);
   const sectionsPlateformes=React.useRef({});
-  const dernierePlateforme=React.useRef(tab);
   // (8 nov., écrans gardés) La section de l'écran visé est posée : il peut revenir.
   // Un écran gardé (src/ecransGardes.jsx) n'est jamais rendu avec la section de l'écran d'AVANT.
+  // (28 déc., fluide2) Essayé : la poser PENDANT le rendu (état dérivé). Refusé : une mise à jour pendant le rendu de la coque
+  // cassait le garde-fou d'un écran qui plante à son premier rendu (le rendu repris par React après l'erreur ne la refaisait pas :
+  // écran vide, plantage noté comme « page » — banc garde-ecrans P1/P3/P4). L'effet de mise en page reste : son second rendu
+  // ne montre que l'écran visé (le premier n'en montre aucun, `pret`), les effets de l'écran qui revient partent après l'image.
+  const dernierePlateforme=React.useRef(tab);
   const [subPose,setSubPose]=useState(tab);
   React.useLayoutEffect(()=>{
     const precedent=dernierePlateforme.current;
@@ -34675,6 +33481,8 @@ function AppCoeur() {
   const cleTeteEsp = ordi ? '' : cleTete(tab, platSub, zoneMsgEsp);
   const [stTete] = useState(() => { try { return window.localStorage; } catch (_) { return null; } });
   const teteAvant = !espace && cleTeteEsp ? teteVue(stTete, cleTeteEsp) : undefined;
+  // (28 déc., v18-visuel2) Jamais vu sur un appareil neuf : la place d'une tête d'espace (un seul site = l'espace de ce site ; essayé « Toutes jamais
+  // vu ⇒ niveau 1 », retiré : faux avec un seul site, banc reperes-fixes R1). La tête de chaque écran est notée dès que les sites sont sus (plus bas).
   const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
   React.useEffect(() => {
     if (ordi || !cleTeteEsp || (!espace && !Array.isArray(sitesN1))) return undefined;
@@ -34683,6 +33491,14 @@ function AppCoeur() {
     const id = [3500, 9000].map((ms) => setTimeout(() => { try { noterFormeVue(tab, stTete); } catch (_) {} }, ms));
     return () => id.forEach(clearTimeout);
   }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), tab, tab === 'ventes' ? ongletColis : '']);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (28 déc., v18-visuel2) Les sites sus : la tête de CHAQUE écran d'un site est notée (src/navigation/tetesVues.js `noterTetesSues`) — la
+  // première visite de Ventes ne pose plus la tête d'un espace qu'il n'aura pas. La même règle que `espace` ci-dessus (eBay ajouté au
+  // propriétaire sans être prouvé ne décide que d'un écran d'eBay).
+  React.useEffect(() => {
+    if (ordi || !Array.isArray(sitesN1)) return;
+    const ajoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay');
+    try { noterTetesSues(stTete, (t, s, z) => { const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
+  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true]);   // eslint-disable-line react-hooks/exhaustive-deps
   const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   // (24 déc.) À l'ordinateur, la tête de la colonne : SA barre de l'ordinateur + « Admin » du propriétaire posé sur l'un ou l'autre appareil.
@@ -34714,7 +33530,7 @@ function AppCoeur() {
   const [modBarre, setModBarre] = useState('');   // '' fermée · 'n1' · un site
   useEffect(() => { const f = (e) => { const b = e && e.detail && e.detail.barre; setModBarre(b === 'n1' || SITES_ESPACE.includes(b) ? b : 'n1'); }; window.addEventListener('vrm:barre-modifier', f); return () => window.removeEventListener('vrm:barre-modifier', f); }, []);
   // Entrer dans un espace (ou changer d'onglet dedans) : l'écran commun filtré sur le site, par le chemin d'aujourd'hui (`setTab` + section).
-  NAV_ESPACE.aller = (site, id0) => {
+  NAV_ESPACE.aller = (site, id0, demander = null) => {
     if (!SITES_ESPACE.includes(site)) return;
     const ids = barreEspaceDe(barresRef.current, { appareil: appareilBarre, barre: site, sites: sitesN1Ref.current }).ids;
     let dernier = ''; try { dernier = dernierOnglet(window.localStorage, site); } catch (_) {}
@@ -34722,6 +33538,8 @@ function AppCoeur() {
     if (!o) return;
     setPlusEspOuvert(false);
     const c = o.cible;
+    // L'écran où `setTab` mènera VRAIMENT (`plat_vinted` + « ventes » ⇒ Ventes) : c'est LUI que l'écran gardé et le filet reconnaissent.
+    if (demander) { demander(c.reglagesSite ? 'settings' : redirigerOnglet(c.tab, c.section || null, ONGLETS_DEPLACES).tab, () => NAV_ESPACE.aller(site, o.id)); return; }
     const estPlus = (PLUS_ESPACE[site] || []).some((x) => x.id === o.id);
     setCollantEsp(estPlus ? { site, tab: c.reglagesSite ? 'settings' : c.tab, onglet: '' } : null);
     if (c.reglagesSite) { demanderReglagesSite(c.reglagesSite); setTab('settings'); return; }
@@ -34733,8 +33551,8 @@ function AppCoeur() {
   NAV_ESPACE.retour = () => {
     setPlusEspOuvert(false);
     const st = (typeof window !== 'undefined' && window.history.state) || {};
-    const versN1 = () => { revenirSurOnglet(); setCollantEsp(null); setTab(dernierN1Ref.current || 'journee'); };
-    if (st.vrmEspaceDepuis) { try { window.history.back(); } catch (_) { versN1(); return; } setTimeout(() => { if (espaceRef.current) versN1(); }, 350); return; }
+    const versN1 = () => { revenirSurOnglet(); setCollantEsp(null); noterNavigationSimple(dernierN1Ref.current || 'journee'); setTab(dernierN1Ref.current || 'journee'); };
+    if (st.vrmEspaceDepuis) { try { window.history.back(); } catch (_) { versN1(); return; } secoursDuRetour(() => { if (espaceRef.current) versN1(); }); return; }
     versN1();
   };
   NAV_ESPACE.plus = () => setPlusEspOuvert(true);
@@ -34771,11 +33589,14 @@ function AppCoeur() {
     // un geste : rien n'est empilé (le minuteur d'un écran pas encore posé, lui, reste).
     if(h.silence){ h.silence=false; return; }
     clearTimeout(h.minuteur);
+    // (29 déc.) L'entrée posée AU TOUCHER (`entreeTot`, plus bas) est celle de cet écran : elle prend son état exact (section comprise), rien n'est empilé de plus.
+    const prendreTot=()=>{ const st0=window.history.state||{}; if(!st0.vrmTot) return false; h.tot=null; const { vrmTot, ...reste }=st0; void vrmTot; window.history.replaceState({ ...reste, vrmTab:h.tab, vrmSub:h.sub }, ''); return true; };
     const pousser=()=>{
       // Une feuille vient d'être fermée : son entrée part (history.back, asynchrone).
       // On attend que ce retour soit fait avant d'empiler l'écran suivant.
       if(window.__vrmRetourFeuille){ h.minuteur=setTimeout(pousser,30); return; }
       try{
+        if(prendreTot()) return;
         // (16 nov., lot barre-achats — Julien : « je ne veux pas qu'on puisse glisser entre les onglets »)
         // D'un onglet de la barre à un autre, l'entrée est REMPLACÉE (src/navHistorique.js) : le retour du
         // système (bord gauche sur iPhone) n'a plus d'onglet voisin à montrer. Feuilles et écrans du menu empilent.
@@ -34800,6 +33621,31 @@ function AppCoeur() {
     };
     h.minuteur=setTimeout(pousser,0);
   },[tab,platSub]);
+  // (29 déc., barre-achats A9) `demanderEcran` : l'écran ouvert depuis le Menu (ou tout écran qui EMPILE) a son entrée dès le toucher.
+  // Seulement le cas sûr : un écran du niveau 1 vers un autre écran du niveau 1, demandé tel quel (aucune redirection, aucun colis, aucune
+  // vue, écran ouvert à ce compte) ; tout le reste garde la règle de `pousser`, au rendu. Remplacer peut attendre (rien n'est ajouté).
+  React.useEffect(()=>{
+    NAV_TACHE.entreeTot=(v)=>{
+      const h=histoRef.current;
+      if(typeof v!=='string' || !h.init || retourScanRef.current || h.silence || window.__vrmRetourFeuille) return;
+      if(v===ID_PAIRES || VUES_DEPLACEES[v] || v===h.tab) return;
+      if(/^plat_/.test(v) || porteEcranApp(porteeRef.current, v)==='ferme') return;
+      if(placeDesColis({ tab:v, sub:subVoulue.current, onglet:null, cible:null })) return;
+      const r=redirigerOnglet(v, subVoulue.current, ONGLETS_DEPLACES);
+      if(r.tab!==v || r.sub!=null) return;
+      const sub=h.sub, sites=sitesN1Ref.current;
+      if(espaceRef.current && espaceRef.current.site) return;
+      if(zoneDe(espaceCourant({ tab:v, sub, zone:'', sites, collant:null }))!=='n1') return;
+      if(zoneDe(espaceCourant({ tab:h.tab, sub:h.sub, zone:h.tab==='messages'?(window.__vrmMsgZoneEspace||''):'', sites, collant:null }))!=='n1') return;
+      const st=window.history.state||{};
+      if(st.vrmTot || (st.vrmZone && st.vrmZone!=='n1')) return;
+      const tabsChoisis=tabsBarreN1().filter((x)=>!BARRE_DU_BAS.includes(x));
+      if(entreeHistorique(st, { tab:v, sub }, (t)=>groupeBarre(t,BAR_GROUPE), tabsChoisis.length?[...BARRE_DU_BAS,...tabsChoisis]:BARRE_DU_BAS)!=='empiler') return;
+      window.history.pushState({ vrmTab:v, vrmSub:sub, vrmZone:'n1', vrmTot:true }, '');
+      h.tot={ tab:v };
+    };
+    return ()=>{ NAV_TACHE.entreeTot=null; };
+  },[]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(()=>{
     const onPop=(e)=>{
       // (13 nov., integration-13nov-ci) Le retour qu'une feuille fermée fait ELLE-MÊME (FermeAuRetour retire
@@ -34815,9 +33661,17 @@ function AppCoeur() {
       const sub=(t==='settings' && st.vrmSub==='ebay') ? 'reglages' : (st.vrmSub || 'ventes');
       const h=histoRef.current;
       clearTimeout(h.minuteur);
+      // (29 déc.) Retour touché avant que l'écran demandé soit posé : la demande est annulée (l'image, la tâche, le filet) et l'écran
+      // reste celui de l'entrée retrouvée — une tâche déjà partie est recouverte par cet état (le dernier posé gagne).
+      // Le retour est la DERNIÈRE demande : le filet de `demanderEcran` (qui rejoue l'écran demandé s'il n'est pas « montré » 1,5 s après)
+      // ne doit jamais rouvrir par-dessus l'écran retrouvé (E-mails revenait 1,5 s après le retour vers le Menu).
+      ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet);
+      if(h.tot){ h.tot=null;
+        if(t===NAV_TACHE.montre){ noterNavigationSimple(t); setTabBrut(t); return; } }   // `montre` : l'écran VALIDÉ (un rendu en cours a déjà écrit `h.tab`)
       if(t===h.tab && sub===h.sub) return;
       h.depuisRetour=true;
-      if(t!==h.tab){ subVoulue.current=sub; setTabBrut(t); }
+      // (27 déc., fluidité) « ‹ » et le retour du téléphone sont un simple changement d'écran : l'écran gardé revient tel quel.
+      if(t!==h.tab){ subVoulue.current=sub; noterNavigationSimple(t); setTabBrut(t); }
       else setPlatSub(sub);
     };
     window.addEventListener('popstate',onPop);
@@ -35926,13 +34780,16 @@ function AppCoeur() {
   // calcul de `liveStats`) : même règle que la liste (`conversationRetiree`, §11),
   // relue à chaque écriture de la clé (`vrm:save`) et à l'arrivée du nuage.
   const [retireesTick,setRetireesTick]=useState(0);
+  const [deMoiTick,setDeMoiTick]=useState(0);
+  useEffect(()=>{ const f=()=>setDeMoiTick(t=>t+1); window.addEventListener('vrm:conv-de-moi',f); return ()=>window.removeEventListener('vrm:conv-de-moi',f); },[]);
   useEffect(()=>{ const f=(e)=>{ if(e&&e.detail&&e.detail.k===CONVERSATIONS_RETIREES) setRetireesTick(t=>t+1); }; window.addEventListener('vrm:save',f); const stop=onCloudReady(()=>setRetireesTick(t=>t+1)); return ()=>{ window.removeEventListener('vrm:save',f); if(typeof stop==='function') stop(); }; },[]);
   const msgNonLus=useMemo(()=>{
     if(!liveStats) return 0;
     if(!Array.isArray(liveStats.unreadConvs)) return liveStats.unread||0;
     const ret=load(CONVERSATIONS_RETIREES,{});
-    return liveStats.unreadConvs.filter(x=>!conversationRetiree(ret,x.uid,x) && messageRecent(x.updated_at)).length;
-  },[liveStats,retireesTick]);
+    // (29 déc., revue messages) la règle de Messages (`conversationALire`) : le dernier message PROUVÉ le nôtre ne compte pas.
+    return liveStats.unreadConvs.filter(x=>!conversationRetiree(ret,x.uid,x) && messageRecent(x.updated_at) && !dernierDeMoiPublie(x.uid,x.id,x.updated_at)).length;
+  },[liveStats,retireesTick,deMoiTick]);
   // Les ventes Vinted de TOUS les comptes liés, telles que l'écran Ventes les lit
   // (`_acc` posé) : `undefined` pas encore lu · `null` aucune lecture n'a abouti.
   const [ventesCoque,setVentesCoque]=useState(undefined);
@@ -36111,6 +34968,7 @@ function AppCoeur() {
   // quand on SAIT qu'il n'y a aucun compte et qu'un autre site est relié) sans Vinted : ni Vinted ni Vestiaire ne
   // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
   const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
+  const lbcUtiliseCoque = lbcCoqueLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
@@ -36133,9 +34991,12 @@ function AppCoeur() {
     if(!sansVintedProfil || profilSites.plateformes.includes('vestiaire') || !sitesLus || sitesLus.vestiaire) s.add('vestiaire');
     // (22 déc.) Une plateforme « Bientôt » (fermée à ce compte) n'est ni dans les filtres ni dans la colonne : Vinted reste.
     const o=filtrerOuvertes(s, proprioPf);
+    // (29 déc.) … SAUF Leboncoin quand il l'UTILISE (au moins une vente Leboncoin LUE par l'extension) : « Bientôt » ferme les gestes,
+    // jamais ses vraies ventes (§5) — « Toutes » les montre, comme « À expédier » (Comptabilite `voitCapte`).
+    if(lbcUtiliseCoque) o.add('leboncoin');
     if(!o.size) o.add('vinted');
     return o;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.
@@ -36174,10 +35035,12 @@ function AppCoeur() {
   // Le badge de Colis : le nombre PUBLIÉ par l'écran qui a toutes les sources
   // (`vrm_colis_aposter`, §11), s'il a moins de 12 h — sinon AUCUN badge (pas
   // su ≠ 0, et jamais un nombre recalculé ici qui contredirait Colis).
-  const lireColisBadge=()=>{ const pub=load('vrm_colis_aposter',null); return (pub && Number.isFinite(pub.total) && Number(pub.at) > 0 && publicationColisFraiche(pub)) ? pub.total : null; };
+  // (29 déc., revue coque) LA MÊME RÈGLE QUE LA CARTE (`aExpedierPourCarte`) : publication contradictoire ⇒ aucun badge ;
+  // partielle (un compte pas lu) ⇒ un point, jamais un nombre qui se dirait complet (et rien sur l'icône).
+  const lireColisBadge=()=>{ const pub=load('vrm_colis_aposter',null); if(!(pub && Number(pub.at) > 0)) return null; const a=aExpedierPourCarte(pub); return a.n==null ? null : a.auMoins ? (a.n>0 ? true : null) : a.n; };
   // (31 oct., soir) Le compteur de « Colis à retirer » : le nombre PUBLIÉ par
   // l'écran des retraits (`vrm_colis_retirer`, §11), même règle de fraîcheur.
-  const lireRetraitsBadge=()=>{ const pub=load('vrm_colis_retirer',null); return (pub && Number.isFinite(pub.total) && Date.now()-(Number(pub.at)||0)<12*3600000) ? pub.total : null; };
+  const lireRetraitsBadge=()=>{ const pub=load('vrm_colis_retirer',null); return (pub && Number.isFinite(pub.total) && Date.now()-(Number(pub.at)||0)<12*3600000 && !invariantsColisRetirer(pub).length) ? pub.total : null; };
   const [colisBadge,setColisBadge]=useState(lireColisBadge);
   const [retraitsBadge,setRetraitsBadge]=useState(lireRetraitsBadge);
   // (11 nov., ext. 5.354) La MÊME publication, recopiée dans `widget_stats.aExpedier` pour
@@ -36186,9 +35049,12 @@ function AppCoeur() {
   const [colisCarte,setColisCarte]=useState(lireColisCarte);
   useEffect(()=>{ const f=(e)=>{ if(e && e.type==='vrm:save' && !(e.detail && (e.detail.k==='vrm_colis_aposter'||e.detail.k==='vrm_colis_retirer'))) return; setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); };
     window.addEventListener('vrm:colis',f); window.addEventListener('vrm:save',f); const stop=onCloudReady(()=>{ setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); });
-    return ()=>{ window.removeEventListener('vrm:colis',f); window.removeEventListener('vrm:save',f); if(typeof stop==='function') stop(); }; },[]);
-  // (9 nov., lot Z) La pastille de l'icône de VRM = le badge de Colis (src/pastilleIcone.js) ; effacée en partant.
-  useEffect(()=>{ poserPastilleIcone(colisBadge); },[colisBadge]);
+    // (29 déc., revue coque) Les 12 h de fraîcheur se rejugent aussi SEULES : au retour sur l'app et toutes les 10 min.
+    const vis=()=>{ if(!document.hidden) f(); }; document.addEventListener('visibilitychange',vis); const tic=setInterval(f,10*60000);
+    return ()=>{ window.removeEventListener('vrm:colis',f); window.removeEventListener('vrm:save',f); document.removeEventListener('visibilitychange',vis); clearInterval(tic); if(typeof stop==='function') stop(); }; },[]);
+  // (9 nov., lot Z) La pastille de l'icône de VRM = le badge de Colis (src/pastilleIcone.js) ; effacée en partant. Un point
+  // (total partiel) n'est pas un nombre : l'icône s'efface.
+  useEffect(()=>{ poserPastilleIcone(typeof colisBadge==='number' ? colisBadge : null); },[colisBadge]);
   useEffect(()=>()=>{ poserPastilleIcone(null); },[]);
   // (17 oct., 5 nov.) LE MODE STREAM CACHE PARTOUT (src/modeStream.js) : on lui donne
   // les jetons à reconnaître — pseudos et adresses de ses comptes, le compte
@@ -36932,7 +35798,8 @@ function AppCoeur() {
         // ⚠️ (5 nov., revue) Un compte « refusé » (`!actif`) n'a PAS ses annonces lues,
         //    exprès : ce n'est pas une lecture ratée. Le compter ici faisait publier au
         //    widget « annonces pas lues (1 compte) » et retirait son « en ligne ».
-        } else if(actif) annKO.push(String(a.vinted_user_id));
+        // (27 déc.) Ni un compte EN PAUSE (son choix) : mesuré, un seul compte en pause gelait « en ligne » du widget depuis 22 jours.
+        } else if(actif && !pauseS.has(String(a.vinted_user_id))) annKO.push(String(a.vinted_user_id));
         // (29 oct.) Les conversations retirées de la liste ne font plus le point
         // « nouveau » de l'onglet Messages (la même règle que la liste, §11).
         if(actif && conv.ok){ ok=true; const ret=load(CONVERSATIONS_RETIREES,{}); for(const c of conv.items){ if(!c.unread) continue; unreadConvs.push({uid:String(a.vinted_user_id),id:c.id,updated_at:c.updated_at}); if(!conversationRetiree(ret,String(a.vinted_user_id),c) && messageRecent(c.updated_at)) unread++; } }
@@ -36948,12 +35815,8 @@ function AppCoeur() {
       // Toutes les données viennent maintenant de la moisson Vinted/extension —
       // choix de Julien, août 2026. Le CA/ventes du mois est calculé plus haut
       // par date de vente sur la moisson, ce qui est complet et sans emails.)
-      // Argent EN ATTENTE pour le widget = le VRAI solde bloqué du porte-monnaie
-      // (même source que l'app : fetchWalletEscrow), pas l'estimation par somme
-      // des ventes en cours — sinon le widget afficherait un montant différent
-      // de l'app (exactement l'incohérence signalée par Julien). Repli sur
-      // l'estimation tant qu'aucun porte-monnaie n'a été capté.
-      let enAttenteReel=enAttente;
+      // Argent EN ATTENTE pour le widget = le VRAI solde bloqué du porte-monnaie LU (`pmLu`, plus bas), jamais une somme
+      // des ventes en cours : pas lu ⇒ `null` (« — »), plus d'estimation à sa place.
       // Mêmes comptes que l'app : un compte supprimé ne doit pas gonfler le
       // chiffre du widget (mesuré : 57,23 € de vendeurx_j comptés en trop).
       const uidsVivants=new Set((vintedAccounts||[]).map(a=>String(a.vinted_user_id||'')).filter(Boolean));
@@ -36962,7 +35825,10 @@ function AppCoeur() {
       //    montants Vinted qui ne se confondent JAMAIS (§5.14). Même source que
       //    Ma journée et Statistiques (§11), jamais un recalcul.
       let walletEsc=null;
-      try{ walletEsc=(await walletP).v; if(walletEsc&&walletEsc.total>0) enAttenteReel=walletEsc.total; }catch(_){}
+      // (27 déc., Julien : « toutes les données vraies ») Les comptes ÉCARTÉS n'entrent pas dans « En attente » ni « Disponible » : la même
+      // somme partout (`resumePorteMonnaie`, src/porteMonnaie.js) — Aujourd'hui, Argent, Porte-monnaie, le widget, l'extension.
+      let pmLu=null;
+      try{ walletEsc=(await walletP).v; pmLu=resumePorteMonnaie(walletEsc&&walletEsc.parCompte,(u)=>comptesCa.some((c)=>c.uid===u),comptesCa.length); }catch(_){}
       // ⚠️ DEPUIS QUAND TES DONNÉES VINTED DATENT (Julien, 25 sept. : « j'ai des
       //    paires déjà expédiées qui restent »). C'est presque toujours une
       //    donnée GELÉE par une extension en retard, pas un défaut de l'app. On
@@ -37002,13 +35868,14 @@ function AppCoeur() {
       if(!stop && ok){
       setLiveStats({caMois,caEncaisse,prixPasLu,caFinaliseParJour,nMasque,caMasque:Math.round(caMasque*100)/100,enCours,online,unread,unreadConvs,pairesStock,ventesJour,caJour,ventesMois,soldTotal,joursVente:joursVenteSet.size,caParCompte,comptesCa,caParMois,ventesParMois,dataAgeJours,dataAgeCompte,dataAgeComptes,
         annLues,annEnLigne,annSuppr,annNoms,annActivite,annAConfirmer,annMasquees,
-        walletDispo:(walletEsc&&walletEsc.accounts>0)?walletEsc.dispo:null,
-        walletAttente:(walletEsc&&walletEsc.accounts>0)?walletEsc.total:null,
-        walletComptes:(walletEsc&&walletEsc.accounts)||0,
+        annPasLus:annKO.map((u)=>{const a=(vintedAccounts||[]).find(y=>String(y.vinted_user_id)===u);return a?String(a.login||u):u;}),
+        walletDispo:pmLu?pmLu.dispo:null,
+        walletAttente:pmLu?pmLu.attente:null,
+        walletComptes:pmLu?pmLu.n:0, walletSur:pmLu?pmLu.m:null, walletAt:pmLu?pmLu.at:null,
         // (17 oct.) Le disponible COMPTE PAR COMPTE, pour « Retirer » (il faut
         // savoir sur quel compte aller : il en a plusieurs).
-        walletParCompte:(walletEsc&&Array.isArray(walletEsc.parCompte))?walletEsc.parCompte.map(x=>({uid:x.uid,login:(()=>{const a=(vintedAccounts||[]).find(y=>String(y.vinted_user_id)===String(x.uid));return a?String(a.login||''):'';})(),dispo:x.dispo,attente:x.attente,jours:x.jours})):null,
-        walletAgeJours:(walletEsc&&walletEsc.plusVieuxJours!=null)?walletEsc.plusVieuxJours:null});
+        walletParCompte:pmLu?pmLu.parCompte.map(x=>({uid:x.uid,at:x.at||null,login:(()=>{const a=(vintedAccounts||[]).find(y=>String(y.vinted_user_id)===String(x.uid));return a?String(a.login||''):'';})(),dispo:x.dispo,attente:x.attente,jours:x.jours})):null,
+        walletAgeJours:pmLu?pmLu.jours:null});
         // Photo des chiffres pour le WIDGET écran d'accueil : l'app publie ce
         // qu'elle affiche → le widget montre EXACTEMENT la même chose. « Vendu ce
         // mois » est complété plus bas avec `ventesFaites` (toutes plateformes),
@@ -37023,7 +35890,7 @@ function AppCoeur() {
         //    `widget_stats {"online":0}` et l'iPhone affichait 0 comme un fait.
         //    Pas su ⇒ `null` + la raison (`onlinePasSu`) ; à l'écriture, la valeur
         //    déjà publiée reste (voir l'effet du widget).
-        setWidgetBase({enAttente:Math.round(enAttenteReel),caEncaisse:Math.round(caEncaisse),online:(annAConfirmer.length||annKO.length)?null:online,onlinePasSu:annKO.length?`annonces pas lues (${annKO.length} compte${annKO.length>1?'s':''})`:null,unread,pairesStock});
+        setWidgetBase({enAttente:pmLu&&pmLu.attente!=null?Math.round(pmLu.attente):null,disponible:pmLu&&pmLu.dispo!=null?Math.round(pmLu.dispo):null,porteMonnaieAt:pmLu?pmLu.at:null,caEncaisse:Math.round(caEncaisse),online:(annAConfirmer.length||annKO.length)?null:online,onlinePasSu:annKO.length?`annonces pas lues (${annKO.length} compte${annKO.length>1?'s':''})`:null,unread,pairesStock});
         // (11 nov., lot agent2-veille) LE RELEVÉ DES CHIFFRES (src/veilleChiffres.js) : le MÊME stock que le widget
         // (complet seulement), ce qui explique une chute (ventes lues, suppressions vues), et le CA publié par Ventes.
         // Une vente pas lue sur un compte ⇒ l'explication n'est pas sue ⇒ aucune alerte de stock.
@@ -37109,6 +35976,8 @@ function AppCoeur() {
         for (const o of sold.items) { const id = String(o.transaction_id != null ? o.transaction_id : o.id); if (vus.has(id)) continue; vus.add(id); neuves.push({ ...o, _acc: a }); }
         return [...autres, ...neuves];
       });
+      // (27 déc.) « Finalisé », le CA par compte et le nombre de ventes suivent « Vendu » : le calcul de la coque repart, sur les lectures déjà faites.
+      setAnnoncesTick(t => t + 1);
     };
     const f = (e) => {
       const d = e && e.detail;
@@ -37158,7 +36027,10 @@ function AppCoeur() {
   // Achats CLS 0,10 à 0,68, Ventes, Annonces).
   useEffect(() => {
     if (!['achats', 'ventes', 'annonces', 'paires', 'cat_ventes', 'cat_annonces', 'retraits'].includes(tab)) return;
-    for (const c of [ARegler, RetraitsPoints, RienARetirer, RetoursVentes]) { try { c.precharger(); } catch (_) {} }
+    // (28 déc., budget-vitesse) Les cartes par point (RetraitsPoints, ≈ 30 Ko gz avec leur guichet) ne se montrent que dans Achats
+    // (« À retirer », section Retirer) : plus téléchargées à l'ouverture de Ventes ni d'Annonces, qui ne les dessinent pas.
+    const avecRetraits = ['achats', 'cat_achats', 'retraits'].includes(tab);
+    for (const c of [ARegler, ...(avecRetraits ? [RetraitsPoints, RienARetirer] : []), RetoursVentes]) { try { c.precharger(); } catch (_) {} }
   }, [tab]);
   // (22 nov., choix n° 23) La fiche ouverte ICI est publiée pour l'autre appareil (N° et écran seulement, src/reprise.js).
   useEffect(() => { publierRepriseOuvert({ ecran: tab, id: ficheNum ? cleNum(ficheNum) : '' }); }, [ficheNum]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -37345,14 +36217,15 @@ function AppCoeur() {
       if (E.valeur != null && !E.partiel) base0.online = E.valeur;
       else { base0.online = null; onlineRaisonSites = E.manque.join(', ') + ' pas lu'; }
     }
-    // (4 nov.) « En attente » du widget = l'argent à venir (la règle de la coque),
-    // seulement complet ; sinon la valeur d'avant reste (jamais un minimum présenté complet).
+    // (27 déc., Julien : « le porte-monnaie : en attente et disponible ») « En attente » du widget = le montant LU chez Vinted
+    // (`pmLu`, posé dans `widgetBase`), comme Aujourd'hui ; « l'argent à venir » (les ventes en cours, tous sites) garde son nom, à part.
     const aV = aVenirPour(liveStatsVus.aVenir);
-    if (aV.valeur != null && !aV.partiel) base0.enAttente = Math.round(aV.valeur);
+    if (aV.valeur != null && !aV.partiel) base0.aVenir = Math.round(aV.valeur);
     // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
     // `resumeVendu`) — le widget compare ce mois au mois de Paris (api/_lib/mois-widget.js) au lieu de l'heure UTC de la photo.
     const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : onlineRaisonSites ? { onlineRaison: onlineRaisonSites } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
-    const cle = JSON.stringify(data);
+    // (27 déc.) + le jour : rien n'a changé mais l'app est ouverte ⇒ la photo est redatée une fois par jour (le widget juge son âge).
+    const cle = JSON.stringify(data) + '|' + jourParis(Date.now());
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;
     // (5 déc., échelle — banc charge-navigateur) Les passages se suivent (lecture du nombre publié, puis écriture) : deux
@@ -38642,7 +37515,10 @@ function AppCoeur() {
             onPro={() => voirAbonnement(setTab)}/></div>}</>)
           : sansEbay && !baseKO ? null
           : (sitesPresents && !sitesPresents.has(site)) ? <OngletManque site={site} onglet={t} onNav={setTab}/>
-          : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite> : rendreVinted(sec))
+          : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite>
+            /* (28 déc., visuel3) Sur Ventes de Vinted (dans son espace ou non), les nombres des onglets (Terminées, Annulées) sont publiés par la
+               liste commune, comme pour eBay (mêmes entrées que la liste « toutes ») : sans elle montée hors écran, Ventes attendait 20 s sous son squelette à l'ordinateur (`comptesPrets`, src/natif/ecrans/Ventes.jsx). */
+            : <>{rendreVinted(sec)}{t==='ventes' && (impose==='vinted' || !impose) && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="vinted"><VentesToutes sites={impose ? SEUL_SITE.vinted : sitesPresents} seulSite={impose ? SEUL_SITE.vinted : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={impose ? null : lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></div> : null}</>)
           : site==='leboncoin' ? rendreLeboncoin(sec)
           : site==='ebay' && ordi && t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') && !(ebayCible && ebayCible.section==='ventes') ? (
             /* (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
@@ -38653,7 +37529,7 @@ function AppCoeur() {
               <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
           : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste
               commune : dans l'espace eBay elle est montée hors écran, réduite à eBay — avant, les onglets gardaient les nombres de Vinted. */}
-              {t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="ebay"><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" onOuvrir={()=>{}}/></div> : null}</>
+              {t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="ebay"><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></div> : null}</>
           : rendreVestiaire(t)}
         {/* (20 nov. soir, plus de sélecteur de plateforme) Achats mélange ses sites : sous les achats Vinted (et TOUS les colis à
             retirer, déjà mêlés), les achats de chaque autre site relié, chacun sous son nom et son logo. */}
@@ -38850,16 +37726,14 @@ function AppCoeur() {
           {sec==='analyse'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
             const c=(comptesEbay||[]).find((x)=>x.ref===ref);
             const domaine=(c&&c.marche&&c.marche.domaine)||'www.ebay.fr';
-            const numDe=(a)=>numEbayLu(a&&a.sku,a&&a.itemId,null,null)||'';
-            const ficheDe=(num)=>{ const k=cleNum(num); if(!k) return null; const fs=Object.entries(fichesPourEbay()||{}).filter(([,f])=>f&&f.numero!=null&&cleNum(f.numero)===k); if(fs.length!==1) return null; const it=(Array.isArray(inventory)?inventory:[]).find((x)=>x&&String(x.id)===fs[0][0]); if(!it) return null; return { marque: it.brand||'', taille: it.size||'', couleur: '', reference: '' }; };
-            return <AnalyseEbay key={'an-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={domaine} numDe={numDe} ficheDe={ficheDe} onReconnecter={allerComptesEbay}/>;
+            return <AnalyseEbay key={'an-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={domaine} numDe={numDeAnalyseEbay} ficheDe={ficheDeAnalyseEbay(inventory)} onReconnecter={allerComptesEbay}/>;
           }}</EbayActionCompte>)}
                     {sec==='ventes'&&<EbayVentes baseKO={baseKO} vue={ebayVueEff} comptesEbay={comptesEbay} cible={opts.cible?opts.cible:(ebayCible?.section==='ventes'?ebayCible:null)} onClearCible={opts.onClearCible||(()=>setEbayCible(null))} parEtat={!!opts.parEtat} retours={opts.retours||null}/>}
           {sec==='messages'&&<div style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayMessagesVolets key={ref} comptesEbay={comptesEbay} owner={AUTH.user?.id || 'installation'} cible={ebayCible?.compte===ref && ebayCible.section==='messages'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/>}</EbayActionCompte></div>}
           {sec==='agent'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayATraiter key={'at-'+ref}>{(relire)=><><EbayRetours key={'rt-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay} controle={{deps:{numEbayLu,fiches:fichesPourEbay(),cleNum,numsPresents,numeroReprenable,load,save,telecharger:telechargerFichier},onAssistant:()=>setTab('litiges')}}/><EbayAgent key={ref} relire={relire} actualiserIci={false} headers={enTeteSession} theme={C} compte={ref} onReconnecter={allerComptesEbay} onSection={(section,t)=>{setEbayVue(ref);setEbayCible(cibleEbay(ref,{...t,section}));allerSec(section);}}/><EbayEvaluations key={'ev-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/></>}</EbayATraiter>}</EbayActionCompte></div>}
           {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
           {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
-          {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}/>}</EbayActionCompte></div>}
+          {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} lectureVinted={LECTURE_VINTED_APP}/>}</EbayActionCompte></div>}
           {/* (22 déc., lot ebay-complet) eBay → Stock et outils : rupture estimée, masse par CSV, niveau, plafond de pub, seconde chance, colis, boutique. */}
           {sec==='outils'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayComplet key={'ecomp-'+ref} appel={appelEbay} corpsCompte={()=>corpsCompteEbay(ref)} confirmer={askConfirm}/>}</EbayActionCompte></div>}
           {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><PasLuUneFois key={'plu-'+ref}><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 -16px 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/><EbayOuf key={'ouf-'+ref} compte={ref}/></PasLuUneFois>}</EbayActionCompte></div>}
@@ -39076,13 +37950,11 @@ function AppCoeur() {
     const ok=await askConfirm({ title:tr('fd.delier.titre'), desc:tr('fd.delier.phrase',{ titre, n:l.num }), ok:tr('fd.delier.ok'), cancel:VERBES.annuler });
     if(ok!==true) return;
     const patch=patchDelier(l.e); if(!patch) return;
-    const ops=[{ k:l.ou==='fiche'?'vinted_annonce_numeros':'vinted_sale_overrides', type:'champs', id:l.id, apres:patch, avant:{ buyPrice:l.e.buyPrice, buyFromId:l.e.buyFromId, buyFrom:l.e.buyFrom } }];
+    const ops=[{ k:l.ou==='fiche'?'vinted_annonce_numeros':'vinted_sale_overrides', type:'champs', id:l.id, apres:patch, avant:avantDelier(l.e) }];
     // (26 déc., lot ro-relier) le même article relié à deux endroits (republié, revendu) : délié partout dans le même geste.
-    for(const x of autresPorteurs(liensFiges(),{ k:ops[0].k, id:l.id },{ fiches:load('vinted_annonce_numeros',{})||{}, ventesOv:load('vinted_sale_overrides',{})||{} })){ const p=patchDelier(x.e); if(p) ops.push({ k:x.k, type:'champs', id:x.id, apres:p, avant:{ buyPrice:x.e.buyPrice, buyFromId:x.e.buyFromId, buyFrom:x.e.buyFrom } }); }
-    if(l.ou==='fiche'&&patch.buyPrice===''&&String(l.e.numero||'').trim()){
-      const buy=load('vinted_buyprice_by_num',{})||{}, k=String(l.e.numero).trim(), lu=Number(String(buy[k]==null?'':buy[k]).replace(',','.')), pose=Number(String((l.e.buyFrom&&l.e.buyFrom.price)!=null?l.e.buyFrom.price:l.e.buyPrice||'').replace(',','.'));
-      if(buy[k]!=null&&Number.isFinite(lu)&&Number.isFinite(pose)&&Math.abs(lu-pose)<0.005) ops.push({ k:'vinted_buyprice_by_num', type:'cle', id:k, apres:undefined, avant:buy[k] });
-    }
+    for(const x of autresPorteurs(liensFiges(),{ k:ops[0].k, id:l.id },{ fiches:load('vinted_annonce_numeros',{})||{}, ventesOv:load('vinted_sale_overrides',{})||{} })){ const p=patchDelier(x.e); if(p) ops.push({ k:x.k, type:'champs', id:x.id, apres:p, avant:avantDelier(x.e) }); }
+    // (29 déc., revue achats) le prix de SON N° posé par ce lien (l'article seul, ou le reçu de CET achat) part avec lui — une règle.
+    if(l.ou==='fiche'){ const opN=opPrixParNumDelier(l.e, load('vinted_buyprice_by_num',{})||{}, cleNum); if(opN) ops.push(opN); }
     const refus=load('vrm_liaison_refus',{})||{};
     for(const key of l.keys){ const id=cleRefusLiaison(key,l.tx); if(!refus[id]) ops.push({ k:'vrm_liaison_refus', type:'cle', id, apres:new Date().toISOString(), avant:undefined }); }
     gesteVrm(tr('fd.delier.fait',{ n:l.num }), ops, {}, ()=>{ setTimeout(()=>{ emettreClesRelues(['vinted_annonce_numeros','vinted_buyprice_by_num','vinted_sale_overrides','vrm_liaison_refus']); setFicheTick(t=>t+1); setPrixTick(t=>t+1); },700); });
@@ -39332,6 +38204,7 @@ function AppCoeur() {
           // acceptées seules » (allumer = SON « Oui, allumer » ; éteindre ne demande rien). Rien d'autre n'est écrit.
           const offresAutoFiche = { actif: load('vinted_offres_auto', false) === true, onChange: async (v) => {
             if (v === true && !(await askConfirm({ title: tr('oas.confirm.titre', { site: tr('oas.site.vinted') }), desc: tr('oas.confirm.desc'), ok: tr('oas.confirm.ok'), cancel: tr('oas.confirm.non') }))) return;
+            if (v === true && !await avecRisques(enTeteSession)) return;   // (27 déc.) le risque lié aux plateformes, accepté une fois
             ecrireCopieLocale('vinted_offres_auto', v === true); save('vinted_offres_auto', v === true); setFicheTick((t) => t + 1); } };
           // (24 déc., proposition 212) « Ne pas toucher » : l'article sorti de TOUS les automatismes, par SES identités (le N°, les
           // annonces lues : site + identifiant) — jamais le titre. Protéger ne demande rien ; le retirer demande SA confirmation.
@@ -39341,7 +38214,7 @@ function AppCoeur() {
             save(NE_PAS_TOUCHER_CLE, avecNePasToucher(load(NE_PAS_TOUCHER_CLE, null), idsNpt, v === true)); setFicheTick((t) => t + 1); return true; } } : null;
           return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureEtPerso} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
-            retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
+            retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits} lireEbay={lireJournalEbayRetraits}/> : null}
             onRelierAchat={relierAnnonceF}
             siVendue={(prixC, achatC) => { const v = beneficeSiVendue(prixC / 100, achatC != null ? { buyPrice: String(achatC / 100) } : {}); return { ...v, raison: '' }; }} relier={relierFiche} achatRelie={achatRelieFiche} onFermer={fermer}
             onRepublier={(n)=>{ fermer(); setGsOpen(false); lancerActionRecherche({ id: 'republier-num', num: String(n), choix: true }); }} onRetour={depuis || ficheDeLoupe.current !== String(numF) ? fermer : ()=>{ fermer(); setGsQ(String((p && p.num) || numF)); setGsOpen(true); }}
@@ -39531,7 +38404,7 @@ function AppCoeur() {
             l'écran ; le ⋯ réglages/comptes peut rester ») LA TÊTE D'UN ESPACE (téléphone) : « ‹ » (Retour à Ma journée) + « ⋯ » seuls ;
             filet de 2 px de sa couleur. Le titre (= l'onglet en cours) est le grand titre de la coque juste dessous (TeteNative). À
             l'ordinateur, la colonne porte le retour (LateraleNative). */}
-        {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} onRetour={retourNiveau1}
+        {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} onRetour={tab === 'annonces' && annoncesAncien && !vueSite ? () => { setAnnoncesAncien(null); setPlatSub(null); } : retourNiveau1}
           onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
         {/* (23 déc.) Premier chargement sur un appareil, sites pas encore lus, sur un écran qui appartient à un espace (Ventes, Annonces…) : la
             place de la tête de l'espace est TENUE — quand l'espace arrive, l'écran ne saute pas (onglets-v3 V1). (26 déc., Julien : « les
@@ -39691,6 +38564,7 @@ function AppCoeur() {
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
             change chez le serveur est relu par l'écran qui le montre, sans recharger ; pastille flottante. */}
         {AU_DOIGT && authState.user && authState.user.id ? <TirerApresPremierToucher/> : null}
+        {authState.user && authState.user.id ? <ProgrammesFond load={load} save={save}/> : null}
         {MULTI_USER && authState.user && authState.user.id && <VeilleTempsReel uid={String(authState.user.id)} lireDepuis={lireVeilleTempsReel(String(authState.user.id))} urlBase={SUPABASE_URL} cleApi={SUPABASE_KEY} jeton={() => (AUTH.session && AUTH.session.access_token) || null} realtimePret={realtimeTempsReelPret}/>}
         {/* (9 nov., lot AG) UNE ligne de fraîcheur en haut de l'app : « Tout est à jour · vérifié il y a N min »,
             ou la source en retard NOMMÉE avec son geste (src/fraicheur.js). Base injoignable ⇒ elle se tait
@@ -39716,6 +38590,7 @@ function AppCoeur() {
         <BandeauAnnonce/>
         {!baseKO && <BandeauStatut/>}
         <BandeauConfirmationAdresse onVoir={() => { ouvrirEmailsRelier('adresses'); setTab('emails'); }}/>
+        {authState.user && <AccordClaudeEnAttente/>}
         <DemandeCodeDiscord/>
         {/* Les photos de Vinted qui ne s'affichent pas ICI : dit UNE fois,
             sur la coque, pour tous les écrans (src/photosVinted.js). */}
@@ -39824,7 +38699,7 @@ function AppCoeur() {
             a.download=`vrm-sauvegarde-${jourParis()}.json`;
             // Révoquer plus tard : un fichier de 12 Mo révoqué aussitôt peut ne
             // jamais se télécharger (Safari).
-            document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 4000);
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 60000);
             // « Dernière sauvegarde : aujourd'hui ✅ » seulement pour un fichier COMPLET.
             if(!manques.length){ try{ localStorage.setItem('vinted_last_backup', String(Date.now())); }catch(_){} }
             const n=(lignes||[]).length+(legeres||[]).length;
@@ -40013,7 +38888,8 @@ function AppCoeur() {
             </>
           : <>
               {/* (13 déc., revue navigation n° 7) L'écran d'un site demandé exprès porte déjà « Tous les sites » (`vueSite`) : pas de « ‹ Annonces » en double. */}
-              {annoncesAncien && !(vueSite && vueSite.site === annoncesAncien) ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
+              {/* (27 déc., capture de Julien : « Annonces » deux fois) Au téléphone, le « ‹ » de la tête ramène à la liste : pas de second « ‹ Annonces ». */}
+              {annoncesAncien && (ordi || !espace) && !(vueSite && vueSite.site === annoncesAncien) ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
               {rendreTache('annonces', { libre: !!annoncesAncien })}
             </>}</GardeEcran>}
         {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
@@ -40025,7 +38901,7 @@ function AppCoeur() {
         {tab==='messages'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="messages:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
         {tab==='achats'&&<GardeEcran nom="achats">{rendreTache('achats')}</GardeEcran>}
         {ebayAuto ? <GardeEcran nom="ebay-automatismes"><Natif.PagePoussee ouverte v4 titre={tr('eauto.titre')} onRetour={() => setEbayAuto(false)} attrs={{ 'data-ebay-automatismes': '' }}>
-          <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <AutomatismesEbay key={'ea-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}
+          <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <AutomatismesEbay key={'ea-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} lectureVinted={LECTURE_VINTED_APP}
             onBrouillons={() => { setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}
             onCompleter={(id) => { DEMANDE_EBAY_PAIRE.id = String(id); DEMANDE_EBAY_PAIRE.at = Date.now(); signalerDemandeSite(); setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}/>}</EbayActionCompte>
         </Natif.PagePoussee></GardeEcran> : null}
@@ -40078,9 +38954,9 @@ function AppCoeur() {
             l'ancien sous-écran de Paramètres (`EmailsSetting` : aperçu, journal, adresses, à rattacher) sous
             l'accompagnement animé. Une demande venue d'ailleurs (`DEMANDE_ADRESSES`) l'ouvre directement. */}
         {/* (21 nov., onglets-menu) L'écran « Menu » : la 5ᵉ place de la barre du bas (téléphone). */}
-        {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
+        {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} attenteSites={!Array.isArray(sitesN1)} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
         {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension onNav={setTab} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
-        {tab==='ia'&&<GardeEcran nom="ia"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranJournalIA/></Suspense></GardeEcran>}
+        {tab==='ia'&&<GardeEcran nom="ia"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranJournalIA load={load} comptes={vintedAccounts} labels={accountLabels} lireFavorisAuto={lireFavorisAutoCompte} onRegler={() => setTab('automatisations')}/></Suspense></GardeEcran>}
         {tab==='connexions'&&<GardeEcran nom="connexions"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranConnexions comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='messites'&&<GardeEcran nom="messites"><Suspense fallback={<Squelette ecran="extension"/>}><EcranMesSites comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='administration'&&<GardeEcran nom="administration"><Suspense fallback={<Squelette ecran="extension"/>}><EcranAdministration/></Suspense></GardeEcran>}
@@ -40138,7 +39014,7 @@ function AppCoeur() {
       {nuagePret && !baseKO ? <GardeEcran nom="guides-premiere-fois"><GuidesPremiereFois z={Z_CONFIRMATION} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
       {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
       {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
-      {MULTI_USER && nuagePret && !baseKO && !horsLigne && accountsLoaded && !exempleActif() && authState.user && nouveauPourCommunaute(authState.user) ? <GardeEcran nom="communaute-arrivee"><AvecNbFeuilles>{(nF) => <PorteCommunaute user={authState.user} tab={tab} setTab={setTab} occupe={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||premierJour||nF>0)}/>}</AvecNbFeuilles></GardeEcran> : null}
+      {MULTI_USER && nuagePret && !baseKO && !horsLigne && accountsLoaded && !exempleActif() && authState.user && nouveauPourCommunaute(authState.user) ? <GardeEcran nom="communaute-arrivee"><AvecNbFeuilles>{(nF) => <PorteCommunaute user={authState.user} tab={tab} setTab={setTab} occupe={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot||premierJour||nF>0)}/>}</AvecNbFeuilles></GardeEcran> : null}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AvecNbFeuilles>{(nF) => <AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||nF>0)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
           caParMois: liveStatsVus && liveStatsVus.caParMois, enLigne: widgetBase || undefined, parcours: lirePositionParcours(load(CLE_PARCOURS, null)),
@@ -40198,6 +39074,7 @@ function AppCoeur() {
       {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/>}
       <HotePreparerPhotos/>
       <HoteSerie/>
+      <HotePublications/>
       <HoteAtelierVente/>
       <HotePublication/>
       <HoteNouveau/>
@@ -40232,8 +39109,9 @@ function AppCoeur() {
   );
 }
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
+export { avecToutesPhotos };   // (27 déc., vers-ebay) lu par ecrans/Ebay.jsx, Leboncoin.jsx, PublierAgent.jsx
 export { lienVoulu };   // (1er déc., relier-achats-enregistre) lu par ecrans/Comptabilite.jsx
-export { argentPerime, signalerArgentPerime, prochainSelonModele, DEPS_COMPTA_ART, lireProfilsVestiaire, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_ECRITURE_NUMEROS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CelluleFactureVente, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VentesTableau, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _pointsAbonnes, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, vueDansLectureLbc, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, caLigne, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, casesDe, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleMarqueVendeur, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, comptesRecherche, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, creerArticleEnAttente, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, departsCarte, depuisFr, dessinerPdf, detailsAchatScan, dimsMeuble, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireCleCorbeille, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrirePointServeur, ecrireReglageTampons, emettreClesRelues, emettrePoints, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, filtreProprio, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, graviteCases, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, imprimerBordereauVc, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienInstallerIci, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireBordereauxCaptes, lireCleRestauration, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireListeCle, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, listerPointsServeur, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, meubleACases, minutesAvantReessai, modifierArticleEnAttente, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCase, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, noterJournalNumeros, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserPoint, poserPrixMiniLigne, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, purgerCorbeille, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reprendreAnnoncesEnAttente, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useProprietaireLu, relireProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useTxnItemVer, useVcLocal, useVentesEmailFraiches, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesAuVersement, finaliseeAuVersement, STATUT_FINALISEE_VERSEMENT, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, versionNumerotation, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon, marquerPhotoStudio, marquerSortiesDossier };
+export { lireLitigesTxn, dernierDoigt, instantMono, argentPerime, signalerArgentPerime, prochainSelonModele, DEPS_COMPTA_ART, lireProfilsVestiaire, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_ECRITURE_NUMEROS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CelluleFactureVente, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VentesTableau, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _pointsAbonnes, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, vueDansLectureLbc, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, caLigne, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, casesDe, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleMarqueVendeur, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, comptesRecherche, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, creerArticleEnAttente, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, departsCarte, depuisFr, dessinerPdf, detailsAchatScan, dimsMeuble, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireCleCorbeille, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrirePointServeur, ecrireReglageTampons, emettreClesRelues, emettrePoints, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, filtreProprio, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, graviteCases, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, imprimerBordereauVc, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienInstallerIci, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireBordereauxCaptes, lireCleRestauration, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireListeCle, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, listerPointsServeur, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, meubleACases, minutesAvantReessai, modifierArticleEnAttente, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCase, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, noterJournalNumeros, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserPoint, poserPrixMiniLigne, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, purgerCorbeille, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reprendreAnnoncesEnAttente, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useProprietaireLu, relireProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useTxnItemVer, useVcLocal, useVentesEmailFraiches, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesAuVersement, finaliseeAuVersement, STATUT_FINALISEE_VERSEMENT, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, versionNumerotation, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, texteGesteSessExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon, marquerPhotoStudio, marquerSortiesDossier };
 // (21 nov., ext. 5.428 `endirect`) « En direct » : relire l'état de l'extension TOUT DE SUITE quand elle dit que son action a bougé
 // (au plus une fois par 1,5 s ; le battement de 20 s reste le filet).
 let __relireDirectAt = 0, __relireDirectMin = null;
@@ -40253,7 +39131,7 @@ export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardé
 // // (11 nov., robustesse) la synchro de l'inventaire relie par identité
 // // (16 nov., lot tampons-parametres)
 export { poserPresentation, usePresentation };
-export { beneficeAnneePub, useComptesEbay, useTypesVinted, lireTypesVinted, lireAchatsImportes, lireLiensKops, lireAchatsTiersRelies, lireSuiviTiers, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, ecrireAchatsImportes, signalerDemandeSite, annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authReauthDemander, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, brouillonsParametres, caEbayPayees, casesCgvCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, erreurAuthLisible, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto, regimesFiscaux, nomFournisseurOAuth, reponsesParDefaut, importeesVendu };
+export { beneficeAnneePub, useComptesEbay, useTypesVinted, lireTypesVinted, lireAchatsImportes, lireLiensKops, lireAchatsTiersRelies, lireSuiviTiers, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, ecrireAchatsImportes, signalerDemandeSite, annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authReauthDemander, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, brouillonsParametres, caEbayPayees, casesCgvCochees, casesPaiementCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, erreurAuthLisible, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto, regimesFiscaux, nomFournisseurOAuth, reponsesParDefaut, importeesVendu };
 export { useReceptionEmails };   // (2 déc., budget-demarrage) lu par ecrans/ReglagesPanneaux.jsx (Vérifier l'installation)
 export { BienDemarrerApp, CartePremiersPasApp, CarteMesSitesApp, CarteParrainageApp, QuestionAvisApp, MonAvisApp, AvisProprioApp, useAbonnementLu };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabilite.jsx (Aujourd'hui)
@@ -40262,4 +39140,4 @@ export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecr
 export { prendreVue };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx et ecrans/AnnoncesEgalite.jsx
 export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, lireDetailsTxn, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
-export { ligneGrande, CARTOUCHES_LISIBLES, MENTION, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, elargir, finJournalRA, geoPageA4, journalRA, listeRA, relireApresRA, rotationPage, sansNumTampon, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, versPdfAffiche, vmrPhoto };
+export { AchatsSiteLazy, BoutonComptesArgent, CARTOUCHES_LISIBLES, CartePremiersPas, MENTION, ONGLET_PARAMETRES, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, _dernieresLecturesPubliques, _lecturesPubliquesKO, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, compteFourni, confirmerRA, couperLignes, ecrireReglage, elargir, finJournalRA, geoPageA4, groupesMenu, journalRA, ligneGrande, listeRA, nomDuMenu, ouvrirCentreNotifs, ouvrirEntree, ouvrirResiliation, poserMontants, raisonSyncTr, relireApresRA, reprendreSyncMaintenant, rotationPage, sansNumTampon, sheetTexte, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, useEcransVusTick, useEtatActionsVu, useMontantsCaches, useNbNotifsNonLues, versPdfAffiche, vmrPhoto, voyantApp };

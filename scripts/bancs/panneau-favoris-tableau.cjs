@@ -487,8 +487,9 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       await cap(t.pg, N('2-remplacer'));
       await clic(t.pg, '[data-fav-envoyer]'); await etapes(t.pg); await clic(t.pg, '.fav6-feuille [data-fav-lancer]'); await t.pg.waitForTimeout(300); a = await lireF(t.pg);
       const L = a.envoyes[0] || {};
-      // 5.459.1 : plus de `remplacer` — la sélection s'AJOUTE à la file restée active (jamais deux fois la même personne).
-      dit(a.envoyes.length === 1 && L.remplacer !== true && L.confirme === true && L.selection.slice().sort().join(',') === 'n0,n31', `${T} : « Confirmer l’envoi » ⇒ \`lancer\` des 2 favoris, sans annuler l’ancienne file (ils s’y ajoutent)`, JSON.stringify(L).slice(0, 240));
+      // 5.459.1 : plus de `remplacer` — la sélection s'AJOUTAIT à la file restée active. (27 déc., revue favoris, fe40743dd6) Le bouton
+      // dit « Annuler l’ancienne file et envoyer à 2 » ⇒ il l'annule VRAIMENT : `lancer` part avec `remplacer` (background.js : `ajout` faux).
+      dit(a.envoyes.length === 1 && L.remplacer === true && L.confirme === true && L.selection.slice().sort().join(',') === 'n0,n31', `${T} : « Confirmer l’envoi » ⇒ \`lancer\` des 2 favoris avec \`remplacer\` : l’ancienne file est annulée, comme le bouton le dit`, JSON.stringify(L).slice(0, 240));
     });
     await t.ctx.close();
     const t2 = await ouvrir(nav, Object.assign({}, o, { AP: APJ }));

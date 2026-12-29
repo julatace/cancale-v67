@@ -10,8 +10,9 @@
 //       la pause) ; au journal, plus à voix haute (26 déc., <robot-parle-vrai>) ;
 //   J3  une action de la file refusée PENDANT la pause (la porte dit `plafond`) ⇒ fait `action` {refusee, N°, pause} — la raison
 //       vient de la même source que la pause (revue #2128), jamais « limite de l'heure » ; jamais à dire ;
-//   J4  santé illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout va bien », jamais 0) ;
-//   J5  journal illisible ⇒ journal `null` (« Journal : pas su »), aucun fait inventé ;
+//   J4  santé illisible, file lue et vide ⇒ « Rien en cours » (jamais « tout va bien », jamais 0) ; (27 déc., Julien) « pas su » ne
+//       s'affiche JAMAIS : la ligne pas lue se tait ;
+//   J5  journal illisible ⇒ journal `null` (rien d’inventé), aucun fait inventé ;
 //   J6  la présence (`robotPourPresence`) se relit par la règle de l'app (`rjPresenceLue`) SANS rien perdre : la phrase du
 //       compte en pause (clé à chiffres « m_pause_429 ») et ses chiffres ;
 //   J7  « Tout arrêter » ⇒ fait `arret` au journal (26 déc. : plus à voix haute, c'est SON geste), et « Tout est arrêté : touche Reprendre ».
@@ -87,9 +88,9 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     dit(j2.length === 1 && j2[0].id === (e[0] || {}).id, 'J1 la même pause reposée ⇒ même fait (même id : jamais redit)', j2);
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
     const pp = await f.ctx.pauseVinted();
-    dit(r && r.maintenant && r.maintenant.texte === `En pause jusqu’à ${hm(pp.jusqua)} · trop de requêtes · rien à faire, ça reprend seul`, 'J2 « Maintenant » ⇒ « En pause jusqu’à HH:MM · trop de requêtes · rien à faire, ça reprend seul »', r && r.maintenant);
+    dit(r && r.maintenant && r.maintenant.texte === `Pause de prudence jusqu’à ${hm(pp.jusqua)} · Vinted a demandé de ralentir · rien à faire, ça reprend seul`, 'J2 « Maintenant » ⇒ « Pause de prudence jusqu’à HH:MM · Vinted a demandé de ralentir · rien à faire, ça reprend seul » (28 déc. : au calme)', r && r.maintenant);
     // 26 déc. (<robot-parle-vrai>) : « rien à faire, ça reprend seul » ⇒ dans la fiche et le journal, plus à voix haute.
-    dit(r && r.aDire.length === 0 && (r.journal || []).some((x) => x.texte === `Vinted : trop de requêtes · pause jusqu’à ${hm(Number(e[0] && e[0].v.h))} · rien à faire, ça reprend seul`), 'J2 la pause se lit dans son journal, sans être dite', r && { aDire: r.aDire, journal: r.journal });
+    dit(r && r.aDire.length === 0 && (r.journal || []).some((x) => x.texte === `Pause de prudence jusqu’à ${hm(Number(e[0] && e[0].v.h))} · Vinted a demandé de ralentir · ça reprend seul`), 'J2 la pause se lit dans son journal, sans être dite', r && { aDire: r.aDire, journal: r.journal });
     await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: 'limite' }));
     const j3 = await f.ctx.lireJournalRobot();
     const a = j3.find((x) => x.k === 'action');
@@ -105,12 +106,12 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
   console.log('J4–J5 · pas su');
   { const f = monter(); f.ctx.santeComptes = async () => null;
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
-    dit(r && r.maintenant.cle === 'm_passu' && r.maintenant.texte === 'Ce que je fais : pas su', 'J4 santé illisible ⇒ « Ce que je fais : pas su »', r && r.maintenant);
-    dit(r && r.details.some((d) => d.texte === 'Actions cette heure : pas su') && !r.details.some((d) => /0\/50/.test(d.texte)), 'J4 « Actions cette heure : pas su » (jamais 0/50)', r && r.details); }
+    dit(r && r.maintenant.cle === 'm_rien' && r.maintenant.texte === 'Rien en cours' && !/tout va bien/i.test(r.maintenant.texte), 'J4 santé illisible ⇒ « Rien en cours », jamais « tout va bien »', r && r.maintenant);
+    dit(r && r.details.length > 0 && !r.details.some((d) => /pas sue?\b|0\/50|^Actions cette heure/.test(d.texte)), 'J4 les actions de l’heure pas lues : la ligne se tait (jamais « pas su », jamais 0/50)', r && r.details); }
   { const f = monter(); const g0 = f.ctx.chrome.storage.local.get;
     f.ctx.chrome.storage.local.get = (k, cb) => { if ([].concat(k).includes('vrmRobotJournal') && typeof cb !== 'function') return Promise.reject(new Error('stockage')); return g0(k, cb); };
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
-    dit(r && r.journal === null && r.aDire.length === 0, 'J5 journal illisible ⇒ null (« Journal : pas su »), rien à dire', r && { journal: r.journal, aDire: r.aDire }); }
+    dit(r && r.journal === null && r.aDire.length === 0, 'J5 journal illisible ⇒ null (rien d’inventé), rien à dire', r && { journal: r.journal, aDire: r.aDire }); }
   console.log('J7 · Tout arrêter');
   { const f = monter();
     await f.ctx.poserToutArrete(true);

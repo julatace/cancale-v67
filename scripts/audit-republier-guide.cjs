@@ -244,7 +244,11 @@ async function auditer(src) {
     dit(/CURSEURS_PHOTO\.find/.test(edi) && /onVif\(PHOTO_NEUTRE\[c\.cle\]\)/.test(edi) && /aria-valuetext=\{valeurEditeur\(/.test(edi) && /data-ed-zero/.test(edi) && /onValider\(bornerPhoto\(brouillon\)\)/.test(edi)
       && /<EditeurPhotoParesseux [^>]*reglage=\{regs\.photo\}/.test(main) && /onValider=\{\(r\) => \{ poserRegs\(\(x\) => \(\{ photo: \{ \.\.\.x\.photo, \.\.\.r \} \}\)\)/.test(main) && !/regs\.photo\[\s*(?:i|j|u|photo)/.test(edi),
       'D7 les barres : une pour toutes les photos, valeur dite, double-toucher = zéro, « Réinitialiser » ; jamais un réglage par photo'); }
-  dit(main && !/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE)'/.test(main), 'D3 rien ne part chez Vinted depuis le parcours guidé (c’est lui qui supprime et publie)');
+  // (28 déc., ext. 5.818 `lireannonce`, comme B7 d'audit-republier-main) Une seule exception, une LECTURE : photos ou description
+  //    manquantes ⇒ la commande « lireAnnonce » (GET de SA propre annonce, src/lireAnnonce.js), ôtée sous SA forme exacte avant de
+  //    juger : tout autre `vmrCmd`, `executerCommande` ou écriture reste rouge.
+  const mainD3 = main.split('lireUneFois(memoLecture.current, vmrCmd, { uid: paire.uid, id: paire.id })').join('');
+  dit(main && !/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE)'/.test(mainD3), 'D3 rien ne part chez Vinted depuis le parcours guidé (c’est lui qui supprime et publie ; seule la lecture « lireAnnonce » de SON annonce)');
   const enDur = [];
   const iP = ecran.indexOf('function EtapesGuide'), jP = ecran.indexOf('\nfunction usePhotosReglees');
   const guideJsx = [ecran.slice(iP, jP), (() => { const a = ecran.indexOf('function PublierALaMain'); const b2 = ecran.indexOf('\nfunction CarteKit'); return a >= 0 ? ecran.slice(a, b2) : ''; })()].join('\n');

@@ -160,6 +160,30 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     dit(!('key' in man) && JSON.stringify((man.externally_connectable || {}).matches) === JSON.stringify(['https://vrm.center/*']), 'F manifeste sans « key » ; externally_connectable = l’origine de l’app (vrm.center), pas un identifiant');
   }
 
+  // ── H. (28 déc.) Le clic par clic de Julien (docs/web-store/SOUMETTRE.md) est fait des fiches, et chaque image a la taille exigée ──
+  {
+    const S = require('./soumettre-web-store.cjs');
+    let disque = null; try { disque = fs.readFileSync(S.SORTIE, 'utf8'); } catch (_) {}
+    let page = null, err = ''; try { page = S.fabriquer(); } catch (e) { err = String(e && e.message || e); }
+    dit(page !== null && disque === page, 'H SOUMETTRE.md = ce que scripts/soumettre-web-store.cjs fabrique des fiches (aucun texte recopié à la main)', err || (disque === null ? 'fichier absent' : ''));
+    dit(page !== null && !/ABSENTE/.test(page), 'H chaque image nommée dans SOUMETTRE.md existe');
+    const fiches = Object.fromEntries(['fr', 'en', 'es', 'it', 'de'].map((l) => [l, fs.readFileSync(path.join(RACINE, 'docs', 'web-store', `fiche-${l}.md`), 'utf8')]));
+    const mDesc = (() => { try { return S.fabriquer({ fiches: { ...fiches, fr: fiches.fr.replace('VRM est l', 'VRM était l') } }) !== disque; } catch (_) { return true; } })();
+    dit(mDesc, 'H mutation « description française changée sans refaire SOUMETTRE.md » ⇒ la vérification rougit');
+    const mObj = (() => { try { S.fabriquer({ fiches: { ...fiches, en: fiches.en.replace('<!-- objectif -->', '') } }); return false; } catch (_) { return true; } })();
+    dit(mObj, 'H mutation « objectif unique absent de la fiche anglaise » ⇒ la fabrication refuse');
+    // Les tailles que le Chrome Web Store exige (1280 × 800 pour une capture, 440 × 280, 1400 × 560, icône 128 × 128).
+    const IM = path.join(RACINE, 'docs', 'web-store', 'images');
+    const attendu = { 'icone-128.png': [128, 128] };
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+      const x = l === 'fr' ? '' : l + '-';
+      for (const c of ['capture-1-journee', 'capture-2-ventes', 'capture-3-garage', 'capture-4-annonces', 'capture-5-extension']) attendu[`${x}${c}.png`] = [1280, 800];
+      attendu[`${x}tuile-440x280.png`] = [440, 280]; attendu[`${x}tuile-1400x560.png`] = [1400, 560];
+    }
+    const fausses = Object.entries(attendu).filter(([f, [w, h]]) => { const t = S.taillePng(path.join(IM, f)); return !t || t[0] !== w || t[1] !== h; }).map(([f]) => f);
+    dit(!fausses.length, `H les ${Object.keys(attendu).length} images de la boutique (5 langues) ont la taille exigée par le Chrome Web Store`, fausses.join(', '));
+  }
+
   // ── G. Le paquet dézippé se charge dans Chromium ──
   {
     const dossier = path.join(tmp, 'charge');

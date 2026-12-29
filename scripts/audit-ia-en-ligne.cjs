@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Audit : L'IA EN LIGNE ET SES GARDES (22 déc. 2026, lot ia-en-ligne). Récit : docs/passation/2026-12-22-ia-en-ligne.md.
-// Julien (22 déc., décision finale) : l'IA en ligne est comprise dans Tout VRM (25 annonces, 500 réponses par mois) et
-// Illimité (25 €, affichée illimitée, plafond de sécurité CACHÉ : 300 annonces, 5 000 réponses) ; rien pour Gratuit,
+// Julien (22 déc., décision finale) : l'IA en ligne est comprise dans Tout VRM (25 annonces, 1 000 réponses par mois) et
+// Illimité (25 €, affichée illimitée, plafond de sécurité CACHÉ : 300 annonces, 2 000 réponses) ; rien pour Gratuit,
 // Extension ni pendant l'essai ; un plafond de dépense global ; « pas su » ≠ « oui ».
 //
 // La route (api/_lib/ia-en-ligne.js `routeIaEnLigne`) est EXÉCUTÉE avec un FAUX fournisseur (aucun appel réel, aucune clé
@@ -303,11 +303,11 @@ async function juger(racine, bavard = true) {
         const e = vu(await B.appeler(o, { action: 'etat' }));
         dit(passes === 25 && dernier.corps.utilise === 25 && dernier.corps.total === 25 && r26.code === 403 && r26.corps.raison === 'quota' && r26.corps.utilise === 25 && appels.length - n0 === 25,
           'R3 Tout VRM : 25 annonces passent (25/25 dit), la 26e est refusée (« quota »), 25 appels exactement', `passes=${passes} r26=${r26.code} ${JSON.stringify(r26.corps)} appels=${appels.length - n0}`);
-        dit(e.corps.actif === true && e.corps.illimite === false && e.corps.annonces.utilise === 25 && e.corps.annonces.total === 25 && e.corps.reponses.total === 500 && e.corps.reponses.utilise === 0,
-          'R3 l’état de Tout VRM : annonces 25/25, réponses 0/500', JSON.stringify(e.corps));
-        await base.poser(o, B.periode(), 'reponse', 499);
+        dit(e.corps.actif === true && e.corps.illimite === false && e.corps.annonces.utilise === 25 && e.corps.annonces.total === 25 && e.corps.reponses.total === 1000 && e.corps.reponses.utilise === 0,
+          'R3 l’état de Tout VRM : annonces 25/25, réponses 0/1 000', JSON.stringify(e.corps));
+        await base.poser(o, B.periode(), 'reponse', 999);
         const s1 = vu(await B.reponse(o)); B.avance(); const s2 = vu(await B.reponse(o)); B.avance();
-        dit(s1.code === 200 && s1.corps.utilise === 500 && s2.code === 403 && s2.corps.raison === 'quota', 'R3 réponses : la 500e passe, la 501e est refusée', `${s1.code} ${JSON.stringify(s1.corps)} · ${s2.code} ${JSON.stringify(s2.corps)}`); }
+        dit(s1.code === 200 && s1.corps.utilise === 1000 && s2.code === 403 && s2.corps.raison === 'quota', 'R3 réponses : la 1 000e passe, la 1 001e est refusée', `${s1.code} ${JSON.stringify(s1.corps)} · ${s2.code} ${JSON.stringify(s2.corps)}`); }
 
       // R4 Illimité
       { const o = uid(40); abos.set(o, actif('illimite'));
@@ -320,11 +320,11 @@ async function juger(racine, bavard = true) {
           'R4 Illimité : avec 299 utilisées une annonce passe (la 300e) ; avec 300 ⇒ « quota », 300/300 DIT, 0 appel', `${a.code} ${JSON.stringify(a.corps)} · ${b.code} ${JSON.stringify(b.corps)} appels+${appels.length - n0}`);
         const e = vu(await B.appeler(o, { action: 'etat' }));
         const tout = JSON.stringify([a.corps, b.corps, e.corps]);
-        dit(e.corps.actif === true && e.corps.illimite === false && e.corps.annonces && e.corps.annonces.total === 300 && e.corps.reponses && e.corps.reponses.total === 5000,
-          'R4 Illimité : le VRAI plafond est affiché (300 annonces, 5 000 réponses par mois) — jamais « illimité »', tout);
-        await base.poser(o, B.periode(), 'reponse', 4999);
+        dit(e.corps.actif === true && e.corps.illimite === false && e.corps.annonces && e.corps.annonces.total === 300 && e.corps.reponses && e.corps.reponses.total === 2000,
+          'R4 Illimité : le VRAI plafond est affiché (300 annonces, 2 000 réponses par mois) — jamais « illimité »', tout);
+        await base.poser(o, B.periode(), 'reponse', 1999);
         const c = vu(await B.reponse(o)); B.avance(); const d = vu(await B.reponse(o)); B.avance();
-        dit(c.code === 200 && d.code === 403 && d.corps.raison === 'quota' && d.corps.total === 5000, 'R4 Illimité réponses : la 5 000e passe, ensuite « quota » (5 000/5 000 dit)', `${c.code} ${d.code} ${JSON.stringify(d.corps)}`);
+        dit(c.code === 200 && d.code === 403 && d.corps.raison === 'quota' && d.corps.total === 2000, 'R4 Illimité réponses : la 2 000e passe, ensuite « quota » (2 000/2 000 dit)', `${c.code} ${d.code} ${JSON.stringify(d.corps)}`);
         const adm = vu(await B.appeler(PROPRIO, { action: 'etat' }));
         const nonProprio = vu(await B.appeler(o, { action: 'etat' }));
         dit(adm.corps.administration && adm.corps.administration.comptesUsageInhabituel >= 1 && !('administration' in nonProprio.corps),
@@ -570,7 +570,7 @@ const MUTATIONS = [
   ['api/_lib/plan-offres.js', 'extension: Object.freeze({ annonces: 10, reponses: 0,', 'extension: Object.freeze({ annonces: 10, reponses: 50,', 'Extension reçoit des réponses IA'],
   ['api/_lib/ia-en-ligne.js', "  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) });\n  const total", "  const ab = await deps.lireAbonnement(u.id);\n  const droits = droitsIa({ abonnement: ab === undefined ? { plan: 'pro', statut: 'active', fin_periode: '2099-01-01' } : ab, maintenant });\n  const total", 'abonnement illisible = abonné'],
   ['api/_lib/ia-en-ligne.js', "if (!pris || pris.ok !== true || !pris.data || typeof pris.data !== 'object' || typeof pris.data.ok !== 'boolean') return repondre(res, 503, PAS_SU);", "if (!pris || !pris.data) pris = { ok: true, data: { ok: true, credit: true } };", 'réservation illisible = oui'],
-  ['api/_lib/plan-offres.js', "annonces: 300, reponses: 5000, illimiteAffiche: false", "annonces: 300, reponses: 5000, illimiteAffiche: true", 'Illimité : le plafond de nouveau caché (« illimité » affiché)'],
+  ['api/_lib/plan-offres.js', "annonces: 300, reponses: 2000, illimiteAffiche: false", "annonces: 300, reponses: 2000, illimiteAffiche: true", 'Illimité : le plafond de nouveau caché (« illimité » affiché)'],
   ['api/_lib/ia-en-ligne.js', "      await Promise.resolve(deps.rpc('vrm_ia_rendre',", "      if (false) await Promise.resolve(deps.rpc('vrm_ia_rendre',", 'le crédit d’une panne n’est pas rendu'],
   ['api/_lib/ia-en-ligne.js', "  if (mem.texte) texte += '\\n\\nMémoire du vendeur (ses corrections, ses règles, son ton) :\\n' + mem.texte;", "  if (mem.texte) texte += '\\n\\nMémoire du vendeur (ses corrections, ses règles, son ton) :\\n' + mem.texte + '\\nVendeur : ' + JSON.stringify(c);", 'la route ajoute des données au texte'],
   ['api/_lib/ia-en-ligne.js', "  const ctx = bloc(c.contexte, IA_BORNES.contexte), mem = bloc(c.memoire, IA_BORNES.memoire);", "  const ctx = bloc(c.contexte, 1e9), mem = bloc(c.memoire, 1e9);", 'contexte et mémoire sans borne'],

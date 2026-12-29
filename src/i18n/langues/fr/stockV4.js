@@ -15,6 +15,8 @@ export default {
   "v4st.crochetX": "{m} · crochet {n}",
   "v4st.caseX": "{m} · case {n}",
   "v4st.aRanger": "À ranger",
+  "v4st.aRangerRien": "Rien à ranger : chaque article a sa place",
+  "v4st.aRangerPasSu": "Pas encore su : les lectures ne sont pas finies",
   "v4st.aucunRange": "Aucun rangé",
   "v4st.vide.titre": "Aucun meuble",
   "v4st.vide.ligne": "Crée-en un pour ranger tes articles.",

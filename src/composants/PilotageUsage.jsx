@@ -195,6 +195,7 @@ export default function PilotageUsage({ entetes = () => ({}) }) {
             { cle: 've', libelle: tr('pil.fav.vendues'), valeur: nombre(fav.vendues) },
             { cle: 'de', libelle: tr('pil.fav.delai'), valeur: fav.delaiMedianJours == null ? null : tr('pil.jours', { n: nombre(fav.delaiMedianJours) }) },
             { cle: 'at', libelle: tr('pil.fav.attente'), valeur: nombre(fav.enAttente) },
+            { cle: 'av', libelle: tr('pil.fav.aVerifier'), valeur: fav.aVerifier == null ? null : nombre(fav.aVerifier) },
           ]}/>
           <p className="n-v4-pil-note">{tr('pil.fav.regle', { n: fav.fenetreJours })}</p>
         </div> : null}

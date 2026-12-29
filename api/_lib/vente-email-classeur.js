@@ -152,6 +152,12 @@ const F = {
   paiement: /\b(?:versement|virement|paiement (?:a ete )?(?:envoye|effectue|verse|transfere|est en route)|vous avez ete paye|payout|payment sent|funds (?:are )?available|you(?:'ve| have) been paid|auszahlung|zahlung (?:gesendet|uberwiesen)|pagamento (?:inviato|effettuato|accreditato)|pago (?:enviado|realizado)|transferencia)\b/,
   rappel: /\b(?:rappel|n'oubliez pas|pensez a (?:expedier|envoyer)|reminder|don't forget|remember to ship|erinnerung|vergessen sie nicht|promemoria|ricordati|recordatorio|no olvides)\b/,
   vente: /(?:\bvendu(?:e|es|s)?\b|\bnouvelle vente\b|\bvous avez (?:une )?(?:nouvelle )?vente\b|\bvous avez vendu\b|\btu as vendu\b|\bbonne nouvelle[^.]{0,40}vend|\bsold\b|\byou(?:'ve| have)? (?:just )?sold\b|\bnew sale\b|\bmade a sale\b|\bverkauft\b|\bneuer verkauf\b|\bvenduto\b|\bhai venduto\b|\bnuova vendita\b|\bvendido\b|\bhas vendido\b|\bnueva venta\b|\ba expedier\b|\bexpediez\b|\bexpedie(?:z|r) (?:votre|ton|l')|\bship (?:your item|it|by|now|the item)\b|\bready to ship\b|\bzu versenden\b|\bbitte versenden\b|\bda spedire\b|\bspedisci\b|\bpor enviar\b|\benvia (?:tu|el) articulo\b|\bl'acheteur a (?:paye|regle)\b|\bbuyer (?:has )?paid\b|\bpaiement (?:de l'acheteur )?recu\b|\bpaiement securise\b[^.]{0,60}\b(?:vente|acheteur)\b|\bcommande a (?:expedier|envoyer)\b)/,
+  // (28 déc., mail-ebay — Julien : « Erreur ») LA NÉGATION et LE CONSEIL : « Cet objet n'a pas encore été vendu ? Voici quelques
+  // idées » (eBay, 28 déc. 12:41) est le CONTRAIRE d'une vente — il était lu « vendu » et rangé « à expédier ». Une négation
+  // (« pas encore vendu », « not sold yet », « noch nicht verkauft », « non ancora venduto », « aún no se ha vendido »), un
+  // invendu, une remise en vente ou un conseil pour mieux vendre ne sont JAMAIS une vente, en cinq langues.
+  invendu: /(?:\b(?:pas|plus|jamais)\s+(?:(?:encore|ete|toujours)\s+){0,3}vendu|\binvendu|\bnot\s+(?:yet\s+)?(?:been\s+)?sold\b|\b(?:hasn't|has not|haven't|have not|didn't|did not|isn't|is not|wasn't|was not|hasnt|didnt|isnt)\s+(?:yet\s+)?(?:been\s+)?(?:sold|sell)\b|\bunsold\b|\b(?:nicht|nie)\s+(?:mehr\s+)?verkauft|\bunverkauft|\bnon\s+(?:(?:e|sono|ancora|piu|mai|stat[oaie])\s+){0,4}vendut|\binvendut|\bno\s+(?:(?:se|ha|han|sido|lo|la|te|has|hemos|aun|todavia)\s+){0,4}vendid|\bsin vender\b|\bsenza (?:essere )?vendut)/,
+  conseil: /(?:\bvoici (?:quelques|nos|des) (?:idees|conseils|astuces)|\bquelques idees\b|\bnos conseils\b|\bastuces?\b|\bameliorer\b|\b(?:remettre|remettez|remets) (?:en vente|en ligne)|\bvendre plus vite\b|\bvendez plus\b|\bboost(?:ez|er)? (?:vos|tes) ventes\b|\brelist\b|\bsell (?:it )?faster\b|\bsell more\b|\b(?:tips|ideas) (?:to|for)\b|\bhere are (?:some|a few) (?:ideas|tips)\b|\bimprove (?:your|the) (?:listing|chances)\b|\b(?:tipps|ideen) (?:fur|zum)\b|\bschneller verkaufen\b|\berneut einstellen\b|\bconsigli\b|\bsuggerimenti\b|\bidee per\b|\bvendi(?:ere)? piu (?:velocemente|in fretta)\b|\brimetti in vendita\b|\bconsejos\b|\bideas para\b|\bvende(?:r)? mas rapido\b|\bvuelve a poner a la venta\b)/,
   marketing: /(?:-?\d{1,2}\s?%|\bpromo|\breduction|\bsoldes\b|\bboost|\bdecouvr|\bnouveaute|\bnewsletter|\bbon plan|\bdeal|\bsale\b|\bjusqu'a\b|\bderniere chance|\bshoppez|\bprofitez|\bgagnez\b|\bconcours|\bsaisissez|\brendez-vous\b|\blive(?:s)?\b|\bcoupon)/,
 };
 // Les familles qui PROUVENT une vente (une ligne de vente peut en naître).
@@ -159,7 +165,16 @@ export const FAMILLES_VENTE = Object.freeze(['vente', 'etiquette', 'rappel', 're
 // Les familles qui la défont (rattachées à une vente CONNUE par son identité, jamais créées).
 export const FAMILLES_FIN = Object.freeze(['annulation', 'retour']);
 // Les familles qui ne sont PAS une vente.
-export const FAMILLES_EXCLUES = Object.freeze(['achat', 'offre', 'aime', 'annonce', 'message', 'marketing']);
+export const FAMILLES_EXCLUES = Object.freeze(['achat', 'offre', 'aime', 'annonce', 'message', 'marketing', 'invendu']);
+
+// (28 déc., mail-ebay) LES VRAIS AVIS DE VENTE D'eBAY, par leur SUJET, en cinq langues (texte `plat`). Sur eBay, une vente ne
+// naît « sûre » que d'un de ces sujets ET d'une identité (n° de commande 12-34567-89012 ou n° d'objet) ; tout autre e-mail
+// d'eBay qui dit « vendu » (lettre d'information, conseil, rappel générique) n'est au mieux qu'« à vérifier » — jamais à expédier.
+export const VENTE_EBAY = /(?:\bvous avez vendu\b|\btu as vendu\b|\b(?:votre|ton) (?:objet|article)\b[^.!?]{0,140}\b(?:a ete|est) vendu|\b(?:objet|article) vendu\s*[:!-]|^vendu\s*[:!-]|\bexpediez\b|\bn'oubliez pas d'expedier\b|\bl'acheteur a (?:paye|regle)\b|\bcommande a expedier\b|\byou(?:'ve| have)? (?:just )?sold\b|\byour item\b[^.!?]{0,140}\b(?:has )?sold\b|\bitem sold\s*[:!-]|^sold\s*[:!-]|\bship (?:your item|it now|now|by|the item)\b|\bremember to ship\b|\b(?:the )?buyer (?:has )?paid\b|\bready to ship\b|\bsie haben\b[^.!?]{0,140}\bverkauft\b|\bihr artikel\b[^.!?]{0,140}\bwurde verkauft\b|\bartikel verkauft\s*[:!-]|^verkauft\s*[:!-]|\b(?:bitte|jetzt) versenden\b|\bkaufer hat bezahlt\b|\bhai venduto\b|\bil tuo oggetto\b[^.!?]{0,140}\be stato venduto\b|\boggetto venduto\s*[:!-]|^venduto\s*[:!-]|\bspedisci\b|\bl'acquirente ha pagato\b|\bhas vendido\b|\btu articulo\b[^.!?]{0,140}\bse ha vendido\b|\barticulo vendido\s*[:!-]|^vendido\s*[:!-]|\benvia (?:tu|el) articulo\b|\bel comprador ha pagado\b)/;
+export function estAvisVenteEbay(sujet) {
+  const s = plat(sujet).replace(PREFIXE_TRANSFERT, '').trim();
+  return !!s && VENTE_EBAY.test(s) && !F.invendu.test(s);
+}
 
 // LA FAMILLE D'UN SUJET (l'ordre compte).
 // · une annulation / un remboursement d'une vente se disent avant la vente ;
@@ -172,6 +187,9 @@ export function familleDuTexte(t) {
   if (F.achat.test(s)) return 'achat';
   if (F.annulation.test(s)) return 'annulation';
   if (F.retour.test(s)) return 'retour';
+  // (28 déc.) Une négation ou un invendu gagne toujours ; un conseil aussi, sauf devant un vrai avis de vente d'eBay.
+  if (F.invendu.test(s)) return 'invendu';
+  if (F.conseil.test(s) && !VENTE_EBAY.test(s)) return 'invendu';
   if (F.annonce.test(s)) return 'annonce';
   const vente = F.vente.test(s);
   if (F.paiement.test(s)) return 'paiement';
@@ -486,18 +504,29 @@ export function classerEmailVente(mail, texte, emailAt) {
   if (marketing) score -= 3;
   const identite = !!(commande || annonce);
   const corpsAppuye = lienCommande || !!ld || indices.includes('montant-etiquete');
-  const sure = EXP_SURS.includes(exp.verdict) && identite && !marketing && (!!fs || (!!fc && corpsAppuye));
+  // (28 déc., mail-ebay — « Cet objet n'a pas encore été vendu ? » rangé « à expédier ») eBay : un lien d'objet se trouve dans TOUTE
+  // lettre d'information d'eBay, il ne prouve rien seul. « Sûre » seulement : un VRAI avis de vente (`estAvisVenteEbay`, le sujet)
+  // avec une identité, OU un n° de COMMANDE eBay (12-34567-89012 : jamais dans une publicité) sous un sujet ou un corps de vente.
+  // « À confirmer » (à vérifier, hors totaux) : la même chose sans identité, seulement sous un vrai avis de vente. Sinon RIEN :
+  // l'e-mail suit son chemin et reste gardé (§5 : on ne jette aucun e-mail).
+  const avisEbay = site === 'ebay' && estAvisVenteEbay(sujet);
+  if (site === 'ebay' && !avisEbay) indices.push('sujet:pas-un-avis-de-vente');
+  const preuveEbay = site !== 'ebay' || (avisEbay && identite) || !!commande;
+  const sure = EXP_SURS.includes(exp.verdict) && identite && !marketing && preuveEbay && (!!fs || (!!fc && corpsAppuye));
   // « À confirmer » : un faisceau suffisant ET (le sujet qui le dit, ou une identité) — un corps seul sans identité
   // (une lettre d'information qui parle d'« articles vendus ») n'est jamais une vente, même à confirmer.
-  const issue = sure ? 'sure' : score >= SEUIL_PROBABLE && (!!fs || identite) ? 'probable' : 'inconnu';
+  const peutConfirmer = site === 'ebay' ? !marketing && (avisEbay || !!commande) : (!!fs || identite);
+  const issue = sure ? 'sure' : score >= SEUIL_PROBABLE && peutConfirmer ? 'probable' : 'inconnu';
   const titre = (ld && ld.titre) || titreDuSujet(sujet) || '';
   return {
     site, expediteur: exp.verdict, evenement, issue, score, indices,
-    raison: sure ? '' : !identite ? 'aucun n° de commande ni d’annonce sûr' : !EXP_SURS.includes(exp.verdict) ? 'transféré par toi : à confirmer' : 'indices insuffisants',
+    raison: sure ? '' : site === 'ebay' && !peutConfirmer ? 'pas un avis de vente d’eBay' : !identite ? 'aucun n° de commande ni d’annonce sûr' : !EXP_SURS.includes(exp.verdict) ? 'transféré par toi : à confirmer' : 'indices insuffisants',
     champs: {
       commande, annonce,
       montant: { net: montants.net, prix: montants.prix, total: montants.total },
       titre: titre.replace(/\s+/g, ' ').slice(0, 160),
+      // (28 déc.) Le SUJET de l'e-mail, pour l'affichage seulement (« à vérifier » le montre) — jamais une identité.
+      sujet: sujet.replace(PREFIXE_TRANSFERT, '').replace(/\s+/g, ' ').trim().slice(0, 160),
       limite,
       lienCommande,
     },
@@ -532,7 +561,7 @@ export function fusionVenteEmail(cur, lu, { messageId = '', emailAt = '', recuLe
     issue: lu.issue, evenements: {}, messages: [], premierAt: emailAt || recuLe, vente: false,
   };
   const vide = (v) => v == null || v === '';
-  for (const k of ['commande', 'annonce', 'titre', 'limite']) if (vide(n[k]) && !vide(c[k])) n[k] = c[k];
+  for (const k of ['commande', 'annonce', 'titre', 'limite', 'sujet']) if (vide(n[k]) && !vide(c[k])) n[k] = c[k];
   n.montant = n.montant || { net: null, prix: null, total: null };
   for (const k of ['net', 'prix', 'total']) if (!n.montant[k] && c.montant && c.montant[k]) n.montant[k] = c.montant[k];
   if (n.issue !== 'sure' && lu.issue === 'sure') n.issue = 'sure';

@@ -126,7 +126,7 @@ async function controles(racine) {
   ok('L10', L.brouillonLitige({ titre: 'Remboursé si pas content' }) === null, 'un fait qui contient une promesse ⇒ aucun brouillon (jamais un texte douteux)');
   const comp = fs.readFileSync(path.join(racine, 'src/iaConseils/IaConseils.jsx'), 'utf8');
   const blocLit = comp.slice(comp.indexOf('export function BrouillonLitige'), comp.indexOf('export function PublierGroupe'));
-  ok('L11', /onClick=\{\(\) => \{ onUtiliser\(b\.texte\)/.test(blocLit) && (blocLit.match(/onUtiliser\(/g) || []).length === 1 && !/useEffect/.test(blocLit), 'le brouillon ne part que par SON toucher (aucun envoi au montage)');
+  ok('L11', /onClick=\{async \(\) => \{\s*if \(onUtiliser\(b\.texte\) === true\)/.test(blocLit) && (blocLit.match(/onUtiliser\(/g) || []).length === 1 && !/useEffect/.test(blocLit), 'le brouillon ne part que par SON toucher (aucun envoi au montage)');
 
   // ── G. PUBLIER UN GROUPE ──
   const arts = Array.from({ length: 20 }, (_, i) => ({ id: 'x' + i, prix: 10 + i }));

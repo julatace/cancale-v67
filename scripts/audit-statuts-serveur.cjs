@@ -49,7 +49,11 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '�
     const vente = (tx) => { const o = { transaction_id: tx, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action' }; Object.defineProperty(o, '_acc', { value: { vinted_user_id: '111' } }); return o; };
     dit(RX.aExpedier(vente(11)) === false, 'à expédier : la transaction relue dit « retour initié » (440) ⇒ pas un colis à poster');
     dit(RX.aExpedier(vente(12)) === false, 'à expédier : le détail relu APRÈS la liste dit « Colis expédié » ⇒ parti (l’état le plus frais gagne)');
-    dit(RX.aExpedier(vente(13)) === true, 'à expédier : un détail lu AVANT la liste ne tranche rien (la liste garde la main)');
+    // (28 déc., matrice des états, scripts/audit-etats-vinted.cjs) Un colis PARTI ne revient pas « à envoyer » : la liste garde une copie
+    // FIGÉE « Bordereau envoyé au vendeur » même relue après (la vente en litige de Julien) — l'expédition relue et datée gagne.
+    dit(RX.aExpedier(vente(13)) === false, 'à expédier : un détail DATÉ qui dit le colis parti, même lu avant la liste, le sort (un état ne recule jamais)');
+    { const RY = S.reglesColis({ etats: [{ tx: '14', s: '230', ss: 'Colis expédié', cap: '' }, { tx: '15', s: '230', ss: 'Colis à déposer au point relais', cap: '2026-12-11T10:00:00Z' }], listesLues: { '111_orders_sold': LISTE } });
+      dit(RY.aExpedier(vente(14)) === true && RY.aExpedier(vente(15)) === true, 'à expédier : un détail NON daté ne tranche rien ; « à déposer » ne dit rien de parti'); }
     dit(S.reglesColis().aExpedier(vente(11)) === true, 'à expédier : chaque appel a SA table (rien ne fuit d’un vendeur à l’autre)');
     const relais = ['Ton colis est disponible dans le casier Vinted Go', 'Colis déposé à la consigne', 'Ton colis est prêt à être retiré'];
     const pasRelais = ['Livré à domicile', 'Commande annulée - colis déposé en point relais', 'Order cancelled - dropped off at a pick-up point'];

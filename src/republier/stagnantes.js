@@ -35,11 +35,11 @@ const arr = (a) => (Array.isArray(a) ? a : []);
 // articles : le modèle d'Annonces (src/articles/modele.js) — [{ numero, titre, photo, annonces: [{ site, id, compte, pseudo,
 // etat, depuis (ms), vues, favoris, reservee, titre, photo }] }]. `null` (pas lu) ⇒ `null`, jamais une liste vide.
 // Rend { n, groupes: [{ compte, pseudo, n, lignes (≤ plafond), reste }], pasSu, sansDate, exclues: { vendue, reservee,
-// verification, compte }, reglage }.
-export function annoncesStagnantes(articles, { reglage = null, maintenant = Date.now(), comptesExclus = null, plafond = PLAFOND_UN_COUP } = {}) {
+// verification, compte, decote }, reglage }.
+export function annoncesStagnantes(articles, { reglage = null, maintenant = Date.now(), comptesExclus = null, plafond = PLAFOND_UN_COUP, deCote = null } = {}) {
   if (!Array.isArray(articles)) return null;
   const exclus = comptesExclus instanceof Set ? comptesExclus : new Set(arr(comptesExclus).map(String));
-  const exclues = { vendue: 0, reservee: 0, verification: 0, compte: 0 };
+  const exclues = { vendue: 0, reservee: 0, verification: 0, compte: 0, decote: 0 };
   const base = [];
   for (const art of articles) {
     if (!art) continue;
@@ -47,6 +47,8 @@ export function annoncesStagnantes(articles, { reglage = null, maintenant = Date
     const enLigne = ann.filter((x) => x && x.site === 'vinted' && x.etat === 'enligne');
     if (!enLigne.length) continue;
     if (ann.some((x) => x && x.etat === 'vendue')) { exclues.vendue += enLigne.length; continue; }
+    // (29 déc., revue) Mis de côté par lui (par SON N°, `vrm_de_cote`) : jamais proposé à republier (règle du 24 déc.).
+    if (typeof deCote === 'function' && str(art.numero) && deCote(art.numero)) { exclues.decote += enLigne.length; continue; }
     for (const x of enLigne) {
       const id = str(x.id), compte = str(x.compte);
       if (!id || !compte) continue;

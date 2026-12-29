@@ -50,6 +50,7 @@ import ecran_pilotage from './fr/pilotage.js';   // (18 déc.) « Pilotage » : 
 import ecran_adminTechnique from './fr/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './fr/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_scanner_filigrane from './fr/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
+import ecran_risques_filigrane from './fr/risquesFiligrane.js';   // (27 déc.) le risque des plateformes, la découverte du filigrane
 import ecran_scanner_colis from './fr/scannerColis.js';   // (21 déc.) « Scanner un colis » : le n° exact, hors ligne, Copier
 import ecran_ticket_prix_achat from './fr/ticketPrixAchat.js';   // (22 déc., ticket-achat) « Photo du ticket » ⇒ prix d'achat proposés
 import ecran_ordreSites from './fr/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
@@ -68,6 +69,7 @@ import ecran_ext_pratique from './fr/extPratique.js';   // (23 déc., ext. 5.775
 import reponses_ia from './fr/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ia_en_ligne from './fr/iaEnLigne.js';   // (23 déc.) libellés de l'IA en ligne, hors des textes de résultats
 import ia_journal from './fr/iaJournal.js';   // (27 déc.)
+import ia_clair from './fr/iaClair.js';   // (27 déc.)
 import ebay_publier_ia from './fr/ebayPublierIa.js';   // (23 déc., ebay-publier-ia) l'IA aide à publier sur eBay
 import ecran_fete_vente from './fr/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './fr/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
@@ -83,6 +85,7 @@ import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_robot_guide from './fr/robotGuide.js';   // (19 déc., app-intelligente) le robot qui guide
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
+import ecran_colis_revue from './fr/colisRevue.js';   // (29 déc., revue colis) À retirer, scanner, suivi, e-mail
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './fr/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './fr/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
@@ -108,6 +111,8 @@ import ecran_import_autre_outil from './fr/importAutreOutil.js';   // (1er déc.
 import ecran_notif_familles from './fr/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './fr/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_accueil_film from './fr/accueilFilm.js';   // (22 déc.) le film de 30 s de l’accueil
+import ecran_animations from './fr/animations.js';   // (27 déc.) Administration → « Animations »
+import ecran_parcours_client from './fr/parcoursClient.js';   // (28 déc.) Administration → « Parcours client »
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './fr/rangement.js';
 import ecran_factures_acheteur from './fr/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -149,6 +154,7 @@ import ecran_pauseVacances from './fr/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_finitions22 from './fr/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './fr/serie.js';
+import ecran_publications from './fr/publications.js';
 import ecran_masse from './fr/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './fr/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './fr/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
@@ -168,6 +174,7 @@ import ecran_essouffle from './fr/essouffle.js';   // (28 nov.) « S’essouffle
 import ecran_sneakers from './fr/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
 import ecran_transp_depenses from './fr/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_taches from './fr/taches.js';   // (26 déc.) la liste de tâches
+import ecran_finitions28 from './fr/finitions28.js';   // (28 déc.) finitions : « Passer » de la bienvenue
 import ecran_file_actions from './fr/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './fr/aDistance.js';
 import ecran_etiquetage_vendeur from './fr/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
@@ -380,7 +387,8 @@ import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de v
 import ecran_formule_annuelle from './fr/formuleAnnuelle.js';
 import ecran_abonnement_pause from './fr/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_abonnement_montee from './fr/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
-import ecran_apercu_prorata from './fr/apercuProrata.js';   // (26 déc.) ce que tu paies en changeant d'offre
+import ecran_apercu_prorata from './fr/apercuProrata.js';
+import ecran_revue_api29 from './fr/revueApi29.js';   // (29 déc., revue api) refus du serveur dans la langue   // (26 déc.) ce que tu paies en changeant d'offre
 import ecran_essentiel_extension from './fr/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
 import ecran_fin_essai from './fr/finEssai.js';   // (24 déc.) l'île de fin d'essai, l'aperçu de l'app complète dans l'extension
 import ecran_calculs_offre from './fr/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
@@ -439,6 +447,7 @@ import ecran_msgphoto from './fr/msgphoto.js';   // (23 déc.) « + photo » dan
 import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_ext_accueil from './fr/extAccueil.js';
 import ecran_ebay_plus_22 from './fr/ebayPlus22.js';
+import ecran_ebay_controle from './fr/ebayControle.js';   // (28 déc., v18-ebay2) le contrôle eBay
 import ecran_publier_deux from './fr/publierDeux.js';   // (23 déc., publier-deux-sites)
 import ecran_fiche_ebay_23 from './fr/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './fr/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
@@ -460,9 +469,12 @@ import ecran_ebayFinitions from './fr/ebayFinitions.js';   // (23 déc., finitio
 import ecran_stats_sites from './fr/statsSites.js';   // (17 déc.) statistiques de tous les sites
 import ecran_arret_visible from './fr/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './fr/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
+import ecran_brancher_claude from './fr/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
+import ecran_revue_achats29 from './fr/revueAchats29.js';   // (29 déc.) revue des achats : textes passés par tr()
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
+  ...ecran_colis_revue,
   ...ecran_robot_conseiller,
   ...ecran_robot_guide,
   ...ecran_revue_lbc,
@@ -784,7 +796,7 @@ export default {
   "profil.masquerNom": "Masquer mon nom",
   "profil.nomMasque": "Nom masqué",
   // ── erreur
-  "erreur.garde.ecran.texte": "Il n'a pas pu s'afficher. Le reste de l'application fonctionne : change d'écran en bas, tes données ne sont pas touchées. Le souci est noté.",
+  "erreur.garde.ecran.texte": "Il n'a pas pu s'afficher. Le reste de l'application fonctionne : change d'écran dans le menu, tes données ne sont pas touchées. Le souci est noté.",
   "erreur.garde.ecran.titre": "Cet écran a un souci",
   "erreur.garde.feuille.texte": "Elle n'a pas pu s'afficher. Le reste de l'application fonctionne, tes données ne sont pas touchées. Le souci est noté.",
   "erreur.garde.feuille.titre": "Cette fenêtre a un souci",
@@ -1203,6 +1215,8 @@ export default {
   "reglages.sms.actif": "Activé",
   "reglages.sms.coupe": "Coupé",
   "reglages.sombre.desc": "Fond sombre, plus doux le soir.",
+  "reglages.sombre.descAuto": "Automatique : comme ton iPhone ou ton ordinateur.",
+  "reglages.sombre.descSoir": "Le soir : sombre de 19 h à 7 h, clair le jour.",
   "reglages.sombre.lib": "Mode sombre",
   "reglages.statut.desc": "La base, les e-mails et les notifications fonctionnent-ils ?",
   "reglages.statut.lib": "État de VRM",
@@ -2225,7 +2239,7 @@ export default {
   "horsligne.quoi.rappel": "Rappel",
   "horsligne.quoi.achat": "Achat",
   "horsligne.quoi.fiche": "Fiche",
-  "horsligne.quoi.ecrit": "C’est écrit",
+  "horsligne.quoi.lienvc": "Lien Vestiaire",
   "horsligne.quoi.photo": "Photo d’achat",
   "horsligne.achat.numeroAuRetour": "N° au retour du réseau",
   "horsligne.achat.note": "Achat noté hors ligne · photo et N° au retour du réseau",
@@ -2685,6 +2699,9 @@ export default {
   "rp.manque.plafond-passu": "Actions de l’heure pas lues — rien n’est parti.",
   "rp.manque.jour": "Plus que {n} republications possibles aujourd’hui sur ce compte — choisis-en moins.",
   "rp.manque.jour-passu": "Republications du jour pas comptées — rien n’est parti.",
+  "rp.manque.partielle": "{n} republiés, le reste attend.",
+  "rp.manque.arret": "La série s’est arrêtée en route.",
+  "rp.carte.partielle": "Arrêtée en route · {quand}",
   "rp.manque.occupe": "Un autre travail tournait dans VRM — reprogramme.",
   "rp.manque.ferme": "VRM n’était pas ouvert avec vinted.fr sur ce compte à l’heure prévue.",
   "rp.manque.vide": "Aucune des annonces choisies n’est encore en ligne.",
@@ -2738,6 +2755,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_publications,
   ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
@@ -2897,6 +2915,7 @@ export default {
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
   ...ecran_apercu_prorata,
+  ...ecran_revue_api29,
   ...ecran_essentiel_extension,
   ...ecran_fin_essai,
   ...ecran_calculs_offre,
@@ -2949,6 +2968,8 @@ export default {
   ...ecran_import_autre_outil,
   ...ecran_installer,
   ...ecran_accueil_film,
+  ...ecran_animations,
+  ...ecran_parcours_client,
   ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
@@ -2997,7 +3018,7 @@ export default {
   ...ecran_automatismes_clairs,
   ...gardes_automatismes,
   ...reponses_ia,
-  ...ia_en_ligne, ...ia_journal,
+  ...ia_en_ligne, ...ia_journal, ...ia_clair,
   ...ebay_publier_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
@@ -3039,7 +3060,7 @@ export default {
   ...ecran_stock_a_ranger,
   ...ecran_pays_22dec,
   ...ecran_fisc_23dec,
-  ...ecran_scanner_filigrane,
+  ...ecran_scanner_filigrane, ...ecran_risques_filigrane,
   ...ecran_scanner_colis,
   ...ecran_ticket_prix_achat,
   ...ecran_mes_sites,
@@ -3052,7 +3073,7 @@ export default {
   ...ecran_stats_sites,
   ...gardes_automatismes,
   ...reponses_ia,
-  ...ia_en_ligne, ...ia_journal,
+  ...ia_en_ligne, ...ia_journal, ...ia_clair,
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
@@ -3076,6 +3097,7 @@ export default {
   ...ecran_ebay_finitions2,
   ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
+  ...ecran_ebay_controle,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
@@ -3098,5 +3120,9 @@ export default {
   ...ecran_ebayFinitions,
   ...ecran_arret_visible,
   ...ecran_train_app7,
+  ...ecran_brancher_claude,
   ...ecran_taches,
+  ...ecran_finitions28,
+  "base.lente": "VRM a du mal à répondre",
+  ...ecran_revue_achats29,
 };

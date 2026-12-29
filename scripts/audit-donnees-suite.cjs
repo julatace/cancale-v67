@@ -38,7 +38,8 @@ if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS); retu
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
-const APP = sansCommentaires(lire('src/App.jsx'));
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place (tel qu'écrit, `tr()` gardés).
+const APP = sansCommentaires(require('./_source-app.cjs').sourceAppCode(R));
 const EBAY = sansCommentaires(lire('src/ecrans/Ebay.jsx'));
 
 function extraire(src, nom) {

@@ -104,7 +104,7 @@ ${s.lignes.map((l) => `      <li data-nouveaute="${esc(l.id)}"><b>${esc(l.titre)
 <title>Nouveautés de VRM</title>
 <meta name="description" content="Ce qui change dans VRM, semaine après semaine.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/vrm-icon-v5-192.png">
+<link rel="icon" href="/vrm-icon-v6-192.png">
 <link rel="canonical" href="/nouveautes">
 <link rel="stylesheet" href="/aide/aide.css">
 <link rel="stylesheet" href="/nouveautes.css">

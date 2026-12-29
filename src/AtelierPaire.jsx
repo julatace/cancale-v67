@@ -14,6 +14,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import AvisPhoto from './AvisPhoto.jsx';
+import { ouvrirVisionneuse } from './visionneuse.js';
 import { tr, date as dateLoc } from './i18n/index.js';
 import { verifierFichier, contenuValide, ecrireCertificat, retirerCertificat, lireCertificats, lireContenuCertificat, nomFichierCertificat, blobDeDataUrl, COTE_IMAGE, MAX_DATAURL } from './certificatPaire.js';
 import { apercuFusion, opsFusion, CHAMPS_FUSION } from './fusionFiches.js';
@@ -122,6 +123,8 @@ function CertificatPaire({ cle, num, base, Icon, confirmer, dire }) {
   const [etat, setEtat] = React.useState(undefined);   // undefined lecture · null pas su · false aucun · objet
   const [occupe, setOccupe] = React.useState('');
   const [mot, setMot] = React.useState('');
+  const [lien, setLien] = React.useState('');   // le PDF lu, à ouvrir par SON toucher
+  React.useEffect(() => () => { if (lien) URL.revokeObjectURL(lien); }, [lien]);
   const entree = React.useRef(null);
   const relire = React.useCallback(() => {
     let vivant = true; setEtat(undefined);
@@ -149,10 +152,14 @@ function CertificatPaire({ cle, num, base, Icon, confirmer, dire }) {
   };
   const voir = async () => {
     setOccupe('voir'); const c = await contenu(); setOccupe(''); if (!c) return;
+    // (28 déc., v18) Une photo : la visionneuse de VRM, tout de suite, sans onglet.
+    if (/^data:image\//.test(c.b64)) { ouvrirVisionneuse([c.b64], 0, { titre: tr('atelier.certificat.titre'), sous: num ? 'N°' + num : '' }); return; }
     const b = blobDeDataUrl(c.b64); if (!b) return;
     const u = URL.createObjectURL(b);
-    const w = window.open(u, '_blank', 'noopener'); if (!w) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click(); }
-    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    // PDF : `window.open` SANS 'noopener' (avec lui il rend toujours null, et le secours ouvrait un second onglet) ; bloqué (iPhone : la lecture
+    // a mangé le toucher) ⇒ un vrai lien « Ouvrir » à toucher.
+    let w = null; try { w = window.open(u, '_blank'); if (w) w.opener = null; } catch (_) {}
+    if (w) setTimeout(() => URL.revokeObjectURL(u), 60000); else setLien(u);
   };
   const envoyer = async () => {
     setOccupe('envoi'); const c = await contenu(); setOccupe(''); if (!c) return;
@@ -185,6 +192,7 @@ function CertificatPaire({ cle, num, base, Icon, confirmer, dire }) {
         {etat && etat.type ? (
           <div className="vrm-atl-rangee" style={{ justifyContent: 'flex-end' }}>
             <span className="vrm-atl-gestes">
+              {lien ? <a className="vrm-atl-geste" href={lien} target="_blank" rel="noreferrer" data-atelier-certificat-lien="">{tr('atelier.certificat.ouvrir')}</a> : null}
               <button type="button" className="vrm-atl-geste" data-atelier-certificat-voir="" onClick={voir} aria-busy={occupe === 'voir'}>{tr('atelier.certificat.voir')}</button>
               <button type="button" className="vrm-atl-geste" data-atelier-certificat-envoyer="" onClick={envoyer} aria-busy={occupe === 'envoi'}>{tr('atelier.certificat.envoyer')}</button>
               <button type="button" className="vrm-atl-geste" data-atelier-certificat-retirer="" onClick={retirer} aria-busy={occupe === 'retrait'}>{tr('atelier.certificat.retirer')}</button>

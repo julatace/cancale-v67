@@ -1,0 +1,21 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LES LONGUES LISTES NE SE RECALCULENT PLUS AU CHANGEMENT D'ONGLET (28 déc., lot fluide2 — Julien, sur iPhone :
+   « toujours pas assez fluide et assez rapide entre les onglets »). Récit : docs/passation/2026-12-28-fluidite-usage.md.
+   Un écran gardé revient dans la page à chaque toucher de la barre : le navigateur recalcule alors le style de TOUS ses
+   éléments (mesuré, 390 px, CPU ×4, base inventée de 1 500 ventes : Achats 4,8 à 6,2 s de style, Messages 4,7 à 5,2 s ;
+   ~900 sélecteurs de la feuille sont essayés sur chaque élément). Les rangées SOUS la fenêtre ne sont plus calculées tant
+   qu'on n'y descend pas (`content-visibility: auto`, Safari 18+, Chrome) : leur place est tenue (`contain-intrinsic-size`,
+   retenue après le premier affichage : `auto`), rien de visible ne change.
+   Règles tenues (chacune a coûté avant, voir natif.css « Rangee » et verre-ecrans.css « .vg-fil ») :
+   · jamais sur une rangée VISIBLE à l'ouverture : Chromium lui pose d'abord la taille de réserve (une image de saut) —
+     seulement à partir de la rangée qui tombe sous la fenêtre (`:nth-child(n+…)`, hauteurs mesurées à 390 px) ;
+   · jamais sur un BOUTON lui-même : hors écran, il resterait sans nom pour un lecteur d'écran (banc wcag-aa D) — sur la
+     carte, la rangée ou le groupe qui le CONTIENT (une boîte sans rôle). Banc : scripts/bancs/fluidite-usage.cjs.
+   ════════════════════════════════════════════════════════════════════════════ */
+/* Achats au téléphone : cartes de 131 à 147 px — la 9ᵉ est sous la fenêtre (844 px). */
+.n-tt-cartes-tel > .ak-carte-tel:nth-child(n+9) { content-visibility: auto; contain-intrinsic-size: auto 140px; }
+/* Ventes : rangées de 64 à 90 px — la 16ᵉ est sous la fenêtre. */
+.n-v3-liste > .n-vt-rang:nth-child(n+16) { content-visibility: auto; contain-intrinsic-size: auto 76px; }
+/* Messages : un groupe par compte (jusqu'à 50 fils de ~70 px) ; à partir du 2ᵉ groupe (le 1ᵉʳ enfant est l'en-tête de la liste).
+   Sa place de réserve est posée par FilsTous (`--vg-groupe-h` : ses fils montrés × 71 px). */
+.vrm-ms-liste-defile > .vg-ms-groupe:nth-child(n+3) { content-visibility: auto; contain-intrinsic-size: auto var(--vg-groupe-h, 600px); }

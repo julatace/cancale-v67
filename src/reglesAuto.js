@@ -96,7 +96,11 @@ function masquerAFaire({ liste, dressing, registre, uid, maintenant }) {
   if (liste.complet === true) {
     for (const id of Object.keys(reg)) {
       const r = reg[id];
-      if (!r || String(r.uid) !== u || r.etat !== 'masquee' || dans.has(id)) continue;
+      // (27 déc.) Un « remettre en vue » refusé ou pas confirmé (`voulu: false`) la laisse masquée PAR VRM : nouvel essai après 24 h.
+      const rate = r && (r.etat === 'refuse' || r.etat === 'ecart') && r.voulu === false;
+      if (!r || String(r.uid) !== u || (r.etat !== 'masquee' && !rate) || dans.has(id)) continue;
+      const rateLe = Number(r.repriseRateeAt) || (rate ? Number(r.reluLe || r.at) || 0 : 0);
+      if (rateLe > 0 && t - rateLe < 24 * 3600000) continue;
       const it = parId.get(id);
       if (!it || it.is_hidden !== true || it.is_closed) continue;
       if (!demasquableLue(it)) continue;   // 5.748 : en vérification par Vinted ⇒ jamais démasquée
@@ -155,9 +159,18 @@ export function avecRegle(regles, uid, maj, maintenant = Date.now()) {
 // `complet` : toutes les plateformes relues (sinon VRM ne DÉMASQUE rien : « pas su »).
 // `data` : la sortie de `chargerRetraitsMulti` ; `calcul` : `articlesVendusAilleurs(data)`.
 export const autresComptesVinted = (reglage) => !(reglage && typeof reglage === 'object' && reglage.vintedComptes === false);
-export function listeMasquerAilleurs(data, calcul, maintenant = Date.now(), { vintedComptes = true } = {}) {
+// (27 déc.) UNE ANNONCE DÉJÀ MASQUÉE Y RESTE tant que la vente ailleurs est prouvée (`data.annonces[].masquee`, hors ligne) : en sortir veut
+// dire « vente annulée ». Un N° devenu ambigu, ou une ligne « à confirmer », sur une annonce masquée ⇒ `complet: false` : « pas su »
+// ne remet jamais en vente. `calculer` : `articlesVendusAilleurs` (la même règle, sur les annonces masquées) ; absent alors qu'il y en a ⇒ pas su.
+export function listeMasquerAilleurs(data, calcul, maintenant = Date.now(), { vintedComptes = true, calculer = null } = {}) {
   const items = [], vus = new Set();
-  for (const l of (calcul && calcul.lignes) || []) {
+  const A = data && Array.isArray(data.annonces) ? data.annonces : [];
+  const aCachees = A.some((a) => a && a.masquee === true && a.plateforme === 'Vinted');
+  const cachees = aCachees && typeof calculer === 'function'
+    ? calculer({ ...data, annonces: A.map((a) => (a && a.masquee === true && a.plateforme === 'Vinted' ? { ...a, enLigne: false, active: true } : { ...a, enLigne: a && a.enLigne !== undefined ? a.enLigne : !!(a && a.active === true), active: false })) })
+    : { lignes: [], ambigus: 0 };
+  const doute = (aCachees && typeof calculer !== 'function') || cachees.ambigus > 0 || cachees.lignes.some((l) => l && l.aConfirmer);
+  for (const l of ((calcul && calcul.lignes) || []).concat(cachees.lignes)) {
     if (!l || l.plateforme !== 'Vinted' || l.id == null || l.aConfirmer) continue;
     if (!/^\d{1,20}$/.test(String(l.compte || ''))) continue;
     const ailleurs = (l.ventes || []).filter((v) => v && v.engagee === true && v.plateforme && (v.plateforme !== 'Vinted' || (vintedComptes === true && String(v.id) !== String(l.id))));
@@ -167,5 +180,5 @@ export function listeMasquerAilleurs(data, calcul, maintenant = Date.now(), { vi
     items.push({ id: String(l.id), uid: String(l.compte), num: String(l.numero || '').slice(0, 12), site: String((autreSite || ailleurs[0]).plateforme).slice(0, 20), ...(autreSite ? {} : { compteVinted: true }) });
   }
   const manques = Array.isArray(data && data.manques) ? data.manques.map(String) : ['rien lu'];
-  return { v: MASQ_V, at: maintenant, items: items.sort((a, b) => a.id.localeCompare(b.id)), complet: !!data && manques.length === 0 };
+  return { v: MASQ_V, at: maintenant, items: items.sort((a, b) => a.id.localeCompare(b.id)), complet: !!data && manques.length === 0 && !doute };
 }

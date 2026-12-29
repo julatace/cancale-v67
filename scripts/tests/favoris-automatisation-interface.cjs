@@ -25,7 +25,7 @@ juger('favoris-automatisation-interface', [
   { garantie: 'le moteur vit dans l’étape « Envoi » de la fenêtre (plus de repli)', retiree: 'structure de l’écran retiré ; le panneau est un tableau sans étapes (panneau : « Favoris est un TABLEAU »)' },
   { garantie: 'une préparation modifiée ne lance rien', ou: [['liste', /l’extension garde les favoris cochables de l’aperçu montré/], ['liste', /un favori inconnu ⇒ écarté \(dit\), jamais envoyé/], ['liste', /un aperçu de plus de 30 min ⇒ relu d’abord chez VRM, puis l’envoi part/]] },
   { garantie: 'une lecture initiale ratée ne verrouille pas le lancement', ou: [['liste', /l’aperçu passe par l’extension/]] },
-  { garantie: 'une ancienne lecture ne remplace pas la file lancée', ou: [['liste', /après le lancement, l’aperçu gardé est vidé/], ['panneau', /`lancer` des 2 favoris, sans annuler l’ancienne file \(ils s’y ajoutent\)/]] },
+  { garantie: 'une ancienne lecture ne remplace pas la file lancée', ou: [['liste', /après le lancement, l’aperçu gardé est vidé/], ['panneau', /`lancer` des 2 favoris avec `remplacer` : l’ancienne file est annulée, comme le bouton le dit/]] },
   { garantie: 'un toucher enregistre le message puis lance la sélection', ou: [['panneau', /« Confirmer l’envoi » ⇒ `lancer` avec 15 favoris cochables, confirme, rythme choisi/]] },
   { garantie: 'enregistrement non confirmé : aucun lancement', retiree: 'brouillon enregistré par l’écran retiré ; le message part avec la confirmation du panneau (`lancer`, message figé : file « message figé »)' },
   { garantie: 'accusé perdu : jamais de deuxième départ', ou: [['file', /même après réponse perdue/], ['file', /accusé tardif ne touche pas une autre tentative/]] },

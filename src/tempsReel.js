@@ -47,6 +47,12 @@ export const REPRISE_FORCEE_MS = 30000;
 // Deux sondes « au réveil » (retour au premier plan, focus, réseau revenu, signal du service worker) : au plus une par…
 export const REVEIL_MIN_MS = 2000;
 export const BUDGET_LIGNE_MS = 10000;
+// (27 déc., panne de la base) UNE FAMILLE BAVARDE COMPTE POUR UNE LIGNE : l'extension range des dizaines de transactions à la suite ; un signal par
+// ligne relisait la famille entière à chaque fois. La première part tout de suite, puis un signal groupé toutes les `BUDGET_FAMILLE_MS` au plus
+// (les autres attendent ce groupe, aucune n'est perdue). Les listes (`orders_sold`…), les colis, les bordereaux gardent leur budget par ligne.
+export const BUDGET_FAMILLE_MS = 30000;
+const RE_BAVARDE = /^(?:harvest_(\d{1,20})_txn|actions_compte_(\d{1,20})|journal_vrm_(\d{1,20})|presence|ext_appareil|capte_journal)_/;
+export const cleBudget = (id) => { const m = RE_BAVARDE.exec(String(id)); return m ? 'famille:' + m[0] : String(id); };
 export const FENETRE_MS = 10 * 60000;
 // ⚠️ (11 déc., Julien : « j'ai reçu un bordereau par mail … ça ne se met pas à jour, je peux pas l'imprimer sur VRM »)
 // La fenêtre seule (« maintenant − 10 min ») perdait tout ce qui avait été écrit pendant une absence plus longue : l'app de
@@ -76,7 +82,13 @@ export function borneSonde(at, derniereLue, fenetreMs = FENETRE_MS) {
 // écrits par l'extension, ne portent que `majAt` — la ligne de fraîcheur et les comptes bloqués relisent sur leur signal.
 export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt,up:meta->>updatedAt,at:meta->>at,ms:meta->>atMs,mj:meta->>majAt';
 // La requête de la sonde (lignes de CE vendeur écrites depuis X), la même dans l'app et dans les bancs.
-export function requeteVeille(uid, x) {
+// (27 déc.) `parLaBase` : la migration 083 est posée (`vrm_maj_par_la_base_prete()` répond true) — la BASE date chaque écriture (`updated_at`) et
+// l'index (owner, updated_at) la trouve : la même sonde sans relire toutes les lignes du vendeur (53 ms ⇒ 0,2 ms ; en production, 24 s à froid).
+// Pas su, ou pas posée ⇒ la forme d'avant.
+let _parLaBase = false;
+export const noterMajParLaBase = (oui) => { _parLaBase = oui === true; };
+export function requeteVeille(uid, x, parLaBase = _parLaBase) {
+  if (parLaBase) return `owner=eq.${uid}&updated_at=gt.%22${encodeURIComponent(x)}%22&select=${SEL_VEILLE}`;
   const q = `%22${encodeURIComponent(x)}%22`;
   const t = Date.parse(x);
   const ms = Number.isFinite(t) && t > 0 ? `,meta->>atMs.gt.%22${String(Math.floor(t)).padStart(13, '0')}%22` : '';
@@ -88,6 +100,8 @@ export const sansVersion = (r) => !!r && [r.cap, r.rev, r.pg].every((x) => x ===
 // Une écriture déjà dite par Realtime, retrouvée par la sonde avec une date au plus ça après : la même (rien de redit).
 export const MARGE_REALTIME_MS = 30000;
 export const SUJET_CANAL = 'vrm-lignes:';
+// (28 déc.) Le délai de réponse d'un battement de la prise Realtime : au-delà, la prise est muette (voir `ouvrirCanal`).
+export const REPONSE_BATTEMENT_MS = 10000;
 export const EVENEMENT = 'vrm:neuf';
 
 // Une ligne ⇒ ce qu'elle porte pour les écrans (`quoi`, compte Vinted). `null` :
@@ -111,6 +125,9 @@ const REGLES = [
   //     « Actualiser » (aucune lecture de la route sans son geste).
   // Pas de `uid` pour ces trois-là (une ligne par vendeur, pas par compte).
   [/^harvest_(\d{1,20})_inbox$/, 'messages'],
+  // (28 déc., v18) UNE conversation Vinted (son fil) : le fil OUVERT est relu — sur iPhone aussi, où aucune extension n'est là pour
+  // le dire. L'app n'écrit jamais ces lignes (aucune boucle).
+  [/^harvest_(\d{1,20})_conv_[A-Za-z0-9-]{1,64}$/, 'conversation'],
   // ⚠️ Jamais une ligne que l'APP écrit elle-même (`lbc_a_retirer`, publiée par Ventes/Ma journée) : son
   // signal rejoué ferait relire, donc réécrire — une boucle, et la pastille allumée pour rien.
   [/^lbc_(?:listings|ventes|accounts|messages)$/, 'lbc'],
@@ -181,7 +198,7 @@ const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), 
 // ── La veille ───────────────────────────────────────────────────────────────
 // `lireDepuis(isoX)` → lignes `SEL_VEILLE` écrites depuis X (de CE vendeur) ou `null` (pas su).
 // `diffuser({ ids, quoi:[{quoi,uid}], at })` reçoit les changements, au plus un par ligne / budget.
-export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintenant = Date.now, minuteur = setTimeout, annuler = clearTimeout, budgetMs = BUDGET_LIGNE_MS, fenetreMs = FENETRE_MS }) {
+export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintenant = Date.now, minuteur = setTimeout, annuler = clearTimeout, budgetMs = BUDGET_LIGNE_MS, budgetFamilleMs = Math.max(budgetMs, BUDGET_FAMILLE_MS), fenetreMs = FENETRE_MS }) {
   const t0 = maintenant();
   const vus = new Map();          // id → version vue
   const dernier = new Map();      // id → heure du dernier signal
@@ -189,22 +206,23 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
   const parRealtime = new Map();  // id → heure où un message Realtime SANS version a été dit (la sonde ne le redit pas)
   let timer = null, vivant = true, premier = true, maxVu = null, enCours = null, derniereLue = null;
   let realtimeProuve = false;
+  const budgetDe = (id) => (cleBudget(id) === String(id) ? budgetMs : budgetFamilleMs);
   const envoyer = (ids) => {
     if (!vivant || !ids.length) return;
     const at = maintenant();
     const quoi = []; const cles = new Set();
-    for (const id of ids) { dernier.set(id, at); const q = quoiDe(id); if (q) { const k = q.quoi + '|' + q.uid; if (!cles.has(k)) { cles.add(k); quoi.push(q); } } }
+    for (const id of ids) { dernier.set(cleBudget(id), at); const q = quoiDe(id); if (q) { const k = q.quoi + '|' + q.uid; if (!cles.has(k)) { cles.add(k); quoi.push(q); } } }
     try { diffuser({ uid, ids, quoi, at }); } catch (_) {}
   };
   const planifier = () => {
     if (timer || !differes.size) return;
     const at = maintenant();
-    let attente = budgetMs;
-    for (const id of differes.keys()) attente = Math.min(attente, Math.max(0, (dernier.get(id) || 0) + budgetMs - at));
+    let attente = Infinity;
+    for (const id of differes.keys()) attente = Math.min(attente, Math.max(0, (dernier.get(cleBudget(id)) || 0) + budgetDe(id) - at));
     timer = minuteur(() => {
       timer = null;
       const t = maintenant();
-      const prets = [...differes.keys()].filter((id) => !dernier.has(id) || t - dernier.get(id) >= budgetMs);
+      const prets = [...differes.keys()].filter((id) => !dernier.has(cleBudget(id)) || t - dernier.get(cleBudget(id)) >= budgetDe(id));
       for (const id of prets) differes.delete(id);
       envoyer(prets);
       planifier();
@@ -237,8 +255,8 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
       // Premier sondage : une ligne déjà là AVANT l'ouverture est celle que l'écran
       // vient de lire ; une ligne écrite depuis l'ouverture est du neuf.
       if (avant === undefined && base && !(ts != null && ts >= t0)) continue;
-      const d = dernier.get(id);
-      if ((d === undefined || at - d >= budgetMs) && !differes.has(id)) maintenantIds.push(id);
+      const d = dernier.get(cleBudget(id));
+      if ((d === undefined || at - d >= budgetDe(id)) && !differes.has(id)) maintenantIds.push(id);
       else differes.set(id, true);
     }
     envoyer(maintenantIds);
@@ -280,10 +298,11 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
 // `vrm-lignes:<uid>` (avec le jeton du vendeur : la règle de `realtime.messages`
 // ne laisse entrer que SON sujet) et le battement. Toute erreur ⇒ le canal se
 // ferme et se retente plus tard ; la veille par sondage, elle, continue.
-export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () => {}, WS = (typeof WebSocket !== 'undefined' ? WebSocket : null), minuteur = setTimeout, annuler = clearTimeout, intervalle = setInterval, arretIntervalle = clearInterval }) {
+export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () => {}, WS = (typeof WebSocket !== 'undefined' ? WebSocket : null), minuteur = setTimeout, annuler = clearTimeout, intervalle = setInterval, arretIntervalle = clearInterval, delaiReponse = REPONSE_BATTEMENT_MS }) {
   if (!WS || !url || !cleApi || !uid) return { fermer() {}, etat: () => 'absent', essais: () => 0 };
   const sujet = `realtime:${SUJET_CANAL}${uid}`;
   let ws = null, ref = 0, battement = null, reprise = null, ferme = false, refuse = false, etat = 'ferme', essais = 0, jonction = null;
+  let attenteBattement = null, gardeBattement = null;   // (28 déc.) le battement envoyé qui attend SA réponse, et son délai
   const poser = (e) => { if (etat !== e) { etat = e; try { surEtat(e); } catch (_) {} } };
   const envoyer = (o) => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (_) {} };
   const relancer = () => {
@@ -292,25 +311,50 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
     const attente = Math.min(5 * 60000, 5000 * 2 ** Math.min(essais, 6));
     reprise = minuteur(() => { reprise = null; ouvrir(); }, attente);
   };
-  const nettoyer = () => { if (battement) { arretIntervalle(battement); battement = null; } };
+  const nettoyer = () => { if (battement) { arretIntervalle(battement); battement = null; } attenteBattement = null; if (gardeBattement) { annuler(gardeBattement); gardeBattement = null; } };
+  // (28 déc., vente-du-jour — Julien : « ça vient de s'afficher, mais ça a pris du temps ») UNE PRISE MUETTE SE VOIT. Mesuré en
+  // production (lecture seule) : la vente faite à T, son e-mail rangé à T + 1,5 min et DIFFUSÉ aussitôt sur `vrm-lignes:<uid>`, la liste
+  // relue par l'extension à T + 23 min ; l'app ouverte ne l'a montrée qu'après. Une prise que l'iPhone a laissée « ouverte » sans plus
+  // rien recevoir (réseau changé, écran verrouillé) gardait l'état 'joint' : la veille ralentissait à 2 min (10 min sans geste) et les
+  // sondes de 2 min se taisaient (`veilleVivante` 15 min) — rien n'arrivait. Le battement envoyé toutes les 25 s attend maintenant SA
+  // réponse (`phx_reply` du sujet `phoenix`, même `ref`) : sans réponse en `delaiReponse`, la prise est MORTE — fermée, dite 'ferme'
+  // (la veille repart à 15 s tout de suite) et rouverte AUSSITÔT ; rejointe, une sonde rattrape ce qui a été écrit pendant ce temps.
+  // Aucune lecture de plus : le battement partait déjà.
+  const morte = () => {
+    if (ferme || refuse) return;
+    const w = ws; ws = null; nettoyer();
+    try { if (w) { w.onclose = null; w.onmessage = null; w.onerror = null; w.onopen = null; w.close(); } } catch (_) {}
+    poser('ferme');
+    if (reprise) { annuler(reprise); reprise = null; }
+    ouvrir();
+  };
   function ouvrir() {
     if (ferme) return;
     const j = typeof jeton === 'function' ? jeton() : jeton;
     if (!j) { relancer(); return; }
-    try { ws = new WS(`${String(url).replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cleApi)}&vsn=1.0.0`); } catch (_) { ws = null; relancer(); return; }
+    // (29 déc., revue coque) Chaque gestionnaire tient SA prise (`s`) : l'erreur d'une ancienne prise fermée pendant sa
+    // connexion ne ferme jamais la nouvelle, et ce qu'une prise remplacée dit encore est ignoré.
+    let s;
+    try { s = new WS(`${String(url).replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cleApi)}&vsn=1.0.0`); } catch (_) { ws = null; relancer(); return; }
+    ws = s;
     poser('connexion');
-    ws.onopen = () => {
+    s.onopen = () => {
+      if (s !== ws) return;
       jonction = String(++ref);
       envoyer({ topic: sujet, event: 'phx_join', ref: jonction, join_ref: jonction,
         payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: true }, access_token: j } });
       battement = intervalle(() => {
-        envoyer({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) });
+        const rb = String(++ref);
+        envoyer({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: rb });
+        if (!attenteBattement) { attenteBattement = rb; gardeBattement = minuteur(() => { gardeBattement = null; if (attenteBattement) morte(); }, delaiReponse); }
         const jt = typeof jeton === 'function' ? jeton() : jeton;
         if (jt && jt !== j) envoyer({ topic: sujet, event: 'access_token', payload: { access_token: jt }, ref: String(++ref), join_ref: jonction });
       }, 25000);
     };
-    ws.onmessage = (ev) => {
+    s.onmessage = (ev) => {
+      if (s !== ws) return;
       let m = null; try { m = JSON.parse(ev && ev.data); } catch (_) { return; }
+      if (m && m.topic === 'phoenix' && m.event === 'phx_reply') { if (attenteBattement && m.ref === attenteBattement) { attenteBattement = null; if (gardeBattement) { annuler(gardeBattement); gardeBattement = null; } } return; }
       if (!m || m.topic !== sujet) return;
       if (m.event === 'phx_reply' && m.ref === jonction) {
         if (m.payload && m.payload.status === 'ok') { poser('joint'); essais = 0; }
@@ -318,11 +362,14 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
         // on ne réessaie plus pendant cette ouverture ; le sondage suffit.
         // (24 déc., capacité) …sauf « plein » (trop de connexions) : ce n'est pas un refus définitif, on réessaie plus tard
         // (attente croissante), et la veille sonde à 60 s ± 20 % en attendant.
-        else if (RE_PLEIN.test(JSON.stringify((m.payload && m.payload.response) || m.payload || ''))) { poser('plein'); try { ws.onclose = null; ws.close(); } catch (_) {} nettoyer(); ws = null; relancer(); }
-        else { refuse = true; poser('refuse'); try { ws.close(); } catch (_) {} }
+        else if (RE_PLEIN.test(JSON.stringify((m.payload && m.payload.response) || m.payload || ''))) { poser('plein'); try { s.onclose = null; s.close(); } catch (_) {} nettoyer(); ws = null; relancer(); }
+        // (29 déc., revue coque) Un jeton EXPIRÉ (l'appareil a dormi plus d'une heure, la session n'est pas encore
+        // rafraîchie) n'est pas un refus définitif : fermée, réessayée plus tard avec le jeton du moment.
+        else if (RE_JETON.test(JSON.stringify((m.payload && m.payload.response) || m.payload || ''))) { poser('ferme'); try { s.onclose = null; s.close(); } catch (_) {} nettoyer(); ws = null; relancer(); }
+        else { refuse = true; poser('refuse'); try { s.close(); } catch (_) {} }
         return;
       }
-      if (m.event === 'phx_error' || m.event === 'phx_close') { try { ws.close(); } catch (_) {} return; }
+      if (m.event === 'phx_error' || m.event === 'phx_close') { try { s.close(); } catch (_) {} return; }
       if (m.event !== 'broadcast') return;
       const p = m.payload || {};
       if (p.event && p.event !== 'ligne') return;
@@ -331,8 +378,8 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
       if (!r || r.id == null || String(r.owner || '') !== String(uid)) return;
       try { surLigne(r); } catch (_) {}
     };
-    ws.onclose = () => { nettoyer(); ws = null; if (!ferme && !refuse) { if (etat !== 'plein') poser('ferme'); relancer(); } };
-    ws.onerror = () => { try { ws && ws.close(); } catch (_) {} };
+    s.onclose = () => { if (s !== ws) return; nettoyer(); ws = null; if (!ferme && !refuse) { if (etat !== 'plein') poser('ferme'); relancer(); } };
+    s.onerror = () => { try { s.close(); } catch (_) {} };
   }
   ouvrir();
   return {
@@ -345,7 +392,7 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
       if (ouverte && !force) return;
       if (reprise) { annuler(reprise); reprise = null; }
       essais = 0;
-      if (ws) { const w = ws; ws = null; nettoyer(); try { w.onclose = null; w.close(); } catch (_) {} }
+      if (ws) { const w = ws; ws = null; nettoyer(); try { w.onclose = null; w.onmessage = null; w.onerror = null; w.onopen = null; w.close(); } catch (_) {} }
       ouvrir();
     },
     fermer() { ferme = true; nettoyer(); if (reprise) { annuler(reprise); reprise = null; } try { if (ws) ws.close(); } catch (_) {} ws = null; poser('ferme'); },
@@ -408,3 +455,14 @@ export function tempsReelIndisponible(canal) {
 }
 // Une réponse de jonction qui dit « trop de connexions » (Supabase : too_many_connections, limite de canaux/connexions).
 export const RE_PLEIN = /too[_ ]many|\blimit|quota|capacity|exceeded|\brate[_ ]limit/i;
+// (29 déc., revue coque) Le jeton refusé parce qu'il a EXPIRÉ (« InvalidJWTToken: Token has expired ») : réessayé plus tard.
+// Un refus de DROITS (« Unauthorized: You do not have permissions… ») reste un refus.
+export const RE_JETON = /invalid[_ ]?jwt|jwt[_ ]?expired|token has expired|\bexpired\b/i;
+
+// (28 déc., v18) Le signal `d` ({ ids }) touche-t-il le fil OUVERT ? Sa ligne (`harvest_{uid}_conv_{n° ou uuid}`) ou la boîte de son
+// compte. Rend l'identifiant du compte, ou null. `noms` : tous les noms de CETTE conversation (n° et uuid), en minuscules.
+export function filTouche(d, uid, noms) {
+  if (!d || !uid || !Array.isArray(d.ids)) return null;
+  const N = new Set((Array.isArray(noms) ? noms : []).map((x) => String(x).toLowerCase()));
+  return d.ids.some((id) => { const s = String(id); if (s === `harvest_${uid}_inbox`) return true; const p = `harvest_${uid}_conv_`; return s.startsWith(p) && N.has(s.slice(p.length).toLowerCase()); }) ? uid : null;
+}

@@ -41,7 +41,7 @@ function corps(src, debut) {
   return '';
 }
 
-const FICHIERS_MODULES = ['src/ebay/importVinted.js', 'src/ebay/premiereVente.js', 'src/ebay/recapSemaine.js', 'src/gardePrix.js', 'src/plancherPrix.js'];
+const FICHIERS_MODULES = ['src/ebay/importVinted.js', 'src/ebay/premiereVente.js', 'src/ebay/recapSemaine.js', 'src/gardePrix.js', 'src/plancherPrix.js', 'src/photosAnnonce.js'];
 const FICHIERS_TEXTE = { ebay: 'src/ecrans/Ebay.jsx', feuille: 'src/ebay/ImportVinted.jsx', fete: 'src/ebay/PremiereVenteEbay.jsx', app: 'src/App.jsx',
   bilan: 'api/_lib/bilan-semaine.js', semaine: 'src/maSemaine.js', semaineVue: 'src/MaSemaine.jsx', agent: 'src/agentEbay.js', fr: 'src/i18n/langues/fr/ebayImport.js', journee: 'src/ecrans/Comptabilite.jsx' };
 
@@ -72,7 +72,7 @@ function textes(mut) {
 const cle = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(\d)/, '$1$2');
 const vendusVides = () => ({ vendus: new Map(), pasSu: [], enCours: false });
 // Une annonce inventée.
-const paire = (id, num, prix = 50, o = {}) => ({ id: String(id), num: num == null ? '' : String(num), title: 'Article test', prix: { amount: String(prix) }, photos: ['https://exemple.invalid/p' + id + '.jpg'], cover: 'https://exemple.invalid/p' + id + '.jpg', ...o });
+const paire = (id, num, prix = 50, o = {}) => ({ id: String(id), num: num == null ? '' : String(num), title: 'Article test', prix: { amount: String(prix) }, nPhotos: 1, photos: ['https://exemple.invalid/p' + id + '.jpg'], cover: 'https://exemple.invalid/p' + id + '.jpg', ...o });
 const base = (o = {}) => ({ paires: [], enLigne: new Set(), doubles: new Map(), ventes: vendusVides(), dejaSurEbay: new Map(), ebayLu: true, brouillons: {}, jumelles: new Map(), planchers: new Map(), majorer: null, cle, ...o });
 
 async function controles(M, T) {

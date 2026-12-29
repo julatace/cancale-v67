@@ -18,7 +18,7 @@ import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Plaque, titreTaille } from '../natif/index.js';
-import { guideRetraits, journalEbayParId, cleMarque, aRemettreEbay, NOM_SITE, BOUTON_SITE } from '../../api/_lib/retrait-guide.js';
+import { guideRetraits, journalEbayParId, cleMarque, aRemettreEbay, NOM_SITE, BOUTON_SITE, sitesGuideMontres } from '../../api/_lib/retrait-guide.js';   // (28 déc.) sitesGuideMontres : Vinted et eBay, les sites ouverts
 import { RETIRER_CLE, RETRAITS_REGISTRE, RETIRER_REGLAGE_CLE } from '../retirerPartout.js';
 import { agirMaintenant, useFaitsAgir, envoyerSerie } from '../agir/porte.js';
 import { pauseLbcAgir } from '../agir/Agir.jsx';
@@ -86,7 +86,8 @@ export function useGuide() {
   const liste = load(RETIRER_CLE, null);
   const marques = marquesLues();
   const ebayAuto = load('vrm_ebay_retrait_auto', true) !== false;
-  const guide = guideRetraits({ liste, registre: lu.registre || {}, masquees: lu.masquees || {}, ebay: lu.ebay || {}, marques, reglage: load(RETIRER_REGLAGE_CLE, null) || {}, ebayAuto });
+  // (28 déc., Julien : « pourquoi j'ai pas eBay ? Enlève Le Bon Coin et Vestiaire Collective ») les sites OUVERTS seulement.
+  const guide = guideRetraits({ liste, registre: lu.registre || {}, masquees: lu.masquees || {}, ebay: lu.ebay || {}, marques, reglage: load(RETIRER_REGLAGE_CLE, null) || {}, ebayAuto, sites: sitesGuideMontres() });
   return { guide, lu: lu.registre != null && lu.masquees != null && lu.ebay != null };
 }
 
@@ -176,7 +177,9 @@ function ceQuiEstFait(v) {
 function Ligne({ l, v, envoi, ouvert, onOuvrir, onFait, anime }) {
   const enCours = envoi && envoi.etat === 'encours';
   const etat = enCours ? 'encours' : l.etat;
-  const guide = !enCours && (l.etat === 'aToi' || l.etat === 'pasSur' || l.etat === 'verifier' || (l.etat === 'aFaire' && !peutRetirer(l)));
+  // (29 déc., revue colis) Un envoi en ÉCHEC s'ouvre aussi : sa raison et le pas à pas à la main (avant : en-tête éteint, rien dit).
+  const echec = !!(envoi && envoi.etat === 'echec');
+  const guide = !enCours && (echec || l.etat === 'aToi' || l.etat === 'pasSur' || l.etat === 'verifier' || (l.etat === 'aFaire' && !peutRetirer(l)));
   const raison = envoi && envoi.texte ? envoi.texte : l.raison ? tr('rpg.raison.' + l.raison) : '';
   return (
     <li className={'rpg-ligne' + (anime ? ' rpg-vient' : '')} data-rpg-ligne={l.site} data-rpg-id={l.id} data-rpg-etat={etat} data-rpg-porte={raisonPorte(l) || undefined} data-rpg-pas-sur={l.pasSur ? '1' : undefined}>
@@ -219,6 +222,10 @@ export function FeuilleRetrait({ num, onFermer }) {
   const [anime, setAnime] = React.useState(false);
   React.useEffect(() => { const r = requestAnimationFrame(() => setAnime(true)); return () => cancelAnimationFrame(r); }, []);
   const avant = React.useRef({});
+  // (29 déc., revue colis) La grande coche ne bondit que si la vente DEVIENT finie feuille ouverte (déjà finie ⇒ immobile).
+  const finiAuDebut = React.useRef(null);
+  if (v && finiAuDebut.current === null) finiAuDebut.current = !!v.fini;
+  const finVient = !!(v && v.fini && finiAuDebut.current === false);
   const vient = {};
   for (const l of (v && v.lignes) || []) { const k = l.site + ':' + l.id; if (anime && avant.current[k] && avant.current[k] !== 'vu' && l.etat === 'vu') vient[k] = true; }
   React.useEffect(() => { for (const l of (v && v.lignes) || []) avant.current[l.site + ':' + l.id] = l.etat; });
@@ -227,7 +234,7 @@ export function FeuilleRetrait({ num, onFermer }) {
   React.useEffect(() => {
     if (!attend) return undefined;
     let n = 0;
-    const t = setInterval(() => { n++; relireRetraits(); if (n >= 24) { clearInterval(t); setEnvois((x) => { const y = { ...x }; for (const k of Object.keys(y)) if (y[k].etat === 'encours') y[k] = { etat: 'echec', texte: tr('rpg.raison.envoye') }; return y; }); } }, 5000);
+    const t = setInterval(() => { n++; if (typeof document === 'undefined' || !document.hidden) relireRetraits(); if (n >= 24) { clearInterval(t); setEnvois((x) => { const y = { ...x }; for (const k of Object.keys(y)) if (y[k].etat === 'encours') y[k] = { etat: 'echec', texte: tr('rpg.raison.envoye') }; return y; }); } }, 5000);
     return () => clearInterval(t);
   }, [attend]);
   // Feuille ouverte, pas fini : VRM revérifie toutes les 15 s (SON « C'est fait », un geste fait ailleurs) — 3 lectures projetées.
@@ -244,7 +251,8 @@ export function FeuilleRetrait({ num, onFermer }) {
   }, [v]);
   if (!v) return null;
   // Une lecture (registre, masquées, journal eBay) pas encore faite ou ratée ⇒ « pas su » : rien ne part d'ici (§5 « pas su »).
-  const aMoi = lu ? v.lignes.filter((l) => peutRetirer(l) && !(envois[l.site + ':' + l.id])) : [];
+  // (29 déc., revue colis) Seul un envoi EN COURS sort la ligne de « à moi » : un échec peut se relancer (avant : ni à moi ni à toi).
+  const aMoi = lu ? v.lignes.filter((l) => peutRetirer(l) && !(envois[l.site + ':' + l.id] && envois[l.site + ':' + l.id].etat === 'encours')) : [];
   const aToi = v.lignes.filter((l) => l.etat !== 'vu' && !peutRetirer(l) && !(envois[l.site + ':' + l.id] && envois[l.site + ':' + l.id].etat === 'encours'));
   const retirer = async () => {
     setConfirme(false);
@@ -281,10 +289,12 @@ export function FeuilleRetrait({ num, onFermer }) {
       : lu && premierAToi && premierAToi.lien
         ? <a className="sb-btn-plein rpg-plein" href={premierAToi.lien} target="_blank" rel="noreferrer" data-rpg-ouvrir-site={premierAToi.site}>{tr('rpg.ouvrirSite', { site: NOM_SITE[premierAToi.site] })}</a>
         : <button type="button" className="sb-btn-plein rpg-plein" disabled aria-disabled="true" data-rpg-attente="">{tr('rpg.attente')}</button>;
+  // (29 déc., revue colis) La confirmation porte SON « Retirer » plein : le pied se tait (un seul bouton plein à l'écran).
+  const piedMontre = confirme && aMoi.length ? null : pied;
   return (
-    <Feuille ouverte onFermer={onFermer} detente="auto" className={'rpg-feuille' + (anime ? ' rpg-anime' : '')} attrs={{ 'data-rpg-feuille': v.num, 'data-rpg-fini': v.fini ? '1' : '0', 'data-rpg-fait': fait, 'data-rpg-total': v.total }} pied={pied}>
+    <Feuille ouverte onFermer={onFermer} detente="auto" className={'rpg-feuille' + (anime ? ' rpg-anime' : '')} attrs={{ 'data-rpg-feuille': v.num, 'data-rpg-fini': v.fini ? '1' : '0', 'data-rpg-fait': fait, 'data-rpg-total': v.total }} pied={piedMontre}>
       {v.fini ? (
-        <div className="rpg-fin" data-rpg-fin="">
+        <div className={'rpg-fin' + (finVient ? ' rpg-fin-vient' : '')} data-rpg-fin="">
           <span className="rpg-fin-coche" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
           <h2 className="rpg-fin-titre">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}</h2>
           <p className="rpg-fin-sous rpg-vendue">{[eur(v.venteC), ceQuiEstFait(v)].filter(Boolean).join(' · ')}</p>
@@ -335,20 +345,30 @@ const GESTE_CARTE = { leboncoin: 'rpg.carte.retirer.leboncoin', ebay: 'rpg.carte
 const resteSites = (v) => [...new Set((v.aProposer || []).map((l) => l.site))];
 function GesteCarte({ v, lu, onFeuille }) {
   const l = v.aProposer[0];
-  const [envoi, setEnvoi] = React.useState(null);   // null · 'encours' · 'echec'
-  // Tant que le geste attend son constat : relire toutes les 5 s (2 min au plus) ; la carte s'en va quand c'est relu.
+  // (29 déc., revue colis) L'envoi porte la CLÉ de la ligne envoyée : la 1re faite, la suivante n'hérite pas de « en cours ».
+  const k = l.site + ':' + l.id;
+  const [envoiDe, setEnvoiDe] = React.useState(null);   // null · { k, etat: 'encours' | 'echec', texte }
+  const envoi = envoiDe && envoiDe.k === k ? envoiDe.etat : null;
+  // Tant que le geste attend son constat : relire toutes les 5 s (2 min au plus, pas dans un onglet caché) ; la carte s'en va quand c'est relu.
   React.useEffect(() => {
     if (envoi !== 'encours') return undefined;
     let n = 0;
-    const t = setInterval(() => { n++; relireRetraits(); if (n >= 24) { clearInterval(t); setEnvoi('echec'); } }, 5000);
+    const t = setInterval(() => { n++; if (typeof document === 'undefined' || !document.hidden) relireRetraits(); if (n >= 24) { clearInterval(t); setEnvoiDe({ k, etat: 'echec', texte: tr('rpg.raison.envoye') }); } }, 5000);
     return () => clearInterval(t);
-  }, [envoi]);
+  }, [envoi, k]);
   const attrs = { 'data-rpg-carte-geste': '', 'data-rpg-carte-site': l.site, 'data-rpg-carte-progres': `${v.fait}/${v.total}`, 'data-rpg-carte-reste': resteSites(v).join(',') };
   const nom = tr(GESTE_CARTE[l.site] || GESTE_CARTE.leboncoin);
   if (envoi === 'encours') return <span className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="encours" aria-live="polite">{tr('rpg.etat.encours.' + l.site)}</span>;
+  // (29 déc., revue colis) Échec (refus, ou rien vu en 2 min) : on le DIT, et le geste mène à l'annonce (à la main) ou à la feuille.
+  if (envoi === 'echec') {
+    const pourquoi = (envoiDe && envoiDe.texte) || tr('rpg.raison.envoye');
+    return l.lien
+      ? <a className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="echec" href={l.lien} target="_blank" rel="noreferrer" title={pourquoi} aria-label={`${tr('rpg.carte.echec')} · ${pourquoi}`} onClick={(e) => e.stopPropagation()}>{tr('rpg.carte.echec')}<span className="rpg-carte-geste-fleche" aria-hidden="true"> ↗</span></a>
+      : <button type="button" className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="echec" title={pourquoi} aria-label={`${tr('rpg.carte.echec')} · ${pourquoi}`} onClick={(e) => { e.stopPropagation(); onFeuille(); }}>{tr('rpg.carte.echec')}</button>;
+  }
   if (lu && l.site !== 'ebay' && peutRetirer(l)) {
     return <button type="button" className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="agir"
-      onClick={async (e) => { e.stopPropagation(); setEnvoi('encours'); const r = await retirerUne(l, v); if (!r.ok) setEnvoi('echec'); relireRetraits(); }}>{nom}</button>;
+      onClick={async (e) => { e.stopPropagation(); setEnvoiDe({ k, etat: 'encours' }); const r = await retirerUne(l, v); if (!r.ok) setEnvoiDe({ k, etat: 'echec', texte: r.texte }); relireRetraits(); }}>{nom}</button>;
   }
   if (l.site !== 'ebay' && l.lien) {
     return <a className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="ouvrir" href={l.lien} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{nom}<span className="rpg-carte-geste-fleche" aria-hidden="true"> ↗</span></a>;
@@ -394,7 +414,7 @@ export function CarteRetraits({ marge = false, rangee = false } = {}) {
 }
 // Le nombre de cartes à montrer (synchrone : la place de la carte est connue dès la 1re image).
 export function nCarteRetraits() {
-  const g = guideRetraits({ liste: load(RETIRER_CLE, null), registre: _lu.registre || {}, masquees: _lu.masquees || {}, ebay: _lu.ebay || {}, marques: marquesLues(), reglage: load(RETIRER_REGLAGE_CLE, null) || {} });
+  const g = guideRetraits({ liste: load(RETIRER_CLE, null), registre: _lu.registre || {}, masquees: _lu.masquees || {}, ebay: _lu.ebay || {}, marques: marquesLues(), reglage: load(RETIRER_REGLAGE_CLE, null) || {}, ebayAuto: load('vrm_ebay_retrait_auto', true) !== false, sites: sitesGuideMontres() });
   return (ventesAMontrer(g) || []).length;
 }
 // (9 déc.) Vente annulée ⇒ les annonces eBay mises en PAUSE par VRM reviennent (route `remettreretrait`, qui revérifie le journal

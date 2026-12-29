@@ -18,6 +18,7 @@
 // Ouverte par `vrm:scanner-filigrane` (src/scanner/ouvrir.js) ; montée à la demande par la coque (src/App.jsx).
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le scanner du filigrane : Tout VRM seul
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
+import { InviteFiligrane } from '../reconnu/Decouverte.jsx';   // (27 déc.) rien de reconnu : comment l'être la prochaine fois
 import React from 'react';
 import { tr, dateRelative, date as dateLangue } from '../i18n/index.js';
 import { Feuille } from '../natif/Feuille.jsx';
@@ -218,6 +219,7 @@ export function ScannerFiligrane({ ouverte = true, onFermer, M, ouvrirFiche }) {
               <p className="fgs-titre">{tr('fgs.passu')}</p>
               <p className="fgs-phrase">{tr('fgs.raison.' + v.raison)}</p>
             </div>) : null}
+          {v.etat === 'rien' || v.etat === 'introuvable' ? <InviteFiligrane M={M} moment="nonRelie"/> : null}
           <Pourquoi attrs={{ 'data-fgs-pourquoi': v.par || '' }}>{pourquoi}</Pourquoi>
         </div>) : null}
     </Feuille>

@@ -10,7 +10,9 @@ const { build } = require("esbuild"),
     s = fs.readFileSync(path.join(root, "src/App.jsx"), "utf8");
   const a = s.indexOf('            <TeteFil onFermer={()=>setOpenConv(null)}'),
     b = s.indexOf(
-      "            {!openConv.loading&&!openConv.error&&(()=>{const suivi",
+      /* (29 déc.) Le bloc qui suit la relecture est devenu l'état de la négociation (`etatNegoDuFil`, revue messages) : la
+         tranche s'arrête toujours juste après « Actualisation… » et son erreur. */
+      "            {(()=>{const suivi=etatNegoDuFil(",
       a,
     );
   const c = s.indexOf("  const actualiserConversation=async()=>{"),

@@ -67,11 +67,17 @@ export const AUTO_FREINS = ['pause_vinted', 'vinted_frein', 'vinted_robot'];
 // 15 déc. : `lot_pas_su` — la liste des favoris de la personne (pour savoir s'il y a un lot) n'a pas pu être relue : rien
 // n'est parti, le favori revient (jamais un message seul envoyé à quelqu'un qui en aime peut-être plusieurs).
 // 27 déc. : `vrm_attend` — la session de sa page vinted.fr avait expiré (401, rien créé) : deux favoris étaient perdus « refusés ».
-export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'vrm_attend'];
+export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'vrm_attend',
+  // (27 déc., audit) les autres empêchements PASSAGERS, rien d'écrit : la base muette, la pause de Vinted, « Tout arrêter ».
+  'historique_non_verifie', 'pause_vinted', 'vinted_frein', 'tout_arrete', 'exclusion_pas_sue', 'vrm_muet'];
+// Sautés sans rien écrire pour une cause qui peut changer (pas de prix mini posé, article réservé) : le favori revient, relu au plus
+// toutes les 45 min, tant que ses 72 h ne sont pas passées.
+export const AUTO_SAUTS_PASSAGERS = ['offre_sans_plancher', 'annonce_indisponible'];
+export const AUTO_SAUT_PASSAGER_MS = 45 * 60000;
 // (14 déc.) La cloche lue il y a plus de 2 h (archive ET capture) : « rien lu » n'est pas « rien » — l'agent ne dit plus
 // « en attente d'un nouveau favori » mais `capture_ancienne` (l'extension la relit elle-même toutes les 15 à 40 min).
 export const AUTO_CAPTURE_MAX_MS = 2 * 3600000;
-export const AUTO_AVANT_ECRITURE = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'article_vendu', 'annonce_indisponible'];
+export const AUTO_AVANT_ECRITURE = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'article_vendu', 'annonce_indisponible', 'notification_pas_trouvee'];
 export const JOURS_AUTO = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [7, 'Dim']];
 
 const entier = (v, min, max, msg) => {

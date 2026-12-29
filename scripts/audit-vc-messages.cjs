@@ -177,7 +177,9 @@ function pageVc() {
     const n = posts.length;
     if (viaXhr) { const x = new win.XMLHttpRequest(); x.open(m, url); x.send(envoye || null); }
     else await win.fetch(url, { method: m, body: envoye, headers: { 'content-type': 'application/json' } });
-    await attendre(25);
+    // (28 déc.) 25 ms fixes ne suffisaient pas sur une machine chargée (rouges au hasard, avant aujourd'hui aussi) : on attend
+    //   que la page ait parlé (800 ms au plus), puis 25 ms pour ses messages suivants. Rien n'est jugé autrement.
+    await attendre(25); for (let t = 0; posts.length === n && t < 800; t += 10) await attendre(10); if (posts.length > n) await attendre(25);
     return posts.slice(n);
   };
   return { appel, posts };

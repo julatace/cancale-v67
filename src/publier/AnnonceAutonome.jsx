@@ -11,6 +11,7 @@
 import React from 'react';
 import { Bouton, Glyphe, Pourquoi } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
+import { IaClair } from '../ia/IaClair.jsx';
 import { voixDisponible, ecouter, annulerVoix } from '../dicteeNavigateur.js';
 
 const CANAL = 'annonce';
@@ -86,6 +87,7 @@ export function PrixPropose({ p, tape = false, onPrendre }) {
       {p.source === 'ia' && p.raison ? <p className="na-note" data-na-prix-raison="">{p.raison}</p> : null}
       {p.source === 'ia' && p.max > p.min ? <p className="na-note" data-na-prix-fourchette={`${p.min}-${p.max}`}>{tr('na.cp.fourchette', { min: p.min, max: p.max })}</p> : null}
       {p.source === 'ia' && p.confiance === 'faible' ? <p className="na-note" data-na-prix-faible="">{tr('na.cp.faible')}</p> : null}
+      {p.source === 'ia' ? <IaClair lieu="prix"/> : null}
       {!tape && onPrendre ? <Bouton variante="teinte" onClick={() => { onPrendre(p.prix); return ''; }} attrs={{ 'data-na-prix-prendre': String(p.prix) }}>{tr('na.prix.prendre', { prix: p.prix })}</Bouton> : null}
       <Pourquoi>{[p.source === 'ia' ? tr('na.prix.estimePq') : '', p.plancher ? tr('na.prix.plancherSeul', { prix: p.plancher }) : ''].filter(Boolean).join(' ')}</Pourquoi>
     </div>);

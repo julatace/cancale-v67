@@ -30,6 +30,7 @@ import { moisParis, moisRecents } from './dateParis.js';
 import { valeurSue } from './sommeConnue.js';
 import { echeancesDe, montantDuMois, historiqueConnu } from './tarifsAbonnements.js';   // (24 déc., compta-restes) chaque échéance à SON tarif daté
 import { beneficeReleve } from './vraiBenefice.js';
+import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 // francais-differe: repli dit — (24 déc., train app 7) un texte traduit par l'app (crochet `__vrmTrOu`, src/i18n/index.js) ;
 // copié seul par un audit (sans src/i18n/), le français.
 const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
@@ -329,7 +330,7 @@ export function couvertureExport(d) {
 export const refAchatTexte = (v) => (v.refAchat ? `${v.refAchat}${v.recuAchat ? ' (reçu Vinted)' : ''}` : '');
 export const noteVente = (v) => [v.note, v.declaree && v.ymVers && v.ymVers !== v.ym ? `déclarée en ${libellePeriode(v.ym)}` : '', v.apres ? 'à régulariser (mois déjà déclaré)' : ''].filter(Boolean).join(' · ');
 const nbT = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : (Math.round(Number(x) * 100) / 100).toFixed(2).replace('.', ','));
-const cel = (v) => { const s = String(v == null ? '' : v).replace(/[  ]/g, ' '); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const cel = (v) => { const s = sansFormule(String(v == null ? '' : v).replace(/[  ]/g, ' ')); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export function csvExportComptable(d) {
   const L = [];
   L.push([`Export comptable — ${d.libelle}`]);

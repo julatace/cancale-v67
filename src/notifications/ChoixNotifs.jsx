@@ -32,7 +32,7 @@ export function ApercuEcranVerrouille({ titre, corps, eteint = false, attrs = nu
   return (
     <div className="vrm-nc-ecran" data-nc-eteint={eteint ? '1' : undefined} {...(attrs || {})}>
       <div className="vrm-nc-bulle">
-        <img className="vrm-nc-icone" src="/vrm-icon-v5-192.png" alt="" width="38" height="38" decoding="async"/>
+        <img className="vrm-nc-icone" src="/vrm-icon-v6-192.png" alt="" width="38" height="38" decoding="async"/>
         <div className="vrm-nc-txt">
           <div className="vrm-nc-tete"><b className="vrm-nc-titre">{titre}</b><span className="vrm-nc-quand">{tr('notifChoix.maintenant')}</span></div>
           <span className="vrm-nc-corps">{corps}</span>

@@ -13,10 +13,19 @@
 //    le titre de la vente) ; sans numéro à lui, le TITRE de l'annonce seul — jamais « N° ? », jamais un N° du pool.
 //  · Plan `null` (pas su, paiements pas encore ouverts, abonné d'avant) : tout, comme avant (« pas su » ne bride pas l'app ;
 //    les gestes, eux, sont décidés par le serveur). Pur : aucune lecture (scripts/audit-offres-finales.cjs l'EXÉCUTE).
+//    ⚠️ (28 déc., lot tampon2) SAUF le tampon du bordereau : offre PAS LUE (`offreLuePourTampon` faux) ⇒ le titre seul, dit —
+//    comme l'extension. Un N° de VRM écrit sur un carton par un « pas su » est un N° promis sans droit.
 // ════════════════════════════════════════════════════════════════════════════
 import { droitsDuPlan } from '../../api/_lib/plan-regle.js';
 
 export const numerosVrmPermis = (plan) => plan == null || droitsDuPlan(plan).numerosVrm === true;
+
+// (28 déc., lot tampon2) L'OFFRE EST-ELLE LUE, pour le tampon ? La règle de l'extension (background.js `offreDeReponse`,
+// `etiquetteContexte`) : un plan connu (la réponse du serveur, ou la dernière règle sûre gardée sur l'appareil), le
+// propriétaire, ou « abonnement pas obligatoire » (libre) — rien d'autre. `reponse` : la dernière réponse du serveur
+// (`abonnementPublie()`). Pas de réponse, réponse illisible ⇒ pas lue. Pur (audit-tampon-sites l'exécute).
+export const offreLuePourTampon = (plan, reponse) => plan != null
+  || (!!reponse && typeof reponse === 'object' && reponse.ok !== false && (reponse.proprietaire === true || reponse.obligatoire === false));
 
 // VRM peut-il donner un N° tout seul ? `moi` : le vendeur numérote lui-même (son N° écrit devient celui de l'article).
 export const attributionPermise = (plan, { moi = false } = {}) => numerosVrmPermis(plan) || moi === true;
@@ -24,8 +33,11 @@ export const attributionPermise = (plan, { moi = false } = {}) => numerosVrmPerm
 // Ce que le tampon d'UN bordereau porte. `numero` : le N° que VRM a pour cet article ; `moi` : méthode « je numérote
 // moi-même » ; `numeroEcrit` : le N° lu dans SON annonce (titre / description), '' si rien.
 // Rend { numero, sansNumVrm } : `sansNumVrm` vrai ⇒ le cartouche n'écrit pas « N° ? » (le titre seul, s'il n'a pas de N°).
-export function numeroDuTampon({ plan, numero = '', moi = false, numeroEcrit = '' } = {}) {
+// (28 déc., lot tampon2) `offreLue` faux ⇒ L'OFFRE N'EST PAS LUE : le titre seul, aucun N° (ni de VRM, ni le sien), et c'est dit
+// (`offrePasLue`) — la règle de l'extension (`texteEtiquette`, repli `offre-pas-lue`) : « pas su » ne vaut pas « oui ».
+export function numeroDuTampon({ plan, numero = '', moi = false, numeroEcrit = '', offreLue = true } = {}) {
   const n = String(numero == null ? '' : numero).trim();
+  if (offreLue === false && plan == null) return { numero: '', sansNumVrm: true, offrePasLue: true };
   if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };
   const sien = String(numeroEcrit == null ? '' : numeroEcrit).trim() || (moi === true ? n : '');
   return { numero: sien, sansNumVrm: true };

@@ -21,8 +21,21 @@ function db() {
 const tx = async (store, mode, f) => { const d = await db(); if (!d) return null; return new Promise((ok) => { try { const t = d.transaction(store, mode); const s = t.objectStore(store); const r = f(s); t.oncomplete = () => ok(r && 'result' in r ? r.result : true); t.onerror = () => ok(null); t.onabort = () => ok(null); } catch (_) { ok(null); } }); };
 
 // Une photo (le fichier, sa miniature, sa lecture) : écrite une fois, relue à la reprise.
-export const garderPhoto = (cle, p) => tx('photos', 'readwrite', (s) => s.put(p, cle));
-export const lirePhoto = (cle) => tx('photos', 'readonly', (s) => s.get(cle));
+// ⚠️ (27 déc., vers-ebay) Les OCTETS, jamais le fichier : sur iPhone, un `File` rangé n'est qu'un renvoi vers une copie temporaire — l'app
+// fermée, il ne se relit plus (cadre vide). Rend true quand la photo est VRAIMENT rangée.
+export async function garderPhoto(cle, p) {
+  let octets = null; try { octets = p && p.fichier ? await p.fichier.arrayBuffer() : null; } catch (_) { octets = null; }
+  if (!octets || !octets.byteLength) return false;
+  const { fichier, ...reste } = p;
+  return (await tx('photos', 'readwrite', (s) => s.put({ ...reste, octets, type: fichier.type || 'image/jpeg' }, cle))) != null;
+}
+export async function lirePhoto(cle) {
+  const p = await tx('photos', 'readonly', (s) => s.get(cle)); if (!p) return null;
+  let octets = p.octets || null; if (!octets && p.fichier) { try { octets = await p.fichier.arrayBuffer(); } catch (_) { octets = null; } }   // la forme d'avant
+  if (!octets || !octets.byteLength) return null;   // perdue : comptée (`manque`), jamais un cadre vide
+  const type = p.type || (p.fichier && p.fichier.type) || 'image/jpeg';
+  return { ...p, octets: undefined, fichier: new File([octets], p.nom || cle + '.jpg', { type }) };
+}
 // L'état (petit, réécrit à chaque geste) : { v, at, phase, cles: [ordre d'import], groupes, articles, ... }.
 export const garderEtat = (e) => tx('etat', 'readwrite', (s) => s.put({ ...e, v: 1, at: Date.now() }, 'courant'));
 export const lireEtat = () => tx('etat', 'readonly', (s) => s.get('courant'));

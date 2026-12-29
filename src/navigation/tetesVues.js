@@ -21,3 +21,20 @@ export function noterTete(stockage, cle, site) {
   if (o[cle] === v) return false;
   try { stockage.setItem(CLE_TETES, JSON.stringify({ ...o, [cle]: v })); return true; } catch (_) { return false; }
 }
+// (28 déc., v18-visuel2 — Julien : « ça bouge dans tous les sens ») Les sites SUS : la tête de CHAQUE écran d'un site est notée, pas
+// seulement celle de l'écran montré. Avant, la première visite de Ventes (Aujourd'hui vu d'abord) n'avait rien de noté : la forme d'avant
+// l'app posait la tête d'un espace (« ‹ », la loupe seule), l'écran vrai celle du niveau 1 (loupe, Messages, « ⋯ », Menu) — le « ? » et la
+// loupe glissaient de 38 à 86 px. `espaceDe(tab, sub, zone)` : le site de l'espace que l'app montrerait (src/navigation/espaces.js
+// `espaceCourant`, avec SES sites), '' pour le niveau 1. Une seule écriture ; rien de métier.
+const ECRANS_TETE = Object.freeze(['ventes', 'messages', 'annonces', 'achats']);
+const SUBS_TETE = Object.freeze([undefined, 'vinted', 'ebay', 'leboncoin', 'vestiaire']);
+export function noterTetesSues(stockage, espaceDe) {
+  if (!stockage || typeof espaceDe !== 'function') return false;
+  const o = lire(stockage), n = { ...o };
+  const poser = (tab, sub, zone) => { const cle = cleTete(tab, sub, zone); if (!cle) return; const v = espaceDe(tab, sub, zone); if (typeof v === 'string') n[cle] = v; };
+  for (const tab of ECRANS_TETE) for (const sub of SUBS_TETE) poser(tab, sub, '');
+  poser('messages', undefined, 'favoris');
+  const j = JSON.stringify(n);
+  if (j === JSON.stringify(o)) return false;
+  try { stockage.setItem(CLE_TETES, j); return true; } catch (_) { return false; }
+}

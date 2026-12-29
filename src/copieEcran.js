@@ -359,6 +359,9 @@ export function pageEnHaut(racine) {
 export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), hauteur = 0, largeur = 0, theme = '', cadre = null, coque = null } = {}) {
   if (!racine || !owner || !ecranCopiable(ecran) || typeof document === 'undefined') return null;
   if (racine.closest && racine.closest('[data-apercu], .vrm-attente-cache, [data-copie-ecran]')) return null;
+  // (27 déc., vers-ebay — capture de Julien : « Vendre sur eBay » figé, « Relecture en cours, un instant » à chaque toucher) Un formulaire
+  // en cours n'est pas un écran à photographier : sa copie, inerte, aurait l'air de marcher et ne répondrait à rien.
+  if (racine.querySelector('[data-saisie-en-cours]')) return null;
   // Un squelette encore là (une partie de l'écran attend) : rien n'est rangé.
   if (racine.querySelector('.n-os, .vrm-squelette, .vrm-sq-barre')) return null;
   const vh = (typeof window !== 'undefined' ? window.innerHeight : 800) || 800;

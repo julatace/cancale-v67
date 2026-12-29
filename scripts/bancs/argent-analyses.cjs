@@ -5,7 +5,7 @@
 // Julien : « beaucoup plus d'analyses poussées des paniers moyens, des stocks, des rotations… bien encadré, pas écrit à
 // l'arrache ». Base INVENTÉE (dépôt public), le relevé de Ventes posé tel que Ventes le publie (`vrm_stats_ventes`), le stock
 // tel qu'Annonces le publie (`vrm_stats_stock`, `vrm_valeur_stock`). On juge la RÈGLE (data-* et nombres), pas les libellés :
-//   A1 la section est rendue dans Argent › Résumé (sans carte « quand je vends le mieux », décision du 23 déc.), état « lu », le nombre de ventes = celui du relevé sur la période ;
+//   A1 la section est rendue dans Argent › Résumé, derrière « Plus d'analyses » (28 déc., 5.818 : montée au toucher, jamais avant) (sans carte « quand je vends le mieux », décision du 23 déc.), état « lu », le nombre de ventes = celui du relevé sur la période ;
 //   A2 0 vente : état vide utile (une phrase), la carte du stock reste ; aucun « 0,00 € » inventé ;
 //   A3 prix d'achat manquants : couverture « k sur n » ET le geste « Saisir N prix d'achat » (N = n − k) ;
 //   A4 2 000 ventes : rendue en < 4 s après l'écran, chiffres sans débordement de carte ;
@@ -119,6 +119,12 @@ async function contexte(b, M, C) {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
     if (route.request().method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+    // (28 déc., v18-defauts) Le relevé est POSÉ tel que Ventes le publie ; la base du banc n'a pas ces ventes. Sans cette garde, Ventes
+    // (monté derrière Argent) relisait ses dates de versement, puis REPUBLIAIT son relevé, vide, ~8 s après l'ouverture (mesuré : une
+    // écriture `vrm_stats_ventes` à 0 ligne, à 7,6–10 s) — « Ce mois » et « Tout » passaient à 0 selon le moment où on les lisait, ce
+    // qui ressemblait à une affaire de largeur. La lecture des dates de versement reste EN COURS (la requête n'est jamais servie) :
+    // Ventes ne republie rien (src/ecrans/Comptabilite.jsx : « versements en cours : la publication d'avant reste »).
+    if (/ss:meta->>ship_status_title/.test(decodeURIComponent(route.request().url()))) return;
     if (/select=owner&limit=1/.test(u)) return j([{ owner: 'x' }]);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
@@ -132,7 +138,8 @@ async function contexte(b, M, C) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(ROWS.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (28 déc., bancs v18) Depuis le 27 déc. (bd411fb6d6), les calculs attendent l'offre LUE (`mode=abonnement`) : la vraie forme, le propriétaire.
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true}' }));
   return { ctx, pg, errs };
 }
 // Ce que la section montre, lu dans le DOM (data-* et boîtes).
@@ -147,7 +154,7 @@ const lire = (pg) => pg.evaluate(() => {
     while (pile.length) { const c = pile.pop(); base = base.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); } return base; };
   const contraste = (e) => { const c = rgb(getComputedStyle(e).color); if (!c) return null; const f = fond(e); const t = c.slice(0, 3).map((v, i) => v * c[3] + f[i] * (1 - c[3])); const a = lum(t), b = lum(f); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
   const textes = [...S.querySelectorAll('.argan-titre, .argan-q, .argan-ligne, .argan-chiffre-n, .argan-sous, .argan-barre-nom, .argan-barre-v, .argan-duo-case b, .argan-duo-case span, .argan-col-l, .argan-legende li span, .argan-pourquoi > summary, .argan-note')].filter(vis);
-  const faibles = textes.map((e) => ({ t: e.textContent.trim().slice(0, 30), c: contraste(e) })).filter((x) => x.c != null && x.c < 4.5);
+  const faibles = textes.map((e) => ({ t: e.textContent.trim().slice(0, 30), k: String(e.className || e.tagName).slice(0, 40), c: contraste(e) })).filter((x) => x.c != null && x.c < 4.5);
   const cibles = [...S.querySelectorAll('.argan-periode, .argan-axe, .argan-col, .argan-geste, .argan-pourquoi > summary')].filter(vis);
   const petites = cibles.map((e) => { const r = e.getBoundingClientRect(); return { t: (e.textContent || '').trim().slice(0, 20), h: Math.round(r.height), w: Math.round(r.width) }; }).filter((x) => x.h < 44 || x.w < 24);
   const sortent = [];
@@ -192,6 +199,15 @@ const nPeriode = (rel, p) => {
       try {
         const t0 = Date.now();
         await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
+        // (28 déc., 5.818 — Julien : « beaucoup plus simple ») Les analyses vivent derrière UN bouton « Plus d'analyses », montées
+        // seulement quand on le touche : la règle A1 devient « rendues dans Argent, au toucher de ce bouton, jamais avant ».
+        const plus = '[data-q4-plus="analyses"]';
+        await pg.waitForSelector(plus, { timeout: 45000 }).catch(() => {});
+        await pg.waitForTimeout(600);
+        const avantToucher = await pg.evaluate((q) => ({ bouton: !!document.querySelector(q), monte: !!document.querySelector('[data-argan]'), ouvert: (document.querySelector(q) || { getAttribute: () => null }).getAttribute('aria-expanded') }), plus);
+        dit(avantToucher.bouton && !avantToucher.monte && avantToucher.ouvert === 'false', 'A1 « Plus d’analyses » : un bouton, les analyses pas montées avant son toucher', avantToucher);
+        { const l = pg.locator(plus).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); if (M.tel) await l.tap().catch(() => {}); else await l.click().catch(() => {}); }
+        dit(await pg.evaluate((q) => (document.querySelector(q) || { getAttribute: () => null }).getAttribute('aria-expanded') === 'true', plus), 'A1 le bouton dit qu’il est ouvert (aria-expanded)');
         await pg.waitForFunction(() => { const s = document.querySelector('[data-argan]'); return (s && s.getAttribute('data-argan') !== 'encours') || /pas pu s'afficher|n’a pas pu s’afficher/.test(document.body.innerText); }, null, { timeout: 45000 }).catch(() => {});
         const ms = Date.now() - t0;
         await pg.evaluate(() => { const s = document.querySelector('[data-argan]'); if (s) s.scrollIntoView({ block: 'start' }); });
@@ -226,6 +242,10 @@ const nPeriode = (rel, p) => {
           if (Number(L.n) > 0) {
             await tap('[data-argan-carte="panier"] .argan-pourquoi > summary');
             dit(await pg.evaluate(() => !!document.querySelector('[data-argan-carte="panier"] .argan-pourquoi[open]')), 'A5 « Pourquoi ? » s’ouvre');
+            // (28 déc., v18-defauts) Une carte sans chiffre sur la période se replie en une ligne (26 déc., « que des données ») : sur
+            // « Ce mois », la rotation peut l'être — on l'ouvre comme Julien (sa question), puis on choisit l'axe. Avant, le banc touchait
+            // un bouton caché (jamais vu tant que « Ce mois » valait 0).
+            if (await pg.locator('[data-argan-carte="rotation"][data-argan-vide-carte="repliee"] .argan-q-bouton').count()) await tap('[data-argan-carte="rotation"] .argan-q-bouton');
             if (await pg.locator('[data-argan-axe="prix"]').count()) { await tap('[data-argan-axe="prix"]'); dit(await pg.evaluate(() => (document.querySelector('[data-argan-axe="prix"]') || {}).getAttribute('aria-checked') === 'true'), 'A5 l’axe « Prix » se choisit'); }
           }
           if (CAP) await captureEntiere(pg, M, path.join(CAP, `argan-${cas}-${mode}-mois.png`));

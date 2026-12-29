@@ -3493,3 +3493,57 @@ sauf `vrm_banc_aide_recto`) ; banc `aide-recto-une-fois`.
 
 **En passant** : `audit-impression` rendait « 0 au rouge » SANS rien contrôler (un morceau vide comptait comme absent,
 `R` nul) : il exécute de nouveau ses 36 contrôles.
+
+## 28 déc. 2026 · Le tampon de l'extension = celui de l'app, ventes ET retours (lot tampon)
+Julien : « l'extension, il n'y a pas de tamponnage de bordereau, je crois. Et même pour les retours, il n'y a pas de tamponnage. Dans l'application, il y a. »
+**Ce qui manquait (code d'avant, 5c9c93a777)** : `bordereauxUnPdf` ne tamponnait que si la question « quoi écrire » avait reçu une réponse (`pose = ctx.vu`) — jamais choisi ⇒ le PDF brut ; `bordereauRetour` rendait le PDF tel quel (« aucun N° tamponné ») ; Pro sans N° ⇒ le titre seul (l'app écrit « titre · N° ? ») ; 9,99 € ⇒ jamais SON numéro écrit (`vrm_numero_ecrit`) ; aucune question avant un N° douteux.
+**Ce qui est fait** : une règle, recopiée par script (`scripts/recopier-gardes-extension.cjs` : `texteEtiquette`/`texteRetour`, `numerosDouteux`, `numerosParAchat`, `lireNumeroEcrit` ; `scripts/recopier-tampon-extension.cjs` : bloc `<fiche-a-verifier>` d'App.jsx, mots du cartouche et de la question en 5 langues, `--verifie`). `confirmerNumerosAVerifier` (App.jsx) et `buyNumByTxn` (Comptabilité) appellent la même règle (`src/impression/numerosDouteux.js`).
+- Vente, offre « numéros de VRM » (Pro) : le N° de L'ANNONCE de cette transaction (jamais le titre ; deux n° d'annonce ⇒ aucun), sinon « titre · N° ? ».
+- 9,99 € : ce que SON choix (`vrm_tampons`) donne ; sans choix ⇒ le réglage de l'app : SON numéro marqué dans SON annonce (`lireNumeroEcrit`, comme l'app), sinon le titre.
+- Offre pas lue : le titre seul, jamais de N°, « Offre pas lue : titre seul, sans N° » (l'app, elle, traite `plan == null` comme permis — écart signalé, pas changé).
+- Retour : cartouche encadré « RETOUR · N° · titre · Achat renvoyé · pas une vente » ; le N° seulement par la fiche reliée à CET achat (`buyFromId`) et seulement en Pro ; sinon sans N°.
+- N° douteux (deux articles, ou donné pendant la panne et pas vérifié) ⇒ la question de l'app dans le panneau, « Annuler » n'imprime rien. « J'ai vérifié » vaut pour cette impression (l'extension n'écrit pas `main`, donc pas `cartonVerifie`).
+- Rendu : une bande blanche en haut de la page 1, le contenu réduit de 3 à 20 % (jamais un code couvert) — pas le moteur de zones blanches de l'app (pdf.js), trop lourd pour l'extension.
+**Preuves** : `audit-tampon-extension.cjs` (le vrai background.js + vrm-pdf.js, PDF inventés ; 30 verts ; 20 rouges sur le code d'avant ; `--mutations` 12/12 rouges ; `--captures <dossier>` rend les PNG). Audits ajustés (même règle, prouvée par mutation) : `audit-bordereau-extension` (« jamais choisi »), `audit-retours-panneau` B1, `audit-impression-une-face` D4b, `audit-impression-carton` (exécute la règle partagée).
+## 28 déc. 2026 · Le tampon des bordereaux Leboncoin, Vestiaire et eBay : la règle partagée (lot tampon2)
+Suite du lot tampon (qui n'avait passé que Vinted). Inventaire : l'extension n'IMPRIME aucun bordereau Leboncoin, Vestiaire ou eBay (elle lit le PDF Leboncoin pour l'app, range `vc_label_{produit}` et `ebay_label_{commande}` — eBay par GET seul, jamais acheté, §2.8) ; tout passe par `poserBordereau` de l'app.
+**Défauts trouvés (code d'avant, 5565456f75)** :
+- Écran Colis Leboncoin (`numDe`, impression et « Déplacer le tampon ») ET lot « Tout imprimer » (`numLbc`) : le N° lu dans `vinted_annonce_numeros[id Leboncoin]` — la table des fiches VINTED, interrogée avec un id Leboncoin (la rangée « À envoyer » à côté utilisait déjà `numVenteLbc`).
+- Étiquette eBay (rangée et lot) : le N° de la seule 1re ligne de la commande ; une commande à deux annonces ou un SKU `VRM-LOT-…` tamponnait un N° sur deux, sans question « N° à vérifier » pour l'autre.
+- Extension : le bordereau d'e-mail servi par `pdfTamponneB64` quand la question n'avait pas de réponse — copie que `api/email-inbound.js` tamponne d'un N° retrouvé par RESSEMBLANCE de titre (`findNumeroByTitle`). Le serveur l'écrit encore (plus aucun lecteur).
+- App : offre pas lue (`plan == null`) ⇒ le N° de VRM tamponné (« pas su » valait « oui ») ; l'extension, elle, écrivait déjà le titre seul.
+**Ce qui est fait** : Leboncoin par `numeroLbcIdentite` (lien posé à la main, référence « VRM-n », N° publié ; deux valeurs contraires ⇒ rien), écran et lot ; eBay par `src/ebay/tamponEbay.js` (`numeroTamponEbay` : chaque article par SON SKU, « 12 · 15 », « 12 + 1 sans N° » comme un lot Vinted, chaque N° passé à `confirmerNumerosAVerifier`) ; Vestiaire déjà juste (`numVcVente` : lien > référence > N° du produit, jamais le titre) ; extension : le PDF d'origine seulement ; app : `offreLuePourTampon` (plan, « libre » ou propriétaire, sinon pas lue) ⇒ `numeroDuTampon` rend le titre seul et `offrePasLue`, dit par un toast « Offre pas lue : titre seul, sans N° » (mêmes mots que l'extension, 5 langues), aucune question sur un N° qui ne s'imprime pas.
+**Preuves** : `scripts/audit-tampon-sites.cjs` (42 verts ; 22 rouges sur le code d'avant ; `--mutations` 10/10 rouges) ; banc `scripts/bancs/tampon-sites.cjs` (le vrai `poserBordereau`, PDF inventés, offre lue / pas lue sur les trois sites, `CAPTURES=` ; mutation `pasSu` rouge).
+
+## 28 déc. · Colis à retirer : l'e-mail de chaque preuve (lot mailpreuve)
+
+Julien : « sur les colis à retirer, je veux bien le lien à chaque fois du mail. Tu vois, quand on clique dessus et qu'on
+fait détail, mettre le lien du mail qui a permis de voir que c'était bien ça. Comme ça, si on a un doute, on vérifie. »
+
+**Mesuré dans le code** : une ligne `email_track_*` est réécrite par chaque e-mail du même colis (en route, disponible,
+rappels, retiré) ; elle ne gardait que `emailRecu` = l'e-mail qui l'a écrite EN DERNIER (souvent un rappel), et la ligne
+Vinted « ton achat t'attend » (`ligneArrivee`) n'en gardait aucun. Le détail (comptoir → « Détails », la feuille `qrView`)
+ne montrait aucun e-mail.
+
+**Fait** :
+- serveur (`api/_lib/preuves-email-colis.js`, appelé par `api/email-inbound.js` et `ligneArrivee`) : la ligne garde
+  l'identité (`email_reception_{empreinte du Message-ID}`) de l'e-mail de CHAQUE preuve — `emailArrivee` (le premier
+  « disponible », un rappel ne le remplace pas), `emailCode` (l'e-mail qui écrit le code montré ; un code plus récent ⇒
+  SON e-mail), `emailFin` (retiré / renvoyé). Sans Message-ID ou sans réception : rien n'est posé. Des scalaires de premier
+  niveau ⇒ portés par `meta` (aucune lecture de l'app ne change, jamais `select=data`) ;
+- app (`src/preuvesEmailRetrait.js`) : la feuille du détail a « Preuves », une ligne par e-mail (rôles réunis) et
+  « Voir l'e-mail » qui ouvre CET e-mail dans la lecture de la boîte (`LectureEmailPreuve`, src/BoiteEmails.jsx, route
+  `lire=` filtrée par SON owner, portail + `FermeAuRetour`, ni geste ni « lu ») ; disparu ⇒ « E-mail introuvable » ;
+  ligne d'avant le 28 déc. ⇒ « Dernier e-mail de ce colis » (dit tel quel) ; code lu dans la conversation ⇒ « Lu sur
+  Vinted par l'extension » (jamais l'e-mail d'un autre code) ; la ligne réunie (`fusionLignesMemeSuivi`) prend l'e-mail du
+  code de la moitié qui donne le code.
+- Contrôles : `scripts/audit-mail-preuve.cjs` (exécute la vraie route sur la vie d'un colis), banc
+  `scripts/bancs/colis-mail-preuve.cjs` (390/1512, clair/sombre). Les colis rangés AVANT ce lot n'ont que le dernier e-mail.
+
+## 28 déc. 2026 — Litige et état relu : une seule règle (réunion des lots « litige » et « matrice des états »)
+
+- **Ce qui se contredisait** : le lot litige ne gardait une ligne `harvest_*_litige_*` que si son côté était prouvé (`cote: 'seller'`, écrit par l'extension) ; la matrice des états fabriquait ses lignes sans `cote` (forme d'avant), donc 112 à 130 cellules « litige » tombaient. Le serveur avait deux poses : `ventesAvecLitigesLues` (litige seul, widget) et `ventesEtatRelu` (bilan). **Règle gardée** : une seule pose, `ventesEtatRelu` (litige + état relu de la transaction + « la liste garde son état ») ; `ventesAvecLitigesLues` n'en est que l'entrée commune (app, bilan, widget). La matrice sert la vraie forme (`cote: 'seller'`).
+- **Conversations déjà rangées** (mesuré en lecture seule, comptes groupés) : 9 conversations portent `/issue_details/`, 2 sans objet transaction (le manteau, une vente ; et un ACHAT en 440). `lireLignesLitiges` (src/litigeFil.js) lit les lignes rangées ET ces conversations (filtre côté base sur le lien, scalaires + messages de ces seules conversations, ~50 ms), passe chacune par `litigeDuFil`, puis PROUVE le côté comme l'extension : `user_side` de SA transaction, sinon la vente dans la liste de CE compte ; rien ⇒ « à vérifier » (`aVerifier`), jamais posé sur une vente. Aucune écriture en base.
+- **Achats** : `achatsEtatRelu` (même décision que les ventes) — relu 440 ⇒ « À renvoyer », 430 ⇒ suspendu, ≥ 500 / paiement échoué ⇒ annulé.
+- **Reçu** : une vente en litige ou en retour n'est jamais « finalisée » par une date de versement seule (`finaliseeAuVersement`).
+- Contrôles : `audit-etats-vinted` (Reçu, achats relus, 4 mutations de plus), `audit-litige-vente` L8 (4 mutations de plus), `--prouve` rouges partout.

@@ -41,7 +41,8 @@ const MUTATIONS = {
   'quarantaine sans les adresses dans l’identité': [['api/email-inbound.js', "update(mid + '|' + String(raison || '') + '|' + [...new Set((adresses || []).map((a) => String(a).toLowerCase()))].sort().join(','))", "update(mid + '|' + String(raison || ''))"]],
   'Stripe sans délai': [['api/_lib/stripe.js', ', signal: AbortSignal.timeout(DELAI_STRIPE_MS) });', ' });']],
   'H29 plus gros montant': [['api/email-inbound.js', '      const montantPasLu = !montant;', "      if (!montant) { const all = [...finText.matchAll(/(\\d+[,.]\\d{2})\\s*€/g)].map(x => parseFloat(x[1].replace(',', '.'))).filter(v => v > 0); if (all.length) montant = String(Math.max(...all).toFixed(2)).replace('.', ','); }\n      const montantPasLu = !montant;"]],
-  'H9 départage par taille': [['api/email-inbound.js', '    if (cands.length === 1) return String(cands[0].numero);\n', "    if (cands.length === 1) return String(cands[0].numero);\n    if (cands.length > 1) return String(cands[0].numero);\n"]],
+  // (28 déc., v18-rouges — §5) Le repli par titre est RETIRÉ du serveur : la mutation le remet (une fiche au même titre donne son N°).
+  'H9 repli par titre': [['api/email-inbound.js', "numeroLu = jn.numero; }", "numeroLu = jn.numero; if (!data.numero) { const f = (await fichesVendeur()) || {}; const t = String(data.modele || data.article || '').toLowerCase().trim(); const c = Object.values(f).filter((x) => x && String(x.title || '').toLowerCase().trim() === t); if (c.length === 1) data.numero = String(c[0].numero); } }"]],
 };
 
 if (process.argv.includes('--prouve')) {
@@ -263,7 +264,7 @@ const ligne = (owner, id) => base.find((r) => r.owner === owner && r.id === id);
     dit(!!l2 && !l2.data.montantPasLu, 'H29 une tournure reconnue ⇒ le montant LU, comme avant');
   });
 
-  // ══ (16 nov.) H9 : deux paires au même titre ⇒ aucun N°, même si la taille les « départage » ══
+  // ══ (16 nov.) H9 : deux paires au même titre ⇒ aucun N°, même si la taille les « départage » ; (28 déc.) une seule non plus ══
   await essaie('H9', async () => {
     if (!inbound) return;
     const fiches = { a1: { numero: '41', title: 'Air Max 90 blanche Taille 42', size: '42' }, a2: { numero: '42', title: 'Air Max 90 blanche Taille 42', size: '43' } };
@@ -276,7 +277,9 @@ const ligne = (owner, id) => base.find((r) => r.owner === owner && r.id === id);
     await envoyer({ from: 'Vinted <no-reply@vinted.fr>', to: 'a@vrm.center', subject: 'Bordereau d’envoi pour Air Max 90 blanche Taille 42', messageId: '<h9b@banc>',
       text: 'Bonjour, voici ton bordereau.\nN° de transaction : 700000098\n', html: '', attachments: [] });
     const l2 = ligne(A, 'email_bord_700000098');
-    dit(!!l2 && l2.data.numero === '41', 'H9 un SEUL titre identique ⇒ son N°, comme avant (proposition par titre, jamais une preuve)', l2 ? `numero=${l2.data.numero}` : 'aucune ligne');
+    // (28 déc., v18-rouges — §5) Avant : « un SEUL titre identique ⇒ son N° » (findNumeroByTitle). Ce N° était rangé dans la ligne et tamponné :
+    // un titre n'est pas une identité, il est RETIRÉ. Un bordereau sans N° écrit dans son titre n'en porte aucun.
+    dit(!!l2 && !l2.data.numero, 'H9 même UN SEUL titre identique ⇒ aucun N° (jamais par titre ; l’identité le retrouve)', l2 ? `numero=${l2.data.numero}` : 'aucune ligne');
   });
 
   // ══ P : l'enveloppe décide ══════════════════════════════════════════════

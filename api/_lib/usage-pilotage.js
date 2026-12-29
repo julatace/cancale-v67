@@ -16,9 +16,12 @@
 //     par `vrm_usage_ajouter` (aucune lecture-écriture concurrente) ; 30 lots par heure au plus
 //     (mémoire de la fonction, rien écrit au-delà) ; la base refuse une ligne qui dépasse 16 Ko.
 // LIRE (le PROPRIÉTAIRE de l'installation seul, la même porte que l'Administration) : des AGRÉGATS
-// sur 90 jours, jamais une ligne par vendeur. La conversion favoris → vente se juge par IDENTITÉ :
-// le n° de l'annonce contactée (`itemId` de la file serveur) = le n° de l'annonce d'une transaction
-// de VENTE (état non vide, pas annulée) dont le dernier état est APRÈS le message et dans les 30 jours.
+// sur 90 jours, jamais une ligne par vendeur. La conversion favoris → vente se juge par IDENTITÉ — LA règle
+// de src/favorisVentes.js (28 déc., lot attribution ; avant : la même annonce, n'importe quel acheteur, 30 j) :
+// le n° de l'annonce contactée (`id` de la file serveur « <annonce>:<personne> ») = le n° de l'annonce d'une
+// transaction de VENTE (état non vide, pas annulée), ET l'acheteur lu sur cette transaction = la personne du
+// message, dont le dernier état est APRÈS le message et au plus FV_JOURS (14) jours après. Acheteur pas lu d'un
+// côté ⇒ jamais comptée, nommée à part (`aVerifier`).
 // TROIS ÉTATS (§5) : la valeur lue, ou `null` + sa raison ; « pas su » ne vaut jamais 0.
 // ═══════════════════════════════════════════════════════════════════════════
 import crypto from 'crypto';
@@ -28,11 +31,12 @@ import { proprietaireInstallation } from './signalement.js';
 import { lireTout } from './pilotage.js';
 import { classifyOrderStatus } from './ventes-regle.js';
 import { agregerNotes, ID_SATISFACTION } from '../../src/satisfaction.js';
+import { FV_JOURS } from '../../src/favorisVentes.js';
 import { normaliserUsage, ECRANS, BOUTONS_USAGE, ETAPES, PARCOURS, FONCTIONS, SITE_DES_ECRANS, SITES_USAGE, APPAREILS_USAGE, LANGUES_USAGE, CONSERVATION_JOURS, OCTETS_MAX } from '../../src/usage/regle.js';
 
 export const NEUTRE = '00000000-0000-0000-0000-000000000000';
 export const JOURS_LUS = 90;
-export const FENETRE_VENTE_JOURS = 30;
+export const FENETRE_VENTE_JOURS = FV_JOURS;   // la fenêtre de LA règle (src/favorisVentes.js)
 export const LOTS_PAR_HEURE = 30;
 export const CACHE_MS = 3 * 60 * 1000;
 const JOUR_MS = 864e5;
@@ -170,29 +174,40 @@ export function assemblerUsage(lignes, { maintenant = Date.now(), exclu = '' } =
   };
 }
 
-// La conversion favoris → vente, par IDENTITÉ (n° de l'annonce). `envois` : [{ item, at(ms) }] ;
-// `transactions` : [{ item, t (état), d (date du dernier état), sens }].
+// La conversion favoris → vente, par IDENTITÉ (n° de l'annonce ET n° de la personne). `envois` : [{ item, qui, at(ms) }] ;
+// `transactions` : [{ item, t (état), d (date du dernier état), sens, by (l'acheteur lu) }].
 export function conversionFavoris(envois, transactions, { maintenant = Date.now(), fenetreJours = FENETRE_VENTE_JOURS } = {}) {
-  const premier = new Map();   // une annonce contactée compte une fois, à son PREMIER message
-  for (const e of envois || []) { const item = String((e && e.item) || ''); const at = Number(e && e.at); if (!/^[1-9]\d{0,19}$/.test(item) || !Number.isFinite(at)) continue; if (!premier.has(item) || premier.get(item) > at) premier.set(item, at); }
+  const ID = /^[1-9]\d{0,19}$/;
+  const premier = new Map(), msgs = new Map();   // une annonce contactée compte une fois, à son PREMIER message
+  for (const e of envois || []) {
+    const item = String((e && e.item) || ''); const at = Number(e && e.at); if (!ID.test(item) || !Number.isFinite(at)) continue;
+    if (!premier.has(item) || premier.get(item) > at) premier.set(item, at);
+    (msgs.get(item) || msgs.set(item, []).get(item)).push({ at, qui: ID.test(String((e && e.qui) || '')) ? String(e.qui) : '' });
+  }
   const ventes = new Map();
   for (const t of transactions || []) {
     const item = String((t && t.item) || ''); const titre = String((t && t.t) || '').trim();
     if (!item || !titre || t.sens !== 'seller' || classifyOrderStatus(titre) === 'cancelled') continue;
     const d = Date.parse(String(t.d || '')); if (!Number.isFinite(d)) continue;
-    (ventes.get(item) || ventes.set(item, []).get(item)).push(d);
+    (ventes.get(item) || ventes.set(item, []).get(item)).push({ d, by: ID.test(String((t && t.by) || '')) ? String(t.by) : '' });
   }
+  const F = fenetreJours * JOUR_MS;
   // Le TAUX ne se juge que sur les annonces contactées il y a au moins `fenetreJours` jours (sinon une vente
   // rapide compterait tout de suite et une absence de vente jamais : le taux serait gonflé).
-  let vendues = 0, enAttente = 0, juges = 0, vendusJuges = 0; const delais = [];
+  let vendues = 0, enAttente = 0, juges = 0, vendusJuges = 0, aVerifier = 0; const delais = [];
   for (const [item, at] of premier) {
-    const v = (ventes.get(item) || []).filter((d) => d >= at && d <= at + fenetreJours * JOUR_MS).sort((a, b) => a - b);
-    const mur = maintenant - at >= fenetreJours * JOUR_MS;
+    const M = msgs.get(item) || [];
+    // la vente qui revient à un message : la MÊME personne, après le message, au plus `fenetreJours` jours après.
+    const lien = (ventes.get(item) || []).map((v) => ({ v, m: M.filter((m) => m.qui && v.by && m.qui === v.by && v.d >= m.at && v.d - m.at <= F).sort((x, y) => y.at - x.at)[0] || null }))
+      .filter((x) => x.m).sort((x, y) => x.v.d - y.v.d)[0] || null;
+    const douteuse = !lien && (ventes.get(item) || []).some((v) => M.some((m) => (!m.qui || !v.by) && v.d >= m.at && v.d - m.at <= F));
+    const mur = maintenant - at >= F;
     if (mur) juges++;
-    if (v.length) { vendues++; delais.push((v[0] - at) / JOUR_MS); if (mur) vendusJuges++; } else if (!mur) enAttente++;
+    if (lien) { vendues++; delais.push((lien.v.d - lien.m.at) / JOUR_MS); if (mur) vendusJuges++; }
+    else { if (douteuse) aVerifier++; if (!mur) enAttente++; }
   }
   const n = premier.size;
-  return { annonces: n, messages: (envois || []).length, vendues, enAttente, juges, vendusJuges, taux: juges > 0 ? Math.round((vendusJuges / juges) * 1000) / 10 : null, delaiMedianJours: delais.length ? Math.round(mediane(delais) * 10) / 10 : null, fenetreJours };
+  return { annonces: n, messages: (envois || []).length, vendues, enAttente, juges, vendusJuges, aVerifier, auMoins: aVerifier > 0, taux: juges > 0 ? Math.round((vendusJuges / juges) * 1000) / 10 : null, delaiMedianJours: delais.length ? Math.round(mediane(delais) * 10) / 10 : null, fenetreJours };
 }
 
 // ── LES LECTURES (propriétaire seul) ────────────────────────────────────────
@@ -204,7 +219,7 @@ export function requetesUsage({ depuis, proprio = NEUTRE }) {
     favoris: `app_data?owner=eq.${NEUTRE}&id=like.favoris_file_*&select=id,g:data->groupes`,
   };
 }
-export const requeteVentes = (depuisIso) => `app_data?id=like.harvest_*_txn_*&meta->>status_updated_at=gte.${encodeURIComponent(depuisIso)}&select=owner,item:meta->>item_id,t:meta->>status_title,d:meta->>status_updated_at,sens:data->payload->transaction->>user_side`;
+export const requeteVentes = (depuisIso) => `app_data?id=like.harvest_*_txn_*&meta->>status_updated_at=gte.${encodeURIComponent(depuisIso)}&select=owner,item:meta->>item_id,t:meta->>status_title,d:meta->>status_updated_at,sens:data->payload->transaction->>user_side,by:data->payload->transaction->buyer->>id`;
 
 let memoire = null;
 export function oublierMemoireUsage() { memoire = null; }
@@ -231,7 +246,7 @@ export async function routeUsageAdmin({ utilisateur, env = process.env, fetcher 
   let favoris = null;
   if (Array.isArray(files)) {
     const envois = [];
-    for (const f of files) for (const g of Object.values(objet(f && f.g))) for (const j of (g && Array.isArray(g.jobs) ? g.jobs : [])) if (j && j.etat === 'envoye' && Number(j.envoyeLe) >= debut) envois.push({ item: String(j.itemId || ''), at: Number(j.envoyeLe) });
+    for (const f of files) for (const g of Object.values(objet(f && f.g))) for (const j of (g && Array.isArray(g.jobs) ? g.jobs : [])) if (j && j.etat === 'envoye' && Number(j.envoyeLe) >= debut) { const m = /^(\d{1,20}):(\d{1,20})$/.exec(String(j.id || '')); envois.push({ item: String(j.itemId || (m ? m[1] : '')), qui: m && (!j.itemId || String(j.itemId) === m[1]) ? m[2] : '', at: Number(j.envoyeLe) }); }
     const ventes = envois.length ? await lireTout(env, fetcher, requeteVentes(new Date(debut).toISOString())) : [];
     if (Array.isArray(ventes)) favoris = conversionFavoris(envois, ventes, { maintenant });
     else raisons.favoris = 'base';

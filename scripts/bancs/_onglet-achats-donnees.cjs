@@ -67,7 +67,7 @@ async function fondAchats(opts = {}) {
     permis: opts.permisKops === false ? false : true,
     vrm: (req) => (req.mode !== 'permis' ? null : plan === 'muet' ? { reseau: true } : { status: plan === 'gratuit' ? 403 : 200, body: plan === 'gratuit' ? { ok: false, plan, raison: 'plan' } : { ok: true, plan, quota: null } }) });
   const relus = [];
-  f.ctx.retourSurVinted = async (s) => { relus.push(s && s.tab && s.tab.url); return { ok: true }; };
+  f.ctx.retourSurVinted = async (s, o) => { if (o && o.sonde) return { ok: true, fait: false, code: 'partirait' }; relus.push(s && s.tab && s.tab.url); return { ok: true }; };
   f.ctx.loginVu = async () => '';
   if (typeof f.ctx.carteAchats !== 'function') return { rep: null, relus, f, absente: true };
   const lire = async () => JSON.parse(JSON.stringify(await f.ctx.carteAchats({ from: 'vrm-badge', action: 'carteAchats' }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, frameId: 0 })));

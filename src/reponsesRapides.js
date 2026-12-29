@@ -48,7 +48,7 @@ const RR_MOTS = {
     de: ['grosse', 'passform', 'fallt klein', 'fallt gross', 'fallen klein', 'fallen gross', 'schuhgrosse'],
   },
   envoi: {
-    fr: ['envoi', 'envois', 'tu envoies', 'vous envoyez', 'envoyez vous', 'expedi*', 'livraison', 'delai', 'delais', 'quand tu envoie*', 'sous combien de temps'],
+    fr: ['envoi', 'envois', 'tu envoies', 'vous envoyez', 'envoyez vous', 'expedi*', 'livraison', 'delai', 'delais', 'quand tu envoie*', 'sous combien de temps', 'l envoyez', 'l envoies', 'mondial relay', 'colissimo', 'point relais'],
     en: ['ship', 'shipping', 'ships', 'delivery', 'dispatch*', 'when can you send', 'how long'],
     es: ['envio', 'cuando envias', 'plazo de entrega'],
     it: ['spedi*', 'invio', 'inviare', 'consegna'],

@@ -25,7 +25,7 @@ export const PILOTE_FRAIS_MS = 3 * 60000;        // une présence plus vieille n
 // Un favori sauté parce que la conversation avec CET acheteur existait déjà : « Déjà contacté » (la règle de la 5.554).
 export const RAISONS_DEJA = Object.freeze(['conversation_deja_contactee', 'conversation_existante']);
 // Les états d'une rangée (data-fp-etat) — une pastille chacun, aucune phrase.
-export const ETATS_RANGEE = Object.freeze(['choisir', 'envoye', 'cours', 'attente', 'deja', 'pas', 'verifier', 'indispo']);
+export const ETATS_RANGEE = Object.freeze(['choisir', 'envoye', 'cours', 'attente', 'deja', 'pas', 'verifier', 'indispo', 'exclu']);   // (28 déc.) « exclu » : SA liste d'exclusion
 
 const str = (v) => String(v == null ? '' : v);
 
@@ -51,10 +51,12 @@ function etatJob(j) {
   if (e === 'attente') return 'attente';
   if (e === 'incertain') return 'verifier';
   if ((e === 'ignore' || e === 'refuse') && RAISONS_DEJA.includes(str(j.raison))) return 'deja';
+  if ((e === 'annule' || e === 'ignore') && str(j.raison) === 'exclu') return 'exclu';   // (28 déc.) retiré de la file : membre exclu
   return 'pas';                                   // refusé, sauté, annulé (« Tout arrêter »), vérifié : rien n'est parti
 }
 // L'état d'un favori HORS du lot en cours, d'après l'aperçu (la règle de l'écran Favoris, `etatFavori`).
 function etatApercu(x) {
+  if (x.exclu === true) return 'exclu';   // (28 déc., lot exclus) SA liste d'exclusion (le serveur l'a jugé : numéro ou pseudo)
   if (x.deja) return 'deja';
   if (x.cochable === true && x.envoi === 'a_envoyer') return 'choisir';
   if (x.envoi === 'envoye') return 'deja';
@@ -75,8 +77,21 @@ export function raisonPorte(v) {
   if (r === 'tout-arrete') return 'toutArrete';
   if (r === 'captcha') return 'verification';
   if (r === 'pause') return 'pauseVinted';
+  // (29 déc., revue messages) la vraie raison, courte — jamais « pas connectée » pour un compte restreint ou une session expirée.
+  if (r === 'pas-ouvert') return 'pasOuvert';
+  if (r === 'session') return 'session';
+  if (r === 'compte-restreint' || r === 'compte-restreint-sans-date') return 'restreint';
+  if (r === 'compte-suspendu' || r === 'compte-banni') return 'bloque';
+  if (r === 'page-vinted') return 'pageVinted';
+  if (r === 'passu') return 'passu';
+  if (r === 'nav-plusieurs') return 'deuxExt';
+  if (r === 'nav-vrm' || r === 'nav-autre-vrm') return 'vrm';
+  if (r === 'ici-seulement') return 'ordi';
   return 'connexion';
 }
+
+// L'ordre des rangées : la date du favori, la plus récente d'abord ; à date égale l'ordre reçu ; sans date (0) à la fin. Tri stable.
+export const triFavorisRecents = (l) => (Array.isArray(l) ? l.map((x, i) => [x, i]).sort((p, q) => ((Date.parse((q[0] && q[0].date) || '') || 0) - (Date.parse((p[0] && p[0].date) || '') || 0)) || (p[1] - q[1])).map((p) => p[0]) : []);
 
 // LA VUE de l'écran. `porte` : le verdict de `peutAgir(…, 'favorisPilote', 'file')`. `choix` : Set des ids cochés.
 export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = null, maintenant = Date.now() } = {}) {
@@ -92,7 +107,9 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
   const actif = !!((live && live.actif) || (vue && vue.active === true));
 
   // Les rangées : la liste de l'aperçu (du plus récent au plus ancien), l'état du lot en cours par-dessus.
-  const tous = apercu && Array.isArray(apercu.tous) ? apercu.tous : [];
+  // 5.818 (Julien, 28 déc. : « bien mettre dans l'ordre les messages ») : la MÊME règle que le panneau de l'extension (`triFav`,
+  //    vrm-badge.js) — la date du favori, le plus récent en haut ; à date égale, l'ordre reçu ; sans date, à la fin.
+  const tous = triFavorisRecents(apercu && Array.isArray(apercu.tous) ? apercu.tous : []);
   const lignes = [];
   const vus = new Set();
   for (const x of tous) {
@@ -100,6 +117,8 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
     const id = str(x.id); vus.add(id);
     const j = parNotif.get(id);
     let etat = j ? etatJob(j) : etatApercu(x);
+    // (28 déc., lot exclus) Exclu APRÈS son entrée dans la file : « Exclu », plus « En file » — la file le retire à la réservation.
+    if (x.exclu === true && (etat === 'attente' || etat === 'choisir' || etat === 'pas')) etat = 'exclu';
     if (etat === 'attente' && live && live.actif && live.cours && live.cours === id) etat = 'cours';
     const heure = j && etat === 'envoye' ? Number(j.envoyeLe || j.traiteLe) || null : null;
     // (7 déc., tableaux-de-bord) `recu` : la date du favori LUE dans l'aperçu (`date`), sinon null — jamais devinée.
@@ -133,7 +152,7 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
     else if (prochain > maintenant) { etat = 'prochain'; jusqua = prochain; }
     else etat = 'attente';
   } else if (total) {
-    etat = (live && live.fin === 'arret') || jobsLot.some((j) => j.etat === 'annule') ? 'arrete' : 'fini';
+    etat = (live && live.fin === 'arret') || jobsLot.some((j) => j.etat === 'annule' && str(j.raison) !== 'exclu') ? 'arrete' : 'fini';   // (29 déc.) un membre exclu en route n'« arrête » pas l'envoi
   }
 
   const ok = !!(porte && porte.ok);

@@ -60,7 +60,9 @@ export function caseLibreSuivante(meubles, depuis, nArticlesDe) {
 // n'est relié ni deviné : c'est SON toucher qui cherche l'autre N°. `existe(cleNum)` dit si un article du stock porte ce N°.
 // Rend le N° voisin à montrer (« B7 », « 7 ») ou null.
 export function numeroVoisin(q, existe) {
-  const t = String(q == null ? '' : q).trim().toUpperCase().replace(/^(?:NUMERO|NUM|NO|N°|N|#)\.?\s*(?=[A-Z]*\d)/, '').replace(/[\s\-_.]/g, '');
+  const t0 = String(q == null ? '' : q).trim().toUpperCase();
+  // (29 déc., revue stock) « N12 » peut être une vraie série : tel quel s'il existe ; « N », « NO », « NUM » ne s'ôtent que devant un chiffre.
+  const t = (typeof existe === 'function' && existe(t0.replace(/[\s\-_.]/g, '')) ? t0 : t0.replace(/^(?:NUMERO|N°|#)\.?\s*(?=[A-Z]*\d)/, '').replace(/^(?:NUM|NO|N)\.?\s*(?=\d)/, '')).replace(/[\s\-_.]/g, '');
   const m = /^([A-Z]*)(\d+)$/.exec(t); if (!m || typeof existe !== 'function') return null;
   const chiffres = String(parseInt(m[2], 10));
   const autre = m[1] ? chiffres : 'B' + chiffres;
