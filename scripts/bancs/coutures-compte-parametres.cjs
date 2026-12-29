@@ -334,7 +334,7 @@ async function main() {
             const bouge = !pareil(av, ap) || fenetres.length > nf;
             dit(bouge, `C ${T} · ${c} › ${r.id} ouvre quelque chose`, bouge ? '' : `rien n'a changé : ${JSON.stringify(ap)}`);
             if (!bouge) await shot(pg, `${vp.width}-${theme}-KO-${c}-${String(r.id).replace(/[^a-z0-9-]/gi, '_').slice(0, 40)}`);
-            const site = /data-reglages-site-lien="([a-z]+)"/.exec(r.sel);
+            const site = /^reglages-(vinted|ebay|leboncoin|vestiaire)$/.exec(String(r.id)) || /data-reglages-site-lien="([a-z]+)"/.exec(r.sel);
             if (site) dit(ap.cat === 'site-' + site[1], `C ${T} · ${c} › Réglages ${site[1]} ouvre les réglages de CE site`, `ouverte=${ap.cat}`);
             if (ap.espace && !(site && ap.espace === site[1])) dit(false, `C ${T} · ${c} › ${r.id} n'atterrit dans l'espace d'aucun autre site`, `espace=${ap.espace}`);
           });
