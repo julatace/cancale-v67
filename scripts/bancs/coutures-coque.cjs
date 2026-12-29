@@ -217,7 +217,9 @@ async function barres(nav, b0, erreursTout) {
   const h2 = await pose(pg);
   dit(!h2.barreEsp && h2.ecran === 'journee', `H2 retour encore : Ma journée, niveau 1`, h2);
   // P : le « + » et la loupe.
-  for (const [cle, sel] of [['plus', '[data-n-tete-nouveau], [data-nav-plus]'], ['loupe', '[data-n-loupe], [data-tete-loupe], [data-recherche-ouvrir]']]) {
+  for (const [cle, sel] of [['plus', '[data-n-tete-nouveau], [data-nav-plus]'], ['loupe', '[data-n-tete-loupe], [data-recherche-loupe]']]) {
+    // La loupe de la tête est celle de Ventes (les autres écrans ont la leur dans la page) : jugée dans Vinted · Ventes.
+    if (cle === 'loupe') { await pg.click('[data-n-onglets] [data-n-onglet="vinted"]', { timeout: 4000 }).catch(() => {}); await pose(pg); await pg.click('[data-n-onglets] [data-n-onglet="ventes"]', { timeout: 4000 }).catch(() => {}); }
     const avant = await pose(pg);
     const l = pg.locator(sel).filter({ visible: true }).first();
     const n = await l.count();
@@ -236,10 +238,13 @@ async function barres(nav, b0, erreursTout) {
 
 // ── D : liens profonds ──
 const LIENS = [
-  { url: '/?tab=ventes&site=ebay', esp: 'ebay', ecran: 'plat_ebay' },
-  { url: '/?tab=plat_ebay&section=offres', esp: 'ebay', ecran: 'plat_ebay', onglet: 'offres' },
-  { url: '/?tab=plat_ebay&section=agent', esp: 'ebay', ecran: 'plat_ebay', onglet: 'retours' },
+  { url: '/?tab=ventes&site=ebay', esp: 'ebay', ecran: 'ventes', onglet: 'commandes' },
+  { url: '/?tab=plat_ebay&section=offres', esp: 'ebay', ecran: 'ventes', onglet: 'offres' },
+  { url: '/?tab=plat_ebay&section=agent', esp: 'ebay', ecran: 'ventes', onglet: 'retours' },
   { url: '/?tab=espace_ebay', esp: 'ebay' },
+  // Les liens écrits par les notifications du serveur (api/_lib/*) : le rappel de l'agent eBay, une enchère eBay qui finit.
+  { url: '/?tab=ebay_agent', esp: 'ebay', ecran: 'ventes', onglet: 'retours' },
+  { url: '/?tab=plat_ebay&section=annonces', esp: 'ebay', ecran: 'annonces', onglet: 'annonces' },
   { url: '/?tab=espace_vinted', esp: 'vinted' },
   { url: '/?tab=ventes&site=vinted', esp: 'vinted', ecran: 'ventes', onglet: 'ventes' },
   { url: '/?tab=messages&site=vinted', esp: 'vinted', ecran: 'messages', onglet: 'messages' },
@@ -250,6 +255,14 @@ const LIENS = [
   { url: '/?tab=garage', esp: '', ecran: 'garage' },
 ];
 async function liens(nav, b0, erreursTout) {
+  // Le lien que le SERVEUR écrit dans la notification d'une enchère eBay qui finit (la règle EXÉCUTÉE, jamais recopiée) : l'espace eBay.
+  try {
+    const { pathToFileURL } = require('url');
+    const m = await import(pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'ebay-gerer.js')).href);
+    const u = m.notifEnchere({ titre: 'Article', minutes: 5, encheres: 1, itemId: '1' }).url;
+    if (!LIENS.some((l) => l.url === u)) LIENS.push({ url: u, esp: 'ebay', source: 'notifEnchere' });
+    dit(!/[?&]tab=ebay(&|$)/.test(u), `D0 la notification d'enchère eBay mène dans l'espace eBay (${u})`, u);
+  } catch (e) { dit(false, 'D0 la notification d’enchère eBay se lit', String(e && e.message || e)); }
   for (const W of [390, 1512]) {
     const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: W === 390, b: profil(b0), url: '/?tab=journee' });
     await pret(pg);
@@ -282,7 +295,7 @@ async function notifs(nav, b0, erreursTout) {
       await pg.locator(sel).first().click({ timeout: 4000 }).catch(() => {}); await pret(pg);
       const s = await pose(pg);
       const esp = W === 390 ? s.barreEsp || '' : (s.latActSite.length === 1 ? s.latActSite[0].split(':')[0] : (s.espaceLat || ''));
-      dit(s.ecran === 'plat_ebay' && esp === 'ebay', `N1 [${W}] la vente eBay du centre ouvre eBay (écran et espace)`, s);
+      dit(s.ecran === 'ventes' && esp === 'ebay', `N1 [${W}] la vente eBay du centre ouvre eBay (écran et espace)`, s);
     }
     erreursTout.push(...erreurs.map((x) => `[${W}] ` + x));
     await ctx.close();

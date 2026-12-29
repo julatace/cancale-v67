@@ -608,7 +608,9 @@ export function plancherPassage(lv, it, ref, maintenant) {
   return pl && Number.isInteger(pl.c) ? pl.c : null;
 }
 // La notification d'une enchère qui finit (la langue du vendeur n'est pas lue ici : le titre de SON annonce, et des nombres).
-export const notifEnchere = (n) => ({ cat: 'action', title: (n.titre || 'eBay').slice(0, 60), body: n.encheres == null ? `eBay · fin dans ${n.minutes} min` : `eBay · fin dans ${n.minutes} min · ${n.encheres} ${n.encheres > 1 ? 'enchères' : 'enchère'}`, tag: 'ebay-enchere-' + n.itemId, url: '/?tab=ebay' });
+// (29 déc., coutures-coque) Touchée, elle ouvre l'espace eBay sur SES annonces (avant : `?tab=ebay`, l'ancienne page « tout eBay »
+// posée au niveau 1, hors de l'espace eBay).
+export const notifEnchere = (n) => ({ cat: 'action', title: (n.titre || 'eBay').slice(0, 60), body: n.encheres == null ? `eBay · fin dans ${n.minutes} min` : `eBay · fin dans ${n.minutes} min · ${n.encheres} ${n.encheres > 1 ? 'enchères' : 'enchère'}`, tag: 'ebay-enchere-' + n.itemId, url: '/?tab=plat_ebay&section=annonces' });
 
 // Les outils du passage, bâtis sur les dépendances de bas niveau (le marché courant est posé par `avecMarche`).
 function outilsServeur(d, horloge) {
