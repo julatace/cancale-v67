@@ -156,6 +156,12 @@ const tranche = (src, debut, fin) => { const a = src.indexOf(debut); const b = a
   dit(AR.montantAchat(captes[0], { ventilation: v }).montant === 46.99 && AR.montantAchat(captes[0], {}).montant === 40 && AR.montantAchat(captes[0], { liees: [{ buyPrice: '38' }] }).montant === 38
     && AR.montantAchat(captes[0], { ventilation: v, liees: [{ buyPrice: '38' }] }).montant === 46.99 && AR.montantAchat(captes[0], { liees: [{ buyPrice: '38', buyGros: { id: 'g1' } }] }).montant === 40,
     'A3 le coût : reçu juste > prix saisi relié > article seul ; un prix d’achat en gros n’est jamais un « saisi »');
+  // (29 déc., revue achats) un LOT relié en partie : la somme des saisies n'est pas le coût de l'achat.
+  { const lot = { transaction_id: 91000099, title: 'Lot 4 paires', price: { amount: '100.00', currency_code: 'EUR' }, status: '' };
+    const p2 = AR.montantAchat(lot, { liees: [{ buyPrice: '25' }, { buyPrice: '25' }] }), p4 = AR.montantAchat(lot, { liees: [{ buyPrice: '25' }, { buyPrice: '25' }, { buyPrice: '30' }, { buyPrice: '30' }] });
+    const sansN = AR.montantAchat({ ...lot, title: 'Lot sneakers' }, { liees: [{ buyPrice: '25' }] }), nb = AR.montantAchat({ ...lot, title: 'Nike' }, { liees: [{ buyPrice: '25' }], nombre: 3 });
+    dit(p2.montant === 100 && p2.source === 'article' && p2.saisi === 50 && p4.montant === 110 && p4.source === 'saisi' && sansN.montant === 100 && nb.montant === 100,
+      'A3b un lot relié en partie (2 sur 4) : l’article, pas la somme partielle ; relié en entier : les saisies', { p2, p4, sansN, nb }); }
   dit(AR.coutAchatRetenu({ ...captes[0], status: 'Remboursement effectué' }, { ventilation: v }) === 0 && AR.coutAchatRetenu({ ...captes[0], _rembPartiel: { montant: 10 } }, { ventilation: v }) === 36.99
     && AR.coutAchatRetenu({ transaction_id: 9, price: null, status: '' }, {}) === null, 'A4 remboursé = 0, partiel = le reste du reçu, prix pas lu = null (jamais 0)');
   // Le registre et « Dépensé » donnent le MÊME total sur la même population.
@@ -175,6 +181,10 @@ const tranche = (src, debut, fin) => { const a = src.indexOf(debut); const b = a
   const brut = (COMPTAB.match(/coutAchatNet\(o,\s*(?:montantCommandeLu|montantCommande|M)\)/g) || []);
   dit(/const depS = lu \? sommeConnue\(mois, coutAchatLu\)/.test(COMPTAB) && /sommeConnue\(vrais, coutAchatLu\)/.test(COMPTAB) && /sommeConnue\(moisV, coutAchatLu\)/.test(COMPTAB) && !brut.length,
     'A8 « Dépensé » (carte, case, vitrine) et les achats publiés jour par jour comptent le coût du registre', brut.join(' | '));
+  // (29 déc., revue achats) le coût relit les fiches de l'ÉCRAN (un lien, un prix saisi pendant la session comptent tout de suite).
+  { const i = COMPTAB.indexOf('const coutAchatLu = useMemo('), b = i >= 0 ? COMPTAB.slice(i, COMPTAB.indexOf('const entreeAvecPaye', i)) : '';
+    dit((b.match(/const fiches = numeros \|\| \{\};/g) || []).length === 2 && (b.match(/\}, \[indexRecusAchat, numeros\]\);/g) || []).length === 2 && !/load\('vinted_annonce_numeros'/.test(b),
+      'A9 le coût d’un achat suit les fiches de l’écran (pas une copie du chargement)'); }
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);

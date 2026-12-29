@@ -40,13 +40,15 @@ export const prixAchatSaisi = (v) => {
 // (26 déc., lot ro-relier — Julien : « figé dans le temps ») `entree` : la fiche ou la ligne de vente visée. Déjà reliée à un achat ⇒
 // SON prix remplace celui du lien et le LIEN RESTE (corriger un prix n'est pas délier) ; « Délier » est un geste à part.
 const dejaReliee = (e) => !!(e && typeof e === 'object' && e.buyFromId != null && String(e.buyFromId).trim() !== '');
-export const effacerPrixSaisi = (entree) => (dejaReliee(entree) ? { buyPrice: '' } : { buyPrice: '', buyFromId: null, buyFrom: null });
+// (29 déc., revue achats) Un prix TAPÉ n'est jamais « repris du reçu » : sa provenance (`buyPriceSource`, `buyPriceRecuTx`) part.
+const SANS_PROVENANCE = { buyPriceSource: null, buyPriceRecuTx: null };
+export const effacerPrixSaisi = (entree) => (dejaReliee(entree) ? { buyPrice: '', ...SANS_PROVENANCE } : { buyPrice: '', buyFromId: null, buyFrom: null, ...SANS_PROVENANCE });
 export function ecriturePrixSaisi(v, entree = null) {
   const p = prixAchatSaisi(v);
   if (p === undefined) return { etat: 'vide', patch: null };
   if (p === null) return { etat: 'illisible', patch: null };
-  if (dejaReliee(entree)) return { etat: 'ok', patch: { buyPrice: p } };
-  return { etat: 'ok', patch: { buyPrice: p, buyFromId: null, buyFrom: null } };
+  if (dejaReliee(entree)) return { etat: 'ok', patch: { buyPrice: p, ...SANS_PROVENANCE } };
+  return { etat: 'ok', patch: { buyPrice: p, buyFromId: null, buyFrom: null, ...SANS_PROVENANCE } };
 }
 
 // La phrase quand le montant est illisible (la même partout).

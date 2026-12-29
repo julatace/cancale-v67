@@ -58,27 +58,27 @@ export default function CalculetteAchat({ onClose, Feuille, contexte = {}, embal
         ) : null}
       </div>
       <section className={'vrm-calc-res' + (perte ? ' is-perte' : '')} aria-live="polite" data-calc-resultat="">
-        {r.etat === 'vide' ? <p className="vrm-calc-attente">Tape les deux prix.</p>
-          : r.etat === 'illisible' ? <p className="vrm-calc-attente" data-calc-illisible="">Un montant ne se lit pas : par exemple 12,50.</p>
+        {r.etat === 'vide' ? <p className="vrm-calc-attente">{tr('ra29.calc.vide')}</p>
+          : r.etat === 'illisible' ? <p className="vrm-calc-attente" data-calc-illisible="">{tr('ra29.calc.illisible')}</p>
           : (
             <>
-              <div className="vrm-calc-tete">{perte ? 'Tu perds' : 'Tu gagnes'}</div>
+              <div className="vrm-calc-tete">{perte ? tr('ra29.calc.perds') : tr('ra29.calc.gagnes')}</div>
               <div className="vrm-calc-montant">
-                {r.borne === 'au-plus' ? <span className="vrm-calc-borne" data-calc-au-plus="">au plus </span> : r.borne === 'environ' ? <span className="vrm-calc-borne" data-calc-environ="">environ </span> : null}
+                {r.borne === 'au-plus' ? <span className="vrm-calc-borne" data-calc-au-plus="">{tr('ra29.calc.auPlus')}{' '}</span> : r.borne === 'environ' ? <span className="vrm-calc-borne" data-calc-environ="">{tr('ra29.calc.environ')}{' '}</span> : null}
                 <b>{eurosCalc(Math.abs(r.benefice))}</b>
               </div>
               <BarreCoutVente c={r.cascade}/>
               <dl className="vrm-calc-lignes">
-                <div><dt><PointCout cle="achat"/>Achat</dt><dd>{eurosCalc(-r.cascade.achat)}</dd></div>
-                <div data-calc-frais={r.frais.etat}><dt><PointCout cle="frais"/>Frais {site === 'vinted' ? 'Vinted' : site === 'ebay' ? 'eBay' : site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'}</dt>
+                <div><dt><PointCout cle="achat"/>{tr('ra29.calc.achat')}</dt><dd>{eurosCalc(-r.cascade.achat)}</dd></div>
+                <div data-calc-frais={r.frais.etat}><dt><PointCout cle="frais"/>{tr('ra29.calc.frais', { site: site === 'vinted' ? 'Vinted' : site === 'ebay' ? 'eBay' : site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire' })}</dt>
                   <dd>{r.frais.etat === 'pasLu' ? '—' : eurosCalc(-(r.cascade.frais || 0))}<small>{r.frais.phrase}</small></dd></div>
-                <div data-calc-emb={r.cascade.emballage == null ? 'vide' : String(r.cascade.emballage)}><dt><PointCout cle="emballage"/>Emballage</dt>
-                  <dd>{r.cascade.emballage == null ? '—' : eurosCalc(-r.cascade.emballage)}{r.cascade.emballage == null ? <small>pas compté</small> : null}</dd></div>
+                <div data-calc-emb={r.cascade.emballage == null ? 'vide' : String(r.cascade.emballage)}><dt><PointCout cle="emballage"/>{tr('ra29.calc.emballage')}</dt>
+                  <dd>{r.cascade.emballage == null ? '—' : eurosCalc(-r.cascade.emballage)}{r.cascade.emballage == null ? <small>{tr('ra29.calc.pasCompte')}</small> : null}</dd></div>
               </dl>
             </>
           )}
       </section>
-      <p className="vrm-calc-note">Rien n’est enregistré.</p>
+      <p className="vrm-calc-note">{tr('ra29.calc.rien')}</p>
     </div>
   );
   if (!Feuille) return corps;

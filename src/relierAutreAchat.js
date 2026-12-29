@@ -60,12 +60,31 @@ export function quiDetient(detenteurs, t) {
 export function texteDejaRelieTr(detenteurs, t) { return t('relierTout.dejaRelieA', { qui: quiDetient(detenteurs, t) }); }
 
 // L'écriture qui délie UNE entrée (fiche ou vente). null si elle n'est reliée à rien.
+// (29 déc., revue achats) Le prix posé SEUL depuis le REÇU de CET achat (`buyPriceSource: 'recu'`, src/prixAchatRecu.js : port
+// et frais compris, donc ≠ `buyFrom.price`) est aussi un prix du lien : il part avec lui, sa provenance aussi.
+const prixDuRecuDe = (e) => !!e && e.buyPriceSource === 'recu' && String(e.buyPriceRecuTx == null ? '' : e.buyPriceRecuTx) === String(e.buyFromId);
 export function patchDelier(entree) {
   if (!entree || entree.buyFromId == null || String(entree.buyFromId) === '') return null;
   const pose = nombre(entree.buyFrom && entree.buyFrom.price);
   const prix = nombre(entree.buyPrice);
-  const prixDuLien = prix == null || (pose != null && Math.abs(prix - pose) < 0.005);
-  return { buyFromId: null, buyFrom: null, ...(prixDuLien ? { buyPrice: '' } : {}) };
+  const prixDuLien = prix == null || (pose != null && Math.abs(prix - pose) < 0.005) || prixDuRecuDe(entree);
+  return { buyFromId: null, buyFrom: null, ...(prixDuLien ? { buyPrice: '', ...(entree.buyPriceSource != null || entree.buyPriceRecuTx != null ? { buyPriceSource: null, buyPriceRecuTx: null } : {}) } : {}) };
+}
+// Ce que « Annuler » remet après un « Délier » (le prix, le lien ET la provenance du prix).
+export function avantDelier(e) {
+  const x = e || {};
+  return { buyPrice: x.buyPrice, buyFromId: x.buyFromId, buyFrom: x.buyFrom, buyPriceSource: x.buyPriceSource, buyPriceRecuTx: x.buyPriceRecuTx };
+}
+// Le prix de SON N° (`vinted_buyprice_by_num`) qui part avec le lien : seulement s'il est exactement le prix posé par ce lien
+// (l'article seul, ou le reçu de CET achat) — un prix tapé par lui reste. null : rien à retirer.
+export function opPrixParNumDelier(e, buyByNum, cle = (v) => String(v == null ? '' : v).trim()) {
+  if (!e || !buyByNum || typeof buyByNum !== 'object') return null;
+  const patch = patchDelier(e); if (!patch || patch.buyPrice !== '') return null;
+  const k = cle(e.numero); if (!k) return null;
+  const k0 = Object.keys(buyByNum).find((n) => cle(n) === k); if (k0 == null) return null;
+  const lu = nombre(buyByNum[k0]);
+  const poses = [nombre(e.buyFrom && e.buyFrom.price), prixDuRecuDe(e) || nombre(e.buyFrom && e.buyFrom.price) == null ? nombre(e.buyPrice) : null].filter((v) => v != null);
+  return lu != null && poses.some((v) => Math.abs(lu - v) < 0.005) ? { k: 'vinted_buyprice_by_num', type: 'cle', id: k0, apres: undefined, avant: buyByNum[k0] } : null;
 }
 
 // Relier ICI l'achat `achat` déjà porté ailleurs : les écritures qui le délient
