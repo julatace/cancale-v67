@@ -275,7 +275,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const ui = lire('vrm-ui.js'), acc = lire('vrm-accueil.js'), vos = lire('vrm-offre-site.js'), badge = lire('vrm-badge.js');
     // Seule exception : la carte « Autoriser eBay ? » (clés `ae_`, autoriser.html), ouverte par l'APP sur un geste eBay qu'il a lancé.
     // (26 déc.) et ce que l'offre Elite ajoute (Vinted et eBay ensemble), dit sur les cartes d'offres : `of8_n_ordi`, `up_b_sites`.
-    const uiSansAe = ui.split('\n').filter((l) => !/^\s*(?:ae_[a-z_]+|of8_n_ordi|up_b_sites):/.test(l)).join('\n');
+    // (28 déc., 5.818, Julien : « pourquoi j'ai pas eBay ? ») et la rangée eBay de « Retirée partout » (`rp_ebay_note`) : SON réglage
+    //    lu et dit, sans interrupteur (il se règle dans VRM → eBay) — gardée par audit-retirer-sites-ouverts.
+    const uiSansAe = ui.split('\n').filter((l) => !/^\s*(?:ae_[a-z_]+|of8_n_ordi|up_b_sites|rp_ebay_note):/.test(l)).join('\n');
     const fautifs = [...valeurs(uiSansAe), ...valeurs(acc), ...valeurs(vos)].filter((x) => /ebay/i.test(x));
     dit(fautifs.length === 0, 'G1 aucun texte du panneau, de l’accueil ni de la ligne d’offre ne parle d’eBay (sauf les cartes d’offres)', fautifs.slice(0, 5).join(' | '));
     let man = {}; try { man = JSON.parse(lire('manifest.json')); } catch (_) {}
@@ -283,7 +285,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const surEbay = (man.content_scripts || []).filter((c) => (c.matches || []).some((m) => /ebay/i.test(m))).flatMap((c) => c.js || []);
     dit(!surEbay.includes('vrm-badge.js') && !surEbay.includes('vrm-offre-site.js') && !surEbay.includes('vrm-capte.js') && !surEbay.includes('vrm-accueil.js'), 'G3 sur eBay : ni carte, ni accueil, ni ligne d’offre, ni robot', surEbay.join(', '));
     dit(!/data-ac-ebay|tab=plat_ebay/.test(acc), 'G4 l’accueil n’a plus de ligne eBay');
-    dit(!/'of_site_ebay'|'rp_ebay_note'|'pp_dit_ebay'|'bm_ebay_jamais'|\['vinted', 'vestiaire', 'leboncoin', 'ebay'\]/.test(badge), 'G5 le panneau ne dessine plus aucune ligne eBay (comptes, retraits, prix)');
+    // (28 déc.) seule la rangée eBay de « Retirée partout » est permise : SON réglage lu, une pastille d'état, jamais un interrupteur.
+    const badgeSansRp = badge.replace("ebay: () => ligneSite('ebay', 'rp_ebay_note', pastilleEtat(rg.ebay === true ? true : rg.ebay === false ? false : null))", '');
+    dit(!/'of_site_ebay'|'rp_ebay_note'|'pp_dit_ebay'|'bm_ebay_jamais'|\['vinted', 'vestiaire', 'leboncoin', 'ebay'\]|bascule\('ebay'\)/.test(badgeSansRp), 'G5 le panneau ne dessine plus aucune ligne eBay (comptes, prix) ; « Retirée partout » : l’état eBay lu, sans interrupteur');
     dit(/if \(\/\(\^\|\\\.\)ebay\\\.\/\.test\(location\.hostname\)\) return;/.test(vos), 'G6 la ligne d’offre se tait sur eBay');
   }
   // ── H. L'AUTORISATION eBay, À LA DEMANDE (optional_host_permissions) ─────────────────────────────────────────────
