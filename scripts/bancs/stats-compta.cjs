@@ -131,16 +131,22 @@ const ouvrir = async (b, vp, tab, opts = {}) => {
     if (opts.txnKO && /_txn_/.test(u) && /country_code/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
     const forme = (r) => {
-      if (/^[a-z]+:data->/i.test(sel)) {
+      // (28 déc., v18-defauts) Une projection MÊLÉE (`id,items:data->payload->items`, la lecture des annonces depuis le 17 déc.) est servie
+      // projetée elle aussi : avant, seule une projection qui COMMENÇAIT par `alias:data->` l'était — la ligne entière revenait, sans
+      // `items`, et le temps de vente (date de mise en ligne de l'annonce reliée) tombait à « 0 vente datée » (§6.3 : la vraie forme).
+      if (/(^|,)[a-z_]+:data->/i.test(sel)) {
         const o = {};
         // (6 nov.) chemin JSON lu comme PostgREST (getPath : `->>` = texte, absent ⇒ null) ; `alias:data->>x` était lu comme la clé « >x », toujours absente (§6.3).
-        for (const champ of sel.split(',')) { const m = /^([a-z_]+):(data->.+)$/i.exec(champ); if (!m) continue; o[m[1]] = getPath(r, m[2]); }
+        for (const champ of sel.split(',')) { if (champ === 'id') { o.id = r.id; continue; } const m = /^([a-z_]+):(data->.+)$/i.exec(champ); if (!m) continue; o[m[1]] = getPath(r, m[2]); }
         return o;
       }
       return { ...r, updated_at: maintenant.toISOString(), cap: r.data.capturedAt };
     };
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq) return j(L.filter((r) => r.id === eq[1]).map(forme));
+    // (28 déc., v18-defauts) `id=in.(…)` : la lecture des annonces par leur copie (src/App.jsx `lireItemsDressings`) — servie comme PostgREST.
+    const dans = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (dans) { const ids = dans[1].split(','); return j(L.filter((r) => ids.includes(r.id)).map(forme)); }
     const lk = /id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(L.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
@@ -163,6 +169,10 @@ const ouvrir = async (b, vp, tab, opts = {}) => {
       await essaie(`stats ${vp.width}`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, vp, 'dashboard');
         // 26 oct. : le détail de « Ce qui se vend » est replié (Tailles, modèles et délais) : on l'ouvre comme lui.
+        // (28 déc., v18-defauts) Statistiques monte ses cartes en plusieurs fois (les graphiques d'abord, « Répartition des ventes » en
+        // bas de la liste, ~10 000 px plus bas au téléphone) : le banc attend que la carte soit là avant de l'ouvrir, comme le cas
+        // « pays illisible » ci-dessous — avant, il touchait un repli pas encore monté et jugeait une carte « absente ».
+        await pg.waitForSelector('.vrm-stats-analyses details', { timeout: 30000 }).catch(() => {});
         await pg.evaluate(() => { const d = [...document.querySelectorAll('.vrm-stats-analyses details')][0]; if (d && !d.open) d.querySelector('summary').click(); });
         await pg.waitForSelector('[data-stats-carte="repartitions"][data-repart-etat="lu"]', { timeout: 15000 }).catch(() => {});
         await pg.waitForFunction(() => { const e = document.querySelector('[data-repart-delai-n]'); return e && e.getAttribute('data-repart-delai-n') !== ''; }, null, { timeout: 8000 }).catch(() => {});

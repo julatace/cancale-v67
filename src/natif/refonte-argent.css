@@ -292,7 +292,8 @@
   .vrm-main .argan-duo-case span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .argan-geste { margin: 10px 0 0 !important; }
   .vrm-main .argan-pourquoi { margin: 8px 0 0 !important; border-top: 1px solid var(--ro-filet) !important; padding: 0 !important; }
-  .vrm-main .argan-pourquoi > summary { min-height: 36px !important; height: 36px !important; }
+  /* (28 déc., v18-defauts) « Pourquoi ? » se vise sur 44 px (banc argent-analyses A6) ; il garde sa place de 36 (marges de −4) : rien ne bouge. */
+  .vrm-main .argan-pourquoi > summary { min-height: 44px !important; height: 44px !important; margin-block: -4px !important; }
   .vrm-main .argan-cols .argan-col-piste i { background: color-mix(in srgb, var(--ro-t) 30%, var(--ro-page)) !important; border-radius: 3px 3px 0 0 !important; }
   .vrm-main .argan-cols .argan-col[data-vide] .argan-col-piste i { background: var(--ro-filet) !important; border: 0 !important; height: 2px !important; align-self: end !important; margin-top: auto !important; }
   .vrm-main .argan-cols .argan-col[aria-pressed="true"]:not([data-vide]) .argan-col-piste i { background: var(--ro-t) !important; }
@@ -974,6 +975,16 @@
   @media (hover: hover) and (pointer: fine) {
     .vrm-main :is(.n-v4-ind-seg-c, .n-st2-choix-c, .argan-axe) { height: 30px !important; min-height: 30px !important; }
     .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { height: 38px !important; min-height: 38px !important; }
+    /* (28 déc., v18-defauts — banc argent-analyses A6) Argent › Analyses à la souris : chaque cible se vise sur 44 px, son DESSIN reste celui
+       de ses voisins (30 px pour « Ce mois · Cette année · Tout », 36 px pour la touche du geste) : la boîte touchable déborde de 7 (ou 4) px
+       de chaque côté par des marges négatives (sa place ne change pas), le fond et le cadre sont dessinés par un ::before à la taille d'avant. */
+    .vrm-main:not(#ro-an) [data-espace="argent"] .argan-periodes > .argan-periode { height: 44px !important; min-height: 44px !important; margin-block: -7px !important; position: relative !important; z-index: 0 !important; background: transparent !important; }
+    .vrm-main:not(#ro-an) [data-espace="argent"] .argan-periodes > .argan-periode::before { content: "" !important; position: absolute !important; inset: 7px 0 !important; border-radius: 6px !important; background: transparent; z-index: -1 !important; pointer-events: none !important; }
+    .vrm-main:not(#ro-an) [data-espace="argent"] .argan-periodes > .argan-periode[aria-checked="true"]::before { background: var(--ro-3) !important; }
+    .vrm-main:not(#ro-an) .argan-geste.sb-touche { height: 44px !important; min-height: 44px !important; margin-top: 6px !important; margin-bottom: -4px !important; border-color: transparent !important; background: transparent !important; position: relative !important; z-index: 0 !important; }
+    .vrm-main:not(#ro-an) .argan-vide > .argan-geste.sb-touche { margin-block: -4px !important; }
+    .vrm-main:not(#ro-an) .argan-geste.sb-touche::before { content: "" !important; position: absolute !important; inset: 3px -1px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent; z-index: -1 !important; pointer-events: none !important; }
+    .vrm-main:not(#ro-an) .argan-geste.sb-touche:hover::before { background: var(--ro-2) !important; }
     .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, .vrm-stats-sous-nav > .vrm-seg-cadre .vrm-seg-btn, [data-fac-zones] .vrm-seg-btn) { height: 30px !important; min-height: 30px !important; }
     /* « Exporter pour le comptable » : 32 px à la souris (banc achats-export). */
     .vrm-main [data-espace="argent"] [data-export-comptable] :is(.n-segmente-choix, .vrm-seg-btn) { height: 32px !important; min-height: 32px !important; }
