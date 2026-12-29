@@ -331,7 +331,11 @@ function juger({ W, sombre, onglet }) {
           const ri = ics.map(dessin);
           // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») Un onglet de la barre du bas porte, en DERNIER
           // à droite, le rond qui ouvre le Menu (`data-v4-rond="grille"`) : 3 ronds au plus (les 2 de la maquette + le Menu).
-          if (!dessous && !bandeau && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          // (29 déc., revue coque) « Toutes les ventes » (deux sites ou plus) n'est à aucune place de la barre : son rond de RETOUR mène au
+          // Menu (`data-v4-hors-place`) — la grille n'y est pas (deux portes vers le même Menu), 3 ronds au plus comme ailleurs.
+          const horsPlace = !!barre.querySelector('[data-v4-hors-place]');
+          if (horsPlace && ics.some((b) => b.matches('[data-v4-rond="grille"]'))) out.geo.push('hors place : la grille du Menu en double du rond de retour');
+          if (!dessous && !bandeau && !horsPlace && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
           if (bandeau && ics.some((b) => b.matches('[data-v4-rond="grille"], [data-v4-rond="menu"]'))) out.geo.push('espace : un rond Menu en double du « ⋯ » de la tête');
           if (ri.length > (dessous ? 2 : 3)) out.geo.push(`${ri.length} ronds (${dessous ? 2 : 3} au plus)`);
           for (const q of ri) { ecart('icône : côté', q.width, 38, 0.6); ecart('icône : haut', q.height, 38, 0.6); }

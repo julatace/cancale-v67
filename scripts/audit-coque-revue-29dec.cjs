@@ -60,6 +60,11 @@ const tranche = (src, debut, fin) => { const i = src.indexOf(debut); if (i < 0) 
     dit(g({ p: 'vinted', s: 'messages' }) === 'messages' && g({ p: 'vinted', s: 'ventes' }) === 'ventes' && g({ p: 'leboncoin', s: 'ventes' }) === 'leboncoin',
       'K3b Vinted garde ses genres, une vente Leboncoin le sien');
   }
+  {
+    const v = LIRE('src/natif/ecrans/Ventes.jsx');
+    const l = v.split('\n').find((x) => /useNouveautes\('ventes'/.test(x)) || '';
+    dit(/\.filter\(\(r\) => \(r\.site \|\| 'vinted'\) === 'vinted'\)/.test(l), 'K3c Ventes publie au genre `ventes` (espace Vinted) ses ventes VINTED seulement', l.trim().slice(0, 140));
+  }
   // ── K4 ──
   {
     const menus = (app.match(/<MenuProfilCoque\b[^>]*>/g) || []).concat(app.match(/<SelecteurPaires\b[^>]*>/g) || []);
