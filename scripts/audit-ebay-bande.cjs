@@ -57,7 +57,7 @@ async function juger(lire) {
       const garderQuiLeve = (o) => { if (o._vendue === 'leve') throw new Error('x'); return garder(o); };
       const c = m.chiffresBandeEbay({ enLigne: { n: 3 }, aExpedier: 1, offres: { n: 2, auMoins: true }, commandes: cmds, garder: garderQuiLeve, maintenant: MAINT });
       dit(c.map((x) => x.cle).join() === 'enligne,expedier,offres,mois', 'B1 ordre : En ligne · À envoyer · Offres · Ventes ce mois', c.map((x) => x.cle));
-      dit(JSON.stringify(c.map((x) => x.aller)) === JSON.stringify([['annonces', 'enligne'], ['ventes', null], ['echanges', 'offres'], ['chiffres', 'mois']]), 'B1 chaque case ouvre SA partie', c.map((x) => x.aller));
+      dit(JSON.stringify(c.map((x) => x.aller)) === JSON.stringify([['annonces', 'enligne'], ['ventes', 'envoyer'], ['echanges', 'offres'], ['ventes', 'mois']]), 'B1 chaque case ouvre SA partie', c.map((x) => x.aller));
       dit(c[0].n === 3 && c[1].n === 1 && c[2].n === 2 && c[2].plus === true, 'B1/B4 nombres lus et « au moins » des offres', c);
       dit(c[3].n === 2, 'B3 ventes ce mois : le 1er à 0 h 30 de Paris compte, le 30 nov. 23 h 30 non, ni annulée, ni date illisible, ni sans n°, ni garder qui lève', c[3].n);
       const enCours = m.chiffresBandeEbay({});
