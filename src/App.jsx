@@ -2544,7 +2544,7 @@ import PucesAchats from "./achats/PucesAchats.jsx";   // (8 déc., Achats v3) «
 import "./design/accessibilite.css";   // (17 nov.) audit WCAG 2.1 AA : focus double, encre claire sur le bleu, 44 px — `@layer vrm-a11y`, nommée AVANT vrm-verre (index.html)
 // (11 nov., lot visuels-reseaux) src/visuelsReseaux.js — (11 déc., demarrage-30ko) chargé au geste « Visuel réseaux » (`vrm:visuels`), plus au démarrage.
 import { enregistrerGaleries, ouvrirVisionneuse, galerieDe, origineVignette } from "./visionneuse.js";
-import { noterPhotos, photoPour, largeurPhoto, largeurReelle, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
+import { noterPhotos, photoPour, photoAssez, largeurPhoto, largeurReelle, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
 import { poserPhotosNettes } from "./photoNetteGlobale.js";   // (29 déc., photos-nettes-29dec)
 import { noterSuspens } from "./journalSuspens.js";
 import { EcransGardes, noterNavigationSimple, useVivant, estCache, ecouteRattrapee, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
@@ -14035,7 +14035,10 @@ function PhotoVinted({ mieux, ...props }) {
   const hStyle = props.style && typeof props.style.height === 'number' ? props.style.height : 0;
   if (photosVinted.estPhotoVinted(src0)) noterPhotos(src0);
   const besoinStyle = wStyle > 0 ? Math.ceil(facteurEcran() * Math.max(wStyle, hStyle * 0.72)) : 0;
-  const depart = besoinStyle > 0 ? photoPour(src0, besoinStyle) : src0;
+  // (29 déc., photos-nettes-29dec) Une petite case connue d'avance (≤ 96 pt, une liste) : la plus petite taille connue qui suffit,
+  // même plus petite que celle reçue (mesuré : la pleine taille de 1 200 px dans une vignette de 68 pt). La mesure au chargement
+  // reprend une plus grande si la case l'est (jamais floue).
+  const depart = besoinStyle > 0 ? (wStyle <= 96 && hStyle <= 96 ? photoAssez(photoPour(src0, besoinStyle), besoinStyle) : photoPour(src0, besoinStyle)) : src0;
   const [monte, setMonte] = React.useState(() => ({ de: src0, url: MIEUX_CHARGEE.get(src0) || null }));
   const essai = React.useRef({ de: null, vus: new Set() });
   if (essai.current.de !== src0) essai.current = { de: src0, vus: new Set() };
