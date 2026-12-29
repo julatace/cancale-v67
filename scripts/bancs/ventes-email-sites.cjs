@@ -13,8 +13,8 @@
 //   S  rien ne bouge : la place du groupe ne saute pas une fois posé (deux relevés à 1,5 s d'écart).
 //   S2 2e ouverture : la 1re vente d'« À envoyer » et le groupe ne bougent pas du tout pendant le chargement (place tenue) ;
 //   C  les quatre cases : chaque vente (rangée ou SÛRE par e-mail) dans UNE case et dans « Toutes », la somme = Toutes (11 déc.) ;
-//   (28 déc., v18-defauts) Le vendeur est le PROPRIÉTAIRE (les quatre sites ouverts) : depuis le 22 déc., un client a Leboncoin, Vestiaire
-//   et eBay « Bientôt » — ses ventes n'y sont pas des ventes montrées. CC (client) : aucune vente d'un site fermé, ni sous « À expédier » ni
+//   (28 déc., v18-defauts) Le vendeur est le PROPRIÉTAIRE (les quatre sites ouverts) : depuis le 22 déc., un client a Leboncoin et
+//   Vestiaire « Bientôt » (la règle : api/_lib/plateformes-ouvertes.js) — ses ventes n'y sont pas des ventes montrées. CC (client) : aucune vente d'un site fermé, ni sous « À expédier » ni
 //   sous « Toutes », et le nombre d'une case n'est jamais au-dessus de « Toutes » (avant : À expédier 4, Toutes 2).
 //   T  « trop d'écriture » (10 déc.) : aucun texte visible de plus de 12 mots (groupe, guide iCloud et Gmail), la phrase sous le groupe ≤ 8 mots.
 //  390 px tactile et 1512 px, sombre et clair (`THEMES`, `LARGEURS`), captures dans `SHOTS`. Un banc ne meurt pas : il rapporte.
@@ -149,8 +149,12 @@ async function un(nav, { W, theme, pire }) {
         const t0 = performance.now();
         const tic = () => {
           const doc = (e) => (e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null);
-          const r = document.querySelector('[data-vn-rang]');
-          const gq = document.querySelector('[data-ventes-email-sites]'); rel.push({ t: Math.round(performance.now() - t0), rang: doc(r), groupe: doc(gq), hg: gq ? Math.round(gq.getBoundingClientRect().height) : null, txt: gq ? [...gq.querySelectorAll('[data-vem-ligne]')].map((x) => x.getAttribute('data-vem-ligne') + ':' + x.getAttribute('data-vem-issue')).join(',') : '' });
+          // (28 déc., v18-defauts) Ce que la personne VOIT : jamais une rangée de l'écran vrai encore caché derrière la copie ou le
+          // squelette (`.vrm-attente-cache`, invisible, sans hauteur) — sa place y suivait la lecture en cours (ligne d'état de 10 px au
+          // téléphone ; 76 px plus haut à l'ordinateur, où l'attente est statique — refonte-ventes.css), sans que rien ne bouge à l'écran.
+          const vue = (q) => [...document.querySelectorAll(q)].find((x) => !x.closest('.vrm-attente-cache')) || null;
+          const r = vue('[data-vn-rang]');
+          const gq = vue('[data-ventes-email-sites]'); rel.push({ t: Math.round(performance.now() - t0), rang: doc(r), groupe: doc(gq), hg: gq ? Math.round(gq.getBoundingClientRect().height) : null, txt: gq ? [...gq.querySelectorAll('[data-vem-ligne]')].map((x) => x.getAttribute('data-vem-ligne') + ':' + x.getAttribute('data-vem-issue')).join(',') : '' });
           if (r && window.__vemVu == null) window.__vemVu = performance.now();
           const fin = window.__vemVu != null ? window.__vemVu + 9000 : t0 + 30000;
           if (performance.now() < fin) requestAnimationFrame(tic); else window.__vemFini = true;
@@ -199,7 +203,7 @@ async function un(nav, { W, theme, pire }) {
   await p.ctx.close();
 }
 
-// CC (28 déc.) Un CLIENT (Leboncoin, Vestiaire, eBay « Bientôt ») avec ces mêmes lignes : Ventes ne montre que ses sites ouverts.
+// CC (28 déc.) Un CLIENT (Leboncoin et Vestiaire « Bientôt ») avec ces mêmes lignes : Ventes ne montre que ses sites ouverts.
 async function client(nav, { W, theme }) {
   const T = `[${W}px ${theme} client]`;
   const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes' });
@@ -207,10 +211,15 @@ async function client(nav, { W, theme }) {
   const V = await pg.waitForFunction(() => { const v = window.__vrmVq; const c = document.querySelector('[data-vq-case="envoyer"]'); if (!(v && v.toutes != null && c && c.getAttribute('data-colis-onglet-n') !== '')) return null; const k = JSON.stringify(v) + c.getAttribute('data-colis-onglet-n'); const w = window.__bancCc || (window.__bancCc = { k: '', t: 0 }); if (w.k !== k) { w.k = k; w.t = Date.now(); return null; } return Date.now() - w.t >= 2500 ? v : null; }, null, { timeout: 30000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
   const e = await pg.evaluate(() => ({ cases: Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].map((x) => [x.getAttribute('data-vq-case'), Number(x.getAttribute('data-colis-onglet-n'))])),
     rangs: [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-vn-rang')),
-    groupe: (() => { const g = document.querySelector('[data-ventes-email-sites]'); return g && g.getClientRects().length ? g.querySelectorAll('[data-vem-ligne]').length : 0; })() }));
-  const fermes = e.rangs.filter((k) => /^(l|vc|e):/.test(String(k)));
+    groupeSites: (() => { const g = document.querySelector('[data-ventes-email-sites]'); return g && g.getClientRects().length ? [...g.querySelectorAll('[data-vem-ligne]')].map((x) => x.getAttribute('data-vem-ligne')) : []; })() }));
+  // Les sites fermés à un client : LA règle (api/_lib/plateformes-ouvertes.js), jamais une liste recopiée (eBay est ouvert à tous depuis le 24 déc.).
+  const PO = await import(path.join(__dirname, '..', '..', 'api', '_lib', 'plateformes-ouvertes.js'));
+  const bientot = PO.plateformesBientot({ proprietaire: false });
+  const PREF = { leboncoin: 'l', vestiaire: 'vc', ebay: 'e' };
+  const fermes = e.rangs.filter((k) => bientot.some((s) => String(k).startsWith(PREF[s] + ':')));
+  const groupeFerme = e.groupeSites.filter((s) => bientot.includes(s));
   dit(!!V && Number.isFinite(e.cases.envoyer) && Object.entries(e.cases).every(([, n]) => !Number.isFinite(n) || n <= V.toutes), `CC ${T} · aucune case au-dessus de « Toutes »`, JSON.stringify({ toutes: V && V.toutes, cases: e.cases }));
-  dit(!fermes.length && e.groupe === 0, `CC ${T} · aucune vente d'un site fermé (Leboncoin, Vestiaire, eBay « Bientôt ») sous À expédier ni dans « Reçues par e-mail »`, JSON.stringify({ fermes, groupe: e.groupe }));
+  dit(bientot.length > 0 && !fermes.length && !groupeFerme.length, `CC ${T} · aucune vente d'un site fermé (« Bientôt » : ${bientot.join(', ')}) sous À expédier ni dans « Reçues par e-mail »`, JSON.stringify({ bientot, fermes, groupe: e.groupeSites }));
   dit(!o.journal.erreurs.length, `CC ${T} · aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   if (SHOTS) await capture(pg, `${W}-${theme}-client`);
   await o.ctx.close();

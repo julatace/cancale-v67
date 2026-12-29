@@ -87,7 +87,7 @@ const JEU_COMPTES = [
 // (27 déc.) L'offre LUE, à la vraie forme : sans elle (« pas su »), l'app ferme les sommes, la compta et « Bravo, compte pro » (Julien, 23 déc. :
 // src/abonnement/calculsOffre.js) — `{}` faisait juger des écrans fermés. Le reste de /api/ comme avant.
 // (28 déc., v18-defauts) `proprio` : le propriétaire de l'installation (les quatre plateformes ouvertes, `proprietaire: true` lu du serveur) ;
-// sans lui, un client (Leboncoin, Vestiaire, eBay « Bientôt »).
+// sans lui, un client (Leboncoin et Vestiaire « Bientôt »).
 const repondreApi = (r, proprio = false) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? (proprio ? '{"ok":true,"acces":true,"proprietaire":true,"statut":"active","configure":true,"plan":"illimite","droits":{"calculs":true}}' : '{"ok":true,"acces":true,"statut":"active","configure":true,"plan":"illimite","droits":{"calculs":true}}') : '{}' });
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
