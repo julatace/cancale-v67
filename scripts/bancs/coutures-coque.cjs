@@ -237,6 +237,35 @@ async function barres(nav, b0, erreursTout) {
   await ctx.close();
 }
 
+// ── C : la colonne seule (le composant, sans l'app) ──
+// `BANC_LATERALE=<fichier>` juge une autre copie de src/natif/BarreLaterale.jsx (avant/après, mutation). Le composant est rendu
+// par esbuild dans une page vide : Ma journée allumée, une entrée qui ouvre une feuille (`sansPage`), une entrée d'écran.
+async function composant(nav) {
+  const esbuild = require(path.join(__dirname, '..', '..', 'node_modules', 'esbuild'));
+  const comp = process.env.BANC_LATERALE || path.join(__dirname, '..', '..', 'src', 'natif', 'BarreLaterale.jsx');
+  const entree = `import React from 'react'; import { createRoot } from 'react-dom/client'; import { BarreLaterale } from ${JSON.stringify(comp)};
+    function Banc() { const [actif, poser] = React.useState('journee');
+      return React.createElement(BarreLaterale, { actif, onChoisir: poser, groupes: [{ titre: '', entrees: [
+        { cle: 'journee', libelle: 'J' }, { cle: 'publications', libelle: 'P', sansPage: true, onChoisir: () => { window.__feuille = (window.__feuille || 0) + 1; } }, { cle: 'garage', libelle: 'G' } ] }] }); }
+    createRoot(document.getElementById('r')).render(React.createElement(Banc));`;
+  const r = await esbuild.build({ stdin: { contents: entree, resolveDir: path.join(__dirname, '..', '..', 'src'), loader: 'jsx' }, bundle: true, write: false, format: 'iife', loader: { '.css': 'empty', '.js': 'jsx' }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent', nodePaths: [path.join(__dirname, '..', '..', 'node_modules')] });
+  const ctx = await nav.newContext({ viewport: { width: 1512, height: 900 } }); const pg = await ctx.newPage();
+  const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e)));
+  await pg.setContent('<!doctype html><html><body><div id="r"></div></body></html>');
+  await pg.addScriptTag({ content: r.outputFiles[0].text });
+  await pg.waitForSelector('[data-n-entree="journee"]', { timeout: 10000 });
+  const allumees = () => pg.evaluate(() => [...document.querySelectorAll('.n-laterale-entree[aria-current="page"]')].map((e) => e.getAttribute('data-n-entree')));
+  await pg.click('[data-n-entree="publications"]'); await pg.waitForTimeout(300);
+  const a1 = await allumees(); const f1 = await pg.evaluate(() => window.__feuille || 0);
+  dit(f1 === 1 && a1.join(',') === 'journee', 'C1 une entrée qui ouvre une feuille (sansPage) : la feuille s’ouvre, Ma journée reste la seule allumée', { a1, f1 });
+  dit(await pg.evaluate(() => document.querySelector('[data-n-entree="publications"]').hasAttribute('data-n-sans-page')), 'C2 l’entrée sans page le dit (data-n-sans-page, lu par le banc de l’app)');
+  await pg.click('[data-n-entree="garage"]'); await pg.waitForTimeout(300);
+  const a2 = await allumees();
+  dit(a2.join(',') === 'garage', 'C3 une entrée d’écran s’allume au toucher, seule', a2);
+  dit(!erreurs.length, 'C4 aucune erreur de page (composant)', erreurs);
+  await ctx.close();
+}
+
 // ── D : liens profonds ──
 const LIENS = [
   { url: '/?tab=ventes&site=ebay', esp: 'ebay', ecran: 'ventes', onglet: 'commandes' },
@@ -311,7 +340,7 @@ async function notifs(nav, b0, erreursTout) {
   const erreursTout = [];
   try {
     // Une page tuée par la machine (mémoire du conteneur, « Page crashed ») n'est pas un verdict : la partie est rejouée UNE fois.
-    for (const [k, f] of [['L', colonne], ['B', barres], ['D', liens], ['N', notifs]]) {
+    for (const [k, f] of [['C', composant], ['L', colonne], ['B', barres], ['D', liens], ['N', notifs]]) {
       if (!veut(k)) continue;
       for (let essai = 1; essai <= 3; essai++) {
         const o0 = ok, k0 = ko, e0 = erreursTout.length;
