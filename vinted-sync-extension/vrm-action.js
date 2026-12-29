@@ -35,7 +35,9 @@
 
   const hote = document.createElement('div');
   hote.id = 'vrm-action';
-  hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:none;pointer-events:none;';
+  // 29 déc. (« aucun bouton ne marche », mesuré sur 5.818.2) : même z-index que le panneau, raccroché APRÈS lui, l'écran plein couvrait
+  //    le panneau entier (le logo compris) pendant toute la série. Il passe juste SOUS le panneau (comme vrm-travail, 2147483645).
+hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;display:none;pointer-events:none;';
   const ombre = hote.attachShadow({ mode: 'closed' });
   ombre.innerHTML = `<style>
   .voile { position: fixed; inset: 0; pointer-events: auto; display: grid; place-items: center; padding: 16px;
@@ -98,7 +100,8 @@
   .carte-verif .cv-n { font: 500 14px/1.4 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
   .carte-verif .vu-btn { margin-top: 4px; }
   @keyframes vu-in { from { opacity: 0; } to { opacity: 1; } }
-  .sort { animation: vu-out .5s ease forwards; }
+  .sort { animation: vu-out .5s ease forwards; pointer-events: none !important; }   /* 29 déc. : un voile qui s'efface ne prend plus aucun clic */
+  .sort * { pointer-events: none !important; }
   @keyframes vu-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
   /* 5.408 : la chaîne de la paire en cours (coffre › brouillon › supprimée › en ligne). */
   .chaine { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur-2); font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
@@ -293,7 +296,8 @@
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');
   const poser = (html) => { const d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html'); racine.replaceChildren(...Array.from(d.body.childNodes)); };
-  const accrocher = () => { try { if (!hote.isConnected) (document.documentElement || document.body).appendChild(hote); } catch (_) {} };
+  // …et toujours AVANT le panneau dans la page (#vrm-badge) : à égalité, jamais par-dessus lui.
+  const accrocher = () => { try { if (!hote.isConnected) (document.documentElement || document.body).appendChild(hote); const b = document.getElementById('vrm-badge'); if (b && b !== hote && (hote.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING)) b.before(hote); } catch (_) {} };
   accrocher();
 
   let arretA = 0, action = null, reduit = false, pauseOuverte = '', num = '', numPour = '', minuteur = null, finA = 0, arretDemande = false, vintedParle = '';
