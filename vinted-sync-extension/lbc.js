@@ -1555,41 +1555,52 @@
       if (globalThis.VRM_UI) globalThis.VRM_UI.habiller(el, 'bandeau'); else el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483646;max-width:300px;background:#10141B;color:#E8ECF2;border:1px solid #1E2530;border-radius:12px;padding:12px 14px;font:12px/1.5 -apple-system,system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.36)';   // 5.406 : la feuille commune (vrm-ui.js)
       document.documentElement.appendChild(el);
     }
+    // 29 déc. (revue ext-panneau) : UNE phrase visible (ce qui compte : la publication, sinon « Reprendre », sinon les photos),
+    //   le détail sous « Pourquoi ? » ; dans la langue de l'écran (VRM_UI.T, clés `lb29_*`) ; ni émoji, ni orange, ni vert.
+    const UIb = globalThis.VRM_UI, FRb = !UIb || typeof UIb.langue !== 'function' || UIb.langue() === 'fr';
+    const TB = (k, fr, v) => { if (!FRb && UIb.MOTS && UIb.MOTS[k]) return UIb.T(k, v); let t = fr; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
+    const pas = (n, k1, kn, fr1, frn, v) => (Number(n) === 1 ? TB(k1, fr1, v) : TB(kn, frn, v));
+    const dt = (r) => (FRb ? raisonDetourage(r) : TB({ studio: 'lb29_dt_studio', 'pas-une-photo': 'lb29_dt_pas_photo', 'trop-lourde': 'lb29_dt_lourde' }[r] || 'lb29_dt_studio', raisonDetourage(r)));
+    const ph = [];
+    let phTete = '';
+    if (photosEtat) {
+      if (photosEtat.n > 0) {
+        // On dit ce qu'on SAIT : « attachées » quand on a pu compter les vignettes, sinon « envoyées » + vérifie (les vignettes
+        // de Leboncoin ne sont pas comptables de l'extérieur — mesuré le 20 sept.).
+        phTete = photosEtat.confirmees != null
+          ? TB('lb29_ph_conf', 'Photos attachées : {k}/{n}.', { k: photosEtat.confirmees, n: photosEtat.total })
+          : TB('lb29_ph_env', 'Photos envoyées au formulaire : {n}. Vérifie qu’elles y sont toutes.', { n: photosEtat.envoyees });
+        if (photosEtat.rates) ph.push(TB('lb29_ph_rates', 'Illisibles : {n}.', { n: photosEtat.rates }));
+        if (photosEtat.detourees) ph.push(TB('lb29_ph_det', 'Détourées : {n} (ton fond).', { n: photosEtat.detourees }));
+        if (photosEtat.detourageRaison && !(photosEtat.detourees && photosEtat.detourageRaison === 'pas-une-photo')) ph.push(TB('lb29_ph_fond', 'Fond d’origine gardé : {r}.', { r: dt(photosEtat.detourageRaison) }));
+        if (photosEtat.total <= 6) ph.push(TB('lb29_ph_peu', 'Seules {n} photos sont captées de Vinted : rouvre l’annonce sur Vinted (extension à jour) pour les avoir toutes.', { n: photosEtat.total }));
+      } else phTete = TB('lb29_ph_aucune', 'Aucune photo attachée : {r}.', { r: photosEtat.raison || TB('lb29_raison_inconnue', 'raison inconnue') });
+    } else phTete = TB('lb29_ph_attente', 'J’attache les photos dès que l’étape photo s’affiche.');
+    const arrete = pendingArrete && !(publieEtat && publieEtat.ok);
+    const pqOuvert = !!(el.querySelector('[data-lbc-pourquoi]') || {}).open;   // SON « Pourquoi ? » ouvert le reste
+    // Statut de PUBLICATION : ce qui compte, dit clairement.
+    const tete = publieEtat
+      ? (publieEtat.ok
+          ? (publieEtat.attente ? TB('lb29_pub_attente', 'Publication envoyée sans booster : j’attends la confirmation de Leboncoin.') : TB('lb29_pub_ok', 'Publiée sans booster.'))
+          : TB('lb29_pub_non', 'Je n’ai pas publié : {r}.', { r: publieEtat.raison || TB('lb29_a_faire', 'à faire toi-même') }))
+      : arrete ? TB('lb29_reprendre_t', 'Le dépôt se fait en étapes : si une nouvelle étape s’affiche, touche « Reprendre ».') : phTete;
+    const detail = [
+      pas(pendingDone, 'lb29_champs_1', 'lb29_champs_n', '1 champ rempli.', '{n} champs remplis.', { n: pendingDone }) + ' ' + TB('lb29_categorie', 'Catégorie : {c}.', { c: pending.category || '—' }),
+      ...(tete === phTete ? [] : [phTete]), ...ph,
+      ...(publieEtat && arrete ? [TB('lb29_reprendre_t', 'Le dépôt se fait en étapes : si une nouvelle étape s’affiche, touche « Reprendre ».')] : []),
+      TB('lb29_pied', 'VRM remplit tout et publie sans booster (aucune option payante). Tu peux relire avant que ça parte.'),
+    ];
     poserHtml(el,
       '<div style="font-weight:700;font-size:13px;margin-bottom:3px">N°' + esc(String(pending.numero || '?')) + ' — ' + esc(String(pending.title || '').slice(0, 46)) + '</div>' +
-      '<div style="color:#8A93A3">' + pendingDone + ' champ' + (pendingDone > 1 ? 's' : '') + ' rempli' + (pendingDone > 1 ? 's' : '') +
-      '. Catégorie <b style="color:#E8ECF2">' + esc(pending.category || '—') + '</b>.</div>' +
-      '<div style="color:#8A93A3;margin-top:3px">' + (photosEtat
-        ? (photosEtat.n > 0
-            // On dit ce qu'on SAIT : « confirmées » quand on a pu compter les
-            // vignettes, sinon « envoyées » + vérifie (les vignettes de Leboncoin
-            // ne sont pas comptables de l'extérieur — mesuré le 20 sept.).
-            ? (photosEtat.confirmees != null
-                ? '📷 <b style="color:#E8ECF2">' + photosEtat.confirmees + '/' + photosEtat.total + ' photo' + (photosEtat.total > 1 ? 's' : '') + ' attachée' + (photosEtat.confirmees > 1 ? 's' : '') + '</b>'
-                : '📷 <b style="color:#E8ECF2">' + photosEtat.envoyees + ' photo' + (photosEtat.envoyees > 1 ? 's' : '') + ' envoyée' + (photosEtat.envoyees > 1 ? 's' : '') + '</b> au formulaire — <b style="color:#F5A524">vérifie qu\'elles y sont toutes</b> avant de publier')
-              + (photosEtat.rates ? ' (' + photosEtat.rates + ' illisible' + (photosEtat.rates > 1 ? 's' : '') + ')' : '')
-              + (photosEtat.detourees ? ', dont <b style="color:#E8ECF2">' + photosEtat.detourees + ' détourée' + (photosEtat.detourees > 1 ? 's' : '') + '</b> (ton fond)' : '')
-              + (photosEtat.detourageRaison && !(photosEtat.detourees && photosEtat.detourageRaison === 'pas-une-photo')
-                  ? '<br><span style="color:#8A93A3">Fond d\'origine gardé : ' + esc(raisonDetourage(photosEtat.detourageRaison)) + '.</span>' : '')
-              + (photosEtat.total <= 6 ? '<br><span style="color:#F5A524">Seules ' + photosEtat.total + ' photos sont captées de Vinted : rouvre l\'annonce sur Vinted (extension à jour) pour les avoir toutes.</span>' : '')
-            : '📷 aucune photo attachée — ' + esc(photosEtat.raison || 'raison inconnue'))
-        : '📷 j\'attache les photos dès que l\'étape photo s\'affiche.') + '</div>' +
-      // Statut de PUBLICATION : ce qui compte, dit clairement.
-      (publieEtat
-        ? '<div style="margin-top:6px">' + (publieEtat.ok
-            ? (publieEtat.attente ? '⏳ <b style="color:#E8ECF2">Publication envoyée sans booster</b> — j\'attends la confirmation de Leboncoin.' : '✅ <b style="color:#E8ECF2">Publiée sans booster.</b>')
-            : '<span style="color:#F5A524">Je n\'ai pas publié — ' + esc(publieEtat.raison || 'à faire toi-même') + '.</span>') + '</div>'
-        : '') +
-      (pendingArrete && !(publieEtat && publieEtat.ok)
-        ? '<div style="color:#F5A524;margin-top:6px">Le dépôt se fait en étapes ; si une nouvelle étape s\'affiche, clique <b style="color:#E8ECF2">↻ Reprendre</b>.</div>'
-        : '') +
+      '<div data-lbc-tete style="font-weight:600">' + esc(tete) + '</div>' +
+      '<details data-lbc-pourquoi style="margin-top:6px"' + (pqOuvert ? ' open' : '') + '><summary style="cursor:pointer;opacity:.75">' + esc(TB('lb29_pourquoi', 'Pourquoi ?')) + '</summary>' +
+      detail.map((x) => '<div style="opacity:.75;margin-top:3px">' + esc(x) + '</div>').join('') + '</details>' +
       '<div style="display:flex;gap:6px;margin-top:9px">' +
-      (pendingArrete && !(publieEtat && publieEtat.ok)
-        ? '<button id="vrm-refill" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font-size:11.5px;font-weight:600;cursor:pointer">↻ Reprendre</button>'
+      (arrete
+        ? '<button id="vrm-refill" style="flex:1;border:1px solid currentColor;background:transparent;color:inherit;border-radius:9px;padding:7px;font-size:11.5px;font-weight:600;cursor:pointer">' + esc(TB('lb29_reprendre', 'Reprendre')) + '</button>'
         : '') +
-      '<button id="vrm-close" title="Fermer" style="border:1px solid #1E2530;background:transparent;color:#8A93A3;border-radius:9px;padding:7px 11px;font-size:11.5px;cursor:pointer">✕</button>' +
-      '</div>' +
-      '<div style="color:#6B7485;font-size:10px;margin-top:7px">VRM remplit tout et publie <b>sans booster</b> (aucune option payante). Tu peux relire avant que ça parte.</div>');
+      '<button id="vrm-close" title="' + esc(TB('lb29_fermer', 'Fermer')) + '" aria-label="' + esc(TB('lb29_fermer', 'Fermer')) + '" style="border:1px solid currentColor;background:transparent;color:inherit;opacity:.75;border-radius:9px;padding:7px 11px;font-size:11.5px;cursor:pointer">✕</button>' +
+      '</div>');
     // 20 octobre (iPhone, Orion · Firefox Android) : AU DOIGT, le bandeau tient
     // dans l'écran (390 px) et ses boutons font 44 px — à la souris, rien ne change.
     let auDoigt = false;
