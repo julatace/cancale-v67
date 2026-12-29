@@ -29,7 +29,7 @@ const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split(
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; if (!c || process.env.BAVARD) console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
-const src = { stats: lire('src/design/CarteStats.jsx'), sonde: lire('src/sondeVentes.js'), carte: lire('src/design/carteChiffres.js'), journal: lire('src/journalSemaine.js'), app: lire('src/App.jsx') };
+const src = { stats: lire('src/design/CarteStats.jsx'), sonde: lire('src/sondeVentes.js'), carte: lire('src/design/carteChiffres.js'), journal: lire('src/journalSemaine.js'), app: lire('src/App.jsx'), resume: lire('src/resumeCarte.js') };
 const muter = (cle, avant, apres) => { if (!src[cle].includes(avant)) { console.log('❌ mutation impossible : ' + avant.slice(0, 90)); process.exit(2); } src[cle] = src[cle].replace(avant, apres); };
 const MUTS = {
   sonde: ['sonde', 'if (cap > deja) out.push(uid);', ''],
@@ -44,6 +44,7 @@ const MUTS = {
   relais: ['app', '!cancelled && !st.retour && st.step>=1 && st.step<3 &&', '!cancelled && !st.retour && st.step>=1 && st.step<4 &&'],
   verifier: ['app', 'else if (j.detailSansN) j.detail = j.detailSansN;', ''],
   milliers: ['stats', '? montant(x.valeur) : euros(x.valeur)', '? fmt(x.valeur) : euros(x.valeur)'],
+  badge: ['resume', '|| !publicationColisFraiche(pub, maintenant)) {', ') {'],
   aide: ['carte', "  vendu: 'Tes ventes de la période", "  vendux: 'Tes ventes de la période"],
 };
 if (MUT) { if (!MUTS[MUT]) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); } muter(...MUTS[MUT]); }
@@ -94,7 +95,12 @@ const charger = async (texte, nom) => {
   const fraiche = V('aposter', sources({ colisAPoster: { total: 11, vinted: 10, ebay: 0, leboncoin: 0, vestiaire: 1, at: MAINT - 3600e3 } }));
   dit(fraiche.valeur === 11, 'P3. fraîche : 11', JSON.stringify(fraiche.valeur));
   dit(typeof M.publicationColisFraiche === 'function' && M.publicationColisFraiche({ at: MAINT - 11 * 3600e3 }, MAINT) && !M.publicationColisFraiche({ at: MAINT - 13 * 3600e3 }, MAINT), 'P4. une seule fonction de fraîcheur (12 h)');
-  dit(/publicationColisFraiche\(pub\)\) \? pub\.total : null/.test(app), 'P5. le badge de Colis lit la MÊME fonction');
+  // (29 déc., revue coque) Le badge de Colis passe par la règle de la carte (`aExpedierPourCarte`, src/resumeCarte.js), qui juge la
+  // fraîcheur par la MÊME `publicationColisFraiche` : on exige les deux maillons, et la règle EXÉCUTÉE (13 h ⇒ rien, 1 h ⇒ 11).
+  const resume = sansCommentaires(src.resume);
+  let RC = null; try { RC = await charger(src.resume, 'resume'); } catch (_) { RC = null; }
+  const rcOk = !!(RC && typeof RC.aExpedierPourCarte === 'function') && RC.aExpedierPourCarte({ total: 11, vinted: 10, ebay: 0, leboncoin: 0, vestiaire: 1, at: MAINT - 13 * 3600e3 }, MAINT).n == null && RC.aExpedierPourCarte({ total: 11, vinted: 10, ebay: 0, leboncoin: 0, vestiaire: 1, at: MAINT - 3600e3 }, MAINT).n === 11;
+  dit(/const lireColisBadge=\(\)=>\{[^\n]*aExpedierPourCarte\(pub\)/.test(app) && /!publicationColisFraiche\(pub, maintenant\)/.test(resume) && rcOk, 'P5. le badge de Colis lit la MÊME fonction (aExpedierPourCarte → publicationColisFraiche)');
   const ad = M.raisonCourte({ valeur: 315.4, aDater: 1772 });
   // (15 nov., extension 5.390) Julien : « Enlève les 1741 ventes à dater » — le montant est un minimum : « au moins ».
   dit(ad === 'au moins', 'F1. un montant qui laisse 1 772 ventes sans date : « au moins » (plus « + 1 772 ventes à dater »)', ad);

@@ -52,7 +52,7 @@ export default {
   "rep.verif.retirer": "Retirer de la file",
   "rep.verif.bloque": {"one": "{n} annonce à corriger avant de lancer", "other": "{n} annonces à corriger avant de lancer"},
   "rep.verif.toutesAbsentes": "Aucune de ces annonces n’existe encore sur Vinted",
-  "rep.arret.vrm": "Ta limite VRM d’actions est atteinte : reprise possible dans {n} min (Paramètres → Cadence)",
+  "rep.arret.vrm": "Ta limite VRM d’actions est atteinte : reprise possible dans {n} min (panneau de l’extension : Paramètres → Ce compte → Rythme de ce compte)",
   "rep.arret.vrmCourt": "Ta limite VRM d’actions est atteinte",
   "rep.arret.vinted": "Vinted demande d’attendre : reprise possible dans {n} min",
   "rep.arret.vintedCourt": "Vinted demande d’attendre",
