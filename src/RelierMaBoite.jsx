@@ -22,10 +22,11 @@ import { ChoixCompte, Verification } from './RelierCompte.jsx';
 import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, etatFiltre, parFiltre, messagerieDeDomaine } from './adresseReception.js';
 import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue, varianteDe } from './relierMaBoite.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
+import { lazySur } from './chargementSur.js';
 // (28 déc., budget-vitesse) Le tuto (une feuille animée, ≈ 28 Ko gz) arrive à SA première ouverture, plus avec l'écran E-mails :
 // fermé, il ne montait déjà rien (`Feuille` démontée) ; monté ouvert, sa feuille fait son entrée comme avant, et reste montée ensuite
 // (la sortie se joue).
-const TutoBoite = React.lazy(() => import('./TutoBoite.jsx'));
+const TutoBoite = lazySur(() => import('./TutoBoite.jsx'));   // lazySur : un morceau qui rate est relancé, puis « Mettre à jour VRM » (audit-ouverture)
 import { FILTRE_VENTE } from './relierBoite.js';   // (26 déc.) la chaîne du filtre Gmail : une liste d'expéditeurs, celle-là
 import { REGLES_A_POSER, CLE_REGLES, reglesLues, basculerRegle, chapitresTuto } from './tutoBoite.js';
 import './adresse-reception.css';   // ChoixCompte et Verification gardent leur dessin
