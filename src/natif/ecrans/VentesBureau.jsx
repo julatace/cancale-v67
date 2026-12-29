@@ -12,6 +12,8 @@ import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
 import { gestePhotoPreuve } from '../../PhotosPreuve.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { LogoSite } from '../LogoSite.jsx';
+import { lireEspacePage } from '../../navigation/espaces.js';   // (29 déc.) eBay · Commandes vide dit SON vide
+const ebayIci = (m) => m.site === 'ebay' || !!(lireEspacePage().espace && lireEspacePage().espace.site === 'ebay');
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau, comme au téléphone
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
@@ -188,7 +190,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
         unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<>{m.site && m.site !== 'vinted' ? null : <DonneesDu flux={['ventes', 'commandes']}/>}<NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{m.site && m.site !== 'vinted' ? null : <NoteAnnuleesParToi lieu="ventes"/>}{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
-        vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
+        /* ⚠️ (29 déc., Julien : « quand j'appuie sur les ventes eBay ça me ramène sur Vinted ») eBay · Commandes vide : SON vide et SON geste. */
+        vide={ebayIci(m) ? tr('ebm.ventes.aucunePourLInstant') : tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')}
+        actionVide={ebayIci(m) ? <Bouton variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-vide-geste': 'annonces-ebay' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton> : null} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
         enfants={<>{surEnvoyer ? fp.caches : null}{retours}{surEnvoyer ? apresListe : null}</>} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-liste': surEnvoyer ? 'envoyer' : 'route', 'data-vn-n': String(rangs.length), 'data-vn-affiche': surEnvoyer && m.nEnv != null ? String(m.nEnv) : '' }}/>
       {/* (22 nov., bugs-totale) Le volet du détail se ferme au geste « retour » (← du navigateur, glisser du trackpad) comme une
