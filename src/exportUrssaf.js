@@ -25,6 +25,7 @@ import { libellePeriode, moisDePeriode, jourFr, eurosTexte } from './registres.j
 import { periodesExport, couvertureExport } from './exportComptable.js';
 import { calendrierUrssaf } from './microEntreprise.js';
 import { DAC7 } from './seuilsAnnee.js';
+import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 
 export const RYTHMES = ['mensuel', 'trimestriel'];
 // Le rythme ENREGISTRÉ (`vinted_urssaf_freq`), sinon null : « à choisir », jamais un défaut deviné.
@@ -108,7 +109,7 @@ export function notesUrssaf(U) {
 }
 
 const nbT = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : (Math.round(Number(x) * 100) / 100).toFixed(2).replace('.', ','));
-const cel = (v) => { const s = String(v == null ? '' : v).replace(/[  ]/g, ' '); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const cel = (v) => { const s = sansFormule(String(v == null ? '' : v).replace(/[  ]/g, ' ')); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const noteDecl = (v) => [v.note, v.declaree && v.ymVers && v.ymVers !== v.ym ? `déclarée en ${libellePeriode(v.ym)} (reçue en ${libellePeriode(v.ymVers)})` : (v.declaree ? 'notée déclarée' : ''), v.apres ? 'à régulariser' : ''].filter(Boolean).join(' · ');
 export function csvExportUrssaf(U) {
   const L = [];

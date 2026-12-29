@@ -1,5 +1,6 @@
 import { jourParis } from './dateParis.js';
 import { L } from './libelles.js';   // (14 nov.) « Statut », jamais « Régime fiscal » (une notion = UN mot, src/libelles.js)
+import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 // ════════════════════════════════════════════════════════════════════════════
 //  FACTURATION ÉLECTRONIQUE — ce que VRM PRÉPARE, gratuitement (16 octobre)
 // ════════════════════════════════════════════════════════════════════════════
@@ -243,7 +244,7 @@ export const recapEReporting = ({ lignes, aDater, ym, ymDe, manque = [], attente
   return { ym, lignes: duMois, n: duMois.length, centimes: total, parPlateforme, parJour, partiel: manques.length > 0, manques, nADater, cADater };
 };
 
-const csvCase = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+const csvCase = (v) => `"${sansFormule(v).replace(/"/g, '""')}"`;
 export const recapCsv = (r, vendeur) => {
   const L = [
     ['Recapitulatif e-reporting (ventes a des particuliers)', r.ym],

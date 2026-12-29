@@ -74,6 +74,7 @@
 
 // francais-differe: repli dit — (24 déc., train app 7) un texte traduit par l'app (crochet `__vrmTrOu`, src/i18n/index.js) ;
 // copié seul par un audit (sans src/i18n/), le français.
+import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
 export const LIVRE_POLICE_ID = 'vrm_livre_police';
 export const A_COMPLETER = 'à compléter';
@@ -306,7 +307,7 @@ export function enTeteLivre(L, { entreprise = null, maintenant = Date.now() } = 
   return H;
 }
 export function csvLivre(L, opts = {}) {
-  const e = (v) => { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const e = (v) => { const s = sansFormule(v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const R = [];
   for (const h of enTeteLivre(L, opts)) R.push([h]);
   for (const a of AVERTISSEMENTS) R.push([a]);

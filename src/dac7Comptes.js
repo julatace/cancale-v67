@@ -54,6 +54,7 @@ import { eurosTexte, jourFr } from './registres.js';
 import { compteDeVente, SANS_COMPTE_VC } from '../api/_lib/comptes-exclus.js';
 import { anneeParis } from './dateParis.js';
 import { trOu } from './i18n/index.js';   // (19 déc., clic partout) les noms par défaut dans la langue de l'app
+import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 
 export { DAC7, PLATEFORMES };
 // Le versement suit la vente de près (au plus 25 jours mesurés le 6 oct.) : la
@@ -326,7 +327,7 @@ const COLS = [['date', 'Date'], ['montant', 'Montant', 1], ['reference', 'Réfé
 const nbTableur = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : (Math.round(Number(x) * 100) / 100).toFixed(2).replace('.', ','));
 const cellule = (l, k, tableur) => (k === 'montant' ? (l.montant == null ? (tableur ? '' : '—') : (tableur ? nbTableur(l.montant) : eurosTexte(l.montant))) : String(l[k] == null ? '' : l[k]));
 export function csvDac7(k, annee, { entreprise = null, maintenant = Date.now() } = {}) {
-  const e = (v) => { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const e = (v) => { const s = sansFormule(v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const L = [[titreDac7(k, annee)]];
   if (entreprise && entreprise.nom) { L.push([entreprise.nom]); if (entreprise.siret) L.push([`SIRET ${entreprise.siret}`]); }
   L.push([`Établi par VRM le ${jourFr(maintenant)} — ce n’est pas le rapport de ${k.plateforme}`]);

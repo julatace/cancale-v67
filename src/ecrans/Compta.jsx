@@ -205,6 +205,7 @@ import { lazySur } from '../chargementSur.js';
 import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coherence-donnees)
 import { prendreRepliArgent } from '../argentRepli.js';   // (13 déc., n° 15) une carte demandée par un autre écran
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import { sansFormule } from '../celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 const FacturesV4Hote = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15) jamais React.lazy nu (audit-ouverture)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
@@ -345,7 +346,7 @@ const suiviUrssafCsv = (suivi) => {
   const d = (x) => x ? new Date(x).toLocaleDateString(localeCourante()) : '';
   const L = [['Période', 'Échéance', 'État', 'Notée le', 'Règle', 'CA déclaré', 'CA tapé depuis l\'URSSAF', 'Cotisations payées', 'Cotisations estimées', 'CA compté par VRM aujourd\'hui', 'Chiffre VRM partiel', 'Écart (VRM − déclaré)']];
   for (const l of suivi.lignes) L.push([l.label, d(l.dueDate), ETAT[l.etat], d(l.at), l.regle === 'vente' ? 'date de vente' : l.regle ? 'date de réception' : '', n(l.caDecl), l.caDecl == null ? '' : (l.caTape ? 'oui' : 'non'), n(l.paye), n(l.etat === 'declaree' ? l.aPayerDecl : l.aPayerCalc), n(l.caCalc), l.partiel ? 'oui (au moins)' : '', n(l.ecart)]);
-  return L.map((r) => r.map((c) => /[;"\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c)).join(';')).join('\n');
+  return L.map((r) => r.map((v) => { const c = sansFormule(v); return /[;"\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c; }).join(';')).join('\n');
 };
 // ⟦← App.jsx #13⟧
 const fmtN = n => isNaN(+n)?'—':Number(n).toFixed(2).replace('.',',');
@@ -484,7 +485,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
     if(fullList.length===0){toast(tr('compta.aucunArticleExporter'));return;}
     const headers=['N° Article','Prix Achat (€)','Statut','Date ajout'];
     const rows=fullList.map(p=>[p.id||'',String(p.buyPrice||'').replace('.',','),p.status||'',p.addedAt||'']);
-    const csv='﻿'+[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const csv='﻿'+[headers,...rows].map(r=>r.map(c=>`"${sansFormule(c).replace(/"/g,'""')}"`).join(';')).join('\n');
     const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
@@ -713,7 +714,7 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
               String(s.buyPrice??'').replace('.',','),String(s.sellPrice??'').replace('.',','),
               String(s.profit??'').replace('.',','),String(s.multi??'').replace('.',','),
             ]);
-            const csv='\ufeff'+[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+            const csv='\ufeff'+[headers,...rows].map(r=>r.map(c=>`"${sansFormule(c).replace(/"/g,'""')}"`).join(';')).join('\n');
             const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
             const url=URL.createObjectURL(blob);
             const a=document.createElement('a');
@@ -1078,7 +1079,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       i.buyerName||'',i.buyerEmail||'',i.buyerAddress||'',i.vintedNumber||'',
       accountedSet.has(String(i.productId).trim())?'Comptabilisée':'En attente',
     ];});
-    const csv='\ufeff'+[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const csv='\ufeff'+[headers,...rows].map(r=>r.map(c=>`"${sansFormule(c).replace(/"/g,'""')}"`).join(';')).join('\n');
     const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
@@ -5862,7 +5863,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   };
   // Export CSV des charges pour le comptable (date · type · libellé · montant).
   const exporterCharges = () => {
-    const e = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const e = (v) => `"${sansFormule(v).replace(/"/g, '""')}"`;
     const L = [[`Charges ${annee}`], [], ['Date', 'Type', 'Libelle', 'Montant']];
     depenses.filter(d => cetteAnnee(d.date)).forEach(d => L.push([d.date ? d.date.split('-').reverse().join('/') : '', 'Depense' + (d.cat ? ' (' + d.cat + ')' : ''), d.libelle || '', (Number(d.montant) || 0).toFixed(2)]));
     packs.filter(p => cetteAnnee(p.date)).forEach(p => L.push([p.date ? p.date.split('-').reverse().join('/') : '', 'Pack / option', `${p.plateforme || ''}${p.compte ? ' ' + p.compte : ''}`, (Number(p.montant) || 0).toFixed(2)]));

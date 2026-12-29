@@ -46,7 +46,7 @@ async function charger(tmp, mutation) {
   // Copie de src/ (les modules s'importent entre eux) avec la mutation appliquée.
   fs.cpSync(path.join(RACINE, 'src', 'facturx'), path.join(tmp, 'src', 'facturx'), { recursive: true });
   fs.cpSync(path.join(RACINE, 'src', 'facturePro'), path.join(tmp, 'src', 'facturePro'), { recursive: true });
-  for (const f of ['facturationElectronique.js', 'dateParis.js', 'libelles.js']) fs.copyFileSync(path.join(RACINE, 'src', f), path.join(tmp, 'src', f));
+  for (const f of ['facturationElectronique.js', 'dateParis.js', 'libelles.js', 'celluleCsv.js']) fs.copyFileSync(path.join(RACINE, 'src', f), path.join(tmp, 'src', f));
   fs.mkdirSync(path.join(tmp, 'api', '_lib'), { recursive: true });
   fs.cpSync(path.join(RACINE, 'api', '_lib'), path.join(tmp, 'api', '_lib'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(tmp, 'src'));
