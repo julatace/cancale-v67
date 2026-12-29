@@ -277,4 +277,5 @@ export default {
   "ebfo.titre": "Material de envío",
   "ebfo.lien": "Cajas y sobres en eBay",
   "ebfo.detail": "Se abre en eBay. VRM no compra nada.",
+  "ebt.argent.versementPasSu": "pago: —"
 };

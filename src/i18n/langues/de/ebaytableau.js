@@ -277,4 +277,5 @@ export default {
   "ebfo.titre": "Versandmaterial",
   "ebfo.lien": "Kartons und Umschläge bei eBay",
   "ebfo.detail": "Öffnet eBay. VRM kauft nichts.",
+  "ebt.argent.versementPasSu": "Auszahlung: —"
 };

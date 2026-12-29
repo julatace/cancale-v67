@@ -88,6 +88,14 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '�
   const vusPages = [];
   await R.lirePagesCommandes('jeton', { depuis: dep || '2026-12-22T10:30:00.000Z', json: async (u) => { vusPages.push(u); return { ok: true, status: 200, data: { orders: [{ orderId: '12-1' }], total: 1 } }; } });
   dit(vusPages.length === 1 && /filter=lastmodifieddate%3A%5B/.test(vusPages[0]), 'I5 l’adresse porte le filtre documenté `lastmodifieddate:[…..]`', vusPages[0]);
+  // (29 déc., revue eBay) plus de pages que PAGES_MAX : `tronque` le dit (le rattrapage des commandes récentes s'en sert) ;
+  // une lecture qui finit ne l'est pas.
+  const pageDe = (u, total) => { const o = Number((/offset=(\d+)/.exec(u) || [])[1] || 0); return { ok: true, status: 200, data: { orders: Array.from({ length: Math.min(200, total - o) }, (_, i) => ({ orderId: '12-' + (o + i) })), total, offset: o, limit: 200, ...(o + 200 < total ? { next: 'https://api.ebay.com/sell/fulfillment/v1/order?limit=200&offset=' + (o + 200) } : {}) } }; };
+  const tr1 = await R.lirePagesCommandes('jeton', { pagesMax: 2, json: async (u) => pageDe(u, 1200) });
+  const tr2 = await R.lirePagesCommandes('jeton', { pagesMax: 5, json: async (u) => pageDe(u, 300) });
+  dit(tr1.ok && tr1.pages.length === 2 && tr1.tronque === true && tr2.ok && tr2.tronque === false, 'I6 1 200 commandes, 2 pages au plus ⇒ `tronque` ; 300 commandes lues jusqu’au bout ⇒ pas tronqué', JSON.stringify({ a: [tr1.pages.length, tr1.tronque], b: [tr2.pages.length, tr2.tronque] }));
+  const RS = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'ebay-relecture.js'), 'utf8');
+  dit(/if \(r === true && !depuis && lu\.tronque\) \{[\s\S]{0,200}lirePagesCommandes\(jeton, \{ depuis: d2, pagesMax: 1 \}\)[\s\S]{0,600}total: d\.total \?\? null, complet: d\.complet === true/.test(RS), 'I7 lecture complète tronquée ⇒ une page des commandes RÉCENTES ajoutée, total et « complet » gardés', '');
   const e1 = R.etatConnexionApres({ okA: now - 3600e3, pleineA: now - 2 * 3600e3, complet: true, total: 240, lues: 240 }, { ok: true, increment: true, lues: 3, total: 3, complet: true }, now);
   dit(e1.total === 240 && e1.complet === true && e1.pleineA === now - 2 * 3600e3 && e1.incrementLues === 3, 'I5 l’état garde le total et « complet » de la lecture complète (jamais 3 « complètes »)', JSON.stringify(e1));
   const e2 = R.etatConnexionApres({}, { ok: true, lues: 240, total: 240, complet: true }, now);

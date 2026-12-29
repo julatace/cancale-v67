@@ -277,4 +277,5 @@ export default {
   "ebfo.titre": "Fournitures d’envoi",
   "ebfo.lien": "Cartons et enveloppes sur eBay",
   "ebfo.detail": "S’ouvre chez eBay. VRM n’achète rien.",
+  "ebt.argent.versementPasSu": "versement : —"
 };

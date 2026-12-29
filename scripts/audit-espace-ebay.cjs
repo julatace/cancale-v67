@@ -95,6 +95,8 @@ async function juger(racine) {
   dit(par.A && par.A.eur === 86.5 && par.A.frais === 13.5, 'M1 A : 100,00 − 13,50 = 86,50 € (totalDueSeller − totalMarketplaceFee), jamais le total de l’acheteur', par.A);
   dit(par.B && par.B.eur === 44, 'M2 B : le port payé par l’acheteur retiré (58 − 8 − 6 = 44 €, §2.8)', par.B);
   dit(par.A && par.A.versement === '2026-12-04' && par.B && par.B.versement === null, 'M3 la date du versement lue chez eBay, par le n° de commande ; pas versée ⇒ dit', [par.A && par.A.versement, par.B && par.B.versement]);
+  // (29 déc., revue eBay) B n'a AUCUNE ligne dans le registre d'eBay : « pas su », jamais « en attente » ; A en a une.
+  dit(par.A && par.A.lu === true && par.B && par.B.lu === false && /x\.lu \? tr\('ebt\.argent\.pasVersee'\) : tr\('ebt\.argent\.versementPasSu'\)/.test(fs.readFileSync(path.join(R, 'src/ebay/EspaceEbay.jsx'), 'utf8')), 'M3b sans ligne au registre d’eBay ⇒ « versement : — », jamais « en attente »', [par.A && par.A.lu, par.B && par.B.lu]);
   dit(apart.C === 'devise USD' && !par.C, 'M4 autre devise ⇒ écartée et dite, jamais convertie', apart);
   dit(apart.D === 'frais eBay inconnus' && !par.D, 'M5 frais inconnus ⇒ écartée et dite', apart);
   dit(apart.G === 'rembourse' && !par.G, 'M6 remboursée (finances eBay) ⇒ à part', apart);

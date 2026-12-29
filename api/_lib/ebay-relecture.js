@@ -51,6 +51,7 @@ export const PAGES_MAX = 5;
 // ne se présente jamais comme complète). État pas lu, jamais de lecture complète, ou trop vieille ⇒ lecture complète.
 // L'app (ouverte) relit toujours tout. Tenu par scripts/audit-ebay-appels.cjs (I1-I5).
 export const PLEINE_MS = 12 * 3600 * 1000;
+export const RATTRAPAGE_MS = 3 * 24 * 3600 * 1000;   // (29 déc.) la fenêtre du rattrapage d'une lecture complète tronquée
 export const MARGE_INCREMENT_MS = 30 * 60 * 1000;
 export function depuisIncrement(etat, maintenant = Date.now()) {
   if (!etat || typeof etat !== 'object') return null;
@@ -105,7 +106,7 @@ export async function rangerEtatConnexion(owner, suffixe, r, modifier = modifier
 export async function lirePagesCommandes(jeton, { json = ebayJson, pagesMax = PAGES_MAX, maintenant = Date.now(), depuis = null } = {}) {
   const base = urlCommandes(depuis);
   const pages = [];
-  let prec = null, offset = 0, status = 0;
+  let prec = null, offset = 0, status = 0, tronque = false;
   const gen = 'essai-' + maintenant;
   for (let i = 0; i < pagesMax; i++) {
     const r = await json(offset ? `${base}&offset=${offset}` : base, jeton);
@@ -117,8 +118,9 @@ export async function lirePagesCommandes(jeton, { json = ebayJson, pagesMax = PA
     prec = f;
     if (f.pagination.nextOffset == null) break;
     offset = f.pagination.nextOffset;
+    if (i === pagesMax - 1) tronque = true;   // (29 déc.) il RESTE des pages : les plus récentes ne sont pas lues
   }
-  return { ok: true, status, pages };
+  return { ok: true, status, pages, tronque };
 }
 // Les pages lues, rejouées sur la ligne rangée (`d`), dans l'ordre. `null` si la 1re page est refusée.
 export function fusionPages(d, pages, at, gen) {
@@ -167,6 +169,24 @@ async function relireCommandesCompteBrut({ owner, suffixe, token, compte, depuis
     res = g;
     return g ? { ...g, status: lu.status } : undefined;
   });
+  // (29 déc., revue eBay) PLUS DE 1 000 COMMANDES EN 90 JOURS : `getOrders` rend les plus ANCIENNES d'abord, la lecture
+  // complète s'arrête à `PAGES_MAX` et la vente du jour n'y est pas. Alors une page de plus, des seules commandes MODIFIÉES
+  // depuis `RATTRAPAGE_MS` (le filtre de la veille), AJOUTÉE sans rien effacer ; le total et « complet » restent ceux lus.
+  if (r === true && !depuis && lu.tronque) {
+    try {
+      const d2 = new Date(at2 - RATTRAPAGE_MS).toISOString();
+      const lu2 = await lirePagesCommandes(jeton, { depuis: d2, pagesMax: 1 });
+      if (lu2.ok && lu2.pages.length) {
+        const at3 = Date.now(), gen3 = crypto.randomUUID();
+        const r2 = await modifierDonnee('ebay_orders' + suffixe, owner, (d) => {
+          if (!d || typeof d !== 'object') return undefined;
+          const f = fusionPages(d, lu2.pages, at3, gen3);
+          return f ? { ...f, total: d.total ?? null, complet: d.complet === true, pagination: d.pagination || f.pagination, status: lu.status, rattrapage: { at: at3, depuis: d2, lues: f.lues } } : undefined;
+        });
+        if (r2 === true) { const vus = new Set(toutes.map((o) => o && o.orderId)); for (const p of lu2.pages) for (const o of p.data.orders) if (o && !vus.has(o.orderId)) toutes.push(o); }
+      }
+    } catch (_) { /* le rattrapage est un plus : la lecture complète est rangée */ }
+  }
   // (28 nov., ebay-livraison) LES N° DE SUIVI des commandes parties, sans geste : après les commandes rangées.
   // Un échec ici ne change rien à la relecture (les commandes sont rangées) : il est seulement dit (`suivis`).
   let suivis = null;

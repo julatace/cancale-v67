@@ -277,4 +277,5 @@ export default {
   "ebfo.titre": "Shipping supplies",
   "ebfo.lien": "Boxes and mailers on eBay",
   "ebfo.detail": "Opens on eBay. VRM buys nothing.",
+  "ebt.argent.versementPasSu": "payout: —"
 };

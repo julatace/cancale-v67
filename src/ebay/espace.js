@@ -113,7 +113,7 @@ export function recuParCommande(commandes, recu, ledger = null) {
     if (l && l.rembourse) { ecartees.push({ id: String(o.orderId), o, raison: 'rembourse' }); continue; }
     if (r.eur == null) { ecartees.push({ id: String(o.orderId), o, raison: r.raison || '' }); continue; }
     const fv = o.totalMarketplaceFee && o.totalMarketplaceFee.value != null ? Math.round(Number(o.totalMarketplaceFee.value) * 100) / 100 : null;
-    lignes.push({ id: String(o.orderId), o, eur: r.eur, frais: Number.isFinite(fv) ? fv : null, versement: l && l.versement ? l.versement : null, statut: l ? l.statut || '' : '', pub: l && l.autresFrais ? l.autresFrais : 0, quand: Date.parse(o.creationDate || '') || 0 });
+    lignes.push({ id: String(o.orderId), o, eur: r.eur, frais: Number.isFinite(fv) ? fv : null, versement: l && l.versement ? l.versement : null, statut: l ? l.statut || '' : '', lu: !!l, pub: l && l.autresFrais ? l.autresFrais : 0, quand: Date.parse(o.creationDate || '') || 0 });
   }
   lignes.sort((a, b) => b.quand - a.quand || a.id.localeCompare(b.id));
   const c = (v) => Math.round(v * 100);

@@ -847,6 +847,8 @@ export function creerAutomatismesEbay(d) {
     const maj = majorationDe(lv.majoration, ref);
     const enEuros = d.marche().devise === 'EUR';
     let annonces = null, raisonAnnonces = null, annoncesTotal = null;
+    // (29 déc., revue eBay) la lecture Vinted part EN MÊME TEMPS que celle d'eBay (elles ne dépendent pas l'une de l'autre).
+    const luVinted = b.sources === true && typeof d.lireProjection === 'function' ? lectureVinted((ch) => d.lireProjection(ctx.owner, ch), Date.now()).catch(() => undefined) : null;
     if (b.annonces === true) {
       const c = await clientDe(ctx);
       if (!c.client) raisonAnnonces = c.ko.reason || 'jeton';
@@ -863,7 +865,7 @@ export function creerAutomatismesEbay(d) {
     // d'un compte (« Mettre aussi les N articles déjà en ligne ? » : prêts / à compléter / déjà sur eBay). Lecture seule.
     let sourcesVinted = null;
     if (b.sources === true && typeof d.lireProjection === 'function') {
-      const lu = await lectureVinted((ch) => d.lireProjection(ctx.owner, ch), Date.now()).catch(() => undefined);
+      const lu = await luVinted;
       if (lu) {
         const caches = new Set(lu.masques);
         const parNum = new Map();
