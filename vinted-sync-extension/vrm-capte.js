@@ -780,15 +780,21 @@
     bordsEnVol = true;
     try {
       const k = cleBords();
-      let g; try { g = await chrome.storage.local.get(['vrmDerniersLus', BORDS_DITS]); } catch (_) { return; }
+      let g; try { g = await chrome.storage.local.get(['vrmDerniersLus', BORDS_DITS, 'vrmRobotLus']); } catch (_) { return; }
       const e = g && g.vrmDerniersLus && g.vrmDerniersLus.v === 1 && g.vrmDerniersLus.c ? g.vrmDerniersLus.c[k] : null;
       if (!e || !Array.isArray(e.b)) return;
       const m = Object.assign({}, g[BORDS_DITS] || {});
       const depuis = Number(m[k]) || 0, t = Date.now();
-      const neufs = e.b.filter((x) => x && Number(x.at) > depuis && t - Number(x.at) < 24 * 3600000);
-      if (!neufs.length) return;
-      m[k] = Math.max(t, ...neufs.map((x) => Number(x.at)));
+      // 29 déc. (revue) : la même écriture acceptée est AUSSI en direct (`vrmRobotLus`, 2 min) — dite par `lireLus`, jamais
+      //   recomptée ici (un bordereau = « 1 bordereau », pas 2). La trace ne dit que ce qui est plus ancien que le direct.
+      const direct = (Array.isArray(g.vrmRobotLus) ? g.vrmRobotLus : []).filter((x) => x && x.s === 'bordereaux' && x.p === ici.site && cleCompteLu(x.c) === cleCompteLu(ici.compte) && t - Number(x.at || 0) < 120000).map((x) => Number(x.at) || t);
+      const borne = direct.length ? Math.min(...direct) - 5000 : Infinity;
+      const recents = e.b.filter((x) => x && Number(x.at) > depuis && t - Number(x.at) < 24 * 3600000);
+      if (!recents.length) return;
+      const neufs = recents.filter((x) => Number(x.at) < borne);
+      m[k] = Math.max(t, ...recents.map((x) => Number(x.at)));
       try { await chrome.storage.local.set({ [BORDS_DITS]: m }); } catch (_) { return; }   // marque pas posée ⇒ rien n'est dit
+      if (!neufs.length) return;
       lusAttente = lusAttente || {};
       const a = lusAttente.bordereaux || { lus: 0, nv: 0 };
       a.lus += neufs.length; a.nv = a.nv == null ? null : a.nv + neufs.length; a.trace = true;
