@@ -7208,7 +7208,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 5.423 (`modifavantapres`) : la modification EN COURS — l'état que le fond pose pour l'écran plein (`vrmActionEnCours`,
   //    lu dans chrome.storage.local, compte de CET onglet seulement) : la frise de l'annonce en cours (preuve par preuve),
   //    « 2 sur 6 », le temps, « Tout arrêter » ; puis le bilan de la série (Avant | Après, « Voir sur Vinted », « Reprendre »).
-  let modifEtat = null, modifSig = '', modifFermeDebut = 0, modifReprise = '';
+  let modifEtat = null, modifSig = '', modifFermeDebut = '', modifReprise = '';
+  // 29 déc. (« Fermer » sur la carte du bilan) : la clé du bilan fermé — le début de l'annonce, sinon le lot (sorte, compte, début).
+  const cleBilan6 = (a) => String((a && a.modif && Number(a.modif.debut)) || (a ? `${a.sorte || ''}:${a.uid || ''}:${a.debut || ''}` : '') || '');
   const SORTES_MODIF6 = ['republier', 'baisse', 'masquer'];
   const modifDuCompte6 = () => { const a = modifEtat; return a && listes && listes.compte && String(a.uid) === String(listes.compte.id) && SORTES_MODIF6.includes(a.sorte) && a.modif && Date.now() - Number(a.maj || 0) < 30 * 60000 ? a : null; };
   function lireModif6() {
@@ -7242,7 +7244,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const enCours = a.actif === true && a.enCours === true && !a.modif.fin;
     const bilan = (Array.isArray(a.bilan) ? a.bilan : []).filter((b) => b && b.sorte === a.sorte);
     if (sansRepublier && a.sorte === 'republier') return '';
-    if (!enCours && (!bilan.length || modifFermeDebut === Number(a.modif.debut))) return '';
+    if (!enCours && (!bilan.length || modifFermeDebut === cleBilan6(a))) return '';
     // 22 déc. : l'article en cours sans titre / photo / N° ⇒ celui des listes lues, par SON identifiant (annonces, puis coffres
     //    « à finir ») ; rien de su ⇒ « — ».
     const it0 = a.item || {}, idIt = String(it0.id || '');
@@ -7258,7 +7260,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function brancherModif6(R) {
     const ar = R.querySelector('[data-modif6-arreter]'); if (ar) ar.addEventListener('click', () => { ar.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter' }, () => { void chrome.runtime.lastError; lireModif6(); }); } catch (_) {} });
-    const fe = R.querySelector('[data-modif6-fermer]'); if (fe) fe.addEventListener('click', () => { const a = modifDuCompte6(); modifFermeDebut = a ? Number(a.modif.debut) : 0; modifReprise = ''; rendre(); });
+    const fe = R.querySelector('[data-modif6-fermer]'); if (fe) fe.addEventListener('click', () => { const a = modifDuCompte6(); modifFermeDebut = a ? cleBilan6(a) : ''; modifReprise = ''; rendre(); });
     R.querySelectorAll('.modif6 [data-modif-reprendre]').forEach((b) => b.addEventListener('click', () => {
       b.disabled = true; modifReprise = '';
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reprendreModif', id: b.getAttribute('data-modif-reprendre'), confirme: true }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) modifReprise = raisonIci(r) || TU('ra_ko'); chargerListes(true); lireModif6(); rendre(); }); } catch (_) { b.disabled = false; }

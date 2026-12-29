@@ -453,8 +453,11 @@
   // L'après : le bilan de la série (avant | après, « Voir sur Vinted » ; ce qui s'est arrêté, en ambre, avec « Reprendre »).
   // Une modification AUTOMATIQUE (baisse par règle, cycle de vie) ne pose pas de bilan à fermer sur Vinted (le panneau et le journal le disent).
   const bilanVu = (a) => !!(M && a && a.modif && a.modif.fin && !a.modif.auto && Array.isArray(a.bilan) && a.bilan.length && !(a.actif && a.enCours));
-  let fermeDebut = 0, repriseModif = '';
-  try { fermeDebut = Number(sessionStorage.getItem('vrm_modif_ferme')) || 0; } catch (_) {}
+  let fermeDebut = '', repriseModif = '';
+  try { fermeDebut = String(sessionStorage.getItem('vrm_modif_ferme') || ''); } catch (_) {}
+  // 29 déc. (Julien : « le bouton fermer ne marche pas ») : le bilan fermé est reconnu par SA clé — le début de l'annonce, sinon
+  //    le lot (sorte, compte, début de l'action). Avant : sans `modif.debut`, la clé valait 0 et « Fermer » le rouvrait aussitôt.
+  const cleBilan = (a) => String((a && a.modif && Number(a.modif.debut)) || lotDe(a) || '');
   // 5.750 (`publierfrise`) : le DÉPÔT d'une fiche — chaque champ que VRM remplit dans le formulaire de Vinted (en cours, fait),
   //    ce qui reste pour lui (« Vérifie la catégorie »), puis « Valider » (en cours, validé, ou refusé avec SA raison et le geste).
   //    Rendu seulement de l'état posé par le service worker sur SES preuves (`poserDepotAction`) : rien n'est deviné ici.
@@ -756,7 +759,7 @@
     hote.removeAttribute('data-pause-note');   // 5.583 : posé seulement pendant la petite note de pause (lu par le banc)
     // 5.423 (`modifavantapres`) : l'APRÈS — le bilan de la série reste jusqu'à SON « Fermer » (ou la prochaine annonce).
     if (bilanVu(a)) {
-      if (fermeDebut && Number(a.modif.debut) === fermeDebut) { clearInterval(minuteur); minuteur = null; vue = 'ferme'; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }
+      if (fermeDebut && cleBilan(a) === fermeDebut) { clearInterval(minuteur); minuteur = null; vue = 'ferme'; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }
       rendreBilan(a);
       return;
     }
@@ -855,7 +858,7 @@
     vue = 'bilan'; poser(h); racine.setAttribute('data-hb', h);
     brancher();
     const f = racine.querySelector('[data-modif-fermer]');
-    if (f) f.addEventListener('click', () => { fermeDebut = Number(a.modif.debut) || 0; try { sessionStorage.setItem('vrm_modif_ferme', String(fermeDebut)); } catch (_) {} repriseModif = ''; rendre(); });
+    if (f) f.addEventListener('click', () => { fermeDebut = cleBilan(a); try { sessionStorage.setItem('vrm_modif_ferme', fermeDebut); } catch (_) {} repriseModif = ''; rendre(); });
     racine.querySelectorAll('[data-modif-reprendre]').forEach((x) => x.addEventListener('click', () => {
       x.disabled = true; repriseModif = '';
       try {
@@ -950,7 +953,7 @@
     if (a && a.modif && a.modif.fin && Array.isArray(a.bilan) && a.bilan.length && !(a.actif && a.enCours) && lotModif && lotDe(a) === lotModif) { action = a; finA = 0; nulA = 0; rendre(); return; }
     if (vue === 'bilan' && action && !(a && a.actif && a.enCours)) return;
     if (vue === 'favfin' && action && !(a && a.actif)) return;   // 5.440 : le bilan des favoris reste jusqu'à « Fermer »
-    if (a && a.actif && a.enCours && a.modif && fermeDebut && Number(a.modif.debut) !== fermeDebut) fermeDebut = 0;
+    if (a && a.actif && a.enCours && a.modif && fermeDebut && cleBilan(a) !== fermeDebut) fermeDebut = '';
     // « Tout arrêter » vient d'être touché : un état lu AVANT l'arrêt ne rallume pas l'écran.
     if (a && a.actif && Date.now() - arretA < 5000) return;
     if (a && a.actif) { action = a; finA = 0; nulA = 0; }

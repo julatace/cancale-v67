@@ -131,6 +131,17 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     dit(/U\.resteSerie\(listes && listes\.atelier\)/.test(b) && /rs && \(rs\.reste > 0 \|\| rs\.echecs > 0\) \? TU\('m3_serie_reste'/.test(b), 'S2 · le panneau ne dit « terminée » que si la série n’a plus rien');
     dit(/U\.resteSerie\(atelier7\)/.test(ac) && /rs && \(rs\.reste > 0 \|\| rs\.echecs > 0\) \? T\('m3_serie_reste'/.test(ac), 'S3 · l’écran plein aussi');
   }
+  console.log('« Fermer » sur le bilan ferme vraiment');
+  {
+    const sans = (f) => fs.readFileSync(f, 'utf8').replace(/\/\/[^\n]*/g, '');
+    const ac = sans(actionSrc), b = sans(path.join(path.dirname(uiSrc), 'vrm-badge.js'));
+    const mA = /const cleBilan = \(a\) => [^;]+;/.exec(ac), mB = /const cleBilan6 = \(a\) => [^;]+;/.exec(b);
+    const essai = (code, nom) => { if (!code) return null; const c = vm.createContext({ lotDe: (a) => (a ? `${a.sorte || ''}:${a.uid || ''}:${a.debut || ''}` : '') }); vm.runInContext(code + `\nthis.f = ${nom};`, c); return c.f; };
+    const fA = essai(mA && mA[0], 'cleBilan'), fB = essai(mB && mB[0], 'cleBilan6');
+    const sansDebut = { sorte: 'republier', uid: '111', debut: 1798560000000, modif: { id: '5551' } };
+    dit(!!(fA && fA(sansDebut) && fA(sansDebut) === fA(JSON.parse(JSON.stringify(sansDebut)))) && /cleBilan\(a\) === fermeDebut/.test(ac), 'B1 · écran plein : un bilan sans début d’annonce se ferme quand même (sa clé n’est jamais vide)');
+    dit(!!(fB && fB(sansDebut)) && /modifFermeDebut === cleBilan6\(a\)/.test(b), 'B2 · panneau : pareil (avant, NaN ≠ NaN : jamais fermé)');
+  }
   {
     const a = fs.readFileSync(actionSrc, 'utf8').replace(/\/\/[^\n]*/g, '');
     const focusArret = /querySelector\(\s*'\[data-arreter\]'\s*\)\s*;?\s*if\s*\(\s*b\b[^)]*\)\s*b\.focus/.test(a) || /\[data-pause-apres\], \[data-fav-reprendre\], \[data-arreter\]'/.test(a) || /const b = racine\.querySelector\('\[data-arreter\]'\);/.test(a);
