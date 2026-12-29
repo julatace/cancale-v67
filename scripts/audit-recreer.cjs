@@ -215,8 +215,18 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     dit(zero(f.j) && r.code === 'confirmation', "sans confirmation : aucune requête chez Vinted", `n=${f.j.vinted.length} code=${r.code}`); }
   { const { f, r } = await run({ connecte: '999', comptes: [{ vinted_user_id: '111', login: 'c', domain: 'www.vinted.fr', access_token: 'j' }] });
     dit(zero(f.j) && /autre/.test(r.code || ''), "autre compte Vinted dans Chrome : aucune requête (§3)", `n=${f.j.vinted.length} code=${r.code}`); }
+  // 28 déc. (<lu-tel-quel-regle>, Julien : « des erreurs comme ça, on ne peut pas en avoir d'autres ») : aucune photo rangée ⇒
+  //    l'extension LIT l'annonce chez Vinted (UNE lecture, aucune écriture) au lieu de « passe sur Vinted une fois ». Vinted n'en
+  //    rend aucune ⇒ rien n'est touché et c'est dit tel quel ; Vinted les rend ⇒ la republication part avec ELLES.
   { const { f, r } = await run({ coffre: false });
-    dit(zero(f.j) && r.code === 'coffre-absent', "aucune photo sauvegardée : aucune requête", `n=${f.j.vinted.length} code=${r.code}`); }
+    const lus = de(f.j, /\/api\/v2\/item_upload\/items\/9101$/, 'GET');
+    dit(gestes(f.j).length === 1 && lus.length === 1 && r.code === 'photos-absentes' && !/passe sur Vinted|ouvre-la|une fois/i.test(String(r.raison || '')), "aucune photo sauvegardée : UNE lecture chez Vinted, aucun geste, et la vraie raison (jamais « passe sur Vinted une fois »)", `n=${f.j.vinted.length} code=${r.code} raison=${r.raison}`); }
+  { const itemLu = { id: 9101, title: 'Nike Air Max 1', description: 'Nickel, boîte d’origine', price: { amount: '60.0', currency_code: 'EUR' }, catalog_id: 1234, brand_id: 53, color_ids: [1], item_attributes: [{ code: 'size', ids: [56] }, { code: 'condition', ids: [2] }], package_size_id: 1, photos: PHOTOS.map((u, i) => ({ id: i + 1, full_size_url: u })) };
+    const { f, r } = await run({ coffre: false, lecture: { status: 200, body: { item: itemLu } } });
+    const lus = de(f.j, /\/api\/v2\/item_upload\/items\/9101$/, 'GET');
+    dit(r.etape === 'fait' && photosP(f.j).length === 2 && creations(f.j).length === 1 && lus.length === 1, "aucune photo sauvegardée, Vinted les rend à la relecture : la republication part avec ELLES (une seule lecture)", `etape=${r.etape} code=${r.code || ''} photos=${photosP(f.j).length} lus=${lus.length} ${r.raison || ''}`);
+    const fi = (f.lignes && f.lignes.vinted_item_details && f.lignes.vinted_item_details['9101']) || {};
+    dit(Array.isArray(fi.photos) && fi.photos.length === 2, "les photos lues sont rangées dans SA fiche (vinted_item_details), pour eBay et la suite", JSON.stringify(fi.photos || null)); }
   { const { f, r } = await run({ modele: false });
     const lus = de(f.j, /\/api\/v2\/item_upload\/items\/9101$/, 'GET');
     dit(f.j.vinted.length === 1 && lus.length === 1 && lus[0].origine === 'page' && r.code === 'recette-absente', "recette inconnue, Vinted refuse de la donner : UNE lecture, rien d'autre, et c'est dit", `n=${f.j.vinted.length} code=${r.code} raison=${r.raison}`); }
