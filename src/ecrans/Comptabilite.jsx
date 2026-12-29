@@ -15918,7 +15918,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // de retrait (§5). Avant, ils n'étaient protégés que tant que la vente les portait.
       if (nouveauxVente.length) {
         const pool = (chargerPublie('vinted_used_numeros', []) || []).slice();   // la valeur en attente d'abord
-        for (const x of nouveauxVente) { const ep = entreePool(x); if (ep != null && !pool.some((y) => cleNum(y) === cleNum(ep))) pool.push(ep); }
+        const dansPool = new Set(pool.map((y) => cleNum(y)));   // (29 déc.) une table : plus tout le pool relu pour chaque N° neuf
+        for (const x of nouveauxVente) { const ep = entreePool(x); if (ep != null && !dansPool.has(cleNum(ep))) { pool.push(ep); dansPool.add(cleNum(ep)); } }
         save('vinted_used_numeros', pool.sort(triPool)); emettreClesRelues(['vinted_used_numeros']);
       }
     }
