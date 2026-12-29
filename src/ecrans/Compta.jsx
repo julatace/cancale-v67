@@ -4810,7 +4810,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // exacte de chacune (src/argent/quatre.js). Le porte-monnaie est un état d'aujourd'hui : le même au Mois et à l'Année.
     { const LP = S.live || null, pcP = LP && Array.isArray(LP.walletParCompte) ? LP.walletParCompte : null, titres = new Map([...achatDe].map(([k, r]) => [k, String(r[7] || '')])), titreDe = (id) => titres.get(String(id)) || '';
       const sousP = LP && LP.walletAt ? [LP.walletSur > LP.walletComptes ? tr('q4.comptesSur', { n: LP.walletComptes, m: LP.walletSur }) : heureLue(LP.walletAt)].join('') : LP && LP.walletDispo === null ? tr('q4.ouvreVinted') : '';
-      const porte = (cle, champ) => ({ cle, valeur: !LP ? undefined : LP[champ] == null ? null : LP[champ], auMoins: !!(LP && LP.walletSur > LP.walletComptes), sous: sousP, attrs: { 'data-v2-argent-fait': cle, 'data-v2-argent-valeur': LP && LP[champ] != null ? String(Math.round(LP[champ] * 100)) : '' },
+      const porte = (cle, champ) => ({ cle, valeur: !LP ? undefined : LP[champ] == null ? null : LP[champ], auMoins: !!(LP && LP.walletSur > LP.walletComptes), sous: sousP,
+        // (29 déc., banc argent-mois) Le carré dit le PORTE-MONNAIE lu chez Vinted : son identité est `data-v2-argent-porte`, jamais
+        // `data-v2-argent-fait="attente"`, qui nomme l'argent à venir des VENTES (`valeurChiffre('attente')`, l'écran « Argent à venir »).
+        // Deux notions sous un même nom : le premier venu était lu pour l'autre (« 0,00 € » au lieu des 318,73 € à venir).
+        attrs: { 'data-v2-argent-porte': cle, 'data-v2-argent-source': 'porte-monnaie', 'data-v2-argent-valeur': LP && LP[champ] != null ? String(Math.round(LP[champ] * 100)) : '' },
         liste: pcP ? () => pcP.filter((x) => x[cle] != null).map((x) => ({ id: x.uid, ts: x.at || null, compte: x.login || x.uid, c: Math.round(Number(x[cle]) * 100) })).sort((a, b) => b.c - a.c) : null });
       const VL = S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, decl = calc.etat === 'lu' ? calc.decl : null, prouve = S.ligneUrssaf && S.ligneUrssaf.aDater ? S.ligneUrssaf.aDater.prouve || null : null;
       const poser = (V, de, a) => {
