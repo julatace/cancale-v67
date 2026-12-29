@@ -12,6 +12,8 @@
 //   A7 rien de plus grand connu ⇒ l'image reste la sienne, et la reprend quand le registre apprend une plus grande taille ;
 //   A8 la page la pose une fois (App.jsx `poserPhotosNettes`), `PhotoVinted` et `VignetteV4` se disent gérées ;
 //   A9 écran à ×2 (ordinateur) : 2 px réels par point.
+//   A11 l'iPhone au « mur » (Vinted refuse tout chargement direct) : PhotoVinted demande la plus grande au secours de VRM,
+//       VignetteV4 passe par la photo de l'app (sinon : la silhouette, ou la vignette 150 px agrandie pour toujours).
 // `MUTATION=nom` réaffaiblit la règle (doit rougir) : f800-800 · sans-filet · grandit · ignore-geree · toujours-pleine · ebay-ignore.
 //   A10 eBay : la « GalleryURL » (s-l140) prend la plus petite largeur d'eBay qui suffit (s-l64 … s-l1600), jamais un autre hôte.
 'use strict';
@@ -122,6 +124,11 @@ const attendre = () => new Promise((o) => setTimeout(o, 5));
   dit(/^import \{ poserPhotosNettes \} from "\.\/photoNetteGlobale\.js";/m.test(app) && /\n\s*if \(typeof window !== 'undefined'\) \{ try \{ poserPhotosNettes\(document\); \} catch \(_\) \{\} \}/.test(app), 'A8 App.jsx pose le filet une fois, pour toute la page');
   dit(/<PhotoVintedBase \{\.\.\.props\} src=\{courant\}[^>]*data-photo-geree=""/.test(app) && /data-photo-geree=""\/>/.test(v4), 'A8 PhotoVinted et VignetteV4 se disent gérées (pas deux préchargements)');
   dit(/noterPhotos\(it\.photo && typeof it\.photo === 'object' \? it\.photo : \(Array\.isArray\(it\.photos\) \? it\.photos\[0\] : null\)\)/.test(app), 'A8 la lecture du dressing range les tailles de la couverture (le Stock les connaît)');
+  // A11 l'iPhone au « mur » (Vinted refuse le direct) : la plus grande taille passe par le MÊME secours, et la vignette v4 aussi.
+  const sansCom = (t) => t.replace(/\/\/[^\n]*/g, '');
+  const pv = sansCom(app.slice(app.indexOf('function PhotoVinted({ mieux'), app.indexOf('function PhotoVintedBase(')));
+  dit(/if \(photosVinted\.estPhotoVinted\(url\) && \(photosVinted\.murNatif\(\) \|\| photosVinted\.etat\(courant\) === 'ok'\)\) \{[\s\S]*?photosVinted\.monter\(url, verifier\);[\s\S]*?photosVinted\.voir\(url, qui, true\);[\s\S]*?return;\s*\}\s*const im = new Image\(\);/.test(pv), 'A11 PhotoVinted : au « mur », la plus grande taille est demandée au secours (pas un new Image() voué à l’échec)');
+  dit(/const parApp = src && photosVinted\.estPhotoVinted\(src\) && \(ko \|\| photosVinted\.murNatif\(\)\) \? photoParApp\(nette \|\| src\) : null;/.test(sansCom(v4)), 'A11 VignetteV4 : au « mur » ou refusée en direct, la photo passe par celle de l’app (jamais la silhouette)');
   console.log(`\n${ko ? '❌' : '✅'} audit-photos-nettes-partout : ${ok} bon(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

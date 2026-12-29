@@ -14044,6 +14044,28 @@ function PhotoVinted({ mieux, ...props }) {
   const precharger = React.useCallback((url) => {
     if (!url || url === courant || essai.current.vus.has(url) || typeof Image === 'undefined') return;
     const de = src0; essai.current.vus.add(url);
+    // (29 déc., photos-nettes-29dec — Julien, sur SON iPhone : « les photos des articles que j'ai sont toutes floues ») Quand la page
+    // ne peut PAS charger Vinted en direct (le « mur » de l'iPhone, `photosVinted.murNatif()`), ou que la photo affichée est déjà
+    // passée par le secours (`etat === 'ok'`), un préchargement `new Image()` vers Vinted échoue en silence : la vignette restait
+    // la petite pour toujours. La plus grande passe alors par le MÊME secours (route photo de VRM, sinon l'extension), demandée
+    // comme une photo visible ; elle ne remplace la petite qu'une fois ses octets là (jamais un trou). Libérée ensuite.
+    if (photosVinted.estPhotoVinted(url) && (photosVinted.murNatif() || photosVinted.etat(courant) === 'ok')) {
+      const qui = {}; let fini = false, off = null;
+      const lacher = () => { try { photosVinted.voir(url, qui, false); } catch (_) {} try { if (off) off(); } catch (_) {} off = null; };
+      const verifier = () => {
+        if (fini || photosVinted.etat(url) !== 'ok') return;
+        fini = true;
+        if (MIEUX_CHARGEE.size > 2000) MIEUX_CHARGEE.delete(MIEUX_CHARGEE.keys().next().value);
+        MIEUX_CHARGEE.set(de, url);
+        if (essai.current.de === de) setMonte({ de, url });
+        setTimeout(lacher, 3000);   // la photo montée a pris SA place dans le registre entre-temps
+      };
+      off = photosVinted.monter(url, verifier);
+      photosVinted.voir(url, qui, true);
+      verifier();
+      setTimeout(() => { if (!fini) { fini = true; lacher(); } }, photosVinted.DELAI_SECOURS_MS * 2);
+      return;
+    }
     const im = new Image();
     try { im.referrerPolicy = 'no-referrer'; } catch (_) {}
     im.decoding = 'async';

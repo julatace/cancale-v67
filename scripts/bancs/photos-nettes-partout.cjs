@@ -25,6 +25,8 @@ require('./_porte-banc.cjs');
 //   P3 aucune adresse Vinted demandée qui ne soit pas dans la base ;
 //   P4 rien ne saute : la case garde sa taille quand la plus grande photo arrive (même boîte avant / après) ;
 //   P5 aucune erreur de page.
+//  Et l'iPhone au « mur » (Vinted refuse tout chargement direct, mesuré chez Julien) : chaque photo vient du secours de VRM
+//  (`/api/compte?mode=photo`, une vraie image PNG), et la plus grande taille doit venir par le MÊME chemin (Ventes, Annonces).
 //  `SHOTS=dossier` range les captures (à REGARDER, §6.2). `BANC_DIST`, `BANC_PORT`, `VUES=tel,ordi`, `ECRANS=…`, `THEMES=clair,sombre`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -69,12 +71,14 @@ const ARTICLES = [
 const LISTINGS = ARTICLES.map((a, i) => ({ id: a.id, title: a.titre, price: { amount: a.prix, currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false,
   photos: [photoObj(a.seg, 0)], brand_title: a.titre.split(' ')[0], size_title: a.titre.split(' ').pop(), status: 'Très bon état', view_count: 3 + i, favourite_count: i,
   created_at_ts: Math.floor((MAINTENANT - (i + 1) * 86400000) / 1000) }));
-const FICHES = {}; ARTICLES.forEach((a, i) => { FICHES[a.id] = { numero: String(i + 1), photo: VT(a.seg, a.fiche), title: a.titre, accountId: '111', at: iso(i + 1) }; });
+const FICHES = {}; ARTICLES.forEach((a, i) => { FICHES[a.id] = { numero: String(i + 1), photo: VT(a.seg, a.fiche), title: a.titre, accountId: '111', auto: false, manuelAt: iso(i + 1), at: iso(i + 1) }; });
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'vendeuse_a', domain: 'www.vinted.fr', updated_at: iso(0), created_at: iso(30) }];
 const SEG_VENTE = '06_0111c_BancPartoutVente';
 const VENTES = [{ transaction_id: 75000, item_id: 62000, title: 'Puma Suede bleue taille 42', price: { amount: '40.0', currency_code: 'EUR' }, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: iso(0.5), photo: { url: VT(SEG_VENTE, '150x210') } }];
 const base = (sombre) => [
-  { id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vinted_annonce_numeros: FICHES, vinted_dark: !!sombre } },
+  { id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vinted_annonce_numeros: FICHES, vinted_dark: !!sombre,
+    // Le meuble où les articles sont rangés (le Stock les dessine dans leurs cases, avec leur photo).
+    ...(process.env.BANC_SANS_MEUBLE ? {} : { vrm_meubles: [{ id: 'm1', name: 'Étagère banc', cols: 3, rows: 2 }], vrm_slots: Object.fromEntries(ARTICLES.map((a, i) => [String(i + 1), { m: 'm1', i }])) }) } },
   { id: 'harvest_111_listings', data: { capturedAt: iso(0.01), nItems: LISTINGS.length, payload: { items: LISTINGS } } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), nItems: VENTES.length, payload: { my_orders: VENTES } } },
   { id: 'harvest_111_txn_75000', meta: { id: '75000' }, data: { capturedAt: iso(0.4), payload: { transaction: { id: 75000, item_id: 62000, user_side: 'seller', items_count: 1, status: 300, status_title: VENTES[0].status,
@@ -88,6 +92,20 @@ const connuesDe = (seg) => [...CONNUES].filter((u) => u.includes('/' + seg + '/'
 const plusGrande = (seg) => Math.max(0, ...connuesDe(seg));
 
 const svg = (w, nom) => { const h = Math.round(w * 4 / 3); return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#8f979f"/><rect x="${w * 0.12}" y="${h * 0.55}" width="${w * 0.76}" height="${h * 0.16}" rx="${w * 0.06}" fill="#f4f4f5"/><rect x="${w * 0.2}" y="${h * 0.4}" width="${w * 0.5}" height="${h * 0.18}" rx="${w * 0.08}" fill="#e4e4e7"/><text x="${w / 2}" y="${h * 0.25}" font-family="sans-serif" font-size="${Math.max(8, w / 7)}" font-weight="700" text-anchor="middle" fill="#111">${nom}</text></svg>`; };
+// Une vraie image PNG (le secours de VRM n'accepte que jpeg/png/webp/avif/gif) de la largeur voulue, portrait 3:4.
+const zlib = require('zlib');
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return (b) => { let c = 0xffffffff; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; })();
+const bloc = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(CRC(td)); return Buffer.concat([l, td, c]); };
+const PNGS = new Map();
+function png(w) {
+  if (PNGS.has(w)) return PNGS.get(w);
+  const h = Math.round(w * 4 / 3), ligne = Buffer.alloc(1 + w * 3);
+  for (let x = 0; x < w; x++) { const v = (x >> 3) % 2 ? 0x8f : 0xd4; ligne[1 + x * 3] = v; ligne[2 + x * 3] = v; ligne[3 + x * 3] = 0x9f; }
+  const brut = Buffer.concat(Array.from({ length: h }, () => ligne));
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const b = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(brut)), bloc('IEND', Buffer.alloc(0))]);
+  PNGS.set(w, b); return b;
+}
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0];
   if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -96,16 +114,22 @@ const srv = http.createServer((q, r) => {
 });
 srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — BANC_PORT=…'); process.exit(1); });
 
-async function ouvrir(nav, url, { ordi = false, sombre = false, ls = {} } = {}) {
+async function ouvrir(nav, url, { ordi = false, sombre = false, ls = {}, mur = false } = {}) {
   const ctx = await nav.newContext({ ...(ordi ? { viewport: { width: 1512, height: 982 }, deviceScaleFactor: 2 } : { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block' });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
+  // Comme les autres bancs du Stock (agent-rangement) : les clés de `main` sont aussi posées sur l'appareil.
+  const mainLs = {}; for (const [k, v] of Object.entries(base(sombre)[0].data)) if (k !== 'vinted_dark') mainLs[k] = JSON.stringify(v);
+  mainLs.vinted_nums_physiques = JSON.stringify({ nums: ARTICLES.map((a, i) => String(i + 1)), at: MAINTENANT }); mainLs.vrm_je_vends = JSON.stringify({ choix: 'sneakers' });
+  ls = { ...mainLs, ...ls };
   await pg.addInitScript(({ sombre, ls }) => { try { if (!sessionStorage.getItem('banc_init')) { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); for (const k in ls) localStorage.setItem(k, ls[k]); sessionStorage.setItem('banc_init', '1'); } } catch (_) {} }, { sombre, ls });
   const lignes = base(sombre);
   const etat = { cdn: [], inventees: [] };
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route(/^https:\/\/images1\.vinted\.net\//, (route) => {
     const u = route.request().url(); etat.cdn.push(u);
+    // Le « mur » de l'iPhone (mesuré chez Julien, src/photosVinted.js `murNatif`) : Vinted refuse TOUT chargement direct.
+    if (mur) return route.fulfill({ status: 403, body: '' });
     if (!CONNUES.has(u)) { etat.inventees.push(u); return route.fulfill({ status: 403, body: '' }); }
     const t = tailleDe(u);
     return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=3600' }, body: svg(REELLE[t] || 150, t) });
@@ -119,6 +143,13 @@ async function ouvrir(nav, url, { ordi = false, sombre = false, ls = {} } = {}) 
     const r = servir(lignes.map((l) => ({ updated_at: iso(0), ...l })), u, req.headers()); return json(r.body, 200, r.range);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  // Le secours de VRM (`/api/compte?mode=photo`, POST { url }) : les octets de CETTE adresse, à la vraie largeur de sa taille.
+  await pg.route(/\/api\/compte\?mode=photo/, (r) => {
+    let u = ''; try { u = JSON.parse(r.request().postData() || '{}').url || ''; } catch (_) {}
+    etat.secours = (etat.secours || []).concat(u);
+    if (!CONNUES.has(u)) { etat.inventees.push(u); return r.fulfill({ status: 404, body: '' }); }
+    return r.fulfill({ status: 200, contentType: 'image/png', body: png(REELLE[tailleDe(u)] || 150) });
+  });
   await pg.goto(`http://localhost:${PORT}/${url}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 60000 }).catch(() => {});
   await pg.waitForFunction(() => [...document.querySelectorAll('img')].some((i) => /vinted\.net/.test(i.getAttribute('data-photo-origine') || i.currentSrc || i.getAttribute('src') || '') && i.naturalWidth > 0), null, { timeout: 30000 }).catch(() => {});
@@ -157,6 +188,9 @@ const ECRANS = [
   { cle: 'annonces-grille', url: '?tab=cat_annonces', quoi: 'Annonces (grille)', ls: { vrm_paires_vue: 'grille' } },
   { cle: 'journee', url: '?tab=journee', quoi: 'Aujourd’hui' },
   { cle: 'fiche', url: '?tab=cat_annonces', quoi: 'Fiche d’un article', fiche: true },
+  // Le « mur » de l'iPhone : Vinted refuse le direct, chaque photo passe par le secours de VRM (la vraie situation de Julien).
+  { cle: 'ventes-mur', url: '?tab=ventes', quoi: 'Ventes, iPhone au « mur »', mur: true },
+  { cle: 'annonces-mur', url: '?tab=cat_annonces', quoi: 'Annonces, iPhone au « mur »', mur: true, ls: { vrm_paires_vue: 'grille' } },
 ].filter((e) => !ECRANS_VOULUS.length || ECRANS_VOULUS.includes(e.cle));
 
 (async () => {
@@ -166,7 +200,7 @@ const ECRANS = [
     for (const vue of VUES) for (const theme of THEMES) for (const e of ECRANS) {
       const ordi = vue === 'ordi', dpr = ordi ? 2 : 3, nom = `${e.cle}-${ordi ? '1512x2' : '390x3'}-${theme}`;
       await essaie(nom, async () => {
-        const { ctx, pg, erreurs, etat } = await ouvrir(nav, e.url, { ordi, sombre: theme === 'sombre', ls: e.ls || {} });
+        const { ctx, pg, erreurs, etat } = await ouvrir(nav, e.url, { ordi, sombre: theme === 'sombre', ls: e.ls || {}, mur: !!e.mur });
         let sel = '.vrm-main';
         if (e.fiche) {
           const pos = await pg.evaluate((segs) => { const i = [...document.querySelectorAll('.vrm-main img')].find((x) => segs.some((g) => (x.getAttribute('data-photo-origine') || x.getAttribute('src') || '').includes(g)) && x.getBoundingClientRect().width >= 24); if (!i) return null; i.scrollIntoView({ block: 'center' }); const r = i.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, SEGS);
@@ -182,7 +216,8 @@ const ECRANS = [
         juger(L, dpr, `${e.quoi} (${ordi ? '1512 px ×2' : '390 px ×3'}, ${theme})`);
         const bougees = L.filter((x) => { const a = avant.find((y) => segDe(y.o) && segDe(y.o) === segDe(x.o) && Math.abs(y.boite - x.boite) > 1); return !!a && !avant.some((y) => segDe(y.o) === segDe(x.o) && Math.abs(y.boite - x.boite) <= 1); });
         dit(!bougees.length, `P4 ${e.quoi} : aucune case ne change de taille quand la grande photo arrive`, JSON.stringify(bougees));
-        dit(!etat.inventees.length, `P3 ${e.quoi} : aucune adresse Vinted fabriquée (${etat.cdn.length} demandées)`, etat.inventees.join(' | '));
+        dit(!etat.inventees.length, `P3 ${e.quoi} : aucune adresse Vinted fabriquée (${etat.cdn.length} demandées${e.mur ? `, ${(etat.secours || []).length} par le secours` : ''})`, etat.inventees.join(' | '));
+        if (e.mur) dit((etat.secours || []).length > 0, `${e.quoi} : les photos passent par le secours de VRM`, String((etat.secours || []).length));
         const neuves = erreurs.filter((x) => !/localStorage' property from 'Window': Access is denied/.test(x));
         dit(!neuves.length, `P5 ${e.quoi} : aucune erreur de page`, neuves.join(' | '));
         await ctx.close();
