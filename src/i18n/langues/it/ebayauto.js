@@ -321,4 +321,7 @@ export default {
   "eauto.sv.pasSu": "{n}: visite non indicate da eBay",
   "eauto.sv.vuesPasLues": "eBay non ha restituito le visite",
   "eauto.sv.gestes": "Abbassare o rimettere in vendita: automazioni eBay",
+  "eauto.masse.jeton": "La connessione eBay è scaduta: ricollega eBay per vedere i tuoi annunci.",
+  "eauto.masse.partiel": "{n} annunci mostrati su {total}.",
+  "eauto.relisReglages": "Non è sicuro che sia stato salvato: rileggo le tue impostazioni."
 };

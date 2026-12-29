@@ -45,5 +45,7 @@ export default {
   "ebay.cx.err.trop-de-comptes": "Dein Tarif umfasst bis zu 5 eBay-Konten.",
   "ebay.cx.err.trop-de-comptes.geste": "Trenne ein Konto oder wechsle zu Pro.",
   "ebay.cx.err.un-seul-compte": "Vorerst nur ein eBay-Konto.",
-  "ebay.cx.err.un-seul-compte.geste": "Behalte dein erstes Konto: erneut versuchen ändert nichts."
+  "ebay.cx.err.un-seul-compte.geste": "Behalte dein erstes Konto: erneut versuchen ändert nichts.",
+  "ebp0.rupture.pasLu": "Nicht gelesen: tippe zum erneuten Lesen.",
+  "ebp0.rupture.relire": "Neu lesen"
 };

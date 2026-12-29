@@ -154,4 +154,5 @@ export default {
   "crm.fiche.revient.n": {"one": "{n} achat chez toi", "other": "{n} achats chez toi"},
   "crm.fiche.revient.pied": "Information seule. Rien n’est envoyé.",
   "crm.fiche.revient.aVerifier": {"one": "{n} commande à vérifier, pas comptée", "other": "{n} commandes à vérifier, pas comptées"},
+  "crm.ecrire.incertain": "Pas sûr qu’il soit parti : regarde tes messages eBay avant de renvoyer."
 };

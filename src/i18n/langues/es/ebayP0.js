@@ -45,5 +45,7 @@ export default {
   "ebay.cx.err.trop-de-comptes": "Tu plan incluye hasta 5 cuentas de eBay.",
   "ebay.cx.err.trop-de-comptes.geste": "Desconecta una o pasa a Pro.",
   "ebay.cx.err.un-seul-compte": "Una sola cuenta de eBay por ahora.",
-  "ebay.cx.err.un-seul-compte.geste": "Conserva tu primera cuenta: reintentar no cambiará nada."
+  "ebay.cx.err.un-seul-compte.geste": "Conserva tu primera cuenta: reintentar no cambiará nada.",
+  "ebp0.rupture.pasLu": "Sin leer: toca para volver a leer.",
+  "ebp0.rupture.relire": "Volver a leer"
 };

@@ -45,5 +45,7 @@ export default {
   "ebay.cx.err.trop-de-comptes": "Ton offre s’arrête à 5 comptes eBay.",
   "ebay.cx.err.trop-de-comptes.geste": "Déconnecte un compte, ou passe à Pro.",
   "ebay.cx.err.un-seul-compte": "Un seul compte eBay pour l’instant.",
-  "ebay.cx.err.un-seul-compte.geste": "Garde ton premier compte : réessayer n’y changera rien."
+  "ebay.cx.err.un-seul-compte.geste": "Garde ton premier compte : réessayer n’y changera rien.",
+  "ebp0.rupture.pasLu": "Pas lu : touche pour relire.",
+  "ebp0.rupture.relire": "Relire"
 };

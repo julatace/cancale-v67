@@ -321,4 +321,7 @@ export default {
   "eauto.sv.pasSu": "{n}: Aufrufe von eBay nicht genannt",
   "eauto.sv.vuesPasLues": "eBay hat die Aufrufe nicht geliefert",
   "eauto.sv.gestes": "Senken oder neu einstellen: eBay-Automatisierungen",
+  "eauto.masse.jeton": "Die eBay-Verbindung ist abgelaufen: verbinde eBay neu, um deine Angebote zu sehen.",
+  "eauto.masse.partiel": "{n} von {total} Angeboten angezeigt.",
+  "eauto.relisReglages": "Nicht sicher, ob es gespeichert wurde: ich lese deine Einstellungen neu."
 };

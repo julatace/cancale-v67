@@ -45,5 +45,8 @@ export default {
   "eec.limite": "Your eBay selling limit is reached.",
   "eec.limite.geste": "Check your limits, or ask for more.",
   "eec.politique": "Your eBay business policies are missing.",
-  "eec.politique.geste": "Turn them on in one tap, in Get started."
+  "eec.politique.geste": "Turn them on in one tap, in Get started.",
+  "eec.req.incertain": "Not sure it went through: check before trying again.",
+  "eec.req.pasLu": "Nothing read: try again in a moment.",
+  "eec.req.echec": "That didn’t work: try again in a moment."
 };

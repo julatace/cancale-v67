@@ -94,7 +94,11 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       setReglages(reglagesCompte(r.reglages));
       if (save) { save('vrm_ebay_auto_actif', unAllume(r.reglages)); if (unAllume(r.reglages)) { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} } }
       setMessage('');
-    } catch (e) { setReglages(avant); setMessage(e.message || tr('eauto.erreur')); }
+    } catch (e) {
+      // (29 déc., revue eBay) incertain : le serveur a peut-être enregistré ⇒ l'état RELU, jamais l'ancien supposé.
+      if (e && e.reason === 'incertain') { setMessage(tr('eauto.relisReglages')); await lire(); return; }
+      setReglages(avant); setMessage(e.message || tr('eauto.erreur'));
+    }
   };
 
   if (etat === undefined) return <div className="eauto" data-eauto="lecture"><Groupe titre={tr('eauto.titre')}><Rangee titre={tr('eauto.lecture')}/></Groupe></div>;
@@ -203,7 +207,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       <div data-eauto-groupe="majoration"><ChoixPrixEbay compte={compte} load={load} save={save}/></div>
 
       {/* La modification en masse et « Vendre un similaire » : ses annonces en ligne, chacune avec son N° et son plancher. */}
-      <Groupe titre={tr('eauto.masse.titre')} pied={annonces ? tr('eauto.masse.pied', { max: String(MASSE_MAX) }) : tr('eauto.masse.pasLu')} attrs={{ 'data-eauto-groupe': 'masse' }}>
+      <Groupe titre={tr('eauto.masse.titre')} pied={annonces ? (Number(etat.annoncesTotal) > annonces.length ? tr('eauto.masse.partiel', { n: String(annonces.length), total: String(etat.annoncesTotal) }) + ' ' : '') + tr('eauto.masse.pied', { max: String(MASSE_MAX) }) : tr(etat.raisonAnnonces === 'jeton' ? 'eauto.masse.jeton' : 'eauto.masse.pasLu')} attrs={{ 'data-eauto-groupe': 'masse' }}>
         {annonces && !annonces.length ? <Rangee titre={tr('eauto.masse.aucune')}/> : null}
         {(annonces || []).map((a) => (
           <Rangee key={a.itemId} titre={a.titre || a.itemId} lignes={2} vignette={<Vignette src={a.photo} alt="" taille={44}/>} plaque={a.num ? <Plaque numero={a.num}/> : null}

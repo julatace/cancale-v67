@@ -154,4 +154,5 @@ export default {
   "crm.fiche.revient.n": {"one": "{n} compra contigo", "other": "{n} compras contigo"},
   "crm.fiche.revient.pied": "Solo información. No se envía nada.",
   "crm.fiche.revient.aVerifier": {"one": "{n} pedido por revisar, no contado", "other": "{n} pedidos por revisar, no contados"},
+  "crm.ecrire.incertain": "No es seguro que se enviara: mira tus mensajes de eBay antes de reenviarlo."
 };

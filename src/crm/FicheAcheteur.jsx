@@ -36,7 +36,7 @@ export function EcrireAcheteur({ ouverte, onFermer, acheteur, compte, headers, c
       await appelCrm('crmecrire', { ...(orderId ? { orderId } : { itemId }), acheteur, texte, confirme: true }, headers, compte, true);
       setEtat('envoye'); setTexte('');
       return tr('crm.ecrire.envoye');
-    } catch (e) { throw new Error(tr('crm.erreur', { raison: e.message })); }
+    } catch (e) { throw new Error(e && e.reason === 'incertain' ? tr('crm.ecrire.incertain') : tr('crm.erreur', { raison: e.message })); }   // (29 déc.) incertain : jamais « ça n'a pas marché »
   };
   return <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('crm.ecrire.titre', { acheteur })} detente="auto" attrs={{ 'data-crm-ecrire': acheteur }}
     pied={<Bouton variante="plein" indisponible={!texte.trim()} onClick={envoyer} attrs={{ 'data-crm-envoyer': '' }}>{tr('crm.ecrire.envoyer')}</Bouton>}>

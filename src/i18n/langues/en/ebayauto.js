@@ -321,4 +321,7 @@ export default {
   "eauto.sv.pasSu": "{n}: views not given by eBay",
   "eauto.sv.vuesPasLues": "eBay did not return the views",
   "eauto.sv.gestes": "Lower or relist: eBay automations",
+  "eauto.masse.jeton": "Your eBay connection expired: reconnect eBay to see your listings.",
+  "eauto.masse.partiel": "{n} of {total} listings shown.",
+  "eauto.relisReglages": "Not sure it was saved: re-reading your settings."
 };

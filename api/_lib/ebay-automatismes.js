@@ -835,7 +835,7 @@ export function creerAutomatismesEbay(d) {
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
     const maj = majorationDe(lv.majoration, ref);
     const enEuros = d.marche().devise === 'EUR';
-    let annonces = null, raisonAnnonces = null;
+    let annonces = null, raisonAnnonces = null, annoncesTotal = null;
     if (b.annonces === true) {
       const c = await clientDe(ctx);
       if (!c.client) raisonAnnonces = c.ko.reason || 'jeton';
@@ -843,7 +843,8 @@ export function creerAutomatismesEbay(d) {
         const ls = await c.client.trading('GetMyeBaySelling', '<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></ActiveList>');
         const l = ls.ok ? annoncesDe(ls.xml, 'ActiveList') : null;
         if (!l) raisonAnnonces = 'pas-lu';
-        else { const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner }); annonces = l.map((a) => { const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk); const pl = num && !pd && enEuros ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + String(a.itemId), centimes(a.prix))) : null;
+        else { const tot = Number((/<ActiveList>[\s\S]*?<TotalNumberOfEntries>(\d+)<\/TotalNumberOfEntries>/.exec(ls.xml || '') || [])[1]); annoncesTotal = Number.isFinite(tot) ? tot : null;   // (29 déc.) page 1 seule (200) : le total dit, jamais une liste partielle présentée comme complète
+          const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner }); annonces = l.map((a) => { const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk); const pl = num && !pd && enEuros ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + String(a.itemId), centimes(a.prix))) : null;
           return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, observateurs: a.observateurs, photo: a.photo, debut: a.debut, url: lienAnnonce(d.marche(), a.itemId) }; }); }
       }
     }
@@ -868,7 +869,7 @@ export function creerAutomatismesEbay(d) {
           ailleurs: Object.entries(e.comptes).filter(([r2, c2]) => r2 !== ref && c2 && reglagesCompte(c2.reglages).vinted.sources[String(uid)]).map(([r2]) => r2)[0] || null }));
       }
     }
-    return { status: 200, body: { ok: true, ...vue(e, ref), ...(b.sources === true ? { sourcesVinted } : {}), planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, raisonAnnonces } };
+    return { status: 200, body: { ok: true, ...vue(e, ref), ...(b.sources === true ? { sourcesVinted } : {}), planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, annoncesTotal, raisonAnnonces } };
   }
 
   // RÉGLER : SON geste. Allumer un moteur exige `confirme: true` (vérifié ICI, pas seulement à l'écran).
