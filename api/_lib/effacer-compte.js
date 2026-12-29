@@ -29,6 +29,7 @@ import { requetes } from './suppression-compte.js';
 import { beneficiaireDe } from './affiliation-iban.js';
 import { idFile, idFreq } from './mails-file.js';
 import { effacerUsage } from './usage-pilotage.js';
+import { adressesDuVendeur, effacerQuarantainesDe } from './purge-quarantaine.js';   // (29 déc., RGPD) ses e-mails sans vendeur
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -162,6 +163,8 @@ export async function effacerCompte({ url, service, owner, proprio, inv, mainten
   const fait = [], pasFait = [];
   const enchaine = [
     ['profilPrive', () => effacer(url, service, `app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=in.(${lignesPriveesProfil(owner).join(',')})`), 'ta photo de profil'],
+    // (29 déc., RGPD art. 17) Les e-mails mis de côté adressés à SES adresses — lues AVANT que le registre et les preuves partent.
+    ['quarantaines', async () => { const ad = await adressesDuVendeur({ url, entetes: sbCle(service), owner }); return ad === null ? null : effacerQuarantainesDe({ url, entetes: sbCle(service), adresses: ad }); }, 'tes e-mails mis de côté'],
     ['preuvesAdresse', () => effacer(url, service, q.preuvesAdresse), 'tes adresses de réception confirmées'],
     ['indexJetons', () => effacer(url, service, q.indexJetons), 'tes adresses VRM (réception, widget, SMS)'],
     ['favoris', () => effacerFavorisDe(owner), 'la file des messages aux favoris'],
@@ -200,6 +203,7 @@ export async function effacerCompte({ url, service, owner, proprio, inv, mainten
   if (etapes.donnees != null) fait.push(`tes données effacées (${nb(etapes.donnees, 'élément', 'éléments')})`);
   if (etapes.comptesVinted != null) fait.push(nb(etapes.comptesVinted, 'compte Vinted délié', 'comptes Vinted déliés'));
   if (etapes.preuvesAdresse > 0) fait.push('tes adresses de réception confirmées effacées');
+  if (etapes.quarantaines > 0) fait.push(nb(etapes.quarantaines, 'e-mail mis de côté effacé', 'e-mails mis de côté effacés'));
   if (etapes.indexJetons > 0) fait.push('tes adresses VRM désactivées');
   if (etapes.signalements > 0) fait.push(nb(etapes.signalements, 'signalement effacé', 'signalements effacés'));
   if (etapes.equipe > 0) fait.push(nb(etapes.equipe, 'invitation d’équipe effacée', 'invitations d’équipe effacées'));

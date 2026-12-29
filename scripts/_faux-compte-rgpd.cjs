@@ -39,6 +39,10 @@ function reset() {
       ligne(NEUTRE, 'jeton_widget_' + 'a'.repeat(64), { owner: A, genre: 'widget' }),
       ligne(NEUTRE, 'jeton_reception_' + 'b'.repeat(64), { owner: B, genre: 'reception' }),
       ligne(NEUTRE, 'email_quarantaine_1', { destinataires: '["vendeuse.a@exemple.test"]' }),
+      // (29 déc., RGPD) les pièces de la quarantaine de A ; une quarantaine adressée à B (elle doit rester).
+      ligne(NEUTRE, 'email_qpj_1_0', { quarantaine: 'email_quarantaine_1', i: 0 }),
+      ligne(NEUTRE, 'email_quarantaine_2', { destinataires: '["b@exemple.test"]' }),
+      ligne(NEUTRE, 'email_qpj_2_0', { quarantaine: 'email_quarantaine_2', i: 0 }),
       ligne(P, 'signalement_2026110910_111111111111_1', { de: A, texte: 'souci' }),
       ligne(P, 'signalement_2026110910_222222222222_1', { de: B, texte: 'autre' }),
       ligne(P, 'main'),
@@ -62,7 +66,7 @@ function reset() {
 function session(qui, ms = 2 * 3600e3) { const j = jeton(qui, ms); etat.jetons[j] = qui; return j; }
 
 const rep = (o, status = 200, h = {}) => new Response(o == null ? null : (typeof o === 'string' ? o : JSON.stringify(o)), { status, headers: { 'content-type': 'application/json', ...h } });
-const echap = (k) => require(require('path').join(__dirname, '_like.cjs')).likeRegex(k);   // (4 déc., R9) `\_` échappé = `_` à la lettre
+const echap = (k, fl) => require(require('path').join(__dirname, '_like.cjs')).likeRegex(k, fl);   // (4 déc., R9) `\_` échappé = `_` à la lettre
 
 // Le juge des filtres : (ligne) => bool, ou `null` si un filtre est inconnu.
 function juge(qs) {
@@ -78,6 +82,8 @@ function juge(qs) {
     if ((k = /^id=like\.(.+)$/.exec(f))) { const re = echap(k[1]); tests.push((l) => re.test(l.id)); continue; }
     if ((k = /^id=not\.like\.(.+)$/.exec(f))) { const re = echap(k[1]); tests.push((l) => !re.test(l.id)); continue; }
     if ((k = /^data->>([a-zA-Z_]+)=eq\.(.*)$/.exec(f))) { const [, c, v] = k; tests.push((l) => !!(l.data && String(l.data[c]) === v)); continue; }
+    // (29 déc.) `meta` = les valeurs simples de `data` (le déclencheur vrm_meta) ; ilike = LIKE sans la casse.
+    if ((k = /^(?:data|meta)->>([a-zA-Z_]+)=ilike\.(.*)$/.exec(f))) { const [, c, v] = k; const re = echap(v, 'i'); tests.push((l) => !!(l.data && l.data[c] != null && re.test(String(l.data[c])))); continue; }
     if ((k = /^data->>([a-zA-Z_]+)=lt\.(.*)$/.exec(f))) { const [, c, v] = k; tests.push((l) => !!(l.data && l.data[c] != null && String(l.data[c]) < v)); continue; }
     if ((k = /^statut=in\.\((.*)\)$/.exec(f))) { const v = k[1].split(','); tests.push((l) => v.includes(l.statut)); continue; }
     if ((k = /^cle=eq\.(.+)$/.exec(f))) { const v = k[1]; tests.push((l) => l.cle === v); continue; }

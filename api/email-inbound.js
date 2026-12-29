@@ -2303,7 +2303,7 @@ async function mettreEnQuarantaine(mail, adresses, raison, extra = null) {
         const rp = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
           method: 'POST',
           headers: { ...sbCle(SUPABASE_KEY), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify([{ owner: PROPRIETAIRE_NEUTRE, id: idPj, data: { quarantaine: id, i, filename: a.filename || '', contentType: a.contentType || '', contentB64: b64 } }]),
+          body: JSON.stringify([{ owner: PROPRIETAIRE_NEUTRE, id: idPj, data: { quarantaine: id, i, at: new Date().toISOString(), filename: a.filename || '', contentType: a.contentType || '', contentB64: b64 } }]),   // `at` : sa purge (api/_lib/purge-quarantaine.js)
         }).catch(() => null);
         if (!rp || !rp.ok) { marquerEcritureRatee(); return; }
         p.ligne = idPj; p.taille = b64.length;

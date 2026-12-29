@@ -81,7 +81,7 @@ const lignes = (o) => etat.base.app_data.filter((l) => l.owner === o);
 const intactB = () => lignes(B).length === 3 && etat.base.vinted_accounts.some((l) => l.owner === B) && etat.base.detourage_usage.some((l) => l.owner === B)
   && etat.base.stockage.includes(`${B}/ccc-v1.jpg`) && etat.base.utilisateurs.has(B) && !etat.base.subs.sub_B.cancel_at_period_end
   && etat.base.app_data.some((l) => l.id === 'vrm_email_preuve_' + 'b'.repeat(40)) && etat.base.app_data.some((l) => l.id === 'jeton_reception_' + 'b'.repeat(64))
-  && etat.base.app_data.some((l) => l.id === 'signalement_2026110910_222222222222_1') && etat.base.app_data.some((l) => l.id === 'email_quarantaine_1')
+  && etat.base.app_data.some((l) => l.id === 'signalement_2026110910_222222222222_1') && etat.base.app_data.some((l) => l.id === 'email_quarantaine_2') && etat.base.app_data.some((l) => l.id === 'email_qpj_2_0')
   && etat.base.app_data.some((l) => l.owner === P && l.id === 'main') && etat.base.agent.some((l) => l.owner === B);
 const rienTouche = () => etat.deletes.length === 0 && !etat.stripe.some((x) => x.m !== 'GET') && etat.base.utilisateurs.has(A) && lignes(A).length === 7;
 const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
@@ -188,6 +188,8 @@ const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
     // (12 déc., lot abonnement) l'agent eBay et le coffre : la fonction de la base est APPELÉE, pour LUI, et c'est dit.
     dit(etat.deletes.includes('agent:' + A) && !etat.base.agent.some((l) => l.owner === A), 'son agent eBay et son coffre (ses accès eBay chiffrés, le journal) sont effacés par `vrm_agent_effacer_vendeur`', etat.deletes.filter((x) => /^agent:/.test(x)).join(' '));
     dit(etat.deletes.indexOf('agent:' + A) >= 0 && etat.deletes.indexOf('agent:' + A) < etat.deletes.indexOf('auth:' + A), '… AVANT le compte de connexion');
+    // (29 déc., RGPD art. 17) ses e-mails mis de côté (quarantaine du neutre, adressés à SON adresse prouvée) et leurs pièces.
+    dit(!etat.base.app_data.some((l) => l.id === 'email_quarantaine_1' || l.id === 'email_qpj_1_0'), 'ses e-mails mis de côté (quarantaine adressée à SON adresse) et leurs pièces sont effacés');
     dit(intactB(), 'l’autre vendeur est INTACT (lignes, comptes, photos, compte, abonnement, preuve, adresse VRM, signalement), le propriétaire aussi');
     dit(etat.stripe.some((x) => x.m === 'POST' && /cancel_at_period_end=true/.test(x.corps)) && etat.base.subs.sub_A.cancel_at_period_end, 'l’abonnement est résilié AVANT (dès la demande : aucun nouveau prélèvement)');
     const j = etat.base.app_data.find((l) => l.owner === NEUTRE && /^vrm_suppression_[0-9a-f]{32}$/.test(l.id));
