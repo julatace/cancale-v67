@@ -3480,9 +3480,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte .sr18-q { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte-2); animation: sr18-fondu 200ms ease-out both; }
   .carte .sr18-q p { margin: 0; flex: 1 1 220px; font: 500 14px/20px var(--n-police); color: var(--n-encre); }
   .carte .sr18-qb { display: flex; gap: 8px; }
-  .carte .sr18 .sr18-q { padding: 12px 12px 12px 16px; gap: 10px 12px; }
-  .carte .sr18 .sr18-qb .vu-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--n-carte) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; color: var(--n-encre) !important; font: 500 14px/20px var(--n-police); width: auto; flex: none; }
-  .carte .sr18 .sr18-qb [data-sr18-arret-oui] { font-weight: 600; box-shadow: inset 0 0 0 1px var(--n-encre-3, var(--n-encre-2)) !important; }
+  .carte .sr18 .sr18-q { padding: 12px 12px 12px 16px; gap: 10px 12px; background: transparent; box-shadow: inset 0 0 0 1px var(--n-trait); }
+  .carte .sr18 .sr18-qb .vu-btn, .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb .vu-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; background-color: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; box-shadow: none !important; color: var(--n-encre) !important; font: 500 14px/20px var(--n-police); width: auto; flex: none; }
+  .carte .sr18 .sr18-qb [data-sr18-arret-oui], .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb [data-sr18-arret-oui] { font-weight: 600; background-color: color-mix(in srgb, var(--n-encre) 16%, transparent) !important; }
   .carte .sr18 .sr18-qb .vu-btn:active { transform: scale(.97); }
   @keyframes sr18-fondu { from { opacity: 0; } }
   /* la pause « Vinted vérifie » : calme — un anneau qui tourne lentement autour de la photo, un cœur qui bat doucement */
