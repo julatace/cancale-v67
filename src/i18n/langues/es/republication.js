@@ -52,4 +52,13 @@ export default {
   "rep.verif.retirer": "Quitar de la cola",
   "rep.verif.bloque": {"one": "{n} anuncio por corregir antes de lanzar", "other": "{n} anuncios por corregir antes de lanzar"},
   "rep.verif.toutesAbsentes": "Ninguno de estos anuncios existe ya en Vinted",
+  "rep.arret.vrm": "Has alcanzado tu límite de acciones de VRM: puedes reanudar en {n} min (Ajustes → Ritmo)",
+  "rep.arret.vrmCourt": "Has alcanzado tu límite de acciones de VRM",
+  "rep.arret.vinted": "Vinted pide esperar: puedes reanudar en {n} min",
+  "rep.arret.vintedCourt": "Vinted pide esperar",
+  "rep.ligne.vrm": "no enviada: has alcanzado tu límite de acciones de VRM (ver arriba)",
+  "rep.vb.court": "Cada anuncio vuelve a borrador: los favoritos y las visitas no se conservan.",
+  "rep.vb.pourquoi": "Cada anuncio se guarda primero en VRM (fotos, descripción, ajustes), luego se crea el borrador en Vinted y después se retira el anuncio publicado. Si Vinted se niega a retirarlo, el borrador se queda en tus borradores de Vinted.",
+  "rep.vb.etapes": "Para cada uno: se guarda en VRM, sus fotos se vuelven a enviar{reglages}, se crea el borrador en Vinted y después se retira el anuncio publicado. Un borrador nunca está publicado: nada puede venderse dos veces. Lo volverás a publicar desde «Acciones → Borradores → en línea».",
+  "rep.vb.avecReglages": " con tus ajustes",
 };

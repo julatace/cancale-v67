@@ -41,10 +41,13 @@ export function useBrouillonsAValider(lireTout) {
     return () => { vivant = false; };
   }, [lireTout, tick]);
   React.useEffect(() => {
-    const f = (e) => { const d = e && e.detail; if (d && d.type === 'maj' && (d.quoi === 'repub' || d.quoi === 'brouillons')) setTick((t) => t + 1); };
+    // (29 déc., revue) Une pause de republication ne change aucun brouillon : elle ne relit rien ; les étapes passent par un minuteur
+    // de 2 s (une rafale = une lecture du coffre, jamais une par étape).
+    let t0 = 0; const bientot = () => { clearTimeout(t0); t0 = setTimeout(() => setTick((t) => t + 1), 2000); };
+    const f = (e) => { const d = e && e.detail; if (!d || d.type !== 'maj') return; if (d.quoi === 'brouillons') bientot(); else if (d.quoi === 'repub' && !d.pause) bientot(); };
     const g = () => setTick((t) => t + 1);
     window.addEventListener('vrm:ext', f); window.addEventListener('vrm:brouillons-a-valider', g);
-    return () => { window.removeEventListener('vrm:ext', f); window.removeEventListener('vrm:brouillons-a-valider', g); };
+    return () => { clearTimeout(t0); window.removeEventListener('vrm:ext', f); window.removeEventListener('vrm:brouillons-a-valider', g); };
   }, []);
   return { liste, relire: () => setTick((t) => t + 1) };
 }

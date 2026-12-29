@@ -46,6 +46,10 @@ export default {
     "one": "{n} de una cuenta personal",
     "other": "{n} de una cuenta personal"
   },
+  "prio.exclue.decote": {
+    "one": "{n} apartado",
+    "other": "{n} apartados"
+  },
   "prio.rienNePart": "Nada sale de aquí: el taller Republicar de la extensión se abre con estos anuncios marcados y tú lo lanzas.",
   "prio.vide": "Ningún anuncio en línea desde hace {jours} d o más que republicar.",
   "prio.videRecherche": "Ningún anuncio de la lista coincide.",

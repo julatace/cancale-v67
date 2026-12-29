@@ -52,4 +52,13 @@ export default {
   "rep.verif.retirer": "Retirer de la file",
   "rep.verif.bloque": {"one": "{n} annonce à corriger avant de lancer", "other": "{n} annonces à corriger avant de lancer"},
   "rep.verif.toutesAbsentes": "Aucune de ces annonces n’existe encore sur Vinted",
+  "rep.arret.vrm": "Ta limite VRM d’actions est atteinte : reprise possible dans {n} min (Paramètres → Cadence)",
+  "rep.arret.vrmCourt": "Ta limite VRM d’actions est atteinte",
+  "rep.arret.vinted": "Vinted demande d’attendre : reprise possible dans {n} min",
+  "rep.arret.vintedCourt": "Vinted demande d’attendre",
+  "rep.ligne.vrm": "pas partie : ta limite VRM d’actions est atteinte (voir en haut)",
+  "rep.vb.court": "Chaque annonce repasse en brouillon : favoris et vues ne suivent pas.",
+  "rep.vb.pourquoi": "Chaque annonce est d’abord enregistrée dans VRM (photos, description, recette), puis le brouillon est créé sur Vinted, puis l’annonce en ligne est retirée. Si Vinted refuse de la retirer, le brouillon reste dans tes brouillons Vinted.",
+  "rep.vb.etapes": "Pour chacune : elle est enregistrée dans VRM, ses photos sont renvoyées{reglages}, le brouillon est créé sur Vinted, puis l’annonce en ligne est retirée. Un brouillon n’est jamais en ligne : rien ne peut se vendre deux fois. Tu la remettras en ligne depuis « Actions → Brouillons → en ligne ».",
+  "rep.vb.avecReglages": " avec tes réglages",
 };

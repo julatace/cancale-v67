@@ -46,6 +46,10 @@ export default {
     "one": "{n} di un account personale",
     "other": "{n} di un account personale"
   },
+  "prio.exclue.decote": {
+    "one": "{n} messo da parte",
+    "other": "{n} messi da parte"
+  },
   "prio.rienNePart": "Da qui non parte nulla: il laboratorio Ripubblica dell’estensione si apre con questi annunci selezionati, sei tu ad avviarlo.",
   "prio.vide": "Nessun annuncio online da {jours} g o più da ripubblicare.",
   "prio.videRecherche": "Nessun annuncio della lista corrisponde.",

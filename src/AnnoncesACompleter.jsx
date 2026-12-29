@@ -63,8 +63,9 @@ export default function AnnoncesACompleter({ res, Photo, onPrixAchat, onBrouillo
               </span>
               <span className="vrm-ac-gestes">
                 {a.vinted && a.lien ? <a className="vrm-qd-agir vrm-ac-agir" data-ac-modifier={a.id} href={a.lien} target="_blank" rel="noreferrer" aria-label={tr('rt.ac.modifierAria', { titre: a.titre || tr('rt.lAnnonce') })}>{tr('rt.ac.modifier')}</a> : null}
-                {/* (11 nov., C10) Le geste de l'ancien bloc d'Outils : un brouillon VRM (l'annonce en ligne ne change pas). */}
-                {a.brouillon && onBrouillon ? <button type="button" className="vrm-qd-agir vrm-ac-agir" data-ac-brouillon={a.id} onClick={() => onBrouillon(a.id)} aria-label={tr('rt.ac.brouillonAria', { titre: a.titre || tr('rt.lAnnonce') })}>{tr('rt.ac.brouillon')}</button> : null}
+                {/* (29 déc., revue) « Compléter » ouvre « Modifier l’annonce » (titre, description, prix, taille), que l'extension envoie
+                    vraiment à Vinted ; l'ancien brouillon VRM n'était relu nulle part. */}
+                {a.brouillon && onBrouillon ? <button type="button" className="vrm-qd-agir vrm-ac-agir" data-ac-brouillon={a.id} onClick={() => onBrouillon(a.id)} aria-label={tr('rt.ac.completerAria', { titre: a.titre || tr('rt.lAnnonce') })}>{tr('rt.ac.completer')}</button> : null}
                 {a.achat && onPrixAchat ? <button type="button" className="vrm-qd-agir vrm-ac-agir" data-ac-prix-achat={a.id} onClick={() => onPrixAchat(a.id)} aria-label={tr('rt.ac.achatAria', { titre: a.titre || tr('rt.lAnnonce') })}>{tr('rt.ac.f.achat')}</button> : null}
               </span>
             </li>

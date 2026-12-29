@@ -30,6 +30,9 @@ export function appliquerATout(valeurs, champ, action, texte) {
   if (champ === 'prix' && (action !== 'remplacer' || prixTape(t) == null)) return valeurs;
   const out = {};
   for (const [k, v] of Object.entries(valeurs || {})) {
+    // (29 déc., revue) Préfixe / Suffixe sur un champ PAS LU (null, ou vide : Vinted n'a ni titre ni description vide)
+    // ne touche à rien : « rien lu » ne vaut pas « rien » (§5) — sinon la vraie description serait remplacée par le seul ajout.
+    if (champ !== 'prix' && action !== 'remplacer' && !propre(v && v[champ]).trim()) { out[k] = v; continue; }
     const cur = propre(v && v[champ]);
     let nv = cur;
     if (champ === 'prix') nv = t.trim();

@@ -26,7 +26,7 @@
   background: transparent; color: var(--n-encre-2); font: var(--n-t-corps-fort); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .p2-onglet[aria-selected="true"] { background: var(--n-carte); color: var(--n-encre); box-shadow: var(--n-ombre-xs); }
 .p2-onglet-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--n-ambre-fond); color: var(--n-encre); font: var(--n-t-legende-fort); line-height: 18px; box-sizing: border-box; }
-.p2-onglet-ok { color: var(--n-vert); display: inline-flex; }
+.p2-onglet-ok { color: var(--n-encre); display: inline-flex; }   /* (29 déc., revue) vert = hausse seule : « en ligne » à l'encre */
 .p2-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 4px var(--n-marge) 16px; }
 .p2-grille.is-large[data-p2-colonnes="2"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 .p2-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -76,9 +76,9 @@
 .p2-plan { display: inline-flex; align-items: center; gap: 6px; margin: 0; font: var(--n-t-second-fort); }
 .p2-plan small { font: var(--n-t-legende); color: var(--n-encre-3); }
 .p2-point { width: 8px; height: 8px; border-radius: 4px; background: var(--n-encre-3); flex: 0 0 auto; }
-[data-n-ton="ok"] > .p2-point { background: var(--n-vert); }
+[data-n-ton="ok"] > .p2-point { background: var(--n-encre); }
 [data-n-ton="geste"] > .p2-point { background: var(--n-ambre); }
-[data-n-ton="attente"] > .p2-point { background: var(--n-teal); }
+[data-n-ton="attente"] > .p2-point { background: var(--n-encre-3); }   /* le sarcelle est réservé à « Nouveau » */
 .p2-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .p2-pied > .n-bouton, .p2-pied > button:last-child { flex: 0 1 auto; }
 .p2-retour { appearance: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--n-bord-controle); border-radius: var(--n-r-bouton); background: var(--n-carte); color: var(--n-encre); font: var(--n-t-corps-fort); cursor: pointer; }
@@ -88,9 +88,9 @@
 .p2-suivi { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--n-bord); border-radius: var(--n-r-carte); background: var(--n-carte); }
 .p2-suivi-tete { display: flex; align-items: center; gap: 8px; font: var(--n-t-section); }
 .p2-mot { margin-left: auto; padding: 2px 8px; border-radius: 999px; font: var(--n-t-legende-fort); background: var(--n-carte-2); color: var(--n-encre-2); }
-.p2-mot[data-n-ton="ok"] { background: color-mix(in srgb, var(--n-vert) 16%, transparent); color: var(--n-vert); }
+.p2-mot[data-n-ton="ok"] { background: var(--n-carte-2); color: var(--n-encre); }
 .p2-mot[data-n-ton="geste"] { background: var(--n-ambre-fond); color: var(--n-encre); }
-.p2-mot[data-n-ton="attente"] { background: color-mix(in srgb, var(--n-teal) 16%, transparent); color: var(--n-encre); }
+.p2-mot[data-n-ton="attente"] { background: var(--n-carte-2); color: var(--n-encre-2); }
 .p2-suivi-dit { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
 .p2-motif { margin: 0; padding: 8px 10px; border-radius: var(--n-r-bouton); background: var(--n-carte-2); font: var(--n-t-second); overflow-wrap: anywhere; }
 .p2-suivi-gestes { display: flex; gap: 12px; flex-wrap: wrap; }

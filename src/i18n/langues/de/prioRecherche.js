@@ -46,6 +46,10 @@ export default {
     "one": "{n} eines privaten Kontos",
     "other": "{n} eines privaten Kontos"
   },
+  "prio.exclue.decote": {
+    "one": "{n} zurückgelegt",
+    "other": "{n} zurückgelegt"
+  },
   "prio.rienNePart": "Von hier geht nichts raus: Die Werkstatt „Neu einstellen“ der Erweiterung öffnet sich mit diesen Anzeigen, du startest selbst.",
   "prio.vide": "Keine Anzeige, die seit {jours} T oder länger online ist.",
   "prio.videRecherche": "Keine Anzeige der Liste passt.",
