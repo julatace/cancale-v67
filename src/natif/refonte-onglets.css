@@ -394,7 +394,7 @@
   .ro-ep-num { position: absolute; left: 4px; bottom: 4px; min-width: 12px; padding: 1px 6px; border-radius: 5px; background: rgb(10 10 11 / .84); color: #F4F4F5; font: 600 13px/18px var(--n-police); font-variant-numeric: tabular-nums; }
   .ro-ep-case { display: block; font: 500 12px/20px var(--n-police); color: var(--rg-t2); font-variant-numeric: tabular-nums; }
   .ro-ep-place.is-libre .ro-ep-photo { border-style: dashed; background: transparent; }
-  .ro-ep-place.is-doublon .ro-ep-photo { border: 2px solid var(--n-doublon); } .ro-ep-place.is-doublon .ro-ep-num { background: var(--n-doublon); }
+  .ro-ep-place.is-doublon .ro-ep-photo { border: 2px solid var(--n-doublon); } .ro-ep-place.is-doublon .ro-ep-num { background: var(--n-doublon); color: var(--n-sur-doublon, #FFFFFF); }
   .ro-ep-place:active .ro-ep-photo { border-color: var(--vrm-vif); }
   .ro-ep-vide { margin: 0; padding: 20px 0; text-align: center; font: 400 14px/20px var(--n-police); color: var(--rg-t2); }
 
