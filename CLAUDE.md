@@ -484,7 +484,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 - (24 déc., train app 7) Relancer le **banc qualité de l'IA** (Administration) ; poser `VRM_COFFRE_CLE` et `EBAY_JETON_CLE` sur Vercel ; l'URL des CGV dans Stripe → Checkout (sinon paiement refusé) ; Supabase « Secure email change ».
 - Affiliation (072 appliquée) : poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
-- Installer l’extension **5.817.0** (27 déc. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+- Installer l’extension **5.821.0** (29 déc. : favoris −5 %, série de republication ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
 
