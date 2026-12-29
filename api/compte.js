@@ -837,13 +837,17 @@ async function vintedPris(req, res) {
   // (`pris:null`) ; l'app ne dit alors rien, et la base bloque de toute façon.
   const pasSu = () => repondre(res, 503, { ok: false, pris: null, raison: 'pas-su' });
   if (!SERVICE) return pasSu();
+  // ⚠️ (29 déc., revue sécurité v18 — oracle) La route ne lit PLUS `vinted_accounts` : elle répondait « relié ailleurs »
+  // pour N'IMPORTE QUEL identifiant Vinted (public sur chaque profil), donc à quiconque voulait savoir qui est client de
+  // VRM (plusieurs comptes gratuits contournaient le frein). Elle ne dit plus que ce que la PREUVE a établi pour CE
+  // vendeur : le refus que `vinted-connect` a noté chez lui quand SON extension a présenté le jeton de ce compte Vinted
+  // (`vrm_vinted_litige_{id}`, sa ligne). Rien sur les autres vendeurs ne se lit ici, ni ne se déduit.
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(id)}&select=owner`, { headers: sbCle(SERVICE) });
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${encodeURIComponent(u.id)}&id=eq.vrm_vinted_litige_${id}&select=id`, { headers: sbCle(SERVICE) });
     if (!r.ok) return pasSu();
     const j = await r.json();
     if (!Array.isArray(j)) return pasSu();
-    const pris = j.some((row) => row && row.owner && String(row.owner) !== String(u.id));
-    return repondre(res, 200, { ok: true, pris });
+    return repondre(res, 200, { ok: true, pris: j.length > 0 });
   } catch (_) { return pasSu(); }
 }
 
