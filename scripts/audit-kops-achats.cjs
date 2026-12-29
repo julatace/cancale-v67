@@ -198,6 +198,60 @@ async function principal() {
       const e1 = a && a['tx:9500000031'] && a['tx:9500000031'].emails, e2 = a && a['tx:9500000032'] && a['tx:9500000032'].emails;
       dit(Array.isArray(e1) && e1.length >= 1 && !(Array.isArray(e2) && e2.length), 'M1 l’e-mail du transporteur se relie à l’achat Kops de SON n° de suivi ; celui sans n° (même titre) à aucun', { e1, e2, r: r && Object.keys(r) });
     } else dit(false, 'M1 src/achatsTiersEmails.js `relierEmailsTiers` existe');
+    // M2+ « Achat via Kops » sur l'e-mail (app ET extension) : l'index publié par l'app, lu par le serveur, dit par `gestesEmail`.
+    const ke2 = await imp('api/_lib/kops-emails.js');
+    const be = await imp('src/boiteEmails.js');
+    const TITRE = 'Article banc identique';
+    const achats = {
+      'tx:9500000041': rec({ tx: '9500000041', titre: TITRE, suivi: '95000041', codeRetrait: 'K7Q2P' }),
+      'tx:9500000042': rec({ tx: '9500000042', titre: TITRE, suivi: '95000042' }),
+      'tx:9500000043': rec({ tx: '9500000043', titre: TITRE, suivi: '95000099' }),
+      'tx:9500000044': rec({ tx: '9500000044', titre: TITRE, suivi: '95000099' }),   // le MÊME n° sur deux achats
+      'tx:9500000045': rec({ tx: '9500000045', via: 'vtools', titre: TITRE, suivi: '95000045' }),
+    };
+    const etats = { '9500000041': 'paye', '9500000042': 'retirer', '9500000043': 'route', '9500000044': 'route' };
+    const idx = ke2.indexKops ? ke2.indexKops(achats, (r) => etats[r.tx]) : null;
+    dit(idx && idx.x9500000041 === 'paye|9500000041' && idx.s95000041 === 'paye|9500000041' && idx.cK7Q2P === 'paye|9500000041' && idx.s95000099 === '!' && !('x9500000045' in idx) && !Object.keys(idx).some((k) => /BANC|IDENTIQUE/i.test(k)),
+      'M2 l’index : chaque identité d’un achat Kops (transaction, suivi, code) ⇒ son état ; deux achats au même n° ⇒ « ! » ; aucun titre ; un autre outil : non', idx);
+    const val = idx || {};
+    const via = (resume) => (ke2.achatKopsDe ? ke2.achatKopsDe(resume, val) : null);
+    const a1 = via({ t: 'achat', tx: '9500000041', a: TITRE });
+    const a2 = via({ t: 'suivi', s: '95000042', st: 'available', code: '' });
+    const a3 = via({ t: 'suivi', s: '', code: 'k7q2p', st: 'available' });
+    dit(a1 && a1.tx === '9500000041' && a1.etat === 'paye' && a2 && a2.tx === '9500000042' && a2.etat === 'retirer' && a3 && a3.tx === '9500000041', 'M3 reçu (SON n° de transaction), colis (SON n° de suivi), code de retrait (SON code) ⇒ CET achat Kops et son état', { a1, a2, a3 });
+    const n1 = via({ t: 'achat', a: TITRE }), n2 = via({ t: 'suivi', s: '95000099', st: 'transit' }), n3 = via({ t: 'suivi', s: '95000041', sens: 'sortant', st: 'delivered' }), n4 = via({ t: 'vente', tx: '9500000041', a: TITRE });
+    const n5 = via({ t: 'suivi', s: '95000041', code: 'ZZZZ9', st: 'available' });
+    const n6 = via({ t: 'suivi', s: '95000042', code: 'K7Q2P', st: 'available' });
+    dit(!n1 && !n2 && !n3 && !n4 && n5 && n5.tx === '9500000041' && !n6, 'M3 sans n° (même titre), n° de deux achats, colis SORTANT, une vente : aucun ; deux n° du même e-mail qui désignent deux achats : aucun', { n1, n2, n3, n4, n5, n6 });
+    // Le serveur : une lecture de SA ligne, en scalaires ; ratée ⇒ rien posé.
+    const requetes = [];
+    const lireOk = async (q) => { requetes.push(q); const m = /select=([^&]+)/.exec(q); const out = {}; for (const c of (m ? m[1] : '').split(',')) { const [al, ex] = c.split(':'); const k = ex && ex.split('->>')[1]; if (k && val[k] != null) out[al] = val[k]; } return [out]; };
+    const page = [{ id: 'email_reception_aa01', resume: { t: 'achat', tx: '9500000041', a: TITRE } }, { id: 'email_reception_aa02', resume: { t: 'suivi', s: '95000042', st: 'available' } }, { id: 'email_reception_aa03', resume: { t: 'achat', a: TITRE } }];
+    const ann = ke2.annoterAchatsKops ? await ke2.annoterAchatsKops(page.map((x) => ({ ...x })), { lire: lireOk, owner: '00000000-0000-4000-8000-0000000000c1' }) : [];
+    dit(ann.length === 3 && ann[0].achatOutil && ann[0].achatOutil.etat === 'paye' && ann[1].achatOutil && ann[1].achatOutil.tx === '9500000042' && !ann[2].achatOutil, 'M4 le serveur pose « achatOutil » sur les e-mails de la page, par identité', ann.map((x) => x.achatOutil || null));
+    dit(requetes.length === 1 && /owner=eq\.00000000-0000-4000-8000-0000000000c1/.test(requetes[0]) && /id=eq\.kops_index/.test(requetes[0]) && /data->i->>/.test(requetes[0]) && !/select=data(?:[,&]|$)/.test(requetes[0]), 'M4 … d’UNE lecture de SA ligne (owner), en scalaires (`data->i->>…`), jamais `select=data`', requetes);
+    const annKo = ke2.annoterAchatsKops ? await ke2.annoterAchatsKops(page.map((x) => ({ ...x })), { lire: async () => { throw Error('panne'); }, owner: 'o' }) : [{ achatOutil: 1 }];
+    dit(annKo.length === 3 && !annKo.some((x) => x.achatOutil), 'M4 lecture ratée ⇒ rien posé, la page s’affiche quand même (pas su ≠ rien)');
+    const src = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'reception-email.js'), 'utf8');
+    dit((src.match(/await annoterAchatsKops\(/g) || []).length === 2, 'M4 la liste ET l’e-mail ouvert (app et extension lisent la même route) passent par `annoterAchatsKops`');
+    // L'écran (app) et l'onglet E-mails de l'extension (vrm-mails-regles.js, copie refabriquée) : le même geste.
+    const g1 = be.gestesEmail ? be.gestesEmail({ id: 'email_reception_aa01', type: 'achat', etat: 'integre', resume: { t: 'achat', tx: '9500000041', a: TITRE }, achatOutil: { via: 'kops', tx: '9500000041', etat: 'paye' } }) : [];
+    const k1 = g1.filter((g) => g.k === 'achatkops');
+    dit(k1.length === 1 && k1[0].mot === 'Achat via Kops · payé' && /tab=achats&cible=achat&tx=9500000041/.test(k1[0].url) && !g1.some((g) => g.k === 'achat') && k1[0].principal, 'M5 l’écran dit « Achat via Kops · payé », ouvre CET achat, et remplace « Voir l’achat » (un geste, une fois)', g1);
+    const g2 = be.gestesEmail ? be.gestesEmail({ id: 'email_reception_aa03', type: 'achat', etat: 'integre', resume: { t: 'achat', tx: '9500000041', a: TITRE } }) : [];
+    dit(!g2.some((g) => g.k === 'achatkops'), 'M5 sans achatOutil (pas relié, ou pas su) : aucun « via Kops »', g2);
+    const ext = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'vrm-mails-regles.js'), 'utf8');
+    const vm2 = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'vrm-mails.js'), 'utf8');
+    dit(/Achat via Kops · payé/.test(ext) && /achatkops/.test(ext) && /bm\.kops\.paye/.test(ext) && /g\.k === 'achat' \|\| g\.k === 'achatkops'/.test(vm2) && /g\.k === 'achatkops' \? 'achat' : g\.k/.test(vm2),
+      'M6 l’onglet E-mails de l’extension : la même règle (copie refabriquée), le même droit, ouvre CET achat', '');
+    const r = cp.spawnSync(process.execPath, [path.join(RACINE, 'scripts', 'recopier-mails-extension.cjs')], { encoding: 'utf8' });
+    dit(r.status === 0, 'M6 la copie de l’extension est à jour (recopier-mails-extension)', (r.stdout || '') + (r.stderr || ''));
+    const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+    const j = app.indexOf('async function publierKopsIndex'), f = j >= 0 ? app.slice(j, j + 1500) : '';
+    dit(/if \(!i\) return null;/.test(f) && /if \(!Array\.isArray\(lu\)\) return null;/.test(f) && /lu\[0\]\.h === h/.test(f) && /codeEtapeAchat\(o \? etapeAchat\(/.test(f) && /publierKopsIndex\(\)\.catch/.test(app), 'M7 l’app publie l’index avec l’état de l’écran Achats ; lecture ratée ⇒ rien écrit ; inchangé ⇒ rien écrit');
+    const c0 = ke2.codeEtapeAchat;
+    dit(c0 && c0(null) === 'averifier' && c0({ step: 1, label: 'Payé' }) === 'paye' && c0({ step: 4, label: 'Arrivé', valide: true }) === 'valide' && c0({ step: 1, label: 'À renvoyer', retour: true }) === 'retour' && c0({ step: 1, label: 'État inconnu', inconnu: true }) === 'averifier' && c0({ step: 3, label: 'À retirer' }) === 'retirer',
+      'M7 l’état dit sur l’e-mail = l’étape de l’écran Achats ; pas su ⇒ « à vérifier »');
   }
 }
 
@@ -209,6 +263,9 @@ const MUTATIONS = [
   ['api/_lib/transporteurs-lecture.js', 'if (!suivi || !/^[A-Z0-9]{8,24}$/.test(suivi)) continue;\n    out.push', 'continue;\n    out.push', 'le serveur ne lit plus les n° Kops'],
   ['src/kopsCapte.js', 'if (ETATS_FINIS.has(e)) continue;', '', 'les achats finis et annulés sont suivis aussi'],
   ['src/importAchatsCsv.js', 'let i = parId.trouver(identitesRec(rec)); if (i === null) continue;', 'let i = parId.trouver(identitesRec(rec)); if (i === null) i = 0;', 'une identité ambiguë relie quand même'],
+  ['api/_lib/kops-emails.js', "if (v === '!') return null;", '', 'une identité de deux achats relie quand même'],
+  ['api/_lib/kops-emails.js', "if (r.t === 'suivi' && r.sens !== 'sortant') {", "if (r.t === 'suivi') {", 'un colis sortant se relie à un achat'],
+  ['src/boiteEmails.js', 'if (ak) {', 'if (false) {', 'l’écran ne dit plus « Achat via Kops »'],
 ];
 (async () => {
   if (process.argv.includes('--mutations')) {

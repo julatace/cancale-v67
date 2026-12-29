@@ -2438,7 +2438,8 @@ import { noterGestes, noterLigne, lireGestes, rejouer as rejouerRegistre, tranch
 import { deconnecterSansPerte, TEXTES_DECONNEXION } from "./deconnexionSure.js";
 import { sessionAAdopter, sousVerrou, VERROU_RENOUVELLEMENT, rangerSessionOnglets, lireSessionOnglets } from "./sessionOnglets.js";
 import { modifierLigneCas, ecrireDifference } from "./ligneCas.js";
-import { LIGNE_IMPORT, donneesApresImport, fusionAchatsImportes } from "./importAchatsCsv.js";
+import { LIGNE_IMPORT, donneesApresImport, fusionAchatsImportes, commandeDeRec } from "./importAchatsCsv.js";
+import { ID_KOPS_INDEX, indexKops, codeEtapeAchat, empreinteIndex } from "../api/_lib/kops-emails.js";   // (29 déc., lot kops-achats) « Achat via Kops » sur ses e-mails, par identité
 import { liensKopsDeLignes } from "./venteAchatKops.js";   // (21 déc., lot vente-achat-kops) les liens Kops ↔ Vinted de SON toucher   // (3 déc., lot import-achats-csv)
 import { poserComptesDirects, poserComptesTiers } from "./comptesKopsSeul.js";   // (11 déc., ext. 5.619 `kopsbilan`) « Kops · achats »
 import { MOTIF_LIGNES_TIERS, achatsDeLignesTiers, fusionImportesEtCaptes, comptesDeLignesTiers, resumeTiers, lecteurKops, liensAdressesKops, emailsComptesAvecKops, adressesADeclarer, suivisKopsASuivre, ID_KOPS_ASUIVRE } from "./kopsCapte.js";   // (7 déc., ext. 5.577 `kopscapte`)
@@ -6269,7 +6270,26 @@ async function publierKopsASuivre() {
   const ok = await ecrireLigneAMoi(ID_KOPS_ASUIVRE, { type: 'kops_asuivre', v: 1, at: new Date().toISOString(), suivis: liste });
   return { ecrit: !!ok, n: liste.length };
 }
-onCloudReady(() => { publierKopsASuivre().catch(() => {}); });
+// (29 déc., lot kops-achats) L'INDEX « Achat via Kops » de ses e-mails (api/_lib/kops-emails.js) : chaque identité d'un achat Kops
+// (n° de transaction, de suivi, code de retrait) ⇒ « l'état que l'écran Achats lui donne | son n° ». Une identité portée par deux
+// achats ⇒ « ! » (ne relie à aucun). Lecture ratée ⇒ rien écrit ; inchangé (empreinte) ⇒ rien écrit. Le serveur le lit en scalaires.
+let _kopsIndexFait = false;
+async function publierKopsIndex() {
+  if (_kopsIndexFait) return null;
+  _kopsIndexFait = true;
+  const lt = await lireLignesTiers().catch(() => null);
+  const achats = achatsDeLignesTiers(lt);
+  const i = indexKops(achats, (r) => { const o = commandeDeRec(r); return codeEtapeAchat(o ? etapeAchat(o, o._suiviImporte || null, {}) : null); });
+  if (!i) return null;
+  const lu = await lireTout(`id=eq.${ID_KOPS_INDEX}&select=h:data->>h`, { strict: true }).catch(() => null);
+  if (!Array.isArray(lu)) return null;
+  const h = empreinteIndex(i);
+  if (lu[0] && lu[0].h === h) return { inchange: true };
+  if (!lu.length && !Object.keys(i).length) return { inchange: true };
+  const ok = await ecrireLigneAMoi(ID_KOPS_INDEX, { type: 'kops_index', v: 1, at: new Date().toISOString(), h, i });
+  return { ecrit: !!ok, n: Object.keys(i).length };
+}
+onCloudReady(() => { publierKopsASuivre().catch(() => {}); publierKopsIndex().catch(() => {}); });
 try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); window.addEventListener('storage', (e) => { if (e && e.key === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); } catch (_) {}
 
 // Lecture locale (instantanee)

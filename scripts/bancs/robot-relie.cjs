@@ -199,7 +199,10 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         const b = m.f.ctx.bilanNet(r.bilan);
         const envoyerBilan = (bb) => t.pg.evaluate((x) => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: x }, { id: 'ext-banc' }, () => {}); } catch (_) {} } }, bb);
         await envoyerBilan(b);
-        const attendus = ['3 achats ajoutés'];   // 26 déc. (<robot-parle-vrai>) : une phrase ; le détail par compte est sur la carte et dans VRM
+        // (29 déc., lot kops-achats) sur la page de l'OUTIL le robot se tait : « +3 achats » est dit par le petit logo (banc kops-logo).
+        const dits0 = await ecouter(t.pg, 2500);
+        dit(!dits0.length, `K7 Kops ${largeur} : sur la page de l'outil, le robot se tait (le logo dit « +3 achats »)`, dits0);
+        const attendus = [];
         for (const [i, a] of attendus.entries()) {
           const e = await attendre(t.pg, (x) => x.dit === a, 8000);
           dit(!!e && e.dit === a, `K7 Kops ${largeur} : « ${a} » (du résultat RÉEL de l'écriture)`, e && e.dit);
