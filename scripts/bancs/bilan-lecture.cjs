@@ -148,6 +148,27 @@ const attendreEtat = async (pg, e, ms = 15000) => { const t = Date.now(); while 
       dit(!/(^|\D)1 (nouveaux|listes|comptes|achats|états|points|prix pas lus)\b/.test(c.tout), `B7 ${nom} ${cas} : jamais « 1 listes »`, c.tout.slice(0, 200));
       await ctx.close();
     }
+    // ── B8 (29 déc., la photo de Julien : « Tout est à jour » au-dessus de « 2 points à regarder », « À regarder 2 » collé dessous) ──
+    for (const [cas, an] of [['deux', [{ code: 'a-verifier', n: 1 }, { code: 'prix-pas-lu', n: 3 }]], ['un', [{ code: 'prix-pas-lu', n: 3 }]], ['zero', []]]) {
+      const { ctx, pg } = await ouvrir(nav, { largeur: 1512, hauteur: 900, theme: 'light', echelle: 2, mouvement: 'reduce' });
+      // un bloc des tâches et un logo VRM tiennent le coin bas à droite (formes de vrm-taches.js et vrm-badge.js : hôtes fixes)
+      await pg.evaluate(() => { const t = document.createElement('div'); t.id = 'vrm-taches'; t.style.cssText = 'all:initial;position:fixed;left:1196px;top:812px;width:300px;height:44px;display:block;background:#fff;border:1px solid #ccc'; document.documentElement.appendChild(t);
+        const b = document.createElement('div'); b.id = 'vrm-badge'; b.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;width:44px;height:44px;display:block;background:#111'; document.documentElement.appendChild(b); });
+      await envoyer(pg, BIL({ source: 'vinted', compte: 'boutique_banc', vue: 'ventes', nouveaux: { ventes: 0 }, maj: 0, comptes: null, comptesZero: 0, ecartes: {}, anomalies: an, premier: false }), []);
+      await attendreEtat(pg, 'carte');
+      await pg.waitForTimeout(700);
+      const c = await pg.evaluate(() => { const o = window.__ombreBilan, k = o.querySelector('.boite.carte'), g = o.querySelector('[data-bilan-gros]'), q = k.getBoundingClientRect(), t = document.getElementById('vrm-taches').getBoundingClientRect(), x = o.querySelector('[data-bilan-fermer]'), xs = getComputedStyle(x);
+        return { gros: g.getAttribute('data-bilan-gros'), b: g.querySelector('b').textContent, h2: (g.querySelector('h2') || {}).textContent || '', phrases: [...o.querySelectorAll('[data-bilan-phrase]')].map((e) => e.textContent), vu: k.innerText.replace(/\s+/g, ' '), bas: q.bottom, droite: q.right, tHaut: t.top, tDroite: t.right, xBord: xs.borderLeftWidth, xSvg: !!x.querySelector('svg'), xl: x.getBoundingClientRect().width }; });
+      await pg.screenshot({ path: path.join(SORTIE, `8-carte-regarder-${cas}.png`) });
+      if (cas === 'zero') dit(c.gros === 'g_ajour' && /Tout est à jour/.test(c.vu), 'B8 rien à regarder ⇒ « Tout est à jour »', JSON.stringify(c));
+      else {
+        dit(!/Tout est à jour/.test(c.vu) && c.gros === 'regarder' && c.b === String(an.length) && c.h2 === (an.length === 1 ? 'point à regarder' : 'points à regarder'), `B8 ${cas} : des points à regarder ⇒ le titre les dit, jamais « Tout est à jour » au-dessus`, JSON.stringify([c.gros, c.b, c.h2, c.vu.slice(0, 120)]));
+        dit(c.phrases.length <= 2 && (an.length === 1 ? /prix pas lus/.test(c.phrases[0]) : c.phrases[0] === 'Le reste est à jour'), `B8 ${cas} : dessous, « Le reste est à jour » (ou le seul point)`, JSON.stringify(c.phrases));
+      }
+      dit(c.bas <= c.tHaut - 6 && Math.abs(c.droite - c.tDroite) <= 1, `B8 ${cas} : la carte se pose AU-DESSUS du bloc des tâches, bord droit aligné`, JSON.stringify([c.bas, c.tHaut, c.droite, c.tDroite]));
+      dit(c.xSvg && c.xBord === '0px' && c.xl >= 44, `B8 ${cas} : la croix est une simple icône (aucune colonne encadrée), 44 px`, JSON.stringify([c.xSvg, c.xBord, c.xl]));
+      await ctx.close();
+    }
     // ── B5 : rien de neuf ⇒ aucune carte ──
     {
       const { ctx, pg } = await ouvrir(nav, { mouvement: 'reduce' });
