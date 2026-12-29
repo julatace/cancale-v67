@@ -469,6 +469,8 @@ const QuestionChezToi = aLaDemandeDiscret(() => import("./ATrancher.jsx").then((
 // ⟦→ ecrans/MaSemaine.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #25⟧
 const EntreeLitiges = aLaDemandeDiscret(() => import('./LitigesEnCours.jsx').then((m) => ({ default: m.EntreeLitiges })));
+import { litigesDeCeSite } from './litiges/litigesParSite.js';   // (29 déc., coutures) les litiges de CE site, dans son espace
+const SITES_LITIGES_ESPACE = Object.freeze(['vinted', 'ebay']);   // les sites dont l'écran Litiges sait se réduire (litigesDuSite)
 // ⟦→ ecrans/Comptabilite.jsx #26⟧
 import './styles-retours.css'; // (8 nov.) style de ./RetoursLitiges.jsx, gardé à sa place (son écran est chargé à la demande)
 import { etatColisNonRetire } from '../api/_lib/colis-non-retire.js';
@@ -37523,7 +37525,10 @@ function AppCoeur() {
             pertinente ? ») Non : une vente annulée n'a ni litige ni retour (la case « Retours et litiges » est juste à côté). Elle
             ne se pose plus sous « Annulées » ; partout ailleurs, inchangée. */}
         {/* (23 déc.) Dans l'espace eBay, « Retours et litiges » est un onglet de la barre : pas une carte en plus. */}
-        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay' && lireEspacePage().ids.includes('retours')) && !(natifV && ongletColis !== 'litiges') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} onOuvrir={()=>setTab('litiges')} libelle={natifV ? tr('ventes.litigesDetail') : null}/></div>}
+        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay' && lireEspacePage().ids.includes('retours')) && !(natifV && ongletColis !== 'litiges') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? { n: litigesDeCeSite(espIci.site) } : aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} site={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''}
+            onOuvrir={()=>{ /* (29 déc., coutures — banc coutures-vinted-ventes) Dans l'espace d'un site : SES litiges (le nombre de CE site, l'écran filtré sur lui) et la barre de l'espace reste
+              (Ventes allumé) — avant, le nombre de tous les sites (retours eBay compris) et l'écran de tous les sites, hors de l'espace Vinted. */
+              const s = espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''; if (s) { setSiteLitiges(s); setCollantEsp({ site: s, tab: 'litiges', onglet: 'ventes' }); } setTab('litiges'); }} libelle={natifV ? tr('ventes.litigesDetail') : null}/></div>}
         {site==='toutes' && t==='ventes' && !baseKO && <CacheSiV2 si={natifV || (designV2App && v2VentesColis && !estListeVentes(ongletColis))}><div className="vrm-a-venir-hote" style={{padding:'12px 16px 0'}}><ArgentAVenirCarte A={liveStatsVus && liveStatsVus.aVenir} reserve/></div></CacheSiV2>}
         {/* (6 nov., filet 2) La section d'un site tombe seule : le titre et le filtre des sites restent, on change de site. */}
         {/* (17 nov., nouveau design) Ventes : la liste des ventes est la vue « Toutes » du segmenté ; sur « À envoyer » et

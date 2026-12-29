@@ -819,7 +819,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // quand elle cache des colis à envoyer, une ligne neutre le dit sous la liste (« N autres colis… · Tout voir »).
   const [choixS, poserSites] = useFiltreSites('ventes');
   const [choixC, poserComptes] = useFiltreComptes('ventes', m.vendeur || '');
-  const pasLusP = usePasLus('ventes');   // (3 déc.) les sites dont les ventes n'ont pas pu être lues : « — pas lu », jamais 0
+  const pasLusTous = usePasLus('ventes');   // (3 déc.) les sites dont les ventes n'ont pas pu être lues : « — pas lu », jamais 0
+  // (29 déc., coutures — banc coutures-vinted-ventes C1) Dans l'espace d'UN site (`m.site`), seul CE site peut être « pas lu » : la puce
+  // « Tous » de l'espace Vinted proposait « Vestiaire — pas lu » (un autre site, à choisir dans l'espace de Vinted).
+  const pasLusP = React.useMemo(() => (m.site ? pasLusTous.filter((s) => s === m.site) : pasLusTous), [pasLusTous, m.site]);
   // (14 déc.) La rangée attend la lecture de Vinted (E.lu) : avant, elle naissait avec Leboncoin · Vestiaire · eBay, puis « Vinted »
   // s'insérait devant — chaque pilule glissait d'un cran sous le doigt (un toucher sur eBay choisissait Vestiaire, banc onglets-sites).
   // Une lecture ratée (un site « pas lu ») ne fait pas attendre : la rangée le dit.
@@ -842,8 +845,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const sitesL = BL ? sitesEffectifs(choixS.join(','), BL.sites || []) : [];
   const comptesL = BL ? comptesEffectifs(choixC, BL.tousComptes || []) : [];
   const barre = surListe
-    ? (BL ? <BarreSitesComptes ecran="ventes" total={BL.total} sites={BL.sites || []} choixSites={sitesL} onSites={poserSites} comptes={BL.comptes || []} choixComptes={comptesL} onComptes={poserComptes}/> : null)
-    : <BarreSitesComptes ecran="ventes" total={Array.isArray(baseP) ? baseP.length : null} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
+    ? (BL ? <BarreSitesComptes ecran="ventes" total={BL.total} sites={BL.sites || []} choixSites={sitesL} onSites={poserSites} comptes={BL.comptes || []} choixComptes={comptesL} onComptes={poserComptes} seulCache/> : null)
+    : <BarreSitesComptes ecran="ventes" total={Array.isArray(baseP) ? baseP.length : null} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes} seulCache/>;
+  // (29 déc., coutures — banc coutures-vinted-ventes) `seulCache` : un SEUL site (l'espace Vinted, un vendeur Vinted seul) ⇒ pas de pilule
+  // « Vinted · 30 » : elle ne filtrait rien et redisait le nombre de la case allumée (§7 : le même nombre deux fois sur l'écran).
   // La rangée est collée en haut ; le segmenté se colle SOUS elle, à SA hauteur mesurée (texte « très grand », autre moteur :
   // une hauteur fixe le faisait passer dessous — banc ventes-ligne-propre sous WebKit, 5 déc.).
   // (5 déc., vitesse-ouverture) Mesurée quand l'élément CHANGE (ref par état), puis par le ResizeObserver : l'effet sans liste
