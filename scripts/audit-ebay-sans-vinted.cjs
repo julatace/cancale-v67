@@ -77,7 +77,13 @@ const vu = (pg) => pg.evaluate(() => {
   const lignesV = texte.split('\n').filter((l) => /VINTSEUL/.test(l)).slice(0, 4);
   const tache = document.querySelector('[data-tache]');
   const espBar = document.querySelector('[data-espace-courant], [data-n-onglets][data-espace]');
-  return { vinted: (texte.match(/VINTSEUL/g) || []).length, ebay: (texte.match(/EBAYSEUL/g) || []).length, lignesV, liens, photos,
+  // L'espace ALLUMÉ : à l'ordinateur l'entrée choisie de la colonne (`data-espace-site`), au téléphone la barre du site (eBay seul a
+  // « Commandes », Vinted seul « Favoris »).
+  const actif = [...document.querySelectorAll('nav [aria-current="page"], nav [aria-selected="true"], nav [data-actif="1"]')].find((x) => x.getAttribute('data-espace-site') || x.getAttribute('data-n-onglet'));
+  const barre = document.querySelector('[data-n-onglets]');
+  const espaceSite = (actif && actif.getAttribute('data-espace-site')) || (barre && barre.querySelector('[data-n-onglet="commandes"]') ? 'ebay' : barre && barre.querySelector('[data-n-onglet="favoris"]') ? 'vinted' : '');
+  const ongletActif = actif ? (actif.getAttribute('data-espace-onglet') || actif.getAttribute('data-n-onglet') || '') : '';
+  return { espaceSite, ongletActif, vinted: (texte.match(/VINTSEUL/g) || []).length, ebay: (texte.match(/EBAYSEUL/g) || []).length, lignesV, liens, photos,
     tache: tache ? tache.getAttribute('data-tache') : '', site: tache ? tache.getAttribute('data-tache-site') : '', q: location.search,
     espace: espBar ? (espBar.getAttribute('data-espace-courant') || espBar.getAttribute('data-espace')) : '',
     texte: texte.replace(/\s+/g, ' ').slice(0, 400) };
@@ -124,7 +130,7 @@ async function largeur(nav, W, erreurs) {
         if (await clic(pg, '.vrm-main [data-vide-geste]')) {
           await pg.waitForTimeout(5000);
           const w = await juger(pg, t, 'eBay-commandes-vide-geste');
-          dit(w.tache === 'annonces' && w.site === 'ebay', `E3 ${t} le geste du vide ouvre eBay · Annonces (pas Vinted)`, { tache: w.tache, site: w.site, q: w.q });
+          dit(w.espaceSite === 'ebay' && (!w.ongletActif || w.ongletActif === 'annonces') && w.vinted === 0 && (!w.site || w.site === 'ebay'), `E3 ${t} le geste du vide ouvre eBay · Annonces (pas Vinted)`, { espace: w.espaceSite, onglet: w.ongletActif, tache: w.tache, site: w.site, q: w.q });
         } else dit(false, `E3 ${t} le vide de Commandes porte son geste`);
       } else dit(v.ebay > 0, `${t} eBay · Commandes montre ses commandes eBay`, v.texte);
     }
