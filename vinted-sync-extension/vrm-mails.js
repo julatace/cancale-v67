@@ -67,6 +67,8 @@
   .ou { display: flex; gap: 8px; align-items: center; flex: none; flex-wrap: wrap; } .ou input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--f2); border-radius: 6px; background: var(--s1); color: var(--n-encre); font-size: 14px; } .ou input::placeholder { color: var(--n-encre-2); opacity: 1; } .ou select { min-height: 44px; max-width: 220px; padding: 0 12px; border: 1px solid var(--f2); border-radius: 6px; background: var(--n-carte); color: var(--n-encre); font-size: 14px; }
   .ou .bt > svg:has(+ .lb) { display: none; }
   .ou [aria-pressed="true"] { border-color: var(--vif); color: var(--vif); }
+  .on[hidden] { display: none; }
+  .de[data-exm-seul]:not([data-ouvert]) { grid-template-columns: minmax(0, 1fr); } .de[data-exm-seul]:not([data-ouvert]) .dr { display: none; }
   .de { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); border: 1px solid var(--f); border-radius: 8px; overflow: hidden; background: var(--n-fond); }
   .ga { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid var(--f); } .dr { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
   .jo { position: sticky; top: 0; z-index: 1; padding: 10px 16px 6px; background: var(--n-fond); color: var(--n-encre-2); font: 500 12.5px/16px var(--p); }
@@ -93,7 +95,7 @@
   .av2 { flex: none; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @container (max-width: 820px) { .de { grid-template-columns: minmax(0, 1fr); } .ga { border-right: 0; } .de[data-ouvert] .ga, .de:not([data-ouvert]) .dr { display: none; } .te .re { display: inline-flex; } }
   @container (max-width: 820px) { .x:has(.de[data-ouvert]) > :is(.on, .ou) { display: none; } }
-  @container (max-width: 520px) { .ou .lb { display: none; } .ou .bt > svg:has(+ .lb) { display: block; } .ou [data-exm-relier] { width: 44px; padding: 0; } .ou input { flex-basis: 100%; } .ou > span { flex: 1; } .ou > span select { width: 100%; } .te { padding: 12px 16px; flex-wrap: wrap; } .te .nl { width: 100%; } .cp, .ms { margin-left: 12px; margin-right: 12px; } .tu { grid-template-columns: 1fr; } .tu button { min-height: 60px; } .rl-i { padding: 20px 16px 24px; } .cp-c strong { font-size: 26px; } .ou select { max-width: none; } }
+  @container (max-width: 520px) { .ou .lb { display: inline; } .ou .bt > svg:has(+ .lb) { display: block; } .ou [data-exm-relier] { width: 44px; padding: 0; } .ou input { flex-basis: 100%; } .ou > span { flex: 1; } .ou > span select { width: 100%; } .te { padding: 12px 16px; flex-wrap: wrap; } .te .nl { width: 100%; } .cp, .ms { margin-left: 12px; margin-right: 12px; } .tu { grid-template-columns: 1fr; } .tu button { min-height: 60px; } .rl-i { padding: 20px 16px 24px; } .cp-c strong { font-size: 26px; } .ou select { max-width: none; } }
   @media (max-width: 600px) { .x { padding: 10px 10px 12px; } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }`;
   const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(LOC[li()], { hour: '2-digit', minute: '2-digit' }) : ''; };
@@ -172,6 +174,8 @@
     const ouvrirRien = () => { ouvert = ''; lu = undefined; peindreLecture(); };
     function peindreOnglets() {
       const z = q('[data-exm-rangs]'); if (!z) return; const p = comptes.parRang || null, plus = comptes.plus ? '+' : '';
+      // (29 déc., revue #18) rien de lu : pas huit onglets vides — ils arrivent avec le premier e-mail compté.
+      z.hidden = !(Number(comptes.sur) > 0) && rang === 'tout';
       z.innerHTML = ['tout', ...M.RANGS_TRI].map((k) => { const n = k === 'tout' ? comptes.sur : p && p[k]; return `<button type="button" data-exm-rang="${k}" aria-pressed="${rang === k}">${esc(T(k))}${Number(n) > 0 ? `<b>${Number(n)}${plus}</b>` : ''}</button>`; }).join('');
       z.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { rang = b.getAttribute('data-exm-rang'); peindreOnglets(); ouvrirRien(); lire(0); const n = q(`[data-exm-rang="${rang}"]`); if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }));
     }
@@ -193,6 +197,8 @@
     const etat = (icone, titre, sous, bouton, k) => `<div class="et" data-exm-etat="${k}"${k === 'panne' ? ' role="alert"' : ''}>${icone}<b>${esc(titre)}</b>${sous ? `<span class="g">${esc(sous)}</span>` : ''}${bouton || ''}</div>`;
     function peindreListe() {
       const z = q('[data-exm-liste]'); if (!z) return; const b = q('[data-exm-relire]'); if (b) b.disabled = enVol;
+      // (29 déc., revue #16) boîte en panne ou vide : pas de volet « Choisis un e-mail » à côté d'une liste sans e-mail.
+      { const d = q('[data-exm-de]'); if (d) d.toggleAttribute('data-exm-seul', pages === null || !!(pages && !pages.emails.length)); }
       if (pages === undefined) { z.innerHTML = `<p class="sr" role="status">${esc(T('lecture'))}</p>` + '<div class="sq" aria-hidden="true"><i></i><div><i style="width:60%"></i><i style="width:85%"></i></div></div>'.repeat(6); return; }
       if (pages === null) { z.innerHTML = etat(IC.mail, T('paslu'), `${raison(panne)} ${tr('mail.rienPerdu')}`, `<button type="button" class="bt" data-exm-reessayer>${esc(T('reessayer'))}</button>`, 'panne'); return; }
       if (!pages.emails.length) { z.innerHTML = etat(IC.mail, T('vide'), cherche ? tr('mail.vide.rechercheDetail') : '', '', 'vide'); return; }

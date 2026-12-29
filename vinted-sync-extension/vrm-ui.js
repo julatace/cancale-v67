@@ -2347,6 +2347,7 @@
     ir9_allumee: { fr: "Allumée", en: "On", es: "Encendida", it: "Accesa", de: "An" },
     ir9_eteinte: { fr: "Éteinte", en: "Off", es: "Apagada", it: "Spenta", de: "Aus" },
     ir9_regler: { fr: "Régler", en: "Set up", es: "Ajustar", it: "Imposta", de: "Einstellen" },
+    ir9_pro_pill: { fr: "Pro", en: "Pro", es: "Pro", it: "Pro", de: "Pro" },
     ir9_pro: { fr: "Dans l’offre Pro", en: "In the Pro plan", es: "En el plan Pro", it: "Nel piano Pro", de: "Im Pro-Tarif" },
     ia9_auto: { fr: "L’IA écrit un message à chaque nouveau favori", en: "AI writes a message for each new favourite", es: "La IA escribe un mensaje a cada nuevo favorito", it: "L’IA scrive un messaggio a ogni nuovo preferito", de: "Die KI schreibt jedem neuen Favoriten" },
     ia9_auto_t: { fr: "L’IA écrit seule aux nouveaux favoris", en: "AI messages new favourites on its own", es: "La IA escribe sola a los nuevos favoritos", it: "L’IA scrive da sola ai nuovi preferiti", de: "Die KI schreibt neuen Favoriten selbst" },
