@@ -123,6 +123,34 @@ async function verifier(R, { silencieux = false } = {}) {
   const nPortail = (abo.match(/agir\('portail'\)/g) || []).length;
   const groupe = (abo.match(/const groupePaiement = \([\s\S]*?\n  \);/) || [''])[0];
   dit(groupe && (groupe.match(/<RangeeIos/g) || []).length === 1 && /agir\('portail'\)/.test(groupe), 'D1 « Paiement » : une seule rangée vers la page de Stripe (plus de doublon)', { rangees: (groupe.match(/<RangeeIos/g) || []).length, nPortail });
+  const geste = (abo.match(/const geste = \(cle, choisie\) => \{[\s\S]*?\n  \};/) || [''])[0];
+  dit(/if \(cle === 'gratuit'\) return null;/.test(geste) && /illimiteOuvertAuxClients\(\)\) return null;/.test(geste) && /if \(choisie && payerIci\(cle\)\) return null;/.test(geste) && !/co\.continuer/.test(geste),
+    'D2 cartes (sans abonnement) : ni bouton mort Gratuit / Bientôt, ni « Continuer avec… » sur la carte qui porte le paiement (un seul plein)');
+  const vit = corps(lire(R, 'src/abonnement/OffresVitrine.jsx'), 'OffresSoloPro');
+  dit(/if \(cle === plan\) return null;/.test(vit) && !/co\.choisie/.test(vit) && !/disabled>\{tr\('(offres\.tonOffre|co\.prevue|plans20\.ferme)'\)/.test(vit), 'D3 cartes (abonné, abonnement terminé) : aucun bouton qui ne dit qu’un état');
+  dit(/sinon=\{groupeFormule\}/.test(abo) && /if \(!montrer\) return sinon;/.test(lire(R, 'src/abonnement/MonteeOffre.jsx')), 'D4 au mois : « passer à l’année » proposé UNE fois (la proposition remplace le groupe Formule)');
+  const cf = lire(R, 'src/abonnement/choixForfait.css'), co = lire(R, 'src/abonnement/cartesOffres.css');
+  dit(/\.vrm-plan-bascule-tag \{[^}]*color: var\(--vf-gris\)/.test(cf) && /\.co-rassure svg \{ color: var\(--co-gris\)/.test(co) && /\.vf-payer \{[^}]*border: 1px solid var\(--vf-bord\)/.test(cf), 'D5 le bleu-vert ne dit que la carte allumée (« 2 mois offerts », coches, cadre du paiement en gris)');
+  dit(/coupees: rf\.data\.has_more === true/.test(lire(R, 'api/compte.js')) && /pied=\{fx\.coupees \? tr\('ab29\.factures\.coupees'/.test(fac), 'F1 une liste de factures coupée le dit (jamais présentée comme complète)');
+  try {
+    const PL = await import(pathToFileURL(path.join(R, 'src/abonnement/prixLangue.js')).href + '?v=' + Math.random());
+    const p = { montant: 13.99, devise: 'eur', intervalle: 'month', nIntervalles: 1, texte: '13,99 € / mois' };
+    const fr = PL.prixChampsLangue(p, 'fr'), en = PL.prixChampsLangue(p, 'en'), illisible = PL.prixChampsLangue({ texte: '9,99 € / mois' }, 'de');
+    dit(fr === '13,99 € / mois' && en && !/mois/.test(en) && illisible === '' && PL.prixOffreLangue('199,99 € par an', 'pro', true, 'fr') === '199,99 € par an', 'L1 un prix de Stripe : tel quel en français, refait de ses champs ailleurs (jamais « / mois » dans une autre langue)', { fr, en, illisible });
+    dit(/prixOffreLangue\(e\.offres\[dessous\]\.texte, dessous\)/.test(abo) && /const prix = prixChampsLangue\(e\.prixAbonnement\)/.test(abo), 'L2 l’écran passe ses prix (offre du dessous, annuel, le sien) par la langue');
+  } catch (err) { dit(false, 'L1 prixLangue importable', String(err && err.message)); }
+  const apj = lire(R, 'src/abonnement/apercu.js');
+  dit(!/gardes\.some\(/.test(apj) && !/lignes\.includes\(c\)/.test(apj) && /aGarder\.has\(c\)/.test(apj), 'A1 l’aperçu flouté n’est plus quadratique (Set des lignes, ancêtres des gardes rangés une fois)');
+  const l5 = {};
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) { try { l5[l] = { pr: (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/apercuProrata.js`)).href)).default, o: (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/offres2025.js`)).href)).default, lc: (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/lancement23.js`)).href)).default }; } catch (_) { l5[l] = null; } }
+  const fr5 = l5.fr;
+  dit(fr5 && /Réessaie/.test(fr5.pr['prorata.illisible']) && Object.values(l5).every((d) => d && d.pr['prorata.illisible'].split('.').filter((x) => x.trim()).length >= 3), 'M1 « pas pu lire ce que tu paierais » dit le geste (réessayer), 5 langues');
+  dit(Object.values(l5).every((d) => d && ['plans20.hors.phrase', 'plans20.hors.colis', 'vitrine.lancement'].every((k) => d.o[k] && typeof d.o[k] === 'object' && d.o[k].one && d.o[k].other)), 'M2 « {n} ventes… », « dont {n} à envoyer », « plus que {n} places » : des pluriels, 5 langues');
+  dit(Object.values(l5).every((d) => d && !/€/.test(d.lc['lc.abo.prevu'] + d.lc['lc.abo.prevuLigne'])) && /monnaie\(pc\.montant \/ 100/.test(reg), 'M3 l’offre prévue : le montant formaté dans la langue (la phrase ne pose plus « € »)');
+  dit(/href=\{lienCgv\(\)\}/.test(lire(R, 'src/ecrans/PiecesEcrans.jsx')) && /lienCgv\(LIEN_RISQUES/.test(lire(R, 'src/abonnement/risques.jsx')), 'M4 les conditions de vente s’ouvrent dans la langue de VRM (case des CGV, article des risques)');
+  dit(/abonnement=annule\$\{\['extension', 'pro', 'illimite'\]\.includes\(corps\.plan\) \? `&offre=\$\{corps\.plan\}`/.test(lire(R, 'api/compte.js')), 'M5 « ← » de Stripe ramène l’offre choisie');
+  dit(/timeZone: 'Europe\/Paris'/.test(lire(R, 'src/abonnement/ApercuProrata.jsx')) && /timeZone: 'Europe\/Paris'/.test(lire(R, 'src/abonnement/PlacesComptes.jsx')), 'M6 les dates du prorata et des places à l’heure de Paris, comme le reste de l’écran');
+  dit(/addEventListener\('pageshow'/.test(abo) && /addEventListener\('pageshow'/.test(ap), 'M7 revenu de Stripe par « ← » (page en cache) : « Ouverture… » ne reste pas figé');
   if (!silencieux) console.log('');
   return { ok: ok - avant.ok, ko: ko - avant.ko };
 }
@@ -171,6 +199,8 @@ async function prouver() {
     ['api/compte.js', "if (MODES_ARGENT.has(mode) && m === 'POST') return", "if (false) return", 'V'],
     ['src/App.jsx', "['extension', 'pro', 'illimite'].includes(planSien)", "['extension', 'pro'].includes(planSien)", 'C1'],
     ['api/compte.js', '  const prixAbo = prixPreleveDe(sub, ligne && ligne.fin_periode);', '  const prixAbo = prixDeLAbonnement(sub);', 'P3'],
+    ['src/ecrans/Reglages.jsx', '    if (choisie && payerIci(cle)) return null;\n', '', 'D2'],
+    ['src/abonnement/apercu.js', 'if (!aGarder.has(c)) flouter(c);', 'if (!gardes.some((n) => c === n || c.contains(n))) flouter(c);', 'A1'],
   ];
   let rouges = 0;
   for (const [f, de, vers, nom] of muts) {

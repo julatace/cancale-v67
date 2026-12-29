@@ -1217,7 +1217,7 @@ async function abonnement(req, res) {
   // (23 déc., piège légal n° 5) La remise que le paiement posera à CE compte (la même règle que `mode=checkout`) : l'écran dit
   // le prix réduit juste avant « S'abonner ». Déjà client Stripe, propriétaire, ou pas su ⇒ `null` (aucune remise dite).
   const remise1 = stripePret() && !acc.proprietaire && !(ligne && ligne.client_stripe)
-    ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi, places: () => placesLancement(stripeApi) }).catch(() => null) : null;
+    ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi, places: () => lancement }).catch(() => null) : null;   // (29 déc., revue abonnement) les places lues UNE fois (ligne du dessus)
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
   const conforme = prix ? prixConforme(prix) : null;
@@ -1585,7 +1585,8 @@ async function checkout(req, res) {
     mode: 'subscription',
     line_items: [{ price: annuel ? annuel.id : prix.id, quantity: 1 }],
     success_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=merci`,
-    cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule`,
+    // (29 déc., revue abonnement) « ← » de Stripe : l'offre choisie revient avec lui (captée par capterOffreDeLAdresse), jamais perdue.
+    cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule${['extension', 'pro', 'illimite'].includes(corps.plan) ? `&offre=${corps.plan}` : ''}`,
     client_reference_id: u.id,
     // (24 déc., retractation) La preuve du consentement : version des CGV, date, LANGUE de la case et identifiant de SON texte.
     metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE, ...metaRisques({ langue: langueStripe, le: accepteLe }) },
@@ -2159,7 +2160,7 @@ async function factures(req, res) {
   // Aucun client Stripe = jamais abonné : la liste est VRAIMENT vide (on le sait).
   if (!ligne || !ligne.client_stripe) return repondre(res, 200, { ok: true, factures: [], carte: null });
   const [rf, rs] = await Promise.all([
-    stripeApi('GET', 'invoices', { customer: ligne.client_stripe, limit: 24 }),
+    stripeApi('GET', 'invoices', { customer: ligne.client_stripe, limit: 100 }),   // (29 déc., revue abonnement) 100, la page la plus longue de Stripe
     ligne.abonnement_stripe
       ? stripeApi('GET', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`, { 'expand[]': 'default_payment_method' })
       : Promise.resolve(null),
@@ -2177,7 +2178,9 @@ async function factures(req, res) {
     const rc = await stripeApi('GET', `customers/${encodeURIComponent(ligne.client_stripe)}`, { 'expand[]': 'invoice_settings.default_payment_method' });
     if (rc.ok && rc.data && rc.data.invoice_settings) carte = carteLisible(rc.data.invoice_settings.default_payment_method);
   }
-  return repondre(res, 200, { ok: true, factures: liste, carte });
+  // (29 déc., revue abonnement) Une liste COUPÉE se dit (`coupees`) : jamais présentée comme complète (§5) ; les plus anciennes
+  // restent chez Stripe (la rangée « Carte et factures »).
+  return repondre(res, 200, { ok: true, factures: liste, carte, coupees: rf.data.has_more === true });
 }
 
 // ── RÉSILIER / REPRENDRE, DIRECTEMENT DEPUIS L'APP ──────────────────────────

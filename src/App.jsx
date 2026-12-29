@@ -20809,6 +20809,8 @@ function ApercuSansAbonnement({ tab, setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
   const [signe, setSigne] = React.useState(0);
   const [occupe, setOccupe] = React.useState(false);
+  // (29 déc., revue abonnement) Revenu du portail de Stripe par « ← » (page restaurée du cache) : le bouton ne reste pas sur « Ouverture… ».
+  React.useEffect(() => { const f = (ev) => { if (ev && ev.persisted) setOccupe(false); }; window.addEventListener('pageshow', f); return () => window.removeEventListener('pageshow', f); }, []);
   React.useEffect(() => suivreAbonnement(setX), []);
   const e = etatAbonnement(x === null ? undefined : x);
   // (20 déc., offres 10/15/20) La règle d'écran vit dans src/abonnement/offresApp.js : abonnement fini (8 nov.), ou

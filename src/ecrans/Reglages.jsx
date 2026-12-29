@@ -95,7 +95,7 @@ import { CLE_PARCOURS_NOUVEAU, ouJenSuis } from '../parcoursNouveau/regle.js';
 // (23 déc., audit prix-avant-paiement A2) Le prix de l'offre PRÉVUE, tel que Stripe le facturera (`montant` du prix de la phase
 // à venir, rendu par /api/compte?mode=abonnement), au MOIS seulement ; sinon null et la phrase se dit sans prix — jamais une table.
 const montantPrevu = (pc, plan) => (pc && pc.plan === plan && pc.intervalle === 'month' && Number.isInteger(pc.montant) && pc.montant > 0
-  ? (pc.montant / 100).toFixed(2).replace('.', ',') : null);
+  ? monnaie(pc.montant / 100, pc.devise || 'EUR') : null);   // (29 déc., revue abonnement) le format de la langue, symbole compris (les phrases ne posent plus « € »)
 // (11 déc., accueil-vendeurs — Julien : « l'état où j'en suis visible dans Réglages ») La sous-ligne de « Bien démarrer » dit
 // où en est le parcours, lu sur SA position rangée (`vrm_parcours_nouveau`) : pas commencé · à reprendre à X · écarté à X · fini.
 // Un état, jamais remplacé par la phrase courte de `nomme6` (ce n'est pas une chaîne).
@@ -284,7 +284,8 @@ import { IaEnLigneCompteur } from '../abonnement/IaEnLigneCompteur.jsx';   // (2
 import Partenaires from '../partenaires/Partenaires.jsx';
 import { ParrainsAVerser, CarteFilleul, useFilleulParraine } from '../parrainage/EcranParrainage.jsx';   // (25 nov.) le parrainage à 20 % : son écran, la vue de Julien   // (15 nov.) le programme partenaire, Julien seul
 import { etatAbonnement, lienParrainage, lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';
-import { messageServeur } from '../abonnement/messageServeur.js';   // (29 déc., revue abonnement) les refus des routes de paiement, dans la langue de VRM
+import { messageServeur } from '../abonnement/messageServeur.js';
+import { prixChampsLangue, prixOffreLangue } from '../abonnement/prixLangue.js';   // (29 déc., revue abonnement) les prix de Stripe dans la langue de VRM   // (29 déc., revue abonnement) les refus des routes de paiement, dans la langue de VRM
 import { nomEcran as nomEcranVeille } from "../../api/_lib/veille-plantages.js";
 // ⟦← App.jsx #12⟧
 import { VAPID_PUBLIC_KEY } from "../vapid.js";
@@ -4041,7 +4042,7 @@ async function lireFactures() {
     const r = await fetch('/api/compte?mode=factures', { headers: enTeteSession(), cache: 'no-store' });
     if (!r.ok) return null;
     const j = await r.json();
-    return j && j.ok && Array.isArray(j.factures) ? { factures: j.factures, carte: j.carte || null } : null;
+    return j && j.ok && Array.isArray(j.factures) ? { factures: j.factures, carte: j.carte || null, coupees: j.coupees === true } : null;
   } catch (_) { return null; }
 }
 // Résilier (à la fin de la période payée) ou annuler la résiliation.
@@ -4921,6 +4922,8 @@ function MonAbonnement() {
   const [fx, setFx] = React.useState(undefined);
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
+  // (29 déc., revue abonnement) Revenu de Stripe par « ← » (page restaurée du cache du navigateur) : « Ouverture… » ne reste pas figé.
+  React.useEffect(() => { const f = (ev) => { if (ev && ev.persisted) setOccupe(''); }; window.addEventListener('pageshow', f); return () => window.removeEventListener('pageshow', f); }, []);
   // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
   const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) { setE(x); publierAbonnement(x); } }).catch(() => {}); };
   // (24 déc., proposition 61) Ses comptes Vinted lus (le fait « N comptes pas suivis ») : pas lus ⇒ le fait n'est pas dit.
@@ -5014,7 +5017,7 @@ function MonAbonnement() {
     const pp = etatAbonnement(e).pausePossible;
     const pauseOk = !!(pp && pp.ok && pp.propositions.length);
     const dessous = e && e.statut === 'active' && !e.annuleFinPeriode ? offreDessous(e.plan, ouvertesDe(e)) : null;
-    const prixDessous = dessous && e.offres[dessous] && e.offres[dessous].texte ? e.offres[dessous].texte : null;
+    const prixDessous = dessous && e.offres[dessous] && e.offres[dessous].texte ? (prixOffreLangue(e.offres[dessous].texte, dessous) || null) : null;
     if (!pauseOk && !(dessous && prixDessous)) return false;
     const optDessous = dessous && prixDessous ? [['offre:' + dessous, tr('montee.dessous.option', { nom: tr('offres.nom.' + dessous), prix: prixDessous, tva: tr('tva.mention.' + mentionTva(e)) })]] : [];
     const choix = await askChoix({ title: tr(pauseOk ? 'abopause.offre.titre' : 'montee.dessous.titre'), desc: tr(pauseOk ? (optDessous.length ? 'montee.dessous.descPause' : 'abopause.offre.desc') : 'montee.dessous.desc'),
@@ -5285,7 +5288,8 @@ function MonAbonnement() {
   // l'année · 169,90 € / an · 2 mois offerts » ; à l'année ⇒ « Formule annuelle · Changer de formule ». (26 déc.) Les deux montrent
   // d'abord ce qu'il paie (`changerRythme`, prorata lu chez Stripe). Rien d'autre : pas su ⇒ rien.
   const intervalleAbo = e && e.prixAbonnement && e.prixAbonnement.intervalle;
-  const anPlan = e && ['extension', 'pro', 'illimite'].includes(e.plan) ? annuelDe(e, e.plan) : null;
+  const anPlanFr = e && ['extension', 'pro', 'illimite'].includes(e.plan) ? annuelDe(e, e.plan) : null;
+  const anPlan = anPlanFr && prixOffreLangue(anPlanFr.texte, e.plan, true) ? { ...anPlanFr, texte: prixOffreLangue(anPlanFr.texte, e.plan, true) } : null;   // (29 déc.) dans la langue
   const groupeFormule = intervalleAbo === 'year'
     ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.annuelleActuelle')} detail={tr('formule.changerDetail')} valeur={tr('formule.changer')} onClick={occupe ? undefined : () => changerRythme('mensuel')} data-rangee-formule="annuel"/></GroupeIos>
     : intervalleAbo === 'month' && anPlan
@@ -5301,7 +5305,7 @@ function MonAbonnement() {
   if (et.etat === 'essai' || et.etat === 'essai-resilie' || et.etat === 'actif' || et.etat === 'resilie') {
     const annule = !!e.annuleFinPeriode;
     const fin = e.finPeriode ? dateLisible(e.finPeriode) : '';
-    const prix = et.prixAbonnement;
+    const prix = prixChampsLangue(e.prixAbonnement) || null;   // (29 déc., revue abonnement) le prix prélevé, dans la langue de VRM
     let tete;
     if (et.etat === 'essai') {
       const j = et.jours;
@@ -5334,8 +5338,8 @@ function MonAbonnement() {
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? tr('ab29.instant') : tr('ab29.reprendreMon')}</Bouton>
           </div>
         )}
-        {!annule && !et.pause && !pc ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => changerRythme('annuel')}/> : null}
-        {!annule && !et.pause ? groupeFormule : null}
+        {/* (29 déc., revue abonnement) Au mois : la proposition de l'annuel REMPLACE le groupe « Formule » quand elle se montre (une offre, une fois). */}
+        {!annule && !et.pause ? (!pc && intervalleAbo === 'month' ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => changerRythme('annuel')} sinon={groupeFormule}/> : groupeFormule) : null}
         {pc && !annule && !et.pause ? (
           <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
             <RangeeIos titre={montantPrevu(pc, pc.plan) ? tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: montantPrevu(pc, pc.plan), date: dateLisible(pc.le) }) : tr('lc.abo.prevuLigneSans', { nom: tr('offres.nom.' + pc.plan), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
@@ -5458,13 +5462,19 @@ function MonAbonnement() {
     const m = await ouvrirStripe('checkout', { cgv: true, accesImmediat: true, risques: true, plan: cle, ...(siteDe(cle) ? { plateforme: siteDe(cle) } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) });
     if (m) { setMsg(m); setOccupe(''); }
   };
+  // (29 déc., revue abonnement) AUCUN BOUTON QUI NE DIT QU'UN ÉTAT (§7) : Gratuit (le badge « Ton offre actuelle » le dit déjà),
+  // 24,99 « Bientôt » (le badge du haut le dit), et la carte qui porte le paiement (le bouton plein du panneau, juste dessous, est
+  // le SEUL plein ; « Continuer avec … » ne faisait que défiler). Une offre fermée : un texte gris, pas un bouton désactivé.
+  const bientotIci = (cle) => cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients();
   const geste = (cle, choisie) => {
-    if (cle === 'gratuit') return <button type="button" className="co-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</button>;
+    if (cle === 'gratuit') return null;
     // (23 déc., train 6) 24,99 (Vinted ET eBay) : « Bientôt » tant qu'eBay l'est (la même liste que le serveur), aucun bouton Payer.
-    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return <button type="button" className="co-btn" disabled data-forfait-bientot={cle}>{tr('pf.bientot')}</button>;
-    if (choisie && !offreOuverte(cle)) return <button type="button" className="co-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</button>;
+    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return null;
+    if (choisie && !offreOuverte(cle)) return <p className="co-suite" data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</p>;
+    if (choisie && payerIci(cle)) return null;
     // Le bouton d'une carte la CHOISIT et mène au paiement (le panneau juste dessous).
-    return <button type="button" className="co-btn" data-forfait-choisir={cle} onClick={() => { setOffreChoisie(cle); allerAuPaiement(); }}>{choisie ? tr('co.continuer', { nom: tr('offres.nom.' + cle) }) : tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
+    if (choisie) return null;
+    return <button type="button" className="co-btn" data-forfait-choisir={cle} onClick={() => { setOffreChoisie(cle); allerAuPaiement(); }}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
   };
   const allerAuPaiement = () => { setTimeout(() => { try { const t = document.querySelector('[data-forfait-payer] .vf-payer-t'); if (!t) return; t.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } catch (_) {} }, 60); };
   // (26 déc.) Le paiement de l'offre choisie : UN panneau sous les cartes (elles gardent la même hauteur).
@@ -5487,7 +5497,7 @@ function MonAbonnement() {
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
       <SujetOffre sujet={sujetOffre}>
-      <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}
+      <ChoixForfait x={e} choix={vue} onChoix={(c) => { if (!bientotIci(c)) setOffreChoisie(c); }} formule={formule} site={plateforme} onSite={setPlateforme}
         actuelle={gratuitActuel && !e.essaiServeur ? 'gratuit' : null} essai={essaiPossible} payer={payerIci}
         formuleEl={<FormuleEtRemise x={e} plan={vue || 'pro'} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
@@ -5517,7 +5527,8 @@ function FacturesAbonnement({ fx }) {
   if (fx === null) return vide('pas-su', tr('ab29.factures.pasSu'));
   if (!fx.factures.length) return vide('vide', tr('ab29.factures.vide'));
   return (
-    <GroupeIos titre={tr('td.t.tesFactures')} data-factures={String(fx.factures.length)}>
+    <GroupeIos titre={tr('td.t.tesFactures')} data-factures={String(fx.factures.length)} data-factures-coupees={fx.coupees ? '' : undefined}
+      pied={fx.coupees ? tr('ab29.factures.coupees', { n: fx.factures.length }) : undefined}>
       {fx.factures.map((f, i) => {
         const lien = lienFacture(f.pdf) || lienFacture(f.page);
         const st = STATUT_FACTURE[f.statut] || tr('ab29.facture.autre');   // (29 déc., revue abonnement) jamais le code brut de Stripe

@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { lienCgv } from '../abonnement/lienLegal.js';   // (29 déc., revue abonnement) les CGV dans la langue de VRM
 import { CreerVintedAgir } from '../agir/Agir.jsx';
 import { phraseRisqueMessage, risquesMessage } from '../messageSur.js';
 import { STYLE_FLOU } from '../flouCompte.js';
@@ -1110,7 +1111,7 @@ function CaseCgv({ cases, onChange, avecCode, paiement = false }) {
   return (<>
     <label data-case-cgv={c.cgv ? 'cochee' : 'vide'} style={ligne}>
       <input type="checkbox" checked={!!c.cgv} onChange={pose('cgv')} style={boite}/>
-      <span>{tr('abo.case.cgv.avant')} <a href="/legal/cgv.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>{tr('abo.case.cgv.lien')}</a> {tr('abo.case.cgv.apres')}</span>
+      <span>{tr('abo.case.cgv.avant')} <a href={lienCgv()} target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>{tr('abo.case.cgv.lien')}</a> {tr('abo.case.cgv.apres')}</span>
     </label>
     <label data-case-acces-immediat={c.acces ? 'cochee' : 'vide'} style={ligne}>
       <input type="checkbox" checked={!!c.acces} onChange={pose('acces')} style={boite}/>

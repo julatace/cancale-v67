@@ -5,7 +5,7 @@ import React from 'react';
 import { tr, date as dateLangue } from '../i18n/index.js';
 import { lignesPlaces, issueLiberation, comptesSansPlace } from './places.js';
 
-const dateCourte = (iso) => dateLangue(iso, { day: 'numeric', month: 'long' });   // (22 déc.) la langue de VRM, pas celle du navigateur
+const dateCourte = (iso) => dateLangue(iso, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });   // (29 déc., revue abonnement) + l'heure de Paris   // (22 déc.) la langue de VRM, pas celle du navigateur
 
 // `Groupe` / `Rangee` : les rangées iOS de l'écran (GroupeIos, RangeeIos) ; `Bouton` : le bouton de l'app (secondaire) ;
 // `confirmer({ title, desc, ok, cancel })` ; `envoyer(compte)` ⇒ { status, corps } ; `dire(texte)` ; `onRelire()`.
