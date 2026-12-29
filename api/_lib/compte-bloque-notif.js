@@ -118,6 +118,10 @@ export async function notifierComptesBloques({ maintenant = Date.now() } = {}) {
   const tx = !resR.length ? texteNotifComptesBloques(resB, nomDe)
     : (resR.length === 1 && !resB.length) ? texteNotifRestriction(resR[0], nomDe(resR[0].uid))
     : { title: '⚠ Comptes Vinted', body: `${resR.concat(resB).map((e) => texteNotifRestriction(e.sorte === 'bloque' ? { ...e, sorte: 'suspendu' } : e.sorte === 'remis' ? { ...e, sorte: 'leve' } : e, nomDe(e.uid)).title.replace(/^\S+\s/, '')).join(' · ')}. Ouvre VRM.` };
-  const envoi = await sendPushToAll({ cat: CAT_MODERATION, ...tx, tag: 'vrm-compte-bloque-' + reserves.map((e) => e.cle).join('|').slice(0, 60), url: DESTINATIONS.journee() });
+  // (29 déc., revue api) UNE restriction seule : rédigée dans la langue du vendeur (sorte `compteRestriction`) ; le texte
+  // français reste le repli. (Les autres cas, plusieurs comptes ou un blocage : en français, comme avant.)
+  const r0 = resR.length === 1 && !resB.length ? resR[0] : null;
+  const redaction = r0 ? { sorte: 'compteRestriction', quoi: r0.sorte, nom: nomDe(r0.uid), uid: String(r0.uid || ''), jusqua: r0.jusqua || null } : null;
+  const envoi = await sendPushToAll({ cat: CAT_MODERATION, ...tx, ...(redaction ? { redaction } : {}), tag: 'vrm-compte-bloque-' + reserves.map((e) => e.cle).join('|').slice(0, 60), url: DESTINATIONS.journee() });
   return { status: 200, envoye: !!(envoi && envoi.sent), n: reserves.length, raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
 }

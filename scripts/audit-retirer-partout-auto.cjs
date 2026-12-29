@@ -227,7 +227,11 @@ async function controles({ mut = {}, src = BG } = {}) {
     dit(n2.status === 503 && s2.ecrits.length === 0 && bil(s2).length === 0, 'N2 une lecture ratée ⇒ 503, rien d’écrit ni d’envoyé', n2);
     const g7 = R.g.guideRetraits({ liste, registre: regL, masquees: {}, ebay: R.g.journalEbayParId(ebayPause), marques: {}, reglage: {} });
     const tx = R.g.texteBilan(g7[0]);
-    dit(tx && /Vendue sur Vinted/.test(tx.title) && /retirée sur Leboncoin, eBay/.test(tx.body) && /reste à faire : Vestiaire/.test(tx.body), 'N3 « Vendue sur Vinted · retirée sur Leboncoin, eBay · reste à faire : Vestiaire »', tx);
+    dit(tx && /Vendu sur Vinted/.test(tx.title) && /retiré sur Leboncoin, eBay/.test(tx.body) && /reste à faire : Vestiaire/.test(tx.body) && !/Vendue|retirée|Retirée/.test(tx.title + tx.body), 'N3 « Vendu sur Vinted · retiré sur Leboncoin, eBay · reste à faire : Vestiaire » (29 déc. : le mot « article », masculin)', tx);
+    // N3b (29 déc., revue api) la même vente rédigée dans la langue du vendeur (sorte `retraitBilan`) : en anglais, aucun mot français.
+    { const RD = await import(path.join(RACINE, 'api/_lib/notif-redaction.js')).catch(() => null);
+      const en = RD && tx && tx.redaction ? RD.rediger(tx.redaction, { langue: 'en' }) : null;
+      dit(en && /Sold on Vinted/.test(en.title) && /removed from Leboncoin, eBay/.test(en.body) && !/retir|Vendu|reste/.test(en.title + en.body), 'N3t le bilan porte sa rédaction : traduit (anglais) avec les mêmes faits', en); }
     const s3 = servir({ liste, registre: {}, ebay: [] });
     const n3 = await avec(() => R.nt.notifierRetraitsBilan({ maintenant: t0 }));
     dit(n3.status === 200 && n3.n === 0 && bil(s3).length === 0, 'N3b rien de fait, retrait encore en cours (< 30 min) ⇒ pas de bilan', n3);

@@ -2141,7 +2141,8 @@ async function repubProgrammeSur(maintenant = instantNotif()) {
     if (!(await pushCategorieActive('rappel'))) return { etat: 'coupe', n: dus.length };
     if (!(await ecrireDedup(MEMO_REPUB_PROG, { envoyes: memoRepubApres(envoyes, dus, maintenant), at: new Date(maintenant).toISOString() }))) return { etat: 'memo-non-ecrit', n: dus.length };
     const t = texteRepubManque(dus);
-    const envoi = await sendPushToAll({ cat: 'rappel', title: t.title, body: t.body, tag: 'repub-prog-' + dus.map((a) => a.id).sort().join('-').slice(0, 60), cle: 'repub-prog-' + dus.map(cleRepubManque).sort().join('|').slice(0, 120), url: URL_REPUBLIER });
+    // (29 déc., revue api) rédigée dans la langue du vendeur (sorte `repubManque`) ; le texte français reste le repli.
+    const envoi = await sendPushToAll({ cat: 'rappel', title: t.title, body: t.body, redaction: { sorte: 'repubManque', n: dus.length, at: dus.length === 1 ? dus[0].at : null, compte: dus.length === 1 ? String(dus[0].compte || '') : '' }, tag: 'repub-prog-' + dus.map((a) => a.id).sort().join('-').slice(0, 60), cle: 'repub-prog-' + dus.map(cleRepubManque).sort().join('|').slice(0, 120), url: URL_REPUBLIER });
     return { etat: 'envoye', n: dus.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
   } catch (e) { return { etat: 'echec' }; }
 }
@@ -2442,7 +2443,8 @@ function lecteursClaude(owner) {
   const L = {};
   L.donnees = une(async () => (await lireDonneesBilan()) || undefined);
   L.pub = une(async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; });
-  L.main = une(async () => { const m = await getRowProjete('main', MAIN_RESUME_MOIS); return m === undefined ? null : m; });
+  // (29 déc., revue api) RATÉE ⇒ `undefined` (pas gardée 60 s, l'outil suivant relit) ; `colis` en fait « pas su » (`main || null`).
+  L.main = une(() => getRowProjete('main', MAIN_RESUME_MOIS));
   L.relecture = (m) => relectureRetraits(m).catch(() => null);
   L.colis = une(async () => { const d = await L.donnees(); if (!d) return null; const n = colisAExpedier(d); if (!Number.isInteger(n)) return null; const manque = colisManque(txsAExpedier(d)); return { n, auMoins: manque.length > 0, manque }; });
   L.widget = une(() => getRow('widget_stats'));

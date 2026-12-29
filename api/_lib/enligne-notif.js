@@ -67,7 +67,8 @@ export async function notifierEnLigne({ cle, lireJobs, prefs, getRow, ecrire, po
   cles[id] = maintenant;
   const garde = Object.fromEntries(Object.entries(cles).sort((a, b) => b[1] - a[1]).slice(0, 400));
   if (!(await ecrire(MEMO_ENLIGNE_DIT, { cles: garde, at: new Date(maintenant).toISOString() }))) return { envoye: false, raison: 'mémo non écrit — rien envoyé' };
-  const envoi = await pousser({ cat: CAT_ENLIGNE, ...t, tag: 'vrm-enligne-' + id.replace(/[^\w-]/g, '-'), cle: 'enligne:' + id, url: lien });
+  // (29 déc., revue api) rédigée dans la langue du vendeur (sorte `enLigne`) ; le texte français reste le repli.
+  const envoi = await pousser({ cat: CAT_ENLIGNE, ...t, redaction: { sorte: 'enLigne', numero: String(j.numero || '').slice(0, 12), site: NOMS[j.site] || '' }, tag: 'vrm-enligne-' + id.replace(/[^\w-]/g, '-'), cle: 'enligne:' + id, url: lien });
   return { envoye: true, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
 }
 

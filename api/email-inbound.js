@@ -133,6 +133,15 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KE
 // ⚠️ Certains services de réception fournissent DÉJÀ un `text` qui n'est que
 //    cette feuille de style (mesuré sur « Votre colis est entre de bonnes
 //    mains ») — d'où `texteUtile()` plus bas, qui choisit la meilleure source.
+// (29 déc., revue api) UN MONTANT EN EUROS PEUT AVOIR DES MILLIERS : « 1 250,00 € » écrit avec une espace insécable
+// ou fine (la forme de Vinted, `&nbsp;` entre chiffres gardé insécable par `htmlToText`) ou « 1.250,00 € ». L'ancien
+// `\d+[,.]\d{2}` n'en gardait que « 250,00 » : un faux chiffre rangé comme lu. Une espace ORDINAIRE n'est jamais un
+// séparateur de milliers : « … N°231 600,00 € » (le N° au bout du titre) n'est pas 231 600 €.
+const MONTANT_EUR = String.raw`(?:(?<!\d)\d{1,3}(?:[\u00A0\u202F.]\d{3})+|(?<!\d[\u00A0\u202F.])(?<!\d)\d+)[,.]\d{2}`;
+// Retire les séparateurs de milliers, garde la virgule ou le point décimal : « 1 250,00 » ⇒ « 1250,00 ».
+const sansMilliers = (x) => String(x || '').replace(/[\s\u00A0\u202F]/g, '').replace(/[.,](?=.*[.,])/g, '');
+const reMontant = (avant, apres, flags = '') => new RegExp(avant + '(' + MONTANT_EUR + ')' + apres, 'u' + flags);
+
 function htmlToText(html) {
   if (!html) return '';
   const t = String(html)
@@ -144,6 +153,8 @@ function htmlToText(html) {
     .replace(/<[^>]+>/g, ' ')
     // (23 oct.) Les entités (accents, apostrophes) se DÉCODENT au lieu de
     // devenir une espace — une règle partagée avec l'app (api/_lib/entites-html.js).
+    // (29 déc.) « 1&nbsp;250,00 € » : l'insécable ENTRE chiffres reste insécable (séparateur de milliers, voir MONTANT_EUR).
+    .replace(/(\d)&nbsp;(?=\d{3}(?!\d))/g, '$1\u00A0')
     .replace(/&nbsp;/g, ' ');
   return decoderEntitesHtml(t);
 }
@@ -539,13 +550,15 @@ function parseSaleEmail({ subject, text, html, attachments }) {
   const pseudoMatch = cleanBody.match(/(\S+)\s+a\s+achet/i);
   if (pseudoMatch) data.pseudo = pseudoMatch[1].trim();
 
-  const prixMatch = cleanBody.match(/(\d+[,.]\d{2})\s*€/);
-  if (prixMatch) data.prix = prixMatch[1].replace(',', '.');
+  const prixMatch = cleanBody.match(reMontant('', String.raw`\s*€`));
+  if (prixMatch) data.prix = sansMilliers(prixMatch[1]).replace(',', '.');
 
-  let designMatch = cleanBody.match(/a\s+achet[éeè]\s*\n?([\s\S]+?)\s*\n?\s*\d+[,.]\d{2}\s*€/i);
+  let designMatch = cleanBody.match(new RegExp(String.raw`a\s+achet[éeè]\s*\n?([\s\S]+?)\s*\n?\s*` + MONTANT_EUR + String.raw`\s*€`, 'iu'));
+  // Montant refusé (groupe douteux) : le titre se lit comme avant, sur le premier « 12,34 € ».
+  if (!designMatch) designMatch = cleanBody.match(/a\s+achet[éeè]\s*\n?([\s\S]+?)\s*\n?\s*\d+[,.]\d{2}\s*€/i);
   if (designMatch) data.designation = stripBrackets(designMatch[1].trim().replace(/\s+/g, ' '));
   if (!data.designation) {
-    const d2 = cleanBody.match(/a\s+achet[éeè]\s+(.+?)\s+\d+[,.]\d{2}\s*€/i);
+    const d2 = cleanBody.match(new RegExp(String.raw`a\s+achet[éeè]\s+(.+?)\s+` + MONTANT_EUR + String.raw`\s*€`, 'iu'));
     if (d2) data.designation = stripBrackets(d2[1].trim().replace(/\s+/g, ' '));
   }
 
@@ -1198,7 +1211,22 @@ const objetJson = (v) => {
   if (v == null) return null;
   return typeof v === 'object' && !Array.isArray(v) ? v : undefined;
 };
-export async function lireAnnoncesAilleurs() {
+// (29 déc., revue api) UNE lecture par e-mail : le retrait eBay du serveur, la notification « vendu, retire-le » et la
+// double vente d'un même e-mail lisaient 2 à 3 fois les 12 familles (≈ 24 à 36 allers-retours). Gardée dans le magasin de
+// CETTE requête (`contexteVendeur`, un e-mail), par vendeur ; le journal du retrait eBay, lui, est RELU après un retrait
+// (`relireRetraitsEbay`). Sans magasin (un banc, un appel isolé) : lu comme avant.
+export function lireAnnoncesAilleurs() {
+  const st = contexteVendeur.getStore();
+  if (!st) return lireAnnoncesAilleursBrut();
+  const cle = String(proprietaireCourant() || '');
+  if (!st.annoncesAilleurs || st.annoncesAilleurs.cle !== cle) st.annoncesAilleurs = { cle, p: lireAnnoncesAilleursBrut() };
+  return st.annoncesAilleurs.p;
+}
+async function relireRetraitsEbay() {
+  const retL = await lirePagine('id=eq.ebay_retraits_auto&select=items:data->items');
+  return retL ? { items: retL[0] && Array.isArray(retL[0].items) ? retL[0].items : [] } : null;
+}
+async function lireAnnoncesAilleursBrut() {
   const cl = await baseCloisonnee();
   if (cl === null || (cl && !proprietaireCourant())) return { ebay: null, lbc: null, vc: null, vinted: null, retraitsEbay: null };
   const [mainL, reg, ebayL, lbcL, ventesL, comptesLbc, vcL, vcV, vL, vP, vS, retL] = await Promise.all([
@@ -1294,8 +1322,12 @@ export async function lireAnnoncesAilleurs() {
 // `v` : { site: 'vinted' | 'vestiaire', numeroLu, tx, uid, venteMs }. Toute panne se tait (l'app reprend à l'ouverture).
 async function lireTxnVinted(uid, tx) {
   if (!/^\d{1,15}$/.test(String(uid || '')) || !/^\d{3,20}$/.test(String(tx || ''))) return null;
+  // (29 déc., revue api) une fois par e-mail (retrait eBay puis notification) ; une lecture ratée n'est pas gardée.
+  const st = contexteVendeur.getStore(), cle = String(proprietaireCourant() || '') + ':' + uid + ':' + tx;
+  if (st && st.txnVinted && st.txnVinted.has(cle)) return st.txnVinted.get(cle);
   const rows = await lirePagine(`id=eq.harvest_${uid}_txn_${tx}&select=it:meta->>item_id,ti:meta->>status_title`);
   if (rows === null) return undefined;
+  if (st) { if (!st.txnVinted) st.txnVinted = new Map(); st.txnVinted.set(cle, rows[0] || null); }
   return rows[0] || null;
 }
 export async function retirerDEbayServeur(v, deps = {}) {
@@ -1354,7 +1386,9 @@ async function notifierVenduRetirer(v) {
     if (!owner || owner === PROPRIETAIRE_NEUTRE) return null;   // quarantaine : jamais au nom de personne
     let numeros = numerosDeVente(v.numeroLu);
     if (!numeros.length) return null;
-    const lu = await lireAnnoncesAilleurs();
+    // Le journal du retrait eBay est RELU (le retrait du serveur vient peut-être d'y écrire) ; le reste, lu une fois par e-mail.
+    const lu0 = await lireAnnoncesAilleurs();
+    const lu = { ...lu0, retraitsEbay: lu0.retraitsEbay === null && lu0.ebay === null && lu0.vinted === null ? null : await relireRetraitsEbay() };
     const venduSur = ['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(v.venduSur) ? v.venduSur : 'vinted';
     let prouve = venduSur !== 'vinted' && v.prouve === true;
     if (venduSur === 'vinted' && lu.fiches !== undefined) {
@@ -3240,6 +3274,7 @@ export async function traiterEmail(req, res) {
         type: 'retour-demande', sens: lu.sens, subject: court(subject, 300), article: lu.article, limiteJour: lu.limiteJour, limiteIso: lu.limiteIso,
         conv: lu.conv || '', account: acc.login || '', uid: acc.uid || '', receivedAt: now } }]);
       if (ok) try { await pushOnce({ title: '↩️ Retour à renvoyer', body: `${lu.article ? court(lu.article, 50) + ' · ' : ''}avant le ${lu.limiteJour.split('-').reverse().slice(0, 2).join('/')} — le bordereau arrive par e-mail`,
+        redaction: { sorte: 'retourARenvoyer', article: lu.article || '', limite: lu.limiteJour || '' },   // (29 déc.) dans sa langue
         tag: `retourdemande-${id}`, url: DESTINATIONS.achat({}) }, 'colis'); } catch (_) {}
       await logEmail({ type: 'retour-demande', subject, from: mail.from, article: lu.article });
       await repondre(res, 200, { ok: true, type: 'retour-demande', id, sens: lu.sens, limiteJour: lu.limiteJour });
@@ -3433,7 +3468,7 @@ export async function traiterEmail(req, res) {
         const ligne = ligneAnnulation(an, { tx: v.tx, uid: v.uid || uid, emailAt, recuLe: now, messageId: mail.messageId, account: acc.login || '' });
         const ecrit = await modifierCas(rowId, (cur) => (cur && String(cur.tx) === v.tx ? undefined : ligne));
         if (ecrit === null) { await ko503(); return; }
-        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
+        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", redaction: { sorte: 'venteAnnulee', article: an.titre || '' }, tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
         await logEmail({ type: 'vente-annulee', subject, from: mail.from, transaction: v.tx, account: acc.login || '' });
         await repondre(res, 200, { ok: true, type: 'vente-annulee', transaction: v.tx, conv: c, ligne: rowId, deja: ecrit === false });
         return;
@@ -3770,7 +3805,7 @@ export async function traiterEmail(req, res) {
       if (colisPerdu(subject)) try {
         const art = (String(subject).split(/\s[—–-]\s/).slice(1).join(' — ') || '').trim();
         const conv = conversationVinted(mail);
-        await pushOnce({ title: `⚠️ Colis peut-être perdu${art ? ` · ${court(art, 50)}` : ''}`, body: 'Vinted te demande une action : ouvre la conversation.',
+        await pushOnce({ title: `⚠️ Colis peut-être perdu${art ? ` · ${court(art, 50)}` : ''}`, body: 'Vinted te demande une action : ouvre la conversation.', redaction: { sorte: 'colisPerdu', article: art || '' },
           tag: `perdu-${conv || shortHash(subject)}`, url: DESTINATIONS.message({ conv }) }, 'action');
       } catch (_) {}
       // (15 nov., lot retours-suivi) « Retour déposé · <article> » au premier fait (sauf s'il a touché « Déposé »
@@ -3879,9 +3914,10 @@ export async function traiterEmail(req, res) {
       // recours le plus gros montant € de l'email (le crédit) — avant ce
       // correctif, beaucoup d'emails de finalisation ressortaient à 0 € et
       // faussaient le total « encaissé ».
-      let montant = (finText.match(/vir[ée]\s+sur\s+ton\s+compte(?:\s+vinted)?\s*:?\s*(\d+[,.]\d{2})\s*€/i) || [])[1] || '';
-      if (!montant) montant = (finText.match(/(\d+[,.]\d{2})\s*€\s*(?:ont|a)?\s*(?:[ée]t[ée]\s+)?(?:vir[ée]s?|ajout[ée]s?|cr[ée]dit[ée]s?|re[çc]us?)/i) || [])[1] || '';
-      if (!montant) montant = (finText.match(/(?:re[çc]u|ajout[ée]s?|cr[ée]dit[ée]s?|porte-monnaie|solde|gagn[ée])[^€\d]{0,40}(\d+[,.]\d{2})\s*€/i) || [])[1] || '';
+      let montant = (finText.match(reMontant(String.raw`vir[ée]\s+sur\s+ton\s+compte(?:\s+vinted)?\s*:?\s*`, String.raw`\s*€`, 'i')) || [])[1] || '';
+      if (!montant) montant = (finText.match(reMontant('', String.raw`\s*€\s*(?:ont|a)?\s*(?:[ée]t[ée]\s+)?(?:vir[ée]s?|ajout[ée]s?|cr[ée]dit[ée]s?|re[çc]us?)`, 'i')) || [])[1] || '';
+      if (!montant) montant = (finText.match(reMontant(String.raw`(?:re[çc]u|ajout[ée]s?|cr[ée]dit[ée]s?|porte-monnaie|solde|gagn[ée])[^€\d]{0,40}`, String.raw`\s*€`, 'i')) || [])[1] || '';
+      montant = sansMilliers(montant);
       // (16 nov., H29) PLUS DE « PLUS GROS MONTANT » : il pouvait être le prix de vente ou un total,
       // rangé comme le net viré. Aucune tournure reconnue ⇒ montant vide (« pas su ») et la ligne
       // le dit (`montantPasLu`) : jamais un chiffre deviné présenté comme lu.
@@ -3896,7 +3932,9 @@ export async function traiterEmail(req, res) {
       await supabaseUpsert([{ id: `email_final_${key}`, data: {
         type: 'finalisation', subject, article, montant, ...(montantPasLu ? { montantPasLu: true } : {}), numero, ...(jn.numeroTitre ? { numeroTitre: jn.numeroTitre } : {}),
         ...(ident.transaction ? { transaction: ident.transaction } : {}), ...(mail.messageId ? { messageId: String(mail.messageId).slice(0, 300) } : {}),
-        account: acc.login || '', uid: acc.uid || '', receivedAt: now,
+        // (29 déc., revue api) La date du VERSEMENT est celle de l'e-mail (sa date Gmail), pas l'heure du traitement :
+        // un e-mail rejoué (503) le 1er avril ne déplace plus en avril l'argent viré le 31 mars. `recuLe` = le traitement.
+        account: acc.login || '', uid: acc.uid || '', receivedAt: jourPourLireDates(corpsBrut, now), recuLe: now,
       } }]);
       // Notif push : l'argent arrive dans le porte-monnaie.
       if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({
@@ -3924,7 +3962,7 @@ export async function traiterEmail(req, res) {
     // (envoyés aussi au vendeur) sont retirés.
     const cotéVendeur = /vendu|a\s+achet[ée]\s+ton\s+article|pr[ée]pare\s+ta\s+commande|[àa]\s+exp[ée]dier|bordereau\s+d['’]envoi|ton\s+article/i.test(achText);
     if (!cotéVendeur && /(?:tu as|vous avez)\s+achet|merci pour (?:ton|votre) achat|confirmation d['']achat|(?:ton|votre)?\s*re[çc]u pour (?:la |ta |votre )?commande/i.test(achText)) {
-      const prix = (achText.match(/(\d+[,.]\d{2})\s*€/) || [])[1] || '';
+      const prix = sansMilliers((achText.match(reMontant('', String.raw`\s*€`)) || [])[1] || '');
       // ⚠️ LE TITRE DE L'ARTICLE N'EST PAS UN MORCEAU DE PHRASE.
       // L'ancienne 2e alternative rendait les deux-points FACULTATIFS
       // (`article\s*:?\s*`), donc n'importe quelle phrase contenant le mot
@@ -4024,7 +4062,7 @@ export async function traiterEmail(req, res) {
       let expediteur = '';
       try { const v = verdictExpediteurSite(mail.from, enteteAuthentification(corpsBrut), { sujet: subject, texte: corpsTexte }); expediteur = v.site === 'vinted' ? String(v.verdict || '') : (v.site ? 'autre-site' : ''); } catch (_) { expediteur = ''; }
       const recue = (() => { const st = contexteVendeur.getStore(); const a = st && st.reception && Array.isArray(st.reception.adresses) ? st.reception.adresses : []; return a.length === 1 ? String(a[0]).toLowerCase().slice(0, 200) : ''; })();
-      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: now, ...(data.pro ? { expediteur, ...(recue ? { adresseReception: recue } : {}) } : {}) } }]);
+      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: jourPourLireDates(corpsBrut, now), recuLe: now, ...(data.pro ? { expediteur, ...(recue ? { adresseReception: recue } : {}) } : {}) } }]);
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
@@ -4227,7 +4265,7 @@ export async function traiterEmail(req, res) {
       const m = textAll.match(/(\S+)\s+a ajouté ton article\s*[«"“']?\s*(.+?)\s*[»"”']?\s+dans ses favoris/i);
       const qui = (m && m[1]) || '';
       const article = (m && m[2]) || '';
-      const prix = (textAll.match(/(\d+[,.]\d{2})\s*€/) || [])[1] || '';
+      const prix = sansMilliers((textAll.match(reMontant('', String.raw`\s*€`)) || [])[1] || '');
       const key = shortHash(subject + corpsTexte.slice(0, 200));
       try { await pushOnce({
         title: '❤️ Nouveau favori !',

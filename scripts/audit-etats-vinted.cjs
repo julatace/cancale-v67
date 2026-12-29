@@ -386,7 +386,7 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
       JSON.stringify({ litige: oLit && oLit._litige, lit: (dLit.lignes || []).length, sans: (dSans.lignes || []).length })); }
   dit(ecA.length === 0, `M19 Achats (liste et transaction relue) : à retirer, litige, à renvoyer — un seul état (${nA} cellules, ${ecA.length} en désaccord)`, ecA.slice(0, 10).join('\n'));
   dit(String(ext.SS_EXPEDIE_EXT) === String(app.SS_EXPEDIE), 'M15 « colis parti » : la même expression dans l\'extension et l\'app (`SS_EXPEDIE`)', `${ext.SS_EXPEDIE_EXT} ≠ ${app.SS_EXPEDIE}`);
-  { const w = sansCom(fs.readFileSync(path.join(R, 'api/widget.js'), 'utf8')); dit(/const txSold = txSold0 \? await txSoldAJour\(txSold0\)/.test(w) && /!rc\.txnBloqueEnvoi\(t\) && !rc\.txnPartiPlusFrais\(t, null\)/.test(w), 'M16 le widget relit les transactions du résumé de l\'extension (règle de l\'app)'); }
+  { const w = sansCom(fs.readFileSync(path.join(R, 'api/widget.js'), 'utf8')); dit((/const txSold = txSold0 \? await txSoldAJour\(txSold0\)/.test(w) || /const \[txSold\b[^\]]*\] = await Promise\.all\(\[\s*txSold0 \? txSoldAJour\(txSold0\) : txSold0,/.test(w)) && /!rc\.txnBloqueEnvoi\(t\) && !rc\.txnPartiPlusFrais\(t, null\)/.test(w), 'M16 le widget relit les transactions du résumé de l\'extension (règle de l\'app)'); }
 
   // ── Le câblage : chaque lecteur passe par la règle (texte, commentaires retirés) ──
   const appTxt = sansCom(fs.readFileSync(chemin('src/App.jsx'), 'utf8'));
