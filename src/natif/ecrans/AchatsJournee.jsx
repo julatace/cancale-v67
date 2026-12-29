@@ -284,7 +284,9 @@ export default function AchatsJournee({ ind = null, series = null, cote = false,
   const minute = Math.floor(Date.now() / 60000);
   const A = React.useMemo(() => indicateursAchats(P, { ind, maintenant: Date.now() }), [P, ind, minute]);
   const ouvrirDetail = () => { try { window.dispatchEvent(new CustomEvent(EVT_OUVRIR_STATS_ACHATS, { detail: { periode } })); } catch (_) { /* rien */ } };
-  const ouvrirAchats = onNav ? () => onNav('cat_achats') : ouvrirDetail;
+  // (29 déc., coutures-aujourdhui) « 2 sans prix › » ouvre la LISTE d'Achats, où le prix se complète : `cat_achats` est un ancien chemin
+  // vers Colis (src/colisPlace.js) qui ouvrait le panneau « À retirer » — rien à voir avec un prix manquant.
+  const ouvrirAchats = onNav ? () => onNav('achats') : ouvrirDetail;
   const S = series || {};
   const valeurs = JSON.stringify(Object.fromEntries(PERIODES_JOURNEE.map((q) => [q, Object.fromEntries(['depense', 'achats', 'panier', 'partCa', 'ecartPanier'].map((k) => {
     const x = A[q][k]; return [k, { v: x && x.valeur != null ? String(x.valeur) : '', etat: etatDe(x), sansPrix: x && x.sansPrix != null ? x.sansPrix : '' }];

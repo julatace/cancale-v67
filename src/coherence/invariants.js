@@ -287,24 +287,26 @@ export function etatContreditParMachine({ ventes, classer } = {}) {
 // Argent, Messages, Annonces). `geste` : où aller pour corriger (jamais un
 // bouton qui ne mène à rien). Les mots passent par `tr('coherence.<cle>')`.
 export const INVARIANTS = [
+  // (29 déc., coutures-aujourdhui) Ventes s'ouvre sur TOUS les sites (`site=toutes`) : sans site, la coque reprend le dernier filtre
+  // (Ventes · Vinted) et la vente eBay ou Leboncoin « à vérifier » n'y était pas.
   // (13 déc., fix-liens-13dec) une annonce vendue ET présente se voit dans Annonces (pas l'ancien Catalogue saisi à la main) ;
   // deux articles sous un N° se règlent dans le Stock (pas Ventes) — scripts/audit-liens-ecrans.cjs.
   { cle: 'vendue-presente', famille: 'stock', fn: venduesEtPresentes, aller: '/?tab=annonces' },
-  { cle: 'envoi-parti', famille: 'colis', fn: envoiEtParti, aller: '/?tab=ventes' },
+  { cle: 'envoi-parti', famille: 'colis', fn: envoiEtParti, aller: '/?tab=ventes&site=toutes' },
   { cle: 'numero-double', famille: 'stock', fn: numerosEnDoublePresents, aller: '/?tab=garage' },
   { cle: 'fiche-hors-comptes', famille: 'stock', fn: fichesHorsComptes, aller: '/?tab=vintedaccounts' },
   { cle: 'mauvais-compte', famille: 'messages', fn: lignesMauvaisCompte, aller: '/?tab=vintedaccounts' },
-  { cle: 'achat-vente', famille: 'ventes', fn: achatsCommeVentes, aller: '/?tab=ventes' },
+  { cle: 'achat-vente', famille: 'ventes', fn: achatsCommeVentes, aller: '/?tab=ventes&site=toutes' },
   { cle: 'compte-exclu', famille: 'argent', fn: compteExcluDansTotal, aller: '/?tab=vintedaccounts' },
   { cle: 'montant-illisible', famille: 'argent', fn: montantsIllisibles, aller: '/?tab=compta' },
   { cle: 'deux-mois', famille: 'argent', fn: venteDansDeuxMois, aller: '/?tab=compta' },
-  { cle: 'dates-impossibles', famille: 'ventes', fn: datesImpossibles, aller: '/?tab=ventes' },
-  { cle: 'doublon', famille: 'ventes', fn: doublons, aller: '/?tab=ventes' },
+  { cle: 'dates-impossibles', famille: 'ventes', fn: datesImpossibles, aller: '/?tab=ventes&site=toutes' },
+  { cle: 'doublon', famille: 'ventes', fn: doublons, aller: '/?tab=ventes&site=toutes' },
   { cle: 'totaux', famille: 'argent', fn: totauxRecoupes, aller: '/?tab=compta' },
   { cle: 'passu-zero', famille: 'argent', fn: passuAffiche, aller: '/?tab=compta' },
-  { cle: 'a-envoyer', famille: 'colis', fn: aEnvoyerCoherent, aller: '/?tab=ventes' },
-  { cle: 'bordereau-annulee', famille: 'colis', fn: bordereauVenteAnnulee, aller: '/?tab=ventes' },
-  { cle: 'etat-contredit', famille: 'ventes', fn: etatContreditParMachine, aller: '/?tab=ventes' },
+  { cle: 'a-envoyer', famille: 'colis', fn: aEnvoyerCoherent, aller: '/?tab=ventes&site=toutes' },
+  { cle: 'bordereau-annulee', famille: 'colis', fn: bordereauVenteAnnulee, aller: '/?tab=ventes&site=toutes' },
+  { cle: 'etat-contredit', famille: 'ventes', fn: etatContreditParMachine, aller: '/?tab=ventes&site=toutes' },
 ];
 export const CLES_INVARIANTS = INVARIANTS.map((i) => i.cle);
 export const FAMILLES = ['ventes', 'colis', 'stock', 'argent', 'messages'];

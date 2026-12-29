@@ -1,6 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
+import { ventesDesComptes as ventesDesComptesLues } from './ventesDesComptes.js';   // (29 déc.) une relecture ratée n'efface plus les ventes d'un compte
 import { lireValeur } from './memoireLocale.js';
 import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
@@ -34796,6 +34797,9 @@ function AppCoeur() {
   // Les comptes dont la lecture des ventes a ÉCHOUÉ (uid) : sans eux, « vendu »
   // est un total PARTIEL — dit comme tel, jamais publié au widget (§5).
   const [ventesKO,setVentesKO]=useState([]);
+  // (29 déc., « Dernières ventes » d'il y a trois semaines) La dernière lecture RÉUSSIE des ventes de chaque compte (uid → ventes) : une
+  // relecture ratée ne fait plus sortir ses ventes (src/ventesDesComptes.js).
+  const ventesOkParCompte=useRef({});
   // Publiées pour Réglages → Notifications et Achats (« quels comptes n'envoient
   // aucun email ») : une lecture, ici ; les autres consomment (§11).
   useEffect(()=>{ publierVentesCoque(ventesCoque, ventesKO); },[ventesCoque, ventesKO]);
@@ -35667,10 +35671,8 @@ function AppCoeur() {
       const prec=perAccRef.current;
       // Les ventes de tous les comptes, une par transaction (la première lue gagne), et les comptes dont elles n'ont pas
       // pu être lues : la même construction pour la pose anticipée (ci-dessous) et pour la fin du calcul.
-      const ventesDesComptes=(liste)=>{ const toutes=[]; let lues=false; const vus=new Set();
-        for(const { a, sold } of liste){ if(!sold.ok) continue; lues=true;
-          for(const o of sold.items){ const id=String(o.transaction_id!=null?o.transaction_id:o.id); if(vus.has(id)) continue; vus.add(id); toutes.push({ ...o, _acc: a }); } }
-        return { toutes, lues, ko: liste.filter(p=>!p.sold.ok).map(p=>String(p.a.vinted_user_id)) }; };
+      // (29 déc.) src/ventesDesComptes.js : une relecture ratée garde la dernière lecture réussie du compte (`ventesOkParCompte`).
+      const ventesDesComptes=(liste)=>ventesDesComptesLues(liste, ventesOkParCompte.current);
       let ventesTot=null;
       const perAcc=(sig && prec && prec.cle===cleCalc)
         ? await Promise.all(prec.perAcc.map(async p=>{
@@ -35963,6 +35965,7 @@ function AppCoeur() {
       if (!vivant) return;
       setVentesKO(ko => { const n = new Set(ko); if (sold.ok) n.delete(uid); else n.add(uid); return [...n]; });
       if (!sold.ok) return;
+      ventesOkParCompte.current[uid] = sold.items;
       { const t = _harvestSeen[`${uid}_orders_sold`]; if (Number.isFinite(t)) capVentesCoque.current[uid] = t; }
       // ⚠️ La lecture complète gardée pour les signaux d'annonces (`perAccRef`) prend la relecture :
       // sans ça, le signal suivant recalculait les ventes depuis l'ANCIENNE ligne et la vente

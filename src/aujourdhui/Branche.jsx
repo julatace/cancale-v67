@@ -15,6 +15,7 @@ import { FAMILLES as FAMILLES_COHERENCE } from '../coherence/invariants.js';
 import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
 import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, joursSemaine, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { sansMontantSemaine } from './parSite.js';   // (29 déc., semaine-site) une ligne « à vérifier » n'est pas une vente
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
@@ -112,7 +113,7 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   // nombre de SON site (le héros les dit « +N sans montant ») ; sans elles, une vente eBay au montant pas lu faisait « eBay 0 ».
   if (comptes) {
     comptes.manque = live && Array.isArray(live.venduManque) ? live.venduManque : null; comptes.enAttente = !!(live && live.venduEnAttente);
-    try { const de = regles.debutPeriode(maintenant, 'semaine').getTime(); comptes.sansMontant = (live && Array.isArray(live.venduNonComptees) ? live.venduNonComptees : []).filter((x) => x && x.ts != null && x.ts >= de && x.ts <= maintenant + 864e5).map((x) => x.plateforme); } catch (_) { comptes.sansMontant = null; }
+    try { const de = regles.debutPeriode(maintenant, 'semaine').getTime(); comptes.sansMontant = sansMontantSemaine(live && Array.isArray(live.venduNonComptees) ? live.venduNonComptees : [], de, maintenant); } catch (_) { comptes.sansMontant = null; }   // (29 déc.) une ligne « à vérifier » n'est pas une vente
   }
   // L'objectif du mois (src/objectifMois.js).
   const type = O.mois ? O.mois.type : 'ca';
@@ -151,6 +152,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   const stock = { enLigne: EL.valeur == null ? null : EL.valeur, raisonEnLigne: EL.valeur == null ? raisonCourte(EL) : '',
     achat: VS && VS.centimes != null ? VS.centimes / 100 : null, achatPartiel: !!VS && (VS.partiel || Number(VS.nSans) > 0), achatN: VS ? VS.n : null, achatNPrix: VS ? VS.nPrix : null,
     raisonAchat: !VS ? 'annonces' : VS.centimes == null ? 'achats' : '' };
+  // (29 déc., coutures-aujourdhui) La répartition PAR SITE du même nombre (la règle de tous les sites, `enLigneTousSites`, rendue avec lui) :
+  // la rangée « En ligne » ouvre les annonces de CHAQUE site, jamais Annonces · Vinted pour un total de quatre sites.
+  stock.enLigneParSite = EL.valeur != null && EL.parSite && typeof EL.parSite === 'object' ? EL.parSite : null;
   // (20 nov., « ce qui manque ») AU PRIX AFFICHÉ : la publication de l'écran Annonces (src/stockValeurAffiche.js) — une
   // paire comptée une fois, prix Vinted sinon le plus bas ; null = jamais publiée (« — · ouvre Annonces »).
   const VA = outils && outils.uid ? lireStockValeur(outils.uid()) : null;
