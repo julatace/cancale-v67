@@ -23482,7 +23482,12 @@ async function appelEbay(corps, { methode = 'POST' } = {}) {
     const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(avecVersion ? { ...corps, numerotation: versionNumerotation() } : corps),
       // (intégration g1, budget Messages) Lire ses messages eBay n'écrit que le résumé `ebay_messages{suffixe}`
       // (et le jeton `ebay_tokens*`, jamais lu par l'app) : seules ces lectures sont oubliées, pas toutes.
-      ...(corps && corps.action === 'messages' ? { vrmEcritLignes: ['ebay_messages', 'ebay_tokens'] } : {}) });
+      ...(corps && corps.action === 'messages' ? { vrmEcritLignes: ['ebay_messages', 'ebay_tokens'] } : {}),
+      // (29 déc., charge de la base) « status » et « vigilance » (lectures chez eBay) n'écrivent que le registre `ebay_comptes` et les jetons
+      // `ebay_tokens*` (api/ebay.js : apprendrePrincipal / apprendreTypes ; api/_lib/ebay.js accessToken, garderAcces, rechiffrerSiBesoin ;
+      // api/_lib/ebay-vigilance.js ne fait que lire) — comme l'appel « status » de l'ouverture (fetch plus haut). Sans la déclaration, le
+      // retour de « vigilance » vidait TOUTES les lectures partagées à l'ouverture : 500 Ko (transactions, litiges) relus (banc reseau-onglets).
+      ...(corps && (corps.action === 'status' || corps.action === 'vigilance') ? { vrmEcritLignes: ['ebay_comptes', 'ebay_tokens'] } : {}) });
     let j = null; try { j = await r.json(); } catch (_) {}
     // (12 déc., lot ebay) un échec dit dans la langue du vendeur (src/ebay/erreurServeur.js : la raison de la route, le texte ici).
     if (j && typeof j === 'object' && j.ok === false) {
