@@ -28781,6 +28781,12 @@ async function recreerVinted(msg) {
   const prixVoulu = msg.prix == null ? prixAtelier(prix0, msg.prixOp, plOk ? pl : 0) : null;   // 5.805 : %, euros ou prix fixé
   if (prixVoulu != null) prix = prixVoulu;
   else if (msg.prix != null && plOk && prix < pl) prix = pl;
+  // 29 déc. (Julien : « j'ai sélectionné la baisse des prix, je crois que ça n'a pas marché ») : une baisse arrêtée par le plancher
+  //    est DITE (journal), jamais silencieuse : « Prix gardé : plancher 45 € » / « Prix baissé jusqu'au plancher 45 € ».
+  if (prixVoulu != null && msg.prixOp && plOk && prixAtelier(prix0, msg.prixOp, 0) < prixVoulu) {
+    noterDiag('repub_prix_plancher');
+    try { logActivity(prixVoulu >= prix0 ? `💶 Prix gardé à ${prix0} € : plancher ${pl} € (ton prix mini) — la baisse ne passe pas dessous` : `💶 Prix baissé jusqu'au plancher ${pl} € (ton prix mini), pas plus bas`); } catch (_) {}
+  }
   prix = Math.round(prix * 100) / 100;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
   // 5.432 (`gardeprix`) : une republication qui CHANGE le prix (prix demandé ≠ prix de l'annonce) passe par la garde.
