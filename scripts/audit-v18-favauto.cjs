@@ -90,6 +90,13 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
     const o = offres(w);
     dit(o.length === 7 && o.every((x) => Math.abs(x - 47.5) < 0.001), 'A3 chacun avec SON offre à −5 % du prix de l’annonce (47,50 € sur 50 €)', o);
     const F0 = (w.f.store.vrmFile || {}).faites || [];
+    // A5 (29 déc. : « juste envoyer un message favori », jamais l'onglet promené de conversation en conversation) : par les requêtes de la page.
+    const nav = (w.f.j.navigations || []).length + (w.f.j.recharges || []).length;
+    const posts = w.f.j.vinted.filter((v) => v.methode === 'POST' || v.methode === 'PUT');
+    const convsAttendues = new Set([0, 1, 2, 3, 4, 5, 6].map((i) => String(3000 + i)));
+    const autres = posts.filter((v) => { const m = String(v.chemin).match(/conversations\/(\d+)/); return m && !convsAttendues.has(m[1]); });
+    dit(nav <= 1, 'A5 7 messages avec offre : jamais une navigation par conversation (au plus 1 retour de l’onglet sur la boîte, pour les 7)', { navigations: w.f.j.navigations, recharges: w.f.j.recharges });
+    dit(autres.length === 0, 'A6 aucune écriture dans une autre conversation que celles des 7 favoris', autres.map((v) => v.chemin));
     dit(!F0.some((x) => x.sorte === 'favori' && x.issue === 'faite') || F0.filter((x) => x.sorte === 'favori' && x.issue === 'faite').length <= textes(w).length, 'A4 « Faite » jamais plus que de messages partis', F0.map((x) => x.issue));
   });
   await essai('B', async () => {
