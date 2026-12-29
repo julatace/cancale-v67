@@ -23,7 +23,7 @@ export default {
   "liaison.vendusVide": "Kein Verkauf der letzten 12 Monate ohne verknüpften Kauf.",
   "liaison.annonceProposee": "Vorgeschlagene Anzeige",
   "liaison.venteProposee": "Vorgeschlagener Verkauf",
-  "liaison.feuille.aide": "Hake die zu verknüpfenden an. Der Einkaufspreis ist, was du bezahlt hast (der Vinted-Beleg).",
+  "liaison.feuille.aide": "Hake die zu verknüpfenden an. Preis: der Vinted-Beleg, falls gelesen, sonst der Artikel allein (ohne Versand und Gebühren).",
   "liaison.feuille.relier": { one: "{n} Paar verknüpfen", other: "Diese {n} Paare verknüpfen" },
   "liaison.feuille.relier.art": {"one": "{n} Artikel verknüpfen", "other": "Diese {n} Artikel verknüpfen"},
   "liaison.feuille.fait": { one: "{n} Kauf verknüpft", other: "{n} Käufe verknüpft" },

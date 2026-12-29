@@ -57,14 +57,20 @@ export function transactionDeLaLigne(r) {
 // dont le texte a son « Montant payé », puis la plus récente. `null` (pas su) et
 // `undefined` (lecture en cours) donnent un index VIDE : aucun reçu ne se relie
 // sur une lecture qui n'a pas eu lieu.
+// (29 déc., revue vinted-achats n° 16) L'AUTHENTICITÉ rangée par le serveur (api/email-inbound.js, `expediteur`) passe AVANT tout : un
+// e-mail qui IMITE Vinted ou vient d'un autre site n'est jamais LE reçu d'un achat (ni coût, ni feuille « Reçu d'achat Vinted », ni
+// justificatif) ; un expéditeur qui n'est d'aucune plateforme (« inconnu ») passe derrière tout reçu de Vinted, même sans PDF.
+export const RECU_PAS_VINTED = Object.freeze(['imite', 'autre-site']);
+export const recuEcarte = (r) => RECU_PAS_VINTED.includes(String((r && r.expediteur) == null ? '' : r.expediteur));
 export function indexRecusParTransaction(recus, aSonDetail) {
   const index = new Map();
   if (!Array.isArray(recus)) return index;
-  const score = (r) => (r && (r._pdf || r.pdfB64) ? 4 : 0) + (aSonDetail && aSonDetail(r) ? 2 : 0);
+  const score = (r) => (r && (r._pdf || r.pdfB64) ? 4 : 0) + (aSonDetail && aSonDetail(r) ? 2 : 0) - (r && r.expediteur === 'inconnu' ? 100 : 0);
   const quand = (r) => { const t = Date.parse(r && r.receivedAt); return Number.isFinite(t) ? t : 0; };
   for (const r of recus) {
     const tx = transactionDeLaLigne(r);
     if (!tx) continue;                       // sans n°, un reçu ne désigne AUCUN achat
+    if (recuEcarte(r)) continue;             // (29 déc.) un faux reçu ne désigne AUCUN achat (et ne masque jamais le vrai)
     const deja = index.get(tx);
     if (!deja || score(r) > score(deja) || (score(r) === score(deja) && quand(r) > quand(deja))) index.set(tx, r);
   }

@@ -23,7 +23,7 @@ export default {
   "liaison.vendusVide": "No sale from the last 12 months without a linked purchase.",
   "liaison.annonceProposee": "Suggested listing",
   "liaison.venteProposee": "Suggested sale",
-  "liaison.feuille.aide": "Tick the ones to link. The purchase price set is what you paid (the Vinted receipt).",
+  "liaison.feuille.aide": "Tick the ones to link. Price set: the Vinted receipt if read, else the item alone (no shipping or fees).",
   "liaison.feuille.relier": { one: "Link {n} pair", other: "Link these {n} pairs" },
   "liaison.feuille.relier.art": {"one": "Link {n} item", "other": "Link these {n} items"},
   "liaison.feuille.fait": { one: "{n} purchase linked", other: "{n} purchases linked" },

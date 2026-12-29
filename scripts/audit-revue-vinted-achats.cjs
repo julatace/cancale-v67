@@ -90,6 +90,73 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     dit(iDecl > 0 && iDecl < iUse, 'D6c (TDZ) la liste est déclarée AVANT le calcul qui la lit');
   });
 
+  // ── n° 16 / 17 : un faux reçu ne bat jamais le vrai ; la pose automatique exige un reçu SIGNÉ ──
+  await essaie('D16', async () => {
+    const RA = await imp('api/_lib/recu-achat.js');
+    const vrai = { id: 'email_achat_1', transaction: '7200000001', texte: 'Montant payé 41,44 €', receivedAt: '2026-12-01T10:00:00Z', expediteur: 'authentifie' };
+    const faux = { id: 'email_achat_2', transaction: '7200000001', texte: 'Montant payé 389,00 €', receivedAt: '2026-12-02T10:00:00Z', expediteur: 'imite', _pdf: '1' };
+    const idx = RA.indexRecusParTransaction([vrai, faux], (r) => /Montant payé/.test(r.texte));
+    dit(idx.get('7200000001') === vrai, 'D16 un faux reçu (imite Vinted, PDF joint, plus récent) ne bat jamais le vrai', idx.get('7200000001') && idx.get('7200000001').id);
+    const seul = RA.indexRecusParTransaction([{ ...faux, expediteur: 'autre-site' }]);
+    dit(!seul.has('7200000001'), 'D16b seul, un reçu d’un autre site ne désigne aucun achat (ni coût, ni justificatif)');
+    const inconnu = { ...faux, id: 'email_achat_3', expediteur: 'inconnu' };
+    dit(RA.indexRecusParTransaction([inconnu, { ...vrai, expediteur: 'domaine' }]).get('7200000001').id === 'email_achat_1', 'D16c un expéditeur d’aucune plateforme passe derrière tout reçu de Vinted, même avec un PDF');
+    const P = await imp('src/prixAchatRecu.js');
+    dit(typeof P.recuSigneVinted === 'function' && !P.recuSigneVinted({ expediteur: 'transfert' }) && !P.recuSigneVinted({ expediteur: 'domaine' }) && P.recuSigneVinted({ expediteur: 'authentifie' }),
+      'D17 pose AUTOMATIQUE : « transfert » forgé et From Vinted sans DKIM refusés, seul « authentifie » / « relais » pose');
+    dit(/const ventilationSure = \(tx\) => \{ const r = indexRecusAchat\.get\(String\(tx\)\); return r && !recuSigneVinted\(r\) \? null/.test(CPT), 'D17b l’effet de pose lit la règle signée');
+  });
+
+  // ── n° 18, 21 : la série ne se ferme jamais sur un dépassement de temps ; un lien à la fois ──
+  await essaie('D18', async () => {
+    const b = tranche(CPT, 'const ouvrirSerieA = (S, i0) => {', 'const lancerSerieRelier');
+    dit(b && !/i = S\.liste\.length, true/.test(b) && /coupe = true; break;/.test(b) && /if \(coupe\) toast\(tr\('rv2a\.serie\.interrompue'\)\)/.test(b), 'D18 au-delà de 0,6 s la feuille ouvre l’article atteint et le dit (jamais fermée sans un mot)');
+    const r = tranche(CPT, 'const relierAchat = async (a, opts = {}) => {', 'const relierAchatUnique');
+    dit(/if \(relierEnCoursRef\.current\) return;/.test(r) && /finally \{ relierEnCoursRef\.current = false;/.test(r) && /enCours=\{relierEnCours\}/.test(CPT) && /disabled=\{!!enCours\} onClick=\{\(\) => onRelier\(a\)\}/.test(ACH), 'D21 double toucher sur « Relier » : un seul lien, boutons éteints pendant l’écriture');
+  });
+
+  // ── n° 7–14, 23–32 : textes, formes, traduction ──
+  await essaie('DT', async () => {
+    const iTicket = ACH.indexOf('data-achat-ticket-bouton'), iPhoto = ACH.indexOf('data-achat-hors-etape="1"'), iPrix = ACH.indexOf('data-achat-hors-etape="3"');
+    dit(iTicket > 0 && iPhoto > 0 && iTicket < iPhoto && iTicket < iPrix, 'D7 la photo du ticket vient AVANT les champs qu’elle remplit (prix, date, lieu)');
+    const corps = tranche(ACH, 'function RelierAchatCorps(', '\nexport {');
+    dit(!/\{tr\('relierTout\.aucuneSuggestion'\)\}<\/div>/.test(corps) && /<Pourquoi>\{tr\('relierTout\.aucuneSuggestion'\)\}<\/Pourquoi>/.test(corps) && /<Pourquoi>\{tr\('liaison\.pistesAide'\)\}/.test(corps) && /data-relier-caches=/.test(corps),
+      'D8 une phrase courte par bloc, le détail sous « Pourquoi ? », une seule ligne pour ce qui est caché');
+    dit(/<SegmenteBase label=\{tr\('rv2a\.relier\.vues'\)\}/.test(corps) && !/background: vue === k \? C\.text/.test(corps) && !/background: actif \? C\.text/.test(ACH), 'D9 « Tous / Déjà reliés » = le segmenté de l’app ; aucun aplat d’encre (puces de lieu : enfoncé + diode)');
+    dit(!/color: C\.muted, minWidth: 0 \}\}>à\n/.test(ACH) && /\{tr\('rv2a\.filtre\.prixA'\)\}/.test(ACH) && /<Icon name="printer" size=\{15\}\/>\{tr\('rv2a\.recu\.imprimer'\)\}/.test(ACH), 'D10 « à » et « Imprimer » passent par tr()');
+    dit(/const nomRecuAchat = \(\) => tr\('ventes\.recuAchat'\);/.test(APP) && !/\{NOM_RECU_ACHAT\}/.test(ACH + CPT) && !/aria-label=\{NOM_RECU_ACHAT\}/.test(ACH) && !/titre: NOM_RECU_ACHAT/.test(lire('src/ecrans/Impression.js')), 'D11 « Reçu d’achat » à l’écran par tr() (puce, menu, feuille, visionneuse)');
+    const PP = await imp('src/prixAchatPropose.js');
+    const t = PP.texteProposition({ centimes: 8540, source: 'recu', detail: '' }, (k, fr) => 'T:' + k);
+    dit(t && t.libelle === 'T:rv2a.pap.payeVinted' && t.garder === 'T:rv2a.pap.garder' && t.corriger === 'T:rv2a.pap.corriger', 'D12 « Payé sur Vinted », « Garder », « Corriger » traduits', t);
+    const FR = lire('src/i18n/langues/fr/liaison.js');
+    dit(!/le prix d’achat posé est celui que tu as payé \(le reçu de Vinted\)/i.test(FR) && /sinon l’article seul/.test(FR), 'D13 l’aide de « Valider » ne promet plus le reçu quand c’est l’article seul');
+    const PR = await imp('src/prixAchatRecu.js');
+    const q = PR.texteRepris([{ numero: '', titre: 'Nike Dunk', centimes: 4000 }, { numero: '', titre: '', centimes: 2500 }]);
+    dit(q && /Nike Dunk/.test(q) && /25,00/.test(q), 'D14 sans N°, le toast nomme l’article (titre, sinon montant) — jamais « · » suivi de rien', q);
+    dit(/"other": "\{n\} prix d’achat repris des reçus · \{quoi\}"/.test(lire('src/i18n/langues/fr/completer.js')), 'D14b le pluriel français : « repris des reçus »');
+    dit(PR.prixDuRecu({ achat: { transaction_id: '7300000001', status: 'Commande finalisée', _rembourse: true, price: { amount: '50', currency_code: 'EUR' } }, ventilation: { trouve: true, somme: 'juste', paye: 5000 }, lot: false }) === null, 'D22 un achat remboursé par l’outil (`_rembourse`) : aucun prix posé seul');
+    dit(/if \(siteDeAchat\(a\) !== 'vinted'\) return compteDe\(a\) \|\| '';/.test(corps) && /site: siteDuCompte\.get\(c\) \|\| 'vinted'/.test(corps), 'D23 un achat Leboncoin n’est plus préfixé « Vinted » ; le filtre de compte porte SON site');
+    const recu = tranche(ACH, 'data-recu-retour=""', 'data-recu-defile');
+    dit(/aria-label=\{tr\('commun\.fermer'\)\}/.test(recu) && !/ebay\.param\.politique\.retour/.test(recu) && />×<\/button>/.test(recu), 'D24/25 le reçu se ferme par « × » annoncé « Fermer » (jamais la politique de retour d’eBay)');
+    dit(/tr\('rv2a\.recu\.recuVinted'\)/.test(recu), 'D25b la pièce jointe se dit « Reçu Vinted », distincte de « Imprimer »');
+    dit(!/background:COULEUR_PLATEFORME\.vinted/.test(ACH) && !/background:\$\{COULEUR_PLATEFORME\.vinted\}/.test(ACH) && /data-recu-entete="neutre"/.test(ACH), 'D26 l’en-tête du reçu est neutre (la couleur de Vinted dans son seul logo)');
+    dit(!/p\.toFixed\(2\)\.replace\('\.', ','\)\}\\u00a0€/.test(ACH) && /\{p != null \? monnaie\(p\) : '—'\}/.test(ACH), 'D27 les rangées hors plateforme écrivent l’argent comme l’en-tête (`monnaie`)');
+    dit(/tr\('rv2a\.relier\.deplacer'\)/.test(corps) && !/tr\('relierTout\.choisir'\)/.test(corps), 'D28 « Déplacer ici » dit la conséquence (plus « Choisir »)');
+    const RP = await imp('src/relierPropositions.js');
+    const pAnn = RP.raisonsProposition({ achat: { title: 'x', price: { amount: '50' } } }, { prixVente: 80, prixAchat: 50, genre: 'annonce' }).map((m) => m.cle);
+    const pVen = RP.raisonsProposition({ achat: { title: 'x', price: { amount: '50' } } }, { prixVente: 80, prixAchat: 50, genre: 'vente' }).map((m) => m.cle);
+    dit(pAnn.includes('prixAffiche') && !pAnn.includes('prix') && pVen.includes('prix'), 'D30 une annonce en ligne : « payé moins que le prix affiché », jamais « vendu »', { pAnn, pVen });
+    dit(/r\.hasStructured \? tr\('rv2a\.recu\.plusPdfLu'\) : tr\('achats\.recuPlusPdf'\)/.test(ACH), 'D31 « plus de PDF » dit ce qui est vraiment montré (le reçu lu ou le texte)');
+    dit(/"liaison\.ann\.achetee": "Acheté \{prix\}"/.test(FR) && /one: "vendu \{n\} j après le retrait"/.test(FR) && /"Comprado \{prix\}"/.test(lire('src/i18n/langues/es/liaison.js')) && /"Acquistato \{prix\}"/.test(lire('src/i18n/langues/it/liaison.js')), 'D32 accords au masculin (l’article) : « Acheté », « vendu », « Comprado », « Acquistato »');
+  });
+
+  // ── n° 33, 34 : l'effet de pose ──
+  await essaie('D33', async () => {
+    const b = tranche(CPT, 'const prixRecuEnCours = React.useRef(false);', 'const besoinPropositions =');
+    dit(/eaLu = _ecrivainVrm\.lire\(CLE_FICHES_EA\)/.test(b) && /eaLu === undefined \|\| sitesLu === undefined\) return;/.test(b) && !/load\(CLE_FICHES_EA, \{\}\), faitsSites = load\('vrm_articles_sites', \{\}\)/.test(b), 'D33 les cartes « En attente » et des autres sites lues à trois états (illisible ⇒ rien)');
+    dit(/prixRecuARefaire\.current = true; return;/.test(b) && /numeros, saleOv, buyByNum, prixRecuTic\]/.test(b), 'D34 un lien posé ailleurs ou pendant une écriture relance la passe');
+  });
+
   console.log(`\n${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
 })();
