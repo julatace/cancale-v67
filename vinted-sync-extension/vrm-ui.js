@@ -6638,8 +6638,10 @@
   // Les décisions de l'IA qui répond (journal du fond), rangées : ce qui va partir, et ce qui l'attend, lui. Un essai n'est ni l'un ni l'autre.
   function rangerDecisionsIa(l, maintenant, joursMax = 2) {
     const d = (Array.isArray(l) ? l : []).filter((x) => x && !x.essai), jeune = (x) => Number(x.at) > maintenant - joursMax * 864e5;
-    return { prevues: d.filter((x) => (x.etat === 'prevu' || x.etat === 'attente' || x.etat === 'envol') && jeune(x)).sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15)),
-      atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain' || (x.etat === 'saute' && x.raison === 'role_pas_su')) && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
+    // (29 déc., revue messages) la règle d'Activité : un envoi « en vol » depuis plus de 10 min n'est plus « va partir », il est à vérifier.
+    const vole = (x) => x.etat === 'envol' && maintenant - (Number(x.envolAt) || Number(x.at) || 0) > 600000;
+    return { prevues: d.filter((x) => (x.etat === 'prevu' || x.etat === 'attente' || (x.etat === 'envol' && !vole(x))) && jeune(x)).sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15)),
+      atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain' || vole(x) || (x.etat === 'saute' && x.raison === 'role_pas_su')) && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
   }
   // POURQUOI elle t'a laissé la main, ou n'a rien écrit : un code du fond ⇒ une phrase (`iaC.r.<k>`) et quoi faire. Inconnu ⇒ 'autre'.
   function raisonIa(x) {
@@ -6652,6 +6654,7 @@
     if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
   }
   // </ia-clair-regle>
+
 
 
 

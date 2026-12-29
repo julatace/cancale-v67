@@ -15,6 +15,8 @@ import { resteIa, rangerDecisionsIa, raisonIa } from './iaClair.js';
 import './iaClair.css';
 import { actionsIa, champsIa, comptesIa, etatIa, joursIa, quandIa, texteIa, FILTRES_IA, activiteReponses, ACTIVITE_JOURS } from './journalIa.js';
 import { deposerJournalIa } from '../iaEnLigne.js';
+import { relireSiVisible } from '../rythmeLectures.js';
+import { stableParContenu } from '../memoPartage.js';
 import './journalIa.css';
 
 const minuit = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -35,7 +37,7 @@ const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString(localeCouran
 function CoupOeil({ envoyes, decisions, uids, nomDe }) {
   const [q, setQ] = React.useState(undefined);
   React.useEffect(() => { let vif = true; Promise.all([chromePermisIci() ? etatModele({ langue: langueCourante() }).catch(() => 'absente') : 'absente', etatEnLigneMemo().catch(() => null)]).then(([chrome, etat]) => { if (vif) setQ({ gratuit: chrome === 'disponible' && iaOuverte(), reste: resteIa(etat) }); }); return () => { vif = false; }; }, []);
-  const R = decisions ? rangerDecisionsIa(decisions, Date.now()) : null;
+  const R = decisions ? rangerDecisionsIa(decisions, Date.now(), ACTIVITE_JOURS) : null;
   return (
     <div className="iav" data-ia18="coup-oeil">
       <div className="iav-n">
@@ -97,16 +99,19 @@ function ParCompte({ uids, nomDe, load, lireFavorisAuto, onRegler }) {
       <ul>{uids.map((u) => { const b = bleam === undefined ? null : bleamDe(bleam, u); return <li key={u} data-ia18-compte=""><span><b>{nomDe(u)}</b></span><span className="iav-o">{etat('fav', fav[u] === undefined ? null : fav[u])}{etat('rep', b ? !!(b.repondreAcheteurs && b.repondreAcheteurs.actif === true) : null)}{etat('off', b ? offres && !!(b.offresIA && b.offresIA.actif === true && b.offresIA.essai !== true) : null)}</span></li>; })}</ul></section></div>
   );
 }
+// (29 déc., revue messages) Tout ce que l'extension garde (RAC_MAX = 200 décisions par compte, background.js) : la fenêtre de 7 jours
+//    d'Activité et les comptes du coup d'œil ne jugent plus sur les 40 dernières seulement.
+const RAC_MAX = 200;
 async function lireDecisions(uids) {
   try { const l = await lireTout(`id=like.${prefixeLike('vrm_ra_')}&select=id,j:data->j`, { strict: true }); if (!Array.isArray(l)) return null; const s = new Set(uids.map(String));
-    return l.flatMap((r) => { const u = String(r.id || '').slice(7); return s.has(u) && Array.isArray(r.j) ? r.j.slice(-40).map((x) => ({ ...x, uid: u })) : []; }); } catch (_) { return null; }
+    return l.flatMap((r) => { const u = String(r.id || '').slice(7); return s.has(u) && Array.isArray(r.j) ? r.j.slice(-RAC_MAX).map((x) => ({ ...x, uid: u })) : []; }); } catch (_) { return null; }
 }
 
 // 28 déc. (prepares, Julien : « Bonjour {pseudo} ») : un message PAS encore parti se lit comme il partirait — {pseudo} = la personne lue
 //    (sinon retiré, comme l'envoi neutre), {article} = son titre ; un message parti montre le texte PARTI (`x.p`), tel quel.
 export function texteLisibleIa(x, t) {
   if (!t || (x && x.p)) return t || '';
-  return String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || 'cet article').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');
+  return String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || tr('iaJ.cetArticle')).replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');
 }
 function Action({ x, ouverte, basculer, decision }) {
   const e = etatIa(x), t = texteLisibleIa(x, texteIa(x)), champs = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), sorte = tr('iaJ.s.' + x.s), n = num ? 'N° ' + num[1] : '';
@@ -137,21 +142,26 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
   const uids = React.useMemo(() => { let caches = []; try { caches = (load('vinted_accounts_hidden', []) || []).map(String); } catch (_) { caches = []; } return (Array.isArray(comptes) ? comptes : []).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u) && !caches.includes(u)); }, [comptes, load]);
   const nomDe = (u) => { const c = (comptes || []).find((x) => String(x.vinted_user_id) === String(u)); return (labels && labels[u]) || (c && (c.login || c.username)) || '—'; };
   const [dec, setDec] = React.useState(undefined), cleU = uids.join(',');
-  React.useEffect(() => { let vif = true; if (!cleU) return undefined; const lire = () => { if (document.visibilityState !== 'hidden') lireDecisions(cleU.split(',')).then((l) => { if (vif) setDec((av) => l || av || null); }); }; lire(); const m = setInterval(lire, 60000); return () => { vif = false; clearInterval(m); }; }, [cleU]);
+  // (29 déc., revue messages) Relues par LA règle des lectures (relireSiVisible : ralenties sans geste, reprises au retour) ; un contenu
+  //    identique garde la même valeur (aucun rendu pour rien).
+  React.useEffect(() => { let vif = true; if (!cleU) return undefined; const lire = () => { if (document.visibilityState !== 'hidden') lireDecisions(cleU.split(',')).then((l) => { if (vif) setDec((av) => stableParContenu('ia-decisions', l) || av || null); }); }; lire(); const off = relireSiVisible(lire, 60000); return () => { vif = false; off(); }; }, [cleU]);
   const decisionDe = (x) => { const c = /^conv:(.+)$/.exec(String(x.a || '')); return c && dec ? dec.slice().reverse().find((d) => String(d.conv || '').toLowerCase() === c[1].toLowerCase() && ['au_vendeur', 'refuse', 'incertain'].includes(d.etat)) || null : null; };
   const [j, setJ] = React.useState(undefined);
   const [f, setF] = React.useState('tout');
   const [ouverte, setOuverte] = React.useState('');
   const [vus, setVus] = React.useState(30);
+  const [effaceRate, setEffaceRate] = React.useState(false);
   React.useEffect(() => {
     let vivant = true;
-    const lire = () => { if (document.visibilityState !== 'hidden') lireJournal().then((r) => { if (vivant) setJ((av) => r || av || null); }); };
-    lire(); const m = setInterval(lire, 60000); document.addEventListener('visibilitychange', lire);
-    return () => { vivant = false; clearInterval(m); document.removeEventListener('visibilitychange', lire); };
+    const lire = () => { if (document.visibilityState !== 'hidden') lireJournal().then((r) => { if (vivant) setJ((av) => stableParContenu('ia-journal', r) || av || null); }); };
+    lire(); const off = relireSiVisible(lire, 60000);   // (29 déc.) le retour sur l'onglet relit aussi (relireSiVisible)
+    return () => { vivant = false; off(); };
   }, []);
   const effacer = async () => {
-    if (!(await askConfirm({ title: tr('iaJ.effacer_t'), confirmLabel: tr('iaJ.effacer'), danger: true }))) return;
-    try { const r = await deposerJournalIa({ effacer: true }, { entetes: enTeteSession }); if (r && r.ok === true) setJ({ l: [], depuis: new Date().toISOString() }); } catch (_) { /* rien n'est effacé, la liste reste */ }
+    // (29 déc., revue messages) le bouton dit « Effacer » (askConfirm lit `ok`, jamais `confirmLabel`) ; raté ⇒ DIT, la liste reste.
+    if (!(await askConfirm({ title: tr('iaJ.effacer_t'), ok: tr('iaJ.effacer'), cancel: tr('rt.annuler'), danger: true }))) return;
+    setEffaceRate(false);
+    try { const r = await deposerJournalIa({ effacer: true }, { entetes: enTeteSession }); if (r && r.ok === true) setJ({ l: [], depuis: new Date().toISOString() }); else setEffaceRate(true); } catch (_) { setEffaceRate(true); }
   };
   const tous = j ? j.l : [], c = comptesIa(tous, minuit()), L = actionsIa(tous, f);
   return (
@@ -169,7 +179,7 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
         {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}
-        {j && j.depuis ? <footer className="ij-p"><span>{tr('iaJ.depuis', { d: new Date(j.depuis).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' }) })}</span>{tous.length ? <button type="button" className="ij-b" data-ij-effacer="" onClick={effacer}>{tr('iaJ.effacer')}</button> : null}</footer> : null}
+        {j && j.depuis ? <footer className="ij-p"><span>{tr('iaJ.depuis', { d: new Date(j.depuis).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' }) })}</span>{tous.length ? <button type="button" className="ij-b" data-ij-effacer="" onClick={effacer}>{tr('iaJ.effacer')}</button> : null}{effaceRate ? <span role="status" data-ij-efface-rate="">{tr('iaJ.effacerRate')}</span> : null}</footer> : null}
       </div>
     </Page>
   );
