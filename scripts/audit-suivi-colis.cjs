@@ -339,7 +339,8 @@ function chargeApp(noms, injecte) {
     const avant = pushes.length;
     await recoit(vt('Ton colis a été retiré #30000041', 'Bonjour,\nTon colis a été retiré. Bonne journée !', 3));
     const retire = pushes.slice(avant);
-    dit(retire.length === 0, 'un « retiré » de son achat ne sonne pas (3 nov. : il l\'a retiré lui-même)', JSON.stringify(retire.map((p) => [p.title, p.body])));
+    // (29 déc., décision de Julien : « c'est pareil pour les retraits ») Un retrait PROUVÉ de son achat sonne de nouveau, UNE fois, avec sa source.
+    dit(retire.length === 1 && /^Colis retiré/.test(retire[0].title || '') && /Vu dans l’e-mail/.test(retire[0].body || ''), 'un « retiré » de son achat sonne UNE fois, « Colis retiré » — « Vu dans l’e-mail … »', JSON.stringify(retire.map((p) => [p.title, p.body])));
     const ap = pushes.length;
     await recoit(mr('Votre colis 30000041 est disponible 📦', 'Bonjour,\nVotre colis 30000041 vous attend toujours.\nVotre code de retrait est 482913\nPoint Relais\nBar Test\n5 Rue Exemple\n56000 Vannes', 4));
     const apres = pushes.slice(ap).filter((p) => /t'attend|Dernier jour|point de retrait/i.test(`${p.title} ${p.body}`));
@@ -350,9 +351,10 @@ function chargeApp(noms, injecte) {
     const at = pushes.length;
     await recoit(mr('Votre colis 30000042 a été retiré', 'Bonjour,\nVotre colis 30000042 a été retiré. Merci.', 6));
     const r2 = pushes.slice(at);
-    dit(r2.length === 0, '« en transit » PUIS « retiré » : ni l\'un ni l\'autre ne sonne (3 nov.)', JSON.stringify(r2.map((p) => p.title)));
+    const transit = pushes.slice(0, at).filter((p) => /transit|acheminement|en route/i.test(`${p.title} ${p.body}`));
+    dit(transit.length === 0 && r2.length === 1 && /^Colis retiré/.test(r2[0].title || ''), '« en transit » ne sonne pas (3 nov.), PUIS « retiré » sonne UNE fois (29 déc.)', JSON.stringify(r2.map((p) => p.title)));
     await recoit(mr('Votre colis 30000042 a été retiré', 'Bonjour,\nVotre colis 30000042 a été retiré. Merci.', 7));
-    dit(pushes.slice(at).length === 0, 'le même « retiré » reçu deux fois : rien');
+    dit(pushes.slice(at).length === 1, 'le même « retiré » reçu deux fois : toujours UNE notification');
     // D. « retour » au même n° : une fois, avec le n°.
     resetBase(); await oublis();
     await recoit(mr("Votre colis 30000044 a été retourné à l'expéditeur", "Bonjour,\nVotre colis 30000044 n'a pas été retiré à temps : il a été retourné à l'expéditeur.", 8));
@@ -595,7 +597,8 @@ function chargeApp(noms, injecte) {
     // L'autre sens : un ACHAT (aucun bordereau) retiré sonne toujours, une fois.
     resetBase(); await oublis();
     await recoit(chrono('Votre colis a été retiré', 'Bonjour,\nVotre colis XW123456781FR a été retiré.', 84));
-    dit(pushes.length === 0, 'l\'autre sens : un achat retiré ne sonne pas (3 nov.)', JSON.stringify(pushes.map((p) => [p.title, p.url])));
+    // (29 déc., décision de Julien) Il sonne de nouveau : UNE fois, « Colis retiré », vers Achats (jamais vers Ventes).
+    dit(pushes.length === 1 && /^Colis retiré/.test(pushes[0].title || '') && /tab=achats/.test(pushes[0].url || ''), 'l\'autre sens : un achat retiré sonne UNE fois, « Colis retiré », vers Achats', JSON.stringify(pushes.map((p) => [p.title, p.url])));
   });
 
   // (revue du 24 oct., n° 10) « 3 par visite » à l'écran : le chiffre de

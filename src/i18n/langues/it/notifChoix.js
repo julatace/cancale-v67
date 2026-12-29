@@ -64,4 +64,6 @@ export default {
   "notifChoix.ex.automatismes.c": "Giacca di jeans T. M",
   "notifChoix.ex.parrainage.t": "Il tuo invitato ha pagato",
   "notifChoix.ex.parrainage.c": "+4,00 € nel tuo salvadanaio (disponibile il 5 gen).",
+  "notifChoix.ex.retires.t": "Pacco ritirato · Giacca di jeans",
+  "notifChoix.ex.retires.c": "Visto sul sito di Mondial Relay · Tabac des Halles (Nantes) · il_mio_account",
 };

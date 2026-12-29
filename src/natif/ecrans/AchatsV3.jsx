@@ -64,6 +64,8 @@ import { Pourquoi } from '../Actions.jsx';   // (22 déc.) « Pourquoi ? » repl
 import { lieuExactDuPoint, ouvertureLueDuPoint, heureDite } from '../../colis/lieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d'un point : nom, adresse, horaires, source, écart, Itinéraire
 import { enteteDuPoint } from '../../colis/enteteRetrait.js';   // (22 déc.) l'en-tête d'un point : la ville · le commerce   // (21 déc.) « Nouveau » : un colis à retirer pas encore vu (variante forte)
 import { carteAchatsAttendue, noterFormeVue } from '../../attente/formesVues.js';   // (28 déc., v18-visuel2) la place de la carte, par case
+import { achatsRetires } from '../../achats/achatsRetires.js';   // (29 déc., notif-retraits) TOUS les retraits prouvés (validés ou à confirmer)
+import RetraitsJours from './RetraitsJours.jsx';   // « Retraits par jour »
 
 const PAR_PAGE = 30;
 // « ven. 26 » (le jour et son nom) ; au-delà d'une semaine, le mois aussi (« lun. 5 janv. ») — jamais une date à deviner.
@@ -458,6 +460,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // « À retirer » s'ouvre d'abord dès que quelque chose attend. Le choix vaut pour la visite (jamais gardé : il rouvrirait un onglet
   // vide pendant qu'un colis attend).
   const O = React.useMemo(() => partagerOnglets(P), [P]);
+  const tousRetires = React.useMemo(() => achatsRetires(P || {}), [P]);
   const [choixFait, setChoixVisite] = React.useState(null);
   // Tant que les colis ne sont pas lus (`nCours` null), « À retirer » montre SON attente ; lus, la règle choisit (au plus un passage,
   // jamais un aller-retour : banc achats-trois-etats T2).
@@ -694,7 +697,10 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // date viennent de `ligne.retrait` (src/achats/achatsRetires.js). Une vue : ces achats restent comptés dans leur onglet.
   const nParMois = new Map(retiresParMois(retires).map((m) => [m.mois, m.l.length]));
   const moisRetires = retiresParMois(retires.slice(0, voir)).map((m) => ({ ...m, n: nParMois.get(m.mois) }));
+  // (29 déc., Julien : « je veux des statistiques aussi des retraits par jour ») En tête de « Retirés » : TOUS les retraits prouvés (ceux à
+  // confirmer compris), comptés par la règle de src/achats/retraitsParJour.js — pas la recherche (un chiffre du compte, pas de la liste).
   const contenuRetires = (<>
+    {attente ? null : <RetraitsJours liste={tousRetires}/>}
     {surTotal(retires.length, O.n.retires, 'retires')}
     {/* (27 déc., audit) Un colis marqué « Retiré » qu'aucun achat ne porte : son code et « Remettre à retirer » restent là. */}
     {cochesVus.length ? <div className="apt-liste" data-av3-liste="coches-seuls">{cochesVus.map((c) => <CarteColisRetire key={c.cle} c={c} nomTransp={nomTransp}/>)}</div> : null}

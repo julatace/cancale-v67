@@ -227,7 +227,12 @@ const V_COMMANDE = (titre, phrase, conv) => mail(FROM_V, `Commande mise à jour 
     prepare({ suivi: true, achat: true, favori: true });
     await recoit(MR_RETIRE('84603328'));
     await recoit(MR_ROUTE('84603329'));
-    dit(pushes.length === 0, 'D4 « retiré » et « en route » : rien, même avec l’ancien réglage « suivi » allumé', resume());
+    // (29 déc., décision de Julien : « c'est pareil pour les retraits ») Le RETRAIT sonne de nouveau, par sa famille « Colis
+    // retirés » (api/_lib/retrait-notif.js), et dit sa SOURCE ; « en route » reste muet (catégorie `suivi`, retirée le 3 nov.).
+    dit(pushes.length === 1 && /^Colis retiré/.test(pushes[0].title || '') && /e-mail de Mondial Relay/.test(pushes[0].body || '') && !pushes.some((p) => /route|transit/i.test(`${p.title} ${p.body}`)), 'D4 « retiré » : UNE notification qui dit d’où vient la preuve (l’e-mail de Mondial Relay) ; « en route » : rien, même avec l’ancien réglage « suivi » allumé', resume());
+    prepare({ familles: { retires: false } });
+    await recoit(MR_RETIRE('84603328'));
+    dit(pushes.length === 0, 'D5 « Colis retirés » coupé dans Paramètres → Notifications : le retrait ne sonne pas', resume());
   });
 
   await essaie('F — familles', async () => {
@@ -246,7 +251,7 @@ const V_COMMANDE = (titre, phrase, conv) => mail(FROM_V, `Commande mise à jour 
     // (11 nov., lot avis-negatif ; intégration g1 + alertes-ebay) Onze : « Vinted cache ou limite », « Avis négatif reçu », « Alertes d’achat eBay ».
     // (17 nov., groupes-coucou) Douze : « Coucous de la communauté ».
     // (23 nov., colis-danger) Treize : « Colis en danger ».
-    dit(['ventes', 'offres', 'messages', 'poster', 'arrives', 'doublevente', 'rappels', 'comptes', 'moderation', 'avis', 'alertesebay', 'communaute', 'colisdanger', 'envois', 'pannes', 'bilan', 'parrainage', 'automatismes', 'favoris', 'achatsoutil'].every((f) => fams.has(f)) && T.FAMILLES.length === 20, 'F5 vingt types (22 déc. : + Parrainage ; 23 déc. : + Ce que VRM fait seul ; 27 déc. : + Messages aux favoris, + Achats captés) : Ventes, Offres, Messages, Colis à poster, Codes de retrait, Double vente, Rappels, Nouveau compte relié, Vinted cache ou limite, Avis négatif reçu, Alertes d’achat eBay, Coucous de la communauté, Colis en danger, Suivi de tes envois, Pannes et arrêts (7 déc.), Bilan du dimanche (15 déc.)');
+    dit(['ventes', 'offres', 'messages', 'poster', 'arrives', 'doublevente', 'rappels', 'comptes', 'moderation', 'avis', 'alertesebay', 'communaute', 'colisdanger', 'envois', 'pannes', 'bilan', 'parrainage', 'automatismes', 'favoris', 'achatsoutil', 'retires'].every((f) => fams.has(f)) && T.FAMILLES.length === 21, 'F5 vingt et un types (22 déc. : + Parrainage ; 23 déc. : + Ce que VRM fait seul ; 27 déc. : + Messages aux favoris, + Achats captés ; 29 déc. : + Colis retirés) : Ventes, Offres, Messages, Colis à poster, Codes de retrait, Double vente, Rappels, Nouveau compte relié, Vinted cache ou limite, Avis négatif reçu, Alertes d’achat eBay, Coucous de la communauté, Colis en danger, Suivi de tes envois, Pannes et arrêts (7 déc.), Bilan du dimanche (15 déc.)');
     dit(T.decisionNotif({ familles: { ventes: false } }, 'doublevente') === false && T.decisionNotif({ familles: { ventes: false, doublevente: true } }, 'doublevente') === true && T.decisionNotif({ familles: { compta: false } }, 'urssaf') === false && T.decisionNotif({ familles: { poster: false } }, 'soir') === false, 'F6 un type neuf hérite de l’ancien réglage tant qu’il n’est pas posé');
   });
 

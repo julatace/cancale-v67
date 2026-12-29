@@ -1,0 +1,21 @@
+// (29 déc., lot notif-retraits) Achats → Retirés : les retraits par jour (src/natif/ecrans/RetraitsJours.jsx).
+export default {
+  "rj.titre": "Pickups per day",
+  "rj.auj": "Today",
+  "rj.semaine": "Week",
+  "rj.trente": "30 days",
+  "rj.n": {"one": "{n} pickup", "other": "{n} pickups"},
+  "rj.barres": "Pickups over the last 30 days",
+  "rj.parSource": "Where VRM saw it",
+  "rj.src.transporteur": "Carrier’s website",
+  "rj.src.vinted": "Vinted",
+  "rj.src.email": "Carrier’s email",
+  "rj.src.clic": "Your “Picked up” tap",
+  "rj.seule.transporteur": "All seen on the carrier’s website.",
+  "rj.seule.vinted": "All seen on Vinted.",
+  "rj.seule.email": "All seen in the carrier’s email.",
+  "rj.seule.clic": "All marked “Picked up” by you.",
+  "rj.sansDate": {"one": "incl. {n} with no pickup date read", "other": "incl. {n} with no pickup date read"},
+  "rj.aucun": "No proven pickup in the last 30 days.",
+  "rj.pourquoi": "A pickup counts when it is proven: the carrier’s website, Vinted, the carrier’s email or your “Picked up” tap. It counts on the pickup date read (Paris time). A proof with no date goes into no day: it is shown apart.",
+};

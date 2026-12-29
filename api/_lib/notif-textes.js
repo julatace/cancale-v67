@@ -74,6 +74,11 @@ export const FAMILLES = [
   // (27 déc. soir, demandé par écrit par Julien) Des achats NOUVEAUX lus sur Kops ou V-Tools (api/_lib/achats-outil-notif.js) : une par série,
   // jamais pour une mise à jour seule. Allumée par défaut.
   { id: 'achatsoutil', titre: 'Achats captés', def: true },
+  // (29 déc., Julien : « c'est pareil pour les retraits : que l'application dise "j'ai vu sur le site du transporteur que le
+  // colis a été retiré" ») UN ACHAT RETIRÉ (ou livré), PROUVÉ par sa voie — le site du transporteur, Vinted, l'e-mail du
+  // transporteur —, une fois par colis toutes voies confondues (api/_lib/retrait-notif.js). Allumée par défaut.
+  // Remplace, pour le seul retrait, la catégorie `suivi` retirée le 3 nov. (« en transit », « en route » restent muets).
+  { id: 'retires', titre: 'Colis retirés', def: true },
 ];
 
 // Catégorie (le mot que chaque route passe à `pushCategorieActive` et à
@@ -135,6 +140,8 @@ export const FAMILLE_DE = {
   envoi: 'envois',
   // (23 déc., ext. 5.791) Un geste fait SEUL par l'extension (api/_lib/gestes-auto-notif.js).
   gesteauto: 'automatismes',
+  // (29 déc.) Un achat retiré ou livré, prouvé par le transporteur, Vinted ou l'e-mail (api/_lib/retrait-notif.js).
+  retire: 'retires',
 };
 // Un type NEUF hérite du réglage de la famille d'où il sort tant qu'il n'est pas
 // posé lui-même : il avait coupé « Ventes », la double vente reste coupée ; il

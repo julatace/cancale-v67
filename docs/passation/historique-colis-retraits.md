@@ -3547,3 +3547,25 @@ ne montrait aucun e-mail.
 - **Achats** : `achatsEtatRelu` (même décision que les ventes) — relu 440 ⇒ « À renvoyer », 430 ⇒ suspendu, ≥ 500 / paiement échoué ⇒ annulé.
 - **Reçu** : une vente en litige ou en retour n'est jamais « finalisée » par une date de versement seule (`finaliseeAuVersement`).
 - Contrôles : `audit-etats-vinted` (Reçu, achats relus, 4 mutations de plus), `audit-litige-vente` L8 (4 mutations de plus), `--prouve` rouges partout.
+
+## 29 déc. 2026 · « Colis retiré — vu sur … » et les retraits par jour (lot notif-retraits)
+
+Julien : « mets beaucoup plus de notifications […] c'est pareil pour les retraits : que l'application dise "J'ai vu sur le site du
+transporteur que le colis a été retiré", ou "J'ai vu sur Vinted que tu as retiré le colis" […] et je veux des statistiques des retraits par jour ».
+
+- **Pourquoi aucun retrait ne sonnait** : la catégorie `suivi` (transit, en route, retiré) est dans `CATEGORIES_RETIREES` depuis le 3 nov.
+  Le transporteur et le suivi Vinted posaient leurs clés `retire-*` / `vs-retire-*` mais rien ne partait.
+- **Une règle, trois voies** : `api/_lib/retrait-notif.js` (`annoncerRetrait`), catégorie `retire`, famille « Colis retirés » (allumée par
+  défaut, Paramètres → Notifications, groupe Colis). Appelée par le transporteur (`transporteurs-notif.js`), le suivi Vinted
+  (`suivi-vinted.js`, `finVintedDuTexte` : « récupéré », jamais « livré » seul ni « pas retiré ») et l'e-mail du transporteur rangé
+  « retiré » (`email-inbound.js`, achats seulement, pas un rejeu, pas une ligne déjà retirée). Une fois par colis : n° de suivi (avec au
+  moins un chiffre) et transaction, vérifiés et posés en UN comparer-et-échanger sur `push_dedup` ; « pas su » n'envoie rien ;
+  sans identité, sans date, futur, plus de 72 h ⇒ rien. Texte en 5 langues (`retrait-notif-textes.js`, sorte `retire`) :
+  « Colis retiré · <article> » — « Vu sur le site de Mondial Relay / Vu sur Vinted / Vu dans l’e-mail de … · <point> · <compte> ».
+  Heures calmes, regroupement, cloche : le pipeline commun (`sendPushToAll`).
+- **Retraits par jour** : `src/achats/retraitsParJour.js` (la seule règle : jour de Paris, semaine depuis lundi, 30 jours, par source,
+  « dont N sans date de retrait lue ») ; la preuve d'un achat gagne le suivi Vinted daté (`preuveVinted`, `avecPreuveVinted`, hors
+  bloc recopié dans l'extension). Affiché en tête de Achats → Retirés (`src/natif/ecrans/RetraitsJours.jsx`, CSS dans la couche `vrm-v3`).
+- **Preuves** : `scripts/audit-notif-retraits.cjs` (R1–R7, 37 contrôles, 20 mutations ; rouge sur `origin/main`), banc
+  `scripts/bancs/retraits-par-jour.cjs` (390 et 1512, clair et sombre). `audit-transp-notif` N3/N11 et `audit-notifications` D4/F5
+  attendent désormais UN « retiré » (au lieu de zéro). Extension : aucun fichier touché.

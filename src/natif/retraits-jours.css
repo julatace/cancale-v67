@@ -1,0 +1,20 @@
+/* (29 déc. 2026, lot notif-retraits) Achats → Retirés : « Retraits par jour » (src/natif/ecrans/RetraitsJours.jsx).
+   Les dessins de v4 (cases, barres d'encre, liste de chiffres) ; ici seulement : trois cases sur une ligne, trente barres. Aucune couleur neuve.
+   Dans la couche de v4 (`vrm-v3`) : hors couche, un `!important` perd contre celui d'une couche (capture du banc : 6 colonnes). */
+@layer vrm-v3 {
+:root:root body .n-rj { display: block !important; margin: 4px 0 26px !important; padding: 0 16px !important; }
+:root:root body .n-rj .n-v4-case { padding: 12px 14px !important; min-width: 0 !important; }
+:root:root body .n-rj .n-v4-case-l { font: 400 13px/19px var(--n-police) !important; }
+:root:root body .n-rj .n-v4-case-l::before { content: none !important; display: none !important; }
+:root:root body .n-rj .n-v4-duo[data-rj-cases="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+:root:root body .n-rj .n-v4-duo { margin: 0 0 8px !important; }
+:root:root body .n-rj .n-rj-barres { grid-template-columns: repeat(30, minmax(0, 1fr)) !important; gap: 2px !important; height: 104px !important; margin: 30px 0 10px !important; }
+:root:root body .n-rj .n-rj-barres i { border-radius: 3px !important; }
+:root:root body .n-rj .n-rj-barres span { overflow: visible !important; font: 400 11px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-rj .n-rj-note, :root:root body .n-rj .n-rj-vide { margin: 8px 0 6px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-rj .n-rj-pourquoi { margin-top: 6px !important; }
+@media (min-width: 900px) {
+  :root:root body .n-rj { padding: 0 !important; }
+  :root:root body .n-rj .n-rj-barres { gap: 4px !important; height: 120px !important; }
+}
+}

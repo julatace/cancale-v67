@@ -50,4 +50,7 @@ export default {
   "notifFam.court.automatismes": "Offer accepted by VRM, with the price.",
   "notifFam.titre.parrainage": "Referrals",
   "notifFam.court.parrainage": "Your referral paid: your kitty grows.",
+  "notifFam.titre.retires": "Parcels picked up",
+  "notifFam.quoi.retires": "A purchase picked up, seen on the carrier’s website, on Vinted or in the carrier’s email: once per parcel.",
+  "notifFam.court.retires": "Purchase picked up, and where VRM saw it.",
 };

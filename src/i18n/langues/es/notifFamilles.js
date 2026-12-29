@@ -50,4 +50,7 @@ export default {
   "notifFam.court.automatismes": "Oferta aceptada por VRM, con el precio.",
   "notifFam.titre.parrainage": "Apadrinamiento",
   "notifFam.court.parrainage": "Tu ahijado ha pagado: tu hucha crece.",
+  "notifFam.titre.retires": "Paquetes recogidos",
+  "notifFam.quoi.retires": "Una compra recogida, vista en la web del transportista, en Vinted o en el e-mail del transportista: una vez por paquete.",
+  "notifFam.court.retires": "Compra recogida, y dónde la vio VRM.",
 };
