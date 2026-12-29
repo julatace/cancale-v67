@@ -365,7 +365,7 @@ async function parcours(b, vp, sombre, nom) {
     dit(r4.v4 === 3 && r4.prix.every((x) => /€/.test(x)) && r4.relier.length === 2 && r4.relier.every((x) => x === 'tuile') && r4.carres === 0,
       `N3 ${nom} : rangées v4, prix avec €, « Relier » en touche au rayon 8–14 (2 ; ni capsule ni carré — 20 déc., Julien : « les boutons arrondis comme ça, j'aime pas »), aucun bouton carré`, JSON.stringify(r4));
     const tlA = await textesLongs(pg); dit(!tlA.length, `T2 ${nom} : Annonces, aucun texte de plus de 12 mots (l'avertissement Vinted est une ligne courte)`, tlA.join(' | '));
-    await capt(pg, nom + '-annonces');
+    await capt(pg, nom + '-annonces'); try { console.log('SONDE ' + await pg.evaluate(require('fs').readFileSync('/tmp/claude-0/s/431110694035/scratchpad/sonde.js', 'utf8'))); } catch (e) { console.log('SONDE KO ' + e.message); }
     await clicJs(pg, '[data-ebe-annonces-choix="brouillons"]'); await attendre(pg, '[data-ebe-annonces="brouillons"]');
     dit(!(await pg.$('[data-ebay-annonce]')), `N2 ${nom} : Brouillons ne redit pas la liste en ligne`);
     await capt(pg, nom + '-annonces-brouillons');
