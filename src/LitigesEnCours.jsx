@@ -31,7 +31,7 @@ import { Segmente } from './natif/Segmente.jsx';
 function LigneV4({ c, onPasAPas }) {
   const ph = c.preuves && c.preuves.photo && c.preuves.photo.etat === 'ok' ? c.preuves.photo.src : '';
   const sous = <>{c.num ? <span className="n-v3-n" data-litige-v4-num={c.num}>{c.num}</span> : null}<span className="vrm-lit-v4-etat">{c.etape || c.libelle}</span></>;
-  return <LigneListe image={<VignetteV4 src={ph || null}/>} titre={c.titre ? titreTaille(c.titre) : (c.num ? 'N°' + c.num : tr('ventes.sans'))} sous={sous}
+  return <LigneListe image={<VignetteV4 src={ph || null}/>} titre={c.titre ? titreTaille(c.titre) : tr('rlc.sansTitre')} sous={sous}
     onClick={onPasAPas ? () => onPasAPas(c) : gesteDansVrm(c.geste) ? clicGeste(c.geste) : (c.geste && c.geste.url ? () => { try { window.open(c.geste.url, '_blank', 'noopener'); } catch (_) {} } : undefined)}
     attrs={{ 'data-litige-carte': c.cle, 'data-litige-v4': '', 'data-litige-genre': c.genre, 'data-litige-num': c.num || '' }}/>;
 }

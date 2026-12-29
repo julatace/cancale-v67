@@ -217,8 +217,20 @@ export function ventesAvecLitigesLues(orders, lignesLitiges, txns, listeMs) {
   const lit = litigesParTransaction(lignesLitiges);
   const par = new Map(txns.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
   const etats = (tx) => par.get(tx) || null;
-  if (typeof listeMs !== 'function') return ventesEtatRelu(orders, lit, etats, listeMs);
-  return orders.map((o) => ventesEtatRelu([o], lit, etats, listeMs(o))[0]);
+  if (typeof listeMs !== 'function') return avecHeureLitige(ventesEtatRelu(orders, lit, etats, listeMs), lit);
+  return avecHeureLitige(orders.map((o) => ventesEtatRelu([o], lit, etats, listeMs(o))[0]), lit);
+}
+// (29 déc., revue « ventes ») L'HEURE DU SIGNALEMENT sur une vente en litige (`_litigeAt`, ms) : un VERSEMENT daté APRÈS elle clôt le
+// litige (`finaliseeAuVersement`, src/App.jsx : Vinted ne verse qu'une fois le litige réglé). Pas d'heure lue ⇒ rien (le litige reste).
+// Les copies faites par `venteAvecLitige` seulement (jamais l'objet de la liste) ; hors du bloc recopié dans l'extension.
+export function avecHeureLitige(ventes, litiges) {
+  if (!Array.isArray(ventes) || !(litiges instanceof Map)) return ventes;
+  for (const o of ventes) {
+    if (!o || !o._litige || o.transaction_id == null) continue;
+    const l = litiges.get(String(o.transaction_id));
+    if (l && Number.isFinite(l.at)) Object.defineProperty(o, '_litigeAt', { value: l.at, enumerable: true, writable: true, configurable: true });
+  }
+  return ventes;
 }
 
 // LES ACHATS D'UNE LISTE LUE ET L'ÉTAT RELU DE LEUR TRANSACTION (28 déc., matrice des états) : la même décision que pour une vente
@@ -283,16 +295,32 @@ export async function coteDesLitiges(lignes, lire) {
 }
 // LA lecture des litiges — l'app (`lireLitigesTxn`), le bilan, le widget : les lignes rangées par l'extension ET les conversations
 // déjà rangées qui le disent (côté prouvé). `lire(requête sans « app_data? »)` ⇒ lignes ou null. Une lecture ratée ⇒ `null`.
-export async function lireLignesLitiges(lire) {
+// (29 déc., revue « ventes ») `convsGardees()` (facultatif) : les conversations rangées déjà lues, encore fraîches (un tableau) — la
+// passe LOURDE (un filtre sur `data` de chaque conversation) n'est alors pas relancée ; sinon `undefined` (lue comme avant).
+export async function lireLignesLitiges(lire, { convsGardees = null } = {}) {
+  const convsDeja = typeof convsGardees === 'function' ? convsGardees() : undefined;
   const [rangees, convs] = await Promise.all([
     lire(`id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`),
-    lire(`${FILTRE_LITIGES_CONV}&select=${SELECT_LITIGES_CONV}`),
+    Array.isArray(convsDeja) ? convsDeja : lire(`${FILTRE_LITIGES_CONV}&select=${SELECT_LITIGES_CONV}`),
   ]);
   if (!Array.isArray(rangees) || !Array.isArray(convs)) return null;
   const deja = new Set(rangees.map((r) => String((r && r.id) || '')));
   const lues = lignesLitigeDesConversations(convs).filter((l) => !deja.has(l.id));
-  const prouvees = await coteDesLitiges(lues, lire);
-  return prouvees === null ? null : rangees.concat(prouvees);
+  // (29 déc., revue « ventes ») Les lignes rangées par la capture d'une RÉCLAMATION (`complaint`, sans `cote`) : leur suffixe est le n° de
+  // la réclamation, jamais celui de la transaction — seul `complaint.transaction_id` (tx2) l'est ; leur côté se PROUVE comme celui des
+  // conversations rangées (`coteDesLitiges`), sinon « à vérifier » ; de même toute ligne rangée au côté pas dit. Sans n° de transaction
+  // lisible : jamais posées sur une vente.
+  const sansCote = [], gardees = [];
+  for (const r of rangees) {
+    if (r && String(r.cote || '') === '') {
+      const tx = String(r.tx != null && String(r.tx) !== '' ? r.tx : r.tx2 == null ? '' : r.tx2).trim();
+      if (/^\d{1,20}$/.test(tx) && uidLitigeDe(r.id, 'litige')) sansCote.push({ id: `harvest_${uidLitigeDe(r.id, 'litige')}_litige_${tx}`, tx, at: r.at2 != null ? r.at2 : r.at, cid: r.cid || '', cote: '', source: 'reclamation' });
+      continue;
+    }
+    gardees.push(r);
+  }
+  const prouvees = await coteDesLitiges(lues.concat(sansCote), lire);
+  return prouvees === null ? null : gardees.concat(prouvees);
 }
 // Les litiges au côté pas prouvé (« à vérifier ») : n° de transaction, jamais posés sur une vente.
 export const litigesAVerifier = (lignes) => (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.aVerifier).map((l) => String(l.tx));

@@ -164,7 +164,10 @@ export const finaliseeAuVersement = (o, versement) => {
   // aucune transaction relue après le signalement ne l'a clos) n'est pas « finalisé » par une date de versement. Un « retour
   // initié » ou une « suspension » lus sur la LISTE le sont, eux : c'est la décision de Julien du 11 déc. (litige clos sans
   // retour, l'argent versé ⇒ la vente compte au mois du versement ; audit-litige-sans-retour, audit-retours-litiges C2).
-  if (o._litige) return false;
+  // (29 déc., revue « ventes ») … SAUF un versement daté APRÈS le signalement (`_litigeAt`, posé par `avecHeureLitige`, src/litigeFil.js) :
+  // Vinted ne verse qu'une fois le litige réglé (la règle de `commandeClose`, src/litiges.js) — le manteau réglé en faveur du vendeur,
+  // payé, revient dans le Reçu. Le même jour, ou l'heure du signalement pas sue ⇒ le litige reste (jamais deviné).
+  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 
@@ -177,7 +180,7 @@ export const ventesAuVersement = (ventes, versements) => {
     const v = versements[String(tx)];
     if (!finaliseeAuVersement(o, v)) return o;
     change = true;
-    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v };
+    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v, ...(o._litige ? { _litige: null, _litigeClosAuVersement: o._litige } : {}) };
   });
   return change ? out : ventes;
 };

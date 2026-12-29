@@ -21,7 +21,9 @@ import { lignesDuReleve } from '../lignesReleve.js';
 import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
-import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur } from '../App.jsx';
+import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur, etatTxn } from '../App.jsx';
+import { retourParTransaction } from '../retoursStock.js';   // (29 déc., revue) un retour prouvé par SA transaction n'est pas une annulation
+import { versionMemoire } from '../versionDonnees.js';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -1469,8 +1471,9 @@ function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
     vinted: ventes, ko, lbc: autres ? autres.lbc : undefined, ebay: autres ? autres.ebay : undefined, vestiaire: autres ? autres.vestiaire : undefined,
     ecarteVinted: ecarteUid, excluAutre: excluAutreA || (() => false), lbcRoleInconnu: autres ? autres.lbcRoleInconnu : 0,
     R: { annuleeVinted: (o) => classifyOrderStatus(o.status) === 'cancelled', montantVinted: (o) => { const v = o && o.price && typeof o.price === 'object' ? (o.price.currency_code && String(o.price.currency_code).toUpperCase() !== 'EUR' ? null : o.price.amount) : o && o.price; const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : null; },
-      lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc },
-  }), { de: b.de, a: b.a }), [ventes, ko, b, ecarteUid, autres, excluAutreA]);
+      lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc,
+      retourVinted: (o) => retourParTransaction(o, etatTxn) },
+  }), { de: b.de, a: b.a }), [ventes, ko, b, ecarteUid, autres, excluAutreA, versionMemoire()]);
   const N = React.useMemo(() => notesParCompte({ profils, comptes }), [profils, comptes]);
   const pl = (n, s1, p) => `${n} ${n > 1 ? (p || s1 + 's') : s1}`;
   const pctTxt = (t) => (t == null ? '—' : `${String(t).replace('.', ',')}\u00a0%`);

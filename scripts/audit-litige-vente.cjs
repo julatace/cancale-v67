@@ -274,6 +274,12 @@ const ms = (n) => Number(S(n)) * 1000;
     dit(vues.every((q) => !/select=data(&|$)/.test(q)) && vues.some((q) => q.includes('issue_details')) && /ms:data->payload->conversation->messages/.test(A.SELECT_LITIGES_CONV),
       'L8 lecture légère : le filtre sur le lien côté base, des scalaires et les messages de CES conversations, jamais `select=data`', vues.join(' | '));
     for (const r of ['rangees', 'convs', 'txn', 'ventes']) { const x = await A.lireLignesLitiges(lire(r)); dit(x === null, `L8 lecture ratée (${r}) ⇒ pas su (null), jamais « aucun litige »`, JSON.stringify(x)); }
+    // (29 déc., revue « ventes ») une ligne rangée par la capture d'une RÉCLAMATION (`complaint`, sans `cote`) : son n° est
+    // `complaint.transaction_id`, jamais le suffixe (le n° de la réclamation) ; son côté se prouve (vente ⇒ posée ; sans n° ⇒ rien).
+    { const REC = [{ id: `harvest_${U}_litige_98765`, tx: null, tx2: TXV, at: null, at2: new Date(ms(3)).toISOString(), cid: null, cote: null }, { id: `harvest_${U}_litige_4321`, tx: null, tx2: null, cote: null }];
+      const lireR = async (q) => (q.startsWith('id=like.harvest_%25_litige_%25&select=') ? JSON.parse(JSON.stringify(REC)) : q.startsWith(A.FILTRE_LITIGES_CONV + '&select=') ? [] : lire('')(q));
+      const lr = await A.lireLignesLitiges(lireR), mr = A.litigesParTransaction(lr || []);
+      dit(Array.isArray(lr) && mr.has(TXV) && !mr.has('98765') && !mr.has('4321') && mr.size === 1, 'L8 réclamation captée : posée par `complaint.transaction_id` (côté prouvé), jamais par le n° de la réclamation', JSON.stringify(lr)); }
     // de bout en bout : la vente du manteau sort du Vendu, l'achat ne change rien, une ligne déjà rangée par l'extension passe devant
     const VR = await import(pathToFileURL(path.join(R, 'api', '_lib', 'ventes-regle.js')).href);
     const liste = [TXV, TXP, TXX].map((t) => ({ transaction_id: Number(t), status: 'Bordereau envoyé au vendeur', transaction_user_status: 'waiting', date: '2026-12-18T08:00:00Z', price: { amount: '10.0', currency_code: 'EUR' }, title: 'x' }));

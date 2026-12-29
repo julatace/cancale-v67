@@ -76,7 +76,7 @@ const etatSource = (x) => (x === undefined ? 'encours' : Array.isArray(x) ? 'lu'
 //   lbc       : ventes { txId, isSeller, stepStatus, price (centimes), dateVente, account, title }
 //   ebay      : commandes { orderId, cancelStatus, orderPaymentStatus, creationDate, pricingSummary }
 //   vestiaire : ventes { id, etat, date, prixVente, compte, titre }
-// R : les règles de l'app (voir l'en-tête). `ecarteVinted(uid)`, `excluAutre(site, o)` : comptes écartés par son choix.
+// R : les règles de l'app (voir l'en-tête) ; `R.retourVinted(o)` (facultatif) : la transaction de CETTE vente dit 440 (retour). `ecarteVinted(uid)`, `excluAutre(site, o)` : comptes écartés par son choix.
 // `lbcRoleInconnu` : le nombre d'annulées Leboncoin SANS rôle lu, quand l'appelant ne passe que les ventes prouvées
 // (la coque sépare ventes / achats / rôle pas su avant de les donner).
 export const ventesAnnulees = ({ vinted, ko = [], lbc, ebay, vestiaire, R = {}, ecarteVinted = () => false, excluAutre = () => false, nomCompteVinted = null, lbcRoleInconnu = 0 } = {}) => {
@@ -98,7 +98,9 @@ export const ventesAnnulees = ({ vinted, ko = [], lbc, ebay, vestiaire, R = {}, 
     const compte = (nomCompteVinted && nomCompteVinted(o)) || txt(o._acc && o._acc.login) || uid || 'Vinted';
     if (!R.annuleeVinted || !R.annuleeVinted(o)) { if (ts == null) couverture.Vinted.sansDate += 1; else faites.push({ plateforme: 'Vinted', uid, compte, ts }); continue; }
     if (ts == null) couverture.Vinted.sansDate += 1;
-    const motif = motifDuMot(o.status);
+    // (29 déc., revue « ventes ») un RETOUR prouvé par SA transaction (440, `R.retourVinted`, la règle de src/retoursStock.js) reste un
+    // retour, même quand la liste dit ensuite « Remboursement effectué » : jamais une annulation (ni dans le taux).
+    const motif = R.retourVinted && R.retourVinted(o) ? 'retour' : motifDuMot(o.status);
     pose({ cle: 'vinted:' + tx, plateforme: 'Vinted', id: txt(tx), uid, compte, ts, tsAnnulation: null, eur: eurOuNull(R.montantVinted ? R.montantVinted(o) : null), motif, mot: txt(o.status), titre: txt(o.title), conv: o.conversation_id != null ? txt(o.conversation_id) : '' });
   }
 

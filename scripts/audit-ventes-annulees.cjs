@@ -95,6 +95,13 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : '❌
     dit(!L('vinted:9') && !L('vinted:10') && !L('vinted:11') && !L('vinted:1'), 'compte pas lu, compte exclu, vente sans état, vente finalisée : aucune ligne « annulée »');
     dit(P('Vinted').annulees === 4 && P('Vinted').retours === 2 && P('Vinted').faites === 3 && P('Vinted').taux === 57.1 && P('Vinted').eurAnnule === 85 && P('Vinted').eurInconnus === 2,
       'Vinted : 4 annulées, 2 retours à part, 3 faites ⇒ taux 4 / 7 = 57,1 % ; 85 € annulés « au moins » (2 montants pas lus)', JSON.stringify({ a: P('Vinted').annulees, r: P('Vinted').retours, f: P('Vinted').faites, t: P('Vinted').taux, e: P('Vinted').eurAnnule, i: P('Vinted').eurInconnus }));
+    // (29 déc., revue « ventes ») « Remboursement effectué » dont la TRANSACTION dit le retour (440, `R.retourVinted`) : un RETOUR, jamais
+    // une annulation (ni dans le taux) — la règle des retours (src/retoursStock.js `retourParTransaction`).
+    { const RS = await import(pathToFileURL(path.join(ICI, 'src', 'retoursStock.js')).href);
+      const XR = M.ventesAnnulees({ ...args, R: { ...R, retourVinted: (o) => RS.retourParTransaction(o, (tx) => (tx === '2' ? { s: 440 } : null)) } });
+      const l2 = XR.lignes.find((l) => l.cle === 'vinted:2');
+      dit(l2 && l2.motif === 'retour' && l2.sorte === 'retour' && XR.lignes.filter((l) => l.cle !== 'vinted:2').every((l) => (X.lignes.find((y) => y.cle === l.cle) || {}).sorte === l.sorte),
+        'Vinted « Remboursement effectué », transaction relue 440 : un RETOUR (« Retours »), jamais « Annulées » ; les autres ne bougent pas', JSON.stringify(l2)); }
     dit((P('Vinted').manquants || []).join() === '333' && B.partiel === true, 'compte Vinted pas lu : nommé (`manquants`), le total est « partiel »', JSON.stringify(P('Vinted').manquants));
     // 2 — Leboncoin
     dit(L('lbc:L2') && L('lbc:L2').motif === 'passu' && L('lbc:L2').eur === 60 && !L('lbc:L3') && !L('lbc:L4') && !L('lbc:L5'), 'Leboncoin : annulée seulement s\'il est PROUVÉ vendeur ; « cancelled » seul ⇒ motif « pas su » ; compte écarté absent', JSON.stringify(X.lignes.filter((l) => l.plateforme === 'Leboncoin').map((l) => l.cle + ':' + l.motif)));

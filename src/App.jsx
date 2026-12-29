@@ -2,7 +2,7 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
-import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
@@ -10801,11 +10801,25 @@ const lireLitigesTxn = () => {
   if (_litigesTxn && _litigesTxn.qui === qui && Date.now() - _litigesTxn.at < ROW_TTL_MS) return _litigesTxn.p;
   // (28 déc., réunion) les lignes rangées par l'extension ET les conversations déjà rangées qui le disent (côté prouvé par
   // identité, src/litigeFil.js `lireLignesLitiges`) : le manteau est juste dès cette version de l'app, avant la 5.818.
-  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).catch(() => null))
+  // (29 déc., revue « ventes ») La passe des conversations rangées est LOURDE (un filtre sur `data` de chaque conversation) :
+  // une lecture ratée (délai de la base) reprend la DERNIÈRE réponse complète de CETTE requête (6 h au plus, même compte) — les
+  // conversations rangées avant la 5.818 ne changent plus — au lieu de rendre toute la famille des transactions « pas su » ;
+  // sans réponse connue, « pas su » (null) comme avant. Et un échec n'est relancé qu'après 30 s (jamais à chaque écran).
+  // Les conversations rangées lues il y a moins de 10 min ne se relisent pas (un litige NEUF arrive par sa ligne légère, que l'écoute
+  // `harvest_%_litige_%` signale) : la requête lourde part au plus une fois par 10 min, plus à chaque minute.
+  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).then((r) => litigeLuOuDernier(qui, q, r), () => litigeLuOuDernier(qui, q, null)), { convsGardees: () => convsLitigeFraiches(qui) })
     .then((r) => (Array.isArray(r) ? litigesParTransaction(r) : null)).catch(() => null);
   const e = { qui, at: Date.now(), p }; _litigesTxn = e;
-  p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) _litigesTxn = null; });
+  p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) e.at = Date.now() - ROW_TTL_MS + 30 * 1000; });
   return p;
+};
+const _litigesDerniers = new Map();
+const convsLitigeFraiches = (qui) => { const d = _litigesDerniers.get(qui + '|' + FILTRE_LITIGES_CONV + '&select=' + SELECT_LITIGES_CONV); return d && Date.now() - d.at < 10 * 60 * 1000 ? d.r : undefined; };
+const litigeLuOuDernier = (qui, q, r) => {
+  const k = qui + '|' + q;
+  if (Array.isArray(r)) { _litigesDerniers.set(k, { at: Date.now(), r }); return r; }
+  const d = _litigesDerniers.get(k);
+  return d && Date.now() - d.at < 6 * 3600 * 1000 ? d.r : null;
 };
 // Les ventes d'une liste lue, avec leur litige ET l'état relu de leur transaction (src/litigeFil.js `ventesEtatRelu`, 28 déc.,
 // matrice des états : une liste figée « Bordereau envoyé au vendeur » dont la transaction relue dit 440 n'est ni « à expédier »
@@ -10815,7 +10829,7 @@ const ventesAvecLitiges = async (items, uid) => {
   if (!(lit instanceof Map) || !Array.isArray(rows)) return null;
   const parTx = new Map(rows.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
   const listeMs = uid != null ? _harvestSeen[`${uid}_orders_sold`] : NaN;
-  return ventesEtatRelu(items || [], lit, (tx) => parTx.get(tx) || null, listeMs);
+  return avecHeureLitige(ventesEtatRelu(items || [], lit, (tx) => parTx.get(tx) || null, listeMs), lit);
 };
 // (28 déc., matrice des états) Les ACHATS d'une liste lue avec l'état relu de leur transaction (src/litigeFil.js `achatsEtatRelu`) :
 // relu 440 ⇒ « À renvoyer », 430 ⇒ suspendu, ≥ 500 ⇒ annulé. Transactions pas lues ⇒ la liste telle quelle (pas su ne change rien).
@@ -11760,7 +11774,10 @@ const finaliseeAuVersement = (o, versement) => {
   // aucune transaction relue après le signalement ne l'a clos) n'est pas « finalisé » par une date de versement. Un « retour
   // initié » ou une « suspension » lus sur la LISTE le sont, eux : c'est la décision de Julien du 11 déc. (litige clos sans
   // retour, l'argent versé ⇒ la vente compte au mois du versement ; audit-litige-sans-retour, audit-retours-litiges C2).
-  if (o._litige) return false;
+  // (29 déc., revue « ventes ») … SAUF un versement daté APRÈS le signalement (`_litigeAt`, posé par `avecHeureLitige`, src/litigeFil.js) :
+  // Vinted ne verse qu'une fois le litige réglé (la règle de `commandeClose`, src/litiges.js) — le manteau réglé en faveur du vendeur,
+  // payé, revient dans le Reçu. Le même jour, ou l'heure du signalement pas sue ⇒ le litige reste (jamais deviné).
+  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 const ventesAuVersement = (ventes, versements) => {
@@ -11772,7 +11789,7 @@ const ventesAuVersement = (ventes, versements) => {
     const v = versements[String(tx)];
     if (!finaliseeAuVersement(o, v)) return o;
     change = true;
-    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v };
+    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v, ...(o._litige ? { _litige: null, _litigeClosAuVersement: o._litige } : {}) };
   });
   return change ? out : ventes;
 };
@@ -37448,7 +37465,7 @@ function AppCoeur() {
           : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite>
             /* (28 déc., visuel3) Sur Ventes de Vinted (dans son espace ou non), les nombres des onglets (Terminées, Annulées) sont publiés par la
                liste commune, comme pour eBay (mêmes entrées que la liste « toutes ») : sans elle montée hors écran, Ventes attendait 20 s sous son squelette à l'ordinateur (`comptesPrets`, src/natif/ecrans/Ventes.jsx). */
-            : <>{rendreVinted(sec)}{t==='ventes' && (impose==='vinted' || !impose) && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="vinted"><VentesToutes sites={impose ? SEUL_SITE.vinted : sitesPresents} seulSite={impose ? SEUL_SITE.vinted : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={impose ? null : lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" onOuvrir={()=>{}}/></div> : null}</>)
+            : <>{rendreVinted(sec)}{t==='ventes' && (impose==='vinted' || !impose) && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="vinted"><VentesToutes sites={impose ? SEUL_SITE.vinted : sitesPresents} seulSite={impose ? SEUL_SITE.vinted : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={impose ? null : lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></div> : null}</>)
           : site==='leboncoin' ? rendreLeboncoin(sec)
           : site==='ebay' && ordi && t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') && !(ebayCible && ebayCible.section==='ventes') ? (
             /* (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
@@ -37459,7 +37476,7 @@ function AppCoeur() {
               <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
           : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste
               commune : dans l'espace eBay elle est montée hors écran, réduite à eBay — avant, les onglets gardaient les nombres de Vinted. */}
-              {t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="ebay"><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" onOuvrir={()=>{}}/></div> : null}</>
+              {t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="ebay"><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></div> : null}</>
           : rendreVestiaire(t)}
         {/* (20 nov. soir, plus de sélecteur de plateforme) Achats mélange ses sites : sous les achats Vinted (et TOUS les colis à
             retirer, déjà mêlés), les achats de chaque autre site relié, chacun sous son nom et son logo. */}

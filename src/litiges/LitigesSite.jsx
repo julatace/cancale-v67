@@ -94,8 +94,10 @@ export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier
   const b = f.bordereau;
   const actions = [];
   if (f.sens === 'achat' && b && b.etat === 'pret' && onBordereau) {
-    actions.push({ cle: 'bord', plein: true, libelle: tr('lsi.b.bordereau'), icone: Icon ? <Icon name="printer" size={18}/> : null,
-      onClick: async () => { setEtatB('occupe'); const r = await onBordereau(f.carte); setEtatB(r === 'passu' ? 'passu' : ''); }, indisponible: etatB === 'occupe', attrs: { 'data-lsi-bordereau': f.identite.valeur } });
+    // (29 déc., revue) 'bouton' : le PDF est prêt mais n'a pas pu s'ouvrir dans le toucher (iPhone, Android, fenêtre bloquée) ⇒ le
+    // bouton devient « Ouvrir le PDF » (le 2ᵉ toucher l'ouvre, dans le geste) — comme `Imprimer` des cartes de retour.
+    actions.push({ cle: 'bord', plein: true, libelle: etatB === 'bouton' ? tr('renv.pdf.ouvrir') : tr('lsi.b.bordereau'), icone: Icon ? <Icon name="printer" size={18}/> : null,
+      onClick: async () => { setEtatB('occupe'); const r = await onBordereau(f.carte); setEtatB(r === 'passu' ? 'passu' : r === 'bouton' ? 'bouton' : ''); }, indisponible: etatB === 'occupe', attrs: { 'data-lsi-bordereau': f.identite.valeur, 'data-lsi-bord-etat': etatB } });
   }
   if (f.sens === 'achat' && b && b.etat === 'pas-recupere' && b.lien) {
     actions.push({ cle: 'outil', libelle: tr('lsi.b.ouvrirDans', { o: nomOutil(b.via) || NOM_SITE[f.site] }), icone: Icon ? <Icon name="ext" size={18}/> : null,
@@ -120,6 +122,7 @@ export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier
       {(f.champs || []).length ? <Champs f={f}/> : null}
       <Actions elements={actions} attrs={{ 'data-lsi-actions': String(actions.length) }}/>
       {etatB === 'passu' ? <p className="lsi-note" data-lsi-bord-passu="">{tr('lsi.bord.passu')}</p> : null}
+      {etatB === 'bouton' ? <p className="lsi-note" role="status" data-lsi-bord-pret="">{tr('renv.pdf.pret')}</p> : null}
       {etatD === 'passu' ? <p className="lsi-note" data-lsi-dossier-passu="">{tr('lsi.dossier.passu')}</p> : null}
     </div>
   );

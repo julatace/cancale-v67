@@ -94,7 +94,8 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
   const now = isFinite(maintenant) ? maintenant : Date.now();
   const utilise = (s) => (sites && typeof sites.has === 'function' ? sites.has(s) : s === 'vinted');
   const plateformes = [];
-  const etatV = !res ? 'encours' : res.etat;
+  // (29 déc., revue) une source de Vinted encore en lecture (`enLecture`, src/litiges.js) ⇒ Vinted « en cours », jamais « lu ».
+  const etatV = !res ? 'encours' : res.etat === 'lu' && Array.isArray(res.enLecture) && res.enLecture.length ? 'encours' : res.etat;
   const manquesV = res && Array.isArray(res.manques) ? res.manques.filter((m) => !/eBay/.test(m)) : [];
   // (9 déc., ebay-seul) Des sites DONNÉS sans Vinted (un vendeur eBay seul, `sitesPresents`) : Vinted n'est pas listé.
   if (!sites || typeof sites.has !== 'function' || sites.has('vinted')) plateformes.push({ site: 'vinted', etat: etatV === 'lu' ? (manquesV.length ? 'passu' : 'lu') : etatV,
