@@ -117,8 +117,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const nFond = [...jetons.matchAll(/--n-fond:\s*(#[0-9A-Fa-f]{6})\s*;/g)].map((m) => m[1].toUpperCase());
   const clairN = nFond[0] || '?', nuitN = nFond[1] || '?';
   const val = (nom) => ((new RegExp('--' + nom + ':([^;]+);').exec(html) || [])[1] || '').trim();
-  dit(val('vrm-verre-fond') === 'none' && val('vrm-verre-fond-nuit') === 'none' && val('vrm-verre-uni').toUpperCase() === clairN && val('vrm-verre-uni-nuit').toUpperCase() === nuitN,
-    'l\'écran de démarrage est au fond de la page natif (`--n-fond`), clair et sombre, sans dégradé', [val('vrm-verre-fond'), val('vrm-verre-uni'), val('vrm-verre-uni-nuit')].join(' / ') + ' ≠ none / ' + clairN + ' / ' + nuitN);
+  // (29 déc., revue coque) La NUIT du démarrage = le noir de la page v4 (src/barreEtat.js FOND_V4, la page posée par l'app ensuite),
+  // plus l'ardoise de `--n-fond` : la même valeur que la barre d'état du démarrage (contrôle suivant) et qu'audit-apparence.
+  const fondV4 = /FOND_V4 = Object\.freeze\(\{([^}]*)\}/.exec(fs.readFileSync(path.join(R, 'src', 'barreEtat.js'), 'utf8')) || ['', ''];
+  const v4 = (k) => ((new RegExp(k + ":\\s*'(#[0-9A-Fa-f]{6})'").exec(fondV4[1]) || [])[1] || '?').toUpperCase();
+  dit(val('vrm-verre-fond') === 'none' && val('vrm-verre-fond-nuit') === 'none' && val('vrm-verre-uni').toUpperCase() === clairN && val('vrm-verre-uni-nuit').toUpperCase() === v4('ordiNuit'),
+    'l\'écran de démarrage est au fond de la page (clair `--n-fond`, nuit le noir v4), sans dégradé', [val('vrm-verre-fond'), val('vrm-verre-uni'), val('vrm-verre-uni-nuit')].join(' / ') + ' ≠ none / ' + clairN + ' / ' + v4('ordiNuit'));
   dit(/html\[data-theme="dark"\] #vrm-demarrage\{background:var\(--vrm-verre-uni-nuit\)/.test(html), 'le fond sombre en sombre');
   dit(/#vrm-demarrage \.vrm-boot-rail>span\{[^}]*width:calc\(var\(--vrm-boot-p\) \* 100%\)/.test(html) && !/%<\/|\d+ ?%\s*<\/span/.test((/<div id="vrm-demarrage"[\s\S]*?\n<\/div>/.exec(html) || [''])[0]), 'la progression suit les jalons (--vrm-boot-p), aucun pourcentage écrit');
   dit(/animation:vrmBootLent \.4s ease 8s forwards/.test(html), 'la phrase « lente » et « Recharger » au-delà de 8 s');
@@ -128,8 +132,6 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const clair = (/BOOT_CLAIR = '(#[0-9A-F]{6})'/.exec(theme) || [])[1], nuit = (/BOOT_NUIT = '(#[0-9A-F]{6})'/.exec(theme) || [])[1];
   // (29 déc., revue coque) À l'ordinateur, la barre d'état du démarrage = la page que l'app posera (src/barreEtat.js FOND_V4,
   // v4 depuis le 10 déc.) : plus l'ardoise de `--n-fond`, qui faisait changer la barre de teinte au montage.
-  const fondV4 = /FOND_V4 = Object\.freeze\(\{([^}]*)\}/.exec(fs.readFileSync(path.join(R, 'src', 'barreEtat.js'), 'utf8')) || ['', ''];
-  const v4 = (k) => ((new RegExp(k + ":\\s*'(#[0-9A-Fa-f]{6})'").exec(fondV4[1]) || [])[1] || '?').toUpperCase();
   dit(clair === v4('ordiJour') && nuit === v4('ordiNuit') && /data-vrm-boot/.test(theme), 'la barre d\'état prend le fond de la page v4 (FOND_V4) pendant le démarrage', clair + ' / ' + nuit + ' ≠ ' + v4('ordiJour') + ' / ' + v4('ordiNuit'));
   // (25 nov., Julien : « mets en mode sombre ») l'apparence PAR DÉFAUT est le sombre : avant tout script, la balise
   // theme-color et la racine partent de la NUIT (le script de démarrage remet le clair pour qui l'a choisi).
