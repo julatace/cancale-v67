@@ -11,6 +11,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras Kops: el estado sigue al paquete', 'Seguido por su número, y «vía Kops» en tus correos.'],
     it: ['Acquisti Kops: lo stato segue il pacco', 'Seguito dal suo numero, e «via Kops» sulle tue e-mail.'],
     de: ['Kops-Käufe: der Status folgt dem Paket', 'Über seine Nummer verfolgt, und „über Kops“ in deinen E-Mails.'],
+  'numero-auto-frappe': {
+    en: ['Every new item gets its number', 'The number VRM gives is engraved before your eyes.'],
+    es: ['Cada artículo nuevo recibe su número', 'El número que da VRM se graba ante tus ojos.'],
+    it: ['Ogni nuovo articolo riceve il suo numero', 'Il numero dato da VRM si incide sotto i tuoi occhi.'],
+    de: ['Jeder neue Artikel bekommt seine Nummer', 'Die Nummer von VRM wird vor deinen Augen graviert.'],
   },
   'notif-retraits': {
     en: ['Parcel picked up: VRM says where it saw it', 'One notification per pickup, and pickups per day.'],

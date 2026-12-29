@@ -1,5 +1,6 @@
 // es · Anuncios nuevos sin número (15 nov.) — fuente: fr/numeros-nouvelles.js.
 export default {
+  "nn.toast.un": "N.º {numero} asignado a {titre}",
   "nn.notif.autre": {"one": "{n} artículo nuevo numerado", "other": "{n} artículos nuevos numerados"},
   "nn.notif.geste": "escríbelos en sus cajas",
   "nn.job.detail": "Escríbelos en sus cajas y luego «Escrito»",

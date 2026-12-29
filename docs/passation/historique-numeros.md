@@ -1649,3 +1649,29 @@ retrouvées parmi les ventes par la photo. L'historique n'est pas renuméroté.
 - **Correctif** : serveur — `findNumeroByTitle`, le repli `viaTitre`/`parTitre` de `numeroDEmail` et la copie tamponnée retirés ; le N° d'un bordereau est celui qu'IL a écrit dans le titre (« … n12 »), jugé après la remise à zéro, sinon aucun. App — `numeroEmailAdmis` exige `numeroEcritDansArticle(b)` : les anciennes lignes numérotées par titre ne désignent plus rien ; l'identité (transaction → annonce → N°) passe toujours devant.
 - **Notification** : sans copie tamponnée, « Bordereau reçu · à déposer » (plus « déjà tamponné », qui n'était pas ce qui s'imprimait).
 - **Preuves** : `audit-numerotation-lecteurs` (mutations `serveur-repli-titre`, `email-admis-par-titre`), `audit-tampon-sites` I15, `audit-robustesse-serveur` H9 (exécute la route : un seul titre identique ⇒ aucun N° ; mutation qui remet le repli ⇒ rouge), banc `double-vente-push --mutation=titre`.
+
+
+## 29 déc. 2026 — « les autres vestes ont eu un numéro, pas la veste en jean » (lot numero-auto-tout-article)
+
+**Mesuré en lecture seule (scalaires).** Compte 199082413 : la veste en jean (annonce 11359977277, publiée vers 16 h 20) n'avait
+AUCUNE fiche dans `vinted_annonce_numeros` à 18 h 13, alors que les annonces publiées juste avant (11358031671…11359856319) avaient
+reçu 538 à 541 à 16 h 26 (`relie.par = 'neuf'`). Aucune catégorie n'intervient (le passage ne filtre rien par famille). Dans
+`vrm_fiches_neuves` : deux fiches `origine: 'en-attente'`, `marquees: true`, sans compte ni lien, créées le 17 et le 18 déc.
+(N° 389 et 391), jamais postées. `attendLecture` (src/enAttente.js) les comptait pour TOUTE nouvelle annonce de moins de 72 h, de
+tous les comptes, sans borne sur l'âge de la fiche : la nouvelle annonce attend la lecture de sa couverture ; une lecture « pas su »
+(photo illisible, photo qui ressemble à 24 bits près, budget de 40 lectures) ⇒ `action: 'lire'` ⇒ 24 h sans N° (`echuQ`).
+La lecture de couverture du 27 déc. (src/enAttente/lectureCouverture.js) réglait la plupart des cas, pas celui-ci.
+
+**Décidé.** Un article en attente ne retient que les annonces créées dans `FENETRE_POSTE_MS` (3 jours, la fenêtre de la
+proposition) après « J'ai posté » (`posteAt`), sinon après sa création (`dansFenetreFiche`). Au-delà, la nouvelle annonce reçoit son
+N° neuf (`prochainLibre`, après le plus haut) ; si la marque est lue plus tard, le filet `<reprise-par-marque>` (14 déc.) relie comme
+avant. Le cas « 9 jours » d'`audit-numero-couverture` suit la nouvelle règle (une fiche de 2 h retient toujours).
+Preuves : `scripts/audit-numero-auto-tout-article.cjs` exécute la décision de l'article en attente ET le bloc
+`<numerotation-passage>` (veste, paire, sac ⇒ 542-544 ; fiche fraîche ⇒ attend ; republiée ⇒ garde 128 ; 50 titres identiques ⇒ 50 N°
+distincts) — 8 rouges sur origin/main, 4/4 mutations.
+
+**Le N° « frappé ».** `annoncerFrappe` (src/natif/frappeNumero.js), appelé par `direNouveauxNumeros`, range les N° neufs dans
+`vrm_numeros_frappes` (cet appareil, rien de synchronisé) ; `Plaque` (rangée / fiche `grand`), `EtiquetteN` et `EmplacementN`
+(rangée du téléphone) jouent `.n-frappe` (src/natif/frappe.css : échelle 1,5 + flou 6 px ⇒ net, reflet teal, 600 ms ; mouvement
+réduit : fondu) UNE fois par lieu, jamais après un rechargement. Un seul N° ⇒ toast « N° 128 donné à <titre> » (`nn.toast.un`).
+Banc `scripts/bancs/numero-frappe.cjs`.

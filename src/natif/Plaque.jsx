@@ -9,13 +9,17 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
+import { useFrappe } from './frappeNumero.js';
 
 export function Plaque({ numero, doublon = false, grand = false, className = '' }) {
+  // (29 déc.) Un N° que VRM vient de donner tout seul se « grave » une fois ici (rangée ou fiche), jamais rejoué.
+  const frappe = useFrappe(doublon ? '' : numero, grand ? 'f' : 'r');
   if (numero == null || numero === '') return null;
   const n = String(numero);
   return (
     <span
-      className={cx('n-plaque', grand && 'n-plaque-grand', className)}
+      className={cx('n-plaque', grand && 'n-plaque-grand', frappe && 'n-frappe', className)}
+      data-n-frappe={frappe ? '1' : undefined}
       data-n-doublon={doublon ? '1' : undefined}
       aria-label={doublon ? tr('natif.plaque.doublon', { numero: n }) : tr('natif.plaque.numero', { numero: n })}
       role="img"
