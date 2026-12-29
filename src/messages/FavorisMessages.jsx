@@ -88,7 +88,7 @@ function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
   const tag = etatTag === 'choisir' ? null
     : etatTag === 'envoye' ? tr('mf.etat.envoye', { heure: heure(x.heure) || '—' })
     : tr('mf.etat.' + etatTag);
-  const ton = etatTag === 'envoye' ? 'vert' : etatTag === 'programme' || etatTag === 'cours' || etatTag === 'attente' ? 'teal' : etatTag === 'pas' || etatTag === 'verifier' ? 'ambre' : 'gris';
+  const ton = etatTag === 'envoye' ? 'encre' : etatTag === 'programme' || etatTag === 'cours' || etatTag === 'attente' ? 'teal' : etatTag === 'pas' || etatTag === 'verifier' ? 'ambre' : 'gris';
   const cochable = x.cochable === true && !programme;
   const corps = <>
     <Vignette src={x.photo} taille={56} alt=""/>
