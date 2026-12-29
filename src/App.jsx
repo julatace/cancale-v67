@@ -19042,6 +19042,10 @@ function apresLImage(faire) {
 function demanderEcran(tab, faire) {
   const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet);
   noterNavigationSimple(tab);
+  // (29 déc., barre-achats A9) L'ENTRÉE D'HISTORIQUE EST POSÉE AU TOUCHER, pas au rendu : l'écran arrive après l'image (jusqu'à 700 ms) puis en
+  // tâche interruptible ; un « retour » touché entre-temps retombait sur l'écran d'avant SANS entrée à retirer, puis l'écran demandé
+  // s'ouvrait quand même (E-mails ouvert du Menu, retour ⇒ toujours E-mails). La coque empile ICI (`entreeTot`) ; le retour annule la demande.
+  try { if (NAV_TACHE.entreeTot) NAV_TACHE.entreeTot(tab); } catch (_) {}
   apresLImage(() => {
     if (NAV_TACHE.jeton !== jeton) return;
     noterNavigationSimple(tab);
@@ -33590,6 +33594,8 @@ function AppCoeur() {
       // On attend que ce retour soit fait avant d'empiler l'écran suivant.
       if(window.__vrmRetourFeuille){ h.minuteur=setTimeout(pousser,30); return; }
       try{
+        // (29 déc.) L'entrée posée AU TOUCHER (`entreeTot`) est celle de cet écran : elle prend son état exact (section comprise), rien n'est empilé de plus.
+        { const st0=window.history.state||{}; if(st0.vrmTot){ h.tot=null; const { vrmTot, ...reste }=st0; void vrmTot; window.history.replaceState({ ...reste, vrmTab:h.tab, vrmSub:h.sub }, ''); return; } }
         // (16 nov., lot barre-achats — Julien : « je ne veux pas qu'on puisse glisser entre les onglets »)
         // D'un onglet de la barre à un autre, l'entrée est REMPLACÉE (src/navHistorique.js) : le retour du
         // système (bord gauche sur iPhone) n'a plus d'onglet voisin à montrer. Feuilles et écrans du menu empilent.
@@ -33614,6 +33620,31 @@ function AppCoeur() {
     };
     h.minuteur=setTimeout(pousser,0);
   },[tab,platSub]);
+  // (29 déc., barre-achats A9) `demanderEcran` : l'écran ouvert depuis le Menu (ou tout écran qui EMPILE) a son entrée dès le toucher.
+  // Seulement le cas sûr : un écran du niveau 1 vers un autre écran du niveau 1, demandé tel quel (aucune redirection, aucun colis, aucune
+  // vue, écran ouvert à ce compte) ; tout le reste garde la règle de `pousser`, au rendu. Remplacer peut attendre (rien n'est ajouté).
+  React.useEffect(()=>{
+    NAV_TACHE.entreeTot=(v)=>{
+      const h=histoRef.current;
+      if(typeof v!=='string' || !h.init || retourScanRef.current || h.silence || window.__vrmRetourFeuille) return;
+      if(v===ID_PAIRES || VUES_DEPLACEES[v] || v===h.tab) return;
+      if(/^plat_/.test(v) || porteEcranApp(porteeRef.current, v)==='ferme') return;
+      if(placeDesColis({ tab:v, sub:subVoulue.current, onglet:null, cible:null })) return;
+      const r=redirigerOnglet(v, subVoulue.current, ONGLETS_DEPLACES);
+      if(r.tab!==v || r.sub!=null) return;
+      const sub=h.sub, sites=sitesN1Ref.current;
+      if(espaceRef.current && espaceRef.current.site) return;
+      if(zoneDe(espaceCourant({ tab:v, sub, zone:'', sites, collant:null }))!=='n1') return;
+      if(zoneDe(espaceCourant({ tab:h.tab, sub:h.sub, zone:h.tab==='messages'?(window.__vrmMsgZoneEspace||''):'', sites, collant:null }))!=='n1') return;
+      const st=window.history.state||{};
+      if(st.vrmTot || (st.vrmZone && st.vrmZone!=='n1')) return;
+      const tabsChoisis=tabsBarreN1().filter((x)=>!BARRE_DU_BAS.includes(x));
+      if(entreeHistorique(st, { tab:v, sub }, (t)=>groupeBarre(t,BAR_GROUPE), tabsChoisis.length?[...BARRE_DU_BAS,...tabsChoisis]:BARRE_DU_BAS)!=='empiler') return;
+      window.history.pushState({ vrmTab:v, vrmSub:sub, vrmZone:'n1', vrmTot:true }, '');
+      h.tot={ tab:v };
+    };
+    return ()=>{ NAV_TACHE.entreeTot=null; };
+  },[]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(()=>{
     const onPop=(e)=>{
       // (13 nov., integration-13nov-ci) Le retour qu'une feuille fermée fait ELLE-MÊME (FermeAuRetour retire
@@ -33629,6 +33660,13 @@ function AppCoeur() {
       const sub=(t==='settings' && st.vrmSub==='ebay') ? 'reglages' : (st.vrmSub || 'ventes');
       const h=histoRef.current;
       clearTimeout(h.minuteur);
+      // (29 déc.) Retour touché avant que l'écran demandé soit posé : la demande est annulée (l'image, la tâche, le filet) et l'écran
+      // reste celui de l'entrée retrouvée — une tâche déjà partie est recouverte par cet état (le dernier posé gagne).
+      // Le retour est la DERNIÈRE demande : le filet de `demanderEcran` (qui rejoue l'écran demandé s'il n'est pas « montré » 1,5 s après)
+      // ne doit jamais rouvrir par-dessus l'écran retrouvé (E-mails revenait 1,5 s après le retour vers le Menu).
+      ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet);
+      if(h.tot){ h.tot=null;
+        if(t===NAV_TACHE.montre){ noterNavigationSimple(t); setTabBrut(t); return; } }   // `montre` : l'écran VALIDÉ (un rendu en cours a déjà écrit `h.tab`)
       if(t===h.tab && sub===h.sub) return;
       h.depuisRetour=true;
       // (27 déc., fluidité) « ‹ » et le retour du téléphone sont un simple changement d'écran : l'écran gardé revient tel quel.
