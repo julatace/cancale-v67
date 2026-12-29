@@ -512,8 +512,9 @@ html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: va
 .av3-ch-meta:empty { display: none; }
 .av3-ch-frise { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .av3-ch-pas { position: relative; display: grid; gap: 4px; justify-items: start; font: 500 11px/14px var(--n-police); color: var(--n-v3-gris-2, var(--n-encre-2)); min-width: 0; }
-.av3-ch-pas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.av3-ch-pas em { font-style: normal; color: var(--n-v3-gris, var(--n-encre-2)); }
+/* (29 déc., relier2) 390 : « Payé · 28 d… », « Au point rel… » coupés. L'étape passe à la ligne (jamais coupée) et sa date LUE va dessous. */
+.av3-ch-pas span { white-space: normal; overflow-wrap: anywhere; hyphens: auto; max-width: 100%; }
+.av3-ch-pas em { font-style: normal; color: var(--n-v3-gris, var(--n-encre-2)); display: block; white-space: nowrap; }
 .av3-ch-pas i { position: relative; display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--n-v3-trait, var(--n-trait)); }
 .av3-ch-pas + .av3-ch-pas i { margin-left: 3px; width: calc(100% - 3px); }
 .av3-ch-pas[data-fait] i { background: var(--n-v3-encre, var(--n-encre)); opacity: .55; }
