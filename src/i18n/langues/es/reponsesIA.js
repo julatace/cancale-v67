@@ -105,6 +105,8 @@ export default {
   "rac.prop.offreAttente": "Oferta aún en cola · Volver a comprobar",
   "rac.prop.offreSansTx": "Oferta imposible aquí: abre la conversación en Vinted.",
   "rac.prop.offreRefus": "Ni oferta ni mensaje enviados",
+  "rac.prop.iaEnLigne": "Redactar con IA",
+  "rac.prop.pqEnLigne": "La IA en línea solo lee esta conversación si tocas «Redactar con IA» (una respuesta de tu plan).",
   "rac.sujet.coupe": "la horma",
   "rac.sujet.pointure": "el número",
   "rac.prop.rolePasSu": "No es seguro que sea tu venta: te toca.",

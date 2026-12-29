@@ -26085,10 +26085,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (24 nov., lot messages-pro) L'offre « annonce partie » reste ici ; l'offre à trancher est une carte DANS le fil
                     (`carteOffreDuFil`), à la place de l'évènement de l'offre — le pied ne garde que les réponses et le champ. */}
                 {(()=>{ const offCapturee = offrePartieDuFil(openConv); if (!offCapturee) return null; return (
-                    <div className="vrm-chat-offre vrm-chat-offre-info" data-cible="offre" data-offre="annonce-partie" style={{background:C.bg,border:`1px solid ${C.border}`}}>
+                    <div className="vrm-chat-offre vrm-chat-offre-info" data-cible="offre" data-offre="annonce-partie">
                       <div className="vrm-chat-offre-t" style={{color:C.text}}>{tr('mconv.offreDe')} <b data-montant="">{fmtE(offCapturee.prix)}</b></div>
                       <div className="vrm-chat-offre-p" style={{color:C.muted}}>{tr('mconv.annoncePartie')}</div>
-                      <button type="button" className="vrm-chat-offre-retirer" data-offre-retirer="" onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text,borderColor:C.border}}>{tr('mconv.retirer')}</button>
+                      {/* (29 déc., revue messages n° 36) une des 4 formes (§7) : un bouton texte, plus un bloc bordé pleine largeur ; la carte sans styles en ligne. */}<Natif.Bouton variante="texte" taille="compact" onClick={()=>retirerConvDeLaListe(openConv)} attrs={{ 'data-offre-retirer': '' }}>{tr('mconv.retirer')}</Natif.Bouton>
                     </div>
                   ); })()}
                 {offreMsg && !carteOffre && (offreMsg.err ? <AccEchec geste="offre.vinted" erreur={offreMsg.err}/> : <AccApres geste="offre.vinted" texte={offreMsg.ok} ensuite={null}/>)}

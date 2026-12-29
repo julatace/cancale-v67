@@ -105,6 +105,8 @@ export default {
   "rac.prop.offreAttente": "Offer still queued · Check again",
   "rac.prop.offreSansTx": "Offer not possible here: open the conversation on Vinted.",
   "rac.prop.offreRefus": "Offer and message not sent",
+  "rac.prop.iaEnLigne": "Write with AI",
+  "rac.prop.pqEnLigne": "Online AI only reads this conversation if you tap “Write with AI” (one reply from your plan).",
   "rac.sujet.coupe": "the fit",
   "rac.sujet.pointure": "the shoe size",
   "rac.prop.rolePasSu": "Not sure this is your sale: over to you.",

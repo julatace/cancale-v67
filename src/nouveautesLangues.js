@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reponse-proposee-sure': {
+    en: ['Messages: a safer suggested reply', 'Never on your purchases; online AI on your tap.'],
+    es: ['Mensajes: una respuesta propuesta más segura', 'Nunca en tus compras; la IA en línea con tu toque.'],
+    it: ['Messaggi: una risposta proposta più sicura', 'Mai sui tuoi acquisti; l’IA online al tuo tocco.'],
+    de: ['Nachrichten: ein sichererer Antwortvorschlag', 'Nie bei deinen Käufen; Online-KI auf deinen Tipp.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],

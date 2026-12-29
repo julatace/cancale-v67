@@ -105,6 +105,8 @@ export default {
   "rac.prop.offreAttente": "Offre encore en file · Revérifier",
   "rac.prop.offreSansTx": "Offre impossible ici : ouvre la conversation sur Vinted.",
   "rac.prop.offreRefus": "Offre et message pas partis",
+  "rac.prop.iaEnLigne": "Rédiger avec l’IA",
+  "rac.prop.pqEnLigne": "L’IA en ligne ne lit cette conversation que si tu touches « Rédiger avec l’IA » (une réponse de ton forfait).",
   "rac.sujet.coupe": "la coupe",
   "rac.sujet.pointure": "la pointure",
   "rac.prop.rolePasSu": "Pas sûr que ce soit ta vente : à toi.",

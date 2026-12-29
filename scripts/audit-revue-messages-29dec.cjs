@@ -56,7 +56,7 @@ async function verifier(mut = {}) {
     return ok || 'attribut ou règle CSS absents'; });
 
   await essai('M6', '« en ligne » et « vendue » : la règle de l’écran (onlineAnnonceIds, venduesMail), transmises à la règle', () => {
-    const ok = /enLigne: onlineAnnonceIds\.has\(itP\), vendue: venduesMail\.has\(itP\)/.test(corpsDuFil) && /proposerReponse\(\{ mode: 'manuel', conv, messages, article, pseudo, enLigne, vendue,/.test(p);
+    const ok = /enLigne: onlineAnnonceIds\.has\(itP\), vendue: venduesMail\.has\(itP\)/.test(corpsDuFil) && /args: \{ mode: 'manuel', conv, messages, article, pseudo, enLigne, vendue,/.test(p) && /proposerReponse\(Object\.assign\(\{\}, entreesRef\.current\.args/.test(p);
     return ok || 'branchement absent'; });
 
   await essai('M8', 'la proposition se recalcule quand ce qui la décide change (prix, plancher, en ligne, texte entier)', async () => {
@@ -165,6 +165,20 @@ async function verifier(mut = {}) {
   await essai('M30', 'la veille du fil ouvert lit le fil À JOUR (son uuid reconnu), pas la fermeture du rendu d’ouverture', () => {
     const ok = /const openConvRef = React\.useRef\(openConv\); openConvRef\.current = openConv;/.test(c) && (c.match(/nomsDeConv\(openConvRef\.current\?\.conversation\)/g) || []).length === 2 && !/nomsDeConv\(openConv\.conversation\)/.test(c);
     return ok || 'fermeture périmée'; });
+
+  // ── LES MINEURS ──
+  const ag = nu(lire('src/agir/Agir.jsx')), rra = nu(lire('src/reponseAcheteurApp.js'));
+  await essai('M31', 'la mémoire de l’IA apprend d’une réponse RELUE faite, jamais d’un simple dépôt', () => (/window\.dispatchEvent\(new CustomEvent\('vrm:agir-reponse-faite'/.test(ag) && /window\.addEventListener\('vrm:agir-reponse-faite', f\)/.test(p) && !/addEventListener\('vrm:agir-envoye'/.test(p)) || 'apprend au dépôt');
+  await essai('M32', 'l’essai de Réglages n’invente aucun plancher (75 %) : SA règle générale, sinon aucune négociation', () => { const r = nu(lire('src/automatisations/ReglagesReponses.jsx')); return (/const plancherC = plancherDe\(fiche \|\| \{\}, regleGeneraleApp\(\), article\.prix\);/.test(r) && !/\* 75\)/.test(r)) || 'plancher inventé'; });
+  await essai('M35', 'offre sans transaction : un lien « Ouvrir Vinted » (jamais une impasse)', () => (/a && a\.prixC && !tx && lienVinted \? <a className="sb-lien" href=\{lienVinted\}/.test(p)) || 'impasse');
+  await essai('M36', 'la carte « annonce partie » : un bouton des 4 formes, aucun style en ligne', () => (/<Natif\.Bouton variante="texte" taille="compact" onClick=\{\(\)=>retirerConvDeLaListe\(openConv\)\} attrs=\{\{ 'data-offre-retirer': '' \}\}>/.test(c) && !/data-offre="annonce-partie" style=/.test(c)) || '5e forme');
+  await essai('M37', 'la puce IA ne dessine qu’une étincelle (l’icône, pas un « ✦ » dans le libellé)', () => { const bad = ['fr', 'en', 'es', 'it', 'de'].filter((l) => /"iaNav\.rep\.b":\s*"✦/.test(lire('src/i18n/langues/' + l + '/rangement.js'))); return !bad.length || bad; });
+  await essai('M40', 'un programme refusé dit combien et quoi faire (pluriel {n}, 5 langues)', () => { const bad = ['fr', 'en', 'es', 'it', 'de'].filter((l) => !/"mf\.issue\.refus":\s*\{"one":\s*"\{n\}[^"]+", "other":\s*"\{n\}/.test(lire('src/i18n/langues/' + l + '/messagesFavoris.js'))); return !bad.length || bad; });
+  await essai('M41', 'ouvrir une conversation n’envoie rien à l’IA en ligne : seulement SON toucher « Rédiger avec l’IA »', () => (/iaEnLigne: null \}\)\)\)\(\)/.test(p) && /const redigerEnLigne = async \(\) =>/.test(p) && /onClick=\{redigerEnLigne\}/.test(p) && !/\.then\(async \(iaEnLigne\) => proposerReponse/.test(p)) || 'part à l’ouverture');
+  await essai('M42', 'l’état de l’IA en ligne : une lecture pour plusieurs conversations (gardée, partagée)', async () => {
+    const m = await moduleDe(lire, 'src/reponseAcheteurApp.js').catch(() => null);
+    const src = /const ETAT_IA_MS = 3 \* 60000;/.test(rra) && /if \(!fetcher && g && g\.cle === cle && Date\.now\(\) - g\.at < ETAT_IA_MS\) return g\.promesse;/.test(rra);
+    return src || 'relu à chaque conversation'; });
   return res;
 }
 const MUTATIONS = [
@@ -192,6 +206,12 @@ const MUTATIONS = [
   ['M34', 'src/ecrans/FilsTous.jsx', "(filNonLu(f) ? ' is-nonlu' : '')", "(f.nonLu === true ? ' is-nonlu' : '')"],
   ['M24', 'src/i18n/langues/it/contreOffre.js', '"contre.sansPlancher": "Nessuna soglia', '"contre.sansPlancher": "Nessun prezzo d’acquisto'],
   ['M30', C, 'nomsDeConv(openConvRef.current?.conversation)', 'nomsDeConv(openConv.conversation)'],
+  ['M31', P, "window.addEventListener('vrm:agir-reponse-faite', f);", "window.addEventListener('vrm:agir-envoye', f);"],
+  ['M32', 'src/automatisations/ReglagesReponses.jsx', 'const plancherC = plancherDe(fiche || {}, regleGeneraleApp(), article.prix);', 'const plancherC = fiche ? plancherDe(fiche, regleGeneraleApp(), article.prix) : Math.round(Number(article.prix) * 75);'],
+  ['M35', P, 'a && a.prixC && !tx && lienVinted ? <a', 'false ? <a'],
+  ['M37', 'src/i18n/langues/en/rangement.js', '"iaNav.rep.b": "Suggest"', '"iaNav.rep.b": "✦ Suggest"'],
+  ['M41', P, 'iaEnLigne: null })))()', 'iaEnLigne: entetes ? await iaEnLigneDe(entetes) : null })))()'],
+  ['M42', 'src/reponseAcheteurApp.js', 'if (!fetcher && g && g.cle === cle && Date.now() - g.at < ETAT_IA_MS) return g.promesse;', ''],
   ['M9', IC, ": a.couleurs ? [a.couleurs] : [];", ": a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS);"],
 ];
 (async () => {

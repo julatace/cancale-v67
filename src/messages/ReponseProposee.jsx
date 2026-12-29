@@ -36,6 +36,17 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
   //    bouton qui ne ferait rien ; la raison est dite une fois, par le champ (`decrit`).
   const vRep = agirMaintenant('vinted', uid, 'repondre', 'file');
   const utilise = React.useRef(null);
+  const entreesRef = React.useRef(null);
+  const [iaEnLigneDispo, setIaEnLigneDispo] = React.useState(false);
+  const [redaction, setRedaction] = React.useState(false);
+  // SON toucher « Rédiger avec l'IA » : la même proposition, écrite par l'IA en ligne de l'abonné (mêmes contrôles, même montant).
+  const redigerEnLigne = async () => {
+    const e = entreesRef.current; if (!e || !entetes || redaction) return;
+    setRedaction(true);
+    let r = null; try { const x = await iaEnLigneDe(entetes); r = x && x.actif ? await proposerReponse(Object.assign({}, e.args, { iaEnLigne: x })) : null; } catch (_) { r = null; }
+    if (entreesRef.current === e && r) setRes(r);
+    setRedaction(false);
+  };
   const suivreCourse = () => suivreOffrePuisMessage(cleCourse, (e, r) => { setOffreEtape(e); setOffreRaison(r || ''); });
   React.useEffect(() => {
     let vif = true; setRes(undefined); setCache(false); setOffreEtape(''); utilise.current = null;
@@ -43,10 +54,14 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
     let bleam = null; try { bleam = load('vinted_bleam', null); } catch (_) {}
     let mem = null; try { mem = owner ? iamNormalise(load(IAM_CLE, null), owner, Date.now()) : null; } catch (_) {}
     const R = raReglage(Object.assign({}, bleamDe(bleam, uid).repondreAcheteurs || {}, { actif: true }));
-    // (revue du 22 déc.) le moteur : Chrome prêt, sinon l'IA en ligne de l'abonné, sinon les règles (src/reponseAcheteurApp.js).
-    (entetes ? iaEnLigneDe(entetes) : Promise.resolve(null))
-      .then(async (iaEnLigne) => proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, vendue, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), langueDetectee: R.langueAcheteur ? await langueDetecteeDe(der.texte) : null, memoire: mem, owner, ia, iaEnLigne }))
+    // (revue du 22 déc.) le moteur : Chrome prêt, sinon les règles (src/reponseAcheteurApp.js). (29 déc., revue messages n° 41)
+    //    OUVRIR une conversation n'envoie RIEN à l'IA en ligne (ni le fil de l'acheteur, ni un crédit) : elle ne part que sur SON
+    //    toucher « Rédiger avec l'IA » (`redigerEnLigne`). Le simple état (a-t-il l'IA en ligne ?) est lu une fois par écran.
+    entreesRef.current = { cleFil, args: { mode: 'manuel', conv, messages, article, pseudo, enLigne, vendue, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), memoire: mem, owner, ia } };
+    setIaEnLigneDispo(false); setRedaction(false);
+    (async () => proposerReponse(Object.assign({}, entreesRef.current.args, { langueDetectee: R.langueAcheteur ? await langueDetecteeDe(der.texte) : null, iaEnLigne: null })))()
       .then((r) => { if (vif) setRes(r); }, () => { if (vif) setRes(null); });
+    if (entetes) iaEnLigneDe(entetes).then((x) => { if (vif) setIaEnLigneDispo(!!(x && x.actif)); }, () => {});
     return () => { vif = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleFil]);
@@ -54,7 +69,7 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
   // (29 déc., revue messages n° 27) une course « ok » récente est RESTAURÉE aussi (bouton remplacé par son état) : revenir sur la
   //    conversation avant que le fil relu montre le message ne rallume jamais « Envoyer avec l'offre ».
   React.useEffect(() => { const c = etatOffrePuisMessage(cleCourse); if (!c) return undefined; if (c.etat === 'ok' && !(Date.now() - (Number(c.at) || 0) < BLOQUE_OK_MS)) return undefined; setOffreEtape(c.etat); setOffreRaison(c.raison); return suivreCourse(); }, [cleFil, cleCourse]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // APPRENDRE de ce qui part après « Utiliser » : l'envoi réel (l'évènement du champ de réponse), pas un brouillon.
+  // APPRENDRE de ce qui part après « Utiliser » : l'envoi RELU fait (l'évènement du champ de réponse), pas un brouillon ni un dépôt.
   React.useEffect(() => {
     const f = (e) => {
       const d = e && e.detail; const u = utilise.current;
@@ -64,8 +79,9 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
       if (n) save(IAM_CLE, n);
       utilise.current = null;
     };
-    window.addEventListener('vrm:agir-envoye', f);
-    return () => window.removeEventListener('vrm:agir-envoye', f);
+    // (29 déc., revue messages n° 31) relue « faite » sur Vinted (src/agir/Agir.jsx), jamais au simple dépôt.
+    window.addEventListener('vrm:agir-reponse-faite', f);
+    return () => window.removeEventListener('vrm:agir-reponse-faite', f);
   }, [conv, owner, save, load]);
   // (29 déc., revue messages n° 0) <ra-role-regle> : pas su si la conversation est SA vente ⇒ aucune réponse, et c'est DIT.
   if (role === 'pas_su' && der && der.deMoi === false) return (
@@ -124,6 +140,7 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
           {gesteOffre ? <Bouton variante="teinte" taille="compact" disabled={!vOffre.ok} onClick={async () => { if (!vOffre.ok) return; await gesteOffre.faire(); }}
             attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret', ...(!vOffre.ok && decrit ? { 'aria-describedby': decrit } : {}) }}>{tr(gesteOffre.cle, { m: raEuros(a.prixC) })}</Bouton> : null}
           {a && a.prixC && !tx && lienVinted ? <a className="sb-lien" href={lienVinted} target="_blank" rel="noreferrer" data-rac-prop-ouvrir="">{tr('rac.prop.ouvrirVinted')}</a> : null}
+          {iaEnLigneDispo && res.source !== 'ia' ? <Bouton variante="texte" taille="compact" disabled={redaction} onClick={redigerEnLigne} attrs={{ 'data-rac-prop-ia-en-ligne': redaction ? 'en-cours' : '' }}>{tr(redaction ? 'rac.prop.lecture' : 'rac.prop.iaEnLigne')}</Bouton> : null}
           <Bouton variante="texte" taille="compact" onClick={refuser} attrs={{ 'data-rac-prop-non': '' }}>{tr('rac.essai.pasCa')}</Bouton>
         </span>
       ) : null}
@@ -132,6 +149,7 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
       <Pourquoi attrs={{ 'data-rac-prop-pourquoi': '' }}>
         <p>{res.source === 'ia' ? tr('rac.src.ia') : res.source === 'modele' ? tr('rac.src.modele') : tr('rac.prop.rien')}</p>
         <p>{tr('rac.prop.pq')}</p>
+        {iaEnLigneDispo ? <p>{tr('rac.prop.pqEnLigne')}</p> : null}
       </Pourquoi>
     </div>
   );
