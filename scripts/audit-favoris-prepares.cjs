@@ -94,7 +94,9 @@ if (process.argv.includes('--mutations')) {
 
   // ── Les règles du fond, une à une (le vrai background.js) ──
   const UID = '111', iso = () => new Date().toISOString();
-  const monter = () => { const depots = []; const f = faireFond({ src: path.join(R, 'vinted-sync-extension', 'background.js'), lignes: { main: { capturedAt: iso() }, vrm_reglages_auto: { v: 1, cles: {} }, [`harvest_${UID}_listings`]: { capturedAt: iso(), payload: { items: [{ id: 7001, title: 'Blazer banc', brand_title: 'Banc', size_title: '36', status: 'Bon état', price: { amount: '49' } }] } } }, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', login: 'banc' }], onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], vinted: () => ({ status: 404, body: {} }) });
+  // 29 déc. (Julien, son choix : « Messages écrits par VRM ») : rien choisi ⇒ les trente textes écrits par VRM servent, sans IA. Ce banc
+  //   juge le texte de l'IA de Chrome : la ligne du lot la nomme CHOISIE (`ia: 'chrome'`, aucun lot rangé ⇒ l'IA écrit pour l'article).
+  const monter = () => { const depots = []; const f = faireFond({ src: path.join(R, 'vinted-sync-extension', 'background.js'), lignes: { main: { capturedAt: iso() }, vrm_reglages_auto: { v: 1, cles: {} }, [`vrm_favoris_lot_${UID}`]: { v: 1, ia: 'chrome' }, [`harvest_${UID}_listings`]: { capturedAt: iso(), payload: { items: [{ id: 7001, title: 'Blazer banc', brand_title: 'Banc', size_title: '36', status: 'Bon état', price: { amount: '49' } }] } } }, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', login: 'banc' }], onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], vinted: () => ({ status: 404, body: {} }) });
     f.ctx.iaDansOffre = async () => 'oui'; f.ctx.raAppelEnLigne = async (c) => { if (c.action === 'journal') { depots.push(JSON.parse(JSON.stringify(c))); return { ok: true }; } return null; }; f.ctx.fiaMoteurEnLigne = async () => null; return Object.assign(f, { depots }); };
   const attendre = () => new Promise((ok) => setTimeout(ok, 30));
   await partie('P2', async () => {

@@ -2944,7 +2944,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
                 <span className="ebv-c-num">{num ? 'N° ' + num : '—'}</span>
                 <span className="ebv-c-acheteur">{(o.buyer && o.buyer.username) || '—'}</span>
                 <span className="ebv-c-date">{quand || '—'}</span>
-                <span className="ebv-c-etat"><span className={'ebv-etiquette is-' + (etat.peutExpedier ? 'geste' : 'calme')}>{libEtat}</span></span>
+                <span className="ebv-c-etat"><span className={'ebv-etiquette is-' + (etat.peutExpedier ? 'geste' : 'calme')} data-ton={!etat.peutExpedier && etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? 'teal' : undefined}>{libEtat}</span></span>
                 <span className="ebv-c-montant">{r.eur == null ? '—' : formaterMontantEbay(r.eur.toFixed(2), 'EUR')}</span>
                 <span className="ebv-c-plus" aria-hidden="true"><Natif.IconeV3 nom="points" taille={16}/></span>
               </button>

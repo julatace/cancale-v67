@@ -212,7 +212,10 @@ const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { c
     dit(L && L.ok && JSON.stringify(rec) === '["501","503"]', 'L1 un membre exclu n’entre dans aucun lot', JSON.stringify(L && { ok: L.ok, rec, r: L.raison }));
     await new Promise((ok) => setTimeout(ok, 50));
     const P = f.lignes['vrm_lots_' + UID];
-    dit(P && Array.isArray(P.lots) && P.lots.length === 1 && P.lots[0].receiver === '501' && P.lots[0].prixC >= P.lots[0].plancherC && P.sansPlancher === 1 && P.lots[0].items.length === 2, 'L2 la ligne de l’app : seulement le lot au prix calculé (≥ somme des planchers) ; le lot sans plancher est compté, pas proposé', JSON.stringify(P));
+    // ⚠️ 29 déc. (Julien, 20 h 44 : « pas de question de prix minimum… c'est 5 % par rapport au prix auquel ça s'affichait ») : le lot d'un
+    //   favori = somme − SON taux, SANS plancher (`lrOffreLot(…, true)`) — remplace « le lot sans plancher est compté, pas proposé » (5.783).
+    //   501 (90 €) et 503 (130 €, aucun plancher) sont proposés tous les deux, à la somme − 10 % au centime ; 502 (exclu) n'y est pas.
+    dit(P && Array.isArray(P.lots) && JSON.stringify(P.lots.map((g) => [g.receiver, g.sommeC, g.prixC, g.items.length]).sort()) === '[["501",9000,8100,2],["503",13000,11700,2]]' && P.sansPlancher === 0, 'L2 la ligne de l’app : chaque lot (membre non exclu) au prix de la somme − SON taux, sans plancher (29 déc.)', JSON.stringify(P));
     f = monterL({ exclusKO: true });
     L = await f.ctx.lotsFavorisDe(UID);
     dit(L && L.ok === false && L.code === 'exclusion', 'L1 liste d’exclusion pas relue ⇒ aucun lot', JSON.stringify(L));

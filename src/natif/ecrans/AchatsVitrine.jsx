@@ -157,7 +157,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     for (const l of lignes || []) {
       const tx = String(l.cle);
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
-      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
+      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? (l.champs.tailleChamp || '') : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
         site: l.site || 'vinted', compte: l.compte || '', compteCle: l.compteCle || '', outil: l.outil || '' });   // (21 déc.) Kops : un achat Vinted, l'outil en marque   // (18 déc.) « kops » / « vtools » pour un achat lu sur l'outil
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });

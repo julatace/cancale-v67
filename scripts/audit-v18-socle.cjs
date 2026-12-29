@@ -246,7 +246,9 @@ async function serveur() {
     { const A = await import(pathToFileURL(path.join(RACINE, 'src', 'favorisAuto.js'))), V = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'favoris-auto.js'))), FF = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'favoris-file.js'))), t = Date.now(), regl = { ...A.AUTO_DEFAUT, actif: true };
       const q = (n, pas) => V.etatAuto(Object.assign(FF.initialiserFile(null), { autoEnvois: Array.from({ length: n }, (_, i) => t - (i + 1) * pas), groupes: { o: { jobs: [], active: false, prochain: 0, auto: { reglages: regl, allumeLe: 1 } } } }), 'o', t);
       const a = q(16, 60000), b = q(31, 40 * 60000); dit(a.etat === 'quota_heure' && a.limite === 15 && Math.abs(a.jusqua - (t - 15 * 60000 + 3600000)) < 1000, 'S0 le serveur rend la limite de l’heure, sa valeur et l’heure où une place se libère', a);
-      dit(b.etat === 'quota_jour' && b.limite === 30 && Math.abs(b.jusqua - (t - 30 * 40 * 60000 + 24 * H)) < 1000, 'S0 et celle des 24 h', b); }
+      // 29 déc. (Julien, carte de question : « Pas de limite du jour ») : plus de limite par 24 h pour les favoris automatiques
+      //   (`limiteJourAuto` = Infinity) ; 31 envois en 24 h, aucun dans la dernière heure ⇒ libre. La limite de l'heure (15) reste, ci-dessus.
+      dit(b.etat === 'libre' && A.limiteJourAuto(regl) === Infinity, 'S0 et plus aucune limite des 24 h (décision du 29 déc.)', b); }
     dit(P.hoteSiteVinted('www.vinted.pt') === 'www.vinted.pt' && R.hoteRefresh('www.vinted.gr') === 'www.vinted.gr', 'S1 les 16 pays de l’extension sont reconnus par le serveur');
     dit(P.hoteSiteVinted('www.vinted.zz') === '' && P.hoteSiteVinted('exemple.test') === '' && P.hoteSiteVinted('') === 'www.vinted.fr', 'S2 un pays inconnu n’est jamais remplacé par vinted.fr');
     let sorti = ''; const f0 = globalThis.fetch; globalThis.fetch = async (u) => { sorti = String(u); throw new Error('banc'); };

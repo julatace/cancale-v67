@@ -63,6 +63,18 @@ if (U) {
   const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
   const vars = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
   const manque = [], diff = [];
+  // 29 déc. : vrm-badge.js porte aussi des dictionnaires LOCAUX (`const MF_MOTS = {…}`) versés dans U.MOTS au chargement
+  //   (`if (!U.MOTS[k]) U.MOTS[k] = MF_MOTS[k]`). Ils sont versés ici de la même façon, et tiennent les mêmes règles L1/L2 :
+  //   une clé n'existe que si son dictionnaire est vraiment versé (la ligne de versement est exigée).
+  {
+    const B = sansCommentaires(lire('vrm-badge.js'));
+    for (const m of B.matchAll(/\n  const ([A-Z0-9]+_MOTS) = (\{[\s\S]*?\n  \});/g)) {
+      const verse = new RegExp(`for \\(const k of Object\\.keys\\(${m[1]}\\)\\) if \\(!U\\.MOTS\\[k\\]\\) U\\.MOTS\\[k\\] = ${m[1]}\\[k\\]`).test(B);
+      if (!verse) continue;
+      let d = null; try { d = vm.runInNewContext('(' + m[2] + ')'); } catch (_) { d = null; }
+      if (d) for (const k of Object.keys(d)) if (!U.MOTS[k]) U.MOTS[k] = d[k];
+    }
+  }
   for (const [k, m] of Object.entries(U.MOTS)) {
     for (const l of LANGUES) if (!m[l] || !String(m[l]).trim()) manque.push(`${k}.${l}`);
     for (const l of LANGUES) if (m[l] && vars(m[l]) !== vars(m.fr)) diff.push(`${k}.${l}`);

@@ -708,3 +708,144 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 @media (prefers-reduced-motion: reduce) {
   .vrm-ebe-partie, .vrm-ebe [data-ebe-corps], .vrm-tache[data-tache-site="ebay"] > :not(header), .vrm-ebe-grille > * { animation: none; }
 }
+
+/* ══ (29 déc., Julien : « trop vibe code, j'aime pas eBay, ça doit être plus beau », « plus beau et en raccord avec VRM ») ══════════
+   LA REFONTE VISUELLE DE L'ESPACE eBAY — Accueil, Commandes (Ventes), Annonces, Chiffres. AUCUNE règle, aucun chiffre, aucune donnée
+   ne change : seulement la hiérarchie, l'alignement, les vignettes, les étiquettes d'état et un mouvement discret.
+   - Jetons seuls (--n-*), l'accent est le teal (« en route »), le vert reste aux hausses ; ni orange, ni violet.
+   - Une rangée = vignette 56 au rayon 10, titre 15/600 sur une ligne, méta 12, montant à droite en chiffres alignés.
+   - Étiquettes d'état pastel franches : encre = geste à faire, teal = en route, gris = calme / fini.
+   - Les choix (parties, états) : un segment unique, l'actif enfoncé avec un trait teal de 2 px ; cibles 44 px.
+   - Mouvement : les 12 premières rangées montent en fondu (décalage 24 ms) ; mouvement réduit = rien.
+   Rangée dans `@layer vrm-ordi` : la PREMIÈRE couche nommée (index.html), son !important gagne sur celui des couches suivantes. */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root body .vrm-ebe { --ebz-r: var(--n-r-carte, 12px); --ebz-ombre: var(--n-ombre-carte); --ebz-trait: var(--n-v3-trait, var(--n-trait)); --ebz-surface: var(--n-v3-surface, var(--n-carte)); }
+
+  /* ── L'enseigne : plus de filigrane géant ni de halo ; une rangée d'identité compacte (logo · compte). ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids-a { min-height: 0 !important; padding: 14px 16px !important; border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids-a .vrm-ids-filigrane, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids-a .vrm-ids-halo { display: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids-a .vrm-ids-corps:empty { display: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids-a .vrm-ids-corps { margin-top: 12px !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids-a .vrm-ids-chiffre { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.02em !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids-a .vrm-ids-tete { max-width: 100% !important; }
+
+  /* ── La grille des parties (accueil) : cases alignées, même hauteur, icône dans une pastille teal douce, chiffre 28/700. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille { gap: 10px !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important;
+    background: var(--ebz-surface) !important; padding: 14px !important; display: grid !important; grid-template-rows: auto 1fr auto !important; align-content: start !important; gap: 6px !important;
+    transition: transform .16s cubic-bezier(.2, .8, .2, 1), border-color .16s ease !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case:active { transform: scale(.98) !important; }
+  @media (hover: hover) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case:hover { border-color: var(--vrm-vif-trait, var(--n-teal-bord)) !important; } }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-ic { width: 32px !important; height: 32px !important; border-radius: 9px !important; background: var(--vrm-vif-fond, var(--n-teal-fond)) !important; color: var(--vrm-vif, var(--n-teal)) !important; display: grid !important; place-items: center !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-n { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-libelle { font: 600 14px/19px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-unite, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-info { font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+
+  /* ── La bande des quatre chiffres (dans une partie) : une carte fine, quatre colonnes séparées par un filet. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case] { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case] + [data-ebe-bande-case] { border-left: 1px solid var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case][aria-pressed="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case][aria-current] { box-shadow: inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
+
+  /* ── La navigation des parties : UN segment, l'actif enfoncé avec un trait teal ; 44 px. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglets { display: flex !important; gap: 2px !important; padding: 3px !important; border-radius: 11px !important; background: var(--n-carte-2) !important; overflow-x: auto !important; scrollbar-width: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet { position: relative !important; flex: 1 0 auto !important; min-height: 44px !important; border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
+    color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 600 14px/18px var(--n-police) !important; justify-content: center !important; transition: background-color .18s ease, color .18s ease !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs), inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
+
+  /* ── Les états des commandes (En cours · Terminées · Annulées · Retours) : même segment, le chiffre au-dessus. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etats] { border-radius: var(--ebz-r) !important; box-shadow: none !important; border: 1px solid var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-pressed="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-checked="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
+
+  /* ── Les listes (Commandes, Annonces, Intéressés) : une carte, des rangées alignées, vignette 56. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important; background: var(--ebz-surface) !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-bloc + .ebv-bloc, html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > * + * { border-top: 1px solid var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne { min-height: 76px !important; transition: background-color .15s ease !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne:not(.ebe-a-ligne) { padding: 10px 14px !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article { gap: 12px !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article > :first-child { flex: none !important; width: 56px !important; height: 56px !important; min-width: 56px !important; border-radius: var(--n-r-vignette, 10px) !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article > :first-child img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-titre { font: 600 15px/20px var(--n-police) !important; -webkit-line-clamp: 2 !important; }
+  @media (min-width: 900px) { html:root:root:root:root:root:root:root body .vrm-ebe .ebv-titre { -webkit-line-clamp: 1 !important; } }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-sous { font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-montant { font: 700 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise { gap: 3px !important; margin-top: 2px !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise i { width: 20px !important; height: 4px !important; border-radius: 2px !important; background: var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise i.is-fait { background: var(--vrm-vif, var(--n-teal)) !important; }
+
+  /* Les étiquettes d'état : pastel franches, rayon 6, 12/600. */
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette { padding: 3px 8px !important; border-radius: 6px !important; font: 600 12px/16px var(--n-police) !important; background: var(--n-gris-fond) !important; color: var(--n-gris) !important; box-shadow: inset 0 0 0 1px var(--n-gris-bord) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette.is-geste { background: var(--n-v3-encre, var(--n-encre)) !important; color: var(--n-v3-surface, var(--n-fond)) !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette[data-ton="teal"] { background: var(--vrm-vif-fond, var(--n-teal-fond)) !important; color: var(--vrm-vif, var(--n-teal)) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait, var(--n-teal-bord)) !important; }
+
+  /* Annonces : une rangée dans LA carte de la liste, jamais une carte dans la carte (le téléphone gardait un cadre par annonce). */
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste :is(.vrm-eb-carte, .ebe-a-ligne, .vrm-eb-tete) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .ebe-a-ligne { padding-top: 12px !important; padding-bottom: 12px !important; padding-left: 14px !important; }
+  @media (max-width: 899px) { html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .ebe-a-ligne { padding-right: 14px !important; } }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste.ebe-a-liste > div { border-width: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste.ebe-a-liste > div + div { border-top: 1px solid var(--ebz-trait) !important; }
+  /* Les sous-choix au téléphone : la partie déborde de 22 px de chaque côté (défilement bord à bord) ; le segment se recale sur la colonne. */
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie.vrm-ebe-partie > .n-v3-pilules.n-v3-pilules { margin-left: 22px !important; margin-right: 22px !important; max-width: calc(100% - 44px) !important; }
+  @media (min-width: 900px) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie.vrm-ebe-partie > .n-v3-pilules.n-v3-pilules { margin-left: 0 !important; margin-right: 0 !important; max-width: 100% !important; } }
+  /* Annonces : le prix aligné sur le titre, « Relier » en touche au contour fin. */
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a { align-items: center !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-relier { margin-right: 14px !important; }
+
+  /* ── Les états vides : une carte calme, le texte centré, jamais un bloc gris nu. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe :is(.vrm-ebe-vide, .vrm-ebay-empty, .ebt-vide) { border: 1px dashed var(--ebz-trait) !important; border-radius: var(--ebz-r) !important; background: transparent !important; box-shadow: none !important;
+    padding: 22px 16px !important; text-align: center !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 400 14px/20px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebt-carte .ebt-vide { border: 0 !important; }
+
+  /* ── Chiffres : les blocs alignés sur le même rayon et la même ombre que le reste. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebc-bloc] { border-radius: var(--ebz-r) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebt-carte { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important; }
+
+  /* ── Les sous-choix (En ligne · Brouillons · Terminées ; Le mois · Par commande ; les mois) : un segment fin, l'actif enfoncé avec le trait
+     teal ; plus de diode posée SUR le premier mot. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules { display: flex !important; gap: 2px !important; width: max-content !important; max-width: 100% !important; padding: 3px !important; margin: 0 0 14px !important;
+    border-radius: 11px !important; background: var(--n-carte-2) !important; overflow-x: auto !important; scrollbar-width: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule { position: relative !important; min-height: 38px !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important;
+    color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 600 13px/18px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule::before { display: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs), inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
+  @media (pointer: coarse) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule { min-height: 44px !important; } }
+
+  /* ── Chiffres · Le mois : le relevé dans UNE carte ; le reçu du mois en chiffre d'affiche, ventes et frais dessous. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 { gap: 18px !important; padding: 18px !important; border-radius: var(--ebz-r) !important; background: var(--ebz-surface) !important; border: 1px solid var(--ebz-trait) !important; box-shadow: var(--ebz-ombre) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 > .n-v3-pilules { margin: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-total, html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-total > b { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-tete .n-v4-lab { font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-barres .is-plein { background: var(--vrm-vif, var(--n-teal)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-trois { padding-top: 14px !important; border-top: 1px solid var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4-ligne { margin: -8px 0 0 !important; }
+
+  /* ── L'alignement à l'ordinateur : la bande, la navigation, les parties et l'accueil sur UNE colonne de 1 040 px. ── */
+  @media (min-width: 900px) {
+    html:root:root:root:root:root:root:root body .vrm-ebe.n-v4-col > :not(.n-feuille):not([role="dialog"]), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-ventes,
+    html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-outils].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-geste].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids,
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi, html:root:root:root:root:root:root:root body .vrm-ebe .ebr, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-neuf { max-width: 1040px !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] { max-width: 1040px !important; margin-inline: 0 !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe.n-v4-col .vrm-ebe-partie { margin: 0 0 28px !important; max-width: 1040px !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie :is(.vrm-ebay-sales, .vrm-ebay-annonces, .vrm-ebay-panneau) { padding-left: 0 !important; padding-right: 0 !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .ebv-liste { max-width: none !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-nav { max-width: 1040px !important; margin: 16px 0 18px !important; display: flex !important; align-items: center !important; gap: 12px !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglets { flex: 0 1 auto !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet { padding: 0 18px !important; }
+  }
+
+  /* ── Le mouvement : les 12 premières rangées montent en fondu ; rien au-delà (1 000 annonces ne rament pas). ── */
+  @media (prefers-reduced-motion: no-preference) {
+    html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(-n+13), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > * { animation: ebz-monte .32s cubic-bezier(.2, .8, .2, 1) both !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(2), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(2) { animation-delay: 24ms !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(3), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(3) { animation-delay: 48ms !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(4), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(4) { animation-delay: 72ms !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(5), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(5) { animation-delay: 96ms !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(n+6):nth-child(-n+13), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(n+6) { animation-delay: 120ms !important; }
+    @media (hover: hover) { html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne:hover { background: color-mix(in srgb, var(--vrm-vif, var(--n-teal)) 5%, transparent) !important; } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet, html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne { transition: none !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case:active { transform: none !important; }
+  }
+}
+@keyframes ebz-monte { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

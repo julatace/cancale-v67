@@ -25,9 +25,9 @@ const EXT = process.env.AUDIT_EXT || path.dirname(BG);
 const MUTATIONS = [
   ['N2 registre « déjà dit » ignoré', 'background.js', 'if (m[cle]) return true;', 'if (false) return true;'],
   ['N1 offre refusée par la garde remise « prévue »', 'background.js', "if (rc && rc.code === 'garde-prix') {", 'if (false) {'],
-  ['N3 notification de l’agent sans le compte', 'background.js', "title: tFond('ag_titre', { qui: qui || 'Vinted' }, l)", "title: tFond('ag_titre', { qui: 'Vinted' }, l)"],
+  ['N3 notification de l’agent sans le compte', 'background.js', "title: tFond(titre, { qui: qui || 'Vinted' }, l)", "title: tFond(titre, { qui: 'Vinted' }, l)"],
   ['N3 langue du navigateur ignorée', 'background.js', 'const m = NOTIF_FOND[cle]; const lg = l || langueFond();', "const m = NOTIF_FOND[cle]; const lg = 'fr';"],
-  ['N4 clic sans effet', 'background.js', "if (/^vrm-(garde|agent)-/.test(s)) {", 'if (false) {'],
+  ['N4 clic sans effet', 'background.js', "if (/^vrm-(?:(garde|agent|ra)-|sansmini$)/.test(s)) {", 'if (false) {'],
   ['N5 nombres en fr-FR', 'vrm-badge.js', "return Number(n).toLocaleString(LOC_CAPTE[l] || 'fr-FR');", "return Number(n).toLocaleString('fr-FR');"],
   ['N5 titre en dur', 'vrm-badge.js', "const titre = TU(l.relie ? 'cp_t_relie'", "const titre = (l.relie ? 'Compte relié'"],
 ];
@@ -130,11 +130,16 @@ const notifsGarde = (f) => (f.j.notifs || []).filter((n) => /^vrm-garde-/.test(n
   console.log('N4. Un toucher sur la notification');
   await essai('N4', async () => {
     for (const id of ['vrm-garde-vinted-4455667788', 'vrm-agent-111']) {
-      const f = fond('fr');
+      // ⚠️ 29 déc. (Julien : « quand je mets l'extension, ça ouvre directement une nouvelle page Vinted… enlève ça ») : le panneau
+      //   s'ouvre SUR PLACE dans un onglet du site ouvert qui répond (message `panneauConnexion`) ; jamais un onglet créé ni rechargé.
+      const f = fond('fr'), msgs = [];
+      f.ctx.chrome.tabs.query = async () => [{ id: 7, url: 'https://www.vinted.fr/catalog', status: 'complete', active: false, windowId: 1 }];
+      f.ctx.chrome.tabs.get = async (t) => ({ id: t, url: 'https://www.vinted.fr/catalog', status: 'complete', windowId: 1 });
+      f.ctx.chrome.tabs.sendMessage = (t, m, cb) => { msgs.push({ t, a: m && m.action }); if (typeof cb === 'function') cb({ ok: true }); };
       f.j.clicNotif(id);
       await new Promise((r) => setTimeout(r, 2800));
       const vers = [...(f.j.navigations || []).map((x) => x.url), ...(f.j.ongletsCrees || []).map((x) => x.url)];
-      dit(vers.some((u) => /\?vrm=panneau/.test(u)), `N4 ${id.replace(/-\d+$/, '')} ⇒ le panneau s’ouvre`, JSON.stringify(vers));
+      dit(!vers.length && msgs.some((x) => x.t === 7 && x.a === 'panneauConnexion'), `N4 ${id.replace(/-\d+$/, '')} ⇒ le panneau s’ouvre sur place (aucun onglet créé ni rechargé)`, JSON.stringify({ vers, msgs }));
     }
   });
 
