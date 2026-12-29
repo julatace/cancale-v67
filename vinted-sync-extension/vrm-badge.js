@@ -10209,7 +10209,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function srvDuree(ms) { const s0 = Math.max(0, Math.round(Number(ms) / 1000)); if (!Number.isFinite(s0)) return '—'; return s0 < 60 ? TU('os_s', { s: s0 }) : (s0 % 60 ? TU('os_ms', { m: Math.floor(s0 / 60), s: s0 % 60 }) : TU('os_m', { m: Math.floor(s0 / 60) })); }
   function serveurHtml() {
     lireServeur(false);
-    if (!srvMinuteur) srvMinuteur = setInterval(() => { if (document.querySelector('[data-serveur-panneau]')) { const el = document.querySelector('[data-os-prochain]'); const t = Number(el && el.getAttribute('data-os-t')); if (el && t) el.textContent = TU('os_prochain', { dans: srvDuree(t - Date.now()) }); } }, 1000);
+    if (!srvMinuteur) srvMinuteur = setInterval(() => { if (!ombre.querySelector('[data-serveur-panneau]')) { clearInterval(srvMinuteur); srvMinuteur = null; return; } const el = ombre.querySelector('[data-os-prochain]'); const t = Number(el && el.getAttribute('data-os-t')); if (el && t) el.textContent = TU('os_prochain', { dans: srvDuree(t - Date.now()) }); }, 1000);
     const v = srvVue, s0 = v && v.serveur ? v.serveur : null, on = !!(s0 && s0.on);
     const code = s0 ? (s0.deconnecte ? 'deconnecte' : s0.captcha ? 'captcha' : s0.pause ? 'pause' : s0.prudence ? 'prudence' : s0.budget ? 'budget' : s0.boite ? 'boite' : 'pret') : '';
     const etat = !v ? `<p class="note5" role="status">${esc(TU('os_lecture'))}</p>`
@@ -11005,7 +11005,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const o = offreE(), pro = !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && toutPlan(o.plan))));
     const offresL = Array.isArray(l.offres) ? l.offres : null, msgs = l.messages && Array.isArray(l.messages.liste) ? l.messages.liste : null;
     const gs = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some(lectureLue9) ? achatsV.groupes : null;
-    const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = gs && achatsV.retraits && Array.isArray(achatsV.retraits.liste) ? achatsV.retraits.liste.map((c) => ({ relais: c.point })) : tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
+    const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = gs && achatsV.retraits && Array.isArray(achatsV.retraits.liste) ? achatsV.retraits.liste.filter((c) => !c.peutEtre).map((c) => ({ relais: c.point })) : tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
     const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}${premiersPasHtml()}${lundiHtml6(e)}`;
     const suite = `${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}${refusAccueil9(capte)}${barre9(e)}${pro || (o && o.etat === 'lu' && o.plan === 'extension') ? '' : offreAccueilHtml()}`;
@@ -11428,7 +11428,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }, true);
   // L'argent de l'onglet, en UNE ligne, seulement quand un prix est connu (jamais « — » dans une case).
   function argentAc11(on, gs, colis) {
-    const l = on === 'retirer' ? colis : ['route', 'confirmer', 'retours'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
+    const l = on === 'retirer' ? colis.filter((x) => !x.peutEtre) : ['route', 'confirmer', 'retours'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
     const c = l.filter((x) => Number(x.prix) > 0); if (!c.length) return '';
     return `<p class="aa11-e" data-ac11-argent><b>${esc(eur9(c.reduce((s, x) => s + Number(x.prix), 0)))}</b> ${esc(c.length < l.length ? TU('pg9_prix_connus', { n: c.length, m: l.length }) : TU('ac11_paye'))}</p>`;
   }
