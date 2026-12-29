@@ -13,6 +13,8 @@ import { Feuille, Groupe, Rangee, Vignette, Segmente, Bouton, Pourquoi } from '.
 import { composer, offreReglee, cadenceAffichee, dureeEnvoi, FC_MAX } from './centre.js';
 import { erreurVariablesFavori, personnaliserMessageFavori } from '../favorisMessage.js';
 import { erreurMessageAuto } from '../messageSur.js';
+import { risqueDit } from './risqueDit.js';
+import { raisonPorte } from './pilote.js';
 
 const euros = (n) => (n == null ? '—' : `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €`);
 const TAUX = [5, 10, 15, 20];
@@ -47,16 +49,17 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
     if (!peut) return;
     setEnvoi('envoi');
     const r = await onEnvoyer({ ids: c.partent, ...(mode === 'texte' ? { texte: texte.trim() } : {}), ...(taux != null ? { taux } : {}) });
-    if (r && r.ok) onFermer(); else setEnvoi({ refus: (r && r.raison) || 'base' });
+    if (r && r.ok) onFermer(); else setEnvoi({ refus: (r && r.raison) || 'base', verdict: (r && r.verdict) || null });
   };
   const optionsOffre = [{ cle: 'reglage', libelle: reglees ? (reglees.mode === 'pct' ? tr('fc.e.offreReglagePct', { p: reglees.valeur }) : tr('fc.e.offreReglage')) : tr('fc.e.sansOffre'), attrs: { 'data-fc-offre': 'reglage' } },
     ...TAUX.map((t) => ({ cle: String(t), libelle: `−${t} %`, attrs: { 'data-fc-offre': String(t) } }))];
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fc.e.titre', { n: choisis.length })} detente="pleine" attrs={{ 'data-fc-feuille-ecrire': String(choisis.length) }}
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fc.e.titreSans')} detente="pleine" attrs={{ 'data-fc-feuille-ecrire': String(choisis.length) }}
       pied={<div className="vfc-e-pied">
-        <Bouton variante="plein" large icone={<Icon name="send" size={18}/>} indisponible={!peut} chargement={envoi === 'envoi'} raison={porte ? tr('fp.raison.' + porte) : !n ? tr('fc.e.personne') : fauteTexte ? tr('fc.e.faute.' + fauteTexte) : ''}
+        <Bouton variante="plein" large icone={<Icon name="send" size={18}/>} indisponible={!peut} chargement={envoi === 'envoi'} raison={porte ? tr('fp.raison.' + porte) : !n ? tr('fc.e.personne') : fauteTexte ? (fauteTexte === 'risque' ? risqueDit(texte) : tr('fc.e.faute.' + fauteTexte)) : ''}
           onClick={envoyer} attrs={{ 'data-fc-envoyer': String(n), 'data-fp-permis': peut ? 'oui' : 'non' }}>{tr('fc.e.envoyerN', { n })}</Bouton>
-        {envoi && envoi.refus ? <p className="vfc-e-refus" role="alert" data-fc-refus={envoi.refus}>{tr('fc.e.refus')}</p> : null}
+        {/* (29 déc., revue messages) la VRAIE raison du refus (la porte relue au geste) ; « Réessaie » seulement quand c'est la base */}
+        {envoi && envoi.refus ? <p className="vfc-e-refus" role="alert" data-fc-refus={envoi.refus}>{envoi.verdict ? tr('fc.e.refusPorte', { r: tr('fp.raison.' + raisonPorte(envoi.verdict)) }) : tr('fc.e.refus')}</p> : null}
       </div>}>
       <div className="vfc-e" data-fc-e-corps="">
         <Groupe titre={tr('fc.e.a')}>
@@ -74,7 +77,7 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
               <div className="vfc-e-vars" role="group" aria-label={tr('fpm.inserer')}>
                 {VARS.map((v) => <button key={v} type="button" className="sb-touche vfc-e-var" data-fc-var={v} onClick={() => inserer(v)}>{tr('fpm.v.' + v)}</button>)}
               </div>
-              {fauteTexte && texte ? <p className="vfc-e-faute" data-fc-faute={fauteTexte}>{tr('fc.e.faute.' + fauteTexte)}</p> : null}
+              {fauteTexte && texte ? <p className="vfc-e-faute" data-fc-faute={fauteTexte}>{fauteTexte === 'risque' ? risqueDit(texte) : tr('fc.e.faute.' + fauteTexte)}</p> : null}
               {apercu ? <p className="vfc-e-apercu" data-fc-apercu=""><b>{tr('fc.e.apercu')}</b> {apercu}</p> : null}
             </div>
           )}

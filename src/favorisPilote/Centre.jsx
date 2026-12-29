@@ -244,7 +244,7 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
   const filtresNoeud = <Filtres f={f} poser={poser} comptesNoeud={comptesNoeud} compte={compte} articles={tousArticles.filter((a) => a.site === 'vinted')} Icon={Icon}/>;
   const barreSel = nChoisis ? (
     <div className="vfc-barre-sel" data-fc-barre-sel={String(nChoisis)}>
-      <span className="vfc-barre-texte">{tr('fc.sel.n', { n: nChoisis, max: FC_MAX })}</span>
+      <span className="vfc-barre-texte">{tr('fc.sel.plein', { n: FC_MAX })}</span>{/* (29 déc., revue messages) le nombre choisi : dans « Écrire à N », une fois */}
       <Bouton variante="plein" ajuste icone={<Icon name="send" size={18}/>} indisponible={!!porte} raison={porte ? tr('fp.raison.' + porte) : ''} onClick={onEcrire} attrs={{ 'data-fc-ecrire': String(nChoisis), 'data-fp-geste': 'envoyer', 'data-fp-permis': porte ? 'non' : 'oui' }}>
         {tr('fc.ecrireN', { n: nChoisis })}
       </Bouton>
