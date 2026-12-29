@@ -37,7 +37,8 @@ export const RETRAIT_AGE_MAX_MS = 72 * 3600000;
 export const RETRAIT_FUTUR_TOLERE_MS = 10 * 60000;
 const str = (v) => String(v == null ? '' : v);
 const msDe = (v) => { if (typeof v === 'number') return Number.isFinite(v) ? v : null; const t = Date.parse(str(v)); return Number.isFinite(t) ? t : null; };
-const suiviPropre = (s) => { const k = normaliserSuivi(str(s)); return /^[A-Z0-9]{6,40}$/.test(k) ? k : ''; };
+// Un n° de suivi porte au moins un chiffre : un mot (un titre, « Veste en jean ») n'est jamais une identité.
+const suiviPropre = (s) => { const k = normaliserSuivi(str(s)); return /^(?=[A-Z]*\d)[A-Z0-9]{6,40}$/.test(k) ? k : ''; };
 const txPropre = (t) => (/^\d{3,20}$/.test(str(t).trim()) ? str(t).trim() : '');
 
 // Les clés d'identité d'un colis retiré. `voir` : celles qui le font taire ; `ecrire` : celles qu'il pose.
