@@ -1,0 +1,23 @@
+// (29 déc., revue eBay · Annonces) les textes des correctifs de l'écran Annonces eBay — it.
+export default {
+  "eimp.pasSu.planchers": "i tuoi prezzi minimi",
+  "rea.plancherPasLu": "Prezzo minimo non ancora letto: non parte nulla. Riprova tra un attimo.",
+  "rea.montantPasSu": "Importo già in vendita: non noto.",
+  "rea.montantEcartees": { one: "{n} annuncio senza prezzo leggibile o in un'altra valuta: non contato.", other: "{n} annunci senza prezzo leggibile o in un'altra valuta: non contati." },
+  "rea.refus.offre": "eBay ha rifiutato l'offerta: ricontrolla l'annuncio su eBay, poi riprova.",
+  "rea.refus.action": "eBay ha rifiutato: ricontrolla l'annuncio su eBay, poi riprova.",
+  "rea.refus.lot": "eBay ha rifiutato l'annuncio: apri la bozza, correggi, poi «Verifica».",
+  "rea.refus.remise": "eBay ha rifiutato la rimessa in vendita: ricontrolla l'annuncio su eBay, correggi il prezzo se serve, poi riprova.",
+  "rea.refus.deplacer": "eBay ha rifiutato il nuovo orario: rileggi i programmati, poi riprova.",
+  "rea.promo.coupureApercu": "eBay non ha risposto: non è stato impostato nulla. Riprova.",
+  "rea.promo.incertain": "eBay non ha risposto: rileggi le promozioni prima di riprovare.",
+  "rea.promo.refus": "eBay ha rifiutato la promozione: cambia lo sconto o gli annunci, poi riprova.",
+  "rea.promo.refusRetrait": "eBay ha rifiutato di togliere la promozione: rileggi le promozioni, poi riprova.",
+  "rea.regle.court": "Sopra questo importo, eBay accetta da solo.",
+  "rea.plan.court": "eBay li pubblica ai tuoi orari.",
+  "rea.offre.court": "Inviata agli osservatori, valida 48 h.",
+  "rea.relier.court": "Quale articolo c'è in questo annuncio?",
+  "rea.publie.relie": "Collegato all'articolo {sku}.",
+  "rea.var.pasRange": "VRM non ha potuto salvare l'invio: non è partito nulla. Riprova.",
+  "rea.var.publieeNonRangee": "Online su eBay ({id}), ma VRM non ha potuto aggiornare le bozze: non ripubblicarle, rileggi eBay.",
+};

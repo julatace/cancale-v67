@@ -14,7 +14,9 @@ const eur = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.
 
 //   brouillons : les brouillons cochés ; itemDe : itemDeBrouillon ; appel(corps) ⇒ { code, j } ;
 //   corpsCompte(ref) ⇒ { compte… } ; confirmer(opts) ⇒ bool ; uuid() ⇒ 32 hex ; surFini(j, ids).
-export function FeuilleVariantesEbay({ brouillons = [], itemDe, onFermer, appel, corpsCompte = () => ({}), confirmer, uuid, surFini = null }) {
+// (29 déc., revue) `rangerUuid(ids, neuf)` ⇒ { ok, uuid } : l'identifiant d'envoi RANGÉ dans les brouillons AVANT l'envoi (celui déjà rangé
+// gagne) — une feuille rouverte après une coupure renvoie le MÊME, jamais une seconde annonce ; pas rangé ⇒ rien ne part.
+export function FeuilleVariantesEbay({ brouillons = [], itemDe, onFermer, appel, corpsCompte = () => ({}), confirmer, uuid, surFini = null, rangerUuid = null }) {
   const [nomVoulu, setNomVoulu] = React.useState('');
   const [verif, setVerif] = React.useState(null);     // null · { etat:'en-cours'|'ok'|'refus', frais, texte }
   const [issue, setIssue] = React.useState(null);     // null · { etat:'en-cours'|'fait'|'refus'|'incertain', texte, url }
@@ -38,7 +40,13 @@ export function FeuilleVariantesEbay({ brouillons = [], itemDe, onFermer, appel,
     const desc = p.lignes.map((l) => tr('ebvar.ligne', { n: l.numero, valeur: l.valeur, prix: eur(l.prix) })).join('\n') + '\n' + tr('ebvar.confDesc');
     const ok = await confirmer({ title: tr('ebvar.confTitre', { n: p.lignes.length }), desc, ok: tr('ebvar.confOk'), cancel: tr('ebvar.annuler') });
     if (!ok) return;
-    if (!uuidEnvoi.current) uuidEnvoi.current = uuid();   // gardé : un second essai après une coupure ne double rien
+    if (!uuidEnvoi.current) {   // gardé : un second essai après une coupure ne double rien
+      if (rangerUuid) {
+        const w = await rangerUuid(p.lignes.map((l) => l.id), uuid());
+        if (!w || !w.ok || !w.uuid) { setIssue({ etat: 'refus', texte: tr('rea.var.pasRange') }); return; }
+        uuidEnvoi.current = w.uuid;
+      } else uuidEnvoi.current = uuid();
+    }
     setIssue({ etat: 'en-cours' });
     const r = await appel({ action: 'variantespublier', ...corps, uuid: uuidEnvoi.current, confirme: true });
     const j = r && r.j;

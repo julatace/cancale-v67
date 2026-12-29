@@ -1,0 +1,23 @@
+// (29 déc., revue eBay · Annonces) les textes des correctifs de l'écran Annonces eBay — fr.
+export default {
+  "eimp.pasSu.planchers": "tes prix mini",
+  "rea.plancherPasLu": "Prix mini pas encore lu : rien ne part. Réessaie dans un instant.",
+  "rea.montantPasSu": "Montant déjà en vente : pas su.",
+  "rea.montantEcartees": { one: "{n} annonce sans prix lisible ou dans une autre devise : pas comptée.", other: "{n} annonces sans prix lisible ou dans une autre devise : pas comptées." },
+  "rea.refus.offre": "eBay a refusé l’offre : relis l’annonce chez eBay, puis réessaie.",
+  "rea.refus.action": "eBay a refusé : relis l’annonce chez eBay, puis réessaie.",
+  "rea.refus.lot": "eBay a refusé l’annonce : ouvre le brouillon, corrige, puis « Vérifier ».",
+  "rea.refus.remise": "eBay a refusé la remise en vente : relis l’annonce chez eBay, corrige le prix si besoin, puis réessaie.",
+  "rea.refus.deplacer": "eBay a refusé la nouvelle heure : relis tes programmées, puis réessaie.",
+  "rea.promo.coupureApercu": "eBay n’a pas répondu : rien n’a été posé. Réessaie.",
+  "rea.promo.incertain": "eBay n’a pas répondu : relis tes promotions avant de réessayer.",
+  "rea.promo.refus": "eBay a refusé la promotion : change la remise ou les annonces, puis réessaie.",
+  "rea.promo.refusRetrait": "eBay a refusé de retirer la promotion : relis tes promotions, puis réessaie.",
+  "rea.regle.court": "Au-dessus de ce montant, eBay accepte seul.",
+  "rea.plan.court": "eBay les met en ligne à tes heures.",
+  "rea.offre.court": "Envoyée aux observateurs, valable 48 h.",
+  "rea.relier.court": "Quel article est dans cette annonce ?",
+  "rea.publie.relie": "Reliée à l’article {sku}.",
+  "rea.var.pasRange": "VRM n’a pas pu ranger l’envoi : rien n’est parti. Réessaie.",
+  "rea.var.publieeNonRangee": "En ligne sur eBay ({id}), mais VRM n’a pas pu ranger tes brouillons : ne les republie pas, relis eBay.",
+};

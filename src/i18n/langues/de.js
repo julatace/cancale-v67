@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_revue_ebay_annonces from './de/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
 import ecran_propositions101 from './de/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './de/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './de/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -3122,4 +3123,5 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM antwortet nur langsam",
   ...ecran_revue_achats29,
+  ...ecran_revue_ebay_annonces,
 };

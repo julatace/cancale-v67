@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_revue_ebay_annonces from './es/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
 import ecran_propositions101 from './es/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './es/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './es/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -3122,4 +3123,5 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM tarda en responder",
   ...ecran_revue_achats29,
+  ...ecran_revue_ebay_annonces,
 };

@@ -73,7 +73,7 @@ async function controler(mut = null) {
       bN: { id: 'bN', pairId: '', numero: '031', titre: 'autre titre', photos: t14 },
       bAutre: { id: 'bAutre', pairId: '9002', numero: '32', titre: 'Nike Air Max 90 42', etatBrouillon: 'brouillon' },
       bLot: { id: 'bLot', numero: '31', lot: ['31', '32'], etatBrouillon: 'brouillon' },
-      bProg: { id: 'bProg', pairId: '9001', numero: '31', etatBrouillon: 'programme', programme: { itemId: '110000000001' } },
+      bProg: { id: 'bProg', pairId: '9001', numero: '31', etatBrouillon: 'programmee', programme: { itemId: '110000000001' } },
     });
     let it = base(); let ch = B.brouillonsPublies(it, { pairId: '9001', numero: '31', itemId: '123456789012', sku: 'VRM-31', cle });
     dit(ch.sort().join() === 'bA,bN', 'B1 publié : le brouillon de la même annonce ET celui du même N° (« 031 » = « 31 ») sortent', ch.join());
@@ -82,7 +82,7 @@ async function controler(mut = null) {
     it = base(); ch = B.brouillonsPublies(it, { pairId: '9001', numero: '31', itemId: '', cle });
     dit(!ch.length && it.bA.etatBrouillon === 'brouillon', 'B4 sans ItemID (coupure, « peut-être ») : rien ne bouge', ch.join());
     it = base(); ch = B.brouillonsPublies(it, { pairId: '9001', numero: '31', itemId: '123456789012', programmee: true, cle });
-    dit(it.bA.etatBrouillon === 'programme' && it.bA.programme.enLigneMaintenant === false, 'B5 programmée chez eBay : « programme », pas « en ligne »', it.bA.etatBrouillon);
+    dit(it.bA.etatBrouillon === 'programmee' && it.bA.programme.enLigneMaintenant === false, 'B5 programmée chez eBay : « programmee » (la valeur que lisent la liste, le planificateur et le serveur), pas « en ligne »', it.bA.etatBrouillon);
     it = base(); ch = B.brouillonsPublies(it, { pairId: '', numero: '', itemId: '123456789012', cle });
     dit(!ch.length, 'B6 sans identité (ni annonce ni N°) : aucun brouillon pris', ch.join());
     // W — branché, sur la preuve

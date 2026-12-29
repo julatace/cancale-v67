@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_revue_ebay_annonces from './fr/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
 import ecran_propositions101 from './fr/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './fr/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -3127,4 +3128,5 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM a du mal à répondre",
   ...ecran_revue_achats29,
+  ...ecran_revue_ebay_annonces,
 };
