@@ -165,6 +165,16 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     dit(/const qDiffere = useDeferredValue\(q\);/.test(corps) && /tousAchatsLibresDetail\(\{ achats, liens, curTx, q: qDiffere,/.test(corps), 'D36 la recherche de la feuille ne recalcule pas tout à chaque lettre (valeur différée)');
   });
 
+  // ── Une famille de la copie de l'appareil = UNE projection (src/copieLignes.js range la ligne de l'appelant par famille et
+  // version) : deux `select` sous la même famille resservent la ligne réduite de l'un à l'autre (la fiche aux Achats). ──
+  await essaie('DC', async () => {
+    const parFam = new Map();
+    for (const src of [APP, CPT]) for (const m of src.matchAll(/lireDetailsTxn\('([a-z_]+)',[^\n]*?,\s*('[^']*'|[A-Z_]+)\)/g)) {
+      if (!parFam.has(m[1])) parFam.set(m[1], new Set()); parFam.get(m[1]).add(m[2]); }
+    const doubles = [...parFam].filter(([, s]) => s.size > 1).map(([f]) => f);
+    dit(parFam.size >= 3 && !doubles.length, 'DC chaque famille de lireDetailsTxn n’a qu’une projection (jamais une ligne réduite resservie)', doubles);
+  });
+
   console.log(`\n${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
 })();

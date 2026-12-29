@@ -18091,10 +18091,12 @@ async function lireAchatsFiche() {
 // (29 déc., revue vinted-achats n° 1) Le nombre d'articles LU dans la transaction de CET achat (la lecture de l'écran Achats :
 // `items_count`, côté acheteur), en carte `{ tx: nb }` pour `estLot` ; pas de ligne ⇒ `{}` (le titre et les déclarés jugent) ;
 // lecture ratée ⇒ null (« pas su »).
+// ⚠️ SA famille de copie (`txn_lot_fiche`) : la copie de l'appareil (src/copieLignes.js) range la PROJECTION de l'appelant par
+// famille et version — sous `txn_achats` (photo, vendeur, livraison… de l'écran Achats) cette ligne réduite y serait resservie.
 async function nombreArticlesTxFiche(a) {
   const tx = String((a && a.transaction_id) || ''), uid = String((a && (a._uid || (a._acc && a._acc.vinted_user_id))) || '');
   if (!/^\d+$/.test(tx) || !/^\d+$/.test(uid)) return {};
-  const rows = await lireDetailsTxn('txn_achats', [`harvest_${uid}_txn_${tx}`], 'id,side:data->payload->transaction->>user_side,nb:data->payload->transaction->>items_count').catch(() => null);
+  const rows = await lireDetailsTxn('txn_lot_fiche', [`harvest_${uid}_txn_${tx}`], 'id,side:data->payload->transaction->>user_side,nb:data->payload->transaction->>items_count').catch(() => null);
   if (!Array.isArray(rows)) return null;
   const r = rows.find((x) => x && x.side === 'buyer' && x.nb != null);
   return r && Number.isFinite(Number(r.nb)) ? { [tx]: Number(r.nb) } : {};
