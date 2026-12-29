@@ -86,17 +86,17 @@ async function principal() {
     if (process.env.DEBUG) console.log(JSON.stringify({ arrivees: arr.length, envois: env.map((x) => Math.round(x / 60000)), pushes: r.pushes, arrets: r.arrets, dernier: r.dernier }));
     dit(r.store.vrmFavorisCarte && r.store.vrmFavorisCarte.actif === false, 'C1 la carte du matin (lot fini chez VRM, attendait un onglet) est close : elle ne retient plus l’agent', r.store.vrmFavorisCarte);
     dit(r.envois.length > 0 && env[0] < 10 * MIN, 'C1 le premier favori part sans aucun clic, dans les minutes qui suivent', env.slice(0, 3));
-    const attendus = Math.min(arr.length, 30);
+    const attendus = arr.length;   // ⚠️ 29 déc. (Julien, carte de question : « Pas de limite du jour ») : plus de plafond de 30 par 24 h
     dit(r.envois.length === attendus && uniq.size === r.envois.length, `C1 ${attendus} favoris arrivés pendant son absence, ${attendus} messages partis (un par favori, jamais deux fois)`, [arr.length, r.envois.length, uniq.size]);
     let maxH = 0; for (const a of env) maxH = Math.max(maxH, env.filter((b) => b >= a && b < a + H).length);
     dit(maxH === 15, 'C2 la limite de l’heure travaille et tient : 15 messages au plus sur une heure glissante', maxH);
     dit(env.slice(1).every((x, i) => x - env[i] >= r.FA.AUTO_ECART_MS[0]), 'C2 jamais deux messages à moins de 60 s', env.slice(1).map((x, i) => (x - env[i]) / 1000).filter((s) => s < 60));
-    dit(r.envois.length <= 30, 'C2 le plafond du JOUR (30) est tenu', r.envois.length);
+    dit(r.envois.length > 30, 'C2 plus de limite du jour : au-delà de 30, ça continue (29 déc., « Pas de limite du jour »)', r.envois.length);
     const faitFaux = r.pushes.filter((p) => p && /✅|Tout est parti|terminée/.test(p.title + ' ' + p.body) && p.attendent > 0);
     const enFile = r.pushes.filter((p) => p && /en file/.test(p.title) && /limite du jour atteinte/.test(p.body));
     const apres30 = r.pushes.slice(r.pushes.findIndex((p) => /en file/.test(p.title)) + 1);
     dit(faitFaux.length === 0, 'C2 aucune notification « fait » pendant que des favoris attendent leur message', faitFaux);
-    dit(arr.length > 30 && enFile.length === 1 && apres30.length === 0, 'C2 au-delà de 30 : « Favoris : N envoyés · M en file » / « limite du jour atteinte · reprise … », une fois, puis rien d’autre', r.pushes.slice(-3));
+    dit(arr.length > 30 && enFile.length === 0, 'C2 au-delà de 30 : aucune « limite du jour atteinte » (29 déc.)', r.pushes.slice(-3));
   } catch (e) { dit(false, 'C1 exception', e && e.stack); }
 
   console.log('C3. Une carte dont le lot vit encore chez VRM, et aucun onglet Vinted');

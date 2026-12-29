@@ -264,7 +264,8 @@ async function robot() {
       vue: { lot: 'L9', jobs: [{ notificationId: 'a1', itemId: '101', etat: 'envoye', auto: true, lot: 'auto', envoyeLe: T0 }] }, presences: [], uid: '1', maintenant: T0 + MIN });
     const l = (v.lignes || []).find((x) => x.id === 'a1');
     dit(l && l.etat === 'envoye' && l.heure === T0 && (v.lignes || []).filter((x) => x.etat === 'envoye').length === 1, 'R1e un favori écrit par l’agent est « Envoyé » dans l’app (« Écrits » compte ce que dit le robot)', v.lignes); }
-  dit(R.rfSuivante(s, { quoi: 'tour', aVenir: 4, premierA: T0 + 40 * MIN }, T0 + MIN) === s, 'R1d l’heure du premier est posée UNE fois (le robot ne la redit pas à chaque tour)');
+  { const s2 = R.rfSuivante(s, { quoi: 'tour', aVenir: 4, premierA: T0 + 40 * MIN }, T0 + MIN);   // 29 déc. : l'heure suit chaque tour (avant : « maintenant » pour toujours), sans être redite
+    dit(s2 && s2.n === s.n && s2.premier === T0 + 40 * MIN, 'R1d l’heure du premier suit le tour, et le robot ne la redit pas (n inchangé)', s2); }
   dit(R.rfSuivante(s, { quoi: 'tour', aVenir: null }, T0 + MIN) === s, 'R2 un tour « pas su » ne change rien (même série, rien de réécrit)');
   s = R.rfSuivante(s, { quoi: 'envoye', couverts: 1 }, T0 + 5 * MIN);
   s = R.rfSuivante(s, { quoi: 'envoye', couverts: 1 }, T0 + 12 * MIN);

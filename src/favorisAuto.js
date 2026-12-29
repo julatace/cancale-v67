@@ -130,8 +130,11 @@ export function dansPlageAuto(reglages, maintenant) {
 // les 7 premiers jours après CHAQUE allumage, 20 la 2e semaine — une règle que rien ne disait, et qui repartait de zéro à chaque
 // extinction. Mesuré : réglage à 30, 8 messages partis, tout arrêté jusqu'au lendemain. Un compte Vinted NEUF reste ménagé par
 // l'extension (10 → 50 actions par heure, `porteDiscretion`) ; plafond de l'heure, pauses et arrêts inchangés.
+// ⚠️ 29 déc. (Julien, carte de question : « Pas de limite du jour ») : les favoris automatiques n'ont PLUS de limite par 24 h (avant : 30 par
+//    défaut, 50 au plus, jamais choisie). Restent 15 par heure, l'espacement au hasard, et les plafonds de l'extension (SA cadence, SON plafond
+//    du jour dans Paramètres de l'extension). `parJour` reste lu (compatibilité des réglages rangés), il ne limite plus rien.
 export function limiteJourAuto(reglages) {
-  return Number(reglages?.parJour) || 0;
+  return Infinity;
 }
 // Empreinte FNV-1a sur 32 bits, ramenée à [0, 1).
 export function hasardAuto(graine) {

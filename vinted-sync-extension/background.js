@@ -37942,17 +37942,19 @@ function etatFaitFavori(f) {
   return '';
 }
 // <premier-contact-regle> 5.817 (27 déc., Julien : « est-ce que les messages aux favoris sont bien envoyés sur des conversations qui n'ont toujours
-//  pas débuté ? ») — 'oui' · 'non' · 'passu'. AVANT toute écriture d'un message AUTOMATIQUE : aucune conversation avec CETTE personne (son
-//  identifiant, tous articles) dans la boîte rangée, son archive (au-delà des 300 plus récentes) ni les fils lus. Seule exception : celle que CE
+//  pas débuté ? ») — 'oui' · 'non' · 'passu'. AVANT toute écriture d'un message AUTOMATIQUE : aucune conversation avec CETTE personne sur
+//  CET article dans les fils lus (29 déc. : plus « tous articles »). Seule exception : celle que CE
 //  favori a lui-même ouverte (un envoi repris) — son fil, relu, décide. Une lecture ratée ⇒ 'passu' (jamais « personne »).
 async function premierContact(uid, body) {
   const u = String(uid || ''), n = Number(body && body.recipientId); if (!/^\d{1,20}$/.test(u) || !Number.isSafeInteger(n) || n <= 0) return 'passu';
   const rg = await registreFavori(u); if (rg === null) return 'passu';
   const fa = (await faitsFavoris(u).catch(() => null) || {})[String(body.notificationId || '')] || {}, dj = rg[cleRegistreFavori(body.itemId, body.recipientId)] || {};
   if (dj.m) return 'non'; if (dj.o || Number(fa.cree) > 0) return 'oui';
-  const c = encodeURIComponent(JSON.stringify([{ opposite_user: { id: n } }]));
-  const l = await Promise.all([`app_data?id=eq.harvest_${u}_inbox&data->payload->conversations=cs.${c}&select=id`, `app_data?id=eq.harvest_${u}_inbox_archive&data->conversations=cs.${c}&select=id`,
-    `app_data?id=like.harvest_${u}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&select=id&limit=1`].map((q) => sbGet(q).catch(() => null)));
+  // ⚠️ 29 déc. (Julien, carte de question : « Sauter si déjà contacté pour CET article ») : seule une conversation sur CET article avec
+  //    cette personne compte (le fil relu, `transaction.item_id`) ; la boîte et l'archive ne disent pas l'article, elles ne jugent plus.
+  //    La demande de Vinted rend de toute façon la conversation de CET article : déjà écrite ⇒ rien (`conversation_deja_contactee`).
+  const it = Number(body && body.itemId); if (!Number.isSafeInteger(it) || it <= 0) return 'passu';
+  const l = await Promise.all([`app_data?id=like.harvest_${u}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&data->payload->conversation->transaction->>item_id=eq.${it}&select=id&limit=1`].map((q) => sbGet(q).catch(() => null)));
   return l.some((x) => Array.isArray(x) && x.length) ? 'non' : l.every(Array.isArray) ? 'oui' : 'passu';
 }
 // </premier-contact-regle>
@@ -43340,7 +43342,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     rangerAutoFav(st, uid, t.json.vue && t.json.vue.auto, maintenant);
     { const va = t.json.vue && t.json.vue.auto; if (va && !va.pauseAgent) { r.pause = false; if (st.pause && st.pause[uid]) { st.pause = Object.assign({}, st.pause); delete st.pause[uid]; } } else if (va) r.pause = true; }   // « Reprendre » touché dans VRM : ce navigateur le voit
     // 15 déc. (`robotfavoris`) : les nouveaux favoris qui attendent (compté par le SERVEUR, ses règles), puis un arrêt qu'il dit.
-    if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir, premierA: Number.isSafeInteger(t.json.premierA) ? t.json.premierA : 0 });
+    if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir, premierA: Number.isSafeInteger(t.json.premierA) ? t.json.premierA : 0, parHeure: Number((t.json.vue && t.json.vue.auto && t.json.vue.auto.reglages && t.json.vue.auto.reglages.parHeure) || 0) || 0 });   // 29 déc. : SA limite de l'heure, dite quand le lot la dépasse
     { const c = GARDES_APP.rfCodeArret(t.json.etat); if (c && c !== 'eteint') { const jq0 = Number(t.json.jusqua) - (Number(t.json.serveur) || maintenant) + maintenant; await rfNoter(uid, { quoi: 'arret', code: c, jusqua: Number.isFinite(jq0) && jq0 > maintenant ? jq0 : 0, max: Number(t.json.limite) || 0 }); } }
     // 5.459.1 : l'heure que le SERVEUR donne (espacement 20–60 s, plafond de l'heure, pause de 24 h après un frein) devient le
     //    prochain tour de l'agent — il repart seul à l'heure dite, sans attendre le réveil suivant de 2 à 5 min.

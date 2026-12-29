@@ -2914,6 +2914,8 @@
     au_premier: { fr: "Premier message", en: "First message", es: "Primer mensaje", it: "Primo messaggio", de: "Erste Nachricht" },
     au_premier_v: { fr: "{a} à {b} s après le favori", en: "{a}–{b} s after the favourite", es: "{a} a {b} s tras el favorito", it: "{a}–{b} s dopo il preferito", de: "{a}–{b} s nach dem Favoriten" },
     au_plafonds: { fr: "Au plus", en: "At most", es: "Como máximo", it: "Al massimo", de: "Höchstens" },
+    au_par_sans_jour: { fr: "{h} par heure · pas de limite par jour", en: "{h} per hour · no daily limit", es: "{h} por hora · sin límite diario", it: "{h} all’ora · nessun limite giornaliero", de: "{h} pro Stunde · kein Tageslimit" },
+    au_sans_jour: { fr: "Pas de limite", en: "No limit", es: "Sin límite", it: "Nessun limite", de: "Kein Limit" },
     au_par: { fr: "{h} par heure · {j} par jour", en: "{h} per hour · {j} per day", es: "{h} por hora · {j} por día", it: "{h} all’ora · {j} al giorno", de: "{h} pro Stunde · {j} pro Tag" },
     au_horaires: { fr: "Horaires", en: "Hours", es: "Horario", it: "Orari", de: "Uhrzeiten" },
     au_guide: { fr: "Envoyer pas à pas", en: "Send step by step", es: "Enviar paso a paso", it: "Invia passo passo", de: "Schritt für Schritt senden" },

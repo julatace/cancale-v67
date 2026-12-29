@@ -233,13 +233,21 @@ async function scenarios() {
       dit(t3.body.ajoute === false, 'dressing ancien qui dit RÉSERVÉE : toujours écartée (une preuve, même ancienne)', JSON.stringify(t3.body).slice(0, 160)); }
     // 5. Conversation existante avec cette personne (n'importe quel article) : jamais.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
+      // ⚠️ 29 déc. (Julien, carte de question : « Sauter si déjà contacté pour CET article ») : une conversation sur un AUTRE article ne
+      //    retient plus le favori ; une conversation sur CET article (le fil relu) l'écarte.
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]], boite: [{ id: 55, opposite_user: { id: 201 } }] });
+      b.poser(`harvest_${UID}_conv_55`, { payload: { conversation: { id: 55, opposite_user: { id: 201 }, transaction: { item_id: 777 } } } });
       const t = await call('auto');
-      dit(t.body.ajoute === false && (t.body.vue?.auto?.journal || []).some((x) => x.raison === 'conversation_existante'), 'une conversation existe déjà avec cette personne : VRM n’écrit pas', JSON.stringify(t.body).slice(0, 200)); }
+      dit(t.body.ajoute === true, 'une conversation avec cette personne sur un AUTRE article : le message part (29 déc.)', JSON.stringify(t.body).slice(0, 200)); }
+    { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
+      monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]], boite: [{ id: 55, opposite_user: { id: 201 } }] });
+      b.poser(`harvest_${UID}_conv_55`, { payload: { conversation: { id: 55, opposite_user: { id: 201 }, transaction: { item_id: 101 } } } });
+      const t = await call('auto');
+      dit(t.body.ajoute === false && (t.body.vue?.auto?.journal || []).some((x) => x.raison === 'conversation_existante'), 'une conversation existe déjà sur CET article : VRM n’écrit pas', JSON.stringify(t.body).slice(0, 200)); }
     // 6. Lecture ratée : rien.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]] });
-      b.etat.lectureKO = (u) => u.searchParams.get('id') === `eq.harvest_${UID}_inbox` && !u.searchParams.has(`data->payload->conversations`) ? false : /inbox/.test(u.search) && u.searchParams.has('data->payload->conversations');
+      b.etat.lectureKO = (u) => /_conv_/.test(u.searchParams.get('id') || '');   // (29 déc.) la recherche du fil de CET article
       const t = await call('auto');
       dit(t.body.ajoute === false && t.body.etat === 'lecture', 'la recherche de conversation échoue : rien ne part', JSON.stringify(t.body).slice(0, 160)); }
     // 7. Destinataire non prouvé : sauté et journalisé ; il ne bloque pas les autres.
@@ -258,7 +266,7 @@ async function scenarios() {
       horloge += 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 3 * H], ['n7', 201, 107, 61 * MIN]], dressing: [101, 107].map((id) => ({ id })) });
       const t = await call('auto');
-      dit(t.body.ajoute === false && (t.body.vue?.auto?.journal || []).some((x) => x.notificationId === 'n7' && x.raison === 'contacte_30j'), 'même personne, autre article, moins de 30 jours : VRM n’écrit pas', JSON.stringify(t.body).slice(0, 220)); }
+      dit((t.body.vue?.auto?.journal || []).some((x) => x.notificationId === 'n7' && x.raison === 'contacte_30j') === false && t.body.ajoute === true, 'même personne, autre article, moins de 30 jours : le message part (29 déc., « Sauter si déjà contacté pour CET article »)', JSON.stringify(t.body).slice(0, 220)); }
     // 8 bis. Même personne, MÊME article, plus de 30 jours après : toujours jamais
     //        (un seul message par couple, pour toujours — la règle des 30 jours ne
     //        suffit pas à la tenir).
@@ -298,7 +306,7 @@ async function scenarios() {
       pose(10); const t = await call('auto');
       dit(t.body.etat !== 'quota_jour', 'réglé à 30, allumé aujourd’hui, 10 partis : la limite cachée de 10 n’arrête plus rien', JSON.stringify(t.body).slice(0, 160));
       pose(30); const t2 = await call('auto');
-      dit(t2.body.ajoute === false && t2.body.etat === 'quota_jour' && t2.body.vue?.auto, '30 partis en 24 h : arrêt, l’heure de reprise dite', JSON.stringify(t2.body).slice(0, 160)); }
+      dit(t2.body.etat !== 'quota_jour', '30 partis en 24 h : plus d’arrêt du jour (29 déc., Julien : « Pas de limite du jour »)', JSON.stringify(t2.body).slice(0, 160)); }
     // 10 bis. Un refus où rien n'est parti (session expirée) rend sa place ; une réponse perdue, jamais.
     for (const [ecrits, raison, resultat, garde] of [[0, 'vrm_attend', 'refuse', 0], [1, 'vinted_refus', 'refuse', 1], [null, '', 'incertain', 1]]) {
       horloge = T0; const { b, call } = neuf(); await allumer(call, { parHeure: 15, parJour: 30 }); horloge = T0 + 2 * H;
