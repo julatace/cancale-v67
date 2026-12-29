@@ -125,7 +125,8 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
     const recu = typeof x.date === 'string' && Number.isFinite(Date.parse(x.date)) ? Date.parse(x.date) : null;
     // (9 déc., maquette v4 21) `offre` : le prix de l'offre jointe LU dans l'aperçu (« −10 % » à côté du prix), sinon null.
     lignes.push({ id, itemId: str(x.itemId), titre: str(x.titre), pseudo: str(x.pseudo), photo: str(x.photo), prix: Number.isFinite(Number(x.prix)) && x.prix != null ? Number(x.prix) : null,
-      offre: Number(x.offre) > 0 ? Number(x.offre) : null, etat, heure, recu, cochable: etat === 'choisir', relancable: !!(j && etat === 'pas' && x.cochable === true && x.envoi === 'a_envoyer' && !x.deja) });
+      offre: Number(x.offre) > 0 ? Number(x.offre) : null, etat, heure, recu, cochable: etat === 'choisir', aConfirmer: x.aConfirmer === true,   // 29 déc. : « en ligne » pas sûr (dressing de plus de 24 h)
+      relancable: !!(j && etat === 'pas' && x.cochable === true && x.envoi === 'a_envoyer' && !x.deja) });
   }
   // Les favoris du lot que l'aperçu ne montre plus (vendus depuis, liste relue) : leur état reste dit, sans titre inventé.
   for (const j of jobsLot) {

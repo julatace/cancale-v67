@@ -48,7 +48,7 @@ export function sectionsFavoris(lignes, maintenant = Date.now()) {
 // 29 déc. (Julien : pas de message que l'extension envoie seule à un favori de plus de 3 semaines) — « Tout cocher » ne prend que les
 // favoris cochables DATÉS de moins de 3 semaines ; un plus ancien (ou sans date) ne se coche que par SON toucher, rangée par rangée.
 export function cochablesParDefaut(lignes, maintenant = Date.now()) {
-  return (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.cochable === true && favoriAutoPermis(l.recu, maintenant, false));
+  return (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.cochable === true && l.aConfirmer !== true && favoriAutoPermis(l.recu, maintenant, false));   // « en ligne » à confirmer : jamais coché d'office non plus
 }
 // 29 déc. (capture de Julien : le même article répété rangée après rangée) — les favoris rangés PAR ARTICLE (identité : le compte +
 // l'annonce), l'article au favori le plus récent d'abord, ses personnes du plus récent au plus ancien. Une rangée sans annonce lue

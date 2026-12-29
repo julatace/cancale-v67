@@ -83,4 +83,10 @@ export default {
   "mf.run.pq.vinted": "Vinted hat eine Pause verlangt",
   "mf.run.pq.verification": "Vinted verlangt eine Prüfung",
   "mf.run.pq.rythme": "Eine Nachricht nach der anderen, zufällig",
+  "mf.ancien": "Über 3 Wochen",
+  "mf.aConfirmer": "Online? Zu bestätigen",
+  "mf.aConfirmerTous": "Anzeigen vor über 24 Std. gelesen: online zu bestätigen.",
+  "mf.pers1": "1 Person",
+  "mf.persN": "{n} Personen",
+  "mf.ancienPq": "Nicht vorausgewählt: Die Erweiterung schreibt allein nur Favoriten unter 3 Wochen.",
 };

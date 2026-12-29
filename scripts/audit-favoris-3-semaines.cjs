@@ -71,14 +71,16 @@ function etat({ le, auto = true, anciens = false }) {
     dit(Array.isArray(r2) && r2.length === 1 && r2[0].etat === 'envoye' && r2[0].cochable === false, 'app : déjà écrit sur l’autre favori du couple ⇒ « envoyé », pas cochable', JSON.stringify(r2)); }
   // 7. L'extension : la copie de la règle dans background.js (exécutée, comparée).
   { let src = ''; try { src = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/background.js'), 'utf8'); } catch (_) {}
-    const m = /\/\/ <favoris-age-regle>([\s\S]*?)\/\/ <\/favoris-age-regle>/.exec(src);
-    let f = null;
-    if (m) { try { const vm = require('vm'); const ctx = { Intl, Date, Number, Math, String }; vm.createContext(ctx); vm.runInContext(m[1].replace(/export /g, '') + '\n;this.favoriAutoPermis = favoriAutoPermis;', ctx); f = ctx.favoriAutoPermis; } catch (e) { f = null; } }
-    dit(!!f && f(T0 - 22 * J, T0, false) === false && f(T0 - 20 * J, T0, false) === true && f(null, T0, true) === false && f(T0 - 22 * J, T0, true) === true, 'extension : la règle recopiée dans background.js donne les mêmes réponses');
-    dit(/lotsFavorisDe\(uid,\s*\{\s*auto:\s*true/.test(src) && /lotsFavorisDe\(String\(uid\),\s*\{\s*auto:\s*true/.test(src), 'extension : les deux lots AUTOMATIQUES lisent les favoris avec la limite d’âge (lot proposé seul, lot du favori auto)');
-    let ref = ''; try { ref = fs.readFileSync(path.join(RACINE, 'src/favorisAge.js'), 'utf8'); } catch (_) {}
-    const r2 = /\/\/ <favoris-age-regle>([\s\S]*?)\/\/ <\/favoris-age-regle>/.exec(ref);
-    dit(!!m && !!r2 && m[1].replace(/export /g, '').trim() === r2[1].replace(/export /g, '').trim(), 'extension : la copie est identique à src/favorisAge.js (recopie, jamais à la main)'); }
+    // La règle entre dans l'extension par la recopie de l'app (scripts/recopier-gardes-extension.cjs, `GARDES_APP`), jamais à la main.
+    const a0 = src.indexOf('// <gardes-app>'), b0 = src.indexOf('const GARDES_APP = __gardesApp;');
+    let G = null;
+    if (a0 >= 0 && b0 > a0) { try { const vm = require('vm'); const ctx = { Intl, Date, Number, Math, String, Object, Array, JSON, RegExp, Set, Map, Symbol, Error, TypeError, console }; vm.createContext(ctx); vm.runInContext(src.slice(a0, b0) + '\n;this.G = __gardesApp;', ctx); G = ctx.G; } catch (e) { G = null; } }
+    const f = G && G.favoriAutoPermis;
+    dit(typeof f === 'function' && f(T0 - 22 * J, T0, false) === false && f(T0 - 20 * J, T0, false) === true && f(null, T0, true) === false && f(T0 - 22 * J, T0, true) === true, 'extension : la règle recopiée (GARDES_APP.favoriAutoPermis) donne les mêmes réponses');
+    dit(!!G && G.validerAutoFavoris && G.validerAutoFavoris({ anciens: true }).anciens === true, 'extension : le validateur recopié garde le réglage « anciens »');
+    dit(/lotsFavorisDe\(uid,\s*\{\s*auto:\s*true/.test(src) && /lotsFavorisDe\(String\(uid\),\s*\{\s*auto:\s*true/.test(src) && /GARDES_APP\.favoriAutoPermis\(/.test(src), 'extension : les deux lots AUTOMATIQUES lisent les favoris avec la limite d’âge (lot proposé seul, lot du favori auto)');
+    let verif = false; if (!process.env.FAV3_RACINE) { try { cp.execFileSync(process.execPath, [path.join(__dirname, 'recopier-gardes-extension.cjs'), '--verifie'], { stdio: 'pipe' }); verif = true; } catch (_) {} } else verif = true;
+    dit(verif, 'extension : la copie est celle de l’app (recopier-gardes-extension --verifie)'); }
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   if (process.argv.includes('--mutation') && !process.env.FAV3_RACINE) {
     const muts = [
