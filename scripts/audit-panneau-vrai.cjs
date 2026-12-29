@@ -62,7 +62,7 @@ globalThis.VRM_ACCUEIL = undefined; (0, eval)(lire('vrm-ui.js')); (0, eval)(lire
 const A = globalThis.VRM_ACCUEIL;
 // La VRAIE page d'Accueil du panneau (accueilHtml), ses lectures servies ; ce qu'elle demande à côté est vide.
 function accueil(L, { achats = null, chiffres = null, plan = 'extension', jours = 7, deja = {} } = {}) {
-  const src = [bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
+  const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
   const rien = "''", vides = ['restrictionsAccueilHtml', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
   let d = null; const PG = { page: (x) => { d = x.d; return A.page(x); }, CSS_PAGE: '' };
   const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'accJours9', 'dejaImp9', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR'; let calcKo9 = 0; ${vides.map((v) => `const ${v} = () => ${rien};`).join('')}

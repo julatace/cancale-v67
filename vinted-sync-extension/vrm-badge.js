@@ -14,6 +14,10 @@ function vrmVerifVisible(sel) {
   } catch (_) {}
   return null;
 }
+// (28 déc., Julien : « ne mets pas de surbrillance… sur des messages que c'est nous qui avons envoyés ») <dernier-de-moi-regle> Une conversation
+// est À LIRE quand Vinted la dit non lue ET que son dernier message n'est pas PROUVÉ le nôtre (`dernierDeMoi`, posé par le fond depuis le fil
+// rangé — la règle de l'app `conversationALire`). Pas su (`dernierDeMoi` absent) ⇒ le drapeau de Vinted, comme avant.
+function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
 // ════════════════════════════════════════════════════════════════════════════
 //  LA PETITE CARTE VRM, EN BAS À DROITE — sur Vinted, Leboncoin, eBay et
 //  Vestiaire Collective. Une seule, la même partout.
@@ -8519,17 +8523,17 @@ function vrmVerifVisible(sel) {
     if (!['repondre', 'offre', 'nonlu', 'tout'].includes(tcGroupe)) tcGroupe = 'tout';
     if (!triOn && tcGroupe === 'offre') tcGroupe = 'tout';
     const lu = !!(triOn && tcEtat && tcEtat.par), n = lu ? tcEtat.compte || {} : {};
-    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter((x) => x.nonlu).length, offre: offresConvs6() ? offresConvs6().size : lu ? Number(n.offre) || 0 : null, nonlu: m.nonlus != null ? m.nonlus : m.liste.filter((x) => x.nonlu).length, tout: Number(m.total) > m.liste.length ? Number(m.total) : m.liste.length }, plus = { tout: m.totalAuMoins === true ? '+' : '', nonlu: m.nonlusAuMoins ? '+' : '' };
+    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter(vrmALire).length, offre: offresConvs6() ? offresConvs6().size : lu ? Number(n.offre) || 0 : null, nonlu: m.nonlus != null ? m.nonlus : m.liste.filter(vrmALire).length, tout: Number(m.total) > m.liste.length ? Number(m.total) : m.liste.length }, plus = { tout: m.totalAuMoins === true ? '+' : '', nonlu: m.nonlusAuMoins ? '+' : '' };
     const b = (k, lib) => `<button type="button" data-tc-g="${k}" data-msg-f="${k}" aria-pressed="${tcGroupe === k}"><span>${esc(lib)}</span> <b data-n="${nb[k] == null ? '' : nb[k]}">${nb[k] == null ? '—' : nb[k] + (plus[k] || '')}</b></button>`;
     return `<div class="vu-seg seg6 tc6-seg" role="group" aria-label="${esc(TU('tc_groupes'))}" data-tri-conv>${b('tout', TU('tc_tout'))}${b('repondre', TU('tc_g_repondre'))}${triOn ? b('offre', TU('m17_avec_offre')) : ''}${b('nonlu', TU('m17_non_lues'))}</div>`;
   }
   function triFiltrer(vus) {
-    if (tcGroupe === 'nonlu') return vus.filter((x) => x.nonlu).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    if (tcGroupe === 'nonlu') return vus.filter(vrmALire).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
     if (tcGroupe === 'offre') { const oc = offresConvs6(); if (oc) return vus.filter((x) => oc.has(String(x.conv)) || (x.uuid && oc.has(x.uuid))).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)); }
     // 5.814 (Julien, 27 déc. : « ça capte mal les messages ») « Toutes » = la boîte comme sur Vinted : la plus récente d'abord. Les urgentes ne
     //    passent devant que dans « À répondre » ; ailleurs, leur raison reste écrite sur la rangée.
     if (tcGroupe === 'tout') return vus.slice().sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
-    if (!tcEtat || !tcEtat.par) return tcGroupe === 'repondre' ? vus.filter((x) => x.nonlu) : tcGroupe === 'offre' ? [] : vus;
+    if (!tcEtat || !tcEtat.par) return tcGroupe === 'repondre' ? vus.filter(vrmALire) : tcGroupe === 'offre' ? [] : vus;
     const l = vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && (MSG_FILTRES6[tcGroupe] || [tcGroupe]).includes(c.groupe); });
     return l.sort((a, b) => { const ca = tcEtat.par.get(String(a.conv)), cb = tcEtat.par.get(String(b.conv)); return (ca ? ca.rangTri : 1e9) - (cb ? cb.rangTri : 1e9); });
   }
@@ -9015,14 +9019,14 @@ function vrmVerifVisible(sel) {
     if (!m) return ko12('messages', 'sx_msg_ko', 'data-messages="pas_su"');
     if (!m.liste.length) return m.site ? `<div class="val gris" data-messages="0" data-messages-site="${esc(m.site)}">${esc(m.nonlusSite != null ? TU('m_site_nonlus', { n: m.nonlusSite }) : TU('m_site_rien'))}</div>` : m.lu || listes.plateforme !== 'vinted' ? vide12('messages', 'sx_msg_vide', listes.plateforme === 'vinted' && !LISTES ? 'sx_msg_vide_d' : '', listes.plateforme === 'vinted' && !LISTES ? b12('data-onglet-b="favoris"', 'sx_voir_favoris') : '', 'data-messages="0" data-lue') : pasLu12('messages', 'sx_msg_non', 'data-messages="0"');
     const ici = ORIGINE_ICI && !LISTES ? ORIGINE_ICI : 'https://www.vinted.fr';
-    const nl = m.nonlus != null ? m.nonlus : m.liste.filter((x) => x.nonlu).length;   // 5.813 : toute la boîte rangée, pas les 100 premières
+    const nl = m.nonlus != null ? m.nonlus : m.liste.filter(vrmALire).length;   // 5.813 : toute la boîte rangée, pas les 100 premières
     const q = msgCherche.trim().toLowerCase();
     void msgNonLus;
     let vus = m.liste.filter((x) => (!q || String(x.qui).toLowerCase().includes(q) || String(x.texte).toLowerCase().includes(q)));
     // 5.425 : le tri des conversations (Vinted, grand panneau) — groupes, urgentes d'abord, la raison sur la rangée.
     const triOn = !LISTES && carte.hasAttribute('data-grand') && listes.plateforme === 'vinted';
     if (triOn && !tcEnVol && (!tcEtat || tcPour !== (Number(listesAt) || 0))) chargerTri();
-    if (triOn) vus = triFiltrer(vus); else if (tcGroupe === 'repondre' || tcGroupe === 'nonlu') vus = vus.filter((x) => x.nonlu);
+    if (triOn) vus = triFiltrer(vus); else if (tcGroupe === 'repondre' || tcGroupe === 'nonlu') vus = vus.filter(vrmALire);
     const lu = depuis(m.lu);
     // 5.412 : sur Vestiaire, la conversation que la PAGE montre (`/chat?id=…`) est choisie d'office — c'est d'elle que part l'envoi.
     if (!convChoisie && !LISTES && listes.plateforme === 'vestiaire') { try { const q = new URLSearchParams(location.search).get('id') || ''; if (q && m.liste.some((x) => x.conv === q)) convChoisie = q; } catch (_) {} }
@@ -9032,16 +9036,16 @@ function vrmVerifVisible(sel) {
     const entree8 = msg8Entree && !LISTES && vus.length > 0; if (entree8) msg8Entree = false;
     const outils = LISTES ? '' : triHtml(triOn, m) + `<div class="outils5"><input type="search" class="cherche5" data-msg-cherche placeholder="${esc(TU('m_chercher'))}" aria-label="${esc(TU('m_chercher'))}" value="${esc(msgCherche)}"></div>`;
     const liste = `<ul class="rangs" data-messages="${vus.length}" data-defil="messages">${vus.map((x, i8) => LISTES
-      ? `<li><a class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
+      ? `<li><a class="rang${vrmALire(x) ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
       // 21 déc. (Julien : « les messages dans l'extension… c'est horrible ») : une rangée de messagerie — avatar, pseudo et
       //    heure sur une ligne, la dernière phrase dessous, la diode des non lus, la vignette de l'article à droite.
-      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}${entree8 && i8 < 12 ? ` style="--i:${i8}"` : ''}><button type="button" class="rang msg8-r${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${x.nonlu ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${x.achat && x.article ? `<small class="msg17-a">${esc(TU('m17_ton_achat'))} · ${esc(x.article)}</small>` : ''}${((ia) => ((b) => (b ? `<span class="bg17">${b}</span>` : ''))(puceOffre17(x) + ia) + (triOn && !ia ? tcRaison(x.conv) : ''))(pucesIa9(x))}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie && !carte.hasAttribute('data-grand') ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
+      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}${entree8 && i8 < 12 ? ` style="--i:${i8}"` : ''}><button type="button" class="rang msg8-r${vrmALire(x) ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${vrmALire(x) ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${x.achat && x.article ? `<small class="msg17-a">${esc(TU('m17_ton_achat'))} · ${esc(x.article)}</small>` : ''}${((ia) => ((b) => (b ? `<span class="bg17">${b}</span>` : ''))(puceOffre17(x) + ia) + (triOn && !ia ? tcRaison(x.conv) : ''))(pucesIa9(x))}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie && !carte.hasAttribute('data-grand') ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
     const tete = `<div class="lu" data-messages-nonlus="${nl}"${triOn ? ' hidden' : ''}>${esc(nl || m.nonlusAuMoins ? TU('m_nonlus', { n: m.nonlusAuMoins ? nl + '+' : nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`
       ;   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const enPlus = m.suite || (m.n && m.n < msgN) ? `<button type="button" class="vu-btn msg8-plus" data-msg-plus${m.n < msgN ? ' disabled aria-busy="true"' : ''}>${esc(TU(m.n < msgN ? 'm_charge' : 'm_plus'))}</button>` : '';
     const page14 = convPageDansListe14(m.liste) ? '' : convOuverteHtml(), aDroite14 = carte.hasAttribute('data-grand');
-    const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : page14 || `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span>${((x) => (x ? `<div class="vi12-b"><button type="button" class="vu-btn" data-conv12="${esc(x.conv)}">${esc(TU('sx_msg_prem'))}</button></div>` : ''))(vus.find((x) => x.nonlu))}</div>`}</div>`;
+    const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : page14 || `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span>${((x) => (x ? `<div class="vi12-b"><button type="button" class="vu-btn" data-conv12="${esc(x.conv)}">${esc(TU('sx_msg_prem'))}</button></div>` : ''))(vus.find(vrmALire))}</div>`}</div>`;
     return `${carte.hasAttribute('data-grand') && horsPro9() ? bande9([[TU('ve9_historique'), 'historique']]) : ''}${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${iaMessagesHtml9()}${aDroite14 || choisie ? '' : page14}<div class="deux5 msg8" data-msg8${choisie && aDroite14 ? ' data-conv17' : ''}${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0"${q && (m.suite || (m.n && m.n < msgN)) ? ' role="status" data-recherche-encore' : ''}>${esc(q && (m.suite || (m.n && m.n < msgN)) ? TU('m_recherche', { n: m.liste.length }) : TU('sx_msg_filtre'))}${LISTES || (!q && tcGroupe === 'tout') ? '' : `<div class="vi12-b">${versTout12('messages')}</div>`}</div>`}${enPlus}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
@@ -10970,7 +10974,7 @@ function vrmVerifVisible(sel) {
     const ventesJour = vjSu ? vjL.filter((x) => (x.vf !== undefined ? x.vf === true : x.etat !== 'annulee' && x.vendue !== false)).length : null;
     const ventesJourAuMoins = vjSu && vjL.some((x) => x.vf === null);
     const aExpedier = l.ventes && l.ventes.comptes ? l.ventes.comptes.sans_bord + l.ventes.comptes.bord_pret : l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => x.etat === 'a_expedier' && !x.depose).length : null;   // 5.583 : tuile = filtres (règle partagée)
-    const nonLus = l.messages && l.messages.nonlus != null ? l.messages.nonlus : l.messages && Array.isArray(l.messages.liste) ? l.messages.liste.filter((x) => x.nonlu).length : (l.messages && l.messages.nonlusSite != null ? l.messages.nonlusSite : null);
+    const nonLus = l.messages && l.messages.nonlus != null ? l.messages.nonlus : l.messages && Array.isArray(l.messages.liste) ? l.messages.liste.filter(vrmALire).length : (l.messages && l.messages.nonlusSite != null ? l.messages.nonlusSite : null);
     // ⚠️ 5.583 (revue du panneau, défaut 4) : un dressing lu il y a plus de 24 h (`aConfirmer`) ne dit PAS « 0 en vente » : « — ».
     const enVente = l.annonces && l.annonces.aConfirmer ? null : l.annonces && l.annonces.statuts ? l.annonces.statuts.en_vente : (l.annonces ? l.annonces.total : null);
     const j = e && e.plateforme === 'vinted' ? site.jauge : null;
@@ -11016,7 +11020,7 @@ function vrmVerifVisible(sel) {
     const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: (l.plateforme || (e && e.plateforme)) === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
       nombres: { ventesJour, ventesJourAuMoins, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: l.plateforme === 'vinted' ? !!vl && !!offresL && nonLus != null && relais !== null : !!vl, prets: prets6.map((x) => String(x.tx)), lot: lotImp9(prets6).map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
-        nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find((x) => x.nonlu); return m ? `${m.qui || ''}${TU('dp')}${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
+        nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find(vrmALire); return m ? `${m.qui || ''}${TU('dp')}${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
       nouvelles: compte8('ventes'), jauge: j, semaine: st.semaine || null, automatisations: autos,
       lus: [['ventes', PAGES6.ventes, l.ventes && l.ventes.lu, 'ventes'], ['messages', PAGES6.messages, l.messages && l.messages.lu, 'messages'], ['annonces', PAGES6.annonces, l.annonces && l.annonces.lu, 'annonces'], ['achats', PAGES6.achats, gs ? Math.max(0, ...gs.map((g) => Number(g.lecture && g.lecture.at) || 0)) : 0, 'achats']].map(([k, titre, at, page]) => ({ k, titre, at: Number(at) || null, page })),
       chiffres: pro ? { benefice: benef9(), stock: stockCalc9(),
@@ -12182,7 +12186,7 @@ function vrmVerifVisible(sel) {
   function attend12(k) {
     const l = listes || {};
     if (k === 'bordereaux') return l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable).length : 0;
-    if (k === 'messages') return l.plateforme === 'vinted' && l.messages && l.messages.lu && ongletListe !== 'messages' && !compte8('messages') && !compte8('favoris') ? (l.messages.nonlus != null ? Number(l.messages.nonlus) || 0 : (l.messages.liste || []).filter((x) => x.nonlu).length) : 0;
+    if (k === 'messages') return l.plateforme === 'vinted' && l.messages && l.messages.lu && ongletListe !== 'messages' && !compte8('messages') && !compte8('favoris') ? (l.messages.nonlus != null ? Number(l.messages.nonlus) || 0 : (l.messages.liste || []).filter(vrmALire).length) : 0;
     if (k === 'achats') { const R = achatsV && achatsV.ok ? achatsV : null, gs = R && Array.isArray(R.groupes) ? R.groupes : []; if (!R || !(R.retraits && Array.isArray(R.retraits.liste)) && !gs.some(lectureLue9)) return 0; return retirerAc9(gs, !!(R.kops && R.kops.etat === 'oui'), R.kops).filter((c) => !c.peutEtre).length; }
     return 0;
   }
@@ -12231,7 +12235,7 @@ function vrmVerifVisible(sel) {
     return Object.entries(ach9.gens).sort((a, b) => b[1].dernier - a[1].dernier).slice(0, max).map(([id, g]) => {
       const m = ms.find((x) => String(x.acheteur || '') === id || (ach9.parConv || {})[x.conv] === id);
       const conv = m ? String(m.conv) : Object.entries(ach9.parConv || {}).filter(([, o]) => o === id).map(([c]) => c).sort((a, b) => Number(b) - Number(a))[0] || '';
-      return { qui: g.pseudo || (m && m.qui) || '', photo: m ? m.avatar : '', nonlu: !!(m && m.nonlu), conv, ici: !!m, note: g.note ? `${Number(g.note.e).toLocaleString(LOC6(), { maximumFractionDigits: 1 })} ★` : '' };
+      return { qui: g.pseudo || (m && m.qui) || '', photo: m ? m.avatar : '', nonlu: vrmALire(m), conv, ici: !!m, note: g.note ? `${Number(g.note.e).toLocaleString(LOC6(), { maximumFractionDigits: 1 })} ★` : '' };
     });
   }
   function achHtml9(opp, sansNote) {   // `sansNote` : la conversation dit déjà la note, à sa place
