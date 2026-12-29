@@ -54,7 +54,7 @@ const sansVariations = (xml) => String(xml || '').replace(/<Variations>[\s\S]*?<
 
 // Le geste de chaque raison (clé de traduction `ebpub.retrait.<raison>`, l'app la dit).
 export const RAISONS_RETRAIT = Object.freeze(['plusieurs-annonces', 'vente-pas-prouvee', 'numero-different', 'numero-ambigu', 'jeton', 'marche',
-  'sku-pas-su', 'sku-change', 'debut-pas-su', 'ebay-apres-vente', 'incertain', 'refus', 'annonces-pas-su', 'numerotation-pas-sue', 'lot-pas-su']);
+  'sku-pas-su', 'sku-change', 'debut-pas-su', 'ebay-apres-vente', 'incertain', 'refus', 'annonces-pas-su', 'numerotation-pas-sue', 'lot-pas-su', 'comptes-pas-su']);
 
 // ── LE N° D'UNE VENTE VINTED, PAR IDENTITÉ (pur) ──────────────────────────────
 // `txn` : la ligne captée projetée { it: item_id, ti: status_title } (ou null : pas captée) ;
@@ -128,7 +128,7 @@ export async function retirerEbayServeur(deps, vente) {
   for (const s of j.sautes) noter(s);
   if (j.faire.length && vente.mk === undefined) { for (const f of j.faire) noter({ numero: f.numero, itemId: f.itemId, raison: 'numerotation-pas-sue' }); j.faire = []; }
   let reg = null;
-  if (j.faire.length) { reg = await deps.lireComptes(owner); if (reg === undefined) { for (const f of j.faire) noter({ numero: f.numero, itemId: f.itemId, raison: 'jeton' }); j.faire = []; } }
+  if (j.faire.length) { reg = await deps.lireComptes(owner); if (reg === undefined) { for (const f of j.faire) noter({ numero: f.numero, itemId: f.itemId, raison: 'comptes-pas-su' }); j.faire = []; } }   // (29 déc.) la base de VRM, pas eBay
   for (const f of j.faire) {
     const suffixe = f.ligne.slice('ebay_listings'.length);
     const compte = (deps.comptesActifs(reg) || []).find((c) => String((c && c.suffixe) || '') === suffixe);
@@ -179,20 +179,29 @@ export async function retirerEbayServeur(deps, vente) {
       if (dq.raison) { noter({ numero: f.numero, itemId: f.itemId, raison: dq.raison }); continue; }
       if (dq.rien) continue;
       if (dq.faire === 'baisser') {
-        // Le journal D'ABORD (la clé de vente réservée) : un second e-mail de la même vente ne baisse rien de plus.
+        // La clé de vente RÉSERVÉE d'abord (`reserves`, à côté du journal : aucun lecteur du journal ne la prend pour un retrait
+        // fait) : un second e-mail de la même vente ne baisse rien de plus. (29 déc., revue eBay) Le journal ne reçoit l'entrée
+        // qu'une fois la quantité RELUE chez eBay ; eBay refuse clairement ⇒ la réservation est levée (le prochain e-mail
+        // réessaie) ; pas su ⇒ elle reste « incertain » (jamais une seconde baisse, jamais « retirée »).
         const entreeQ = { itemId: f.itemId, sku: 'VRM-' + f.numero, exemplaires: { avant: q.dispo, vers: dq.vers }, cleVente, titre: f.titre.slice(0, 140), at: maintenant, ou, par: 'serveur' };
+        const cleR = f.itemId + ':' + cleVente;
+        const ligneJ = 'ebay_retraits_auto' + suffixe;
+        const reserver = (etat) => (dj) => { const r = { ...((dj && dj.reserves && typeof dj.reserves === 'object') ? dj.reserves : {}) }; if (etat) r[cleR] = { etat, at: maintenant }; else delete r[cleR];
+          const cles = Object.keys(r); if (cles.length > 50) for (const k of cles.sort((x, y) => (Number(r[x].at) || 0) - (Number(r[y].at) || 0)).slice(0, cles.length - 50)) delete r[k];
+          return { ...(dj || {}), reserves: r }; };
         let dejaComptee = false;
-        const jq = await deps.modifierDonnee('ebay_retraits_auto' + suffixe, owner, (dj) => { const l = dj && Array.isArray(dj.items) ? dj.items : []; dejaComptee = l.some((x) => x && x.itemId === f.itemId && x.cleVente === cleVente); if (dejaComptee) return undefined; return { ...(dj || {}), items: [entreeQ, ...l].slice(0, 50) }; });
+        const jq = await deps.modifierDonnee(ligneJ, owner, (dj) => { dejaComptee = false; const l = dj && Array.isArray(dj.items) ? dj.items : []; dejaComptee = l.some((x) => x && x.itemId === f.itemId && x.cleVente === cleVente) || !!(dj && dj.reserves && dj.reserves[cleR]); if (dejaComptee) return undefined; return reserver('en-cours')(dj); });
         if (dejaComptee && jq !== null && jq !== false) continue;                                // cette vente est déjà comptée : rien
         if (jq !== true || dejaComptee) { noter({ numero: f.numero, itemId: f.itemId, raison: 'lot-pas-su' }); continue; }
         const w = await cl.trading('ReviseInventoryStatus', `<InventoryStatus><ItemID>${f.itemId}</ItemID><Quantity>${dq.vers}</Quantity></InventoryStatus>`, true);
-        if (!w || w.status === 0 || (!w.ok && !w.ack)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
-        if (!w.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'refus', message: String(w.err || '').slice(0, 200) }); continue; }
+        if (!w || w.status === 0 || (!w.ok && !w.ack)) { await deps.modifierDonnee(ligneJ, owner, reserver('incertain')); noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+        if (!w.ok) { await deps.modifierDonnee(ligneJ, owner, reserver(null)); noter({ numero: f.numero, itemId: f.itemId, raison: 'refus', message: String(w.err || '').slice(0, 200) }); continue; }
         const g2 = await cl.trading('GetItem', `<ItemID>${f.itemId}</ItemID>`);
         const apres = g2 && g2.ok ? lireQuantite(g2.xml) : null;
         // Relue : jamais plus que voulu (une survente ne se suppose pas absente).
-        if (!apres || apres.dispo == null || apres.dispo > dq.vers) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
-        faits.push({ ...entreeQ, journal: true });
+        if (!apres || apres.dispo == null || apres.dispo > dq.vers) { await deps.modifierDonnee(ligneJ, owner, reserver('incertain')); noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+        const jf = await deps.modifierDonnee(ligneJ, owner, (dj) => { const l = dj && Array.isArray(dj.items) ? dj.items : []; return { ...reserver(null)(dj), items: [entreeQ, ...l].slice(0, 50) }; });
+        faits.push({ ...entreeQ, journal: jf === true });
         continue;
       }
     }

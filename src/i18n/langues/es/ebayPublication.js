@@ -55,6 +55,8 @@ export default {
   "ebpub.retrait.numerotation-pas-sue.geste": "Abre VRM: reintentará la retirada.",
   "ebpub.retrait.lot-pas-su": "N.º {n}: stock de eBay sin ajustar.",
   "ebpub.retrait.lot-pas-su.geste": "Baja la cantidad en eBay.",
+  "ebpub.retrait.comptes-pas-su": "N.º {n}: VRM no pudo releer tus cuentas de eBay.",
+  "ebpub.retrait.comptes-pas-su.geste": "No se retiró nada: retírala en Anuncios.",
   // (4 déc., F3 bordereau-ebay) Le bordereau eBay récupéré par l'extension (src/etiquetteEbay.js).
   "eb9.bouton": "Obtener la etiqueta",
   "eb9.muette": "La extensión no responde: no se ha enviado nada.",
