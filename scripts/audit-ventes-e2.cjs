@@ -38,7 +38,7 @@ const MUTATIONS = {
   annul_ecart: ['src/ventesEcran.js', 't - tA >= s.ecartPoints', 't - tA >= 0'],
   annul_petit: ['src/ventesEcran.js', 'if (g.n < s.minVentes || g.annulees < s.minAnnulees) continue;', ''],
   fiab_zero: ['src/FiabiliteVentes.jsx', 'r.prixManquant>0&&pl(', 'r.prixManquant>=0&&pl('],
-  fiab_titre: ['src/FiabiliteVentes.jsx', "r.calculables===0?`Bénéfice : aucune des ${pl(r.total,'vente')} n’est calculable`:", ''],
+  fiab_titre: ['src/FiabiliteVentes.jsx', "r.calculables===0?trOu('fv.titre.aucune',`Bénéfice : aucune des ${pl(r.total,'vente')} n’est calculable`,{n:r.total}):", ''],   // (29 déc.) le titre passe par la traduction : la même règle
   pied_vendus: ['src/App.jsx', '  <GelPendantFrappe gel={ordSearch!==ordSearchDiff} rendre={()=><>\n', "  <GelPendantFrappe gel={ordSearch!==ordSearchDiff} rendre={()=><>\n  <VendusAilleurs owner={AUTH.user?.id||''} ownerActuel={()=>AUTH.user?.id||''} charger={chargerRetraitsMulti} onNav={onNav} PhotoVinted={PhotoVinted}/>\n"],
   filtre_mot: ['src/App.jsx', "['pending',L.aEnvoyer]", "['pending','À expédier']"],
   // (9 nov., Ma journée v2) La liste « à envoyer » revient dans Ventes · Vinted (une seconde liste) : rouge.
