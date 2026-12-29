@@ -43108,7 +43108,7 @@ async function agentFavorisPour(uid) {
   const u = String(uid || ''), r = st.relu && st.relu[u], b = st.bilan && st.bilan[u], j = jourParis(Date.now());
   return { avance: await avanceFavorisPour(u, st).catch(() => null),
     actif: r ? r.actif === true : null, pause: !!((st.pause && st.pause[u]) || (r && r.pause)), envoyes: b && b.j === j ? Number(b.envoyes) || 0 : 0,
-    prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}) } : null,
+    prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}), ...(st.dernier.raison ? { raison: String(st.dernier.raison).replace(/[^a-z_]/g, '').slice(0, 40) } : {}) } : null,   // 29 déc. : la raison en mots dans le panneau
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
     serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice(), plage: await plageAutoFavoris(u).then((x) => (x.plageAuto ? [x.plageAuto.min / 1000, x.plageAuto.max / 1000] : null)), premier: GARDES_APP.RF_PREMIER_S.slice() };
