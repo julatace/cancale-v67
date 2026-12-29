@@ -125,6 +125,8 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const toutCoche = cochables.length > 0 && cochables.slice(0, PROGRAMME_MAX).every((x) => choix && choix.has(x.cle));
   // ── « Envoyé » relu : le nombre d'envoyés relus monte pendant que l'écran est ouvert ⇒ l'avion part du bouton.
   const nEnvoyes = S.envoyes.length;
+  // (29 déc., revue messages) « Écrits » = les envois PROUVÉS (relus `envoye`) ; « déjà en conversation » et « à vérifier » restent listés, pas comptés.
+  const nRelus = S.envoyes.filter((x) => x.etat === 'envoye').length;
   // Les envois RELUS (`envoye` de la file) ; un identifiant qui y entre pendant que l'écran est ouvert ⇒ l'avion.
   const relus = S.envoyes.filter((x) => x.etat === 'envoye').map((x) => x.id).sort().join(',');
   const avantN = React.useRef(null);
@@ -133,7 +135,8 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const [envoyeIci, setEnvoyeIci] = React.useState(false);
   React.useEffect(() => {
     // Le premier compte LU sert de base (jamais d'« Envoyé » à l'ouverture de l'écran) ; une lecture en cours ne compte pas.
-    if (lecture) return undefined;
+    // (29 déc., revue messages) une lecture (changement de compte) remet la base à zéro : les envois d'un AUTRE compte ne font pas l'avion.
+    if (lecture) { avantN.current = null; return undefined; }
     const a = avantN.current; avantN.current = relus;
     if (a == null) return undefined;
     const vus = new Set(a ? a.split(',') : []);
@@ -187,7 +190,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
           <Bouton variante="texte" onClick={onAnnulerProgramme} attrs={{ 'data-vmf-annuler-programme': '' }}>{tr('mf.programme.annuler')}</Bouton>
         </div>) : null}
 
-      {lecture || pasSu ? null : <FavorisChiffres personnes={personnes} aEcrire={S.cochables || 0} ecrits={nEnvoyes} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(String(a.titre || '')); } : null}/>}
+      {lecture || pasSu ? null : <FavorisChiffres personnes={personnes} aEcrire={S.cochables || 0} ecrits={nRelus} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(String(a.titre || '')); } : null}/>}
       {ordinateur ? <>
         <div className="vft-outils" data-vft-outils="">
           <input type="search" className="vft-cherche" value={cherche} onChange={(e) => setCherche(e.target.value)} placeholder={tr('fc.chercher')} aria-label={tr('fc.chercher')} data-vft-cherche=""/>
@@ -241,8 +244,8 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
 
       {/* La barre du bas, au pouce : UN plein (« Envoyer à N personnes »), « Programmer » à côté. Fermée ⇒ visibles, éteints. */}
       <div className="vmf-barre" data-vmf-barre="" data-vmf-n={String(n)} data-vft-flotte={n || etatBouton !== 'pret' ? 'oui' : 'non'}>
-        <span className="vmf-barre-sel" aria-live="polite" data-vmf-plein={refusee ? 'refusee' : n >= PROGRAMME_MAX ? 'oui' : undefined} style={refusee ? { fontWeight: 700 } : undefined}>{n && (ordinateur || n >= PROGRAMME_MAX) ? tr('mf.selCourt', { n }) + (n >= PROGRAMME_MAX ? ' · ' + tr('fc.sel.plein', { n: PROGRAMME_MAX }) : '') : n ? tr('mf.sel', { n }) : tr('mf.choisir')}</span>
-        {barreEtat ? null : <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{n ? tr('mf.programmerN', { n }) : tr('mf.programmer')}</Bouton>}
+        <span className="vmf-barre-sel" aria-live="polite" data-vmf-plein={refusee ? 'refusee' : n >= PROGRAMME_MAX ? 'oui' : undefined} style={refusee ? { fontWeight: 700 } : undefined}>{/* (29 déc., revue messages) le nombre choisi est dit UNE fois, dans « Envoyer à N » ; ici, la limite atteinte seulement */}{n && n >= PROGRAMME_MAX ? tr('fc.sel.plein', { n: PROGRAMME_MAX }) : n ? '' : tr('mf.choisir')}</span>
+        {barreEtat ? null : <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{tr('mf.programmer')}</Bouton>}
         <span ref={refBouton} className={'vmf-envoyer is-' + etatBouton + (barreEtat ? ' is-etat' : '')} data-vmf-etat-bouton={etatBouton} data-vmf-run={run ? run.cle : undefined}>
           {barreEtat ? <span className="vmf-barre-etat" role="status" aria-live="polite" data-vmf-run-etat={run.cle} data-vmf-run-pourquoi={run.pourquoi || undefined}>
             <b>{run.cle === 'cours' || run.cle === 'prepare' ? <span className="vmf-roue" aria-hidden="true"/> : null}{tr('mf.run.' + run.cle, { fait: envoi.fait, n: envoi.total, d: envoi.dans || '' })}</b>
@@ -266,7 +269,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
           <textarea id="vmf-prog-texte" className="vmf-prog-zone" rows={4} maxLength={2000} value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('mf.prog.modeles')} data-vmf-prog-texte=""/>
           <div className="vmf-prog-qui">{choisis.slice(0, 6).map((x) => <span key={x.cle} className="vmf-prog-p vrm-sensible">{x.pseudo || '—'}</span>)}{choisis.length > 6 ? <span className="vmf-prog-p">+{choisis.length - 6}</span> : null}</div>
           <Bouton variante="plein" indisponible={!n || progEnCours} onClick={async () => { setProgEnCours(true); try { const ok = await onProgrammer({ choisis, texte }); if (ok) { setProgOuvert(false); setTexte(''); } } finally { setProgEnCours(false); } }}
-            attrs={{ 'data-vmf-prog-confirmer': String(n) }}>{tr('mf.prog.confirmer', { n })}</Bouton>
+            attrs={{ 'data-vmf-prog-confirmer': String(n) }}>{tr('mf.programmer')}</Bouton>
         </div>
       </Feuille>
     </section>

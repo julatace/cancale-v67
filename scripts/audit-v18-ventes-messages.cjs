@@ -173,7 +173,7 @@ async function verifier(mut = {}) {
   await essai('M11', 'Leboncoin : offre acceptée ou refusée (lue « fait ») ⇒ plus de boutons', () => { const b = nu(a.slice(a.indexOf('export function GestesOffreLbc'), a.indexOf('export const compteLbcDe')));
     return (/if \(v\.etat === 'fait'\) setFini\(true\)/.test(b) && /\{fini \? null : <><div className="vrm-mp-gestes-l">/.test(b) && /poserOffreTranchee\(offre, dernier\)/.test(b)) || 'boutons'; });
   await essai('M12', 'favoris au téléphone : à 15, « 15 au plus » est dit, et rappelé au 16e toucher', () => { const s = nu(lire('src/messages/FavorisMessages.jsx'));
-    return (/n && \(ordinateur \|\| n >= PROGRAMME_MAX\) \? tr\('mf\.selCourt'/.test(s) && /else \{ setRefusee\(true\); return; \}/.test(s)) || 'silence'; });
+    return (/n && n >= PROGRAMME_MAX \? tr\('fc\.sel\.plein'/.test(s) && /else \{ setRefusee\(true\); return; \}/.test(s)) || 'silence'; });
   // Les textes ajoutés : cinq langues.
   await essai('T', 'chaque texte ajouté existe en cinq langues', () => { const K = { iaTroisIdees: ['ia3.lit.copie', 'ia3.lit.rate'], reponsesIA: ['rac.prop.offreFile', 'rac.prop.offreSansMsg', 'rac.prop.offreAttente'], verre2: ['ms.msg.anciennes', 'ms.msg.masquee', 'ms.msg.masquees', 'ms.msg.remettre'], propositions101: ['impr.relu.annuleeLigne', 'impr.occupe'], ongletsV3: ['gt.trajetCherche', 'gt.trajetOuvrir', 'gt.procheSansPosition'], v2ventes: ['v2v.vide.filtre'], enAttente: ['ea.photosTouche'], atelier: ['atelier.certificat.ouvrir'], stockEtiquetage: ['sm.imprimeRate'] };
     const manque = []; for (const l of ['fr', 'en', 'es', 'it', 'de']) for (const [m, ks] of Object.entries(K)) { const s = lire(`src/i18n/langues/${l}/${m}.js`); for (const k of ks) if (!s.includes(`"${k}":`)) manque.push(l + ' ' + k); } return !manque.length || manque; });
@@ -215,7 +215,7 @@ const MUTATIONS = [
   ['M9', 'src/messages/favorisMessages.js', '(c && c.texte !== undefined ? c.texte : (programme && programme.texte) || null)', '((programme && programme.texte) || null)'],
   ['M10', 'src/agir/BrouillonsAValider.jsx', 'rendu: true', 'rendu: false'],
   ['M11', A, "if (v.etat === 'fait') setFini(true); }, []);\n  React.useEffect(() => { if (fini) poserOffreTranchee(offre", "}, []);\n  React.useEffect(() => { if (fini) poserOffreTranchee(offre"],
-  ['M12', 'src/messages/FavorisMessages.jsx', 'n && (ordinateur || n >= PROGRAMME_MAX)', 'n && ordinateur'],
+  ['M12', 'src/messages/FavorisMessages.jsx', 'n && n >= PROGRAMME_MAX ?', 'n && false ?'],
 ];
 (async () => {
   let rouges = 0;
