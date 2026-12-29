@@ -3599,6 +3599,7 @@ export default async function handler(req, res) {
     return routeFavoris(req,res);
   }
   if (mode === 'photo') return m === 'POST' ? photo(req,res) : repondre(res,405,{erreur:'POST seulement'});
+  if (mode === 'drapeaux') { let d = {}; try { const o = JSON.parse(process.env.VRM_DRAPEAUX || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) d = o; } catch (_) {} res.setHeader('Cache-Control', 'no-store'); return repondre(res, 200, { drapeaux: d }); }
   if (mode === 'sante') return m === 'GET' ? sante(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'vinted-pris') return m === 'GET' ? vintedPris(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'webhook') return m === 'POST' ? webhook(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
