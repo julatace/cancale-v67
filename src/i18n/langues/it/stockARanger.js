@@ -2,7 +2,9 @@
 export default {
   "ar.titre": "Da sistemare",
   "ar.g.enligne": "Online · {n}",
+  "ar.g.enligne.seul": "Online",
   "ar.g.aposter": "Schede da pubblicare · {n}",
+  "ar.g.aposter.seul": "Schede da pubblicare",
   "ar.l.enligne": "In vendita, senza posto.",
   "ar.l.aposter": "Preparati, non ancora pubblicati.",
   "ar.ranger": "Sistema",

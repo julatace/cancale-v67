@@ -236,12 +236,14 @@ function ARangerGroupes({ s, ar, pasSu, onRanger, site = '', filtre = null }) {
   return (
     <section className="v4st-ar" data-ar="" data-ar-n={String(lignes.length)} aria-label={tr('ar.titre')}>
       {filtre}
-      {['enligne', 'aposter'].map((g) => {
+      {['enligne', 'aposter'].map((g, _, tous) => {
         const L = lignes.filter((l) => l.groupe === g); if (!L.length) return null;
+        // (29 déc., revue stock) Un seul groupe : son nombre est celui de « À ranger », déjà écrit plus haut — jamais deux fois.
+        const seul = tous.every((h) => h === g || !lignes.some((l) => l.groupe === h));
         const vus = ouverts[g] ? L : L.slice(0, AR_RAIL);
         return (
           <div key={g} className="v4st-ar-groupe" data-ar-groupe={g} data-ar-groupe-n={String(L.length)}>
-            <h2 className="ro-titre" data-ar-titre={g}>{tr('ar.g.' + g, { n: nombre(L.length) })}</h2>
+            <h2 className="ro-titre" data-ar-titre={g}>{seul ? tr('ar.g.' + g + '.seul') : tr('ar.g.' + g, { n: nombre(L.length) })}</h2>
             <div className="ro-rail">
               {vus.map((l) => { const f = s.ficheDe(l.cle); const brut = l.titre || (f && f.title) || ''; return (
                 <CarteRail key={l.key} photo={(f && f.photo) || l.photo || ''} titre={brut ? titreTaille(brut, l.taille || null) : '—'} gros={String(l.numero)} avant={tr('ro.numero')} doublon={!!l.double}

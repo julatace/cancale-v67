@@ -193,7 +193,7 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       const vendusAvecBouton = vu ? await pg.$$eval('[data-stock-remettre-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-remettre-meuble')).filter((k) => ['41', '45', '48', '49', '55'].includes(k))) : ['?'];
       dit(vu && !vendusAvecBouton.length, 'vendus et pas annulés (41, 45, 48, 49, 55) : aucun « Remettre »' + T, vendusAvecBouton.join(','));
       // (14 déc.) Sortis TOUT SEULS : la ligne le dit (« Sortie seule · … ») et porte « Annuler » (si VRM s'est trompé).
-      dit(/Sortie seule/i.test(tE), 'la ligne d’un vendu sorti tout seul dit « Sortie seule »' + T, tE.replace(/\s+/g, ' '));
+      dit(/Sorti seul/i.test(tE), 'la ligne d’un vendu sorti tout seul dit « Sorti seul »' + T, tE.replace(/\s+/g, ' '));
       const annul = vu ? await pg.$$eval('[data-stock-annuler-sortie]', (els) => els.map((e) => e.getAttribute('data-stock-annuler-sortie')).sort().join(',')) : '';
       dit(annul === '41,45,48,49,55', '« Annuler » sur chaque sortie seule, rien sur les autres' + T, annul);
       const jour = await pg.$eval('[data-stock-sortis-jour]', (e) => Number(e.getAttribute('data-stock-sortis-jour'))).catch(() => -1);

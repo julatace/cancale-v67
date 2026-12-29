@@ -13505,10 +13505,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const nomPorteur = (p) => p.type === 'garage' ? `la case ${String(p.id)} du stock` : `« ${String(p.titre || '').slice(0, 40)} » (${p.type === 'vente' ? 'à envoyer' : p.type === 'annulee' ? 'vente annulée, encore là' : p.masquee ? 'masquée par Vinted, toujours chez toi' : 'en ligne'})`;
   // Donner un numéro NEUF à une paire (jamais un numéro déjà servi) — sur SON clic.
+  // (29 déc., revue stock) Le N° neuf d'UN article, à son toucher : SON modèle de numérotation (comme les doublons et Vestiaire),
+  // jamais la série par défaut de `nextNumero` — le même écran ne donne plus des numéros de deux séries.
+  const numeroNeufPour = (it) => { const t = new Set(takenNums), k = new Set(takenCles); ajouterNumerosHorsEcran(t, k);
+    return typeof prochainSelonModele === 'function' ? prochainSelonModele(t, k, prefNum, { titre: (it && it.title) || '', uid: String(it?._acc?.vinted_user_id ?? '') }) : prochainLibre(t, k, prefNum); };
   const donnerNumeroNeuf = async (it, pourquoi) => {
     if (refusHorsLigne('numero')) return;
     const f = numeros[String(it.id)] || {};
-    const prov = String(nextNumero);
+    const prov = String(numeroNeufPour(it));
     const ok = await askConfirm({
       title: `Nouveau numéro pour « ${it.title} »`,
       desc: `${pourquoi}\n\nElle prend le N°${prov} (jamais servi). Écris N°${prov} sur SON étiquette, à la place du N°${f.numero}.`,
@@ -13680,7 +13684,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // la panne : son N° est donc probablement faux lui aussi. Elle reçoit un
       // numéro NEUF (jamais un numéro déjà servi) et reste dans la liste.
       if (refusHorsLigne('numero')) return;
-      const prov = String(nextNumero);
+      const prov = String(numeroNeufPour(autre));
       const ok = await askConfirm({
         title: `Le N°${n} est sur « ${autre.title} »`,
         desc: `Cet article a aussi été renuméroté pendant la panne : son N°${n} est sans doute faux.\n\nIl prend le N°${prov} en attendant que tu regardes SON étiquette (il reste dans la liste), et « ${it.title} » prend le N°${n}.`,

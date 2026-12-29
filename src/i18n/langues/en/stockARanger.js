@@ -2,7 +2,9 @@
 export default {
   "ar.titre": "To put away",
   "ar.g.enligne": "Online · {n}",
+  "ar.g.enligne.seul": "Online",
   "ar.g.aposter": "Drafts to post · {n}",
+  "ar.g.aposter.seul": "Drafts to post",
   "ar.l.enligne": "For sale, no slot yet.",
   "ar.l.aposter": "Prepared, not posted yet.",
   "ar.ranger": "Put away",

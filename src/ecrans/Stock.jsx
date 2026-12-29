@@ -573,6 +573,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const statutDe = (k) => (ev.envoiPasLu.has(k) ? null : statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }));
   const etatVenteDe = (k) => { const d = ev.etat.get(cleNum(k)); return d ? d.etat : null; };
   const memoV2 = React.useRef(null);   // (22 déc., stock-rapide) les rangées du Stock, gardées (plus bas)
+  const memoV2f = React.useRef(null);  // (29 déc., revue stock) les mêmes, filtrées : le même tableau tant que rangées, ventes et cases n'ont pas changé
   // ── (22 déc., stock-rapide — Julien : « rapide même avec 1000 articles ») LE MODÈLE DU STOCK, CALCULÉ UNE FOIS ──────────
   // Tout ce qui suit ne dépend ni de la recherche, ni d'une feuille ouverte : gardé tant que ses entrées React (la liste
   // ci-dessous) et les clés du stockage qu'il lit n'ont pas changé (`useMemoLu`, src/memoLu.js). Avant : refait à chaque
@@ -1504,15 +1505,15 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const lignes = (cles) => cles.map((k) => parCle.get(k)).filter(Boolean);
     return [
       { k: 'enlever', libelle: tr('stock.enleverStock'), icone: 'check', variante: 'primaire', faire: async (cles) => {
-        const { ok, pasFaits } = trierSerie(lignes(cles), (f) => (ouEst(f) || slots[cleDeFiche(f)]) ? true : 'case introuvable');
-        if (!ok.length) return resumeSerie({ faits: [], pasFaits }, { un: 'enlevée', plusieurs: 'enlevées' });
+        const { ok, pasFaits } = trierSerie(lignes(cles), (f) => (ouEst(f) || slots[cleDeFiche(f)]) ? true : tr('stock.enlever.caseIntrouvable'));
+        if (!ok.length) return resumeSerie({ faits: [], pasFaits }, { un: tr('stock.enlever.un'), plusieurs: tr('stock.enlever.plusieurs') });
         const nv = ok.filter((f) => rangeeEtat(f) === 'vendue').length;
-        if (!(await askConfirm({ title: `Enlever ${ok.length} ${ok.length > 1 ? motsVendeur().noms : motsVendeur().nom} du stock ?`, desc: `${ok.map((f) => 'N°' + f.numero).join(', ')}\n${nv ? `${nv} vendu${motsVendeur().e}${nv > 1 ? 's' : ''} : sorti${motsVendeur().e}${nv > 1 ? 's' : ''} du stock. ` : ''}${ok.length - nv ? `${ok.length - nv} plus en ligne : la case se libère. ` : ''}Les numéros restent pris, jamais redonnés.`, ok: 'Enlever', cancel: 'Annuler' }))) return { annule: true };
-        const u = { ...slots }; for (const f of ok) delete u[cleDeFiche(f)];
+        if (!(await askConfirm({ title: tr('stock.enleverPairesStock', { n: String(ok.length) }), desc: `${ok.map((f) => 'N°' + f.numero).join(', ')}\n${nv ? tr('stock.enlever.vendus', { n: nv }) + ' ' : ''}${ok.length - nv ? tr('stock.enlever.plusEnLigne', { n: String(ok.length - nv) }) + ' ' : ''}${tr('stock.enlever.numeros')}`, ok: tr('stock.enlever.ok'), cancel: tr('stock.enlever.annuler')}))) return { annule: true };
+        const u = { ...(slotsRef.current || slots) }; for (const f of ok) delete u[cleDeFiche(f)];   // (29 déc.) la copie VIVANTE, après la question
         const vendues = ok.filter((f) => rangeeEtat(f) === 'vendue');
         if (vendues.length) setPairsLost((prev) => { const n = { ...prev }; const at = new Date().toISOString(); for (const f of vendues) n[cleDeclarationPartie(f.numero, f.id, numeros)] = { id: String(f.id), at, title: f.title || '', from: 'stock' }; save('vinted_pairs_lost', n); return n; });
         ecrireSlots(u);
-        return resumeSerie({ faits: ok, pasFaits }, { un: 'enlevée du stock', plusieurs: 'enlevées du stock' });
+        return resumeSerie({ faits: ok, pasFaits }, { un: tr('stock.enlever.faitUn'), plusieurs: tr('stock.enlever.faitPlusieurs') });
       } },
       { k: 'exporter', libelle: tr('reglages.donnees.exporter'), icone: 'doc', faire: (cles) => {
         const L = lignes(cles);
@@ -1962,7 +1963,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   }
   // (19 déc., stock-sans-vendus) Vendu et expédié, sans case : plus sur l'étagère (la case d'un rangé se libère seule, plus haut).
   // (sur le train stock-rapide) un NOUVEAU tableau : les rangées gardées par `memoV2` ne sont jamais modifiées en place.
-  lignesV2 = lignesV2.filter((l) => !(l.cle && (ev.expedies.has(l.cle) || (ev.envoiPasLu.has(l.cle) && ev.partisDit.has(l.cle))) && !slots[l.cle]));   // (27 déc.) + livré selon SA transaction
+  if (memoV2f.current && memoV2f.current.src === lignesV2 && memoV2f.current.ev === ev && memoV2f.current.slots === slots) lignesV2 = memoV2f.current.val;
+  else { const src = lignesV2; lignesV2 = src.filter((l) => !(l.cle && (ev.expedies.has(l.cle) || (ev.envoiPasLu.has(l.cle) && ev.partisDit.has(l.cle))) && !slots[l.cle])); memoV2f.current = { src, ev, slots, val: lignesV2 }; }   // (27 déc.) + livré selon SA transaction
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
   // (29 déc., revue stock) « sans N° » et « à confirmer » : la raison et le geste PAR SITE (les mêmes sources que la bande d'avant) ;
@@ -1980,7 +1982,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     aConfVoir.some((c) => c.plateforme === 'leboncoin') ? tr('sr.etat.aConfGeste.leboncoin') : ''].filter(Boolean).join(' · ');
   const etatsV2 = !designV2 || !(aa && aa.su) ? [] : [
     nAConf > 0 ? { k: 'aconfirmer', ambre: true, titre: tr('sr.etat.aConf', { n: nAConf }), geste: gesteAConfV2 } : null,
-    aa.manque.length > 0 ? { k: 'pastoutlu', titre: tr('sr.etat.pasLu'), geste: tr('sr.etat.pasLuGeste', { liste: manqueTxt }) } : null,
+    aa.manque.length > 0 ? { k: 'pastoutlu', titre: tr('sr.etat.pasLu'), geste: tr('sr.etat.pasLuGeste', { liste: nomsManque.join(', ') }) }   /* (29 déc.) les NOMS seuls : le geste est dit une fois, par la clé */ : null,
     nSansTout > 0 ? { k: 'sansnum', titre: tr('sr.etat.sansNum', { n: nSansTout }), geste: sansNumV2.geste, faire: sansNumV2.vers ? () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: sansNumV2.vers })); } catch (_) {} } : undefined } : null,
     nMasq > 0 ? { k: 'masquees', titre: tr('sr.etat.masquees', { n: nMasq }), geste: tr('sr.etat.masqueesGeste') } : null,
   ].filter(Boolean);

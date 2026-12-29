@@ -305,7 +305,9 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null, section = '
   if (!m || !brouillon) return null;
   const forme = formeDe(brouillon);
   const b = bornesDe(forme);
-  const changer = (ch) => setBrouillon((x) => {
+  // (29 déc., revue stock) Le nombre de cases change ⇒ la case choisie (un index à plat) désignerait une AUTRE case : elle se défait.
+  const changer = (ch) => { if (ch && (ch.cols != null || ch.rows != null || ch.type)) setCaseChoisie(null); return changerBrouillon(ch); };
+  const changerBrouillon = (ch) => setBrouillon((x) => {
     const t = ch.type || formeDe(x);
     const extra = ch.type ? { gravite: t === 'pile' ? true : (formeDe(x) === 'pile' ? false : x.gravite) } : {};
     let n = meubleRegle(x, { ...ch, ...extra });
@@ -1089,7 +1091,7 @@ export default function StockV2({ s: sRecu }) {
         {nonRangees.length ? (
           <div className="sm-ar" data-sr-groupe="aranger" data-sm-a-ranger={nonRangees.length} data-ar="" data-ar-n={String(nonRangees.length)}>
             {['enligne', 'aposter'].map((g) => { const L = aRangerVus.filter((l) => l.groupe === g); const nT = nonRangees.filter((l) => l.groupe === g).length; if (!nT) return null; return (
-              <Groupe key={g} titre={<>{tr('ar.g.' + g, { n: nombre(nT) })}<span className="sm-ar-sous">{tr('ar.l.' + g)}</span></>} action={g === nonRangees[0].groupe ? imprimer : null} attrs={{ 'data-ar-groupe': g, 'data-ar-groupe-n': String(nT) }}>
+              <Groupe key={g} titre={<>{nT === nonRangees.length ? tr('ar.g.' + g + '.seul') : tr('ar.g.' + g, { n: nombre(nT) })}<span className="sm-ar-sous">{tr('ar.l.' + g)}</span></>} action={g === nonRangees[0].groupe ? imprimer : null} attrs={{ 'data-ar-groupe': g, 'data-ar-groupe-n': String(nT) }}>
                 {L.map(ligneARanger)}
                 {L.map(dansFiche)}
               </Groupe>); })}
