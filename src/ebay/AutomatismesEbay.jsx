@@ -184,7 +184,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
     catch (e) { setResultat({ incertain: true, faites: null }); setCoches(new Set()); setMessage(tr('eauto.masse.incertain')); await relireApres(); return tr('eauto.masse.incertain'); }
     setResultat(r); setCoches(new Set());
     await relireApres();
-    return tr('eauto.masse.fait', { n: String(r.faites || 0), total: String(ok.length) });
+    return tr('eauto.masse.fait', { n: Number(r.faites) || 0, total: String(ok.length) });
   };
   const similaire = async (a) => {
     try {

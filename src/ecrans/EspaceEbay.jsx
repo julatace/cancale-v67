@@ -198,7 +198,8 @@ function useChoixSession(cle, defaut, valides) {
   return [v, poser];
 }
 // Une section de l'app demandée par un écran eBay (« Tout voir », « Offres ») ⇒ la partie et sa pilule, quand une partie la porte.
-const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ventes: ['ventes', null], commandes: ['ventes', null], offres: ['echanges', 'offres'], messages: ['echanges', 'messages'], chiffres: ['chiffres', 'mois'], argent: ['chiffres', 'commandes'] });
+const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ventes: ['ventes', null], commandes: ['ventes', null], offres: ['echanges', 'offres'], messages: ['echanges', 'messages'], interesses: ['echanges', 'interesses'],   /* (29 déc., revue) « Proposer aux observateurs » mène au geste voisin */
+  chiffres: ['chiffres', 'mois'], argent: ['chiffres', 'commandes'] });
 
 // `sub` : la sous-section rangée par l'app ; `onSub(sub|null)` la pose. `rendre(sec, { aller, espace })` : la section eBay de
 // l'app (elle ajoute au tableau la lecture des observateurs, src/ebay/espace.js `observateursDe`).
@@ -240,7 +241,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   // (une partie ou une rubrique ouverte), puis au Menu ; le lien « ‹ eBay » ne reste qu'à l'ordinateur (pas de rond là-bas).
   React.useEffect(() => {
     const f = (ev) => {
-      if (publier) return;
+      // ⚠️ (29 déc., revue) « Publier pas à pas » ouvert : le rond ‹ le ferme (retour à l'accueil eBay), comme toute rubrique —
+      // avant, le retour était laissé à la coque (Menu) et l'assistant se rouvrait au retour sur l'onglet.
+      if (publier) { ev.preventDefault(); ouvrir(null); return; }
       if (sub && String(sub).startsWith('espace:')) { ev.preventDefault(); ouvrir(null); return; }
       if (partie && partie !== 'accueil') { ev.preventDefault(); montrerPartie('accueil'); }
     };
@@ -502,7 +505,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
             {PARTIES.map((k) => (
               <button key={k} type="button" className="sb-touche vrm-ebe-onglet" aria-pressed={k === partie ? 'true' : 'false'} aria-current={k === partie ? 'page' : undefined}
                 onClick={() => montrerPartie(k)} data-ebe-partie-choix={k}>
-                <IconeV3 nom={ICONE_PARTIE[k]} taille={15}/><span>{tr('ebe.s.' + k)}</span>
+                <IconeV3 nom={ICONE_PARTIE[k]} taille={15}/><span>{tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)}</span>{/* (29 déc., revue) l'onglet ouvre « Offres » d'abord : son nom dit les deux */}
               </button>))}
           </span>
         </nav>

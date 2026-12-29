@@ -165,5 +165,12 @@ export default {
   "ebben.raison.prixEuros": "Artikelpreis in Euro von eBay nicht geliefert.",
   "ebben.raison.achat": "Einkaufspreis eintragen.",
   "ebrv.vide.partiels": "Kein teilweise erstatteter Verkauf.",
-  "ebret.gesteEnCours": "Eine Aktion läuft: warte auf ihre Antwort."
+  "ebret.gesteEnCours": "Eine Aktion läuft: warte auf ihre Antwort.",
+  "ebrv.reessayer": "Erneut versuchen",
+  "ebmsg.ouvrirAnnonce": "Auf eBay öffnen ↗",
+  "ebmsg.ouvrirEbay": "eBay öffnen ↗",
+  "ebmsg.pasQuestion": "Keine Käuferfrage: antworte auf eBay.",
+  "ebmsg.sansAnnonce": "Kein verknüpftes Angebot: antworte auf eBay.",
+  "ebmsg.fermer": "eBay-Unterhaltung schließen",
+  "ebmsg.acheteur": "Käufer"
 };

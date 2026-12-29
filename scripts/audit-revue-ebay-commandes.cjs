@@ -224,6 +224,25 @@ const { pathToFileURL } = require('url');
     dit(!/medianeH\)\.replace\('\.', ','\)/.test(lire('src/ebay/gerer/GererEbay.jsx')), 'J. Gérer : le temps de réponse écrit avec la virgule de SA langue');
   }
 
+
+  // ── K. petits défauts (mineurs) ──
+  {
+    const ge = sansCom(lire('src/ebay/gerer/GererEbay.jsx'));
+    dit(/const RelireGerer = React\.createContext\(null\)/.test(ge) && /cle: 'reessayer', libelle: tr\('ebrv\.reessayer'\), onClick: relire/.test(ge) && /<RelireGerer\.Provider value=\{relire\}>/.test(ge), 'K. Gérer : une lecture ratée propose « Réessayer »');
+    const g = sansCom(lire('src/ebayGestion.jsx'));
+    dit(!/raison="Pas une question|raison="Cet échange|libelleFermer="Fermer la conversation eBay"|texteLien="Ouvrir/.test(g), 'K. Messages eBay : pieds sans envoi et « Fermer » traduits, une phrase courte');
+    let pl = true;
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+      const a = lire(`src/i18n/langues/${l}/ebayP0.js`), b = lire(`src/i18n/langues/${l}/ebayauto.js`);
+      if (!/"ebp0\.gerer\.compte": \{"one": /.test(a) || !/"eauto\.masse\.fait": \{"one": /.test(b)) pl = false;
+    }
+    dit(pl && /tr\('eauto\.masse\.fait', \{ n: Number\(r\.faites\) \|\| 0/.test(sansCom(lire('src/ebay/AutomatismesEbay.jsx'))), 'K. « {vues} sur {n} annonce(s) » et « {n} sur {total} faite(s) » s\'accordent (5 langues)');
+    const es = sansCom(lire('src/ecrans/EspaceEbay.jsx'));
+    dit(/<span>\{tr\(k === 'echanges' \? 'ebe\.tuile\.echanges' : 'ebe\.s\.' \+ k\)\}<\/span>/.test(es), 'K. l\'onglet de la partie Échanges dit « Offres et messages » (il ouvre Offres)');
+    dit(/interesses: \['echanges', 'interesses'\]/.test(es) && /onAnnonces=\{\(\)=>allerSec\(opts\.aller\?'interesses':'annonces'\)/.test(sansCom(lire('src/App.jsx'))), 'K. « Proposer aux observateurs » mène au geste voisin (Intéressés), plus à Annonces');
+    dit(/if \(publier\) \{ ev\.preventDefault\(\); ouvrir\(null\); return; \}/.test(es), 'K. le rond ‹ ferme « Publier pas à pas » (plus le Menu, puis l\'assistant rouvert)');
+  }
+
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -165,5 +165,12 @@ export default {
   "ebben.raison.prixEuros": "Prezzo dell’articolo in euro non fornito da eBay.",
   "ebben.raison.achat": "Prezzo d’acquisto da inserire.",
   "ebrv.vide.partiels": "Nessuna vendita rimborsata in parte.",
-  "ebret.gesteEnCours": "Un’azione è in corso: attendi la risposta."
+  "ebret.gesteEnCours": "Un’azione è in corso: attendi la risposta.",
+  "ebrv.reessayer": "Riprova",
+  "ebmsg.ouvrirAnnonce": "Apri su eBay ↗",
+  "ebmsg.ouvrirEbay": "Apri eBay ↗",
+  "ebmsg.pasQuestion": "Non è una domanda d’acquirente: rispondi su eBay.",
+  "ebmsg.sansAnnonce": "Nessun annuncio collegato: rispondi su eBay.",
+  "ebmsg.fermer": "Chiudi la conversazione eBay",
+  "ebmsg.acheteur": "Acquirente"
 };

@@ -44,9 +44,13 @@ function useEbay(compte, headers) {
     catch (e) { return { ok: false, error: (e && e.message) || tr('ebg.pasSu'), reason: e && e.reason }; }
   }, [compte, headers]);
 }
+// ⚠️ (29 déc., revue) Une lecture ratée dit le geste : « Réessayer » relit l'écran (le `relire` de Gérer, posé par le contexte).
+const RelireGerer = React.createContext(null);
 function Lecture({ etat, children }) {
+  const relire = React.useContext(RelireGerer);
   if (etat === undefined) return <Rangee titre={tr('ebg.lecture')} indisponible attrs={{ 'data-ebg-etat': 'attente' }}/>;
-  if (etat === null || (etat && etat.ok === false)) return <Rangee titre={(etat && etat.error) || tr('ebg.pasSu')} attrs={{ 'data-ebg-etat': 'pas-su' }}/>;
+  if (etat === null || (etat && etat.ok === false)) return <Rangee titre={(etat && etat.error) || tr('ebg.pasSu')} attrs={{ 'data-ebg-etat': 'pas-su' }}
+    actions={relire ? [{ cle: 'reessayer', libelle: tr('ebrv.reessayer'), onClick: relire }] : null}/>;
   return children(etat);
 }
 
@@ -324,6 +328,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
   const aRepondre = Array.isArray(avis) ? avisARepondre(avis) : null;
 
   return (
+    <RelireGerer.Provider value={relire}>
     <div className="ebg" data-ebg-ecran="" data-ebg-compte={compte}>
       <Groupe titre={tr('ebg.g.annonces')} attrs={{ 'data-ebg-groupe': 'prix' }}>
         {toutes.length > PAS_GERER || q ? (
@@ -409,5 +414,6 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
       {saisie && saisie.sorte === 'rayon' ? <FeuilleSaisie titre={tr(saisie.quoi === 'ajouter' ? 'ebg.rayon.ajouter' : 'ebg.rayon.renommer')} libelle={tr('efin.rayon.libelle', { max: RAYON_MAX })}
         depart={saisie.r ? saisie.r.nom : ''} max={RAYON_MAX} libelleOk={tr('efin.rayon.enregistrer')} icone="tag" onValider={saisieValidee} onFermer={() => setSaisie(null)} attrs={{ 'data-efin-saisie-sorte': 'rayon' }}/> : null}
     </div>
+    </RelireGerer.Provider>
   );
 }
