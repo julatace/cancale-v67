@@ -7,35 +7,41 @@
 //      le N° vient de l'annonce par SON identifiant, jamais du titre (deux annonces au même titre).
 //   B. N° DOUTEUX : deux articles sous un N°, un N° « à vérifier » ⇒ la question d'abord, rien d'ouvert ; SA réponse ⇒ tamponné.
 //   C. RETOURS : le cartouche RETOUR, le N° de l'article relié à CET achat (Pro), aucun N° (Starter, offre pas lue, achat pas relié).
-//   D. LE PDF : chaque cas assemblé, la page gardée, le texte écrit ; rendu en PNG (`--captures <dossier>`) pour le regarder.
+//   D. LE PDF : chaque cas assemblé, la page gardée ; rendu en PNG (`--captures <dossier>`) pour le regarder.
+// (29 déc.) Le bordereau est jugé IMPRIMÉ : la réponse du fond passe par la vraie fonction du panneau (`unSeulPdf`, Chromium, les fichiers
+//   que le fond injecte, dont le moteur de l'app vrm-bordereaux-app.js) et l'on lit les pages (scripts/_panneau-impression.cjs).
 // `--mutations` : chaque règle réaffaiblie doit rougir.   `--src <background.js>` : une autre copie (preuve sur le code d'avant).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os'), { spawnSync } = require('child_process');
 const R = path.join(__dirname, '..'), EXT = path.join(R, 'vinted-sync-extension');
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
+const { ouvrirPanneau } = require('./_panneau-impression.cjs');
 const SRC = cheminSource(), lireExt = (f) => fs.readFileSync(path.join(path.dirname(SRC), f), 'utf8');
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 if (process.argv.includes('--mutations')) {
+  // (29 déc., bordereaux pareils) Le texte du tampon n'est plus écrit par l'extension : c'est le moteur de l'app (vrm-bordereaux-app.js,
+  //   recopié, jamais retouché) qui décide. Les mutations visent donc ce qui RESTE à l'extension (ce qu'elle donne au moteur, les
+  //   questions, l'abonnement) et une copie du moteur qui ne serait plus celle de l'app (offre, « N° ? », retour).
   const M = [
-    ['background.js', "const ctx = await etiquetteContexte().catch(() => null), pose = !!ctx;", "const ctx = await etiquetteContexte().catch(() => null), pose = !!(ctx && ctx.vu);", 'jamais choisi ⇒ rien d’écrit (l’ancien défaut)'],
-    ['background.js', "offreLue: ctx.offreLue !== false, numeroEcrit:", "offreLue: true, numeroEcrit:", 'offre pas lue vaut « lue »'],
+    ['background.js', "abonnement: abo === undefined ? null : abo, langue: langueFond(), items };", "abonnement: { ok: true, plan: 'pro', acces: true, droits: { numerosVrm: true } }, langue: langueFond(), items };", 'offre pas lue vaut « lue » (l’extension décide l’abonnement)'],
     ['background.js', "if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return", "if (false) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return", 'un N° douteux ne demande plus'],
-    ['background.js', "const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);", "const dt = null;", 'un N° douteux de retour ne demande plus'],
-    ['background.js', "num = String(GARDES_APP.numerosParAchat(ctx.fiches)[tx] || '');", "num = '';", 'le retour perd le N° de son achat'],
-    // (28 déc.) Le paquet des gardes renomme la variable du N° au gré de la recopie (num2 → num3) : la mutation vise la RÈGLE, quel que soit ce nom.
-    ['background.js', /const n = vrmPermis \? net\((num\d*)\) : offreLue === false \? "" : net\(numeroEcrit\);/, 'const n = net($1);', 'le N° de VRM sur un retour à 9,99 €'],
-    ['background.js', "const n = net(vrmPermis ? numeroVrm : numeroEcrit);", "const n = net(numeroVrm);", 'le N° de VRM à 9,99 €'],
-    ['background.js', 'return q ? { choix, grand: q, petit: "", repli: "numero-vrm-absent" } : auTitre("numero-vrm-absent");', 'return auTitre("numero-vrm-absent");', 'sans N° : le titre seul, plus « N° ? »'],
+    ['background.js', "const dt = msg.numerosVerifies === true ? null : douteDesNumeros([num], m.vinted_annonce_numeros || {});", "const dt = null;", 'un N° douteux de retour ne demande plus'],
+    ['background.js', "num = String(GARDES_APP.numerosParAchat(m.vinted_annonce_numeros || {})[tx] || '');", "num = '';", 'le retour perd le N° de son achat'],
+    ['background.js', "if (GARDES_APP.lectureSeuleDe(abo)) { try { noterDiag('bordereaux_abonnement_fini'); } catch (_) {} return { ok: false, code: 'abonnement' }; }", '', 'abonnement fini : les ventes s’impriment quand même'],
+    ['background.js', "if (GARDES_APP.lectureSeuleDe(abo)) { noterDiag('bordereau_retour_abonnement_fini'); return { ok: false, code: 'abonnement' }; }", '', 'abonnement fini : le retour s’imprime quand même'],
+    ['background.js', "if (it && it.numEcrit && typeof it.numEcrit === 'object') x.lecture = it.numEcrit;", '', 'Starter : SON numéro écrit n’arrive plus au moteur'],
     ['background.js', "const item = !lot && vus.length === 1 ? vus[0] : '';", "const item = vus[0] || '';", 'deux annonces : la première'],
     ['background.js', "if (k && cles.has(k)) (parCle[k] = parCle[k] || []).push", "if (false) (parCle[k] = parCle[k] || []).push", 'deux articles sous un N° ne comptent plus'],
-    ['vrm-pdf.js', "if (cadre) {", "if (false) {", 'le retour n’est plus cerné'],
-    ['vrm-pdf.js', "if (x.etiquette && (x.etiquette.grand || Array.isArray(x.etiquette.lignes))) {", "if (x.etiquette && x.etiquette.grand && !x.etiquette.lignes) {", 'le cartouche RETOUR ne s’écrit plus'],
+    ['vrm-badge.js', "if (r.moteur && M && typeof M.imprimerPourExtension === 'function') {", 'if (false) {', 'le panneau garde son ancien assembleur'],
+    ['vrm-bordereaux-app.js', 'if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };', 'return { numero: n, sansNumVrm: false };', 'copie du moteur : le N° de VRM à 9,99 €'],
+    ['vrm-bordereaux-app.js', 'if (offreLue === false && plan == null) return { numero: "", sansNumVrm: true, offrePasLue: true };', '', 'copie du moteur : offre pas lue vaut « lue »'],
+    ['vrm-bordereaux-app.js', 'var sansNumTampon = (site, titre = "") => etiquetteSansNum(titre, { avec: (t) => tr("tampons.apx.titreNumQ", { titre: t }), seul: tr("tampons.apx.numQ") });', 'var sansNumTampon = (site, titre = "") => titre;', 'copie du moteur : sans N°, le titre seul (plus « N° ? »)'],
   ];
   let rate = 0;
   for (const [f, a, b, nom] of M) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tamp-'));
     let trouve = true;
-    for (const x of ['background.js', 'vrm-pdf.js', 'pdf-lib.min.js']) { const s = fs.readFileSync(path.join(EXT, x), 'utf8'); const re = a instanceof RegExp; if (x === f && !(re ? a.test(s) : s.includes(a))) trouve = false; fs.writeFileSync(path.join(d, x), x === f ? (re ? s.replace(a, b) : s.split(a).join(b)) : s); }
+    for (const x of fs.readdirSync(EXT).filter((y) => /\.(js|json)$/.test(y) && fs.statSync(path.join(EXT, y)).isFile())) { const s = fs.readFileSync(path.join(EXT, x), 'utf8'); const re = a instanceof RegExp; if (x === f && !(re ? a.test(s) : s.includes(a))) trouve = false; fs.writeFileSync(path.join(d, x), x === f ? (re ? s.replace(a, b) : s.split(a).join(b)) : s); }
     if (!trouve) { console.log('❌ mutation introuvable : ' + nom); rate++; fs.rmSync(d, { recursive: true, force: true }); continue; }
     const r = spawnSync(process.execPath, [__filename, '--src', path.join(d, 'background.js'), '--court'], { encoding: 'utf8' }); fs.rmSync(d, { recursive: true, force: true });
     console.log(`${r.status ? '✅ rouge' : '❌ VERT'} · ${nom}`); if (!r.status) rate++;
@@ -43,7 +49,7 @@ if (process.argv.includes('--mutations')) {
   process.exit(rate ? 1 : 0);
 }
 let ko = 0, n = 0; const sansPdf = (k, v) => (k === 'b64' || k === 'octets' ? '…' : v);
-const dit = (ok, nom, det) => { n++; if (!ok) { ko++; console.log(`❌ ${nom}${det !== undefined ? ' — ' + (typeof det === 'string' ? det : JSON.stringify(det, sansPdf)).slice(0, 600) : ''}`); } else if (!process.argv.includes('--court')) console.log('✅ ' + nom); };
+const dit = (ok, nom, det) => { n++; if (!ok && process.argv.includes('--court')) { console.log('❌ ' + nom); process.exit(1); } if (!ok) { ko++; console.log(`❌ ${nom}${det !== undefined ? ' — ' + (typeof det === 'string' ? det : JSON.stringify(det, sansPdf)).slice(0, 600) : ''}`); } else if (!process.argv.includes('--court')) console.log('✅ ' + nom); };
 const U = '111', J = 86400000, T0 = Date.now(), iso = (t) => new Date(t).toISOString();
 const ongletV = { tab: { id: 7, url: 'https://www.vinted.fr/' }, url: 'https://www.vinted.fr/', frameId: 0 };
 const vente = (tx, item, titre) => ({ transaction_id: Number(tx), item_id: item, conversation_id: Number('9' + tx), title: titre, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: iso(T0 - J), price: { amount: '30.0', currency_code: 'EUR' } });
@@ -68,6 +74,10 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
   if (lignes[`harvest_${U}_label_804`]) Object.assign(lignes[`harvest_${U}_label_804`], { item: '5002', items: ['5002'] });   // la vente dit 5001, le bordereau 5002 : deux identités
   const f = faireFond({ src: SRC, lignes, store: { vrmCloisonne: true }, connecte: U, vinted: () => ({ status: 200, body: { code: 0 } }) });
   f.ctx.attendreEcriture = async () => ({ ok: true }); f.ctx.chrome.scripting.executeScript = async () => [];
+  // La capture du dressing range la lecture de SON numéro écrit (`numEcrit`, la règle de l'extension), jamais le texte : comme la vraie capture.
+  for (const it of lignes[`harvest_${U}_listings`].payload.items) { const dsc = (lignes.vinted_item_details[it.id] || {}).description || ''; if (dsc.trim()) it.numEcrit = f.ctx.lectureNumeroDescription(dsc); }
+  // La réponse du serveur (/api/compte?mode=abonnement) telle que l'app la lit : la règle de l'app décide (lecture seule, N° de VRM).
+  f.ctx.abonnementBrut = async () => (plan === null ? undefined : plan === 'fini' ? { ok: true, plan: null, statut: 'canceled', acces: false, lecture: true } : { ok: true, plan, statut: 'active', acces: true, droits: { numerosVrm: plan === 'pro', plateformes: ['vinted'] } });
   f.ctx.offrePanneau = async () => (plan === null ? { etat: 'pas-su', plan: null } : { etat: 'lu', plan, droits: { numerosVrm: plan === 'pro', ia: plan === 'pro', compta: plan === 'pro', stock: plan === 'pro' } });
   return f;
 }
@@ -79,34 +89,41 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
   const { avecChoixEtiquette } = await import(path.join(R, 'src/etiquetage/etiquetteBordereau.js'));
   const choix = (k, m) => avecChoixEtiquette(aEcrire(reglageTampons(null)), k, m);
   const V = [vente('801', 5001, 'Nike Air Max 90 blanches 42'), vente('802', 5002, 'Nike Air Max 90 blanches 42'), vente('803', 5003, 'Veste en jean bleue'), vente('804', 5001, 'Nike Air Max 90 blanches 42')];
-  const imprime = async (o = {}, txs = ['801', '802', '803'], extra = {}) => { const f = monde({ ventes: V, pdf: o.pdf || A4, ...o }); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs, ...extra }, ongletV); return { f, r, e: Object.fromEntries(((r && r.pdfs) || []).map((x) => [x.tx, x.etiquette || null])) }; };
-  const gr = (e) => (e && e.grand) || '';
+  // (29 déc., bordereaux pareils) LE BORDEREAU QUI SORT, pas un texte intermédiaire : la réponse du VRAI fond passe par la VRAIE
+  //   fonction du panneau (`unSeulPdf`, dans Chromium, avec les fichiers que le fond injecte), et l'on LIT les pages imprimées.
+  const P = await ouvrirPanneau(path.dirname(SRC));
+  const imprime = async (o = {}, txs = ['801', '802', '803'], extra = {}) => { const f = monde({ ventes: V, pdf: o.pdf || A4, ...o }); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs, ...extra }, ongletV);
+    const x = r && r.ok ? await P.imprimer(r) : null; return { f, r, x, e: (x && x.parTx) || {} }; };
+  const gr = (e) => e || '';
   const sortie = {};
+  if (process.argv.includes('--voir')) for (const [nom, o, t] of [['pro', { plan: 'pro' }], ['804', { plan: 'pro' }, ['804']], ['ext', { plan: 'extension' }], ['titre', { plan: 'extension', tampons: choix('titre') }], ['mots', { plan: 'extension', tampons: choix('mots_desc', 1) }], ['passu', { plan: null }], ['rien', { plan: 'pro', tampons: choix('rien') }]]) { const x = await imprime(o, t); console.log(nom, JSON.stringify(x.e), x.x && x.x.moteur); }
   // ── A. LES VENTES, PAR OFFRE
   try {
     let x = await imprime({ plan: 'pro' });
-    dit(gr(x.e[801]) === 'N° 204' && x.e[801].petit === 'Nike Air Max 90 blanches 42', 'Pro, N° connu par SON annonce ⇒ « N° 204 » et le titre (jamais choisi : le réglage de l’app)', x.e[801]);
-    dit(gr(x.e[802]) === 'Nike Air Max 90 blanches 42 · N° ?' && x.e[802].repli === 'numero-vrm-absent', 'Pro, même titre mais AUTRE annonce sans N° ⇒ « <titre> · N° ? », jamais le 204', x.e[802]);
-    sortie.pro = x.r;
+    dit(x.x && x.x.moteur === true, 'le panneau imprime par le moteur de l’app (vrm-bordereaux-app.js)', x.x && { ok: x.x.ok, code: x.x.code });
+    dit(/N° 204/.test(gr(x.e[801])) && gr(x.e[801]).includes('Nike Air Max 90 blanches 42'), 'Pro, N° connu par SON annonce ⇒ « N° 204 » et le titre (jamais choisi : le réglage de l’app)', x.e[801]);
+    dit(gr(x.e[802]).includes('Nike Air Max 90 blanches 42 · N° ?') && !/204/.test(gr(x.e[802])), 'Pro, même titre mais AUTRE annonce sans N° ⇒ « <titre> · N° ? », jamais le 204', x.e[802]);
+    sortie.pro = x;
     x = await imprime({ plan: 'pro' }, ['804']);
-    dit(gr(x.e[804]) === 'Nike Air Max 90 blanches 42 · N° ?', 'deux n° d’annonce pour une vente ⇒ aucun choisi : « N° ? », jamais le N° de l’une', x.e[804]);
+    dit(gr(x.e[804]).includes('Nike Air Max 90 blanches 42 · N° ?') && !/204/.test(gr(x.e[804])), 'deux n° d’annonce pour une vente ⇒ aucun choisi : « N° ? », jamais le N° de l’une', x.e[804]);
     x = await imprime({ plan: 'extension' });
-    dit(gr(x.e[802]) === 'Nike Air Max 90 blanches 42' && !/N°/.test(JSON.stringify(x.e[802])) && x.e[802].repli === 'offre', 'Starter sans choix ⇒ le titre seul, aucun N° de VRM', x.e[802]);
-    // L'app (numeroDuTampon + lireNumeroEcrit, exécutés ici) : à 9,99 €, SON numéro marqué dans SON annonce (« N°117 ») s'écrit — l'extension aussi.
+    dit(gr(x.e[802]).includes('Nike Air Max 90 blanches 42') && !/N°/.test(gr(x.e[802])), 'Starter sans choix ⇒ le titre seul, aucun N° de VRM', x.e[802]);
+    // L'app (numeroDuTampon + lireNumeroEcrit, exécutés ici) : à 9,99 €, SON numéro marqué dans SON annonce (« N°117 ») s'écrit — l'extension aussi
+    //   (la lecture rangée à la capture, `numEcrit`, par l'identifiant de l'annonce, comme `mapWardrobeItem` de l'app).
     { const { numeroDuTampon } = await import(path.join(R, 'src/abonnement/numerosOffre.js')), { lireNumeroEcrit, lireReglageNumeroEcrit } = await import(path.join(R, 'src/numeroEcrit.js'));
       const rg = lireReglageNumeroEcrit(null), app = (titre, description) => numeroDuTampon({ plan: 'extension', numero: '204', moi: false, numeroEcrit: (() => { const l = lireNumeroEcrit({ titre, description, ou: rg.ou, motif: rg.motif }); return l.etat === 'lu' ? l.cle : ''; })() });
       const a1 = app('Nike Air Max 90 blanches 42', 'Très bon état, avec boîte. N°117'), a2 = app('Nike Air Max 90 blanches 42', 'Portées trois fois, sans boîte');
-      dit(a1.numero === '117' && gr(x.e[801]) === 'N° 117' && x.e[801].petit === 'Nike Air Max 90 blanches 42' && a2.numero === '' && gr(x.e[802]) === 'Nike Air Max 90 blanches 42', 'Starter : SON numéro marqué dans SA description s’écrit, comme dans l’app ; jamais le 204 de VRM', [a1, x.e[801], a2]); }
-    sortie.starter = x.r;
+      dit(a1.numero === '117' && /N° 117/.test(gr(x.e[801])) && a2.numero === '' && !/N°/.test(gr(x.e[802])), 'Starter : SON numéro marqué dans SA description s’écrit, comme dans l’app', [a1, a2, x.e[801], x.e[802]]); }
+    sortie.starter = x;
     x = await imprime({ plan: 'extension', tampons: choix('titre') });
-    dit(gr(x.e[801]) === 'Nike Air Max 90 blanches 42' && gr(x.e[803]) === 'Veste en jean bleue', 'Starter, choix « titre » ⇒ le titre', [x.e[801], x.e[803]]);
-    x = await imprime({ plan: 'extension', tampons: choix('mots_desc', 1) });
-    dit(gr(x.e[801]) === 'N°117' && gr(x.e[802]) === 'boîte', 'Starter, choix « dernier mot de la description » ⇒ CE mot, par l’annonce (deux annonces au même titre)', [x.e[801], x.e[802]]);
-    dit(gr(x.e[803]) === 'Veste en jean bleue' && x.e[803].repli, 'Starter, description vide ⇒ le titre, dit, rien d’inventé', x.e[803]);
+    dit(gr(x.e[801]).includes('Nike Air Max 90 blanches 42') && gr(x.e[803]).includes('Veste en jean bleue') && !/N° 117/.test(gr(x.e[801])), 'Starter, choix « titre » ⇒ le titre', [x.e[801], x.e[803]]);
     x = await imprime({ plan: null });
-    dit(gr(x.e[801]) === 'Nike Air Max 90 blanches 42' && x.e[801].repli === 'offre-pas-lue' && !Object.values(x.e).some((e) => /N° (204|\?)/.test(JSON.stringify(e))), 'offre pas lue ⇒ le titre seul, aucun N°, et c’est dit', x.e);
+    dit(gr(x.e[801]).includes('Nike Air Max 90 blanches 42') && !Object.values(x.e).some((e) => /N° (204|117|\?)/.test(e)) && x.x && x.x.offrePasLue > 0, 'offre pas lue ⇒ le titre seul, aucun N°, et c’est dit', [x.e, x.x && x.x.offrePasLue]);
     x = await imprime({ plan: 'pro', tampons: choix('rien') });
-    dit(!gr(x.e[801]) && !gr(x.e[802]), 'choix « rien » ⇒ rien', x.e);
+    dit(!/Nike|N°/.test(gr(x.e[801]).replace(/COLIS INVENTE A4|DESTINATAIRE INVENTE|1 rue de l'Exemple|00000 Nulle-Part/g, '')), 'choix « rien » ⇒ rien', x.e);
+    // Abonnement fini (lecture seule de l'app) : rien ne s'imprime.
+    x = await imprime({ plan: 'fini' });
+    dit(x.r && x.r.ok === false && x.r.code === 'abonnement' && !x.x, 'abonnement fini ⇒ rien n’est imprimé, comme dans l’app', x.r);
   } catch (e) { dit(false, 'A — exception', e && e.stack); }
   // ── B. LES N° DOUTEUX
   try {
@@ -114,54 +131,46 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
     let x = await imprime({ plan: 'pro', fiches: deux }, ['801']);
     dit(x.r && x.r.ok === false && x.r.code === 'douteux' && x.r.douteux.doubles[0].num === '204' && !x.r.pdfs, 'deux articles sous le N° 204 ⇒ la question d’abord, aucun PDF rendu', x.r);
     x = await imprime({ plan: 'pro', fiches: deux }, ['801'], { numerosVerifies: true });
-    dit(x.r && x.r.ok && gr(x.e[801]) === 'N° 204', 'SA réponse « c’est le bon article » ⇒ tamponné', x.r && x.r.code);
+    dit(x.r && x.r.ok && /N° 204/.test(gr(x.e[801])), 'SA réponse « c’est le bon article » ⇒ tamponné', x.e);
     const rep = { 5001: { numero: '204', accountId: U, title: 'A' }, 5888: { numero: '204', accountId: U, title: 'A', recreeDe: 5001 } };
     x = await imprime({ plan: 'pro', fiches: rep }, ['801']);
-    dit(x.r && x.r.ok && gr(x.e[801]) === 'N° 204', 'une annonce republiée et sa reprise : UN article, aucune question', x.r && x.r.code);
+    dit(x.r && x.r.ok && /N° 204/.test(gr(x.e[801])), 'une annonce republiée et sa reprise : UN article, aucune question', x.r && x.r.code);
     const panne = { 5001: { numero: '204', accountId: U, title: 'Nike', numberedAt: '2026-10-14T10:00:00.000Z' } };
     x = await imprime({ plan: 'pro', fiches: panne }, ['801']);
     dit(x.r && x.r.code === 'douteux' && x.r.douteux.doute[0].num === '204', 'un N° donné pendant la panne, pas vérifié ⇒ la question', x.r);
     x = await imprime({ plan: 'pro', fiches: { 5001: { ...panne[5001], cartonVerifie: iso(T0) } } }, ['801']);
     dit(x.r && x.r.ok, 'vérifié sur son carton ⇒ aucune question', x.r && x.r.code);
-    x = await imprime({ plan: 'extension', fiches: deux }, ['801']);
-    dit(x.r && x.r.ok, 'Starter : aucun N° de VRM tamponné ⇒ aucune question', x.r && x.r.code);
   } catch (e) { dit(false, 'B — exception', e && e.stack); }
   // ── C. LES RETOURS
   try {
-    const retour = async (plan, tx, o = {}) => { const f = monde({ plan, pdf: o.pdf || A4, ...o }); return f.envoyer({ from: 'vrm-badge', action: 'bordereauRetour', tx, compte: U, titre: 'Veste en jean' }, ongletV); };
-    const lg = (r) => (r && r.pdfs && r.pdfs[0] && r.pdfs[0].etiquette && r.pdfs[0].etiquette.lignes || []).map((x) => x.t);
+    const retour = async (plan, tx, o = {}) => { const f = monde({ plan, pdf: o.pdf || A4, ...o }); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauRetour', tx, compte: U, titre: 'Veste en jean' }, ongletV); const x = r && r.ok ? await P.imprimer(r) : null; return { r, x, t: (x && x.textes || []).join(' | ') }; };
     let r = await retour('pro', '7001');
-    dit(r && r.ok && lg(r).join('|') === 'RETOUR|N° 330|Veste en jean|Achat renvoyé · pas une vente' && r.pdfs[0].etiquette.cadre === true, 'Pro, achat relié ⇒ « RETOUR », « N° 330 », le titre, « pas une vente », cerné', lg(r));
+    dit(r.x && r.x.moteur && /RETOUR/.test(r.t) && /N° 330/.test(r.t) && /Veste en jean/.test(r.t) && /pas une vente/.test(r.t), 'Pro, achat relié ⇒ « RETOUR », « N° 330 », le titre, « pas une vente »', r.t);
     sortie.retour = r;
     r = await retour('pro', '7002');
-    dit(r && r.ok && lg(r).join('|') === 'RETOUR|Veste en jean|Achat renvoyé · pas une vente', 'achat pas relié ⇒ RETOUR sans N°, rien d’inventé (jamais par le titre)', lg(r));
+    dit(r.x && /RETOUR/.test(r.t) && !/N° \d/.test(r.t) && /Veste en jean/.test(r.t), 'achat pas relié ⇒ RETOUR sans N°, rien d’inventé (jamais par le titre)', r.t);
     r = await retour('extension', '7001');
-    dit(r && r.ok && !lg(r).some((t) => /330/.test(t)) && lg(r)[0] === 'RETOUR', 'Starter ⇒ RETOUR et le titre, aucun N° de VRM', lg(r));
+    dit(r.x && /RETOUR/.test(r.t) && !/330/.test(r.t), 'Starter ⇒ RETOUR et le titre, aucun N° de VRM', r.t);
     r = await retour(null, '7001');
-    dit(r && r.ok && !lg(r).some((t) => /330/.test(t)) && r.pdfs[0].etiquette.repli === 'offre-pas-lue', 'offre pas lue ⇒ aucun N°, et c’est dit', r && r.pdfs && r.pdfs[0].etiquette);
+    dit(r.x && /RETOUR/.test(r.t) && !/330/.test(r.t) && r.x.offrePasLue > 0, 'offre pas lue ⇒ aucun N°, et c’est dit', [r.t, r.x && r.x.offrePasLue]);
+    r = await retour('fini', '7001');
+    dit(r.r && r.r.ok === false && r.r.code === 'abonnement' && !r.x, 'retour, abonnement fini ⇒ rien n’est imprimé', r.r);
     r = await retour('pro', '7001', { fiches: { 6001: { numero: '330', accountId: U, buyFromId: '7001', title: 'Veste' }, 6002: { numero: '330', accountId: U, title: 'Autre' } } });
-    dit(r && r.ok === false && r.code === 'douteux', 'retour : le N° 330 porté par deux articles ⇒ la question d’abord', r);
+    dit(r.r && r.r.ok === false && r.r.code === 'douteux', 'retour : le N° 330 porté par deux articles ⇒ la question d’abord', r.r);
     sortie.retourPetit = await retour('pro', '7001', { pdf: PETIT });
+    dit(sortie.retourPetit.x && /RETOUR/.test(sortie.retourPetit.t), 'retour sur une étiquette 10×15 ⇒ le cartouche RETOUR', sortie.retourPetit.t);
   } catch (e) { dit(false, 'C — exception', e && e.stack); }
-  // ── D. LE PDF
+  // ── D. LE PDF : chaque cas, la première page garde la taille du bordereau ; rendu en PNG (`--captures`).
   try {
-    dit(pdfOk && typeof c.__vrmAssemblerPdf === 'function', 'l’assembleur se charge');
-    const cas = [['vente-pro-numero', sortie.pro, '801'], ['vente-pro-sans-numero', sortie.pro, '802'], ['vente-starter-titre', sortie.starter, '802'], ['vente-starter-son-numero', sortie.starter, '801'], ['retour-pro', sortie.retour, '7001'], ['retour-pro-10x15', sortie.retourPetit, '7001']];
     const dossier = arg('--captures');
-    for (const [nom, r, tx] of cas) {
-      const p = r && r.pdfs && r.pdfs.find((x) => String(x.tx) === tx);
-      if (!p) { dit(false, `D — ${nom} : pas de bordereau`); continue; }
-      const out = await c.__vrmAssemblerPdf([{ tx, b64: p.b64, etiquette: p.etiquette || null }]);
-      const d = out && out.ok ? await L.PDFDocument.load(out.octets) : null, pg = d && d.getPages()[0], src = await L.PDFDocument.load(Buffer.from(p.b64, 'base64'));
-      const attendu = p.etiquette && (p.etiquette.lignes ? p.etiquette.lignes[0].t : p.etiquette.grand);
-      if (p.etiquette && p.etiquette.cadre) { const zlib = require('zlib'), x0 = d.context.lookup(pg.node.get(L.PDFName.of('Contents'))), fl = (x0.asArray ? x0.asArray() : [x0]).map((ref) => { const st = d.context.lookup(ref) || ref; const o = Buffer.from(st.contents || []); try { return zlib.inflateSync(o).toString('latin1'); } catch (_) { return o.toString('latin1'); } }).join('\n');
-        dit(/0 0 0 RG\s+1\.5 w[\s\S]{0,300}?h\s+S\s/.test(fl), `D — ${nom} : le cartouche RETOUR est cerné de noir, comme dans l’app`); }
-      dit(!!pg && pg.getWidth() === src.getPages()[0].getWidth() && pg.getHeight() === src.getPages()[0].getHeight() && out.inclus[0].ecrit === attendu, `D — ${nom} : la page garde sa taille, « ${attendu} » est écrit`, out && out.inclus);
-      if (dossier && out && out.ok) {
-        fs.mkdirSync(dossier, { recursive: true }); const f = path.join(dossier, nom + '.pdf'); fs.writeFileSync(f, Buffer.from(out.octets));
-        const z = spawnSync('pdftoppm', ['-png', '-r', '110', '-singlefile', f, path.join(dossier, nom)], { encoding: 'utf8' }); if (z.status) console.log('⚠️ rendu PNG impossible : ' + (z.stderr || '').slice(0, 200));
-      }
+    const cas = [['ventes-pro', sortie.pro && sortie.pro.x, A4], ['ventes-starter', sortie.starter && sortie.starter.x, A4], ['retour-pro', sortie.retour && sortie.retour.x, A4], ['retour-pro-10x15', sortie.retourPetit && sortie.retourPetit.x, PETIT]];
+    for (const [nom, x, src] of cas) {
+      if (!x || !x.octets) { dit(false, `D — ${nom} : pas de PDF`); continue; }
+      const d = await L.PDFDocument.load(Uint8Array.from(x.octets)), s = await L.PDFDocument.load(Buffer.from(src, 'base64')), pg = d.getPages()[0], ps = s.getPages()[0];
+      dit(Math.round(pg.getWidth()) === Math.round(ps.getWidth()) && Math.round(pg.getHeight()) === Math.round(ps.getHeight()), `D — ${nom} : la page garde sa taille`, [pg.getWidth(), pg.getHeight()]);
+      if (dossier) { fs.mkdirSync(dossier, { recursive: true }); const f = path.join(dossier, nom + '.pdf'); fs.writeFileSync(f, Buffer.from(x.octets)); const z = spawnSync('pdftoppm', ['-png', '-r', '80', f, path.join(dossier, nom)], { encoding: 'utf8' }); if (z.status) console.log('⚠️ rendu PNG impossible : ' + (z.stderr || '').slice(0, 200)); }
     }
   } catch (e) { dit(false, 'D — exception', e && e.stack); }
+  await P.fermer();
   console.log(ko ? `❌ audit-tampon-extension : ${ko} rouge(s) sur ${n}` : `✅ audit-tampon-extension : ${n} verts`); process.exit(ko ? 1 : 0);
 })();

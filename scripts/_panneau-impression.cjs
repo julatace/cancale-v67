@@ -11,10 +11,21 @@ async function ouvrirPanneau(dossierExt) {
   const unSeul = mU ? mU[0].trim().replace(/^async function unSeulPdf/, 'async function') : 'async function () { return null; }';
   const { chromium } = require(path.join(NM, 'playwright'));
   const CHROME = process.env.VRM_CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
-  const nav = await chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const lancer = () => chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  let nav = await lancer();
   // pdf.js pour LIRE le résultat (jamais pour le fabriquer) : celui du dépôt.
   const lecteur = fs.readFileSync(path.join(R, 'vinted-sync-extension', 'pdfjs-3.11.174.min.js'), 'utf8'), worker = fs.readFileSync(path.join(R, 'vinted-sync-extension', 'pdfjs-3.11.174.worker.min.js'), 'utf8');
-  async function imprimer(r) {
+  // Une machine chargée peut perdre le navigateur entre deux cas : on en relance un (le cas, lui, se rejoue en entier).
+  // Et un navigateur qui ne répond plus (machine surchargée) : coupé au bout de 3 min, relancé, le cas rejoué UNE fois.
+  async function imprimer(r, encore = 2) {
+    let t = null;
+    const delai = new Promise((_, ko) => { t = setTimeout(() => ko(new Error('navigateur muet')), 180000); });
+    try { return await Promise.race([imprimer1(r), delai]); }
+    catch (e) { if (!encore || !/muet|closed|crash/i.test(String(e && e.message))) throw e; try { await nav.close(); } catch (_) {} nav = await lancer(); return imprimer(r, encore - 1); }
+    finally { clearTimeout(t); }
+  }
+  async function imprimer1(r) {
+    if (!nav.isConnected()) nav = await lancer();
     const p = await nav.newPage();
     try {
       await p.setContent('<!doctype html><html><body></body></html>');
@@ -34,6 +45,6 @@ async function ouvrirPanneau(dossierExt) {
       return x;
     } finally { await p.close(); }
   }
-  return { imprimer, fermer: () => nav.close() };
+  return { imprimer, fermer: () => nav.close().catch(() => {}) };
 }
 module.exports = { ouvrirPanneau };

@@ -39,6 +39,8 @@ const GLOBAUX = new Set(Object.getOwnPropertyNames(globalThis).concat(`chrome br
 // `define`/`UZIP` à sa façon) : nommées une par une, avec leur raison — jamais un motif large.
 const TIERS = new Set([
   'vinted-sync-extension/pdf-lib.min.js',   // pdf-lib (MIT), embarqué par 5.420 pour « un seul PDF » (vrm-pdf.js)
+  'vinted-sync-extension/pdfjs-3.11.174.min.js',          // pdf.js 3.11.174 (Apache-2.0), tel que publié : le moteur de l'app cherche la place blanche (29 déc.)
+  'vinted-sync-extension/pdfjs-3.11.174.worker.min.js',   // son « worker », chargé dans la page (pdfjsWorker), tel que publié
 ]);
 function fichiers() {
   const out = [];
