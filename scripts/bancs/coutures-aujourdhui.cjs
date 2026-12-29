@@ -51,13 +51,16 @@ function base() {
 const PUB_ANNONCES = (at) => ({ owner: UID, at, nAnnonces: 5, manque: false, manqueSites: [], vues: { total: 0, n: 5, gagnes: null, nGagnes: 0 }, favoris: { total: 0, n: 5, gagnes: null, nGagnes: 0 },
   parSite: { vinted: { n: 2 }, ebay: { n: 3 } } });
 
-const etat = (pg) => pg.evaluate(() => ({ ecran: (document.querySelector('#vrm-contenu') || { dataset: {} }).dataset.ecran || null, espace: document.documentElement.getAttribute('data-vrm-espace') || null,
+const etat = async (pg) => (await pg.evaluate(() => ({ ecran: (document.querySelector('#vrm-contenu') || { dataset: {} }).dataset.ecran || null, espace: document.documentElement.getAttribute('data-vrm-espace') || null,
   dialog: [...document.querySelectorAll('[role="dialog"], [data-n-feuille], .n-feuille')].filter((e) => e.getClientRects().length).length,
-  colis: (document.querySelector('#colis-a-expedier') ? '1' : ''), url: location.search }));
+  colis: (document.querySelector('#colis-a-expedier') ? '1' : ''), url: location.search }))) || { ecran: 'pas-su' };
 const MODES = B.MODES.filter((m) => (m.nom === '390 sombre' || m.nom === '1512 clair') && (!process.env.BANC_MODES || process.env.BANC_MODES.split(',').some((x) => m.nom.startsWith(x))));
 
+// Une page tenue (machine chargée, écran qui ne rend plus la main) ne bloque jamais le banc : chaque lecture a 25 s, puis « pas su ».
+const borne = (pr, ms, repli) => Promise.race([pr, new Promise((r) => setTimeout(() => r(repli), ms))]);
 async function ouvrir(b, T) {
   const p = await B.page(b, T, base(), { main: { ...B.MAIN0 } });
+  { const ev = p.pg.evaluate.bind(p.pg); p.pg.evaluate = (f, a) => borne(ev(f, a).catch(() => null), 25000, null); }
   await p.pg.addInitScript(([pub]) => { try {
     localStorage.setItem('vrm_ordre_sites_cache', JSON.stringify({ ordre: ['vinted', 'ebay', 'leboncoin', 'vestiaire'], source: 'ventes', at: 1 }));
     localStorage.setItem('vrm_vues_favoris', JSON.stringify({ ...pub, at: Date.now() }));
@@ -81,7 +84,7 @@ async function toucher(pg, sel) {
   await pg.waitForTimeout(2500);
   return true;
 }
-const cap = async (pg, nom) => { if (CAP) await pg.screenshot({ path: path.join(CAP, nom + '.png') }).catch(() => {}); };
+const cap = async (pg, nom) => { if (CAP) await pg.screenshot({ path: path.join(CAP, nom + '.png'), timeout: 20000 }).catch(() => {}); };
 const fait = (x) => !SEUL || SEUL.includes(x);
 
 (async () => {
@@ -94,7 +97,9 @@ const fait = (x) => !SEUL || SEUL.includes(x);
       console.log('— ' + T.nom);
       const p = await ouvrir(b, T); const pg = p.pg;
       await cap(pg, 'aujourdhui-' + m);
-      if (CAP) await pg.screenshot({ path: path.join(CAP, 'aujourdhui-entier-' + m + '.png'), fullPage: true }).catch(() => {});
+      for (const [k, sel] of [['milieu', '[data-v2-bloc="ventes"]'], ['bas', '[data-v4-infos]']]) {
+        await pg.evaluate((x) => { const e = document.querySelector(x); if (e) e.scrollIntoView({ block: 'center' }); }, sel); await pg.waitForTimeout(600); await cap(pg, 'aujourdhui-' + k + '-' + m);
+      }
       const e0 = await etat(pg);
       dit(e0.ecran === 'journee' || e0.ecran === 'aujourdhui', 'départ sur Aujourd’hui', JSON.stringify(e0));
 
