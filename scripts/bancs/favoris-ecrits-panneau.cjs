@@ -143,7 +143,10 @@ const lire = (pg, sel) => pg.evaluate((s) => { const r = document.getElementById
     const t = await ouvrir(nav, Object.assign({}, o, { AP: APERCU, L, url: 'https://www.vinted.fr/catalog' }));
     await t.pg.evaluate(({ lot, e, L }) => { window.__etat = e; window.__L = L; window.__r5 = (msg, cb) => {
       const r = (x) => { setTimeout(() => cb && cb(JSON.parse(JSON.stringify(x))), 0); return true; };
-      if (msg.action === 'favorisLot') { if (msg.quoi === 'lire') return r({ ok: true, lot, source: 'ecrit' }); if (msg.quoi === 'etat') return r({ ok: true, chrome: { etat: 'prete' }, vrm: { etat: 'prete', reste: 200, total: 300 }, ia: window.__ia || 'ecrit', choisie: true }); if (msg.quoi === 'choisir') { window.__ia = msg.ia; return r({ ok: true, ia: msg.ia }); } return r({ ok: true, lot }); }
+      if (msg.action === 'favorisLot') { if (msg.quoi === 'lire') return r({ ok: true, lot: window.__lot || lot, source: window.__ia || 'ecrit' });
+        if (msg.quoi === 'regenerer') { const l = JSON.parse(JSON.stringify(window.__lot || lot)), i = l.textes.indexOf(msg.texte); window.__regen = (window.__regen || []).concat([msg.texte]); if (i >= 0) l.textes[i] = 'Bonjour {pseudo}, merci pour le favori. Belle journée à vous.'; window.__lot = l; return r({ ok: true, lot: l }); }
+        if (msg.quoi === 'generer') { window.__genCb = () => { const l = JSON.parse(JSON.stringify(window.__lot || lot)); cb && cb({ ok: true, lot: l }); }; return true; }
+        if (msg.quoi === 'suivi') { const n = window.__n || 0, base = (window.__lot || lot).textes; return r({ ok: true, cours: { quoi: 'generer', n, total: 30, textes: base.slice(0, n), ia: 'chrome' } }); } if (msg.quoi === 'etat') return r({ ok: true, chrome: { etat: 'prete' }, vrm: { etat: 'prete', reste: 200, total: 300 }, ia: window.__ia || 'ecrit', choisie: true }); if (msg.quoi === 'choisir') { window.__ia = msg.ia; return r({ ok: true, ia: msg.ia }); } return r({ ok: true, lot }); }
       if (msg.action === 'carteListes') return r(window.__L);   // le fond relit SES réglages chez VRM (`autoFavNet`) : ce qui vient d'être écrit
       if (msg.action === 'favorisAuto') { if (msg.reglages && typeof msg.reglages.ia === 'boolean') window.__L.automatisations.favoris.auto.ia = msg.reglages.ia; } if (msg.action === 'favorisAuto') return r({ ok: true, actif: true, auto: Object.assign({ actif: true, parHeure: 15 }, msg.reglages || {}) });
       return false; }; }, { lot: LOT, e: E, L });
@@ -156,6 +159,13 @@ const lire = (pg, sel) => pg.evaluate((s) => { const r = document.getElementById
       await cap(t.pg, N('1-favoris'));
       await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa18-liste]'); if (z) z.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(200);
       await cap(t.pg, N('2-favoris-messages'));
+      // U1 — le recyclage sur la 3e ligne : SEULE la 3e change, la demande part pour SON texte
+      const lignes = () => t.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-fa14-liste] li[data-fa18-n] > p')).map((p) => p.textContent.trim()));
+      const av = await lignes(), nUn = await t.pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-fa14-liste] li[data-fa18-n] [data-fa18-un]').length);
+      await clic(t.pg, '[data-fa14-liste] li[data-fa18-n="3"] [data-fa18-un]'); await t.pg.waitForTimeout(600);
+      const ap = await lignes(), diff = av.map((x, i) => (x !== ap[i] ? i + 1 : 0)).filter(Boolean), dem = await t.pg.evaluate(() => window.__regen || []);
+      dit(nUn === 30 && av.length === 30 && ap.length === 30 && diff.length === 1 && diff[0] === 3 && dem.length === 1, `${T} U1 — une icône de recyclage par message ; touchée sur la 3e, seule la 3e change`, JSON.stringify({ nUn, diff, dem: dem.length }));
+      await cap(t.pg, N('2b-recycle-3'));
       // Réglages ⇒ Automatisations › Favoris
       await clic(t.pg, '[data-fa11] [data-fav-ecrire]'); await t.pg.waitForTimeout(900);
       const g = await lire(t.pg, '[data-fa11-reglages]');
@@ -173,6 +183,36 @@ const lire = (pg, sel) => pg.evaluate((s) => { const r = document.getElementById
     });
     await t.ctx.close();
   }
+  // P1 — une IA choisie : la génération dit son avancée, un par un (« 3 messages vérifiés sur 30 »), puis la liste revient
+  { const T = '1512 light IA', o = { largeur: 1512, scheme: 'light' };
+    const t = await ouvrir(nav, Object.assign({}, o, { AP: APERCU, L, url: 'https://www.vinted.fr/catalog' }));
+    const lotC = Object.assign({}, LOT, { ia: 'chrome', defaut: false, at: Date.now() - 3600000 });
+    await t.pg.evaluate(({ lot, e, L }) => { window.__etat = e; window.__L = L; window.__ia = 'chrome'; window.__lot = lot; window.__n = 0; window.__r5 = (msg, cb) => {
+      const r = (x) => { setTimeout(() => cb && cb(JSON.parse(JSON.stringify(x))), 0); return true; };
+      if (msg.action === 'favorisLot') { if (msg.quoi === 'lire') return r({ ok: true, lot: window.__lot, source: 'chrome' }); if (msg.quoi === 'etat') return r({ ok: true, chrome: { etat: 'prete' }, vrm: { etat: 'prete', reste: 200, total: 300 }, ia: 'chrome', choisie: true });
+        if (msg.quoi === 'generer') { window.__genCb = () => cb && cb({ ok: true, lot: JSON.parse(JSON.stringify(window.__lot)) }); return true; }
+        if (msg.quoi === 'suivi') { const n = window.__n; return r({ ok: true, cours: { quoi: 'generer', n, total: 30, textes: window.__lot.textes.slice(0, n), ia: 'chrome' } }); } return r({ ok: true }); }
+      if (msg.action === 'carteListes') return r(window.__L);
+      if (msg.action === 'favorisAuto') return r({ ok: true, actif: true });
+      return false; }; }, { lot: lotC, e: E, L });
+    await essaie(T, async () => {
+      await montrer(t.pg, false);
+      await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]'); await clic(t.pg, '[data-onglet-b="favoris"]'); await t.pg.waitForTimeout(900);
+      await clic(t.pg, '[data-fa14-liste] [data-fa16-generer]'); await t.pg.waitForTimeout(300);
+      await t.pg.evaluate(() => { window.__n = 3; }); await t.pg.waitForTimeout(1600);
+      const a = await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa18-avance]'), b = z && z.querySelector('[role="progressbar"]'); return { la: !!z, t: z ? z.textContent.replace(/\s+/g, ' ') : '', v: b ? b.getAttribute('aria-valuenow') : null, l: document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-fa14-liste] [data-fa18-n]').length }; });
+      dit(a.la && /3 messages vérifiés sur 30/.test(a.t) && a.v === '3' && a.l === 3, `${T} P1 — pendant la génération : « 3 messages vérifiés sur 30 », les 3 déjà écrits montrés`, JSON.stringify(a));
+      await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa18-avance]'); if (z) z.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(200);
+      await cap(t.pg, '1512-light-5-avance');
+      await t.pg.evaluate(() => { window.__n = 7; }); await t.pg.waitForTimeout(1600);
+      const b = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa18-avance]') || {}).textContent || '');
+      dit(/7 messages vérifiés sur 30/.test(b), `${T} P1 — l'avancée suit, un par un (7/30)`, b.slice(0, 120));
+      await t.pg.evaluate(() => window.__genCb && window.__genCb()); await t.pg.waitForTimeout(600);
+      const c = await t.pg.evaluate(() => ({ av: !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa18-avance]'), n: document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-fa14-liste] [data-fa18-n]').length }));
+      dit(!c.av && c.n === 30, `${T} P1 — fini : la liste des 30 revient`, JSON.stringify(c));
+      dit(!t.erreurs.length, `${T} — aucune erreur de page`, t.erreurs.join(' | '));
+    });
+    await t.ctx.close(); }
   await nav.close();
   console.log(`\nbanc favoris-ecrits-panneau : ${ok} vert(s), ${ko} rouge(s) — captures : ${SORTIE}`);
   process.exit(ko ? 1 : 0);
