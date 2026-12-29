@@ -203,14 +203,14 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
                 <span data-photos-compte style={{ color: C.muted }}>{aException(actif) ? 'cette photo a ses propres réglages' : `réglages communs à ${nCommunes} photo${nCommunes > 1 ? 's' : ''}`}{nExceptions ? ` · ${nExceptions} exception${nExceptions > 1 ? 's' : ''}` : ''}</span>
-                <button type="button" data-photo-exception onClick={basculeException} style={{ marginLeft: 'auto', border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 12, padding: '5px 9px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{aException(actif) ? 'remettre au commun' : 'régler à part'}</button>
-                <button type="button" data-appliquer-toutes onClick={appliquerToutes} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 12, padding: '5px 9px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Appliquer à toutes</button>
-                <button type="button" data-reset-photos onClick={reinitPhotos} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.muted, borderRadius: 12, padding: '5px 9px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Réinitialiser</button>
+                <button type="button" data-photo-exception onClick={basculeException} style={{ marginLeft: 'auto', border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 12, padding: '5px 12px', minHeight: 44, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{aException(actif) ? 'remettre au commun' : 'régler à part'}</button>
+                <button type="button" data-appliquer-toutes onClick={appliquerToutes} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 12, padding: '5px 12px', minHeight: 44, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Appliquer à toutes</button>
+                <button type="button" data-reset-photos onClick={reinitPhotos} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.muted, borderRadius: 12, padding: '5px 12px', minHeight: 44, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Réinitialiser</button>
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                {presets.map((p, i) => (<button key={i} type="button" data-preset-apply={p.nom} onClick={() => majActif({ ...p.r })} style={{ border: `1px solid ${C.accent}`, background: `${C.accent}12`, color: C.accentTexte, borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{p.nom}</button>))}
+                {presets.map((p, i) => (<button key={i} type="button" data-preset-apply={p.nom} onClick={() => majActif({ ...p.r })} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 999, padding: '4px 12px', minHeight: 44, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{p.nom}</button>))}
                 <input value={presetNom} onChange={ev => setPresetNom(ev.target.value)} placeholder={tr('td.nomPrereglage')} data-preset-nom style={{ ...champ, flex: '1 1 120px', maxWidth: 180, padding: '6px 9px', fontSize: 12 }} />
-                <button type="button" data-preset-save onClick={enregistrerPreset} disabled={!presetNom.trim()} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: presetNom.trim() ? C.text : C.muted, borderRadius: 12, padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: presetNom.trim() ? 'pointer' : 'default', fontFamily: 'inherit' }}>Enregistrer</button>
+                <button type="button" data-preset-save onClick={enregistrerPreset} disabled={!presetNom.trim()} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: presetNom.trim() ? C.text : C.muted, borderRadius: 12, padding: '6px 12px', minHeight: 44, fontSize: 12, fontWeight: 600, cursor: presetNom.trim() ? 'pointer' : 'default', fontFamily: 'inherit' }}>Enregistrer</button>
               </div>
             </div>
           )}
@@ -221,13 +221,13 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
           <label style={{display:'block'}}><span style={maj}>Description</span><ChipsModeles site="vinted" valeur={desc} surChange={setDesc} champ={refDescBr} vars={{ titre:title, prix:Number(String(price).replace(',','.')), numero:e&&e.numero, taille:it.size, marque:it.brand }}/><textarea ref={refDescBr} aria-label={tr('td.descriptionBrouillon')} value={desc} onChange={ev=>setDesc(ev.target.value)} rows={4} style={champ}/></label>
           <label style={{display:'block'}}><span style={maj}>Caractéristiques (marque, modèle, état…)</span><input aria-label={tr('td.caracteristiquesBrouillon')} value={caracteristiques} onChange={ev=>setCaracteristiques(ev.target.value)} style={champ}/></label>
           <label style={{display:'block'}}><span style={maj}>Dimensions — si utile, avec l’unité</span><input aria-label={tr('td.dimensionsBrouillon')} value={dimensions} onChange={ev=>setDimensions(ev.target.value)} placeholder={tr('td.ex302010')} style={champ}/></label>
-          <p style={{fontSize:12,color:C.muted}}>Photos et champs du catalogue : <a href={'https://www.vinted.fr/items/'+it.id+'/edit'} target="_blank" rel="noreferrer">compléter l’annonce sur Vinted ↗</a>.</p>
+          <p style={{fontSize:12,color:C.muted}}>Photos et champs du catalogue : <a href={'https://'+((it._acc&&it._acc.domain)||'www.vinted.fr')+'/items/'+it.id+'/edit'} target="_blank" rel="noreferrer">compléter l’annonce sur Vinted ↗</a>.</p>
           {erreurSauvegarde&&<p role="alert">{erreurSauvegarde}</p>}
           {manques.length > 0 && <div data-atelier-manque style={{ fontSize: 12, color: C.warn, lineHeight: 1.45 }}>À compléter avant de publier : {manques.join(', ')}.</div>}
           {draft && <div style={{ fontSize: 12, color: C.muted }}>Dernier brouillon{draft.updatedAt ? ` le ${new Date(draft.updatedAt).toLocaleDateString(localeCourante())}` : ''}{draft.versions && draft.versions.length ? ` · ${draft.versions.length} version${draft.versions.length > 1 ? 's' : ''} gardée${draft.versions.length > 1 ? 's' : ''}` : ''}.</div>}
           <button type="button" data-atelier-enregistrer onClick={enregistrer} disabled={done}
-            style={{ border: `1px solid ${C.accent}`, background: done ? C.accent : `${C.accent}12`, color: done ? '#fff' : C.accent, borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-            {done ? '✓ Brouillon enregistré' : '💾 Enregistrer le brouillon'}</button>
+            style={{ border: `1px solid ${C.accent}`, background: done ? 'var(--n-plein, #16181D)' : `${C.accent}12`, color: done ? 'var(--n-sur-plein, #fff)' : C.accentTexte || C.text, borderRadius: 12, padding: '12px', minHeight: 44, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {done ? 'Brouillon enregistré' : 'Enregistrer le brouillon'}</button>
         </div>
       </div>
     </VoileAtelier>
@@ -380,8 +380,8 @@ function AtelierLots({ candidats, onSave, onClose }) {
             <div className="vrm-aide" style={{ fontSize: 11, color: C.muted }}>Jamais sous le prix d'achat ; chaque baisse part du prix actuel.</div>
           </div>
           <button type="button" data-lots-enregistrer onClick={enregistrer} disabled={!sel.size || (!changeT && !changeP) || done}
-            style={{ border: `1px solid ${C.accent}`, background: done ? C.accent : `${C.accent}12`, color: done ? '#fff' : C.accent, borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 700, cursor: (sel.size && (changeT || changeP) && !done) ? 'pointer' : 'default', fontFamily: 'inherit', opacity: (!sel.size || (!changeT && !changeP)) ? 0.5 : 1 }}>
-            {done ? '✓ Brouillons enregistrés' : `💾 Enregistrer dans les brouillons (${nAppliquables})`}</button>
+            style={{ border: `1px solid ${C.accent}`, background: done ? 'var(--n-plein, #16181D)' : `${C.accent}12`, color: done ? 'var(--n-sur-plein, #fff)' : C.accentTexte || C.text, borderRadius: 12, padding: '12px', minHeight: 44, fontSize: 15, fontWeight: 700, cursor: (sel.size && (changeT || changeP) && !done) ? 'pointer' : 'default', fontFamily: 'inherit', opacity: (!sel.size || (!changeT && !changeP)) ? 0.5 : 1 }}>
+            {done ? 'Brouillons enregistrés' : `Enregistrer dans les brouillons (${nAppliquables})`}</button>
         </div>
       </div>
     </VoileAtelier>
@@ -2118,6 +2118,13 @@ function garderPrepFond(cle, vue) {
   PREP_FOND.delete(cle); PREP_FOND.set(cle, vue);
   while (PREP_FOND.size > PREP_FOND_MAX) PREP_FOND.delete(PREP_FOND.keys().next().value);
 }
+// (29 déc., revue) Les aperçus (adresses blob:) d'une préparation jetée — annulée, réglage changé, feuille fermée — sont rendus ;
+// jamais ceux qu'une préparation gardée en fond (`PREP_FOND`) montre encore.
+function rendreApercus(l) {
+  if (!Array.isArray(l) || !l.length) return;
+  const garde = new Set(); for (const v of PREP_FOND.values()) for (const u of (v && v.apercus) || []) garde.add(u);
+  for (const u of l) if (typeof u === 'string' && u.startsWith('blob:') && !garde.has(u)) { try { URL.revokeObjectURL(u); } catch (_) {} }
+}
 function usePhotosReglees(photos, reglage, numero, { auto = false, source = null, marque = null, autoEnvoi = false, fond = false } = {}) {
   const [ph, setPh] = useState(null);   // { fichiers, parIndice, unes, fait, rate, total, encours, envoi, envoyees, erreur, pour }
   const marqueOk = !!(marque && typeof marque === 'object' && marque.cle && marque.id);
@@ -2129,9 +2136,11 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   // relance pas toute seule ; « Préparer » la relance.
   const arret = React.useRef(false);
   const [annulee, setAnnulee] = useState(false);
-  const annuler = () => { arret.current = true; enCours.current = null; setAnnulee(true); setPh(null); };
+  const phIci = React.useRef(null); phIci.current = ph;
+  useEffect(() => () => rendreApercus(phIci.current && phIci.current.apercus), []);
+  const annuler = () => { arret.current = true; enCours.current = null; setAnnulee(true); rendreApercus(phIci.current && phIci.current.apercus); setPh(null); };
   const relancer = () => { arret.current = false; setAnnulee(false); };
-  useEffect(() => { setPh((p) => (p && p.pour !== clePhoto ? null : p)); }, [clePhoto]);
+  useEffect(() => { const p = phIci.current; if (p && p.pour !== clePhoto) { rendreApercus(p.apercus); setPh((x) => (x && x.pour !== clePhoto ? null : x)); } }, [clePhoto]);
   // (19 déc.) Déjà dans sa galerie (une ouverture précédente de CET article, même préparation) : la feuille reprend là, jamais
   // depuis la photo 1 ; et chaque envoi réussi est retenu (lot par lot).
   const cleArt = source && source.uid != null && source.id != null && String(source.id) ? `${String(source.uid)}:${String(source.id)}` : '';
@@ -2227,7 +2236,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
         setPh((p) => (p && p.pour !== pour ? p : vue(true)));
       };
       await enParallele(total, unePhoto, taillePool());
-      if (abandon || arret.current || cleCourante.current !== pour) return [];
+      if (abandon || arret.current || cleCourante.current !== pour) { rendreApercus(apercus); return []; }
       setPh((p) => (p && p.pour !== pour ? p : vue(false)));
       // Retour haptique court au succès (Android ; l'iPhone l'ignore) — seulement si tout est vérifié.
       if (marqueOk && !echecs && !rate && fichiers.length && !fond) { try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {} }
@@ -2486,15 +2495,15 @@ function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir, 
   const kN = 'num:' + x.k, kD = 'desc:' + x.k;
   const descOk = lue === true;
   const cssPh = { width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(regs.photo) };
-  const bouton = (k, lab, val, icone, extra) => <Bouton variante={copies.has(k) ? 'discret' : 'secondaire'} icone={copie === k ? 'check' : icone} onClick={() => copier(k, val)} {...extra}>{copie === k ? 'Copié' : lab}</Bouton>;
+  const bouton = (k, lab, val, icone, extra) => <Bouton variante={copies.has(k) ? 'discret' : 'secondaire'} icone={copie === k ? 'check' : icone} onClick={() => copier(k, val)} {...extra}>{copie === k ? tr('kit.copie') : lab}</Bouton>;
   return (
     <li className="vrm-kit-carte" data-kit-paire={p.id} data-kit-lue={lue === undefined ? 'encours' : lue ? '1' : '0'} data-kit-marque={marqueK === 'manque' ? 'manque' : String(marqueK.id)} data-kit-marquees={marquees ? '1' : undefined}>
       <div className="vrm-kit-tete">
         <span className="vrm-kit-photo">{photos[0] ? <PhotoVinted src={photos[0]} alt="" style={cssPh}/> : <PhotoVide remplir/>}{nPh > 1 ? <span className="vrm-rm-apercu-n">{nPh}</span> : null}</span>
         <div className="vrm-kit-texte">
-          <div className="vrm-rm-paire-nom">{p.numero ? <Numero n={p.numero} taille="petit"/> : null}<span>{ann.titre || 'Sans titre'}</span></div>
+          <div className="vrm-rm-paire-nom">{p.numero ? <Numero n={p.numero} taille="petit"/> : null}<span>{ann.titre || tr('kit.sansTitre')}</span></div>
           <div className="vrm-rm-paire-sous">{p.compte}{ann.prix != null ? <> · <b>{montant(ann.prix)}</b></> : null}</div>
-          <div className="vrm-kit-desc" data-kit-desc="">{lue === undefined ? <span className="vrm-rm-muet">Lecture…</span> : descOk ? (ann.description || <span className="vrm-rm-muet">Pas de description.</span>) : <span className="vrm-rm-ambre">Description pas lue : copie-la depuis Vinted.</span>}</div>
+          <div className="vrm-kit-desc" data-kit-desc="">{lue === undefined ? <span className="vrm-rm-muet">{tr('kit.lecture')}</span> : descOk ? (ann.description || <span className="vrm-rm-muet">{tr('kit.pasDesc')}</span>) : <span className="vrm-rm-ambre">{tr('kit.descPasLue')}</span>}</div>
         </div>
       </div>
       {/* (11 nov., lot DJ8 — « que tout soit parfait ») LES GESTES DANS L'ORDRE où il les fait :
@@ -2503,13 +2512,13 @@ function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir, 
           demandera ensuite de désigner la nouvelle annonce (SON clic, le N° la suit). */}
       <ol className="vrm-kit-gestes vrm-kit-etapes">
         <li data-kit-etape="photos">{nPh > 0 ? <Bouton variante={pretes && !ph.enregistre ? 'primaire' : 'secondaire'} icone={ph && ph.enregistre ? 'check' : 'image'} data-kit-photos={p.id} data-kit-photos-n={nPh} data-kit-photos-fait={ph && ph.enregistre ? ph.enregistre : undefined} occupe={!!(ph && ph.encours)} disabled={!!(ph && ph.encours)} onClick={enregistrer}>{libelle}</Bouton>
-          : <span className="vrm-rm-muet vrm-kit-sans" data-kit-sans-photo="">Photos pas lues</span>}</li>
+          : <span className="vrm-rm-muet vrm-kit-sans" data-kit-sans-photo="">{tr('kit.photosPasLues')}</span>}</li>
         {/* (11 nov., « gagner du temps ») « Vinted ↗ » COPIE AUSSI la description : un geste de moins
             par paire (il colle en arrivant sur « Vendre »). « Description » reste pour la recopier. */}
-        <li data-kit-etape="vinted"><Bouton variante={ouverte ? 'discret' : 'secondaire'} icone={ouverte ? 'check' : 'link'} data-kit-ouvrir-paire={p.id} data-kit-ouvrir-copie={descOk ? '1' : '0'} href={`https://${domaine}/items/new`} target="_blank" rel="noopener noreferrer" onClick={() => { if (descOk) copier(kD, ann.description); onOuvrir(); }}>{ouverte ? (descOk ? 'Description copiée' : 'Vinted ouvert') : 'Vinted ↗'}</Bouton></li>
+        <li data-kit-etape="vinted"><Bouton variante={ouverte ? 'discret' : 'secondaire'} icone={ouverte ? 'check' : 'link'} data-kit-ouvrir-paire={p.id} data-kit-ouvrir-copie={descOk ? '1' : '0'} href={`https://${domaine}/items/new`} target="_blank" rel="noopener noreferrer" onClick={() => { if (descOk) copier(kD, ann.description); onOuvrir(); }}>{ouverte ? tr(descOk ? 'kit.descCopiee' : 'kit.vintedOuvert') : tr('kit.vinted')}</Bouton></li>
         <li data-kit-etape="coller" className="vrm-kit-coller">
-          {num ? bouton(kN, num, num, 'copy', { 'data-kit-copier-num': p.id, 'aria-label': `Copier le ${num}` }) : <span className="vrm-rm-muet vrm-kit-sans" data-kit-sans-num="">Sans N°</span>}
-          {descOk ? bouton(kD, 'Description', ann.description, 'copy', { 'data-kit-copier-desc': p.id, 'aria-label': 'Copier la description' }) : null}
+          {num ? bouton(kN, num, num, 'copy', { 'data-kit-copier-num': p.id, 'aria-label': tr('kit.copierNum', { num }) }) : <span className="vrm-rm-muet vrm-kit-sans" data-kit-sans-num="">{tr('kit.sansNum')}</span>}
+          {descOk ? bouton(kD, tr('kit.description'), ann.description, 'copy', { 'data-kit-copier-desc': p.id, 'aria-label': tr('kit.copierDesc') }) : null}
         </li>
       </ol>
       {!filK.ok ? <LigneFiligraneOffre raison={filK.raison}/> : null}
@@ -2573,17 +2582,17 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose, onMarqu
       {/* Le conseil, en tête : une phrase, trois gestes. */}
       <div className="vrm-kit-conseil" data-kit-conseil="">
         <span className="vrm-kit-conseil-icone" aria-hidden="true"><Icon name="shield" size={20}/></span>
-        <div><b>Le plus sûr : tu publies toi-même.</b><span>Photos, puis « Vinted ↗ » : description déjà copiée.</span></div>
+        <div><b>{tr('kit.conseil')}</b> <Pourquoi label={tr('kit.conseil')}>{tr('kit.conseilPourquoi')}</Pourquoi></div>
       </div>
       <div className="vrm-kit-barre">
-        <span className="vrm-rm-muet" data-kit-couverture={`${cv.lues}/${cv.n}`}>{cv.enCours ? 'Lecture des fiches…' : cv.lues === cv.n ? `${n} description${n > 1 ? 's' : ''} prête${n > 1 ? 's' : ''}` : `Descriptions lues : ${cv.lues} sur ${cv.n}`}</span>
-        {n > 1 ? <Bouton variante={copies.has('tout') ? 'discret' : 'secondaire'} icone={copie === 'tout' ? 'check' : 'copy'} data-kit-tout-copier={n} onClick={() => copier('tout', texteKit(kit))}>{copie === 'tout' ? 'Copié' : 'Tout copier'}</Bouton> : null}
+        <span className="vrm-rm-muet" data-kit-couverture={`${cv.lues}/${cv.n}`}>{cv.enCours ? tr('kit.lectureFiches') : cv.lues === cv.n ? tr('kit.pretes') : tr('kit.lues', { lues: cv.lues, n: cv.n })}</span>
+        {n > 1 ? <Bouton variante={copies.has('tout') ? 'discret' : 'secondaire'} icone={copie === 'tout' ? 'check' : 'copy'} data-kit-tout-copier={n} onClick={() => copier('tout', texteKit(kit))}>{copie === 'tout' ? tr('kit.copie') : tr('kit.toutCopier')}</Bouton> : null}
       </div>
       <ul className="vrm-kit-liste">{items.map((x) => <CarteKit key={x.k} x={x} regs={regs} copie={copie} copies={copies} copier={copier} domaine={x.p.domain || domaine} ouverte={ouvertes.has(x.k)} onMarque={onMarque} onOuvrir={() => { setOuvertes((o) => new Set(o).add(x.k)); if (onOuvrirVinted) onOuvrirVinted([x.p]); }}/>)}</ul>
-      <p className="vrm-rm-muet" data-kit-relier="">Publiée ? Désigne la nouvelle dans Republier : le N° la suit.</p>
+      <p className="vrm-rm-muet" data-kit-relier="">{tr('kit.relier')}</p>
       <div className="vrm-rm-pied">
-        <Bouton variante="secondaire" data-kit-pas-a-pas={n} onClick={onUneParUne}>Pas à pas</Bouton>
-        <Bouton variante="primaire" data-kit-ouvrir-vinted="" href={`https://${domaine}/items/new`} target="_blank" rel="noopener noreferrer" onClick={() => onOuvrirVinted && onOuvrirVinted()}>Ouvrir Vinted ↗</Bouton>
+        <Bouton variante="secondaire" data-kit-pas-a-pas={n} onClick={onUneParUne}>{tr('kit.pasAPas')}</Bouton>
+        <Bouton variante="primaire" data-kit-ouvrir-vinted="" href={`https://${domaine}/items/new`} target="_blank" rel="noopener noreferrer" onClick={() => onOuvrirVinted && onOuvrirVinted()}>{tr('kit.ouvrirVinted')}</Bouton>
       </div>
     </SheetShell>
   );
@@ -2678,6 +2687,9 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
   // (30 oct.) Vinted a dit « réessaie dans N min » : « Reprendre » attend jusque-là
   // (relancer tout de suite se ferait refuser à son tour). Le délai vient du message.
   const [arretJusqua, setArretJusqua] = useState(0);
+  // (29 déc., revue) L'arrêt vient de SA limite VRM (cadence, plafond du jour : codes 'plafond', 'plafond-jour'), pas de Vinted : dit tel quel.
+  const [arretVrm, setArretVrm] = useState(false);
+  const arretVrmRef = React.useRef(false); arretVrmRef.current = arretVrm;
   // (20 nov., ext. 5.410 `repubverif`) LE CONTRÔLE AVANT DE LANCER : chaque annonce choisie est LUE chez Vinted
   // (son formulaire, la grille de sa catégorie) ; « à corriger » ferme le bouton Lancer tant qu'il en reste.
   const [verif, setVerif] = useState({});              // id → { etat, corrections, manque, question, rep }
@@ -2771,7 +2783,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
         else if (quoi === 'arret') setMode('fini');
         else if (quoi === 'reprendre') {
           const t = suiviRef.current; const reste = arretJusquaRef.current - Date.now();
-          if (reste > 0) { if (t) { t.noter(`Vinted demande d’attendre : reprise possible dans ${Math.ceil(reste / 60000)} min`, null, 'pause'); t.pause({ jusqua: arretJusquaRef.current, raison: 'Vinted demande d’attendre' }); t.terminer('', 'pause'); } return; }
+          if (reste > 0) { const vrm = arretVrmRef.current; if (t) { t.noter(tr(vrm ? 'rep.arret.vrm' : 'rep.arret.vinted', { n: Math.ceil(reste / 60000) }), null, 'pause'); t.pause({ jusqua: arretJusquaRef.current, raison: tr(vrm ? 'rep.arret.vrmCourt' : 'rep.arret.vintedCourt') }); t.terminer('', 'pause'); } return; }
           setMode('run');
         }
       } });
@@ -2864,7 +2876,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
       setSt((p) => ({ ...p, [suiv.id]: { etat, code: (r && r.code) || '', raison: (r && r.raison) || (etat === 'echec' ? "l'extension n'a pas répondu" : ''), nouveau: r && r.nouveau, jusqua: r && r.jusqua, question: questionRepubOk(r && r.question) ? r.question : null, draftId: (r && r.draftId) || '' } }));
       // (30 oct.) Plus aucune paire à tenter : l'arrêt est l'état FINAL (rien à reprendre).
       const resteApres = aFaire.some((a) => a.id !== suiv.id && !st[a.id]);
-      const arreter = (raison) => { setArret(raison || ''); const m = /dans (\d+) ?min/.exec(String(raison || '')); setArretJusqua(m ? Date.now() + Number(m[1]) * 60000 : 0); setMode(resteApres ? 'pause' : 'fini'); };
+      const arreter = (raison) => { setArretVrm(!!(r && (r.code === 'plafond' || r.code === 'plafond-jour'))); setArret(raison || ''); const m = /dans (\d+) ?min/.exec(String(raison || '')); setArretJusqua(m ? Date.now() + Number(m[1]) * 60000 : 0); setMode(resteApres ? 'pause' : 'fini'); };
       // Un refus qui vaut pour TOUTE la file (Vinted demande de ralentir, plafond
       // de l'heure atteint) : on s'arrête au lieu d'enchaîner les refus.
       // (2 nov., 5.311) Le frein après un refus de Vinted vaut pour tout le compte : la file s'arrête.
@@ -2897,11 +2909,11 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
       }
     }
     if (prochaine && prochaine.at > Date.now()) t.pause({ jusqua: prochaine.at, raison: 'Pause entre deux annonces' });
-    if (arretJusqua > Date.now()) t.pause({ jusqua: arretJusqua, raison: 'Vinted demande d’attendre' });
+    if (arretJusqua > Date.now()) t.pause({ jusqua: arretJusqua, raison: tr(arretVrm ? 'rep.arret.vrmCourt' : 'rep.arret.vintedCourt') });
     // La boucle s'est arrêtée (pause, arrêt, fin) et plus rien n'est en route chez l'extension.
     const enRoute = Object.values(st).some((x) => x.etat === 'encours');
     if (mode !== 'run' && mode !== 'idle' && !enRoute && t.etat().statut === 'cours') t.terminer(arret || '', mode === 'pause' ? 'pause' : undefined);
-  }, [st, prog, prochaine, mode, arret, arretJusqua]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st, prog, prochaine, mode, arret, arretJusqua, arretVrm]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nFait = Object.values(st).filter((s) => s.etat === 'fait').length;
   const nEchec = Object.values(st).filter((s) => s.etat === 'echec').length;
   const nDouble = Object.values(st).filter((s) => s.etat === 'double' || s.etat === 'incertain').length;
@@ -3163,7 +3175,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
             {compteUid ? <JaugeActions uid={compteUid} /> : null}
             <div style={{ fontSize: 13, color: C.muted }}>{action === 'enLigne' ? `${s2(annonces.length, 'brouillon')} sur Vinted` : `${s2(annonces.length, 'article')} en ligne sur Vinted`} · <b style={{ color: C.text }}>{sel.size} choisi{action === 'enLigne' ? '' : 'e'}{sel.size > 1 ? 's' : ''}</b></div>
             {action === 'modifier' && <div style={{ fontSize: 13, color: C.muted }}>Modifiées sur place : même annonce, favoris et vues gardés.</div>}
-            {action === 'versBrouillon' && <div style={{ fontSize: 13, color: C.muted }}>Chaque annonce repasse en brouillon : favoris et vues ne suivent pas. <Pourquoi label={tr('parrain.etapes.titre')}>Chaque annonce est d'abord enregistrée dans VRM (photos, description, recette), puis retirée de la vente, puis recréée en brouillon sur Vinted. Si Vinted refuse de la retirer, rien d'autre n'est fait.</Pourquoi></div>}
+            {action === 'versBrouillon' && <div style={{ fontSize: 13, color: C.muted }}>{tr('rep.vb.court')} <Pourquoi label={tr('parrain.etapes.titre')}>{tr('rep.vb.pourquoi')}</Pourquoi></div>}
             <div data-republier-liste style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${C.border}`, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}>
               {liste.length === 0 && <div style={{ padding: 14, fontSize: 13, color: C.muted }}>{annonces.length ? 'Aucune ne correspond.' : !compteUid ? `Le compte ouvert ${NAV.dansNu} n’est pas encore connu.` : action === 'enLigne' ? "Aucun brouillon sur ce compte d'après tes dressings lus par VRM." : "Aucun article en ligne sur ce compte n'a été lu pour l'instant."}</div>}
               {liste.map((a) => (
@@ -3303,7 +3315,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
                 <Pourquoi label={tr('rep.verif.comment')}>{tr('rep.verif.pourquoi')}</Pourquoi>
               </div>); })()}
             {action === 'modifier' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à modifier sur place, une par une : même annonce, favoris et vues gardés.</div>}
-            {action === 'versBrouillon' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à repasser en brouillon, une par une. <Pourquoi label={tr('parrain.etapes.titre')}>Pour chacune : elle est enregistrée dans VRM, ses photos sont renvoyées{regNeutre ? '' : ' avec tes réglages'}, l'annonce en ligne est retirée, puis le brouillon est créé sur Vinted. Un brouillon n'est jamais en ligne : rien ne peut se vendre deux fois. Tu la remettras en ligne depuis « Actions → Brouillons → en ligne ».</Pourquoi></div>}
+            {action === 'versBrouillon' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à repasser en brouillon, une par une. <Pourquoi label={tr('parrain.etapes.titre')}>{tr('rep.vb.etapes', { reglages: regNeutre ? '' : tr('rep.vb.avecReglages') })}</Pourquoi></div>}
             {action === 'enLigne' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'brouillon')}</b> à mettre en ligne, un par un, tels que tu les as enregistrés.</div>}
             {recree && (() => { const fav = aFaire.reduce((n, a) => n + (a.favoris || 0), 0); const nFav = aFaire.filter((a) => a.favoris > 0).length; const nRec = aFaire.filter(recente).length; return mode === 'idle' && <>
               {fav > 0 && <div data-republier-favoris={fav} style={{ fontSize: 13, color: C.warn }}>{s2(fav, 'favori')} {fav > 1 ? 'seront perdus' : 'sera perdu'} ({s2(nFav, 'article')}). <Pourquoi label={tr('nc.pourquoi')}>Une annonce recréée repart de zéro (favoris, vues, ancienneté). Pour un article qui a des favoris, baisser le prix de l'annonce actuelle les prévient — c'est souvent mieux que la recréer.</Pourquoi></div>}
@@ -3358,7 +3370,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
                 const statut = s.etat === 'fait' ? (s.refait ? 'brouillon refait' : A.fait) : s.etat === 'encours' ? 'en cours…' : s.etat === 'planifiee' ? `brouillon prêt · en ligne vers ${s.jusqua ? new Date(s.jusqua).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : '…'}` : s.etat === 'echec' ? 'pas faite' : s.etat === 'a-refaire' ? 'brouillon à refaire' : s.etat ? '⚠ à vérifier' : (mode === 'idle' ? '' : 'en attente');
                 // (30 oct.) La pause de Vinted est dite UNE fois, dans le bloc du haut :
                 // la ligne dit seulement que la paire n'est pas partie à cause d'elle.
-                const raison = s.code === 'frein-refus' ? 'pas partie : pause après un refus de Vinted (voir en haut)' : s.code === 'vinted-pause' || s.code === 'plafond' ? 'pas partie : arrêt demandé par Vinted (voir en haut)' : s.raison && (pb || s.refait) ? s.raison : '';
+                const raison = s.code === 'frein-refus' ? 'pas partie : pause après un refus de Vinted (voir en haut)' : s.code === 'plafond' || s.code === 'plafond-jour' ? tr('rep.ligne.vrm') : s.code === 'vinted-pause' ? 'pas partie : arrêt demandé par Vinted (voir en haut)' : s.raison && (pb || s.refait) ? s.raison : '';
                 const urlAncienne = action !== 'enLigne' && /^\d+$/.test(String(a.id || '')) ? `https://www.vinted.fr/items/${a.id}` : '';
                 return (
                 <div key={a.id} data-republier-ligne={a.id} data-republier-statut={s.etat || 'attente'} style={{ padding: '6px 10px', borderBottom: `1px solid ${C.border}`, fontSize: 13 }}>
@@ -3441,7 +3453,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
           </>}
           {mode === 'pause' && (() => { const resteMin = arretJusqua > Date.now() ? Math.ceil((arretJusqua - Date.now()) / 60000) : 0; return <>
             <Bouton data-republier-arreter onClick={() => setMode('fini')}>Arrêter</Bouton>
-            <Bouton variante="primaire" data-republier-reprendre disabled={resteMin > 0} title={resteMin > 0 ? `Vinted demande d'attendre : possible dans ${resteMin} min` : undefined} onClick={() => setMode('run')}>{resteMin > 0 ? `Reprendre (dans ${resteMin} min)` : 'Reprendre'}</Bouton>
+            <Bouton variante="primaire" data-republier-reprendre disabled={resteMin > 0} title={resteMin > 0 ? tr(arretVrm ? 'rep.arret.vrm' : 'rep.arret.vinted', { n: resteMin }) : undefined} onClick={() => setMode('run')}>{resteMin > 0 ? `Reprendre (dans ${resteMin} min)` : 'Reprendre'}</Bouton>
           </>; })()}
           {mode === 'fini' && (() => { const ids = aFaire.filter((a) => { const x = st[a.id] || {}; return x.etat === 'echec' || !x.etat; }).map((a) => a.id); return <>
             {onReessayer && ids.length > 0 && <Bouton data-republier-reessayer={ids.length} onClick={() => onReessayer(ids)}>{ids.length > 1 ? `Réessayer les ${ids.length} pas faites` : 'Réessayer la pas faite'}</Bouton>}

@@ -52,4 +52,13 @@ export default {
   "rep.verif.retirer": "Aus der Warteschlange nehmen",
   "rep.verif.bloque": {"one": "{n} Anzeige vor dem Start zu korrigieren", "other": "{n} Anzeigen vor dem Start zu korrigieren"},
   "rep.verif.toutesAbsentes": "Keine dieser Anzeigen gibt es noch auf Vinted",
+  "rep.arret.vrm": "Dein VRM-Aktionslimit ist erreicht: Fortsetzen in {n} Min. möglich (Einstellungen → Tempo)",
+  "rep.arret.vrmCourt": "Dein VRM-Aktionslimit ist erreicht",
+  "rep.arret.vinted": "Vinted bittet zu warten: Fortsetzen in {n} Min. möglich",
+  "rep.arret.vintedCourt": "Vinted bittet zu warten",
+  "rep.ligne.vrm": "nicht gesendet: dein VRM-Aktionslimit ist erreicht (siehe oben)",
+  "rep.vb.court": "Jede Anzeige wird wieder zum Entwurf: Favoriten und Aufrufe gehen nicht mit.",
+  "rep.vb.pourquoi": "Jede Anzeige wird zuerst in VRM gespeichert (Fotos, Beschreibung, Einstellungen), dann wird der Entwurf auf Vinted erstellt, dann wird die Online-Anzeige entfernt. Lehnt Vinted das Entfernen ab, bleibt der Entwurf in deinen Vinted-Entwürfen.",
+  "rep.vb.etapes": "Für jede: Sie wird in VRM gespeichert, ihre Fotos werden erneut gesendet{reglages}, der Entwurf wird auf Vinted erstellt, dann wird die Online-Anzeige entfernt. Ein Entwurf ist nie online: Nichts kann zweimal verkauft werden. Du stellst sie über „Aktionen → Entwürfe → online“ wieder online.",
+  "rep.vb.avecReglages": " mit deinen Einstellungen",
 };

@@ -52,4 +52,13 @@ export default {
   "rep.verif.retirer": "Remove from the queue",
   "rep.verif.bloque": {"one": "{n} listing to fix before starting", "other": "{n} listings to fix before starting"},
   "rep.verif.toutesAbsentes": "None of these listings exists on Vinted any more",
+  "rep.arret.vrm": "Your VRM action limit is reached: you can resume in {n} min (Settings → Pace)",
+  "rep.arret.vrmCourt": "Your VRM action limit is reached",
+  "rep.arret.vinted": "Vinted asks you to wait: you can resume in {n} min",
+  "rep.arret.vintedCourt": "Vinted asks you to wait",
+  "rep.ligne.vrm": "not sent: your VRM action limit is reached (see above)",
+  "rep.vb.court": "Each listing goes back to draft: favourites and views do not follow.",
+  "rep.vb.pourquoi": "Each listing is first saved in VRM (photos, description, settings), then the draft is created on Vinted, then the live listing is removed. If Vinted refuses to remove it, the draft stays in your Vinted drafts.",
+  "rep.vb.etapes": "For each one: it is saved in VRM, its photos are sent again{reglages}, the draft is created on Vinted, then the live listing is removed. A draft is never live: nothing can sell twice. You will put it back online from “Actions → Drafts → online”.",
+  "rep.vb.avecReglages": " with your settings",
 };

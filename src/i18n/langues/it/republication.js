@@ -52,4 +52,13 @@ export default {
   "rep.verif.retirer": "Togli dalla coda",
   "rep.verif.bloque": {"one": "{n} annuncio da correggere prima di avviare", "other": "{n} annunci da correggere prima di avviare"},
   "rep.verif.toutesAbsentes": "Nessuno di questi annunci esiste più su Vinted",
+  "rep.arret.vrm": "Hai raggiunto il tuo limite di azioni VRM: puoi riprendere tra {n} min (Impostazioni → Ritmo)",
+  "rep.arret.vrmCourt": "Hai raggiunto il tuo limite di azioni VRM",
+  "rep.arret.vinted": "Vinted chiede di aspettare: puoi riprendere tra {n} min",
+  "rep.arret.vintedCourt": "Vinted chiede di aspettare",
+  "rep.ligne.vrm": "non partita: hai raggiunto il tuo limite di azioni VRM (vedi sopra)",
+  "rep.vb.court": "Ogni annuncio torna in bozza: preferiti e visualizzazioni non seguono.",
+  "rep.vb.pourquoi": "Ogni annuncio viene prima salvato in VRM (foto, descrizione, impostazioni), poi la bozza viene creata su Vinted, poi l’annuncio online viene ritirato. Se Vinted rifiuta di ritirarlo, la bozza resta nelle tue bozze Vinted.",
+  "rep.vb.etapes": "Per ognuno: viene salvato in VRM, le sue foto vengono rinviate{reglages}, la bozza viene creata su Vinted, poi l’annuncio online viene ritirato. Una bozza non è mai online: niente può essere venduto due volte. Lo rimetterai online da «Azioni → Bozze → online».",
+  "rep.vb.avecReglages": " con le tue impostazioni",
 };
