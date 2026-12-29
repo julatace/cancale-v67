@@ -102,6 +102,10 @@ const vis = '(e) => e && e.getClientRects().length';
       // (`avecSuivisTiers`, src/liensColis.js) ; le code d'avant (n° Kops absent de l'index) la laisse « En chemin » : rouge.
       // Une carte, pas deux : l'achat n'est ni sous « À retirer » deux fois, ni aussi « En chemin ».
       dit(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, { ou: LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]), onglets, nombres });
+      // P2 UNE carte par colis : sous « À retirer », chacun des 4 titres est écrit une fois (jamais la ligne du transporteur ET l'achat).
+      await pg.locator('[data-av3-tuile="retirer"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(700); await toutDeplier(pg);
+      const fois = await pg.evaluate((t) => { const s = (document.querySelector('.vrm-main') || document.body).innerText; return t.map((x) => [x, s.split(x).length - 1]); }, LOT_AU_POINT.map((a) => a.titre));
+      dit(fois.every(([, n]) => n === 1), `P2 ${W} une carte par colis « au point » sous « À retirer »`, fois);
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900); await toutDeplier(pg);
       const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-av-ch-rangee]')].filter(v);
         const grand = [...document.querySelectorAll('[data-av3-grille-points], .av3-groupe-point, [data-av-arrivee]')].filter(v).length;
