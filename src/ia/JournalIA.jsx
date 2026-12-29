@@ -1,6 +1,7 @@
 // ── « CE QUE L'IA A FAIT » (27 déc., Julien : « On doit voir tout ce que l'IA fait ») ─────────────────────────────────
 // Un écran de l'app (`?tab=ia`) : chaque action, la plus récente d'abord — quoi, pour quel article, ce qu'elle a écrit, et la
 // suite PROUVÉE (envoyé, mis dans la fiche). Un toucher déplie ce qu'elle a LU et chaque champ écrit. Règles : ./journalIa.js.
+import { comptesVisibles } from '../automatisations/regle.js';
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
@@ -139,7 +140,8 @@ function Action({ x, ouverte, basculer, decision }) {
 }
 
 export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {}, lireFavorisAuto = null, onRegler = null }) {
-  const uids = React.useMemo(() => { let caches = []; try { caches = (load('vinted_accounts_hidden', []) || []).map(String); } catch (_) { caches = []; } return (Array.isArray(comptes) ? comptes : []).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u) && !caches.includes(u)); }, [comptes, load]);
+  // (29 déc.) LA règle des comptes retirés, partagée avec l'écran Automatismes (`comptesVisibles`).
+  const uids = React.useMemo(() => comptesVisibles(comptes, load).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u)), [comptes, load]);
   const nomDe = (u) => { const c = (comptes || []).find((x) => String(x.vinted_user_id) === String(u)); return (labels && labels[u]) || (c && (c.login || c.username)) || '—'; };
   const [dec, setDec] = React.useState(undefined), cleU = uids.join(',');
   // (29 déc., revue messages) Relues par LA règle des lectures (relireSiVisible : ralenties sans geste, reprises au retour) ; un contenu

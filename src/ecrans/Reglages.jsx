@@ -4488,12 +4488,14 @@ function PuceJournal({ actif, attrs, onClick, children }) {
 }
 // (13 déc., automatismes-clairs) `auto` : la clé d'UN automatisme (src/automatisations/cles.js) — l'écran « Automatismes »
 // ouvre CE journal filtré sur lui (pas de second journal) : seuls ses gestes, la période, rien d'autre au-dessus.
-export function JournalVrm({ auto = null } = {}) {
+export function JournalVrm({ auto = null, periode = 'semaine', faitSeul = false } = {}) {
   const [etat, setEtat] = React.useState(undefined);
   const [compte, setCompte] = React.useState('*');
   const [type, setType] = React.useState('tous');
   // (11 déc., lot confiance-argent) « Ce que VRM a fait pour toi » : la période (aujourd'hui · 7 jours · tout), 7 jours d'abord.
-  const [periodeJ, setPeriodeJ] = React.useState('semaine');
+  // (29 déc., revue automatisations n° 10) ouvert depuis « Aujourd'hui : … » ou « Fait aujourd'hui : N » : la période du jour, et
+  //    seulement les gestes FAITS (`faitSeul` : résultat « ok », jamais un arrêt — la règle de `resumeDuJour`) : la liste = le chiffre.
+  const [periodeJ, setPeriodeJ] = React.useState(periode === 'jour' || periode === 'tout' ? periode : 'semaine');
   // Les gestes automatiques qui ont DÉJÀ leur registre, lus ici (src/journalVrmPlus.js) : factures envoyées, N° réattribués,
   // e-mails rangés. `undefined` en cours · `null` pas lu (nommé sous la liste) · liste lue.
   const [plus, setPlus] = React.useState({});
@@ -4522,7 +4524,7 @@ export function JournalVrm({ auto = null } = {}) {
   if (etat.erreur) return <><TravauxPasses/><div className="vrm-sec-liste" data-journal="pas-su"><div className="vrm-sec-ligne"><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>{tr('rg17.journal.pasLu')}</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>{tr('rg17.reessayer')}</button></div></div></>;
   const tousEv = fusionnerJournal(etat.evenements, plus.factures, plus.numeros, plus.emails, plus.colis, plus.retraits);
   const comptesJ = comptesDuJournal(tousEv);
-  const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type, auto }), periodeJ);
+  const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type, auto }), periodeJ).filter((e) => !faitSeul || (e && e.resultat === 'ok' && e.type !== 'auto_arret'));
   // (13 déc., automatismes-clairs) un geste d'automatisme : SON nom (liste fermée) + ce qu'il a fait ; un sauté ou un arrêt dit SA raison.
   const titreJ = (e, L) => (e.cleAuto && (e.type === 'ebay_auto' || e.type === 'auto_arret') ? tr('autoCle.' + e.cleAuto) + ' · ' + tr(e.type === 'auto_arret' ? 'autoJ.arret' : 'autoJ.m.' + e.moteur) + (e.raison ? ' · ' + tr('autoRaison.' + e.raison) : '') : e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
   const preuveJ = (e, L) => (e.source === 'factures' ? tr('journalPlus.preuve.facture') : e.source === 'numeros' ? tr('journalPlus.preuve.numero') : e.source === 'emails' ? tr('journalPlus.preuve.emails') : e.source === 'depart' ? tr('dec.journal.preuveColis') : e.source === 'retraits' ? tr('dec.journal.preuveRetraits') : L.preuve);

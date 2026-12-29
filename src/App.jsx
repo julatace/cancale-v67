@@ -783,7 +783,25 @@ async function lireDressingAutomatismes(comptes, uid) {
   const acc = (Array.isArray(comptes) ? comptes : []).find((c) => String(c && c.vinted_user_id) === String(uid));
   if (!acc) return null;
   try { const r = await fetchVintedListings(acc, 1, { moissonSeule: true }); if (!r || !r.ok || !Array.isArray(r.items)) return null;
+    // (29 déc., revue automatisations n° 5) Le moteur ne fait RIEN sur un dressing de plus de 24 h (`DRESSING_AGE_MAX_MS`) : l'aperçu
+    //    non plus — heure de capture absente ou trop vieille ⇒ « pas su ».
+    const cap = Number.isFinite(r.capte) ? r.capte : Number.isFinite(r.lu) ? r.lu : null;
+    if (!(cap > 0) || Date.now() - cap > 24 * 3600000) return null;
     return r.items.map((it) => ({ id: it.id, price: { amount: it.price, currency_code: it.currency || 'EUR' }, created_at_ts: it.createdTs }));   // déjà les annonces EN LIGNE (isOnlineListing)
+  } catch (_) { return null; }
+}
+// (29 déc., revue automatisations n° 5, 28) Les baisses de prix RANGÉES (Vinted) que l'aperçu de la baisse par règle doit voir, lues
+// comme le moteur (`cmdsPrixRegle` de l'extension) : celles demandées depuis `jours` + 1 jours, plus toutes celles encore en attente ou
+// prises ; projetées (jamais `select=data`), toutes les pages. Une lecture ratée ⇒ `null` (l'aperçu dit « pas su »).
+async function lireBaissesAutomatismes(jours) {
+  const depuis = Math.floor(Date.now() - (Math.max(1, Number(jours) || 90) + 1) * 864e5);
+  const base = `id=like.cmd_prix_*&meta->>cle=like.vinted:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,prisLe:meta->>prisLe,code:meta->>code`;
+  try {
+    const [a, b] = await Promise.all([lireTout(`${base}&meta->>demandeLe=gte.${depuis}&order=id.desc`), lireTout(`${base}&meta->>etat=in.(attente,pris)&order=id.desc`)]);
+    if (!Array.isArray(a) || !Array.isArray(b)) return null;
+    const vus = new Set(), out = [];
+    for (const c of a.concat(b)) { if (!c || vus.has(c.id)) continue; vus.add(c.id); out.push(c); }
+    return out;
   } catch (_) { return null; }
 }
 // (21 déc., automatismes-perso) « Ce qui partira » de l'offre acceptée pas payée : ce que l'extension a rangé, en LECTURE seule et
@@ -38932,7 +38950,7 @@ function AppCoeur() {
         {tab==='masques' &&<GardeEcran nom="masques"><EcranMasques comptes={vintedAccounts} ordi={ordi}/></GardeEcran>}
         {/* (20 nov., précision de Julien) L'écran Automatisations de l'app est RETIRÉ : les automatisations se règlent dans le
             panneau de l'extension (Paramètres → « Automatisations · dans l'extension »). Un ancien lien `?tab=automatisations` y mène. */}
-        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} lireAEviter={lireAEviterAutomatismes} lireMesMessages={lireMesMessagesAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
+        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireBaisses={lireBaissesAutomatismes} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} lireAEviter={lireAEviterAutomatismes} lireMesMessages={lireMesMessagesAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
         {/* (23 déc., lot achats-sans-kops — Julien : « pas la somme et les calculs qui vont avec » ; « ni les analyses ») Gratuit et
             9,99 € : les écrans de calculs (Argent, la compta, les factures, Statistiques, Prix du marché, Ma semaine) ne sont PAS
             montés ; à leur place, des cartes au faux gabarit et l'offre qui les inclut (src/abonnement/ChiffreFerme.jsx). */}

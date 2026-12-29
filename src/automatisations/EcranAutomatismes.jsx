@@ -18,14 +18,14 @@
 // le dernier geste ou l'arrêt de chaque automatisme dans sa feuille, et LE journal filtré (`JournalVrm` de Réglages, prop `auto`).
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
-import { Page, Groupe, Rangee, Vide, Bouton, Feuille, useOrdinateur } from '../natif/index.js';
+import { Page, Groupe, Rangee, Bouton, Feuille, useOrdinateur } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { groupesAutomatismes, automatismesAllumes } from '../automatisationsEtat.js';
 import { rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
-import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, automatismesMontres, etatAutomatisme, effetAutomatisme, ecrireBascule, journalAutomatismes } from './regle.js';
+import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, automatismesMontres, etatAutomatisme, effetAutomatisme, ecrireBascule, journalAutomatismes, comptesVisibles } from './regle.js';
 import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
 import FeuilleGuide from './FeuilleGuide.jsx';
 import { fermeParOffre } from './offreAuto.js';
@@ -91,6 +91,8 @@ function ResumeJour({ jour, ouvrir }) {
   );
 }
 
+// (29 déc., revue automatisations n° 9, 33, 46) Les comptes qu'il a RETIRÉS (`vinted_accounts_hidden`) ne comptent ni ne se ciblent
+//    ici : la même règle que l'écran « L'IA » (`comptesVisibles`, ./regle.js).
 const uidsDe = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && c.vinted_user_id != null ? c.vinted_user_id : '')).filter((u) => /^\d{1,20}$/.test(u)))];
 
 const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceOffres: 'clock', offreAcceptee: 'euro', baisse: 'chevronBas', masquer: 'eyeOff', retirerLbc: 'sleep',
@@ -100,7 +102,7 @@ const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto
 
 const premierVolet = () => { for (const g of GROUPES) { const a = automatismesMontres().find((x) => x.groupe === g && x.sorte !== 'lien'); if (a) return a.cle; } return null; };
 
-export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
+export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireBaisses = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
   const [, relu] = React.useState(0);
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
@@ -119,7 +121,8 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
     Promise.resolve(lireTrace()).then((j) => { if (!mort) setTrace(j && Array.isArray(j.evenements) ? j : null); }, () => { if (!mort) setTrace(null); });
     return () => { mort = true; };
   }, [lireTrace]);
-  const uids = uidsDe(comptes);
+  const comptesVus = comptesVisibles(comptes, load);
+  const uids = uidsDe(comptesVus);
   const cleUids = uids.join(',');
   React.useEffect(() => {
     let vif = true;
@@ -134,7 +137,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
   }, [lireFavorisAuto, cleUids]);
   React.useEffect(() => { lireServeur(); }, [lireServeur]);
   const nomDe = (u) => { const c = (comptes || []).find((x) => String(x.vinted_user_id) === String(u)); return (labels && labels[u]) || (c && (c.login || c.username)) || '#' + u; };
-  const etats = Object.fromEntries(AUTOMATISMES.map((a) => [a.cle, etatAutomatisme(a, { load, comptes, serveur })]));
+  const etats = Object.fromEntries(AUTOMATISMES.map((a) => [a.cle, etatAutomatisme(a, { load, comptes: comptesVus, serveur })]));
   // Le compte « allumés » : la règle UNIQUE de Paramètres → Extension (les groupes du panneau ; pas su ⇒ jamais « 0 »).
   const n = automatismesAllumes(load, bleamDe);
   let groupesPanneau = null; try { groupesPanneau = groupesAutomatismes(load, bleamDe); } catch (_) { groupesPanneau = null; }
@@ -191,8 +194,8 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
   return (
     <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': n === null ? 'passu' : String(n), 'data-auto-trace-lue': trace === undefined ? 'lecture' : trace ? 'lu' : 'passu' }}>
       <div className="n-auto-colonne">
-        {n === 0 ? <Vide phrase={tr('ac.chapeau.zero')}/> : null}
-        <ResumeJour jour={jour} ouvrir={setOuvert}/>
+        {/* (29 déc., revue n° 37) Rien d'allumé : plus d'état vide en tête (la liste est juste dessous) ; la phrase vit sous « Pourquoi ? ». */}
+        <ResumeJour jour={jour} ouvrir={(k) => setOuvert({ cle: k, jour: true })}/>
         {ProtegerPrix && typeof save === 'function' ? (
           <div className="n-auto-protection" data-auto-protection="">
             <React.Suspense fallback={null}><ProtegerPrix load={load} save={save}/></React.Suspense>
@@ -252,21 +255,22 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
           ))}
         </Groupe>
         <Pourquoi attrs={{ 'data-auto-pourquoi': '' }}>
-          <p>{tr('ac.pq.1')}</p><p>{tr('ac.pq.2')}</p>
+          {n === 0 ? <p data-auto-zero="">{tr('ac.chapeau.zero')}</p> : null}<p>{tr('ac.pq.1')}</p><p>{tr('ac.pq.2')}</p>
         </Pourquoi>
         <div className="n-auto-geste">
           <BoutonExtension action="automatisations" attrs={{ 'data-auto-regler': '' }}/>
         </div>
       </div>
-      {aGuide ? <FeuilleGuide key={ordi ? aGuide.cle + (guide && guide.allumer ? ':allumer' : '') : undefined} enVolet={ordi} parDefaut={!guide} a={aGuide} allumer={!!(guide && guide.allumer)} etat={etats[aGuide.cle]} load={load} save={save} owner={owner} entetes={entetes} lireAEviter={lireAEviter} lireMesMessages={lireMesMessages} uids={uids} nomDe={nomDe} lireDressing={lireDressing} lireOffresAcceptees={lireOffresAcceptees} Icon={Icon}
-        trace={traceDe(aGuide)} onJournal={(k) => setOuvert(k)}
+      {aGuide ? <FeuilleGuide key={ordi ? aGuide.cle + (guide && guide.allumer ? ':allumer' : '') : undefined} enVolet={ordi} parDefaut={!guide} a={aGuide} allumer={!!(guide && guide.allumer)} etat={etats[aGuide.cle]} load={load} save={save} owner={owner} entetes={entetes} lireAEviter={lireAEviter} lireMesMessages={lireMesMessages} uids={uids} nomDe={nomDe} lireDressing={lireDressing} lireBaisses={lireBaisses} lireOffresAcceptees={lireOffresAcceptees} Icon={Icon}
+        trace={traceDe(aGuide)} onJournal={(k) => setOuvert({ cle: k, jour: false })}
         onFermer={() => setGuide(null)}
         onConfirmer={(opts) => { const ok = ecrire(aGuide, true, { ...opts, confirme: true }); if (ok && !opts.rester) setGuide(null); return ok; }}
         onEteindre={(opts) => (aGuide.sorte === 'serveur' ? eteindreServeur(opts && opts.uids) : ecrire(aGuide, false, opts))}/> : null}
       {ouvert ? (
-        <Feuille ouverte detente="pleine" titre={tr('autoCle.' + ouvert) + ' · ' + tr('autoT.journal')} onFermer={() => setOuvert(null)} attrs={{ 'data-auto-journal-feuille': ouvert }}>
+        <Feuille ouverte detente="pleine" titre={tr('autoCle.' + ouvert.cle) + ' · ' + tr('autoT.journal')} onFermer={() => setOuvert(null)} attrs={{ 'data-auto-journal-feuille': ouvert.cle, 'data-auto-journal-jour': ouvert.jour ? '' : undefined }}>
           <React.Suspense fallback={<p>{tr('autoT.lecture')}</p>}>
-            <JournalVrm auto={ouvert}/>
+            {/* (29 déc., revue n° 10) depuis « Aujourd'hui : … » : le jour et les gestes faits seulement — la liste = le chiffre. */}
+            <JournalVrm auto={ouvert.cle} periode={ouvert.jour ? 'jour' : 'semaine'} faitSeul={ouvert.jour === true}/>
           </React.Suspense>
         </Feuille>
       ) : null}
