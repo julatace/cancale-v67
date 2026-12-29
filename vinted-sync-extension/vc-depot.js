@@ -678,36 +678,37 @@
       if (globalThis.VRM_UI) globalThis.VRM_UI.habiller(el, 'bandeau'); else el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483646;max-width:min(420px,92vw);background:#10141B;color:#E8ECF2;border:1px solid #1E2530;border-radius:12px;padding:11px 14px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.36)';   // 5.406 : la feuille commune (vrm-ui.js)
       document.documentElement.appendChild(el);
     }
+    // 29 déc. (revue ext-panneau) : ni émoji, ni orange (un geste = du gras, l'encre du bandeau).
     // ⚠️ ON DIT LE CHIFFRE, PAS « C'EST PRÊT ». Zéro champ reconnu est une
     //    information utile — et la seule honnête quand c'est le cas.
     const photos = photosEtat
       ? (photosEtat.n > 0
-          ? `📷 <b>${photosEtat.n} photo${photosEtat.n > 1 ? 's' : ''} attachée${photosEtat.n > 1 ? 's' : ''}</b>${photosEtat.origine ? ' (sans détourage, ton choix)' : (photosEtat.n > 1 ? ' détourées' : ' détourée')}${photosEtat.rates ? ` (${photosEtat.rates} illisible${photosEtat.rates > 1 ? 's' : ''})` : ''}${photosEtat.pasDetourees ? ` · ${photosEtat.pasDetourees} pas détourée${photosEtat.pasDetourees > 1 ? 's' : ''} (${esc(photosEtat.raisonDetourage)}), laissée${photosEtat.pasDetourees > 1 ? 's' : ''} de côté` : ''}.`
-          : `📷 aucune photo attachée — ${esc(photosEtat.raison || 'raison inconnue')}.`)
-      : `📷 j'attache les photos dès que l'étape photo s'affiche.`;
+          ? `<b>${photosEtat.n} photo${photosEtat.n > 1 ? 's' : ''} attachée${photosEtat.n > 1 ? 's' : ''}</b>${photosEtat.origine ? ' (sans détourage, ton choix)' : (photosEtat.n > 1 ? ' détourées' : ' détourée')}${photosEtat.rates ? ` (${photosEtat.rates} illisible${photosEtat.rates > 1 ? 's' : ''})` : ''}${photosEtat.pasDetourees ? ` · ${photosEtat.pasDetourees} pas détourée${photosEtat.pasDetourees > 1 ? 's' : ''} (${esc(photosEtat.raisonDetourage)}), laissée${photosEtat.pasDetourees > 1 ? 's' : ''} de côté` : ''}.`
+          : `aucune photo attachée — ${esc(photosEtat.raison || 'raison inconnue')}.`)
+      : `j'attache les photos dès que l'étape photo s'affiche.`;
     // ⚠️ L'ARRÊT AU BOUT DE 90 s SE DISAIT EN SILENCE. La mise en vente eBay se
     //    fait en étapes : passé ce délai, le remplissage attendait des champs
     //    qu'il ne surveillait plus, et rien ne le disait. Même défaut mesuré et
     //    corrigé sur Leboncoin — « Re-remplir » RELANCE la surveillance, sans
     //    quoi il ne servirait qu'une fois.
     const fini = arrete
-      ? `<div style="color:#F5A524;margin-top:6px">Je ne remplis plus tout seul (c'est fini après 10 min). Le dépôt se fait peut-être en plusieurs étapes : à chaque nouvelle étape, clique <b>Re-remplir</b>.</div>`
+      ? `<div style="font-weight:600;margin-top:6px">Je ne remplis plus tout seul (c'est fini après 10 min). Le dépôt se fait peut-être en plusieurs étapes : à chaque nouvelle étape, clique <b>Re-remplir</b>.</div>`
       : '';
     const pub = ad.publier !== true ? ''
-      : publication.etat === 'publiee' ? `<div data-vc-pub="publiee" style="margin-top:6px"><b>✓ Publiée sans booster.</b> ${publication.raison ? esc(publication.raison) : 'VRM l\'a notée publiée.'}</div>`
+      : publication.etat === 'publiee' ? `<div data-vc-pub="publiee" style="margin-top:6px"><b>Publiée sans booster.</b> ${publication.raison ? esc(publication.raison) : 'VRM l\'a notée publiée.'}</div>`
       : publication.etat === 'clic' ? `<div data-vc-pub="clic" style="margin-top:6px">J'ai cliqué « ${esc(publication.bouton)} » (sans booster) — j'attends la confirmation de Vestiaire…</div>`
-      : publication.raison ? `<div data-vc-pub="${esc(publication.etat || 'attente')}" style="color:#F5A524;margin-top:6px">${esc(publication.raison)}</div>`
+      : publication.raison ? `<div data-vc-pub="${esc(publication.etat || 'attente')}" style="font-weight:600;margin-top:6px">${esc(publication.raison)}</div>`
       : `<div data-vc-pub="attente" style="margin-top:6px">Je publie tout seul, sans booster, dès que tout est rempli.</div>`;
     const vcCat = ad.vcCategorie || null;
     const cheminCat = vcCat ? [vcCat.univers, vcCat.categorie, vcCat.sous].filter(Boolean).join(' › ') : '';
     const manqueCat = vcCat && Array.isArray(vcCat.manque) ? vcCat.manque : [];
     const ligneCat = !vcCat ? ''
-      : `<div data-vc-categorie="${catChoisis ? 'choisie' : (cheminCat ? 'attente' : 'inconnue')}" style="margin-top:6px">🏷️ ${cheminCat ? `Catégorie (d'après Vinted) : <b>${esc(cheminCat)}</b>${catChoisis ? ` — ${catChoisis} niveau${catChoisis > 1 ? 'x' : ''} choisi${catChoisis > 1 ? 's' : ''}.` : ' — je la choisis dès qu\'elle s\'affiche.'}` : 'Catégorie : je n\'ai pas pu la déduire de Vinted.'}${manqueCat.length ? ` <span style="color:#F5A524">À choisir toi-même : ${esc(manqueCat.join(', '))}.</span>` : ''}</div>`;
+      : `<div data-vc-categorie="${catChoisis ? 'choisie' : (cheminCat ? 'attente' : 'inconnue')}" style="margin-top:6px">${cheminCat ? `Catégorie (d'après Vinted) : <b>${esc(cheminCat)}</b>${catChoisis ? ` — ${catChoisis} niveau${catChoisis > 1 ? 'x' : ''} choisi${catChoisis > 1 ? 's' : ''}.` : ' — je la choisis dès qu\'elle s\'affiche.'}` : 'Catégorie : je n\'ai pas pu la déduire de Vinted.'}${manqueCat.length ? ` <span style="font-weight:600">À choisir toi-même : ${esc(manqueCat.join(', '))}.</span>` : ''}</div>`;
     const fl = Object.entries(fiches).filter(([, v]) => v);
-    const ligneFiches = !fl.length ? '' : `<div data-vc-fiches style="margin-top:6px">${fl.map(([c, v]) => v === 'fait' || v === 'deja' ? `${FICHE_NOMS[c]} ✓` : `<span style="color:#F5A524">${FICHE_NOMS[c]} : à choisir toi-même${v === 'pas-trouve' ? ' (pas d\'option identique à Vinted)' : ''}</span>`).join(' · ')}</div>`;
-    const ligneEtiq = ad.etiquette === 'placee' ? `<div data-vc-etiq="placee" style="margin-top:6px">🏷️ Photo de l'étiquette mise en 2ᵉ (case « Étiquette »).</div>`
-      : ad.etiquette === 'pas-choisie' ? `<div data-vc-etiq="pas-choisie" style="margin-top:6px;color:#F5A524">Photo de l'étiquette pas choisie dans VRM : glisse-la sur la case « Étiquette » (ou choisis-la dans VRM → Vestiaire).</div>`
-      : ad.etiquette === 'introuvable' ? `<div data-vc-etiq="introuvable" style="margin-top:6px;color:#F5A524">La photo d'étiquette choisie dans VRM n'est plus dans l'annonce : choisis-en une autre.</div>` : '';
+    const ligneFiches = !fl.length ? '' : `<div data-vc-fiches style="margin-top:6px">${fl.map(([c, v]) => v === 'fait' || v === 'deja' ? `${FICHE_NOMS[c]} ✓` : `<span style="font-weight:600">${FICHE_NOMS[c]} : à choisir toi-même${v === 'pas-trouve' ? ' (pas d\'option identique à Vinted)' : ''}</span>`).join(' · ')}</div>`;
+    const ligneEtiq = ad.etiquette === 'placee' ? `<div data-vc-etiq="placee" style="margin-top:6px">Photo de l'étiquette mise en 2ᵉ (case « Étiquette »).</div>`
+      : ad.etiquette === 'pas-choisie' ? `<div data-vc-etiq="pas-choisie" style="margin-top:6px;font-weight:600">Photo de l'étiquette pas choisie dans VRM : glisse-la sur la case « Étiquette » (ou choisis-la dans VRM → Vestiaire).</div>`
+      : ad.etiquette === 'introuvable' ? `<div data-vc-etiq="introuvable" style="margin-top:6px;font-weight:600">La photo d'étiquette choisie dans VRM n'est plus dans l'annonce : choisis-en une autre.</div>` : '';
     poserHtml(el, (n > 0
       ? `<b>N°${esc(ad.numero)}</b> — ${n} champ${n > 1 ? 's' : ''} rempli${n > 1 ? 's' : ''}. ${photos}${ad.publier === true ? '' : ' Relis tout, vérifie la catégorie et choisis le modèle, puis publie.'}`
       : (formulaireVisible()
