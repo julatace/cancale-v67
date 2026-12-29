@@ -121,7 +121,7 @@ const lire = (pg) => pg.evaluate(() => {
     compte: cpt ? cpt.textContent : null, pleins: z.querySelectorAll('.vu-plein').length, boutons: [...z.querySelectorAll('button')].filter(vis).map((b) => b.innerText.trim()),
     faites: [...z.querySelectorAll('.sr18-f')].map((f) => f.innerText.replace(/\s+/g, ' ')), file: [...z.querySelectorAll('.sr18-fi')].map((f) => f.getAttribute('data-k') + ':' + f.innerText.trim()),
     petits, debords, couleurs: [...couleurs],
-    anims: { seg: anim('.sr18-seg i[data-k="cours"]', '::after'), frise: anim('.sr18-frise li[data-etat="cours"]', '::after'), pouls: anim('.sr18-pouls, .sr18-coeur'), anneau: anim('.sr18-anneau', '::before'), carte: anim('.sr18-carte') } };
+    anims: { seg: anim('.sr18-seg i[data-k="cours"]', '::after'), frise: anim('.sr18-frise li[data-etat="cours"]', '::after'), pouls: anim('.sr18-pouls, .sr18-coeur'), anneau: anim('.sr18-ring-c'), carte: anim('.sr18-carte') } };
 });
 const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat]'); if (z) z.scrollIntoView({ block: 'start' }); });
 
@@ -167,7 +167,7 @@ const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('
           }
           if (nomEtat === 'entre-deux') {
             const c1 = r.compte; await t.pg.waitForTimeout(1300); const c2 = await t.pg.evaluate(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-sr18-t]'); return e ? e.textContent : null; });
-            dit(/Prochaine · N° 277 Nike P-6000 noir argent 39 · dans 4 min 1\d/.test(c1 || '') && c2 && c2 !== c1, `${X} · V4 « Prochaine · N° 277 Nike P-6000 … · dans 4 min 12 », et le compte avance`, JSON.stringify([c1, c2]));
+            dit(/^Prochaine · dans 4 min 1\d$/.test(c1 || '') && /N° 277/.test(r.texte) && /Nike P-6000 noir argent 39/.test(r.texte) && (r.texte.match(/Nike P-6000 noir argent 39/g) || []).length === 1 && c2 && c2 !== c1, `${X} · V4 la carte montre la prochaine (N° 277 Nike P-6000, nommée une fois), « Prochaine · dans 4 min 12 », et le compte avance`, JSON.stringify([c1, c2]));
           }
           if (nomEtat === 'arretee') {
             dit(/n'a pas répondu à l'envoi de la photo 12/.test(r.texte) && /Ton annonce est intacte/.test(r.texte) && /Arrêtée à l’envoi des photos/.test(r.texte), `${X} · V6 la raison, « Ton annonce est intacte », l’étape de l’arrêt`, r.texte.slice(0, 300));

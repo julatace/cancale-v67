@@ -2773,6 +2773,7 @@
     // 29 déc. (<serie-visuel>) : la série « Republier » en une carte (photo, frise, « 3/6 », prochaine dans m min s, Faites).
     sr_entre: { fr: "En attente du prochain article", en: "Waiting for the next item", es: "Esperando el siguiente artículo", it: "In attesa del prossimo articolo", de: "Wartet auf den nächsten Artikel" },
     sr_prochaine: { fr: "Prochaine · {t} · {d}", en: "Next · {t} · {d}", es: "Siguiente · {t} · {d}", it: "Prossimo · {t} · {d}", de: "Nächster · {t} · {d}" },
+    sr_prochaine_dans: { fr: "Prochaine · {d}", en: "Next · {d}", es: "Siguiente · {d}", it: "Prossimo · {d}", de: "Nächster · {d}" },
     sr_ensuite: { fr: "Ensuite · {t}", en: "Up next · {t}", es: "Después · {t}", it: "Poi · {t}", de: "Danach · {t}" },
     sr_dans_ms: { fr: "dans {m} min {s}", en: "in {m} min {s}", es: "en {m} min {s}", it: "tra {m} min {s}", de: "in {m} Min. {s}" },
     sr_dans_s: { fr: "dans {s} s", en: "in {s} s", es: "en {s} s", it: "tra {s} s", de: "in {s} s" },
