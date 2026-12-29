@@ -8898,7 +8898,9 @@ async function storeSeenUrls(domain, paths, reponses, conversation) {
 //    (`…/replies`), le profil (`PUT /users/{id}` : nom réel, naissance), le
 //    téléphone et les vérifications — leur contenu n'est jamais rangé, seule la
 //    FORME (noms de clés et types) l'est (`formeCorps`).
-const WREQ_SENSIBLE = /bank_account|credit_card|payments|payment|payout|user_2fa|save_email|email_change|personal_data|purchases\/|checkout|identity|password|dsa\/|help_center|complaint|refund|user_addresses|\/replies\b|phone|verification|\/users\/\d+\/?$/i;
+const WREQ_SENSIBLE = /bank_account|credit_card|payments|payment|payout|user_2fa|save_email|email_change|personal_data|purchases\/|checkout|identity|password|dsa\/|help_center|complaint|refund|user_addresses|\/auth\/|oauth|two_factor|\/tokens?\b|\/login\b|\/sessions?\b|\/replies\b|phone|verification|\/users\/\d+\/?$/i;
+// (29 déc., revue sécurité) un CORPS qui porte un secret (mot de passe, jeton, code à usage unique) est retiré lui aussi, quel que soit le chemin.
+const WREQ_CORPS_SENSIBLE = /"(?:password|passwd|refresh_token|access_token|id_token|otp|two_factor_code|verification_code)"\s*:/i;
 // (17 oct.) LA FORME D'UNE DEMANDE DE RETRAIT D'ARGENT. Julien veut « un endroit
 // où on peut retirer l'argent du porte-monnaie ». Sa page a déjà appelé
 // `POST /api/v2/users/{id}/payouts`, mais VRM n'en connaît que le chemin : son
@@ -8986,12 +8988,13 @@ async function storeWriteReq(domain, method, url, body, contexteFavori=null,tabI
   if (method === 'PUT' && /^\/api\/v2\/items\/(\d{4,15})\/is_hidden$/.test(path)) {
     try { const c = typeof body === 'string' ? JSON.parse(body) : body; if (c && typeof c.is_hidden === 'boolean') await noterMasqueVu(uid, /\/items\/(\d+)\//.exec(path)[1], c.is_hidden); } catch (_) {}
   }
+  const corpsSecret = WREQ_CORPS_SENSIBLE.test(typeof body === 'string' ? body : (() => { try { return JSON.stringify(body); } catch (_) { return ''; } })());
   const forme = (WREQ_FORME.test(path) || (WREQ_SENSIBLE.test(path) && !WREQ_SANS_FORME.test(path))) ? formeCorps(body) : null;   // AVANT de retirer le contenu
-  if (WREQ_SENSIBLE.test(path)) body = '[retiré : donnée personnelle ou bancaire]';
+  if (WREQ_SENSIBLE.test(path) || corpsSecret) body = '[retiré : donnée personnelle ou bancaire]';
   // Cle courte par type d'action : on remplace les ids numeriques pour regrouper
   // (ex: /api/v2/items/123 et /api/v2/items/456 -> meme cle).
   const key = (path.replace(/\/\d+/g, '/_id').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 60)) || 'root';
-  const data = { uid, method, url: WREQ_SENSIBLE.test(path) ? path : url, path, body: body || '', capturedAt: new Date().toISOString() };
+  const data = { uid, method, url: WREQ_SENSIBLE.test(path) || corpsSecret || /[?&](?:access_token|token|code|otp)=/i.test(String(url)) ? path : url, path, body: body || '', capturedAt: new Date().toISOString() };
   if (forme) data.forme = forme;
   if(method==='POST'&&path==='/api/v2/conversations'&&/^(?:(?:www|api)\.)?vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(hote)&&typeof contexteFavori==='string'){
     try{const c=JSON.parse(data.body),u=new URL(contexteFavori);u.hash='';
@@ -22129,7 +22132,7 @@ async function direSansPrixMini(o) {
     const items = st.items && typeof st.items === 'object' ? st.items : {}, attente = st.attente && typeof st.attente === 'object' ? st.attente : {};
     if (items[it] || attente[it]) return;                 // cet article est déjà dit (ou attend le prochain rappel)
     attente[it] = Date.now();
-    const derniere = Number(st.derniere) || 0, l = langueFond();
+    const derniere = Number(st.derniere) || 0, l = await langueNotif();
     let dire = Date.now() - derniere >= SANS_MINI_ECART_MS;
     const n = Object.keys(attente).length;
     if (dire) {
@@ -23036,7 +23039,7 @@ async function offreAuVendeur(uid, o, par, { clos = false, vers = null, quoi = '
     const deja = m[k]; if (deja && (deja.clos || !clos)) return false;
     m[k] = { at: t, uid: String(uid), oid: String(o.oid), par, ...(clos ? { clos: true } : {}), ...(quoi ? { quoi } : {}), item: String(o.item || ''), titre: String(o.article || '').slice(0, 120), prix: Number(o.prix) || null, vers };
     await chrome.storage.local.set({ [OFFRES_SUITES]: m });
-    if (!deja && ['refus', 'incertain'].includes(par)) { const l = langueFond(); await creerNotifBureau('vrm-offre-suite-' + o.oid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('os_titre', { p: Number(o.prix) > 0 ? eurosFond(Math.round(Number(o.prix) * 100), l) : '—' }, l), message: [String(o.article || '').slice(0, 80), tFond('os_' + par, null, l)].filter(Boolean).join(' — ') }, () => { void chrome.runtime.lastError; }); }
+    if (!deja && ['refus', 'incertain'].includes(par)) { const l = await langueNotif(); await creerNotifBureau('vrm-offre-suite-' + o.oid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('os_titre', { p: Number(o.prix) > 0 ? eurosFond(Math.round(Number(o.prix) * 100), l) : '—' }, l), message: [String(o.article || '').slice(0, 80), tFond('os_' + par, null, l)].filter(Boolean).join(' — ') }, () => { void chrome.runtime.lastError; }); }
     return true;
   } catch (_) { return false; }
 }
@@ -25232,7 +25235,7 @@ function optsDiscretes(id, opts, l) {
 // (24 déc.) Appelée avec `await` par les fonctions asynchrones : la notification est POSÉE quand la garde (ou l’agent) a fini de répondre.
 async function creerNotifBureau(id, opts, cb) {
   let o = opts;
-  try { if (await notifDiscretesActives()) { let l = 'fr'; try { l = await langueFond(); } catch (_) {} o = optsDiscretes(id, opts, l); } } catch (_) { o = opts; }
+  try { if (await notifDiscretesActives()) { let l = 'fr'; try { l = await langueNotif(); } catch (_) {} o = optsDiscretes(id, opts, l); } } catch (_) { o = opts; }
   try { chrome.notifications.create(id, o, cb || (() => { void chrome.runtime.lastError; })); } catch (_) {}
 }
 function tFond(cle, vars, l) {
@@ -25289,7 +25292,7 @@ async function quiQuoiNotif({ site, uid, id, num }, l) {
 async function notifierGardeBloquee({ site, uid, id, num, sorte, g }) {
   try {
     if (!(chrome.notifications && chrome.notifications.create)) return;
-    const l = langueFond();
+    const l = await langueNotif();
     const { qui, quoi } = await quiQuoiNotif({ site, uid, id, num }, l);
     const titre = tFond(sorte === 'prix' ? (g && g.actuelC != null && Number(g.prixC) > Number(g.actuelC) ? 't_prix_hausse' : 't_prix') : 't_offre', null, l) + (qui ? ' · ' + qui : '');
     const ph = gardePhraseLangue(g, l);
@@ -28591,11 +28594,13 @@ async function recreerVinted(msg) {
   { const jour0 = await gardeJourRepub(uid); if (jour0) return { accepte: false, code: jour0.code, raison: jour0.raison }; }
   { const nA0 = msg.attendreValidation === true ? 1 : msg.versBrouillon === true ? 2 : 3;
     let n0 = 0; try { const l = ((await chrome.storage.local.get('vrmActions')).vrmActions || {})[uid]; n0 = Array.isArray(l) ? l.filter((t) => Date.now() - Number(t) < 3600000).length : 0; } catch (_) {}
-    if (n0 + nA0 > ACTIONS_MAX_HEURE - RESERVE_GESTES) {
+    let capH0 = ACTIONS_MAX_HEURE; try { const c0 = await cadenceEffective(uid); if (Number(c0 && c0.actionsHeure) > 0) capH0 = Number(c0.actionsHeure); } catch (_) {}   // (29 déc., revue) SA cadence, pas le 50 d'avant
+    if (n0 + nA0 > capH0 - RESERVE_GESTES) {
       const recu0 = {};
       const stopP = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: nA0, recu: recu0, sorte: 'republier', cle: 'repub:' + String((msg && (msg.id || msg.itemId)) || ''), secu: { sorte: 'republication', mode: msg.programme === true ? 'programme' : 'serie' } });
       if (stopP) return { accepte: false, code: stopP.code, raison: stopP.error, ...(stopP.attendreMs != null ? { attendreMs: stopP.attendreMs, jusqua: stopP.jusqua } : {}) };
       if (recu0.at) await rendreActions(uid, Number(recu0.at), nA0);   // passé entre-temps : on rend, la vraie réservation est plus bas
+      if (recu0.secu) { try { await secuRendre(recu0.secu); } catch (_) {} }   // (29 déc., revue) le geste de sécurité de ce coup d'essai rendu aussi : il n'est compté qu'une fois
     } }
   // (2 nov., 5.311) TOUJOURS lire l'annonce chez Vinted avant de la refaire (une
   // lecture, comme sa page « Modifier » ; Vintex fait de même) : ce qu'elle porte
@@ -34648,7 +34653,7 @@ async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTU
   }
   if (actif && String(actif) !== String(uid)) {
     return { ok: false, code: 'autre-compte',
-             error: "ton navigateur est connecté à un autre compte — bascule sur celui-ci sur Vinted" };
+             error: `ton navigateur est connecté à un autre compte — bascule sur ${acc && acc.login ? acc.login : 'celui-ci'} sur vinted.fr` };
   }
   // 5.357 : compte en PRUDENCE (refus de Vinted < 24 h) ⇒ plus aucune lecture de
   //    FOND, sauf les codes de retrait ('colis'). Ce qu'il demande sur SON clic reste.
@@ -54049,11 +54054,12 @@ function distCanalOuvrir(moi) {
     let ws; try { ws = new WebSocket(`${SUPABASE_URL.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_KEY)}&vsn=1.0.0`); } catch (_) { _distCanal.etat = 'ferme'; distCanalPlusTard(); return; }
     Object.assign(_distCanal, { ws, owner: moi, etat: 'connexion', jeton: s.access_token });
     const envoyer = (o) => { try { if (ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (_) {} };
-    let jonction = '';
+    let jonction = '', batt = null;   // (29 déc., revue) le battement de CETTE prise, arrêté par SA fermeture seulement
     ws.onopen = () => {
       jonction = String(++_distCanal.ref);
       envoyer({ topic: sujet, event: 'phx_join', ref: jonction, join_ref: jonction, payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: true }, access_token: s.access_token } });
-      _distCanal.battement = setInterval(async () => {
+      if (batt) clearInterval(batt);
+      _distCanal.battement = batt = setInterval(async () => {
         envoyer({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++_distCanal.ref) });
         const s2 = await authToken().catch(() => null);
         if (s2 && s2.access_token && s2.access_token !== _distCanal.jeton) { _distCanal.jeton = s2.access_token; envoyer({ topic: sujet, event: 'access_token', payload: { access_token: s2.access_token }, ref: String(++_distCanal.ref), join_ref: jonction }); }
@@ -54078,7 +54084,7 @@ function distCanalOuvrir(moi) {
       distanceTick('temps-reel').catch(() => {});
     };
     ws.onclose = () => {
-      if (_distCanal.battement) { clearInterval(_distCanal.battement); _distCanal.battement = null; }
+      if (batt) { clearInterval(batt); if (_distCanal.battement === batt) _distCanal.battement = null; batt = null; }
       if (_distCanal.ws !== ws) return;
       _distCanal.ws = null;
       if (_distCanal.etat === 'refuse') return;
@@ -55519,10 +55525,10 @@ async function garde(uid, acc, opts = {}) {
   // ⚠️ 5.356 (revue de robustesse, haute 16) : `garde` ne sert qu'aux gestes
   //    AUTOMATIQUES — un compte connecté INCONNU (cookie illisible) n'est plus
   //    « oui » : rien ne part (« pas su » ne vaut pas « oui », §5).
-  if (!actif) return { ok: false, code: 'vinted-absent', error: "aucun compte Vinted lisible dans ce Chrome — VRM n'agit pas tout seul sans savoir quel compte est connecté" };
+  if (!actif) return { ok: false, code: 'vinted-absent', error: `aucun compte Vinted lisible dans ce Chrome — VRM n'agit pas tout seul sans savoir quel compte est connecté. Ouvre vinted.fr et connecte-toi${acc && acc.login ? ' au compte ' + acc.login : ''} : VRM reprendra seul.` };
   if (actif && String(actif) !== String(uid)) {
     return { ok: false, code: 'autre-compte',
-             error: "ton navigateur est connecté à un autre compte — bascule sur celui-ci sur Vinted avant d'agir (sinon Vinted voit deux comptes depuis la même session)" };
+             error: `ton navigateur est connecté à un autre compte — bascule sur ${acc && acc.login ? acc.login : 'celui-ci'} sur vinted.fr avant d'agir (sinon Vinted voit deux comptes depuis la même session)` };
   }
   // 5.783 (`vacancespage`) : le compte est en vacances dans VRM ⇒ aucun geste automatique.
   { const vp = await pauseVacancesVrm(uid, (opts && opts.sorte) || 'auto'); if (vp) return vp; }
@@ -62662,7 +62668,7 @@ async function agentArreter(uid, raison) {
 async function notifierMoteurArrete(uid, raison, id, titre, suite) {
   try {
     if (chrome.notifications && chrome.notifications.create) {
-      const l = langueFond();
+      const l = await langueNotif();
       let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
       const pourquoi = tFond(raison === 'robot' ? 'ag_robot' : raison === 'pause' ? 'ag_pause' : raison === 'compte-bloque' ? 'ag_bloque' : 'ag_frein', null, l);
       await creerNotifBureau(id + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond(titre, { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond(suite, null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
@@ -68780,7 +68786,7 @@ ${lettre[1]}`;
     return { pourcentage: null, offreMode: mode, offreValeur: v2, arrondi: arrondi2 === true };
   }
   function validerReglagesFavoris({ message = "", variantes = [], pourcentage = null, offreMode = null, offreValeur = null, arrondi: arrondi2 = false, intervalleMinutes, intervalleMaxMinutes = null, rythme = "normal", style = null }, { graine = null, langue: langue2 = "fr" } = {}) {
-    if (!RYTHMES_REGLAGE.includes(rythme)) throw Error("Choisis un rythme : au hasard (40 à 90 s), plus prudent (2 à 4 min), ou tes minutes.");
+    if (!RYTHMES_REGLAGE.includes(rythme)) throw Error("Choisis un rythme : au hasard (20 à 60 s, ou ta cadence), plus prudent (2 à 4 min), ou tes minutes.");
     if (typeof message !== "string") throw Error("Le message doit être du texte.");
     if (variantes != null && (!Array.isArray(variantes) || variantes.some((v2) => typeof v2 !== "string"))) throw Error("Les autres versions doivent être du texte.");
     if (Array.isArray(variantes) && variantes.filter((v2) => v2.trim()).length > VARIANTES_MAX - 1) throw Error(`${VARIANTES_MAX} versions au plus.`);
@@ -78689,6 +78695,17 @@ const VC_MOD_TEXTES = {
 };
 const VC_MOD_SANS_TITRE = { fr: 'ton annonce', en: 'your listing', es: 'tu anuncio', it: 'il tuo annuncio', de: 'deine Anzeige' };
 function langueFond() { try { const l = String((chrome.i18n && chrome.i18n.getUILanguage && chrome.i18n.getUILanguage()) || 'fr').slice(0, 2).toLowerCase(); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; } catch (_) { return 'fr'; } }
+// (29 déc., revue) LES NOTIFICATIONS DE BUREAU dans UNE langue : SA langue VRM (`vrm_langue`, lue dans main, mémoire 1 h), la
+//    langue de Chrome seulement quand elle n'est pas sue — comme « L'IA te passe la main ».
+const LANGUE_NOTIF = 'vrmLangueNotif';
+async function langueNotif() {
+  const ok = (v) => ['fr', 'en', 'es', 'it', 'de'].includes(v);
+  let m = null; try { m = (await chrome.storage.local.get(LANGUE_NOTIF))[LANGUE_NOTIF] || null; } catch (_) { m = null; }
+  if (m && ok(m.l) && Date.now() - Number(m.at || 0) < 3600000 && Number(m.at) <= Date.now() + 60000) return m.l;
+  let lu = null; try { lu = await lireMain(['vrm_langue']); } catch (_) { lu = null; }
+  if (lu && ok(lu.vrm_langue)) { try { await chrome.storage.local.set({ [LANGUE_NOTIF]: { l: lu.vrm_langue, at: Date.now() } }); } catch (_) {} return lu.vrm_langue; }
+  return m && ok(m.l) ? m.l : langueFond();
+}
 function annoncerModerationVc(evts) {
   try {
     for (const e of (evts || []).slice(0, 5)) {
@@ -79572,7 +79589,7 @@ const VC_AIMES_FAITS = 'vrmVcAimesFaits';
 const VC_AIMES_MAX_ARTICLES = 400, VC_AIMES_MAX_PAR_ARTICLE = 200;
 const VC_AIMES_PAR_TOUCHER = 10;
 // (20 nov., 5.410) ALIGNÉ sur le rythme des favoris Vinted du 19 nov. (« on garde toujours le temps aléatoire » :
-// 40 à 90 s au hasard entre deux messages, `delaiRythme` de api/_lib/favoris-file.js) — était 8–20 s (l'attente
+// 20 à 60 s au hasard entre deux messages (5.419), `delaiRythme` de api/_lib/favoris-file.js) — était 8–20 s (l'attente
 // offre → message d'UN favori, pas l'écart entre deux personnes).
 const VC_AIMES_ECART_S = [20, 60];   // 5.711 : le rythme des favoris Vinted (20 à 60 s, sa demande du 21 nov.)   // l'écart entre deux offres, en secondes
 let _vcAimesChaine = Promise.resolve();
@@ -88528,7 +88545,7 @@ const tiersNotifTextes = {
   deco: { fr: ['VRM', 'Tu es déconnecté de l’outil de tes comptes d’achat : reconnecte-toi, VRM reprendra seul.'], en: ['VRM', 'You are signed out of your buying-accounts tool: sign in again, VRM will resume on its own.'], es: ['VRM', 'Has cerrado sesión en la herramienta de tus cuentas de compra: vuelve a entrar, VRM seguirá solo.'], it: ['VRM', 'Sei disconnesso dallo strumento dei tuoi account di acquisto: riaccedi, VRM riprenderà da solo.'], de: ['VRM', 'Du bist im Tool deiner Einkaufskonten abgemeldet: melde dich wieder an, VRM macht dann allein weiter.'] },
 };
 async function tiersNotifier(id, cle) {
-  let l = 'fr'; try { l = await langueFond(); } catch (_) {}
+  let l = 'fr'; try { l = await langueNotif(); } catch (_) {}
   const t = (tiersNotifTextes[cle] || {})[l] || tiersNotifTextes[cle].fr;
   try { if (chrome.notifications && chrome.notifications.create) await creerNotifBureau(id, { type: 'basic', iconUrl: 'icon-128.png', title: t[0], message: t[1] }); return true; } catch (_) { return false; }   // (29 déc., revue) SON réglage « discrètes » suivi
 }
