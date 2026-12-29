@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pacco ritirato: VRM dice dove l’ha visto', 'Una notifica per ritiro, e i ritiri al giorno.'],
     de: ['Paket abgeholt: VRM sagt, wo es das sah', 'Eine Mitteilung pro Abholung, und Abholungen pro Tag.'],
   },
+  'ebay-seul': {
+    en: ['eBay now shows only eBay', 'Messages, listings and sales: eBay only.'],
+    es: ['eBay ya solo muestra eBay', 'Mensajes, anuncios y ventas: solo eBay.'],
+    it: ['eBay ora mostra solo eBay', 'Messaggi, annunci e vendite: solo eBay.'],
+    de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],
