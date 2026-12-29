@@ -176,6 +176,23 @@
     fa_seule: { fr: "Tout part seul à l’ouverture (réglage dans VRM).", en: "Everything goes out by itself (setting in VRM).", es: "Todo sale solo al abrir (ajuste en VRM).", it: "Tutto parte da solo (impostazione in VRM).", de: "Alles geht von selbst raus (Einstellung in VRM)." },
     fa_pleine: { fr: "File pleine : 200 articles attendent déjà.", en: "Queue full: 200 items already waiting.", es: "Cola llena: ya esperan 200 artículos.", it: "Coda piena: 200 articoli già in attesa.", de: "Warteschlange voll: schon 200 Artikel." },
     fa_choisir: { fr: "Choisir…", en: "Choose…", es: "Elegir…", it: "Scegli…", de: "Wählen…" },
+    // 29 déc. (revue ext-panneau) : les choix d'état et de couleur dans la langue de l'écran ; la VALEUR reste le libellé
+    //   français que le dépôt de Vinted reconnaît (ETATS, COULEURS).
+    'Neuf avec étiquette': { fr: 'Neuf avec étiquette', en: 'New with tags', es: 'Nuevo con etiquetas', it: 'Nuovo con cartellino', de: 'Neu mit Etikett' },
+    'Neuf sans étiquette': { fr: 'Neuf sans étiquette', en: 'New without tags', es: 'Nuevo sin etiquetas', it: 'Nuovo senza cartellino', de: 'Neu ohne Etikett' },
+    'Très bon état': { fr: 'Très bon état', en: 'Very good', es: 'Muy bueno', it: 'Ottime condizioni', de: 'Sehr gut' },
+    'Bon état': { fr: 'Bon état', en: 'Good', es: 'Bueno', it: 'Buone condizioni', de: 'Gut' },
+    'Satisfaisant': { fr: 'Satisfaisant', en: 'Satisfactory', es: 'Satisfactorio', it: 'Discrete condizioni', de: 'Zufriedenstellend' },
+    'Blanc': { fr: 'Blanc', en: 'White', es: 'Blanco', it: 'Bianco', de: 'Weiß' },
+    'Noir': { fr: 'Noir', en: 'Black', es: 'Negro', it: 'Nero', de: 'Schwarz' },
+    'Gris': { fr: 'Gris', en: 'Grey', es: 'Gris', it: 'Grigio', de: 'Grau' },
+    'Beige': { fr: 'Beige', en: 'Beige', es: 'Beige', it: 'Beige', de: 'Beige' },
+    'Bleu': { fr: 'Bleu', en: 'Blue', es: 'Azul', it: 'Blu', de: 'Blau' },
+    'Rouge': { fr: 'Rouge', en: 'Red', es: 'Rojo', it: 'Rosso', de: 'Rot' },
+    'Vert': { fr: 'Vert', en: 'Green', es: 'Verde', it: 'Verde', de: 'Grün' },
+    'Rose': { fr: 'Rose', en: 'Pink', es: 'Rosa', it: 'Rosa', de: 'Rosa' },
+    'Marron': { fr: 'Marron', en: 'Brown', es: 'Marrón', it: 'Marrone', de: 'Braun' },
+    'Multicolore': { fr: 'Multicolore', en: 'Multicolour', es: 'Multicolor', it: 'Multicolore', de: 'Mehrfarbig' },
     ouvrir: { fr: 'Préparer N° {n}', en: 'Prepare No. {n}', es: 'Preparar N.º {n}', it: 'Prepara N. {n}', de: 'Nr. {n} vorbereiten' },
   };
   // Les valeurs que le dépôt de Vinted reconnaît au libellé exact (src/depot/regles.js : ETATS_DEPOT, COLIS_DEPOT).
@@ -480,7 +497,7 @@
       const marqueHtml = (k) => { const m = marque(k); return m ? `<small class="pb-marque" data-pret-marque-txt="${m}">${esc(T(m === 'vrm' ? 'm_vrm' : 'm_verifier'))}</small>` : ''; };
       const row = (k, lib, inner, manqueK) => `<label class="pb-champ" data-pret-ligne="${k}"${mq.has(manqueK || k) ? ' data-manque' : ''}${marque(k) ? ` data-pret-marque="${marque(k)}"` : ''}><span>${esc(lib)}${marqueHtml(k)}</span>${inner}</label>`;
       const nRp = Object.keys(rp).length, vRp = Object.values(rp).filter((x) => x === 'verifier').length;
-      const opt = (l, v, vide) => `${vide ? `<option value="">${esc(T('choisir'))}</option>` : ''}${l.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !l.includes(v) ? `<option selected>${esc(v)}</option>` : ''}`;
+      const opt = (l, v, vide) => `${vide ? `<option value="">${esc(T('choisir'))}</option>` : ''}${l.map((x) => `<option value="${esc(x)}"${x === v ? ' selected' : ''}>${esc(MOTS[x] ? T(x) : x)}</option>`).join('')}${v && !l.includes(v) ? `<option selected>${esc(v)}</option>` : ''}`;
       const col = Array.isArray(c.couleurs) ? c.couleurs : [];
       const arbreH = arbre ? arbreHtml() : '';
       const s = statut;

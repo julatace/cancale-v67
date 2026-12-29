@@ -38,8 +38,12 @@
       canalVc = event.ports[0];
       // Chaque écoute reçoit `{ source: window, data }` (la forme d'avant) : seul ce port en apporte.
       canalVc.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object' || Array.isArray(m) || m.__tag !== 'CANCALE_VC') return; const ev = { source: window, data: m }; for (const f of ecoutesVc.slice()) { try { f(ev); } catch (_) {} } };
+      try { canalVc.postMessage({ __tag: 'CANCALE_VC_RELAY', kind: 'canal-ok' }); } catch (_) {}   // 29 déc. : l'accusé (vc-inject.js désigne CE port)
     } catch (_) {}
   }, false);
+  // 29 déc. (revue ext-panneau, comme lbc-relay.js) : « prêt » sur la fenêtre — aucune donnée ; si vc-inject.js est passé avant
+  //    nous (son port perdu), il en remet UN aussitôt, avant tout script de la page.
+  try { window.postMessage({ __tag: 'CANCALE_VC_RELAY', kind: 'pret' }, location.origin); } catch (_) {}
   try { Object.defineProperty(globalThis, '__vrmCanalVc', { value: Object.freeze({ ecouter: ecouterVc, envoyer: versPageVc, pret: () => !!canalVc }), configurable: false, writable: false }); } catch (_) {}
   const envoisEnAttente = new Map();
   const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };

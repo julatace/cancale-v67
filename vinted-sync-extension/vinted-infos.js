@@ -91,6 +91,11 @@
     .tete .pt{flex:none;width:8px;height:8px;border-radius:50%;background:var(--vu-ambre-point)}
     @media (prefers-reduced-motion: reduce){.chev{transition:none}}
   `;
+  // 29 déc. (revue ext-panneau) : hors français, les textes de l'encart et de la ligne dans la langue du navigateur (VRM_UI.T,
+  //   clés `vi29_*`) ; en français, le texte d'origine tel quel (le mot de SON métier, VRM_MOTS, compris).
+  const UI6 = globalThis.VRM_UI, FR6 = !UI6 || typeof UI6.langue !== 'function' || UI6.langue() === 'fr';
+  const TI = (k, fr, v) => (FR6 ? fr : UI6.T(k, v));
+  const LOC6 = FR6 ? 'fr-FR' : ({ en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[UI6.langue()] || 'fr-FR';
   const ombre = (hote) => { hote.setAttribute('data-theme', sombre() ? 'sombre' : 'clair'); const sr = hote.attachShadow({ mode: 'closed' }); if (globalThis.VRM_UI) globalThis.VRM_UI.monter(sr); const st = document.createElement('style'); st.textContent = STYLE(); sr.appendChild(st); return sr; };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -108,10 +113,10 @@
       const num = info.numero && !info.ecrit ? String(info.numero) : '';
       achat = R.prixAchatDe({ numero: num, buyPrice: info.buyPrice }, num && info.buyNum != null ? { [num]: info.buyNum } : {});
     }
-    if (achat != null) p.push({ cle: 'achat', texte: 'acheté ' + euros(achat), valeur: achat });
-    else if (info && info.numero) p.push({ cle: 'achat', texte: 'prix d’achat ?', discret: true });
+    if (achat != null) p.push({ cle: 'achat', texte: TI('vi29_achete', 'acheté ' + euros(achat), { e: euros(achat) }), valeur: achat });
+    else if (info && info.numero) p.push({ cle: 'achat', texte: TI('vi29_prix_achat', 'prix d’achat ?'), discret: true });
     const d = info && Number(info.depuis);
-    if (d && isFinite(d) && d <= maintenant) { const j = Math.floor((maintenant - d) / 86400000); p.push({ cle: 'jours', texte: j < 1 ? 'en ligne depuis aujourd’hui' : `en ligne depuis ${j} j`, valeur: j }); }
+    if (d && isFinite(d) && d <= maintenant) { const j = Math.floor((maintenant - d) / 86400000); p.push({ cle: 'jours', texte: j < 1 ? TI('vi29_depuis_auj', 'en ligne depuis aujourd’hui') : TI('rv29_en_ligne_j', `en ligne depuis ${j} j`, { n: j }), valeur: j }); }
     return p;
   }
   function hoteLigne(id, info) {
@@ -125,7 +130,7 @@
     h.setAttribute('data-vrm-infos-texte', p.map((x) => x.texte).join(' · '));
     h.style.setProperty('display', 'block', 'important'); h.style.setProperty('position', 'static', 'important');
     const sr = ombre(h), l = el('span', 'ligne');
-    l.setAttribute('title', 'VRM — visible par toi seul');
+    l.setAttribute('title', TI('vi29_titre', 'VRM — visible par toi seul'));
     // 5.406 : le N° en étiquette KRAFT (la signature de VRM), le reste en texte.
     p.forEach((x, i) => {
       if (i) l.appendChild(el('span', '', '·'));
@@ -261,9 +266,9 @@
     const { achete, dansListe } = signauxAchat(a, ici);
     hote.setAttribute('data-vrm-deja-achete', achete == null ? 'pas-su' : String(achete.length));
     hote.setAttribute('data-vrm-recherche', String(dansListe.length));
-    const dateCourte = (d) => { const t = Date.parse(String(d || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
-    const sousTete = achete && achete.length ? (achete.length > 1 ? `Annonce déjà achetée ${achete.length} fois` : `Annonce déjà achetée${dateCourte(achete[0].d) ? ' le ' + dateCourte(achete[0].d) : ''}`)
-      : dansListe.length ? 'Dans ta liste de recherche' : 'Calculette et ton stock';
+    const dateCourte = (d) => { const t = Date.parse(String(d || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString(LOC6, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+    const sousTete = achete && achete.length ? (achete.length > 1 ? TI('vi29_deja_n', `Annonce déjà achetée ${achete.length} fois`, { n: achete.length }) : dateCourte(achete[0].d) ? TI('vi29_deja_le', `Annonce déjà achetée le ${dateCourte(achete[0].d)}`, { d: dateCourte(achete[0].d) }) : TI('vi29_deja', 'Annonce déjà achetée'))
+      : dansListe.length ? TI('vi29_liste', 'Dans ta liste de recherche') : TI('vi29_calc', 'Calculette et ton stock');
     if ((achete && achete.length) || dansListe.length) tete.appendChild(el('span', 'pt'));
     tete.append(el('span', 'logo', 'VRM'), el('span', 'sous', sousTete), el('span', 'chev'));
     const corps = el('div', 'corps'); corps.hidden = true;
@@ -271,31 +276,31 @@
     const signaux = el('div', 'signaux');
     if (achete && achete.length) {
       const s = el('div', 'signal'); s.setAttribute('data-vrm-signal', 'deja-achete');
-      const t = el('div', '', achete.length > 1 ? `Tu as déjà acheté cette annonce ${achete.length} fois` : 'Tu as déjà acheté cette annonce');
-      t.appendChild(el('small', '', achete.map((x) => dateCourte(x.d)).filter(Boolean).join(' · ') + (achete.some((x) => x.d) ? ' · ' : '') + 'même identifiant Vinted'));
+      const t = el('div', '', achete.length > 1 ? TI('vi29_tu_deja_n', `Tu as déjà acheté cette annonce ${achete.length} fois`, { n: achete.length }) : TI('vi29_tu_deja', 'Tu as déjà acheté cette annonce'));
+      t.appendChild(el('small', '', achete.map((x) => dateCourte(x.d)).filter(Boolean).join(' · ') + (achete.some((x) => x.d) ? ' · ' : '') + TI('vi29_meme_id', 'même identifiant Vinted')));
       s.append(el('span', 'pt'), t); signaux.appendChild(s);
     }
     for (const x of dansListe.slice(0, 3)) {
       const s = el('div', 'signal'); s.setAttribute('data-vrm-signal', 'recherche');
-      const t = el('div', '', 'Dans ta liste de recherche'); t.appendChild(el('small', '', R.resumeRecherche(x)));
+      const t = el('div', '', TI('vi29_liste', 'Dans ta liste de recherche')); t.appendChild(el('small', '', R.resumeRecherche(x)));
       s.append(el('span', 'pt n'), t); signaux.appendChild(s);
     }
     hote.setAttribute('data-vrm-achat-prix-lu', a.prix || '');
     // La calculette : la règle de l'app (`calculer`), les deux prix tapés par lui.
     const champ = (id, lib, val, ph) => { const l = el('label', '', lib); const i = el('input'); i.id = id; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.value = val; i.placeholder = ph; l.appendChild(i); return [l, i]; };
-    const [lA, iA] = champ('vrm-achat', 'Je l’achète', a.prix || '', '60');
-    const [lR, iR] = champ('vrm-revente', 'Je la revends', '', '120');
+    const [lA, iA] = champ('vrm-achat', TI('vi29_lab_achat', 'Je l’achète'), a.prix || '', '60');
+    const [lR, iR] = champ('vrm-revente', TI('vi29_lab_revente', 'Je la revends'), '', '120');
     const grille = el('div', 'grille'); grille.append(lA, lR);
     let site = 'vinted';
-    const sites = el('div', 'sites'); sites.setAttribute('role', 'radiogroup'); sites.setAttribute('aria-label', 'Sur quelle plateforme ?');
+    const sites = el('div', 'sites'); sites.setAttribute('role', 'radiogroup'); sites.setAttribute('aria-label', TI('vi29_plateforme', 'Sur quelle plateforme ?'));
     for (const s of R.SITES_CALCULETTE) {
       const b = el('button', 'site', s.nom); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('data-site', s.cle); b.setAttribute('aria-checked', String(s.cle === site));
       b.addEventListener('click', () => { site = s.cle; for (const x of sites.children) x.setAttribute('aria-checked', String(x.getAttribute('data-site') === site)); calcul(); });
       sites.appendChild(b);
     }
-    const [lE, iE] = champ('vrm-emballage', 'Emballage', '', '0,80');
+    const [lE, iE] = champ('vrm-emballage', TI('vi29_emballage', 'Emballage'), '', '0,80');
     const res = el('div', 'res'); res.setAttribute('aria-live', 'polite');
-    const note = el('p', 'petit', a.prix ? 'Prix de l’annonce, sans port ni protection. Rien n’est enregistré.' : 'Rien n’est enregistré.');
+    const note = el('p', 'petit', a.prix ? TI('vi29_note_prix', 'Prix de l’annonce, sans port ni protection. Rien n’est enregistré.') : TI('vi29_note', 'Rien n’est enregistré.'));
     const stock = el('div', 'stock');
     if (signaux.children.length) corps.appendChild(signaux);
     corps.append(grille, sites, lE, res, note, stock);
@@ -305,13 +310,13 @@
       hote.setAttribute('data-vrm-calc-benefice', r.etat === 'ok' ? String(r.benefice) : '');
       hote.setAttribute('data-vrm-calc-borne', r.etat === 'ok' ? r.borne : '');
       res.textContent = '';
-      if (r.etat === 'vide') { res.appendChild(el('p', 't', 'Tape le prix de revente.')); return; }
-      if (r.etat === 'illisible') { res.appendChild(el('p', 't', 'Un montant ne se lit pas : par exemple 12,50.')); return; }
+      if (r.etat === 'vide') { res.appendChild(el('p', 't', TI('vi29_tape', 'Tape le prix de revente.'))); return; }
+      if (r.etat === 'illisible') { res.appendChild(el('p', 't', TI('vi29_illisible', 'Un montant ne se lit pas : par exemple 12,50.'))); return; }
       const perte = r.benefice < 0;
-      res.appendChild(el('p', 't', perte ? 'Tu perds' : 'Tu gagnes'));
+      res.appendChild(el('p', 't', perte ? TI('vi29_perds', 'Tu perds') : TI('vi29_gagnes', 'Tu gagnes')));
       const m = el('p', 'm');
-      if (r.borne === 'au-plus') m.appendChild(el('span', 'b', 'au plus '));
-      else if (r.borne === 'environ') m.appendChild(el('span', 'b', 'environ '));
+      if (r.borne === 'au-plus') m.appendChild(el('span', 'b', TI('vi29_au_plus', 'au plus ')));
+      else if (r.borne === 'environ') m.appendChild(el('span', 'b', TI('vi29_environ', 'environ ')));
       m.appendChild(document.createTextNode(R.eurosCalc(Math.abs(r.benefice))));
       res.appendChild(m);
       if (r.manque && r.manque.length) res.appendChild(el('p', 'petit', r.manque.join(' · ')));
@@ -324,17 +329,17 @@
     async function montrerStock() {
       if (stockLu !== null) return;
       stockLu = undefined;
-      stock.textContent = ''; stock.appendChild(el('p', 'petit', 'Je regarde ton stock…'));
+      stock.textContent = ''; stock.appendChild(el('p', 'petit', TI('vi29_stock_lecture', 'Je regarde ton stock…')));
       const r = await demander({ action: 'stockModele' });
       stockLu = r || { ok: false };
       stock.textContent = '';
-      if (!r || !r.ok || !Array.isArray(r.stock)) { hote.setAttribute('data-vrm-stock', 'pas-su'); stock.appendChild(el('p', 'petit', 'Ton stock n’a pas pu être lu.')); return; }
+      if (!r || !r.ok || !Array.isArray(r.stock)) { hote.setAttribute('data-vrm-stock', 'pas-su'); stock.appendChild(el('p', 'petit', TI('vi29_stock_ko', 'Ton stock n’a pas pu être lu : recharge la page.'))); return; }
       const cible = { titre: a.titre, marque: a.marque, taille: a.taille };
-      if (!(R.extractBrand(a.marque) || a.marque) && !R.extractBrand(a.titre)) { hote.setAttribute('data-vrm-stock', 'marque'); stock.appendChild(el('p', 'petit', 'Marque pas lue : je ne compare pas.')); return; }
+      if (!(R.extractBrand(a.marque) || a.marque) && !R.extractBrand(a.titre)) { hote.setAttribute('data-vrm-stock', 'marque'); stock.appendChild(el('p', 'petit', TI('vi29_marque', 'Marque pas lue : je ne compare pas.'))); return; }
       const p = R.pairesDuModele({ cible, stock: r.stock, marqueDe: R.extractBrand, modeleDe: R.extractModel, couleursDe: R.extractColors });
       hote.setAttribute('data-vrm-stock', String(p.n));
-      if (!p.n) { stock.appendChild(el('p', 'petit', r.aConfirmer ? `${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).Aucune || 'Aucun article'} proche en ligne. Des comptes sont à relire.` : `${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).Aucune || 'Aucun article'} proche en ligne chez toi.`)); return; }
-      stock.appendChild(el('p', '', `Peut-être ${p.n} ${p.n > 1 ? ((globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).noms || 'articles') : ((globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).nom || 'article')} proche${p.n > 1 ? 's' : ''} en ligne chez toi`));
+      if (!p.n) { stock.appendChild(el('p', 'petit', !FR6 ? UI6.T(r.aConfirmer ? 'vi29_aucun_relire' : 'vi29_aucun') : r.aConfirmer ? `${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).Aucune || 'Aucun article'} proche en ligne. Des comptes sont à relire.` : `${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).Aucune || 'Aucun article'} proche en ligne chez toi.`)); return; }
+      stock.appendChild(el('p', '', !FR6 ? UI6.T(p.n > 1 ? 'vi29_peut_n' : 'vi29_peut_1', { n: p.n }) : `Peut-être ${p.n} ${p.n > 1 ? ((globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).noms || 'articles') : ((globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).nom || 'article')} proche${p.n > 1 ? 's' : ''} en ligne chez toi`));
       const ul = el('ul');
       for (const x of p.paires.slice(0, 3)) ul.appendChild(el('li', '', x.titre + (x.taille ? ' · ' + x.taille : '')));
       stock.appendChild(ul);

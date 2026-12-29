@@ -3713,7 +3713,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   } }
 </style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
-<div class="question" role="dialog" aria-label="Confirmer le compte Vinted"></div>
+<div class="question" role="dialog" aria-label="${esc(TU('rv29_confirmer_compte'))}"></div>
 <div class="capte vrm-ile" role="status" aria-live="polite" tabindex="0" data-capte hidden></div>
 <button class="verif6" type="button" data-verif-pastille hidden></button>
 <div class="mini10" role="status" aria-live="polite" data-mini10 hidden></div>
@@ -4013,7 +4013,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <div class="outils"><button class="lien" data-mois-masquer>${esc(TU('mo_masquer'))}</button></div>
     </details>`;
   }
-  const resumeHtml = (r) => `<div class="resume" data-resume="${esc(r.etat)}" role="status"><span class="d" aria-hidden="true"></span><span class="t">${esc(r.texte)}${r.coche ? ' <span class="coche" aria-label="vérifié">✓</span>' : ''}</span></div>`;
+  const resumeHtml = (r) => `<div class="resume" data-resume="${esc(r.etat)}" role="status"><span class="d" aria-hidden="true"></span><span class="t">${esc(r.texte)}${r.coche ? ` <span class="coche" aria-label="${esc(TU('rv29_verifie'))}">✓</span>` : ''}</span></div>`;
 
   // ══ 5.376 (Julien, 14 nov., midi) : LA CARTE OUVRE LE SITE, JAMAIS VRM ══════════
   // « Quand tu appuies dessus ça ouvre juste les ventes de ce compte, les messages de
@@ -4041,7 +4041,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function liensHtml(e, nouvelOnglet) {
     const l = Array.isArray(e && e.liens) ? e.liens.filter((x) => { try { const u = new URL(x.url); return u.protocol === 'https:' && u.origin === ORIGINE_ICI && cheminAtteste(e.plateforme, u); } catch (_) { return false; } }) : [];
     if (!l.length) return '';
-    return `<nav class="liens" data-liens aria-label="Sur ${esc(NOM_SITE[e.plateforme] || 'ce site')}">`
+    return `<nav class="liens" data-liens aria-label="${esc(TU('rv29_sur', { site: NOM_SITE[e.plateforme] || TU('rv29_ce_site') }))}">`
       + l.map((x) => `<a class="lien-site" data-lien-site="${esc(x.cle)}" href="${esc(x.url)}" target="${nouvelOnglet ? '_blank' : '_top'}"${nouvelOnglet ? ' rel="noopener"' : ''}><span>${esc(x.libelle)}</span><i aria-hidden="true"></i></a>`).join('')
       + '</nav>';
   }
@@ -4182,7 +4182,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const ligneFavLu = (x) => {
     const etatT = ETAT_FAV[x.etat] || '';
     const quand = x.date ? depuis(Date.parse(x.date)) : '';
-    return `<li class="rang" data-fav-qui="${esc(x.id)}"${x.date ? ` data-fav-date="${esc(x.date)}"` : ''} data-fav-etat="${esc(x.etat || '')}">${photoFav(x.photo)}<span class="mil"><span class="ti">${esc(x.titre || 'Article')}</span><span class="me"><span class="sg">${esc(x.pseudo || 'Un acheteur')}</span>${quand ? ' · <span class="sg">' + esc(quand) + '</span>' : ''}${etatT ? ' · <span class="sg">' + esc(etatT) + '</span>' : ''}</span></span></li>`;
+    return `<li class="rang" data-fav-qui="${esc(x.id)}"${x.date ? ` data-fav-date="${esc(x.date)}"` : ''} data-fav-etat="${esc(x.etat || '')}">${photoFav(x.photo)}<span class="mil"><span class="ti">${esc(x.titre || TU('fl_article'))}</span><span class="me"><span class="sg">${esc(x.pseudo || TU('fl_acheteur'))}</span>${quand ? ' · <span class="sg">' + esc(quand) + '</span>' : ''}${etatT ? ' · <span class="sg">' + esc(etatT) + '</span>' : ''}</span></span></li>`;
   };
   // 5.410 : le message se règle DANS le panneau (Automatisations · Messages aux favoris), plus dans VRM.
   const gesteEcrire = () => `<div class="ecrire" data-fav-ecrire-bloc><div class="val gris">${esc(BLOCAGES_FAV.reglages)}</div><button type="button" class="lien-site" data-fav-ecrire data-onglet-b="automatisations"><span>${esc(TU('g6_ecrire_message'))}</span><i aria-hidden="true"></i></button></div>`;
@@ -5056,7 +5056,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglagesFavoris', message: textes[0] || '', variantes: textes.slice(1, 5), ...(favEnv.taux != null ? { offre: { pct: favEnv.taux, arrondi: !!favEnv.arrondi } } : {}) }, (x) => {
       void chrome.runtime.lastError; if (!favEnv) return; favEnv.enVol = false;
       if (x && x.ok) { garderEtape({ taux: favEnv.taux }); favFeuille = null; favEnv = null; vueFav = null; favErreur = ''; chargerListes(true); }
-      else favErreur = (x && x.raison) || TU('ra_ko');
+      else favErreur = raisonIci(x) || TU('ra_ko');
       rendre();
     }); } catch (_) { favEnv.enVol = false; favErreur = TU('ra_ko'); rendre(); }
   }
@@ -5994,7 +5994,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (repr) repr.addEventListener('click', () => {
       repr.disabled = true;
       let capte = false; try { capte = !!vrmVerifVisible('iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]'); } catch (_) {}
-      demander('reprendre', { captcha: capte }, (r) => { favErreur = r && r.ok ? '' : ((r && r.raison) || 'Rien n’a repris : l’extension n’a pas répondu.'); rafraichir(); });
+      demander('reprendre', { captcha: capte }, (r) => { favErreur = r && r.ok ? '' : (raisonIci(r) || TU('rv29_reprise_muet')); rafraichir(); });
     });
     // 5.517 : « Reprendre l’envoi » de la file retenue par « Tout arrêter » — la même porte que `data-fav6-reprendre`.
     const trp = carte.querySelector('[data-fav-tout-reprendre]');
@@ -6009,7 +6009,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       } catch (_) { trp.disabled = false; }
     });
     const arreter = carte.querySelector('[data-fav-arreter]');
-    if (arreter) arreter.addEventListener('click', () => { arreter.disabled = true; arreter.textContent = 'Arrêt…'; demander('arreter', null, () => rafraichir()); });
+    if (arreter) arreter.addEventListener('click', () => { arreter.disabled = true; arreter.textContent = TU('rv29_arret_cours'); demander('arreter', null, () => rafraichir()); });
     // 5.473 : « Relancer les N » — les favoris pas partis cochés dans Favoris, le récapitulatif ouvert (rien ne part avant SA confirmation).
     const rel = carte.querySelector('[data-fav-relancer]');
     if (rel) rel.addEventListener('click', () => {
@@ -8701,7 +8701,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const tete = `<div class="lu" data-annonces-lu="${a.lu || ''}">${a.aConfirmer ? esc(TU('s_pas_revue_lu', { d: depuis(a.lu) || TU('s_longtemps') })) : esc(TU('lw_en_ligne', { n: Number(a.total).toLocaleString(LOC6()), d: depuis(a.lu) || '' }))}${a.relecture ? esc(TU('lw_relecture')) : ''}</div>`;
     if (!a.liste.length) return tete + `<div class="val gris" data-annonces="0">${esc(TU('lw_aucune_ligne'))}</div>`;
     const avecN = a.liste.some((x) => x.num);
-    return tete + `<ul class="rangs${avecN ? ' avec-n' : ''}" data-annonces="${a.liste.length}" data-defil="annonces">${a.liste.map((x) => `${LISTES ? `<li><a class="rang" data-annonce="${esc(x.id)}" href="${esc(ici + '/items/' + encodeURIComponent(x.id))}" target="_blank" rel="noopener">${debutN(avecN, x.num)}${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.titre || 'Annonce')}</span><span class="me"><span class="sg">${x.jours != null ? `en ligne depuis ${x.jours} j` : 'date pas lue'}</span>${x.favoris != null ? ` · <span class="sg">${x.favoris} ♥</span>` : ''}${a.aConfirmer ? ` · <span class="sg">${esc(libStatut5('a_confirmer'))}</span>` : ''}</span></span><span class="px">${esc(eurosL(x.prix))}</span></a></li>` : `<li${ficheOuverte === 'a:' + x.id ? ' data-ouverte' : ''}><button type="button" class="rang" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}" aria-expanded="${ficheOuverte === 'a:' + x.id ? 'true' : 'false'}">${debutN(avecN, x.num)}${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.titre || 'Annonce')}</span><span class="me"><span class="sg">${x.jours != null ? `en ligne depuis ${x.jours} j` : 'date pas lue'}</span>${x.favoris != null ? ` · <span class="sg">${x.favoris} ♥</span>` : ''}${a.aConfirmer ? ` · <span class="sg">${esc(libStatut5('a_confirmer'))}</span>` : ''}</span></span><span class="px">${esc(eurosL(x.prix))}</span></button>${ficheOuverte === 'a:' + x.id ? ficheAnnonceHtml(x, ici) : ''}</li>`}`).join('')}</ul>`
+    return tete + `<ul class="rangs${avecN ? ' avec-n' : ''}" data-annonces="${a.liste.length}" data-defil="annonces">${a.liste.map((x) => `${LISTES ? `<li><a class="rang" data-annonce="${esc(x.id)}" href="${esc(ici + '/items/' + encodeURIComponent(x.id))}" target="_blank" rel="noopener">${debutN(avecN, x.num)}${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.titre || TU('rv29_annonce'))}</span><span class="me"><span class="sg">${esc(x.jours != null ? TU('rv29_en_ligne_j', { n: x.jours }) : TU('rv29_date_pas_lue'))}</span>${x.favoris != null ? ` · <span class="sg">${x.favoris} ♥</span>` : ''}${a.aConfirmer ? ` · <span class="sg">${esc(libStatut5('a_confirmer'))}</span>` : ''}</span></span><span class="px">${esc(eurosL(x.prix))}</span></a></li>` : `<li${ficheOuverte === 'a:' + x.id ? ' data-ouverte' : ''}><button type="button" class="rang" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}" aria-expanded="${ficheOuverte === 'a:' + x.id ? 'true' : 'false'}">${debutN(avecN, x.num)}${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.titre || TU('rv29_annonce'))}</span><span class="me"><span class="sg">${esc(x.jours != null ? TU('rv29_en_ligne_j', { n: x.jours }) : TU('rv29_date_pas_lue'))}</span>${x.favoris != null ? ` · <span class="sg">${x.favoris} ♥</span>` : ''}${a.aConfirmer ? ` · <span class="sg">${esc(libStatut5('a_confirmer'))}</span>` : ''}</span></span><span class="px">${esc(eurosL(x.prix))}</span></button>${ficheOuverte === 'a:' + x.id ? ficheAnnonceHtml(x, ici) : ''}</li>`}`).join('')}</ul>`
       + (a.total > a.liste.length ? `<div class="val gris">${esc(TU('lw_recentes', { n: a.liste.length, t: Number(a.total).toLocaleString(LOC6()) }))}</div>` : '');
   }
   function venVide12(v) {
@@ -10209,7 +10209,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function srvDuree(ms) { const s0 = Math.max(0, Math.round(Number(ms) / 1000)); if (!Number.isFinite(s0)) return '—'; return s0 < 60 ? TU('os_s', { s: s0 }) : (s0 % 60 ? TU('os_ms', { m: Math.floor(s0 / 60), s: s0 % 60 }) : TU('os_m', { m: Math.floor(s0 / 60) })); }
   function serveurHtml() {
     lireServeur(false);
-    if (!srvMinuteur) srvMinuteur = setInterval(() => { if (document.querySelector('[data-serveur-panneau]')) { const el = document.querySelector('[data-os-prochain]'); const t = Number(el && el.getAttribute('data-os-t')); if (el && t) el.textContent = TU('os_prochain', { dans: srvDuree(t - Date.now()) }); } }, 1000);
+    if (!srvMinuteur) srvMinuteur = setInterval(() => { if (!ombre.querySelector('[data-serveur-panneau]')) { clearInterval(srvMinuteur); srvMinuteur = null; return; } const el = ombre.querySelector('[data-os-prochain]'); const t = Number(el && el.getAttribute('data-os-t')); if (el && t) el.textContent = TU('os_prochain', { dans: srvDuree(t - Date.now()) }); }, 1000);
     const v = srvVue, s0 = v && v.serveur ? v.serveur : null, on = !!(s0 && s0.on);
     const code = s0 ? (s0.deconnecte ? 'deconnecte' : s0.captcha ? 'captcha' : s0.pause ? 'pause' : s0.prudence ? 'prudence' : s0.budget ? 'budget' : s0.boite ? 'boite' : 'pret') : '';
     const etat = !v ? `<p class="note5" role="status">${esc(TU('os_lecture'))}</p>`
@@ -10966,10 +10966,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const l = lues9(listes);
     const site = (e && e.site) || {};
     const v = e && e.vrm;
-    const auj = new Date(); auj.setHours(0, 0, 0, 0);
+    // 29 déc. (revue) : le JOUR de Paris (comme le fond et l'app), jamais le fuseau de l'ordinateur.
+    const jourP = (t) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); } catch (_) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.toDateString(); } };
+    const aujP = jourP(Date.now());
     // (28 déc., v18-stats) VENDU du jour = la règle de l'app (`vf`, <vendu-compte-regle> du fond) sur CE compte ; une vente du jour sans argent
     //   lisible (`vf` null) ⇒ « 3+ » (au moins), jamais tue ; sur Vinted, une ligne sans `vf` (règle pas jouée) ⇒ « — ».
-    const vjL = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) >= auj.getTime()) : null;
+    const vjL = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) > 0 && jourP(Number(x.date)) === aujP) : null;
     const vjSu = !!vjL && !(l.plateforme === 'vinted' && vjL.some((x) => x.vf === undefined));
     const ventesJour = vjSu ? vjL.filter((x) => (x.vf !== undefined ? x.vf === true : x.etat !== 'annulee' && x.vendue !== false)).length : null;
     const ventesJourAuMoins = vjSu && vjL.some((x) => x.vf === null);
@@ -11005,7 +11007,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const o = offreE(), pro = !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && toutPlan(o.plan))));
     const offresL = Array.isArray(l.offres) ? l.offres : null, msgs = l.messages && Array.isArray(l.messages.liste) ? l.messages.liste : null;
     const gs = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some(lectureLue9) ? achatsV.groupes : null;
-    const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = gs && achatsV.retraits && Array.isArray(achatsV.retraits.liste) ? achatsV.retraits.liste.map((c) => ({ relais: c.point })) : tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
+    const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = gs && achatsV.retraits && Array.isArray(achatsV.retraits.liste) ? achatsV.retraits.liste.filter((c) => !c.peutEtre).map((c) => ({ relais: c.point })) : tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
     const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}${premiersPasHtml()}${lundiHtml6(e)}`;
     const suite = `${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}${refusAccueil9(capte)}${barre9(e)}${pro || (o && o.etat === 'lu' && o.plan === 'extension') ? '' : offreAccueilHtml()}`;
@@ -11428,7 +11430,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }, true);
   // L'argent de l'onglet, en UNE ligne, seulement quand un prix est connu (jamais « — » dans une case).
   function argentAc11(on, gs, colis) {
-    const l = on === 'retirer' ? colis : ['route', 'confirmer', 'retours'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
+    const l = on === 'retirer' ? colis.filter((x) => !x.peutEtre) : ['route', 'confirmer', 'retours'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
     const c = l.filter((x) => Number(x.prix) > 0); if (!c.length) return '';
     return `<p class="aa11-e" data-ac11-argent><b>${esc(eur9(c.reduce((s, x) => s + Number(x.prix), 0)))}</b> ${esc(c.length < l.length ? TU('pg9_prix_connus', { n: c.length, m: l.length }) : TU('ac11_paye'))}</p>`;
   }
@@ -12164,7 +12166,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const enPlus = gs.some((g) => Number(g.total) > (g.achats || []).length) ? '+' : '';   // tous ses achats ne sont pas lus ici : « 12+ », jamais un total qui n'en est pas un
     // UN achat, UNE case (`caseDAchat`) : « Tous » est la seule vue qui les montre tous.
     const nb = { tous: total, retirer: colis.filter((c) => !c.peutEtre).length, relier: aRelier.length, ...Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.length])) };
-    const tab = (k) => `<button type="button" data-ac9-onglet="${k}" aria-pressed="${on === k ? 'true' : 'false'}"><span>${esc(TU('ac9_o_' + k))}</span><b>${su || k === 'relier' ? sansPlus(nb[k]) + (['retires', 'annules', 'termines'].includes(k) && nb[k] ? enPlus : '') : '—'}</b></button>`;
+    const tab = (k) => `<button type="button" data-ac9-onglet="${k}" aria-pressed="${on === k ? 'true' : 'false'}"><span>${esc(TU('ac9_o_' + k))}</span><b>${su || k === 'relier' ? sansPlus(nb[k]) + (['retires', 'annules', 'termines'].includes(k) && nb[k] ? enPlus : k === 'tous' && gs.some((g) => !lectureLue9(g)) ? '+' : '') : '—'}</b></button>`;   // 29 déc. : un compte d'achat pas lu ⇒ « 12+ », jamais un total complet
     // 5.818 : « Rien » seulement si une lecture (ou la liste de l'app) a répondu ; sinon « pas su », avec la raison.
     const rien = (k) => (su || (k === 'ac9_rien_retirer' && v.retraits && Array.isArray(v.retraits.liste)) ? `<p class="aa9-v">${esc(TU(k))}</p>` : !gs.length ? '' : `<p class="aa9-v" data-achats-pas-su>${esc(lectureAc9(gs.map((g) => g.lecture).find((l) => l && l.etat === 'pas-su') || gs[0].lecture).t)}</p>`);
     const liste = (k, vide) => gs.map((g) => groupeAc9(g, kopsOk, (a) => caseAc11(a) === k)).join('') || rien(vide);
@@ -13086,11 +13088,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .ile[data-etat="ouverte"] { width: min(380px, calc(100vw - 24px)); border-radius: 30px; transform: translateX(-50%) scale(1); opacity: 1; cursor: default; }
     .ile[data-etat="sortie"] { width: 120px; height: 36px; transform: translateX(-50%) scale(.86); opacity: 0; transition-duration: 380ms, 380ms, 380ms, 380ms, 260ms; }
     .tete { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 14px 0 10px; cursor: pointer; white-space: nowrap; }
-    .tete:focus-visible { outline: 2px solid #3FD49A; outline-offset: -4px; border-radius: 22px; }
+    .tete:focus-visible { outline: 2px solid #F5F5F7; outline-offset: -4px; border-radius: 22px; }
     .logo { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; }
     .mot { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; opacity: 0; transform: translateY(3px); transition: opacity 220ms ease-out 180ms, transform 320ms cubic-bezier(.32,.72,0,1) 180ms; }
     .ile[data-etat="pilule"] .mot, .ile[data-etat="ouverte"] .mot { opacity: 1; transform: none; }
-    .coche { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #30D158; color: #00210B; transform: scale(0); transition: transform 420ms cubic-bezier(.34,1.56,.64,1) 260ms; }
+    .coche { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #F5F5F7; color: #000; transform: scale(0); transition: transform 420ms cubic-bezier(.34,1.56,.64,1) 260ms; }
     .ile[data-etat="pilule"] .coche, .ile[data-etat="ouverte"] .coche { transform: scale(1); }
     .corps { padding: 2px 18px 16px; opacity: 0; transition: opacity 200ms ease-out; }
     .ile[data-etat="ouverte"] .corps { opacity: 1; transition-delay: 160ms; }
@@ -13100,10 +13102,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .prop p { margin: 4px 0 0; color: #A1A1A6; font-size: 13px; line-height: 18px; }
     .flou { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 8px; background: rgb(255 255 255 / .06); color: #fff; font: 800 28px/34px -apple-system, Inter, system-ui, sans-serif; filter: blur(5px); user-select: none; }
     .gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .b { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 600; color: #F5F5F7; background: rgb(255 255 255 / .12); text-decoration: none; }
+    .b { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 600; color: #F5F5F7; background: rgb(255 255 255 / .12); text-decoration: none; }
     .b.plein { background: #F5F5F7; color: #000; flex: 1 1 100%; min-height: 44px; }
     .b.lien { background: transparent; color: #A1A1A6; padding: 0 8px; font-weight: 500; }
-    .b:focus-visible { outline: 2px solid #3FD49A; outline-offset: 2px; }
+    .b:focus-visible { outline: 2px solid #F5F5F7; outline-offset: 2px; }
     .b:active { filter: brightness(.94); }
     @media (prefers-reduced-motion: reduce) {
       .ile, .ile[data-etat="sortie"] { transition: opacity 160ms ease-out !important; transform: translateX(-50%) !important; }

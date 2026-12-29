@@ -73824,11 +73824,31 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n, m) => `${sites} : retire-${n > 1 ? "les" : m.la || "le"}, risque de double vente.`,
       test: "VRM — test réussi !",
       testCorps: "Les notifications push fonctionnent sur tes appareils.",
-      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
-      bilanVendue: (s3) => `Vendue sur ${s3}`,
-      bilanRetiree: (l) => `retirée sur ${l}`,
-      bilanReste: (l) => `reste à faire : ${l}`,
-      bilanPartout: "Retirée partout",
+      bilanVendu: (site, e) => `Vendu${e} sur ${site}`,
+      bilanRetire: (sites, e) => `retiré${e} sur ${sites}`,
+      bilanReste: (sites) => `reste à faire : ${sites}`,
+      bilanPartout: (e) => `Retiré${e} partout`,
+      restreint: (n) => `Compte ${n} restreint`,
+      restreintJusqua: (d) => `Jusqu’au ${d} : plus rien d’automatique dessus.`,
+      restreintCorps: "Plus rien d’automatique dessus jusqu’à la levée.",
+      suspendu: (n) => `Compte ${n} suspendu`,
+      suspenduCorps: "VRM ne fait plus rien d’automatique dessus.",
+      leve: (n) => `${n} : restriction levée`,
+      leveCorps: "L’automatique reprend selon tes réglages.",
+      annulee: "Vente annulée",
+      annuleeCorps: "L’acheteur est remboursé : l’article reste chez toi.",
+      perdu: "Colis peut-être perdu",
+      perduCorps: "Vinted te demande une action : ouvre la conversation.",
+      aRenvoyer: "Retour à renvoyer",
+      aRenvoyerCorps: (d) => `${d ? `avant le ${d} — ` : ""}le bordereau arrive par e-mail`,
+      retourArrive: "Retour arrivé · Remettre en ligne ?",
+      retourArriveCorps: (nom, e) => `${nom || "Ton article"} est revenu${e} chez toi. Il repart en stock sous son N°.`,
+      enLigne: (n, site) => `N° ${n} en ligne sur ${site}`,
+      enLigneCorps: "Vue en ligne. Touche pour ouvrir l’annonce.",
+      repub1: "Republication programmée pas partie",
+      repubN: (n) => `${n} republications programmées pas parties`,
+      repubCorps1: (h, c) => `Ouvre VRM pour la reprogrammer : prévue à ${h}${c ? ` sur ${c}` : ""}, aucun appareil ouvert.`,
+      repubCorpsN: "Aucun appareil ouvert à l’heure, rien envoyé. Ouvre VRM pour les reprogrammer.",
       revient: "Ta vente revient",
       revientCorps: "Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted."
     },
@@ -73865,11 +73885,31 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: remove ${n > 1 ? "them" : "it"}, risk of double sale.`,
       test: "VRM — test passed!",
       testCorps: "Push notifications work on your devices.",
-      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
-      bilanVendue: (s3) => `Sold on ${s3}`,
-      bilanRetiree: (l) => `removed from ${l}`,
-      bilanReste: (l) => `still to do: ${l}`,
-      bilanPartout: "Removed everywhere",
+      bilanVendu: (site) => `Sold on ${site}`,
+      bilanRetire: (sites) => `removed from ${sites}`,
+      bilanReste: (sites) => `still to do: ${sites}`,
+      bilanPartout: () => "Removed everywhere",
+      restreint: (n) => `Account ${n} restricted`,
+      restreintJusqua: (d) => `Until ${d}: nothing automatic on it.`,
+      restreintCorps: "Nothing automatic on it until the restriction ends.",
+      suspendu: (n) => `Account ${n} suspended`,
+      suspenduCorps: "VRM no longer does anything automatic on it.",
+      leve: (n) => `${n}: restriction lifted`,
+      leveCorps: "Automatic actions resume as you set them.",
+      annulee: "Sale cancelled",
+      annuleeCorps: "The buyer is refunded: the item stays with you.",
+      perdu: "Parcel may be lost",
+      perduCorps: "Vinted asks you to act: open the conversation.",
+      aRenvoyer: "Return to send back",
+      aRenvoyerCorps: (d) => `${d ? `before ${d} — ` : ""}the label comes by e-mail`,
+      retourArrive: "Return arrived · List it again?",
+      retourArriveCorps: (nom) => `${nom || "Your item"} is back with you. It goes back to stock under its N°.`,
+      enLigne: (n, site) => `N° ${n} live on ${site}`,
+      enLigneCorps: "Seen online. Tap to open the listing.",
+      repub1: "Scheduled relisting not sent",
+      repubN: (n) => `${n} scheduled relistings not sent`,
+      repubCorps1: (h, c) => `Open VRM to schedule it again: planned at ${h}${c ? ` on ${c}` : ""}, no device open.`,
+      repubCorpsN: "No device open at the time, nothing sent. Open VRM to schedule them again.",
       revient: "Your sale is coming back",
       revientCorps: "The carrier is sending the parcel back to you. Check the sale on Vinted."
     },
@@ -73906,11 +73946,31 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: retíra${n > 1 ? "los" : "lo"}, riesgo de doble venta.`,
       test: "VRM — ¡prueba superada!",
       testCorps: "Las notificaciones push funcionan en tus dispositivos.",
-      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
-      bilanVendue: (s3) => `Vendido en ${s3}`,
-      bilanRetiree: (l) => `retirado de ${l}`,
-      bilanReste: (l) => `queda por hacer: ${l}`,
-      bilanPartout: "Retirado en todas partes",
+      bilanVendu: (site) => `Vendido en ${site}`,
+      bilanRetire: (sites) => `retirado de ${sites}`,
+      bilanReste: (sites) => `queda por hacer: ${sites}`,
+      bilanPartout: () => "Retirado en todas partes",
+      restreint: (n) => `Cuenta ${n} restringida`,
+      restreintJusqua: (d) => `Hasta el ${d}: nada automático en ella.`,
+      restreintCorps: "Nada automático en ella hasta que se levante.",
+      suspendu: (n) => `Cuenta ${n} suspendida`,
+      suspenduCorps: "VRM ya no hace nada automático en ella.",
+      leve: (n) => `${n}: restricción levantada`,
+      leveCorps: "Lo automático vuelve según tus ajustes.",
+      annulee: "Venta cancelada",
+      annuleeCorps: "Al comprador se le reembolsa: el artículo se queda contigo.",
+      perdu: "Paquete quizá perdido",
+      perduCorps: "Vinted te pide una acción: abre la conversación.",
+      aRenvoyer: "Devolución por enviar",
+      aRenvoyerCorps: (d) => `${d ? `antes del ${d} — ` : ""}la etiqueta llega por e-mail`,
+      retourArrive: "Devolución recibida · ¿Volver a publicar?",
+      retourArriveCorps: (nom) => `${nom || "Tu artículo"} ha vuelto a ti. Vuelve al stock con su N°.`,
+      enLigne: (n, site) => `N° ${n} en línea en ${site}`,
+      enLigneCorps: "Visto en línea. Toca para abrir el anuncio.",
+      repub1: "Republicación programada no enviada",
+      repubN: (n) => `${n} republicaciones programadas no enviadas`,
+      repubCorps1: (h, c) => `Reprográmala en VRM: prevista a las ${h}${c ? ` en ${c}` : ""}, ningún dispositivo abierto.`,
+      repubCorpsN: "Ningún dispositivo abierto a la hora, nada enviado. Abre VRM para reprogramarlas.",
       revient: "Tu venta vuelve",
       revientCorps: "El transportista te devuelve el paquete. Revisa la venta en Vinted."
     },
@@ -73947,11 +74007,31 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: rimuovil${n > 1 ? "i" : "o"}, rischio di doppia vendita.`,
       test: "VRM — test riuscito!",
       testCorps: "Le notifiche push funzionano sui tuoi dispositivi.",
-      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
-      bilanVendue: (s3) => `Venduto su ${s3}`,
-      bilanRetiree: (l) => `ritirato da ${l}`,
-      bilanReste: (l) => `resta da fare: ${l}`,
-      bilanPartout: "Ritirato ovunque",
+      bilanVendu: (site) => `Venduto su ${site}`,
+      bilanRetire: (sites) => `rimosso da ${sites}`,
+      bilanReste: (sites) => `da fare: ${sites}`,
+      bilanPartout: () => "Rimosso ovunque",
+      restreint: (n) => `Account ${n} limitato`,
+      restreintJusqua: (d) => `Fino al ${d}: niente di automatico.`,
+      restreintCorps: "Niente di automatico fino alla revoca.",
+      suspendu: (n) => `Account ${n} sospeso`,
+      suspenduCorps: "VRM non fa più nulla di automatico.",
+      leve: (n) => `${n}: limitazione revocata`,
+      leveCorps: "Le azioni automatiche riprendono secondo le tue impostazioni.",
+      annulee: "Vendita annullata",
+      annuleeCorps: "L’acquirente è rimborsato: l’articolo resta a te.",
+      perdu: "Pacco forse perso",
+      perduCorps: "Vinted ti chiede un’azione: apri la conversazione.",
+      aRenvoyer: "Reso da rispedire",
+      aRenvoyerCorps: (d) => `${d ? `entro il ${d} — ` : ""}l’etichetta arriva per e-mail`,
+      retourArrive: "Reso arrivato · Rimetterlo online?",
+      retourArriveCorps: (nom) => `${nom || "Il tuo articolo"} è tornato da te. Torna in stock con il suo N°.`,
+      enLigne: (n, site) => `N° ${n} online su ${site}`,
+      enLigneCorps: "Visto online. Tocca per aprire l’annuncio.",
+      repub1: "Ripubblicazione programmata non partita",
+      repubN: (n) => `${n} ripubblicazioni programmate non partite`,
+      repubCorps1: (h, c) => `Riprogrammala in VRM: prevista alle ${h}${c ? ` su ${c}` : ""}, nessun dispositivo aperto.`,
+      repubCorpsN: "Nessun dispositivo aperto all’ora, niente inviato. Apri VRM per riprogrammarle.",
       revient: "La tua vendita torna indietro",
       revientCorps: "Il corriere ti rimanda il pacco. Controlla la vendita su Vinted."
     },
@@ -73988,11 +74068,31 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: entferne ${n > 1 ? "sie" : "ihn"}, Gefahr eines Doppelverkaufs.`,
       test: "VRM — Test erfolgreich!",
       testCorps: "Push-Benachrichtigungen funktionieren auf deinen Geräten.",
-      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
-      bilanVendue: (s3) => `Verkauft auf ${s3}`,
-      bilanRetiree: (l) => `entfernt von ${l}`,
-      bilanReste: (l) => `noch zu tun: ${l}`,
-      bilanPartout: "Überall entfernt",
+      bilanVendu: (site) => `Verkauft auf ${site}`,
+      bilanRetire: (sites) => `entfernt von ${sites}`,
+      bilanReste: (sites) => `noch zu tun: ${sites}`,
+      bilanPartout: () => "Überall entfernt",
+      restreint: (n) => `Konto ${n} eingeschränkt`,
+      restreintJusqua: (d) => `Bis ${d}: nichts Automatisches mehr.`,
+      restreintCorps: "Nichts Automatisches mehr, bis die Einschränkung endet.",
+      suspendu: (n) => `Konto ${n} gesperrt`,
+      suspenduCorps: "VRM macht dort nichts Automatisches mehr.",
+      leve: (n) => `${n}: Einschränkung aufgehoben`,
+      leveCorps: "Die Automatik läuft wieder nach deinen Einstellungen.",
+      annulee: "Verkauf storniert",
+      annuleeCorps: "Der Käufer bekommt sein Geld zurück: der Artikel bleibt bei dir.",
+      perdu: "Paket vielleicht verloren",
+      perduCorps: "Vinted bittet dich um eine Aktion: öffne die Unterhaltung.",
+      aRenvoyer: "Rücksendung zu verschicken",
+      aRenvoyerCorps: (d) => `${d ? `vor dem ${d} — ` : ""}das Etikett kommt per E-Mail`,
+      retourArrive: "Rücksendung da · Wieder einstellen?",
+      retourArriveCorps: (nom) => `${nom || "Dein Artikel"} ist zurück bei dir. Er geht unter seiner N° zurück ins Lager.`,
+      enLigne: (n, site) => `N° ${n} online auf ${site}`,
+      enLigneCorps: "Online gesehen. Tippe, um die Anzeige zu öffnen.",
+      repub1: "Geplante Neueinstellung nicht gesendet",
+      repubN: (n) => `${n} geplante Neueinstellungen nicht gesendet`,
+      repubCorps1: (h, c) => `Öffne VRM zum Neuplanen: geplant um ${h}${c ? ` auf ${c}` : ""}, kein Gerät offen.`,
+      repubCorpsN: "Zur Zeit kein Gerät offen, nichts gesendet. Öffne VRM zum Neuplanen.",
       revient: "Dein Verkauf kommt zurück",
       revientCorps: "Der Versanddienst schickt das Paket an dich zurück. Prüfe den Verkauf auf Vinted."
     }
@@ -74084,12 +74184,57 @@ ${[...new Set(reste)].join("\n")}`;
   };
   var SORTE_retraitBilan = (d, T3, ctx) => {
     const W3 = T22[ctx.langue];
-    const liste = (a) => (Array.isArray(a) ? a : []).map((x) => espaces(x).slice(0, 14)).filter(Boolean).join(", ");
+    const e = d.mots && typeof d.mots === "object" && typeof d.mots.e === "string" ? d.mots.e : "";
+    const liste = (x) => (Array.isArray(x) ? x : []).map((y) => espaces(y).slice(0, 14)).filter(Boolean).join(", ");
     const faits = liste(d.faits), reste = liste(d.reste);
-    const n = espaces(d.num).slice(0, 24);
-    const tete = W3.bilanVendue(espaces(d.venduSur).slice(0, 20) || "—") + (n ? " · N°" + n : "");
-    const body = [faits ? W3.bilanRetiree(faits) : "", reste ? W3.bilanReste(reste) : ""].filter(Boolean).join(" · ");
-    return { title: d.fini ? `✅ ${tete}` : tete, body: d.fini ? `${W3.bilanPartout} · ${body}` : body, ligne: n ? "N°" + n : "" };
+    const tete = `${W3.bilanVendu(espaces(d.venduSur).slice(0, 14) || "—", e)}${num2(d.num) ? " · " + num2(d.num) : ""}`;
+    const corps = joindre(faits ? W3.bilanRetire(faits, e) : "", reste ? W3.bilanReste(reste) : "");
+    return { title: d.fini ? `✅ ${tete}` : tete, body: d.fini ? joindre(W3.bilanPartout(e), corps) : corps, ligne: num2(d.num) };
+  };
+  var SORTE_compteRestriction = (d, T3, ctx) => {
+    const W3 = T22[ctx.langue];
+    const n = espaces(d.nom).slice(0, 24) || (/^\d{1,15}$/.test(str13(d.uid)) ? "n° " + str13(d.uid) : "—");
+    if (d.quoi === "suspendu") return { title: W3.suspendu(n), body: W3.suspenduCorps, ligne: n };
+    if (d.quoi === "leve") return { title: W3.leve(n), body: W3.leveCorps, ligne: n };
+    const jour = d.jusqua ? dateClaire(String(d.jusqua).slice(0, 10), { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false }) : null;
+    return { title: W3.restreint(n), body: jour && jour.texte ? W3.restreintJusqua(jour.texte) : W3.restreintCorps, ligne: n };
+  };
+  var sorteAvecArticle = (cle, corps) => (d, T3, ctx) => {
+    const W3 = T22[ctx.langue];
+    const a = nomCourt(d.article);
+    const { title, reste } = titreAvecObjet(W3[cle], a, d.article);
+    return { title, body: joindre(reste, typeof W3[corps] === "function" ? W3[corps](d.limite ? (dateClaire(String(d.limite).slice(0, 10), { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false }) || {}).texte || "" : "") : W3[corps]), ligne: a };
+  };
+  var SORTE_venteAnnulee = sorteAvecArticle("annulee", "annuleeCorps");
+  var SORTE_colisPerdu = sorteAvecArticle("perdu", "perduCorps");
+  var SORTE_retourARenvoyer = sorteAvecArticle("aRenvoyer", "aRenvoyerCorps");
+  var SORTE_retourArrive = (d, T3, ctx) => {
+    const W3 = T22[ctx.langue];
+    const nom = nomCourt(d.article) || espaces(d.article).slice(0, 30);
+    const e = d.mots && typeof d.mots.e === "string" ? d.mots.e : "";
+    return { title: W3.retourArrive, body: W3.retourArriveCorps(nom, e), ligne: nom };
+  };
+  var SORTE_enLigne = (d, T3, ctx) => {
+    const W3 = T22[ctx.langue];
+    const n = espaces(d.numero).slice(0, 12), site = espaces(d.site).slice(0, 20);
+    return { title: W3.enLigne(n, site), body: W3.enLigneCorps, ligne: n };
+  };
+  var SORTE_repubManque = (d, T3, ctx) => {
+    const W3 = T22[ctx.langue];
+    const n = Number.isInteger(d.n) && d.n > 0 ? d.n : 1;
+    if (n > 1) return { title: W3.repubN(n), body: W3.repubCorpsN, ligne: "" };
+    let h = "";
+    try {
+      const t = Date.parse(String(d.at || ""));
+      if (Number.isFinite(t)) {
+        const p = partsParis(t);
+        if (p) h = ctx.langue === "fr" ? `${p.h} h ${String(p.mi).padStart(2, "0")}` : `${p.h}:${String(p.mi).padStart(2, "0")}`;
+      }
+    } catch (_) {
+      h = "";
+    }
+    const c = espaces(d.compte).slice(0, 20);
+    return { title: W3.repub1, body: W3.repubCorps1(h || "—", c), ligne: c };
   };
   var SORTE_test = (d, T3, ctx) => ({ title: `🔔 ${T22[ctx.langue].test}`, body: T22[ctx.langue].testCorps, ligne: "" });
   var SORTE_venteRevient = (d, T3, ctx) => {
@@ -74098,7 +74243,7 @@ ${[...new Set(reste)].join("\n")}`;
     const { title, reste } = titreAvecObjet(W3.revient, a, d.article);
     return { title: `↩️ ${title}`, body: joindre(reste, W3.revientCorps), ligne: a };
   };
-  var SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, test: SORTE_test, venteRevient: SORTE_venteRevient };
+  var SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, compteRestriction: SORTE_compteRestriction, venteAnnulee: SORTE_venteAnnulee, colisPerdu: SORTE_colisPerdu, retourARenvoyer: SORTE_retourARenvoyer, retourArrive: SORTE_retourArrive, enLigne: SORTE_enLigne, repubManque: SORTE_repubManque, test: SORTE_test, venteRevient: SORTE_venteRevient };
   var SORTES_NOTIF = Object.keys(SORTES);
 
   // api/_lib/notif-redaction.js

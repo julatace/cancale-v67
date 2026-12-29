@@ -623,7 +623,7 @@
     // (28 déc., v18-boutons) <double-envoi-regle> un double clic sur le robot = UN geste (il ouvrait sa fiche puis la refermait aussitôt).
     if (ev && ev.isTrusted && ev.detail >= 2) return;
     const parPointeur = !!(ev && ev.detail > 0);
-    if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
+    if (coin.hasAttribute('data-parle')) { coupe = true; survol = false; taire(); return; }   // 29 déc. : comme la ×, la file ne reste jamais bloquée
     if (!ficheRj.hidden) { fermerFicheRj(); return; }
     if (!(ici && ici.site)) return;
     const r = await envoyer('capteLien');
@@ -780,15 +780,21 @@
     bordsEnVol = true;
     try {
       const k = cleBords();
-      let g; try { g = await chrome.storage.local.get(['vrmDerniersLus', BORDS_DITS]); } catch (_) { return; }
+      let g; try { g = await chrome.storage.local.get(['vrmDerniersLus', BORDS_DITS, 'vrmRobotLus']); } catch (_) { return; }
       const e = g && g.vrmDerniersLus && g.vrmDerniersLus.v === 1 && g.vrmDerniersLus.c ? g.vrmDerniersLus.c[k] : null;
       if (!e || !Array.isArray(e.b)) return;
       const m = Object.assign({}, g[BORDS_DITS] || {});
       const depuis = Number(m[k]) || 0, t = Date.now();
-      const neufs = e.b.filter((x) => x && Number(x.at) > depuis && t - Number(x.at) < 24 * 3600000);
-      if (!neufs.length) return;
-      m[k] = Math.max(t, ...neufs.map((x) => Number(x.at)));
+      // 29 déc. (revue) : la même écriture acceptée est AUSSI en direct (`vrmRobotLus`, 2 min) — dite par `lireLus`, jamais
+      //   recomptée ici (un bordereau = « 1 bordereau », pas 2). La trace ne dit que ce qui est plus ancien que le direct.
+      const direct = (Array.isArray(g.vrmRobotLus) ? g.vrmRobotLus : []).filter((x) => x && x.s === 'bordereaux' && x.p === ici.site && cleCompteLu(x.c) === cleCompteLu(ici.compte) && t - Number(x.at || 0) < 120000).map((x) => Number(x.at) || t);
+      const borne = direct.length ? Math.min(...direct) - 5000 : Infinity;
+      const recents = e.b.filter((x) => x && Number(x.at) > depuis && t - Number(x.at) < 24 * 3600000);
+      if (!recents.length) return;
+      const neufs = recents.filter((x) => Number(x.at) < borne);
+      m[k] = Math.max(t, ...recents.map((x) => Number(x.at)));
       try { await chrome.storage.local.set({ [BORDS_DITS]: m }); } catch (_) { return; }   // marque pas posée ⇒ rien n'est dit
+      if (!neufs.length) return;
       lusAttente = lusAttente || {};
       const a = lusAttente.bordereaux || { lus: 0, nv: 0 };
       a.lus += neufs.length; a.nv = a.nv == null ? null : a.nv + neufs.length; a.trace = true;
@@ -973,7 +979,7 @@
   //  réponse ne revient qu'après 20 min ou quand la liste change (jamais harcelé). Le réglage « Non » laisse passer CETTE
   //  question (c'est son travail préparé qui attend), rien d'autre.
   const PUB_DEMANDE = 'vrmRobotPubDemande', PUB_FIN = 'vrmRobotPubFin';
-  let pubEnVol = false, pubMinute = null, pubSerieVue = null;
+  let pubEnVol = false, pubMinute = null, pubSerieVue = null, pubRates = 0;
   const pubDits = new Set();
   const surTelephone = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
   const ouvrirVrmPub = () => { try { window.open('https://vrm.center/?tab=annonces', '_blank', 'noopener'); } catch (_) {} };
@@ -1127,15 +1133,20 @@
       for (const x of s.enLigne) pubDits.add(s.id + ':ok:' + x.numero);
       if (retour) dire([{ texte: T('pub_reprend', { k: s.enLigne.length, n: s.n }), humeur: 'content', ms: 2400, force: true }]);
     }
+    // 29 déc. (revue) : une série arrêtée ou finie ne se suit plus (plus de message au fond toutes les 4 s pour rien).
+    if (s.arrete || s.fini) { clearInterval(pubMinute); pubMinute = null; coin.setAttribute('data-pub', s.arrete ? 'arrete' : 'fini'); return; }
     coin.setAttribute('data-pub', 'serie');
     if (!pubMinute) pubMinute = setInterval(() => suivreUnPas(), 4000);
   }
   async function suivreUnPas() {
     if (document.visibilityState !== 'visible') return;
     const r = await envoyer('publierSuivre');
-    if (!r || !r.ok || !r.serie) { if (r && r.ok && !r.serie) { clearInterval(pubMinute); pubMinute = null; } return; }
+    // 29 déc. (revue) : 5 réponses ratées de suite ⇒ on cesse de demander (la page suivante reprend si la série vit encore).
+    if (!r || !r.ok) { pubRates += 1; if (pubRates >= 5) { clearInterval(pubMinute); pubMinute = null; pubRates = 0; } return; }
+    pubRates = 0;
+    if (!r.serie) { clearInterval(pubMinute); pubMinute = null; return; }
     direSerie(r.serie);
-    if (r.serie.fini) { clearInterval(pubMinute); pubMinute = null; }
+    if (r.serie.fini || r.serie.arrete) { clearInterval(pubMinute); pubMinute = null; }
   }
   // Chaque fait de la série est dit UNE fois (par N° et par sorte), dans l'ordre : en cours, en ligne, arrêt, la suivante, la fin.
   function direSerie(s) {
@@ -1146,7 +1157,7 @@
     for (const x of s.enBrouillon || []) if (x.id) direBrouillon({ cle: 'vinted:' + x.numero, numero: x.numero, lien: x.lien });
     for (const x of s.arretes) une(s.id + ':arret:' + x.numero, { texte: T('pub_arret', { num: x.numero, r: raisonDite(x.raison, 90) || T('pub_arret_court') }), humeur: 'souci', actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)], ms: 5200, force: true });
     for (const x of s.attente) if (x.raison) une(s.id + ':attend:' + x.numero + ':' + x.raison, { texte: raisonDite(x.raison, 90) ? T('pub_attend', { num: x.numero, r: raisonDite(x.raison, 90) }) : T('pub_attend_court', { num: x.numero }), humeur: 'doute', ms: 3600, force: true });
-    if (s.arrete) { coin.setAttribute('data-pub', 'arrete'); if (et.length) dire(et); return; }
+    if (s.arrete) { clearInterval(pubMinute); pubMinute = null; coin.setAttribute('data-pub', 'arrete'); if (et.length) dire(et); return; }
     if (s.pause && !s.fini) { if (!pubDits.has('pause')) { pubDits.add('pause'); et.push({ texte: T('pub_en_pause', { k: s.enLigne.length, n: s.n }), humeur: 'content', actes: gestesSerie(true), ms: 30000, force: true }); } coin.setAttribute('data-pub', 'pause'); }
     else if (!s.fini && !s.enCours.length && s.attente.length && Number(s.prochain) > Date.now()) une(s.id + ':suite:' + s.prochain, { texte: T('pub_suivante', { k: s.enLigne.length, n: s.n, m: Math.max(1, Math.round((Number(s.prochain) - Date.now()) / 60000)) }), humeur: 'content', actes: gestesSerie(false), ms: 5200, force: true });
     if (s.fini) une(s.id + ':fini', { texte: s.arretes.length ? T('pub_fini_revoir', { k: s.enLigne.length, n: s.n, a: s.arretes.length }) : T('pub_fini', { k: s.enLigne.length, n: s.n }), coche: !s.arretes.length, humeur: s.arretes.length ? 'doute' : 'content', ...(s.arretes.length ? { actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)] } : {}), ms: s.arretes.length ? 5200 : 3000, force: true });
@@ -1173,7 +1184,7 @@
     });
     chrome.storage.onChanged.addListener((ch, zone) => {
       if (zone !== 'local') return;
-      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') taire(); }
+      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') { coupe = true; taire(); } }
       if (ch.vrmRobotLus) setTimeout(() => lireLus(ch.vrmRobotLus.newValue), 250);
       if (ch.vrmDerniersLus) setTimeout(lireBords, 2600);   // 5.655 : après le direct (1,2 s), la trace ne redit rien de déjà dit
       if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
@@ -1308,7 +1319,8 @@
     ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));
     if (ITEMS.length) { rendreR(); return; }
     clearInterval(minuteR); minuteR = null;
-    const fin = () => { coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
+    const fin = () => { if (ITEMS.length) return;   // 29 déc. : une carte arrivée pendant la fermeture n'est jamais effacée
+      coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
     if (reduit()) { fin(); return; }
     coinR.setAttribute('data-part', ''); setTimeout(fin, 220);
   }
