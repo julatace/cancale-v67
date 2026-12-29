@@ -6,7 +6,7 @@
 //  que dans l'application ». Le fond de l'extension pose les réglages lus (poserContexte), la réponse brute de l'abonnement
 //  (poserAbonnement) et la langue (poserLangue), puis appelle composerBordereaux comme l'app. Pour changer une règle :
 //  la changer dans l'app, puis relancer le script (`--verifie` rougit sinon).
-//  Modules empaquetés : 21 (dont 3 adaptateurs de l'extension).
+//  Modules empaquetés : 22 (dont 3 adaptateurs de l'extension).
 // ════════════════════════════════════════════════════════════════════════════
 var __vrmBordereauxAppLib = (() => {
   var __create = Object.create;
@@ -150,10 +150,12 @@ var __vrmBordereauxAppLib = (() => {
     composerBordereaux: () => composerBordereaux,
     ditsDuContexte: () => ditsDuContexte,
     etatAbonnement: () => etatAbonnement2,
+    imprimerPourExtension: () => imprimerPourExtension,
     lectureSeuleActive: () => lectureSeuleActive,
     poserAbonnement: () => poserAbonnement,
     poserContexte: () => poserContexte,
-    poserLangue: () => poserLangue
+    poserLangue: () => poserLangue,
+    reglageTamponsChoisi: () => reglageTamponsChoisi
   });
 
   // scripts/moteur-bordereaux/app.js
@@ -201,6 +203,9 @@ var __vrmBordereauxAppLib = (() => {
     return v == null ? String(k) : remplir(v, vars);
   };
 
+  // src/abonnement/lectureSeule.js
+  var lectureSeuleDe = (x) => !!x && typeof x === "object" && !x.proprietaire && x.acces === false && x.lecture === true;
+
   // src/abonnement/etatAbonnement.js
   var JOUR_MS = 864e5;
   function joursAvant(finIso, maintenant = Date.now()) {
@@ -226,7 +231,7 @@ var __vrmBordereauxAppLib = (() => {
   function etatAbonnement(x, maintenant = Date.now()) {
     if (x === void 0) return { etat: "chargement" };
     if (!x || typeof x !== "object") return { etat: "pas-su" };
-    const lectureSeule = x.acces === false && x.lecture === true;
+    const lectureSeule = lectureSeuleDe(x);
     const prixAbo = x.prixAbonnement && typeof x.prixAbonnement.texte === "string" && x.prixAbonnement.texte.trim() ? x.prixAbonnement.texte.trim() : null;
     const pa = x.prixAbonnement && typeof x.prixAbonnement === "object" ? x.prixAbonnement : null;
     const prixDetail = pa && Number.isFinite(Number(pa.montant)) && pa.montant != null && typeof pa.devise === "string" && /^[a-z]{3}$/i.test(pa.devise) ? { montant: Number(pa.montant), devise: pa.devise.toUpperCase(), intervalle: typeof pa.intervalle === "string" ? pa.intervalle : "", nIntervalles: Number.isInteger(pa.nIntervalles) && pa.nIntervalles > 1 ? pa.nIntervalles : 1 } : null;
@@ -606,10 +611,16 @@ var __vrmBordereauxAppLib = (() => {
     const s = String(v == null ? "" : v).trim();
     return /^\d{1,15}$/.test(s) ? s : "";
   };
+  function noterLectureNumero(itemId, lecture) {
+    const id = idAnnonce(itemId);
+    if (!id || !lecture || typeof lecture !== "object") return;
+    _lecturesParAnnonce.set(id, lecture);
+  }
   var lectureNumeroDe = (itemId) => {
     const id = idAnnonce(itemId);
     return id ? _lecturesParAnnonce.get(id) || null : null;
   };
+  var oublierLecturesNumero = () => _lecturesParAnnonce.clear();
 
   // src/abonnement/planVentes.js
   var LIBRE2 = regleVentes(null);
@@ -1039,6 +1050,11 @@ var __vrmBordereauxAppLib = (() => {
     const r = reg && _objT(reg.etiquetage) ? reg.etiquetage : null;
     return lireSku(r, { titre, description, numeroVendeur });
   }
+  var skuVeutDescription = (reg) => {
+    const r = _normT(reg);
+    const coche = r.a4.sku || r.th.sku || Object.values(r.types || {}).some((x) => x && x.contenu && x.contenu.sku);
+    return !!coche && ["description", "prefixe", "mots_desc"].includes(r.etiquetage.regle);
+  };
   var chevauche = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   function repousserHorsInterdits(boite, interdits, W, H, pas = 2) {
     const w = Math.min(boite.w, W), h = Math.min(boite.h, H);
@@ -1065,6 +1081,7 @@ var __vrmBordereauxAppLib = (() => {
     }
   };
   var CLE_REGLAGE_NUMERO_VENDEUR = "vrm_numero_vendeur";
+  var CLE_NUMEROS_VENDEUR = "vrm_numeros_vendeur";
   var PHOTOS_LUES = Object.freeze(["derniere", "toutes", "aucune"]);
   var OU_NUMERO_VENDEUR = Object.freeze(["vrm", "titre", "description"]);
   var FORMATS_NUMERO_VENDEUR = Object.freeze(["diese", "ref", "no"]);
@@ -1091,6 +1108,7 @@ var __vrmBordereauxAppLib = (() => {
       imprimer: IMPRIMER.includes(o.imprimer) ? o.imprimer : "vendeur"
     };
   }
+  var cleAnnonceVendeur = (site, id) => ["vinted", "leboncoin", "ebay", "vestiaire"].includes(site) && id != null && /^[\w.-]{1,40}$/.test(String(id)) ? `${site}:${id}` : null;
   function numeroImprime({ choix = "vendeur", numeroVrm = "", numeroVendeur = "", permis = false } = {}) {
     const vrm = String(numeroVrm == null ? "" : numeroVrm).trim();
     const ven = permis && valeurValide(String(numeroVendeur == null ? "" : numeroVendeur).trim()) ? String(numeroVendeur).trim() : "";
@@ -1116,6 +1134,19 @@ var __vrmBordereauxAppLib = (() => {
       return lireReglageNumeroVendeur(null);
     }
   };
+  var numerosVendeurRanges = () => {
+    try {
+      const v = load(CLE_NUMEROS_VENDEUR, null);
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch (_) {
+      return {};
+    }
+  };
+  function numeroVendeurDe(site, id) {
+    const k = cleAnnonceVendeur(site, id);
+    const e = k ? numerosVendeurRanges()[k] : null;
+    return e && valeurValide(String(e.valeur || "")) ? String(e.valeur) : "";
+  }
 
   // src/impression/retoursLot.js
   var str = (x) => x == null ? "" : String(x);
@@ -3596,6 +3627,79 @@ var __vrmBordereauxAppLib = (() => {
     }
     return null;
   };
+  var __octets = (b64) => {
+    const bin = atob(String(b64 || ""));
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  };
+  async function imprimerPourExtension(moteur, pdfs) {
+    const M = moteur || {};
+    poserContexte({ donnees: M.donnees || {} });
+    poserAbonnement(M.abonnement || void 0);
+    poserLangue(M.langue || "fr");
+    if (lectureSeuleActive()) return { ok: false, code: "abonnement", illisibles: [] };
+    oublierLecturesNumero();
+    const parTx = new Map((M.items || []).map((it) => [String(it.tx), it]));
+    let sku = false;
+    try {
+      sku = !!skuVeutDescription(reglageTamponsChoisi());
+    } catch (_) {
+      sku = false;
+    }
+    const items = [], illisibles = [];
+    for (const p of pdfs || []) {
+      const it = parTx.get(String(p && p.tx)) || {};
+      let pdfBuf = null;
+      try {
+        pdfBuf = __octets(p.b64);
+      } catch (_) {
+        pdfBuf = null;
+      }
+      if (!pdfBuf) {
+        illisibles.push(String(p && p.tx));
+        continue;
+      }
+      if (it.lecture && it.itemId) noterLectureNumero(it.itemId, it.lecture);
+      let nv = "";
+      try {
+        nv = !it.retour && it.itemId ? numeroVendeurDe("vinted", it.itemId) : "";
+      } catch (_) {
+        nv = "";
+      }
+      items.push({
+        numero: it.numero || "",
+        title: it.title || "",
+        ...nv ? { numeroVendeur: nv } : {},
+        ...sku && typeof it.description === "string" ? { description: it.description } : {},
+        pdfBuf,
+        cle: String(p.tx),
+        site: it.site || "vinted",
+        ...it.itemId ? { itemId: String(it.itemId) } : {},
+        retour: !!it.retour
+      });
+    }
+    if (!items.length) return { ok: false, code: "illisibles", illisibles };
+    let r;
+    try {
+      r = await composerBordereaux(items, () => null, { apercu: false });
+    } catch (e) {
+      return { ok: false, code: "illisibles", illisibles: [...illisibles, ...items.map((x) => x.cle)], erreur: String(e && e.message || e).slice(0, 200) };
+    }
+    const pages = r.planche ? r.planche.feuilles : (r.plages || []).reduce((n, x) => n + (Number(x.n) || 0), 0);
+    return {
+      ok: true,
+      octets: r.bytes,
+      nom: r.filename,
+      pages,
+      mode: r.mode,
+      inclus: (r.reussis || []).map((i) => ({ tx: items[i].cle, pages: (r.plages || []).find((x) => x.index === i)?.n || 0 })),
+      illisibles: [...illisibles, ...(r.rates || []).map((i) => items[i].cle)],
+      offrePasLue: r.offrePasLue || 0,
+      fiches: r.fiches || 0,
+      dits: ditsDuContexte()
+    };
+  }
   return __toCommonJS(moteur_bordereaux_app_exports);
 })();
 

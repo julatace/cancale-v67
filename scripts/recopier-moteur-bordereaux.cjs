@@ -21,9 +21,10 @@ const esbuild = require(path.join(NM, 'esbuild'));
 const parser = require(path.join(NM, '@babel/parser'));
 const traverse = require(path.join(NM, '@babel/traverse')).default;
 const { sourceAppCode } = require('./_source-app.cjs');   // le texte TEL QU'ÉCRIT (`tr('k')` gardés), pas sa version en français des audits
-const SORTIE = path.join(R, 'vinted-sync-extension', 'vrm-bordereaux-app.js');
+const _iS = process.argv.indexOf('--sortie');   // `--sortie <fichier>` : écrire ailleurs (le banc fabrique la référence de l'app sans toucher à l'extension)
+const SORTIE = _iS > 0 ? path.resolve(process.argv[_iS + 1]) : path.join(R, 'vinted-sync-extension', 'vrm-bordereaux-app.js');
 const SHIM = path.join(__dirname, 'moteur-bordereaux');
-const RACINES = ['composerBordereaux', 'choisirTampon'];
+const RACINES = ['composerBordereaux', 'choisirTampon', 'reglageTamponsChoisi'];
 // Ce que l'app lit dans SA mémoire ou montre à SON écran : pris dans l'adaptateur (scripts/moteur-bordereaux/app.js).
 const FRONTIERE = ['load', 'save', 'toast', 'chargerPdfjs', 'libererOngletPdf', 'demanderPlacementTampon', 'memoriserPositionTampon'];
 const PARSE = { sourceType: 'module', plugins: ['jsx'] };
@@ -147,6 +148,13 @@ async function empaqueter() {
 export { poserContexte, ditsDuContexte } from ${JSON.stringify(path.join(SHIM, 'app.js'))};
 export { poserAbonnement, lectureSeuleActive, etatAbonnement } from ${JSON.stringify(path.join(SHIM, 'abonnement.js'))};
 export { poserLangue } from 'i18n-adaptateur';
+import { poserContexte as __ctx, ditsDuContexte as __dits } from ${JSON.stringify(path.join(SHIM, 'app.js'))};
+import { poserAbonnement as __abo, lectureSeuleActive as __ls } from ${JSON.stringify(path.join(SHIM, 'abonnement.js'))};
+import { poserLangue as __lg } from 'i18n-adaptateur';
+import { skuVeutDescription as __sku } from ${JSON.stringify(path.join(R, 'src', 'impression', 'tampons.js'))};
+import { numeroVendeurDe as __nv } from ${JSON.stringify(path.join(R, 'src', 'etiquetage', 'numeroVendeurApp.js'))};
+import { noterLectureNumero as __noter, oublierLecturesNumero as __oublier } from ${JSON.stringify(path.join(R, 'src', 'abonnement', 'numerosOffre.js'))};
+${fs.readFileSync(path.join(SHIM, 'imprimer.js'), 'utf8')}
 `;
   const opts = (table) => ({
     stdin: { contents: entree, resolveDir: path.join(R, 'src'), sourcefile: 'moteur-bordereaux-app.js', loader: 'jsx' },
