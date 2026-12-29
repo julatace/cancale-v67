@@ -283,7 +283,7 @@ import { useVivant, estCache, useEcranGardeMontre, ecouteRattrapee } from '../ec
 import { tr, tr as trTexte, trOu, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
 import { verifierTitrePoint } from '../achats/pointVerifie.js';   // (19 déc.) un point vérifié avant d'être montré
 import { poserRetraitsVitrine, vueAchatsVitrine, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
-import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur #2176) Ma journée : base injoignable ⇒ « — », jamais « lecture… »
+import { useBaseKO, baseKOActuel, sessionRefuseeActuelle, EVT_BASE_REVENUE } from '../baseJoignable.js';   // (17 déc., etats-erreur #2176) Ma journée : base injoignable ⇒ « — », jamais « lecture… »
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer, avantDelier, opPrixParNumDelier } from '../relierAutreAchat.js';
@@ -12215,9 +12215,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEffect(() => {
     if (reservesNum !== null) { essaisReserves.current = 0; return undefined; }
     let t = null, fini = false;
-    const repasser = () => { t = setTimeout(async () => { if (document.visibilityState === 'visible') { essaisReserves.current += 1; await relireReservesNum(); } if (!fini) repasser(); }, Math.min(120000, 5000 * 2 ** essaisReserves.current)); };
+    // (29 déc., banc pannes-balayage p401) Jeton refusé (« Me reconnecter ») ou base injoignable : AUCUNE relecture d'ici — chaque
+    // `Comptabilite` montée (Achats en monte plusieurs) relançait SA lecture, 8 par écran sur une base qui refuse. La coque relit
+    // seule (`relancePanne`) ; la base revenue (`EVT_BASE_REVENUE`), la ligne est relue tout de suite.
+    const peutRelire = () => document.visibilityState === 'visible' && !sessionRefuseeActuelle() && !baseKOActuel();
+    const repasser = () => { t = setTimeout(async () => { if (peutRelire()) { essaisReserves.current += 1; await relireReservesNum(); } if (!fini) repasser(); }, Math.min(120000, 5000 * 2 ** essaisReserves.current)); };
     repasser();
-    return () => { fini = true; clearTimeout(t); };
+    const revenue = () => { if (!fini && peutRelire()) relireReservesNum(); };
+    try { window.addEventListener(EVT_BASE_REVENUE, revenue); } catch (_) {}
+    return () => { fini = true; clearTimeout(t); try { window.removeEventListener(EVT_BASE_REVENUE, revenue); } catch (_) {} };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reservesNum]);
   // (28 oct.) Qui remplace qui après une republication : `vinted_brouillon_*`

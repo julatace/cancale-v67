@@ -106,6 +106,12 @@ async function brancher(ctx, journal, scenario = 'coupe') {
           ws.send(JSON.stringify({ topic: o.topic, event: 'phx_reply', ref: o.ref, join_ref: o.join_ref, payload: { status: 'ok', response: {} } }));
           setTimeout(() => ws.send(JSON.stringify({ topic: o.topic, event: 'broadcast', payload: { event: 'ligne', payload: { id: `harvest_${COMPTES[0].vinted_user_id}_seen_urls`, owner: UID, cap: new Date().toISOString() } } })), 200);
         }
+        // (29 déc.) Le battement reçoit SA réponse, comme chez Supabase Realtime (`phx_reply` du sujet `phoenix`, même `ref`) :
+        // depuis le 28 déc. (`ouvrirCanal`, audit-prise-muette) une prise dont le battement reste sans réponse 10 s est MORTE
+        // et la veille repart à 15 s. Sans cette réponse, la prise « prouvée » de ce scénario mourait toutes les 35 s.
+        else if (o && o.topic === 'phoenix' && o.event === 'heartbeat') {
+          ws.send(JSON.stringify({ topic: 'phoenix', event: 'phx_reply', ref: o.ref, payload: { status: 'ok', response: {} } }));
+        }
       });
     });
   }
