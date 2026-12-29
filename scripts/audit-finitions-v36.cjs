@@ -33,7 +33,7 @@ const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? 
 const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
 const sur = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
 
-const FICHIERS = ['src/repriseNumero.js', 'src/themeMineral.js', 'api/_lib/transporteurs.js', 'src/App.jsx', 'src/numerosNouvelles.js', 'src/ecrans/Republier.jsx', 'src/i18n/langues/fr/republierGuide.js', 'src/design/fusion.css', 'src/styles-colis-colonnes.css', 'src/styles-annonces-ventes.css'];
+const FICHIERS = ['src/i18n/langues/fr/revueAchats29.js', 'src/repriseNumero.js', 'src/themeMineral.js', 'api/_lib/transporteurs.js', 'src/App.jsx', 'src/numerosNouvelles.js', 'src/ecrans/Republier.jsx', 'src/i18n/langues/fr/republierGuide.js', 'src/design/fusion.css', 'src/styles-colis-colonnes.css', 'src/styles-annonces-ventes.css'];
 async function charger(mut) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'finitions-v36-'));
   const T = {};
@@ -110,7 +110,8 @@ function verifier(M, dit) {
   // ── T (point 8)
   const tx = typeof texteCp === 'function' ? texteCp({ inconnu: 1 }).join(' ') : '';
   dit(/« … » en haut de Colis/.test(tx) && /« \+ Ajouter un n° de suivi »/.test(tx) && !/Achats → À retirer/.test(tx), 'T', '« code postal inconnu » nomme le geste qui existe (« … » de Colis → « + Ajouter un n° de suivi »)', tx);
-  dit(/'\+ Ajouter un n° de suivi'/.test(app) && /data-colis-outils-bascule=""/.test(app), 'T', 'ce geste existe bien : le bouton « + Ajouter un n° de suivi » et « … » de Colis');
+  // (29 déc.) le libellé passe par tr() : la clé rendue par le bouton, et son texte français.
+  dit(/data-suivi-ajouter=""[^\n]*tr(?:Texte)?\('ra29\.sv\.ajouter'\)/.test(app) && /"ra29\.sv\.ajouter": "\+ Ajouter un n° de suivi"/.test(T['src/i18n/langues/fr/revueAchats29.js']) && /data-colis-outils-bascule=""/.test(app), 'T', 'ce geste existe bien : le bouton « + Ajouter un n° de suivi » et « … » de Colis');
   dit(/\{x\.trInconnu \? <span className="vrm-rp-sous" data-transp="transporteur-inconnu">Transporteur pas encore connu : le suivi Vinted ne le nomme pas<\/span> : null\}/.test(app), 'T', 'la ligne ouverte d’un colis dont le suivi ne nomme pas le transporteur le DIT (« pas su » ≠ rien)');
 }
 
@@ -127,6 +128,7 @@ const MUTATIONS = [
   ['K', 'le « — » de Compta reforcé au blanc (la règle d’avant)', 'src/design/fusion.css', (t) => t.replace('.vrm-compta-carte > .vrm-carte-stats .vrm-fu-grand:not(.is-vide) { color: #fff; }\n.vrm-compta-carte > .vrm-carte-stats .vrm-fu-grand.is-vide { color: var(--fu-sur-sombre-2); }', '.vrm-compta-carte > .vrm-carte-stats .vrm-fu-grand { color: #fff; }')],
   ['K', 'un blanc à 50 % remis à la main', 'src/design/fusion.css', (t) => t.replace('.vrm-fu-grand.is-vide { color: var(--fu-sur-sombre-2); }', '.vrm-fu-grand.is-vide { color: rgba(255,255,255,.5); }')],
   ['K', 'le jour futur à 38 % remis', 'src/design/fusion.css', (t) => t + '\n.vrm-fu-jour[data-futur] > b { background: transparent; color: rgba(255,255,255,.38); }\n'],
+  ['T', 'le bouton « + Ajouter un n° de suivi » retiré', 'src/App.jsx', (t) => t.split("trTexte('ra29.sv.ajouter')").join("trTexte('ra29.sv.fermer')")],
   ['T', 'la phrase d’avant (Achats → À retirer)', 'api/_lib/transporteurs.js', (t) => t.replace('— ajoute ce n° avec son code postal : « … » en haut de Colis, puis « + Ajouter un n° de suivi ».', '— ajoute ce n° avec son code postal dans « N° de suivi ajoutés » (Achats → À retirer).')],
   ['T', '« transporteur pas encore connu » tu', 'src/App.jsx', (t) => t.replace('{x.trInconnu ? <span className="vrm-rp-sous" data-transp="transporteur-inconnu">', '{false ? <span className="vrm-rp-sous" data-transp="transporteur-inconnu">')],
 ];
