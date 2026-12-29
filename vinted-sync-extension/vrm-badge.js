@@ -1251,9 +1251,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6 > .side6, .vx6 > .main6 { min-height: 0; }
   .main6 { overflow: hidden; }
   .ext6 { margin: 12px 16px 0; }
-  .ile7 { position: absolute; right: 16px; bottom: 16px; z-index: 30; width: min(420px, calc(100% - 32px)); max-height: 60%; overflow: auto; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; contain: layout paint; }
+  .ile7 { position: static; flex: none; width: auto; max-height: 40%; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 10px; border-top: 1px solid var(--n-trait, rgba(0,0,0,.12)); contain: layout paint; }
+  /* 29 déc. : « Arrêter » la série est un VRAI bouton (contour, 44 px), plus un mot isolé. */
+  .rq9-arret { appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; margin-top: 8px; border: 1px solid var(--n-trait, rgba(0,0,0,.18)); border-radius: 10px; background: transparent; color: var(--n-encre, inherit); font: inherit; font-weight: 600; cursor: pointer; }
+  .rq9-arret:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
   .ile7[hidden] { display: none !important; }
-  .ile7 > * { margin: 0 !important; background: var(--n-carte, #fff); color: var(--n-encre, #111); border: 1px solid var(--n-trait, rgba(0,0,0,.12)); border-radius: 12px !important; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .ile7 > * { margin: 0 !important; background: var(--n-carte, #fff); color: var(--n-encre, #111); border: 1px solid var(--n-trait, rgba(0,0,0,.12)); border-radius: 12px !important; box-shadow: none; }
   .ile7 .q7-acc { min-height: 44px; }
   .ile7 .champ6.ot6 { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; }
   .ext6 > * { margin: 0 !important; border-radius: 12px; }
@@ -7321,7 +7324,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     let premierArret = false;
     // 29 déc. (<noms-serie>) : l'article retrouvé par SON identifiant — le dressing, sinon le nom rangé au lancement de la série ;
     //    jamais l'identifiant brut à l'écran (« Article » et son N° si rien n'est su).
-    const l = a.ids.map((id) => { const x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); if (!x.titre) x.titre = TU('ar_article'); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente';
+    const l = a.ids.map((id) => { const p0 = a.paires && a.paires[id], nid = p0 && /^\d{4,15}$/.test(String(p0.nouvelId || '')) ? String(p0.nouvelId) : '';
+      // l'annonce NÉE de la republication (par SON identifiant rangé) prête son titre et son N° quand l'ancienne n'est plus lue
+      const x = Object.assign({}, (nid && toutes.find((y) => y.id === nid)) || {}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); if (!x.titre) x.titre = TU('ar_article'); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente';
       const fr = !U.MODIF ? '' : live && String(live.modif.id) === String(id) && !live.modif.fin && et === 'cours' ? U.MODIF.friseHtml(live.modif)
         : p && p.preuves && (et === 'fait' || et === 'arret' || et === 'planifiee') ? U.MODIF.friseHtml({ sorte: 'republier', preuves: p.preuves, fin: 1, ...(et === 'arret' ? { erreur: p.erreur || { raison: p.raison || '' } } : {}) }) : '';
       const voir = et === 'fait' && p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? ` <a class="vu-btn" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
@@ -7348,7 +7353,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const toutFait = a.ids.length && a.ids.every((id) => a.paires && a.paires[id] && a.paires[id].etape === 'fait');
     const heros = idCours ? suiviCoursHtml6(idCours, toutes, live, a) : toutFait && a.etat !== 'cours' ? suiviFiniHtml6(a, toutes) : '';
     const lignes = heros && a.ids.length === 1 ? '' : l;
-    return pr + `<section class="geste6 rq9 rq9-suivi" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><p class="rq9-sur">${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</p>${etapeTache}${vfH}${pvH}${heros}${lignes}${a.etat === 'cours' ? `<div class="rq9-pied"><button type="button" class="rq9-lien" data-atelier-arreter>${esc(TU('g6_arreter'))}</button><span></span></div>` : ''}</section>`;
+    return pr + `<section class="geste6 rq9 rq9-suivi" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><p class="rq9-sur">${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</p>${etapeTache}${vfH}${pvH}${heros}${lignes}${a.etat === 'cours' ? `<div class="rq9-pied"><button type="button" class="vu-btn rq9-arret" data-atelier-arreter>${esc(TU('g6_arreter'))}</button><span></span></div>` : ''}</section>`;
   }
   const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
@@ -12220,7 +12225,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (k === 'achats') { const R = achatsV && achatsV.ok ? achatsV : null, gs = R && Array.isArray(R.groupes) ? R.groupes : []; if (!R || !(R.retraits && Array.isArray(R.retraits.liste)) && !gs.some(lectureLue9)) return 0; return retirerAc9(gs, !!(R.kops && R.kops.etat === 'oui'), R.kops).filter((c) => !c.peutEtre).length; }
     return 0;
   }
-  function vxHtml(e, corps, extras) {
+  function vxHtml(e, corps, extras, ile) {
     corps = `<style>${CSS_PASTILLE9}${CSS12}</style>` + corps;
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
     const ici9 = actif9();
@@ -12241,7 +12246,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
           <h1 data-vx-titre>${esc(cle === 'regleoffres' ? nomPage6(cle) : cle === 'automatisations' && autoGroupe === 'tout' ? nomPage6(cle) : ici9 !== 'aide' && NAV9[ici9] ? nomPage6(ici9) : cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : ongletListe === 'publier' ? TU('ann9_creer') : nomPage6(ici9 === ongletListe ? cle : ici9))}</h1>${aideDePage12()}<button type="button" class="ch12-m" data-ch12-ouvrir aria-haspopup="dialog" aria-label="${esc(TU('sx_chercher'))}">${LOUPE12}</button>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"${relire11Vol ? ' data-vol aria-busy="true"' : ''}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(relire11Vol ? TU('rl11_vol') : ditRelire11(lu) ? ditRelire11(lu) : lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
-        <div class="corps6" data-defil="corps6" data-corps-page="${esc(cle)}${compteVu ? '-compte' : ''}">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
+        <div class="corps6" data-defil="corps6" data-corps-page="${esc(cle)}${compteVu ? '-compte' : ''}">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>${ile || ''}
       </div>
       ${chercherHtml12(e)}
     </div>`;
@@ -13774,7 +13779,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       if (horsOffre6) poserHtml(contenu, vxHtml(e, siteHorsOffreHtml(e, horsOffre6), ''));
       else { const liste = listesHtml(e, parametres5);
       const ile7 = fileIle7 + (e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '');
-      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras) + `<div class="ile7" data-ile-travail="${ile7 ? 'oui' : ''}"${ile7 ? '' : ' hidden'}>${ile7}</div>`); }
+      // 29 déc. (photo de Julien : « je peux pas appuyer pour sélectionner ») : l'île n'est plus posée PAR-DESSUS la liste ; c'est le
+      //    pied du panneau, dans le flux, sous la zone qui défile (la liste garde son haut au même pixel, rien ne la couvre).
+      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras, `<div class="ile7" data-ile-travail="${ile7 ? 'oui' : ''}"${ile7 ? '' : ' hidden'}>${ile7}</div>`)); }
     } else if (siteHorsOffre(e)) poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${siteHorsOffreHtml(e, siteHorsOffre(e))}`);
     else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
