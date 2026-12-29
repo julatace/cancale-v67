@@ -17,7 +17,8 @@
 //  E10. outils d'achat (Kops, V-Tools, Souk) : tiers-forme.js -> tiers-relais.js par un canal PRIVÉ (vrai MessageChannel de Node) ;
 //      un message posé sur `window` par la page, avec l'étiquette publique, n'atteint plus le fond ; un second canal est ignoré ;
 //  E11. le bandeau de remplissage eBay : chaque texte par une clé `eb29_*` (5 langues dans vrm-ui.js), ni orange ni couleur fixe ;
-//  E12. le cache des lignes de travail : une clé par entrée, un succès du cache n'écrit RIEN dans le stockage (rien diffusé aux onglets).
+//  E12. le cache des lignes de travail : une clé par entrée, un succès du cache ne relit que SON entrée et n'écrit rien ;
+//  E13. vrm-action.js : le minuteur de route (250 ms) ne regarde pas un onglet masqué.
 // `--ext dossier` : un autre dossier d'extension (preuve sur le code d'avant, §6.1). Données inventées (dépôt public).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -228,6 +229,12 @@ const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])
     const lusCache = lus.filter((k) => /^vrmCacheLignes/.test(k));
     dit(premiers.some((k) => /^vrmCacheLignesTravail:main\|/.test(k)) && !premiers.includes('vrmCacheLignesTravail'), 'E12 la projection de main est rangée sous SA clé (plus une clé unique de toutes les projections)', premiers);
     dit(r2 && r2.vinted_cadence && lusCache.length >= 1 && lusCache.every((k) => k !== 'vrmCacheLignesTravail') && !ecrits.some((k) => /^vrmCacheLignes/.test(k)), 'E12 servi par le cache : seule SON entrée est relue, rien n’est réécrit (avant : toutes les projections relues à chaque appel)', { lusCache, ecrits });
+  }
+  // ── E13
+  {
+    const A = sansCom(lire('vrm-action.js'));
+    const m = /setInterval\(\(\) => \{([^\n]*?)\}, 250\)/.exec(A);
+    dit(!!m && /^\s*if \(document\.hidden\) return;/.test(m[1]) && /visibilitychange/.test(A), 'E13 vrm-action.js : le minuteur de 250 ms se tait dans un onglet masqué (repris au retour)', m && m[1]);
   }
   console.log((ko ? '❌' : '✅') + ` audit-ext-revue-29dec : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
