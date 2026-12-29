@@ -49,12 +49,13 @@ async function verifier({ C, sources, fond }) {
     n++;
     if (JSON.stringify(vrai) !== JSON.stringify(app)) ecarts.push({ prix, offre, pl, vrai, app });
     for (const [qui, d] of [['extension', vrai], ['app', app]]) {
-      if (d.prix && pl && Math.round(Number(d.prix) * 100) < pl.c) sousPlancher.push({ qui, prix, pl, d });
+      // (29 déc., Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s’affichait… pas de question de prix minimum ») : l'offre d'un favori est le prix × (1 − SA réduction), jamais remontée — le plancher n'y entre plus.
+      if (d.prix && d.remontee) sousPlancher.push({ qui, prix, pl, d });
       if (d.prix && Math.round(Number(d.prix) * 100) >= Math.round(prix * 100)) partiAuDessus.push({ qui, prix, d });
     }
   }
   dit(!ecarts.length, `A1 l'offre dite par la feuille = celle du vrai background.js (offreFavoriDetail), ${n} cas`, ecarts.slice(0, 3));
-  dit(!sousPlancher.length, 'A2 aucune offre sous le plancher (prix mini, sinon achat + 10 %), ni extension ni app', sousPlancher.slice(0, 3));
+  dit(!sousPlancher.length, 'A2 (29 déc., Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s’affichait… pas de question de prix minimum ») aucune offre remontée au plancher, ni extension ni app', sousPlancher.slice(0, 3));
   dit(!partiAuDessus.length, 'A3 une offre est toujours SOUS le prix de l’annonce ; plancher ≥ prix ⇒ rien ne part', partiAuDessus.slice(0, 3));
 
   // La feuille elle-même (`composer`), sur des fiches : prix mini posé, ou achat + 10 %, ou rien.
@@ -79,8 +80,9 @@ async function verifier({ C, sources, fond }) {
     }
     if (c.partent.length + c.sansMessage.length !== choisis.length) fautes.push({ taux, compte: 'partent + sansMessage ≠ choisis' });
   }
-  dit(!fautes.length && remontees > 0 && plHaut > 0 && rienQuandPlancherHaut === plHaut,
-    `A4 la feuille « Écrire » : aucune ligne sous le plancher (${remontees} remontées), plancher ≥ prix ⇒ ni offre ni message (${rienQuandPlancherHaut}/${plHaut})`, fautes.slice(0, 3));
+  // (29 déc., Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s’affichait… pas de question de prix minimum ») : la feuille ne remonte plus rien ; un prix mini n'empêche plus le message.
+  dit(fautes.filter((f) => f.compte).length === 0 && remontees === 0,
+    `A4 la feuille « Écrire » : aucune ligne remontée (${remontees}), chaque favori choisi part ou est dit (plancher ≥ prix : ${plHaut - rienQuandPlancherHaut}/${plHaut} partent)`, fautes.slice(0, 3));
 
   // ── B. Le plancher : la même règle des deux côtés ──────────────────────────────────────────────────────────
   const ecartsPl = [];

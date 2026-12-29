@@ -332,6 +332,7 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // propriétaires de la file (l'heure de reprise est dite dans l'app).
   if(AUTO_FREINS.includes(raison)){d.pauseAutoJusqua=Math.max(d.pauseAutoJusqua||0,fin+AUTO_PAUSE_MS);d.pauseAutoRaison=raison;}
   let nouvelleDemande=null;
+  if(resultat==='envoye'&&raison==='lot_propose')j.lot=true;   // 29 déc. : le lot couvre les autres articles de cette personne (`coupleDejaTraite`)
   if(j.auto&&g.auto){
     const nom=String(j.nom||'').slice(0,80);
     // (2 nov., 13 h) Jamais de boucle : un refus avant toute écriture est retenté au

@@ -42,7 +42,7 @@ export { programmesDe, decision, conditionsDepart, prendreDepart, marquerPasPart
 export { rendreRetouche, appliquerPlanPhotos, bornerRetouche } from './src/republier/retouchePhoto.js';   // (20 déc., 5.740 repubretouches) SA retouche par photo : la règle de rendu de l'aperçu
 export { apercuRepub, photoNeutre, reechantillonnerNet } from './src/republierReglages.js';   // (16 déc.) + la rotation et le zoom nets (Lanczos)   // (1er déc.) la « lettre au hasard » est RETIRÉE
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
-export { validerAutoFavoris } from './src/favorisAuto.js';
+export { validerAutoFavoris, AUTO_ATTENTES } from './src/favorisAuto.js';
 export { favorisAvance, avanceJour, avanceDerniers, AVANCE_FRAIS_MS } from './src/favorisAvance.js';   // (27 déc.) la barre des favoris automatiques
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';
 export { feuilleAussi, relireFormulaire, relireEnLigneAussi, annonceEnLigneAussi, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';

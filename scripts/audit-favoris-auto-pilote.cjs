@@ -80,7 +80,8 @@ const bilan = async (C) => (((await C.chrome.storage.local.get('vrmPiloteFavoris
     const ro2 = await o.C.piloteFavorisTick(Date.now() + 6 * 60000);
     dit(ro2.etat === 'envoye', 'P5 au retour du compte, il reprend seul (au tour suivant)', ro2);
     const src = fs.readFileSync(BG, 'utf8');
-    dit(/if\(body&&body\.auto===true&&offre(?:&&!moitieT)?\)\{const pl=await plancherFavori\(body\.itemId\)[^\n]*return rep\('ignore',0,'sous_prix_mini'\);\}\}/.test(src) && src.indexOf("return rep('ignore',0,'sous_prix_mini')") < src.indexOf("etape('cloche');"), 'P6 au geste : une annonce déjà au plancher est sautée AVANT toute écriture (aucune conversation ouverte)');
+    // (29 déc., Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s’affichait… pas de question de prix minimum ») : plus aucun saut « au plancher » pour un favori — l'offre est SA réduction du prix affiché.
+    dit(!/return rep\('ignore',0,'sous_prix_mini'\)/.test(src), 'P6 (29 déc., Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s’affichait… pas de question de prix minimum ») : aucun favori sauté « au plancher » (prix mini)');
   } catch (e) { dit(false, 'exception', e && e.stack); }
   console.log(`\n${ko ? '❌' : '✅'} audit-favoris-auto-pilote : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

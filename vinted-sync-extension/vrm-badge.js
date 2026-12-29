@@ -5389,14 +5389,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function envoyer11(m, fin) { if (fa11Vol) return; fa11Vol = true; fa11Dit = ''; rendre(); const f = (r) => { fa11Vol = false; fin(r || { ok: false }); chargerListes(true); rendre(); }; try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, m), (r) => { void chrome.runtime.lastError; f(r); }); } catch (_) { f(null); } }
   carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa11-texte')) return; fa11Texte = c.value; const b = c.closest('.fa11').querySelector('[data-fa11-sauver]'), f = listes && listes.automatisations && listes.automatisations.favoris; if (b) { b.disabled = !fa11Texte.trim() || fa11Texte === String((f && f.textes && f.textes[0]) || ''); b.title = b.disabled ? TU('fa11_m_rien') : ''; } }, true);
   carte.addEventListener('click', (ev) => {
-    const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa11-mode], [data-fa11-sauver], [data-fa14-s], [data-fa14-o], [data-fa14-plus-ok]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa11-mode], [data-fa11-anciens], [data-fa11-sauver], [data-fa14-s], [data-fa14-o], [data-fa14-plus-ok]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
     const f = (listes && listes.automatisations && listes.automatisations.favoris) || {};
     // 5.814 (Julien, 27 déc. : « paramétrer les messages aux favoris, le style, […] quelle réduction, si on vouvoie ») : un toucher = enregistré.
     if (b.hasAttribute('data-fa14-s') || b.hasAttribute('data-fa14-plus-ok')) { const st = Object.assign({}, f.style || {});
       if (b.hasAttribute('data-fa14-plus-ok')) st.plus = String(fa14Plus == null ? st.plus || '' : fa14Plus).trim(); else { const [k, val] = b.getAttribute('data-fa14-s').split(':'); if (k === 'emoji' || k === 'elan') st[k] = val === '1'; else st[k] = val; }
       envoyer11({ action: 'reglagesFavoris', style: st }, (r) => { if (r.ok) { f.style = st; fa14Plus = null; iaEx9 = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); }); return; }
     if (b.hasAttribute('data-fa14-o')) { poserOffre14(Number(b.getAttribute('data-fa14-o'))); return; }
-    if (b.hasAttribute('data-fa11-mode')) { if (!f.auto || typeof f.auto !== 'object') return;   // 29 déc. : la même condition que le bouton (`r.on` booléen dès que `auto` est lu) — avant, `actif` absent ⇒ bouton vivant, clic muet const ia = b.getAttribute('data-fa11-mode') === 'ia'; if (((f.auto || {}).ia !== false) === ia) return;
+    if (b.hasAttribute('data-fa11-anciens')) { if (!f.auto || typeof f.auto !== 'object') return; const anciens = b.getAttribute('data-fa11-anciens') === '1'; if ((f.auto.anciens === true) === anciens) return;   // 29 déc. : SA fenêtre (3 semaines par défaut)
+      envoyer11({ action: 'favorisAuto', reglages: { anciens } }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto || {}, r.auto || {}, { anciens }); else fa11Dit = r.raison || TU('ra_ko'); }); return; }
+    if (b.hasAttribute('data-fa11-mode')) { if (!f.auto || typeof f.auto !== 'object') return;   // 29 déc. : la même condition que le bouton (`r.on` booléen dès que `auto` est lu) — avant, `actif` absent ⇒ bouton vivant, clic muet
+      const ia = b.getAttribute('data-fa11-mode') === 'ia'; if (((f.auto || {}).ia !== false) === ia) return;   // 29 déc. : cette ligne était DANS le commentaire (« ia is not defined » : le choix « Mon message » ne faisait rien)
       envoyer11({ action: 'favorisAuto', reglages: { ia } }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto || {}, r.auto || {}, { ia }); else fa11Dit = r.raison || TU('ra_ko'); }); return; }
     const t = String(fa11Texte || '').trim(); if (!t) return;
     envoyer11({ action: 'reglagesFavoris', message: t, variantes: (Array.isArray(f.textes) ? f.textes : []).slice(1, 5) }, (r) => { if (r.ok) { f.textes = [t, ...(Array.isArray(f.textes) ? f.textes : []).slice(1)]; fa11Texte = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); });
@@ -5508,7 +5511,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const style14 = avecIa ? seg14('adresse', 'fa14_adresse', [['tu', 'fa14_tu'], ['vous', 'fa14_vous'], ['libre', 'fa14_libre']]) + seg14('ton', 'fa14_ton', [['chaleureux', 'fa14_chaleureux'], ['simple', 'fa14_simple'], ['direct', 'fa14_direct'], ['libre', 'fa14_libre']]) + seg14('longueur', 'fa14_longueur', [['court', 'fa14_court'], ['normal', 'fa14_normal'], ['libre', 'fa14_libre']]) + seg14('emoji', 'fa14_emoji', [['0', 'fa14_e_sans'], ['1', 'fa14_e_un']]) + seg14('elan', 'fa14_elan', [['1', 'fa14_oui'], ['0', 'fa14_non']])
       + `<div class="fa14-r"><span>${esc(TU('fa14_plus'))}<small id="p17-plus-r">${esc(TU('fa11_m_rien'))}</small></span><div class="fa14-p"><input type="text" maxlength="120" data-fa14-plus value="${esc(plus14)}" placeholder="${esc(TU('fa14_plus_ph'))}" aria-label="${esc(TU('fa14_plus'))}"><button type="button" class="vu-btn" data-fa14-plus-ok aria-describedby="p17-plus-r"${fa11Vol || plus14.trim() === String(st.plus || '') ? ` disabled title="${esc(TU('fa11_m_rien'))}"` : ''}>${esc(TU('fa11_m_sauver'))}</button></div></div>` : '';
     const details14 = `<details class="p17-d" data-p17-details${details17 === true ? ' open' : ''}><summary><b>${esc(TU('m17_style'))}</b><span>${esc(resume17(st, pct, avecIa))}</span></summary>${style14}${offre14}</details>`;
-    const reglages14 = `<div class="fa14" data-fa14>${heure17Html(r)}${pause17Html()}${avecIa ? lotHtml16(!!(((listes.automatisations || {}).favoris || {}).offre), r.style, details14, r.parHeure, 'choix') : details14}${fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
+    // 29 déc. (Julien, 28 déc. : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres ») : SA fenêtre.
+    const anc = fa.anciens === true, nAv = favAgent6 && Number.isSafeInteger(Number(favAgent6.avenir)) ? Number(favAgent6.avenir) : null;
+    const fenetre14 = `<div class="fa14-r" data-fa11-fenetre="${anc ? 'tous' : '21j'}"><span>${esc(TU('fa11_fen_t'))}<small>${esc(TU('fa11_fen') + (nAv == null ? '' : ' · ' + TU('fa11_fen_n', { n: nAv })))}</small></span><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU('fa11_fen'))}">`
+      + [['0', 'fa11_fen_3s'], ['1', 'fa11_fen_tous']].map(([v, t]) => `<button type="button" data-fa11-anciens="${v}" aria-pressed="${anc === (v === '1')}"${fa11Vol || typeof r.on !== 'boolean' ? ' disabled' : ''}>${esc(TU(t))}</button>`).join('') + `</div></div>`;
+    const reglages14 = `<div class="fa14" data-fa14>${fenetre14}${heure17Html(r)}${pause17Html()}${avecIa ? lotHtml16(!!(((listes.automatisations || {}).favoris || {}).offre), r.style, details14, r.parHeure, 'choix') : details14}${fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
     return `<section class="fa11 fa11-reg" data-fa11 data-fa11-reglages>${choix}${reglages14}</section>`;
   }
   function favorisGrandHtml(e) {
@@ -5578,7 +5585,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + `<button type="button" class="vu-btn vu-sec" data-fav-tout="aucun"><span class="bas-t">${esc(TU('fl_rien'))}</span><span class="bas-o">${esc(TU('f6_desel'))}</span></button><button type="button" class="vu-btn vu-plein" data-fav-envoyer${fi && fi.active ? ' data-fav6-remplacer' : ''}${p.attente ? ` data-fav-a="${p.attente}"` : ''}${!p.k || p.attente || favOccupe ? ' disabled' : ''}>${esc(fi && fi.active && !p.attente ? TU('f6_remplacer', { n: p.k }) : p.bouton)}</button></div>` : '';
     // 5.410.8 : une file restée chez VRM (active ou en pause, son reste d'hier) que ce navigateur ne mène pas : DITE, avec
     //    « Reprendre » et « Annuler » — plus un nouvel envoi qui se fait refuser « déjà préparés ».
-    const ancienne = !actif && fi && (fi.active || restes > 0) ? `<div class="fav6-file" data-fav6-file="${fi.active ? 'active' : 'pause'}" data-fav6-attente="${restes}" role="status"><span><b>${esc(TU(fi.active ? 'f6_file_active' : 'f6_file_pause', { n: restes }))}</b>${!fi.active && (fi.raison || fi.raisonCode) ? `<small data-fav6-file-raison>${esc(U.raisonFileFav(fi))}</small>` : ''}<small>${esc(TU('f6_file_note'))}</small></span>${restes ? `<button type="button" class="vu-btn vu-sec" data-fav6-continuer${favOccupe ? ' disabled' : ''}>${esc(TU('a_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-fav6-annuler${favOccupe ? ' disabled' : ''}>${esc(TU('f6_annuler_file'))}</button></div>` : '';
+    const ancienne = !actif && fi && restes > 0 ?   /* 29 déc. : jamais « 0 en attente » */ `<div class="fav6-file" data-fav6-file="${fi.active ? 'active' : 'pause'}" data-fav6-attente="${restes}" role="status"><span><b>${esc(TU(fi.active ? 'f6_file_active' : 'f6_file_pause', { n: restes }))}</b>${!fi.active && (fi.raison || fi.raisonCode) ? `<small data-fav6-file-raison>${esc(U.raisonFileFav(fi))}</small>` : ''}<small>${esc(TU('f6_file_note'))}</small></span>${restes ? `<button type="button" class="vu-btn vu-sec" data-fav6-continuer${favOccupe ? ' disabled' : ''}>${esc(TU('a_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-fav6-annuler${favOccupe ? ' disabled' : ''}>${esc(TU('f6_annuler_file'))}</button></div>` : '';
     return `<div class="fav6" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${envoi ? `<div class="fav6-envoi">${envoi}${progres6(st)}</div>` : ''}${tete11(tous)}${etatAgentFavHtml8()}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
   }
   // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser, améliore ça ») ══════════
@@ -6599,12 +6606,50 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const nomDe = (c) => { const l = (listes && Array.isArray(listes.comptes) ? listes.comptes : []); const x = l.find((y) => y && String(y.id) === String(c)); return (x && x.nom) || (listes && listes.compte && String(listes.compte.id) === String(c) ? listes.compte.nom : '') || String(c); };
     const corps = exclusP6 === null ? `<p class="note5" data-ex6-pas-su>${esc(TU('ex_pas_su'))}</p>`
       : !exclusP6.length ? `<p class="note5" data-ex6-vide>${esc(TU('ex_vide'))}</p>`
-      : exclusP6.map((x) => `<div class="rg6" data-ex6-membre="${esc(x.id)}:${esc(x.compte || 'tous')}"><span><b>${esc(TU('ex_membre', { id: x.id }))}</b><small>${esc(x.compte ? TU('ex_portee_compte', { nom: nomDe(x.compte) }) : TU('ex_portee_tous'))}</small></span>`
+      : exclusP6.map((x) => `<div class="rg6" data-ex6-membre="${esc(x.id)}:${esc(x.compte || 'tous')}"><span><b>${esc(pseudos6[String(x.id)] ? '@' + pseudos6[String(x.id)] : TU('ex_membre', { id: x.id }))}</b><small>${esc(x.compte ? TU('ex_portee_compte', { nom: nomDe(x.compte) }) : TU('ex_portee_tous'))}</small></span>`
         + `<button type="button" class="vu-btn vu-sec" data-ex6-reintegrer="${esc(x.id)}" data-ex6-reintegrer-portee="${esc(x.compte || '')}"${exclusP6EnVol ? ' disabled' : ''}>${esc(TU('ex_reintegrer'))}</button></div>`).join('');
-    return `<section class="grp5" data-ex6-liste="${exclusP6 === null ? 'pas-su' : exclusP6.length}"><h3>${esc(TU('ex_titre'))}</h3>${corps}<details class="pq6"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('ex_pq'))}</p></div></details></section>`;
+    // 29 déc. (Julien : « une barre de recherche, on tape le nom du membre et ça recherche les utilisateurs qui ont déjà mis en
+    //    favori nos articles ») : « Exclure un membre » — la recherche parmi SES favoris ; toucher un membre l'exclut (tous tes comptes).
+    const cherche = `<div class="ex6-q" data-ex6-cherche style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"><label for="ex6q"><b>${esc(TU('ex_cherche_t'))}</b><small style="display:block;opacity:.7">${esc(TU('ex_cherche_aide'))}</small></label>`
+      + `<input id="ex6q" type="search" autocomplete="off" data-ex6-q placeholder="${esc(TU('ex_cherche_ph'))}" value="${esc(exQ6)}" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:10px;padding:0 12px;font:inherit">`
+      + `<div data-ex6-res role="listbox" aria-label="${esc(TU('ex_cherche_t'))}">${exRes6Html()}</div></div>`;
+    return `<section class="grp5" data-ex6-liste="${exclusP6 === null ? 'pas-su' : exclusP6.length}"><h3>${esc(TU('ex_titre'))}</h3>${cherche}${corps}<details class="pq6"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('ex_pq'))}</p></div></details></section>`;
+  }
+  // La recherche « Exclure un membre » : l'état (`exQ6` tapé, `exRes6` lu au fond : undefined pas demandé · null pas su · [] rien).
+  let exQ6 = '', exRes6, exRes6Vol = 0, exRes6Etat = null; const pseudos6 = {};   // pseudos lus dans la recherche (la liste des exclus ne porte que le numéro)
+  function exRes6Html() {
+    if (exRes6Etat) return `<p class="note5${exRes6Etat.ok ? '' : ' err6'}" role="status" data-ex6-res-etat="${exRes6Etat.ok ? 'ok' : 'ko'}">${esc(exRes6Etat.texte)}</p>`;
+    if (exRes6 === undefined) return '';
+    if (exRes6 === null) return `<p class="note5" data-ex6-res-pas-su>${esc(TU('ex_cherche_pas_su'))}</p>`;
+    if (!exRes6.length) return `<p class="note5" data-ex6-res-vide>${esc(TU('ex_cherche_rien'))}</p>`;
+    const deja = new Set((exclusP6 || []).map((x) => String(x.id)));
+    for (const m of exRes6) if (m.pseudo) pseudos6[String(m.id)] = m.pseudo;
+    const st = 'display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 4px;background:transparent;color:inherit;border:0;border-bottom:1px solid rgba(127,127,127,.22);text-align:left;font:inherit;cursor:pointer';
+    return exRes6.map((m) => `<button type="button" class="ex6-r" role="option" data-ex6-choix="${esc(m.id)}"${deja.has(String(m.id)) ? ' disabled aria-disabled="true"' : ''} style="${st}">`
+      + `<span aria-hidden="true" style="flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);font-weight:600">${esc(String(m.pseudo || '?').slice(0, 1).toUpperCase())}</span>`
+      + `<span style="flex:1;min-width:0;display:flex;flex-direction:column"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.pseudo ? '@' + m.pseudo : TU('ex_membre', { id: m.id }))}</b><small style="opacity:.7">${esc(TU('ex_cherche_n', { n: m.n }))}</small></span>`
+      + `<span class="vu-btn vu-sec" style="flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 12px">${esc(deja.has(String(m.id)) ? TU('ex_cherche_exclu') : TU('ex_exclure'))}</span></button>`).join('');
+  }
+  function majRes6(R) { const c = R && R.querySelector('[data-ex6-res]'); if (c) { c.innerHTML = exRes6Html(); brancherChoix6(R); } }
+  function chercher6(R, q) {
+    exQ6 = String(q || '').slice(0, 40); exRes6Etat = null; const v = ++exRes6Vol;
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisMembres', q: exQ6 }, (r) => { void chrome.runtime.lastError; if (v !== exRes6Vol) return; exRes6 = r && r.ok && Array.isArray(r.l) ? r.l : null; majRes6(R); }); } catch (_) { exRes6 = null; majRes6(R); }
+  }
+  function brancherChoix6(R) {
+    R.querySelectorAll('[data-ex6-choix]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
+      ev.stopPropagation(); if (b.disabled || exclu6EnVol) return; exclu6EnVol = true; b.disabled = true;
+      const id = b.getAttribute('data-ex6-choix'), m = (exRes6 || []).find((x) => String(x.id) === id);
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exclureMembre', portee: 'tous', confirme: true, source: 'membre', membre: id }, (r) => {
+        void chrome.runtime.lastError; exclu6EnVol = false;
+        exRes6Etat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ex_cherche_fait', { qui: m && m.pseudo ? '@' + m.pseudo : id }) : raisonIci(r) || TU('ra_ko') };
+        if (r && r.ok) { exclusP6 = undefined; exQ6 = ''; exRes6 = undefined; }
+        rendre();
+      }); } catch (_) { exclu6EnVol = false; }
+    }); });
   }
   function brancherExclus6(R) {
     if (!R) return;
+    { const inp = R.querySelector('[data-ex6-q]'); if (inp && !inp.__ex6) { inp.__ex6 = true; let tm = 0; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => chercher6(R, inp.value), 250); }); inp.addEventListener('focus', () => { if (exRes6 === undefined) chercher6(R, inp.value); }); } brancherChoix6(R); }
     R.querySelectorAll('[data-ex6]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = { cle: ex6Cle(b.getAttribute('data-ex6'), b.getAttribute('data-ex6-k')), src: b.getAttribute('data-ex6'), k: b.getAttribute('data-ex6-k') }; exclu6Etat = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-annuler]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-portee]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
@@ -9494,7 +9539,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const m = autoRecap.info && autoRecap.info.ok && autoRecap.info.message && autoRecap.info.message.ok ? autoRecap.info.message.texte : (f && f.textes && f.textes[0]) || '';
     return `<ul class="et10-r" data-fav-auto-allumer><li data-fav-r="taux" data-taux="${taux == null ? '' : taux}"><span>${esc(TU('e10_reduction'))}</span><b>${esc(taux ? TU('e10_r_taux', { t: taux }) : TU('fr_sans_offre'))}</b></li>`
       + `<li data-fav-r="message"><span>${esc(TU('e10_exemple'))}</span><b>${esc(m || '—')}</b></li>`
-      + `<li data-fav-r="plafond"><span>${esc(TU('au_plafonds'))}</span><b>${esc(fa && fa.parHeure ? TU('au_par', { h: fa.parHeure, j: fa.parJour || '—' }) : '—')}</b></li>`
+      + `<li data-fav-r="plafond"><span>${esc(TU('au_plafonds'))}</span><b>${esc(fa && fa.parHeure ? TU('au_par_sans_jour', { h: fa.parHeure }) : '—')}</b></li>`
       + `<li data-fav-r="plancher"><span>${esc(TU('e10_plancher'))}</span><b>${esc(TU('e9_plancher'))}</b></li></ul>`;
   }
   // ══ 5.421 (21 nov., Julien, choix n° 4, 5, 6 + l'agent) — RÉPONSES RAPIDES · LOTS AUX FAVORIS · À RELANCER · AGENT VRM ══
@@ -9944,12 +9989,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const R8 = { fait: 'fv8_r_fait', pret: 'fv8_r_fait', rien: 'fv8_r_rien', '': 'fv8_r_rien', eteint: 'fv8_r_eteint', onglet: 'fv8_r_onglet', session_vinted: 'fv8_r_session', occupe: 'fv8_r_occupe', garde: 'fv8_r_garde', attente_garde: 'fv8_r_garde', vrm: 'fv8_r_vrm', lecture: 'fv8_r_vrm', reseau: 'fv8_r_reseau', precieux: 'fv8_r_precieux' };
     const h8 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
     const d = ag.dernier && Number(ag.dernier.at) > 0 ? ag.dernier : null;
-    const raison = d ? (R8[d.etat] ? TU(R8[d.etat]) : TU('fv8_r_autre', { c: d.etat })) : '';
+    // 29 déc. (revue : « état « refuse » ») : jamais un code brut — « envoyé » se dit, un refus dit SA raison en mots (`fa_r_*`), sinon « pas parti ».
+    const motR8 = (r) => { const k = 'fa_r_' + String(r || '').replace(/[^a-z_]/g, ''); const t = r ? TU(k) : ''; return t && t !== k ? t : ''; };
+    const raison = !d ? '' : R8[d.etat] ? TU(R8[d.etat]) : d.etat === 'envoye' ? TU('fv8_r_envoye') : d.etat === 'refuse' ? (motR8(d.raison) ? TU('fv8_r_refuse', { r: motR8(d.raison) }) : TU('fv8_r_refuse_0')) : TU('fv8_r_inconnu');
     const faits = (Array.isArray(ag.journal) ? ag.journal : []).filter((j) => j && j.etat === 'envoye').slice(0, 5);
     const lignes = [d ? `<li data-fv8-dernier="${esc(d.etat)}">${esc(TU('fv8_dernier', { h: h8(d.at), r: raison }))}</li>` : '',
       Number(ag.prochain) > Date.now() ? `<li data-fv8-prochain="${Number(ag.prochain)}">${esc(TU('fv8_prochain', { h: h8(ag.prochain) }))}</li>` : '',
-      ag.actif === true ? `<li data-fv8-auj="${Number(ag.envoyes) || 0}">${esc(TU('fv8_auj', { n: Number(ag.envoyes) || 0 }))}</li>` : ''].join('');
-    const fait = ag.actif === true ? (faits.length ? `<div class="fv8-faits" data-fv8-faits="${faits.length}"><b>${esc(TU('fv8_faits'))}</b><ul>${faits.map((j) => `<li><time>${esc(h8(j.at))}</time> <span>${esc(String(j.p || j.pseudo || TU('fl_acheteur')))}</span>${j.t ? ` <small>${esc(String(j.t).slice(0, 60))}</small>` : ''}</li>`).join('')}</ul></div>` : `<p class="fv8-vide" data-fv8-faits="0">${esc(TU('fv8_jamais'))}</p>`) : '';
+      ag.actif === true ? `<li data-fv8-auj="${Number(ag.envoyes) || 0}">${esc(TU('fv8_auj', { n: Number(ag.envoyes) || 0 }))}${faits[0] && Number(faits[0].at) > 0 ? esc(' · ' + TU('fv8_dernier_il_y_a', { m: Math.max(0, Math.round((Date.now() - Number(faits[0].at)) / 60000)) })) : ''}</li>` : ''].join('');   // 29 déc. : « Envoyés aujourd’hui N · dernier il y a X min »
+    const fait = ag.actif === true ? (faits.length ? `<div class="fv8-faits" data-fv8-faits="${faits.length}"><b>${esc(TU('fv8_faits'))}</b><ul>${faits.map((j) => `<li data-fv8-vu="${j.vu ? '1' : '0'}">${j.vu ? `<time>${esc(TU('fv8_envoye_vu', { h: h8(j.at) }))}</time>` : `<time>${esc(h8(j.at))}</time> <em>${esc(TU('fv8_a_verifier'))}</em>`} <span>${esc(String(j.p || j.pseudo || TU('fl_acheteur')))}</span>${j.px ? ` <small>${esc(euroTxt(j.px))}</small>` : ''}${j.t ? ` <small>${esc(String(j.t).slice(0, 60))}</small>` : ''}${j.c ? ` <a class="vu-lien" href="https://www.vinted.fr/inbox/${esc(String(j.c))}" target="_blank" rel="noopener" data-fv8-conv="${esc(String(j.c))}">${esc(TU('fv8_ouvrir'))}</a>` : ''}</li>`).join('')}</ul></div>` : `<p class="fv8-vide" data-fv8-faits="0">${esc(TU('fv8_jamais'))}</p>`) : '';
     return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span><div class="fv8-c">${agentRobotHtml6()}${lignes ? `<ul class="fv8-l">${lignes}</ul>` : ''}${fait}</div></div>`;
   }
   function agentRobotHtml6() {
@@ -10056,7 +10103,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         //    que dit le robot) et les envois que Julien lance lui-même (SA fourchette). Aucune valeur n'est changée ici.
         + section('au7_reglages', (autoOn ? `<div class="rg6" data-au7-auto-rythme><span><b>${esc(TU('au7_auto_rythme'))}</b></span><span class="v6">${esc(favAgent6 && Array.isArray(favAgent6.ecart) && favAgent6.ecart[0] > 0 && favAgent6.ecart[1] > favAgent6.ecart[0] ? TU('au7_auto_rythme_v', { a: favAgent6.ecart[0], b: favAgent6.ecart[1] }) : '—')}</span></div>` : '') + `<div class="rg6" data-au7-rythme><span><b>${esc(TU('au7_rythme_toi'))}</b><small data-rf-hasard>${esc(ry === 'prudent' ? TU('au7_rythme_prudent') : cadSue ? TU('au7_rythme_hasard', { a: pA, b: pB }) : '—')}</small></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('f5_rythme'))}">${['normal', 'prudent'].map((k) => `<button type="button" data-rf-rythme="${k}" aria-pressed="${ry === k}">${esc(TU(k === 'prudent' ? 'au7_prudent' : 'au7_normal'))}</button>`).join('')}</div></div>`
           + val7('au7_heure', fa && fa.parHeure ? TU('cd_par_heure', { n: fa.parHeure }) : null, ' data-au7-heure')
-          + val7('au7_jour', fa && fa.parJour ? TU('cd_par_jour', { n: fa.parJour }) : null, ' data-au7-jour')
+          + val7('au7_jour', fa ? TU('au_sans_jour') : null, ' data-au7-jour')   // 29 déc. (Julien : « Pas de limite du jour »)
           + val7('e10_reduction', taux ? TU('au7_taux', { t: taux }) : TU('fr_sans_offre'), ' data-au7-reduction')
           + val7('au_horaires', fa && fa.heureDebut != null ? `${fa.heureDebut} h – ${fa.heureFin} h` : null)
           + lotRangee6(fa))

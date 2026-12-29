@@ -26,7 +26,7 @@ import {contexteVendeur} from './owner.js';
 import {DESTINATIONS} from './lien-notif.js';
 import {preparerMessageFavori} from '../../src/favorisVinted.js';
 import {messageAutoPermis} from '../../src/messageSur.js';
-import {AUTO_FAVORI_MAX_MS} from '../../src/favorisAuto.js';
+import {AUTO_FAVORI_MAX_MS,fenetreFavoriMs} from '../../src/favorisAuto.js';
 import {DEMANDES_AUTO} from '../../src/favorisAuto.js';
 import {arretSerieAuto,ARRETS_SERIE_AUTO,rendreAutoAncien,demanderAuto,etatAuto,reglerAuto,stopAuto,pauseAgentAuto,trierFavorisAuto,ajouterAuto,captureAncienneAuto,notificationsCompletes,favorisDepuisNotifications,etatDressingAuto,etatAnnonceAuto,gardeRefuse} from './favoris-auto.js';
 import {apercuCarte,resumeFileCarte} from './favoris-carte.js';
@@ -214,9 +214,10 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
     // Les cibles d'abord (synchrone sur ce qui est déjà lu), puis les lectures d'appoint.
     // Seuls les favoris arrivés APRÈS l'allumage, de moins de 3 jours, sont résolus
     // (jamais l'arriéré : un favori d'avant l'allumage n'est jamais repris).
-    const allumeLe=Number(avant.valeur.vue?.auto?.allumeLe)||Infinity;
+    // 29 déc. (Julien : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres ») : la fenêtre de SON réglage, plus d'« après l'allumage ».
+    const fen=fenetreFavoriMs(avant.valeur.vue?.auto?.reglages);
     const cibles=new Map();
-    for(const l of lignes){const t=Date.parse(l.date||'');if(!Number.isFinite(t)||t<allumeLe||maintenant-t>AUTO_FAVORI_MAX_MS)continue;try{cibles.set(l.id,await resoudre(l.id));}catch{}}
+    for(const l of lignes){const t=Date.parse(l.date||'');if(!Number.isFinite(t)||maintenant-t>fen)continue;try{cibles.set(l.id,await resoudre(l.id));}catch{}}
     const lu=await modifierNeutre(cle,d=>({valeur:initialiserFile(d)}));if(!lu)return await stop('lecture');
     const tri=trierFavorisAuto({lignes,d:lu.valeur,owner,maintenant,resoudre:id=>{const c=cibles.get(id);if(!c)throw Error('non prouvé');return c;}});
     const sauts=[...tri.sauts];let choisi=null,encoreATrier=false;
@@ -243,14 +244,13 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
         //    « exclu » ; la liste pas relue ⇒ `lecture` arrête le tour (rien n'est ajouté, pas su ≠ personne).
         if(exAuto===undefined){const rx=await lecture(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);exAuto=normaliserExclus({liste:rx[0]?.l||[]}).liste;}
         if(membreVintedExclu(exAuto,uid,pr.cible.recipientId,pseudoFavori(pr.l))===true){sauts.push({...pr,raison:'exclu'});continue;}
-        // Une conversation avec cette personne (n'importe quel article) : jamais.
-        const n=Number(pr.cible.recipientId);if(!Number.isSafeInteger(n))continue;
+        // ⚠️ 29 déc. (Julien, carte de question : « Sauter si déjà contacté pour CET article ») : seule une conversation sur CET article
+        //    avec cette personne écarte le favori (la conversation relue, `transaction.item_id`) — plus « n'importe quel article », plus la
+        //    boîte ni l'archive (elles ne disent pas l'article). Au geste, l'extension relit la conversation de CET article (déjà écrite ⇒ rien).
+        const n=Number(pr.cible.recipientId),it=Number(pr.cible.itemId);if(!Number.isSafeInteger(n)||!Number.isSafeInteger(it))continue;
         if(lus>=5){encoreATrier=true;break;}lus++;
-        const dansBoite=await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox&data->payload->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
-        const fil=await lecture(req,`app_data?owner=eq.${owner}&id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&select=id&limit=1`);
-        // (27 déc.) l'ARCHIVE aussi : au-delà des 300 plus récentes, une conversation avec cette personne n'est plus dans la boîte.
-        const archivee=dansBoite.length||fil.length?[]:await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox_archive&data->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
-        if(dansBoite.length||fil.length||archivee.length){sauts.push({...pr,raison:'conversation_existante'});continue;}
+        const fil=await lecture(req,`app_data?owner=eq.${owner}&id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&data->payload->conversation->transaction->>item_id=eq.${it}&select=id&limit=1`);
+        if(fil.length){sauts.push({...pr,raison:'conversation_existante'});continue;}
         choisi=pr;break;
       }
     }

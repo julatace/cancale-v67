@@ -40,8 +40,13 @@ export function parHeureAuto(r) {
 export const AUTO_JOUR_MS = 24 * 3600 * 1000;
 export const AUTO_HEURE_MS = 3600 * 1000;
 export const AUTO_PAUSE_MS = 24 * 3600 * 1000;
-// Un favori plus vieux que ça n'est plus « nouveau » : jamais d'arriéré en rafale.
-export const AUTO_FAVORI_MAX_MS = 72 * 3600 * 1000;
+// ⚠️ 29 déc. (Julien, 28 déc. : « je veux pas que l'extension envoie lui-même des messages aux favoris si ces derniers ont plus de 3 semaines,
+//    sauf si la personne veut bien dans les paramètres ») : la fenêtre est de 3 SEMAINES (avant : 72 h et « après l'allumage », un choix
+//    d'architecture du 2 nov., jamais le sien). Plus vieux ⇒ jamais, sauf SON réglage « plus anciens aussi » (`anciens`, éteint par défaut).
+//    Le rythme ne change pas : 15/h, SA limite du jour, l'espacement au hasard, le plus récent d'abord.
+export const AUTO_FAVORI_MAX_MS = 21 * 24 * 3600 * 1000;
+// La fenêtre de CE réglage : 3 semaines, ou aucune borne d'âge quand il a coché « plus anciens aussi ».
+export const fenetreFavoriMs = (reglages) => (reglages && reglages.anciens === true ? Infinity : AUTO_FAVORI_MAX_MS);
 // 30 jours : une personne déjà contactée (tous articles) n'est pas recontactée.
 export const AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1000;
 // Entre deux messages automatiques d'un même compte : tiré au hasard, à la seconde, jamais deux fois de suite le même
@@ -103,7 +108,7 @@ export function validerAutoFavoris(a = {}) {
   const lu = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');
   const parHeure = a.parHeure == null ? Math.min(lu, parJour) : parHeureAuto({ parHeure: lu, parJour, heureChoisie: v.heureChoisie });
   if (parHeure > parJour) throw Error('Le nombre par heure ne peut pas dépasser le nombre par 24 h.');
-  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...(v.heureChoisie === true ? { heureChoisie: true } : {}), lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
+  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...(v.heureChoisie === true ? { heureChoisie: true } : {}), lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}), ...(v.anciens === true ? { anciens: true } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
 }
 
 // L'heure et le jour (1 = lundi … 7 = dimanche) à Paris, été comme hiver.
@@ -125,8 +130,11 @@ export function dansPlageAuto(reglages, maintenant) {
 // les 7 premiers jours après CHAQUE allumage, 20 la 2e semaine — une règle que rien ne disait, et qui repartait de zéro à chaque
 // extinction. Mesuré : réglage à 30, 8 messages partis, tout arrêté jusqu'au lendemain. Un compte Vinted NEUF reste ménagé par
 // l'extension (10 → 50 actions par heure, `porteDiscretion`) ; plafond de l'heure, pauses et arrêts inchangés.
+// ⚠️ 29 déc. (Julien, carte de question : « Pas de limite du jour ») : les favoris automatiques n'ont PLUS de limite par 24 h (avant : 30 par
+//    défaut, 50 au plus, jamais choisie). Restent 15 par heure, l'espacement au hasard, et les plafonds de l'extension (SA cadence, SON plafond
+//    du jour dans Paramètres de l'extension). `parJour` reste lu (compatibilité des réglages rangés), il ne limite plus rien.
 export function limiteJourAuto(reglages) {
-  return Number(reglages?.parJour) || 0;
+  return Infinity;
 }
 // Empreinte FNV-1a sur 32 bits, ramenée à [0, 1).
 export function hasardAuto(graine) {
