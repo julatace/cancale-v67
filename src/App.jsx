@@ -14026,6 +14026,29 @@ const taillePicto = (style) => {
 // revenir sur un onglet remonte la vignette directement à cette taille — avant, elle repartait de la petite et la grande
 // la remplaçait une seconde fois sous les yeux, à chaque visite.
 const MIEUX_CHARGEE = new Map();
+// (29 déc., vitesse) Les photos chargées pendant une même image se mesurent ENSEMBLE, à l'image suivante : toutes les lectures
+// (taille, `object-fit`) d'abord — une seule mise en page —, puis les calculs. Une photo retirée de la page entre-temps se mesure
+// à 0 × 0, comme avant (aucun besoin, rien de préchargé).
+const MESURES_PHOTOS = [];
+let mesuresPhotosPrevues = false;
+function mesurerAuProchainRendu(im, suite) {
+  MESURES_PHOTOS.push([im, suite]);
+  if (mesuresPhotosPrevues) return;
+  mesuresPhotosPrevues = true;
+  const vider = () => {
+    mesuresPhotosPrevues = false;
+    const lot = MESURES_PHOTOS.splice(0);
+    const lus = lot.map(([el]) => {
+      let r = { width: 0, height: 0 }, fit = 'cover';
+      try { r = el.getBoundingClientRect(); } catch (_) {}
+      try { fit = (window.getComputedStyle(el).objectFit || 'fill'); } catch (_) {}
+      return [r, fit];
+    });
+    lot.forEach(([, f], i) => { try { f(lus[i][0], lus[i][1]); } catch (_) {} });
+  };
+  try { if (typeof requestAnimationFrame === 'function') { requestAnimationFrame(vider); return; } } catch (_) {}
+  setTimeout(vider, 16);
+}
 function PhotoVinted({ mieux, ...props }) {
   const src0 = props.src;
   const wStyle = props.style && typeof props.style.width === 'number' ? props.style.width : 0;
@@ -14062,15 +14085,19 @@ function PhotoVinted({ mieux, ...props }) {
   };
   React.useEffect(() => (photosVinted.estPhotoVinted(src0) ? ecouterTailles(() => suivre.current && suivre.current()) : undefined), [src0]);
   const onLoad0 = props.onLoad;
+  // (29 déc., vitesse — Julien : « tout doit être plus fluide ») La mesure d'une photo chargée part à l'image suivante, AVEC celles
+  // des autres photos chargées entre-temps (`mesurerAuProchainRendu`) : avant, chaque photo qui arrivait lisait sa taille tout de
+  // suite — une mise en page forcée de tout l'écran PAR photo (mesuré, Messages à la 1re visite, 390 px ×4 : 620 ms). La même
+  // mesure (taille affichée, `object-fit`), la même règle, le même choix de taille : une image plus tard.
   const surCharge = React.useCallback((e) => {
     try {
       const im = e && e.currentTarget;
       if (im && im.getBoundingClientRect && photosVinted.estPhotoVinted(courant)) {
-        const r = im.getBoundingClientRect();
-        let fit = 'cover'; try { fit = (window.getComputedStyle(im).objectFit || 'fill'); } catch (_) {}
-        const besoin = besoinAffiche(r.width, r.height, im.naturalWidth, im.naturalHeight, fit === 'contain' || fit === 'scale-down' ? 'contain' : 'cover', facteurEcran());
-        if (besoin > 0 && besoinMesure.current.de === src0) besoinMesure.current.px = Math.max(besoinMesure.current.px, besoin);
-        if (besoin > im.naturalWidth) { const cand = photoPour(courant, besoin); if (cand && cand !== courant) precharger(cand); }
+        mesurerAuProchainRendu(im, (r, fit) => {
+          const besoin = besoinAffiche(r.width, r.height, im.naturalWidth, im.naturalHeight, fit === 'contain' || fit === 'scale-down' ? 'contain' : 'cover', facteurEcran());
+          if (besoin > 0 && besoinMesure.current.de === src0) besoinMesure.current.px = Math.max(besoinMesure.current.px, besoin);
+          if (besoin > im.naturalWidth) { const cand = photoPour(courant, besoin); if (cand && cand !== courant) precharger(cand); }
+        });
       }
     } catch (_) {}
     if (onLoad0) onLoad0(e);
