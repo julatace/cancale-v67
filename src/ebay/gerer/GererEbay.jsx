@@ -8,7 +8,7 @@
 // Trois états partout : undefined = en cours · null = pas su · valeur. Aucune donnée d'acheteur affichée (pseudo compris).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, localeCourante } from '../../i18n/index.js';
+import { tr, localeCourante, nombre } from '../../i18n/index.js';   // (29 déc., revue) `nombre` : la virgule décimale de SA langue
 import { appelerEbay } from '../../ebayRequetes.js';
 import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe, Segmente } from '../../natif/index.js';
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
@@ -392,7 +392,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
 
       <Groupe titre={tr('ebg.g.analyses')} attrs={{ 'data-ebg-groupe': 'analyses' }}>
         {!calculs ? <EcranCalculsFerme ecran="ebay-gerer"/> : <Lecture etat={temps}>{(t) => t.temps ? <>
-          <Rangee titre={tr('ebg.temps')} valeur={t.temps.medianeH == null ? TIRET : tr('ebg.heures', { n: String(t.temps.medianeH).replace('.', ',') })} attrs={{ 'data-ebg-temps': t.temps.medianeH == null ? '' : String(t.temps.medianeH) }}/>
+          <Rangee titre={tr('ebg.temps')} valeur={t.temps.medianeH == null ? TIRET : tr('ebg.heures', { n: nombre(Number(t.temps.medianeH), { maximumFractionDigits: 1 }) })} attrs={{ 'data-ebg-temps': t.temps.medianeH == null ? '' : String(t.temps.medianeH) }}/>
           <Rangee titre={tr('ebg.temps.sous24')} valeur={`${t.temps.sous24h} / ${t.temps.n}`}/>
           <Rangee titre={tr('ebg.temps.attente')} valeur={String(t.temps.sansReponse24h)}/>
           {!t.complet ? <p className="ebg-note">{tr('ebg.temps.partiel')}</p> : null}

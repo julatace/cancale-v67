@@ -163,5 +163,7 @@ export default {
   "ebben.raison.annulee": "Order cancelled or fully refunded: check the result against the refunds.",
   "ebben.raison.unArticle": "Profit per item needs an order with a single item, quantity 1.",
   "ebben.raison.prixEuros": "Item price in euros not provided by eBay.",
-  "ebben.raison.achat": "Purchase price to enter."
+  "ebben.raison.achat": "Purchase price to enter.",
+  "ebrv.vide.partiels": "No partially refunded sale.",
+  "ebret.gesteEnCours": "An action is in progress: wait for its answer."
 };

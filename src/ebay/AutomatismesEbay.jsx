@@ -19,7 +19,7 @@ import { avecRisques } from '../abonnement/risques.jsx';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { tr, monnaie, date as dateTr, heure as heureTr, nombre } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
-import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
+import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque, Pourquoi } from '../natif/index.js';
 import { ChoixPrixEbay } from './ChoixPrixEbay.jsx';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay
 import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFRE_HEURES, OFFRE_PERIODE_JOURS, PALIERS_PRESETS, RELANCE_PAR_JOUR,
   MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
@@ -154,11 +154,13 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
     vinted: (() => { const p = R.vinted.pct ? tr('eauto.vinted.resume.plus', { pct: String(R.vinted.pct) }) : tr('eauto.vinted.resume.meme'); return R.vinted.gratuitSeul ? tr('eauto.vinted.resume.gratuit', { prix: p }) : p; })(),
   };
   const moteur = (m, enfants) => (
-    <Groupe titre={tr('eauto.' + m + '.titre')} pied={tr('eauto.' + m + '.pied')} attrs={{ 'data-eauto-groupe': m }}>
+    <Groupe titre={tr('eauto.' + m + '.titre')} attrs={{ 'data-eauto-groupe': m }}>
       <Rangee titre={tr('eauto.' + m + '.lib')} sousTitre={R[m].actif ? resume[m] : tr('eauto.eteint')} sousLignes={2} lignes={2}
         interrupteur={{ actif: R[m].actif, onChange: (v) => regler(m, { actif: !!v }), libelle: tr('eauto.' + m + '.lib') }}
         attrs={{ 'data-eauto-moteur': m, 'data-eauto-actif': R[m].actif ? '1' : '0' }}/>
       <div className="eauto-choix" data-eauto-reglages={m}>{enfants}</div>
+      {/* (29 déc., revue — « une phrase visible par bloc, le reste sous Pourquoi ? ») l'explication de 20 à 35 mots, repliée */}
+      <Pourquoi attrs={{ 'data-eauto-pourquoi': m }}>{tr('eauto.' + m + '.pied')}</Pourquoi>
     </Groupe>
   );
   const seg = (m, champ, liste, fmt) => <Segmente libelle={tr('eauto.' + m + '.' + champ)} valeur={String(R[m][champ])} onChange={(v) => regler(m, { [champ]: champ === 'preset' ? v : Number(v) })} options={choix(liste, fmt)}/>;
@@ -201,10 +203,11 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         <Rangee titre={tr('eauto.grp.titre')} sousTitre={tr('eauto.grp.desc')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'groupe' } })); } catch (_) {} }} attrs={{ 'data-eauto-outil': 'groupe' }}/>
       </Groupe>
       {/* Le plancher : la règle qui ne se franchit jamais, et sa fraîcheur. */}
-      <Groupe titre={tr('eauto.plancher.titre')} pied={tr('eauto.plancher.pied')} attrs={{ 'data-eauto-groupe': 'plancher' }}>
-        <Rangee titre={tr(plOk ? 'eauto.plancher.ok' : 'eauto.plancher.' + (pl.etat === 'absent' ? 'absent' : pl.etat === 'perime' ? 'perime' : 'passu'), { n: nombre(pl.n || 0) })}
+      <Groupe titre={tr('eauto.plancher.titre')} attrs={{ 'data-eauto-groupe': 'plancher' }}>
+        <Rangee titre={tr(plOk ? 'eauto.plancher.ok' : 'eauto.plancher.' + (pl.etat === 'absent' ? 'absent' : pl.etat === 'perime' ? 'perime' : 'passu'), { n: Number(pl.n) || 0 /* (29 déc., revue) un NOMBRE : le pluriel lit Number(n) (« 1 234 » formaté donnait 0) */ })}
           sousTitre={pl.at ? tr('eauto.plancher.at', { quand: quand(pl.at) }) : ''} ton={plOk ? 'neutre' : 'ambre'} attrs={{ 'data-eauto-plancher': pl.etat || 'passu' }}
           onClick={plOk ? null : () => { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} setTimeout(lire, 4000); }} fin={plOk ? null : 'chevron'}/>
+        <Pourquoi attrs={{ 'data-eauto-pourquoi': 'plancher' }}>{tr('eauto.plancher.pied')}</Pourquoi>
       </Groupe>
 
       {/* (22 déc. soir) LES COMPTES SOURCES : une rangée par compte Vinted, éteinte par défaut ; le stock sur SA confirmation. */}

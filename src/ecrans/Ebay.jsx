@@ -2903,15 +2903,15 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   // (10 déc., revue) Les quatre états en COMPTEURS (le nombre au-dessus, le libellé dessous : quatre cases égales, tous lisibles à 390).
   const pilulesEtat = ranges ? (
     <Natif.Compteurs libelle={tr('ebe.v.libelle')} valeur={etatCourant} onChange={setEtatVu} attrs={{ 'data-ebe-ventes-etats': etatCourant }}
-      options={ETATS_VENTES_EBAY.map((k) => ({ cle: k, libelle: tr(k === 'retours' ? 'ebe.v.court.retours' : 'ebe.v.' + k), n: illisibles.length ? null : ranges[k].length,
+      options={ETATS_VENTES_EBAY.map((k) => ({ cle: k, libelle: tr(k === 'retours' ? 'ebe.v.court.retours' : 'ebe.v.' + k), n: illisibles.length || (k === 'retours' && parEtat && retours) ? null : ranges[k].length,   /* (29 déc., revue) la case « Retours » montre aussi les demandes LUES par sa liste : son nombre n'est pas celui des seuls remboursements partiels */
         attrs: { 'data-ebe-ventes-etat': k, 'data-n': illisibles.length ? 'pas-su' : ranges[k].length } }))}/>
   ) : null;
   const noteIllisibles = parEtat && illisibles.length ? <p role="status" className="vrm-ebe-note" data-ebe-ventes-illisibles={illisibles.length}>{tr(illisibles.length > 1 ? 'ebm.ventes.illisiblesPl' : 'ebm.ventes.illisibles1', { comptes: illisibles.map(nomCompteEbay).join(', ') })}</p> : null;
   const listeRetours = parEtat && etatCourant === 'retours' && retours ? <div data-ebe-ventes-retours-lus="">{retours}</div> : null;
   // Un état vide dit une phrase utile et UN geste (publier quand rien n'est en cours ; sinon revenir aux ventes en cours).
   if (ranges && !ranges[etatCourant].length) return wrap(<>{pilulesEtat}{noteIllisibles}
-    <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}><p>{tr('ebe.v.vide.' + etatCourant)}</p>
-      {etatCourant === 'encours'
+    <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}><p>{tr(etatCourant === 'retours' && listeRetours ? 'ebrv.vide.partiels' : 'ebe.v.vide.' + etatCourant)}</p>
+      {etatCourant === 'retours' && listeRetours ? null : etatCourant === 'encours'
         ? <button type="button" className="sb-touche vrm-ebe-vide-geste" onClick={() => { try { window.dispatchEvent(new Event('vrm:ebe-publier')); } catch (_) {} }} data-ebe-vide-geste="publier">{tr('ebe.v.publier')}</button>
         : <button type="button" className="sb-touche vrm-ebe-vide-geste" onClick={() => setEtatVu('encours')} data-ebe-vide-geste="encours">{tr('ebe.v.voirEnCours')}</button>}
     </div>{listeRetours}</>);
@@ -2956,7 +2956,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
           const num = numLigneEbay(o, li) || '';   // (29 déc., revue) LA règle du N° d'une commande : datée à la commande (un SKU d'avant la coupure 013 ⇒ B…)
           const r = recuLigneEbay(o);
           const img = photoCommande(o, annoncesDuCompte(o));
-          const quand = o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '';
+          const quand = o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }) : '';
           const ouvert = ouverte === id;
           return (
             <div key={id} className={'ebv-bloc' + (ouvert ? ' is-ouvert' : '')} data-ebay-vente={o.orderId} data-ebay-compte={o._compte || 'principal'}>
@@ -3016,7 +3016,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
         const pfE = preuvesFriseEbay(o);
         const fuE = pfE ? friseVenteFusion(friseVente(pfE), { geste: etat.peutExpedier }) : null;
         return <div className="vrm-ebay-order" data-ebay-vente={o.orderId} data-ebay-compte={o._compte || 'principal'} key={(o._compte || 'principal')+':'+(o.orderId || i)}><LigneVente gestes={gestesEbay} frise={fuE ? <Frise etapes={fuE} cle={'ebay' + (o._compte || 'principal') + o.orderId} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/> : null} numerosArticle={(o.lineItems||[]).map(l=>numLigneEbay(o,l)).filter(Boolean)} plateforme="ebay" photo={img} titre={(li.title||'Commande')+(o.lineItems?.length>1?` · ${o.lineItems.length} articles`:'')} etat={statut} ton={etat.peutExpedier ? 'action' : ''}
-          compte={compteVenteEbay(o, comptesEbay)} sous={o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''}
+          compte={compteVenteEbay(o, comptesEbay)} sous={o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }) : ''}
           etatNoeud={<><span className="vrm-ebay-sale-status" data-state={etat.peutExpedier?'pending':etat.expedie?'shipped':'neutral'} style={{display:'inline-flex',alignItems:'center',gap:5,padding:0,background:'transparent',boxShadow:'none',borderRadius:0,fontSize:'inherit',color:C.text,fontWeight:600}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:999,flexShrink:0,display:'inline-block',background:etat.peutExpedier?C.warn:etat.expedie?(C.blue||C.accent):C.muted}}/>{statut}</span></>}
           meta={<>{ranges && etat.kind==='shipped' && sousEtatEnCours(o)==='enroute' && retenueEnCours(o) ? tr('ebe.v.enroute') : statut}{o.buyer?.username ? ` · ${o.buyer.username}` : ''}{o.lineItems?.length>1?' ' + tr('ebx.articles', { length: o.lineItems.length }):''}</>}
           montant={(() => { const r = recuLigneEbay(o); return r.eur == null ? '—' : euro(r.eur.toFixed(2), r.devise); })()} details={<><ParcoursAuthenticite order={o}/><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir={!!cible && cible.id===String(o.orderId) && cible.compte===(o._compte || 'principal')} achatLu={(()=>{ const n=numLigneEbay(o,(o.lineItems&&o.lineItems[0])||{}); return n?achatDuNumeroLu(n):null; })()} costs={couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {}} onCosts={patch=>sauverCouts(o._compte || 'principal',o.orderId,patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></>} suite={<FactureEbayVente plateforme="ebay" vente={o} deps={DEPS_FACTURE}/>}/></div>;

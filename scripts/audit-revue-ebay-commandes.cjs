@@ -207,6 +207,23 @@ const { pathToFileURL } = require('url');
     dit(/const vues = \(sauf \? RUBRIQUES\.slice\(\) : rubriquesVisibles\(RUBRIQUES, mode\)\)/.test(es), 'I. « Tous les outils eBay » montre les outils hors des parties, même en mode simple (plus une feuille vide)');
   }
 
+
+  // ── J. retours comptés juste, Pourquoi replié, petits défauts ──
+  {
+    const eb = sansCom(lire('src/ecrans/Ebay.jsx'));
+    dit(/n: illisibles\.length \|\| \(k === 'retours' && parEtat && retours\) \? null : ranges\[k\]\.length/.test(eb) && /tr\(etatCourant === 'retours' && listeRetours \? 'ebrv\.vide\.partiels' : 'ebe\.v\.vide\.' \+ etatCourant\)/.test(eb), 'J. « Retours et litiges » : ni 0 ni « Aucun retour » au-dessus d\'une demande lue');
+    const au = sansCom(lire('src/ebay/AutomatismesEbay.jsx'));
+    dit(!/pied=\{tr\('eauto\.' \+ m \+ '\.pied'\)\}/.test(au) && !/pied=\{tr\('eauto\.plancher\.pied'\)\}/.test(au) && /<Pourquoi attrs=\{\{ 'data-eauto-pourquoi': m \}\}>/.test(au), 'J. Automatismes : l\'explication longue des moteurs et du plancher est sous « Pourquoi ? »');
+    dit(!/'eauto\.plancher\.ok'[^\n]*\{ n: nombre\(/.test(au), 'J. « Plancher posé sur {n} article(s) » reçoit un nombre (le pluriel juste au-delà de 999)');
+    const tb = lire('api/_lib/ebay-tableau.js');
+    const lo = tb.slice(tb.indexOf('async function lireOffres'), tb.indexOf('async function tableau'));
+    dit(/o\.expiresAt && !\(Date\.parse\(o\.expiresAt\) > t\)/.test(lo), 'J. la bande eBay ne compte plus une offre expirée « en attente »');
+    dit((eb.match(/new Date\(o\.creationDate\)\.toLocaleDateString\(localeCourante\(\), \{ timeZone: 'Europe\/Paris'/g) || []).length === 2 && !/new Date\(o\.creationDate\)\.toLocaleDateString\(localeCourante\(\), \{ day/.test(eb), 'J. la date des commandes des deux listes est celle de Paris');
+    const g = lire('src/ebayGestion.jsx'); const gr = g.slice(g.indexOf('export function EbayRetours'));
+    dit(!/indisponible=\{busy\} attrs=/.test(gr) && /'ebret\.gesteEnCours'/.test(gr), 'J. Retours : un geste éteint dit pourquoi');
+    dit(!/medianeH\)\.replace\('\.', ','\)/.test(lire('src/ebay/gerer/GererEbay.jsx')), 'J. Gérer : le temps de réponse écrit avec la virgule de SA langue');
+  }
+
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

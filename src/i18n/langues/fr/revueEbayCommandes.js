@@ -163,5 +163,7 @@ export default {
   "ebben.raison.annulee": "Commande annulée ou intégralement remboursée : résultat à vérifier avec les remboursements.",
   "ebben.raison.unArticle": "Le bénéfice par article demande une commande d’un seul article, en quantité 1.",
   "ebben.raison.prixEuros": "Prix de l’article en euros non fourni par eBay.",
-  "ebben.raison.achat": "Prix d’achat à renseigner."
+  "ebben.raison.achat": "Prix d’achat à renseigner.",
+  "ebrv.vide.partiels": "Aucune vente remboursée en partie.",
+  "ebret.gesteEnCours": "Un geste est en cours : attends sa réponse."
 };

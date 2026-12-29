@@ -163,5 +163,7 @@ export default {
   "ebben.raison.annulee": "Ordine annullato o rimborsato per intero: verifica il risultato con i rimborsi.",
   "ebben.raison.unArticle": "Il guadagno per articolo richiede un ordine con un solo articolo, quantità 1.",
   "ebben.raison.prixEuros": "Prezzo dell’articolo in euro non fornito da eBay.",
-  "ebben.raison.achat": "Prezzo d’acquisto da inserire."
+  "ebben.raison.achat": "Prezzo d’acquisto da inserire.",
+  "ebrv.vide.partiels": "Nessuna vendita rimborsata in parte.",
+  "ebret.gesteEnCours": "Un’azione è in corso: attendi la risposta."
 };

@@ -163,5 +163,7 @@ export default {
   "ebben.raison.annulee": "Bestellung storniert oder voll erstattet: prüfe das Ergebnis anhand der Erstattungen.",
   "ebben.raison.unArticle": "Der Gewinn pro Artikel braucht eine Bestellung mit einem Artikel, Menge 1.",
   "ebben.raison.prixEuros": "Artikelpreis in Euro von eBay nicht geliefert.",
-  "ebben.raison.achat": "Einkaufspreis eintragen."
+  "ebben.raison.achat": "Einkaufspreis eintragen.",
+  "ebrv.vide.partiels": "Kein teilweise erstatteter Verkauf.",
+  "ebret.gesteEnCours": "Eine Aktion läuft: warte auf ihre Antwort."
 };

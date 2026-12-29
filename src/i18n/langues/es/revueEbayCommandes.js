@@ -163,5 +163,7 @@ export default {
   "ebben.raison.annulee": "Pedido cancelado o reembolsado por completo: comprueba el resultado con los reembolsos.",
   "ebben.raison.unArticle": "El beneficio por artículo necesita un pedido de un solo artículo, cantidad 1.",
   "ebben.raison.prixEuros": "eBay no facilita el precio del artículo en euros.",
-  "ebben.raison.achat": "Precio de compra por indicar."
+  "ebben.raison.achat": "Precio de compra por indicar.",
+  "ebrv.vide.partiels": "Ninguna venta reembolsada en parte.",
+  "ebret.gesteEnCours": "Hay una acción en curso: espera su respuesta."
 };
