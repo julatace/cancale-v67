@@ -740,7 +740,9 @@ async function retraitsDuJour(maintenant = Date.now(), jourCible = 0) {
   // « pas su » ⇒ rien n'est envoyé (un « dernier jour » pour un colis retiré
   // ferait courir pour rien).
   const [lignes, m, bords, transp0] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
+    // (29 déc., revue colis) + « transit » : relue, une ligne peut devenir « à retirer » (code + date
+    // limite lus) ; `rappelsRetraitDuJour` ne garde que « available » APRÈS la relecture.
+    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,transit,delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
     getRowProjete('main', MAIN_RETRAIT),
     fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi`)),
     fetchPaginated(scoped(`app_data?id=like.transp_*&select=${SELECT_TRANSP_META}`)),

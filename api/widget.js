@@ -577,7 +577,9 @@ const normSuivi = (v) => String(v || '').toUpperCase().replace(/[\s\u00a0-]+/g, 
 // fin est alors « pas relu », jamais « toujours là »).
 async function lireSuivisEmail() {
   const [dispo0, partis0, transp0] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=eq.available&select=${SELECT_SUIVI_META}`)),
+    // (29 déc., revue colis) + les lignes « transit » : relues (`relireLigneMeta`), un sujet
+    // « disponible » ou un nouveau point (code + date limite) les rend « à retirer », comme dans l'app.
+    fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(available,transit)&select=${SELECT_SUIVI_META}`)),
     fetchPaginated(scoped(`app_data?id=like.email_track_*&meta->>status=in.(delivered,retour,info)&select=${SELECT_SUIVI_META}`)),
     fetchPaginated(scoped(`app_data?id=like.transp_*&select=${SELECT_TRANSP_META}`)),
   ]);
