@@ -50,7 +50,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
           if (tel) await pg.touchscreen.tap(r[0], r[1]); else { await pg.mouse.move(r[0], r[1], { steps: 3 }); await pg.mouse.click(r[0], r[1]); }
           return true;
         };
-        const etat = () => pg.evaluate(() => { const m = document.querySelector('[data-gx-mur]'), s = document.querySelector('.gx-suite'); const t = (m ? m.outerHTML : '') + (s ? s.outerHTML : ''); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h + ':' + scrollY; });
+        const etat = () => pg.evaluate(() => { const m = document.querySelector('[data-gx-mur]'), s = document.querySelector('.gx-suite'); const f = document.querySelector('[data-gx-dates-feuille]'), t = (m ? m.outerHTML : '') + (s ? s.outerHTML : '') + (f ? f.outerHTML : ''); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h + ':' + scrollY; });
         const texte = () => pg.evaluate(() => [document.querySelector('[data-gx-mur]'), document.querySelector('.gx-suite')].filter(Boolean).map((e) => e.innerText).join(' ').replace(/[\u00a0\u202f\s]+/g, ' '));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `app-${W}-statistiques.png`) });
 
@@ -62,7 +62,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
         for (const [s, i, nom] of liste) { const av = await etat();
           // un choix DÉJÀ pris (radio coché, bouton enfoncé) ne change rien : c'est voulu, on ne le compte pas mort ; on le juge quand il ne l'est pas
           if (await pg.evaluate(([s, i]) => { const e = document.querySelectorAll(s)[i]; return !!e && (e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-pressed') === 'true'); }, [s, i])) continue;
-          if (!(await appui(s, i))) continue; await pg.waitForTimeout(tel ? 450 : 300); if ((await etat()) === av) morts.push(nom || s); }
+          if (!(await appui(s, i))) continue; await pg.waitForTimeout(tel ? 450 : 300); if ((await etat()) === av) morts.push(nom || s); if (await pg.evaluate(() => !!document.querySelector('[data-gx-dates-feuille]'))) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(250); } }   // le choix de dates (un portail) est refermé, comme on le fait
         dit(liste.length >= 20 && !morts.length, `A ${W} : ${liste.length} boutons touchés au vrai appui, aucun mort`, morts);
 
         // B. LA MARQUE CHOISIE

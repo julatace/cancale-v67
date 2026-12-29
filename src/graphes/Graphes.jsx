@@ -31,9 +31,8 @@ import { Cadre, Mini, useLargeur, Courbe, Colonnes, Points, Anneau, Barres, Casc
 import './graphes.css';
 
 const SITES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire', 'Ailleurs'];
-const TON_SITE = { Vinted: 1, eBay: 2, Leboncoin: 5, Vestiaire: 4, Ailleurs: 6 };
+const TON_SITE = { Vinted: 1, eBay: 2, Leboncoin: 3, Vestiaire: 4, Ailleurs: 5 };
 const LOGO = { Vinted: 'vinted', eBay: 'ebay', Leboncoin: 'leboncoin', Vestiaire: 'vestiaire' };
-const ton = (t) => `var(--gx-${t})`;
 const GRIS = 'var(--gx-gris)', DOUX = 'var(--gx-doux)', AVANT = 'var(--gx-avant)', VIF = 'var(--vrm-vif)';
 // Une seule teinte, du plus fort au plus faible : marques, comptes, transporteurs (le bleu et l'ocre restent aux sites).
 const teinte = (i) => `var(--gx-t${Math.min(i, 5) + 1})`;
@@ -136,7 +135,7 @@ const BLOCS = {
   },
   site(x) {
     const R = K.parts(x.Vp, (l) => l.plateforme); if (!R.n) return passu('site', x);
-    const L = R.parts.map((p) => ({ ...p, nom: p.k === '_sans' ? tr('gx.sansSite') : p.k === '_autres' ? tr('gx.autresN', { n: p.autres }) : nomSite(p.k), couleur: p.k.startsWith('_') ? GRIS : ton(TON_SITE[p.k] || 6) }));
+    const L = R.parts.map((p) => ({ ...p, nom: p.k === '_sans' ? tr('gx.sansSite') : p.k === '_autres' ? tr('gx.autresN', { n: p.autres }) : nomSite(p.k), couleur: p.k.startsWith('_') ? GRIS : teinte((TON_SITE[p.k] || 6) - 1) }));   // (29 déc., v18-stats — « les graphiques font mal aux yeux ») une seule teinte, du plus fort au plus faible, comme les marques
     return parAnneau('site', x, R, L, tr('gx.t.site'), tr('gx.site.aria'), R.groupes === 1 ? '' : tr('gx.site.titre', { p: L[0].pct, s: L[0].nom }));
   },
   compte(x) {
