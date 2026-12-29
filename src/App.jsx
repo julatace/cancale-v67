@@ -38881,7 +38881,7 @@ function AppCoeur() {
           lirePolitiques={async()=>{ try { const { j } = await appelEbay({ action: 'parametres', avecCompte: true, ...corpsCompteEbay(ebayVueEff==='*'?'principal':ebayVueEff) }); if (!(j && j.ok === true && j.compte)) return null; const { politiquesLues } = await import('./ebay/connexionBelle.js'); return politiquesLues(j.compte); } catch (_) { return null; } }}/></GardeEcran>}
         {tab==='annonces'&&<GardeEcran nom="annonces">{!baseKO && !annoncesAncien && sectionDeTache('annonces', platSub)==='annonces'
           ? <>
-              <AnnoncesEgaliteLazy accounts={comptesChoisissables && comptesChoisissables.length ? comptesChoisissables : vintedAccounts}
+              <AnnoncesEgaliteLazy accounts={Array.isArray(comptesChoisissables) ? comptesChoisissables : []}
                 onEcranSite={(s)=>{ setAnnoncesAncien(s); setPlatSub(s); }}
                 ecransRelies={(Array.isArray(comptesEbay)&&comptesEbay.some((c)=>c&&!c.implicite))||(sitesLus&&sitesLus.ebay)?['ebay']:[]}/>
               {Array.isArray(vintedAccounts) && vintedAccounts.length ? <CacheSiV2 si><AnnoncesCacheesCtx.Provider value={true}>{rendreVinted('annonces')}</AnnoncesCacheesCtx.Provider></CacheSiV2> : null}
@@ -38889,7 +38889,7 @@ function AppCoeur() {
           : <>
               {/* (13 déc., revue navigation n° 7) L'écran d'un site demandé exprès porte déjà « Tous les sites » (`vueSite`) : pas de « ‹ Annonces » en double. */}
               {/* (27 déc., capture de Julien : « Annonces » deux fois) Au téléphone, le « ‹ » de la tête ramène à la liste : pas de second « ‹ Annonces ». */}
-              {annoncesAncien && (ordi || !espace) && !(vueSite && vueSite.site === annoncesAncien) ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
+              {annoncesAncien && (ordi || !espace) && !(vueSite && vueSite.site === annoncesAncien) ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>{ setAnnoncesAncien(null); setPlatSub(null); }} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
               {rendreTache('annonces', { libre: !!annoncesAncien })}
             </>}</GardeEcran>}
         {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
@@ -38902,7 +38902,7 @@ function AppCoeur() {
         {tab==='achats'&&<GardeEcran nom="achats">{rendreTache('achats')}</GardeEcran>}
         {ebayAuto ? <GardeEcran nom="ebay-automatismes"><Natif.PagePoussee ouverte v4 titre={tr('eauto.titre')} onRetour={() => setEbayAuto(false)} attrs={{ 'data-ebay-automatismes': '' }}>
           <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <AutomatismesEbay key={'ea-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} lectureVinted={LECTURE_VINTED_APP}
-            onBrouillons={() => { setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}
+            onBrouillons={() => { setEbayAuto(false); setTab('annonces'); setAnnoncesAncien('ebay'); setPlatSub(subDeTache('ebay', 'annonces')); }}
             onCompleter={(id) => { DEMANDE_EBAY_PAIRE.id = String(id); DEMANDE_EBAY_PAIRE.at = Date.now(); signalerDemandeSite(); setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}/>}</EbayActionCompte>
         </Natif.PagePoussee></GardeEcran> : null}
         {ebayDormantes ? <GardeEcran nom="ebay-dormantes"><Natif.PagePoussee ouverte titre={tr(ebayDormantes === 'groupe' ? 'eauto.grp.titre' : 'eauto.dorm.titre')} onRetour={() => setEbayDormantes(null)} attrs={{ 'data-ebay-dormantes': ebayDormantes }}>

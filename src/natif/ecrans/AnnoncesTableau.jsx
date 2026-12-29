@@ -86,7 +86,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
       rendu: (l) => (onNumero && !seulementBloque(l.a) ? <NumeroEnPlace a={l.a} action={onNumero} variante="cellule" attrs={{ 'data-eg-modifier': 'numero' }}
         repos={l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : <span className="n-eg-valeur n-nep-vide">{tr('natif.plaque.prefixe')} —</span>}/>
         : (l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : null)) },
-    { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.a.prix, rendu: (l) => modifiable(l, 'prix', l.a.prix != null ? euros(l.a.prix) : null, onPrix ? () => onPrix(l.a) : null) },
+    { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.a.prix, rendu: (l) => modifiable(l, 'prix', l.a.prix != null ? euros(l.a.prix) : null, onPrix && l.a.numero ? () => onPrix(l.a) : null) },
     { cle: 'prixMini', libelle: tr('egalite.col.prixMini'), num: true, replieVide: true, priorite: 3, tri: (l) => l.a.prixMini, rendu: (l) => modifiable(l, 'prixMini', l.a.prixMini != null ? euros(l.a.prixMini) : null, () => saisir(l.a, 'min')) },
     { cle: 'achat', libelle: tr('egalite.col.achat'), num: true, replieVide: true, priorite: 2, tri: (l) => l.a.achat, rendu: (l) => modifiable(l, 'achat', l.a.achat != null ? euros(l.a.achat) : null, () => saisir(l.a, 'buyPrice')) },
     { cle: 'benefice', libelle: tr('egalite.col.benefice'), num: true, defaut: false, replieVide: true, priorite: 2.5, tri: (l) => l.a.benefice, rendu: (l) => (l.a.benefice != null ? euros(l.a.benefice) : null) },

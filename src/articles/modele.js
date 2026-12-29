@@ -167,9 +167,16 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
     const enVente = g.filter((a) => !['vendue', 'retiree', 'brouillon'].includes(a.etat));
     const ref = enVente[0] || t;
     const prix = montantLu(ref.prix);
-    const frais = fiche ? coutsVente(fiche) : { valid: true, cents: 0 };
+    // (29 déc., revue vinted-annonces) Sans fiche Vinted, les frais de la plateforme du prix de référence ne sont pas connus
+    // (commission eBay, Vestiaire, option Leboncoin) : un bénéfice « sûr » sans eux serait faux ⇒ « — · frais » (jamais 0 € de frais
+    // inventés). Une annonce Vinted sans fiche : Vinted ne prend rien au vendeur, les frais restent 0 comme avant.
+    const frais = fiche ? coutsVente(fiche) : ref.site === 'vinted' ? { valid: true, cents: 0 } : { valid: false, cents: 0 };
     const benefice = prix != null && achat != null && frais.valid ? Math.round((prix * 100 - achat * 100 - frais.cents)) / 100 : null;
-    const somme = (champ) => { const vs = g.map((a) => entier(a[champ])).filter((x) => x != null); return vs.length ? vs.reduce((s, x) => s + x, 0) : null; };
+    // (29 déc., revue vinted-annonces) Les vues, favoris et messages d'un article : ceux de ses annonces qui ne sont ni vendues ni retirées — l'ancienne annonce
+    // d'une republication (retirée, réunie par le N°) ne s'ajoute plus à la nouvelle. Seulement des vendues ou retirées ⇒ toutes, comme avant.
+    const sorties = (a) => a.etat === 'vendue' || a.etat === 'retiree';
+    const pourCompter = g.some((a) => !sorties(a)) ? g.filter((a) => !sorties(a)) : g;
+    const somme = (champ) => { const vs = pourCompter.map((a) => entier(a[champ])).filter((x) => x != null); return vs.length ? vs.reduce((s, x) => s + x, 0) : null; };
     const dates = enVente.map((a) => dateLue(a.depuis)).filter((x) => x != null);
     const slot = k && objet(SL[k]) ? SL[k] : null;
     const etat = g.map((a) => a.etat).sort((x, y) => (RANG[x] ?? 9) - (RANG[y] ?? 9))[0] || 'aconfirmer';
@@ -182,7 +189,7 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
       annonces: g.map((a) => ({ site: a.site, id: String(a.id), compte: str(a.compte), pseudo: str(a.pseudo), prix: montantLu(a.prix), etat: a.etat,
         // (19 nov., publier-agent) ce que CETTE annonce dit d'elle-même — la fiche article neutre (src/publier/agent.js) les lit, site par site.
         titre: str(a.titre), photo: a.photo || null, taille: str(a.taille), condition: str(a.condition), marque: str(a.marque), couleurs: Array.isArray(a.couleurs) ? a.couleurs.filter((c) => typeof c === 'string' && c.trim()).slice(0, 2) : [], depuis: dateLue(a.depuis), url: str(a.url),
-        verif: a.site === 'vinted' ? str(a.verif) : '',   // (27 nov.) en vérification par Vinted (lu) : aucune action ne la prend
+        devise: str(a.devise), verif: a.site === 'vinted' ? str(a.verif) : '',   // (27 nov.) en vérification par Vinted (lu) : aucune action ne la prend
         reservee: a.reservee === true,   // (28 nov.) réservée par Vinted (lu) : jamais proposée à republier
         ...(a.site === 'ebay' ? { inactive: a.inactive === true, relancee: a.relancee === true } : {}),   // (1er déc., ebay-parite) terminée sans vente (`ebay_inactives`), déjà remise
         favoris: entier(a.favoris), vues: entier(a.vues), messages: entier(a.messages), lu: Number.isFinite(a.lu) ? a.lu : null, numero: numDe(a),

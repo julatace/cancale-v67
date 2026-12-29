@@ -195,7 +195,7 @@ function FicheArticle({ a, ouverte, onRetour, euros, depuisTexte, nomSite, onSai
         </Groupe>
         <Groupe>
           <Faits colonnes={2}>
-            <Fait libelle={tr('egalite.col.prix')} valeur={a.prix != null ? euros(a.prix) : null} onModifier={onPrix ? () => onPrix(a) : undefined}/>
+            <Fait libelle={tr('egalite.col.prix')} valeur={a.prix != null ? euros(a.prix) : null} onModifier={onPrix && a.numero ? () => onPrix(a) : undefined}/>
             <Fait libelle={tr('egalite.col.prixMini')} valeur={a.prixMini != null ? euros(a.prixMini) : null} onModifier={() => onSaisir(a, 'min')}/>
             <Fait libelle={tr('egalite.col.achat')} valeur={a.achat != null ? euros(a.achat) : null} detail={a.achatRelie ? tr('egalite.achatRelie') : ''} onModifier={() => onSaisir(a, 'buyPrice')}/>
             <Fait libelle={tr('egalite.col.benefice')} valeur={a.benefice != null ? euros(a.benefice) : null}/>
@@ -532,7 +532,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
                   : a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : <span className="n-eg-valeur">—</span>}</td>
                 <td className="n-eg-td" data-eg-col="sites"><span className="n-eg-sites">{a.sites.map((s) => nomSite(s)).join(' · ')}</span>
                   {a.aRelier ? <span className="n-eg-arelier" data-eg-arelier="">{tr('egalite.aRelier')}</span> : (a.annonces.length === 1 && a.annonces[0].pseudo ? <span className="n-eg-article-sous">{a.annonces[0].pseudo}</span> : null)}</td>
-                {cellule(a, 'prix', a.prix != null ? euros(a.prix) : null, onPrix ? () => onPrix(a) : null)}
+                {cellule(a, 'prix', a.prix != null ? euros(a.prix) : null, onPrix && a.numero ? () => onPrix(a) : null)}
                 {cellule(a, 'prixMini', a.prixMini != null ? euros(a.prixMini) : null, () => saisir(a, 'min'))}
                 {cellule(a, 'achat', a.achat != null ? euros(a.achat) : null, () => saisir(a, 'buyPrice'))}
                 {cellule(a, 'benefice', a.benefice != null ? euros(a.benefice) : null, null)}
@@ -938,7 +938,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           en tête : « Créer une nouvelle annonce » (le seul plein ; l'ordinateur le porte dans la tête de la page). Dès la 1re image,
           liste lue ou non : créer n'agit pas sur la liste (la règle « aucun bouton au-dessus d'un squelette » vise les gestes SUR
           la liste), et sa place tenue dès le début, rien ne saute à l'arrivée de la liste. */}
-      {onPublier && !A ? <div className="n-af-creer" data-af-creer=""><Bouton variante={jamaisLu ? 'teinte' : 'plein'} large icone={<IconeV3 nom="plus"/>} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-na-creer': 'annonces' }}>{tr('ea.nouveau')}</Bouton></div> : null}
+      {/* (29 déc., revue) Sur « À republier », le plein est « Republier N » (`plein`) : pas un second plein « Créer » au-dessus. */}
+      {onPublier && !A && !enPrio ? <div className="n-af-creer" data-af-creer=""><Bouton variante={jamaisLu ? 'teinte' : 'plein'} large icone={<IconeV3 nom="plus"/>} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-na-creer': 'annonces' }}>{tr('ea.nouveau')}</Bouton></div> : null}
       {barreSites && !A && !fusionSites && !dansEspace ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
       {jamaisLu ? null : teteV4}
       {!enPrio ? parMailHaut : null}
@@ -956,14 +957,14 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null} pastilles={pastillesFav}/> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}>
               <GrilleInventaire items={undefined} attente={8} {...geoCarteTel(!!A)} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
-            : articles === null ? (jamaisLu ? <div data-eg-jamais-lu=""><Vide icone={Icon ? <Icon name="eye" size={40}/> : null} phrase={jamaisLu.phrase} detail={jamaisLu.ligne} action={jamaisLu.action}/></div> : <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>)
-            : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
+            : articles === null ? (jamaisLu ? <div data-eg-jamais-lu=""><Vide icone={Icon ? <Icon name="eye" size={40}/> : null} phrase={jamaisLu.phrase} detail={jamaisLu.ligne} action={jamaisLu.action}/></div> : <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu.court')} detail={manque || tr('egalite.pasSu.rienPerdu')}/>)
+            : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu.court')} detail={manque}/>
             : (!liste.length || !listeVue.length) && nFacettes ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('v4a.f.vide')} action={<Bouton variante="teinte" onClick={() => facettes.onChoix({})} attrs={{ 'data-af-vide-effacer': '' }}>{tr('v4a.f.toutEffacer')}</Bouton>} attrs={{ 'data-af-vide': '' }}/>
             : videARelire && !videAction ? videARelire
             : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videGeste : null}/>
             : listeV4}
         </>}
-      {!enPrio && Array.isArray(articles) && manque ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
+      {!enPrio && Array.isArray(articles) && manque && !(!liste.length && !recherche) ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
       {!enPrio && Array.isArray(articles) && piedJamais ? <Groupe nu pied={piedJamais} attrs={{ 'data-eg-pied-jamais': '' }}/> : null}
     </Page>
   );
@@ -991,10 +992,13 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
         </div> : null}
         <div className="n-v4a-sel-pilules">
-          <Bouton variante="teinte" ajuste bloc="contenu" className="n-v4a-sel-pilule" onClick={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : undefined} attrs={{ 'aria-haspopup': 'dialog', 'data-ad-v4-sel-compte': compteV4 || '', 'aria-label': A.cle === 'groupe' && !compteSel ? tr('v4a.tousComptes') : undefined }}>
+          {/* (29 déc., revue) Un seul compte : la pilule est un ÉTAT (le compte, sans chevron ni menu) — jamais un bouton qui ne fait rien. */}
+          {sc && (sc.comptes || []).length > 1 ? <Bouton variante="teinte" ajuste bloc="contenu" className="n-v4a-sel-pilule" onClick={() => setV4Compte(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-ad-v4-sel-compte': compteV4 || '', 'aria-label': A.cle === 'groupe' && !compteSel ? tr('v4a.tousComptes') : undefined }}>
             {compteSel ? <CompteV4 compte={{ uid: compteSel.uid, login: compteSel.login || compteSel.libelle, site: compteSel.site }} taille={24} site={false}/> : <span className="n-v4a-sel-t">{A.cle === 'groupe' ? tr('ag.puce.comptes') : tr('v4a.tousComptes')}</span>}
             <svg className="n-v4a-sel-chev" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1 1.5l5 5 5-5"/></svg>
-          </Bouton>
+          </Bouton> : <span className="n-v4a-sel-pilule n-v4a-sel-etat" data-ad-v4-sel-compte={compteV4 || ''} data-ad-v4-sel-seul="">
+            {compteSel ? <CompteV4 compte={{ uid: compteSel.uid, login: compteSel.login || compteSel.libelle, site: compteSel.site }} taille={24} site={false}/> : <span className="n-v4a-sel-t">{A.cle === 'groupe' ? tr('ag.puce.comptes') : tr('v4a.tousComptes')}</span>}
+          </span>}
           <Bouton variante="teinte" ajuste bloc="contenu" className="n-v4a-sel-pilule" onClick={() => cochablesV4.length && setSel(tousV4 ? new Set() : new Set(cochablesV4.map((a) => a.cle)))} attrs={{ 'aria-pressed': tousV4 ? 'true' : 'false', 'data-eg-tout': '', 'aria-label': A.cle === 'groupe' ? tr(tousV4 ? 'ag.rienSel' : 'ag.toutSel') : undefined }}>
             {/* (12 déc., lot annonces-suite) La pilule COCHE ou DÉCOCHE tout ce qui est affiché : elle le dit (« 0 choisie » ne disait
                 pas qu'on pouvait la toucher). Le nombre choisi reste sur le bouton blanc (« Modifier les articles 3 »). */}
@@ -1069,9 +1073,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
         {enPhoto ? photoDouble.contenu : enPrio ? priorite.contenu
           : articles === undefined ? (vueG ? attenteGrille : <div data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}><section className="n-ad-section"><div className="n-ad-tete-compte n-inv-tete-os" aria-hidden="true"><span className="n-os"/></div>
               <GrilleInventaire items={undefined} attente={9} ligne={72} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></section></div>)
-          : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
+          : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu.court')} detail={manque || tr('egalite.pasSu.rienPerdu')}/>
           // (20 nov., chasse-bugs) Rien d'affiché ET une lecture ratée (`manque`) : « VRM n'a pas pu lire », jamais « Aucune annonce » (§5 : rien lu ≠ rien).
-          : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
+          : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu.court')} detail={manque}/>
           : videARelire && !videAction ? videARelire
           : !liste.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + filtre.etat)} action={!recherche ? videGeste : null}/>
           : ordinateur ? tableau
@@ -1100,7 +1104,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           {sujets.length ? <LienEntete onClick={() => (sujets.length === 1 ? sujets[0].go() : setReglerTel(true))} attrs={{ 'data-ad-aregler': String(nRegler) }}>{tr('v3.ad.regler')}</LienEntete> : null}
         </div> : null}
         {/* (20 nov., « téléphone bâclé ») Sous la liste, seulement ce qui MANQUE (un site pas lu : « rien lu » n'est pas « rien »). */}
-        {!enPrio && Array.isArray(articles) && manque ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
+        {!enPrio && Array.isArray(articles) && manque && !(!liste.length && !recherche) ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
       </Page>}
       {feuillesV4}
 
