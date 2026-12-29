@@ -40,7 +40,7 @@ export default {
   "ta17.d.abo.pasSu": "Subscription unavailable. Reopen this screen in a moment: nothing has changed.",
   "ta17.d.abo.proprio": "VRM owner account: free, no subscription.",
   "ta17.d.abo.fermeRien": "Payment isn’t open yet: VRM stays free for now. Nothing is asked of you.",
-  "ta17.d.abo.impaye": "The last payment failed. Update your card: it retries for 14 days, then the app goes read-only (your data stays intact).",
+  "ta17.d.abo.impaye": "The last payment failed. Update your card: the payment is retried for 14 days, then VRM switches to preview (your data stays intact).",
   "ta17.d.abo.ferme": "Payment isn’t open yet: VRM stays free for now.",
   "ta17.d.vcCompteOuvert": "Account open on Vestiaire",
   "ta17.d.prixMarche": "Prices from your sales, by model and size.",

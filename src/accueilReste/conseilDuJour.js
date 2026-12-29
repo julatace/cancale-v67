@@ -30,12 +30,15 @@ export const jourLocal = (t = Date.now()) => { const d = new Date(t); return `${
 //   · `urgent` (un geste à faire est en tête de Ma journée) ne cache RIEN : la ligne
 //     est rangée en bas, sous les gestes — c'est l'emplacement qui garantit qu'elle
 //     n'est jamais au-dessus d'eux (`ordreConseil` le dit à l'écran).
-export function conseilDuJour(reglage, { creeLe, maintenant = Date.now(), exemple = false } = {}) {
+export function conseilDuJour(reglage, { creeLe, maintenant = Date.now(), exemple = false, langueOuverte = true } = {}) {
   if (!aideActive(reglage, 'conseil', { creeLe, maintenant, exemple })) return null;
   const j = jourDuCompte(creeLe, maintenant);
   if (j == null || j < 1 || j > JOURS_NEUF) return null;
   const r = lireAides(reglage);
   if (r.conseil && r.conseil.ferme && r.conseil.jour === jourLocal(maintenant)) return null;
   const c = CONSEILS[j - 1];
+  // (29 déc., revue compte) Le conseil 7 (la langue) mène à une rangée cachée tant que le choix de langue est fermé
+  // (`langueOuverte` : `choixLangueOuvert()` de l'appelant) : rien ce jour-là.
+  if (c && c.n === 7 && !langueOuverte) return null;
   return c ? { n: c.n, cle: cleConseil(c.n), tab: c.tab, jour: j } : null;
 }

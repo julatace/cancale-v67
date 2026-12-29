@@ -1,4 +1,4 @@
-import { localeCourante } from '../i18n/index.js';
+import { localeCourante, trOu } from '../i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ABONNEMENT, LU DU SERVEUR — UNE règle d'affichage (8 nov., « abonnement
 // propre »). Julien : « des vendeurs vont payer — fais tout ».
@@ -121,8 +121,20 @@ export function rappelEssai(e) {
 // (REST et stockage) sont visées ; les lectures, les fonctions `rpc/` et nos
 // routes `/api/` (dont le paiement) passent.
 export const CODE_LECTURE_SEULE = 'vrm-lecture-seule';
-export const PHRASE_LECTURE_SEULE = "Ton abonnement a pris fin : rien n'est enregistré. Tes données sont là ; reprends l'abonnement pour agir à nouveau.";
-export const EXPORT_FERME = "Export fermé : ton abonnement a pris fin. Tes données sont là, rien n'est supprimé ; reprends l'abonnement pour les exporter.";
+// (29 déc., revue compte) `let` (lien vivant pour qui les importe) : redites à chaque publication dans la langue choisie, et EN PAUSE
+// avec les mots d'une pause (l'abonnement vit, il reprend seul) — jamais « ton abonnement a pris fin » à un abonné en pause.
+export let PHRASE_LECTURE_SEULE = "Ton abonnement a pris fin : rien n'est enregistré. Tes données sont là ; reprends l'abonnement pour agir à nouveau.";
+export let EXPORT_FERME = "Export fermé : ton abonnement a pris fin. Tes données sont là, rien n'est supprimé ; reprends l'abonnement pour les exporter.";
+function poserPhrasesLectureSeule(e) {
+  try {
+    const pause = e && e.etat === 'pause';
+    const reprise = pause && e.finLe ? trOu('abo.ls.repriseLe', ' (le {date})', { date: e.finLe }) : '';
+    PHRASE_LECTURE_SEULE = pause ? trOu('abo.ls.pause', 'Ta pause est en cours : rien n’est enregistré jusqu’à la reprise{reprise}. Tes données sont là.', { reprise })
+      : trOu('abo.ls.fin', "Ton abonnement a pris fin : rien n'est enregistré. Tes données sont là ; reprends l'abonnement pour agir à nouveau.");
+    EXPORT_FERME = pause ? trOu('abo.exportFerme.pause', 'Export fermé pendant ta pause : il revient à la reprise{reprise}. Tes données sont là, rien n’est supprimé.', { reprise })
+      : trOu('abo.exportFerme.fin', "Export fermé : ton abonnement a pris fin. Tes données sont là, rien n'est supprimé ; reprends l'abonnement pour les exporter.");
+  } catch (_) {}
+}
 const ECRITURES = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 export function estEcritureBase(url, methode, base) {
   const b = String(base || '').replace(/\/+$/, '');
@@ -160,6 +172,7 @@ export function publierAbonnement(x) {
   _abo = x;
   const e = etatAbonnement(x);
   poserLectureSeule(e.lectureSeule === true);
+  poserPhrasesLectureSeule(e);
   _ecoutes.forEach((f) => { try { f(x); } catch (_) {} });
 }
 export const abonnementPublie = () => _abo;

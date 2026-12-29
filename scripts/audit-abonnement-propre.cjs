@@ -182,6 +182,13 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     const sc = (j, extra = {}) => ({ ok: true, configure: true, proprietaire: false, statut: '', plan: 'pro', acces: true, essaiServeur: { plan: 'pro', debut: new Date(T0 - 864e5).toISOString(), fin: new Date(T0 + j * 864e5 - 3600e3).toISOString() }, ...extra });
     const rs1 = E.rappelEssai(E.etatAbonnement(sc(1), T0)), rs5 = E.rappelEssai(E.etatAbonnement(sc(5), T0)), rsFini = E.rappelEssai(E.etatAbonnement(sc(-1), T0));
     dit(rs1 && rs1.sansCarte === true && rs1.seuil === 'j1' && /rien ne sera prélevé/.test(rs1.texte) && !/résilies/.test(rs1.texte) && rs5 === null && rsFini === null, 'essai sans carte, J-1 : la ligne le dit (rien prélevé, jamais « résilie ») ; J-5 et fini : rien', JSON.stringify({ rs1, rs5, rsFini }));
+    // (29 déc., revue compte) En PAUSE (la base ferme l'accès, laisse lire) : jamais « ton abonnement a pris fin » (refus d'écriture, export).
+    E.publierAbonnement({ ok: true, statut: 'en_pause', acces: false, lecture: true, pause: { debut: '2026-12-01T00:00:00Z', reprise: '2027-02-01T00:00:00Z', prelevement: '2027-02-01T00:00:00Z', mois: 2, enCours: true } });
+    const enPause = [E.EXPORT_FERME, E.PHRASE_LECTURE_SEULE];
+    E.publierAbonnement({ ok: true, statut: 'canceled', acces: false, lecture: true, peutGerer: true });
+    const fini = [E.EXPORT_FERME, E.PHRASE_LECTURE_SEULE];
+    E.publierAbonnement(undefined);
+    dit(enPause.every((t) => /pause/.test(t) && !/pris fin/.test(t)) && fini.every((t) => /pris fin/.test(t)), 'en pause : l’export fermé et le refus parlent de la pause, jamais « a pris fin » (un abonnement fini, si)', JSON.stringify({ enPause, fini }));
     dit(E.etatAbonnement(undefined).etat === 'chargement' && E.etatAbonnement(null).etat === 'pas-su', '  trois états : en cours · pas su');
   });
 

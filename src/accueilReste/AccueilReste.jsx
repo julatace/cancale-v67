@@ -11,7 +11,7 @@
 import React from 'react';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { createPortal } from 'react-dom';
-import { tr } from '../i18n/index.js';
+import { tr, choixLangueOuvert } from '../i18n/index.js';
 import { trj } from '../i18n/react.js';
 import { OUTILS, useAides, useCle } from './deps.js';
 import { aideActive, basculerAide, noterVisiteVue, oublierVisites, noterTrouveVu, fermerConseil, lireAides } from './aides.js';
@@ -354,7 +354,7 @@ export function AccueilResteJournee({ apercu, poolVide, reprenable, porteurs, ui
   const p = propositionCartons({ apercu, reglage: reglageEcrit, poolVide, reprenable, porteurs, exemple });
   const r = lignesTrouve({ sansNumero: lireSansNumero(localStorage, uid), colisAposter, urssafMois, cartons: p.etat === 'question' });
   const modeTrouve = carteTrouve(r, { reglage: aides, creeLe, pret: imp !== undefined && importPret(imp, dressingLu), exemple });
-  const c = conseilDuJour(aides, { creeLe, exemple });
+  const c = conseilDuJour(aides, { creeLe, exemple, langueOuverte: choixLangueOuvert() });
   const repondre = (oui) => {
     setEnCours(true);
     try { OUTILS.save(CLE_NUMERO_ECRIT, reponseCartons(oui, new Date().toISOString(), OUTILS.load(CLE_NUMERO_ECRIT, null))); } catch (_) {}

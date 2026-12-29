@@ -40,7 +40,7 @@ export default {
   "ta17.d.abo.pasSu": "Abonnement indisponible. Rouvre cet écran dans un instant : rien n’a changé.",
   "ta17.d.abo.proprio": "Compte propriétaire de VRM : gratuit, aucun abonnement.",
   "ta17.d.abo.fermeRien": "Le paiement n’est pas encore ouvert : VRM reste gratuit pour l’instant. Rien ne t’est demandé.",
-  "ta17.d.abo.impaye": "Le dernier prélèvement n’est pas passé. Mets à jour ta carte : nouvel essai pendant 14 jours, puis l’app passe en lecture seule (tes données restent intactes).",
+  "ta17.d.abo.impaye": "Le dernier prélèvement n’est pas passé. Mets à jour ta carte : le prélèvement est retenté pendant 14 jours, ensuite VRM passe en aperçu (tes données restent intactes).",
   "ta17.d.abo.ferme": "Le paiement n’est pas encore ouvert : VRM reste gratuit pour l’instant.",
   "ta17.d.vcCompteOuvert": "Compte ouvert sur Vestiaire",
   "ta17.d.prixMarche": "Le prix d’après tes ventes, par modèle et taille.",
