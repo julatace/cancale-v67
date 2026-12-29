@@ -31,6 +31,8 @@
   .n-laterale .n-laterale-pli-rang { display: flex; align-items: center; position: relative; }
   .n-laterale .n-laterale-fin { position: absolute; right: 24px; top: 50%; transform: translateY(-42%); display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--ro-t3); cursor: pointer; }
   .n-laterale .n-laterale-fin:hover { background: var(--ro-2); color: var(--ro-t); }
+  /* (29 déc., revue coque) Au doigt (iPad), le bouton de réglages du site touche sur 44 × 44 (26 dessinés + 9 autour). */
+  @media (hover: none), (pointer: coarse), (pointer: none) { .n-laterale .n-laterale-fin::after { content: ""; position: absolute; inset: -9px; } }
   .n-laterale[data-n-reduite] .n-laterale-pli-rang { display: none !important; }
   .n-laterale .n-laterale-groupe { margin: 0 !important; gap: 1px !important; }
   .n-laterale[data-n-reduite] :is(.n-laterale-titre, .n-laterale-pli) { display: none !important; }
