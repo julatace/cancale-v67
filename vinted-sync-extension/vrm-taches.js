@@ -101,7 +101,7 @@
   if (window.top !== window || (U.telephone && U.telephone())) return;
   const vivant = () => { try { return !!chrome.runtime.id; } catch (_) { return false; } };
   const hote = document.createElement('div');
-  hote.id = 'vrm-taches'; hote.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;';
+  hote.id = 'vrm-taches'; hote.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483646;display:none;';
   const ombre = hote.attachShadow({ mode: 'closed' });
   ombre.innerHTML = `<style>${CSS}</style><div data-c></div>`;
   const c = ombre.querySelector('[data-c]');

@@ -426,7 +426,18 @@ async function surClicIcone(tab) {
     await ouvrirPanneauConnexion(tab);
     return;
   }
+  // 29 déc. (Julien : « quand je réappuie sur l'extension, ça n'ouvre pas bien l'extension ») : sur une page où vit le panneau
+  //    (Vinted, Leboncoin, Vestiaire, eBay), l'icône ouvre LE PANNEAU dans CET onglet ; sinon VRM comme avant. Jamais un onglet
+  //    Vinted créé, jamais la page rechargée.
+  if (await ouvrirPanneauIci(tab)) return;
   ouvrirVRMDepuis(tab && tab.url, { fenetre });
+}
+async function ouvrirPanneauIci(tab) {
+  const o = tab && Number.isInteger(tab.id) && tab.id >= 0 ? origineSitePanneau(tab.url) : '';
+  if (!o || ongletEnCharge(tab)) return false;
+  const r = await avecDelai(new Promise((res) => { try { chrome.tabs.sendMessage(tab.id, { from: 'vrm-fond', action: 'ouvrirPanneauIci' }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} res(x || null); }); } catch (_) { res(null); } }), 2000, null);
+  if (r && r.ok) { noterDiag('icone_panneau_ici'); return true; }
+  return false;
 }
 try { chrome.action.onClicked.addListener((tab) => { surClicIcone(tab).catch(() => {}); }); } catch (_) {}
 // 5.329 : la session rangée par un AUTRE contexte (ou un réveil d'avant) remplace

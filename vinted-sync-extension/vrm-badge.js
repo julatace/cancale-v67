@@ -7287,8 +7287,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const a = modifDuCompte6(); if (!a || !U.MODIF) return '';
     // 29 déc. (Julien : « Republication terminée » à 3 sur 6) : entre deux articles (délai au hasard), l'action est ACTIVE sans être
     //    « en cours » — ce n'est pas fini : « Prochaine : 17:46 · dans 9 min », et « Tout arrêter » reste. « Terminée » : action finie.
-    const enCours = a.actif === true && (a.enCours === true ? !a.modif.fin : true);
-    const entre = a.actif === true && a.enCours !== true;
+    //    « Terminée » seulement quand l'action n'est PLUS active (a.actif !== true) ; active = « en cours » (Tout arrêter reste).
+    const enCours = a.actif === true;
+    const entre = enCours && !(a.enCours === true && !(a.modif && a.modif.fin));
     const bilan = (Array.isArray(a.bilan) ? a.bilan : []).filter((b) => b && b.sorte === a.sorte);
     if (sansRepublier && a.sorte === 'republier') return '';
     if (!enCours && (!bilan.length || modifFermeDebut === cleBilan6(a))) return '';
@@ -14889,6 +14890,19 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       try { cacherCapte('carte'); } catch (_) {}
       doigt = true; formulaireDemande = true; carte.classList.add('on');
       rafraichir().catch(() => {});
+      repondre({ ok: true });
+      return false;
+    });
+  } catch (_) {}
+  // 29 déc. (Julien : « quand je réappuie sur l'extension, ça n'ouvre pas bien l'extension ») : l'icône de l'extension, connecté,
+  //    sur une page où vit le panneau ⇒ le panneau s'ouvre ICI (comme le logo) ; déjà ouvert, il le reste. Page principale seulement.
+  try {
+    if (!CADRE && !LISTES) chrome.runtime.onMessage.addListener((m, sender, repondre) => {
+      if (!m || m.from !== 'vrm-fond' || m.action !== 'ouvrirPanneauIci') return false;
+      if (sender && sender.id && chrome.runtime.id && sender.id !== chrome.runtime.id) return false;
+      if (hote.hasAttribute('data-mini10')) { repondre({ ok: false, code: 'mini' }); return false; }
+      try { cacherCapte('carte'); } catch (_) {}
+      if (!carte.classList.contains('on')) { try { Promise.resolve(actionLogo()).catch(() => {}); } catch (_) {} }
       repondre({ ok: true });
       return false;
     });

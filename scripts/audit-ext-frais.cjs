@@ -121,6 +121,17 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     const l = fm && fm.bilan && fm.bilan[fm.bilan.length - 1];
     dit(l && l.avant && l.avant.prix === 78 && l.avant.depuis === 1700000000000 && l.avant.statut === 'en_vente', 'V1 · mise en ligne programmée finie : Avant = 78 €, sa date et son état lus au départ (plus « — »)', JSON.stringify(l && l.avant));
   }
+  console.log('L’icône de l’extension ouvre le panneau dans l’onglet du site (jamais un onglet Vinted créé)');
+  {
+    const f = faireFond({ src });
+    const recus = [];
+    f.ctx.chrome.tabs.sendMessage = (id, m, cb) => { recus.push({ id, a: m && m.action }); if (typeof cb === 'function') cb({ ok: true }); };
+    let r1 = null, r2 = null;
+    try { r1 = typeof f.ctx.ouvrirPanneauIci === 'function' ? await f.ctx.ouvrirPanneauIci({ id: 7, windowId: 1, url: 'https://www.vinted.fr/items/123', status: 'complete' }) : 'absente'; } catch (e) { r1 = 'erreur ' + e.message; }
+    try { r2 = typeof f.ctx.ouvrirPanneauIci === 'function' ? await f.ctx.ouvrirPanneauIci({ id: 8, windowId: 1, url: 'https://vrm.center/', status: 'complete' }) : 'absente'; } catch (e) { r2 = 'erreur ' + e.message; }
+    dit(r1 === true && recus.length === 1 && recus[0].id === 7 && recus[0].a === 'ouvrirPanneauIci' && !(f.j.ongletsCrees || []).length, 'I1 · sur vinted.fr : le panneau s’ouvre dans CET onglet, aucun onglet créé', JSON.stringify({ r1, recus, crees: f.j.ongletsCrees }));
+    dit(r2 === false && recus.length === 1, 'I2 · hors des sites du panneau : rien n’est demandé à la page (VRM s’ouvre comme avant)', JSON.stringify({ r2, recus }));
+  }
   console.log('« Tout arrêter » : seulement SON geste voulu');
   {
     const f = faireFond({ src });
