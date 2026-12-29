@@ -338,3 +338,17 @@ html body .gx .gx-ligne-choix > b { font-feature-settings: "tnum" 1; letter-spac
 /* (2e regard) les petites courbes de la liste : un trait, pas une boîte ; les barres au repos dans un gris-teal sourd, l'élue au teal */
 .gx-mini-aire { fill-opacity: .07; }
 :root[data-theme="dark"] { --gx-doux: #24484B; }
+
+/* (29 déc.) LES QUATRE TUILES sous le grand chiffre d'Évolution : les lignes de la liste, un même rythme, chiffres tabulaires. */
+.gx-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+@media (max-width: 759px) { .gx-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html body .gx .gx-tuile { all: unset; box-sizing: border-box; display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 2px; min-height: 76px; padding: 10px 12px 10px 14px; border: 1px solid var(--gx-trait); border-radius: 10px; position: relative; cursor: pointer; color: var(--gx-encre); font-family: var(--n-police); min-width: 0; }
+html body .gx .gx-tuile::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--vrm-vif); }
+html body .gx .gx-tuile:hover { background: var(--vrm-vif-fond); }
+html body .gx .gx-tuile:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
+.gx-tuile > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-tuile-nom { font-size: 12px; line-height: 16px; color: var(--gx-second); }
+.gx-tuile-nom small { font-size: 12px; margin-left: 4px; }
+.gx-tuile-nom small::before { content: "· "; }
+.gx-tuile-val { font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gx-tuile-couv { font-size: 12px; line-height: 16px; color: var(--gx-second); font-variant-numeric: tabular-nums; }

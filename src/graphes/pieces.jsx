@@ -331,7 +331,7 @@ function Couv({ couv, periode }) {
   if (fin == null) return <span className="gx-couv">{c}</span>;
   return <span className="gx-couv">{fin}{fin ? <span className="gx-sep"> · </span> : null}<span className="gx-periode" data-gx-periode-tag="">{periode}</span></span>;
 }
-export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null, sansVal = false }) {
+export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null, sansVal = false, entre = null }) {
   const [plus, setPlus] = React.useState(''), [lu, setLu] = React.useState('');
   React.useEffect(() => { setPlus(''); setLu(''); }, [d.id]);
   const vide = d.etat !== 'lu', aide = (d.aide || []).filter(Boolean), table = !vide && d.table && d.table.lignes.length ? d.table : null, sous = table && tableVue;
@@ -350,6 +350,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = 
       <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <>{sansVal ? null : <b className={String(d.val || '').length > 13 ? 'is-long' : undefined}>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>}{d.couv && !sansVal ? <Couv couv={d.couv} periode={d.periode}/> : null}</>}</p>
       {plus === 'aide' ? <div className="gx-aide" data-gx-aide-texte="">{aide.map((t) => <p key={t}>{t}</p>)}</div> : null}
       {d.choix || null}
+      {entre}
       <LectureCtx.Provider value={setLu}>
         <div className="gx-corps" style={{ minHeight: vide ? Math.min(h, 260) : undefined }}>{d.etat === 'lu' ? d.corps(h) : null}</div>
       </LectureCtx.Provider>

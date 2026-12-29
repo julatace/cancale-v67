@@ -413,12 +413,24 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
 
 // ── LA COMPOSITION : le grand graphique et sa liste. Sa hauteur suit la liste (rien ne bouge quand on change de graphique). ──
 const H_LIGNE = 46, H_GROUPE = 34;
+// (29 déc., Julien : « le graphique est peut-être un peu trop gros, t'as de la place pour d'autres statistiques ») Sous le grand chiffre
+// d'Évolution, QUATRE TUILES : les lignes de la liste elles-mêmes (même objet, même valeur, même couverture — aucune règle neuve) ; tant
+// qu'elles sont en tuiles, leur ligne laisse son nombre (un nombre ne s'écrit qu'une fois, revue argent n° 8).
+const TUILES = ['prix', 'delai', 'cascade', 'entonnoir'];
+function Tuiles({ L, prendre }) {
+  return <div className="gx-tuiles" data-gx-tuiles={L.map((q) => q.id).join(',')}>{L.map((q) => { const [nom, ...prec] = String(q.nom || '').split(' · '), couv = String(q.couv || '').split(' · ').filter((t) => t && t !== q.periode).join(' · ');
+    return <button key={q.id} type="button" className="gx-tuile" onClick={() => prendre(q.id)} data-gx-tuile={q.id} data-gx-tuile-val={q.etat === 'lecture' ? '' : q.val || '—'} title={q.etat === 'passu' ? (q.aide || []).filter(Boolean).join(' ') || undefined : undefined}>
+      <span className="gx-tuile-nom">{nom}{prec.length ? <small>{prec.join(' · ')}</small> : null}</span>
+      <b className="gx-tuile-val">{q.etat === 'lecture' ? '\u00a0' : q.val || '—'}</b>
+      <span className="gx-tuile-couv">{q.etat === 'lu' ? couv || '\u00a0' : '\u00a0'}</span></button>; })}</div>;
+}
 function Poste({ D, choisi, setChoisi, groupes, suite }) {
   const [ref, w] = useLargeur(), haut = React.useRef(null), large = w >= 760;
   const d = D.find((q) => q.id === choisi) || D[0]; if (!d) return null;
   const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length);
   const liste = D.length * H_LIGNE + (groupes ? G.length * H_GROUPE : 0) + 2, table = !!(d.table && large && liste > 560);
-  const h = !w ? 260 : large ? Math.max(280, liste - 142 - (table ? 250 : 0) - (d.choix ? 46 : 0) - (d.geste ? 48 : 0) - (d.legende ? 28 : 0)) : 208 - (d.choix ? 54 : 0) - (d.legende ? 28 : 0) - (d.geste ? 40 : 0);
+  const tuiles = d.id === 'cumul' ? TUILES.map((k) => D.find((q) => q.id === k)).filter(Boolean) : [], enTuile = new Set(tuiles.map((q) => q.id));
+  const h = !w ? 260 : tuiles.length ? (large ? 260 : 200) : large ? Math.max(280, liste - 142 - (table ? 250 : 0) - (d.choix ? 46 : 0) - (d.geste ? 48 : 0) - (d.legende ? 28 : 0)) : 208 - (d.choix ? 54 : 0) - (d.legende ? 28 : 0) - (d.geste ? 40 : 0);
   const prendre = (id) => { setChoisi(id); if (!large && haut.current) { const y = haut.current.getBoundingClientRect().top; if (y < 60) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
   // LA GRILLE : tous les autres sujets, dans le même dessin, visibles en défilant ; un cadre touché passe en grand, en haut. Un sujet sans rien
   // de lu reste dans la liste seulement (jamais un mur de tirets).
@@ -427,13 +439,13 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
     <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)} sansVal/></div>)}</div></div> : null;
   return (<>
     <div className="gx-poste" ref={ref} data-gx-poste={d.id}>
-      <div className="gx-scene" ref={haut} style={large ? { minHeight: liste } : undefined}><Cadre d={d} h={h} grand tableVue={table}/></div>
+      <div className="gx-scene" ref={haut} style={large ? { minHeight: liste } : undefined}><Cadre d={d} h={h} grand tableVue={table} entre={tuiles.length ? <Tuiles L={tuiles} prendre={prendre}/> : null}/></div>
       <div className="gx-liste" role="tablist" aria-orientation="vertical" aria-label={tr('gx.listeAria')}>{G.map(([g, L]) => <React.Fragment key={g || '_'}>
         {g && groupes ? <p className="gx-liste-groupe">{tr('gx.g.' + g)}</p> : null}
         {L.map((q) => <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
           {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
           {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
-          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') ? '\u00a0' : q.val || '—'}</b></button>)}
+          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>)}
       </React.Fragment>)}</div>
     </div>
     {suite === undefined ? grille : suite ? createPortal(grille, suite) : null}</>
