@@ -11,6 +11,8 @@ import { PhotoCarre } from './AchatsTel.jsx';
 import { quandRelatif } from '../RangeeArticle.jsx';
 import { attendVendeur } from '../../achats/retoursUnis.js';
 import { lazySur } from '../../chargementSur.js';
+import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
+import { nomDuTransporteur, cleTransporteur } from '../../transporteursVisuels.js';
 const Detail = lazySur(() => import('./RetoursDetail.jsx'));
 
 const jourLong = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
@@ -28,6 +30,25 @@ export function texteEtape(e) {
 }
 const PRESSES = new Set(['a-deposer', 'litige', 'retour']);
 
+// ── (29 déc., Julien : « Retours, améliorer un peu le design ») LA FRISE D'UN RETOUR, dans l'esprit des rangées « En chemin » :
+// Retour demandé → Renvoyé → Reçu par le vendeur → Remboursé. AUCUNE règle ici : l'étape est celle que `etapeRetour` a déjà posée
+// (src/achats/retoursUnis.js), seulement rangée sur quatre pas. Un litige, une annulation ou un avis sans nouvelles n'est pas un
+// renvoi : pas de frise (la phrase de l'étape reste seule). « Revient vers toi » reste au pas « Renvoyé », marqué à voir.
+export const ETAPES_RETOUR = ['demande', 'renvoye', 'recu', 'rembourse'];
+const PAS_DE = { retour: 0, initie: 0, 'a-deposer': 0, suspendue: 0, depose: 1, 'en-route': 1, 'relais-vendeur': 1, revient: 1, reparti: 1, 'recu-vendeur': 2, rembourse: 3 };
+export const pasRetour = (etape) => (Object.prototype.hasOwnProperty.call(PAS_DE, etape) ? PAS_DE[etape] : null);
+function FriseRetour({ etape }) {
+  const i = pasRetour(etape);
+  if (i == null) return null;
+  const fini = i === ETAPES_RETOUR.length - 1;
+  return (
+    <ol className="ru-frise" data-ru-pas={ETAPES_RETOUR[i]} data-ru-fini={fini ? '1' : undefined} data-ru-alerte={etape === 'revient' ? '1' : undefined} aria-label={tr('ru.pas.' + ETAPES_RETOUR[i])}>
+      {ETAPES_RETOUR.map((k, j) => <li key={k} className="ru-pas" data-fait={j < i || (fini && j === i) ? '1' : undefined} data-actif={j === i && !fini ? '1' : undefined} aria-current={j === i ? 'step' : undefined}>
+        <i aria-hidden="true"/><span>{tr('ru.pas.' + k)}</span></li>)}
+    </ol>
+  );
+}
+
 function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, onDepose, onRegle, lireFil = null }) {
   const [etat, setEtat] = React.useState('');
   const c = e.carte, t = e.tuile, prix = (t && t.prix) || (e.montant != null ? monnaie(e.montant) : ''), quand = t ? quandRelatif(t.t) : '', compte = (t && t.compte) || (c && (c.nomCompte || c.compte)) || '';
@@ -35,6 +56,12 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
   const o = (t && t.ligne && t.ligne.o) || (c && c.achat) || null, conv = String((o && o.conversation_id) || (c && c.conv) || (e.fiche && e.fiche.carte && e.fiche.carte.conv) || '');
   const lien = conv ? 'https://www.vinted.fr/inbox/' + encodeURIComponent(conv) : (c && c.vinted) || (e.fiche && e.fiche.geste && e.fiche.geste.url) || '';
   const transp = c && c.transporteur ? String(c.transporteur) : '';
+  const avecFrise = pasRetour(e.etape) != null;
+  let transpCle = ''; try { transpCle = transp ? (cleTransporteur(transp) || '') : ''; } catch (_) { transpCle = ''; }
+  const suivi = c && c.suivi && !c.suiviPartage ? String(c.suivi) : '';
+  // Le montant, seulement LU : le remboursement constaté, sinon ce que tu as payé (jamais deviné).
+  const montantDit = c && c.rembourse && c.rembourse.etat === 'oui' && Number(c.rembourse.montant) > 0 ? { cle: 'rembourse', m: monnaie(Number(c.rembourse.montant)) }
+    : e.montant != null && Number(e.montant) > 0 && !(t && t.prix) ? { cle: 'paye', m: monnaie(Number(e.montant)) } : null;
   const gestes = [
     c && c.pdf && aDeposer && onImprimer ? <button key="i" type="button" className="sb-touche apt-touche" data-ru-bordereau={e.tx} disabled={etat === 'occupe'} onClick={async () => { setEtat('occupe'); let r = ''; try { r = await onImprimer(c); } catch (_) { r = 'passu'; } setEtat(r === 'passu' ? 'passu' : ''); }}><IconeV3 nom="imprimer" taille={16}/><span>{tr('lsi.b.bordereau')}</span></button> : null,
     lien && e.etape !== 'rembourse' ? <a key="v" className="sb-touche apt-touche" data-ru-vinted={e.tx} href={lien} target="_blank" rel="noopener noreferrer"><span>{tr(c && !c.pdf && e.etape === 'a-deposer' ? 'ru.obtenir' : ['litige', 'suspendue'].includes(e.etape) ? 'ru.litige' : 'ru.conversation')}</span></a> : null,
@@ -56,7 +83,13 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
           <span className="apt-meta">{plusieursComptes && compte ? <span className="n-tt-article-qui">{avatar && t ? avatar(t) : null}<span className="n-tt-article-qui-nom">{compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</span>
         </div>
       </div>
-      <p className={'apt-retour-etape' + (PRESSES.has(e.etape) ? ' est-presse' : '')} data-ru-texte="">{[vendeur ? tr('ru.vendeur') : texteEtape(e), e.etape === 'suspendue' ? tr('ru.sansBordereau') : '', e.etape === 'rembourse' ? '' : transp].filter(Boolean).join(' · ')}</p>
+      <FriseRetour etape={e.etape}/>
+      <p className={'apt-retour-etape' + (PRESSES.has(e.etape) ? ' est-presse' : '')} data-ru-texte="">{[vendeur ? tr('ru.vendeur') : texteEtape(e), e.etape === 'suspendue' ? tr('ru.sansBordereau') : '', e.etape === 'rembourse' || avecFrise ? '' : transp].filter(Boolean).join(' · ')}</p>
+      {suivi || (transp && avecFrise && e.etape !== 'rembourse') || montantDit ? <p className="ru-bas" data-ru-bas="">
+        {transp && avecFrise && e.etape !== 'rembourse' ? <span className="ru-transp" data-ru-transport={transpCle || 'nom'}>{transpCle ? <LogoTransporteur cle={transpCle} taille={16}/> : null}<span>{transpCle ? (nomDuTransporteur(transpCle) || transp) : transp}</span></span> : null}
+        {suivi ? <span className="ru-suivi" data-ru-suivi="">{tr('a3.ch.suivi', { n: suivi })}</span> : null}
+        {montantDit ? <span className="ru-montant" data-ru-montant={montantDit.cle}>{tr('ru.montant.' + montantDit.cle, { m: montantDit.m })}</span> : null}
+      </p> : null}
       {gestes.length ? <div className="apt-retour-gestes">{gestes}</div> : null}
       {etat === 'passu' ? <p className="apt-retour-etape" role="status">{tr('lsi.bord.passu')}</p> : null}
     </article>

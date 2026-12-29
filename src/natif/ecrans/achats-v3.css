@@ -533,3 +533,29 @@ html:root:root body .av3-ch-liste .av3-ch-rangee { display: grid !important; gri
   padding: 12px 14px !important; border-radius: 14px !important; text-align: left !important; width: 100% !important; height: auto !important;
   background: var(--n-v3-surface, var(--n-carte)) !important; border: 1px solid var(--n-v3-bord, var(--n-trait)) !important; color: inherit !important; }
 @media (min-width: 900px) { html:root:root body .av3-ch-liste .av3-ch-rangee { grid-template-columns: 64px minmax(0, 1fr) !important; padding: 14px 18px !important; } }
+
+/* ── (29 déc., Julien : « Retours, améliorer un peu le design ») LA FRISE D'UN RETOUR (RetoursUnis.jsx `FriseRetour`) : quatre pas
+   Retour demandé → Renvoyé → Reçu par le vendeur → Remboursé, dans l'esprit des rangées « En chemin » ; le pas atteint au teal (en
+   route), le remboursement fini au teal plein (le vert reste aux hausses). Dessous, une ligne : le transporteur (logo), SON n° de suivi, le montant LU. */
+.apt-retour .ru-frise { list-style: none; margin: 0; padding: 12px 14px 2px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--apt-filet, var(--n-trait)); }
+.apt-retour .ru-pas { display: grid; gap: 6px; justify-items: start; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+.apt-retour .ru-pas span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apt-retour .ru-pas i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--n-trait); }
+.apt-retour .ru-pas + .ru-pas i { margin-left: 3px; width: calc(100% - 3px); }
+.apt-retour .ru-pas[data-fait] i { background: var(--n-teal); opacity: .55; }
+.apt-retour .ru-pas[data-actif] { color: var(--n-encre); font: var(--n-t-legende-fort); }
+.apt-retour .ru-pas[data-actif] i { background: linear-gradient(90deg, var(--n-teal) 0 50%, var(--n-teal-bord) 50% 100%); background-size: 200% 100%; background-position: 100% 0;
+  animation: ru-avance 2.4s cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+.apt-retour .ru-frise[data-ru-fini] .ru-pas i { background: var(--n-teal); opacity: 1; }
+.apt-retour .ru-frise[data-ru-fini] .ru-pas[aria-current] { color: var(--n-teal); font: var(--n-t-legende-fort); }
+.apt-retour .ru-frise[data-ru-alerte] .ru-pas[data-actif] { color: var(--n-encre); }
+@keyframes ru-avance { from { background-position: 100% 0; } to { background-position: 40% 0; } }
+.apt-retour .ru-frise + .apt-retour-etape { border-top: 0; padding-top: 8px; padding-bottom: 4px; font: var(--n-t-second); }
+.apt-retour .ru-frise + .apt-retour-etape.est-presse { font: var(--n-t-second-fort); color: var(--n-encre); }
+.apt-retour .ru-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 4px 14px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
+.apt-retour .ru-transp { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.apt-retour .ru-transp > span, .apt-retour .ru-suivi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.apt-retour .ru-suivi { font-variant-numeric: var(--n-chiffres); }
+.apt-retour .ru-montant { margin-left: auto; font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: var(--n-chiffres); }
+.apt-retour .ru-bas + .apt-retour-gestes { padding-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .apt-retour .ru-pas[data-actif] i { animation: none; background-position: 70% 0; } }
