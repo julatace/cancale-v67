@@ -69,7 +69,8 @@ export function bilanDesComptes(lignes, comptes, maintenant = Date.now()) {
     if (ids && !ids.includes(m[1])) continue;
     if (!parUid.has(m[1]) || at > parUid.get(m[1]).at) parUid.set(m[1], { at, d });
   }
-  const somme = (k) => { let s = 0, manque = false; for (const { d } of parUid.values()) { const v = d[k]; if (Number.isInteger(v) && v >= 0) s += v; else manque = true; } return { s, manque }; };
+  // (29 déc., revue) Aucun compte compté n'a de nombre pour `k` (tous null : pas lu) ⇒ null (« — »), jamais 0 « au moins » (§5).
+  const somme = (k) => { let s = 0, manque = false, vu = false; for (const { d } of parUid.values()) { const v = d[k]; if (Number.isInteger(v) && v >= 0) { s += v; vu = true; } else manque = true; } return { s: vu ? s : null, manque }; };
   if (!parUid.size) return { comptes: 0, sur: ids ? ids.length : null, de, messages: null, republications: null, ventes: null, apres: null, auMoins: false, apresAuMoins: false, aVerifier: 0 };
   const M = somme('messages'), Rp = somme('republications'), V = somme('ventes'), X = somme('apres');
   let aVerifier = 0, auMoins = false, apresAuMoins = false;

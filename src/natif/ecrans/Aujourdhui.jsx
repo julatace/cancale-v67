@@ -293,11 +293,14 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
     if (f === 'mois' && L.length <= 10) return String(d.getDate());
     return i === 0 || i === L.length - 1 || d.getDate() === 1 || i % 7 === (L.length - 1) % 7 ? String(d.getDate()) : '';
   };
-  const jours = L.map((x, i) => ({ cle: x.cle, v: x.v, b: x.b, partiel: x.partiel, court: court(x, i),
-    libelle: new Date(x.de).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (x.v == null ? '—' : montant(x.v)) + (x.b != null ? ' · ' + tr('pil.benefice', { v: montant(x.b) }) : '') }));
+  // (29 déc., revue) Le bénéfice d'un jour INCOMPLET (`bp` de `pointFenetre` : prix d'achat manquants, ventes pas comptées) se dit
+  // « (incomplet) » — au toucher, au lecteur d'écran et sur la ligne (rond creux) — comme les bâtons de Ma journée.
+  const incomplet = (x) => (x && x.b != null && x.bp ? ' (' + tr('v4ns.partielCourt') + ')' : '');
+  const jours = L.map((x, i) => ({ cle: x.cle, v: x.v, b: x.b, bp: !!x.bp, partiel: x.partiel, court: court(x, i),
+    libelle: new Date(x.de).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (x.v == null ? '—' : montant(x.v)) + (x.b != null ? ' · ' + tr('pil.benefice', { v: montant(x.b) }) + incomplet(x) : '') }));
   const signe = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x) + ' %';
   const quand = j ? new Date(j.de).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'short' }) : '';
-  const detailJour = !j ? '' : [quand, j.v == null ? '—' : (j.partiel ? tr('journee.moins') + ' ' : '') + montant(j.v), j.n != null ? tr('v2.comptes.ventes', { n: j.n }) : '', j.b != null ? tr('pil.beneficeCourt', { v: montant(j.b) }) : ''].filter(Boolean).join(' · ');
+  const detailJour = !j ? '' : [quand, j.v == null ? '—' : (j.partiel ? tr('journee.moins') + ' ' : '') + montant(j.v), j.n != null ? tr('v2.comptes.ventes', { n: j.n }) : '', j.b != null ? tr('pil.beneficeCourt', { v: montant(j.b) }) + incomplet(j) : ''].filter(Boolean).join(' · ');
   const aBenef = L.some((x) => x.b != null);
   // Le bénéfice brut du mois (la tuile du mois) : sa raison dit si des prix d'achat manquent (la porte « Saisir les prix d'achat »).
   const Sm = chiffres && chiffres.etat === 'lu' && chiffres.stats ? chiffres.stats.mois : null;
@@ -469,10 +472,12 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
   // (25 nov., moins de texte) Un seul site a vendu : la barre pleine « Vinted 100 % » redit le grand chiffre du haut (CLAUDE.md §7 :
   // le même nombre ne s'écrit pas deux fois) — la carte n'est montrée qu'à partir de DEUX sites.
   if (!Array.isArray(L) || L.length < 2) return null;
-  const parts = L.map((x, i) => ({ cle: x.site, nom: NOM_SITE[x.site] || x.site, icone: <LogoSite site={x.site} taille={18}/>, valeur: x.v, ton: i + 1,
-    texte: (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v) }));
+  // (29 déc., revue) Un site pas lu (`pasLu`, v null) : « — » à la fin, hors de la barre (sa part n'est pas sue) — la répartition
+  // ne se présente plus complète.
+  const parts = L.map((x, i) => ({ cle: x.site, nom: NOM_SITE[x.site] || x.site, icone: <LogoSite site={x.site} taille={18}/>, valeur: x.v == null ? 0 : x.v, pasSu: x.v == null, ton: i + 1,
+    texte: x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v) }));
   return (
-    <Carte titre={f === 'mois' ? tr('pil.sitesMois', { mois: nomMois }) : tr('pil.sitesJours', { n: f })} attrs={{ 'data-v2-bloc': 'sites', 'data-pil-sites': L.map((x) => x.site + ':' + cents(x.v)).join(',') }}>
+    <Carte titre={f === 'mois' ? tr('pil.sitesMois', { mois: nomMois }) : tr('pil.sitesJours', { n: f })} attrs={{ 'data-v2-bloc': 'sites', 'data-pil-sites': L.map((x) => x.site + ':' + (x.v == null ? '' : cents(x.v))).join(','), 'data-pil-sites-pas-lus': L.filter((x) => x.v == null).map((x) => x.site).join(',') || undefined }}>
       <Repartition parts={parts} libelle={parts.map((p) => p.nom + ' ' + p.texte).join(', ')}/>
     </Carte>
   );
@@ -1169,7 +1174,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           {aRepublier && aRepublier.n > 0 ? <Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee.art', { n: aRepublier.n })}
             fin="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n) }}/> : null}
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
-          <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
+          <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet} nGeste={ebayExp ? nEbayExp : null}
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe}/></React.Suspense>
           {/* (14 déc., lot comptes-par-mails) Au téléphone, `bas` (parrainage, avis) reste absent (maquette v4) ; seule la suggestion
               « un compte vu dans tes mails » vient TOUT en bas, une fois par compte, fermable : son arrivée ne pousse rien au-dessus. */}

@@ -234,6 +234,11 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   dit(H3.brut === null, 'H3 ventes « au moins » et aucune comptée ⇒ bénéfice « — » (jamais 0 €)', H3);
   const H3b = M.chiffresFenetre({ V: { valeur: 300 }, N: { valeur: 3 }, Bb: { valeur: 90, partiel: false, n: 3, nCout: 3 }, A: {} });
   dit(H3b.brut === 90 && H3b.brutCouv === '', 'H3b toutes comptées au prix connu ⇒ aucune couverture affichée', H3b);
+  // (29 déc., revue Aujourd'hui) Le héros prend la population des cases (finalisées + en cours, `beneficeBrutFenetre`) : jamais
+  // « 180 € · 6/20 » au-dessus d'une case « 610 € » du même mois.
+  const H3c = M.chiffresFenetre({ V: { valeur: 1000 }, N: { valeur: 20 }, Bb: { valeur: 180, n: 6, nCout: 6, vendus: { n: 20, nCout: 18, brut: 560, prixManquants: 2 } }, A: {} });
+  const C3c = M.beneficeBrutFenetre({ valeur: 180, n: 6, nCout: 6, vendus: { n: 20, nCout: 18, brut: 560, prixManquants: 2 } }, { valeur: 20 });
+  dit(H3c.brut === 560 && H3c.brut === C3c.valeur && H3c.brutCouv === '18/20' && H3c.prixManquants === 2, 'H3c héros = cases : finalisées + en cours, couverture et prix manquants de la MÊME population', H3c);
   const NEUF_H = D(11, 21, 9, 0);
   const lg = (b) => b.a - b.de;
   const B7 = M.bornesFenetre(7, NEUF_H), B30 = M.bornesFenetre(30, NEUF_H), FM = M.bornesFenetre('mois', NEUF_H);
