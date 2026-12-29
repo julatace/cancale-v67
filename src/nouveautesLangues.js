@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'notif-retraits': {
+    en: ['Parcel picked up: VRM says where it saw it', 'One notification per pickup, and pickups per day.'],
+    es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
+    it: ['Pacco ritirato: VRM dice dove l’ha visto', 'Una notifica per ritiro, e i ritiri al giorno.'],
+    de: ['Paket abgeholt: VRM sagt, wo es das sah', 'Eine Mitteilung pro Abholung, und Abholungen pro Tag.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],

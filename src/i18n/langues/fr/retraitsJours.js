@@ -1,0 +1,21 @@
+// (29 déc., lot notif-retraits) Achats → Retirés : les retraits par jour (src/natif/ecrans/RetraitsJours.jsx).
+export default {
+  "rj.titre": "Retraits par jour",
+  "rj.auj": "Aujourd’hui",
+  "rj.semaine": "Cette semaine",
+  "rj.trente": "30 jours",
+  "rj.n": {"one": "{n} retrait", "other": "{n} retraits"},
+  "rj.barres": "Retraits des 30 derniers jours",
+  "rj.parSource": "Où VRM l’a vu",
+  "rj.src.transporteur": "Site du transporteur",
+  "rj.src.vinted": "Vinted",
+  "rj.src.email": "E-mail du transporteur",
+  "rj.src.clic": "Ton toucher « Retiré »",
+  "rj.seule.transporteur": "Tous vus sur le site du transporteur.",
+  "rj.seule.vinted": "Tous vus sur Vinted.",
+  "rj.seule.email": "Tous vus dans l’e-mail du transporteur.",
+  "rj.seule.clic": "Tous marqués « Retiré » par toi.",
+  "rj.sansDate": {"one": "dont {n} sans date de retrait lue", "other": "dont {n} sans date de retrait lue"},
+  "rj.aucun": "Aucun retrait prouvé ces 30 jours.",
+  "rj.pourquoi": "Un retrait compte quand il est prouvé : le site du transporteur, Vinted, l’e-mail du transporteur ou ton toucher « Retiré ». Il compte au jour du retrait lu (heure de Paris). Une preuve sans date n’entre dans aucun jour : elle est dite à part.",
+};

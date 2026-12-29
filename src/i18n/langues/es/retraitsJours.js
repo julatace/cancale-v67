@@ -1,0 +1,21 @@
+// (29 déc., lot notif-retraits) Achats → Retirés : les retraits par jour (src/natif/ecrans/RetraitsJours.jsx).
+export default {
+  "rj.titre": "Recogidas por día",
+  "rj.auj": "Hoy",
+  "rj.semaine": "Esta semana",
+  "rj.trente": "30 días",
+  "rj.n": {"one": "{n} recogida", "other": "{n} recogidas"},
+  "rj.barres": "Recogidas de los últimos 30 días",
+  "rj.parSource": "Dónde lo vio VRM",
+  "rj.src.transporteur": "Web del transportista",
+  "rj.src.vinted": "Vinted",
+  "rj.src.email": "E-mail del transportista",
+  "rj.src.clic": "Tu toque «Recogido»",
+  "rj.seule.transporteur": "Todas vistas en la web del transportista.",
+  "rj.seule.vinted": "Todas vistas en Vinted.",
+  "rj.seule.email": "Todas vistas en el e-mail del transportista.",
+  "rj.seule.clic": "Todas marcadas «Recogido» por ti.",
+  "rj.sansDate": {"one": "incl. {n} sin fecha de recogida leída", "other": "incl. {n} sin fecha de recogida leída"},
+  "rj.aucun": "Ninguna recogida probada en los últimos 30 días.",
+  "rj.pourquoi": "Una recogida cuenta cuando está probada: la web del transportista, Vinted, el e-mail del transportista o tu toque «Recogido». Cuenta el día de recogida leído (hora de París). Una prueba sin fecha no entra en ningún día: se indica aparte.",
+};

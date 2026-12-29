@@ -1,0 +1,21 @@
+// (29 déc., lot notif-retraits) Achats → Retirés : les retraits par jour (src/natif/ecrans/RetraitsJours.jsx).
+export default {
+  "rj.titre": "Ritiri al giorno",
+  "rj.auj": "Oggi",
+  "rj.semaine": "Questa settimana",
+  "rj.trente": "30 giorni",
+  "rj.n": {"one": "{n} ritiro", "other": "{n} ritiri"},
+  "rj.barres": "Ritiri degli ultimi 30 giorni",
+  "rj.parSource": "Dove l’ha visto VRM",
+  "rj.src.transporteur": "Sito del corriere",
+  "rj.src.vinted": "Vinted",
+  "rj.src.email": "E-mail del corriere",
+  "rj.src.clic": "Il tuo tocco «Ritirato»",
+  "rj.seule.transporteur": "Tutti visti sul sito del corriere.",
+  "rj.seule.vinted": "Tutti visti su Vinted.",
+  "rj.seule.email": "Tutti visti nell’e-mail del corriere.",
+  "rj.seule.clic": "Tutti segnati «Ritirato» da te.",
+  "rj.sansDate": {"one": "di cui {n} senza data di ritiro letta", "other": "di cui {n} senza data di ritiro letta"},
+  "rj.aucun": "Nessun ritiro provato negli ultimi 30 giorni.",
+  "rj.pourquoi": "Un ritiro conta quando è provato: il sito del corriere, Vinted, l’e-mail del corriere o il tuo tocco «Ritirato». Conta nel giorno di ritiro letto (ora di Parigi). Una prova senza data non entra in nessun giorno: è indicata a parte.",
+};

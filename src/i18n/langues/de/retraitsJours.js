@@ -1,0 +1,21 @@
+// (29 déc., lot notif-retraits) Achats → Retirés : les retraits par jour (src/natif/ecrans/RetraitsJours.jsx).
+export default {
+  "rj.titre": "Abholungen pro Tag",
+  "rj.auj": "Heute",
+  "rj.semaine": "Diese Woche",
+  "rj.trente": "30 Tage",
+  "rj.n": {"one": "{n} Abholung", "other": "{n} Abholungen"},
+  "rj.barres": "Abholungen der letzten 30 Tage",
+  "rj.parSource": "Wo VRM es gesehen hat",
+  "rj.src.transporteur": "Website des Versanddienstes",
+  "rj.src.vinted": "Vinted",
+  "rj.src.email": "E-Mail des Versanddienstes",
+  "rj.src.clic": "Dein Tippen „Abgeholt“",
+  "rj.seule.transporteur": "Alle auf der Website des Versanddienstes gesehen.",
+  "rj.seule.vinted": "Alle auf Vinted gesehen.",
+  "rj.seule.email": "Alle in der E-Mail des Versanddienstes gesehen.",
+  "rj.seule.clic": "Alle von dir als „Abgeholt“ markiert.",
+  "rj.sansDate": {"one": "davon {n} ohne gelesenes Abholdatum", "other": "davon {n} ohne gelesenes Abholdatum"},
+  "rj.aucun": "Keine belegte Abholung in den letzten 30 Tagen.",
+  "rj.pourquoi": "Eine Abholung zählt, wenn sie belegt ist: die Website des Versanddienstes, Vinted, dessen E-Mail oder dein Tippen „Abgeholt“. Sie zählt am gelesenen Abholtag (Pariser Zeit). Ein Beleg ohne Datum zählt an keinem Tag: er wird extra genannt.",
+};

@@ -1,0 +1,13 @@
+/* (29 déc. 2026, lot notif-retraits) Achats → Retirés : « Retraits par jour » (src/natif/ecrans/RetraitsJours.jsx).
+   Les dessins de v4 (cases, barres d'encre, liste de chiffres) ; ici seulement : trois cases sur une ligne, trente barres. Aucune couleur neuve. */
+:root:root body .n-rj { margin: 4px 0 26px !important; }
+:root:root body .n-rj .n-v4-duo[data-rj-cases="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+:root:root body .n-rj .n-v4-duo { margin: 0 0 8px !important; }
+:root:root body .n-rj .n-rj-barres { grid-template-columns: repeat(30, minmax(0, 1fr)) !important; gap: 2px !important; height: 104px !important; margin: 30px 0 10px !important; }
+:root:root body .n-rj .n-rj-barres i { border-radius: 3px !important; }
+:root:root body .n-rj .n-rj-barres span { overflow: visible !important; font: 400 11px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-rj .n-rj-note, :root:root body .n-rj .n-rj-vide { margin: 8px 0 6px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-rj .n-rj-pourquoi { margin-top: 6px !important; }
+@media (min-width: 900px) {
+  :root:root body .n-rj .n-rj-barres { gap: 4px !important; height: 120px !important; }
+}
