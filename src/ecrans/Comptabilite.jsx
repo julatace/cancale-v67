@@ -286,7 +286,7 @@ import { poserRetraitsVitrine, vueAchatsVitrine, useVitrineMontee, lireRetraitsV
 import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur #2176) Ma journée : base injoignable ⇒ « — », jamais « lecture… »
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
-import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
+import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer, avantDelier, opPrixParNumDelier } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
 import { versionMemoire, suivreStockage, stockageInchange } from '../versionDonnees.js';
 import { trj } from '../i18n/react.js';
@@ -20004,13 +20004,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (26 déc., lot ro-relier) Le même article porte parfois son lien à deux endroits (l'annonce d'avant et sa republication, la vente
   // annulée et la nouvelle) : délier l'un délie les autres, dans le MÊME geste — sinon le lien revenait par l'ancienne.
   const opsMemeArticle = (k, id) => autresPorteurs(registreLiens, { k, id }, { fiches: load('vinted_annonce_numeros', {}) || {}, ventesOv: load('vinted_sale_overrides', {}) || {} })
-    .map((x) => ({ x, p: patchDelier(x.e) })).filter((y) => y.p).map(({ x, p }) => ({ k: x.k, type: 'champs', id: x.id, apres: p, avant: { buyPrice: x.e.buyPrice, buyFromId: x.e.buyFromId, buyFrom: x.e.buyFrom } }));
+    .map((x) => ({ x, p: patchDelier(x.e) })).filter((y) => y.p).map(({ x, p }) => ({ k: x.k, type: 'champs', id: x.id, apres: p, avant: avantDelier(x.e) }));
   // Ce que ce lien fera du bénéfice : la règle de la ligne de vente (`beneficeLigneVente`), jamais une autre ; pas lisible ⇒ rien.
   const gainRelier = (prix, entree, achat, affiche) => { if (achat == null || prix == null) return null; const b = beneficeLigneVente(typeof prix === 'object' ? prix.amount : prix, { ...(entree || {}), buyPrice: String(achat) }); return b && b.benefice != null ? { texte: texteBenefice(b), ton: b.benefice > 0 ? 'plus' : b.benefice < 0 ? 'moins' : '', affiche } : null; };
   const delierPickerGeste = () => {
     const cible = pickerFor; const e = entreePicker(cible); const patch = patchDelier(e); if (!cible || !e || !patch) return;
     const k = cible._saleTx ? 'vinted_sale_overrides' : 'vinted_annonce_numeros'; const id = cible._saleTx ? String(cible._saleTx) : String(cible.id);
-    gesteVrm(tr('rsf.delie'), [{ k, type: 'champs', id, apres: patch, avant: { buyPrice: e.buyPrice, buyFromId: e.buyFromId, buyFrom: e.buyFrom } }, ...opsMemeArticle(k, id)],
+    const opN = k === 'vinted_annonce_numeros' ? opPrixParNumDelier(e, load('vinted_buyprice_by_num', {}) || {}, cleNum) : null;   // (29 déc.) le prix du N° posé par ce lien
+    gesteVrm(tr('rsf.delie'), [{ k, type: 'champs', id, apres: patch, avant: avantDelier(e) }, ...(opN ? [opN] : []), ...opsMemeArticle(k, id)],
       { vinted_annonce_numeros: setNumeros, vinted_sale_overrides: setSaleOv });
   };
   // (1er déc., lot relier-filtres — Julien : « quand un article est déjà relié, le bouton Relier doit être VERT ») Le toucher sur
@@ -20030,7 +20031,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const ok = await askConfirm({ title: tr('fd.delier.titre'), desc: tr(l.num ? 'fd.delier.phrase' : 'fd.delier.phrase.art', { titre: titre.slice(0, 60), n: l.num || '—' }), ok: tr('fd.delier.ok'), cancel: VERBES.annuler });
     if (ok !== true) return;
     const patch = patchDelier(l.e); if (!patch) return;
-    const ops = [{ k: l.k, type: 'champs', id: String(l.id), apres: patch, avant: { buyPrice: l.e.buyPrice, buyFromId: l.e.buyFromId, buyFrom: l.e.buyFrom } }];
+    const ops = [{ k: l.k, type: 'champs', id: String(l.id), apres: patch, avant: avantDelier(l.e) }];
+    { const opN = l.k === 'vinted_annonce_numeros' ? opPrixParNumDelier(l.e, load('vinted_buyprice_by_num', {}) || {}, cleNum) : null; if (opN) ops.push(opN); }   // (29 déc.) le prix du N° posé par ce lien
     ops.push(...opsMemeArticle(l.k, String(l.id)));
     const refus = load('vrm_liaison_refus', {}) || {};
     for (const key of (l.keys || [])) { const id = cleRefusLiaison(key, String(l.e.buyFromId)); if (!refus[id]) ops.push({ k: 'vrm_liaison_refus', type: 'cle', id, apres: new Date().toISOString(), avant: undefined }); }
@@ -20319,7 +20321,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const d = el && el.d; if (!d) return;
     const k = d.ou === 'vente' ? 'vinted_sale_overrides' : 'vinted_annonce_numeros'; const e = (d.ou === 'vente' ? saleOv[d.cle] : numeros[d.cle]) || null;
     const patch = patchDelier(e); if (!e || !patch) return;
-    gesteVrm(tr('rsf.delie'), [{ k, type: 'champs', id: String(d.cle), apres: patch, avant: { buyPrice: e.buyPrice, buyFromId: e.buyFromId, buyFrom: e.buyFrom } }, ...opsMemeArticle(k, String(d.cle))],
+    const opN = k === 'vinted_annonce_numeros' ? opPrixParNumDelier(e, load('vinted_buyprice_by_num', {}) || {}, cleNum) : null;   // (29 déc.) le prix du N° posé par ce lien
+    gesteVrm(tr('rsf.delie'), [{ k, type: 'champs', id: String(d.cle), apres: patch, avant: avantDelier(e) }, ...(opN ? [opN] : []), ...opsMemeArticle(k, String(d.cle))],
       { vinted_annonce_numeros: setNumeros, vinted_sale_overrides: setSaleOv });
   };
   // ── (21 nov., lot fiche-sites — choix 7 de Julien) « RELIER EN SÉRIE » DEPUIS ACHATS : achat après achat ─────────────────────

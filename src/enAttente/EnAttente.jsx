@@ -28,7 +28,7 @@ import { BlocAvantPublier, reglagesOffres } from '../publier/AvantPublier.jsx';
 import { demandeRelierFiche } from '../relierAttente.js';   // (2 déc., lot relier-attente) « Relier à un achat » ⇒ Relier, CET article, « Pas encore en ligne »
 import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
 import PhotosAvantPublier from '../qualite/PhotosAvantPublier.jsx';   // (23 déc., ext-qualite) photos sombres, floues ou petites
-import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
+import { patchDelier, opPrixParNumDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
 import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { bleamDe } from '../reglagesAutoLigne.js';
@@ -1662,10 +1662,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   // le lien aussi (`patchDelier`), et le prix de SON N° quand c'est exactement celui du lien — un prix tapé par lui reste.
   const onDelier = () => {
     const p = patchDelier(f); if (!p) return false;
-    const pose = Number(f.buyFrom && f.buyFrom.price);
+    // (29 déc., revue achats) le prix du N° posé par ce lien (l'article seul, ou le reçu de CET achat) : la règle de src/relierAutreAchat.js.
+    const couts = M.load('vinted_buyprice_by_num', {}) || {}; const opN = opPrixParNumDelier({ ...f, numero: f.numero != null ? f.numero : k }, couts, etat.cle);
     modifier(p);
-    const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
-    if (k0 && Number.isFinite(pose) && Math.abs(Number(String(couts[k0]).replace(',', '.')) - pose) < 0.005) { const n = { ...couts }; delete n[k0]; M.save('vinted_buyprice_by_num', n); M.emettreClesRelues(['vinted_buyprice_by_num']); }
+    if (opN) { const n = { ...couts }; delete n[opN.id]; M.save('vinted_buyprice_by_num', n); M.emettreClesRelues(['vinted_buyprice_by_num']); }
     dire(tr('fd.delier.fait', { n: String(f.numero) })); return true;
   };
   // La file « Autres sites » : l'état de chaque tâche, lu (pas su ⇒ rien dit).
