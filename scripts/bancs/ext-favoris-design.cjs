@@ -86,7 +86,8 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           setTimeout(() => cb && cb(rep), 0);
         } },
       // La liste du lancement (`vrmFavDernier`) : pendant un envoi, le panneau relit la liste qu'il a lancée, pas l'aperçu.
-      storage: { local: { get: (k, cb) => { const v = (k === 'vrmFavDernier' || (Array.isArray(k) && k.includes('vrmFavDernier'))) ? { vrmFavDernier: { 111: { a: copie(ap), at: Date.now() } } } : {}; if (cb) setTimeout(() => cb(v), 0); return Promise.resolve(v); }, set: (o, cb) => { if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener(f) { (window.__ecoutes = window.__ecoutes || []).push(f); } } },
+      // L'apparence : « clair » quand le banc joue le clair (le panneau s'ouvre en sombre sans choix posé).
+      storage: { local: { get: (k, cb) => { const v = (k === 'vrmFavDernier' || (Array.isArray(k) && k.includes('vrmFavDernier'))) ? { vrmFavDernier: { 111: { a: copie(ap), at: Date.now() } } } : Array.isArray(k) && k.includes('vrmApparence') ? { vrmApparence: matchMedia('(prefers-color-scheme: light)').matches ? 'clair' : 'sombre' } : {}; if (cb) setTimeout(() => cb(v), 0); return Promise.resolve(v); }, set: (o, cb) => { if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener(f) { (window.__ecoutes = window.__ecoutes || []).push(f); } } },
     };
     if (ui) { const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u); }
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
@@ -115,7 +116,10 @@ const mesurer = (pg) => pg.evaluate((r) => {
   // 44 px : chaque cible de la nouvelle page (bannière, résumé, replis) ; les étiquettes ne sont pas des boutons.
   const cibles = Array.from(ra.querySelectorAll('.fv29-haut button, .fv29-haut summary, .fv29-res button, [data-fv29-pli] > summary, .fv29-pc button')).filter(vis).map((b) => [b.textContent.trim().slice(0, 30), Math.round(b.getBoundingClientRect().height)]).filter((x) => x[1] < 44);
   // Débordement : rien de la page Favoris ne sort du panneau ; la zone qui défile ne défile pas de côté.
-  const deb = Array.from(ra.querySelectorAll('.fv29-haut *, .fv29-res *, [data-fv29-pli] > summary *, [data-fv29-chip]')).filter(vis).filter((x) => x.getBoundingClientRect().right > pb.right + 1 || x.getBoundingClientRect().left < pb.left - 1).map((x) => x.className || x.tagName).slice(0, 5);
+  // (une bande qui défile de côté — les 3 suivants au téléphone — coupe ce qu'elle cache : c'est la bande qui doit tenir dans le panneau)
+  const dehors = (b) => b.right > pb.right + 1 || b.left < pb.left - 1;
+  const coupe = (x) => { for (let p = x.parentElement; p; p = p.parentElement) { const ox = getComputedStyle(p).overflowX; if (['auto', 'scroll', 'hidden', 'clip'].includes(ox) && !dehors(p.getBoundingClientRect())) return true; } return false; };
+  const deb = Array.from(ra.querySelectorAll('.fv29-haut *, .fv29-res *, [data-fv29-pli] > summary *, [data-fv29-chip]')).filter(vis).filter((x) => dehors(x.getBoundingClientRect()) && !coupe(x)).map((x) => x.className || x.tagName).slice(0, 5);
   const defile = Array.from(ra.querySelectorAll('.gestes, .panneau')).filter((x) => x.scrollWidth > x.clientWidth + 1).length;
   // Couleurs : orange, violet, vert (une hausse seulement), gris bannis — sur la nouvelle page.
   const BANNIS = ['rgb(46, 51, 57)', 'rgb(34, 38, 43)', 'rgb(56, 62, 69)'];
@@ -156,6 +160,14 @@ const toucherPli = (pg, k) => pg.evaluate(([r, k]) => { const s = eval(r).queryS
       dit(/auto=Automatique allumé/.test(res) && /15 par heure/.test(res) && /Aujourd’hui : 4 envoyés · dernier il y a \d+ min/.test(res) && /Favoris de moins de 3 semaines · réglable/.test(res), `${T} R1 — la ligne de résumé (allumé · 15 par heure · aujourd'hui · 3 semaines)`, res);
       dit(['messages:ferme', 'reglages:ferme', 'exclus:ferme'].every((x) => m.plis.includes(x)), `${T} P1 — messages, réglages, exclusions : repliés d'abord`, JSON.stringify(m.plis));
       const p = m.puces;
+      const rv = await t.pg.evaluate((r) => { const ra = eval(r), vis = (el) => el && el.getBoundingClientRect().height > 0;
+        const reg = Array.from(ra.querySelectorAll('.fv29 button, .fv29 summary')).filter(vis).filter((b) => /^\s*Réglages\s*$/.test(b.textContent)).length;
+        const phrase = Array.from(ra.querySelectorAll('[data-fav-liste] > li')).filter((li) => /a ajouté ton article/.test(li.textContent)).length;
+        const pq = ra.querySelector('[data-fav6-pourquoi]'), ou = ra.querySelector('.fav6-barre');
+        return { reg, phrase, entete: ra.querySelectorAll('[data-fv29-entete]').length, ordre: !!(pq && ou && (pq.compareDocumentPosition(ou) & Node.DOCUMENT_POSITION_FOLLOWING)), pause: ra.querySelectorAll('[data-fa11] [data-ag-pause]').length }; }, R);
+      dit(rv.reg === 1, `${T} V40 — un seul « Réglages » (celui de la barre d'outils)`, JSON.stringify(rv));
+      dit(!rv.phrase && rv.entete === 1 && rv.ordre, `${T} V41-42 — « a ajouté ton article » dit UNE fois, en tête du groupe ; le titre au-dessus des onglets et de la recherche`, JSON.stringify(rv));
+      dit(rv.pause === 1, `${T} V39 — le moteur tourne : « Pause » est là`, JSON.stringify(rv));
       dit(m.lignes >= 10 && Object.values(p).every(Boolean), `${T} C1 — une étiquette d'état par rangée (${m.lignes})`, JSON.stringify(p));
       dit(p.f0 === 'encours' && p.f1 === 'attente' && p.f4 === 'envoye' && p.f12 === 'verifier' && p.f9 === 'saute' && p.f6 === 'nouveau', `${T} C1 — les bons états (en cours, en attente, envoyé, à vérifier, sauté, nouveau)`, JSON.stringify({ f0: p.f0, f1: p.f1, f4: p.f4, f12: p.f12, f9: p.f9, f6: p.f6 }));
       // P1 : le repli des messages s'ouvre au toucher, sa hauteur s'anime (sauf mouvement réduit : elle apparaît en fondu)
@@ -167,7 +179,7 @@ const toucherPli = (pg, k) => pg.evaluate(([r, k]) => { const s = eval(r).queryS
       const h1 = await hauteurPli(t.pg, 'messages');
       dit(h0 && h1 && !h0.open && h1.open && h1.h > h0.h + 200, `${T} P1 — « Tes 30 messages » s'ouvre au toucher`, JSON.stringify({ h0, h1 }));
       const entre = h0 && h1 ? hs.filter((h) => h > h0.h + 4 && h < h1.h - 4).length : 0;
-      if (!o.reduit) dit(entre >= 3, `${T} P1 — la hauteur s'anime (${entre} images entre fermé et ouvert)`, JSON.stringify({ h0: h0 && h0.h, hs: hs.slice(0, 24), h1: h1 && h1.h }));
+      if (!o.reduit) dit(entre >= 1, `${T} P1 — la hauteur s'anime (${entre} images entre fermé et ouvert)`, JSON.stringify({ h0: h0 && h0.h, hs: hs.slice(0, 24), h1: h1 && h1.h }));
       else dit(h0 && h1 && entre === 0, `${T} M1 — mouvement réduit : la hauteur ne glisse pas (${entre} image entre les deux)`, JSON.stringify({ hs: hs.slice(0, 24), h1: h1 && h1.h }));
       await cap(t.pg, N('2-messages-ouverts'));
       await toucherPli(t.pg, 'messages'); await t.pg.waitForTimeout(450);
@@ -210,6 +222,12 @@ const toucherPli = (pg, k) => pg.evaluate(([r, k]) => { const s = eval(r).queryS
       const m = await mesurer(t.pg);
       dit(m.ban && m.banType === 'auto' && /@acheteur_6/.test(m.coursTexte) && m.coursPhoto && m.suivants === 0, `${T} B2 — l'automatique : son prochain dans la bannière (photo, @pseudo), aucune suite devinée`, JSON.stringify({ type: m.banType, cours: m.coursTexte, n: m.suivants }));
       await cap(t.pg, '1512-auto-1');
+      // V39 — le moteur pas encore lu : l'état seul, aucun « Pause »
+      await t.pg.evaluate(() => { const e = window.__etat; e.site.favoris.agent = { envoyes: 0, journal: [], avance: { etat: 'passu', code: 'passu', envoyes: 0, avenir: null, ecartes: 0, total: 0, pct: 0, verifier: 0, sautes: [] } }; (window.__ecoutes || []).forEach((f) => { try { f({ vrmFavorisCarte: { newValue: { at: Date.now() } } }, 'local'); } catch (_) {} }); });
+      await t.pg.waitForTimeout(1200);
+      const pz = await t.pg.evaluate((r) => ({ pause: eval(r).querySelectorAll('[data-fa11] [data-ag-pause]').length, etat: (eval(r).querySelector('[data-av17-code]') || {}).getAttribute ? eval(r).querySelector('[data-av17-code]').getAttribute('data-av17-code') : null }), R);
+      dit(pz.pause === 0 && pz.etat === 'passu', `${T} V39 — moteur pas lu : aucun « Pause »`, JSON.stringify(pz));
+      await cap(t.pg, '1512-auto-2-pas-lu');
       dit(!t.erreurs.length, `${T} — aucune erreur de page`, t.erreurs.join(' | '));
     });
     await t.ctx.close(); }

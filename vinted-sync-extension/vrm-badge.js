@@ -3367,7 +3367,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .fv29 { --fv-t: var(--vrm-vif, #5EC8CF); --fv-f: color-mix(in srgb, var(--n-encre) 11%, transparent); --fv-s: color-mix(in srgb, var(--n-encre) 4%, transparent); interpolate-size: allow-keywords; }
   :host([data-theme="clair"]) .fv29 { --fv-t: #0B7A80; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .fv29 { --fv-t: #0B7A80; } }
   .fv29-haut { position: sticky; top: 0; z-index: 6; display: grid; gap: 8px; margin: 0 0 12px; padding: 8px 0 0; background: linear-gradient(var(--n-fond, var(--n-carte, #fff)) 70%, transparent); }
-  .fv29-ban { position: relative; display: grid; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--fv-t) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fv-t) 7%, var(--n-carte, #fff)); box-shadow: 0 6px 22px -14px color-mix(in srgb, var(--fv-t) 70%, transparent); overflow: hidden; animation: fv29-entre 320ms cubic-bezier(.23, 1, .32, 1) both; }
+  .fv29-ban { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; container-type: inline-size; padding: 10px 12px;  border: 1px solid color-mix(in srgb, var(--fv-t) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fv-t) 7%, var(--n-carte, #fff)); box-shadow: 0 6px 22px -14px color-mix(in srgb, var(--fv-t) 70%, transparent); overflow: hidden; animation: fv29-entre 320ms cubic-bezier(.23, 1, .32, 1) both; }
   .fv29-ban[data-fv29-sortie] { animation: fv29-sort 240ms cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
   @keyframes fv29-entre { from { opacity: 0; transform: translateY(-14px) scale(.98); } to { opacity: 1; transform: none; } }
   @keyframes fv29-sort { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-14px) scale(.98); } }
@@ -3379,7 +3379,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .fv29-nb { color: var(--n-encre-2); background: var(--fv-s); }
   .fv29-c { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; min-width: 0; }
   .fv29-c .vig { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--fv-s); display: block; }
-  .fv29-cg { grid-template-columns: 56px minmax(0, 1fr); } .fv29-cg .vig { width: 56px; height: 56px; border-radius: 12px; }
   .fv29-ct { display: grid; min-width: 0; } .fv29-ct > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fv29-ct b { font: 600 14.5px/20px var(--n-police, system-ui); color: var(--n-encre); } .fv29-ct small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
   .fv29-ct em { font: 600 13px/18px var(--n-police, system-ui); font-style: normal; font-variant-numeric: tabular-nums; color: var(--fv-t); }
@@ -3391,14 +3390,32 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   @keyframes fv29-va { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
   @keyframes fv29-lueur { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
   .fv29-s { display: grid; gap: 6px; min-width: 0; } .fv29-s > small { font: 600 12px/16px var(--n-police, system-ui); color: var(--n-encre-2); }
-  .fv29-sl { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
   .fv29-sl > .fv29-c { padding: 6px 10px 6px 6px; border: 1px solid var(--fv-f); border-radius: 12px; background: var(--n-carte, #fff); animation: fv29-entre 320ms cubic-bezier(.23, 1, .32, 1) both; }
   .fv29-sl > .fv29-c:nth-child(2) { animation-delay: 40ms; } .fv29-sl > .fv29-c:nth-child(3) { animation-delay: 80ms; }
-  .fv29-envoi .fav[data-fav="encours"] { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; } .fv29-envoi .fav[data-fav="encours"] :is(.p-t, .vu-barre, .barre, .segs, [role="progressbar"]) { display: none; }
-  .fv29-envoi .fav[data-fav="encours"] .vu-arret { min-height: 44px; } .fv29-envoi .pr6 { margin: 0; }
-  .fv29-ile > * { margin: 0 !important; border: 1px solid var(--fv-f); border-radius: 12px !important; background: var(--n-carte, #fff); }
+  .fv29-ile > * { margin: 0 !important; border-radius: 12px !important; }
   .fv29-ile .champ6.ot6 { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; } .fv29-ile .q7-acc { min-height: 44px; }
   .fv29-ban[data-fv29-ban="ile"] { padding: 6px; gap: 6px; border-color: var(--fv-f); background: transparent; box-shadow: none; }
+  .fv29-ban > * { grid-column: 1 / -1; } .fv29-ban > .fv29-bt { grid-column: 1; grid-row: 1; }
+  .fv29-envoi, .fv29-envoi > .fav[data-fav="encours"] { display: contents; }
+  .fv29-ban .fav[data-fav="encours"] > .vu-arret { grid-column: 2; grid-row: 1; width: auto !important; flex: none !important; min-height: 44px; height: 44px !important; margin: -4px 0 !important; padding: 0 14px !important; font-size: 14px !important; line-height: 20px !important; white-space: nowrap; }
+  .fv29-bt > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fv29-ban .fav[data-fav="encours"] > :is(.p-t, .vu-barre, .barre, .segs, [role="progressbar"]) { display: none; }
+  .fv29-ban .fav[data-fav="encours"] > .p-l2 { display: none; } .fv29-ban .fav[data-fav="encours"] > .p-l2:has([data-fav-comptes]) { display: block; font-size: 12.5px; color: var(--n-encre-2); } .fv29-ban .p-l2 > .p-dans:not([data-fav-comptes]) { display: none; }
+  .fv29-ban .fav[data-fav="encours"] > .p-pour { margin: 0; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fv29-ban .fv29-envoi .pr6 { display: none !important; }
+  .fv29-m { display: grid; gap: 8px; min-width: 0; }
+  @container (min-width: 640px) { .fv29-m { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); align-items: center; gap: 14px; } .fv29-s { padding-left: 14px; border-left: 1px solid var(--fv-f); } }
+  .fv29-sl { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 2px; }
+  .fv29-sl > .fv29-c { flex: 0 0 auto; width: 176px; scroll-snap-align: start; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; padding: 5px 10px 5px 5px; }
+  .fv29-sl .vig { width: 36px; height: 36px; border-radius: 8px; } .fv29-sl .fv29-ct b { font-size: 13px; line-height: 17px; } .fv29-sl .fv29-ct small { display: none; } .fv29-sl .fv29-ct em { font-size: 12.5px; }
+  .fv29-cg { grid-template-columns: 48px minmax(0, 1fr); } .fv29-cg .vig { width: 48px; height: 48px; border-radius: 11px; }
+  .fv29-ile > * { border: 0 !important; background: transparent !important; } .fv29-ile .champ6.ot6 { padding: 0 0 0 2px; font-size: 13px; color: var(--n-encre-2); }
+  .fv29-ban:not([data-fv29-ban="ile"]) > .fv29-ile { margin-top: -2px; padding-top: 6px; border-top: 1px solid var(--fv-f); }
+  .fa11 > header > .fv29-ht { flex: 1; display: flex; align-items: center; gap: 12px; } .fa11 > header > .fv29-ht > span { display: grid; gap: 2px; min-width: 0; }
+  .fv29-gh { margin: 4px 16px 8px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .fv29 .fa11-b:empty { display: none; }
+  .vx6:not([data-tel10]) .fav6-table .ph6 { display: flex !important; align-items: center; gap: 0 8px; } .fav6-table .ph6 > b { flex: none; } .fav6-table .ph6 > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav6-table .ph6 > .fv29-p { flex: none; margin: 0; }
   .fv29-res { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 16px 12px; padding: 0; }
   .fv29-r { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 100%; padding: 0 10px; border: 1px solid var(--fv-f); border-radius: 999px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); box-sizing: border-box; }
   .fv29-r > i { display: grid; place-items: center; font-style: normal; color: var(--fv-t); } .fv29-r > span { min-width: 0; overflow-wrap: anywhere; } .fv29-r b { color: var(--n-encre); font-weight: 600; }
@@ -5225,7 +5242,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     }
     // (23 déc., train ext 17) « Exclure » (5.781, `exclumembre`) se pose à côté de l'ACHETEUR qu'il vise, pas dans la colonne
     // d'action de la rangée : UNE action par rangée (panneau simple, 12 déc.).
-    if (c === 'acheteur') return '<span class="ps6">' + esc(x.pseudo || TU('fl_acheteur')) + '</span>' + puce29(et) + exclureBouton6('favori', x.id, x.pseudo || TU('fl_acheteur'));
+    if (c === 'acheteur') return '<span class="ps6">' + esc(x.pseudo || TU('fl_acheteur')) + '</span>' + exclureBouton6('favori', x.id, x.pseudo || TU('fl_acheteur'));
     if (c === 'date') return x.date ? `<span title="${esc(dateCourte5(Date.parse(x.date)))}">${esc(dateCourte5(Date.parse(x.date)).replace(/^(\d\d\/\d\d)\/\d{4}/, '$1 ·'))}</span>` : '<span class="gris6">—</span>';
     // 5.453.2 (Julien, 26 nov. : file bloquée sur « Vérifie les envois incertains », sans geste) : un envoi À VÉRIFIER se tranche
     //    sur SA ligne — il regarde la conversation sur Vinted, puis « C'est parti » ou « Pas parti ». Jamais renvoyé seul.
@@ -5784,7 +5801,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const tete = cours ? `<div class="fv29-bt"><span class="fv29-coeur" aria-hidden="true">${IC29.coeur}</span><b>${esc(TU(quand ? 'fv29_prochain' : 'fv29_en_cours'))}</b>${quand ? `<span class="fv29-dans" data-fav-dans="${quand}">${esc(dansFav(quand))}</span>` : ''}${src === 'file' && total ? `<span class="fv29-nb">${esc(TU('f_sur', { n: faits, total }))}</span>` : ''}</div>` : '';
     const barre = cours ? `<div class="fv29-pr" data-fv29-pr="${src}"${src === 'file' ? ` role="progressbar" aria-valuemin="0" aria-valuemax="${total || 1}" aria-valuenow="${faits}"` : ''}><i${src === 'file' ? ` style="width:${total ? Math.round(100 * faits / total) : 0}%"` : ''}></i></div>` : '';
     const suite = suivants.length ? `<div class="fv29-s"><small>${esc(TU('fv29_ensuite'))}</small><div class="fv29-sl">${suivants.map((x) => carte29(x, false)).join('')}</div></div>` : '';
-    return `<section class="fv29-ban" data-fv29-ban="${cours ? src : 'ile'}" aria-live="polite">${cours ? `${tete}${carte29(cours, true)}${barre}${suite}` : ''}${envoi ? `<div class="fv29-envoi">${envoi}</div>` : ''}${ile ? `<div class="fv29-ile" data-fv29-ile>${ile}</div>` : ''}</section>`;
+    return `<section class="fv29-ban" data-fv29-ban="${cours ? src : 'ile'}" aria-live="polite">${cours ? `${tete}<div class="fv29-m">${carte29(cours, true)}${suite}</div>${barre}` : ''}${envoi ? `<div class="fv29-envoi">${envoi}</div>` : ''}${ile ? `<div class="fv29-ile" data-fv29-ile>${ile}</div>` : ''}</section>`;
   }
   // Les replis (messages, réglages, exclusions) : la hauteur s'anime, SON choix d'ouvrir est gardé le temps de la page.
   const pli29Html = (k, ic, titre, resume, corps) => `<details class="fv29-pli" data-fv29-pli="${k}"${pli29[k] ? ' open' : ''}><summary><i class="fv29-pi" aria-hidden="true">${ic}</i><span><b>${esc(titre)}</b>${resume ? `<small>${esc(resume)}</small>` : ''}</span><i class="fv29-ch" aria-hidden="true"></i></summary><div class="fv29-pc">${corps}</div></details>`;
@@ -5809,7 +5826,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
     const stats = on ? avance17Html(ag, l) : '';
     const ex = iaEx9 && iaEx9.vol ? `<p class="ia9-ex" role="status">${esc(TU('ia9_ecrit'))}</p>` : iaEx9 && iaEx9.ok ? `<p class="ia9-ex" data-ia9-exemple><small>${esc(TU('ia9_pour', { a: iaEx9.article }))}</small>${esc(iaEx9.texte)}</p>` : iaEx9 ? `<p class="ia9-ex" role="alert" data-ia9-ko>${esc(TU(iaEx9.code === 'horsoffre' ? 'ac9_kops_offre' : 'ia9_ko'))}</p>` : '';
-    const gestes = `<div class="fa11-b">${on && !ag.pause && !(ag.avance && ag.avance.code === 'tout') ? `<button type="button" class="vu-btn" data-ag-pause>${esc(TU('afv_pause'))}</button>` : ''}${x && enPro9() && (!listes || !listes.automatisations || !listes.automatisations.favoris || !listes.automatisations.favoris.auto || listes.automatisations.favoris.auto.ia !== false) ? `<button type="button" class="vu-btn" data-ia9-voir="${esc(x.id)}"${iaEx9 && iaEx9.vol ? ' disabled' : ''}>${esc(TU('ia9_voir'))}</button>` : ''}<button type="button" class="vu-btn" data-fav-ecrire data-onglet-b="automatisations">${esc(TU('fa11_regler'))}</button></div>`;
+    const marche29 = !!(ag.avance && ag.avance.etat === 'marche');   // <fv29> (revue 39) : « Pause » seulement quand le moteur tourne
+    const gestes = `<div class="fa11-b">${on && marche29 && !ag.pause && !(ag.avance && ag.avance.code === 'tout') ? `<button type="button" class="vu-btn" data-ag-pause>${esc(TU('afv_pause'))}</button>` : ''}${x && enPro9() && (!listes || !listes.automatisations || !listes.automatisations.favoris || !listes.automatisations.favoris.auto || listes.automatisations.favoris.auto.ia !== false) ? `<button type="button" class="vu-btn" data-ia9-voir="${esc(x.id)}"${iaEx9 && iaEx9.vol ? ' disabled' : ''}>${esc(TU('ia9_voir'))}</button>` : ''}</div>`;   // (revue 40) un seul « Réglages », celui de la barre d'outils
     const fa0 = (listes && listes.automatisations && listes.automatisations.favoris && listes.automatisations.favoris.auto) || {}, avecIa0 = enPro9() && fa0.ia !== false;
     // (29 déc., Julien : « les réglages, qu'est-ce qu'ils font dans les favoris ? ») La page Favoris montre SES messages et leur histoire ; tout ce qui
     //    se RÈGLE (qui écrit, par heure, la pause, le style, l'offre, son message) vit dans Automatisations › Favoris (`reglagesFav11Html`).
@@ -5917,7 +5935,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
           //    d'office et grisée (jamais touchable, jamais comptée dans la sélection : elle ne porte pas `data-fav-coche`).
           : CONTACTE6.has(et.k) ? `<label class="case5 fait6" title="${esc(et.t)}"><input type="checkbox" data-fav-fait6="${esc(x.id)}" data-etat="${esc(et.k)}" checked disabled tabindex="-1" aria-label="${esc(et.t + ' · ' + qui)}"></label>`
           : '<span class="case5" aria-hidden="true"></span>')
-        + `<span class="art6">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}<span class="ti6">${esc(x.titre || TU('fl_article'))}</span><span class="ph6" data-fav6-phrase>${phraseF6(qui, x.titre || TU('fl_article'))}</span></span></span>`
+        + `<span class="art6">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}<span class="ti6">${esc(x.titre || TU('fl_article'))}</span><span class="ph6" data-fav6-phrase><b>${esc(qui)}</b>${puce29(et)}<span>${esc(x.titre || TU('fl_article'))}</span></span></span></span>`
         + `<span class="cels6">${COLS_F6.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('f6_c_' + c))}</i>${celluleF6(x, c, a, st, et)}</span>`).join('')}</span><span class="act6">${actionF6(x, et)}${plusF6(x, qui)}</span></div>${exclureChoixHtml6('favori', x.id, qui)}${exclu6EtatHtml('favori', x.id)}</li>`;
     };
     const table = vus.length ? `<div class="table6 fav6-table" data-favoris6="${vus.length}" data-tri="${favTri.col}:${favTri.sens}">${enTete}<ul class="rangs" data-fav-liste="${vus.length}" data-fav-montres="${montres.length}">${montres.map(ligne).join('')}${suite > 0 ? `<li class="fl-suite"><button class="vu-lien" data-fav-suite="${suite}">${esc(TU('fl_voir', { n: suite }))}</button></li>` : ''}</ul></div>`
@@ -5927,7 +5945,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 5.410.8 : une file restée chez VRM (active ou en pause, son reste d'hier) que ce navigateur ne mène pas : DITE, avec
     //    « Reprendre » et « Annuler » — plus un nouvel envoi qui se fait refuser « déjà préparés ».
     const ancienne = !actif && fi && restes > 0 ?   /* 29 déc. : jamais « 0 en attente » */ `<div class="fav6-file" data-fav6-file="${fi.active ? 'active' : 'pause'}" data-fav6-attente="${restes}" role="status"><span><b>${esc(TU(fi.active ? 'f6_file_active' : 'f6_file_pause', { n: restes }))}</b>${!fi.active && (fi.raison || fi.raisonCode) ? `<small data-fav6-file-raison>${esc(U.raisonFileFav(fi))}</small>` : ''}<small>${esc(TU('f6_file_note'))}</small></span>${restes ? `<button type="button" class="vu-btn vu-sec" data-fav6-continuer${favOccupe ? ' disabled' : ''}>${esc(TU('a_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-fav6-annuler${favOccupe ? ' disabled' : ''}>${esc(TU('f6_annuler_file'))}</button></div>` : '';
-    return `<div class="fav6 fv29" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${haut29(e, tous, st, a, envoi ? envoi + progres6(st) : '')}${tete11(tous)}${exclus29Html()}${etatAgentFavHtml8()}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
+    return `<div class="fav6 fv29" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${haut29(e, tous, st, a, envoi ? envoi + progres6(st) : '')}${tete11(tous)}${exclus29Html()}${etatAgentFavHtml8()}${ancienne}${actif ? '' : lotsHtml()}${pourquoi}${outils}${notes}${ligneN}${vus.length ? `<p class="fv29-gh" data-fv29-entete>${esc(TU('fv29_entete'))}</p>` : ''}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
   }
   // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser, améliore ça ») ══════════
   //    L'ÉDITEUR DES MESSAGES AUX FAVORIS, compte de l'onglet : versions « 1 article » et « lot » (une au hasard à chaque
