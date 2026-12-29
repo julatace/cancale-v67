@@ -323,7 +323,7 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
   const morte = () => {
     if (ferme || refuse) return;
     const w = ws; ws = null; nettoyer();
-    try { if (w) { w.onclose = null; w.onmessage = null; w.close(); } } catch (_) {}
+    try { if (w) { w.onclose = null; w.onmessage = null; w.onerror = null; w.onopen = null; w.close(); } } catch (_) {}
     poser('ferme');
     if (reprise) { annuler(reprise); reprise = null; }
     ouvrir();
@@ -332,9 +332,14 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
     if (ferme) return;
     const j = typeof jeton === 'function' ? jeton() : jeton;
     if (!j) { relancer(); return; }
-    try { ws = new WS(`${String(url).replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cleApi)}&vsn=1.0.0`); } catch (_) { ws = null; relancer(); return; }
+    // (29 déc., revue coque) Chaque gestionnaire tient SA prise (`s`) : l'erreur d'une ancienne prise fermée pendant sa
+    // connexion ne ferme jamais la nouvelle, et ce qu'une prise remplacée dit encore est ignoré.
+    let s;
+    try { s = new WS(`${String(url).replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cleApi)}&vsn=1.0.0`); } catch (_) { ws = null; relancer(); return; }
+    ws = s;
     poser('connexion');
-    ws.onopen = () => {
+    s.onopen = () => {
+      if (s !== ws) return;
       jonction = String(++ref);
       envoyer({ topic: sujet, event: 'phx_join', ref: jonction, join_ref: jonction,
         payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: true }, access_token: j } });
@@ -346,7 +351,8 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
         if (jt && jt !== j) envoyer({ topic: sujet, event: 'access_token', payload: { access_token: jt }, ref: String(++ref), join_ref: jonction });
       }, 25000);
     };
-    ws.onmessage = (ev) => {
+    s.onmessage = (ev) => {
+      if (s !== ws) return;
       let m = null; try { m = JSON.parse(ev && ev.data); } catch (_) { return; }
       if (m && m.topic === 'phoenix' && m.event === 'phx_reply') { if (attenteBattement && m.ref === attenteBattement) { attenteBattement = null; if (gardeBattement) { annuler(gardeBattement); gardeBattement = null; } } return; }
       if (!m || m.topic !== sujet) return;
@@ -356,11 +362,14 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
         // on ne réessaie plus pendant cette ouverture ; le sondage suffit.
         // (24 déc., capacité) …sauf « plein » (trop de connexions) : ce n'est pas un refus définitif, on réessaie plus tard
         // (attente croissante), et la veille sonde à 60 s ± 20 % en attendant.
-        else if (RE_PLEIN.test(JSON.stringify((m.payload && m.payload.response) || m.payload || ''))) { poser('plein'); try { ws.onclose = null; ws.close(); } catch (_) {} nettoyer(); ws = null; relancer(); }
-        else { refuse = true; poser('refuse'); try { ws.close(); } catch (_) {} }
+        else if (RE_PLEIN.test(JSON.stringify((m.payload && m.payload.response) || m.payload || ''))) { poser('plein'); try { s.onclose = null; s.close(); } catch (_) {} nettoyer(); ws = null; relancer(); }
+        // (29 déc., revue coque) Un jeton EXPIRÉ (l'appareil a dormi plus d'une heure, la session n'est pas encore
+        // rafraîchie) n'est pas un refus définitif : fermée, réessayée plus tard avec le jeton du moment.
+        else if (RE_JETON.test(JSON.stringify((m.payload && m.payload.response) || m.payload || ''))) { poser('ferme'); try { s.onclose = null; s.close(); } catch (_) {} nettoyer(); ws = null; relancer(); }
+        else { refuse = true; poser('refuse'); try { s.close(); } catch (_) {} }
         return;
       }
-      if (m.event === 'phx_error' || m.event === 'phx_close') { try { ws.close(); } catch (_) {} return; }
+      if (m.event === 'phx_error' || m.event === 'phx_close') { try { s.close(); } catch (_) {} return; }
       if (m.event !== 'broadcast') return;
       const p = m.payload || {};
       if (p.event && p.event !== 'ligne') return;
@@ -369,8 +378,8 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
       if (!r || r.id == null || String(r.owner || '') !== String(uid)) return;
       try { surLigne(r); } catch (_) {}
     };
-    ws.onclose = () => { nettoyer(); ws = null; if (!ferme && !refuse) { if (etat !== 'plein') poser('ferme'); relancer(); } };
-    ws.onerror = () => { try { ws && ws.close(); } catch (_) {} };
+    s.onclose = () => { if (s !== ws) return; nettoyer(); ws = null; if (!ferme && !refuse) { if (etat !== 'plein') poser('ferme'); relancer(); } };
+    s.onerror = () => { try { s.close(); } catch (_) {} };
   }
   ouvrir();
   return {
@@ -383,7 +392,7 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
       if (ouverte && !force) return;
       if (reprise) { annuler(reprise); reprise = null; }
       essais = 0;
-      if (ws) { const w = ws; ws = null; nettoyer(); try { w.onclose = null; w.close(); } catch (_) {} }
+      if (ws) { const w = ws; ws = null; nettoyer(); try { w.onclose = null; w.onmessage = null; w.onerror = null; w.onopen = null; w.close(); } catch (_) {} }
       ouvrir();
     },
     fermer() { ferme = true; nettoyer(); if (reprise) { annuler(reprise); reprise = null; } try { if (ws) ws.close(); } catch (_) {} ws = null; poser('ferme'); },
@@ -446,6 +455,9 @@ export function tempsReelIndisponible(canal) {
 }
 // Une réponse de jonction qui dit « trop de connexions » (Supabase : too_many_connections, limite de canaux/connexions).
 export const RE_PLEIN = /too[_ ]many|\blimit|quota|capacity|exceeded|\brate[_ ]limit/i;
+// (29 déc., revue coque) Le jeton refusé parce qu'il a EXPIRÉ (« InvalidJWTToken: Token has expired ») : réessayé plus tard.
+// Un refus de DROITS (« Unauthorized: You do not have permissions… ») reste un refus.
+export const RE_JETON = /invalid[_ ]?jwt|jwt[_ ]?expired|token has expired|\bexpired\b/i;
 
 // (28 déc., v18) Le signal `d` ({ ids }) touche-t-il le fil OUVERT ? Sa ligne (`harvest_{uid}_conv_{n° ou uuid}`) ou la boîte de son
 // compte. Rend l'identifiant du compte, ou null. `noms` : tous les noms de CETTE conversation (n° et uuid), en minuscules.
