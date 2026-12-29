@@ -2909,7 +2909,7 @@ async function handleApp(req, res) {
   // protège une vente déjà faite (état, commandes, envoi, argent, retirer) reste ouvert : un colis caché est un colis perdu.
   // Accès pas lu ⇒ « pas su » ⇒ fermé (jamais ouvert à un client sur un hoquet).
   if (EBAY_FERME_CLIENT.has(action) && !plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: await accesDeRequete(req) }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
-  if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key', error: 'eBay indisponible : EBAY_APP_ID / EBAY_CERT_ID ne sont pas configurés sur Vercel.' }); return; }
+  if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key', error: 'eBay n’est pas encore branché dans VRM — rien n’a changé.', detail: 'EBAY_APP_ID / EBAY_CERT_ID absents (Vercel)' }); return; }   // (29 déc., revue eBay) la phrase du vendeur ; les variables dans le détail seulement
   try {
     if (action === 'authurl') {
       if (!ruName()) { res.status(503).json({ ok: false, reason: 'no-runame', error: 'Le RuName (EBAY_RUNAME) n\'est pas configuré.' }); return; }

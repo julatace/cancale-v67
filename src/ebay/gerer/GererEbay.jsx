@@ -55,7 +55,9 @@ function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }
     if (conf && !(await confirm(conf))) return;
     setMsg(tr('ebg.envoi'));
     const r = await appel(action, { ...corps, confirme: true }, true);
-    const claire = r && !r.ok && Array.isArray(r.erreurs) && r.erreurs[0] ? erreurEbayClaire(r.erreurs[0]) : null;
+    // (29 déc., revue eBay) la même règle que Publier (src/ebay/parametres.js) : un avertissement d'eBay ne donne jamais le geste d'un refus.
+    const bloquante = r && !r.ok && Array.isArray(r.erreurs) ? r.erreurs.find((e) => e && String(e.severite || 'Error') !== 'Warning') : null;
+    const claire = bloquante ? erreurEbayClaire(bloquante) : null;
     setMsg(r && r.ok ? (r.deja ? tr('ebg.deja') : tr('ebg.fait')) : `${(r && r.error) || tr('ebg.pasSu')}${claire ? ' · ' + tr('eec.' + claire.cle + '.geste') : ''}`);
     if (r && r.ok) onFait();
   };
