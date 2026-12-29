@@ -18,6 +18,9 @@
 //       toujours (évaluée en ≤ 4 s, trois fois sur 15 s), ne plante pas et n'est pas rechargée. 5.818.0 : la question des jetons,
 //       posée avant les fichiers du panneau (<panneau-a-la-demande>), relançait `rendre()` par l'observateur de la carte sans fin.
 //    `BANC_CONNECTE_SEUL=1` : seulement V7.
+//  `BANC_PROFIL=1` : un échantillonnage CDP (1 ms, page et monde isolé : même fil) pendant chaque mesure ; le banc dit le plus grand
+//    trou entre deux échantillons, (program)/(idle)/(garbage collector), et les 15 fonctions de l'extension les plus lourdes
+//    (temps propre · total, fichier:ligne). Un blocage tenu par l'extension y est NOMMÉ ; un trou du fil sans fonction = machine.
 //  §6.1 : `BANC_EXT=<dossier>` mesure un autre paquet (par exemple un zip d'avant décompressé).
 //  Usage : node scripts/bancs/ext-page-vinted-tient.cjs [--json sortie.json]
 // ═════════════════════════════════════════════════════════════════════════════
@@ -74,6 +77,24 @@ const HTML = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>
 const UID_BANC = 4242424, OWNER_BANC = '00000000-0000-4000-8000-00000000b4c0';
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwtBanc = (p) => b64u({ alg: 'HS256', typ: 'JWT' }) + '.' + b64u(p) + '.banc';
+// BANC_PROFIL : temps propre et temps total par fonction (ms), seules les fonctions des scripts de l'extension, les 15 plus lourdes.
+function profilHaut(pf) {
+  const parId = new Map(pf.nodes.map((n) => [n.id, n])), parent = new Map();
+  for (const n of pf.nodes) for (const c of n.children || []) parent.set(c, n.id);
+  const self = new Map(), total = new Map(), cle = (n) => { const f = n.callFrame; return `${f.functionName || '(anonyme)'} ${String(f.url).split('/').pop()}:${f.lineNumber + 1}:${f.columnNumber + 1}`; };
+  const ext = (n) => /^chrome-extension:/.test(n.callFrame.url);
+  pf.samples.forEach((id, i) => {
+    const dt = (pf.timeDeltas[i + 1] || pf.timeDeltas[i] || 0) / 1000; let n = parId.get(id); if (!n) return;
+    if (ext(n)) self.set(cle(n), (self.get(cle(n)) || 0) + dt);
+    const vus = new Set(); for (let x = n; x; x = parId.get(parent.get(x.id))) { if (!ext(x)) continue; const k = cle(x); if (vus.has(k)) continue; vus.add(k); total.set(k, (total.get(k) || 0) + dt); }
+  });
+  const sp = new Map(); let trou = 0; pf.samples.forEach((id, i) => { const n = parId.get(id), dt = (pf.timeDeltas[i + 1] || 0) / 1000; if (dt > trou) trou = dt; const nm = n && n.callFrame.functionName; if (n && !n.callFrame.url && /^\(/.test(nm)) sp.set(nm, (sp.get(nm) || 0) + dt); });
+  const pg = new Map(); pf.samples.forEach((id, i) => { const n = parId.get(id), dt = (pf.timeDeltas[i + 1] || 0) / 1000; if (n && n.callFrame.url && !ext(n)) { const k = cle(n); pg.set(k, (pg.get(k) || 0) + dt); } });
+  const t = [...total.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
+  return [`plus grand trou entre deux échantillons ${Math.round(trou)} ms · ` + [...sp.entries()].map(([k, v]) => `${k} ${Math.round(v)}`).join(' · '),
+    'page : ' + [...pg.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${Math.round(v)}`).join(' · ')]
+    .concat(t.map(([k, v]) => `${Math.round(self.get(k) || 0)} · ${Math.round(v)}  ${k}`));
+}
 const API = JSON.stringify({ items: Array.from({ length: 24 }, (_, i) => ({ id: 1000 + i, title: 'Article ' + i, price: '10.00' })), pagination: { total_pages: 1 }, code: 0 });
 
 (async () => {
@@ -110,6 +131,8 @@ const API = JSON.stringify({ items: Array.from({ length: 24 }, (_, i) => ({ id: 
       p.on('console', (m) => { if (m.type() !== 'error') return; const l = m.location() || {}; if (/^Failed to load resource/.test(m.text())) return; if (/^chrome-extension:\/\//.test(String(l.url || ''))) erreurs.push('console ' + m.text().slice(0, 200)); });
       await borne(p.goto('https://www.vinted.fr' + chemin, { waitUntil: 'load', timeout: 30000 }), 35000);
       await attendre(POSE_MS);
+      // BANC_PROFIL=1 : un échantillonnage CDP (page ET monde isolé : même fil) pendant la mesure ; les fonctions qui tiennent le fil sont dites.
+      const prof = process.env.BANC_PROFIL ? await borne((async () => { const s = await ctx.newCDPSession(p); await s.send('Profiler.enable'); await s.send('Profiler.setSamplingInterval', { interval: 1000 }); await s.send('Profiler.start'); return s; })(), 8000) : null;
       const m0 = await borne(p.evaluate(() => ({ mut: window.__banc.mutExt, t: performance.now() })), 5000);
       // le logo SURVOLÉ (5.818 : les fichiers du panneau sont chargés à ce moment), puis la souris repart sur la page
       const logo = await borne(p.evaluate(() => { const h = document.getElementById('vrm-badge'); if (!h) return null; const b = h.getBoundingClientRect(); return b.width ? { x: b.right - 22, y: b.bottom - 22 } : null; }), 5000);
@@ -127,6 +150,7 @@ const API = JSON.stringify({ items: Array.from({ length: 24 }, (_, i) => ({ id: 
         return { mut: f.mutExt, t: performance.now(), bloqueMax: Math.round(f.bloqueMax), longues: f.longues.slice(-20), rendus: f.rendus, chemin: location.pathname,
           visible: vis(document.documentElement) && vis(document.body) && vis(app) && vis(main), couvert: points.filter((x) => !x).length, recouvre, grille: !!document.querySelector('.grille') };
       }), 8000);
+      if (prof) { const pr = await borne(prof.send('Profiler.stop'), 20000); if (pr && pr.profile) { const top = profilHaut(pr.profile); console.log('  profil (ms, self · total, chrome-extension) :\n' + top.map((x) => '    ' + x).join('\n')); } }
       const r = { plante, erreurs: erreurs.slice(0, 5) };
       if (!m1 || !m0) { dit(false, `${nom} : la page répond au banc`, plante ? 'page plantée' : 'muette'); res.pages[nom] = r; await borne(p.close(), 10000); continue; }
       const parS = (m1.mut - m0.mut) / ((m1.t - m0.t) / 1000);
