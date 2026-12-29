@@ -973,7 +973,9 @@ export default function StockV2({ s: sRecu }) {
   // s'y applique. Avant : les lignes de l'étagère (ni masquées) d'un côté, un nombre qui comptait retours et remises de l'autre.
   // (29 déc., revue Stock n° 8) « À ranger » est une FILE DE TRAVAIL (sa règle, son bouton « Ranger N », sa séance) : le filtre de
   // statut n'y touche plus — le nombre du bouton et la liste dessous viennent de la même source.
-  const nonRangeesVives = (s.aRangerInfo && s.aRangerInfo.lignes) || [], rangees = lignes.filter((l) => !l.cle || l.ou);
+  // (29 déc., revue Stock n° 35) « Dans une case » : les seules lignes RANGÉES (un N° et sa case) ; une annonce sans N° n'a pas de case
+  // possible — elle est dite à part (« sans N° », `aRangerInfo.apart`), jamais comptée « dans une case ».
+  const nonRangeesVives = (s.aRangerInfo && s.aRangerInfo.lignes) || [], rangees = lignes.filter((l) => l.cle && l.ou);
   const venduesSansCase = lignes.filter((l) => l.cle && !l.ou && l.statut === 'vendue');
   // Pendant la séance, la liste « À ranger » de l'écran (sous la feuille) ne bouge pas : elle se met à jour à la fermeture
   // (rien ne saute derrière la feuille ; mesuré au banc stock-rangement, CLS 0,16 à 1512).
@@ -1110,10 +1112,11 @@ export default function StockV2({ s: sRecu }) {
 
         {/* (4 déc., stock-simple) Les vendues encore rangées : « 3 à sortir · Aller chercher ». */}
         {(s.aSortir || []).length ? (
-          <button type="button" className="stp-bandeau" data-stp-a-sortir={s.aSortir.length} onClick={() => setChercher(true)}>
+          <button type="button" className="stp-bandeau" data-stp-a-sortir={s.aSortir.length} onClick={() => setChercher(true)} aria-label={tr('stp.bandeau.aSortir', { n: s.aSortir.length }) + ' · ' + tr('stp.chercher.lancer')}>
             <span className="stp-bandeau-ic" aria-hidden="true"><Icon name="box" size={20}/></span>
-            <span className="stp-bandeau-mots"><span className="stp-bandeau-titre">{tr('stp.bandeau.aSortir', { n: s.aSortir.length })}</span><span className="sm-aide">{tr('stp.bandeau.aSortirEx')}</span></span>
-            <span className="stp-bandeau-geste">{tr('stp.chercher.lancer')}</span>
+            {/* (29 déc., revue Stock n° 42) Une rangée (icône, titre, chevron) : plus de faux bouton dessiné dans le bouton, plus de phrase d'aide. */}
+            <span className="stp-bandeau-mots"><span className="stp-bandeau-titre">{tr('stp.bandeau.aSortir', { n: s.aSortir.length })}</span></span>
+            <span className="stp-bandeau-chevron" aria-hidden="true">›</span>
           </button>) : null}
         <AllerChercher s={s} cles={chercherCles} ouverte={chercher} fermer={() => setChercher(false)}/>
         <SortisCarPartis s={s}/>

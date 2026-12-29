@@ -322,4 +322,5 @@ export default {
   "stock.csv.plusEnLigne": "nicht mehr online",
   "stock.photoTitre": "Fotografiere den Artikel: VRM zeigt die Anzeigen, die ihm ähneln",
   "stock.articlesTitre": "Artikel",
+  "stock.lectureImpossible": "Lesen nicht möglich: öffne vinted.fr mit diesem Konto und versuche es erneut.",
 };

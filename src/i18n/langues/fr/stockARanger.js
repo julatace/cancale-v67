@@ -16,6 +16,6 @@ export default {
   "ar.apart": "À part : {liste}.",
   "ar.apart.sansNum": "{n} sans N°",
   "ar.apart.aConfirmer": "{n} à confirmer",
-  "ar.apart.masquees": "{n} masquées"
+  "ar.apart.masquees": "{n} masquées",
   "ar.titreN": "À ranger · {n}",
 };

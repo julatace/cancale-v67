@@ -1790,7 +1790,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // n'est plus jamais sortie toute seule — `vrm_stock_garder`).
   const limJ = Date.now() - 14 * 86400000;
   const sortisMeubles = Object.values(journal || {}).filter((x) => x && x.source === 'meubles' && x.at > limJ).sort((a, b) => b.at - a.at);
-  const jourCourt = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+  const jourCourt = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
   // (4 déc., sortis-remettre) JAMAIS pour un article VENDU et pas annulé (`peutRemettre` : la preuve de vente ; une vente
   // annulée en sort) — rien n'est écrit, le bouton n'est pas proposé. SA case si elle a encore de la place ; sinon il
   // attend dans « À ranger » (`garder` le garde montré), dit.
@@ -2024,7 +2024,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       .filter(([n]) => vendus.has(cleNum(n))).map(([, tx]) => String(tx))),
     doublonsVerifies, verifierDoublons: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     arrivants: mouvements.arrivants, depuisVisite, oublierDepuis: () => setDepuisVisite(null),
-    versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
+    versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })); } catch (_) {} },   // (29 déc., revue Stock n° 36) les annonces de TOUS les sites (§2.11), plus l'espace Vinted
     // (11 déc., recherche-historique) LES GESTES EN SÉRIE DU STOCK qui partent chez Vinted (baisser, modifier, publier ailleurs) :
     // la MÊME demande que le bouton « Actions » d'Annonces (`demanderActionAnnonces` → `lancerActionSel`, la porte, les feuilles
     // existantes et leurs confirmations), par l'IDENTIFIANT des annonces de ces articles — rien ne part d'ici.
@@ -2918,7 +2918,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
   const loadListings = async (acc) => {
     setImportState(s => ({ ...s, [acc.vinted_user_id]: { loading:true } }));
     const res = await fetchVintedListings(acc);
-    setImportState(s => ({ ...s, [acc.vinted_user_id]: { loading:false, items: res.ok?res.items:[], error: res.ok?null:res.error } }));
+    setImportState(s => ({ ...s, [acc.vinted_user_id]: { loading:false, items: res.ok?res.items:null, error: res.ok?null:res.error } }));   // (29 déc., revue Stock n° 44) une lecture ratée n'est pas une liste vide
     // Pre-remplit une suggestion de numero depuis le titre (nXX) - modifiable.
     if (res.ok) {
       setImportNums(prev => {
@@ -3121,7 +3121,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
                     {st.loading ? tr('reglages.langue.chargement') : (st.items ? tr('erreur.recharger') : tr('stock.chargerAnnonces'))}
                   </button>
                 </div>
-                {st.error && <div style={{fontSize:12,color:C.danger}}>{trj('stock.erreur', { String: String(st.error) })}</div>}
+                {st.error && <div style={{fontSize:12,color:C.muted}} data-stock-import-erreur="" title={String(st.error)}>{tr('stock.lectureImpossible')}</div>}
                 {st.items && st.items.length === 0 && <div style={{fontSize:12,color:C.muted}}>{tr('stock.aucuneAnnonceLigne3')}</div>}
                 {st.items && st.items.length > 0 && (
                   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(150px, 1fr))',gap:12}}>

@@ -38,6 +38,6 @@ export default {
   "v4st.resultats": "{n} resultados",
   "v4st.double": "duplicado",
   "v4st.voisin.ligne": "«{a}» y «{b}»: dos artículos",
-  "v4st.voisin.voir": "Ver el N° {n}"
+  "v4st.voisin.voir": "Ver el N° {n}",
   "v4st.pasARanger": "Nada que guardar: guardado o no publicado",
 };

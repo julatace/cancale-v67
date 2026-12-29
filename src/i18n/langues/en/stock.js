@@ -322,4 +322,5 @@ export default {
   "stock.csv.plusEnLigne": "no longer listed",
   "stock.photoTitre": "Take a photo of the item: VRM shows the listings that look like it",
   "stock.articlesTitre": "Items",
+  "stock.lectureImpossible": "Couldn’t read it: open vinted.fr on this account, then try again.",
 };

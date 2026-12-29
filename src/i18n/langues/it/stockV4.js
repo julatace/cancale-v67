@@ -38,6 +38,6 @@ export default {
   "v4st.resultats": "{n} risultati",
   "v4st.double": "doppio",
   "v4st.voisin.ligne": "«{a}» e «{b}»: due articoli",
-  "v4st.voisin.voir": "Vedi il N° {n}"
+  "v4st.voisin.voir": "Vedi il N° {n}",
   "v4st.pasARanger": "Niente da sistemare: sistemato o non in vendita",
 };

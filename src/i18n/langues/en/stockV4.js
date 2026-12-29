@@ -38,6 +38,6 @@ export default {
   "v4st.resultats": "{n} results",
   "v4st.double": "duplicate",
   "v4st.voisin.ligne": "“{a}” and “{b}”: two different items",
-  "v4st.voisin.voir": "See No. {n}"
+  "v4st.voisin.voir": "See No. {n}",
   "v4st.pasARanger": "Nothing to put away: stored or not listed",
 };

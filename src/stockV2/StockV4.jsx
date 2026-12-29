@@ -95,6 +95,7 @@ export const mesureMeuble = (s, m) => {
 // UN MEUBLE VU DE FACE. `taille` : 'compact' (vue d'ensemble), 'grand' (ouvert, Ranger). `choisie` : la case touchée ;
 // `vise` : la case proposée (Ranger) ; `onCase(i)` : le toucher d'une case (absent ⇒ le meuble entier se touche, chez l'appelant).
 // (12 déc., stock-suite) La PREMIÈRE case d'un meuble qui porte un N° en double (deux articles présents, §5), ou null.
+// (29 déc., revue Stock n° 40) Un meuble ouvert défile dès 8 colonnes (`is-large`, 40 px par colonne) : une case reste ≥ 44 px au doigt.
 const premiereCaseDoublon = (s, m) => { const { cols, rows } = dimsMeuble(m); for (let i = 0; i < cols * rows; i++) if (articlesDe(s, m.id, i).some((a) => a && a.double)) return i; return null; };
 
 function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = null, onCase = null, leger = false }) {
@@ -151,7 +152,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
         ? <span className={cx('v4st-crochet', pleine ? 'is-pleine' : 'is-libre')} aria-hidden="true" style={{ visibility: 'hidden' }}><b className="v4st-lib">A1</b>{CROCHET}{pleine ? <span className="v4st-habits"><Silhouette cle="" pendue/></span> : <span className="v4st-creux"/>}</span>
         : <span className="v4st-case is-libre" aria-hidden="true" style={{ visibility: 'hidden' }}><span className="v4st-sils" data-n="0"/></span>; };
     return (
-      <div ref={refDefile} className={cx('v4st-meuble-defile', cols > 8 && 'is-large')} data-v4st-leger={String(m.id)} data-v4st-type={portant ? 'portant' : 'etagere'}>
+      <div ref={refDefile} className={cx('v4st-meuble-defile', cols >= 8 && 'is-large')} data-v4st-leger={String(m.id)} data-v4st-type={portant ? 'portant' : 'etagere'}>
         {portant ? Array.from({ length: rows }, (_, r) => (
           <div key={r} className={cx('v4st-portant', 'is-' + taille)} style={style}>
             <span className="v4st-pied is-g" aria-hidden="true"/><span className="v4st-pied is-d" aria-hidden="true"/>
@@ -170,7 +171,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
   }
   if (portant) {
     return (
-      <div ref={refDefile} className={cx('v4st-meuble-defile', cols > 8 && 'is-large')} data-v4st-meuble={String(m.id)} data-v4st-type="portant">
+      <div ref={refDefile} className={cx('v4st-meuble-defile', cols >= 8 && 'is-large')} data-v4st-meuble={String(m.id)} data-v4st-type="portant">
         {Array.from({ length: rows }, (_, r) => (
           <div key={r} className={cx('v4st-portant', 'is-' + taille)} style={style} data-v4st-barre={String(r + 1)}>
             <span className="v4st-pied is-g" aria-hidden="true"/><span className="v4st-pied is-d" aria-hidden="true"/>
@@ -182,7 +183,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
     );
   }
   return (
-    <div ref={refDefile} className={cx('v4st-meuble-defile', cols > 8 && 'is-large')}>
+    <div ref={refDefile} className={cx('v4st-meuble-defile', cols >= 8 && 'is-large')}>
       <div className={cx('v4st-meuble', 'is-' + taille)} style={style} data-v4st-meuble={String(m.id)} data-v4st-type="etagere">
         {Array.from({ length: rows }, (_, r) => (
           <React.Fragment key={r}>
@@ -341,7 +342,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   React.useEffect(() => { setNRes(RES_PAR_PAGE); }, [s.q]);
   // Le rond « retour » de la tête : d'un meuble ouvert ou de Ranger, retour à la vue d'ensemble (sinon la tête ramène au Menu).
   React.useEffect(() => {
-    const f = (e) => { if (e && e.detail && e.detail.tab === 'garage' && vue) { e.preventDefault(); setVue(null); } };
+    const f = (e) => { if (e && e.detail && e.detail.tab === 'garage' && vue) { e.preventDefault(); setVue(vue.retour || null); } };   // (29 déc., revue Stock n° 38) ouvert depuis la recherche ⇒ retour aux résultats
     window.addEventListener('vrm:v4-retour', f); return () => window.removeEventListener('vrm:v4-retour', f);
   }, [vue]);
   // Le « ⋯ » et la loupe de la tête : la feuille du Stock, la recherche.
@@ -359,8 +360,9 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   // La CASE vient toujours de la place notée pour CE N° (`s.ouEst`, `vrm_slots`), jamais d'une ressemblance. Sans case : « À ranger ».
   const montrerPaire = (f) => {
     const k = s.cleDe(f); const ou = s.ouEst(f);
-    if (ou && ou.meuble) setVue({ m: String(ou.meuble.id), choisie: Number(ou.i), depuis: k });
-    else setVue({ sansCase: k });
+    const retour = vue && vue.chercher ? { chercher: true } : null;   // (29 déc., revue Stock n° 38) d'où l'on vient : le retour y ramène
+    if (ou && ou.meuble) setVue({ m: String(ou.meuble.id), choisie: Number(ou.i), depuis: k, retour });
+    else setVue({ sansCase: k, retour });
   };
   if (vue && vue.chercher) {
     const exact = s.qEstNum ? s.resultats.filter((f) => s.exactNum(f)) : [];
@@ -382,7 +384,8 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
               // (12 déc., lot stock) Un N° porté par DEUX articles présents (§5) : DIT sur la ligne et la plaque cerclée de rouge — avant,
               // chercher ce N° montrait UN article, comme si de rien n'était.
               const dbl = typeof s.estDouble === 'function' && s.estDouble(k);
-              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (dbl ? tr('v4st.double') : adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr(s.estVendu(f) ? 'et.case.vendue' : 'v4st.aRanger'))}
+              return <CartePaire key={k} s={s} a={{ cle: k }} sous={/* (29 déc., revue Stock n° 41) la place n'est écrite qu'une fois (la plaque), le N° aussi */
+                adr ? tr('v4st.num', { num: String(f.numero) }) + (dbl ? ' · ' + tr('v4st.double') : '') : dbl ? tr('v4st.double') : tr('v4st.num', { num: String(f.numero) }) + ' · ' + tr(s.estVendu(f) ? 'et.case.vendue' : 'v4st.aRanger')}
                 plaque={adr || (dbl ? tr('v4st.num', { num: String(f.numero) }) : '')} doublon={dbl} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger', 'data-v4st-res-doublon': dbl ? '' : undefined }}/>; })}
           </ListeGroupee>) : null}
         {s.q.trim() && reste > 0 ? <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => setNRes((n) => n + RES_PAR_PAGE)} data-v4st-res-plus={String(reste)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE, reste)) })}</button></p> : null}
@@ -430,7 +433,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         {arts.length ? (
           <ListeGroupee attrs={{ 'data-v4st-carte': lib }}>
             {arts.map((a) => <CartePaire key={a.cle} s={s} a={a} plaque={lib}
-              sous={tr(portant ? 'v4st.crochetX' : 'v4st.caseX', { m: String(m.name || ''), n: nombre(choisie + 1) })} onClick={() => ouvrirFiche(a.cle, m.id, choisie)}
+              sous={/* (29 déc., revue Stock n° 41) le meuble est le titre, la case la plaque : la ligne dit le N° */ tr('v4st.num', { num: String(a.numero != null && a.numero !== '' ? a.numero : a.cle) })} onClick={() => ouvrirFiche(a.cle, m.id, choisie)}
               attrs={{ 'data-v4st-article': a.cle }}/>)}
           </ListeGroupee>) : null}
         {/* (27 déc.) Une case qui tient encore un article (« Max par case ») le propose ici : la règle sert à quelque chose. */}
