@@ -72,6 +72,16 @@ async function un(nav, vp) {
   await pg.waitForTimeout(500);
   const R = (fn, a) => pg.evaluate(fn, a);
   const tap = async (p) => { if (!p) return; if (vp.mobile) await pg.touchscreen.tap(p.x, p.y); else await pg.mouse.click(p.x, p.y); };
+  // 29 déc. (Julien : « Tâches, quand j'appuie dessus, ça marche toujours pas ») : le bloc Tâches sur la page, au VRAI clic sur sa
+  //    barre : il se déplie (ou se replie) — et c'est bien lui qui est sous le doigt (aucune couche par-dessus).
+  await pg.waitForTimeout(1200);
+  { const etatT = () => R(() => { const h = document.getElementById('vrm-taches'); if (!h || h.style.display === 'none') return null; const o = h.shadowRoot; const b = o && o.querySelector('[data-plier]'); if (!b) return { sans: true }; const q = b.getBoundingClientRect(); const x = q.left + q.width / 2, y = q.top + q.height / 2;
+      return { x, y, dessus: document.elementFromPoint(x, y) === h, plie: !!o.querySelector('.plie'), lignes: o.querySelectorAll('[data-tache]').length }; });
+    const a0 = await etatT();
+    if (a0 && !a0.sans) { await tap(a0); await pg.waitForTimeout(900); const a1 = await etatT();
+      dit(a0.dessus && !!a1 && a1.plie !== a0.plie && (a1.plie || a1.lignes > 0), `T1 ${T} « Tâches » au vrai clic : le bloc s'ouvre (ou se replie), rien par-dessus`, JSON.stringify({ a0, a1 }));
+      if (a1 && a1.plie) { await tap(a1); await pg.waitForTimeout(900); } }
+    else dit(false, `T1 ${T} le bloc Tâches est sur la page (série en cours)`, JSON.stringify(a0)); }
   await tap(await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; }));
   await pg.waitForTimeout(900);
   await tap(await R(() => { const o = document.getElementById('vrm-badge').shadowRoot; const b = [...o.querySelectorAll('[data-onglet-b="annonces"]')].find((x) => x.getBoundingClientRect().width > 0); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }));

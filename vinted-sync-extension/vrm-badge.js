@@ -5343,7 +5343,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       if (b.hasAttribute('data-fa14-plus-ok')) st.plus = String(fa14Plus == null ? st.plus || '' : fa14Plus).trim(); else { const [k, val] = b.getAttribute('data-fa14-s').split(':'); if (k === 'emoji' || k === 'elan') st[k] = val === '1'; else st[k] = val; }
       envoyer11({ action: 'reglagesFavoris', style: st }, (r) => { if (r.ok) { f.style = st; fa14Plus = null; iaEx9 = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); }); return; }
     if (b.hasAttribute('data-fa14-o')) { poserOffre14(Number(b.getAttribute('data-fa14-o'))); return; }
-    if (b.hasAttribute('data-fa11-mode')) { if (!f.auto || typeof f.auto.actif !== 'boolean') return; const ia = b.getAttribute('data-fa11-mode') === 'ia'; if (((f.auto || {}).ia !== false) === ia) return;
+    if (b.hasAttribute('data-fa11-mode')) { if (!f.auto || typeof f.auto !== 'object') return;   // 29 déc. : la même condition que le bouton (`r.on` booléen dès que `auto` est lu) — avant, `actif` absent ⇒ bouton vivant, clic muet const ia = b.getAttribute('data-fa11-mode') === 'ia'; if (((f.auto || {}).ia !== false) === ia) return;
       envoyer11({ action: 'favorisAuto', reglages: { ia } }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto || {}, r.auto || {}, { ia }); else fa11Dit = r.raison || TU('ra_ko'); }); return; }
     const t = String(fa11Texte || '').trim(); if (!t) return;
     envoyer11({ action: 'reglagesFavoris', message: t, variantes: (Array.isArray(f.textes) ? f.textes : []).slice(1, 5) }, (r) => { if (r.ok) { f.textes = [t, ...(Array.isArray(f.textes) ? f.textes : []).slice(1)]; fa11Texte = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); });
