@@ -27,6 +27,7 @@ const ORIGINE = process.env.BANC_URL || `http://127.0.0.1:${PORT}`;
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-coutures-coque');
 fs.mkdirSync(SHOTS, { recursive: true });
 const SEUL = String(process.env.SEUL || '').split(',').filter(Boolean);
+const LARGEURS_BANC = String(process.env.BANC_LARGEUR || '390,1512').split(',').map(Number).filter(Boolean);   // un morceau du banc (CLAUDE.md §6, CI)
 const veut = (k) => !SEUL.length || SEUL.includes(k);
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 900) : '')); } return c; };
@@ -87,7 +88,7 @@ async function pose(pg, depart = null) {
   const t0 = Date.now(); let der = '', depuis = Date.now();
   while (Date.now() - t0 < 14000) {
     await pg.waitForTimeout(400);
-    const s = await etat(pg).catch(() => null); const k = JSON.stringify(s);
+    const s = await etat(pg).catch(() => null); if (!s || s.gelee) continue; const k = JSON.stringify(s);
     if (depart && s && s.ecran === depart && Date.now() - t0 < 6000) { der = k; depuis = Date.now(); continue; }
     if (k !== der) { der = k; depuis = Date.now(); continue; }
     if (Date.now() - depuis > 1600) return s;
@@ -118,7 +119,7 @@ async function colonne(nav, b0, erreursTout) {
     if (e.site) await pg.click(`[data-lat-pli="${e.site}"][aria-expanded="false"]`, { timeout: 2000 }).catch(() => {});
     await pg.click(selE, { timeout: 4000 }).catch(() => {});
     const s = await pose(pg, e.cle === 'journee' || e.sansPage ? null : 'journee');
-    dit(!s.gelee, `L7 [${e.site ? e.site + '·' + e.onglet : e.cle}] la page répond après le toucher`);
+    if (!dit(!s.gelee, `L7 [${e.site ? e.site + '·' + e.onglet : e.cle}] la page répond après le toucher`)) continue;
     const nom = e.site ? `${e.site}·${e.onglet}` : (e.cle || e.nav);
     if (e.site) {
       const attendu = (ESP[e.site] || {})[e.onglet];
@@ -263,7 +264,7 @@ async function liens(nav, b0, erreursTout) {
     if (!LIENS.some((l) => l.url === u)) LIENS.push({ url: u, esp: 'ebay', source: 'notifEnchere' });
     dit(!/[?&]tab=ebay(&|$)/.test(u), `D0 la notification d'enchère eBay mène dans l'espace eBay (${u})`, u);
   } catch (e) { dit(false, 'D0 la notification d’enchère eBay se lit', String(e && e.message || e)); }
-  for (const W of [390, 1512]) {
+  for (const W of LARGEURS_BANC) {
     const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: W === 390, b: profil(b0), url: '/?tab=journee' });
     await pret(pg);
     for (const l of LIENS) {
@@ -282,7 +283,7 @@ async function liens(nav, b0, erreursTout) {
 
 // ── N : une notification du centre ──
 async function notifs(nav, b0, erreursTout) {
-  for (const W of [390, 1512]) {
+  for (const W of LARGEURS_BANC) {
     const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: W === 390, b: profil(b0), url: '/?tab=journee&cloche=1' });
     await pret(pg);
     // Un groupe replié se déplie (les deux notifications sont de genres différents : aucun groupe attendu).
