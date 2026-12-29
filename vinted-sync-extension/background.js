@@ -73824,6 +73824,11 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n, m) => `${sites} : retire-${n > 1 ? "les" : m.la || "le"}, risque de double vente.`,
       test: "VRM — test réussi !",
       testCorps: "Les notifications push fonctionnent sur tes appareils.",
+      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+      bilanVendue: (s3) => `Vendue sur ${s3}`,
+      bilanRetiree: (l) => `retirée sur ${l}`,
+      bilanReste: (l) => `reste à faire : ${l}`,
+      bilanPartout: "Retirée partout",
       revient: "Ta vente revient",
       revientCorps: "Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted."
     },
@@ -73860,6 +73865,11 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: remove ${n > 1 ? "them" : "it"}, risk of double sale.`,
       test: "VRM — test passed!",
       testCorps: "Push notifications work on your devices.",
+      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+      bilanVendue: (s3) => `Sold on ${s3}`,
+      bilanRetiree: (l) => `removed from ${l}`,
+      bilanReste: (l) => `still to do: ${l}`,
+      bilanPartout: "Removed everywhere",
       revient: "Your sale is coming back",
       revientCorps: "The carrier is sending the parcel back to you. Check the sale on Vinted."
     },
@@ -73896,6 +73906,11 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: retíra${n > 1 ? "los" : "lo"}, riesgo de doble venta.`,
       test: "VRM — ¡prueba superada!",
       testCorps: "Las notificaciones push funcionan en tus dispositivos.",
+      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+      bilanVendue: (s3) => `Vendido en ${s3}`,
+      bilanRetiree: (l) => `retirado de ${l}`,
+      bilanReste: (l) => `queda por hacer: ${l}`,
+      bilanPartout: "Retirado en todas partes",
       revient: "Tu venta vuelve",
       revientCorps: "El transportista te devuelve el paquete. Revisa la venta en Vinted."
     },
@@ -73932,6 +73947,11 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: rimuovil${n > 1 ? "i" : "o"}, rischio di doppia vendita.`,
       test: "VRM — test riuscito!",
       testCorps: "Le notifiche push funzionano sui tuoi dispositivi.",
+      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+      bilanVendue: (s3) => `Venduto su ${s3}`,
+      bilanRetiree: (l) => `ritirato da ${l}`,
+      bilanReste: (l) => `resta da fare: ${l}`,
+      bilanPartout: "Ritirato ovunque",
       revient: "La tua vendita torna indietro",
       revientCorps: "Il corriere ti rimanda il pacco. Controlla la vendita su Vinted."
     },
@@ -73968,6 +73988,11 @@ ${[...new Set(reste)].join("\n")}`;
       retire: (sites, n) => `${sites}: entferne ${n > 1 ? "sie" : "ihn"}, Gefahr eines Doppelverkaufs.`,
       test: "VRM — Test erfolgreich!",
       testCorps: "Push-Benachrichtigungen funktionieren auf deinen Geräten.",
+      // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+      bilanVendue: (s3) => `Verkauft auf ${s3}`,
+      bilanRetiree: (l) => `entfernt von ${l}`,
+      bilanReste: (l) => `noch zu tun: ${l}`,
+      bilanPartout: "Überall entfernt",
       revient: "Dein Verkauf kommt zurück",
       revientCorps: "Der Versanddienst schickt das Paket an dich zurück. Prüfe den Verkauf auf Vinted."
     }
@@ -73990,7 +74015,8 @@ ${[...new Set(reste)].join("\n")}`;
   var SORTE_retrait = (d, T3, ctx) => {
     const W3 = T22[ctx.langue];
     const nom = espaces(d.transporteur).slice(0, 20) || "Colis";
-    const quoi = espaces(d.article).slice(0, 60) || W3.colisDe(nom);
+    const autres = Number.isInteger(d.autres) && d.autres > 0 ? d.autres : 0;
+    const quoi = (espaces(d.article).slice(0, 60) || W3.colisDe(nom)) + (autres ? ` + ${autres}` : "");
     const at = Number(d.limiteAt);
     const aAt = Number.isFinite(at) && at > 0;
     const h = aAt ? heureDe(at, ctx.langue) : "";
@@ -74056,6 +74082,15 @@ ${[...new Set(reste)].join("\n")}`;
     const sites = (Array.isArray(d.sites) ? d.sites : []).map((x) => espaces(x).slice(0, 12)).filter(Boolean).join(", ");
     return { title: `⚠️ ${n > 1 ? W3.enLigneN(n, m) : W3.enLigne1(m)}`, body: joindre(nums, W3.retire(sites, n, m)), ligne: nums };
   };
+  var SORTE_retraitBilan = (d, T3, ctx) => {
+    const W3 = T22[ctx.langue];
+    const liste = (a) => (Array.isArray(a) ? a : []).map((x) => espaces(x).slice(0, 14)).filter(Boolean).join(", ");
+    const faits = liste(d.faits), reste = liste(d.reste);
+    const n = espaces(d.num).slice(0, 24);
+    const tete = W3.bilanVendue(espaces(d.venduSur).slice(0, 20) || "—") + (n ? " · N°" + n : "");
+    const body = [faits ? W3.bilanRetiree(faits) : "", reste ? W3.bilanReste(reste) : ""].filter(Boolean).join(" · ");
+    return { title: d.fini ? `✅ ${tete}` : tete, body: d.fini ? `${W3.bilanPartout} · ${body}` : body, ligne: n ? "N°" + n : "" };
+  };
   var SORTE_test = (d, T3, ctx) => ({ title: `🔔 ${T22[ctx.langue].test}`, body: T22[ctx.langue].testCorps, ligne: "" });
   var SORTE_venteRevient = (d, T3, ctx) => {
     const W3 = T22[ctx.langue];
@@ -74063,7 +74098,7 @@ ${[...new Set(reste)].join("\n")}`;
     const { title, reste } = titreAvecObjet(W3.revient, a, d.article);
     return { title: `↩️ ${title}`, body: joindre(reste, W3.revientCorps), ligne: a };
   };
-  var SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, test: SORTE_test, venteRevient: SORTE_venteRevient };
+  var SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, test: SORTE_test, venteRevient: SORTE_venteRevient };
   var SORTES_NOTIF = Object.keys(SORTES);
 
   // api/_lib/notif-redaction.js
