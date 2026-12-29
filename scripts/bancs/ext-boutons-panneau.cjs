@@ -14,7 +14,8 @@
 //    · `repos`        : aucune action en cours ;
 //    · `serie`        : une série « Republier » de 5 annonces (2 faites, la 3e en cours : `vrmAtelierRepub`), l'écran
 //                       « action en cours » vivant (`vrmActionEnCours`, enCours:true) ;
-//    · `serie-entre`  : la même série ENTRE deux annonces (actif:true, enCours:false — le délai au hasard).
+//    · `serie-entre`  : la même série ENTRE deux annonces (actif:true, enCours:false — le délai au hasard) ;
+//    · `serie-app`    : la série lancée hors de l'atelier (l'app, un créneau), entre deux annonces : le panneau montre SON suivi.
 //  Pour chaque page du panneau et le menu du compte, chaque contrôle visible (bouton, lien, case, interrupteur, résumé) :
 //    C1 CIBLE : `elementFromPoint` (à travers les ombres) au centre appartient au contrôle (sinon : QUI le couvre) ;
 //    C2 EFFET : la vraie souris (déplacer, appuyer, relâcher) au centre ; quelque chose d'observable change (le dessin d'une des
@@ -36,7 +37,7 @@ const P = require('./_pont-panneau.cjs');
 const EXT = P.EXT;
 const lireExt = (f) => (fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : '');
 const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : null; };
-const ETATS = (arg('etats') || 'repos,serie,serie-entre').split(',').filter(Boolean);
+const ETATS = (arg('etats') || 'repos,serie,serie-entre,serie-app').split(',').filter(Boolean);
 const PAGES = (arg('pages') || 'accueil,annonces,ventes,messages,favoris,automatisations,statistiques,parametres,compte').split(',').filter(Boolean);
 const MAX = Number(arg('max') || 30);
 const SANS_BALAYAGE = !!arg('sans-balayage');
@@ -64,7 +65,8 @@ const DANS_PAGE = () => {
   const desc = (e) => { if (!e) return 'rien'; const s = e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : ''); const d = Array.from(e.attributes || []).filter((a) => /^data-/.test(a.name)).slice(0, 2).map((a) => `[${a.name}${a.value ? '="' + a.value.slice(0, 20) + '"' : ''}]`).join(''); return s + d; };
   const profond = (x, y) => { let e = document.elementFromPoint(x, y), hote = null; while (e && e.shadowRoot) { hote = e; const i = e.shadowRoot.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return { e, hote }; };
   const tous = () => { const r = R(); if (!r) return []; const vus = {}, out = []; for (const el of r.querySelectorAll(SEL)) { if (el.classList.contains('btn') && !el.closest('.carte')) continue; if (!vis(el) && !(el.tagName === 'INPUT' && el.parentElement && vis(el.parentElement))) continue; const s0 = sigDe(el); vus[s0] = (vus[s0] || 0) + 1; el.__sigB = s0 + (vus[s0] > 1 ? '#' + vus[s0] : ''); out.push(el); } return out; };
-  const lister = () => tous().map((el) => ({ s: el.__sigB, off: !!(el.disabled || el.getAttribute('aria-disabled') === 'true'), texte: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || (el.tagName === 'INPUT' ? el.type + (el.name ? ':' + el.name : '') : '')).replace(/\s+/g, ' ').trim().slice(0, 50), tag: el.tagName }));
+  // La barre latérale (la même sur chaque page) n'est touchée que sur l'Accueil : ailleurs, la place va aux contrôles DE la page.
+  const lister = (tout) => tous().filter((el) => tout || !el.closest('.side6, nav, [data-side]')).map((el) => ({ s: el.__sigB, off: !!(el.disabled || el.getAttribute('aria-disabled') === 'true'), texte: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || (el.tagName === 'INPUT' ? el.type + (el.name ? ':' + el.name : '') : '')).replace(/\s+/g, ' ').trim().slice(0, 50), tag: el.tagName }));
   const trouver = (s) => tous().find((el) => el.__sigB === s) || null;
   const point = (s) => {
     const el = trouver(s); if (!el) return { absent: true };
@@ -104,6 +106,9 @@ function storeEtat(nom, T0) {
   const action = { v: 1, uid: P.UID, sorte: 'republier', actif: true, enCours: !entre, fait: 2, total: 5, nFini: 2, maj: T0, debut: T0 - 30 * P.MIN,
     item: { id: '111002', titre: 'New Balance 550 crème 41', num: '122' }, attente: entre ? 'delai' : '', prochain: entre ? T0 + 6 * P.MIN : null,
     modif: { debut: T0 - 30 * P.MIN, estimeMs: 90000 }, bilan: [{ id: '111000', sorte: 'republier', ok: true, at: T0 - 20 * P.MIN }, { id: '111001', sorte: 'republier', ok: true, at: T0 - 8 * P.MIN }], etape: 'brouillon' };
+  // `serie-app` : la même série lancée HORS de l'atelier de ce panneau (l'app, un créneau programmé) — aucune `vrmAtelierRepub` :
+  //    le panneau montre alors SON suivi (`suiviModif6Html`) ; on la prend ENTRE deux annonces (enCours:false), comme au délai.
+  if (nom === 'serie-app') return Object.assign(base, { vrmActionEnCours: Object.assign({}, action, { enCours: false, attente: 'publication', prochain: T0 + 6 * P.MIN }) });
   return Object.assign(base, { vrmAtelierRepub: atelier, vrmActionEnCours: action });
 }
 
@@ -155,7 +160,7 @@ async function preparer(nav, nomEtat, page) {
         await t.pg.screenshot({ path: path.join(SORTIE, `${nomEtat}-annonces.png`) });
         console.log('  couches : ' + JSON.stringify(RE.couches));
         console.log('  qui prend le point : ' + JSON.stringify(RE.points));
-        if (nomEtat.startsWith('serie')) { const h = await t.pg.evaluate(() => window.__bb.enTete()); RE.enTete = h; dit(!h || h.etat === 'cours', `S1 [${nomEtat}] série 2/5 pas finie : le suivi ne dit pas « terminée »`, JSON.stringify(h)); }
+        if (nomEtat.startsWith('serie')) { const h = await t.pg.evaluate(() => window.__bb.enTete()); RE.enTete = h; dit(h && h.etat === 'cours', `S1 [${nomEtat}] série 2/5 pas finie : le suivi est montré et dit « en cours » (jamais « terminée »)`, JSON.stringify(h) + ' (null = suivi absent du panneau)'); }
         const croix = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('.carte button, .carte [role=button]')).find((x) => x.getClientRects().length && (x.hasAttribute('data-fermer-carte') || /^(fermer|close)$/i.test((x.getAttribute('aria-label') || x.getAttribute('title') || '').trim()))); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, s: b.outerHTML.slice(0, 160) }; });
         if (croix) {
           RE.croix = Object.assign({}, croix, { point: await t.pg.evaluate(({ x, y }) => window.__bb.profond(x, y), croix) });
@@ -179,7 +184,7 @@ async function preparer(nav, nomEtat, page) {
         const p0 = await tt.pg.evaluate(() => window.__bb.page());
         let base0 = await calme(tt.pg, 1500);
         await tt.pg.screenshot({ path: path.join(SORTIE, `${nomEtat}-${page}.png`) });
-        const liste = (await tt.pg.evaluate(() => window.__bb.lister())).slice(0, MAX);
+        const liste = (await tt.pg.evaluate((tout) => window.__bb.lister(tout), page === 'accueil')).slice(0, MAX);
         console.log(`\n  ── ${page} (page du panneau : ${p0}) · ${liste.length} contrôles`);
         for (const c of liste) {
           // Chaque contrôle part de l'écran de DÉPART de la page : sinon un volet resté ouvert (la recherche, un menu) couvre les suivants.
