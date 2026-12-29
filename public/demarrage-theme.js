@@ -9,7 +9,9 @@
 (function () {
   // Le haut du dégradé de l'écran de démarrage (clair, bleu-nuit) : `--sv-haut` de src/design/studio-verre.css
   // (16 nov., intégration : l'écran de chargement reprend les valeurs FINALES du verre, plus la proposition 9).
-  var BOOT_CLAIR = '#FFFFFF', BOOT_NUIT = '#22262B';   // (26 nov., Julien : « 14 en sombre, 15 en clair »)   // (25 nov.) clair = le gris moyen de l'app (« gris moyen c'est d'accord ») ; (23 nov.) clair = le gris clair de l'app, nuit = le gris de vrm.center   // (22 nov.) les jetons du 2e jet (src/natif/jetons.css)   // (19 nov., « VRM natif ») le fond de la page, `--n-fond` (plus le haut du dégradé bleu)
+  // (29 déc., revue coque) À l'ordinateur, la page v4 (src/barreEtat.js FOND_V4 : #0B0B0D / #F2F2F7) : la barre de titre ne change
+  // plus de teinte quand l'app se monte.
+  var BOOT_CLAIR = '#F2F2F7', BOOT_NUIT = '#0B0B0D';   // (26 nov., Julien : « 14 en sombre, 15 en clair »)   // (25 nov.) clair = le gris moyen de l'app (« gris moyen c'est d'accord ») ; (23 nov.) clair = le gris clair de l'app, nuit = le gris de vrm.center   // (22 nov.) les jetons du 2e jet (src/natif/jetons.css)   // (19 nov., « VRM natif ») le fond de la page, `--n-fond` (plus le haut du dégradé bleu)
   function lire(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function sombreAuDemarrage(mode, ancien, heure, systeme) {
     if (mode !== 'clair' && mode !== 'sombre' && mode !== 'auto' && mode !== 'soir') mode = ancien === false ? 'clair' : 'sombre';   // (25 nov.) rien de choisi ⇒ SOMBRE (src/apparence.js, APPARENCE_PAR_DEFAUT)
@@ -30,7 +32,8 @@
     // l'écran de démarrage est là (retiré par src/demarrage.js) — rien de blanc entre deux chargements.
     var m = document.querySelector('meta[name="theme-color"]');
     // (8 déc., onglets v3) au téléphone, la page de la v3 (v4 : #0B0B0D / #F2F2F4, src/natif/v3.css) : la barre d'état ne change pas de teinte au montage
-    var tel = false; try { tel = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches); } catch (e) {}
+    // (29 déc., revue coque) « Au téléphone » = MQ_TELEPHONE de src/coque.js, recopiée mot pour mot (l'iPhone couché compris).
+    var tel = false; try { tel = !!(window.matchMedia && window.matchMedia('(max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none)').matches); } catch (e) {}
     if (m) m.setAttribute('content', tel ? (d ? '#0B0B0D' : '#F2F2F4') : (d ? BOOT_NUIT : BOOT_CLAIR));
     document.documentElement.setAttribute('data-vrm-boot', '');
     // (24 nov., style-graphite) le STYLE choisi sur cet appareil (`vrm_style`, src/natif/styleChoix.js : même clé, même liste)

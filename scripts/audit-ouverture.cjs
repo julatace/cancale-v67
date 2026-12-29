@@ -126,7 +126,11 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(!/<script(?![^>]*type="application\/ld\+json")[^>]*>[^<]+<\/script>/.test(html) && !/\son[a-z]+=/.test(boot), 'aucun script en ligne, aucun gestionnaire en ligne (CSP)');
   const theme = fs.readFileSync(path.join(R, 'public', 'demarrage-theme.js'), 'utf8');
   const clair = (/BOOT_CLAIR = '(#[0-9A-F]{6})'/.exec(theme) || [])[1], nuit = (/BOOT_NUIT = '(#[0-9A-F]{6})'/.exec(theme) || [])[1];
-  dit(clair === clairN && nuit === nuitN && /data-vrm-boot/.test(theme), 'la barre d\'état prend le fond natif (`--n-fond`) pendant le démarrage', clair + ' / ' + nuit);
+  // (29 déc., revue coque) À l'ordinateur, la barre d'état du démarrage = la page que l'app posera (src/barreEtat.js FOND_V4,
+  // v4 depuis le 10 déc.) : plus l'ardoise de `--n-fond`, qui faisait changer la barre de teinte au montage.
+  const fondV4 = /FOND_V4 = Object\.freeze\(\{([^}]*)\}/.exec(fs.readFileSync(path.join(R, 'src', 'barreEtat.js'), 'utf8')) || ['', ''];
+  const v4 = (k) => ((new RegExp(k + ":\\s*'(#[0-9A-Fa-f]{6})'").exec(fondV4[1]) || [])[1] || '?').toUpperCase();
+  dit(clair === v4('ordiJour') && nuit === v4('ordiNuit') && /data-vrm-boot/.test(theme), 'la barre d\'état prend le fond de la page v4 (FOND_V4) pendant le démarrage', clair + ' / ' + nuit + ' ≠ ' + v4('ordiJour') + ' / ' + v4('ordiNuit'));
   // (25 nov., Julien : « mets en mode sombre ») l'apparence PAR DÉFAUT est le sombre : avant tout script, la balise
   // theme-color et la racine partent de la NUIT (le script de démarrage remet le clair pour qui l'a choisi).
   dit(new RegExp('<meta name="theme-color" content="' + nuit + '"').test(html) && /<html[^>]*\sdata-theme="dark"/.test(html), 'la balise theme-color d\'index.html part déjà du fond de nuit, et la racine est déjà sombre (avant tout script : défaut sombre)');
@@ -137,7 +141,10 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const v3css = fs.readFileSync(path.join(R, 'src', 'natif', 'v3.css'), 'utf8');
   const fondsV4 = [...v3css.matchAll(/--n-v3-fond:\s*(#[0-9A-Fa-f]{6})\s*;/g)].map((m) => m[1].toUpperCase()); const nuitV4 = fondsV4[1] || '?', clairV4 = fondsV4[0] || '?';   // clair d'abord, puis sombre
   dit(String(man.background_color).toUpperCase() === nuitV4 && String(man.theme_color).toUpperCase() === nuitV4, 'manifeste : fond de lancement et couleur du thème = noir de la page v4 (`--n-v3-fond`, défaut sombre) : aucun éclair clair ni gris au lancement', man.background_color + ' / ' + man.theme_color + ' ≠ ' + nuitV4);
-  dit(/@media \(max-width: 759px\)\{\s*:root\{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#0B0B0D\}/.test(html) && nuitV4 === '#0B0B0D' && clairV4 === '#F2F2F4', 'au téléphone, l\'écran de démarrage est au noir v4 (clair : #F2F2F4)');
+  // (29 déc., revue coque) « au téléphone » = MQ_TELEPHONE de src/coque.js, mot pour mot (plus le seuil 759 à part).
+  const mqTel = (() => { const c = fs.readFileSync(path.join(R, 'src', 'coque.js'), 'utf8'); const au = ['(hover: none)', '(pointer: coarse)', '(pointer: none)']; const m = /MQ_TELEPHONE = \['([^']+)', '([^']+)',/.exec(c); return m ? [m[1], m[2], ...au.map((p) => `(max-width: 1023px) and (max-height: 599px) and ${p}`)].join(', ') : '?'; })();
+  const echap = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  dit(new RegExp('@media ' + echap(mqTel) + ' \\{\\s*:root\\{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#0B0B0D\\}').test(html) && !/max-width: 759px/.test(html) && nuitV4 === '#0B0B0D' && clairV4 === '#F2F2F4', 'au téléphone, l\'écran de démarrage est au noir v4 (clair : #F2F2F4)');
   // (11 déc., interface-oublies — reprise de #1864) le logo est le MOT VRM en vecteur, à l'encre du thème (plus une image inversée).
   dit(/<svg class="vrm-boot-logo[^"]*" viewBox="0 0 2072 509"/.test(html) && /#vrm-demarrage \.vrm-boot-logo\{[^}]*fill:currentColor;color:var\(--vrm-boot-encre\)/.test(html)
     && /html\[data-theme="dark"\]\{--vrm-boot-encre:#FFFFFF/.test(html) && /:root\{[^}]*--vrm-boot-encre:#0E0F12/.test(html), 'le logo du démarrage : le mot VRM blanc sur noir, noir en clair (vecteur à l’encre du thème)');
