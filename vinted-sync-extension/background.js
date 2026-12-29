@@ -7507,6 +7507,16 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       aimesVcCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // 29 déc. (v18-extnum) : « Envoyer » d'un message PRÉPARÉ par l'IA (page « L'IA » du panneau) — LA commande des Messages
+    //    (`repondreCarte` : onglet vinted.fr, compte de l'onglet, conversation de SA boîte, gardes, « envoyé » seulement relu) ; parti ⇒
+    //    le journal de l'IA note la suite (`issue: 'envoye'`, le texte parti, à qui) : la ligne ne reste plus « Préparé ».
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'iaEnvoyerPrepare') {
+      repondreCarte({ conv: msg.conv, texte: msg.texte, confirme: msg.confirme === true }, sender).then((r) => {
+        if (r && r.ok) { const conv = String(msg.conv || ''), texte = String(msg.texte || '').trim(); if (estIdConv(conv)) iaDeposer({ sorte: 'reponse', article: 'conv:' + conv, sortie: JSON.stringify({ message: texte.slice(0, 600) }), issue: 'envoye', titre: String(msg.titre || '').slice(0, 120), qui: String(msg.qui || '').slice(0, 40) }); sendResponse({ ok: true, at: Date.now() }); }
+        else sendResponse(r || { ok: false, code: 'erreur' });
+      }, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'repondreCarte') {
       repondreCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;

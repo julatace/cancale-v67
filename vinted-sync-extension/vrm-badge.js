@@ -12748,7 +12748,104 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 28 déc. (prepares) : un message PAS encore parti se lit comme il partirait ({pseudo} = la personne lue, sinon retiré ; {article} = son titre) ;
   //    un message parti montre le texte PARTI (`x.p`). La même règle que l'app (`texteLisibleIa`, src/ia/JournalIA.jsx).
   const texteLisibleIa9 = (x, t) => (!t || (x && x.p) ? t || '' : String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || '—').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1'));
+  // ══ 29 déc. (v18-extnum) — UN MESSAGE PRÉPARÉ SE LIT ET S'ENVOIE (Julien : « je sais pas comment envoyer les messages proposés »,
+  //    « "cet article" au lieu des titres », « Préparé ne change jamais », « Réponse à un acheteur sans nom ») ═════════════════════
+  //  UNE carte par message (jamais collés) : À QUI (@pseudo lu : la ligne, sinon SA conversation, sinon SA décision, sinon le prochain
+  //  favori de CET article — « — » si rien), l'ARTICLE (son titre lu : la ligne, l'annonce par SON identifiant, la conversation ; « — »
+  //  sinon, jamais « cet article »), le texte, puis SOIT « Part tout seul vers HH:MM » (un automatisme LU l'enverra : la décision prévue,
+  //  le prochain favori), SOIT « Envoyer ». « Envoyer » part par LA commande des Messages (`repondreCarte`, compte de l'onglet, gardes) —
+  //  confirmé quand le texte est long ; « Envoyé ✓ HH:MM » seulement quand la conversation RELUE le porte (le fond le dit) ou que la
+  //  décision relue est « fait », jamais supposé ; un refus dit SA raison. Un favori n'a pas encore de conversation : il part depuis Favoris.
+  const IA30_MOTS = {
+    ia30_part: { fr: 'Part tout seul vers {h}', en: 'Goes out on its own around {h}', es: 'Sale solo hacia las {h}', it: 'Parte da solo verso le {h}', de: 'Geht allein gegen {h} raus' },
+    ia30_part_fav: { fr: 'Part tout seul avec tes favoris', en: 'Goes out on its own with your favourites', es: 'Sale solo con tus favoritos', it: 'Parte da solo con i tuoi preferiti', de: 'Geht allein mit deinen Favoriten raus' },
+    ia30_envoyer: { fr: 'Envoyer', en: 'Send', es: 'Enviar', it: 'Invia', de: 'Senden' },
+    ia30_envoyer_fav: { fr: 'Envoyer depuis Favoris', en: 'Send from Favourites', es: 'Enviar desde Favoritos', it: 'Invia da Preferiti', de: 'Über Favoriten senden' },
+    ia30_envoi: { fr: 'Envoi…', en: 'Sending…', es: 'Enviando…', it: 'Invio…', de: 'Wird gesendet…' },
+    ia30_envoye: { fr: 'Envoyé ✓ {h}', en: 'Sent ✓ {h}', es: 'Enviado ✓ {h}', it: 'Inviato ✓ {h}', de: 'Gesendet ✓ {h}' },
+    ia30_long: { fr: 'Envoyer ce message de {n} caractères ?', en: 'Send this {n}-character message?', es: '¿Enviar este mensaje de {n} caracteres?', it: 'Inviare questo messaggio di {n} caratteri?', de: 'Diese Nachricht mit {n} Zeichen senden?' },
+    ia30_oui: { fr: 'Oui, envoyer', en: 'Yes, send', es: 'Sí, enviar', it: 'Sì, invia', de: 'Ja, senden' },
+    ia30_variable: { fr: 'Pas parti : le texte garde un {mot} à remplir. Modifie-le dans la conversation.', en: 'Not sent: the text still has a {mot} to fill in. Edit it in the conversation.', es: 'No enviado: el texto aún tiene un {mot} por rellenar. Modifícalo en la conversación.', it: 'Non inviato: il testo ha ancora un {mot} da compilare. Modificalo nella conversazione.', de: 'Nicht gesendet: Im Text steht noch ein {mot} zum Ausfüllen. Ändere ihn im Gespräch.' },
+    ia30_pas_parti: { fr: 'Pas parti.', en: 'Not sent.', es: 'No enviado.', it: 'Non inviato.', de: 'Nicht gesendet.' },
+    ia30_conv: { fr: 'Conversation', en: 'Conversation', es: 'Conversación', it: 'Conversazione', de: 'Unterhaltung' },
+    ia30_a: { fr: 'À', en: 'To', es: 'Para', it: 'A', de: 'An' },
+    ia30_article: { fr: 'Article', en: 'Item', es: 'Artículo', it: 'Articolo', de: 'Artikel' },
+  };
+  try { if (U.MOTS) for (const k of Object.keys(IA30_MOTS)) if (!U.MOTS[k]) U.MOTS[k] = IA30_MOTS[k]; } catch (_) {}
+  const T30 = (k, v) => { const m = U.MOTS && U.MOTS[k] ? null : IA30_MOTS[k]; if (!m) return TU(k, v); const l = (() => { try { return U.langue ? U.langue() : 'fr'; } catch (_) { return 'fr'; } })(); let t = m[l] || m.fr; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
+  const iaEnv30 = new Map();   // clé de la ligne → { etat: 'confirme' | 'envoi' | 'ok' | 'ko', at, raison }
+  if (!ombre.querySelector('style[data-ia30]')) { const st = document.createElement('style'); st.setAttribute('data-ia30', ''); st.textContent = '.ij-l:has(> .ij-pr){border:0;border-radius:0;overflow:visible;display:grid;gap:8px}.ij-l:has(> .ij-pr) > .ij-a{border:1px solid var(--ij-f);border-radius:10px}.ij-l:has(> .ij-pr) > .ij-a + .ij-a{border-top:1px solid var(--ij-f)}'
+    + '.ij-pr{display:grid;gap:8px;padding:12px 14px}.ij-pr-h{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:0 12px;align-items:start}.ij-pr-h > time{font-size:13px;line-height:21px;color:var(--n-encre-2);font-variant-numeric:tabular-nums}'
+    + '.ij-pr [data-ij-qui][data-at]::before{content:"@"}.ij-pr .ij-q b{font-weight:600;color:var(--n-encre)}.ij-pr-ms{display:grid;gap:6px;margin-left:70px}.ij-pr-ms > p{margin:0;padding:8px 10px;border:1px solid var(--ij-f);border-radius:8px;font-size:14px;line-height:20px;white-space:pre-line;overflow-wrap:anywhere}'
+    + '.ij-pr-g{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:70px}.ij-pr-g > button{min-height:44px;padding:0 14px;border-radius:10px;font:600 14px/20px var(--n-police,system-ui);cursor:pointer;border:1px solid var(--ij-f);background:transparent;color:var(--n-encre)}.ij-pr-g > button[data-ij-envoyer],.ij-pr-g > button[data-ij-oui]{background:var(--n-encre);color:var(--n-carte,#fff);border-color:transparent}.ij-pr-g > button:disabled{opacity:.55;cursor:default}'
+    + '.ij-pr-g > [data-ij-part],.ij-pr-g > [data-ij-envoye]{display:inline-flex;align-items:center;min-height:44px;font-size:13.5px;font-weight:600;color:var(--ij-t)}.ij-pr-g > [data-ij-part]{color:var(--n-encre-2);font-weight:500}.ij-pr-ko{margin:0 0 0 70px;font-size:13px;line-height:18px;color:var(--n-encre)}.ij-pr-ko::before{content:"— "}'
+    + '@media (max-width:760px){.ij-pr-h{grid-template-columns:auto minmax(0,1fr) auto}.ij-pr-ms,.ij-pr-g,.ij-pr-ko{margin-left:0}}'; ombre.appendChild(st); }
+  // Le titre de l'article : la ligne, sinon l'annonce par SON identifiant (`annonce:<id>`), sinon la conversation — jamais deviné.
+  const titreIa30 = (x, cx) => { const an = /^annonce:(\d{4,15})$/.exec(String(x.a || '')), toutes = (listes && listes.annonces && (listes.annonces.toutes || listes.annonces.liste)) || [], y = an ? toutes.find((z) => String(z.id) === an[1]) : null; return x.t || (y && y.titre) || (cx && cx.article) || ''; };
+  // Ce qui va se passer, LU : la décision de CETTE conversation, le prochain favori de CET article, le moteur des favoris allumé.
+  function sortIa30(x, k, conv) {
+    const loc = iaEnv30.get(k);
+    if (loc && loc.etat === 'ok') return { k: 'envoye', at: loc.at };
+    if (x.s === 'reponse' && conv) {
+      const d = decisionIa9(conv);
+      if (d && d.etat === 'fait') return { k: 'envoye', at: Number(d.finAt || d.at) || 0 };
+      if (d && (d.etat === 'prevu' || d.etat === 'attente') && !d.essai) return { k: 'part', at: Number(d.du) > Date.now() ? Number(d.du) : 0, d };
+      return { k: 'envoyer', d };
+    }
+    if (x.s === 'favori') {
+      const an = /^annonce:(\d{4,15})$/.exec(String(x.a || '')), av = etat && etat.site && etat.site.favoris && etat.site.favoris.agent && etat.site.favoris.agent.avance, sf = av && av.suivant && Number(av.suivant.at) > Date.now() ? av.suivant : null, fa = autoFavResume();
+      if (sf && an && String(sf.itemId || '') === an[1]) return { k: 'part', at: Number(sf.at), nom: sf.nom || '' };
+      if (fa && fa.on === true) return { k: 'part-fav' };
+      return { k: 'envoyer-fav' };
+    }
+    return { k: 'aucun' };
+  }
+  function lignePrepIa30(x, k, o) {
+    const cv = /^conv:(.+)$/.exec(String(x.a || '')), conv = cv ? cv[1] : '', cx = conv ? ((listes && listes.messages && listes.messages.liste) || []).find((y) => String(y.conv).toLowerCase() === conv.toLowerCase() || y.uuid === conv.toLowerCase()) : null;
+    const so = sortIa30(x, k, conv), d = so.d || (conv ? decisionIa9(conv) : null);
+    const qui = x.q || (cx && cx.qui) || (d && d.pseudo) || so.nom || '', titre = titreIa30(x, cx);
+    const x2 = Object.assign({}, x, { q: qui || undefined, t: titre || undefined });
+    const ms = o.vers && o.vers.length > 1 ? o.vers : [o.t || texteLisibleIa9(x2, texteIa(x))].filter(Boolean);
+    const loc = iaEnv30.get(k) || {}, en = loc.etat === 'envoi';
+    const g = so.k === 'envoye' ? `<span data-ij-envoye="${esc(h17(so.at))}">${esc(T30('ia30_envoye', { h: so.at ? h17(so.at) : '—' }))}</span>`
+      : so.k === 'part' ? `<span data-ij-part="${so.at ? esc(h17(so.at)) : ''}">${esc(so.at ? T30('ia30_part', { h: h17(so.at) }) : icT('v.part_vite') || T30('ia30_part_fav'))}</span>`
+        : so.k === 'part-fav' ? `<span data-ij-part="">${esc(T30('ia30_part_fav'))}</span>`
+          : so.k === 'envoyer-fav' ? (o.favVieux ? '' : `<button type="button" data-ij-favoris data-ij-envoyer-fav>${esc(T30('ia30_envoyer_fav'))}</button>`)
+            : so.k === 'envoyer' && ms.length === 1 ? (loc.etat === 'confirme' ? `<span data-ij-confirme role="alertdialog">${esc(T30('ia30_long', { n: ms[0].length }))}</span><button type="button" data-ij-oui="${esc(k)}">${esc(T30('ia30_oui'))}</button><button type="button" data-ij-non="${esc(k)}">${esc(TU('ra_annuler'))}</button>` : `<button type="button" data-ij-envoyer="${esc(k)}"${en ? ' disabled' : ''}>${esc(en ? T30('ia30_envoi') : T30('ia30_envoyer'))}</button>`) : '';
+    const lien = conv ? `<button type="button" data-ia18-ouvrir="${esc(conv)}">${esc(T30('ia30_conv'))}</button>` : '';
+    const e = so.k === 'envoye' ? 'envoye' : 'prepare';
+    return `<li class="ij-a ij-pr" data-ij="${esc(x.s)}" data-ij-etat="${e}" data-ij-prep="${esc(so.k)}" data-ij-cle="${esc(k)}"><div class="ij-pr-h"><time>${esc(h17(quandIa(x)))}</time><span class="ij-h"><b data-ij-qui${qui ? ' data-at' : ''} aria-label="${esc(T30('ia30_a') + ' ' + (qui ? '@' + qui : '—'))}">${esc(qui || '—')}</b><span class="ij-q" data-ij-article="${titre ? 'lu' : 'pas-su'}">${esc(TU('ij_s_' + x.s))} · <b>${esc(titre || '—')}</b></span></span><span class="ij-e" data-e="${e}">${esc(e === 'envoye' ? TU('ij_i_envoye') : TU('ij_i_prepare'))}</span></div>`
+      + `<div class="ij-pr-ms"${ms.length > 1 ? ` data-ij-versions="${ms.length}"` : ''}>${ms.map((m) => `<p class="ij-m-pr"${ms.length > 1 ? ' data-ij-version' : ''} data-ij-texte>${esc(m)}</p>`).join('')}</div>`
+      + (loc.etat === 'ko' && so.k !== 'envoye' ? `<p class="ij-pr-ko" role="alert" data-ij-ko>${esc(loc.raison || T30('ia30_pas_parti'))}</p>` : '')
+      + (g || lien ? `<div class="ij-pr-g">${g}${lien}</div>` : '')
+      + (o.favPrep ? `<small class="ij-o" data-ij-destin="${o.favVieux ? 'vieux' : 'favoris'}" style="margin-left:70px">${esc(TU(o.favVieux ? 'mf_ij_vieux' : 'mf_ij_part'))}</small>` : '') + '</li>';
+  }
+  // « Envoyer » : LA commande des Messages, au nom du compte de l'onglet ; le texte part tel qu'il est lu (jamais une variable littérale).
+  function envoyerIa30(k, confirme) {
+    const x = ((iaJ9 && iaJ9.l) || []).find((y) => y.at + ':' + y.s + ':' + (y.a || '') === k), cv = x && /^conv:(.+)$/.exec(String(x.a || '')); if (!x || !cv) return;
+    const conv = cv[1], cx = ((listes && listes.messages && listes.messages.liste) || []).find((y) => String(y.conv).toLowerCase() === conv.toLowerCase() || y.uuid === conv.toLowerCase()), d = decisionIa9(conv);
+    const qui = x.q || (cx && cx.qui) || (d && d.pseudo) || '', titre = titreIa30(x, cx), texte = texteLisibleIa9(Object.assign({}, x, { q: qui || undefined, t: titre || undefined }), texteIa(x)).trim();
+    const v = /\{[^{}\n]{1,30}\}/.exec(texte) || (texte.includes('—') && /\{article\}/.test(texteIa(x)) ? ['{article}'] : null);
+    if (!texte || v) { iaEnv30.set(k, { etat: 'ko', raison: T30('ia30_variable', { mot: v ? v[0] : '{…}' }) }); return rendre(); }
+    if (texte.length > 280 && !confirme) { iaEnv30.set(k, { etat: 'confirme' }); return rendre(); }
+    iaEnv30.set(k, { etat: 'envoi' }); rendre();
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaEnvoyerPrepare', conv, texte, titre, qui, confirme: true }, (r) => {
+        void chrome.runtime.lastError;
+        if (r && r.ok) { iaEnv30.set(k, { etat: 'ok', at: Number(r.at) || Date.now() }); setTimeout(() => { lireIaJ9(true); lireIaR9(true); }, 2500); }
+        else iaEnv30.set(k, { etat: 'ko', raison: raisonIci(r) || T30('ia30_pas_parti') });
+        rendre();
+      });
+    } catch (_) { iaEnv30.set(k, { etat: 'ko', raison: T30('ia30_pas_parti') }); rendre(); }
+  }
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.ij-pr [data-ij-envoyer], .ij-pr [data-ij-oui], .ij-pr [data-ij-non]') : null; if (!b) return; ev.stopPropagation(); ev.preventDefault();
+    if (b.hasAttribute('data-ij-non')) { iaEnv30.delete(b.getAttribute('data-ij-non')); return rendre(); }
+    envoyerIa30(b.getAttribute('data-ij-envoyer') || b.getAttribute('data-ij-oui'), b.hasAttribute('data-ij-oui'));
+  }, true);
   function ligneIaJ9(x, k) {
+    // 29 déc. (v18-extnum) : un message (favori, réponse) prend le titre LU de SON article et le pseudo LU de SA conversation / décision AVANT d'être lu.
+    if (x && ['favori', 'reponse'].includes(x.s) && !x.p) { const c30 = /^conv:(.+)$/.exec(String(x.a || '')), cx30 = c30 ? ((listes && listes.messages && listes.messages.liste) || []).find((y) => String(y.conv).toLowerCase() === c30[1].toLowerCase() || y.uuid === c30[1].toLowerCase()) : null, d30 = c30 ? decisionIa9(c30[1]) : null, t30 = titreIa30(x, cx30); x = Object.assign({}, x, { t: x.t || t30 || undefined, q: x.q || (cx30 && cx30.qui) || (d30 && d30.pseudo) || undefined }); }
     // 29 déc. (Julien : « "cet article" », « plusieurs messages collés ») : les versions d'un message (un tableau) sont dites UNE par ligne, jamais
     //    jointes par « , » ; une personne ou un article pas lus se disent « — » (jamais le type d'action à la place du nom).
     //    Mesuré le 29 déc. (clés seulement) : 4 messages de favoris rangés avec leurs versions DANS une seule chaîne (« …!, Vous… ») — l'écran les sépare
@@ -12759,6 +12856,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (cx) x = Object.assign({}, x, { q: cx.qui || undefined, t: x.t || cx.article || undefined });
     const favPrep = x.s === 'favori' && etatIa(x) === 'prepare', favVieux = favPrep && Date.now() - quandIa(x) > 21 * 864e5;   // où est un message préparé, et s'il partira encore
     const e = etatIa(x), t = vers ? vers[0] || '' : texteLisibleIa9(x, texteIa(x)), ch = champsIa(Object.assign({}, x, { e: (Array.isArray(x.e) ? x.e : []).map((c) => (Array.isArray(c) && Array.isArray(c[1]) ? [c[0], c[1].map((v) => texteLisibleIa9(x, String(v || ''))).join('\n')] : c)) })), num = /^num:(.+)$/.exec(String(x.a || '')), on = iaJ9O === k, qui = x.q || x.t || (num ? 'N° ' + num[1] : '') || (['favori', 'reponse'].includes(x.s) ? '—' : TU('ij_s_' + x.s)), quoi = [TU('ij_s_' + x.s) === qui ? '' : TU('ij_s_' + x.s), x.q ? x.t : '', num && qui !== 'N° ' + num[1] ? 'N° ' + num[1] : ''].filter(Boolean).join(' · ');
+    if (e === 'prepare') return lignePrepIa30(x, k, { vers, t, favPrep, favVieux });   // 29 déc. (v18-extnum) : la carte qui s'envoie
     return `<li class="ij-a" data-ij="${esc(x.s)}" data-ij-etat="${e}"><button type="button" class="ij-t" aria-expanded="${on}" data-ij-ouvrir="${esc(k)}"><time>${esc(h17(quandIa(x)))}</time><span class="ij-h"><b data-ij-qui>${esc(qui)}</b>${quoi ? `<span class="ij-q">${esc(quoi)}</span>` : ''}${!on ? (vers && vers.length > 1 ? `<span class="ij-vs" data-ij-versions="${vers.length}">${vers.map((v) => `<span class="ij-m" data-ij-version>${esc(v)}</span>`).join('')}</span>` : t ? `<span class="ij-m">${esc(t)}</span>` : '') : ''}</span><span class="ij-e" data-e="${e}">${esc(TU('ij_i_' + e))}</span>${favPrep ? `<small class="ij-o" data-ij-destin="${favVieux ? 'vieux' : 'favoris'}">${esc(TU(favVieux ? 'mf_ij_vieux' : 'mf_ij_part'))}</small>` : ''}</button>`
       + (on ? `<div class="ij-d">${x.lu || x.ph ? `<section><h4>${esc(TU('ij_lu'))}</h4>${x.ph ? `<p>${esc(TU('ij_photos', { n: x.ph }))}</p>` : ''}${x.lu ? `<p>${esc(x.lu)}</p>` : ''}</section>` : ''}${ch.length ? `<section><h4>${esc(TU('ij_ecrit'))}</h4><dl>${ch.map((c) => `<div><dt>${esc(TU('ij_c_' + c.cle))}</dt><dd>${esc(c.valeur)}</dd></div>`).join('')}</dl></section>` : ''}${x.p && !ch.some((c) => c.valeur === x.p) ? `<section><h4>${esc(TU('ij_parti'))}</h4><p>${esc(x.p)}</p></section>` : ''}${suiteIaJ18(x, e)}${favPrep && !favVieux ? `<span class="iav-g"><button type="button" class="ij-b" data-ij-favoris>${esc(TU('mf_ij_favoris'))}</button></span>` : ''}<small>${esc(x.m === 'chrome' ? icT('moteur.chrome') || TU('ij_chrome') : icT('moteur.vrm') || TU('ij_ligne'))}</small></div>` : '') + '</li>';
   }
