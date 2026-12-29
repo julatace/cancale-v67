@@ -121,6 +121,25 @@ const tranche = (src, debut, fin) => { const i = src.indexOf(debut); if (i < 0) 
     const avant = app.slice(Math.max(0, app.indexOf('const rondMenu = <Natif.BoutonIcone') - 800), app.indexOf('const rondMenu = <Natif.BoutonIcone'));
     dit(!/libelle=\{tr\('menu\.ouvrirCompte'\)/.test(r) && /cq\.tete\.actions\./.test(avant), 'K10 le « ⋯ » d’Annonces, Ventes, Achats se nomme « Actions de … » (plus « Menu et compte »)');
   }
+  // ── K11 : le total des comptes publié sur CET appareil, contredit par les comptes Vinted lus ──
+  {
+    const { phraseComptesLaterale } = await mod('src/aDistance/comptesTotal.js');
+    const t = (k, v) => k + ':' + v.n;
+    const p = phraseComptesLaterale({ n: 5, sites: 3 }, 6, t);
+    dit(p === 'lat.comptes:6', 'K11 « 5 comptes » publié, 6 comptes Vinted lus ⇒ le nombre lu (le total périmé ne parle plus)', p);
+    dit(phraseComptesLaterale({ n: 7, sites: 3 }, 6, t) === 'lat.comptesTous:7 · lat.sites:3', 'K11b total cohérent ⇒ « 7 comptes · 3 sites »');
+  }
+  // ── K12 : « Toutes les ventes » hors espace — un rond de retour vers le Menu, la grille retirée (3 ronds au plus) ──
+  {
+    const h = tranche(app, 'const horsPlace = ', ';');
+    const grille = app.split('\n').find((x) => /\? rondGrille : null\}/.test(x)) || '';
+    dit(!!h && /horsPlace \? <Natif\.BoutonIcone[^\n]*retourMenu/.test(app) && /!horsPlace/.test(grille), 'K12 Ventes, Achats, Annonces hors espace et hors barre : rond de retour vers le Menu, plus de grille en 4e rond', grille.trim().slice(0, 120));
+  }
+  // ── K13 : une demande d'écran annulée retire l'entrée posée à son toucher ──
+  {
+    const d = tranche(app, 'function demanderEcran(tab, faire) {', 'apresLImage(');
+    dit(/NAV_TACHE\.annulerTot\(tab\)/.test(d) && /NAV_TACHE\.annulerTot=\(v\)=>/.test(app), 'K13 une demande annulée par une autre retire son entrée d’historique (`annulerTot`)');
+  }
   console.log(`\n${rouges ? '❌' : '✅'} audit-coque-revue-29dec : ${verts} verts, ${rouges} rouge(s)`);
   process.exit(rouges ? 1 : 0);
 })();

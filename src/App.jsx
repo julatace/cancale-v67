@@ -19057,6 +19057,9 @@ function demanderEcran(tab, faire) {
   // (29 déc., barre-achats A9) L'ENTRÉE D'HISTORIQUE EST POSÉE AU TOUCHER, pas au rendu : l'écran arrive après l'image (jusqu'à 700 ms) puis en
   // tâche interruptible ; un « retour » touché entre-temps retombait sur l'écran d'avant SANS entrée à retirer, puis l'écran demandé
   // s'ouvrait quand même (E-mails ouvert du Menu, retour ⇒ toujours E-mails). La coque empile ICI (`entreeTot`) ; le retour annule la demande.
+  // (29 déc., revue coque) Une demande précédente vers un AUTRE écran, annulée par celle-ci, retire l'entrée posée à son toucher
+  // (sinon elle restait en haut de l'historique : un « retour » plus tard rouvrait l'écran annulé).
+  try { if (NAV_TACHE.annulerTot) NAV_TACHE.annulerTot(tab); } catch (_) {}
   try { if (NAV_TACHE.entreeTot) NAV_TACHE.entreeTot(tab); } catch (_) {}
   apresLImage(() => {
     if (NAV_TACHE.jeton !== jeton) return;
@@ -19790,6 +19793,13 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // Stock : l'écran publie alors son titre, `vrm:titre-v3`, et prend `vrm:v4-retour`). Leur grand titre reste le leur.
   // (23 déc.) SA barre est celle de la page (`vrm_barres`, niveau 1 ou espace : `lireEspacePage().ids`) ; l'ancien choix n'est plus lu.
   const placeDeBarre = !ordi && lireEspacePage().ids.includes(tab === 'messages' ? 'messages' : tab);
+  // ⚠️ (29 déc., revue coque) « Toutes les ventes » (et Achats, Annonces de tous les sites) avec deux sites ou plus : l'écran n'est dans
+  // AUCUN espace ni à AUCUNE place de la barre dessinée (Ma journée · sites · Stock · Argent) — aucun onglet allumé, aucun rond de retour.
+  // Il reçoit le rond de retour vers le Menu (NATIF §2), et ses gestes restent (loupe ou scanner, Messages, « ⋯ » de ses actions) ;
+  // la grille du Menu n'est alors plus posée (le retour y mène : 3 ronds au plus, plus deux portes vers le même Menu).
+  const idsPage = lireEspacePage().ids;
+  const horsPlace = !ordi && !enEspace && !attenteEsp && ['ventes', 'achats', 'annonces'].includes(tab) && idsPage.length > 0
+    && !idsPage.includes(tab) && !idsPage.includes(groupeBarre(tab, BAR_GROUPE));
   // (13 déc., revue navigation n° 5) Le rond de retour mène D'OÙ L'ON VIENT (l'écran d'avant), plus un écran écrit en dur : Messages
   // ouvert depuis une vente ou le Menu y revient. Sans écran d'avant connu : Aujourd'hui (Retours : Ventes ; E-mails : le Menu).
   const avantV4 = precedent.current.avant && precedent.current.avant !== tab && titreEcran(precedent.current.avant) !== 'VRM' ? precedent.current.avant : '';   // un alias de passage (titre inconnu) ne compte pas
@@ -19829,7 +19839,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     attrs={{ 'data-v3-retour': '', 'data-v4st-retour': '' }}/>
     : reglagesV3 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: libRetour })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={fermerReglages}
     attrs={{ 'data-v3-retour': '', 'data-n-retour-menu': pageR || sousReglages ? undefined : '', 'data-n-retour-reglages': pageR || sousReglages ? '' : undefined,
-      'data-sous-retour': pageR && niveauReglages === 'sous' ? '' : undefined, 'data-categorie-retour': pageR && niveauReglages === 'cat' ? '' : undefined }}/> : null;
+      'data-sous-retour': pageR && niveauReglages === 'sous' ? '' : undefined, 'data-categorie-retour': pageR && niveauReglages === 'cat' ? '' : undefined }}/>
+    : horsPlace ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: nomDuMenu() })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourMenu}
+    attrs={{ 'data-v3-retour': '', 'data-n-retour-menu': '', 'data-v4-hors-place': tab }}/> : null;
   const gauche = depuisMenu ? (
     <button type="button" className="n-barre-retour" data-n-retour-menu={sousReglages || pageR ? undefined : ''} data-n-retour-reglages={sousReglages || pageR ? '' : undefined} onClick={pageR ? () => { try { window.history.back(); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu} aria-label={tr('natif.retourVers', { ecran: libRetour })}>
       <Natif.Glyphe nom="chevron" taille={22} className="n-barre-retour-fleche"/>
@@ -19890,7 +19902,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       if (pris) return; menu(); };
   // (29 déc., revue coque) Le « ⋯ » d'Annonces, de Ventes et d'Achats ouvre la feuille d'ACTIONS de l'écran (Sélectionner, Republier,
   // Choisir les bordereaux…) : il porte ce nom-là, plus « Menu et compte » (le Menu a son propre rond, la grille, ou le ☰ de l'espace).
-  const libelleRondMenu = ['annonces', 'ventes', 'achats'].includes(ongletV4) ? tr('cq.tete.actions.' + ongletV4) : tr('menu.ouvrirCompte');
+  const libelleRondMenu = ongletV4 === 'annonces' ? tr('cq.tete.actions.annonces') : ongletV4 === 'ventes' ? tr('cq.tete.actions.ventes') : ongletV4 === 'achats' ? tr('cq.tete.actions.achats') : tr('menu.ouvrirCompte');
   const rondMenu = <Natif.BoutonIcone libelle={libelleRondMenu + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   // (23 déc., finitions) Au téléphone, aucun rond ne disait les notifications non lues : le rond grille porte leur nombre (pastille
@@ -19946,7 +19958,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* ⚠️ (17 déc., revue « Plus ») Quand SA barre porte « Plus », ce rond ouvrait la MÊME page que l'onglet « Plus » : un doublon.
         Il ne reste que pour une barre sans « Plus » (la barre d'origine), où il est la seule porte du Menu. À l'ordinateur, la
         colonne de gauche porte tout (la tête n'a aucun rond : `actions` vaut null). Banc vinted-menu-journee. */}
-    {ongletV4 && ongletV4 !== 'garage' && !enEspace ? rondGrille : null}
+    {ongletV4 && ongletV4 !== 'garage' && !enEspace && !horsPlace ? rondGrille : null}
   </>));
   // (9 déc., maquettes v4 23 et 25–45 VALIDÉES) Paramètres et ses pages : la barre ne porte QUE le rond de retour (la maquette n'a
   // aucun autre bouton) ; le Menu : son titre et la croix qui le ferme (retour à l'écran d'avant). Le scanner, le « + » et Messages
@@ -33673,7 +33685,13 @@ function AppCoeur() {
       window.history.pushState({ vrmTab:v, vrmSub:sub, vrmZone:'n1', vrmTot:true }, '');
       h.tot={ tab:v };
     };
-    return ()=>{ NAV_TACHE.entreeTot=null; };
+    NAV_TACHE.annulerTot=(v)=>{
+      const h=histoRef.current; if(!h.tot || h.tot.tab===v) return;
+      const st=window.history.state||{};
+      if(st.vrmTot && st.vrmTab===h.tot.tab){ const { vrmTot, ...reste }=st; void vrmTot; window.history.replaceState({ ...reste, vrmTab:h.tab, vrmSub:h.sub }, ''); }
+      h.tot=null;
+    };
+    return ()=>{ NAV_TACHE.entreeTot=null; NAV_TACHE.annulerTot=null; };
   },[]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(()=>{
     const onPop=(e)=>{
