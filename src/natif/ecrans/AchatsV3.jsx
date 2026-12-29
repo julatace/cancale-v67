@@ -384,6 +384,54 @@ const COLS_TABLEAU = [['article', 'ventes.article'], ['transp', 'ventes.transpor
 function EnteteTableau() {
   return <div className="av3-tt-tete" role="row" data-av-tt-tete="">{COLS_TABLEAU.map(([c, k]) => <span key={c} role="columnheader" className={'av3-tt-c av3-tt-' + c}>{tr(k)}</span>)}</div>;
 }
+// ── (29 déc., Julien : « fais le design pour ceux qui sont en livraison… tu peux faire beaucoup mieux ») « EN CHEMIN » : UNE RANGÉE-FRISE
+// PAR COLIS. La photo, le titre, le prix et le compte ; le transporteur (logo) et SON n° de suivi ; quatre étapes Payé → Expédié → En
+// route → Au point relais, l'étape atteinte allumée (et datée quand la date est LUE) ; le point d'arrivée de CE colis (`ouVaAchat` : le
+// colis, sinon la destination de SA commande — jamais le point habituel du compte) ; l'arrivée prévue seulement LUE, jamais devinée.
+// « Au point relais » n'est jamais allumé ici : un colis arrivé passe à « À retirer » (les cartes du point, avec le code).
+export const ETAPES_CHEMIN = ['paye', 'expedie', 'route', 'point'];
+export function etapeChemin(t) {
+  const l = (t && t.ligne) || {};
+  const st = l.etape || {};
+  if (st.step >= 2 || (t && t.cat === 'route' && l.statut === 'route')) return 2;
+  return l.suivi && l.suivi.n ? 1 : 0;   // un n° de suivi lu : le colis est expédié ; sinon « Payé »
+}
+export function RangeeChemin({ t, Photo, onToucher, plusieursComptes = false, plusieursSites = false }) {
+  const l = t.ligne || null;
+  const i = etapeChemin(t);
+  const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
+  const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
+  const ou = ouVaAchat(t);
+  const ar = arriveePrevue({ estimee: t && t.estimee });
+  const eta = ar.cle === 'lue' ? (ar.dans === 0 ? tr('a3.ch.eta0') : ar.dans === 1 ? tr('a3.ch.eta1') : tr('a3.ch.eta', { date: jourCourt(ar.jour) })) : '';
+  const qui = plusieursComptes ? (t.compte || '') : '';
+  const datePaye = t.t ? jourMs(t.t) : '';
+  const contenu = <>
+    <span className="av3-ch-photo">{t.photo && Photo ? Photo(t.photo) : <SansPhoto/>}</span>
+    <span className="av3-ch-corps">
+      <span className="av3-ch-tete">
+        <span className="av3-ch-titre" title={t.titre || undefined}>{titreAvecNouveau(t, l && l.lot ? l.lot.nom : t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre'))}</span>
+        {t.prix ? <b className="av3-ch-prix" data-tt-prix-article="">{t.prix}</b> : null}
+      </span>
+      <span className="av3-ch-meta">{qui ? <span data-tt-compte-article={qui}>{qui}</span> : null}{marquesDe(t, plusieursSites)}</span>
+      <ol className="av3-ch-frise" data-av-ch-etape={ETAPES_CHEMIN[i]} aria-label={tr('a3.ch.etape.' + ETAPES_CHEMIN[i])}>
+        {ETAPES_CHEMIN.map((e, k) => <li key={e} className="av3-ch-pas" data-fait={k < i ? '1' : undefined} data-actif={k === i ? '1' : undefined} aria-current={k === i ? 'step' : undefined}>
+          <i aria-hidden="true"/><span>{tr('a3.ch.etape.' + e)}{k === 0 && datePaye ? <em> · {datePaye}</em> : null}</span></li>)}
+      </ol>
+      <span className="av3-ch-bas">
+        <span className="av3-ch-transp" data-av-transport={trOk ? (trOk.cle || '') : 'pas-dit'}>{trOk && trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={16}/> : null}
+          <span>{trOk ? trOk.nom : tr('asc.pasDitCourt')}{suivi ? <> · <span data-av-suivi="">{tr('a3.ch.suivi', { n: suivi })}</span></> : null}</span></span>
+        <span className="av3-ch-point" data-av-relais={ou.point ? 'colis' : 'inconnu'}>{ou.point ? <><PointRelaisIc/><span>{tr('a3.ch.vers', { point: ou.point })}</span></> : ou.sorte === 'domicile' ? <span>{ou.sorteTexte}</span> : <span className="av3-ch-gris">{tr('a3.ch.pointPasLu')}</span>}</span>
+        {eta ? <span className="av3-ch-eta" data-av-eta={ar.jour}>{eta}</span> : null}
+      </span>
+    </span>
+  </>;
+  const attrs = { 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-ch-rangee': '', ...attrsNouveau(t) };
+  return onToucher
+    ? <button type="button" className="av3-ch-rangee" onClick={onToucher} aria-label={[t.titre, t.prix, tr('a3.ch.etape.' + ETAPES_CHEMIN[i])].filter(Boolean).join(' · ')} {...attrs}>{contenu}</button>
+    : <div className="av3-ch-rangee" {...attrs}>{contenu}</div>;
+}
+
 function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false, plusieursSites = false }) {
   const l = t.ligne || null;
   const mention = l ? mentionRecu(l.recuEtat) : null;
@@ -449,9 +497,15 @@ export const estAgenceChronopost = (nom) => /\bagence\s+chronopost\b/i.test(Stri
 
 // « Avant le lun. 28 déc. à 12:23 » : jusqu'à quand signaler un problème (Vinted valide seul ensuite).
 const texteLimiteSignaler = (ms) => { try { return tr('ap.verif.avant', { date: new Date(ms).toLocaleString(localeCourante(), { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }); } catch (_) { return ''; } };
+// (29 déc.) Ouvre la feuille « Relier » de CET achat (écoutée par Comptabilite.jsx, qui tient la feuille).
+export const relierAchatIci = (tx) => { try { window.dispatchEvent(new CustomEvent('vrm:relier-achat', { detail: { tx: String(tx) } })); } catch (_) { /* rien */ } };
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, retirerTous = null, entetesEmail = null, pointsVinted = null, rembourses = null, txBloc = null, retirer = null, attente = false,
   lecture = null, nNouveaux = 0, sourceVide = '', retoursLitiges: retoursLitigesBrut = null, limites = null, PhotoFiche = null, Icon = null, cochesSeuls = [], numerosALire = [] }) {
+  // (29 déc., Julien : « le bouton relié à une vente, ça appuie sur rien ») Un achat « à relier à une vente » touché ouvre LA feuille
+  // « Relier » (src/relier/FeuilleRelier.jsx) avec CET achat choisi (son n° de transaction) — c'est SON clic dans la feuille qui relie.
+  const toucherFiche = toucher;
+  toucher = (t) => (t && t.cat === 'relier' && /^\d{5,20}$/.test(String(t.cle)) ? () => relierAchatIci(String(t.cle)) : toucherFiche ? toucherFiche(t) : undefined);
   // (24 déc.) une FONCTION (appelée ici, au même rendu que le côté litiges dessiné par `argent`) : le nombre de l'onglet et la liste
   // montrée viennent du même calcul, jamais d'un rendu plus ancien.
   const retoursLitiges = typeof retoursLitigesBrut === 'function' ? (() => { try { return retoursLitigesBrut(); } catch (_) { return null; } })() : retoursLitigesBrut;
@@ -588,11 +642,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       {l.slice(0, voir).map((t) => carteAchat(t, { ...optCarte, mode, onToucher: toucher(t), onRemettre: g.onRemettre || null }))}
     </div>
   )) : null);
-  // (26 déc.) EN ROUTE : un groupe par point d'arrivée (la même forme qu'« À retirer »), ses achats côte à côte ; point pas lu ⇒ le dernier groupe.
-  const groupesRoute = (l) => (l.length ? <div className="apt-liste" data-av3-liste="route" data-av-grille={String(l.length)}>
-    {couperGroupes(groupesArrivee(l), voir).map((gr) => <GroupePoint key={gr.cle} g={gr}>{gr.l.map((t) => (t.ligne && !t.ligne.lot ? <CarteEnRoute key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} plusieursComptes={plusieursComptes} attrs={attrsNouveau(t)} avatar={<AvatarRangee t={t}/>}
-      titre={titreAvecNouveau(t, t.titre ? titreTailleColle(t.titre, t.taille) : tr('av.sansTitre'))} marques={marquesDe(t, plusieursSites)}/> : carteAchat(t, { ...optCarte, groupe: true, onToucher: toucher(t) })))}</GroupePoint>)}
-  </div> : null);
+  // (29 déc.) « En chemin » ne range plus par point d'arrivée en grandes cartes : une rangée-frise par colis (`RangeeChemin`).
   const plus = (n) => (n > voir ? <div className="av3-plus"><Pilule onClick={() => setVoir((v) => v + PAR_PAGE)} attrs={{ 'data-av-plus': '' }}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, n - voir) })}</Pilule></div> : null);
   // Aucun achat du tout : la carte « Aucun achat pour l'instant » au-dessus (Comptabilite.jsx `data-achats-vide="aucun"`, la même
   // condition, `aucunAchat`) le dit déjà — la case ne le redit pas.
@@ -658,8 +708,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // LA CARTE (téléphone : en haut ; ordinateur : à droite) : les points où des colis attendent, et ceux où des achats arrivent.
   // « En route » montre où les achats ARRIVENT, « À retirer » où ils attendent. La position : la liste de points de Vinted, sinon l'adresse.
   const reperesLus = (geo) => { const v = repereDepuisPointsVinted(geo, pointsVinted || []); return v && v.lat != null ? { ...geo, repere: { lat: v.lat, lon: v.lon, source: 'vinted' } } : geo; };
-  const pointsGeo = attente ? [] : vue === 'route' ? groupesArrivee([...enRoute, ...payes]).filter((x) => x.sorte === 'point').map((x) => ({ cle: x.cle, n: x.l.length, nom: x.lieu.nom, p: reperesLus(x.geo), sorte: 'enroute' }))
-    : vue === 'retirer' ? [...points.filter((p) => p.n + nPrets(p.g.cle) > 0).map((p) => ({ cle: String(p.g.cle), n: p.n + nPrets(p.g.cle), nom: texteEntete(p.g), p: p.g.inconnu ? null : p.g.p, sorte: 'aretirer' })),
+  const pointsGeo = attente ? [] : vue === 'retirer' ? [...points.filter((p) => p.n + nPrets(p.g.cle) > 0).map((p) => ({ cle: String(p.g.cle), n: p.n + nPrets(p.g.cle), nom: texteEntete(p.g), p: p.g.inconnu ? null : p.g.p, sorte: 'aretirer' })),
       ...groupesArrivee(prets).filter((x) => x.sorte === 'point').map((x) => ({ cle: x.cle, n: x.l.length, nom: x.lieu.nom, p: reperesLus(x.geo), sorte: 'aretirer' }))] : [];
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
@@ -688,7 +737,16 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {surTotal(enRoute.length + payes.length, O.n.route, 'route')}
     {enRoute.length + payes.length ? <p className="apt-resume">{[bientot.length ? ['demain', 'v4h.demain', bientot.length] : null, bientot.length ? (tard.length ? ['tard', 'v4h.plusTard', tard.length] : null) : enRoute.length ? ['route', 'a3.enChemin', enRoute.length] : null, payes.length ? ['payes', 'a3.payes', payes.length] : null]
       .filter(Boolean).map(([cle, texte, n]) => <span key={cle} data-av4-groupe={cle} data-av-groupe-n={String(n)}>{tr(texte, { n: nb(n) })}</span>)}</p> : null}
-    {groupesRoute([...bientot, ...tard, ...payes])}
+    {/* (29 déc., Julien) « En chemin » : par arrivée prévue LUE (Aujourd'hui · Demain · Plus tard), puis « Pas encore expédié » ; une
+        rangée-frise par colis (`RangeeChemin`). Les cartes par point (avec le code) restent à « À retirer », où elles servent. */}
+    {(() => { const jourDe = (t) => { const a = arriveePrevue({ estimee: t && t.estimee }); return a.cle === 'lue' ? a.dans : null; };
+      const groupes = [['aujourdhui', enRoute.filter((t) => jourDe(t) === 0)], ['demain', enRoute.filter((t) => jourDe(t) === 1)],
+        ['plusTard', enRoute.filter((t) => { const d = jourDe(t); return d == null || d > 1; })], ['pasExpedie', payes]];
+      let reste = voir;
+      return groupes.filter(([, l]) => l.length).map(([cle, l]) => { const vus = l.slice(0, Math.max(0, reste)); reste -= vus.length; return vus.length ? <React.Fragment key={cle}>
+        {lab(tr('a3.ch.g.' + cle, { n: nb(l.length) }), { 'data-av4-groupe': 'chemin-' + cle, 'data-av-groupe-n': String(l.length) })}
+        <div className="av3-ch-liste" data-av3-liste="route" data-av-grille={String(vus.length)}>{vus.map((t) => <RangeeChemin key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} plusieursComptes={plusieursComptes} plusieursSites={plusieursSites}/>)}</div>
+      </React.Fragment> : null; }); })()}
     {plus(enRoute.length + payes.length)}
     {!enRoute.length && !payes.length ? vide('a3.o.rienRoute') : null}
     {ligneRelier}

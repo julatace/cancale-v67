@@ -255,6 +255,30 @@ async function principal() {
   }
 }
 
+// ── L (29 déc., Julien : « le bouton relié à une vente, ça appuie sur rien ») : « À relier à une vente » ouvre LA feuille Relier de CET
+//  achat ; la fiche d'un achat sans article : « Pas encore relié » + UN bouton, JAMAIS « pose le N° » (règle du 11 déc.), en 5 langues.
+async function relier() {
+  const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
+  const v3 = lire('src/natif/ecrans/AchatsV3.jsx'), fp = lire('src/FichePaire.jsx'), cp2 = lire('src/ecrans/Comptabilite.jsx');
+  dit(/toucher = \(t\) => \(t && t\.cat === 'relier' && [^\n]*relierAchatIci\(String\(t\.cle\)\)/.test(v3) && /new CustomEvent\('vrm:relier-achat', \{ detail: \{ tx: String\(tx\) \} \}\)/.test(v3),
+    'L1 « À relier à une vente » touché (tableau ET cartes : le même `toucher`) ⇒ la feuille Relier de CET achat (son n°)');
+  dit(/window\.addEventListener\('vrm:relier-achat', f\)/.test(cp2) && /setRelierDepuis\(\{ tx \}\)/.test(cp2), 'L2 Comptabilité ouvre la feuille Relier (FeuilleRelier, sens « article ») de CE n°');
+  dit(/data-fiche-relier-achat/.test(fp) && /tr\('fiche\.relierAchat'\)/.test(fp) && /tr\('fiche\.pasRelie'\)/.test(fp) && !/fiche\.gesteRelier\.' \+ \(ctx === 'achat'/.test(fp), 'L3 la fiche d’un achat sans article : « Pas encore relié » et UN bouton « Relier à une vente ou une annonce »');
+  const INVITE = { fr: /pose le N°|pose son N° de|N° de l[’']article sur son annonce/i, en: /set the (item|pair)'s No\./i, es: /pon el N\.º del/i, it: /metti il N\. del/i, de: /Nr\. des (Artikels|Paares) am Inserat/i };
+  const restes = [];
+  for (const l of Object.keys(INVITE)) { const f = lire(`src/i18n/langues/${l}/fiche.js`); if (/fiche\.gesteRelier\.achat/.test(f) || INVITE[l].test(f)) restes.push(l); for (const k of ['fiche.pasRelie', 'fiche.relierAchat']) if (!f.includes(`"${k}"`)) restes.push(l + ':' + k); }
+  dit(!restes.length, 'L4 aucune invitation « pose le N° » sur la fiche d’un achat, dans aucune des 5 langues ; les deux mots neufs y sont', restes);
+}
+// ── C (29 déc., Julien : « fais le design pour ceux qui sont en livraison ») : « En chemin » en rangées-frises, groupées par arrivée LUE.
+async function chemin() {
+  const v3 = fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/AchatsV3.jsx'), 'utf8');
+  const i = v3.indexOf('const contenuCours ='), f = i >= 0 ? v3.slice(i, i + 4000) : '';
+  dit(/<RangeeChemin /.test(f) && !/groupesRoute\(/.test(f) && /'aujourdhui'[\s\S]*'demain'[\s\S]*'plusTard'[\s\S]*'pasExpedie', payes/.test(f), 'C1 « En chemin » : une rangée-frise par colis (plus les grandes cartes par point), groupée Aujourd’hui · Demain · Plus tard · Pas encore expédiés');
+  dit(/a\.cle === 'lue' \? a\.dans : null/.test(f) && /ar\.cle === 'lue' \?/.test(v3), 'C2 l’arrivée prévue n’est dite que LUE (jamais devinée)');
+  dit(/prefers-reduced-motion: reduce\) \{ \.av3-ch-pas\[data-actif\] i \{ animation: none/.test(fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/achats-v3.css'), 'utf8')), 'C3 l’étape active s’anime, sauf « réduire les animations »');
+  dit(!/vue === 'route' \? groupesArrivee/.test(v3), 'C4 « En chemin » sans la carte des points (elle reste à « À retirer »)');
+}
+
 // Les mutations : chaque règle réaffaiblie (dans le fichier, remis ensuite) ⇒ l'audit doit être ROUGE.
 const MUTATIONS = [
   ['src/kopsEtats.js', "const enCoursVague = (e) => e && e.etat === 'en_cours';", 'const enCoursVague = () => false;', 'un état vague garde « En cours »'],
@@ -266,6 +290,7 @@ const MUTATIONS = [
   ['api/_lib/kops-emails.js', "if (v === '!') return null;", '', 'une identité de deux achats relie quand même'],
   ['api/_lib/kops-emails.js', "if (r.t === 'suivi' && r.sens !== 'sortant') {", "if (r.t === 'suivi') {", 'un colis sortant se relie à un achat'],
   ['src/boiteEmails.js', 'if (ak) {', 'if (false) {', 'l’écran ne dit plus « Achat via Kops »'],
+  ['src/i18n/langues/fr/fiche.js', '"fiche.pasRelie": "Pas encore relié",', '"fiche.pasRelie": "Pas encore relié", "x": "pose le N° de l’article sur son annonce",', 'l’invitation « pose le N° » revient'],
 ];
 (async () => {
   if (process.argv.includes('--mutations')) {
@@ -285,6 +310,8 @@ const MUTATIONS = [
     process.exit(ko ? 1 : 0);
   }
   await principal();
+  await relier();
+  await chemin();
   console.log(`\naudit-kops-achats : ${ok} ✅, ${ko} ❌ — ${ko ? 'ROUGE' : 'vert'}`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

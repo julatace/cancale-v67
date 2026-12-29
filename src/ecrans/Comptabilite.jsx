@@ -20168,6 +20168,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait d'Achats (`retraitsOutils`) : il ne montre aucune proposition,
   // et refaisait la même affectation que la liste (3,3 s de calcul au profil d'Achats, 12 comptes, processeur ×4).
   const [relierDepuis, setRelierDepuis] = useState(null);   // { tx }
+  // (29 déc., Julien : « le bouton relié à une vente, ça appuie sur rien ») « À relier à une vente » (Achats) et « Relier à une vente ou
+  // une annonce » (la fiche d'un achat sans article) : LA feuille de CET achat, par SON n° de transaction ; SON clic relie.
+  useEffect(() => { const f = (e) => { const tx = String((e && e.detail && e.detail.tx) || ''); if (/^\d{5,20}$/.test(tx)) setRelierDepuis({ tx }); };
+    window.addEventListener('vrm:relier-achat', f); return () => window.removeEventListener('vrm:relier-achat', f); }, []);
   const vueLiaison = !retraitsOutils && ((curSub === 'annonces' && annSort === 'sansachat') || (curSub === 'achats' && (!vitrineAchats || !!relierDepuis)) || glisserOuvert || only === 'completer');
   // (27 déc., Julien : « beaucoup trop longue à charger ») La VITRINE d'Achats ne montre aucune proposition : l'affectation (0,9 s, ~4 s au
   // téléphone) et la lecture de la couleur de 240 photos (1,2 s, ~5 s) partaient pourtant à chaque ouverture, refaites deux fois. Elles se

@@ -33,6 +33,14 @@ export { preuveDuRetrait };
 export { achatsRetires } from './ongletsAchats.js';
 const moisDe = (n) => { const d = new Date(n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 // Par mois : [{ mois: 'AAAA-MM' | '', l }] — '' = la date du retrait n'est pas lue. L'ordre reçu est gardé.
+// (29 déc., Julien : « En chemin » comme la page Retirés) Les achats EN CHEMIN par mois de COMMANDE (`t.t`), le plus récent d'abord ;
+// sans date lue ⇒ le dernier groupe (« '' »), jamais rangé dans un mois deviné.
+export function parMoisCommande(liste) {
+  const l = [...(liste || [])].sort((a, b) => (Number(b && b.t) || 0) - (Number(a && a.t) || 0));
+  const m = new Map();
+  for (const t of l) { const k = Number(t && t.t) > 0 ? moisDe(Number(t.t)) : ''; if (!m.has(k)) m.set(k, []); m.get(k).push(t); }
+  return [...m.entries()].sort((x, y) => (x[0] === '' ? 1 : y[0] === '' ? -1 : y[0].localeCompare(x[0]))).map(([mois, l2]) => ({ mois, l: l2 }));
+}
 export function retiresParMois(liste) {
   const m = new Map();
   for (const t of liste || []) { const k = t.ligne.retrait.ms ? moisDe(t.ligne.retrait.ms) : ''; if (!m.has(k)) m.set(k, []); m.get(k).push(t); }
