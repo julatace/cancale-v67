@@ -58,6 +58,8 @@ html body .gx .gx-ligne-choix { all: unset; box-sizing: border-box; position: re
 html body .gx .gx-ligne-choix + .gx-ligne-choix { border-top: 1px solid var(--gx-trait); }
 .gx-ligne-choix > * { min-width: 0; }
 .gx-ligne-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-ligne-sous { display: block; font-size: 12px; line-height: 15px; color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.gx-ligne-nom:has(.gx-ligne-sous) { line-height: 17px; }
 @media (max-width: 380px) { .gx-ligne-nom { font-size: 14px; letter-spacing: -.01em; } }
 .gx-ligne-choix > b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body .gx .gx-ligne-choix[aria-selected="true"] { background: var(--vrm-vif-fond); }

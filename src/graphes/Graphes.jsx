@@ -432,7 +432,8 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
         {g && groupes ? <p className="gx-liste-groupe">{tr('gx.g.' + g)}</p> : null}
         {L.map((q) => <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
           {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
-          <span className="gx-ligne-nom">{q.nom}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') ? '\u00a0' : q.val || '—'}</b></button>)}
+          {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
+          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') ? '\u00a0' : q.val || '—'}</b></button>)}
       </React.Fragment>)}</div>
     </div>
     {suite === undefined ? grille : suite ? createPortal(grille, suite) : null}</>

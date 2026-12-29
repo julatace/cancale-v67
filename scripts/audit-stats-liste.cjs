@@ -76,7 +76,7 @@ function egalite() {
 const html = (s) => s.replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 function lignes(h) {
   const L = {}; const re = /<button[^>]*data-gx-choix="([^"]+)"[^>]*data-gx-choix-etat="([^"]*)"[^>]*data-gx-choix-val="([^"]*)"[^>]*>(.*?)<\/button>/g; let m;
-  while ((m = re.exec(h))) { const n = /class="gx-ligne-nom">(.*?)<\/span>/.exec(m[4]); L[m[1]] = { etat: m[2], val: html(m[3]).replace(/[\u00a0\u202f]/g, ' '), nom: n ? html(n[1]).replace(/[\u00a0\u202f]/g, ' ') : '' }; }
+  while ((m = re.exec(h))) { const n = /class="gx-ligne-nom">(.*?)<\/span>/.exec(m[4]); L[m[1]] = { etat: m[2], val: html(m[3]).replace(/[\u00a0\u202f]/g, ' '), nom: n ? html(n[1].replace(/<small[^>]*>/g, ' · ').replace(/<[^>]+>/g, '')).replace(/[\u00a0\u202f]/g, ' ') : '' }; }
   return L;
 }
 const cents = (s) => { if (!s || s === '—') return null; const t = s.replace(/[^\d,−-]/g, ''); return Math.round(Number(t.replace('−', '-').replace(',', '.')) * 100); };
