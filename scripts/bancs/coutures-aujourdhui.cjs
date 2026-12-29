@@ -217,6 +217,8 @@ const fait = (x) => !SEUL || SEUL.includes(x);
           const change = apres.ecran !== avant.ecran || apres.dialog > avant.dialog || ev.length > 0 || apres.url !== avant.url;
           dit(change, `M « ${x.id} » fait quelque chose`, JSON.stringify({ avant: avant.ecran, apres: apres.ecran, feuille: apres.dialog, ev }));
           if (x.nav && x.nav !== 'journee') dit(apres.ecran !== 'journee', `M « ${x.id} » (écran ${x.nav}) n’ouvre pas Aujourd’hui`, apres.ecran);
+          // « Automatismes » sans extension ICI : l'écran des automatisations de l'app (le panneau aurait été refusé, rien ouvert).
+          if (x.id === 'automatisations-ext') dit(apres.ecran === 'automatisations', 'M « Automatismes » sans extension ici ouvre l’écran des automatisations', apres.ecran);
           if (CAP && !change) await cap(pm, 'M-mort-' + x.id + '-' + m);
           await pm.keyboard.press('Escape').catch(() => {});
         }
