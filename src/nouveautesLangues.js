@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aujourdhui-soldes-frais': {
+    en: ['Today: only today’s balances', 'An old balance is dimmed, with its date.'],
+    es: ['Hoy: solo los saldos del día', 'Un saldo antiguo aparece atenuado, con su fecha.'],
+    it: ['Oggi: solo i saldi del giorno', 'Un saldo vecchio è attenuato, con la sua data.'],
+    de: ['Heute: nur aktuelle Salden', 'Ein alter Saldo wird abgeblendet, mit Datum.'],
+  },
   'aujourdhui-chaque-site': {
     en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
     es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],
