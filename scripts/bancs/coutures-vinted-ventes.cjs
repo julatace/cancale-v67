@@ -86,6 +86,9 @@ async function ventes(pg, ICI, vue) {
   // Le filtre « Plateformes » : dans l'espace Vinted, aucun autre site à choisir (ni compté).
   const optFiltre = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc-options]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-fsc-options')).join('|'));
   J.dit(vue, 'C1 · le filtre de Ventes ne propose aucun autre site', !/(^|\|)(ebay|leboncoin|vestiaire):/.test(optFiltre), optFiltre || '(pas de filtre des sites)');
+  // §7 · Un seul site (l'espace Vinted) : pas de pilule « Vinted · N » qui ne filtre rien et redit le nombre de la case allumée.
+  const pilules = await pg.evaluate(() => [...document.querySelectorAll('[data-n-puce][data-fsc-site]')].filter((e) => e.getClientRects().length && !e.closest('[role=dialog],.n-feuille')).map((e) => e.getAttribute('data-fsc-site') + ':' + e.getAttribute('data-fsc-n')));
+  J.dit(vue, 'C2 · aucune pilule de site seule qui redit un nombre', !pilules.length, pilules.join(', ') || 'aucune');
   await photo(pg, vue + '-ventes');
   const N = {};
   for (const [c, o] of CASES) {
