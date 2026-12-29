@@ -40,14 +40,16 @@ function Montant({ valeur, montant, attrs = null }) {
 }
 
 // Une étape : son numéro, son titre, UNE phrase, son contenu, son « Pourquoi ? ».
-function Etape({ n, cle, titre, phrase, pourquoi = null, fait = false, children, attrs = null }) {
+// (29 déc., revue) `garde` : la phrase est la SEULE chose que dit l'étape (pas de bouton) — l'ordinateur, qui tait les phrases du cadre
+// « Déclarer », la garde (graphes.css `.n-dg-phrase:not(.is-garde)`) : « Déclarable à partir du … », « Rien à recopier encore ».
+function Etape({ n, cle, titre, phrase, pourquoi = null, fait = false, garde = false, children, attrs = null }) {
   return (
     <section className={cx('n-dg-etape', fait && 'is-fait')} data-dg-etape={cle} aria-labelledby={`dg-t-${cle}`} {...(attrs || {})}>
       <header className="n-dg-tete">
         <span className="n-dg-num" aria-hidden="true">{fait ? <IconeV3 nom="coche" taille={14}/> : n}</span>
         <div className="n-dg-tete-txt">
           <h3 className="n-dg-titre" id={`dg-t-${cle}`}>{titre}</h3>
-          {phrase ? <p className="n-dg-phrase" data-dg-phrase="">{phrase}</p> : null}
+          {phrase ? <p className={cx('n-dg-phrase', garde && 'is-garde')} data-dg-phrase="" data-dg-phrase-garde={garde ? '' : undefined}>{phrase}</p> : null}
         </div>
       </header>
       {children ? <div className="n-dg-corps">{children}</div> : null}
@@ -187,7 +189,7 @@ export default function DeclarerGuide({ D, montant }) {
       </header>
 
       {/* 1 · LE MONTANT À DÉCLARER */}
-      <Etape n={num()} cle="montant" titre={tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} pourquoi={D.pqMontant}>
+      <Etape n={num()} cle="montant" titre={tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} garde={enCours || !D.copier} pourquoi={D.pqMontant}>
         <p className="n-dg-case" data-dg-case="">{D.caseNom}</p>
         <div className="n-dg-ligne-montant" data-dg-ca={cts(D.ca)} data-urssaf-ligne="ca" data-eur={D.ca == null ? '' : String(D.ca)}>
           <Montant valeur={D.ca} montant={montant} attrs={{ 'data-dg-ca-val': '' }}/>
@@ -248,7 +250,8 @@ export default function DeclarerGuide({ D, montant }) {
 
       {/* 5 · J'AI DÉCLARÉ */}
       <Etape n={num()} cle="declarer" titre={tr('dg.e5.titre')} fait={!!D.confirme && !D.declarer && !confTete}
-        phrase={D.declarer ? tr('dg.e5.phrase') : D.confirme && !confTete ? tr('dg.e5.phraseFait') : D.ouvreLe ? tr('dg.e5.pasEncore', { date: D.ouvreLe }) : ''} pourquoi={tr('dg.e5.pq')}>
+        phrase={D.declarer ? tr('dg.e5.phrase') : D.confirme && !confTete ? tr('dg.e5.phraseFait') : D.ouvreLe ? tr('dg.e5.pasEncore', { date: D.ouvreLe }) : ''}
+        garde={!D.declarer && !(D.confirme && !confTete)} pourquoi={tr('dg.e5.pq')}>
         {D.confirme && !confTete ? <p className="n-dg-confirme" data-dg-confirme={D.confirme.ym}><IconeV3 nom="coche" taille={16}/><span>{D.confirme.texte}</span></p> : null}
         {D.declarer ? <div className="n-dg-geste"><BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.declarer.onClick}
           attrs={{ 'data-dg-declare': D.declarer.ym, 'data-urssaf-cest-declare': D.declarer.ym, 'data-fu-geste': '' }}>{D.declarer.libelle}</BoutonBlanc></div> : null}

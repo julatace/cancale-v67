@@ -10,6 +10,7 @@
 //   E · le taux écrit (étape 3, « Pourquoi ? », Argent) est celui de la période (`P.taux`), pas celui d'aujourd'hui.
 //   F · l'historique « Mes déclarations » dit ce qui a été DÉCLARÉ (`montantAComparer`, le reste après précompte).
 //   H · `cascadeDe` : un reste au centime seulement sur les MÊMES ventes (B.n = base.n) sans prix d'achat manquant dans B.
+//   I · une étape sans bouton (5 « Déclarable à partir du … », 1 « Rien à recopier encore ») garde sa phrase VISIBLE dans le cadre.
 //   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -81,6 +82,16 @@ function controlesGuide(mut) {
 const QUOI = { B: 'B · « J’ai déclaré T4 » ouvre la série des trois mois ; un mois nommé ouvre ce mois', C: 'C · chaque « Ouvrir » mène aux ventes de SON site, jamais Ventes · Vinted par défaut ; Leboncoin à dater sans bouton mort',
   D: 'D · détail par site, « à vérifier », estimation : les mois du montant (notés retirés)', E: 'E · le taux écrit est celui de la période (P.taux), aux deux endroits', F: 'F · l’historique dit le montant DÉCLARÉ (montantAComparer)', G: 'G · plafond : la fraction porte le seuil du pourcentage (prorata)' };
 
+async function controlePhrases(mut) {
+  const G = await charger('src/natif/ecrans/DeclarerGuide.jsx', mut && /DeclarerGuide/.test(String(mut.fichier)) ? mut : null);
+  let css = fs.readFileSync(path.join(RACINE, 'src/graphes/graphes.css'), 'utf8'); if (mut && /graphes/.test(String(mut.fichier))) { if (!mut.re.test(css)) throw new Error('mutation sans prise'); css = css.replace(mut.re, mut.par); }
+  const D = { etat: 'encours', ca: null, ouvreLe: '1 février', declarer: null, confirme: null, copier: null, manque: [], sites: [], cotis: null, taux: '12,4', historique: [] };
+  let html = ''; try { html = renderToStaticMarkup(React.createElement(G.default, { D, montant })); } catch (e) { html = 'ERREUR ' + e.message; }
+  const etape = (k) => (html.match(new RegExp(`data-dg-etape="${k}"[\\s\\S]*?</header>`)) || [''])[0];
+  const garde = (k) => /class="n-dg-phrase is-garde"/.test(etape(k));
+  const regle = (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]*\.is-declarer \.n-dg-phrase[^{]*\{[^}]*display: none[^}]*\}/g) || []);
+  return { ok: garde('declarer') && garde('montant') && /1 février|dg\.e5\.pasEncore/.test(etape("declarer")) && regle.length === 1 && /\.n-dg-phrase:not\(\.is-garde\)/.test(regle[0]), regle, e5: etape('declarer').slice(0, 300) };
+}
 async function controleCascade(mut) {
   const { cascadeDe } = await charger('src/argent/reste.js', mut);
   const B = (n, nCout) => ({ n, nCout, ca: 1000, caCouvert: 1000, cout: 400, net: 500, netConnu: 500, charges: 0, cotis: 124, sansCotis: false });
@@ -91,6 +102,8 @@ async function controleCascade(mut) {
   return { ok: k4 && k4.reste === null && k4.raison === 'ventes' && k1 && k1.reste === null && !k1.complet && k1.manque === 2 && k2 && k2.complet && k2.reste === 376 && k3 && k3.reste === null && k3.manque === 2, k1, k2, k3 };
 }
 const MUTATIONS = [
+  { nom: 'I · la règle cache toutes les phrases du cadre', fichier: /graphes\.css$/, re: /\.n-dg-phrase:not\(\.is-garde\) \{ display: none/, par: '.n-dg-phrase { display: none', ctl: controlePhrases },
+  { nom: 'I · l’étape 5 sans bouton ne garde pas sa phrase', fichier: /DeclarerGuide\.jsx$/, re: /garde=\{!D\.declarer && !\(D\.confirme && !confTete\)\}/, par: 'garde={false}', ctl: controlePhrases },
   { nom: 'H · deux populations : manque sur la base seule', fichier: /reste\.js$/, re: /const manque = Math\.max\(0, n - B\.nCout, \(Number\(B\.n\) \|\| 0\) - B\.nCout\);/, par: 'const manque = Math.max(0, n - B.nCout);', ctl: controleCascade },
   { nom: 'H · complet sans exiger les mêmes ventes', fichier: /reste\.js$/, re: /manque === 0 && memes && /, par: 'manque === 0 && ', ctl: controleCascade },
   { nom: 'B · T4 ouvre un seul mois', fichier: /Compta\.jsx$/, re: /onClick: \(\) => demanderSerieDeclaration\(aNoter, onNav\) \}/, par: 'onClick: () => demanderDeclaration(aNoter[0], onNav) }', ctl: (m) => ({ ok: controlesGuide(m).B }) },
@@ -110,6 +123,7 @@ const MUTATIONS = [
   } else {
     const A = await controleReste(null);
     dit(A.ok, 'A · « Ce qu’il te reste » : Reçu, Achats, Frais, Dépenses, Cotisations, Reste — les rangées s’additionnent au Reste (828 €)', A);
+    const I = await controlePhrases(null); dit(I.ok, 'I · étape sans bouton (5 « Déclarable à partir du … », 1 en cours) : sa phrase reste visible dans le cadre', I);
     const H = await controleCascade(null); dit(H.ok, 'H · « Ce qu’il te reste » : au centime seulement sur les mêmes ventes, aucun prix d’achat manquant (12 au bénéfice dont 10 connus ⇒ pas calculable)', H);
     const R = controlesGuide(null); for (const k of Object.keys(QUOI)) dit(R[k], QUOI[k]);
   }
