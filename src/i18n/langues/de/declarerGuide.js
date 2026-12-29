@@ -42,8 +42,14 @@ export default {
     "other": "{n} Verkäufe auf {site} noch ohne Datum"
   },
   "dg.m.aDaterVinted": "Die Erweiterung holt es bei offenem vinted.fr.",
-  "dg.m.aDaterLbc": "Ein Datum zum Eintragen von Hand.",
-  "dg.m.aDaterSous": "Gezählt am Tag, an dem das Geld eingeht.",
+  "dg.m.aDaterLbc": {
+    "one": "Die Erweiterung datiert ihn beim Lesen von „Meine Transaktionen“ auf leboncoin.fr.",
+    "other": "Die Erweiterung datiert sie beim Lesen von „Meine Transaktionen“ auf leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Gezählt am Tag, an dem das Geld eingeht.",
+    "other": "Gezählt am Tag, an dem das Geld eingeht."
+  },
   "dg.m.nc": {
     "one": "{n} Verkauf auf {site} nicht gezählt",
     "other": "{n} Verkäufe auf {site} nicht gezählt"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Preis noch nicht gelesen.",
   "dg.nc.prix-pas-lu": "Preis noch nicht gelesen.",
   "dg.nc.montant-pas-sur": "Betrag nicht sicher.",
-  "dg.nc.pas-datee": "Noch nicht datiert.",
-  "dg.nc.autre": "Vorerst nicht gezählt.",
+  "dg.nc.pas-datee": {
+    "one": "Noch nicht datiert.",
+    "other": "Noch nicht datiert."
+  },
+  "dg.nc.autre": {
+    "one": "Vorerst nicht gezählt.",
+    "other": "Vorerst nicht gezählt."
+  },
   "dg.m.pasLu": "{site} noch nicht gelesen",
   "dg.m.pasLuSous": "Seine Verkäufe werden nicht gezählt.",
   "dg.m.ventes": "Betrag noch nicht berechnet",

@@ -3,6 +3,13 @@
 //  Les défauts vérifiés de la revue de l'écran Déclarer (src/natif/ecrans/DeclarerGuide.jsx, GuideDeclarerCompta de
 //  src/ecrans/Compta.jsx, src/argent/reste.js), chacun jugé sur sa RÈGLE (rendu ou exécution, commentaires retirés) :
 //   A · « Ce qu'il te reste » : les rangées rendues (data-r) s'additionnent au Reste (data-dg-reste) — frais, dépenses, cotisations.
+//   B · « J'ai déclaré T4 » note les trois mois (la série), un bouton nommé d'après un mois n'ouvre que ce mois.
+//   C · chaque « Ouvrir » de « Ce qui manque » mène aux ventes de SON site ; aucun site inconnu ne tombe sur Ventes · Vinted ;
+//       Leboncoin « à dater » n'a plus de bouton mort (la saisie de date n'existe plus).
+//   D · le détail par site, « à vérifier » et l'estimation se lisent sur les mois du montant (les mois notés retirés).
+//   E · le taux écrit (étape 3, « Pourquoi ? », Argent) est celui de la période (`P.taux`), pas celui d'aujourd'hui.
+//   F · l'historique « Mes déclarations » dit ce qui a été DÉCLARÉ (`montantAComparer`, le reste après précompte).
+//   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -41,7 +48,47 @@ async function controleReste(mut) {
   return { ok: lignes.length === 6 && somme === fin && fin === 82800 && lignes.map(([k]) => k).join(',') === 'recu,achats,frais,depenses,cotis,reste', lignes, somme, fin, err: html.startsWith('ERREUR') ? html : '' };
 }
 
+// ── Les règles de GuideDeclarerCompta (src/ecrans/Compta.jsx), lues sans commentaires.
+const lireGuide = (mut) => {
+  let t = fs.readFileSync(path.join(RACINE, 'src/ecrans/Compta.jsx'), 'utf8');
+  if (mut && mut.fichier.test('Compta.jsx')) { if (!mut.re.test(t)) throw new Error('mutation sans prise : ' + mut.nom); t = t.replace(mut.re, mut.par); }
+  const t0 = sansCommentaires(t), i = t0.indexOf('function GuideDeclarerCompta('), j = t0.indexOf('\nfunction ', i + 10);
+  return { tout: t0, g: t0.slice(i, j > i ? j : undefined) };
+};
+const lireApp = () => sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8'));
+function controlesGuide(mut) {
+  const { tout, g } = lireGuide(mut), app = lireApp(), r = {};
+  const decl = (g.match(/declarer: aNoter\.length \?[\s\S]*?: null,/) || [''])[0];
+  r.B = /periodeCourt[\s\S]{0,80}demanderSerieDeclaration\(aNoter, onNav\)/.test(decl) && !/periodeCourt[^}]*demanderDeclaration\(aNoter\[0\]/.test(decl)
+    && /nomMois\(aNoter\[0\]\)[\s\S]{0,60}demanderDeclaration\(aNoter\[0\], onNav\)/.test(decl);
+  const cible = (g.match(/const CIBLE_SITE = (\{[^}]*\})/) || [])[1] || '';
+  const map = (() => { try { return Function('return ' + cible)(); } catch (_) { return null; } })();
+  const sitesOuvrir = (g.match(/const sitesOuvrir = [^\n]*/) || [''])[0];
+  r.C = !!map && map.Leboncoin === 'leboncoin_ventes' && map.Vinted === 'cat_ventes' && map.eBay === 'ebay_ventes' && map.Vestiaire === 'vestiaire_ventes'
+    && /CIBLE_SITE\[p\] && onNav\(CIBLE_SITE\[p\]\)/.test(sitesOuvrir) && !/'cat_ventes'\)/.test(sitesOuvrir)
+    && /leboncoin_ventes: \['ventes', 'leboncoin'\]/.test(app)
+    && /cle === 'prix-pas-lu' \? gesteSite\(g\.plateforme/.test(g) && !/cle === 'prix-pas-lu' \? \{[^}]*allerVentes/.test(g)
+    && /const geste = site === 'Leboncoin' \? null/.test(g) && !/dg\.g\.dater/.test(g);
+  r.D = /const moisMontant = mois\.filter\(\(ym\) => !\(Array\.isArray\(P\.declares\)/.test(g) && /sitesDeclarer\(\{ ligne, yms: moisMontant \}\)/.test(g)
+    && /estimeSurMois\(ligne, moisMontant\)/.test(g) && /moisMontant\.includes\(m\.ym\) \? Number\(m\.nVerif\)/.test(g) && !/sitesDeclarer\(\{ ligne, yms: mois \}\)/.test(g);
+  const tauxL = [...tout.matchAll(/const tauxTxt = ([^\n]*)/g)].map((m) => m[1]);
+  r.E = tauxL.length >= 2 && tauxL.every((x) => /P\.taux != null/.test(x) && /\? P\.taux : tauxUrssaf\(\)/.test(x));
+  r.F = /montantAComparer\(e\)/.test(g) && /import \{[^}]*montantAComparer[^}]*\} from '\.\.\/urssafPrecompte\.js'/.test(tout);
+  r.G = /plafond: \{ pct: J\.plafond\.pct, max: J\.plafond\.seuil/.test(g);
+  return r;
+}
+const QUOI = { B: 'B · « J’ai déclaré T4 » ouvre la série des trois mois ; un mois nommé ouvre ce mois', C: 'C · chaque « Ouvrir » mène aux ventes de SON site, jamais Ventes · Vinted par défaut ; Leboncoin à dater sans bouton mort',
+  D: 'D · détail par site, « à vérifier », estimation : les mois du montant (notés retirés)', E: 'E · le taux écrit est celui de la période (P.taux), aux deux endroits', F: 'F · l’historique dit le montant DÉCLARÉ (montantAComparer)', G: 'G · plafond : la fraction porte le seuil du pourcentage (prorata)' };
+
 const MUTATIONS = [
+  { nom: 'B · T4 ouvre un seul mois', fichier: /Compta\.jsx$/, re: /onClick: \(\) => demanderSerieDeclaration\(aNoter, onNav\) \}/, par: 'onClick: () => demanderDeclaration(aNoter[0], onNav) }', ctl: (m) => ({ ok: controlesGuide(m).B }) },
+  { nom: 'C · un site inconnu retombe sur Ventes · Vinted', fichier: /Compta\.jsx$/, re: /const sitesOuvrir = \(p\) => onNav && CIBLE_SITE\[p\] && onNav\(CIBLE_SITE\[p\]\);/, par: "const sitesOuvrir = (p) => onNav && onNav(CIBLE_SITE[p] || 'cat_ventes');", ctl: (m) => ({ ok: controlesGuide(m).C }) },
+  { nom: 'C · Leboncoin vers ses annonces', fichier: /Compta\.jsx$/, re: /Leboncoin: 'leboncoin_ventes'/, par: "Leboncoin: 'leboncoin'", ctl: (m) => ({ ok: controlesGuide(m).C }) },
+  { nom: 'C · prix pas lu vers Ventes · Vinted', fichier: /Compta\.jsx$/, re: /cle === 'prix-pas-lu' \? gesteSite\(g\.plateforme, tr\('dg\.g\.ouvrirVentes'\)\)/, par: "cle === 'prix-pas-lu' ? { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }", ctl: (m) => ({ ok: controlesGuide(m).C }) },
+  { nom: 'D · le détail par site sur tous les mois', fichier: /Compta\.jsx$/, re: /sitesDeclarer\(\{ ligne, yms: moisMontant \}\)/, par: 'sitesDeclarer({ ligne, yms: mois })', ctl: (m) => ({ ok: controlesGuide(m).D }) },
+  { nom: 'E · le taux d’aujourd’hui', fichier: /Compta\.jsx$/, re: /const tauxTxt = String\(P\.taux != null[^\n]*/, par: "const tauxTxt = String(tauxUrssaf()).replace('.', ',');", ctl: (m) => ({ ok: controlesGuide(m).E }) },
+  { nom: 'F · le CA brut noté', fichier: /Compta\.jsx$/, re: /\? montantAComparer\(e\) : null/, par: '? Number(e.ca) : null', ctl: (m) => ({ ok: controlesGuide(m).F }) },
+  { nom: 'G · le plafond annuel sous une barre au prorata', fichier: /Compta\.jsx$/, re: /max: J\.plafond\.seuil != null \? J\.plafond\.seuil : J\.plafond\.annuel/, par: 'max: J.plafond.annuel', ctl: (m) => ({ ok: controlesGuide(m).G }) },
   { nom: 'A · les retraits frais/dépenses/cotisations retombent dans le commentaire', fichier: /DeclarerGuide\.jsx$/, re: /\n  moins\('frais'/, par: " // moins('frais'", ctl: controleReste },
 ];
 
@@ -51,6 +98,7 @@ const MUTATIONS = [
   } else {
     const A = await controleReste(null);
     dit(A.ok, 'A · « Ce qu’il te reste » : Reçu, Achats, Frais, Dépenses, Cotisations, Reste — les rangées s’additionnent au Reste (828 €)', A);
+    const R = controlesGuide(null); for (const k of Object.keys(QUOI)) dit(R[k], QUOI[k]);
   }
   console.log(`\n${ok} ✓ · ${ko} ✗`);
   process.exit(ko ? 1 : 0);

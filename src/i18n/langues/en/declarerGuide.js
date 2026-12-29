@@ -42,8 +42,14 @@ export default {
     "other": "{n} sales on {site} not dated yet"
   },
   "dg.m.aDaterVinted": "The extension fetches it with vinted.fr open.",
-  "dg.m.aDaterLbc": "A date to set by hand.",
-  "dg.m.aDaterSous": "Counted on the day the money is received.",
+  "dg.m.aDaterLbc": {
+    "one": "The extension dates it by reading “My transactions” on leboncoin.fr.",
+    "other": "The extension dates them by reading “My transactions” on leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Counted on the day the money is received.",
+    "other": "Counted on the day the money is received."
+  },
   "dg.m.nc": {
     "one": "{n} sale on {site} not counted",
     "other": "{n} sales on {site} not counted"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Price not read yet.",
   "dg.nc.prix-pas-lu": "Price not read yet.",
   "dg.nc.montant-pas-sur": "Amount not certain.",
-  "dg.nc.pas-datee": "Not dated yet.",
-  "dg.nc.autre": "Not counted for now.",
+  "dg.nc.pas-datee": {
+    "one": "Not dated yet.",
+    "other": "Not dated yet."
+  },
+  "dg.nc.autre": {
+    "one": "Not counted for now.",
+    "other": "Not counted for now."
+  },
   "dg.m.pasLu": "{site} not read yet",
   "dg.m.pasLuSous": "Its sales are not counted.",
   "dg.m.ventes": "Amount not calculated yet",

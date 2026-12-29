@@ -137,7 +137,7 @@ function Reste({ T, montant }) {
 }
 function Seuils({ T, montant }) {
   const S = T.seuils; if (!S) return null;
-  const rond = (v) => montant(v).replace(/[.,]\d\d(?=\s*€|\u00a0€|\u202f€)/, ''), l = (k, q) => ({ k, nom: tr('dg.t.' + k), v: Math.min(100, Math.max(0, q.pct || 0)), ecrit: `${nombre(q.pct || 0, { maximumFractionDigits: 1 })}\u00a0%`, sous: `${rond(S.ca)} / ${rond(q.max)}${S.partiel ? ' · ' + tr('gx.partielC') : ''}` });
+  const rond = (v) => montant(v).replace(/[.,]\d\d(?=\s*€|\u00a0€|\u202f€)/, ''), l = (k, q) => ({ k, nom: tr('dg.t.' + k), v: Math.min(100, Math.max(0, q.pct || 0)), ecrit: `${nombre(q.pct || 0, { maximumFractionDigits: 1 })}\u00a0%`, sous: `${rond(S.ca)} / ${rond(q.max)}${q.prorata ? ' · ' + tr('dg.t.prorata') : ''}${S.partiel ? ' · ' + tr('gx.partielC') : ''}` });   // (29 déc., revue) le seuil du pourcentage, prorata nommé
   return <CadreT titre={tr('dg.t.seuils', { a: String(S.an) })} classe="is-seuils" attrs={{ 'data-dg-seuils': '' }}><Barres aria={tr('dg.t.seuils', { a: String(S.an) })} max={100} L={[l('plafond', S.plafond), l('tva', S.tva)]}/></CadreT>;
 }
 

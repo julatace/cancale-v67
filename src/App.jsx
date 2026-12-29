@@ -17896,6 +17896,7 @@ const ONGLETS_DEPLACES = {
   // (11 nov., lot DJ3) Colis n'est plus un onglet : « À expédier » en tête de Ventes, « À retirer » en tête
   // d'Achats. `setTab` affine avec `placeDesColis` (src/colisPlace.js : « retirer » demandé ⇒ Achats).
   cat_achats: ['achats', null], retraits: ['achats', null], cat_bord: ['ventes', null], colis: ['ventes', null], cat_expedition: ['ventes', null], ebay_agent: ['ventes', 'ebay.agent'], vestiaire_ventes: ['ventes', 'vestiaire'],
+  leboncoin_ventes: ['ventes', 'leboncoin'],   // (29 déc., revue argent-declarer) Déclarer → « Leboncoin pas encore lu » ouvre SES ventes, plus ses annonces
   vestiaire_annonces: ['annonces', 'vestiaire'],
   // (10 nov.) Argent : `?tab=argent`, `?tab=stats`, et la vue « Déclarer » (src/argent.js).
   ...CHEMINS_ARGENT,

@@ -113,7 +113,7 @@ import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentAReve
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
 import { CartePrecompte, usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
-import { precomptePour, partageMois } from '../urssafPrecompte.js';
+import { precomptePour, partageMois, montantAComparer } from '../urssafPrecompte.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
@@ -4314,7 +4314,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
   const ouverte = P && (P.etat === 'lu' || P.etat === 'passu') && !P.enCours;
   const aNoter = ouverte && regPret ? (P.mois || []).filter((ym) => !moisDeclare(regLu, ym)) : [];
   const cotis = P && P.etat === 'lu' && P.apayer != null ? P.apayer : null;
-  const tauxTxt = String(tauxUrssaf()).replace('.', ',');
+  const tauxTxt = String(P && P.taux != null && Number.isFinite(Number(P.taux)) ? P.taux : tauxUrssaf()).replace('.', ',');   // (29 déc., revue) le taux de la période
   return (
     <section className="vrm-argent-q vg-argent" aria-label={tr('compta.argentMois')} data-argent-questions="">
       {/* Vendu : le chiffre d'affiche, en blanc sur le fond (pas de carte) */}
@@ -4959,7 +4959,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const tableau = { an: yG, annees: { [yG]: recuAn(yG), [yG - 1]: recuAn(yG - 1) }, partiel: !!(J && J.partiel), totaux: { [yG]: caAnneeLigne(ligne, yG), [yG - 1]: caAnneeLigne(ligne, yG - 1) },
     // (27 déc.) UNE base : l'année de `caAnnee` (la même qu'aux seuils), les cotisations sur elle, le reste par la règle de l'extension (src/argent/reste.js).
     achatsAn, reste: (() => { const A = caAnneeLigne(ligne, yG), k = regime === 'micro' ? cotisationsAnnee({ ligne, annee: yG, taux: tauxUrssaf, payer: aPayerUrssaf }) : null; return cascadeDe(BAn, A ? { ca: A.ca, n: A.n, cotis: k ? k.total : null } : null); })(), onPrix: () => DEMANDE_SAISIE_PRIX.ouvrir(),
-    seuils: regime === 'micro' && J ? { an: J.annee, ca: J.ca, partiel: J.partiel, plafond: { pct: J.plafond.pct, max: J.plafond.annuel }, tva: { pct: J.tva.pct, max: J.seuils.tvaBase } } : null };
+    seuils: regime === 'micro' && J ? { an: J.annee, ca: J.ca, partiel: J.partiel, plafond: { pct: J.plafond.pct, max: J.plafond.seuil != null ? J.plafond.seuil : J.plafond.annuel, prorata: !!J.plafond.prorata },   // (29 déc., revue) le seuil du pourcentage tva: { pct: J.tva.pct, max: J.seuils.tvaBase } } : null };
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
   // Les rangées « Aussi » : le statut et le taux, le plafond micro, puis le reste (documents, suivi, DAC7) — la feuille au
   // téléphone, le détail sous le guide à l'ordinateur. Rien n'est perdu : tout ce qui n'est pas l'une des cinq étapes est là.
@@ -4983,11 +4983,18 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   else if (P.etat === 'aucune') D = { etat: 'aucune', plus, question: { titre: tr('dg.aucune.titre'), phrase: tr('dg.aucune.phrase') } };
   else {
     const ca = P.etat === 'lu' ? P.ca : null;
-    const sitesOuvrir = (p) => onNav && onNav(p === 'Leboncoin' ? 'leboncoin' : p === 'eBay' ? 'ebay_ventes' : p === 'Vestiaire' ? 'vestiaire_ventes' : 'cat_ventes');
+    // (29 déc., revue argent-declarer) Chaque site mène à SES ventes : Leboncoin à Ventes · Leboncoin (plus ses annonces), Vinted à Ventes ·
+    // Vinted. Un site que VRM ne sait pas ouvrir (« Ailleurs », le nom libre d'un import) n'a AUCUN geste — jamais Ventes · Vinted par défaut.
+    const CIBLE_SITE = { Vinted: 'cat_ventes', Leboncoin: 'leboncoin_ventes', eBay: 'ebay_ventes', Vestiaire: 'vestiaire_ventes' };
+    const sitesOuvrir = (p) => onNav && CIBLE_SITE[p] && onNav(CIBLE_SITE[p]);
+    const gesteSite = (p, libelle) => (CIBLE_SITE[p] ? { libelle, onClick: () => sitesOuvrir(p) } : null);
     // ── 2 · CE QUI MANQUE : chaque manque, sa raison, SON geste.
     const manque = [];
     const ad = ligne && ligne.aDater && Number(ligne.aDater.n) > 0 ? ligne.aDater : null;
-    const est = mesure ? estimeSurMois(ligne, mois) : null;
+    // (29 déc., revue) Le montant en grand retire les mois déjà notés « déclaré » (`previsionUrssaf`, `ligneSansMois`) : le détail par site,
+    // le nombre « à vérifier » et l'estimation se lisent sur les MÊMES mois — sinon « Vinted 2 100 € » sous un total de 1 200 €.
+    const moisMontant = mois.filter((ym) => !(Array.isArray(P.declares) ? P.declares : []).includes(ym));
+    const est = mesure ? estimeSurMois(ligne, moisMontant) : null;
     if (ad) {
       const par = ad.par && typeof ad.par === 'object' ? Object.entries(ad.par).filter(([, v]) => v && Number(v.n) > 0) : [['Vinted', { n: ad.n }]];
       for (const [site, v] of par) {
@@ -4996,8 +5003,10 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
         // finalisée » de la vente, et l'extension va la lire seule (une requête à la fois, dans le budget de lecture). Plus de rangée ni de
         // geste : le montant dit seulement combien de ventes de la période sont en lecture (`enLectureV`, ci-dessous).
         if (site === 'Vinted') continue;
-        const geste = { libelle: site === 'Leboncoin' ? tr('dg.g.dater') : tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) };
-        const sous = site === 'Leboncoin' ? tr('dg.m.aDaterLbc') : tr('dg.m.aDaterSous');
+        // (29 déc., revue) Leboncoin : la saisie de date a été retirée le 15 nov. — « Dater » menait à une liste sans champ. La vraie voie
+        // est dite (l'extension relève « Mes transactions »), sans bouton mort.
+        const geste = site === 'Leboncoin' ? null : gesteSite(site, tr('dg.g.ouvrir'));
+        const sous = site === 'Leboncoin' ? tr('dg.m.aDaterLbc', { n }) : tr('dg.m.aDaterSous', { n });
         manque.push({ cle: 'adater-' + site, titre: tr('dg.m.aDater', { n, site: NOM_SITE_DG[site] || site }), sous, geste,
           attrs: { 'data-dg-adater': String(n), 'data-dg-adater-site': site } });
       }
@@ -5007,13 +5016,13 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       const code = g.code === 'deux-prix-releve' ? 'deux-prix' : g.code === 'montant-pas-lu' ? 'montant-pas-sur' : g.code;
       const cle = ['devise', 'frais-ebay', 'deux-prix', 'pro-pas-lu', 'prix-pas-lu', 'montant-pas-sur', 'pas-datee'].includes(code) ? code : 'autre';
       const geste = cle === 'deux-prix' || cle === 'pro-pas-lu' ? { libelle: tr('dg.g.ouvrirVinted'), href: 'https://www.vinted.fr/balance' }
-        : cle === 'prix-pas-lu' ? { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }
-        : cle === 'devise' || cle === 'montant-pas-sur' ? { libelle: tr('dg.g.voir'), onClick: () => sitesOuvrir(g.plateforme) } : null;
-      manque.push({ cle: 'nc-' + g.cle, titre: tr('dg.m.nc', { n: g.n, site: NOM_SITE_DG[g.plateforme] || g.plateforme }), sous: tr('dg.nc.' + cle), geste,
+        : cle === 'prix-pas-lu' ? gesteSite(g.plateforme, tr('dg.g.ouvrirVentes'))   // (29 déc., revue) les ventes de SON site
+        : cle === 'devise' || cle === 'montant-pas-sur' ? gesteSite(g.plateforme, tr('dg.g.voir')) : null;
+      manque.push({ cle: 'nc-' + g.cle, titre: tr('dg.m.nc', { n: g.n, site: NOM_SITE_DG[g.plateforme] || g.plateforme }), sous: tr('dg.nc.' + cle, { n: g.n }), geste,
         attrs: { 'data-dg-nc': cle, 'data-dg-nc-n': String(g.n), 'data-dg-nc-site': g.plateforme } });
     }
     const src = ligne && ligne.sources && typeof ligne.sources === 'object' ? ligne.sources : {};
-    for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) if (src[site] === 'pasSu') manque.push({ cle: 'paslu-' + site, titre: tr('dg.m.pasLu', { site: NOM_SITE_DG[site] }), sous: tr('dg.m.pasLuSous'), geste: { libelle: tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) }, attrs: { 'data-dg-paslu': site } });
+    for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) if (src[site] === 'pasSu') manque.push({ cle: 'paslu-' + site, titre: tr('dg.m.pasLu', { site: NOM_SITE_DG[site] }), sous: tr('dg.m.pasLuSous'), geste: gesteSite(site, tr('dg.g.ouvrir')), attrs: { 'data-dg-paslu': site } });
     if (P.etat === 'passu' && ligne && !P.enCours && !manque.length) manque.push({ cle: 'ventes', titre: tr('dg.m.ventes'), sous: tr('dg.m.ventesSous'), geste: { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }, attrs: { 'data-dg-ventes': '' } });
     // Période en cours sans aucun mois publié : la règle dit « pas su » (jamais « au moins 0 € ») ; on le dit en clair.
     // (17 déc., revue du coordinateur) Jamais « au moins » (Julien : « fais pas le inférieur ou égal ») : sous le montant, le manque
@@ -5023,7 +5032,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     const quoiManque = [nVentesManque ? tr(nVentesManque === 1 ? 'dg.e1.uneVente' : 'dg.e1.nVentes', { n: nVentesManque }) : '',
       nSitesManque ? tr(nSitesManque === 1 ? 'dg.e1.unSite' : 'dg.e1.nSites', { n: nSitesManque }) : ''].filter(Boolean);
     // (27 déc., audit « chiffres ») Les ventes Pro au détail pas encore lu sont DANS le montant, au prix de la liste : leur nombre, dit à côté.
-    const nVerif = ca == null ? 0 : (ligne && Array.isArray(ligne.mois) ? ligne.mois : []).reduce((t, m) => t + (m && mois.includes(m.ym) ? Number(m.nVerif) || 0 : 0), 0);
+    const nVerif = ca == null ? 0 : (ligne && Array.isArray(ligne.mois) ? ligne.mois : []).reduce((t, m) => t + (m && moisMontant.includes(m.ym) ? Number(m.nVerif) || 0 : 0), 0);
     // (28 déc.) Les ventes Vinted de la période dont la date de réception est en lecture : leur nombre, à côté du montant (sans lien ni geste).
     // `estimeSurMois` (src/estimationVersement.js) : les ventes VINTED sans date de réception que l'estimation place dans ces mois — un compte, jamais ajouté au montant.
     // (29 déc.) L'estimation ne sait pas placer les ventes (`estimeSurMois` rend null : pas d'estimation publiée) : « pas su » ne vaut
@@ -5036,13 +5045,15 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];
     const annee = String(new Date().getFullYear());
     const historique = decl.filter((ym) => ym.slice(0, 4) === annee || decl.indexOf(ym) < 3).slice(0, 12)
-      .map((ym) => { const e = regLu[ym] || {}; const c = e.ca != null && Number.isFinite(Number(e.ca)) ? Number(e.ca) : null; return { ym, libelle: maj(nomMois(ym, true)), ca: c }; });
+            // (29 déc., revue) Ce qui a été DÉCLARÉ : la règle du registre (`montantAComparer`, le reste après le précompte eBay), plus le CA brut.
+      .map((ym) => { const e = regLu[ym] || {}; const c = e.ca != null && Number.isFinite(Number(e.ca)) ? montantAComparer(e) : null; return { ym, libelle: maj(nomMois(ym, true)), ca: c }; });
     const dernier = decl[0] || null;
     const atDernier = dernier ? Number(regLu[dernier].at) || null : null;
     // La confirmation : la période d'avant la période montrée, notée (au plus 62 jours, sinon c'est de l'historique).
     const confirme = dernier && !aNoter.includes(dernier) && atDernier && Date.now() - atDernier < 62 * 86400000
       ? { ym: dernier, texte: tr('dg.e5.fait', { mois: maj(nomMois(dernier)), date: jourLong(atDernier) }) } : null;
-    const tauxTxt = String(tauxUrssaf()).replace('.', ',');
+    // (29 déc., revue) Le taux de la PÉRIODE (`P.taux`, celui des cotisations `P.apayer`, ACRE datée) — plus celui d'aujourd'hui.
+    const tauxTxt = String(P.taux != null && Number.isFinite(Number(P.taux)) ? P.taux : tauxUrssaf()).replace('.', ',');
     D = {
       etat: P.enCours ? 'encours' : 'pret', yms: mois, periodeTitre,
       quand: P.enCours ? tr('dg.quandEnCours', { de: jourLong(new Date(P.periodEnd).getTime() + 86400000), date: jourLong(P.dueDate) })
@@ -5055,12 +5066,16 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       // ce que la plateforme a déjà déclaré est dit À CÔTÉ, sous le montant (la rangée de l'ancienne carte « Déclarer {période} »).
       precompte: P.precompte && ca != null ? { couvertC: P.precompte.couvertC, aVerifierC: P.precompte.aVerifierC } : null,
       copier: ca != null ? { texte: montantARecopier(ca), faire: () => copierPresse(montantARecopier(ca)).then((ok) => { if (!ok) toast(tr('compta.copieImpossibleIci')); return ok; }) } : null,
-      sites: P.etat === 'lu' ? (sitesDeclarer({ ligne, yms: mois }) || []) : [],
+      sites: P.etat === 'lu' ? (sitesDeclarer({ ligne, yms: moisMontant }) || []) : [],
       manque,
       cotis: P.etat === 'lu' ? P.apayer : null, taux: tauxTxt,
       regimeNom: tr('dg.regime', { statut: libelleRegime('micro'), activite: tr(act === 'services' ? 'dg.activite.services' : 'dg.activite.vente') }),
       lien: LIEN_URSSAF,
-      declarer: aNoter.length ? { ym: aNoter[0], libelle: tr('dg.e5.bouton', { mois: trimestre && aNoter.length === mois.length ? periodeCourt : nomMois(aNoter[0]) }), onClick: () => demanderDeclaration(aNoter[0], onNav) } : null,
+      // (29 déc., revue) « J'ai déclaré T4 » ouvrait octobre SEUL (le relevé ne connaît qu'un mois) : le trimestre entier part en SÉRIE
+      // (`demanderSerieDeclaration`, chaque mois noté à la suite par le même formulaire) ; un mois seul reste nommé par son mois.
+      declarer: aNoter.length ? (trimestre && aNoter.length === mois.length && aNoter.length > 1
+        ? { ym: aNoter[0], serie: aNoter, libelle: tr('dg.e5.bouton', { mois: periodeCourt }), onClick: () => demanderSerieDeclaration(aNoter, onNav) }
+        : { ym: aNoter[0], libelle: tr('dg.e5.bouton', { mois: nomMois(aNoter[0]) }), onClick: () => demanderDeclaration(aNoter[0], onNav) }) : null,
       confirme, historique,
       pqMontant: tr(P.enCours ? 'dg.e1.pqEnCours' : 'dg.e1.pq', { periode: periodeTitre }),
       pqCotis: ca != null && P.apayer != null ? tr('dg.e3.pq', { ca: montant(ca), taux: tauxTxt, cotis: montant(P.apayer) }) : tr('dg.e3.pqSans', { taux: tauxTxt }),

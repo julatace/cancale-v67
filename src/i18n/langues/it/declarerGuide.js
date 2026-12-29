@@ -42,8 +42,14 @@ export default {
     "other": "{n} vendite {site} non ancora datate"
   },
   "dg.m.aDaterVinted": "L’estensione la recupera con vinted.fr aperto.",
-  "dg.m.aDaterLbc": "Una data da inserire a mano.",
-  "dg.m.aDaterSous": "Contata il giorno in cui il denaro viene ricevuto.",
+  "dg.m.aDaterLbc": {
+    "one": "L’estensione la data leggendo «Le mie transazioni» su leboncoin.fr.",
+    "other": "L’estensione le data leggendo «Le mie transazioni» su leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Contata il giorno in cui il denaro viene ricevuto.",
+    "other": "Contate il giorno in cui il denaro viene ricevuto."
+  },
   "dg.m.nc": {
     "one": "{n} vendita {site} non contata",
     "other": "{n} vendite {site} non contate"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Prezzo non ancora letto.",
   "dg.nc.prix-pas-lu": "Prezzo non ancora letto.",
   "dg.nc.montant-pas-sur": "Importo non sicuro.",
-  "dg.nc.pas-datee": "Non ancora datata.",
-  "dg.nc.autre": "Non contata per ora.",
+  "dg.nc.pas-datee": {
+    "one": "Non ancora datata.",
+    "other": "Non ancora datate."
+  },
+  "dg.nc.autre": {
+    "one": "Non contata per ora.",
+    "other": "Non contate per ora."
+  },
   "dg.m.pasLu": "{site} non ancora letto",
   "dg.m.pasLuSous": "Le sue vendite non sono contate.",
   "dg.m.ventes": "Importo non ancora calcolato",

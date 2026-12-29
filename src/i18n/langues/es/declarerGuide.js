@@ -42,8 +42,14 @@ export default {
     "other": "{n} ventas de {site} aún sin fecha"
   },
   "dg.m.aDaterVinted": "La extensión la obtiene con vinted.fr abierto.",
-  "dg.m.aDaterLbc": "Una fecha para poner a mano.",
-  "dg.m.aDaterSous": "Se cuenta el día en que se recibe el dinero.",
+  "dg.m.aDaterLbc": {
+    "one": "La extensión la fecha al leer «Mis transacciones» en leboncoin.fr.",
+    "other": "La extensión las fecha al leer «Mis transacciones» en leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Se cuenta el día en que se recibe el dinero.",
+    "other": "Se cuentan el día en que se recibe el dinero."
+  },
   "dg.m.nc": {
     "one": "{n} venta de {site} sin contar",
     "other": "{n} ventas de {site} sin contar"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Precio aún sin leer.",
   "dg.nc.prix-pas-lu": "Precio aún sin leer.",
   "dg.nc.montant-pas-sur": "Importe no seguro.",
-  "dg.nc.pas-datee": "Aún sin fecha.",
-  "dg.nc.autre": "Sin contar por ahora.",
+  "dg.nc.pas-datee": {
+    "one": "Aún sin fecha.",
+    "other": "Aún sin fecha."
+  },
+  "dg.nc.autre": {
+    "one": "Sin contar por ahora.",
+    "other": "Sin contar por ahora."
+  },
   "dg.m.pasLu": "{site} aún sin leer",
   "dg.m.pasLuSous": "Sus ventas no se cuentan.",
   "dg.m.ventes": "Importe aún sin calcular",

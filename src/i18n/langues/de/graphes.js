@@ -158,6 +158,7 @@ export default {
   "dg.t.recuC": "Erhalten",
   "dg.t.prix": "{k} / {n} Preise",
   "dg.t.seuils": "Grenzen {a}",
+  "dg.t.prorata": "anteilig",
   "dg.t.plafond": "Micro-Grenze",
   "dg.t.tva": "MwSt.",
   "gx.aide": "Erklärung",

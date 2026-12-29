@@ -42,8 +42,14 @@ export default {
     "other": "{n} ventes {site} pas encore datées"
   },
   "dg.m.aDaterVinted": "L’extension la récupère, vinted.fr ouvert.",
-  "dg.m.aDaterLbc": "Une date à poser à la main.",
-  "dg.m.aDaterSous": "Comptée le jour où l’argent est reçu.",
+  "dg.m.aDaterLbc": {
+    "one": "L’extension la date en lisant « Mes transactions » sur leboncoin.fr.",
+    "other": "L’extension les date en lisant « Mes transactions » sur leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Comptée le jour où l’argent est reçu.",
+    "other": "Comptées le jour où l’argent est reçu."
+  },
   "dg.m.nc": {
     "one": "{n} vente {site} non comptée",
     "other": "{n} ventes {site} non comptées"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Prix pas encore lu.",
   "dg.nc.prix-pas-lu": "Prix pas encore lu.",
   "dg.nc.montant-pas-sur": "Montant pas sûr.",
-  "dg.nc.pas-datee": "Pas encore datée.",
-  "dg.nc.autre": "Pas comptée pour l’instant.",
+  "dg.nc.pas-datee": {
+    "one": "Pas encore datée.",
+    "other": "Pas encore datées."
+  },
+  "dg.nc.autre": {
+    "one": "Pas comptée pour l’instant.",
+    "other": "Pas comptées pour l’instant."
+  },
   "dg.m.pasLu": "{site} pas encore lu",
   "dg.m.pasLuSous": "Ses ventes ne sont pas comptées.",
   "dg.m.ventes": "Montant pas encore calculé",
