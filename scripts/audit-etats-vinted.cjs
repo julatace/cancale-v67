@@ -55,9 +55,13 @@ const MUTATIONS = {
   // (réunion) un paiement échoué relu sur un achat n'est plus « Annulé »
   'achat-paiement-echoue': ['src/App.jsx', '|paiement\\s+a\\s+[ée]chou|[ée]chec\\s+du\\s+paiement|payment\\s+failed/i.test(s) || tusDe(o)', '/i.test(s) || tusDe(o)'],
   // (réunion) une date de versement « finalise » une vente dont le litige de la conversation est encore OUVERT (le Reçu la compte)
-  'recu-versement-litige': ['api/_lib/ventes-regle.js', "  if (o._litige) return false;", ''],
+  'recu-versement-litige': ['api/_lib/ventes-regle.js', "  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;", ''],
+  // (29 déc., revue) un versement daté AVANT le signalement clôt le litige (seul un versement APRÈS lui le dit réglé)
+  'recu-versement-avant': ['api/_lib/ventes-regle.js', "  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;", "  if (o._litige && !Number.isFinite(o._litigeAt)) return false;"],
+  // (29 déc., revue) un versement daté APRÈS le signalement ne clôt plus le litige (le manteau payé jamais reçu)
+  'recu-versement-apres-ignore': ['api/_lib/ventes-regle.js', "  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;", "  if (o._litige) return false;"],
   // (11 déc., Julien : litige clos sans retour) la liste « retour initié » / « suspendue » l'emporte sur l'argent VERSÉ (le Reçu l'oublie)
-  'recu-versement-ignore': ['api/_lib/ventes-regle.js', "  if (o._litige) return false;", "  if (o._litige || /suspend|retour\\s+initi|return\\s+initi/i.test(String(o.status || ''))) return false;"],
+  'recu-versement-ignore': ['api/_lib/ventes-regle.js', "  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;", "  if (o._litige || /suspend|retour\\s+initi|return\\s+initi/i.test(String(o.status || ''))) return false;"],
   // (réunion) le serveur pose le litige sans l'état relu (l'ancienne pose à part)
   'serveur-pose-a-part': ['src/litigeFil.js', '  if (typeof listeMs !== \'function\') return ventesEtatRelu(orders, lit, etats, listeMs);', '  if (typeof listeMs !== \'function\') return orders.map((o) => venteAvecLitige(o, lit, etats));'],
   'litige-heure-lecture': ['src/litigeFil.js', "  const lu = etat.litige === 'conversation' ? Number(etat.litigeAt) : litigeFilMs(etat.cap), liste = Number(listeMs);", "  const lu = litigeFilMs(etat.cap), liste = Number(listeMs);"],
@@ -383,14 +387,22 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
     const dSans = VR.ventesDeclarables({ vinted: [Object.assign(venteA(), { status: 'Retour initié' })], versements: versA });
     dit(!!(oLit && oLit._litige) && (dLit.lignes || []).length + (dLit.aDater || []).length === 0 && (dSans.lignes || []).length === 1,
       'M20 Reçu : litige de conversation encore ouvert ⇒ pas reçu, même versé ; « retour initié » de la liste, versé ⇒ reçu (11 déc.)',
-      JSON.stringify({ litige: oLit && oLit._litige, lit: (dLit.lignes || []).length, sans: (dSans.lignes || []).length })); }
+      JSON.stringify({ litige: oLit && oLit._litige, lit: (dLit.lignes || []).length, sans: (dSans.lignes || []).length }));
+    // M21 (29 déc., revue « ventes ») la pose de l'app et du serveur (`ventesAvecLitigesLues`) porte l'heure du signalement : un versement
+    // daté AVANT lui ne clôt rien (M20) ; daté APRÈS lui (Vinted ne verse qu'une fois le litige réglé) ⇒ la vente revient dans le Reçu.
+    const ligL = [{ id: `harvest_${UID}_litige_${TXa}`, tx: TXa, at: iso(T0 + 60 * H), cid: '1', cote: 'seller' }];
+    const vL = LIT.ventesAvecLitigesLues([venteA()], ligL, [rowA], LISTE_MS)[0];
+    const recuDe = (d) => (VR.ventesDeclarables({ vinted: [vL], versements: { [TXa]: d } }).lignes || []).length;
+    dit(!!(vL && vL._litige) && vL._litigeAt === T0 + 60 * H && recuDe(iso(T0 + 10 * H)) === 0 && recuDe(iso(T0 + 96 * H)) === 1,
+      'M21 Reçu : versement daté APRÈS le signalement ⇒ litige clos, reçu ; daté avant ⇒ toujours en litige',
+      JSON.stringify({ litige: vL && vL._litige, at: vL && vL._litigeAt, avant: recuDe(iso(T0 + 10 * H)), apres: recuDe(iso(T0 + 96 * H)) })); }
   dit(ecA.length === 0, `M19 Achats (liste et transaction relue) : à retirer, litige, à renvoyer — un seul état (${nA} cellules, ${ecA.length} en désaccord)`, ecA.slice(0, 10).join('\n'));
   dit(String(ext.SS_EXPEDIE_EXT) === String(app.SS_EXPEDIE), 'M15 « colis parti » : la même expression dans l\'extension et l\'app (`SS_EXPEDIE`)', `${ext.SS_EXPEDIE_EXT} ≠ ${app.SS_EXPEDIE}`);
   { const w = sansCom(fs.readFileSync(path.join(R, 'api/widget.js'), 'utf8')); dit(/const txSold = txSold0 \? await txSoldAJour\(txSold0\)/.test(w) && /!rc\.txnBloqueEnvoi\(t\) && !rc\.txnPartiPlusFrais\(t, null\)/.test(w), 'M16 le widget relit les transactions du résumé de l\'extension (règle de l\'app)'); }
 
   // ── Le câblage : chaque lecteur passe par la règle (texte, commentaires retirés) ──
   const appTxt = sansCom(fs.readFileSync(chemin('src/App.jsx'), 'utf8'));
-  dit(/ventesAvecLitiges\(lus0,\s*account\.vinted_user_id\)/.test(appTxt) && /return ventesEtatRelu\(items \|\| \[\], lit,/.test(appTxt),
+  dit(/ventesAvecLitiges\(lus0,\s*account\.vinted_user_id\)/.test(appTxt) && /return (?:avecHeureLitige\()?ventesEtatRelu\(items \|\| \[\], lit,/.test(appTxt),
     'M12 l\'app : la liste des ventes lue passe par `ventesEtatRelu` (avec l\'heure de SA lecture)');
   const sr = sansCom(fs.readFileSync(path.join(R, 'api/ship-reminders.js'), 'utf8'));
   dit(/commandes = commandesEtatRelu\(commandes, txn, litigesL\)/.test(sr) && /ventesAvecLitigesLues\(c\.orders, litigesL, txn, Date\.parse\(c\.cap/.test(sr) && /lireLignesLitiges\(\(q\) => fetchPaginated\(scoped/.test(sr),

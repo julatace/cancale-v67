@@ -2,7 +2,7 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
-import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
@@ -10813,7 +10813,7 @@ const ventesAvecLitiges = async (items, uid) => {
   if (!(lit instanceof Map) || !Array.isArray(rows)) return null;
   const parTx = new Map(rows.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
   const listeMs = uid != null ? _harvestSeen[`${uid}_orders_sold`] : NaN;
-  return ventesEtatRelu(items || [], lit, (tx) => parTx.get(tx) || null, listeMs);
+  return avecHeureLitige(ventesEtatRelu(items || [], lit, (tx) => parTx.get(tx) || null, listeMs), lit);
 };
 // (28 déc., matrice des états) Les ACHATS d'une liste lue avec l'état relu de leur transaction (src/litigeFil.js `achatsEtatRelu`) :
 // relu 440 ⇒ « À renvoyer », 430 ⇒ suspendu, ≥ 500 ⇒ annulé. Transactions pas lues ⇒ la liste telle quelle (pas su ne change rien).
@@ -11742,7 +11742,10 @@ const finaliseeAuVersement = (o, versement) => {
   // aucune transaction relue après le signalement ne l'a clos) n'est pas « finalisé » par une date de versement. Un « retour
   // initié » ou une « suspension » lus sur la LISTE le sont, eux : c'est la décision de Julien du 11 déc. (litige clos sans
   // retour, l'argent versé ⇒ la vente compte au mois du versement ; audit-litige-sans-retour, audit-retours-litiges C2).
-  if (o._litige) return false;
+  // (29 déc., revue « ventes ») … SAUF un versement daté APRÈS le signalement (`_litigeAt`, posé par `avecHeureLitige`, src/litigeFil.js) :
+  // Vinted ne verse qu'une fois le litige réglé (la règle de `commandeClose`, src/litiges.js) — le manteau réglé en faveur du vendeur,
+  // payé, revient dans le Reçu. Le même jour, ou l'heure du signalement pas sue ⇒ le litige reste (jamais deviné).
+  if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 const ventesAuVersement = (ventes, versements) => {
@@ -11754,7 +11757,7 @@ const ventesAuVersement = (ventes, versements) => {
     const v = versements[String(tx)];
     if (!finaliseeAuVersement(o, v)) return o;
     change = true;
-    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v };
+    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v, ...(o._litige ? { _litige: null, _litigeClosAuVersement: o._litige } : {}) };
   });
   return change ? out : ventes;
 };

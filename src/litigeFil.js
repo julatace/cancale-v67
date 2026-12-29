@@ -217,8 +217,20 @@ export function ventesAvecLitigesLues(orders, lignesLitiges, txns, listeMs) {
   const lit = litigesParTransaction(lignesLitiges);
   const par = new Map(txns.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
   const etats = (tx) => par.get(tx) || null;
-  if (typeof listeMs !== 'function') return ventesEtatRelu(orders, lit, etats, listeMs);
-  return orders.map((o) => ventesEtatRelu([o], lit, etats, listeMs(o))[0]);
+  if (typeof listeMs !== 'function') return avecHeureLitige(ventesEtatRelu(orders, lit, etats, listeMs), lit);
+  return avecHeureLitige(orders.map((o) => ventesEtatRelu([o], lit, etats, listeMs(o))[0]), lit);
+}
+// (29 déc., revue « ventes ») L'HEURE DU SIGNALEMENT sur une vente en litige (`_litigeAt`, ms) : un VERSEMENT daté APRÈS elle clôt le
+// litige (`finaliseeAuVersement`, src/App.jsx : Vinted ne verse qu'une fois le litige réglé). Pas d'heure lue ⇒ rien (le litige reste).
+// Les copies faites par `venteAvecLitige` seulement (jamais l'objet de la liste) ; hors du bloc recopié dans l'extension.
+export function avecHeureLitige(ventes, litiges) {
+  if (!Array.isArray(ventes) || !(litiges instanceof Map)) return ventes;
+  for (const o of ventes) {
+    if (!o || !o._litige || o.transaction_id == null) continue;
+    const l = litiges.get(String(o.transaction_id));
+    if (l && Number.isFinite(l.at)) Object.defineProperty(o, '_litigeAt', { value: l.at, enumerable: true, writable: true, configurable: true });
+  }
+  return ventes;
 }
 
 // LES ACHATS D'UNE LISTE LUE ET L'ÉTAT RELU DE LEUR TRANSACTION (28 déc., matrice des états) : la même décision que pour une vente
