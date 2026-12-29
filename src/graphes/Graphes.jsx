@@ -63,7 +63,7 @@ function tonsComptes(parts, ordre) {
 }
 
 // ── UN GRAPHIQUE DÉCRIT : { id, etat ('lu' | 'passu' | 'lecture'), nom, val, couv, aide, corps(h), mini, table, geste }. ──
-const nomDe = (id, x) => (id === 'comparer' ? tr('gx.n.comparer') : id === 'colonnes' ? tr(x && x.P.type === 'mois' ? 'gx.n.jours' : 'gx.n.mois') : id === 'cumul' && x && x.argent ? tr('gx.n.vendu') : tr('gx.n.' + id));
+const nomDe = (id, x) => (id === 'comparer' ? tr('gx.n.comparer') : id === 'colonnes' ? tr(x && (x.P.type === 'mois' || (x.P.type === 'plage' && x.P.a - x.P.de <= 62 * 864e5)) ? 'gx.n.jours' : 'gx.n.mois') : id === 'cumul' && x && x.argent ? tr('gx.n.vendu') : tr('gx.n.' + id));
 const lu = (id, d) => ({ id, etat: 'lu', ...d });
 const passu = (id, x, texte = '', geste = null) => ({ id, etat: 'passu', nom: nomDe(id, x), aide: [texte || tr('gx.aucune')], geste });
 // (27 déc., chiffres) Les ventes sont LUES et la période n'en a aucune (le 1er du mois, le 1er janvier) : « 0,00 € · 0 vente »,
@@ -92,7 +92,7 @@ const BLOCS = {
   },
   comparer(x) {
     const Y = K.annees(x.V, x.now); if (!Y.length) return passu('comparer', x);
-    const voulue = x.anC && Y.includes(x.anC) ? x.anC : x.P.type === 'tout' ? Y[Y.length - 1] : Math.min(Y[Y.length - 1], Math.max(Y[0], x.P.annee));
+    const voulue = x.anC && Y.includes(x.anC) ? x.anC : x.P.type === 'tout' ? Y[Y.length - 1] : x.P.type === 'plage' ? Math.min(Y[Y.length - 1], Math.max(Y[0], new Date(x.P.a - 1).getFullYear())) : Math.min(Y[Y.length - 1], Math.max(Y[0], x.P.annee));
     const D = K.comparerAnnees(x.V, voulue, x.now), an = voulue, av = an - 1, sAn = String(an), sAv = String(av);
     const phrase = D.sansAvant ? tr('gx.comparer.premiere', { a: sAn }) : D.ecart == null ? tr('gx.comparer.debut', { a: sAv, d: D.debut ? nomMois(D.debut, { month: 'long' }) : '—' })
       : D.ecart === 0 ? tr('gx.comparer.egal', { a: sAn, b: sAv }) : tr(D.ecart > 0 ? 'gx.comparer.plus' : 'gx.comparer.moins', { a: sAn, b: sAv, p: Math.abs(D.ecart) });

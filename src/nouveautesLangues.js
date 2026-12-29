@@ -22,6 +22,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
     it: ['Pacco ritirato: VRM dice dove l’ha visto', 'Una notifica per ritiro, e i ritiri al giorno.'],
     de: ['Paket abgeholt: VRM sagt, wo es das sah', 'Eine Mitteilung pro Abholung, und Abholungen pro Tag.'],
+  'stats-dates': {
+    en: ['Statistics: pick your dates', 'Shortcuts or from … to …, every card follows.'],
+    es: ['Estadísticas: elige tus fechas', 'Atajos o del … al …, cada tarjeta sigue.'],
+    it: ['Statistiche: scegli le tue date', 'Scorciatoie o dal … al …, ogni scheda segue.'],
+    de: ['Statistiken: wähle deine Daten', 'Schnellwahl oder vom … bis …, jede Karte folgt.'],
   },
   'stats-marque-choisie': {
     en: ['Statistics: one brand’s figures', 'Tap a brand: sales, average price, profit.'],

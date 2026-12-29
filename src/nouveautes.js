@@ -51,6 +51,7 @@ export const NOUVEAUTES = Object.freeze([
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },
   // (29 déc., v18-stats — Julien : « dans les marques, j'aimerais bien pouvoir choisir ») Statistiques : choisir une marque, chaque carte dit sa période.
+  { id: 'stats-dates', date: '2026-12-29', titre: 'Statistiques : choisis tes dates', phrase: 'Raccourcis ou du … au …, chaque carte suit.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'stats-marque-choisie', date: '2026-12-29', titre: 'Statistiques : les chiffres d’une marque', phrase: 'Touche une marque : ventes, prix moyen, bénéfice.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (29 déc., v18-ebay-seul — Julien : « Arrête de faire du lien entre eBay et Vinted ») Les écrans eBay ne montrent plus qu'eBay.
   { id: 'ebay-que-ebay', date: '2026-12-29', titre: 'eBay ne montre plus que eBay', phrase: 'Messages, annonces et ventes : eBay seul.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
