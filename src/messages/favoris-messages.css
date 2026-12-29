@@ -24,8 +24,8 @@
   background: var(--n-gris-fond); color: var(--n-encre); }
 .vmf-issue { background: var(--n-teal-fond); flex-direction: column; align-items: flex-start; gap: 2px; }
 .vmf-issue p { margin: 0; }
-.vmf-programme { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--n-teal-fond); border: 1px solid var(--n-teal-bord); color: var(--n-encre); }
-.vmf-programme-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--n-fond); color: var(--n-teal); }
+.vmf-programme { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--n-carte, transparent); border: 1px solid var(--n-bord, rgba(127,127,127,.24)); color: var(--n-encre); }   /* 29 déc. : neutre, jamais teal (§7) */
+.vmf-programme-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--n-fond); color: var(--n-encre); }
 .vmf-programme .vmf-texte b { font-size: 15px; font-weight: 600; }
 .vmf-programme-sous { display: block; font-size: 13px; color: var(--n-encre-2); margin-top: 2px; }
 
@@ -61,7 +61,7 @@
 .vmf-num { color: var(--n-encre-2); }
 .vmf-tag { flex: none; font-size: 12px; font-weight: 600; line-height: 1; padding: 6px 8px; border-radius: 8px; white-space: nowrap; }
 .vmf-ton-vert { background: var(--n-vert-fond); color: var(--n-vert); }
-.vmf-ton-teal { background: var(--n-teal-fond); color: var(--n-teal); }
+.vmf-ton-teal { background: color-mix(in srgb, currentColor 10%, transparent); color: var(--n-encre); }   /* 29 déc. (revue favoris, §7) un état n'est pas teal : neutre */
 .vmf-ton-ambre { background: var(--n-ambre-fond); color: var(--n-ambre); }
 .vmf-ton-gris { background: var(--n-gris-fond); color: var(--n-gris); }
 .vmf-ton-encre { background: var(--n-gris-fond); color: var(--n-encre); }   /* (29 déc.) envoyé : l'encre, jamais le vert (§3) */
@@ -146,6 +146,10 @@
 .vmf-barre .n-bouton { white-space: nowrap; }
 @media (max-width: 520px) {
   .vmf-barre-sel { display: none; }
+  /* (29 déc., revue favoris) la limite atteinte ou refusée (16e case) et l'indice « Choisis… » se DISENT au téléphone aussi :
+     sur leur propre ligne, au-dessus des boutons. */
+  .vmf-barre { flex-wrap: wrap; }
+  .vmf-barre[data-vmf-n="0"] .vmf-barre-sel, .vmf-barre-sel[data-vmf-plein] { display: block; flex: 1 0 100%; white-space: normal; }
   .vmf-barre { justify-content: flex-end; }
   .vmf-barre .n-bouton { font-size: 15px; padding-inline: 16px; }
   .vmf-barre .vmf-envoyer { flex: 1 1 auto; min-width: 0; }

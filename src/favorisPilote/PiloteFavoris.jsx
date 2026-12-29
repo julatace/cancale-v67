@@ -168,6 +168,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const [reponses, setReponses] = React.useState(() => dernierDe(uid).reponses);
   const [autresSites, setAutresSites] = React.useState(undefined);   // undefined · { autres, lus }
   const [ecrire, setEcrire] = React.useState(false);
+  const avantSeul = React.useRef(null);   // 29 déc. : la sélection d'avant « À cette personne seule »
   const suivi = useSuiviCommande(cmd);
   // (15 déc., reprise-partout) Le compte choisi et l'envoi SUIVI reviennent après un rechargement : la commande est RELUE dans la
   // file (`useSuiviCommande`), jamais redéposée.
@@ -294,7 +295,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     const pour = uid;
     if (uidRef.current !== pour || !ids || !ids.length) return { ok: false, raison: 'base' };
     const r = await deposer('favoris', { ids, ...(texte ? { texte } : {}), ...(taux != null ? { taux } : {}) }, true);
-    if (r && r.ok) { poserChoixC(new Set()); return { ok: true }; }
+    if (r && r.ok) { avantSeul.current = null; poserChoixC(new Set()); return { ok: true }; }
     // 29 déc. (revue favoris) `deja` : un envoi à CES personnes attend déjà l'ordinateur (la commande se reconnaît à ses ids, sans
     //    texte ni offre) — le nouveau message ne partira PAS : dit comme un refus, la sélection gardée.
     if (r && r.raison === 'deja') return { ok: false, raison: 'deja_attente' };
@@ -308,7 +309,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // 29 déc. (revue favoris) la sélection s'est vidée feuille ouverte (envoyés ailleurs, exclus) : « Écrire » est remis à faux —
   //    sinon la feuille se rouvrait seule à la prochaine case cochée.
   React.useEffect(() => { if (ecrire && choisisC.length === 0) setEcrire(false); }, [ecrire, choisisC.length]);
-  const feuilleEcrire = <FeuilleEcrire ouverte={ecrire && choisisC.length > 0} onFermer={() => setEcrire(false)} choisis={choisisC} reglages={apercu && apercu.reglages} cadence={cadence}
+  // 29 déc. (revue favoris) « ⋯ › À cette personne seule » : la sélection d'avant est gardée et RÉTABLIE si la feuille se ferme sans envoi.
+  const feuilleEcrire = <FeuilleEcrire ouverte={ecrire && choisisC.length > 0} onFermer={() => { setEcrire(false); if (avantSeul.current) { const a = avantSeul.current; avantSeul.current = null; poserChoixC(a); } }} choisis={choisisC} reglages={apercu && apercu.reglages} cadence={cadence}
     fiches={fiches} regle={regle} porte={p.porte} onEnvoyer={envoyerCentre} Icon={Icon}/>;
   const comptesNoeud = liste.length > 1 ? (
     <div className="vfp-comptes" role="group" aria-label={tr('fp.comptes')}>
@@ -405,7 +407,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   React.useEffect(() => { if (!vueMessages || !uid) return undefined; tenirProgramme(uid, true); return () => tenirProgramme(uid, false); }, [vueMessages, uid]);
   React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.programmes) setProgrammes({ ...e.detail.programmes }); }; window.addEventListener('vrm:favoris-programmes', f); return () => window.removeEventListener('vrm:favoris-programmes', f); }, []);
   const vueMsg = () => <FavorisMessages comptes={liste} uid={uid} setUid={(u) => setUid(u)} personnes={personnes} lecture={p.lecture} pasSu={p.pasSu} porte={p.porte}
-    choix={choixC} poserChoix={poserChoixC} onEcrire={() => setEcrire(true)} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande,
+    choix={choixC} poserChoix={poserChoixC} onEcrire={() => setEcrire(true)} onEcrireSeul={(cle) => { avantSeul.current = choixC; poserChoixC(new Set([cle])); setEcrire(true); }} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande,
       // (28 déc., favoris-tel) ce que fait l'envoi : présences lues ? un navigateur le MÈNE-t-il ? son état, le compte à rebours, la porte
       lu: Array.isArray(presences), mene: !!(p.live && p.live.actif), etat: p.etat, porte: p.porte, dans: p.etat === 'prochain' && p.jusqua > maintenant ? rebours(p.jusqua - maintenant) : '' }}
     programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}/>;

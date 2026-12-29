@@ -430,6 +430,11 @@
     .ro-fav.ro-ts:not([data-ro-jours]) { grid-template-columns: minmax(0, 1fr); }
     .ro-fav.ro-ts > .ro-c { min-width: 0; padding: 12px 14px; }
     .ro-fav.ro-ts > .ro-fav-aimes { grid-column: 1 / -1; }
+    /* (29 déc., revue favoris) « Par jour » sur toute la largeur, 7 jours, colonnes sans espace : chaque jour ≥ 44 px au doigt. */
+    .ro-fav.ro-ts { grid-template-columns: minmax(0, 1fr); }
+    .ro-fav.ro-ts > .ro-fav-jours { grid-column: 1 / -1; }
+    .ro-fav.ro-ts .ro-cols.is-petit.is-choix { gap: 0; }
+    .ro-fav.ro-ts .ro-cols.is-petit.is-choix .ro-col { min-width: 44px; }
     .ro-fav.ro-ts .ro-cle > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* « Envoyés » jamais coupé au milieu */
     /* (27 déc., banc reperes-fixes `garage`) la hauteur de la rangée REMPLIE (« En ligne » et « À ranger », ou les tailles), tenue dès le
        premier dessin : elle passait de 151 à 216 puis 257 px pendant la lecture, et poussait toute la page. */

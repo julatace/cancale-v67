@@ -228,9 +228,9 @@ label.vfp-rangee-in { cursor: pointer; }
 :root:root body .vrm-main .vfc-liste .n-groupe.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
 :root:root body .vfp.vfp-v4 > .vfp-tete { margin: 0 0 12px !important; }
 
-/* (27 déc.) La barre des favoris automatiques : trois nombres, une barre teal, puis le prochain OU la raison de l'arrêt. */
-.vav { --vav-t: #0B7A80; display: grid; min-width: 0; margin: 0 0 16px; border: 1px solid var(--n-bord, rgba(127,127,127,.24)); border-radius: 12px; background: var(--n-carte, transparent); color: var(--n-encre, inherit); overflow: hidden; }
-html[data-theme="dark"] .vav { --vav-t: #5BC6CC; }
+/* (27 déc.) La barre des favoris automatiques : trois nombres, une barre (encre), puis le prochain OU la raison de l'arrêt. */
+.vav { --vav-t: var(--n-encre, currentColor); display: grid; min-width: 0; margin: 0 0 16px; border: 1px solid var(--n-bord, rgba(127,127,127,.24)); border-radius: 12px; background: var(--n-carte, transparent); color: var(--n-encre, inherit); overflow: hidden; }
+/* 29 déc. (revue favoris, §7) plus de teal codé en dur : la barre et « dans 2 min » à l'encre (gras), comme le reste. */
 .vav small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
 .vav .vav-h { margin: 0; padding: 14px 16px 0; font-size: 15px; line-height: 21px; font-weight: 600; }
 /* 28 déc. : la réponse « est-ce que ça part ? », en une ligne sous le titre ; les derniers partis, sous le prochain. */

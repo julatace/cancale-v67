@@ -81,6 +81,27 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
     dit(tous >= 2 && n === tous, 'D5 chaque FavorisDansExtension reçoit la feuille « ⋯ » (le bouton de la barre n’est jamais mort)', { n, tous });
   });
 
+  console.log('\n── E. Messages → Favoris : la liste, la barre, les cibles, les couleurs');
+  await essaie('E', async () => {
+    const FM = sansCommentaires(lire('src/messages/FavorisMessages.jsx'));
+    dit(/setArticle\(String\(a\.itemId/.test(FM) && !/setCherche\(String\(a\.titre/.test(FM) && /String\(x\.itemId \|\| ''\) === article/.test(FM), 'E1 « Les plus aimés » filtre par identifiant d’annonce, jamais par le titre (§5)');
+    dit(/personnes=\{montrees\}/.test(FM), 'E2 les chiffres comptent les personnes montrées (hors indisponibles)');
+    dit(!/poserChoix\(toutVuCoche \? new Set\(\) : new Set\(cochablesVus/.test(FM) && /for \(const x of cochablesVus\) s\.delete\(x\.cle\)/.test(FM), 'E3 « Tout cocher » (ordinateur) ajoute ou retire les visibles, jamais le choix caché par un filtre');
+    const PF = sansCommentaires(lire('src/favorisPilote/PiloteFavoris.jsx'));
+    dit(/avantSeul\.current = choixC/.test(PF) && /poserChoixC\(a\)/.test(PF), 'E4 « À cette personne seule » : la sélection d’avant rétablie si la feuille se ferme sans envoi');
+    const CSS = lire('src/messages/favoris-messages.css');
+    dit(/\.vmf-barre\[data-vmf-n="0"\] \.vmf-barre-sel, \.vmf-barre-sel\[data-vmf-plein\] \{ display: block/.test(CSS) && /barreEtat \|\| !n \? null : <Bouton variante="teinte"/.test(FM), 'E5 au téléphone : la limite et « Choisis… » se disent, plus de « Programmer » éteint sans raison');
+    const RO = lire('src/natif/refonte-onglets.css');
+    dit(/nJours=\{ordinateur \? 14 : 7\}/.test(FM) && /\.ro-fav\.ro-ts \.ro-cols\.is-petit\.is-choix \.ro-col \{ min-width: 44px; \}/.test(RO), 'E6 « Par jour » au téléphone : 7 jours sur toute la largeur, ≥ 44 px au doigt');
+    const RM = lire('src/natif/refonte-modifier.css');
+    dit(/@media \(pointer: coarse\) \{[\s\S]{0,200}\.vft-cherche/.test(RM) && /\.vft-menu > summary \{ width: 44px; height: 44px; \}/.test(RM), 'E7 tableau sur tablette tactile : cibles à 44 px');
+    const PC = lire('src/favorisPilote/pilote.css');
+    dit(!/#0B7A80|#5BC6CC/i.test(PC) && !/\.vmf-ton-teal \{[^}]*--n-teal/.test(CSS) && !/\.vmf-programme \{[^}]*--n-teal/.test(CSS), 'E8 aucun teal sur un état, un texte ou une carte (barre auto, « En file », programmé)');
+    dit(/tr\('mf\.prog\.regleCourt'\)/.test(FM) && /<Pourquoi[^>]*>\{tr\('mf\.prog\.regle'\)\}<\/Pourquoi>/.test(FM), 'E9 « Programmer » : une phrase courte, la règle sous « Pourquoi ? »');
+    const fr = lire('src/i18n/langues/fr/messagesFavoris.js');
+    dit(/"mf\.envoyes": "Déjà contactés"/.test(fr), 'E10 la section qui mêle envoyés, déjà en conversation et à vérifier ne s’appelle plus « Message envoyé »');
+  });
+
   console.log(`\n${ko ? '❌' : '✅'} audit-favoris-revue-29dec : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();
