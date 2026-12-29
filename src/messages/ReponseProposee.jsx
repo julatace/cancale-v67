@@ -12,7 +12,8 @@ import { tr, langueCourante } from '../i18n/index.js';
 import { Bouton, Pourquoi } from '../natif/index.js';
 import { proposerReponse, iaEnLigneDe, langueDetecteeDe } from '../reponseAcheteurApp.js';
 import { envoyerGeste, agirMaintenant, useFaitsAgir, suivreCommande } from '../agir/porte.js';
-import { lancerOffrePuisMessage, suivreOffrePuisMessage, etatOffrePuisMessage, reessayerMessage } from './offrePuisMessage.js';
+import { lancerOffrePuisMessage, suivreOffrePuisMessage, etatOffrePuisMessage, reessayerMessage, reprendreOffre } from './offrePuisMessage.js';
+import { raisonPorte } from '../favorisPilote/pilote.js';
 import { raEuros, raReglage } from '../reponseAcheteur.js';
 import { IAM_CLE, iamNormalise, iamApprendre } from '../iaMemoire.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
@@ -63,7 +64,8 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
   if (res === null || cache || !der || der.deMoi !== false) return null;
   if (res === undefined) return <div className="n-rac-prop" data-rac-prop="lecture" role="status"><span className="n-rac-prop-titre">{tr('rac.prop.titre')}</span><span className="n-rac-prop-texte">{tr('rac.prop.lecture')}</span></div>;
   const a = res.plan && res.plan.action;
-  const sousTitre = [a && a.prixC ? tr(a.geste === 'dernier' ? 'rac.essai.dernier' : a.geste === 'offre' ? 'rac.essai.accepte' : 'rac.essai.palier', { m: raEuros(a.prixC) }) : '',
+  // (29 déc., revue messages) le montant est dit UNE fois : dans le bouton de l'offre quand il y en a un, sinon ici.
+  const sousTitre = [a && a.prixC && !tx ? tr(a.geste === 'dernier' ? 'rac.essai.dernier' : a.geste === 'offre' ? 'rac.essai.accepte' : 'rac.essai.palier', { m: raEuros(a.prixC) }) : '',
     res.manque ? tr('rac.prop.manque', { s: tr('rac.sujet.' + res.manque) }) : ''].filter(Boolean).join(' · ');
   const refuser = () => {
     if (owner && typeof save === 'function' && res.texte && res.plan) {
@@ -86,18 +88,19 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
             // (revue du 22 déc.) « Envoyer avec l'offre de X € » : l'OFFRE au montant de la RÈGLE, puis le message — par la porte
             // `peutAgir` (envoyerGeste : extension connectée à CE compte, garde du prix, plafonds) ; deux touchers ; le message ne
             // part que si l'offre est acceptée par la porte.
-            <><Bouton variante="teinte" taille="compact" disabled={!vOffre.ok || ['depot', 'offre', 'message', 'attente', 'ok'].includes(offreEtape)} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
+            <><Bouton variante="teinte" taille="compact" disabled={!vOffre.ok || ['depot', 'offre', 'message', 'ok'].includes(offreEtape)} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
               onClick={async () => {
                 if (!vOffre.ok) return;
-                if (offreEtape === 'sansMessage') { suivreCourse(); await reessayerMessage(cleCourse); return; }   // l'offre est partie : le message SEUL
+                if (offreEtape === 'sansMessage') { suivreCourse(); await reessayerMessage(cleCourse); return; }
+                if (offreEtape === 'attente') { suivreCourse(); await reprendreOffre(cleCourse); return; }   // (29 déc.) la même offre relue, jamais une 2de   // l'offre est partie : le message SEUL
                 if (offreEtape !== 'confirmer') { setOffreEtape('confirmer'); return; }
                 setOffreEtape('depot'); setOffreRaison('');
                 const p = lancerOffrePuisMessage(cleCourse, { envoyer: (x) => envoyerGeste(x), suivre: suivreCommande,
                   offre: { site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } },
                   message: { site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } } });
                 suivreCourse(); await p;
-              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : ({ depot: 'rac.prop.offreFile', offre: 'rac.prop.offreFile', message: 'rac.prop.offreFile', ok: 'rac.prop.offreOk', refus: 'rac.prop.offreRefus', sansMessage: 'rac.prop.offreSansMsg', attente: 'rac.prop.offreAttente' })[offreEtape] || 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>{offreEtape === 'refus' && /\s/.test(offreRaison) ? <span className="n-rac-prop-sous" role="status" data-rac-prop-offre-raison="">{offreRaison}</span> : null}{vOffre.ok ? null : <PasConnectee verdict={vOffre}/>}</>
-          ) : null}
+              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : ({ depot: 'rac.prop.offreFile', offre: 'rac.prop.offreFile', message: 'rac.prop.offreFile', ok: 'rac.prop.offreOk', refus: 'rac.prop.offreRefus', sansMessage: 'rac.prop.offreSansMsg', attente: 'rac.prop.offreAttente' })[offreEtape] || 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>{offreEtape === 'refus' && offreRaison ? <span className="n-rac-prop-sous" role="status" data-rac-prop-offre-raison="">{/\s/.test(offreRaison) ? offreRaison : ['base', 'forme', 'deja', 'envoi-absent', 'arguments'].includes(offreRaison) ? tr('fc.e.refus') : tr('fp.raison.' + raisonPorte({ ok: false, raison: offreRaison }))}</span> : null}{vOffre.ok ? null : <PasConnectee verdict={vOffre}/>}</>
+          ) : a && a.prixC ? <span className="n-rac-prop-sous" role="status" data-rac-prop-sans-tx="">{tr('rac.prop.offreSansTx')}</span> : null}
           <Bouton variante="texte" taille="compact" onClick={refuser} attrs={{ 'data-rac-prop-non': '' }}>{tr('rac.essai.pasCa')}</Bouton>
         </span>
       ) : null}

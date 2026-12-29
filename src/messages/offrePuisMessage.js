@@ -31,6 +31,7 @@ export async function lancerOffrePuisMessage(cle, { offre, message, envoyer, sui
   const id = r1 && (r1.ok || r1.raison === 'deja') ? r1.id : '';
   if (!id) { noter(c, 'refus', (r1 && r1.raison) || 'base'); return c.etat; }
   noter(c, 'offre');
+  Object.assign(c, { id, suivre, minuteur, annuler });   // (29 déc.) gardés : « Revérifier » relit CETTE commande, jamais une 2de offre
   let fini = false, stop = null, garde = null;
   const finir = () => { fini = true; if (garde) annuler(garde); if (typeof stop === 'function') stop(); };
   garde = minuteur(() => { if (fini) return; finir(); noter(c, 'attente'); }, ATTENTE_OFFRE_MS);
@@ -44,3 +45,20 @@ export async function lancerOffrePuisMessage(cle, { offre, message, envoyer, sui
 }
 // « Réessayer » après une offre partie sans son message : le message SEUL (jamais une seconde offre).
 export function reessayerMessage(cle) { const c = courses.get(String(cle)); if (c && c.etat === 'sansMessage') return deposerMessage(c); return Promise.resolve(); }
+// (29 déc., revue messages) « Revérifier » après 31 min d'attente : la MÊME commande d'offre relue (jamais une seconde offre) ; partie ⇒ le
+// message ; refusée ⇒ dit ; toujours en file ⇒ « attente » à nouveau après le même délai.
+export function reprendreOffre(cle) {
+  const c = courses.get(String(cle));
+  if (!c || c.etat !== 'attente' || !c.id || typeof c.suivre !== 'function') return Promise.resolve();
+  noter(c, 'offre');
+  let fini = false, stop = null, garde = null;
+  const finir = () => { fini = true; if (garde) (c.annuler || clearTimeout)(garde); if (typeof stop === 'function') stop(); };
+  garde = (c.minuteur || setTimeout)(() => { if (fini) return; finir(); noter(c, 'attente'); }, ATTENTE_OFFRE_MS);
+  stop = c.suivre(c.id, (v) => {
+    if (fini || !v || !FINIS.includes(v.etat)) return;
+    finir();
+    if (v.etat === 'fait') deposerMessage(c); else noter(c, 'refus', typeof v.raison === 'string' ? v.raison.trim() : '');
+  });
+  if (fini && typeof stop === 'function') stop();
+  return Promise.resolve();
+}
