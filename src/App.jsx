@@ -2170,7 +2170,7 @@ import './ui/ui.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa 
 const CarteStats = aLaDemandeDiscret(() => import("./design/CarteStats.jsx"));
 // ⟦→ ecrans/Stats.jsx #5⟧
 import { poserPastilleIcone } from "./pastilleIcone.js";
-import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, valeurChiffre, sansCompteSur, valeursCarte, CHIFFRES as CHIFFRES_CARTE } from "./design/carteChiffres.js";
+import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, invariantsColisRetirer, valeurChiffre, sansCompteSur, valeursCarte, CHIFFRES as CHIFFRES_CARTE } from "./design/carteChiffres.js";
 const CLE_CARTES_AUJOURDHUI = 'vrm_aujourdhui_cartes';   // (19 nov.) les cartes d'Aujourd'hui, cochées et ordonnées par lui (synchronisé)
 import { aExpedierPourCarte } from "./resumeCarte.js";
 // ⟦→ ecrans/Comptabilite.jsx #77⟧
@@ -34911,10 +34911,12 @@ function AppCoeur() {
   // Le badge de Colis : le nombre PUBLIÉ par l'écran qui a toutes les sources
   // (`vrm_colis_aposter`, §11), s'il a moins de 12 h — sinon AUCUN badge (pas
   // su ≠ 0, et jamais un nombre recalculé ici qui contredirait Colis).
-  const lireColisBadge=()=>{ const pub=load('vrm_colis_aposter',null); return (pub && Number.isFinite(pub.total) && Number(pub.at) > 0 && publicationColisFraiche(pub)) ? pub.total : null; };
+  // (29 déc., revue coque) LA MÊME RÈGLE QUE LA CARTE (`aExpedierPourCarte`) : publication contradictoire ⇒ aucun badge ;
+  // partielle (un compte pas lu) ⇒ un point, jamais un nombre qui se dirait complet (et rien sur l'icône).
+  const lireColisBadge=()=>{ const pub=load('vrm_colis_aposter',null); if(!(pub && Number(pub.at) > 0)) return null; const a=aExpedierPourCarte(pub); return a.n==null ? null : a.auMoins ? (a.n>0 ? true : null) : a.n; };
   // (31 oct., soir) Le compteur de « Colis à retirer » : le nombre PUBLIÉ par
   // l'écran des retraits (`vrm_colis_retirer`, §11), même règle de fraîcheur.
-  const lireRetraitsBadge=()=>{ const pub=load('vrm_colis_retirer',null); return (pub && Number.isFinite(pub.total) && Date.now()-(Number(pub.at)||0)<12*3600000) ? pub.total : null; };
+  const lireRetraitsBadge=()=>{ const pub=load('vrm_colis_retirer',null); return (pub && Number.isFinite(pub.total) && Date.now()-(Number(pub.at)||0)<12*3600000 && !invariantsColisRetirer(pub).length) ? pub.total : null; };
   const [colisBadge,setColisBadge]=useState(lireColisBadge);
   const [retraitsBadge,setRetraitsBadge]=useState(lireRetraitsBadge);
   // (11 nov., ext. 5.354) La MÊME publication, recopiée dans `widget_stats.aExpedier` pour
@@ -34923,9 +34925,12 @@ function AppCoeur() {
   const [colisCarte,setColisCarte]=useState(lireColisCarte);
   useEffect(()=>{ const f=(e)=>{ if(e && e.type==='vrm:save' && !(e.detail && (e.detail.k==='vrm_colis_aposter'||e.detail.k==='vrm_colis_retirer'))) return; setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); };
     window.addEventListener('vrm:colis',f); window.addEventListener('vrm:save',f); const stop=onCloudReady(()=>{ setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); });
-    return ()=>{ window.removeEventListener('vrm:colis',f); window.removeEventListener('vrm:save',f); if(typeof stop==='function') stop(); }; },[]);
-  // (9 nov., lot Z) La pastille de l'icône de VRM = le badge de Colis (src/pastilleIcone.js) ; effacée en partant.
-  useEffect(()=>{ poserPastilleIcone(colisBadge); },[colisBadge]);
+    // (29 déc., revue coque) Les 12 h de fraîcheur se rejugent aussi SEULES : au retour sur l'app et toutes les 10 min.
+    const vis=()=>{ if(!document.hidden) f(); }; document.addEventListener('visibilitychange',vis); const tic=setInterval(f,10*60000);
+    return ()=>{ window.removeEventListener('vrm:colis',f); window.removeEventListener('vrm:save',f); document.removeEventListener('visibilitychange',vis); clearInterval(tic); if(typeof stop==='function') stop(); }; },[]);
+  // (9 nov., lot Z) La pastille de l'icône de VRM = le badge de Colis (src/pastilleIcone.js) ; effacée en partant. Un point
+  // (total partiel) n'est pas un nombre : l'icône s'efface.
+  useEffect(()=>{ poserPastilleIcone(typeof colisBadge==='number' ? colisBadge : null); },[colisBadge]);
   useEffect(()=>()=>{ poserPastilleIcone(null); },[]);
   // (17 oct., 5 nov.) LE MODE STREAM CACHE PARTOUT (src/modeStream.js) : on lui donne
   // les jetons à reconnaître — pseudos et adresses de ses comptes, le compte

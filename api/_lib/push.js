@@ -349,6 +349,22 @@ export async function modifierSubs(fn, essais = 6) {
 // (28 déc., audit 5.818) UN APPAREIL N'APPARTIENT QU'À UN COMPTE : quand il s'abonne chez CE vendeur, il est retiré des listes
 // des AUTRES (son adresse push exacte, jamais une ressemblance). Clé de service seule (la RLS cache les autres vendeurs) ; au
 // mieux : une panne ne refuse jamais l'abonnement qu'on vient d'écrire. Rien n'est rendu des autres vendeurs.
+// (29 déc., revue coque) LE RENOUVELLEMENT D'UN APPAREIL, APP FERMÉE. Le service worker ne tient aucune session : quand le
+// navigateur change l'abonnement (`pushsubscriptionchange`), il prouve l'appareil par SON ANCIEN point d'envoi (une adresse
+// longue et secrète que seuls le navigateur, son service push et cette base connaissent). Rend le vendeur dont la liste porte
+// cet ancien point — UN seul, sinon `null` (aucun, ou plusieurs : rien n'est deviné) ; `undefined` = base pas lue.
+export async function vendeurDeLAppareil(endpoint) {
+  if (!process.env.SUPABASE_SERVICE_KEY || typeof endpoint !== 'string' || !endpoint) return null;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.push_subs&data=cs.${encodeURIComponent(JSON.stringify({ subs: [{ endpoint }] }))}&select=owner&limit=2`, { headers: HEADERS });
+    if (!r || !r.ok) return undefined;
+    const rows = await r.json();
+    if (!Array.isArray(rows)) return undefined;
+    const owners = [...new Set(rows.map((l) => l && l.owner).filter(Boolean))];
+    return owners.length === 1 ? owners[0] : null;
+  } catch (_) { return undefined; }
+}
+
 export async function retirerAppareilAilleurs(endpoint) {
   const o = vendeurDuPush(), base = `${SUPABASE_URL}/rest/v1/app_data?id=eq.push_subs`;
   if (!process.env.SUPABASE_SERVICE_KEY || !o || !endpoint) return 0;

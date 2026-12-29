@@ -170,7 +170,7 @@ async function main() {
         const r = await c.pg.evaluate(() => {
           const v = document.querySelector('[data-hors-ligne]');
           return {
-            ouverte: !!document.querySelector('#root') && document.querySelector('#root').children.length > 0 && !/Connexion en cours/.test(document.body.innerText),
+            ouverte: !!document.querySelector('#root') && document.querySelector('#root').children.length > 0 && !document.querySelector('[data-vrm-sw-secours]') && !/Connexion en cours|Pas de réseau/.test(document.body.innerText),
             vue: v && v.getAttribute('data-hors-ligne'),
             titre: (() => { const t = document.querySelector('[data-hl-titre]'); return t ? t.innerText.trim() : null; })(),
             lignes: [...document.querySelectorAll('[data-hors-ligne-ligne]')].map((x) => x.innerText.trim()),

@@ -288,7 +288,10 @@ function HotePrixPartout({ num, numData, comptes, extra, onFermer, focusPrix = f
 const texteValeurHL = (g, v) => {
   if (v === undefined || v === null || v === '' || v === false) return tr('horsligne.feuille.sansValeur');
   if (v === true) return '✓';
+  if (g.k === 'vrm_vc_liens' && typeof v !== 'object' && g.chemin && g.chemin[1] === 'numero') return `N°${v} · Vestiaire`;
   if (typeof v === 'object') {
+    // (29 déc., revue coque) Le lien d'un produit Vestiaire : son N°, jamais les noms des champs.
+    if (g.k === 'vrm_vc_liens') return v.numero ? `N°${v.numero} · Vestiaire` : 'Vestiaire';
     if (g.quoi === 'achat') return [v.title, v.price != null && v.price !== '' ? `${String(v.price).replace('.', ',')} €` : null, v.numero ? `N°${v.numero}` : null].filter(Boolean).join(' · ') || tr('horsligne.feuille.sansValeur');
     return Object.entries(v).filter(([, x]) => x != null && typeof x !== 'object').map(([c, x]) => `${c} : ${x}`).join(' · ').slice(0, 120);
   }
@@ -297,7 +300,7 @@ const texteValeurHL = (g, v) => {
   return String(v).slice(0, 140);
 };
 const sujetHL = (g) => {
-  const quoi = tr('horsligne.quoi.' + (g.quoi || 'fiche'));
+  const quoi = tr('horsligne.quoi.' + (g.k === 'vrm_vc_liens' ? 'lienvc' : (g.quoi || 'fiche')));   // (29 déc.) un geste noté avant garde 'ecrit'
   const s0 = g.chemin && g.chemin[0];
   const id = typeof s0 === 'string' ? s0 : s0 && s0.id != null ? '' : s0 && s0.el != null ? String(s0.el) : '';
   if (g.quoi === 'prix' && id) return `${quoi} · N°${id}`;

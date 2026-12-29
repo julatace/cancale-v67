@@ -8,6 +8,8 @@ export default {
   "commun.deuxPoints": ": ",
   // ── erreur
   "erreur.copier": "Copy the error",
+  "erreur.copie": "Copied ✓",
+  "erreur.copieRatee": "Copy blocked: select the text, then copy it",
   "erreur.demarrage.texte": "Your data is safe (it’s in the cloud, not in this page). Reload — if the error comes back, “Start fresh” only clears THIS browser’s settings, then downloads everything again from your account.",
   "erreur.demarrage.titre": "The app couldn’t start",
   "erreur.recharger": "Reload",
