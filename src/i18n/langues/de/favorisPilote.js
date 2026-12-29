@@ -68,6 +68,7 @@ export default {
   "fpm.ouvrir": "Nachrichten",
   "fpm.lot.titre": "Deine von der KI geschriebenen Nachrichten: {n}",
   "fpm.lot.note": "Sie gehen zuerst raus. Ändere sie in der Erweiterung.",
+  "fpm.lot.vrm": "Von VRM geschrieben, geprüft. Ändere sie in der Erweiterung.",
   "fpm.lot.var.pseudo": "Nutzername",
   "fpm.lot.var.article": "Artikel",
   "fpm.lot.var.prix_offre": "Angebotspreis",

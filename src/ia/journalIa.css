@@ -13,3 +13,11 @@
 .ij-v { margin: 0; padding: 24px 14px; border: 1px solid var(--ij-f); border-radius: 10px; text-align: center; font-size: 14px; color: var(--n-encre-2, var(--n-gris)); } .ij-p { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: var(--n-encre-2, var(--n-gris)); }
 .ij-b { flex: none; height: 44px; padding: 0 14px; border: 1px solid var(--ij-f); border-radius: 8px; background: transparent; color: var(--n-encre); font: 600 14px/20px var(--n-police); cursor: pointer; } .ij button:focus-visible { outline: 2px solid var(--ij-t); outline-offset: -2px; }
 .ij-titre { margin: 8px 0 -4px; font: 600 16px/22px var(--n-police); }
+/* (29 déc.) une génération du lot des favoris : une ligne, « Voir » ouvre les messages, les variables en pastilles */
+.ij-t-lot { grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; cursor: default; }
+.ij-t-lot > .ij-b { min-height: 44px; }
+.ij-lot { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 0; }
+.ij-lot li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--ij-f); }
+.ij-lot li > i { font-style: normal; color: var(--n-gris); font-size: 12.5px; line-height: 20px; text-align: right; }
+.ij-lot p { margin: 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.ij-var { display: inline-block; padding: 0 6px; margin: 0 1px; border: 1px solid var(--ij-f); border-radius: 6px; font-size: 12.5px; line-height: 18px; color: var(--n-encre-2, var(--n-gris)); }

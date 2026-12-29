@@ -68,6 +68,7 @@ export default {
   "fpm.ouvrir": "Messages",
   "fpm.lot.titre": "Your messages written by AI: {n}",
   "fpm.lot.note": "They go out first. Edit them in the extension.",
+  "fpm.lot.vrm": "Written by VRM, proofread. Edit them in the extension.",
   "fpm.lot.var.pseudo": "username",
   "fpm.lot.var.article": "item",
   "fpm.lot.var.prix_offre": "offer price",

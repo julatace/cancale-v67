@@ -13,7 +13,7 @@ import { langueCourante } from '../i18n/index.js';
 import { iaOuverte } from '../abonnement/porteIa.js';
 import { resteIa, rangerDecisionsIa, raisonIa } from './iaClair.js';
 import './iaClair.css';
-import { actionsIa, champsIa, comptesIa, etatIa, joursIa, quandIa, texteIa, FILTRES_IA, activiteReponses, ACTIVITE_JOURS } from './journalIa.js';
+import { actionsIa, champsIa, comptesIa, etatIa, joursIa, quandIa, texteIa, FILTRES_IA, activiteReponses, ACTIVITE_JOURS, regrouperLotsIa, morceauxMessageIa } from './journalIa.js';
 import { deposerJournalIa } from '../iaEnLigne.js';
 import { relireSiVisible } from '../rythmeLectures.js';
 import { stableParContenu } from '../memoPartage.js';
@@ -111,9 +111,27 @@ async function lireDecisions(uids) {
 //    (sinon retiré, comme l'envoi neutre), {article} = son titre ; un message parti montre le texte PARTI (`x.p`), tel quel.
 export function texteLisibleIa(x, t) {
   if (!t || (x && x.p)) return t || '';
-  return String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || tr('iaJ.cetArticle')).replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');
+  return String(t).replace(/["«“]\s*\{article\}\s*["»”]/g, x && x.t ? '« ' + x.t + ' »' : tr('iaJ.cetArticle')).replace(/\s*\{prix_offre\}/g, (x && x.o) ? ' ' + x.o : '').replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || tr('iaJ.cetArticle')).replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');
+}
+// (29 déc.) UNE génération du lot des favoris : une ligne, qui l'a écrite, « Voir » ouvre les messages un par ligne, les variables en pastilles.
+export function MessageLisibleIa({ t }) {
+  return <p>{morceauxMessageIa(t).map((m, i) => (m.v ? <span key={i} className="ij-var" data-ij-var={m.v}>{tr('fpm.lot.var.' + m.v)}</span> : <React.Fragment key={i}>{m.t}</React.Fragment>))}</p>;
+}
+function LotAction({ x, ouverte, basculer }) {
+  const n = x.messages.length, qui = tr(x.m === 'chrome' ? 'iaJ.chrome' : 'iaJ.vrm');
+  return (
+    <li className="ij-a" data-ij="favori-lot" data-ij-etat="prepare" data-ij-lot={n}>
+      <div className="ij-t ij-t-lot">
+        <time>{quand(quandIa(x))}</time>
+        <span className="ij-h"><b>{n ? tr(n === 1 ? 'iaJ.lot.un' : 'iaJ.lot.n', { n }) : tr('iaJ.lot.vide')}</b><span className="ij-q">{tr('iaJ.lot.par', { qui })}</span></span>
+        {n ? <button type="button" className="ij-b" aria-expanded={ouverte} data-ij-lot-voir="" onClick={basculer}>{tr(ouverte ? 'iaJ.lot.masquer' : 'iaJ.lot.voir')}</button> : null}
+      </div>
+      {ouverte && n ? <ol className="ij-lot" data-ij-lot-liste={n}>{x.messages.map((t, i) => <li key={i}><i aria-hidden="true">{i + 1}</i><MessageLisibleIa t={t}/></li>)}</ol> : null}
+    </li>
+  );
 }
 function Action({ x, ouverte, basculer, decision }) {
+  if (x && x.lot) return <LotAction x={x} ouverte={ouverte} basculer={basculer}/>;
   const e = etatIa(x), t = texteLisibleIa(x, texteIa(x)), champs = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), sorte = tr('iaJ.s.' + x.s), n = num ? 'N° ' + num[1] : '';
   // UNE ligne = l'heure, QUI, QUOI, le RÉSULTAT (27 déc.).
   const qui = x.q || x.t || n || sorte, quoi = [sorte === qui ? '' : sorte, x.q ? x.t : '', n && n !== qui ? n : ''].filter(Boolean).join(' · ');
@@ -151,6 +169,9 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
   const [ouverte, setOuverte] = React.useState('');
   const [vus, setVus] = React.useState(30);
   const [effaceRate, setEffaceRate] = React.useState(false);
+  // (29 déc., son choix « Messages écrits par VRM ») qui écrit les messages aux favoris, par compte (`vrm_favoris_lot_{uid}`, `ia`) : rien choisi ⇒ VRM.
+  const [lotVrm, setLotVrm] = React.useState(undefined);
+  React.useEffect(() => { let vif = true; if (!cleU) return undefined; lireTout(`id=like.${prefixeLike('vrm_favoris_lot_')}&select=id,i:data->>ia`, { strict: true }).then((l) => { if (!vif || !Array.isArray(l)) return; const ia = new Map(l.map((r) => [String(r.id || '').slice(16), String(r.i || '')])); setLotVrm(cleU.split(',').every((u) => !['chrome', 'vrm'].includes(ia.get(u) || ''))); }, () => {}); return () => { vif = false; }; }, [cleU]);
   React.useEffect(() => {
     let vivant = true;
     const lire = () => { if (document.visibilityState !== 'hidden') lireJournal().then((r) => { if (vivant) setJ((av) => stableParContenu('ia-journal', r) || av || null); }); };
@@ -163,7 +184,7 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
     setEffaceRate(false);
     try { const r = await deposerJournalIa({ effacer: true }, { entetes: enTeteSession }); if (r && r.ok === true) setJ({ l: [], depuis: new Date().toISOString() }); else setEffaceRate(true); } catch (_) { setEffaceRate(true); }
   };
-  const tous = j ? j.l : [], c = comptesIa(tous, minuit()), L = actionsIa(tous, f);
+  const tous = j ? j.l : [], c = comptesIa(tous, minuit()), L = regrouperLotsIa(actionsIa(tous, f));
   return (
     <Page titre={tr('iaC.nom')} attrs={{ 'data-ecran-ia': '', 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
       <div className="ij">
@@ -176,6 +197,7 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
               (même nombre) ou rien n'est pas montré — un nombre, une fois. Celui qu'il a choisi reste. */}
           {Object.keys(FILTRES_IA).map((k) => [k, actionsIa(tous, k).length]).filter(([k, n]) => k === 'tout' || k === f || (n > 0 && n < tous.filter((x) => x && Number(x.at) > 0).length)).map(([k, n]) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.total' : 'iaJ.f.' + k)}{j ? <i>{n}</i> : null}</button>)}
         </div>
+        {lotVrm ? <p className="ij-v" data-ij-lot-vrm="">{tr('iaJ.lot.vrmEcrit')}</p> : null}
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
         {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}

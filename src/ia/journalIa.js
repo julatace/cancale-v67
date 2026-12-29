@@ -65,3 +65,30 @@ export function comptesIa(liste, debutJour) {
   const l = actionsIa(liste); return { jour: l.filter((x) => Number(x.at) >= debutJour).length, envoyes: l.filter((x) => x.i === 'envoye').length, total: l.length,
     envoyesJour: l.filter((x) => etatIa(x) === 'envoye' && quandIa(x) >= debutJour).length, preparesJour: l.filter((x) => etatIa(x) === 'prepare' && quandIa(x) >= debutJour).length };
 }
+
+// ── (29 déc., photo de Julien : « 17 h 34 · Message à un favori · Préparé » quatre fois, les trente messages collés « ., », {pseudo} brut)
+//    UNE GÉNÉRATION DU LOT DES FAVORIS = UNE ligne : « 30 messages préparés pour tes favoris », QUI les a écrits, et « Voir » ouvre la liste,
+//    un message par ligne. Une génération = une demande « brouillon:favoris-… » (l'IA de VRM) ou une sortie `messages` (l'IA de Chrome, par
+//    paquets) ; les demandes d'une même génération (moins de 15 min d'écart) sont réunies. Un vrai message parti à un favori reste sa ligne.
+const LOT_ECART_MS = 15 * 60000;
+export const estLotFavoriIa = (x) => !!x && x.s === 'favori' && !x.i && (/^brouillon:favoris-/.test(String(x.a || '')) || (Array.isArray(x.e) && x.e.some((c) => c && c[0] === 'messages')));
+// Les messages d'une sortie (le journal les garde joints par « , ») : coupés à la fin de chaque phrase, un dernier tronqué écarté.
+export function messagesDuLotIa(x) {
+  const c = (Array.isArray(x && x.e) ? x.e : []).filter((y) => y && y[0] === 'messages').map((y) => String(y[1] || ''));
+  return c.flatMap((t) => t.split(/(?<=[.!?…])\s*,\s+(?=[A-ZÀ-ÖØ-Þ{«"“])/)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
+}
+export function regrouperLotsIa(l) {
+  const out = [];
+  for (const x of Array.isArray(l) ? l : []) {
+    if (!estLotFavoriIa(x)) { out.push(x); continue; }
+    const d = out[out.length - 1], m = messagesDuLotIa(x);
+    if (d && d.lot && d.m === (x.m === 'chrome' ? 'chrome' : 'ligne') && Math.abs(d.dernier - quandIa(x)) < LOT_ECART_MS) { d.messages.push(...m.filter((t) => !d.messages.includes(t))); d.dernier = quandIa(x); continue; }
+    out.push({ ...x, lot: true, m: x.m === 'chrome' ? 'chrome' : 'ligne', messages: m.slice(), dernier: quandIa(x) });
+  }
+  return out;
+}
+// Un message lisible : ses variables en « pastilles » ([{ t }] du texte, { v: 'pseudo' | 'article' | 'prix_offre' }), guillemets autour d'une variable retirés.
+export function morceauxMessageIa(t) {
+  return String(t || '').replace(/["«“]\s*(\{(?:pseudo|article|prix_offre)\})\s*["»”]/g, '$1').split(/(\{(?:pseudo|article|prix_offre)\})/g).filter(Boolean)
+    .map((m) => { const v = /^\{(pseudo|article|prix_offre)\}$/.exec(m); return v ? { v: v[1] } : { t: m }; });
+}
