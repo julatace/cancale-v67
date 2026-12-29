@@ -156,6 +156,11 @@ if (arg.includes('--prouve')) {
     dit(E.nombreLitigesPublie(rEbay) === null && rEbay.manques.includes('eBay'), 'retours eBay pas lus ⇒ rien de publié, eBay nommé', [E.nombreLitigesPublie(rEbay), rEbay.manques]);
     const rMailKo = E.litigesDesVentes({ res: L.litigesEnCours({ ventes, achats: [], emails: null, etats }), sites: new Set(['vinted']) });
     dit(E.nombreLitigesPublie(rMailKo) === null, 'e-mails pas lus ⇒ rien de publié (un compte partiel ne se présente pas complet)', E.nombreLitigesPublie(rMailKo));
+    // (29 déc., revue) une source ENCORE EN LECTURE (`undefined`) n'est pas « lue et vide » : rien de publié, Vinted « en cours ».
+    for (const [nom, arg] of [['ventes', { ventes: undefined, achats: [], emails: [] }], ['e-mails', { ventes, achats: [], emails: undefined, etats }]]) {
+      const rL = E.litigesDesVentes({ res: L.litigesEnCours(arg), sites: new Set(['vinted']) });
+      dit(E.nombreLitigesPublie(rL) === null && rL.plateformes[0].etat === 'encours', `${nom} encore en lecture ⇒ rien de publié, Vinted « en cours »`, [E.nombreLitigesPublie(rL), rL.plateformes[0]]);
+    }
     // Une date LUE : un retour eBay avec respondByDate.
     const resE = L.litigesEnCours({ ventes: [], achats: [], emails: [], ebay: [{ retour: { returnId: 'R1', etat: 'OPEN', limite: '2026-11-11T08:00:00Z', titre: 'Asics' }, compte: 'c', num: '30' }], maintenant: MAINT });
     const rE = E.litigesDesVentes({ res: resE, sites: new Set(['vinted', 'ebay']), ebay: [], maintenant: MAINT });

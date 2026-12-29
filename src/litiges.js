@@ -438,7 +438,11 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
   });
   const rang = (l) => (l.ancien ? 1e15 : 0) + (isFinite(Date.parse(l.limite)) ? Date.parse(l.limite) : 1e14 + (now - (Date.parse(l.recuLe) || 0)));
   lignes.sort((a, b) => rang(a) - rang(b));
-  return { etat: 'lu', lignes, manques };
+  // (29 déc., revue) une source ENCORE EN LECTURE (`undefined`) n'est ni lue ni vide : nommée (`enLecture`), pour que l'écran dise
+  // « lecture en cours » et que le nombre ne se publie pas (un e-mail orphelin compté litige avant que les ventes arrivent, ou
+  // « aucun litige » avant les e-mails).
+  const enLecture = [['ventes', ventes], ['achats', achats], ['emails', emails]].filter(([, v]) => v === undefined).map(([k]) => k);
+  return { etat: 'lu', lignes, manques, enLecture };
 }
 
 // Les lignes d'une vente (son tiroir) : par sa transaction ou sa conversation.
