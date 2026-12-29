@@ -51,6 +51,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   // (27 déc.) Les scripts de démarrage gardés par la version d'AVANT de ce fichier : relus une fois, derrière (jamais attendu ici :
   // tant que l'activation dure, le navigateur retient les demandes de la page ; réseau absent ⇒ gardés).
   relireDemarrageGardes().catch(() => {});
+  retenirPointPush().catch(() => {});   // (29 déc.) le point d'envoi de l'appareil, pour un renouvellement app fermée
 })()));
 
 self.addEventListener('message', event => {
@@ -382,6 +383,7 @@ async function montrerDansApp(ev) {
   } catch (_) { return false; }
 }
 self.addEventListener('push', event => {
+  try { event.waitUntil(retenirPointPush()); } catch (_) {}   // (29 déc.) le dernier point d'envoi vu (renouvellement app fermée)
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : '' }; }
   const title = data.title || 'VRM';
@@ -474,11 +476,29 @@ function vapidKey(b64) {
   for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
   return arr;
 }
+// (29 déc., revue coque) Le service worker n'a pas de session : sans elle, `/api/push` refusait (401) le nouvel abonnement en
+// silence, et les notifications se taisaient jusqu'à la prochaine ouverture de l'app. Il prouve maintenant l'appareil par SON
+// ANCIEN point d'envoi (`oldSubscription`, sinon le dernier qu'il a vu, retenu ici à l'activation et à chaque notification
+// reçue) : `action: 'renouveler'`, que la route n'accepte que si cet ancien point est inscrit chez UN vendeur.
+const PUSH_POINT = 'vrm-hl-push', PUSH_POINT_URL = '/__vrm_push_point';
+async function retenirPointPush() {
+  try {
+    const s = await self.registration.pushManager.getSubscription();
+    const c = await caches.open(PUSH_POINT);
+    if (s && s.endpoint) await c.put(PUSH_POINT_URL, new Response(s.endpoint));
+  } catch (_) {}
+}
+async function pointPushRetenu() {
+  try { const c = await caches.open(PUSH_POINT); const r = await c.match(PUSH_POINT_URL); return r ? await r.text() : ''; } catch (_) { return ''; }
+}
 self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil((async () => {
     try {
-      const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey(VAPID_PUBLIC) });
-      await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'subscribe', sub: sub.toJSON() }) });
+      const ancien = (event.oldSubscription && event.oldSubscription.endpoint) || await pointPushRetenu();
+      const sub = event.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey(VAPID_PUBLIC) });
+      if (!ancien || ancien === sub.endpoint) return;   // rien pour prouver l'appareil : l'app le refera à la prochaine ouverture
+      const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'renouveler', ancien, sub: sub.toJSON() }) });
+      if (r && r.ok) await retenirPointPush();
     } catch (_) { /* ré-abonnement impossible : l'app le refera à la prochaine ouverture */ }
   })());
 });
