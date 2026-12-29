@@ -308,15 +308,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       --enfonce: inset 0 1px 2px rgb(60 60 67 / .20), inset 0 0 0 .5px rgb(60 60 67 / .12);
       --plein-fond: radial-gradient(120% 90% at 50% 0%, #2C2C2E 0%, #111114 55%); --plein-encre: #FFFFFF; --plein-ombre: inset 0 .5px 0 rgb(255 255 255 / .25), 0 1px 2px rgb(60 60 67 / .25), 0 12px 22px -10px rgb(60 60 67 / .6); }
   * { box-sizing: border-box; font-family: "Inter VRM", Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  .btn { position: relative; width: 44px; height: 44px; padding: 0; border: .5px solid rgba(255,255,255,.14); border-radius: 12px;
-    background: #000; cursor: pointer; display: block;
-    box-shadow: 0 6px 16px rgba(0,0,0,.18), 0 16px 36px rgba(0,0,0,.22); transition: transform .15s cubic-bezier(.23,1,.32,1), box-shadow .15s cubic-bezier(.23,1,.32,1); }
-  .btn:active { filter: brightness(.94); }
-  .btn:hover { box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 12px 30px rgba(0,0,0,.34); }
+  .btn { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px;
+    background: #111114; color: #F5F5F7; cursor: pointer; display: grid; place-items: center;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.24), 0 8px 20px -6px rgba(0,0,0,.36); transition: transform .15s cubic-bezier(.23,1,.32,1), box-shadow .15s cubic-bezier(.23,1,.32,1), background-color .15s cubic-bezier(.23,1,.32,1); }
+  .btn .marque-vrm { width: 28px; height: auto; display: block; pointer-events: none; overflow: visible; }
+  .btn:active { transform: scale(.96); }
+  @media (hover: hover) { .btn:hover { background: #1C1C20; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 1px 2px rgba(0,0,0,.24), 0 12px 26px -8px rgba(0,0,0,.42); } }
   .btn:focus-visible, .b:focus-visible, .fermer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .btn img { width: 100%; height: 100%; border-radius: 10px; display: block; -webkit-user-drag: none; user-select: none; pointer-events: none; }
   .btn .txt { color: #E8ECF2; font-weight: 800; font-size: 12px; letter-spacing: .04em; line-height: 42px; text-align: center; display: block; }
-  .pt { position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 999px; background: var(--ambre); border: 2px solid #000; display: none; }
+  .pt { position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 999px; background: var(--ambre); border: 2px solid #111114; display: none; }
   .pt.on { display: block; }
   /* 5.328 : verre (clair et sombre), une colonne ; la connexion y est posée. */
   .carte, .question { position: absolute; right: 0; bottom: 54px; width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow-y: auto; background: var(--verre); color: var(--texte); border: 1px solid var(--bord);
@@ -424,8 +425,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .btn { touch-action: none; }
   .btn.glisse { cursor: grabbing; transform: scale(1.04); }
   /* 5.371 : au téléphone (doigt, écran étroit), le logo est plus petit. */
-  @media (max-width: 480px) and (pointer: coarse) { .btn { width: 38px; height: 38px; border-radius: 11px; } .btn .txt { line-height: 36px; font-size: 11px; } .carte, .question { bottom: 48px; } }
-  :host([data-mini]) .btn { width: 30px; height: 30px; border-radius: 9px; opacity: .78; }
+  @media (max-width: 480px) and (pointer: coarse) { .btn { width: 38px; height: 38px; border-radius: 8px; } .btn .marque-vrm { width: 25px; } .btn .txt { line-height: 36px; font-size: 11px; } .carte, .question { bottom: 48px; } }
+  :host([data-mini]) .btn { width: 30px; height: 30px; border-radius: 6px; opacity: .78; } :host([data-mini]) .btn .marque-vrm { width: 20px; }
   :host([data-mini]) .btn:hover, :host([data-mini]) .btn:focus-visible { opacity: 1; }
   :host([data-mini]) .btn img { border-radius: 8px; }
   :host([data-mini]) .btn .txt { font-size: 9px; line-height: 28px; }
@@ -2603,7 +2604,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
      jour et les dernières infos captées, prends en compte les bordereaux » ; « sobre et minimaliste ») : les jetons du panneau seulement (--carte, --texte,
      --pale, --bord, --plan-ombre), aucune couleur nouvelle ; rien de lu ⇒ une seule ligne. Il ne prend aucun toucher (la page reste à lui), le logo seul se touche (44 px) et le replie. */
   :host([data-mini10]) .carte, :host([data-mini10]) .carte.on { display: none !important; }
-  :host([data-mini10]) .btn { width: 44px; height: 44px; border-radius: 12px; opacity: 1; }
+  :host([data-mini10]) .btn { width: 44px; height: 44px; border-radius: 8px; opacity: 1; }
   :host([data-mini10]:not([data-haut])) .btn, :host([data-mini10]:not([data-haut])) .mini10 { translate: 0 calc(-1 * env(safe-area-inset-bottom, 0px)); }
   .mini10 {
     position: absolute; right: calc(100% + 8px); bottom: 0; box-sizing: border-box; width: max-content; min-height: 44px; max-width: min(260px, calc(100vw - 150px));
@@ -3777,17 +3778,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { new ResizeObserver(() => direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 })).observe(hote); } catch (_) {}
   }
 
-  // Le logo de l'app (le même qu'en haut de chaque écran de VRM). S'il ne
-  // charge pas : « VRM » en texte, jamais une image cassée.
-  const img = document.createElement('img');
-  img.alt = 'VRM';
-  // 5.351 : l'image ne se « tire » pas comme un fichier (sinon le navigateur annule
-  // le glisser du logo par un `pointercancel`).
-  img.draggable = false;
-  img.addEventListener('dragstart', (ev) => ev.preventDefault());
-  img.addEventListener('error', () => { img.remove(); const t = document.createElement('span'); t.className = 'txt'; t.textContent = 'VRM'; btn.appendChild(t); });
-  try { img.src = chrome.runtime.getURL('logo-vrm-96.png'); } catch (_) {}
-  btn.appendChild(img);
+  // (29 déc., Julien : « regarde-moi ce logo de merde ») LE LANCEUR : la marque VRM dessinée au trait (public/vrm-marque.svg), blanche
+  // sur l'encre, nette à toute densité d'écran — plus l'image matricielle chromée de 96 px réduite à 44. Rien à charger, rien à casser :
+  // aucune image ne se « tire » (le glisser du logo n'est plus annulé par un `pointercancel`, 5.351).
+  const marqueLanceur = () => {
+    const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'), c = document.createElementNS(NS, 'circle');
+    g.setAttribute('viewBox', '0 -3 66 26'); g.setAttribute('class', 'marque-vrm'); g.setAttribute('data-vrm-marque', ''); g.setAttribute('aria-hidden', 'true'); g.setAttribute('focusable', 'false');
+    q.setAttribute('d', 'M2 2 8 18 14 2M21.6 18V2h6.3a4.75 4.75 0 0 1 0 9.5h-6.3M27.4 11.5 33 18M40.4 18V2l7.3 10.3L55 2v16'); q.setAttribute('fill', 'none'); q.setAttribute('stroke', 'currentColor'); q.setAttribute('stroke-width', '4.2'); q.setAttribute('stroke-linejoin', 'round');
+    c.setAttribute('cx', '62.6'); c.setAttribute('cy', '16.2'); c.setAttribute('r', '2.6'); c.setAttribute('fill', 'currentColor');
+    g.append(q, c); return g;
+  };
+  btn.appendChild(marqueLanceur());
 
   // ══ AU DOIGT (19 octobre, « l'extension pour iPhone et Samsung ») ═════════
   // Sur un téléphone il n'y a pas de SURVOL : la carte d'état (et le « Capter

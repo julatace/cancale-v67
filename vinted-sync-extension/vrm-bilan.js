@@ -38,6 +38,10 @@
     g_annonces: { fr: 'nouvelles annonces dans VRM', en: 'new listings in VRM', es: 'anuncios nuevos en VRM', it: 'nuovi annunci in VRM', de: 'neue Anzeigen in VRM' },
     'g_annonces-1': { fr: 'nouvelle annonce dans VRM', en: 'new listing in VRM', es: 'anuncio nuevo en VRM', it: 'nuovo annuncio in VRM', de: 'neue Anzeige in VRM' },
     g_ajour: { fr: 'Tout est à jour', en: 'All up to date', es: 'Todo al día', it: 'Tutto aggiornato', de: 'Alles aktuell' },
+    // 29 déc. (Julien : « cette fiche de merde ») des points à regarder ⇒ le titre le DIT ; jamais « Tout est à jour » au-dessus d'eux.
+    g_regarder: { fr: 'points à regarder', en: 'points to check', es: 'puntos por revisar', it: 'punti da guardare', de: 'Punkte zu prüfen' },
+    'g_regarder-1': { fr: 'point à regarder', en: 'point to check', es: 'punto por revisar', it: 'punto da guardare', de: 'Punkt zu prüfen' },
+    l_reste: { fr: 'Le reste est à jour', en: 'Everything else is up to date', es: 'El resto está al día', it: 'Il resto è aggiornato', de: 'Der Rest ist aktuell' },
     g_pas_su: { fr: 'Pas encore dans VRM', en: 'Not in VRM yet', es: 'Aún no está en VRM', it: 'Non ancora in VRM', de: 'Noch nicht in VRM' },
     g_lu: { fr: 'Lu dans VRM', en: 'Read into VRM', es: 'Leído en VRM', it: 'Letto in VRM', de: 'In VRM gelesen' },
     l_maj: { fr: '{n} mis à jour', en: '{n} updated', es: '{n} actualizados', it: '{n} aggiornati', de: '{n} aktualisiert' },
@@ -138,22 +142,24 @@
     .compteur { font-variant-numeric: tabular-nums; white-space: nowrap; }
     /* 5.817 (Julien : « elle n'a pas l'identité VRM ») LA CARTE : noire, carrée, encadrée de teal, la marque VRM, UN grand chiffre, deux lignes ; le reste sous « Détails ». */
     .boite { border-radius: 6px; } .logo svg { display: block; width: 100%; height: 100%; } .logo { width: 44px; height: 20px; background: none; color: var(--texte); border-radius: 0; }
-    .boite.carte { display: block; width: 320px; padding: 0; border-radius: 6px; background: #0B0B0D; color: #F5F5F7; border: 1px solid var(--teal); box-shadow: 0 0 24px -8px var(--teal), 0 18px 40px rgba(0,0,0,.5); --ligne: #26262B; --doux: #A1A1A8; --texte: #F5F5F7; overflow: hidden; animation: vrm-carte 260ms var(--doux-m); }
+    .boite.carte { display: flex; flex-direction: column; align-items: stretch; width: 320px; padding: 0; border-radius: 6px; background: #0B0B0D; color: #F5F5F7; border: 1px solid var(--teal); box-shadow: 0 0 24px -8px var(--teal), 0 18px 40px rgba(0,0,0,.5); --ligne: #26262B; --doux: #A1A1A8; --texte: #F5F5F7; overflow: hidden; animation: vrm-carte 260ms var(--doux-m); }
     @keyframes vrm-carte { from { opacity: 0; transform: translateY(8px); } }
-    .tete { display: flex; align-items: center; gap: 12px; padding: 0 0 0 16px; min-height: 52px; border-bottom: 1px solid var(--ligne); }
+    .tete { display: flex; align-items: center; gap: 12px; padding: 0 4px 0 16px; min-height: 52px; border-bottom: 1px solid var(--ligne); }
     .tete .logo { width: 52px; height: 22px; } .qui { flex: 1; color: var(--doux); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .x { all: unset; cursor: pointer; width: 52px; height: 52px; text-align: center; line-height: 52px; color: var(--doux); font-size: 20px; border-left: 1px solid var(--ligne); }
-    .x:focus-visible, .voir:focus-visible, .det:focus-visible { outline: 2px solid var(--teal); outline-offset: -3px; }
+    .x { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; color: var(--doux); transition: background-color 150ms var(--doux-m), color 150ms var(--doux-m); }
+    .x svg { width: 18px; height: 18px; display: block; } @media (hover: hover) { .x:hover { background: rgba(255,255,255,.08); color: var(--texte); } } .x:active { background: rgba(255,255,255,.12); }
+    .x:focus-visible, .voir:focus-visible, .det:focus-visible { outline: 2px solid var(--teal); outline-offset: -3px; } .x:focus-visible { outline-offset: 0; }
     .gros { padding: 18px 16px 14px; } .gros b { display: block; font: 700 52px/1 var(--pol); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--teal); } .gros b.mot { font-size: 30px; letter-spacing: -.02em; line-height: 1.15; }
     .gros h2 { all: unset; display: block; margin-top: 6px; font: 600 16px/1.3 var(--pol); color: var(--texte); } .gros p { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--doux); }
     .pied { display: flex; border-top: 1px solid var(--ligne); } .pied > * + * { border-left: 1px solid var(--ligne) !important; }
     .det { all: unset; cursor: pointer; flex: 1; min-height: 48px; text-align: center; color: var(--texte); font-size: 14px; }
     .voir { all: unset; cursor: pointer; flex: 1.4; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #F5F5F7; color: #0B0B0D; font-weight: 650; font-size: 14px; }
     .voir svg { width: 16px; height: 16px; flex: none; }
-    .tout { padding: 0 16px 12px; max-height: 46vh; overflow: auto; } .tout[hidden] { display: none; }
+    .tout { padding: 0 16px 12px; max-height: 46vh; overflow: auto; flex: 0 1 auto; min-height: 0; } .tete, .gros, .pied { flex: none; } .tout[hidden] { display: none; }
     .ligne { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--ligne); } .ligne .v { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
     .anom { padding: 6px 0 0; border-top: 1px solid var(--ligne); } .anom div { padding: 3px 0 3px 14px; position: relative; font-size: 12.5px; } .anom div::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; background: var(--teal); }
-    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour { transition: none; animation: none !important; } }
+    .det[aria-expanded="true"] { background: rgba(255,255,255,.06); }
+    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour, .x { transition: none; animation: none !important; } }
     @media (max-width: 480px) { .boite.carte { width: auto; left: 16px; } }
   `;
   function monter() {
@@ -299,19 +305,23 @@
     p.replaceChildren();
     const nv = b.nouveaux || {}, nA = (b.anomalies || []).length;
     const tete = el('div', 'tete');
-    const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', T('fermer')); x.setAttribute('data-bilan-fermer', ''); x.addEventListener('click', fermer);
+    const x = el('button', 'x'); x.appendChild(icone('M6 6l12 12M18 6L6 18')); x.type = 'button'; x.setAttribute('aria-label', T('fermer')); x.setAttribute('data-bilan-fermer', ''); x.addEventListener('click', fermer);
     tete.append(marque(), el('div', 'qui', [NOMS[b.source] || b.source, b.compte].filter(Boolean).join(' · ')), x);
     // UN grand chiffre : les nouveaux de la vue lue (sinon ceux qu'il y a). Pas su ⇒ dit, jamais 0. Rien de neuf ⇒ « Tout est à jour ».
     const cles = ['achats', 'ventes', 'annonces'].filter((k) => k in nv), kG = cles.includes(b.vue) && nv[b.vue] !== 0 ? b.vue : cles.find((k) => nv[k] > 0) || (cles.includes(b.vue) ? b.vue : cles[0]);
     const g = el('div', 'gros'), v0 = kG ? nv[kG] : null, rate = v0 == null;
-    const mot = rate ? (b.pasSu === 'premiere' ? 'g_lu' : 'g_pas_su') : v0 > 0 ? '' : 'g_ajour';
-    if (mot) g.append(el('b', 'mot', T(mot))); else g.append(el('b', '', v0.toLocaleString(LANGUE)), el('h2', '', N('g_' + kG, v0)));
-    g.setAttribute('data-bilan-gros', mot || String(v0));
+    // Rien de neuf MAIS des points à regarder ⇒ le grand chiffre est le leur (« 2 points à regarder »), « Le reste est à jour » dessous.
+    const regarder = !rate && !(v0 > 0) && nA > 0;
+    const mot = rate ? (b.pasSu === 'premiere' ? 'g_lu' : 'g_pas_su') : v0 > 0 || regarder ? '' : 'g_ajour';
+    if (mot) g.append(el('b', 'mot', T(mot)));
+    else if (regarder) g.append(el('b', '', nA.toLocaleString(LANGUE)), el('h2', '', N('g_regarder', nA)));
+    else g.append(el('b', '', v0.toLocaleString(LANGUE)), el('h2', '', N('g_' + kG, v0)));
+    g.setAttribute('data-bilan-gros', mot || (regarder ? 'regarder' : String(v0)));
     // Deux lignes au plus : ce qui a changé et les comptes, puis ce qu'il y a à regarder (sinon : lu jusqu'au bout).
     const autres = cles.filter((k) => k !== kG && nv[k] > 0).map((k) => T('nouv_' + k) + T('dp') + nv[k]);
     const l1 = [...autres, b.maj > 0 ? T('l_maj', { n: b.maj }) : '', b.comptes ? N('l_comptes', b.comptes) : ''].filter(Boolean).join(' · ');
-    const l2 = nA === 1 ? anomalieTexte(b.anomalies[0], b, true) : nA ? N('l_regarder', nA) : b.complet === true ? T('l_complet') : '';
-    for (const t of [l1, l2]) if (t) { const q = el('p', '', t); q.setAttribute('data-bilan-phrase', ''); g.appendChild(q); }
+    const l2 = nA === 1 ? anomalieTexte(b.anomalies[0], b, true) : nA && !regarder ? N('l_regarder', nA) : regarder ? T('l_reste') : b.complet === true ? T('l_complet') : '';
+    for (const t of regarder ? [l2, l1] : [l1, l2]) if (t) { const q = el('p', '', t); q.setAttribute('data-bilan-phrase', ''); g.appendChild(q); }
     p.append(tete, g);
     const tout = el('div', 'tout'); tout.hidden = true; tout.setAttribute('data-bilan-details', '');
     const ligne = (lab, v, attr) => { const d = el('div', 'ligne'); d.setAttribute('data-bilan-ligne', attr); d.append(el('span', '', lab), el('span', 'v', v)); tout.appendChild(d); };
@@ -339,12 +349,34 @@
     minFermer = Math.max(minFermer, Date.now() + ((b.anomalies || []).length ? 20000 : 12000));
     etat('etat', 'carte'); etat('anomalies', (b.anomalies || []).length); etat('vue', VUES[b.vue] || 'achats');
     const situer = () => requestAnimationFrame(() => { try { const q = v.getBoundingClientRect(), z = x.getBoundingClientRect(); etat('voir', [q.left, q.top, q.width, q.height].map(Math.round).join(',')); etat('fermer', [z.left, z.top, z.width, z.height].map(Math.round).join(',')); } catch (_) {} });
-    situer(); attendreFermer();
+    situer(); attendreFermer(); placer(); clearInterval(tPlacer); tPlacer = setInterval(placer, 600);
+  }
+  // 29 déc. (la photo de Julien : « À regarder 2 » collé sous la carte, le logo VRM dessus) LA CARTE NE SE POSE SUR RIEN DE VRM : le
+  // bloc des tâches (#vrm-taches) et le logo (#vrm-badge) qui tiennent le bas à droite la repoussent au-dessus d'eux, bord droit
+  // aligné sur le leur, 8 px d'écart — une colonne, jamais deux cartes l'une sur l'autre. Rien d'autre ne bouge.
+  let tPlacer = 0;
+  function placer() {
+    try {
+      const p = ombre && ombre.querySelector('.boite.carte'); if (!p) { clearInterval(tPlacer); return; }
+      const etroit = innerWidth <= 480;   // le téléphone : la carte tient toute la largeur, seul son bas se pousse
+      let bas = 16, droite = 16;
+      for (const id of ['vrm-taches', 'vrm-badge']) {
+        const e = document.getElementById(id); if (!e || getComputedStyle(e).display === 'none') continue;
+        let q = e.getBoundingClientRect();
+        if (id === 'vrm-badge') { const sr = e.shadowRoot, k = sr && sr.querySelector('.btn'); if (k) q = k.getBoundingClientRect(); else if (q.width > 160 || q.height > 160) continue; }
+        if (!q.width || !q.height || q.top < innerHeight / 2 || q.left < innerWidth - (etroit ? 120 : 480)) continue;   // seulement ce qui tient le coin bas à droite
+        bas = Math.max(bas, Math.round(innerHeight - q.top + 8));
+        if (id === 'vrm-taches' && !etroit) droite = Math.max(8, Math.round(innerWidth - q.right));
+      }
+      bas = Math.min(bas, Math.max(16, innerHeight - 200));
+      p.style.bottom = bas + 'px'; p.style.right = etroit ? '' : droite + 'px'; p.style.maxHeight = (innerHeight - bas - 16) + 'px';
+      etat('bas', bas);
+    } catch (_) {}
   }
   let tFermer = 0;
   function attendreFermer() { clearTimeout(tFermer); tFermer = setTimeout(() => { if (Date.now() < minFermer) attendreFermer(); else fermer(); }, 1000); }
   function fermer() {
-    clearTimeout(tFermer); passe = null;
+    clearTimeout(tFermer); clearInterval(tPlacer); passe = null;
     try { const p = ombre && ombre.querySelector('.boite'); if (p) p.remove(); } catch (_) {}
     etat('etat', 'ferme');
   }
