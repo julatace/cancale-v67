@@ -994,6 +994,7 @@ import { attributionPermise } from '../abonnement/numerosOffre.js';
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
+import { allerVentesSite, cleDeSite } from '../aujourdhui/parSite.js';   // (29 déc., coutures-aujourdhui) une vente sans N° ouvre les ventes de SON site
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -28619,7 +28620,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // sa fiche : par identité) : sans photo, la vignette porte le N°, sinon l'initiale de la marque — jamais un carré vide.
                 const marque = String((o && (o.brand_title || o.brand)) || (an && (an.brand_title || an.brand)) || (fiche && (fiche.brand || fiche.marque)) || '').trim();
                 return { cle: x.cle, tx: x.tx != null ? String(x.tx) : '', site: x.plateforme, ts: x.ts, prix: montant(x.eur), titre, photo, num, marque,
-                  ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} } : () => { if (onNav) onNav('cat_ventes'); } };
+                  // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Sans N°, la vignette ouvre les ventes de
+                  // SON site (le chemin partagé de « Ventes de la semaine par site », src/aujourdhui/parSite.js) : `cat_ventes` = Ventes · Vinted,
+                  // une vente eBay, Leboncoin ou Vestiaire y tombait. Un site inconnu ⇒ Ventes (rien de deviné).
+                  ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} }
+                    : () => { const cs = cleDeSite(x.plateforme); if (!(cs && allerVentesSite(cs, { onNav, estBientot: estBientotIci })) && onNav) onNav('ventes'); } };
               };
               // (29 déc., revue « vitesse ») UN tri des ventes : les 5 dernières sont le début des 60 (la même règle, `dernieresVentes`).
               const brutes60 = Mo.dernieresVentes(liveStats.venduLignes, 60) || [];

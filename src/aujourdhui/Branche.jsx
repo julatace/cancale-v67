@@ -152,6 +152,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   const stock = { enLigne: EL.valeur == null ? null : EL.valeur, raisonEnLigne: EL.valeur == null ? raisonCourte(EL) : '',
     achat: VS && VS.centimes != null ? VS.centimes / 100 : null, achatPartiel: !!VS && (VS.partiel || Number(VS.nSans) > 0), achatN: VS ? VS.n : null, achatNPrix: VS ? VS.nPrix : null,
     raisonAchat: !VS ? 'annonces' : VS.centimes == null ? 'achats' : '' };
+  // (29 déc., coutures-aujourdhui) La répartition PAR SITE du même nombre (la règle de tous les sites, `enLigneTousSites`, rendue avec lui) :
+  // la rangée « En ligne » ouvre les annonces de CHAQUE site, jamais Annonces · Vinted pour un total de quatre sites.
+  stock.enLigneParSite = EL.valeur != null && EL.parSite && typeof EL.parSite === 'object' ? EL.parSite : null;
   // (20 nov., « ce qui manque ») AU PRIX AFFICHÉ : la publication de l'écran Annonces (src/stockValeurAffiche.js) — une
   // paire comptée une fois, prix Vinted sinon le plus bas ; null = jamais publiée (« — · ouvre Annonces »).
   const VA = outils && outils.uid ? lireStockValeur(outils.uid()) : null;
