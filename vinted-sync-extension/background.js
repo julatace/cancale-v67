@@ -28863,6 +28863,10 @@ async function recreerVinted(msg) {
   }
   prix = Math.round(prix * 100) / 100;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
+  // (29 déc.) Le prix de CETTE republication, pour la carte de la série : l'ancien LU (`prixBase`), le prix ENVOYÉ, et le plancher
+  //    seulement quand il a tenu. Rangé au moment de l'envoi ; la série ne le pose sur l'article que s'il est FAIT (`prixRepubPour`).
+  if (msg.prixOp) poserPrixRepub(id, prixBase, prix, prixVoulu != null && plOk && prixAtelier(prix0, msg.prixOp, 0) < prixVoulu ? pl : null);
+  else delete _prixRepub[String(id)];
   // 5.432 (`gardeprix`) : une republication qui CHANGE le prix (prix demandé ≠ prix de l'annonce) passe par la garde.
   //    14 déc. : comparé au prix EN LIGNE lu (sinon celui du coffre), jamais à une copie plus ancienne.
   { const avantR = Math.round(Number(prixBase) * 100);
@@ -39922,6 +39926,15 @@ function prixOpSur(p) {
 }
 // Le prix voulu : { prix } · null (rien demandé). Une BAISSE s'arrête au plancher, jamais au-dessus du prix de départ ; un montant
 //    qui changerait le prix de plus de 50 % est ramené à 50 % (la borne de toujours), sauf « Fixer à » : SON prix, exact.
+// (29 déc.) La baisse de prix d'une republication de l'atelier : { prixDe, prixA, plancher? } par annonce, le temps d'un envoi.
+//    Seulement des valeurs LUES (prix de l'annonce) ou ENVOYÉES (prix parti) ; une valeur illisible n'est pas rangée.
+const _prixRepub = {};
+function poserPrixRepub(id, de, a, plancher) {
+  const k = String(id), d = Number(de), v = Number(a), p = Number(plancher);
+  if (!(isFinite(d) && d > 0 && isFinite(v) && v > 0)) { delete _prixRepub[k]; return; }
+  _prixRepub[k] = { prixDe: Math.round(d * 100) / 100, prixA: Math.round(v * 100) / 100, ...(plancher != null && isFinite(p) && p > 0 ? { plancher: Math.round(p * 100) / 100 } : {}) };
+}
+function prixRepubPour(id, fait) { const k = String(id), x = _prixRepub[k]; delete _prixRepub[k]; return fait && x ? x : {}; }
 function prixAtelier(prix0, op, plancher) {
   if (!op || typeof op !== 'object' || !(prix0 > 0)) return null;
   const pct = Number(op.pct), aPct = op.pct != null && Number.isFinite(pct) && Math.abs(pct) <= 50, o = aPct ? null : prixOpSur(op);
@@ -40140,7 +40153,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     delete a2.attente; delete a2.reports;
     // 5.464 : l'étape PROUVÉE où elle s'est arrêtée (le coffre relu), et le code de l'arrêt (« Reprendre » relance ce qui n'a rien touché).
     const ev = fait ? null : await etatRepubDeBase(a.uid, id);
-    a2.paires[id] = { etape: fait ? (r.etape === 'attente' ? 'planifiee' : 'fait') : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(verifT ? { verif: true } : {}), ...(fait ? {} : { code: String((r && r.code) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}) }), ...(r && r.etape === 'attente' && Number(r.jusqua) > 0 ? { du: Number(r.jusqua) } : {}), ...(await preuvesDuBilan(id, a2.paires[id])) };
+    a2.paires[id] = { ...prixRepubPour(id, fait), etape: fait ? (r.etape === 'attente' ? 'planifiee' : 'fait') : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(verifT ? { verif: true } : {}), ...(fait ? {} : { code: String((r && r.code) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}) }), ...(r && r.etape === 'attente' && Number(r.jusqua) > 0 ? { du: Number(r.jusqua) } : {}), ...(await preuvesDuBilan(id, a2.paires[id])) };
     if (!fait) { a2.etat = 'arretee'; a2.finLe = Date.now(); a2.arret = { id, code: String((r && r.code) || 'sans-reponse'), raison: a2.paires[id].raison }; }
     // 5.599 (`retourrassurant`) : la paire arrêtée ⇒ l'état PROUVÉ d'après (étape datée, ancienne relue) ; la série finie ⇒ UNE info.
     if (!fait) sansRejet((async () => { const c0 = await constatRepublication(a.uid, id); const ret = echecRassurant('republier', Object.assign({ code: String((r && r.code) || 'sans-reponse') }, c0)); await publierRetour(ret, { origine: 'clic', uid: a.uid, cible: id, titre: fiche.numero ? 'N°' + fiche.numero : '' }); })(), 'retour');
@@ -40215,7 +40228,7 @@ async function atelierReprendre(msg, sender) {
   const planifA = !!(r && ((r.accepte && r.etape === 'attente') || r.code === 'planifiee'));   // la mise en ligne est programmée : elle part seule
   const fait = !!(r && r.accepte && r.etape === 'fait') || verifA || planifA;
   const ev = fait ? null : await etatRepubDeBase(a.uid, id);
-  a2.paires[id] = { etape: planifA ? 'planifiee' : fait ? 'fait' : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(verifA ? { verif: true } : {}), ...(fait ? {} : { code: String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}), ...(ev && ev.etat === 'intacte' ? { intacte: true } : {}) }), ...(r && r.etape === 'attente' && Number(r.jusqua) > 0 ? { du: Number(r.jusqua) } : {}), ...(await preuvesDuBilan(id, a2.paires[id])) };
+  a2.paires[id] = { ...prixRepubPour(id, fait), etape: planifA ? 'planifiee' : fait ? 'fait' : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(verifA ? { verif: true } : {}), ...(fait ? {} : { code: String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}), ...(ev && ev.etat === 'intacte' ? { intacte: true } : {}) }), ...(r && r.etape === 'attente' && Number(r.jusqua) > 0 ? { du: Number(r.jusqua) } : {}), ...(await preuvesDuBilan(id, a2.paires[id])) };
   if (fait && a2.etat === 'arretee' && a2.ids[a2.i] === id) { a2.i += 1; a2.etat = a2.i < a2.ids.length ? 'cours' : 'finie'; a2.prochain = Date.now() + a2.espacement.min * 60000; delete a2.arret; }
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); } catch (_) {}
   await atelierDireFin(a2);

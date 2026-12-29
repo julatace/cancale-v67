@@ -205,6 +205,7 @@ const MUTATIONS = {
   frein_sans_geste: ["cs29('frein_' + (FREIN_SORTES.includes(f.sorte) ? f.sorte : 'miseEnLigne'), { h })", "cs29('frein_miseEnLigne', { h })"],
   gel_muet: ["noterDiag('offre_auto_frein'); await direFreinOffres(uid, fr); return 0;", "noterDiag('offre_auto_frein'); return 0;"],
   garde_ouvre_vrm: ["if (raison !== 'garde-incomplete') return cs29('garde_perimee');", "return cs29('garde_perimee');"],
+  prix_pas_range: ["function prixRepubPour(id, fait) { const k = String(id), x = _prixRepub[k]; delete _prixRepub[k]; return fait && x ? x : {}; }", "function prixRepubPour(id, fait) { return {}; }"],
   bilan_saut_muet: ["{ await bilanRegleSaute(uid, 'dressing', t); return { saute: 'dressing' }; }", "return { saute: 'dressing' };"],
 };
 if (process.argv.includes('--mutations')) {
@@ -225,8 +226,43 @@ if (process.argv.includes('--mutations')) {
   console.log(`\n${rouges === n ? '✅' : '❌'} mutations : ${Math.max(0, rouges)}/${n} rouges`);
   process.exit(rouges === n ? 0 : 1);
 }
+// ── En plus (demande du 29 déc.) : la carte de la série lit prixDe / prixA / plancher sur chaque article fait ──────────────
+async function pPrix() {
+  console.log('\nSérie — le prix de chaque article republié (−10 %) est rangé sur l’article');
+  const ids = ['4101', '4102', '4103', '4104', '4105'];
+  const prix = { 4101: 60, 4102: 45, 4103: 30, 4104: 50, 4105: 80 }, planchers = { 4104: 48 };
+  const F = fond({ vrmAtelierRepub: { v: 1, uid: UID, ids, i: 0, espacement: { mode: 'fixe', min: 0, max: 0 }, photo: null, options: { photos: true, titre: null, prix: { pct: -10 }, cloud: false, publier: true, delai: 0 }, reponses: {}, etat: 'cours', prochain: 0, lanceLe: T(), paires: {} } });
+  const c = F.ctx, vus = [];
+  c.filePausee = async () => false;
+  c.atelierVerifAvantSuite = async () => null;
+  c.lireVerifAnnonce = async () => 'visible';
+  // recreerVinted remplacé par SA règle de prix (la même que dans recreerVinted : prixAtelier, puis poserPrixRepub) ; rien d'autre.
+  c.executerCommande = async (msg) => {
+    vus.push(msg.id);
+    const op = msg.prixOp || { pct: -10 }, p0 = prix[msg.id], pl = planchers[msg.id] || 0;
+    const v = c.prixAtelier(p0, op, pl);
+    c.poserPrixRepub(msg.id, p0, v, pl && c.prixAtelier(p0, op, 0) < v ? pl : null);
+    return { accepte: true, etape: 'fait', nouvelId: '9' + msg.id };
+  };
+  for (let k = 0; k < 8; k++) { const a = F.store.vrmAtelierRepub; if (!a || a.etat !== 'cours') break; a.prochain = 0; await c.atelierRepubTick(T()); }
+  const P = (F.store.vrmAtelierRepub || {}).paires || {};
+  const tous = ids.every((id) => P[id] && P[id].etape === 'fait' && P[id].prixDe === prix[id] && P[id].prixA === (id === '4104' ? 48 : Math.round(prix[id] * 90) / 100));
+  dit(vus.length === 5 && tous, `P1 les 5 articles portent prixDe / prixA (${ids.map((id) => P[id] ? `${P[id].prixDe}→${P[id].prixA}` : '—').join(', ')})`);
+  dit(P['4104'] && P['4104'].plancher === 48 && ids.filter((id) => id !== '4104').every((id) => P[id] && P[id].plancher === undefined), 'P2 « plancher » seulement là où le plancher a tenu (4104 : 48 €)');
+  // Un article qui n'est pas fait ne porte aucun prix (rien n'est parti).
+  const G = fond({ vrmAtelierRepub: { v: 1, uid: UID, ids: ['4201'], i: 0, espacement: { mode: 'fixe', min: 0, max: 0 }, photo: null, options: { photos: true, titre: null, prix: { pct: -10 }, cloud: false, publier: true, delai: 0 }, reponses: {}, etat: 'cours', prochain: 0, lanceLe: T(), paires: {} } });
+  const g = G.ctx; g.filePausee = c.filePausee; g.atelierVerifAvantSuite = c.atelierVerifAvantSuite;
+  g.executerCommande = async (msg) => { g.poserPrixRepub(msg.id, 60, 54, null); return { accepte: true, etape: 'echec', code: 'refus', raison: 'refusé (banc)' }; };
+  await g.atelierRepubTick(T());
+  const q = ((G.store.vrmAtelierRepub || {}).paires || {})['4201'] || {};
+  dit(q.etape === 'arret' && q.prixDe === undefined && q.prixA === undefined, 'P3 un article arrêté ne porte aucun prix (jamais un prix qui n’est pas parti)');
+  // recreerVinted range bien le prix au moment de l'envoi (la règle que le faux ci-dessus rejoue).
+  const src = require('fs').readFileSync(require('./_fond-vm.cjs').cheminSource(), 'utf8');
+  const i = src.indexOf('async function recreerVinted('), j = src.indexOf('\nasync function ', i + 10);
+  dit(/if \(msg\.prixOp\) poserPrixRepub\(id, prixBase, prix,/.test(src.slice(i, j)), 'P4 recreerVinted range l’ancien prix LU et le prix ENVOYÉ (poserPrixRepub)');
+}
 (async () => {
-  for (const f of [p11, p12, p13, p14, p15, p16]) { try { await f(); } catch (e) { ko++; console.log('  ❌ ' + f.name + ' a planté : ' + (e && e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); } }
+  for (const f of [p11, p12, p13, p14, p15, p16, pPrix]) { try { await f(); } catch (e) { ko++; console.log('  ❌ ' + f.name + ' a planté : ' + (e && e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); } }
   console.log(`\n${ko ? '❌' : '✅'} audit-contresens-29dec : ${ok} ok, ${ko} en échec`);
   process.exit(ko ? 1 : 0);
 })();
