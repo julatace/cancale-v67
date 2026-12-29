@@ -170,8 +170,8 @@ async function juger(src, opts = {}) {
     for (const [nom, ko2] of [['rangé', false], ['pas rangé', true]]) {
       const f = monde(src, { session: SESSION_OK(), lignes: { vc_ventes: { ventes: {} } }, ecritureKO: (id) => ko2 && /^vc_label_/.test(id) });
       const fe = f.ctx.fetch;
-      f.ctx.fetch = (url, o) => (/stockage\.banc/.test(String(url)) ? Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/pdf' }, arrayBuffer: async () => { const b = Buffer.concat([Buffer.from('%PDF-1.4 '), Buffer.alloc(200, 32)]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }) : fe(url, o));
-      await sansErreur(() => f.ctx.rangerVcTimeline({ productId: pid, bordereau: 'https://stockage.banc/b.pdf', suivi: 'X1', transporteur: 'Banc' }, 'vc77'));
+      f.ctx.fetch = (url, o) => (/banc-vc\.s3\.eu-west-1\.amazonaws\.com/.test(String(url)) ? Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/pdf' }, arrayBuffer: async () => { const b = Buffer.concat([Buffer.from('%PDF-1.4 '), Buffer.alloc(200, 32)]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }) : fe(url, o));
+      await sansErreur(() => f.ctx.rangerVcTimeline({ productId: pid, bordereau: 'https://banc-vc.s3.eu-west-1.amazonaws.com/b.pdf', suivi: 'X1', transporteur: 'Banc' }, 'vc77'));   // (29 déc.) un seau S3 : seul hôte demandé
       const l = (await lots(f))['vestiaire:vc77'];
       const d = await dits(f);
       if (!ko2) dit(l && l.n && l.n.bordereaux === 1 && !d.some((x) => x.issue !== 'ok'), `B2 Vestiaire : bordereau ${nom} ⇒ lot « bordereaux » (rendu : ${JSON.stringify(l && l.n)} · dits ${d.length})`);

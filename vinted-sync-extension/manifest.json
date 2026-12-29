@@ -37,7 +37,9 @@
     "https://*.vinted.gr/*",
     "https://*.vinted.hr/*",
     "https://*.vinted.net/*",
-    "https://*.amazonaws.com/*",
+    "https://svc-shipping-labels.s3.amazonaws.com/*",
+    "https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*",
+    "https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/*",
     "https://lgonxzrzjcqthjtbdpzo.supabase.co/*",
     "https://vrm.center/*",
     "https://www.mondialrelay.be/*",
@@ -48,6 +50,7 @@
   "optional_host_permissions": [
     "https://*.leboncoin.fr/*",
     "https://*.vestiairecollective.com/*",
+    "https://*.amazonaws.com/*",
     "https://*.ebay.fr/*",
     "https://*.ebay.com/*",
     "https://*.ebay.de/*",

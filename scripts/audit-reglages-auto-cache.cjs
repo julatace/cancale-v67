@@ -72,7 +72,7 @@ const cadence = async (F) => { F.decaler(4000); const m = await F.ctx.lireMain([
     F.poserKO(null);
     // 6. Un autre compte VRM.
     const n0 = F.lectures.filter((x) => x.complete).length;
-    F.store.vrmCacheLignesTravail = Object.assign({}, F.store.vrmCacheLignesTravail, { owner: 'autre-compte-vrm' });   // rangé par un AUTRE compte VRM
+    for (const kk of Object.keys(F.store)) if (kk === 'vrmCacheLignesTravail' || kk.startsWith('vrmCacheLignesTravail:')) F.store[kk] = Object.assign({}, F.store[kk], { owner: 'autre-compte-vrm' });   // (29 déc.) une clé par entrée   // rangé par un AUTRE compte VRM
     await cadence(F);
     dit(F.lectures.filter((x) => x.complete).length === n0 + 1, '6 un autre compte VRM ⇒ lecture complète (jamais le cache de l’autre)');
     // 7. Plus de 10 min.

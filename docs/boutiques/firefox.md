@@ -32,7 +32,7 @@ Cocher **Firefox** ET **Firefox pour Android**.
 - **Adresse du module** : `vrm`
 - **Résumé** (250 caractères au plus) :
 <!-- resume -->
-Relie tes comptes Vinted et eBay à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.
+Relie tes comptes Vinted, Leboncoin, eBay et Vestiaire Collective à VRM : annonces, ventes, colis et bordereaux.
 <!-- /resume -->
 - **Description** :
 <!-- description -->
@@ -96,7 +96,8 @@ VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin, e
 > |---|---|
 > | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*`, `https://*.vinted.si/*`, `https://*.vinted.lv/*`, `https://*.vinted.ee/*` | Les comptes Vinted de l'utilisateur : lire son activité, exécuter ses actions. |
 > | `https://*.vinted.net/*` | Les photos de ses annonces Vinted (serveur d'images de Vinted), pour les joindre à la même annonce sur un autre site. |
-> | `https://*.amazonaws.com/*` | Les bordereaux PDF de Vinted sont servis par un stockage Amazon S3 ; l'extension les télécharge pour les ranger avec la vente. |
+> | `https://svc-shipping-labels.s3.amazonaws.com/*`, `https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*`, `https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/*` | Le stockage Amazon S3 où Vinted dépose ses bordereaux PDF ; l'extension télécharge celui d'une vente pour le ranger avec elle. |
+> | `https://*.amazonaws.com/*` | Vestiaire Collective dépose aussi le bordereau PDF d'une vente sur un stockage Amazon S3 (adresse qu'il donne) ; l'extension ne demande que cette adresse, un fichier PDF. (Le paquet Firefox garde ce droit obligatoire, comme Leboncoin et Vestiaire.) |
 > | `https://*.leboncoin.fr/*` | Les comptes Leboncoin de l'utilisateur. |
 > | `https://*.ebay.fr/*`, `https://*.ebay.com/*` | Les comptes eBay de l'utilisateur : remplir une annonce depuis VRM. |
 > | `https://i.ebayimg.com/*` | Les photos publiques de SES annonces eBay : l'empreinte d'une photo (jamais l'image, sans cookie) pour reconnaître la même photo qu'une annonce Vinted. |
