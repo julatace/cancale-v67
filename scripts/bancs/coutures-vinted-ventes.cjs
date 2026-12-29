@@ -33,6 +33,9 @@ function base() {
     { orderId: '27-90002-10002', creationDate: iso(9), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', paymentSummary: { totalDueSeller: money(120) }, totalMarketplaceFee: money(15.6),
       pricingSummary: { priceSubtotal: money(120), total: money(127.9), deliveryCost: money(7.9) }, lineItems: [{ title: 'Paire de banc eBay livrée', sku: 'VRM-9002', legacyItemId: '779002' }] },
   ];
+  // Le 3e compte vend sur vinted.it et ses ventes n'ont pas été relues depuis 3 h (ses annonces, si) : « 1 compte pas à jour ».
+  const a3 = b.accounts[2]; a3.domain = 'www.vinted.it';
+  const vendues3 = b.rows.find((r) => r.id === `harvest_${a3.vinted_user_id}_orders_sold`); vendues3.data.capturedAt = iso(3 / 24);
   b.rows.push({ id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'boutique_de_banc', principal: true, deconnecteLe: null }] } });
   b.rows.push({ id: 'ebay_orders', data: { rev: 1, orders: ebay, total: ebay.length, complet: true, capturedAt: iso(0.001) } });
   b.rows.push({ id: 'lbc_ventes', data: { capturedAt: iso(0.001), ventes: {
@@ -172,6 +175,20 @@ async function ventes(pg, ICI, vue) {
   await cliquer(pg, '[data-vq-case="envoyer"]'); await pg.waitForTimeout(1500);
   const im = await pg.evaluate(() => { const vis = (e) => e.getClientRects().length > 0; const b = [...document.querySelectorAll('[data-vn-plein]')].find(vis); const coches = [...document.querySelectorAll('[data-vn-rang]')].filter(vis).filter((e) => e.getAttribute('data-vn-coche-on') === '1' || (e.querySelector('input[type=checkbox]') || {}).checked).length; return { plein: b ? Number(b.getAttribute('data-vn-plein')) : null, coches }; });
   J.dit(vue, 'C2 · « Imprimer N » = les colis cochés', im.plein == null || im.plein === im.coches, JSON.stringify(im));
+
+  // C4 · « N compte(s) pas à jour » : la feuille, puis « Ouvrir mes ventes » ouvre les ventes sur le site Vinted DU compte (vinted.it ici).
+  const pr = await cliquer(pg, '[data-ventes-pas-relues]');
+  if (!pr) J.dit(vue, 'C4 · « compte pas à jour » présent', false, 'absent (le 3e compte a ses ventes lues 3 h avant ses annonces)');
+  else {
+    await pg.waitForTimeout(1200);
+    const avant = (await etat(pg)).ouverts.length;
+    const bouton = await pg.evaluate(() => { const f = [...document.querySelectorAll('[role=dialog], .n-feuille')].find((e) => e.getClientRects().length && e.querySelector('[data-ventes-pas-relues-compte]'));
+      const b = f ? [...f.querySelectorAll('button')].filter((x) => x.getClientRects().length).find((x) => x.getAttribute('data-n-variante') === 'plein' || /n-bouton-plein|sb-btn-plein/.test(x.className)) : null; if (!b) return false; b.click(); return true; });
+    await pg.waitForTimeout(600);
+    const ouv = (await etat(pg)).ouverts.slice(avant);
+    J.dit(vue, 'C4 · « Ouvrir mes ventes » ouvre les ventes du compte sur SON site Vinted (vinted.it)', bouton && ouv.length === 1 && /^https:\/\/www\.vinted\.it\/my_orders\/sold/.test(ouv[0]), JSON.stringify({ bouton, ouverts: ouv }));
+    await fermerFeuilles(pg);
+  }
 
   // C1 · Tout ce qui s'est ouvert hors de l'app va chez Vinted (jamais eBay, Leboncoin, Vestiaire).
   const ef2 = await etat(pg);
