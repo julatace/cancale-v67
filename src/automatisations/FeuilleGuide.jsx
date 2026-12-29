@@ -82,7 +82,7 @@ export default function FeuilleGuide({ enVolet = false, parDefaut = false, a, al
   // (29 déc., revue automatisations n° 4) La baisse est UN RÉGLAGE PAR COMPTE : les comptes allumés aux valeurs différentes ⇒ le
   //    segmenté n'en montre aucune (« — », rien de sélectionné) au lieu de celles du premier compte ; un toucher ne réécrit que le
   //    champ touché, compte par compte (`changerRegle`).
-  const regle0 = a.reglage === REGLE_CLE ? (() => { const v = load(REGLE_CLE, null); const rs = uids.map((u) => regleDuCompte(v, u)); const on0 = rs.filter((r) => r.actif === true); const base = on0.length ? on0 : rs.slice(0, 1);
+  const regle0 = a.reglage === REGLE_CLE ? (() => { const v = load(REGLE_CLE, null); const rs = uids.map((u) => regleDuCompte(v, u)); const on0 = rs.filter((r) => r && r.actif === true); const base = on0.length ? on0 : rs.length ? rs.slice(0, 1) : [regleDuCompte(v, '')];   /* aucun compte encore lu : la règle par défaut, comme avant */
     const pareil = (k) => base.every((r) => r[k] === (base[0] || {})[k]); return base[0] ? { pct: pareil('pct') ? base[0].pct : null, jours: pareil('jours') ? base[0].jours : null, pctBase: base[0].pct, joursBase: base[0].jours } : null; })() : null;
   const [regle, setRegle] = React.useState(regle0 ? { pct: regle0.pct, jours: regle0.jours } : null);
   const regleCalc = regle ? { pct: regle.pct == null ? regle0.pctBase : regle.pct, jours: regle.jours == null ? regle0.joursBase : regle.jours } : null;

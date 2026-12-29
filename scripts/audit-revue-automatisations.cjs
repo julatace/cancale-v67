@@ -95,6 +95,8 @@ async function controler(F) {
   dit(langues.every((l) => { const m = F['src/i18n/langues/' + l + '/automatismesClairs.js'].match(/"ac\.journal\.passuSous": "([^"]*)"/); return m && !/\d\.\d{3}/.test(m[1]); }), 'R12 « journal pas lu » sans numéro de version');
   // R13 l'effet de chaque carte : une fois par relecture, pas à chaque rendu (n° 45)
   dit(/const effets = React\.useMemo\(\(\) => new Map\(\), \[rev, load\]\);/.test(ea) && /const ef = effetDe\(a\);/.test(ea) && (ea.match(/effetAutomatisme\(/g) || []).length === 1, 'R13 effets calculés une fois par relecture');
+  // R14 la règle par compte (n° 4) : sans compte encore lu, la feuille garde la règle par défaut (sinon ni réglage ni aperçu)
+  dit(/const base = on0\.length \? on0 : rs\.length \? rs\.slice\(0, 1\) : \[regleDuCompte\(v, ''\)\];/.test(F['src/automatisations/FeuilleGuide.jsx']), 'R14 aucun compte lu ⇒ la règle par défaut, jamais une feuille sans réglage');
   // R7 exécuté
   try {
     const esbuild = require(path.join(NM, 'esbuild'));
@@ -123,7 +125,7 @@ async function controler(F) {
   return res;
 }
 
-const FICHIERS = ['src/App.jsx', 'src/agir/suivi.js', 'src/automatisations/regle.js', 'src/ecrans/EcransRares.jsx', 'src/ecrans/EspaceSite.jsx', 'src/automatisations/EcranAutomatismes.jsx', 'src/ecrans/Reglages.jsx',
+const FICHIERS = ['src/App.jsx', 'src/automatisations/FeuilleGuide.jsx', 'src/agir/suivi.js', 'src/automatisations/regle.js', 'src/ecrans/EcransRares.jsx', 'src/ecrans/EspaceSite.jsx', 'src/automatisations/EcranAutomatismes.jsx', 'src/ecrans/Reglages.jsx',
   'src/automatisations/ReglagesRegle.jsx', 'src/automatisations/ReglagesReponses.jsx', 'src/ia/JournalIA.jsx', 'src/iaNavigateur.js',
   ...['fr', 'en', 'es', 'it', 'de'].flatMap((l) => ['automatismesClairs.js', 'reponsesIA.js', 'iaClair.js'].map((f) => 'src/i18n/langues/' + l + '/' + f))];
 const MUTATIONS = {
@@ -146,6 +148,7 @@ const MUTATIONS = {
   journal_version: ['src/i18n/langues/fr/automatismesClairs.js', '"ac.journal.passuSous": "', '"ac.journal.passuSous": "L’extension 5.670 ou plus le publie. '],
   effet_chaque_rendu: ['src/automatisations/EcranAutomatismes.jsx', 'const ef = effetDe(a);', 'const ef = effetAutomatisme(a, { load });'],
   reste_a_la_main: ['src/ia/JournalIA.jsx', 'tr(unReste(x.reste) ?', 'tr(x.reste <= 1 ?'],
+  regle_sans_compte: ['src/automatisations/FeuilleGuide.jsx', "rs.length ? rs.slice(0, 1) : [regleDuCompte(v, '')]", 'rs.slice(0, 1)'],
   repli_abandon: ['src/iaNavigateur.js', 'if (!repliOk || estAbandon(e, o)) throw e;', 'if (!repliOk) throw e;'],
   repli_abandon2: ['src/iaNavigateur.js', "if (estAbandon(null, o)) { const e = new Error('abandon'); e.name = 'AbortError'; throw e; }", ''],
 };
