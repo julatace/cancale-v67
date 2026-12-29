@@ -6405,6 +6405,20 @@
   // jamais déduite de l'étape suivante ni du temps passé. La première sans preuve : « en cours » pendant l'action, en
   // AMBRE (« arrêtée ici ») si l'action s'est arrêtée dessus, sinon « en attente ».
   const Tn = (cle, n) => T(Number(n) === 1 && MOTS[cle + '_1'] ? cle + '_1' : cle, { n });   // « 1 annonce » / « 3 annonces »
+  // <etape-repub-une> 29 déc. (revue #23 : la carte du panneau, la boîte Tâches et l'écran sur Vinted disaient trois étapes
+  //    différentes) : UNE règle pour l'étape en cours d'une republication. Les preuves de Vinted (`preuves` de la paire de
+  //    l'atelier + `modif.preuves` de l'action, même annonce) font foi : l'étape en cours = la première pas encore prouvée.
+  //    Sans aucune preuve ni frise de modification pour CETTE annonce, l'étape annoncée par le service worker (`repub.fait`).
+  //    Rend { i, k } : i = 0..4 (4 = tout prouvé), k = l'étape en cours. La copie de background.js est la même (banc ext-poli-29dec).
+  const ETAPES_REPUB_UNE = Object.freeze(['coffre', 'brouillon', 'supprimee', 'enligne']);
+  function etapeRepubUne({ preuves = null, modif = false, repub = null, id = '' } = {}) {
+    const p = preuves && typeof preuves === 'object' ? preuves : {};
+    const prouve = ETAPES_REPUB_UNE.some((k) => Number(p[k]) > 0);
+    let i;
+    if (prouve || modif) { i = ETAPES_REPUB_UNE.findIndex((k) => !(Number(p[k]) > 0)); if (i < 0) i = 4; }
+    else { const r = repub && typeof repub === 'object' && String(repub.id || id) === String(id) ? repub : null; i = r ? Math.max(0, Math.min(4, Number(r.fait) || 0)) : 0; }
+    return { i, k: ETAPES_REPUB_UNE[Math.min(3, i)] };
+  }
   const ETAPES_MODIF = Object.freeze({ republier: Object.freeze(['coffre', 'brouillon', 'supprimee', 'enligne']), baisse: Object.freeze(['lu', 'tape', 'enregistre', 'verifie']), masquer: Object.freeze(['lu', 'enregistre', 'verifie']) });
   function friseModif(m) {
     const sorte = m && typeof m === 'object' && Object.prototype.hasOwnProperty.call(ETAPES_MODIF, m.sorte) ? m.sorte : '';
@@ -6957,7 +6971,7 @@
       if (e === 'fait') faites++; else if (e === 'arret') echecs++; else if (e === 'cours' || e === 'planifiee' || e === 'attente') reste++; }
     return { n: at.ids.length, faites, reste, echecs, cours: at.etat === 'cours' };
   }
-  globalThis.VRM_UI = Object.freeze({ resteSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ etapeRepub: etapeRepubUne, resteSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
 // ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
 //  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :

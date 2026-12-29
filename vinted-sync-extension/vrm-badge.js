@@ -7506,7 +7506,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         void chrome.runtime.lastError;
         const a = g && g.vrmActionEnCours && g.vrmActionEnCours.v === 1 ? g.vrmActionEnCours : null;
         modifEtat = a;
-        const sig = a && a.modif ? JSON.stringify([a.uid, a.actif, a.enCours, a.fait, a.total, a.modif, (a.bilan || []).map((b) => [b.id, b.ok, b.at])]) : '';
+        const sig = a && (a.modif || a.repub) ? JSON.stringify([a.uid, a.actif, a.enCours, a.fait, a.total, a.modif || null, a.repub || null, (a.bilan || []).map((b) => [b.id, b.ok, b.at])]) : '';
         if (sig === modifSig) return;
         modifSig = sig;
         let saisie = false; try { const f = ombre.activeElement; saisie = !!(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); } catch (_) {}
@@ -7651,8 +7651,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return de > 0 && vers > 0 && Math.round(de * 100) !== Math.round(vers * 100) ? `<small class="sr18-px" data-sr18-prix="${esc(String(de))}>${esc(String(vers))}">${esc(euroTxt(de))} → <b>${esc(euroTxt(vers))}</b></small>` : '';
   }
   // La frise horizontale d'UN article : faite = cochée, en cours = la ligne qui y mène se remplit, à venir = gris.
-  function sr18Frise(id, pr, enCours, sous) {
-    const cours = enCours ? SR18_ETAPES.find((k) => !(Number(pr[k]) > 0)) : null;
+  function sr18Frise(id, pr, enCours, sous, iCours) {
+    const cours = enCours ? (Number.isInteger(iCours) ? (iCours < 4 ? SR18_ETAPES[iCours] : null) : SR18_ETAPES.find((k) => !(Number(pr[k]) > 0))) : null;
     return `<ol class="sr18-frise" aria-label="${esc(TU('r_etapes'))}">${SR18_ETAPES.map((k) => { const fait = Number(pr[k]) > 0, c = k === cours;
       const q = fait ? heureRq9(pr[k]) : c ? (sous || '') : '';
       return `<li data-etape="${k}" data-etat="${fait ? 'faite' : c ? 'cours' : 'attente'}" class="${fait ? sr18Neuf('e:' + id + ':' + k).trim() : ''}"${c ? ' aria-current="step"' : ''}><span class="sr18-pt" aria-hidden="true">${fait ? SR18_OK : ''}</span><b>${esc(TU('m3_e_' + k))}</b>${q ? `<small>${q}</small>` : ''}</li>`; }).join('')}</ol>`;
@@ -7688,8 +7688,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : P(id) && Number(P(id).du) > Date.now() ? Number(P(id).du) : 0;
       const rp = enDirect && live.repub && live.repub.photos && Number(live.repub.photos.total) > 0 ? live.repub.photos : null;
       const sous = du ? `<span data-sr18-t="${du}">${esc(sr18Compte(du))}</span>` : rp && Number(rp.fait) < Number(rp.total) ? `<span data-tache-etape="photo">${esc(TU('rq_photo_n', { i: Math.min(Number(rp.total), Number(rp.fait) + 1), n: Number(rp.total) }))}</span>` : esc(TU('rq9_en_cours'));
+      // <etape-repub-une> : l'étape en cours par la règle commune (vrm-ui.js `etapeRepub`) — la boîte Tâches et l'écran sur Vinted
+      //    disent la même : les preuves d'abord ; sans preuve ni frise, l'étape annoncée par le fond (`repub.fait`) pour CET article.
+      const act6 = modifEtat && listes && listes.compte && String(modifEtat.uid) === String(listes.compte.id) && modifEtat.sorte === 'republier' && modifEtat.item && String(modifEtat.item.id) === String(id) ? modifEtat : null;
+      const iCours = U.etapeRepub ? U.etapeRepub({ preuves: prv, modif: !!enDirect, repub: act6 && act6.repub, id }).i : undefined;
       const pause = Number(a.pauseJusqua) > Date.now() ? TU('rqv_reprend', { h: heureRq9(a.pauseJusqua) }) : '';
-      carte = `<div class="sr18-carte${sr18Neuf('c:' + cle)}" data-sr18-carte="cours" data-rq9-cours="${esc(id)}" data-atelier-etape="${esc(id)}:${esc(et(id))}">${haut}<div class="sr18-art"><span class="sr18-ph">${sr18Vignette(x, 'sr18-img')}</span><span class="sr18-tt">${x.num ? plaque(x.num) : ''}<b${x.sansNom ? ' data-rs-sans-nom' : ''}>${esc(x.titre)}</b><p class="sr18-issue" data-sr18-issue="cours"${pause ? ' data-atelier-pause-vinted' : ''}><i class="sr18-pouls" aria-hidden="true"></i>${esc(pause || TU('rq9_republication'))}</p></span></div>${sr18Frise(id, prv, true, sous)}${suivantTxt}</div>`;
+      carte = `<div class="sr18-carte${sr18Neuf('c:' + cle)}" data-sr18-carte="cours" data-rq9-cours="${esc(id)}" data-atelier-etape="${esc(id)}:${esc(et(id))}">${haut}<div class="sr18-art"><span class="sr18-ph">${sr18Vignette(x, 'sr18-img')}</span><span class="sr18-tt">${x.num ? plaque(x.num) : ''}<b${x.sansNom ? ' data-rs-sans-nom' : ''}>${esc(x.titre)}</b><p class="sr18-issue" data-sr18-issue="cours"${pause ? ' data-atelier-pause-vinted' : ''}><i class="sr18-pouls" aria-hidden="true"></i>${esc(pause || TU('rq9_republication'))}</p></span></div>${sr18Frise(id, prv, true, sous, iCours)}${suivantTxt}</div>`;
     } else if (k === 'verif' || k === 'verif24') {
       const idV = a.ids.find((id) => P(id) && String(P(id).nouvelId || '') === String(vf.nouvelId || '')) || '';
       const x = idV ? sr18Nom(a, idV, toutes) : { titre: vf.titre || TU('ar_article') };

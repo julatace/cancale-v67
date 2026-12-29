@@ -28671,6 +28671,17 @@ function etapeRepub(id, etape, extra) {
 // « coffre ✓ · brouillon ✓ · supprimée ✓ · en ligne dans 2 min ». Il SUIT les étapes
 // annoncées (aucune n'est déduite) ; seulement pendant une republication de CE compte
 // (l'état `vrmActionEnCours` posé par `avecActionPlein`, même article).
+// <etape-repub-une> 29 déc. — la MÊME règle que vrm-ui.js `etapeRepubUne` (le panneau, l'écran sur Vinted et la boîte Tâches
+//    disent la même étape) : les preuves de Vinted font foi ; sans preuve ni frise de modification, l'étape annoncée.
+const ETAPES_REPUB_UNE = Object.freeze(['coffre', 'brouillon', 'supprimee', 'enligne']);
+function etapeRepubUne({ preuves = null, modif = false, repub = null, id = '' } = {}) {
+  const p = preuves && typeof preuves === 'object' ? preuves : {};
+  const prouve = ETAPES_REPUB_UNE.some((k) => Number(p[k]) > 0);
+  let i;
+  if (prouve || modif) { i = ETAPES_REPUB_UNE.findIndex((k) => !(Number(p[k]) > 0)); if (i < 0) i = 4; }
+  else { const r = repub && typeof repub === 'object' && String(repub.id || id) === String(id) ? repub : null; i = r ? Math.max(0, Math.min(4, Number(r.fait) || 0)) : 0; }
+  return { i, k: ETAPES_REPUB_UNE[Math.min(3, i)] };
+}
 const ORDRE_ETAPES_REPUB = ['coffre', 'brouillon', 'supprimee', 'enligne'];
 const ETAPE_VERS_CHAINE = { formulaire: ['coffre', 0], lecture: ['coffre', 0], photos: ['coffre', 0], enregistrement: ['coffre', 0], complete: ['coffre', 0], brouillon: ['brouillon', 0], suppression: ['supprimee', 0], attente: ['enligne', 0], 'en-ligne': ['enligne', 0], fin: ['enligne', 1] };
 let _chaineEtapeAction = Promise.resolve();
@@ -38999,13 +39010,16 @@ function construireTaches(s) {
     return du > t0 + 20000 ? { c: 'mel_a', h: du } : { c: 'mel_imminente' };
   };
   // L'étape de la republication EN COURS, dite par l'action elle-même (même annonce, même compte) — sinon « en cours ».
-  const etapeRepubCours = (uid, id) => {
+  const etapeRepubCours = (uid, id, prP) => {
     const r = act && act.actif === true && act.sorte === 'republier' && String(act.uid) === String(uid) && act.item && String(act.item.id) === String(id) ? act.repub : null;
-    const pr = act && act.modif && String(act.modif.id || '') === String(id) ? act.modif.preuves || {} : {};
-    if (!r || String(r.id || id) !== String(id)) return { etape: { c: 'cours' }, brouillon: Number(pr.brouillon) > 0 };
-    const b = Number(r.fait) >= 2 || Number(pr.brouillon) > 0;
-    if (r.photos && Number(r.photos.total) > 0 && Number(r.fait) === 0) return { etape: { c: 'photo', k: Math.min(Number(r.photos.total), (Number(r.photos.fait) || 0) + 1), n: Number(r.photos.total) }, brouillon: b };
-    return { etape: { c: ['prepa', 'brouillon', 'suppression', 'mel_cours'][Math.max(0, Math.min(3, Number(r.fait) || 0))] }, brouillon: b };
+    const mod = act && act.modif && String(act.modif.id || '') === String(id) ? act.modif : null;
+    const pr = Object.assign({}, prP || {}, (mod && mod.preuves) || {});
+    // <etape-repub-une> : la même étape que la carte du panneau et l'écran sur Vinted (les preuves d'abord).
+    const e = etapeRepubUne({ preuves: pr, modif: !!mod, repub: r && String(r.id || id) === String(id) ? r : null, id });
+    const b = e.i >= 2 || Number(pr.brouillon) > 0;
+    if (!r && !mod && e.i === 0) return { etape: { c: 'cours' }, brouillon: b };
+    if (r && r.photos && Number(r.photos.total) > 0 && e.i === 0) return { etape: { c: 'photo', k: Math.min(Number(r.photos.total), (Number(r.photos.fait) || 0) + 1), n: Number(r.photos.total) }, brouillon: b };
+    return { etape: { c: ['prepa', 'brouillon', 'suppression', 'mel_cours'][Math.min(3, e.i)] }, brouillon: b };
   };
   const rondsRepub = (statut, brouillon) => (statut === 'fait' ? ['fait', 'fait'] : statut === 'cours' ? (brouillon ? ['fait', 'cours'] : ['cours', 'attente']) : statut === 'echec' ? (brouillon ? ['fait', 'echec'] : ['echec', 'attente']) : statut === 'annule' ? ['annule', 'annule'] : [brouillon ? 'fait' : 'attente', 'attente']);
   const issue = (e) => (e.issue === 'faite' ? { statut: 'fait', etape: { c: 'fait' } } : e.issue === 'retiree' ? { statut: 'annule', etape: { c: 'annule' } }
@@ -39025,7 +39039,7 @@ function construireTaches(s) {
     const base = { id: `atelier:${Number(at.lanceLe) || 0}:${id}`, type: 'republier', uid, itemId: String(id), src: 'atelier', num: (miennes.find((e) => e.num) || {}).num || nm.num || '', titre: (miennes.find((e) => e.titre) || {}).titre || nm.titre || '', photo: nm.photo || '' };
     if (p && p.etape === 'cours') {
       if (vive && vive.etat === 'attente') return pousser(Object.assign(base, { statut: 'attente', ronds: rondsRepub('attente', false), etape: attenteFile(vive) }));
-      const c = etapeRepubCours(uid, id);
+      const c = etapeRepubCours(uid, id, p && p.preuves);
       return pousser(Object.assign(base, { statut: 'cours', ronds: rondsRepub('cours', c.brouillon), etape: c.etape }));
     }
     // 29 déc. (<frise-suit-vinted>) : le compte rendu de CET article — chaque étape que Vinted a acceptée, datée (preuves rangées
