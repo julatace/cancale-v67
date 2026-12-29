@@ -68,6 +68,8 @@ export async function choisirPlateforme(plateforme, enTete, { confirme = false }
     if (r.ok && j && j.ok && j.plateformeSolo) {
       const x = abonnementPublie();
       if (x && typeof x === 'object') publierAbonnement({ ...x, plateformeSolo: j.plateformeSolo });
+      // (29 déc., revue compte) Les droits (`droits.app`, `plateformes`) dépendent du site : la porte relit le serveur (cache compris).
+      try { window.dispatchEvent(new Event('vrm-abonnement-relire')); } catch (_) {}
       return { ok: true };
     }
     return { ok: false, message: (j && j.message) || tr('plans20.erreur') };

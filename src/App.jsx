@@ -31856,8 +31856,11 @@ function lireAbonnement({ frais = false } = {}) {
     // (28 déc., vitesse-reseau) 10 s ⇒ 60 s : l'offre ne change que par Stripe, et chaque geste qui en dépend relit `{ frais: true }`.
     if (P.v && Date.now() - P.at < 60000) return Promise.resolve(P.v);
   }
+  // (29 déc., revue compte) `frais` : une relecture partie il y a moins d'une seconde sert (la porte et Paramètres écoutent le
+  // même `vrm-abonnement-relire` : une requête, un objet publié deux fois = aucun second rendu).
+  if (frais && P.cle === cle && P.p && Date.now() - (P.pAt || 0) < 1000) return P.p;
   const p = lireAbonnementServeur().then((v) => { if (P.p === p) { P.p = null; P.v = v || null; P.at = v ? Date.now() : 0; } return v; });
-  P.cle = cle; P.p = p; P.v = null;
+  P.cle = cle; P.p = p; P.v = null; P.pAt = Date.now();
   return p;
 }
 // (14 nov., accueil, le reste) Les outils de l'app prêtés aux cartes de src/accueilReste/ (sans import

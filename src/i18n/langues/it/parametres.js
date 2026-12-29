@@ -161,6 +161,8 @@ export default {
   "abo.rappel.prix": "La tua prova gratuita finisce {quand}{fin}: poi {prix}, a meno che tu non annulli prima.",
   "abo.rappel.sansPrix": "La tua prova gratuita finisce {quand}{fin}: poi parte l’abbonamento, a meno che tu non annulli prima.",
   "abo.rappel.sansCarte": "La tua prova gratuita finisce {quand}{fin}: non verrà addebitato nulla, poi VRM torna a Gratis.",
+  "abo.jusqua.finEssai": "fino alla fine della prova",
+  "abo.jusqua.finPeriode": "fino alla fine del periodo pagato",
   "abo.rappel.gerer": "Gestisci",
   "abo.rappel.masquer": "Nascondi per oggi",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.

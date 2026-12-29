@@ -160,7 +160,7 @@ import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
 import { quitterPush, poserPushCoupe } from '../pushAppareil.js';
-import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';
+import { prendreDemandeResiliation, EVT_RESILIER_DEMANDE } from '../abonnement/resilierDirect.js';
 import { lignePermise } from '../abonnement/retractationVue.js';
 import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
 import { offreDessous, ouvertesDe, mentionTva } from '../abonnement/montee.js';   // (24 déc.) l'offre du dessous à la résiliation, la mention TVA
@@ -2765,6 +2765,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // La catégorie ouverte (téléphone) : null = le premier écran. Le retour de Stripe ouvre l'abonnement.
   const [cat, setCat] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') ? 'compte' : RETOUR_VUE === 'compte' ? 'compte' : RETOUR_VUE === 'notifications' ? 'notifications' : null);   /* (6 déc.) l'abonnement est rentré dans « Mon compte » */   // (4 déc., A4) l'abonnement a sa catégorie
   const [catActive, setCatActive] = React.useState(null);
+  React.useEffect(() => () => { RETOUR_ABONNEMENT = ''; RETOUR_VUE = ''; }, []);   // (29 déc.) le retour de Stripe est pris une fois
   // (23 déc., navigation « comme Boursorama ») Les réglages d'UN site (`site-<site>`) : ouverts par le « ⋯ » de son espace (la demande
   // `demandeReglagesSite`, lue au montage et sur `vrm:reglages-site`) ou par sa rangée du général.
   const [suggReglage, setSuggReglage] = React.useState(() => load(SUGG_CLE, null));
@@ -4013,12 +4014,17 @@ const ZOOMS = [['0.65', 'Minus'], ['0.75', 'Petit'], ['0.85', 'Compact'], ['1', 
 // Le retour de Stripe (`?abonnement=merci|annule`) est capté AU CHARGEMENT :
 // la navigation par `?tab=` efface ensuite l'adresse.
 // (8 nov.) Lus dans l'adresse D'OUVERTURE (App.jsx) : cet écran est chargé à la demande, après que `goto` a nettoyé l'adresse.
-const RETOUR_ABONNEMENT = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('abonnement') || ''; } catch (_) { return ''; } })();
+// (29 déc., revue compte) `let` : le retour de Stripe vaut pour la PREMIÈRE visite de Paramètres seulement (remis à '' quand il la
+// quitte) — sinon chaque visite rouvrait l'Abonnement, redisait « merci » et relançait l'attente du webhook.
+let RETOUR_ABONNEMENT = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('abonnement') || ''; } catch (_) { return ''; } })();
 // `?vue=compte` : ouvrir les Paramètres sur l'onglet « Mon compte » (retour de
 // la page de gestion Stripe, lien direct). Capté au chargement pour la même raison.
-const RETOUR_VUE = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('vue') || ''; } catch (_) { return ''; } })();
+let RETOUR_VUE = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('vue') || ''; } catch (_) { return ''; } })();
 // ⟦← App.jsx #39⟧
-const dateLisible = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
+// (29 déc., revue compte) « jusqu'au 5 janvier », ou sans date lue « jusqu'à la fin de la période payée / de l'essai » (jamais « jusqu'au la fin »).
+const jusquA = (fin, essai) => (fin ? `jusqu'au ${fin}` : tr(essai ? 'abo.jusqua.finEssai' : 'abo.jusqua.finPeriode'));
+// (29 déc., revue compte) Une date illisible ⇒ '' (jamais « Invalid Date ») ; l'heure de Paris, comme la coque (etatAbonnement `dateCourte`).
+const dateLisible = (iso) => { const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 
 // MES FACTURES ET MA CARTE — trois états : `undefined` en cours · `null` pas su
 // · `{ factures, carte }` lu. ⚠️ « Pas su » ne s'affiche JAMAIS comme « aucune
@@ -4934,11 +4940,18 @@ function MonAbonnement() {
           if (!mort && y && (y.actif || y.refusPays)) { setE(y); publierAbonnement(y); return; }
         }
       })();
-      // Les factures n'existent que pour quelqu'un qui a (eu) un client Stripe.
-      if (x && x.configure && !x.proprietaire && x.peutGerer) { const f = await lireFactures(); if (!mort) setFx(f); }
     })();
     return () => { mort = true; };
   }, []);
+  // Les factures n'existent que pour quelqu'un qui a (eu) un client Stripe. (29 déc., revue compte) Lues dès que l'abonnement
+  // LU le permet — pas seulement à la première lecture (ratée, ou `peutGerer` apparu après le retour de Stripe).
+  const facturesLisibles = !!(eLu && eLu.configure && !eLu.proprietaire && eLu.peutGerer);
+  React.useEffect(() => {
+    if (!facturesLisibles) return undefined;
+    let mort = false;
+    lireFactures().then((f) => { if (!mort) setFx(f); }).catch(() => { if (!mort) setFx(null); });
+    return () => { mort = true; };
+  }, [facturesLisibles]);
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgvPaiement) { setMsg(tr('risque.casesPaiement')); return; }
     const offre = offreDe(e, offreChoisie);
@@ -5032,13 +5045,13 @@ function MonAbonnement() {
       if (p !== false) return;
     }
     if (!reprendre) {
-      const fin = e && e.finPeriode ? dateLisible(e.finPeriode) : 'la fin du mois payé';
+      const finLue = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
       // (23 déc.) En pause : rien n'est prélevé jusqu'à la fin, et l'abonnement s'arrête au lieu de reprendre.
       const enPause = etatAbonnement(e).etat === 'pause';
       const oui = await askConfirm(enPause ? { title: tr('abopause.resilierConf.titre'), desc: tr('abopause.resilierConf.desc'), ok: tr('abopause.resilier'), cancel: tr('abopause.garder'), danger: true } : { title: enEssai ? 'Résilier ton essai ?' : 'Résilier ton abonnement ?',
         desc: enEssai
-          ? `Tu gardes VRM jusqu'au ${fin}, et rien ne sera prélevé : aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`
-          : `Tu gardes VRM jusqu'au ${fin}, et aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`,
+          ? `Tu gardes VRM ${jusquA(finLue, true)}, et rien ne sera prélevé : aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`
+          : `Tu gardes VRM ${jusquA(finLue, false)}, et aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`,
         ok: 'Résilier', cancel: 'Garder mon abonnement', danger: true });
       if (!oui) return;
     }
@@ -5047,8 +5060,12 @@ function MonAbonnement() {
     setOccupe('');
     if (!r.ok) { setMsg(r.message); return; }
     // (28 déc.) Publié aussi : le bandeau du haut ne promet plus un prélèvement qu'il vient d'arrêter.
-    if (e) { const x = { ...e, annuleFinPeriode: r.annuleFinPeriode, finPeriode: r.finPeriode || e.finPeriode }; setE(x); publierAbonnement(x); }
-    toast(r.annuleFinPeriode ? tr('td.abo.resilie', { date: dateLisible(r.finPeriode || e.finPeriode) }) : tr('td.abo.repris'));
+    // (29 déc., revue compte) La réponse BRUTE du serveur (`eLu`), jamais la vue d'affichage `avecPlanPaye` (son `plan` brideraient
+    // les ventes et fermeraient des écrans tant que VRM est ouvert à tous) ; puis relue du serveur (le cache de 60 s aussi).
+    if (eLu) { const x = { ...eLu, annuleFinPeriode: r.annuleFinPeriode, finPeriode: r.finPeriode || eLu.finPeriode }; setE(x); publierAbonnement(x); }
+    relireAbo();
+    const dateFin = dateLisible(r.finPeriode || (e && e.finPeriode));
+    toast(r.annuleFinPeriode ? (dateFin ? tr('td.abo.resilie', { date: dateFin }) : tr('td.abo.resilieSansDate')) : tr('td.abo.repris'));
   };
   const et = etatAbonnement(e);
   // (22 déc., audit légal — L215-1-1) Arrivé par « Résilier mon abonnement » (Menu, menu du compte) : la confirmation s'ouvre
@@ -5058,6 +5075,12 @@ function MonAbonnement() {
     if (etatLu !== 'actif' && etatLu !== 'essai') return;
     if (prendreDemandeResiliation()) resilierOuReprendre(false);
   }, [etatLu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (29 déc., revue compte) Déjà ouvert et lu : la demande arrive par le signal (sinon elle expirait sans confirmation).
+  const resilierRef = React.useRef(null); resilierRef.current = { etatLu, resilierOuReprendre };
+  React.useEffect(() => {
+    const f = () => { const c = resilierRef.current; if (c && (c.etatLu === 'actif' || c.etatLu === 'essai') && prendreDemandeResiliation()) c.resilierOuReprendre(false); };
+    window.addEventListener(EVT_RESILIER_DEMANDE, f); return () => window.removeEventListener(EVT_RESILIER_DEMANDE, f);
+  }, []);
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
   // (21 déc., décision finale) Extension ⇄ Tout VRM, seulement.
@@ -5275,9 +5298,9 @@ function MonAbonnement() {
         titre={j == null ? 'Essai en cours' : j === 0 ? "Dernier jour d'essai" : j === 1 ? "Encore 1 jour d'essai" : `Encore ${j} jours d'essai`}
         phrase={<span data-essai-phrase="">{fin ? `Le ${fin}, ` : 'À la fin de l’essai, '}ton abonnement démarre{prix ? ` : ${prix} prélevés sur ta carte` : ' et ta carte est débitée'}, sauf si tu résilies avant. Rien n'est prélevé pendant l'essai.</span>}/>;
     } else if (et.etat === 'essai-resilie') {
-      tete = <Tete etat="Essai gratuit · résilié" titre={fin ? `Fin le ${fin}` : 'Essai résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin de l’essai'}, et rien ne sera prélevé. ${apresFin}`}/>;
+      tete = <Tete etat="Essai gratuit · résilié" titre={fin ? `Fin le ${fin}` : 'Essai résilié'} phrase={`Résilié : VRM reste ouvert ${jusquA(fin, true)}, et rien ne sera prélevé. ${apresFin}`}/>;
     } else if (annule) {
-      tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin du mois payé'}, aucun autre prélèvement. ${apresFin}`}/>;
+      tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert ${jusquA(fin, false)}, aucun autre prélèvement. ${apresFin}`}/>;
     } else if (et.pause && !et.pause.enCours) {
       // (23 déc.) UNE PAUSE PRÉVUE : elle commence à la fin du mois payé ; les dates et le montant de la reprise, lus du serveur.
       tete = <Tete etat={tr('abopause.prevue.etat')} titre={<span data-pause-titre="prevue">{tr('abopause.prevue.titre', { debut: dateLisible(et.pause.debut), reprise: dateLisible(et.pause.prelevement) })}</span>}

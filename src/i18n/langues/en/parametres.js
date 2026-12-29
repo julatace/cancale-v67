@@ -161,6 +161,8 @@ export default {
   "abo.rappel.prix": "Your free trial ends {quand}{fin}: then {prix}, unless you cancel before.",
   "abo.rappel.sansPrix": "Your free trial ends {quand}{fin}: then the subscription starts, unless you cancel before.",
   "abo.rappel.sansCarte": "Your free trial ends {quand}{fin}: nothing will be charged, then VRM goes back to Free.",
+  "abo.jusqua.finEssai": "until the end of the trial",
+  "abo.jusqua.finPeriode": "until the end of the paid period",
   "abo.rappel.gerer": "Manage",
   "abo.rappel.masquer": "Hide for today",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
