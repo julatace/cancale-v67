@@ -100,6 +100,7 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
     dit(!/#0B7A80|#5BC6CC/i.test(PC) && !/\.vmf-ton-teal \{[^}]*--n-teal/.test(CSS) && !/\.vmf-programme \{[^}]*--n-teal/.test(CSS), 'E8 aucun teal sur un état, un texte ou une carte (barre auto, « En file », programmé)');
     dit(/tr\('mf\.prog\.regleCourt'\)/.test(FM) && /<Pourquoi[^>]*>\{tr\('mf\.prog\.regle'\)\}<\/Pourquoi>/.test(FM), 'E9 « Programmer » : une phrase courte, la règle sous « Pourquoi ? »');
     const fr = lire('src/i18n/langues/fr/messagesFavoris.js');
+    dit(!/\(!n && etatBouton !== 'envoye'\)/.test(FM), 'E11 « Envoyé » (2,4 s après un envoi) : un état, jamais un plein qui se touche sans rien faire');
     dit(/"mf\.envoyes": "Déjà contactés"/.test(fr), 'E10 la section qui mêle envoyés, déjà en conversation et à vérifier ne s’appelle plus « Message envoyé »');
   });
 
