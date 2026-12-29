@@ -3,7 +3,8 @@ import {filtreBoite,rubriqueConnue,rubriqueEmail,filtreRang,rangEmail,RANGS_TRI,
 import {TEXTE_MAX} from './resume-email.js';
 import {LUS_ID,etatLus,estLu} from './emails-lus.js';
 import {origineLue,PREFIXE_HTML} from './email-html.js';
-import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai } from './fetch-delai.js';
+import { annoterAchatsKops } from './kops-emails.js';   // (29 déc., lot kops-achats) « Achat via Kops », par identité   // (11 nov.) chaque appel sortant a un délai
 // Une règle (§11) : à quel compte Vinted une adresse de réception appartient.
 // Lue par la réception ET par le journal — l'adresse décide, jamais le texte.
 function reglesComptes({registre,main,comptes,etats}){
@@ -111,6 +112,7 @@ export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai
   const r=x.resume&&typeof x.resume==='object'&&!Array.isArray(x.resume)?x.resume:null;
   return {id:String(x.id),at:date(x.at),sourceDate:date(x.sourceDate),etat:['integre','a-verifier','erreur'].includes(x.etat)?x.etat:'a-verifier',type:String(x.type||'information').slice(0,40),subject:String(x.subject||'').slice(0,200),from:String(x.from||'').slice(0,160),adresses,compte:lies.length===1?{id:lies[0].id,nom:lies[0].nom}:null,compteAmbigu:lies.length>1,resume:r&&JSON.stringify(r).length<=600?r:null,pj:Array.isArray(x.pieces)?Math.min(x.pieces.length,PIECES_MAX):null,lu:estLu({id:x.id,at:x.at},el)};
  });
+ await annoterAchatsKops(emails,{lire,owner});   // (29 déc.) l'achat Kops de CHAQUE e-mail, par SON n° (une lecture, scalaires ; ratée ⇒ rien)
  const adresses=[...new Set([...declarees,...Object.values(correspondances).map(normAdresse).filter(a=>a.includes('@')&&!estAdresseCollectrice(a))])].map(a=>{const c=associes(a);return {adresse:a,nom:c.length===1?c[0].nom:'',comptes:c.map(x=>({id:x.id,nom:x.nom,existe:x.existe}))};});   // (4 déc.) le choix de compte relie PAR IDENTITÉ (src/choixCompte.js)
  return {ok:true,page:p,parPage:pp,suite:lignes.length>pp,emails,compteurs:portee(compter(l,el,tri)),adresses,cherche:parMots?motsRecherche(cherche):'',nonlus:!!nonlus,lus:el?'lu':'pas-su',dernierAt:!parAdresse&&l[0]&&Number.isFinite(Date.parse(l[0].at))?new Date(l[0].at).toISOString():null};
 }
@@ -172,7 +174,9 @@ export async function lireEmailBoite({owner,url,headers,fetcher=fetchAvecDelai,i
  // (revue du 5 nov.) La réception ne garde que TEXTE_MAX caractères (+ « … ») :
  // un texte coupé est un EXTRAIT, et l'écran le dit (jamais présenté comme entier).
  const texteCoupe=texte==null?null:texte.length>TEXTE_MAX&&texte.endsWith('…');
- return {ok:true,id:m[0],email:{id:m[0],at:date(x.at),sourceDate:date(x.sourceDate),receivedAt:date(x.receivedAt),etat:['integre','a-verifier','erreur'].includes(x.etat)?x.etat:'a-verifier',type:String(x.type||'information').slice(0,40),subject:String(x.subject||'').slice(0,300),from:String(x.from||'').slice(0,200),adresses,compte:lies.length===1?{id:lies[0].id,nom:lies[0].nom}:null,compteAmbigu:lies.length>1,resume:r&&JSON.stringify(r).length<=600?r:null,pieces,texte,texteCoupe,...(html?{origine}:{})}};
+ const email={id:m[0],at:date(x.at),sourceDate:date(x.sourceDate),receivedAt:date(x.receivedAt),etat:['integre','a-verifier','erreur'].includes(x.etat)?x.etat:'a-verifier',type:String(x.type||'information').slice(0,40),subject:String(x.subject||'').slice(0,300),from:String(x.from||'').slice(0,200),adresses,compte:lies.length===1?{id:lies[0].id,nom:lies[0].nom}:null,compteAmbigu:lies.length>1,resume:r&&JSON.stringify(r).length<=600?r:null,pieces,texte,texteCoupe,...(html?{origine}:{})};
+ await annoterAchatsKops([email],{lire,owner});   // (29 déc.) « Achat via Kops », par SON n°
+ return {ok:true,id:m[0],email};
 }
 
 // Lecture exclusivement sous le propriétaire authentifié. Aucun corps d’email,

@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., lot kops-achats — Julien : « tout doit être parfait avec Kops ») L'état d'un achat Kops suit SON colis (n° de suivi lu
+  // chez le transporteur, retrait prouvé ⇒ « À confirmer ») ; « Achat via Kops · <état> » sur ses e-mails ; sur Kops, le petit logo seul.
+  { id: 'kops-achats-suivis', date: '2026-12-29', titre: 'Achats Kops : l’état suit le colis', phrase: 'Suivi par son numéro, et « via Kops » sur tes e-mails.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },

@@ -377,8 +377,18 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
       </> : ligneRes && ligneRes.etat === 'lecture' ? <p className="vrm-fp-sans-paire-t" data-fiche-lecture="">{tr('fiche.lecture')}</p>
         : ligneRes && ligneRes.etat === 'passu' ? <p className="vrm-fp-sans-paire-t">— {tr('fiche.passu')}</p>
         : <>
+          {/* (29 déc., Julien : « ça appuie sur rien » ; règle du 11 déc. : aucune invitation à écrire un N°) Un ACHAT sans article :
+              « Pas encore relié » et UN bouton, « Relier à une vente ou une annonce » — LA feuille « Relier » de CET achat (SON n° de
+              transaction) ; c'est SON clic dans la feuille qui relie (identité d'abord, une ressemblance n'est qu'une proposition). */}
+          {ctx === 'achat' ? (() => { const txA = String((depuis && depuis.tx) || ((/:b(\d{5,20})$/.exec(String((depuis && depuis.cle) || '')) || [])[1]) || '');
+            return <>
+              <p className="vrm-fp-sans-paire-t" data-fiche-pas-relie="">{tr('fiche.pasRelie')}</p>
+              {/^\d{5,20}$/.test(txA) ? <Bouton variante="plein" large onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:relier-achat', { detail: { tx: txA } })); } catch (_) { /* rien */ } if (onFermer) onFermer(); }}
+                attrs={{ 'data-fiche-relier-achat': txA }}>{tr('fiche.relierAchat')}</Bouton> : null}
+            </>; })() : <>
           <p className="vrm-fp-sans-paire-t">{tr('fiche.pasDePaire')}</p>
-          <p className="vrm-fp-sans-paire-g" data-fiche-geste-relier="">{tr('fiche.gesteRelier.' + (ctx === 'achat' ? 'achat' : ctx === 'annonce' ? 'annonce' : 'vente'))}</p>
+          <p className="vrm-fp-sans-paire-g" data-fiche-geste-relier="">{tr('fiche.gesteRelier.' + (ctx === 'annonce' ? 'annonce' : 'vente'))}</p>
+          </>}
         </>}
       {/* (21 nov., lot rentabilite — choix n° 41) Une VENTE sans N° relié garde son coût réel : la fiche de CETTE vente (son prix
           d'achat noté, ses frais), par la règle du bénéfice (`beneficeArticle`, posé par Ventes) — ligne par ligne, puis le forfait. */}

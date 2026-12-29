@@ -65,7 +65,10 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
     const attendu = rate ? '' : '2/3/3';
     let vu = null; const fin = Date.now() + 6000; const dits = [];
     while (Date.now() < fin) { const e = await t.pg.evaluate(LIRE).catch(() => null); if (e && e.totaux) vu = e.totaux; if (e && e.parle && e.dit && !dits.includes(e.dit)) dits.push(e.dit); await t.pg.waitForTimeout(80); }
-    dit(rate || vu === attendu, `${nom} ${largeur} : les totaux LUS sont posés (${attendu})`, [vu, JSON.stringify(totaux)]);
+    // (29 déc., lot kops-achats — Julien : « le chatbot fait que parler », « juste le petit logo ») sur la page de l'OUTIL le robot ne se
+    //  monte plus : les totaux ne s'y posent plus (ils restent dans le panneau et dans VRM ; le seul signe est le logo, banc kops-logo).
+    void attendu;
+    dit(!vu && !dits.length, `${nom} ${largeur} : le robot ne se montre pas sur la page de l'outil (rien posé, rien dit)`, [vu, JSON.stringify(totaux), JSON.stringify(dits)]);
     dit(!dits.some((x) => /Lu dans|conversations/.test(x)), `${nom} ${largeur} : des totaux ne sont pas une nouvelle ⇒ rien de dit`, JSON.stringify(dits));
     await photo(t.pg, `${code}-${largeur}-${rate ? 'passu' : 'totaux'}`);
     const apres = await t.pg.evaluate(() => location.href);

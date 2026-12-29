@@ -204,7 +204,7 @@
     function gestesDe(e) {
       const D = (pages && pages.droits) || {}, out = [];
       for (const g of M.gestesEmail(e)) {
-        if (g.k === 'num') continue; else if (g.k === 'achat') out.push(D.achats === false ? { k: 'pro', mot: T('achatPro') } : g);
+        if (g.k === 'num') continue; else if (g.k === 'achat' || g.k === 'achatkops') out.push(D.achats === false ? { k: 'pro', mot: T('achatPro') } : g);   // (29 déc.) « Achat via Kops » : le même droit
         else out.push(g);
       }
       return out;
@@ -251,7 +251,7 @@
       on('[data-exm-code]', (b) => copier(b.getAttribute('data-exm-code'), b.querySelector('span')));
       on('[data-exm-bascule]', () => { texteSeul = !texteSeul; peindreLecture(); }); on('[data-exm-images]', () => { images = true; peindreLecture(); });
       const gs = gestesDe(e);
-      z.querySelectorAll('[data-exm-geste]').forEach((b) => b.addEventListener('click', () => { const g = gs[Number(b.getAttribute('data-exm-geste'))]; if (g.k === 'pro') return offres('pro'); const r = e.resume || {}; if (aller({ k: g.k, tx: String(r.tx || ''), suivi: String(r.s || ''), url: g.url || '', num: g.num || '' }) === false) z.querySelector('[data-exm-geste-dit]').textContent = T('pasIci'); }));
+      z.querySelectorAll('[data-exm-geste]').forEach((b) => b.addEventListener('click', () => { const g = gs[Number(b.getAttribute('data-exm-geste'))]; if (g.k === 'pro') return offres('pro'); const r = e.resume || {}; if (aller({ k: g.k === 'achatkops' ? 'achat' : g.k, tx: String(g.k === 'achatkops' ? g.tx : r.tx || ''), suivi: String(g.k === 'achatkops' ? '' : r.s || ''), url: g.url || '', num: g.num || '' }) === false) z.querySelector('[data-exm-geste-dit]').textContent = T('pasIci'); }));
       const m = z.querySelector('[data-exm-message="page"]');
       if (m) {
         // AUCUNE origine : ni script, ni formulaire, ni navigation de la page ; ses liens s'ouvrent dans un nouvel onglet.
