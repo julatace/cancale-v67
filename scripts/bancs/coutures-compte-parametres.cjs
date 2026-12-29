@@ -1,6 +1,6 @@
 // ── BANC : LES COUTURES DE « COMPTE ET PARAMÈTRES » (29 déc. 2026, lot coutures-compte-parametres) ─────────────
 //        npx vite build && node scripts/bancs/coutures-compte-parametres.cjs [dist]
-//        SHOTS=dossier  BANC_PORT=4517  LARGEUR=390|1512  ECRANS=settings,vintedaccounts…  SEUL=E,A,M,C,T
+//        SHOTS=dossier  BANC_PORT=4517  LARGEUR=390|1512  ECRANS=settings,vintedaccounts…  SEUL=E,A,S,M,C,T
 // Julien (29 déc.) : « tu regardes absolument toutes les coutures, tout doit être irréprochable » — après une tuile eBay
 // qui comptait une fausse vente et ouvrait Vinted. Une COUTURE : un endroit où un écran en passe un autre.
 // Données INVENTÉES (dépôt public). Jugé sur les data-* et l'écran monté, jamais un libellé. On TOUCHE réellement :
@@ -15,6 +15,8 @@
 //  A  « Automatismes · N actives » : le Menu (tuile du téléphone, entrée de la colonne) dit le MÊME nombre que Paramètres →
 //     Automatisations (data-auto-actives), celui de la règle de l'écran « Automatismes » — fait à la main : offres auto ET paliers
 //     allumés = UN groupe (« Offres ») ⇒ 1 (l'ancienne règle du Menu comptait 2).
+//  S  État des actions (1512, extension absente) : « Installer l'extension » mène à « Brancher VRM » (data-ecran=extension),
+//     jamais à Paramètres à la racine.
 require('./_porte-banc.cjs');
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -239,6 +241,20 @@ async function main() {
         const m = await pg.evaluate(() => { const a = document.querySelector('[data-n-plus-entree="automatisations-ext"][data-auto-actives]'); return a ? a.getAttribute('data-auto-actives') : null; }).catch(() => null);
         dit(p === ATTENDU, `A ${T} · Paramètres → Automatisations dit ${ATTENDU} (fait à la main)`, `data-auto-actives=${p}`);
         dit(m === p && m != null, `A ${T} · le Menu dit le MÊME nombre que Paramètres`, `menu=${m} paramètres=${p}`);
+      });
+
+      // ── S · État des actions : son geste mène à l'écran qui installe l'extension ─────────────────────────
+      if (fait('S') && !doigt) await essaie(`S ${T}`, async () => {
+        await assure(); await pg.goto(URL0('tab=communaute'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '^communaute$');
+        await pg.waitForSelector('[data-n-plus-entree="etat-actions"]:visible', { timeout: 20000 });
+        await pg.locator('[data-n-plus-entree="etat-actions"]:visible').first().click({ timeout: 5000 });
+        const g = pg.locator('[data-etat-geste="maj"]:visible').first();
+        await g.waitFor({ timeout: 10000 }).catch(() => {});
+        if (!(await g.count())) { const code = await pg.evaluate(() => { const b = document.querySelector('[data-etat-code]'); return b && b.getAttribute('data-etat-code'); }).catch(() => null); dit(false, `S ${T} · le panneau montre « Installer l'extension »`, `code=${code}`); return; }
+        await g.click({ timeout: 5000 });
+        const d = await attendreEcran(pg, '^(?!communaute$)');
+        dit(d === 'extension', `S ${T} · « Installer l'extension » mène à Brancher VRM`, `data-ecran=${d}`);
+        await shot(pg, `${vp.width}-${theme}-etat-actions-installer`);
       });
 
       // ── M · le menu ────────────────────────────────────────────────────────────────

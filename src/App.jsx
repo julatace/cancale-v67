@@ -22023,7 +22023,9 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   // (29 oct.) Une ligne : le geste, sans la liste de ce qu'il débloque (le titre
   // « Lecture seule » et la ligne « Extension » le disent déjà, §7).
   else if (code === 'telephone') geste = <span data-etat-geste="telephone">{mobileIci() === 'ios' && boutiqueOrion() ? 'Pour agir, ouvre VRM sur ton ordinateur ou dans Orion (l’extension y vit).' : 'Pour agir, ouvre VRM sur ton ordinateur.'}{rl.niveau === 'absent' ? <>{' '}<PourquoiFeuille label={tr('td.ici')}>Avec l’extension à jour sur ton ordinateur, tes demandes partiront aussi d’ici : elle les exécute pour toi.</PourquoiFeuille></> : null}</span>;
-  else if (code === 'absente' || code === 'retard') geste = <Bouton variante="primaire" data-etat-geste="maj"  onClick={() => { setOuvert(false); onNav && onNav('settings'); }}>{code === 'absente' ? tr('etat.installer') : tr('etat.mettreAJour', { v: EXT_ATTENDUE })}</Bouton>;
+  // ⚠️ (29 déc., coutures-compte-parametres) « Installer l'extension » / « Mettre à jour » mène à « Brancher VRM » (l'écran qui
+  // l'installe, comme la ligne « Extension » de ce panneau) — il ouvrait Paramètres à la racine, où rien n'installe l'extension.
+  else if (code === 'absente' || code === 'retard') geste = <Bouton variante="primaire" data-etat-geste="maj" data-etat-geste-vers="extension" onClick={() => { setOuvert(false); if (onNav) onNav('extension'); else ouvrirPageExtension(); }}>{code === 'absente' ? tr('etat.installer') : tr('etat.mettreAJour', { v: EXT_ATTENDUE })}</Bouton>;
   else if (code === 'muette') geste = <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>;
   // Code périmé : le geste se fait DANS CHROME (une page web ne peut pas ouvrir
   // chrome://extensions) — on le dit tel quel, puis on recharge la page.
