@@ -65,6 +65,14 @@ export function etapeRetourVinted(vente, etat) {
   return { etape, origine, rembourse, livreeSelonVinted };
 }
 
+// (29 déc., revue « ventes ») Une vente Vinted dont l'origine est un RETOUR selon CETTE règle et l'état relu de SA transaction (`etatDe(tx)`
+// ⇒ { s, ss } ou null) : rangée dans « Retours », jamais dans « Annulées », même remboursée (src/ventesAnnulees.js `R.retourVinted`).
+export const retourParTransaction = (o, etatDe) => {
+  const e = o && o.transaction_id != null && typeof etatDe === 'function' ? etatDe(String(o.transaction_id)) : null;
+  const r = e ? etapeRetourVinted(o, e) : null;
+  return !!(r && r.origine === 'retour');
+};
+
 // L'étape d'un retour eBay (Post-Order, `retoursEbay`), ou `null` s'il est
 // clos SANS remboursement (refusé, annulé) — il ne revient rien.
 export function etapeRetourEbay(r) {

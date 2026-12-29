@@ -7,6 +7,10 @@ import { motEtatVente, categorieVente } from '../ventesEcran.js';
 import { statutEnLitige } from '../litiges.js';   // (27 déc.) la case « Litiges »
 import React from 'react';
 import { versionMemoire } from '../versionDonnees.js';
+import { retourParTransaction } from '../retoursStock.js';
+// (29 déc., revue « ventes ») une vente dont la TRANSACTION dit le retour (440 — la règle des retours, src/retoursStock.js) est un retour,
+// même remboursée ensuite : rangée dans « Retours », jamais dans « Annulées » (src/ventesAnnulees.js `R.retourVinted`).
+const retourVintedTxn = (o) => retourParTransaction(o, etatTxn);
 import { formaterMontantEbay } from '../montantsEbay.js';
 import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
@@ -33,7 +37,7 @@ import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '..
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc, localeCourante } from '../i18n/index.js';
 import { useMontreesVentes } from '../litiges/montresVentes.js';
-import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, etatTxn, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { VentePerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-restes, 165) « Affaire personnelle » aussi pour eBay et Leboncoin   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
 
@@ -250,12 +254,12 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     const A = ventesAnnulees({
       vinted: voit('vinted') && Array.isArray(ventesVinted) ? ventesVinted : [], lbc: voit('leboncoin') && lbcLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : [],
       ebay: voit('ebay') && ebayTous && Array.isArray(ebayTous.items) ? ebayTous.items : [], vestiaire: voit('vestiaire') && vc && vc.ventes ? Object.entries(vc.ventes).filter(([, v]) => v).map(([id, v]) => ({ ...v, id })) : [],
-      R: { annuleeVinted: (o) => classifyOrderStatus(o.status) === 'cancelled', montantVinted: montantCommandeLu, lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc },
+      R: { annuleeVinted: (o) => classifyOrderStatus(o.status) === 'cancelled', montantVinted: montantCommandeLu, lbcAnnulee, etatEbay: etatCommandeEbay, vcVenteAnnulee, dateVenteVc, retourVinted: retourVintedTxn },
     });
     const SITE = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
     return new Map(A.lignes.map((x) => [SITE[x.plateforme] + ':' + x.id, x]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites, ventesVinted, lbcVentes, lbcLu, ebayTous, vc]);
+  }, [sites, ventesVinted, lbcVentes, lbcLu, ebayTous, vc, versionMemoire()]);   // (29 déc.) + les états relus des transactions (440)
   // (15 déc., ventes-iphone) UNE vente = UNE clé (`site:n°`) partout : les pilules des sites comptaient chaque ligne, les cases
   // (quatreCases) chaque clé une fois — une clé vue deux fois faisait « Tous » ≠ la somme des cases. La première vue reste.
   const lignesTous = React.useMemo(() => { const vus = new Set(); return toutesLignes.filter((l) => { if (l.hp || l.cle == null) return false; const k = String(l.cle); if (vus.has(k)) return false; vus.add(k); return true; }).map((l) => { const x = annulParCle.get(l.cle); return x ? { ...l, annul: { motif: x.motif, sorte: x.sorte }, detail: ['passu', 'remboursee'].includes(x.motif) ? '' : tr('annul.motif.' + x.motif) } : l; }); }, [toutesLignes, annulParCle]);
