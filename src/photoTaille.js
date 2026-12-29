@@ -43,18 +43,46 @@ export function largeurPhoto(url) {
   return null;
 }
 
-// clé de fichier → Map(adresse → largeur)
+// (29 déc., lot photos-nettes-29dec — Julien : « les photos des articles que j'ai sont toutes floues ») LA VRAIE LARGEUR.
+// MESURÉ (vraie base, lecture seule) : une photo du dressing porte `url` …/f800/… avec `width` 600 × `height` 800 — « f800 »
+// veut dire 800 px de HAUT pour une photo en portrait (le cas des articles), 600 de large. Le chemin disait 800 : une case qui
+// voulait 601 à 800 px réels (200 à 266 pt sur un iPhone ×3, 300 à 400 pt à l'ordinateur ×2) se contentait de la f800 et
+// l'agrandissait jusqu'à un tiers — floue. La largeur JUGÉE est donc la vraie : celle que Vinted donne avec l'adresse
+// (`width` de la photo, d'une vignette « thumbNxM » de même taille), sinon, pour « fNNN », les trois quarts de NNN (portrait
+// 3:4, la forme mesurée ; une photo en paysage, plus large, n'est jamais dite trop large). `largeurPhoto` reste ce que dit
+// le chemin (l'ordre des tailles ailleurs dans l'app).
+export const PORTRAIT = 3 / 4;
+export function largeurEstimee(url) {
+  const w = largeurPhoto(url); if (!w) return null;
+  const chemin = String(url).split('?')[0];
+  return /\/f\d{2,4}\//i.test(chemin) && !/\/tc\//i.test(chemin) ? Math.round(w * PORTRAIT) : w;
+}
+// La vraie largeur d'une adresse : celle que Vinted a donnée avec elle (rangée par `noterPhotos`), sinon l'estimée.
+export function largeurReelle(url) {
+  const u = adresse(url); if (!u) return null;
+  const c = clePhoto(u); const m = c ? _tailles.get(c) : null;
+  const w = m ? m.get(u) : 0;
+  return w > 0 ? w : largeurEstimee(u);
+}
+
+// clé de fichier → Map(adresse → vraie largeur)
 const _tailles = new Map();
 export function oublierTailles() { _tailles.clear(); }
 
 function noterUne(url, largeur) {
   const u = adresse(url); if (!u) return false;
-  const w = Number.isFinite(largeur) && largeur > 0 ? largeur : largeurPhoto(u);
+  if (!largeurPhoto(u)) return false;
+  const est = largeurEstimee(u);
+  // Une largeur donnée par Vinted n'est crue que si elle est plausible pour CETTE taille (de −25 % à +40 % de l'estimée : un paysage f800 fait 800) : la vignette
+  // « thumb428x624 » porte l'adresse f800 avec une largeur d'affichage de 321 — l'image chargée reste la f800.
+  const donnee = Number.isFinite(largeur) && largeur > 0 && largeur <= LARGEUR_PLEINE ? Math.round(largeur) : 0;
+  const w = donnee && (/\/tc\//i.test(u.split('?')[0]) || (donnee >= est * 0.75 && donnee <= est * 1.4)) ? donnee : est;
   if (!w) return false;
   const c = clePhoto(u); if (!c) return false;
   let m = _tailles.get(c);
   if (!m) { if (_tailles.size >= MAX_FICHIERS) _tailles.delete(_tailles.keys().next().value); m = new Map(); _tailles.set(c, m); }
-  if (m.get(u) === w) return false;
+  const deja = m.get(u);
+  if (deja && (deja === w || (!donnee && deja !== est))) return false;   // une largeur DONNÉE n'est jamais effacée par l'estimée
   m.set(u, w);
   annoncer();
   return true;
@@ -89,8 +117,10 @@ export function noterPhotos(p, profondeur = 0) {
   if (Array.isArray(p)) { let n = 0; for (const x of p.slice(0, 40)) n += noterPhotos(x, profondeur + 1); return n; }
   if (typeof p !== 'object') return 0;
   let n = 0;
-  for (const k of ['url', 'full_size_url', 'src', 'imageUrl']) if (typeof p[k] === 'string' && noterUne(p[k], k === 'full_size_url' ? LARGEUR_PLEINE : undefined)) n++;
-  if (Array.isArray(p.thumbnails)) for (const t of p.thumbnails.slice(0, 12)) if (t && typeof t.url === 'string' && noterUne(t.url)) n++;
+  // (29 déc.) `width` de la photo = la largeur de SON `url` (mesuré : f800 ⇒ 600) ; celle d'une vignette = la sienne.
+  const wPhoto = Number(p.width) > 0 ? Number(p.width) : undefined;
+  for (const k of ['url', 'full_size_url', 'src', 'imageUrl']) if (typeof p[k] === 'string' && noterUne(p[k], k === 'full_size_url' ? LARGEUR_PLEINE : k === 'url' ? wPhoto : undefined)) n++;
+  if (Array.isArray(p.thumbnails)) for (const t of p.thumbnails.slice(0, 12)) if (t && typeof t.url === 'string' && noterUne(t.url, Number(t.width) > 0 ? Number(t.width) : undefined)) n++;
   return n;
 }
 
@@ -103,7 +133,7 @@ export function taillesConnues(url) {
 // L'adresse à montrer pour un besoin de `besoin` px réels (largeur). Jamais plus petite que `url`.
 export function photoPour(url, besoin) {
   const u = String(url || '');
-  const w0 = largeurPhoto(u);
+  const w0 = largeurReelle(u);
   if (!u || !w0) return u;
   // (24 déc., lot comptes-confiance) Économiseur de données allumé : jamais une taille PLUS GRANDE que celle reçue
   // (ni affichée, ni préchargée — l'appelant ne précharge que ce que cette fonction lui rend de différent).
@@ -120,7 +150,7 @@ export const pleineTaille = (url) => photoPour(url, Infinity);
 // du MÊME fichier (adresse lue, jamais fabriquée — la règle d'en haut). Rien de connu d'assez grand et plus petit : l'adresse reçue.
 export function photoAssez(url, besoin) {
   const u = String(url || '');
-  const w0 = largeurPhoto(u);
+  const w0 = largeurReelle(u);
   if (!u || !w0 || !(besoin > 0) || w0 <= besoin) return u;
   const assez = taillesConnues(u).find((t) => t.largeur >= besoin && t.largeur < w0);
   return assez ? assez.url : u;

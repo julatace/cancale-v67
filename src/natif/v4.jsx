@@ -441,7 +441,7 @@ export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attr
   const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
   return (
     <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>
-      {src && !ko ? <img src={nette || src} alt={alt} loading="lazy" decoding="async" onLoad={surCharge} onError={() => setKo(true)} data-photo-origine={nette && nette !== src ? src : undefined}/> : <SilhouetteV4/>}
+      {src && !ko ? <img src={nette || src} alt={alt} loading="lazy" decoding="async" onLoad={surCharge} onError={() => setKo(true)} data-photo-origine={nette && nette !== src ? src : undefined} data-photo-geree=""/> : <SilhouetteV4/>}
     </span>
   );
 }
