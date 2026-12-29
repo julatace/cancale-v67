@@ -12,7 +12,16 @@
 //   P6 · en-tête de l'ordinateur : le bouton « Mettre à jour » est un rond ≤ 48 px, l'âge écrit à côté ;
 //   P7 · la puce du compte a un contour neutre (pas la teinte « connecté ») ;
 //   P8 · Accueil : le graphique des 7 jours tient en ≤ 160 px à 1512 et ≤ 200 px à 390 ;
-//   P9 · L'IA éteinte : une ligne « L'IA est éteinte », aucun compteur à zéro dans l'Accueil.
+//   P9 · L'IA éteinte : une ligne « Tout est éteint », aucun compteur à zéro dans l'Accueil ;
+//   P10 · L'IA : hors offre, un cadenas « Pro » à la place de l'interrupteur ; l'état de chaque ligne en étiquette ;
+//   P11 · L'IA à l'arrêt sans rien : pas de compteurs vides ;
+//   P12 · E-mails en panne : pas de volet « Choisis un e-mail », pas d'onglets vides ;
+//   P13 · Messages hors offre : la carte de l'IA sans la bande redite ;
+//   P14 · Annonces : l'onglet « Cloud » sans « — » ;
+//   P15 · 390 : les filtres de Messages sur une ligne ; P16 · 390 : la puce du compte sans nom tronqué (le nom reste lu) ;
+//   P17 · 390 : Accueil, « Non lus » sur une ligne ;
+//   P18 · Ventes : « Générer le bordereau à chaque vente » n'est plus posé sur « Toutes » (réglage rangé dans Automatisations →
+//         Après-vente, « Bordereau tout seul », le même) ; il reste sur « Sans bordereau ».
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu.
 //  Captures : $BANC_CAPTURES/ext-poli-29dec/ (sinon le dossier temporaire).
 // ════════════════════════════════════════════════════════════════════════
@@ -109,8 +118,52 @@ const ombreTxt = () => {
     const neutre = (c) => { const m = /(\d+(?:\.\d+)?)[, ]+(\d+(?:\.\d+)?)[, ]+(\d+(?:\.\d+)?)/.exec(String(c || '')); if (!m) return false; const x = [m[1], m[2], m[3]].map(Number), k = x.some((y) => y > 1) ? 1 : 255; return (Math.max(...x) - Math.min(...x)) * k < 24; };
     if (!mob) dit(!!v.chip && neutre(v.chip.bord), 'P7 · la puce du compte a un contour neutre', JSON.stringify(v.chip));
     dit(v.graf > 0 && v.graf <= (mob ? 120 : 160), `P8 ${w} · les barres des 7 jours tiennent en ≤ ${mob ? 120 : 160} px`, v.graf);
-    dit(!v.zeros && v.eteinte, `P9 ${w} · L'IA éteinte : une ligne, aucun compteur à zéro`);
+    dit(!v.zeros && v.eteinte, `P9 ${w} · L'IA éteinte : une ligne « Tout est éteint », aucun compteur à zéro`);
     await t.pg.screenshot({ path: path.join(SORTIE, `accueil-${w}.jpg`), type: 'jpeg', quality: 55 });
+    await t.fermer();
+  }
+  // ── P10-P17 · pages
+  const aller = async (t, p) => { await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length);
+    if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = r.querySelector(`[data-onglet-b="${p}"]`); } if (b) b.click(); }, p); await t.pg.waitForTimeout(1300); };
+  const profond = (sel) => { const out = []; const f = (root) => { root.querySelectorAll(sel).forEach((e) => out.push(e)); root.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) f(e.shadowRoot); }); }; f(document); return out; };
+  for (const [w, mob] of [[1512, false], [390, true]]) {
+    const T0 = Date.now(), m = await P.monde({ store: { vrmApparence: 'clair', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
+    const t = await P.ouvrir(nav, m, { largeur: w, hauteur: mob ? 844 : 900, mobile: mob, scheme: 'light', robot: true });
+    await t.pg.evaluate((l) => { for (const js of l) { if (!js) continue; const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); } }, APRES.slice(2).map(lire));
+    await t.pg.waitForTimeout(700); await t.montrer(); await t.pg.waitForTimeout(1200);
+    await t.pg.evaluate(`window.__profond = ${profond.toString()}`);
+    if (mob) {
+      const a0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = r.querySelector('.tete6 .pc9'), n = b && b.querySelector('b'), k = r.querySelector('[data-accueil="v6_non_lus"] span .mz-c') || r.querySelector('[data-accueil="v6_non_lus"] span');
+        return { nomL: n ? Math.round(n.getBoundingClientRect().width) : -1, aria: b ? b.getAttribute('aria-label') : '', kh: k ? Math.round(k.getBoundingClientRect().height) : 0, kt: k ? k.innerText.trim() : '' }; });
+      dit(a0.nomL >= 0 && a0.nomL <= 1 && /shop_sophie/.test(a0.aria), 'P16 390 · la puce du compte : pas de nom tronqué, le nom reste lu', JSON.stringify(a0));
+      dit(a0.kh > 0 && a0.kh <= 24 && /Non lus/.test(a0.kt), 'P17 390 · Accueil : « Non lus » sur une ligne', JSON.stringify(a0));
+    }
+    await aller(t, 'activite');
+    const ia = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const li = Array.from(r.querySelectorAll('[data-ir9-trois] li[data-ir9-quoi]'));
+      return { lignes: li.map((x) => ({ k: x.getAttribute('data-ir9-quoi'), sw: !!x.querySelector('[role="switch"], .sw7, input[type="checkbox"], [data-ir9-sw], [data-ir9-inter]'), pro: !!x.querySelector('[data-ir9-cadenas]'), et: !!x.querySelector('.ir9-et') })), calme: !!r.querySelector('[data-ia18-calme]'), n: !!r.querySelector('[data-ia18="coup-oeil"] .iav-n') }; });
+    const msg = ia.lignes.find((x) => x.k === 'messages');
+    dit(!!msg && msg.pro, `P10 ${w} · L'IA : « Répondre aux messages » hors offre porte le cadenas « Pro »`, JSON.stringify(ia.lignes));
+    dit(ia.lignes.length === 3 && ia.lignes.every((x) => x.et), `P10 ${w} · L'IA : l'état de chaque ligne en étiquette`, JSON.stringify(ia.lignes));
+    dit(ia.calme && !ia.n, `P11 ${w} · L'IA à l'arrêt sans rien : pas de compteurs vides`, JSON.stringify(ia));
+    await t.pg.screenshot({ path: path.join(SORTIE, `ia-${w}.jpg`), type: 'jpeg', quality: 55 });
+    await aller(t, 'emails'); await t.pg.waitForTimeout(800);
+    const em = await t.pg.evaluate(() => { const de = window.__profond('[data-exm-de]')[0], dr = de && de.querySelector('.dr'), on = window.__profond('[data-exm-rangs]')[0];
+      return { de: !!de, seul: !!(de && de.hasAttribute('data-exm-seul')), dr: dr ? dr.getClientRects().length : -1, on: on ? on.getClientRects().length : -1, choisir: !!window.__profond('[data-exm-etat="choisir"], [data-etat="choisir"]').find((e) => e.getClientRects().length) }; });
+    dit(em.de && em.dr === 0 && em.on === 0, `P12 ${w} · E-mails en panne : pas de volet « Choisis un e-mail », pas d'onglets vides`, JSON.stringify(em));
+    await t.pg.screenshot({ path: path.join(SORTIE, `emails-${w}.jpg`), type: 'jpeg', quality: 55 });
+    await aller(t, 'messages');
+    const ms = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, c = r.querySelector('.ir9[data-ir9-etat="pro"]'), seg = Array.from(r.querySelectorAll('[data-tri-conv] > button')).filter((b) => b.getClientRects().length);
+      return { pro: !!c, bande: c ? !!c.querySelector('.iac') : null, tops: Array.from(new Set(seg.map((b) => Math.round(b.getBoundingClientRect().top)))) }; });
+    dit(ms.pro && ms.bande === false, `P13 ${w} · Messages hors offre : la carte de l'IA sans la bande redite`, JSON.stringify(ms));
+    if (mob) dit(ms.tops.length === 1, 'P15 390 · les filtres de Messages tiennent sur une ligne', JSON.stringify(ms.tops));
+    await t.pg.screenshot({ path: path.join(SORTIE, `messages-${w}.jpg`), type: 'jpeg', quality: 55 });
+    await aller(t, 'annonces');
+    const an = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = Array.from(r.querySelectorAll('.oa9 [data-onglet-b="cloud"]')).find((x) => x.getClientRects().length); return b ? b.innerText.replace(/\s+/g, ' ').trim() : null; });
+    dit(an != null && !/—/.test(an), `P14 ${w} · Annonces : l'onglet « Cloud » sans « — »`, an);
+    await aller(t, 'ventes');
+    const v0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { auto: !!Array.from(r.querySelectorAll('[data-ven-auto]')).find((x) => x.getClientRects().length), av: !!r.querySelector('[data-onglet-b]') }; });
+    dit(!v0.auto, `P18 ${w} · Ventes « Toutes » : pas de carte « Générer le bordereau à chaque vente »`, JSON.stringify(v0));
+    if (!mob) await t.pg.screenshot({ path: path.join(SORTIE, `ventes-${w}.jpg`), type: 'jpeg', quality: 55 });
     await t.fermer();
   }
   await nav.close();

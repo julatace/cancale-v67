@@ -482,7 +482,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-ks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 .mz-k{appearance:none;border:0;border-left:1px solid var(--mz-f2);background:transparent;text-align:left;padding:14px 16px 12px;cursor:pointer;min-width:0}
 .mz-k:first-child{border-left:0}
-.mz-k span>i{font-style:normal}.mz-k .mz-c{display:none}@media (max-width:760px){.mz-k .mz-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.mz-k .mz-c{display:inline}}
+.mz-k span>i.mz-l,.mz-k span>i.mz-c{font-style:normal;border:0;padding:0;margin:0;background:none;box-shadow:none;border-radius:0;color:inherit;font:inherit}.mz-k span>i.mz-c{display:none}@media (max-width:760px){.mz-k span>i.mz-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.mz-k span>i.mz-c{display:inline}}
 .mz-k span{display:flex;align-items:center;gap:8px;color:var(--n-encre-2);font:400 13px/18px var(--n-police,system-ui)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mz-k span svg{flex:none}
 .mz-k b{display:block;margin-top:6px;font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em}
 .mz-portee{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
