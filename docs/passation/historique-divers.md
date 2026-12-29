@@ -4932,3 +4932,7 @@ Une ligne par chantier.
 - **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
 
 - 29 déc. · Baisse de prix par règle : 20 par jour (Julien : « c'est quoi la limite de 12 par jour ? On peut faire plus, genre je pense 20 »), `REGLE_PAR_JOUR`.
+
+- **28 déc. · Dates : 40 lectures/h à part** (Julien : « je te laisse gérer ») : en plus du commun, onglet ouvert, gardes gardées · `audit-dates-budget-a-part`.
+- **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
+- **28 déc. · Chaque clic porte** (« les boutons ne marchent pas forcément ») : un rendu attend le relâché du bouton enfoncé, double clic = un geste ; la croix du robot « n’a pas abouti » ferme pour de bon, « Réessayer » relance une fois · `2026-12-28-chaque-clic.md` · banc `extension-chaque-clic` · geste : aucun.
