@@ -6930,7 +6930,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     }
     if (geste6.k === 'prix') {
       const lignes = geste6.ids.map((id) => { const x = de(id); const pl = plancher6(x); const v = geste6.prix[id] != null ? geste6.prix[id] : '';
-        return `<div class="rg6" data-prix-ligne="${esc(id)}"><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b><small>${esc(TU('g6_prix_vu', { p: Number(x.prix) > 0 ? euroTxt(x.prix) : '—' }))} · ${esc(pl ? TU(pl.de === 'mini' ? 'g6_plancher_mini' : 'g6_plancher_achat', { p: euroTxt(pl.v) }) : TU('g6_plancher_pas_su'))}</small></span><input type="text" inputmode="decimal" class="prix6" data-prix-nouveau="${esc(id)}" value="${esc(v)}" aria-label="${esc(TU('g6_nouveau_prix'))}" placeholder="${esc(TU('g6_nouveau_prix'))}">${ppSousLigne6(id)}</div>`; }).join('');
+        return `<div class="rg6" data-prix-ligne="${esc(id)}"><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre)}</b><small>${esc(TU('g6_prix_vu', { p: Number(x.prix) > 0 ? euroTxt(x.prix) : '—' }))} · ${esc(pl ? TU(pl.de === 'mini' ? 'g6_plancher_mini' : 'g6_plancher_achat', { p: euroTxt(pl.v) }) : TU('g6_plancher_pas_su'))}</small></span><input type="text" inputmode="decimal" class="prix6" data-prix-nouveau="${esc(id)}" value="${esc(v)}" aria-label="${esc(TU('g6_nouveau_prix'))}" placeholder="${esc(TU('g6_nouveau_prix'))}">${ppSousLigne6(id)}</div>`; }).join('');
       if (!geste6.pp) ppCharger6(geste6);
       const aDesAutres = geste6.pp && geste6.pp.par && geste6.ids.some((id) => ppAgissables6(id).length);
       const tous = ppTous6();
@@ -7315,7 +7315,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    les preuves rangées à leur fin (`paires[id].preuves`) ; une paire arrêtée dit son étape en ambre et « Reprendre ».
     const live = (() => { const m = modifDuCompte6(); return m && m.sorte === 'republier' && m.modif ? m : null; })();
     let premierArret = false;
-    const l = a.ids.map((id) => { const x = toutes.find((y) => y.id === id) || {}; const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente';
+    // 29 déc. (<noms-serie>) : l'article retrouvé par SON identifiant — le dressing, sinon le nom rangé au lancement de la série ;
+    //    jamais l'identifiant brut à l'écran (« Article » et son N° si rien n'est su).
+    const l = a.ids.map((id) => { const x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); if (!x.titre) x.titre = TU('ar_article'); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente';
       const fr = !U.MODIF ? '' : live && String(live.modif.id) === String(id) && !live.modif.fin && et === 'cours' ? U.MODIF.friseHtml(live.modif)
         : p && p.preuves && (et === 'fait' || et === 'arret' || et === 'planifiee') ? U.MODIF.friseHtml({ sorte: 'republier', preuves: p.preuves, fin: 1, ...(et === 'arret' ? { erreur: p.erreur || { raison: p.raison || '' } } : {}) }) : '';
       const voir = et === 'fait' && p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? ` <a class="vu-btn" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
@@ -7347,7 +7349,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
   function suiviCoursHtml6(id, toutes, live, a) {
-    const x = toutes.find((y) => y.id === id) || {};
+    const x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {});
     const enDirect = live && String(live.modif.id) === String(id);
     const pr = Object.assign({}, (a.paires[id] && a.paires[id].preuves) || {}, (enDirect && live.modif.preuves) || {});
     const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : a.paires[id] && Number(a.paires[id].du) > Date.now() ? Number(a.paires[id].du) : 0;
@@ -7359,7 +7361,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<div class="rq9-carte" data-rq9-cours="${esc(id)}">${teteArticle6(x, esc(TU('rq9_republication')))}<ol class="rq9-frise" aria-label="${esc(TU('r_etapes'))}">${pas}</ol></div>`;
   }
   function suiviFiniHtml6(a, toutes) {
-    const id = a.ids[a.ids.length - 1], x = toutes.find((y) => y.id === id) || {}, p = a.paires[id] || {};
+    const id = a.ids[a.ids.length - 1], x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}), p = a.paires[id] || {};
     const t = Number(p.preuves && p.preuves.enligne) || Number(a.finLe) || 0;
     const ilya = t ? (Date.now() - t < 90000 ? TU('rq9_il_y_a_1') : TU('rq9_il_y_a', { n: Math.round((Date.now() - t) / 60000) })) : '';
     const voir = /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rq9-plein" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';

@@ -5061,6 +5061,7 @@
     sr_s_note: { fr: 'Note des acheteurs', en: 'Buyer rating', es: 'Valoración de compradores', it: 'Valutazione acquirenti', de: 'Käuferbewertung' },
     sr_s_autre: { fr: 'Réglage', en: 'Setting', es: 'Ajuste', it: 'Impostazione', de: 'Einstellung' },
     m3_suivi_fin: { fr: 'Modifications terminées', en: 'Changes finished', es: 'Cambios terminados', it: 'Modifiche terminate', de: 'Änderungen fertig' },
+    ar_article: { fr: 'Article', en: 'Item', es: 'Artículo', it: 'Articolo', de: 'Artikel' },
     m3_serie_reste: { fr: 'Republication · {f} faites sur {n} · {r} à venir', en: 'Relisting · {f} of {n} done · {r} to come', es: 'Republicación · {f} de {n} hechas · {r} por venir', it: 'Ripubblicazione · {f} di {n} fatte · {r} in arrivo', de: 'Neu einstellen · {f} von {n} erledigt · {r} folgen' },
     m3_serie_echec: { fr: '{k} arrêtée(s) : « Reprendre » sur chacune', en: '{k} stopped: “Resume” on each', es: '{k} detenida(s): «Retomar» en cada una', it: '{k} fermata/e: «Riprendi» su ognuna', de: '{k} angehalten: bei jeder „Fortsetzen“' },
     m3_serie_prochaine: { fr: 'Prochaine : {t} · {e}', en: 'Next: {t} · {e}', es: 'Siguiente: {t} · {e}', it: 'Prossima: {t} · {e}', de: 'Nächste: {t} · {e}' },

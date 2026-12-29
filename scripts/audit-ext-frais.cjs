@@ -83,6 +83,19 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     let b = null; try { b = await ctx.preuvesDuBilan('5551', p); } catch (_) {}
     dit(!!(b && b.preuves && b.preuves.brouillon > 0 && b.preuves.supprimee > 0), 'A2 · la fin de la paire garde les preuves déjà rangées', JSON.stringify(b));
   }
+  console.log('Le N° suit la republication par identité, dès le brouillon');
+  {
+    const f = faireFond({ src });
+    const { ctx } = f;
+    const cle = vmCle(ctx);
+    await ctx.chrome.storage.local.set({ [cle]: { v: 1, uid: '111', ids: ['5551'], i: 0, etat: 'cours', lanceLe: 1, paires: { '5551': { etape: 'cours', at: Date.now(), preuves: { coffre: Date.now() } } } } });
+    try { await ctx.preuveModif('5551', 'brouillon', { draftId: '7777' }); } catch (_) {}
+    await attendre(50);
+    let m = null; try { m = typeof ctx.anciensDesRepubs === 'function' ? await ctx.anciensDesRepubs('111') : 'absente'; } catch (e) { m = 'erreur ' + e.message; }
+    dit(m && m['7777'] === '5551', 'N1 · le brouillon 7777 né de la republication de 5551 est relié à elle (identité rangée à la réponse de Vinted)', JSON.stringify(m));
+    let m2 = null; try { m2 = typeof ctx.anciensDesRepubs === 'function' ? await ctx.anciensDesRepubs('222') : 'absente'; } catch (_) {}
+    dit(m2 && typeof m2 === 'object' && !Object.keys(m2).length, 'N2 · un autre compte : rien', JSON.stringify(m2));
+  }
   console.log('« Tout arrêter » : seulement SON geste voulu');
   {
     const f = faireFond({ src });

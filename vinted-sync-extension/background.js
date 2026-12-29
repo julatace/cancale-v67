@@ -20989,6 +20989,18 @@ async function relectureVintedUn(domaine, tab, source) {
   noterDiag('relecture_fond_vinted_lu');
   return { lu: true, n: ids.length, nouvelles: neufs ? neufs.length : null };
 }
+// <numero-du-brouillon> 29 déc. : { nouvelId | brouillon : ancienId } de CE compte, lu dans ce que l'extension a fait (série de
+//    l'atelier, mises en ligne programmées) — des identités, rien d'autre.
+async function anciensDesRepubs(uid) {
+  const out = {};
+  try {
+    const g = await chrome.storage.local.get([ATELIER_CLE, REPUB_ATTENTE]);
+    const at = g[ATELIER_CLE];
+    if (at && String(at.uid) === String(uid) && at.paires) for (const [id, p] of Object.entries(at.paires)) for (const k of ['nouvelId', 'draftId']) { const n = String((p && p[k]) || ''); if (/^\d{4,15}$/.test(n) && n !== id) out[n] = String(id); }
+    for (const j of Object.values(g[REPUB_ATTENTE] || {})) { if (!j || String(j.uid) !== String(uid)) continue; const n = String(j.draftId || ''); if (/^\d{4,15}$/.test(n) && /^\d{4,15}$/.test(String(j.id || '')) && n !== String(j.id)) out[n] = String(j.id); }
+  } catch (_) {}
+  return out;
+}
 // <relu-a-l-ouverture> 29 déc. : le panneau ouvert sur un dressing pas relu depuis la cadence de fond ⇒ la relecture de CE compte,
 //    depuis SON onglet, maintenant (`relectureVintedUn` 'forcer' : toutes ses gardes, son budget). Rend vrai si elle part.
 async function relireDepuisPanneau(sender, uid) {
@@ -39134,7 +39146,8 @@ function preuveModif(id, cle, extra) {
   //    encore ouvert ou non (« Reprendre », worker relancé) — la frise du panneau suit la réponse de Vinted, jamais l'écran.
   if (FRISES_MODIF.republier.includes(cle)) { try { const at0 = extra && Number(extra.at) > 0 && Number(extra.at) <= Date.now() ? Number(extra.at) : Date.now();
     sansRejet(modifierAtelier((cur) => { const p = cur && cur.paires && cur.paires[String(id)]; if (!p || !(p.etape === 'cours' || p.etape === 'planifiee')) return null;
-      const pr = Object.assign({}, p.preuves || {}); if (Number(pr[cle]) > 0) return null; pr[cle] = at0; p.preuves = pr; return cur; }), 'preuve_atelier'); } catch (_) {} }
+      const pr = Object.assign({}, p.preuves || {}); const x1 = extra || {}; const dId = /^\d{4,15}$/.test(String(x1.draftId || '')) ? String(x1.draftId) : '', nId = /^\d{4,15}$/.test(String(x1.nouvelId || '')) ? String(x1.nouvelId) : '';
+      if (Number(pr[cle]) > 0 && (!dId || p.draftId) && (!nId || p.nouvelId)) return null; if (!(Number(pr[cle]) > 0)) pr[cle] = at0; p.preuves = pr; if (dId && !p.draftId) p.draftId = dId; if (nId && !p.nouvelId) p.nouvelId = nId; return cur; }), 'preuve_atelier'); } catch (_) {} }
   const suite = _chaineEtapeAction.then(async () => {
     const a = await lireActionEnCours();
     // L'écran de CETTE annonce, encore ouvert — ou arrêté par « Tout arrêter » pendant un geste déjà parti : la preuve qui
@@ -49342,6 +49355,13 @@ async function carteListes(msg, sender) {
     const aConfirmer = !r.enLigne.length && r.aConfirmer.length > 0;
     const liste = (aConfirmer ? r.aConfirmer : r.enLigne).slice();
     const infos = infosDuCompte(d, u, liste.map((it) => String(it.id)));
+    // 29 déc. (<numero-du-brouillon>, Julien : le brouillon de la N° 253 affiché « N° — ») : un brouillon ou une annonce NÉE d'une
+    //    republication porte, tant que sa fiche n'a pas son propre N°, celui de l'annonce qu'elle remplace — par IDENTITÉ seulement
+    //    (la série de l'atelier : nouvel identifiant / brouillon → ancien ; la mise en ligne programmée : brouillon → ancien).
+    //    Rien n'est écrit ici (l'app pose la fiche, `repriseNumero.js`) ; jamais par le titre.
+    const ancien = await anciensDesRepubs(u);
+    for (const it of liste) { const id = String(it.id), inf = infos[id] = infos[id] || {}; const a0 = ancien[id];
+      if (!inf.numero && a0 && d.fiches[a0] && String(d.fiches[a0].numero || '').trim() && (d.fiches[a0].accountId == null || String(d.fiches[a0].accountId) === u)) { inf.numero = String(d.fiches[a0].numero).trim(); inf.numRepris = a0; } }
     const ligne = (it) => { const inf = infos[String(it.id)] || {}; const dep = Number(inf.depuis) || null;
       // 5.409 (le grand panneau, « dès qu'on clique sur un élément, le grand déroulé ») : ce que le dressing RANGÉ
       // porte déjà — taille, marque, état, vues, photos (vinted.net seulement), prix mini et achat posés par lui.
