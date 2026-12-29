@@ -23,13 +23,14 @@ export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, 
   const barre = ok(affiche) && ok(offre) && Math.round(affiche * 100) !== Math.round(offre * 100);
   // (29 nov., 5.463) l'écart au prix affiché, en % (seulement sous le prix ; prix pas su ⇒ rien).
   const ecart = ok(affiche) && ok(offre) && offre < affiche ? Math.round((1 - offre / affiche) * 100) : null;
-  const puceMini = cmp.etat === 'sous-minimum'
-    ? <span className="vrm-mp-puce" data-offre-niveau="sous-minimum" data-mp-mini={String(mini)}>{tr('mpro.offre.sousMini', { m: fmt(cmp.ecart) })}</span>
-    : cmp.etat === 'minimum-atteint'
+  // (29 déc., revue messages) l'écart et « sous le mini de X » sont dits UNE fois, sur la ligne d'aide ; « Pourquoi ? » ne garde que ce
+  //    qu'elle ne dit pas (le plancher, le montant du minimum atteint).
+  const puceMini = cmp.etat === 'minimum-atteint'
       ? <span className="vrm-mp-puce" data-offre-niveau="minimum-atteint" data-mp-mini={String(mini)}><Glyphe nom="check" taille={13}/>{tr('mpro.offre.miniAtteint', { m: fmt(mini) })}</span>
       : null;
-  const aide = [ecart != null ? tr('agir.offre.ecart', { n: ecart }) : null,
-    cmp.etat === 'minimum-atteint' ? tr('beau.offre.miniOk') : cmp.etat === 'sous-minimum' ? tr('mpro.offre.sousMini', { m: fmt(cmp.ecart) }) : null].filter(Boolean).join(' · ');
+  const aide = [ecart != null ? <span key="e" data-mp-ecart={String(ecart)} aria-label={tr('agir.offre.ecart.aria', { n: ecart })}>{tr('agir.offre.ecart', { n: ecart })}</span> : null,
+    cmp.etat === 'minimum-atteint' ? <span key="m">{tr('beau.offre.miniOk')}</span> : cmp.etat === 'sous-minimum' ? <span key="m" data-offre-niveau="sous-minimum" data-mp-mini={String(mini)}>{tr('mpro.offre.sousMini', { m: fmt(cmp.ecart) })}</span> : null]
+    .filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]));
   return (
     <section className="vrm-mp-offre vmo-actionnable" data-mp-offre="" data-vmo-etat="proposee" aria-label={tr('mpro.offre.titre', { m: fmt(offre) })} {...(attrs || {})}>
       <p className="vrm-mp-offre-qui"><span className="vrm-mp-offre-qui-t">{qui ? <span className="vrm-sensible" data-stream-type="acheteur">{qui}</span> : null}{qui && h ? ' · ' : ''}{h ? <time dateTime={new Date(quand).toISOString()}>{h}</time> : null}</span>
@@ -40,8 +41,8 @@ export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, 
       </p>
       {/* (3 déc., messages-beaux 2 — « trop de texte », « no pills ») UNE ligne d'aide compacte (« −18 % · mini atteint »), le détail
           (écart, marge face au prix d'achat, prix mini) sous « Pourquoi ? » : rien n'est retiré, tout est rangé. */}
-      {aide ? <p className="vrm-mp-offre-aide" data-mp-aide="">{aide}</p> : null}
-      {plancher || puceMini || ecart != null ? <Pourquoi attrs={{ 'data-mp-offre-detail': '' }}><div className="vrm-mp-offre-puces">{ecart != null ? <span className="vrm-mp-puce" data-mp-ecart={String(ecart)} aria-label={tr('agir.offre.ecart.aria', { n: ecart })}>{tr('agir.offre.ecart.aria', { n: ecart })}</span> : null}{plancher}{puceMini}</div></Pourquoi> : null}
+      {aide.length ? <p className="vrm-mp-offre-aide" data-mp-aide="">{aide}</p> : null}
+      {plancher || puceMini ? <Pourquoi attrs={{ 'data-mp-offre-detail': '' }}><div className="vrm-mp-offre-puces">{plancher}{puceMini}</div></Pourquoi> : null}
       {gestes}
     </section>
   );
