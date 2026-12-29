@@ -20,11 +20,16 @@ import { PRIX_OFFRES_CENTIMES } from './offresInclus.js';
 export const prixRemise = prixRemiseStripe;   // la règle de plan-offres.js (arrondie comme Stripe), jamais une copie
 export function remisesDe(x, annuel) {
   const r = x && x.remisePremierMois;
+  // (29 déc., revue abonnement) Le coupon de lancement « à vie » (`premiers` −30 %, `lancement-vie` −10 %) déjà retenu par le
+  // serveur POUR CE paiement : il porte dès le PREMIER paiement et pour toujours — « {prix} par mois (−30 % à vie) », jamais
+  // « avant ta remise » ni la phrase « dès le 2e paiement » (c'est ce même coupon).
+  const vieDesPremier = !annuel && r && typeof r === 'object' && (r.source === 'premiers' || r.source === 'lancement-vie')
+    && Number.isFinite(r.pourcent) && r.pourcent > 0 && r.pourcent < 100 && r.premierMoisSeul !== true;
   const premier = !annuel && r && typeof r === 'object'
-    ? { pourcent: Number.isFinite(r.pourcent) && r.pourcent > 0 && r.pourcent < 100 && r.premierMoisSeul === true ? r.pourcent : null, source: r.source || null }
+    ? { pourcent: Number.isFinite(r.pourcent) && r.pourcent > 0 && r.pourcent < 100 && (r.premierMoisSeul === true || vieDesPremier) ? r.pourcent : null, source: r.source || null, aVie: vieDesPremier }
     : null;
   const l = x && x.lancement;
-  const vie = l && l.premiers && Number.isInteger(l.premiers.restantes) && l.premiers.restantes > 0 && Number.isFinite(l.premiers.pourcent)
+  const vie = vieDesPremier ? null : l && l.premiers && Number.isInteger(l.premiers.restantes) && l.premiers.restantes > 0 && Number.isFinite(l.premiers.pourcent)
     ? { pourcent: l.premiers.pourcent, places: l.premiers.places }
     : l && Number.isInteger(l.restantes) && l.restantes > 0 && Number.isFinite(l.pourcent) ? { pourcent: l.pourcent, places: l.places } : null;
   return { premier, vie };
@@ -38,7 +43,8 @@ export function recapPaiement(cle, annuel, remises = {}) {
   if (annuel && !(Number.isInteger(an) && an > 0)) return null;
   const base = annuel ? { cle: 'paiement.recap.an', centimes: an } : { cle: 'paiement.recap.mois', centimes: c };
   const p = remises.premier;
-  const premier = p ? (p.pourcent ? { cle: 'paiement.recap.premier', pourcent: p.pourcent, centimes: prixRemise(base.centimes, p.pourcent) } : { cle: 'paiement.recap.remiseAutre', pourcent: null, centimes: null }) : null;
+  const premier = p ? (p.pourcent && p.aVie ? { cle: 'ab29.recap.vieDesPremier', pourcent: p.pourcent, centimes: prixRemise(base.centimes, p.pourcent) }
+    : p.pourcent ? { cle: 'paiement.recap.premier', pourcent: p.pourcent, centimes: prixRemise(base.centimes, p.pourcent) } : { cle: 'paiement.recap.remiseAutre', pourcent: null, centimes: null }) : null;
   const v = remises.vie;
   const vie = v && Number.isInteger(v.places) ? { cle: annuel ? 'paiement.recap.vieAn' : 'paiement.recap.vieMois', pourcent: v.pourcent, places: v.places, centimes: prixRemise(base.centimes, v.pourcent) } : null;
   return { ...base, premier, vie };

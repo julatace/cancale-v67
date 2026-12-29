@@ -23,11 +23,24 @@ import { localeCourante, trOu } from '../i18n/index.js';
 
 export const JOUR_MS = 86400000;
 
-// Jours entiers restants avant `finIso` (arrondi au-dessus) ; `null` = pas su.
+// (29 déc., revue abonnement) Les jours restants avant `finIso` sur le CALENDRIER DE PARIS (la règle de `momentFinEssai`,
+// src/abonnement/finEssaiIle.js) : le jour de la fin = 0 (« aujourd'hui », « Dernier jour d'essai »), la veille = 1. Avant :
+// des tranches de 24 h arrondies au-dessus — le dernier jour se disait « demain » et « aujourd'hui » n'arrivait jamais.
+// Une fin passée ⇒ 0 ; `null` = pas su.
+const jourDeParis = (ts) => {
+  try {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ts));
+    const g = (k) => (p.find((x) => x.type === k) || {}).value || '';
+    return Date.parse(`${g('year')}-${g('month')}-${g('day')}T00:00:00Z`);
+  } catch (_) { return NaN; }
+};
 export function joursAvant(finIso, maintenant = Date.now()) {
   const t = Date.parse(finIso || '');
   if (!Number.isFinite(t)) return null;
-  return Math.max(0, Math.ceil((t - maintenant) / JOUR_MS));
+  if (t <= maintenant) return 0;
+  const a = jourDeParis(maintenant), b = jourDeParis(t);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.max(0, Math.round((b - a) / JOUR_MS));
 }
 
 const dateCourte = (iso) => {

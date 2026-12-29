@@ -394,6 +394,22 @@ function prixDeLAbonnement(sub) {
   const lu = lirePrixStripe(p);
   return { montant: lu.montant, devise: lu.devise, intervalle: lu.intervalle, nIntervalles: lu.nIntervalles, texte: prixTexte(lu) };
 }
+// (29 déc., revue abonnement) LE MONTANT QUI SERA PRÉLEVÉ au prochain paiement (`dateIso` : la fin de la période en cours) :
+// le prix de son abonnement MOINS ses remises encore valables à cette date (la règle de la reprise, `montantReprise` — coupon de
+// lancement à vie compris). Avant : le prix de LISTE (« Abonné · 19,99 € / mois » pour quelqu'un qui paie 13,99 €). Une remise
+// illisible (pas développée, autre devise…) ⇒ `null` : la carte écrit « Abonné » sans montant, jamais le prix de liste.
+export function prixPreleveDe(sub, dateIso) {
+  const base = prixDeLAbonnement(sub);
+  if (!base) return null;
+  const liste = Array.isArray(sub.discounts) ? sub.discounts : (sub.discount ? [sub.discount] : []);
+  if (!liste.length) return base;
+  // Pendant un essai, une remise « once » portera sur le PREMIER paiement (la règle de la reprise la saute) : pas su ⇒ null.
+  if (sub.status === 'trialing' && liste.some((d) => { const c = d && typeof d === 'object' && (d.coupon || (d.source && d.source.coupon)); return !c || c.duration === 'once'; })) return null;
+  const m = montantReprise(sub, dateIso);
+  if (!m || String(m.devise) !== String(base.devise || '').toLowerCase()) return null;
+  const lu = { montant: m.centimes / 100, centimes: m.centimes, devise: base.devise, intervalle: base.intervalle, nIntervalles: base.nIntervalles };
+  return { montant: lu.montant, devise: lu.devise, intervalle: lu.intervalle, nIntervalles: lu.nIntervalles, texte: prixTexte(lu), ...(m.remise ? { remise: m.remise } : {}) };
+}
 
 // ⚠️⚠️ LE PRIX DES CGV, ET CELUI QUE STRIPE FACTURERAIT (11 octobre).
 //    Julien : « on va passer à 12,99 par mois ». Les CGV le disent
@@ -1179,7 +1195,7 @@ async function abonnement(req, res) {
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
   const [prix, sub, pro, anPro, ext, anExt, ill, anIll] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_PRO), offreExtension(), offreAnnuelle(PLAN_EXTENSION), offreIllimite(), offreAnnuelle(PLAN_ILLIMITE)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_PRO), await offreExtension(), await offreAnnuelle(PLAN_EXTENSION), await offreIllimite(), await offreAnnuelle(PLAN_ILLIMITE)];
-  const prixAbo = prixDeLAbonnement(sub);
+  const prixAbo = prixPreleveDe(sub, ligne && ligne.fin_periode);   // (29 déc., revue abonnement) ce qui sera VRAIMENT prélevé, remises comprises
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
   const lu = sub ? planDeLAbonnement(sub, optsPlan()) : null;
@@ -1223,7 +1239,10 @@ async function abonnement(req, res) {
   // désormais SANS CARTE (route `essai-sans-carte`, api/_lib/offres-serveur.js) : il ne dépend plus de Stripe. Disponible
   // seulement si AUCUN essai n'est rangé pour ce compte (table lue : `null`) et que l'e-mail et ses comptes Vinted n'en
   // ont jamais eu. Table pas lue (063 absente) ⇒ pas d'essai annoncé.
-  const essaiDispo = (!acc.proprietaire && !dejaAbo && ps.essai === null)
+  // (29 déc., revue abonnement) En « Voir comme », l'essai est SIMULÉ (comme les quotas) : le registre des essais n'est jamais lu
+  // pour le propriétaire déguisé (son e-mail et ses vrais comptes Vinted n'ont rien à y faire).
+  const essaiDispo = acc.voirComme ? (!dejaAbo && ps.essai === null)
+    : (!acc.proprietaire && !dejaAbo && ps.essai === null)
     ? (await essaiDejaUtilise(u.email, await lireVintedIds(u.id))) === false
     : false;
   // (12 nov.) « OUVRIR LES PAIEMENTS » : au PROPRIÉTAIRE seul, chaque prérequis
@@ -3509,6 +3528,10 @@ async function sante(req, res) {
   });
 }
 
+// (29 déc., revue abonnement) Les routes d'argent et d'abonnement qui écrivent (base ou Stripe) : jamais servies en « Voir comme ».
+export const MODES_ARGENT = new Set(['checkout', 'portail', 'compte-vendeur', 'essai-sans-carte', 'essai-dessus', 'prolonger-essai', 'changer-plan',
+  'retractation', 'resilier', 'reprendre', 'pause', 'reprendre-pause']);
+const MESSAGE_VOIR_COMME_ARGENT = 'Pendant « Voir comme », rien ne se paie ni ne change.';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (corsExtension(req, res)) return;   // (8 nov.) Orion : préalable CORS des appels de l'extension
@@ -3519,6 +3542,10 @@ export default async function handler(req, res) {
   if (vueDemandee(req) !== null) {
     const v = appliquerVoirComme(req, await accesBrut(req));
     if (v.refus) return repondre(res, v.status, { ok: false, erreur: v.raison, raison: v.raison, message: MESSAGE_REFUS_VOIR_COMME });
+    // (29 déc., revue abonnement) PENDANT « VOIR COMME », RIEN NE SE PAIE NI NE CHANGE : la vue rend `proprietaire: false`, ce qui
+    // sautait le refus « propriétaire » de checkout, de l'essai sans carte (qui ÉCRIVAIT « essai utilisé » sur son e-mail et ses
+    // vrais comptes Vinted), du changement d'offre, de la pause, de la résiliation… Refusées ici, avant toute écriture.
+    if (MODES_ARGENT.has(mode) && m === 'POST') return repondre(res, 409, { ok: false, erreur: 'voir-comme', raison: 'voir-comme', message: MESSAGE_VOIR_COMME_ARGENT });
   }
   // (24 déc., prop. 43 « charge ») Le frein PAR VENDEUR des modes coûteux (api/_lib/debit-vendeur.js, `DEBITS_COMPTE`) : un
   // vendeur qui boucle reçoit un 429 qui dit quand réessayer, les autres sont servis. Jamais le webhook Stripe, jamais un

@@ -1705,7 +1705,8 @@ import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffr
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
 const ProposerOffre = lazySur(() => import("./abonnement/ProposerOffre.jsx").then((m) => ({ default: m.ProposerOffre })));
-import { poserOffreDemandee, LIEN_OFFRES, capterOffreDeLAdresse, ouvrirOffres } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée ; (24 déc., nouveau-client D3) l'offre de /tarifs portée par le lien
+import { poserOffreDemandee, LIEN_OFFRES, capterOffreDeLAdresse, ouvrirOffres, prendreSujetDemande } from "./abonnement/ouvrirOffres.js";
+import { messageServeur } from './abonnement/messageServeur.js';   // (29 déc., revue abonnement) les refus des routes de paiement, traduits   // (21 déc. nuit) l'offre demandée ; (24 déc., nouveau-client D3) l'offre de /tarifs portée par le lien
 import { venteHorsPlan, venteAutreHorsPlan, avecPlanPaye } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
@@ -20875,18 +20876,19 @@ function ApercuSansAbonnement({ tab, setTab }) {
   // (23 déc., offre-999-parcours) « Reprendre » vise SON offre : celle d'un impayé (toujours la sienne), celle qu'un ancien
   // abonné avait (`planAncien`, rangé par le serveur) ; une nouvelle cliente ou « pas su » ⇒ Tout VRM, comme avant.
   const planSien = x && typeof x === 'object' ? (e.impaye ? x.plan : x.planAncien) : null;
-  const cibleReprise = planSien === 'extension' || planSien === 'pro' ? planSien : 'pro';
+  // (29 déc., revue abonnement) Les TROIS offres payantes : un ancien abonné de 24,99 € (illimite) est visé sur la sienne.
+  const cibleReprise = ['extension', 'pro', 'illimite'].includes(planSien) ? planSien : 'pro';
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
     poserOffreDemandee(cibleReprise); voirAbonnement(setTab);
   };
   return createPortal(<React.Suspense fallback={null}>
     <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? 'pro' : cibleReprise} className="po-flottante" devant
-      titre={e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
+      titre={tr(e.nouveau ? 'ab29.apercu.nouveau.titre' : e.impaye ? 'ab29.expire.impaye' : 'ab29.expire.fin')}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
-      phrase={e.nouveau ? 'Abonne-toi pour tout voir et agir.' : `Tes données sont là, rien n'est supprimé. ${e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.`}
+      phrase={tr(e.nouveau ? 'ab29.apercu.nouveau.phrase' : e.impaye ? 'ab29.apercu.impaye.phrase' : 'ab29.apercu.fin.phrase')}
       attrs={attrsCarte}
-      action={{ libelle: occupe ? 'Ouverture…' : e.nouveau ? "Voir l'offre" : e.impaye ? 'Mettre à jour ma carte' : "Reprendre l'abonnement", onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
+      action={{ libelle: tr(occupe ? 'ab29.ouverture' : e.nouveau ? 'ab29.apercu.voirOffre' : e.impaye ? 'ab29.majCarte' : 'ab29.reprendre'), onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
       pied={ap.raison === 'ancien' ? <>
         <button type="button" className="po-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button>
         {pourquoi ? <p className="po-pied" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</p> : null}
@@ -32175,7 +32177,7 @@ async function ouvrirStripe(mode, extra) {
     const r = await fetch(`/api/compte?mode=${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify(mode === 'checkout' ? { ...(extra || {}), langue: langueCourante() } : (extra || {})) });   // (7 déc., accueil-parfait) Stripe dans la langue de VRM
     const j = await r.json().catch(() => ({}));
     if (r.ok && j && typeof j.url === 'string' && /^https:\/\/(checkout|billing)\.stripe\.com\//.test(j.url)) { window.location.assign(j.url); return ''; }
-    return (j && j.message) || tr('cx.reseau.lent');
+    return messageServeur(j, 'cx.reseau.lent');   // (29 déc., revue abonnement) le message du serveur dans la langue de VRM (son code traduit)
   } catch (_) { return tr('cx.reseau.coupe'); }
 }
 // Le prix des CGV (public/legal/cgv.html), écrit UNE fois côté app : c'est ce
@@ -32250,23 +32252,31 @@ function PorteAbonnement({ uid, children }) {
       setBloque(hl.abo.acces === false && hl.abo.lecture !== true); setInfo(hl.abo);
       return () => { mort = true; };
     }
-    lireAbonnement().then((x) => {
-      if (mort || !x) return;           // pas su : on garde la décision d'avant
-      // ⚠️ `acces` vient de la BASE (`vrm_acces`) — la règle qui ferme aussi
-      //    ses lignes, ses notifications et son widget. L'écran ne la recalcule
-      //    pas : s'il disait « entre » pendant que la base refuse, il ouvrirait
-      //    une app vide (§11).
-      publierAbonnement(x);
-      try { noterAbonnement(localStorage, uid, x); } catch (_) {}
-      const b = x.acces === false && x.lecture !== true;
-      setBloque(b); setInfo(x);
-      try { b ? localStorage.setItem(cleAbo(uid), 'bloque') : localStorage.removeItem(cleAbo(uid)); } catch (_) {}
-    });
-    return () => { mort = true; };
-  }, [uid]);
+    // (29 déc., revue abonnement) Une première lecture « pas su » se RETENTE (5 s, 15 s, 45 s) : avant, la porte gardait jusqu'au
+    // rechargement la décision d'avant — un abonné qui venait de payer restait bloqué, un résilié gardait l'app.
+    let t = null;
+    const lire = (n) => lireAbonnement(n ? { frais: true } : undefined).then((x) => {
+      if (mort) return;
+      if (!x) { if (n < 3) t = setTimeout(() => lire(n + 1), 5000 * Math.pow(3, n)); return; }   // pas su : on garde la décision d'avant
+      appliquerPorte(x);
+    }).catch(() => {});
+    lire(0);
+    return () => { mort = true; clearTimeout(t); };
+  }, [uid]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // ⚠️ `acces` vient de la BASE (`vrm_acces`) — la règle qui ferme aussi ses lignes, ses notifications et son widget. L'écran ne
+  //    la recalcule pas : s'il disait « entre » pendant que la base refuse, il ouvrirait une app vide (§11).
+  // (29 déc., revue abonnement) UNE règle pour chaque lecture (montage, relecture, retour sur l'onglet, descente prévue) : la porte,
+  // l'appareil (`cleAbo`, `noterAbonnement`) et la publication suivent TOUTES les lectures, plus seulement la première.
+  const appliquerPorte = (x) => {
+    publierAbonnement(x);
+    try { noterAbonnement(localStorage, uid, x); } catch (_) {}
+    const b = x.acces === false && x.lecture !== true;
+    setBloque(b); setInfo(x);
+    try { b ? localStorage.setItem(cleAbo(uid), 'bloque') : localStorage.removeItem(cleAbo(uid)); } catch (_) {}
+  };
   // (23 déc.) Un code partenaire rattaché au toucher « S'abonner » : la porte relit l'abonnement (le prix payé change).
   React.useEffect(() => {
-    const relire = () => { lireAbonnement({ frais: true }).then((x) => { if (x) { publierAbonnement(x); setInfo(x); } }).catch(() => {}); };
+    const relire = () => { lireAbonnement({ frais: true }).then((x) => { if (x) appliquerPorte(x); }).catch(() => {}); };
     window.addEventListener('vrm-abonnement-relire', relire);
     return () => window.removeEventListener('vrm-abonnement-relire', relire);
   }, [uid]);
@@ -32279,6 +32289,13 @@ function PorteAbonnement({ uid, children }) {
     const vis = () => { if (document.visibilityState === 'visible' && Date.now() - dernier > 30000) relire(); };
     const off = suivreAbonnement((x) => {
       clearTimeout(t); t = null;
+      // (29 déc., revue abonnement) Une lecture publiée ailleurs (l'attente du webhook au retour de Stripe, une résiliation) ouvre
+      // ou ferme la porte elle aussi — l'accès lu de la base (`acces`), jamais déduit ici.
+      if (x && typeof x === 'object' && x.ok !== false && typeof x.acces === 'boolean') {
+        const b = x.acces === false && x.lecture !== true;
+        setBloque(b);
+        try { b ? localStorage.setItem(cleAbo(uid), 'bloque') : localStorage.removeItem(cleAbo(uid)); } catch (_) {}
+      }
       const le = x && x.prochainChangementOffre ? Date.parse(x.prochainChangementOffre.le) : NaN;
       const dans = le - Date.now() + MARGE_WEBHOOK_MS;
       if (Number.isFinite(dans) && dans > 0 && dans < 2147483647) t = setTimeout(relire, dans);
@@ -33916,7 +33933,8 @@ function AppCoeur() {
     // l'écran des offres ouvert dessus (après l'inscription, le client revient sur SON offre). Jamais un paiement : SON toucher reste.
     let offreCaptee=null; try{ offreCaptee=capterOffreDeLAdresse(); }catch(_){ offreCaptee=null; }
     goto(window.location.search);
-    if(offreCaptee){ setTimeout(()=>{ try{ ouvrirOffres(offreCaptee); }catch(_){} }, 0); }
+    // (29 déc., revue abonnement) Le sujet capté (`?tuto=`) repart AVEC l'offre : `ouvrirOffres` sans lui l'effaçait avant l'écran.
+    if(offreCaptee){ const sujetCapte=prendreSujetDemande(); setTimeout(()=>{ try{ ouvrirOffres(offreCaptee, { tuto: sujetCapte }); }catch(_){} }, 0); }
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
     if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',onMsg);
     // (31 oct.) Un écran qui n'a pas `setTab` (le journal des emails) y mène par
