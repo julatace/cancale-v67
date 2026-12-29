@@ -23100,6 +23100,31 @@ async function empechementOffre(uid, x, reg, q, prixC, J, ia) {
   return '';
 }
 const PORTES_ATTENTE_OFFRES = ['ouverture', 'calme', 'sorte', 'file-pause'];
+// (29 déc., contresens #14) Les offres automatiques retenues par le frein des republications : la phrase (raison + fin).
+function phraseFreinOffres(fr) { return cs29('offres_frein', { h: GARDES_APP.rjHeure(Number(fr.jusqua), RJ_LOCALES[langueFond()] || 'fr-FR', Date.now()), quoi: phraseFreinRepub(fr) }); }
+async function direFreinOffres(uid, fr) {
+  try {
+    const k = 'vrmOffresFreinDit', m = (await chrome.storage.local.get(k))[k] || {};
+    const sig = String(Number(fr.at) || Number(fr.jusqua) || 0);
+    if (m[String(uid)] === sig) return false;
+    m[String(uid)] = sig; await chrome.storage.local.set({ [k]: m });
+    logActivity('⏸ ' + phraseFreinOffres(fr));
+    return true;
+  } catch (_) { return false; }
+}
+// (29 déc., contresens #15) LA GARDE INCOMPLÈTE NOMME LA PLATEFORME PAS RELUE ET SON GESTE (`garde.manques`, écrits par l'app) ;
+//    « ouvre VRM pour qu'il vérifie » reste pour une garde absente ou périmée (c'est alors VRM qu'il faut rouvrir).
+function phraseGardeOffre(raison, garde) {
+  if (raison !== 'garde-incomplete') return cs29('garde_perimee');
+  const ms = garde && Array.isArray(garde.manques) ? garde.manques.map(String) : [];
+  const vus = [];
+  for (const x of ms) {
+    const c = /ebay/i.test(x) ? 'ebay' : /leboncoin|\blbc\b/i.test(x) ? 'lbc' : /vestiaire/i.test(x) ? 'vc' : /vinted/i.test(x) ? 'vinted' : 'autre:' + x.slice(0, 60);
+    if (!vus.includes(c)) vus.push(c);
+  }
+  if (!vus.length) return cs29('garde_perimee');
+  return vus.map((c) => (c.startsWith('autre:') ? cs29('garde_site_autre', { quoi: c.slice(6) }) : cs29('garde_site_' + c))).join(' · ');
+}
 async function autoAccepterOffresUnPassage(uid, verrou) {
   try {
     const reg = await offreAutoReglages();
@@ -23119,7 +23144,9 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
     const porteAttente = porte0 && porte0.code === 'discretion' && PORTES_ATTENTE_OFFRES.includes(porte0.quoi) && Number(porte0.attendreMs) > 0 ? porte0 : null;
     if (porte0 && !porteAttente) return 0;
     // (5.342) Vinted a freiné CE compte (refus, « restreint ») : aucun geste automatique.
-    if (await lireFreinRepub(uid)) { noterDiag('offre_auto_frein'); return 0; }
+    // (29 déc., contresens #14) Le frein reste (garde-fou), mais il n'est plus MUET : dit une fois par frein au journal, avec
+    //    SA raison (le geste refusé) et SON heure de fin ; le panneau le montre en tête des offres (`automatisationsCarte`).
+    { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('offre_auto_frein'); await direFreinOffres(uid, fr); return 0; } }
     const fPrud = await facteurPrudence(uid);           // 5.357 : délais doublés en prudence
     const offres = await offresEnAttente(uid);
     if (!offres.length) return 0;
@@ -23203,7 +23230,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
             const geste = quoi === 'contre' ? 'contre-offre NON envoyée' : 'NON acceptée';
             logActivity(raison === 'vendue-ailleurs'
               ? `⛔ Offre de ${o.prix.toFixed(2)} € ${geste} : ${motsExt().ce} est vendu${motsExt().e} ailleurs (retire l'annonce Vinted)`
-              : `⏸ Offre de ${o.prix.toFixed(2)} € ${quoi === 'contre' ? 'contre-offre pas envoyée' : 'pas acceptée'} : ouvre VRM pour qu'il vérifie qu'elle n'est vendue nulle part ailleurs`);
+              : '⏸ ' + cs29('garde_offre', { prix: o.prix.toFixed(2), geste: cs29(quoi === 'contre' ? 'garde_geste_contre' : 'garde_geste_accept'), quoi: phraseGardeOffre(raison, reg.garde) }));   // (29 déc., contresens #15)
           }
           continue;
         }
@@ -48157,8 +48184,9 @@ async function automatisationsCarte(u, owner) {
   const rg = await lireAffiche(sbGet, `app_data?id=eq.vrm_favoris_reglages_${u}&select=m:data->>message,v:data->variantes,r:data->>rythme,om:data->>offreMode,op:data->>pourcentage,ov:data->>offreValeur,oa:data->>arrondi,s:data->style`);
   const auto = await autoFavorisLu(u);
   const r0 = Array.isArray(rg) ? (rg[0] || null) : undefined;
+  const frO = of ? await lireFreinRepub(u).catch(() => null) : null;   // (29 déc., contresens #14) le gel des offres, montré
   return {
-    offres: of ? { actif: of.actif === true, minis: Object.keys(of.mins || {}).length, refus: !!of.msgRefus, refusTexte: String(of.msgRefus || '').slice(0, 1000), refusVariantes: Array.isArray(of.refusVersions) ? of.refusVersions.slice(1).map((t) => String(t && t.texte != null ? t.texte : t).slice(0, 1000)).slice(0, 4) : [], accepteTexte: of.accepte ? of.accepte.texte : '', accepteNonEngagee: !(of.accepte && of.accepte.siNonEngagee === false) } : null,
+    offres: of ? { ...(frO ? { frein: { jusqua: Number(frO.jusqua) || 0, sorte: String(frO.sorte || 'miseEnLigne'), restreint: !!frO.restreint, texte: phraseFreinOffres(frO) } } : {}), actif: of.actif === true, minis: Object.keys(of.mins || {}).length, refus: !!of.msgRefus, refusTexte: String(of.msgRefus || '').slice(0, 1000), refusVariantes: Array.isArray(of.refusVersions) ? of.refusVersions.slice(1).map((t) => String(t && t.texte != null ? t.texte : t).slice(0, 1000)).slice(0, 4) : [], accepteTexte: of.accepte ? of.accepte.texte : '', accepteNonEngagee: !(of.accepte && of.accepte.siNonEngagee === false) } : null,
     paliers: of && of.paliers ? { actif: of.paliers.actif === true, paliers: of.paliers.paliers, remiseMax: of.paliers.remiseMax, messages: of.paliers.messages.length, textes: of.paliers.messages.slice(0, 5), arrondi: of.paliers.arrondi !== false,
       tranches: of.paliers.tranches, bonusLot: of.paliers.bonusLot, pas: of.paliers.pas, flexible: of.paliers.flexible, msgAccepte: of.paliers.msgAccepte, msgContre: of.paliers.msgContre, msgFinale: of.paliers.msgFinale, delais: of.paliers.delais } : null,   // 5.410.4
     favoris: r0 === undefined ? null : { textes: r0 && r0.m ? [String(r0.m).slice(0, 2000), ...(Array.isArray(r0.v) ? r0.v.map((t) => String(t).slice(0, 2000)) : [])].slice(0, 5) : [], regle: !!(r0 && r0.m), versions: r0 ? 1 + (Array.isArray(r0.v) ? r0.v.length : 0) : 0, rythme: r0 && ['normal', 'prudent', 'perso'].includes(r0.r) ? r0.r : 'normal', auto, style: (r0 && styleFavoriPropre(r0.s)) || STYLE_FAVORI_DEFAUT,

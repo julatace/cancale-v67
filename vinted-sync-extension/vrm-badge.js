@@ -10021,7 +10021,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const ch = items.find((x) => x.id === autoChoisie);
     // 5.438 : « compte précieux » dit en tête de chaque automatisation qu'il bloque (favoris auto, offres auto, paliers, cycle de vie).
     // (revue) Le titre du groupe (en tête du panneau) et celui de l'automatisation sont les mêmes ⇒ dit une fois.
-    const tete = `<div class="au6-t">${TU(ch.titre) === TU('ag6_' + gVu) ? '' : `<h2>${esc(TU(ch.titre))}</h2>`}<p>${esc(TU(ch.sous))}</p></div>${['favoris', 'offres', 'paliers', 'cycle'].includes(autoChoisie) ? precieuxBloqueHtml() : ''}`;
+    const tete = `<div class="au6-t">${TU(ch.titre) === TU('ag6_' + gVu) ? '' : `<h2>${esc(TU(ch.titre))}</h2>`}<p>${esc(TU(ch.sous))}</p></div>${['favoris', 'offres', 'paliers', 'cycle'].includes(autoChoisie) ? precieuxBloqueHtml() : ''}${['offres', 'paliers'].includes(autoChoisie) && o && o.frein && Number(o.frein.jusqua) > Date.now() ? `<p class="note5" data-au-offres-frein="${Number(o.frein.jusqua)}" data-au-offres-frein-sorte="${esc(String(o.frein.sorte || ''))}">${esc(String(o.frein.texte || ''))}</p>` : ''}`;   // (29 déc., contresens #14) le gel des offres, sa raison et sa fin
     if (autoChoisie === 'reponses') {
       droite = tete + `<div data-rr-detail>${rrModelesHtml()}</div>`;
     } else if (autoChoisie === 'retirer') {
