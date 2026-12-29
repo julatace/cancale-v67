@@ -15,6 +15,7 @@ import './styles-attente.css';
 import { Attente } from './natif/Attente.jsx';
 import { tr } from './i18n/index.js';
 import { lireEspacePage } from './navigation/espaces.js';
+import { listeReserveLaPlace } from './retrait/placeReservee.js';
 
 const px = (v) => (typeof v === 'number' ? v + 'px' : v);
 export function SqBarre({ l = '60%', h = 12, r = 6, style }) {
@@ -68,7 +69,8 @@ const V4 = {
 const DECAL_RETRAITS = 84;
 // (27 déc., banc reperes-fixes `journee:retraits`) LA MÊME RÈGLE que l'écran (src/retrait/aMontrer.js `listeAProposer`, 20 déc.) : seulement une
 // annonce PROUVÉE en ligne ailleurs. Avant, toute liste rangée — même vieille — réservait la rangée : l'écran remontait de 84 px à chaque ouverture.
-const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getItem('vrm_retirer_partout') || 'null'); return !!(l && Array.isArray(l.items) && l.items.some((e) => e && e.prouve === true && e.enLigne !== false)); } catch (_) { return false; } };
+// (29 déc., revue colis) Le MÊME test que Ma journée (src/retrait/placeReservee.js) : site montré, pas déjà « C'est fait ».
+const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getItem('vrm_retirer_partout') || 'null'); const m = JSON.parse(localStorage.getItem('vrm_retraits_main') || 'null'); return listeReserveLaPlace(l, m); } catch (_) { return false; } };
 // ⚠️⚠️ (26 déc., Julien : « Au chargement, c'est pas possible, les boutons ont une place précise ») LES ÉCRANS D'UN SITE au téléphone
 // (Annonces, Ventes, Achats, Messages, Favoris) : leur forme n'est plus une seconde table ici. C'est CELLE d'avant l'app, au pixel près —
 // `window.__vrmFormeEcran` (public/demarrage-titres.js, fabriqué par scripts/audit-demarrage-titres.cjs `formes`, styles `.fe` dans

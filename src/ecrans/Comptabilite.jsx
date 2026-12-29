@@ -798,7 +798,7 @@ const CarteRetraitsParesseuse = lazySur(chargerRetrait);
 // annonces sont parties, ou un site jamais relu, ne réserve plus rien (« pas su » ne vaut pas « oui »).
 const aDesRetraits = () => {
   if (NUM_RETRAIT_LIEN) return true;
-  return listeAProposer(load(RETIRER_CLE, null));
+  return listeAProposer(load(RETIRER_CLE, null), load('vrm_retraits_main', null));   // (29 déc.) + sites montrés, « C'est fait »
 };
 // (10 déc., chargement-rapide — vidéo de Julien, 15:28 : deux cartes « Retirée partout » arrivaient EN TÊTE après l'écran, tout
 // descendait de ~147 px) LA PLACE EST DÉCIDÉE À LA 1RE IMAGE : une liste rangée sur l'appareil ⇒ une rangée de 72 px réservée
@@ -28263,14 +28263,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (9 déc.) « Retirée partout » : une carte par vente prouvée encore en ligne ailleurs, en tout premier (src/retrait/).
               // (10 déc.) La place ne dépend que de la liste rangée (synchrone) : un compte qui tombe à 0 ne la retire plus.
               const rpTete = aDesRetraits();
-              const alertesHaut = alertesAF.length || raTete || rpTete ? (
+              // (29 déc., revue colis) `CarteRetraits` est TOUJOURS montée, à la même place : elle décide à SA 1re image (place
+              // réservée, ou rien) et une liste arrivée pendant la visite passe par le pop-up (`flottante`) au lieu de pousser
+              // l'écran de 84 px. Rien à montrer ⇒ la section est vide (`.sj-alertes:empty`, src/natif/v3.css) et ne prend aucune place.
+              const alertesHaut = (
                 <section className="sj-alertes" ref={retenirAlertesHaut} aria-label={tr('sj.alertes')} data-sj-alertes={alertesAF.length}>
-                  {rpTete ? <CarteRetraits/> : null}
+                  <CarteRetraits/>
                   {raTete ? blocRetirerAilleurs(true) : null}
                   {alertesAF.length ? <div className="vrm-day-task-list" data-alertes-argent="">{alertesAF}</div> : null}
                 </section>
-              ) : null;
-              if (!alertesHaut) retenirAlertesHaut(null, true);
+              );
+              if (!(alertesAF.length || raTete || rpTete)) retenirAlertesHaut(null, true);
               return { prochain: null, alertes: alertesHaut, jobsTuile, tvb: tvbCartes, section: (
                 <section className="vrm-fu-afaire sj-afaire" aria-label={tr('journee.faire')} data-fu-gestes={nListe}>
                   {nListe ? <div className="vrm-fu-titre-section sj-titre-section"><h2 className="vrm-day-titre-section">{tr('journee.faire')}</h2></div> : null}

@@ -26,13 +26,17 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
   const [lu, setLu] = React.useState(undefined);            // undefined : en cours · null : pas su · { vinted, transporteur }
   const [tour, setTour] = React.useState(0);
   const [copie, setCopie] = React.useState(false);
+  // (29 déc., revue colis) `lireFrise` est recréée à chaque rendu de Comptabilite : gardée dans une réf, elle ne relance plus
+  // la lecture (frise vidée, 2 lectures réseau) à chaque rendu — seulement pour une autre ligne ou « Relire » (`tour`).
+  const lireRef = React.useRef(lireFrise); lireRef.current = lireFrise;
+  const aLecteur = !!lireFrise;
   React.useEffect(() => {
     let vivant = true;
-    if (!l || !lireFrise) { setLu(null); return undefined; }
+    if (!l || !lireRef.current) { setLu(null); return undefined; }
     setLu(undefined);
-    Promise.resolve().then(() => lireFrise(l, { frais: tour > 0 })).then((r) => { if (vivant) setLu(r || null); }).catch(() => { if (vivant) setLu(null); });
+    Promise.resolve().then(() => lireRef.current(l, { frais: tour > 0 })).then((r) => { if (vivant) setLu(r || null); }).catch(() => { if (vivant) setLu(null); });
     return () => { vivant = false; };
-  }, [l && l.cle, lireFrise, tour]);
+  }, [l && l.cle, aLecteur, tour]);
   if (!l) return null;
   const evs = lu ? friseSuivi(lu) : [];
   const src = sourcesDeFrise(evs);
