@@ -350,7 +350,7 @@ import { preuvesTransporteur, fusionnerPreuves } from "../friseTransporteur.js";
 import {dernierStatut,incoherencesVente,incoherencesAchat,estEnCours,lienPublic,nbAVerifier,statutCourt} from '../../api/_lib/suivi-commandes.js';
 import { LigneSuivi } from '../SuiviCommande.jsx';
 // ⟦← App.jsx #15⟧
-import {achatDuColis,suivisAchat,entreeIndexAchat} from '../liensColis.js';
+import {achatDuColis,suivisAchat,entreeIndexAchat,avecSuivisTiers} from '../liensColis.js';
 import { aComparer, liensParPassages } from '../colis/lienPassages.js';
 import { achatsARelier, ecritureRelierColis } from '../relierColis.js';
 import { achatDuRetrait, contenuDuColis, limiteDuColis } from '../contenuColis.js';
@@ -9975,8 +9975,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // New Balance du même relais, à 4 s d'écart : AUCUNE identité ne les relie).
     // Seules les transactions de `txSuivisColis` servent (§11 : la même chose sur
     // Achats, qui en lit plus pour les photos, et sur Ma journée).
+    // (29 déc., kops3c) + le n° de suivi d'un achat lu sur un outil (Kops : `_suiviImporte`, SA transaction) — une identité
+    // portée par l'achat lui-même (aucune transaction à décompresser) : il entre sans la borne de `txSuivisColis`. Sans lui,
+    // la ligne du transporteur « Disponible au point relais » de SON n° n'était reliée à personne (achat resté « En chemin »).
+    const indexAvecTiers = avecSuivisTiers(indexSuivisAchats, buysBase);
     const indexColis = {};
     for (const [cle, v] of Object.entries(indexSuivisAchats || {})) if (txSuivisColis.has(String(cle).split(':').pop())) indexColis[cle] = v;
+    for (const [cle, v] of Object.entries(indexAvecTiers)) if (v !== (indexSuivisAchats || {})[cle]) indexColis[cle] = v;
     const txParCode = new Map();
     for (const [tx, r] of Object.entries(colisRelais || {})) { const c = r ? normCode(r.code) : ''; if (c) txParCode.set(c, txParCode.has(c) ? null : String(tx)); }
     const achatParTx = new Map((buysBase || []).map(o => [String(o.transaction_id), o]));
@@ -10035,7 +10040,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     // (29 oct.) Les n° des achats cochés « Je l'ai retiré » (`pickupDone`) : une
     // ligne synthétique ne ressuscite jamais un colis qu'il a coché sur sa commande.
-    const nCoches = new Set(); for (const o of (buysBase || [])) if (pickupDone[String(o.transaction_id)]) for (const su of suivisAchat(o, indexSuivisAchats)) nCoches.add(normaliserSuivi(su));
+    const nCoches = new Set(); for (const o of (buysBase || [])) if (pickupDone[String(o.transaction_id)]) for (const su of suivisAchat(o, indexAvecTiers)) nCoches.add(normaliserSuivi(su));
     // (8 nov., retraits) JAMAIS UN COLIS QU'IL ENVOIE : le n° d'un de ses bordereaux que le
     // transporteur dit « disponible » est au point relais de SON acheteur (le suivi des envois,
     // lu chez le transporteur, en a des lignes `transp_`) — jamais une ligne « à retirer ».
@@ -10055,7 +10060,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // de SA commande, et ceux des lignes au même code de retrait. Mesuré sur sa base :
     // 9 colis « à retirer » dont le transporteur disait déjà « retiré » sous un autre n°.
     const codeLigne = (t) => normCode(t && t.code);
-    const suivisDeAchat = (o) => suivisAchat(o, indexSuivisAchats).map(normaliserSuivi).filter(Boolean);
+    const suivisDeAchat = (o) => suivisAchat(o, indexAvecTiers).map(normaliserSuivi).filter(Boolean);
     const codesSuivis = indexCodesSuivis([...lignesColis, ...(trackingRetrait || [])], { codeDe: codeLigne, suiviDe: suiviDeLigne, achats: buysBase, codeAchat: (o) => normCode((colisRelais[String((o && o.transaction_id) || '')] || {}).code), suivisDeAchat });
     const preuvesIdentite = (t, commande) => ({ codeDe: codeLigne, suiviDe: suiviDeLigne, commande, suivisDeAchat, codes: codesSuivis, fins, sortiParSuivis });
     // (8 nov., retraits) UN COLIS QUI SORT DE « À RETIRER » NE DISPARAÎT PAS SANS UN MOT (§5) :
@@ -10267,7 +10272,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // fait foi (date lue), la limite lue est gardée, puis le colis réuni est rejugé (limite lue et passée ⇒ « à vérifier »).
     { const cmdLigne = new Map(); for (const x of aVerifier) if (x && x.t && x.o) cmdLigne.set(x.t, x.o);
       const commandeLigne = (t) => { if (!t) return null; let o = cmdLigne.get(t) || cmdParColis.get(colisKey(t)) || commandeDuColis(t) || null;
-        if (!o) { try { o = achatDuColis(t, buysBase, indexSuivisAchats) || null; } catch (_) { o = null; } } return o; };
+        if (!o) { try { o = achatDuColis(t, buysBase, indexAvecTiers) || null; } catch (_) { o = null; } } return o; };
       const codesLigne = (t) => { const o = commandeLigne(t); return [codeLigne(t), o ? normCode((colisRelais[String(o.transaction_id)] || {}).code) : '']; };
       const txLigne = (t) => { const o = commandeLigne(t); return o && o.transaction_id != null ? String(o.transaction_id) : ''; };
       const jugerReuni = (t) => { if (t.transpContradiction && t.status === 'available') return { etat: 'transporteur', contradiction: true, raison: t.transpConflit || '' };
