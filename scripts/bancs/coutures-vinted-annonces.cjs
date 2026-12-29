@@ -85,14 +85,29 @@ const capt = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.jo
 async function largeur(nav, W, erreurs) {
   const tel = W < 700, t = `[${W}]`;
   // La machine des bancs est partagée : un onglet qui tombe au chargement (mémoire) est rouvert, jusqu'à trois fois.
-  let o = null;
-  for (let essai = 0; essai < 3 && !o; essai++) {
-    const x = await ouvrir(nav, { W, sombre: tel, b: donnees(), url: '/?tab=journee' });
-    x.pg.setDefaultTimeout(120000);
-    try { await pret(x.pg); await x.pg.evaluate(() => 1); o = x; } catch (e) { console.log(`  ℹ️ ${t} onglet tombé au chargement (${String(e.message).slice(0, 60)}), rouvert`); await x.ctx.close().catch(() => {}); }
-  }
-  if (!o) throw new Error('onglet tombé trois fois au chargement');
-  const pg = o.pg;
+  let o = null, pg = null;
+  const rouvrir = async () => {
+    if (o) { erreurs.push(...o.erreurs.map((e) => `${t} ${e}`)); await o.ctx.close().catch(() => {}); o = null; }
+    for (let essai = 0; essai < 3 && !o; essai++) {
+      const x = await ouvrir(nav, { W, sombre: tel, b: donnees(), url: '/?tab=journee' });
+      x.pg.setDefaultTimeout(120000);
+      try { await pret(x.pg); await x.pg.evaluate(() => 1); o = x; } catch (e) { console.log(`  ℹ️ ${t} onglet tombé au chargement (${String(e.message).slice(0, 60)}), rouvert`); await x.ctx.close().catch(() => {}); }
+    }
+    if (!o) throw new Error('onglet tombé trois fois au chargement');
+    pg = o.pg;
+  };
+  // Chaque PHASE a son onglet neuf (la machine des bancs est partagée : un onglet tombé — mémoire — rejoue sa phase une fois).
+  const phase = async (nom, fn) => {
+    for (let essai = 0; essai < 2; essai++) {
+      const avant = { ok, ko };
+      try { await rouvrir(); await fn(); return; }
+      catch (e) {
+        const m = String(e && e.message || e);
+        if (essai === 0 && /crash|closed/i.test(m)) { ok = avant.ok; ko = avant.ko; console.log(`  ℹ️ ${t} phase ${nom} : onglet tombé, rejouée`); o = null; continue; }
+        dit(false, `${t} la phase ${nom} va au bout`, m.slice(0, 400)); return;
+      }
+    }
+  };
   const aller = async (site, onglet) => {
     for (let essai = 0; essai < 4; essai++) {
       if (tel) {
@@ -110,10 +125,6 @@ async function largeur(nav, W, erreurs) {
       if ((await ou(pg)).esp === site) return;
     }
   };
-  // ── E1 ──
-  await aller('vinted', 'annonces');
-  await pg.waitForSelector('[data-tt-ligne], [data-eg-article], [data-ad-carte]', { timeout: 30000 }).catch(() => {});
-  await pg.waitForTimeout(1500);
   // La liste est fenêtrée (GrilleInventaire) : on la déroule jusqu'au bout en relevant l'IDENTITÉ de chaque article vu.
   const deroule = async () => {
     const vus = new Set();
@@ -131,6 +142,11 @@ async function largeur(nav, W, erreurs) {
     await pg.evaluate(() => { [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .n-page, [data-defile]')].forEach((x) => { if (x) x.scrollTop = 0; }); }); await pg.waitForTimeout(600);
     return vus.size;
   };
+  await phase('annonces', async () => {
+  // ── E1 ──
+  await aller('vinted', 'annonces');
+  await pg.waitForSelector('[data-tt-ligne], [data-eg-article], [data-ad-carte]', { timeout: 30000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
   const vus = { size: await deroule() };
   const o1 = await ou(pg), l1 = await liste(pg); l1.vus = vus.size;
   await capt(pg, `${W}-annonces`);
@@ -159,7 +175,7 @@ async function largeur(nav, W, erreurs) {
   {
     const ouvrirF = async () => { if (tel) { await clic(pg, '.n-af-filtrer') || await pg.evaluate(() => window.dispatchEvent(new Event('vrm:ad-v4-filtres'))); await pg.waitForTimeout(1500); } };
     await ouvrirF();
-    const rel = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-af-relie-choix]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-af-relie-choix'), x.getAttribute('data-af-relie-n')])));
+    const rel = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-af-relie-choix]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-af-relie-choix'), x.getAttribute('data-af-relie-n') ?? ((x.textContent || '').match(/(\d+)\s*$/) || [])[1] ?? null])));
     console.log(`  ℹ️ ${t} relié ${JSON.stringify(rel)}`);
     if (rel.seul != null && rel.deux != null) {
       dit(Number(rel.seul) + Number(rel.deux) === nListe, `E7 ${t} « Seulement sur Vinted » + « Aussi sur eBay » = la liste (${nListe})`, rel);
@@ -174,6 +190,8 @@ async function largeur(nav, W, erreurs) {
     } else dit(false, `E7 ${t} le filtre « Seulement sur Vinted · Aussi sur eBay » est là (eBay prouvé)`, rel);
     await fermer(pg);
   }
+  });
+  await phase('plus', async () => {
   // ── E3 le « ⋯ » d'Annonces : chaque entrée qui mène ailleurs est touchée ──
   const ouvrirPlus = async () => {
     if (tel) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'annonces' }, cancelable: true })));
@@ -224,6 +242,8 @@ async function largeur(nav, W, erreurs) {
     }
     await fermer(pg);
   }
+  });
+  await phase('barre', async () => {
   // ── E5 la barre de l'espace : chaque onglet mène à SON écran, dans l'espace Vinted ──
   const ATTENDU = { annonces: 'annonces', ventes: 'ventes', achats: 'achats', messages: 'messages', favoris: 'messages' };
   for (const onglet of Object.keys(ATTENDU)) {
@@ -241,6 +261,8 @@ async function largeur(nav, W, erreurs) {
       dit(sitesMsg.every((s) => !s || s === 'vinted'), `E5 ${t} Messages ne montre que Vinted`, [...new Set(sitesMsg)]);
     }
   }
+  });
+  await phase('touches', async () => {
   // ── E6 Favoris et offres, Messages : CHAQUE élément touchable de l'écran (data-* seulement, ni la barre ni la tête) est touché ;
   // on doit rester dans l'espace Vinted (une feuille, une conversation, le panneau de l'extension), jamais l'espace d'un autre site.
   for (const onglet of ['favoris', 'messages']) {
@@ -270,6 +292,8 @@ async function largeur(nav, W, erreurs) {
       await fermer(pg);
     }
   }
+  });
+  await phase('plus-espace', async () => {
   // Le « Plus » de l'espace : Comptes, Réglages Vinted — l'espace Vinted reste (page collante).
   for (const id of ['comptes', 'reglages']) {
     await aller('vinted', 'annonces');
@@ -278,8 +302,8 @@ async function largeur(nav, W, erreurs) {
     await pg.waitForTimeout(4000); const r = await ou(pg); await capt(pg, `${W}-plus-${id}`);
     dit(r.esp === 'vinted' && r.ecran === (id === 'comptes' ? 'vintedaccounts' : 'settings'), `E5 ${t} « Plus » ${id} ⇒ son écran, espace Vinted`, r);
   }
-  erreurs.push(...o.erreurs.map((e) => `${t} ${e}`));
-  await o.ctx.close();
+  });
+  if (o) { erreurs.push(...o.erreurs.map((e) => `${t} ${e}`)); await o.ctx.close().catch(() => {}); }
 }
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
