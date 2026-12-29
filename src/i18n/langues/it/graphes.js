@@ -207,6 +207,8 @@ export default {
   "gx.aucune": "Nessuna vendita in questo periodo.",
   "gx.partiel": "una parte non ancora letta",
   "gx.passu": "VRM non ha ancora ordinato le vendite concluse. Apri Vendite una volta.",
+  "gx.benef.frais": "Alcune commissioni di vendita non sono lette: apri Vendite.",
+  "gx.benef.ventes": "L'importo delle vendite non è letto: apri Vendite.",
   "gx.passuVentes": "I grafici tornano appena VRM rilegge le vendite.",
   "gx.quatreMois": "Gli ultimi 4 mesi",
   "gx.ouvrirAchats": "Apri Acquisti",

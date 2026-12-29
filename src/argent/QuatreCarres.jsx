@@ -66,7 +66,7 @@ function ListeCarre({ x, montant, periode, fermer }) {
   const garde = React.useRef(null); if (x) garde.current = x;
   const X = x || garde.current, [n, setN] = React.useState(PAGE);
   React.useEffect(() => { if (x) setN(PAGE); }, [x && x.cle]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const L = React.useMemo(() => (x && x.liste ? x.liste() : null), [x]);
+  const L = React.useMemo(() => (X && X.liste ? X.liste() : null), [X]);   // (29 déc., revue argent n° 32) la feuille qui se ferme garde SA liste (jamais « pas lu » à tort)
   if (!X) return null;
   const s = sommeC(L), pm = X.cle === 'attente' || X.cle === 'dispo';
   return (

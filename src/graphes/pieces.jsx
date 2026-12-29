@@ -208,13 +208,14 @@ export function Cascade({ etapes, montant, court, aria, h = 240 }) {
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} data-gx-cascade={etapes.map((e) => e.v).join(',')}>
           <line x1={m.g} x2={w - m.d} y1={Y(0)} y2={Y(0)} className="gx-trait is-base"/>
-          {P.map((p, k) => { const x = m.g + pas * k + (pas - lar) / 2, y = Y(p.haut), hh = Math.max(2, Y(p.bas) - y); return (
+          {P.map((p, k) => { const x = m.g + pas * k + (pas - lar) / 2, y = Y(p.haut), hh = Math.max(2, Y(p.bas) - y), fin = k === n - 1 && !!p.total; return (
             <g key={p.k} className={cx('gx-groupe', i != null && i !== k && 'is-eteint')}>
               <rect x={x} y={y} width={lar} height={hh} rx="3" style={{ fill: p.couleur }}/>
               {k < n - 1 ? <line x1={x + lar} x2={x + pas} y1={Y(p.fin)} y2={Y(p.fin)} className="gx-lien"/> : null}
-              <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur">{p.total ? '' : '−'}{court(p.v / 100)}</text>
+              {/* (29 déc., revue argent n° 22) La dernière marche est le chiffre de la carte (son en-tête) : ni sa valeur ni sa part n'y sont répétées. */}
+              {fin ? null : <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur">{p.total ? '' : '−'}{court(p.v / 100)}</text>}
               <text x={x + lar / 2} y={h - 22} textAnchor="middle" className="gx-axe is-fort">{p.lib}</text>
-              {p.part ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
+              {p.part && !fin ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
             </g>); })}
         </svg>) : null}</Zone>
     </div>
@@ -305,7 +306,7 @@ export const Tableau = ({ table, remplit = false }) => <div className={cx('gx-ta
 
 // ── LE CADRE D'UN GRAPHIQUE : son nom, SA valeur (et sa couverture en chiffres), le dessin. Rien d'autre : la phrase et les précisions sont
 // derrière « ? », le tableau derrière sa grille (ou sous le dessin, à l'ordinateur, dans le grand cadre). ──
-export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null }) {
+export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null, sansVal = false }) {
   const [plus, setPlus] = React.useState(''), [lu, setLu] = React.useState('');
   React.useEffect(() => { setPlus(''); setLu(''); }, [d.id]);
   const vide = d.etat !== 'lu', aide = (d.aide || []).filter(Boolean), table = !vide && d.table && d.table.lignes.length ? d.table : null, sous = table && tableVue;
@@ -320,7 +321,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = 
           {table && !sous ? <button type="button" className="gx-outil" aria-expanded={plus === 'table' ? 'true' : 'false'} aria-label={tr('gx.voirChiffres')} onClick={() => bascule('table')} data-gx-table=""><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg></button> : null}
         </span>
       </header>
-      <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <><b className={String(d.val || '').length > 13 ? 'is-long' : undefined}>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>{d.couv ? <span className="gx-couv">{d.couv}</span> : null}</>}</p>
+      <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <>{sansVal ? null : <b className={String(d.val || '').length > 13 ? 'is-long' : undefined}>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>}{d.couv && !sansVal ? <span className="gx-couv">{d.couv}</span> : null}</>}</p>
       {plus === 'aide' ? <div className="gx-aide" data-gx-aide-texte="">{aide.map((t) => <p key={t}>{t}</p>)}</div> : null}
       {d.choix || null}
       <LectureCtx.Provider value={setLu}>

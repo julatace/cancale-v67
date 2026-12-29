@@ -187,6 +187,8 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
   .gx-anneau-centre b { font-size: 30px; line-height: 36px; }
 }
 @media (pointer: coarse) { html body .gx .gx-choix { min-height: 44px; } html body .gx .gx-outil { width: 44px; height: 44px; } .gx-entete { min-height: 44px; } }
+/* (29 déc., revue argent n° 23) une rangée de légende se touche (elle choisit sa part) : 44 px au doigt, comme le reste (§7). */
+@media (pointer: coarse) { .gx-parts li { min-height: 44px; } }
 /* au téléphone : période et sites sur UNE ligne qui glisse, bord à bord */
 @container (max-width: 759px) {
   .gx-tete { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }

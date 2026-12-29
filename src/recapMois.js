@@ -1,4 +1,5 @@
 import { jourParis, moisParis } from './dateParis.js';
+import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 // ═══════════════════════════════════════════════════════════════════════════
 // LE RÉCAP COMPTABLE DU MOIS — PDF et tableur (3 novembre)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -83,7 +84,7 @@ const RAISONS = { achats: "il manque des prix d'achat", frais: 'des frais ne son
 export const raisonTexte = (r) => RAISONS[r] || '';
 
 export function csvRecapMois(d) {
-  const e = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const e = (v) => { const s = sansFormule(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const L = [];
   L.push([`Récap de ${d.mois}`]);
   if (d.entreprise) { L.push([d.entreprise.nom]); if (d.entreprise.siret) L.push([`SIRET ${d.entreprise.siret}`]); }

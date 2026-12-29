@@ -207,6 +207,8 @@ export default {
   "gx.aucune": "Aucune vente sur cette période.",
   "gx.partiel": "une partie pas encore lue",
   "gx.passu": "VRM n’a pas encore rangé tes ventes finalisées. Ouvre Ventes une fois.",
+  "gx.benef.frais": "Des frais de vente ne sont pas lus : ouvre Ventes.",
+  "gx.benef.ventes": "Le montant des ventes n’est pas lu : ouvre Ventes.",
   "gx.passuVentes": "Les graphiques reviennent dès que VRM relit tes ventes.",
   "gx.quatreMois": "Ces 4 derniers mois",
   "gx.ouvrirAchats": "Ouvrir Achats",

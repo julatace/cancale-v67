@@ -39,12 +39,15 @@ function useQuandVisible(lire) {
   const parti = React.useRef(false);
   React.useEffect(() => {
     if (!el || parti.current) return undefined;
-    let mort = false;
-    const go = () => { if (parti.current) return; parti.current = true; Promise.resolve().then(lire).then((x) => { if (!mort) setV(x == null ? null : x); }, () => { if (!mort) setV(null); }); };
-    if (typeof IntersectionObserver !== 'function') { go(); return () => { mort = true; }; }
+    // (29 déc., revue argent n° 14) Une lecture pas finie quand l'élément change (la carte remplacée) repartira au prochain : sinon
+    // `parti` restait vrai, le résultat était jeté, et la carte attendait pour toujours (la lecture est mémorisée : la relancer ne coûte rien).
+    let mort = false, fini = false;
+    const go = () => { if (parti.current) return; parti.current = true; Promise.resolve().then(lire).then((x) => { fini = true; if (!mort) setV(x == null ? null : x); }, () => { fini = true; if (!mort) setV(null); }); };
+    const lacher = () => { mort = true; if (!fini) parti.current = false; };
+    if (typeof IntersectionObserver !== 'function') { go(); return lacher; }
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { go(); io.disconnect(); } }, { rootMargin: '200px' });
     io.observe(el);
-    return () => { mort = true; io.disconnect(); };
+    return () => { lacher(); io.disconnect(); };
   }, [el]);   // eslint-disable-line react-hooks/exhaustive-deps
   return [v, setEl];
 }
@@ -141,7 +144,9 @@ const nomCompte = (k) => { const c = compteDeCle(k); return c.compte || tr('arga
 const ventesN = (n) => tr('argan.ventes', { n });
 
 // ── LES CARTES ──────────────────────────────────────────────────────────────
+// (29 déc., revue argent n° 26) En lecture, LA MÊME carte dit son attente : le contenu lu la remplace en place (plus d'entrée jouée deux fois).
 function CartePanier({ A }) {
+  if (A.etat === 'encours') return <Carte id="panier" question={tr('argan.panier.q')} attente/>;
   const P = A.panier;
   const pts = P.mois.map((m) => ({ cle: String(m.de), l: lettreMois(m.de), long: moisLong(m.de), v: m.valeur }));
   const sites = P.sites.length >= 2 ? P.sites.map((g) => ({ cle: g.k, nom: g.k, site: SITE_LOGO[g.k] || '', v: g.panier, texte: g.panier == null ? tr('argan.peuCourt') : eur(g.panier) })) : [];
@@ -160,6 +165,7 @@ function CartePanier({ A }) {
 }
 
 function CarteBenefice({ A }) {
+  if (A.etat === 'encours') return <Carte id="benefice" question={tr('argan.benef.q')} attente/>;
   const B = A.benefice;
   const marques = B.marques.slice(0, 5).map((g) => ({ cle: g.k, nom: g.k, v: g.brut, texte: eur(g.brut) }));
   const parVente = B.parVente != null ? B.parVente : null;
@@ -305,6 +311,7 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
         <div className="argan-periodes" role="radiogroup" aria-label={tr('argan.periode.aria')}>
           {PERIODES_ANALYSES.map((p) => <button key={p} type="button" role="radio" aria-checked={periode === p ? 'true' : 'false'} className="argan-periode" data-argan-choix={p} onClick={() => setPeriode(p)}>{tr('argan.periode.' + p)}</button>)}
         </div>
+        {A.etat === 'lu' && A.depuis != null && Number.isFinite(A.depuis) ? <p className="argan-phrase" data-argan-depuis={String(A.depuis)}>{tr('argan.depuis', { d: new Date(A.depuis).toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) })}</p> : null}
       </div>
       {A.etat === 'passu' ? (
         <div className="argan-vide" data-argan-vide="passu"><b>{tr('argan.passu')}</b>
@@ -316,11 +323,12 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
         </>
       ) : (
         <div className="argan-grille">
-          {A.etat === 'encours' ? ['panier', 'benefice', 'rotation'].map((id) => <Carte key={id} id={id} question={tr('argan.' + (id === 'benefice' ? 'benef' : id === 'rotation' ? 'rot' : id) + '.q')} attente/>) : <>
+          <>
             <CartePanier A={A}/>
             <CarteBenefice A={A}/>
-          </>}
+          </>
           <CarteStock S={A.stock} onNav={onNav}/>
+          {A.etat === 'encours' ? <Carte id="rotation" question={tr('argan.rot.q')} attente/> : null}
           {A.etat === 'lu' ? <>
             <CarteRotation A={A} axe={axe} setAxe={setAxe}/>
             <CarteOffres A={A} refCarte={refOffres}/>

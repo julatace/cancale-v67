@@ -262,7 +262,9 @@ function dCascade(A, { onPrix = null, depuis = 0, hors = false } = {}) {
 function dBenefice(H, onPrix) {
   const nom = tr(H && H.notion === 'brut' ? 'gx.n.cascade' : 'gx.n.benefice'), geste = onPrix && H && H.manque > 0 ? <button type="button" className="gx-choix" onClick={onPrix} data-gx-prix-achat="">{tr('gx.casc.saisir')}</button> : null;
   if (H === undefined) return { ...lecture('cascade'), nom };
-  if (H.valeur == null) return { ...passu('cascade', null, tr(H.manque > 0 ? 'gx.casc.rien' : 'gx.passu'), geste), nom, couv: H.n ? sur(H.nCout || 0, H.n) : '' };
+  // (29 déc., revue argent n° 15) La raison de LA règle (`herosBenefice`) : aucune vente ⇒ « aucune vente » ; frais ou montant pas lus ⇒
+  // le geste qui les relit ; « pas encore rangé » seulement quand la publication manque.
+  if (H.valeur == null) return { ...passu('cascade', null, tr(H.manque > 0 ? 'gx.casc.rien' : H.raison === 'rien' ? 'gx.aucune' : H.raison === 'frais' ? 'gx.benef.frais' : H.raison === 'cotisations' ? 'gx.benef.ventes' : 'gx.passu'), geste), nom, couv: H.n ? sur(H.nCout || 0, H.n) : '' };
   const e = K.etapesBenefice(H), p = (c) => (e && e.vente > 0 ? pc((c / e.vente) * 100) : '');
   return lu('cascade', { nom, val: `${H.valeur < 0 ? '−' : ''}${mC(Math.abs(Math.round(H.valeur * 100)))}`, couv: lie(e && e.vente > 0 ? p(e.reste) : '', H.n ? tr('dg.t.prix', { k: nombre(H.nCout || 0), n: nombre(H.n) }) : ''), geste, mini: { t: 'jauge', v: e && e.vente > 0 ? e.reste / e.vente : 0 }, aide: [tr('gx.casc.sur', { k: H.nCout || 0, n: H.n || 0 }), H.notion === 'brut' ? tr('gx.casc.avant') : ''],
     corps: (h) => (e ? <Cascade h={h} aria={tr('gx.casc.titre')} montant={mC} court={court} etapes={[{ k: 'v', nom: tr('gx.casc.vente'), lib: tr('gx.casc.venteC'), v: e.vente, total: true, couleur: DOUX, part: pc(100) }, { k: 'a', nom: tr('gx.casc.achat'), lib: tr('gx.casc.achatC'), v: e.achat, couleur: GRIS, part: p(e.achat) },
@@ -295,7 +297,7 @@ const lirePub = (owner) => (cle) => { try { const v = JSON.parse(localStorage.ge
 function usePubColis(owner, utile) {
   const lire = () => (utile ? { ventes: reunirPubTransp('ventes', lirePub(owner)), achats: reunirPubTransp('achats', lirePub(owner)) } : null);
   const [p, setP] = React.useState(lire);
-  React.useEffect(() => { if (!utile) return undefined; const f = () => setP(lire()); f(); window.addEventListener('vrm:stats-transporteurs', f); window.addEventListener('storage', f); return () => { window.removeEventListener('vrm:stats-transporteurs', f); window.removeEventListener('storage', f); }; }, [owner, utile]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!utile) return undefined; const f = () => setP(lire()); const fs = (e) => { if (!e || e.key == null || /^vrm_stats_transporteurs/.test(String(e.key))) f(); };   /* (29 déc., revue argent n° 25) un autre onglet n'écrit pas les colis ⇒ rien refait */ f(); window.addEventListener('vrm:stats-transporteurs', f); window.addEventListener('storage', fs); return () => { window.removeEventListener('vrm:stats-transporteurs', f); window.removeEventListener('storage', fs); }; }, [owner, utile]); // eslint-disable-line react-hooks/exhaustive-deps
   return p;
 }
 const gesteAchats = (x) => (x.onAchats ? <button type="button" className="gx-choix" onClick={x.onAchats} data-gx-achats="">{tr('gx.ouvrirAchats')}</button> : null);
@@ -340,12 +342,18 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   React.useEffect(() => { setAnC(0); }, [P.type, P.annee]);
   const sites = React.useMemo(() => { const s = new Set((V || []).map((l) => l && l.plateforme).filter(Boolean)); return SITES.filter((x) => s.has(x)); }, [V]);
   const cleBenef = benefice ? [benefice.valeur, benefice.base, benefice.cout, benefice.n, benefice.nCout, benefice.notion].join('|') : String(benefice);
+  // (29 déc., revue argent n° 12) Les gestes ne sont lus qu'au toucher : une fonction neuve à chaque rendu du parent ne refait plus
+  // tous les graphiques (le mémo gardait `onAchats`/`onPrix` dans ses dépendances et ne servait jamais). Le geste appelé = le dernier reçu.
+  const gestes = React.useRef({}); gestes.current = { onAchats, onPrix };
+  const aAchats = !!onAchats, aPrix = !!onPrix;
+  const onAchatsS = React.useMemo(() => (aAchats ? (...a) => gestes.current.onAchats && gestes.current.onAchats(...a) : onAchats), [aAchats]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const onPrixS = React.useMemo(() => (aPrix ? (...a) => gestes.current.onPrix && gestes.current.onPrix(...a) : onPrix), [aPrix]);   // eslint-disable-line react-hooks/exhaustive-deps
   const x = React.useMemo(() => {
     if (!Array.isArray(V)) return null;
     const Vs = K.ventesValides(V, site), As = Array.isArray(A) ? (site ? A.filter((a) => a.plateforme === site) : A) : A, b = K.bornesG(P, Vs, now), Es = extras === undefined || A === undefined ? undefined : K.articlesDuVendu(Vs, As, extras, dateMiseEnLigneMs);
     const nomP = P.type === 'tout' ? tr('gx.depuisDebut') : P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime()));
-    return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats, onPrix, site, benefice };
-  }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchats, onPrix, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
+    return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats: onAchatsS, onPrix: onPrixS, site, benefice };
+  }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchatsS, onPrixS, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
   const vus = blocs.filter((k) => BLOCS[k] && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
@@ -380,14 +388,15 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
   // de lu reste dans la liste seulement (jamais un mur de tirets).
   const autres = D.filter((q) => q.id !== d.id && q.etat === 'lu'), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   const grille = w && autres.length ? <div className="gx gx-suite" data-gx-suite={String(autres.length)}><div className="gx-grille">{autres.map((q) => <div key={q.id} className="gx-cadre" data-gx-cadre={q.id} onClick={(e) => { if (!e.target.closest('button, a, select')) monter(q.id); }}>
-    <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)}/></div>)}</div></div> : null;
+    <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)} sansVal/></div>)}</div></div> : null;
   return (<>
     <div className="gx-poste" ref={ref} data-gx-poste={d.id}>
       <div className="gx-scene" ref={haut} style={large ? { minHeight: liste } : undefined}><Cadre d={d} h={h} grand tableVue={table}/></div>
       <div className="gx-liste" role="tablist" aria-orientation="vertical" aria-label={tr('gx.listeAria')}>{G.map(([g, L]) => <React.Fragment key={g || '_'}>
         {g && groupes ? <p className="gx-liste-groupe">{tr('gx.g.' + g)}</p> : null}
-        {L.map((q) => <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat}>
-          <span className="gx-ligne-nom">{q.nom}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' ? '\u00a0' : q.val || '—'}</b></button>)}
+        {L.map((q) => <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
+          {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
+          <span className="gx-ligne-nom">{q.nom}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') ? '\u00a0' : q.val || '—'}</b></button>)}
       </React.Fragment>)}</div>
     </div>
     {suite === undefined ? grille : suite ? createPortal(grille, suite) : null}</>

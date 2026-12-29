@@ -267,7 +267,9 @@ export function entonnoir(items, A, b, ecarte = null) {
 
 // ── (26 déc., « propose en plus pour Argent ») LES SUJETS D'ARGENT ───────────────────────────────────────────────────────────────────
 const medianeDe = (xs) => { if (!xs.length) return null; const s = xs.slice().sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-const brutC = (a) => (a.eur == null || a.achat == null ? null : cents(a.eur) - cents(a.achat) - (a.frais == null ? 0 : cents(a.frais)));
+// (29 déc., revue argent n° 3) Frais PAS LUS ⇒ pas de bénéfice brut (comme `margesPar`/`beneficeReleve`, src/vraiBenefice.js) : la vente
+// sort du compte `k` (« k sur n » à l'écran), jamais comptée à 0 € de frais.
+const brutC = (a) => (a.eur == null || a.achat == null || a.frais == null ? null : cents(a.eur) - cents(a.achat) - cents(a.frais));
 // Les articles vendus au prix d'achat RELIÉ, du plus gros bénéfice brut au plus petit (la règle de la cascade, article par article).
 export function classerArticles(A) {
   if (!Array.isArray(A)) return null;
@@ -300,8 +302,8 @@ export function payerAuPlus(A) {
   if (!Array.isArray(A)) return null;
   const rel = A.filter((a) => brutC(a) != null), v = rel.reduce((s, a) => s + cents(a.eur), 0), b = rel.reduce((s, a) => s + brutC(a), 0), marge = rel.length >= MIN_AU_PLUS && v > 0 ? b / v : null;
   if (marge == null || marge < 0) return { marge: null, k: rel.length, n: A.length, L: [] };
-  const m = new Map(); const poser = (k, nom, a) => { const g = m.get(k) || { k, nom, xs: [] }; g.xs.push(cents(a.eur) - (a.frais == null ? 0 : cents(a.frais))); m.set(k, g); };
-  for (const a of A) { if (a.eur == null) continue; const q = String(a.marque || '').trim(); if (q) poser('m|' + q, q, a); if (a.modele) poser('o|' + a.modele.cle, a.modele.nom, a); }
+  const m = new Map(); const poser = (k, nom, a) => { const g = m.get(k) || { k, nom, xs: [] }; g.xs.push(cents(a.eur) - cents(a.frais)); m.set(k, g); };
+  for (const a of A) { if (a.eur == null || a.frais == null) continue; const q = String(a.marque || '').trim(); if (q) poser('m|' + q, q, a); if (a.modele) poser('o|' + a.modele.cle, a.modele.nom, a); }
   const L = [...m.values()].filter((g) => g.xs.length >= MIN_AU_PLUS).map((g) => { const med = medianeDe(g.xs); return { k: g.k, nom: g.nom, n: g.xs.length, mediane: Math.round(med), max: Math.floor((med * (1 - marge)) / 100) * 100 }; }).filter((g) => g.max > 0).sort((x, y) => y.n - x.n || y.max - x.max);
   return { marge: Math.round(marge * 100), k: rel.length, n: A.length, L };
 }

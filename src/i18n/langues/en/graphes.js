@@ -207,6 +207,8 @@ export default {
   "gx.aucune": "No sale in this period.",
   "gx.partiel": "some not read yet",
   "gx.passu": "VRM hasn’t sorted your completed sales yet. Open Sales once.",
+  "gx.benef.frais": "Some sale fees are not read: open Sales.",
+  "gx.benef.ventes": "The sales amount is not read: open Sales.",
   "gx.passuVentes": "The charts come back as soon as VRM reads your sales again.",
   "gx.quatreMois": "The last 4 months",
   "gx.ouvrirAchats": "Open Purchases",

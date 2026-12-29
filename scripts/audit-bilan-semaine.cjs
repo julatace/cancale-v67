@@ -190,7 +190,13 @@ if (process.argv.includes('--recopie')) {
   const fv = sansC((/const fetchVersementsVinted = async \(\) => \{([\s\S]*?)\n\};/.exec(app || '') || [])[1] || '');
   const vl = sansC((/export function versementsDeLignes\([^)]*\) \{([\s\S]*?)\n\}/.exec(bilSrc) || [])[1] || '');
   // (27 déc., v18) la carte rendue porte en plus les « vues » (propriété cachée : l'ANNÉE d'une vente sans date) ; ses dates restent LA règle, jamais réaffectées.
-  dit(/const carteV = porterVerifReleve\(datesDeVersement\(rows, releve, convL, emailsL\), releve\);/.test(fv) && /return carteV;\s*\} catch/.test(fv) && !/carteV\s*(\[[^\]]*\]\s*)?=[^=]/.test(fv.replace(/const carteV =/, '')) && (fv.match(/return /g) || []).length === 3, 'fetchVersementsVinted (app) rend LA règle `datesDeVersement`', fv.slice(0, 80));
+  // (29 déc., revue argent n° 0) La carte est PARTAGÉE (même vendeur, même lecture des transactions, < 60 s) : le calcul vit dans
+  // `const p = (async () => { … })();` et y garde ses trois sorties (null, LA carte, null) ; dehors, on ne rend QUE cette promesse
+  // (`return m.p;` gardée, `return p;` neuve) — jamais une autre valeur.
+  const fvIn = (/const p = \(async \(\) => \{([\s\S]*?)\n  \}\)\(\);/.exec(fv) || [])[1] || '';
+  const fvOut = fv.replace(fvIn, '');
+  dit(!!fvIn && /const carteV = porterVerifReleve\(datesDeVersement\(rows, releve, convL, emailsL\), releve\);/.test(fvIn) && /return carteV;\s*\} catch/.test(fvIn) && !/carteV\s*(\[[^\]]*\]\s*)?=[^=]/.test(fvIn.replace(/const carteV =/, '')) && (fvIn.match(/return /g) || []).length === 3
+    && JSON.stringify(fvOut.match(/return [^;]*;/g) || []) === JSON.stringify(['return m.p;', 'return p;']) && /const e = \{ qui, txnP, at: Date\.now\(\), p \};/.test(fvOut), 'fetchVersementsVinted (app) rend LA règle `datesDeVersement`', fv.slice(0, 80));
   dit(/return porterVerifReleve\(datesDeVersement\(rows, releve, conversations, emails\), releve\)/.test(vl) && /versementsDuReleveVerifies\(releveRows, rows\)/.test(vl), 'versementsDeLignes (serveur) rend la MÊME règle, recopiée, sur les mêmes sources (relevé compris)', vl.slice(0, 80));
   const shipSrc = lire('api/ship-reminders.js') || '';
   const selApp = (n) => ((new RegExp(`const ${n} = '([^']+)'`).exec(app || '') || [])[1] || '');

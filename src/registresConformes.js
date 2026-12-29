@@ -39,6 +39,7 @@ import { libellePeriode, jourFr, eurosTexte, moisDePeriode } from './registres.j
 import { cleFactureLigne } from './factureAchat.js';
 import { especesDe } from './modePaiement.js';
 import { motsVendeur } from './profilVendeur.js';   // (intégration g1) « paire » seulement pour un vendeur Sneakers
+import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 
 // ── LES SOURCES OFFICIELLES ─────────────────────────────────────────────────
 // ⚠️ Le 11 nov. 2026, AUCUNE de ces pages n'a pu être ouverte depuis la session
@@ -320,7 +321,7 @@ const lignesTotaux = (R) => totauxPeriodes(R).map((t) => [t.libelle, `${t.partie
 const lignesSources = (R) => OBLIGATIONS[R.type].map((o) => [o.nom, o.sources.map((s) => `${SOURCES[s].nom} (${etatSource(SOURCES[s])})`).join(' ; ')]);
 
 export function csvConforme(R, { entreprise = null, maintenant = Date.now() } = {}) {
-  const e = (v) => { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const e = (v) => { const s = sansFormule(v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const cols = COLONNES_CONFORMES[R.type];
   const L = [...enTete(R, { entreprise, maintenant }), []];
   L.push(['Totaux']); for (const t of lignesTotaux(R)) L.push(t);
