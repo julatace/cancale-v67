@@ -464,10 +464,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleComptes, cleBloques, tic]);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if ([CLE_ARTICLES, LIENS_VENTE_MAIL, 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_lbc_liens', 'vrm_ebay_liens', 'vrm_vc_liens', 'vrm_slots', CLE_PHOTO_DOUBLE_NON, 'vinted_bleam'].includes(k)) setTic((t) => t + 1); };
-    const g = (e) => { const d = e && e.detail; if (d && d.type === 'maj') setTic((t) => t + 1); };
     // Une lecture arrivée après sa borne (`borneLecture`) : une relecture, une seule à la fois (le minuteur les regroupe).
     let tr2 = 0; const h = () => { clearTimeout(tr2); tr2 = setTimeout(() => setTic((t) => t + 1), 300); };
+    // (29 déc., revue annonces) Les enregistrements locaux et les signes de l'extension passent par le MÊME minuteur (une rafale = une
+    // relecture) ; une étape de republication, un message, l'état du compte ne changent aucune annonce : ils ne relisent rien.
+    const f = (e) => { const k = e && e.detail && e.detail.k; if ([CLE_ARTICLES, LIENS_VENTE_MAIL, 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_lbc_liens', 'vrm_ebay_liens', 'vrm_vc_liens', 'vrm_slots', CLE_PHOTO_DOUBLE_NON, 'vinted_bleam'].includes(k)) h(); };
+    const SANS_ANNONCE = ['repub', 'messages', 'etatcompte', 'capteReglage'];
+    const g = (e) => { const d = e && e.detail; if (d && d.type === 'maj' && !SANS_ANNONCE.includes(d.quoi)) h(); };
     // (16 déc., Julien : « comment l'app sait, sans que je recharge, que la vente par mail c'est le bon article et le retire des
     // annonces en ligne ? ») Un e-mail de VENTE rangé par le serveur (`email_sale_*`) fait signe (`ventesmail`, src/tempsReel.js) :
     // l'écran relit les e-mails de vente SANS la garde de 60 s, puis se relit — l'annonce que l'e-mail désigne par SON image
