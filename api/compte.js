@@ -211,7 +211,7 @@ import { routeParcours } from './_lib/parcours-essai.js';   // (23 déc., accuei
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
-import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
+import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
@@ -2433,6 +2433,7 @@ async function claudeOauth(req, res) {
     if (m === 'POST' && !corps) return repondre(res, 400, { ok: false, erreur: 'corps-invalide' });
     if (etape === 'accord') {
       if (m !== 'POST') return repondre(res, 405, { ok: false });
+      if (await refuseSansDoubleVerif(req, res)) return;
       const r = await accorder({ base: SUPABASE_URL, cle, env: process.env, user, corps, acces: accesVendeur });
       return repondre(res, r.status, r.body);
     }
@@ -2473,6 +2474,18 @@ async function journalVrm(req, res) {
   return repondre(res, 200, { ok: true, ...j });
 }
 
+// (29 déc., revue api) UN ACCÈS FABRIQUÉ PAR LE SERVEUR NE SAUTE PAS LA DOUBLE VÉRIFICATION : la règle de qr-connexion
+// (`aDoubleVerif(u) && aalDe(jeton) !== 'aal2'` ⇒ 403 'mfa'), pour la session de l'extension et l'accord donné à Claude.
+// Facteurs pas lus (Supabase injoignable) ⇒ 503, jamais « pas de double vérification ». Rend true si la réponse est partie.
+async function refuseSansDoubleVerif(req, res) {
+  const jeton = jetonDe(req);
+  const uf = await utilisateurAvecFacteurs(jeton);
+  if (uf === undefined) { repondre(res, 503, { ok: false, erreur: 'connexion-injoignable', message: "Je n'ai pas pu vérifier ta connexion : réessaie dans un instant." }); return true; }
+  if (!uf) { repondre(res, 401, { ok: false, erreur: 'session' }); return true; }
+  if (aDoubleVerif(uf) && aalDe(jeton) !== 'aal2') { repondre(res, 403, { ok: false, erreur: 'mfa', message: "Entre d'abord le code de ton application d'authentification dans VRM, puis réessaie." }); return true; }
+  return false;
+}
+
 async function sessionExtension(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   // Sans clé de service, impossible de fabriquer quoi que ce soit : on le dit
@@ -2484,6 +2497,7 @@ async function sessionExtension(req, res) {
   const email = String(u.email || '').trim();
   if (!email) return repondre(res, 409, { erreur: 'sans-email', message: "Ton compte VRM n'a pas d'adresse email : connecte l'extension depuis sa fenêtre." });
   if (!u.emailConfirme) return repondre(res, 409, { erreur: 'email-non-confirme', message: "Ton adresse email n'est pas encore confirmée : clique le lien reçu par email, puis réessaie." });
+  if (await refuseSansDoubleVerif(req, res)) return;
   const attente = await freinFork({ uid: u.id, url: SUPABASE_URL, entetes: sbCle(SERVICE) });
   if (attente) {
     res.setHeader('Retry-After', String(attente));
@@ -2806,7 +2820,8 @@ async function annulerSuppression(req, res) {
   if (!u) return repondre(res, 401, { ok: false, erreur: 'session', message: 'Connecte-toi à VRM pour annuler la suppression.' });
   if (!UUID_RE.test(u.id) || u.id === PROPRIETAIRE_NEUTRE) return repondre(res, 400, { ok: false, erreur: 'identite' });
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
-  if (!SERVICE) return repondre(res, 200, { ok: true, annule: false, rien: true, message: "Aucune suppression n'était prévue : ton compte est là." });
+  // (29 déc., revue api) Sans clé, la demande ne se LIT pas : « pas su », jamais « aucune suppression prévue ».
+  if (!SERVICE) return repondre(res, 503, { ok: false, erreur: 'non-configure', message: "Je ne peux pas vérifier ta demande pour l'instant : rien n'a changé. Réessaie plus tard." });
   const p = await lirePrevue({ url: SUPABASE_URL, service: SERVICE, owner: u.id });
   if (p === undefined) return repondre(res, 503, { ok: false, erreur: 'pas-su', message: "Je n'ai pas pu lire ta demande : rien n'a changé. Réessaie dans un instant." });
   if (!p) return repondre(res, 200, { ok: true, annule: false, rien: true, message: "Aucune suppression n'était prévue : ton compte est là." });
@@ -3622,7 +3637,7 @@ export default async function handler(req, res) {
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });
   // (23 déc., Julien : « Oui, 1 à 3 mois ») La pause d'abonnement (api/_lib/pause-abonnement.js) : la même fonction, pas une 13e.
   // (24 déc., passage-1999) Le robot du passage a été montré jusqu'au bout : le serveur ne le rend plus (api/_lib/passage-calculs.js).
-  if (mode === 'passage-calculs-vu') { if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' }); const u = await utilisateurDe(req); if (!u) return repondre(res, 401, { erreur: 'session' }); const corps = await lireCorpsJson(req).catch(() => null); const fait = await marquerPassageVu(u.id, corps && typeof corps.id === 'string' ? corps.id : ''); return repondre(res, fait ? 200 : 409, { ok: fait }); }
+  if (mode === 'passage-calculs-vu') { if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' }); const u = await utilisateurDe(req); if (u === undefined) return repondre(res, 503, { erreur: 'connexion-injoignable' }); if (!u) return repondre(res, 401, { erreur: 'session' }); const corps = await lireCorpsJson(req).catch(() => null); const fait = await marquerPassageVu(u.id, corps && typeof corps.id === 'string' ? corps.id : ''); return repondre(res, fait ? 200 : 409, { ok: fait }); }
   if (mode === 'pause') return m === 'POST' ? routePause(req, res, await lireCorpsJson(req), { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre-pause') return m === 'POST' ? routeReprendrePause(req, res, { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre') return m === 'POST' ? resilier(req, res, true) : repondre(res, 405, { erreur: 'POST seulement' });

@@ -69,7 +69,7 @@ async function faux() {
   const nouveauVendeur = (o = {}) => {
     n++;
     const id = `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`;
-    const v = { id, email: o.email !== undefined ? o.email : `vendeur${n}@exemple.test`, confirme: o.confirme !== false, jeton: `eyJh.${id}.sig` };
+    const v = { id, email: o.email !== undefined ? o.email : `vendeur${n}@exemple.test`, confirme: o.confirme !== false, totp: !!o.totp, jeton: `eyJh.${id}.sig` };
     vendeurs.set(id, v);
     return v;
   };
@@ -90,7 +90,7 @@ async function faux() {
       const m = /^Bearer eyJh\.([0-9a-f-]{36})\.sig$/.exec(String(h.Authorization || h.authorization || ''));
       const v = m && vendeurs.get(m[1]);
       if (!v) return rep({ msg: 'invalid JWT' }, 401);
-      return rep({ id: v.id, email: v.email, phone: v.email ? '' : '33600000000', email_confirmed_at: v.confirme && v.email ? '2026-10-01T00:00:00Z' : null, identities: [{ provider: 'email' }] });
+      return rep({ id: v.id, email: v.email, phone: v.email ? '' : '33600000000', email_confirmed_at: v.confirme && v.email ? '2026-10-01T00:00:00Z' : null, identities: [{ provider: 'email' }], ...(v.totp ? { factors: [{ factor_type: 'totp', status: 'verified' }] } : {}) });
     }
     if (chemin === '/auth/v1/admin/generate_link') {
       if (sc.lien === 'panne') return rep({ code: 500, msg: 'Database error' }, 500);
@@ -192,6 +192,14 @@ async function faux() {
     dit(o.code === 200 && o.verif.length === 1 && vf.apikey !== SERVICE && vf.corps && vf.corps.type === 'magiclink' && vf.corps.token_hash === `hache-secret-${v.id}`,
       'verify : clé PUBLIQUE (pas la clé de service), le hash du lien généré', vf ? `apikey ${vf.apikey}` : 'aucun appel');
     dit(o.code === 200 && o.journaux.every(sansSecret) && !o.journaux.some((l) => /rt-secret-|eyJh\.session-/.test(l)), 'rien de secret dans les journaux', o.journaux.join(' | ').slice(0, 160));
+  });
+
+  // (29 déc., revue api) la règle de qr-connexion : double vérification sur le compte et jeton pas `aal2` ⇒ 403 « mfa »,
+  // aucune session fabriquée (pas d'appel d'administration).
+  await essaie('double vérification pas passée', async () => {
+    const v = nouveauVendeur({ totp: true });
+    const o = await appeler({ jeton: v.jeton });
+    dit(o.code === 403 && o.corps && o.corps.erreur === 'mfa' && o.admin.length === 0 && o.verif.length === 0, 'compte à double vérification, session aal1 ⇒ 403 « mfa », aucun lien généré', `code ${o.code}, admin ${o.admin.length}`);
   });
 
   await essaie('adresse prise dans la requête', async () => {

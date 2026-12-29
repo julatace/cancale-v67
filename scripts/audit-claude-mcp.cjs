@@ -113,7 +113,7 @@ global.fetch = async (url, opts = {}) => {
   if (/\/auth\/v1\/user/.test(u)) {
     const h = opts.headers || {}; const t = String(h.Authorization || h.authorization || '').replace(/^Bearer\s+/, '');
     lus.push(u + ' auth');
-    return auth[t] ? rep({ id: auth[t], email: 'x@y.z' }) : rep({ msg: 'jwt' }, 401);
+    return auth[t] ? rep(typeof auth[t] === 'string' ? { id: auth[t], email: 'x@y.z' } : { id: auth[t].id, email: 'x@y.z', factors: auth[t].factors }) : rep({ msg: 'jwt' }, 401);
   }
   if (!u.includes('/rest/v1/')) return rep({}, 404);
   const [table, q = ''] = u.split('/rest/v1/')[1].split('?');
@@ -257,6 +257,14 @@ async function regleApp() {
   dit(az.code === 302 && /^https:\/\/vrm\.center\/\?claude=vrmd_/.test(az.h.location || ''), 'demande valable ⇒ l’app VRM s’ouvre (/?claude=…)', az.h.location);
   { const r = await C('voir', { query: { d: demande } }); dit(r.code === 200 && r.corps.hote === 'claude.ai' && r.corps.lectureSeule === true, 'l’écran d’accord dit l’hôte (claude.ai) et « lecture seule »', JSON.stringify(r.corps)); }
   { const r = await C('accord', { method: 'POST', headers: { 'content-type': 'application/json' }, body: { demande, decision: 'oui' } }); dit(r.code === 401, 'accord sans session VRM ⇒ 401', r.code); }
+  // (29 déc., revue api) la double vérification : un compte avec TOTP vérifié et une session `aal1` (mot de passe seul) n'obtient
+  // aucun code (la règle de qr-connexion) ; la même session passée en `aal2` est entendue.
+  { const totp = [{ factor_type: 'totp', status: 'verified' }], aal2 = 'x.' + Buffer.from(JSON.stringify({ aal: 'aal2' })).toString('base64url') + '.y';
+    auth['x.sessM.y'] = { id: A, factors: totp }; auth[aal2] = { id: A, factors: totp };
+    const r1 = await C('accord', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer x.sessM.y' }, body: { demande, decision: 'oui' } });
+    const r2 = await C('accord', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + aal2 }, body: { demande, decision: 'non' } });
+    dit(r1.code === 403 && r1.corps && r1.corps.erreur === 'mfa' && !/code=/.test(String((r1.corps && r1.corps.redirection) || '')) && r2.code === 200 && /error=access_denied/.test((r2.corps && r2.corps.redirection) || ''),
+      'double vérification sur le compte : session aal1 ⇒ 403 « mfa », aucun code ; aal2 ⇒ entendue', [r1.code, r1.corps, r2.code]); }
   const acc = await C('accord', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer x.sessA.y' }, body: { demande, decision: 'oui' } });
   const redir = acc.corps && acc.corps.redirection || '';
   const code = new URL(redir || 'https://x/').searchParams.get('code') || '';
