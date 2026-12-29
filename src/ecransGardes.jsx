@@ -386,7 +386,13 @@ export function EcransGardes({ ecran, cle = '', pret = true, children }) {
   return (
     <>
       <div ref={hote} className="vrm-ecrans-gardes" data-ecrans-gardes={e.liste.map((x) => x.tab).join(' ')}/>
-      {e.liste.map((x) => <Vivant key={x.cle} tab={x.tab} actif={x.tab === montre} hote={hote} evincer={() => evincer(x.cle)} fiche={x}>{x.tab === montre ? children : null}</Vivant>)}
+      {/* (29 déc., vitesse — Julien : « tout doit être plus fluide ») L'écran MONTRÉ est rendu en dernier : les écrans qu'on quitte sortent
+          de la page (leur `Attacheur`) AVANT que l'écran qui revient se mesure (ses effets de mise en page, `DrapeauxAvantMesure` en tête) —
+          les drapeaux de racine (src/drapeauxRacine.js) sont alors posés une fois, justes, avant la première mesure. Avant, quand l'écran
+          qui revient précédait dans la liste celui qu'on quittait, les deux étaient dans la page pendant sa mesure : les drapeaux changeaient
+          encore juste après, et tout le style de la page était refait une seconde fois (mesuré, 390 px ×4 : deux restylages de 90 à 160 ms).
+          Les clés ne changent pas : React déplace les écrans, il ne les remonte pas ; aucun n'a de nœud à cette place (portails). */}
+      {[...e.liste.filter((x) => x.tab !== montre), ...e.liste.filter((x) => x.tab === montre)].map((x) => <Vivant key={x.cle} tab={x.tab} actif={x.tab === montre} hote={hote} evincer={() => evincer(x.cle)} fiche={x}>{x.tab === montre ? children : null}</Vivant>)}
       {!gardable && children}
     </>
   );

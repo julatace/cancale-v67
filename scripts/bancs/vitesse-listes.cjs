@@ -145,6 +145,8 @@ async function passeUne(nav, dist, port, W, R, gardes) {
     if (tracer) { fs.mkdirSync(process.env.TRACE, { recursive: true }); await calme(pg, 1000, 15000); await nav.startTracing(pg, { path: path.join(process.env.TRACE, `${path.basename(dist)}-${W}-${id}.json`), categories: ['devtools.timeline', 'blink', 'disabled-by-default-devtools.timeline', ...(process.env.TRACE_SELECTEURS ? ['disabled-by-default-blink.debug'] : [])] }); }
     const g = await geste(pg, id, cdp, path.basename(dist) + ' ' + cle);
     if (tracer) await nav.stopTracing();
+    // (29 déc.) APRES_GESTE=<expression> : évaluée dans la page après chaque geste, rapportée (diagnostic : ce que l'écran contient).
+    if (process.env.APRES_GESTE) console.log(`  · ${id} : ` + JSON.stringify(await pg.evaluate(process.env.APRES_GESTE).catch((e) => String(e))).slice(0, 1500));
     (R[cle] = R[cle] || []).push(g);
     console.log(`  ${path.basename(dist)} ${W} ${id.padEnd(9)} ${tour === 1 ? '1re visite' : 'retour ' + (tour - 1)}  prêt ${g.pret ?? 'PAS ATTEINT'} · stable ${g.stable ?? '—'} · longues ${g.longues} ms · ${g.noeuds} nœuds`);
     if (tuee) { await ctx.close().catch(() => {}); return false; }
