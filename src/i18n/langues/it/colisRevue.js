@@ -83,4 +83,6 @@ export default {
   "rsu.inconnu.t": "Corriere non riconosciuto: VRM non può leggere questo tracciamento",
   "rsu.inconnu.g": "Cerca il n° sul sito del corriere.",
   "rsu.jamais.t": "{nom}: non ancora letto — VRM lo legge finché l’app è aperta",
+  "bxa.reglageKo": "Impostazione non disponibile. Ricarica la pagina per riprovare.",
+  "bxa.modifKo": "Modifica non salvata. Riprova.",
 };

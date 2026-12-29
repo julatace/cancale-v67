@@ -83,4 +83,6 @@ export default {
   "rsu.inconnu.t": "Carrier not recognised: VRM cannot read this tracking",
   "rsu.inconnu.g": "Look up the no. on the carrier’s site.",
   "rsu.jamais.t": "{nom}: not read yet — VRM reads it while the app is open",
+  "bxa.reglageKo": "Setting unavailable. Reload the page to try again.",
+  "bxa.modifKo": "Change not saved. Try again.",
 };

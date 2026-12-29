@@ -83,4 +83,6 @@ export default {
   "rsu.inconnu.t": "Versanddienst nicht erkannt: VRM kann diese Sendung nicht lesen",
   "rsu.inconnu.g": "Suche die Nr. auf der Seite des Versanddienstes.",
   "rsu.jamais.t": "{nom}: noch nicht gelesen — VRM liest es, solange die App offen ist",
+  "bxa.reglageKo": "Einstellung nicht verfügbar. Lade die Seite neu, um es erneut zu versuchen.",
+  "bxa.modifKo": "Änderung nicht gespeichert. Versuche es erneut.",
 };

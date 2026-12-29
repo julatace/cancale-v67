@@ -83,4 +83,6 @@ export default {
   "rsu.inconnu.t": "Transporteur pas reconnu : VRM ne peut pas lire ce suivi",
   "rsu.inconnu.g": "Cherche le n° sur le site du transporteur.",
   "rsu.jamais.t": "{nom} : pas encore lu — VRM le lit tant que l’app est ouverte",
+  "bxa.reglageKo": "Réglage indisponible. Recharge la page pour réessayer.",
+  "bxa.modifKo": "Modification non enregistrée. Réessaie.",
 };
