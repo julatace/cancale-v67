@@ -133,7 +133,7 @@ async function verifier(SRC, BG) {
     const a1 = await c.__o('1', 60, { mode: 'pct', valeur: 20, arrondi: false });
     base.plancher = null;
     const a2 = await c.__o('1', 60, { mode: 'pct', valeur: 20, arrondi: false });
-    dit(a1.prix === '50.00' && a2 && a2.prix === '48.00', 'P8 offre : remontée au plancher ; (29 déc., Julien : « pourquoi il y a un prix minimum dans favoris ? c’est débile ») sans plancher ⇒ l’offre à SA réduction (48 € sur 60 €) : ' + JSON.stringify([a1, a2]));
+    dit(a1.prix === '48.00' && a2 && a2.prix === '48.00', 'P8 offre (29 déc., Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s’affichait… pas de question de prix minimum ») : avec ou sans plancher, SA réduction (48 € sur 60 €) : ' + JSON.stringify([a1, a2]));
     const ex = fonction(BG, 'executerMessageFavori');
     // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : DEUX chemins exclusifs (les requêtes de la page par défaut, la page en
     //    réserve) — le texte choisi une fois CHACUN, comme en 5.455–5.475.

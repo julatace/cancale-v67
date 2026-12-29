@@ -291,7 +291,8 @@ async function scenarios() {
       const f = file(b);
       dit(Array.isArray(f.autoEnvois) && f.autoEnvois.length === 2, 'le quota est tenu côté serveur, dans la ligne neutre (pas dans le navigateur)'); }
     { horloge = T0; const { b, call } = neuf(); await allumer(call, { parHeure: 15, parJour: 30 });
-      horloge = T0 + H; monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]] });
+      // 29 déc. : un favori de plus de 3 semaines (jamais repris) — seule la limite du jour est jugée ici.
+      horloge = T0 + H; monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 22 * 24 * 60 * MIN]] });
       const id0 = [...b.lignes.values()].find((r) => r.owner === NEUTRE).id, pose = (n, allume) => { const f = file(b); f.autoEnvois = Array.from({ length: n }, (_, i) => horloge - 20 * H + i * MIN); if (allume != null) f.groupes[U].auto.allumeLe = allume; b.poser(id0, f, NEUTRE); };
       // (27 déc., Julien : « ils n'ont plus l'air de partir ») LA LIMITE DU JOUR EST SON RÉGLAGE, allumé d'hier ou d'un mois.
       pose(10); const t = await call('auto');
@@ -323,7 +324,7 @@ async function scenarios() {
       dit(st.code === 200 && st.body.vue?.auto?.reglages?.actif === false && !s.body.travail, 'Stop : éteint tout de suite, et le message pas encore parti ne part pas', JSON.stringify(s.body).slice(0, 160));
       await allumer(call); horloge += 13 * MIN;
       const t = await call('auto');
-      dit(t.body.ajoute === false, "rallumé : un favori arrivé AVANT le nouvel allumage n'est jamais rattrapé", JSON.stringify(t.body).slice(0, 160)); }
+      dit(t.body.ajoute === true, "rallumé : un favori de moins de 3 semaines, jamais envoyé, est repris (29 déc., Julien, 28 déc. : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres » — plus d’« après l’allumage »)", JSON.stringify(t.body).slice(0, 160)); }
     // 13. Une réservation auto qui trouve le mode éteint entre-temps : annulée.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]] });

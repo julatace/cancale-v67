@@ -36183,22 +36183,16 @@ async function offreAvecPlancher(itemId, prixAnnonce, offre) {
 }
 // 5.419 : la MÊME règle, avec ce qu'il faut pour le dire avant l'envoi (la feuille « Confirmer l'envoi ») : le prix au
 //    taux réglé (`base`), le prix qui partira (`prix`), s'il a été REMONTÉ au plancher et lequel (`de` : 'mini' | 'regle').
+// ⚠️ 29 déc. (Julien, 20 h 44 : « Tu envoies et tu appliques une réduction de 5 % par rapport au prix initial. C'est simplement ça. Il n'y a
+//    pas de question de prix minimum ou pas. C'est 5 % par rapport au prix auquel ça s'affichait. Donc le message et le prix. ») : l'offre
+//    d'un FAVORI est le prix affiché × (1 − SA réduction), au centime — aucun plancher (ni prix mini, ni règle générale, ni remontée).
+//    La baisse par règle garde son plancher (autre geste). `itemId` reste dans la signature (appels inchangés).
 async function offreFavoriDetail(itemId, prixAnnonce, offre) {
   const p0 = prixOffreFavori(prixAnnonce, offre);
   if (!p0) return { raison: 'offre_prix_inconnu' };
-  const pl = await plancherFavori(itemId, prixAnnonce);
   const base = Math.round(Number(p0) * 100);
-  // 29 déc. (Julien : « pourquoi il y a un prix minimum dans favoris ? ») : pas de plancher ⇒ l'offre à SA réduction ; base pas lue ⇒ pas su.
-  if (!pl || !Number.isInteger(pl.c)) {
-    const sp = await sansPlancherPose(itemId);
-    if (sp !== true) return { raison: 'vrm_muet', base: base / 100, de: null };
-    if (base >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_sous_plancher', base: base / 100, de: null };
-    return { prix: (base / 100).toFixed(2), base: base / 100, remontee: false, de: null };
-  }
-  let c = base;
-  if (c < pl.c) c = pl.c;
-  if (c >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_sous_plancher', base: base / 100, de: pl ? pl.de : null };
-  return { prix: (c / 100).toFixed(2), base: base / 100, remontee: c !== base, de: pl ? pl.de : null };
+  if (!(base > 0) || base >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_prix_inconnu', base: base / 100, de: null };
+  return { prix: (base / 100).toFixed(2), base: base / 100, remontee: false, de: null };
 }
 // Un texte qui ANNONCE une offre (« je te propose une offre », {prix}) : l'offre part AVANT lui (jamais une offre annoncée
 // qui n'existe pas, audit X2) ; les autres textes suivent l'ordre de Bleam (message, puis l'offre 8 à 15 s après).
@@ -36632,7 +36626,9 @@ async function envoiParDemande(x) {
   if (!texteSurVinted(texteFinal).ok) { noterDiag('favori_texte_final_interdit'); return repRien(0, 'texte_interdit'); }
   { const rv = refusVariableFavori(rep, texteFinal); if (rv) return rv; }
   // La garde du prix de l'offre jugée AVANT le message (suspecte ⇒ rien ne part : le texte peut l'annoncer).
-  const garde = async () => gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(body.itemId || ''), prixC: Math.round(Number(op.prix) * 100), actuelC: Number(prixAnnonce) > 0 ? Math.round(Number(prixAnnonce) * 100) : null, mode: 'auto' });
+  // 29 déc. (Julien, 20 h 44 : « pas de question de prix minimum ») : l'offre d'un favori n'a AUCUN plancher (`plancher: null`) ; la garde
+  //    reste sur l'écart au prix affiché (son seuil), jamais sur le prix mini.
+  const garde = async () => gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(body.itemId || ''), prixC: Math.round(Number(op.prix) * 100), actuelC: Number(prixAnnonce) > 0 ? Math.round(Number(prixAnnonce) * 100) : null, mode: 'auto', plancher: null });
   if (op) { const g0 = await garde(); if (!g0.ok) { noterDiag('favori_offre_garde'); return rep('ignore', 0, 'offre_garde_prix'); } }
   if (await gardeStricte(uid, acc, { lecture: true })) return rep('refuse');
   // Le message : lu, TAPÉ dans le composeur de la demande, gardes revues, puis « Envoyer ».
@@ -37151,8 +37147,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // 29 déc. (Julien, 20 h 33 : « pourquoi il y a un prix minimum dans favoris ? c'est débile… clair, net, précis ») : un message à un
   //    favori n'exige JAMAIS de prix mini. Sans plancher, l'offre part à SA réduction, sur le prix de l'annonce (`offreFavoriDetail`) ; un prix
   //    mini posé n'est jamais franchi. Seule une base PAS LUE (on ne sait pas s'il y a un plancher) retient le favori (« pas su », il revient).
-  if(offre&&!moitieT){const sp=await sansPlancherPose(body.itemId);if(sp===null)return rep('refuse',0,'vrm_muet','garde:base');}
-  if(body&&body.auto===true&&offre&&!moitieT){const pl=await plancherFavori(body.itemId).catch(()=>null);const pv=pl?await prixFavoriVivant(acc,uid,body.itemId,null).catch(()=>null):null;const px=pv&&!pv.frein&&pv.devise==='EUR'?pv.montant:null;if(pl&&Number(px)>0&&pl.c>=Math.round(Number(px)*100)){noterDiag('favori_auto_sous_prix_mini');return rep('ignore',0,'sous_prix_mini');}}
+  // 29 déc. (20 h 44, Julien : « pas de question de prix minimum ») : plus aucun contrôle de plancher avant l'envoi d'un favori.
   const nA=offre?3:2;
   // 5.779 (`exclumembre`) : la file serveur retire déjà les membres exclus à la réservation ; AU GESTE aussi (exclu entre-temps,
   //    ou « sur ce compte ») — jamais un message à un membre exclu ; liste pas lue ⇒ rien n'est parti (« ignore »).
@@ -37351,7 +37346,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       op=choixV.op||await offreAvecPlancher(body.itemId,prixAnnonce,offre);
       if(op.raison==='offre_sous_plancher'){noterDiag('favori_offre_sous_plancher');return rep('ignore',0,'offre_sous_plancher');}if(op.raison==='offre_sans_plancher')return rep('ignore',0,'offre_sans_plancher');
       if(!op.prix||!prixOffrePage(op.prix)){noterDiag('favori_offre_prix_inconnu');return repRien(0,'offre_prix_inconnu');}
-      const gpV=await gardePrixEcriture({sorte:'offre',site:'vinted',uid,id:String(body.itemId||''),prixC:Math.round(Number(op.prix)*100),actuelC:Math.round(Number(prixAnnonce)*100),mode:'auto'});
+      const gpV=await gardePrixEcriture({sorte:'offre',site:'vinted',uid,id:String(body.itemId||''),prixC:Math.round(Number(op.prix)*100),actuelC:Math.round(Number(prixAnnonce)*100),mode:'auto',plancher:null});
       if(!gpV.ok){noterDiag('favori_offre_garde');return rep('ignore',0,'offre_garde_prix');}
     }
     // 5.459.1 (revue, défaut 3) : un envoi repris dit le prix de l'offre RÉELLEMENT faite (le registre du geste), jamais le prix affiché.
@@ -37702,7 +37697,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     etape('offre');
     // 5.414 : « Faire une offre » dans CETTE conversation, le prix tapé, « Proposer » ; l'offre doit être VUE à l'écran.
     // 5.432 (`gardeprix`) : la garde du prix, avant l'offre (suspecte ⇒ ni offre ni message : le texte l'annonçait peut-être).
-    const gpM=await gardePrixEcriture({sorte:'offre',site:'vinted',uid,id:String(body.itemId||''),prixC:Math.round(Number(prix)*100),actuelC:Number(prixAnnonce)>0?Math.round(Number(prixAnnonce)*100):null,mode:'auto'});
+    const gpM=await gardePrixEcriture({sorte:'offre',site:'vinted',uid,id:String(body.itemId||''),prixC:Math.round(Number(prix)*100),actuelC:Number(prixAnnonce)>0?Math.round(Number(prixAnnonce)*100):null,mode:'auto',plancher:null});   // 29 déc. : aucun plancher pour l'offre d'un favori
     if(!gpM.ok){noterDiag('favori_offre_garde');return rep('ignore',0,'offre_garde_prix');}
     const o=await interfaceVinted(acc,'offre',{conv:String(convId),route:convRoute,tx:String(tx),prix:Number(prix),garde:gpM.ticket,favori:true});
     if(partie(o))ecrits++;

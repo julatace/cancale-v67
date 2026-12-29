@@ -93,11 +93,12 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
     dit(!F0.some((x) => x.sorte === 'favori' && x.issue === 'faite') || F0.filter((x) => x.sorte === 'favori' && x.issue === 'faite').length <= textes(w).length, 'A4 « Faite » jamais plus que de messages partis', F0.map((x) => x.issue));
   });
   await essai('B', async () => {
-    // B : un prix mini de 49 € (au-dessus de −5 %) ⇒ l'offre est REMONTÉE au prix mini, jamais dessous ; l'autre article sans mini : −5 %.
+    // B (Julien, 29 déc. 20 h 44 : « 5 % par rapport au prix auquel ça s'affichait… pas de question de prix minimum ») : un prix mini posé
+    //    (49 €, au-dessus de −5 %) ne change RIEN à l'offre d'un favori : exactement −5 % (47,50 €), jamais remontée.
     const w = await monde({ offre: OFFRE5, lancer: ['n0', 'n1'], mini: { 0: 49 } }); enAuto(w);
     await tours(w, 12);
-    const o = offres(w).sort((a, b) => a - b);
-    dit(textes(w).length === 2 && o.length === 2 && Math.abs(o[0] - 47.5) < 0.001 && Math.abs(o[1] - 49) < 0.001, 'B1 prix mini 49 € respecté (offre à 49 €), l’autre à 47,50 €', { o, t: textes(w).length, r: w.sv.rendus });
+    const o = offres(w);
+    dit(textes(w).length === 2 && o.length === 2 && o.every((x) => Math.abs(x - 47.5) < 0.001), 'B1 avec ou sans prix mini : exactement −5 % (47,50 € sur 50 €)', { o, t: textes(w).length, r: w.sv.rendus });
     dit(o.every((x) => x < 50), 'B2 aucune offre au prix ou au-dessus');
   });
   await essai('C', async () => {
@@ -116,9 +117,10 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
   await essai('D', async () => {
     // D : la règle de l'app (centre.js `offreDetail`) dit la même chose : sans plancher, l'offre à SA réduction.
     const C = await imp('src/favorisPilote/centre.js');
-    const a = C.offreDetail(50, OFFRE5, null), b = C.offreDetail(50, OFFRE5, { c: 4900, de: 'mini' });
-    dit(a.prix === '47.50' && !a.raison, 'D1 app : sans plancher ⇒ 47,50 €', a);
-    dit(b.prix === '49.00', 'D2 app : prix mini 49 € ⇒ 49 €', b);
+    const a = C.offreDetail(50, OFFRE5, null), b = C.offreDetail(50, OFFRE5, { c: 4900, de: 'mini' }), c = C.offreDetail(60, OFFRE5, null);
+    dit(a.prix === '47.50' && !a.raison, 'D1 app : 50 € ⇒ 47,50 €', a);
+    dit(b.prix === '47.50', 'D2 app : un prix mini (49 €) ne change rien ⇒ 47,50 €', b);
+    dit(c.prix === '57.00', 'D3 app : 60 € ⇒ 57,00 €', c);
   });
   await essai('E', async () => {
     // E : la langue du message — vinted.fr (acheteur de langue inconnue) ⇒ français ; jamais l'anglais par défaut pour un site français.
@@ -128,6 +130,25 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
     const w = await monde({ offre: OFFRE5, lancer: ['n0', 'n1'] }); await tours(w, 10);
     const en = textes(w).filter((t) => /\b(?:the|you|your|thanks|thank|hello|hi|offer|item)\b/i.test(t));
     dit(textes(w).length === 2 && !en.length, 'E2 un compte vinted.fr envoie du français, aucun mot anglais', textes(w));
+  });
+  await essai('W', async () => {
+    // W : la fenêtre (Julien, 28 déc. : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres ») — 20 j part,
+    //     22 j ne part pas, 22 j avec « plus anciens aussi » part ; un favori d'AVANT l'allumage (moins de 3 semaines) part aussi.
+    const FA = await imp('src/favorisAuto.js'), A = await imp('api/_lib/favoris-auto.js'), J = 864e5, NOW = T;
+    const lignes = [['w20', 20], ['w22', 22], ['w1', 1]].map(([id, j]) => ({ id, date: new Date(NOW - j * J - 60 * MIN).toISOString() }));
+    const res = (id) => ({ notificationId: id, itemId: String(6000 + Number(id.slice(1))), recipientId: String(8000 + Number(id.slice(1))), initiator: 'favourite' });
+    const regle = (reg) => A.reglerAuto(null, { owner: OWNER, reglages: { ...FA.AUTO_DEFAUT, actif: true, ...reg }, confirme: true, maintenant: NOW - 2 * 3600000 }).data;
+    const tri = (reg) => A.trierFavorisAuto({ lignes, d: regle(reg), owner: OWNER, maintenant: NOW, resoudre: res });
+    const t0 = tri({}), p0 = t0.prets.map((x) => x.l.id);
+    dit(p0.includes('w20') && p0.includes('w1'), 'W1 20 jours (un favori d’avant l’allumage) : il part', p0);
+    dit(!p0.includes('w22') && t0.sauts.some((x) => x.l.id === 'w22' && x.raison === 'expire'), 'W2 22 jours : il ne part pas (plus de 3 semaines)', { p0, s: t0.sauts.map((x) => x.l.id + ':' + x.raison) });
+    const p1 = tri({ anciens: true }).prets.map((x) => x.l.id);
+    dit(p1.includes('w22'), 'W3 22 jours avec « plus anciens aussi » : il part', p1);
+    dit(p0[0] === 'w1', 'W4 le plus récent d’abord', p0);
+    dit(FA.validerAutoFavoris({ actif: true }).anciens !== true && FA.validerAutoFavoris({ actif: true, anciens: true }).anciens === true, 'W5 « plus anciens aussi » éteint par défaut, gardé quand il le coche');
+    const d2 = regle({}); const c = res('w20'); d2.groupes[OWNER].jobs = [{ ...c, id: c.itemId + ':' + c.recipientId, etat: 'envoye', traiteLe: NOW - J, ecrits: 2, auto: true, lot: 'auto' }];
+    const t2 = A.trierFavorisAuto({ lignes, d: d2, owner: OWNER, maintenant: NOW, resoudre: res });
+    dit(!t2.prets.some((x) => x.l.id === 'w20'), 'W6 déjà contacté : jamais renvoyé', t2.prets.map((x) => x.l.id));
   });
   console.log(`\n${ko ? '❌' : '✅'} audit-v18-favauto : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

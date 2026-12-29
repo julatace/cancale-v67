@@ -15,7 +15,7 @@
 // vinted.fr de CE compte, qui envoie (comme pour un envoi sur son clic).
 // « Pas su » ne vaut pas « oui » : toute lecture ratée ⇒ rien n'est ajouté.
 import {initialiserFile,vueFile,RefusFavoris,abandonRetient,archiverTraites,traitesDe,GARDES_FILE} from './favoris-file.js';
-import {AUTO_SAUTS_PASSAGERS,parHeureAuto,AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
+import {AUTO_SAUTS_PASSAGERS,parHeureAuto,AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,fenetreFavoriMs,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
 import {favoriRejouable} from '../../src/favorisProgression.js';   // (27 déc.) un saut où rien n'est parti n'est pas un contact
 import {gardeRefuse} from '../../src/offresGarde.js';
 import {favorisDepuisNotifications} from '../../src/favorisVinted.js';
@@ -162,12 +162,12 @@ export function rendreAutoAncien(d,owner,maintenant){
 // lecture réseau supplémentaire (dates, attente, déjà traité, identité).
 // `resoudre(notificationId)` rend la cible prouvée ou lève (jamais devinée).
 export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
-  const a=d.groupes[owner]?.auto,allumeLe=Number(a?.allumeLe)||Infinity;
+  const a=d.groupes[owner]?.auto,fen=fenetreFavoriMs(a?.reglages);   // 29 déc. : 3 semaines (SON réglage « plus anciens aussi »), plus d'« après l'allumage »
   const sauts=[],prets=[];let prochainFavori=null,prochaineLigne=null,plusRecentAttend=null;
   for(const l of [...lignes].sort((x,y)=>(Date.parse(y.date)||0)-(Date.parse(x.date)||0))){   // 5.818 (Julien, 27 déc.) : le DERNIER favori d'abord, puis on descend
     const t=Date.parse(l.date||'');
-    if(!Number.isFinite(t)||t<allumeLe)continue;                    // avant l'allumage, ou date inconnue : jamais repris
-    if(maintenant-t>AUTO_FAVORI_MAX_MS){sauts.push({l,raison:'expire'});continue;}
+    if(!Number.isFinite(t))continue;                                 // date inconnue : jamais repris
+    if(maintenant-t>fen){sauts.push({l,raison:'expire'});continue;}
     const quand=t+attenteFavoriMs(l.id,a.reglages);
     if(quand>maintenant){
       if(prochainFavori==null||quand<prochainFavori){prochainFavori=quand;prochaineLigne=l;}
@@ -299,12 +299,12 @@ export function arretSerieAuto(d,{owner,code,jusqua=0,maintenant}){
 }
 // Les favoris qui attendent encore leur message : `cibles` = [{ id (notification), date, itemId, recipientId }].
 export function compterAVenir(d,owner,cibles,sauts,maintenant){
-  const a=d.groupes[owner]?.auto,allumeLe=Number(a?.allumeLe)||Infinity;
+  const a=d.groupes[owner]?.auto,fen=fenetreFavoriMs(a?.reglages);   // 29 déc. : 3 semaines (SON réglage « plus anciens aussi »), plus d'« après l'allumage »
   const sautes=new Set((sauts||[]).map(x=>String(x?.l?.id||'')));
   const vus=new Set();let n=0;
   for(const c of cibles){
     if(!c||!c.itemId||!c.recipientId||sautes.has(String(c.id)))continue;
-    const t=Date.parse(c.date||'');if(!Number.isFinite(t)||t<allumeLe||maintenant-t>AUTO_FAVORI_MAX_MS)continue;
+    const t=Date.parse(c.date||'');if(!Number.isFinite(t)||maintenant-t>fen)continue;
     const k=c.itemId+':'+c.recipientId;if(vus.has(k))continue;vus.add(k);
     const job=(d.groupes[owner]?.jobs||[]).find(x=>x.id===k);
     if(job&&job.auto&&['attente','reserve'].includes(job.etat)){n++;continue;}   // posé, pas encore parti : il reste à venir

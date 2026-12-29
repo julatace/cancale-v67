@@ -192,7 +192,7 @@ async function partieA() {
     dit(r && r.json && r.json.resultat === 'incertain' && fa.envoi && fa.envoi.conv === '302' && fa.envoi.item === '1010101' && fa.envoi.qui === '201' && /Bonjour/.test(String(fa.envoi.t || '')), 'A8 `faits[nid].envoi` écrit (conversation, article, personne, texte) : la relecture « à vérifier » le reprendra', court(r) + ' ' + JSON.stringify(fa)); }
   console.log('\nA5. Plancher au-dessus du prix');
   { const f = monter({ plancher: '60' }); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /./).length === 0, 'A5 offre impossible sous le plancher ⇒ rien d’écrit (ni message ni offre)', court(r)); }
+    dit(r && r.json && r.json.resultat === 'envoye', 'A5 (29 déc., Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s’affichait… pas de question de prix minimum ») un prix mini au-dessus du prix ne bloque plus : le message et SA réduction partent', court(r)); }
 }
 
 // ── B. Les vrais scripts de la page dans Chromium ───────────────────────────

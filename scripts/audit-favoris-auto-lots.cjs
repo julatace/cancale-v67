@@ -124,7 +124,7 @@ async function serveur() {
   const r1 = A.ajouterAuto(allume(), { owner: OWNER, maintenant: t, choisi, message: 'Bonjour {username} !', offre: null, cibles });
   const job = r1.data && r1.data.groupes[OWNER].jobs.find((x) => x.id === '101:201');
   dit(r1.valeur.ajoute === true && job && job.lotAuto === true, 'S5 le job automatique porte « lotAuto » (réglage par défaut)', job);
-  dit(r1.valeur.aVenir === 3, 'S6 aVenir = 3 (deux favoris de 201 et un de 202 ; celui d’avant l’allumage exclu)', r1.valeur.aVenir);
+  dit(r1.valeur.aVenir === 4, 'S6 aVenir = 4 (deux favoris de 201, un de 202, et celui d’avant l’allumage (29 déc., Julien, 28 déc. : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres » — plus d’« après l’allumage »))', r1.valeur.aVenir);
   const r1b = A.ajouterAuto(allume(false), { owner: OWNER, maintenant: t, choisi, message: 'Bonjour {username} !', offre: null, cibles });
   const jobB = r1b.data.groupes[OWNER].jobs.find((x) => x.id === '101:201');
   dit(jobB && !jobB.lotAuto, 'S7 « Proposer un lot » éteint ⇒ le job ne porte pas « lotAuto »', jobB);
@@ -143,7 +143,7 @@ async function serveur() {
   const jfin = d2.groupes[OWNER].jobs.find((x) => x.id === '101:201');
   dit(jfin && jfin.etat === 'envoye', 'S10 un lot proposé est « envoyé » (une seule fois pour cette personne)', jfin || fin);
   const reste = A.compterAVenir(d2, OWNER, cibles, [], t + 2 * MIN);
-  dit(reste === 1, 'S11 après le lot : le 2ᵉ favori de la même personne n’est plus à venir (aVenir = 1 : celui de 202)', reste);
+  dit(reste === 2, 'S11 après le lot : le 2ᵉ favori de la même personne n’est plus à venir (aVenir = 2 : 202 et 203, (29 déc., Julien, 28 déc. : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres » — plus d’« après l’allumage »))', reste);
   // (revue du 15 déc.) QUAND part le premier : un message posé ⇒ maintenant ; sinon la fin de l'attente du prochain favori ; rien de daté ⇒ absent.
   dit(r1.valeur.premierA === t, 'S12 un message posé ⇒ le premier part maintenant (premierA = maintenant)', r1.valeur.premierA);
   const r2 = A.ajouterAuto(allume(), { owner: OWNER, maintenant: t, choisi: null, prochainFavori: t + 25 * MIN, message: 'x', offre: null, cibles });
