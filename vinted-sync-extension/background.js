@@ -75026,7 +75026,7 @@ ${[...new Set(reste)].join("\n")}`;
     if (classifyOrderStatus(o.status) === "completed") return false;
     if (typeof versement !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
     if (String(o.transaction_user_status || "") === "failed") return false;
-    if (o._litige) return false;
+    if (o._litige && !(Number.isFinite(o._litigeAt) && Date.parse(versement) > o._litigeAt)) return false;
     return !ETAT_VENTE_DEFINITIF.test(String(o.status || ""));
   };
   var ventesAuVersement = (ventes, versements) => {
@@ -75038,7 +75038,7 @@ ${[...new Set(reste)].join("\n")}`;
       const v2 = versements[String(tx)];
       if (!finaliseeAuVersement(o, v2)) return o;
       change = true;
-      return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: "completed", _statutListe: o.status == null ? "" : String(o.status), _tusListe: o.transaction_user_status == null ? "" : String(o.transaction_user_status), _finaliseeAuVersement: v2 };
+      return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: "completed", _statutListe: o.status == null ? "" : String(o.status), _tusListe: o.transaction_user_status == null ? "" : String(o.transaction_user_status), _finaliseeAuVersement: v2, ...o._litige ? { _litige: null, _litigeClosAuVersement: o._litige } : {} };
     });
     return change ? out : ventes;
   };
