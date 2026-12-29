@@ -110,6 +110,18 @@ async function un(nav, vp) {
   try { await pg.screenshot({ path: path.join(SORTIE, `${vp.largeur}-${vp.scheme}-cochees.png`) }); } catch (_) {}
   const brut = await R(() => { const o = document.getElementById('vrm-badge').shadowRoot; const v = o.querySelector('.vx6') || o; const th = document.getElementById('vrm-taches'); const t = (v.innerText || v.textContent || '') + ' ' + (th && th.shadowRoot && th.style.display !== 'none' ? th.shadowRoot.textContent : ''); return (t.match(/(^|[^\d/])(1\d{10})(?!\d)/g) || []).map((s) => s.trim()); });
   dit(!brut.length, `K4 ${T} aucun identifiant brut à l’écran (N° et titre, sinon « Article »)`, JSON.stringify(brut));
+  // K6 · (Julien : « l'extension ne marche pas quand j'appuie sur n'importe quel bouton ») chaque onglet de la colonne, au VRAI clic, ouvre SA page.
+  {
+    const cles = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 [data-onglet-b], .side6 [data-nav9]')].filter((b) => b.getBoundingClientRect().width > 0 && !b.hasAttribute('data-verrou9')).map((b) => b.getAttribute('data-onglet-b') || b.getAttribute('data-nav9')));
+    const rates = [];
+    for (const k of cles) {
+      const p = await R((kk) => { const b = [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 [data-onglet-b], .side6 [data-nav9]')].find((x) => (x.getAttribute('data-onglet-b') || x.getAttribute('data-nav9')) === kk); if (!b) return null; b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, k);
+      await tap(p); await pg.waitForTimeout(350);
+      const ok2 = await R((kk) => { const o = document.getElementById('vrm-badge').shadowRoot; const b = [...o.querySelectorAll('.side6 [data-onglet-b], .side6 [data-nav9]')].find((x) => (x.getAttribute('data-onglet-b') || x.getAttribute('data-nav9')) === kk); return !!b && b.getAttribute('aria-current') === 'page'; }, k);
+      if (!ok2) rates.push(k);
+    }
+    dit(cles.length >= 6 && !rates.length, `K6 ${T} chaque onglet de la colonne (${cles.length}) répond au vrai clic`, JSON.stringify({ cles, rates }));
+  }
   dit(!erreurs.length, `T ${T} aucune erreur de page`, erreurs.join(' | '));
   await ctx.close();
 }
