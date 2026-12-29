@@ -262,4 +262,6 @@ export default {
   "rt.lit.pasLu": "not read: {quoi}",
   "rt.lit.ebayPasLu": "could not be read",
   "rt.lit.jamaisVu": "not read by VRM yet",
+  "rt.ac.completer": "Complete",
+  "rt.ac.completerAria": "Complete {titre} in VRM (sent to Vinted by the extension)",
 };
