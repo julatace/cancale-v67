@@ -211,6 +211,7 @@ import { routeParcours } from './_lib/parcours-essai.js';   // (23 déc., accuei
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
+import { VERRE } from './_lib/mail-verre.js';   // (29 déc., revue api) le noir du kit pour la page de désinscription
 import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
@@ -3075,11 +3076,15 @@ const pageRelance = (res, code, titre, texte, bouton, langue = 'fr') => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Referrer-Policy', 'no-referrer');
   const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  res.status(code).send(`<!doctype html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VRM</title><meta name="robots" content="noindex"></head>`
-    + `<body style="margin:0;padding:40px 16px;background:#fff;color:#1d1d1f;font:17px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">`
-    + `<main style="max-width:480px;margin:0 auto"><h1 style="font-size:22px;margin:0 0 12px">${e(titre)}</h1><p style="margin:0 0 20px;color:#3a3a3c">${e(texte)}</p>`
-    + (bouton ? `<form method="post" action="${e(bouton)}" style="margin:0 0 20px"><button type="submit" style="font:inherit;font-weight:600;color:#fff;background:#0071e3;border:0;border-radius:12px;min-height:44px;padding:10px 20px;cursor:pointer">${e(tm(L, 'desinsc.bouton'))}</button></form>` : '')
-    + `<a href="${APP_URL}" style="color:#0071e3">${e(tm(L, 'desinsc.ouvrir'))}</a></main></body></html>`);
+  // (29 déc., revue api) Le noir du kit des e-mails (`VERRE`, api/_lib/mail-verre.js) : la page où l'on arrive depuis un
+  // e-mail noir n'est plus un blanc et un bleu d'un autre produit ; LE bouton = la pilule blanche au mot noir ; le lien
+  // « Ouvrir VRM » est un bloc de 44 px (le doigt), dans le gris du kit.
+  const V = VERRE;
+  res.status(code).send(`<!doctype html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>VRM</title><meta name="robots" content="noindex"></head>`
+    + `<body style="margin:0;padding:40px 16px;background:${V.toile};color:${V.texte};font:17px/1.5 ${V.police}">`
+    + `<main style="max-width:480px;margin:0 auto"><h1 style="font-size:22px;margin:0 0 12px;color:${V.titre}">${e(titre)}</h1><p style="margin:0 0 20px;color:${V.texte}">${e(texte)}</p>`
+    + (bouton ? `<form method="post" action="${e(bouton)}" style="margin:0 0 20px"><button type="submit" style="font:inherit;font-weight:600;color:${V.pleinMot};background:${V.plein};border:0;border-radius:${V.rayonBouton}px;min-height:44px;padding:10px 24px;cursor:pointer">${e(tm(L, 'desinsc.bouton'))}</button></form>` : '')
+    + `<a href="${APP_URL}" style="display:inline-flex;align-items:center;min-height:44px;color:${V.gris};text-decoration:underline">${e(tm(L, 'desinsc.ouvrir'))}</a></main></body></html>`);
 };
 // ── (24 déc., lot comptes-confiance) ÊTRE PRÉVENU DES PANNES (api/_lib/statut-abonnes.js) ──────────────────
 //   GET/POST ?mode=statut-abonnement (session)   son choix, depuis Réglages → Notifications (opt-in) ;
