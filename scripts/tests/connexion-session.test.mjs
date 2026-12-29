@@ -1,4 +1,5 @@
 import test from "node:test";
+import { utilisateurDe } from "../../src/utilisateurSession.js"; // (28 déc.) la vraie règle de ce que la session garde du compte (App.jsx l'appelle)
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -22,7 +23,7 @@ const code =
 function banc(reponse) {
   let session = null,
     demande;
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     authCall: async (route, corps) => {
       demande = { route, corps };
       return reponse;
@@ -95,7 +96,7 @@ const codeConfirmation =
 function confirmerAvec(json) {
   let session = null,
     appels = 0;
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     URL,
     URLSearchParams,
     authCall: async () => {
@@ -159,7 +160,7 @@ function retourAvec({ search = "", hash = "", json = {}, me = null } = {}) {
   const ancienne = {
     session: { access_token: "ancienne", user: { id: "ancien" } },
   };
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     URLSearchParams,
     MULTI_USER: true,
     window: { location: { search, hash } },
@@ -274,7 +275,7 @@ function motDePasseAvec(json, { bloque = false, status = 200 } = {}) {
   let expirer,
     nettoye = false,
     signal;
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     AUTH: { session: { access_token: "jeton", user: { id: "client" } } },
     SUPABASE_URL: "https://projet.supabase.co",
     SUPABASE_KEY: "publique",
@@ -398,7 +399,7 @@ test("retour de connexion : paramètres sensibles encodés et dupliqués effacé
   let u = new URL(
     "https://vrm.center/?%63ode=fictif&code=autre&tab=achats&recherche=air+max&%72efresh_token=fictif&error_description=e&type=recovery&state=fictif#access_token=fictif",
   );
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     URLSearchParams,
     window: {
       get location() {

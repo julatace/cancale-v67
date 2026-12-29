@@ -1,4 +1,5 @@
 // (11 nov., revue de sécurité) Un lien `https://vrm.center/#access_token=…`
+import { utilisateurDe } from "../../src/utilisateurSession.js"; // (28 déc.) la vraie règle de ce que la session garde du compte (App.jsx l'appelle)
 // fabriqué par un tiers avec SES jetons ne doit jamais ouvrir l'app sur son
 // compte. On EXÉCUTE le vrai `consumeAuthRedirect` d'App.jsx (découpé du
 // source) avec un faux navigateur. Rouge sur le code d'avant : la session du
@@ -31,7 +32,7 @@ function stockage(init = {}) {
 function banc({ hash, avant = null, demande = null, jetonDe = 'tiers' }) {
   const ls = stockage(demande == null ? {} : { vrm_lien_demande: String(demande) });
   let ecrite;
-  const c = vm.createContext({
+  const c = vm.createContext({ utilisateurDe,
     ...lien,
     MULTI_USER: true,
     RECOVERY_PENDING: false,
@@ -103,7 +104,7 @@ test('déconnexion : le cache des ventes de l’onglet (sessionStorage) et sa co
   const ls = stockage({ vrm_x: '1', autre: '2', reprise_masquee: '3' });
   ls.length = 3; ls.key = (i) => [...ls._m.keys()][i];
   const cache = { sold: { items: [1] } };
-  const c = vm.createContext({ localStorage: ls, sessionStorage: ss, KEEP_ON_SWITCH: [], _acctCache: cache, effacerCopies: () => {}, CLES_AVANT_COMPTE: [], CACHE_QR: 'q', CACHE_PDF: 'p', Object });
+  const c = vm.createContext({ utilisateurDe, localStorage: ls, sessionStorage: ss, KEEP_ON_SWITCH: [], _acctCache: cache, effacerCopies: () => {}, CLES_AVANT_COMPTE: [], CACHE_QR: 'q', CACHE_PDF: 'p', Object });
   vm.runInContext(source.slice(d, f) + ';wipeLocalData();', c);
   assert.equal(ss.getItem('vrm_acct_cache'), null, 'le cache de A reste dans l’onglet');
   assert.equal(Object.keys(cache).length, 0, 'la copie en mémoire reste');
