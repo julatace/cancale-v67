@@ -152,6 +152,17 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     });
   }
   choixIa = true;
+  // (29 déc., revue sécurité v18 — RGPD) Le gabarit gardé est STRUCTUREL : aucun nom hors étiquette, aucun pseudo ; borné à 90 jours.
+  await essaie('A5 gabarit', async () => {
+    const M0 = await import('file://' + path.join(R, 'api', '_lib', 'email-ia-secours.js'));
+    const g = M0.gabaritDe({ from: 'Vinted <no-reply@vinted.fr>', subject: 'Colis de Jean Martin', texteVu: 'Marie Dupont a acheté ton article « Nike Air ».\nmarie_dpt34 t’a envoyé un message.\nPour récupérer ton colis, le code est 482913' });
+    const tout = JSON.stringify(g);
+    dit(!/Marie|Dupont|Jean|Martin|marie_dpt34|Nike/.test(tout) && /le code est ⟨NUM⟩/.test(g.gabarit), 'A5 le gabarit gardé n’a ni nom (même hors étiquette), ni pseudo ; l’ancre « le code est » reste', tout);
+    const vieux = { gabarits: { k1: { domaine: 'vinted.fr', sujet: 'x', gabarit: 'ancien', n: 1, dernier: new Date(Date.now() - 100 * 864e5).toISOString(), trouves: {}, rejets: 0 },
+      k2: { domaine: 'vinted.fr', sujet: 'Colis de Jean Martin', gabarit: 'Marie Dupont a acheté', n: 1, dernier: new Date(Date.now() - 864e5).toISOString(), trouves: {}, rejets: 0 } } };
+    const d = M0.deciderConsigne(vieux, g, { champs: {} }).data.gabarits;
+    dit(!d.k1 && d.k2 && !/Marie|Dupont|Jean|Martin/.test(JSON.stringify(d.k2)) && d[g.cle], 'A5 un gabarit non revu depuis 90 jours sort ; un gabarit gardé d’avant est re-tokenisé', JSON.stringify(d).slice(0, 300));
+  });
   await essaie('A4 texte', async () => {
     const M0 = await import('file://' + path.join(R, 'api', '_lib', 'email-ia-secours.js'));
     const t = M0.texteReduit('Votre colis est disponible au point relais.\nDestinataire : Marie Exemple, 12 rue Inventée, 75011 Paris\nTél. 06 12 34 56 78\nLivré à : Relais Tabac Exemple, 5 Rue Exemple 67000 Strasbourg\nLe code est 482913, à retirer avant le 3 janvier.');
