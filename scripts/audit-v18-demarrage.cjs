@@ -87,6 +87,8 @@ const bloc = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom +
     await faire('return (async () => {' + un + '})()', { body: { action: 'unsubscribe', tous: true }, res: rep, echec: vide, modifierSubs: async (f) => { liste = f([e('a'), e('b')]); return { ok: true, subs: [] }; } });
     dit(Array.isArray(liste) && !liste.length, 'D2 « partout » vide la liste du compte', liste);
     const p = corps(REG, 'const seDeconnecterPartout = async () => {'); dit(p.indexOf('tous: true') > 0 && p.indexOf('tous: true') < p.indexOf('deconnecterPartout({'), 'D2 « Se déconnecter partout » le demande AVANT de fermer les sessions');
+    // (29 déc., revue api) Les connexions Claude (jeton signé par VRM, que la fermeture des sessions ne coupe pas) : coupées AVANT.
+    { const i = p.search(/appelClaude\('POST', \{ action: 'tout' \}\)/); dit(i > 0 && i < p.indexOf('deconnecterPartout({'), 'D2c « Se déconnecter partout » coupe aussi ses connexions Claude, AVANT de fermer les sessions'); }
   });
   await bloc('D3', async () => {
     const i = REG.indexOf("for (let i = 0; RETOUR_ABONNEMENT === 'merci'"), deb = REG.lastIndexOf('(async () => {', i); const publies = []; let n = 0;

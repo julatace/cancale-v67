@@ -4335,6 +4335,10 @@ const seDeconnecterPartout = async () => {
   // (28 déc.) Tous ses appareils quittent d'abord les notifications : fermée partout, la session ne pourrait plus le demander.
   await quitterPush({ fetch: (...a) => fetch(...a), jeton: AUTH.session && AUTH.session.access_token, tous: true });
   if (AUTH.user?.id !== owner) return;
+  // (29 déc., revue api) Ses connexions Claude aussi : leur jeton est signé par VRM, pas par Supabase — fermer les
+  // sessions ne les coupe pas. Coupées AVANT (après, sa session ne pourrait plus le demander) ; une panne n'arrête rien.
+  await appelClaude('POST', { action: 'tout' });
+  if (AUTH.user?.id !== owner) return;
   const r = await deconnecterPartout({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton: AUTH.session && AUTH.session.access_token });
   if (AUTH.user?.id !== owner) return;
   if (r === 'injoignable') { toast(tr('appareils.injoignable'), 'err'); return; }
