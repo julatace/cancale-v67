@@ -34391,6 +34391,11 @@ const LECTURES_FILS_MAX_HEURE = 40;
 //    photos et les détails, l'essentiel attendait. L'ESSENTIEL (ventes, achats, porte-monnaie, dressing) et le SUIVI des achats ont LEUR compte,
 //    comme les fils : rien ne les fait attendre, ils ne prennent rien aux autres. Compte de l'onglet, pause 403/429, prudence, captcha : inchangés.
 const LECTURES_ESSENTIEL_MAX_HEURE = 40;
+// v18 (28 déc., Julien : « je te laisse gérer ça », sur « 40 lectures par heure réservées aux dates, en plus des autres, seulement onglet
+//  Vinted ouvert, protections gardées ») : le RATTRAPAGE DES DATES DE VERSEMENT (`capterDatesVersement`) a SON compte (classe 'dates'),
+//  comme l'essentiel : il ne prend plus rien au commun (20/h) et rien ne le fait attendre. Compte de l'onglet, pause 403/429, prudence,
+//  vérification, une requête à la fois : les mêmes gardes (`gardeLectureBrute`). Les autres budgets ne bougent pas.
+const LECTURES_DATES_MAX_HEURE = 40;
 // v18 (27 déc.) : dans le compte des conversations, la relecture de FOND s'arrête avant la fin — les réponses, les offres et ce qu'il ouvre
 //  gardent leur part. La veille du mode ordinateur allumé remplissait seule le compte commun : les codes de retrait, les versements, les
 //  bordereaux et ses clics étaient refusés en continu (« 20 lectures dans l'heure », toutes de la veille). Ses lectures sont maintenant
@@ -34404,9 +34409,9 @@ const LECTURES_FILS_FOND_MAX = 30;
 //  Aucun plafond d'ACTION ne change ici.
 const LECTURES_RESERVES = Object.freeze({ clic: { cle: 'cli', max: Infinity }, colis: { cle: 'col', max: 40 }, import: { cle: 'imp', max: 12 } });
 const LECTURES_ENVOI_MAX_HEURE = 120;   // au moins deux relectures pour chacun des gestes d'une heure
-const LECTURES_PARTS = Object.freeze(['fil', 'ess', 'sui', 'vei', 'env', 'cli', 'col', 'imp']);
-const partLecture = (k) => { const m = /^(fil|ess|sui|vei|env|cli|col|imp)(\d{1,20})$/.exec(String(k)); return m ? { cle: m[1], uid: m[2] } : null; };
-const lecturesAPart = () => ({ envoi: { cle: 'env', max: LECTURES_ENVOI_MAX_HEURE }, fil: { cle: 'fil', max: LECTURES_FILS_MAX_HEURE }, essentiel: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE },
+const LECTURES_PARTS = Object.freeze(['fil', 'ess', 'sui', 'vei', 'env', 'cli', 'col', 'imp', 'dat']);
+const partLecture = (k) => { const m = /^(fil|ess|sui|vei|env|cli|col|imp|dat)(\d{1,20})$/.exec(String(k)); return m ? { cle: m[1], uid: m[2] } : null; };
+const lecturesAPart = () => ({ envoi: { cle: 'env', max: LECTURES_ENVOI_MAX_HEURE }, fil: { cle: 'fil', max: LECTURES_FILS_MAX_HEURE }, essentiel: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE }, dates: { cle: 'dat', max: LECTURES_DATES_MAX_HEURE },
   suiviachat: { cle: 'sui', max: SUIVI_MAX_HEURE }, suivicolis: { cle: 'sui', max: SUIVI_MAX_HEURE } });
 // `plafond` : la part du budget que CETTE lecture a le droit d'atteindre (les
 // photos s'arrêtent avant la réserve de l'argent et des colis, voir plus bas).
@@ -50385,7 +50390,7 @@ function noterEnvoiVrm(entrees, ok, statut) {
 // Une lecture identique à celle déjà rangée : rien n'est réécrit, et le robot le dit (« rien de neuf »).
 function noterRienDeNeuf(p, c, s) { if (RJ_LUS_FOND.includes(s)) sansRejet(noterRobot('rien', { s }, p, cleCompteCapte(c)), 'robot_journal'); }
 // La sorte d'une lecture d'après la classe de sa garde (`gardeLecture`).
-const SORTE_CLASSE = { envoi: 'messages', fil: 'messages', argent: 'versements', essentiel: 'ventes', colis: 'codes', suivicolis: 'colis', suiviachat: 'colis', suivi: 'colis', enligne: 'annonces', import: 'ventes', photos: 'annonces' };
+const SORTE_CLASSE = { envoi: 'messages', fil: 'messages', argent: 'versements', dates: 'versements', essentiel: 'ventes', colis: 'codes', suivicolis: 'colis', suiviachat: 'colis', suivi: 'colis', enligne: 'annonces', import: 'ventes', photos: 'annonces' };
 // Le code du refus de `gardeLecture` ramené à la raison que le robot dit (une autre ⇒ rien : ce n'est pas un saut de lecture).
 const SAUT_CODE = { 'secu-robot': 'captcha', 'verification': 'captcha', 'vinted-pause': 'pause', 'vinted-absent': 'compte', 'autre-compte': 'compte',
   'prudence': 'prudence', 'trop-de-lectures': 'budget', 'lectures-reservees': 'budget', 'stockage': 'stockage' };
@@ -56949,7 +56954,7 @@ async function capterSuivisRetours(uid) {
 //    « pas su » ⇒ pas daté : inchangés.
 const VERSEMENT_MAX_PAR_VISITE = 20;
 const VERSEMENT_PART_VISITE = 5;                  // la part ordinaire d'une visite (et la réserve des photos)
-const VERSEMENT_MAX_HEURE = 20;                   // = le budget de lecture (20/h), jamais en plus
+const VERSEMENT_MAX_HEURE = LECTURES_DATES_MAX_HEURE;   // v18 (28 déc.) : SON compte de lectures (40/h), hors du commun
 const VERSEMENT_RETRY_MS = 24 * 60 * 60 * 1000;
 const VERSEMENT_PAUSE_MS = [2000, 5000];
 const VERSEMENT_LUS = 'vrmVersementLus';          // { [uid]: [ms, …] } — les lectures d'argent de l'heure (§4.9)
@@ -57367,7 +57372,10 @@ async function publierEtatDates(uid, e) {
     const av = memo[String(uid)] || {};
     const lus = Math.max(0, Number(e && e.lus) || 0);
     const data = { type: 'dates_versement', v: 1, uid: String(uid), at: new Date(t).toISOString(), atMs: t,
-      nonDatees: Math.max(0, Math.round(Number(e && e.nonDatees) || 0)), lus, ecrites: Math.max(0, Number(e && e.ecrites) || 0),
+      nonDatees: Math.max(0, Math.round(Number(e && e.nonDatees) || 0)), lus,
+      // v18 (28 déc.) : « N sur M datées » (M = les finalisées de la liste) et SON compte de l'heure (`null` = pas su).
+      finalisees: Math.max(0, Math.round(Number(e && e.finalisees) || 0)), datees: Math.max(0, Math.round(Number(e && e.finalisees) || 0) - Math.round(Number(e && e.nonDatees) || 0)),
+      heure: { lues: e && Number.isFinite(Number(e.luesHeure)) && e.luesHeure !== null ? Number(e.luesHeure) : null, max: LECTURES_DATES_MAX_HEURE }, ecrites: Math.max(0, Number(e && e.ecrites) || 0),
       // La dernière lecture RÉELLE d'un détail (une requête partie) — c'est elle qui fait « lecture en cours ».
       dernierLuMs: lus > 0 ? t : (Number(av.dernierLuMs) || 0),
       arret: /^[a-z0-9-]{0,24}$/.test(String((e && e.arret) || '')) ? String((e && e.arret) || '') : 'autre',
@@ -57420,15 +57428,17 @@ async function capterDatesVersementUn(uid, opts) {
     // dans les 24 dernières heures).
     const aLire = (o) => {
       const tx = String(o.transaction_id);
-      if (!/^\d+$/.test(tx) || (datees.has(tx) && !o._prio)) return false;
+      if (!/^\d+$/.test(tx) || datees.has(tx)) return false;   // v18 (28 déc.) : une date lue gagne — une vente datée n'est jamais relue
       return !(memo[tx] && Date.now() - Number(memo[tx]) < VERSEMENT_RETRY_MS);
     };
-    const part = opts.fond ? 0 : VERSEMENT_PART_VISITE;
     let n = 0, ecrites = 0, arret = '';
+    // v18 (28 déc.) : seulement avec un onglet vinted.fr ouvert (le compte de son cookie, `gardeLecture`) — sans onglet, rien n'est lu.
+    let onglets = null; try { onglets = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { onglets = null; }
+    if (!Array.isArray(onglets) || !onglets.length) arret = 'sans-onglet';
     const parTxListe = new Map(ventes.filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
     const enPrio = new Set(prio.map((p) => p.tx));
     const aParcourir = [...prio.map((p) => ({ ...(parTxListe.get(p.tx) || {}), transaction_id: p.tx, _prio: p.raison })), ...finalisees.filter((o) => !enPrio.has(String(o.transaction_id)))];
-    for (const o of aParcourir) {
+    for (const o of arret ? [] : aParcourir) {
       if (n >= VERSEMENT_MAX_PAR_VISITE) { arret = 'passage-fini'; break; }
       if (!aLire(o)) continue;
       const tx = String(o.transaction_id);
@@ -57436,15 +57446,12 @@ async function capterDatesVersementUn(uid, opts) {
       const lus = await versementsLusHeure(uid);
       if (lus === null) { noterDiag('versement_compteur_muet'); arret = 'stockage'; break; }
       if (lus.length >= VERSEMENT_MAX_HEURE) { noterDiag('versement_plafond_heure'); arret = 'plafond-heure'; break; }
-      // Au-delà de la part ordinaire : jamais la place des codes, preuves, relevés.
-      const rattrapage = n >= part;
-      const plafond = rattrapage ? LECTURES_MAX_HEURE - (await reserveAutresQueVersement(uid)) : LECTURES_MAX_HEURE;
       if (n > 0) await pauseLectureArgent();
-      // 5.162 : lire le détail de SA vente est une LECTURE — budget de lecture,
-      // priorité argent (c'est le CA qu'il déclare).
-      const refus = await gardeLecture(uid, acc, 'argent', plafond);
+      // 5.162 : lire le détail de SA vente est une LECTURE. v18 (28 déc.) : sur SON compte ('dates', 40/h), hors du commun —
+      //  il ne prend plus la place des codes, preuves, relevés ni des photos, et ils ne la lui prennent plus.
+      const refus = await gardeLecture(uid, acc, 'dates');
       if (refus) {
-        if (rattrapage && refus.code === 'trop-de-lectures') noterDiag('versement_laisse_la_place');
+        if (refus.code === 'trop-de-lectures') noterDiag('versement_budget_dates');
         else if (refus.code !== 'vinted-pause') logActivity(`⚠️ Dates de versement non lues : ${refus.error}`);
         arret = String(refus.code || 'refus').slice(0, 24);
         break;
@@ -57461,9 +57468,8 @@ async function capterDatesVersementUn(uid, opts) {
         if (!/^[\w-]{1,64}$/.test(cid)) return 'rien';
         const lus2 = await versementsLusHeure(uid);
         if (lus2 === null || lus2.length >= VERSEMENT_MAX_HEURE) return 'stop';
-        const plafond2 = LECTURES_MAX_HEURE - (await reserveAutresQueVersement(uid));
         await pauseLectureArgent();
-        const refus2 = await gardeLecture(uid, acc, 'argent', plafond2);
+        const refus2 = await gardeLecture(uid, acc, 'dates');
         if (refus2) return 'stop';
         await noterVersementLu(uid);
         const rc = await lireParPage(acc, `/api/v2/conversations/${encodeURIComponent(cid)}`);
@@ -57500,7 +57506,8 @@ async function capterDatesVersementUn(uid, opts) {
     const resteMaintenant = finalisees.filter(aLire).length;
     await noterLecturesDues(uid, 'versement', resteMaintenant, { nonDatees });
     // 5.624 : l’état du rattrapage, publié pour l'app (« N ventes à dater · lecture en cours »).
-    await publierEtatDates(uid, { nonDatees, lus: n, ecrites, parHeure: await rythmeVersements(uid, ecrites), mois: moisVersements(finalisees, datees), arret: arret || (resteMaintenant ? '' : 'fini') });
+    const luesHeure = await versementsLusHeure(uid);
+    await publierEtatDates(uid, { nonDatees, finalisees: finalisees.length, luesHeure: Array.isArray(luesHeure) ? luesHeure.length : null, lus: n, ecrites, parHeure: await rythmeVersements(uid, ecrites), mois: moisVersements(finalisees, datees), arret: arret || (resteMaintenant ? '' : 'fini') });
     if (ecrites) {
       logActivity(`💶 ${ecrites} date${ecrites > 1 ? 's' : ''} de versement récupérée${ecrites > 1 ? 's' : ''}`);
       notifierApp({ type: 'maj', quoi: 'versements', uid: String(uid) });
