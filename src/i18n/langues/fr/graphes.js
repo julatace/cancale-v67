@@ -348,7 +348,7 @@ export default {
   "gx.marque.aucunPrix": "aucun prix d’achat connu",
   "gx.comptes.surPrix": "sur {k} prix d’achat connus, sur {n}",
   "gx.avenir.part": "{p} du total",
-  "gx.avenir.n": { one: "{n} versement attendu", other: "{n} versements attendus" },
+  "gx.avenir.n": { one: "{n} vente, argent attendu", other: "{n} ventes, argent attendu" },
   // (29 déc., v18-stats) le choix de dates
   "gx.dates.titre": "Choisir les dates",
   "gx.dates.bouton": "Dates",
