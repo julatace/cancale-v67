@@ -163,11 +163,13 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
   // ── D. LE PDF : chaque cas, la première page garde la taille du bordereau ; rendu en PNG (`--captures`).
   try {
     const dossier = arg('--captures');
-    const cas = [['ventes-pro', sortie.pro && sortie.pro.x, A4], ['ventes-starter', sortie.starter && sortie.starter.x, A4], ['retour-pro', sortie.retour && sortie.retour.x, A4], ['retour-pro-10x15', sortie.retourPetit && sortie.retourPetit.x, PETIT]];
-    for (const [nom, x, src] of cas) {
+    // Un bordereau A4 garde sa page ; une étiquette 10×15 sur l'imprimante classique (le réglage de l'app par défaut) est posée sur une A4, comme dans l'app.
+    const cas = [['ventes-pro', sortie.pro && sortie.pro.x, A4, 'sa taille'], ['ventes-starter', sortie.starter && sortie.starter.x, A4, 'sa taille'], ['retour-pro', sortie.retour && sortie.retour.x, A4, 'sa taille'], ['retour-pro-10x15', sortie.retourPetit && sortie.retourPetit.x, PETIT, 'A4']];
+    for (const [nom, x, src, attendu] of cas) {
       if (!x || !x.octets) { dit(false, `D — ${nom} : pas de PDF`); continue; }
       const d = await L.PDFDocument.load(Uint8Array.from(x.octets)), s = await L.PDFDocument.load(Buffer.from(src, 'base64')), pg = d.getPages()[0], ps = s.getPages()[0];
-      dit(Math.round(pg.getWidth()) === Math.round(ps.getWidth()) && Math.round(pg.getHeight()) === Math.round(ps.getHeight()), `D — ${nom} : la page garde sa taille`, [pg.getWidth(), pg.getHeight()]);
+      const [w, h] = attendu === 'A4' ? [595, 842] : [ps.getWidth(), ps.getHeight()];
+      dit(Math.round(pg.getWidth()) === Math.round(w) && Math.round(pg.getHeight()) === Math.round(h), `D — ${nom} : la page ${attendu === 'A4' ? 'est une A4 (étiquette posée dessus, comme l’app)' : 'garde sa taille'}`, [pg.getWidth(), pg.getHeight()]);
       if (dossier) { fs.mkdirSync(dossier, { recursive: true }); const f = path.join(dossier, nom + '.pdf'); fs.writeFileSync(f, Buffer.from(x.octets)); const z = spawnSync('pdftoppm', ['-png', '-r', '80', f, path.join(dossier, nom)], { encoding: 'utf8' }); if (z.status) console.log('⚠️ rendu PNG impossible : ' + (z.stderr || '').slice(0, 200)); }
     }
   } catch (e) { dit(false, 'D — exception', e && e.stack); }
