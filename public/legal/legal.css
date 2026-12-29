@@ -1,43 +1,34 @@
-/* (15 nov., « Verre dépoli », Julien : « J'aime la 9 ») La forme seulement : un bleu profond dégradé
-   (opaque, fixe) ; la marque, les liens des documents et le pied en BLANC sur le bleu ; le document
-   sur une plaque de VERRE où le texte est à l'encre (la nuit : verre sombre, texte clair).
-   Contraste AA mesuré (banc verre-extension-site). Sans flou ou transparence réduite : verre opaque. */
-:root{--bleu:#0B5139;--fond-bleu:radial-gradient(120% 60% at 12% 0%,rgb(63 212 154 / .16) 0%,rgb(63 212 154 / 0) 55%),radial-gradient(70% 45% at 100% 38%,rgb(52 190 137 / .16) 0%,rgb(52 190 137 / 0) 70%),linear-gradient(170deg,#0B5139 0%,#0B5139 45%,#303036 100%);
-  --verre:rgb(249 250 251 / .9);--verre-o:#D7DEE6;--verre-bord:rgb(255 255 255 / .75);--verre-ombre:inset 0 1px 0 rgb(255 255 255 / .9),0 18px 40px -18px rgb(27 27 31 / .55);
-  --sur:#FFFFFF;--sur-2:#F3F4F6;
-  --card:rgb(255 255 255 / .6);--text:#1C1C20;--muted:#3F5468;--border:rgb(54 54 60 / .14);--accent:#0B5139;--todo:#EDEDED;--todoText:#3D4B5B}
-@media (prefers-color-scheme: dark){:root{--bleu:#27272D;--fond-bleu:radial-gradient(120% 60% at 12% 0%,rgb(52 190 137 / .14) 0%,rgb(52 190 137 / 0) 60%),linear-gradient(170deg,#3A3A41 0%,#27272D 50%,#171719 100%);
-  --verre:rgb(19 19 22 / .72);--verre-o:#212126;--verre-bord:rgb(255 255 255 / .12);--verre-ombre:inset 0 .5px 0 rgb(255 255 255 / .10),0 18px 40px -18px rgb(0 0 0 / .85);
-  --sur-2:#E0E4E9;
-  --card:rgb(255 255 255 / .05);--text:#F1F2F4;--muted:#A9BBCF;--border:rgb(255 255 255 / .12);--accent:#3FD49A;--todo:#3A2E0B;--todoText:#F1F4F2}}
+/* (29 déc., revue compte) Les pages légales au dessin de l'app (« VRM natif », remplace le « Verre dépoli » du 15 nov.) :
+   page neutre (#F2F2F4 / la nuit #0B0B0D, le noir du v4), le document sur une carte carrée (rayon 12), liens à l'encre
+   soulignés, aucun aplat de couleur, aucun vert, aucun ambre (un champ « à compléter » est gris).
+   Contraste AA : encre #0B0B0D et gris #55555C sur blanc ; la nuit #F4F4F5 et #A1A1A9 sur #17171A. */
+:root{--page:#F2F2F4;--carte:#FFFFFF;--text:#0B0B0D;--muted:#55555C;--border:#E2E2E6;--lien:#0B0B0D;--card:#F7F7F9;--todo:#E4E4E8;--todoText:#3A3A40}
+@media (prefers-color-scheme: dark){:root{--page:#0B0B0D;--carte:#17171A;--text:#F4F4F5;--muted:#A1A1A9;--border:#2A2A2F;--lien:#F4F4F5;--card:#1E1E22;--todo:#2E2E33;--todoText:#E4E4E8}}
 *{box-sizing:border-box}
-html{background:var(--bleu)}
-body{margin:0;background:var(--bleu);color:var(--sur);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;isolation:isolate}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bleu);background-image:var(--fond-bleu)}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .page{max-width:780px;margin:0 auto;padding:28px 16px 64px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 header img{width:40px;height:40px;border-radius:9px}
-header a{color:var(--sur);text-decoration:none;font-weight:700}
-nav{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px;margin:0 0 18px;padding-bottom:6px;border-bottom:1px solid rgb(255 255 255 / .16)}
+header a{color:var(--text);text-decoration:none;font-weight:700}
+nav{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px;margin:0 0 18px;padding-bottom:6px;border-bottom:1px solid var(--border)}
 nav a{display:inline-flex;align-items:center;min-height:44px}
-nav a{color:var(--sur-2);text-decoration:none}
-nav a[aria-current="page"]{color:var(--sur);font-weight:600;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
-main{color:var(--text);background:var(--verre);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--verre-bord);border-radius:24px;box-shadow:var(--verre-ombre);padding:28px 24px 30px}
-@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){main{background:var(--verre-o)}}
-@media (prefers-reduced-transparency:reduce){main{background:var(--verre-o);-webkit-backdrop-filter:none;backdrop-filter:none}}
+nav a{color:var(--muted);text-decoration:none}
+nav a[aria-current="page"]{color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+main{color:var(--text);background:var(--carte);border:1px solid var(--border);border-radius:12px;padding:28px 24px 30px}
 h1{font-size:32px;line-height:1.12;margin:0 0 6px;letter-spacing:-.03em}
 .maj{color:var(--muted);font-size:13px;margin:0 0 26px}
 h2{font-size:18px;margin:32px 0 8px}
 h3{font-size:15px;margin:20px 0 6px}
 p,li{color:var(--text)}
 ul{padding-left:20px}
-a{color:var(--accent)}
+a{color:var(--lien);text-decoration:underline;text-underline-offset:3px}
 table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:block;overflow-x:auto}
 th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:top}
 th{font-weight:600;color:var(--muted);font-size:12.5px}
-.encadre{background:var(--card);border:0;border-radius:18px;padding:16px 18px;margin:14px 0;box-shadow:inset 0 0 0 .5px var(--border)}
+.encadre{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin:14px 0}
 .todo{background:var(--todo);color:var(--todoText);border-radius:5px;padding:0 5px;font-weight:600}
-footer{margin-top:28px;font-size:12.5px;color:var(--sur-2)}
-footer a{color:var(--sur)}
-@media (max-width:480px){main{padding:22px 18px 24px;border-radius:20px}}
-@media print{body{background:#fff;color:#000}body:before{display:none}main{background:#fff;box-shadow:none;border:0;padding:0}}
+footer{margin-top:28px;font-size:12.5px;color:var(--muted)}
+footer a{color:var(--text)}
+@media (max-width:480px){main{padding:22px 18px 24px}}
+@media print{body,html{background:#fff;color:#000}main{background:#fff;border:0;padding:0}}

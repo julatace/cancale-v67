@@ -1,7 +1,7 @@
 /* (24 déc., vitrine-langues) Les pages publiques statiques : la plaque de /legal/legal.css, plus ce qui leur est propre. */
 nav a{min-width:44px;justify-content:center}
 .vt-chapo{font-size:18px;color:var(--muted);margin:0 0 18px}
-.vt-bouton{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--text);color:var(--verre-o);font-weight:600;text-decoration:none}
+.vt-bouton{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--text);color:var(--carte);font-weight:600;text-decoration:none}
 .vt-compteur{font-weight:600;margin:14px 0 2px}
 .vt-compteur-pq{color:var(--muted);font-size:13px;margin:0 0 14px}
 .vt-offres{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
