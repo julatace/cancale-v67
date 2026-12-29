@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Venduto altrove: ritirato anche da eBay", "Vinted ed eBay, con lo stato reale di eBay."],
     de: ["Woanders verkauft: auch von eBay entfernt", "Vinted und eBay, mit dem echten eBay-Status."],
   },
+  'favoris-ecrits-vrm': {
+    en: ["Favourites: thirty messages written by VRM", "Short, proofread, no AI. Editable one by one."],
+    es: ["Favoritos: treinta mensajes escritos por VRM", "Cortos, revisados, sin IA. Editables uno a uno."],
+    it: ["Preferiti: trenta messaggi scritti da VRM", "Brevi, riletti, senza IA. Modificabili uno per uno."],
+    de: ["Favoriten: dreißig Nachrichten von VRM", "Kurz, geprüft, ohne KI. Einzeln änderbar."],
+  },
   'favoris-exclus-pseudo': {
     en: ["Favourites: exclude someone by username", "They no longer get messages or offers."],
     es: ["Favoritos: excluir a alguien por su usuario", "Ya no recibe mensajes ni ofertas."],

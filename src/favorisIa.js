@@ -71,7 +71,7 @@ function ligneStyleFavori(x) {
   l.push(s.emoji ? 'un emoji au plus' : 'aucun emoji');
   // (27 déc., Julien : « je veux à chaque fois qu'on précipite un peu l'achat, qu'on dise qu'on est pressé ou qu'on va bientôt expédier ») Tant qu'il
   // n'a pas dit « Non ». Sans rien inventer : ni autre acheteur, ni « dernière chance », ni date.
-  if (s.elan !== false) l.push('donne envie de se décider vite, d’une façon différente à chaque message : tu aimerais le vendre bientôt, ou tu l’expédies rapidement après l’achat ; jamais d’autre acheteur, jamais « dernière chance », aucune date');
+  if (s.elan !== false) l.push('dis simplement, une fois, que tu peux l’expédier rapidement ; aucune pression : jamais « bientôt », jamais « vendre », jamais d’autre acheteur, jamais « dernière chance », aucune date');
   if (s.plus) l.push('dis aussi, avec tes mots : ' + s.plus);
   return 'Style demandé : ' + l.join(' ; ');
 }
@@ -169,12 +169,17 @@ function unDuLotFavori(t0, offre, style) {
 }
 // (29 déc., photo de Julien : « Vous aimeriez le vendre bientôt… », « "Robe noire\ ») UNE PHRASE QUI A DU SENS : guillemets
 //   appariés, aucune barre oblique inverse, et jamais « vendre » dit à l'ACHETEUR (c'est lui qui achète) — en 5 langues.
+const PRESSION_FAVORI = /\bbient[ôo]t\b|d[ée]p[êe]ch|\bne\s+tard(?:ez|e)\s+pas|derni[èe]re\s+chance|avant\s+qu['’]\s*(?:il|elle)\s+(?:ne\s+)?(?:parte|s['’]en)|\bpress[ée]e?s?\b|\b[ée]couler\b|\bliquider\b|\bhurry\b|last\s+chance|before\s+it['’]?s\s+gone|\bsoon\b|don['’]?t\s+wait|date\s+prisa|[úu]ltima\s+oportunidad|\bpronto\b|antes\s+de\s+que\s+(?:se|lo|la)|sbrigat|ultima\s+occasione|\bpresto\b|prima\s+che\s+(?:sia|vada|lo|la)|beeil|letzte\s+chance|\bbald\b|bevor\s+(?:es|er|sie)\s+weg/i;
 function sensFavori(x) {
   const t = String(x || '');
   if (/\\/.test(t)) return false;
   if (((t.match(/"/g) || []).length % 2) || ((t.match(/«/g) || []).length !== (t.match(/»/g) || []).length) || ((t.match(/“/g) || []).length !== (t.match(/”/g) || []).length)) return false;
   if (/\bvendre\b|\bvendu|\bsell(?:ing)?\b|\bvender(?:lo|la)?\b|\bvenderlo\b|\bvenderla\b|\bverkaufen\b/i.test(t)) return false;
   if (/^[^A-Za-zÀ-ÿ{¡¿"«“]/.test(t)) return false;
+  // (29 déc., Julien : « je souhaite vendre cette blouse bientôt » se lit « achète maintenant ») AUCUNE PRESSION, en 5 langues : ni « bientôt »,
+  //   ni « dépêche-toi », ni « dernière chance », ni « avant qu'il parte » ; et un ton posé : un « ! » au plus, trois phrases au plus.
+  if (PRESSION_FAVORI.test(t)) return false;
+  if ((t.match(/!/g) || []).length > 1 || (t.replace(/\{[a-z_]+\}/g, 'x').match(/[.!?…]+(?=\s|$)/g) || []).length > 3) return false;
   return true;
 }
 // Les textes VÉRIFIÉS du lot (chacun une fois) ; `offre` : tous l'annoncent, ou aucun ; `deja` : ceux qu'il a déjà (jamais un doublon).
@@ -212,7 +217,8 @@ function lotFavorisPropre(x) {
   const o = x && typeof x === 'object' && !Array.isArray(x) ? x : {}, textes = validerLotFavoris({ messages: Array.isArray(o.textes) ? o.textes : [] }, o.offre === true, Object.assign({}, styleFavoriPropre(o.style) || {}));
   if (!textes.length) return null;
   const mains = (Array.isArray(o.mains) ? o.mains : []).filter((t) => textes.includes(t));
-  return Object.assign({ at: Number(o.at) || 0, offre: o.offre === true, style: styleFavoriPropre(o.style), textes }, mains.length ? { mains } : {}, o.ia === 'chrome' || o.ia === 'vrm' ? { ia: o.ia } : {});
+  const exemples = (Array.isArray(o.exemples) ? o.exemples : []).filter((t) => typeof t === 'string' && t.length >= 8 && t.length <= 280 && !/[<>\\]/.test(t)).slice(0, 5);   // SES exemples (29 déc.)
+  return Object.assign({ at: Number(o.at) || 0, offre: o.offre === true, style: styleFavoriPropre(o.style), textes }, mains.length ? { mains } : {}, exemples.length ? { exemples } : {}, o.ia === 'chrome' || o.ia === 'vrm' || o.ia === 'ecrit' ? { ia: o.ia } : {});
 }
 // Le prochain, À TOUR DE RÔLE : tiré au hasard parmi ceux qui n'ont pas encore servi ; tous servis ⇒ le plus ancien. `convient(t)` (facultatif) :
 //   un message qui ne peut pas partir pour ce favori (une variable pas sue) laisse sa place, le lot sert quand même.
@@ -265,6 +271,204 @@ async function messageFavoriFinal(x) {
     return { texte: modele, source: 'modele', raison };
   } catch (_) { return { texte: modele, source: 'modele', raison: 'erreur' }; }
 }
+// ── (29 déc., Julien, son choix : « Messages écrits par VRM ») LES MESSAGES ÉCRITS PAR VRM : trente textes relus à la main, courts et
+//    simples (« Bonjour, merci d'avoir ajouté mon article en favori, je peux l'expédier rapidement, bonne journée »), {pseudo} et {article}
+//    posés par l'extension. C'est le lot PAR DÉFAUT (aucune IA appelée, rien d'inventé) ; il peut les modifier ou les retirer un par un ;
+//    l'IA (Chrome ou VRM) reste un choix, derrière. Quatre séries : vous / tu, sans offre / avec offre (un lot est tout avec offre ou tout
+//    sans). Chacun passe `unDuLotFavori` et `sensFavori` (scripts/audit-favoris-ecrits.cjs).
+const FAVORI_ECRITS = Object.freeze({
+  vous: Object.freeze([
+    'Bonjour {pseudo}, merci d’avoir ajouté mon article en favori. Je peux l’expédier rapidement. Bonne journée.',
+    'Bonjour {pseudo}, merci pour votre favori sur « {article} ». Je reste disponible si vous avez une question.',
+    'Bonjour {pseudo}, merci pour le favori. L’article est toujours disponible.',
+    'Bonjour {pseudo}, « {article} » est toujours disponible. Je réponds volontiers à vos questions.',
+    'Merci pour votre favori, {pseudo}. Si vous voulez des photos en plus, demandez-moi.',
+    'Bonjour {pseudo}, merci de votre intérêt pour « {article} ». Je l’envoie rapidement après l’achat.',
+    'Bonjour {pseudo}, merci pour le favori. Je soigne l’emballage de chaque envoi.',
+    'Bonjour {pseudo}, une question sur « {article} » ? Je vous réponds avec plaisir.',
+    'Merci {pseudo} pour le favori. J’expédie rapidement après l’achat. Bonne journée.',
+    'Bonjour {pseudo}, merci d’avoir mis « {article} » en favori. Il est toujours disponible.',
+    'Bonjour {pseudo}, merci d’avoir remarqué cet article. Je suis disponible pour toute question.',
+    'Bonjour {pseudo}, merci pour votre favori. Dites-moi si je peux vous aider.',
+    'Bonjour {pseudo}, merci pour le favori sur « {article} ». Bonne journée.',
+    'Merci pour le favori, {pseudo}. L’article est disponible et je l’envoie avec soin.',
+    'Bonjour {pseudo}, merci pour votre favori. Si « {article} » vous intéresse, je l’expédie rapidement.',
+    'Bonjour {pseudo}, merci pour votre intérêt. Une mesure ou une photo en plus vous aiderait ?',
+    'Bonjour {pseudo}, j’ai vu votre favori sur « {article} ». Je reste disponible.',
+    'Bonjour {pseudo}, merci pour le favori. L’article est disponible, je peux l’envoyer rapidement.',
+    'Merci {pseudo} d’avoir ajouté « {article} » à vos favoris. Je suis là si vous avez une question.',
+    'Bonjour {pseudo}, l’article est toujours disponible. Je vous souhaite une bonne journée.',
+    'Bonjour {pseudo}, merci pour votre favori sur « {article} ». Je l’emballe avec soin.',
+    'Bonjour {pseudo}, merci pour le favori. Au moindre doute sur un détail, demandez-moi.',
+    'Bonjour {pseudo}, merci de suivre « {article} ». Je réponds ici à toutes vos questions.',
+    'Merci pour votre favori, {pseudo}. N’hésitez pas à m’écrire si besoin.',
+    'Bonjour {pseudo}, merci pour le favori. Je suis disponible pour vous renseigner sur « {article} ».',
+    'Bonjour {pseudo}, merci d’avoir ajouté cet article à vos favoris. Il peut partir rapidement.',
+    'Bonjour {pseudo}, merci pour votre favori. « {article} » est prêt à être envoyé.',
+    'Bonjour {pseudo}, merci pour votre favori. Je vous souhaite une bonne journée.',
+    'Bonjour {pseudo}, merci pour le favori. Écrivez-moi si vous avez besoin de quoi que ce soit.',
+    'Merci {pseudo} pour votre favori. L’article est disponible, je reste à votre disposition.',
+  ]),
+  tu: Object.freeze([
+    'Salut {pseudo}, merci d’avoir ajouté mon article en favori. Je peux l’expédier rapidement. Bonne journée.',
+    'Salut {pseudo}, merci pour ton favori sur « {article} ». Je reste dispo si tu as une question.',
+    'Salut {pseudo}, merci pour le favori. L’article est toujours disponible.',
+    'Salut {pseudo}, « {article} » est toujours disponible. Je réponds volontiers à tes questions.',
+    'Merci pour ton favori, {pseudo}. Si tu veux des photos en plus, demande-moi.',
+    'Salut {pseudo}, merci de ton intérêt pour « {article} ». Je l’envoie rapidement après l’achat.',
+    'Salut {pseudo}, merci pour le favori. Je soigne l’emballage de chaque envoi.',
+    'Salut {pseudo}, une question sur « {article} » ? Je te réponds avec plaisir.',
+    'Merci {pseudo} pour le favori. J’expédie rapidement après l’achat. Bonne journée.',
+    'Salut {pseudo}, merci d’avoir mis « {article} » en favori. Il est toujours disponible.',
+    'Salut {pseudo}, merci d’avoir remarqué cet article. Je suis dispo pour toute question.',
+    'Salut {pseudo}, merci pour ton favori. Dis-moi si je peux t’aider.',
+    'Salut {pseudo}, merci pour le favori sur « {article} ». Bonne journée.',
+    'Merci pour le favori, {pseudo}. L’article est disponible et je l’envoie avec soin.',
+    'Salut {pseudo}, merci pour ton favori. Si « {article} » t’intéresse, je l’expédie rapidement.',
+    'Salut {pseudo}, merci pour ton intérêt. Une mesure ou une photo en plus t’aiderait ?',
+    'Salut {pseudo}, j’ai vu ton favori sur « {article} ». Je reste dispo.',
+    'Salut {pseudo}, merci pour le favori. L’article est disponible, je peux l’envoyer rapidement.',
+    'Merci {pseudo} d’avoir ajouté « {article} » à tes favoris. Je suis là si tu as une question.',
+    'Salut {pseudo}, l’article est toujours disponible. Je te souhaite une bonne journée.',
+    'Salut {pseudo}, merci pour ton favori sur « {article} ». Je l’emballe avec soin.',
+    'Salut {pseudo}, merci pour le favori. Au moindre doute sur un détail, demande-moi.',
+    'Salut {pseudo}, merci de suivre « {article} ». Je réponds ici à toutes tes questions.',
+    'Merci pour ton favori, {pseudo}. N’hésite pas à m’écrire si besoin.',
+    'Salut {pseudo}, merci pour le favori. Je suis dispo pour te renseigner sur « {article} ».',
+    'Salut {pseudo}, merci d’avoir ajouté cet article à tes favoris. Il peut partir rapidement.',
+    'Salut {pseudo}, merci pour ton favori. « {article} » est prêt à être envoyé.',
+    'Salut {pseudo}, merci pour ton favori. Je te souhaite une bonne journée.',
+    'Salut {pseudo}, merci pour le favori. Écris-moi si tu as besoin de quoi que ce soit.',
+    'Merci {pseudo} pour ton favori. L’article est disponible, je reste à ta disposition.',
+  ]),
+  vousOffre: Object.freeze([
+    'Bonjour {pseudo}, merci pour votre favori. Je vous propose « {article} » à {prix_offre}.',
+    'Bonjour {pseudo}, merci pour le favori. Je vous ai fait une offre à {prix_offre}.',
+    'Bonjour {pseudo}, merci d’avoir ajouté mon article en favori. Je vous le laisse à {prix_offre}. Bonne journée.',
+    'Bonjour {pseudo}, je vous envoie une offre à {prix_offre} pour « {article} ». Je reste disponible.',
+    'Merci pour votre favori, {pseudo}. Je peux vous laisser l’article à {prix_offre}.',
+    'Bonjour {pseudo}, « {article} » est à {prix_offre} pour vous. Je l’expédie rapidement.',
+    'Bonjour {pseudo}, merci pour votre favori. Je vous propose l’article à {prix_offre}, envoi soigné.',
+    'Bonjour {pseudo}, si « {article} » vous intéresse, je vous le laisse à {prix_offre}.',
+    'Merci {pseudo} pour le favori. Une offre à {prix_offre} vous attend sur l’article.',
+    'Bonjour {pseudo}, merci pour le favori. « {article} » à {prix_offre} pour vous.',
+    'Bonjour {pseudo}, merci de votre intérêt pour l’article. Je vous le propose à {prix_offre}.',
+    'Bonjour {pseudo}, « {article} » peut être à vous pour {prix_offre}. L’offre est dans la conversation.',
+    'Bonjour {pseudo}, merci pour votre favori. Je vous fais une offre à {prix_offre}.',
+    'Merci pour votre favori, {pseudo}. Offre à {prix_offre}, et j’envoie rapidement après l’achat.',
+    'Bonjour {pseudo}, merci pour le favori sur « {article} ». Je vous le propose à {prix_offre}.',
+    'Bonjour {pseudo}, je vous laisse l’article à {prix_offre}. Dites-moi si vous voulez une photo en plus.',
+    'Bonjour {pseudo}, pour votre favori, « {article} » passe à {prix_offre}.',
+    'Bonjour {pseudo}, merci pour le favori. L’article est à {prix_offre} pour vous, prêt à partir.',
+    'Merci {pseudo} d’avoir mis « {article} » en favori. Je vous fais une offre à {prix_offre}.',
+    'Bonjour {pseudo}, je vous propose {prix_offre} pour l’article. Bonne journée.',
+    'Bonjour {pseudo}, « {article} » est à {prix_offre} pour vous. Je l’emballe avec soin.',
+    'Bonjour {pseudo}, merci pour le favori. Une offre à {prix_offre} est partie pour vous.',
+    'Bonjour {pseudo}, merci pour votre favori. Je vous laisse « {article} » à {prix_offre}.',
+    'Merci pour votre favori, {pseudo}. L’article est à {prix_offre} pour vous, je l’envoie rapidement.',
+    'Bonjour {pseudo}, je peux vous proposer « {article} » à {prix_offre}. Je reste disponible.',
+    'Bonjour {pseudo}, merci d’avoir remarqué cet article. Je vous le propose à {prix_offre}.',
+    'Bonjour {pseudo}, merci pour le favori. Je vous fais une offre à {prix_offre} sur « {article} ».',
+    'Bonjour {pseudo}, l’offre à {prix_offre} est pour vous. Je reste disponible pour toute question.',
+    'Bonjour {pseudo}, « {article} » à {prix_offre}, si cela vous convient. Je l’expédie rapidement.',
+    'Merci {pseudo} pour votre favori. Je vous propose l’article à {prix_offre}. Bonne journée.',
+  ]),
+  tuOffre: Object.freeze([
+    'Salut {pseudo}, merci pour ton favori. Je te propose « {article} » à {prix_offre}.',
+    'Salut {pseudo}, merci pour le favori. Je t’ai fait une offre à {prix_offre}.',
+    'Salut {pseudo}, merci d’avoir ajouté mon article en favori. Je te le laisse à {prix_offre}. Bonne journée.',
+    'Salut {pseudo}, je t’envoie une offre à {prix_offre} pour « {article} ». Je reste dispo.',
+    'Merci pour ton favori, {pseudo}. Je peux te laisser l’article à {prix_offre}.',
+    'Salut {pseudo}, « {article} » est à {prix_offre} pour toi. Je l’expédie rapidement.',
+    'Salut {pseudo}, merci pour ton favori. Je te propose l’article à {prix_offre}, envoi soigné.',
+    'Salut {pseudo}, si « {article} » t’intéresse, je te le laisse à {prix_offre}.',
+    'Merci {pseudo} pour le favori. Une offre à {prix_offre} t’attend sur l’article.',
+    'Salut {pseudo}, merci pour le favori. « {article} » à {prix_offre} pour toi.',
+    'Salut {pseudo}, merci de ton intérêt pour l’article. Je te le propose à {prix_offre}.',
+    'Salut {pseudo}, « {article} » peut être à toi pour {prix_offre}. L’offre est dans la conversation.',
+    'Salut {pseudo}, merci pour ton favori. Je te fais une offre à {prix_offre}.',
+    'Merci pour ton favori, {pseudo}. Offre à {prix_offre}, et j’envoie rapidement après l’achat.',
+    'Salut {pseudo}, merci pour le favori sur « {article} ». Je te le propose à {prix_offre}.',
+    'Salut {pseudo}, je te laisse l’article à {prix_offre}. Dis-moi si tu veux une photo en plus.',
+    'Salut {pseudo}, pour ton favori, « {article} » passe à {prix_offre}.',
+    'Salut {pseudo}, merci pour le favori. L’article est à {prix_offre} pour toi, prêt à partir.',
+    'Merci {pseudo} d’avoir mis « {article} » en favori. Je te fais une offre à {prix_offre}.',
+    'Salut {pseudo}, je te propose {prix_offre} pour l’article. Bonne journée.',
+    'Salut {pseudo}, « {article} » est à {prix_offre} pour toi. Je l’emballe avec soin.',
+    'Salut {pseudo}, merci pour le favori. Une offre à {prix_offre} est partie pour toi.',
+    'Salut {pseudo}, merci pour ton favori. Je te laisse « {article} » à {prix_offre}.',
+    'Merci pour ton favori, {pseudo}. L’article est à {prix_offre} pour toi, je l’envoie rapidement.',
+    'Salut {pseudo}, je peux te proposer « {article} » à {prix_offre}. Je reste dispo.',
+    'Salut {pseudo}, merci d’avoir remarqué cet article. Je te le propose à {prix_offre}.',
+    'Salut {pseudo}, merci pour le favori. Je te fais une offre à {prix_offre} sur « {article} ».',
+    'Salut {pseudo}, l’offre à {prix_offre} est pour toi. Je reste dispo pour toute question.',
+    'Salut {pseudo}, « {article} » à {prix_offre}, si ça te va. Je l’expédie rapidement.',
+    'Merci {pseudo} pour ton favori. Je te propose l’article à {prix_offre}. Bonne journée.',
+  ]),
+});
+// LE LOT ÉCRIT PAR VRM pour CE style (seul le tu / vous compte : rien de choisi ou « libre » ⇒ vous) et CETTE offre, vérifié comme un autre.
+// (29 déc., Julien : « je veux écrire mes exemples, et qu'on en prépare une trentaine dans le même style ») SANS IA, PAR RÈGLES, depuis SES
+//   exemples : la salutation et la fin échangées (les siennes d'abord), l'ordre de ses phrases inversé, « mon article » ⇔ « {article} » ;
+//   rien d'autre n'est inventé, sauf, quand il fait une offre et que son exemple n'en parle pas, UNE phrase d'offre de VRM. Chaque variante
+//   passe le validateur (`unDuLotFavori`, donc `sensFavori` : aucune pression, aucun « vendre ») ; ses exemples eux-mêmes d'abord. Au plus `n`.
+const SALUT_FAVORI_RE = /^((?:bonjour|bonsoir|salut|coucou|hello|hey)(?:\s+\{pseudo\})?)\s*[,!.]?\s*/i;
+const FIN_FAVORI_RE = /^(?:(?:tr[èe]s\s+)?(?:bonne|belle|excellente)\s+(?:journ[ée]e|soir[ée]e|semaine|fin\s+de\s+journ[ée]e)|cordialement|[àa]\s+(?:plus|tr[èe]s\s+vite))\b[^.!?]*[.!?]?$/i;
+function variantesFavoriParRegles(exemples, offre, style, n = 30) {
+  const tu = !!(style && style.adresse === 'tu'), off = offre === true;
+  const ex = (Array.isArray(exemples) ? exemples : []).map((t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim()).filter((t) => t.length >= 8 && t.length <= 280).slice(0, 5);
+  if (!ex.length) return [];
+  // Ses phrases ; une phrase faite de deux propositions (« merci pour le favori, je peux l'expédier rapidement ») compte pour deux, chacune
+  //   d'au moins trois mots ; une fin écrite en proposition (« …, bonne journée ») devient SA fin.
+  const point = (x) => (/[.!?…]$/.test(x) ? x : x + '.'), maj = (x) => x.charAt(0).toUpperCase() + x.slice(1), mots = (x) => x.split(/\s+/).filter(Boolean).length;
+  const coupe = (t) => t.split(/(?<=[.!?…])\s+/).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
+    const c = x.replace(/[.!?…]+$/, '').split(/,\s+/);
+    return c.length >= 2 && c.length <= 3 && c.every((y) => mots(y) >= 2) && c.slice(0, -1).every((y) => mots(y) >= 3) ? c.map((y) => point(maj(y.trim()))) : [point(x)];
+  });
+  const salutsLui = [], finsLui = [], corps = [];
+  for (const t of ex) {
+    const m = SALUT_FAVORI_RE.exec(t), sal = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : '', reste = m ? t.slice(m[0].length) : t;
+    if (sal && !salutsLui.includes(sal)) salutsLui.push(sal);
+    const ph = coupe(reste), fins = ph.filter((x) => FIN_FAVORI_RE.test(x)), milieu = ph.filter((x) => !FIN_FAVORI_RE.test(x));
+    for (const f of fins) if (!finsLui.includes(f)) finsLui.push(f);
+    if (milieu.length) corps.push(milieu);
+  }
+  if (!corps.length) return [];
+  const saluts = salutsLui.concat(tu ? ['Salut {pseudo}', 'Bonjour {pseudo}', 'Bonjour'] : ['Bonjour {pseudo}', 'Bonjour']).filter((x, i, l) => l.indexOf(x) === i).slice(0, 4);
+  const fins = finsLui.concat(['Bonne journée.', 'Belle journée.', 'Bonne soirée.', '']).filter((x, i, l) => l.indexOf(x) === i).slice(0, 4);
+  const offres = tu ? ['Je te fais une offre à {prix_offre}.', 'Je te le laisse à {prix_offre}.'] : ['Je vous fais une offre à {prix_offre}.', 'Je vous le laisse à {prix_offre}.'];
+  const article = (ph) => ph.map((x) => (/\{article\}/.test(x) ? x.replace(/«\s*\{article\}\s*»|"\{article\}"|\{article\}/, 'mon article') : x.replace(/\b(?:mon|cet|cette|ce)\s+article\b/i, '« {article} »')));
+  const formes = [];
+  corps.forEach((ph, k) => {
+    const f = [ph]; if (ph.length >= 2) f.push(ph.slice().reverse()); f.push(article(ph)); if (ph.length >= 2) f.push(article(ph.slice().reverse()));
+    for (const x of f) formes.push({ k, ph: x });
+  });
+  const minus = (t) => (/^[A-ZÀ-Þ][a-zà-ÿ’']/.test(t) && !/^(?:Je|J’|J')\b/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t.replace(/^Je\b/, 'je').replace(/^J([’'])/, 'j$1'));
+  const out = [], vus = new Set(), prendre = (t) => { const x = unDuLotFavori(t.replace(/\s+/g, ' ').trim(), off, style); if (x && !vus.has(cleLotFavori(x)) && out.length < n) { vus.add(cleLotFavori(x)); out.push(x); } };
+  const avecOffre = (ph) => (off && !ph.some((x) => x.includes('{prix_offre}')) ? ph.concat([offres[(ph.length + out.length) % offres.length]]) : ph);
+  for (const t of ex) prendre(t);
+  // Variantes dans un ordre qui ALTERNE (salutation, fin, forme) : les trente ne se ressemblent pas deux à deux.
+  for (let tour = 0; tour < saluts.length * fins.length && out.length < n; tour++) {
+    for (let i = 0; i < formes.length && out.length < n; i++) {
+      const s0 = saluts[(tour + i) % saluts.length], f0 = fins[(tour + Math.floor(i / 2)) % fins.length], ph = avecOffre(formes[i].ph);
+      prendre([s0 + ', ' + minus(ph[0])].concat(ph.slice(1).map(maj), f0 ? [f0] : []).join(' '));
+    }
+  }
+  return out;
+}
+function lotEcritParVrm(offre, style) {
+  const s = styleFavoriPropre(style), tu = !!(s && s.adresse === 'tu'), o = offre === true, st = { adresse: tu ? 'tu' : 'vous' };
+  const textes = validerLotFavoris({ messages: FAVORI_ECRITS[st.adresse + (o ? 'Offre' : '')] }, o, st);
+  return textes.length ? { at: 0, offre: o, style: st, textes, ia: 'ecrit', defaut: true } : null;
+}
+// QUI ÉCRIT (la ligne du lot, `ia`) : 'chrome' | 'vrm' (une IA, SON choix) ; tout le reste (rien choisi, 'ecrit') ⇒ 'ecrit', les messages de VRM.
+const sourceLotFavori = (choix) => (choix === 'chrome' || choix === 'vrm' ? choix : 'ecrit');
+// LE LOT QUI SERT : écrit par VRM ⇒ SA copie modifiée s'il en a une (même offre), sinon les trente de VRM ; une IA choisie ⇒ le lot que cette IA
+//   a écrit (comme avant), sinon rien (l'IA écrit pour chaque article, comme avant). `stocke` : la ligne relue (`lotFavorisPropre`).
+function lotFavoriQuiSert(stocke, choix, offre, style) {
+  const src = sourceLotFavori(choix), o = offre === true;
+  if (src === 'ecrit') return stocke && stocke.ia === 'ecrit' && stocke.offre === o ? stocke : lotEcritParVrm(o, style);
+  return stocke && stocke.ia !== 'ecrit' ? stocke : null;
+}
 // </favoris-ia-regle>
 
-export { schemaFavoriLot, unDuLotFavori, raisonLotFavori, FAVORI_LOT, CONSIGNE_FAVORI_LOT, SCHEMA_FAVORI_LOT, donneesFavoriLot, validerLotFavoris, lotFavorisPropre, choisirDuLot, STYLE_FAVORI, STYLE_FAVORI_DEFAUT, styleFavoriPropre, erreurPlusFavori, ligneStyleFavori, adresseTenueFavori, FAVORI_IA, CONSIGNE_FAVORI, SCHEMA_FAVORI, modeMessageFavori, faitsFavori, donneesFavoriIa, nombresPermisFavori, validerMessageFavoriIa, cleCacheFavoriIa, messageFavoriFinal };
+export { FAVORI_ECRITS, lotEcritParVrm, variantesFavoriParRegles, sourceLotFavori, lotFavoriQuiSert, PRESSION_FAVORI, sensFavori, schemaFavoriLot, unDuLotFavori, raisonLotFavori, FAVORI_LOT, CONSIGNE_FAVORI_LOT, SCHEMA_FAVORI_LOT, donneesFavoriLot, validerLotFavoris, lotFavorisPropre, choisirDuLot, STYLE_FAVORI, STYLE_FAVORI_DEFAUT, styleFavoriPropre, erreurPlusFavori, ligneStyleFavori, adresseTenueFavori, FAVORI_IA, CONSIGNE_FAVORI, SCHEMA_FAVORI, modeMessageFavori, faitsFavori, donneesFavoriIa, nombresPermisFavori, validerMessageFavoriIa, cleCacheFavoriIa, messageFavoriFinal };
