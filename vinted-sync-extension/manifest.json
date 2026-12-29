@@ -316,7 +316,11 @@
         "https://*.ebay.de/*",
         "https://*.ebay.it/*",
         "https://*.ebay.es/*",
-        "https://*.vestiairecollective.com/*"
+        "https://*.vestiairecollective.com/*",
+        "https://*.kops.gg/*",
+        "https://*.getkops.com/*",
+        "https://*.v-tools.com/*",
+        "https://*.souk.to/*"
       ]
     }
   ],

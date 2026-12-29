@@ -171,7 +171,9 @@
       background: #0B0B0D; color: #F5F5F7; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 4px 14px rgba(0,0,0,.28); display: flex; align-items: center; justify-content: center;
       opacity: 0; transform: scale(.9); transition: opacity 200ms var(--doux-m), transform 200ms var(--doux-m); -webkit-appearance: none; appearance: none; font: inherit; }
     .lo.on { opacity: 1; transform: none; } .lo:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-    .lo .logo { width: 28px; height: 14px; color: #F5F5F7; }
+    .lo .logo { width: 30px; height: 30px; color: #F5F5F7; }
+    .logo img { display: block; width: 100%; height: 100%; object-fit: contain; } .logo-mot { display: block; font: 800 10px/1 var(--pol); letter-spacing: -.02em; text-align: center; line-height: inherit; }
+    .tete .logo { width: 30px; height: 30px; }
     .lo-n { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #6ED6D6; color: #0B0B0D;
       font: 700 10px/16px var(--pol); text-align: center; font-variant-numeric: tabular-nums; }
     .lo-dit { position: fixed; z-index: 4; pointer-events: none; background: #0B0B0D; color: #F5F5F7; border-radius: 10px; padding: 0 10px; height: 28px; font: 600 12px/28px var(--pol);
@@ -198,9 +200,12 @@
   const compter = (k) => { cpt[k]++; etat(k, cpt[k]); };
   // Une icône au trait (aucun innerHTML : une page à Trusted Types le refuserait).
   const icone = (d) => { const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('fill', 'none'); g.setAttribute('stroke', 'currentColor'); g.setAttribute('stroke-width', '2'); g.setAttribute('stroke-linecap', 'round'); g.setAttribute('stroke-linejoin', 'round'); g.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); g.appendChild(p); return g; };
-  // La marque VRM (public/vrm-marque.svg), dessinée ici : la page de l'outil n'a rien à charger.
-  const marque = () => { const d = el('div', 'logo'), NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'), c = document.createElementNS(NS, 'circle'); g.setAttribute('viewBox', '0 -3 66 26'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', 'VRM');
-    q.setAttribute('d', 'M2 2 8 18 14 2M21.6 18V2h6.3a4.75 4.75 0 0 1 0 9.5h-6.3M27.4 11.5 33 18M40.4 18V2l7.3 10.3L55 2v16'); q.setAttribute('fill', 'none'); q.setAttribute('stroke', 'currentColor'); q.setAttribute('stroke-width', '3.6'); c.setAttribute('cx', '62.6'); c.setAttribute('cy', '16.2'); c.setAttribute('r', '2.3'); c.setAttribute('fill', 'currentColor'); g.append(q, c); d.appendChild(g); return d; };
+  // 29 déc. (v18-bilanrobot — Julien : « horrible avec l'ancien logo ») : plus jamais l'ancien mot « VRM. » dessiné ici. La marque est
+  //   CELLE DU PANNEAU (logo-vrm-96.png, l'image de l'en-tête « VRM » du panneau) ; image pas chargée ⇒ « VRM », en texte, sans point.
+  const marque = () => { const d = el('div', 'logo'), im = document.createElement('img'); im.alt = 'VRM'; im.decoding = 'async'; im.width = 96; im.height = 96;
+    im.addEventListener('error', () => { try { im.replaceWith(el('span', 'logo-mot', 'VRM')); } catch (_) {} }, { once: true });
+    try { im.src = chrome.runtime.getURL('logo-vrm-96.png'); } catch (_) { return d.appendChild(el('span', 'logo-mot', 'VRM')) && d; }
+    d.appendChild(im); return d; };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   // ── TROUVER LA RANGÉE D'UNE IDENTITÉ (exacte : lien, texte, image au même fichier) ──
@@ -493,6 +498,10 @@
 
   async function recevoir(b, lignes) {
     if (SUR_OUTIL) { recevoirOutil(b); return; }
+    // 29 déc. (v18-bilanrobot — Julien, sur vinted.fr : « vraiment trop moche […] Ça devrait être le robot qui le dit quand tu
+    //   captes ») : sur un site (Vinted), PLUS DE CARTE en bas à droite, ni pastille, ni contour, ni jeton. Le robot (vrm-capte.js,
+    //   <robot-bilan-regle>) dit le même bilan en UNE ligne (« +1 annonce dans VRM ») avec le lien « Voir dans VRM ». Rien n'est monté ici.
+    return;
     const cle = cleDe(b);
     if (passe && passe.cle === cle) { passe.b = additionner(passe.b, b); passe.lignes.push(...lignes); }
     else { if (passe) fermer(); passe = { cle, b: additionner(null, b), lignes: lignes.slice(), vus: 0, joue: false }; }
