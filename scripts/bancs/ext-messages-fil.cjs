@@ -1,0 +1,150 @@
+// ════════════════════════════════════════════════════════════════════════
+//  BANC « LE FIL D'UNE CONVERSATION DANS LE PANNEAU » (29 déc.) — Julien (onglet de travail, Mac 1512) : « je ne vois pas du tout
+//  la conversation […] et je ne vois pas les messages qui ont été envoyés ». Le VRAI vrm-badge.js + vrm-ui.js (harnais de
+//  grand-panneau.cjs) ; le fil vient de la VRAIE règle du fond (`filPanneauDe`, tirée de background.js) appliquée à des messages
+//  INVENTÉS dans la forme rangée de Vinted (`entity_type`, `entity.user_id`, `created_at_ts` en secondes ; forme mesurée le 29 déc.,
+//  clés seulement). On juge le RENDU (data-* et boîtes, jamais un libellé) :
+//   F1. le fil montre les N messages, dans l'ordre, VISIBLES (hauteur > 0) même avec un en-tête chargé (IA, réponse proposée, offre) ;
+//   F2. ses messages à droite, ceux de l'acheteur à gauche ; celui que VRM a envoyé (IA « fait ») porte `data-fil-vrm` et son heure ;
+//   F3. les étapes de Vinted en lignes centrées ; l'offre en carte avec Accepter / Contre-offre ;
+//   F4. la rangée d'une conversation dont le dernier message est de l'acheteur dit « à répondre » (`data-msg-etat="repondre"`),
+//       même quand le tri du fond dit « rien à faire » ; l'aperçu nomme l'auteur (`data-msg-de`) ; elle passe devant ;
+//   F5. aucune « note pas encore lue » ; F6. lecture ratée ⇒ « pas su » + Réessayer ; F7. les filtres tiennent (1512 et 390) ;
+//   F8. la liste occupe la hauteur (1512) ; F9. ouvert sur le DERNIER message.
+//  Captures : captures/ext-messages-fil/<largeur>-{fil,ko}.png — à REGARDER. `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge.
+// ════════════════════════════════════════════════════════════════════════
+require('./_porte-banc.cjs');
+const pw = require('playwright');
+const fs = require('fs'), path = require('path');
+const RACINE = path.join(__dirname, '..', '..');
+const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
+const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
+const FOND = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
+const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
+const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-messages-fil') : path.join(__dirname, 'captures', 'ext-messages-fil');
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 500) : '')); } };
+const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
+const i0 = GP.indexOf('const MIN = 60000'), i1 = GP.indexOf('const lire = (pg)');
+const { ouvrir, LISTES } = new Function('BADGE', 'UI', 'LOGO', 'require', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES };')(BADGE, UI, LOGO, require);
+// La VRAIE règle du fond : `atMessage` + `filPanneauDe`.
+const a0 = FOND.indexOf('const atMessage = '), a1 = FOND.indexOf('\n}\n', FOND.indexOf('function filPanneauDe(')) + 3;
+const filPanneauDe = new Function(FOND.slice(a0, a1) + '\nreturn filPanneauDe;')();
+const T0 = Date.now(), MIN = 60000, S = (min) => Math.round((T0 - min * MIN) / 1000);
+const OPP = 4242, MOI = 1111, CONV = '61000';
+// Forme rangée de Vinted (valeurs inventées) : 7 messages écrits, 1 offre, 2 étapes.
+const BRUT = [
+  { entity_type: 'status_message', created_at_ts: S(300), entity: { title: 'Conversation démarrée', subtitle: '' } },
+  { entity_type: 'message', created_at_ts: S(240), entity: { id: 1, body: 'Bonjour, elles sont toujours dispo ?', user_id: OPP } },
+  { entity_type: 'message', created_at_ts: S(235), entity: { id: 2, body: 'Bonjour ! Oui, toujours disponibles.', user_id: MOI } },
+  { entity_type: 'message', created_at_ts: S(200), entity: { id: 3, body: 'Elles taillent grand ?', user_id: OPP } },
+  { entity_type: 'message', created_at_ts: S(190), entity: { id: 4, body: 'Non, elles taillent normalement, prends ta taille habituelle.', user_id: MOI } },
+  { entity_type: 'offer_request_message', created_at_ts: S(120), entity: { id: 5, body: '', user_id: OPP, price: { amount: '52.0', currency_code: 'EUR' }, status_title: 'En attente' } },
+  { entity_type: 'action_message', created_at_ts: S(110), entity: { title: 'Offre envoyée', subtitle: 'Le vendeur a 48 h pour répondre' } },
+  { entity_type: 'message', created_at_ts: S(60), entity: { id: 6, body: 'Je peux envoyer des photos de la semelle si tu veux.', user_id: MOI } },
+  { entity_type: 'message', created_at_ts: S(30), entity: { id: 7, body: 'Merci, ça marche', user_id: OPP } },
+  { entity_type: 'message', created_at_ts: S(5), entity: { id: 8, body: 'Tu peux faire 55 € livrée ?', user_id: OPP } },
+];
+const FIL = filPanneauDe(BRUT, OPP);
+const N_ECRITS = FIL.filter((m) => !m.offre && !m.systeme).length;   // 7
+const MSG = [{ conv: CONV, qui: 'acheteur_banc', texte: 'Tu peux faire 55 € livrée ?', at: T0 - 5 * MIN, nonlu: true, dernierDeMoi: false, photo: '' }]
+  .concat(Array.from({ length: 16 }, (_, i) => ({ conv: String(62000 + i), qui: 'personne_' + i, texte: 'Merci, bonne journée !', at: T0 - (i + 1) * 30 * MIN, nonlu: false, dernierDeMoi: i % 2 === 0 ? true : undefined, photo: '' })));
+// la plus récente n'est PAS celle à répondre : elle doit quand même passer devant.
+MSG[1].at = T0 - 2 * MIN;
+const L = Object.assign({}, LISTES, { messages: { lu: T0 - 5 * MIN, liste: MSG }, offres: [{ conv: CONV, prix: 52, tx: '91000000077', oid: '7777', item: '7001', titre: 'Baskets banc 42', pseudo: 'acheteur_banc' }] });
+const IA = { ok: true, reglage: { actif: true }, decisions: [{ id: 'd1', conv: CONV, etat: 'fait', texte: 'Je peux envoyer des photos de la semelle si tu veux.', at: T0 - 61 * MIN, finAt: T0 - 60 * MIN, geste: 'repondre', sorte: 'reponse' }] };
+
+async function un(nav, largeur, hauteur, mobile, mode) {
+  const tag = `${largeur}${mode === 'ko' ? '-ko' : ''}`;
+  const t = await ouvrir(nav, { scheme: 'dark', largeur, hauteur, mobile, L, apparence: 'sombre' });
+  await t.pg.evaluate(({ fil, ia, mode, conv }) => {
+    const avant = window.chrome.runtime.sendMessage;
+    window.chrome.runtime.sendMessage = (msg, cb) => {
+      const r = (v, d = 0) => { setTimeout(() => cb && cb(v), d); };
+      if (msg && msg.action === 'filVintedCarte') { window.__filDemandes = (window.__filDemandes || []).concat([msg]); return mode === 'ko' ? r({ ok: true, messages: null, code: 'vinted-403' }, 400) : r({ ok: true, messages: fil, article: { id: '7001', titre: 'Baskets banc 42' } }, 400); }
+      if (msg && msg.action === 'repondreAcheteurs') return r(msg.quoi === 'proposer' ? { ok: true, texte: 'Je peux faire 53 €.', source: 'modele' } : ia);
+      if (msg && msg.action === 'triConversations') return r({ ok: true, lignes: [{ conv, groupe: 'rien', raison: 'rien-a-faire' }], compteGroupes: { repondre: 0 } });
+      if (msg && msg.action === 'noteAcheteur') return r({ ok: true, note: { k: 'pas-su' } });
+      return avant(msg, cb);
+    };
+  }, { fil: FIL, ia: IA, mode, conv: CONV });
+  const R = (fn, arg) => t.pg.evaluate(fn, arg);
+  const b = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
+  await t.pg.mouse.move(5, 5); await t.pg.mouse.move(b.x, b.y); await t.pg.mouse.click(b.x, b.y); await t.pg.waitForTimeout(500);
+  const clic = async (sel) => { const f = await R((s) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (e) e.click(); return !!e; }, sel); await t.pg.waitForTimeout(400); return f; };
+  let fait = await clic('[data-onglet-b="messages"]');
+  if (!fait && mobile) { await clic('[data-vx-plus]'); fait = await clic('[data-onglet-b="messages"]'); }
+  dit(fait, `${tag} : l'onglet Messages s'ouvre`);
+  await t.pg.waitForTimeout(500);
+  fs.mkdirSync(SORTIE, { recursive: true });
+  if (mode !== 'ko') {
+    await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-liste.png`) });
+    const Li = await R((conv) => {
+      const r = document.getElementById('vrm-badge').shadowRoot;
+      const vis = (e) => { const x = e.getBoundingClientRect(); return x.width > 0 && x.height > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; };
+      const rangs = [...r.querySelectorAll('[data-conv-b]')].filter(vis);
+      const la = rangs.find((e) => e.getAttribute('data-conv-b') === conv);
+      const seg = r.querySelector('[data-tri-conv]'), sb = seg && seg.getBoundingClientRect();
+      const boutons = seg ? [...seg.querySelectorAll('button')].map((e) => { const x = e.getBoundingClientRect(); return { l: x.left, rr: x.right, w: e.scrollWidth - e.clientWidth }; }) : [];
+      const g = r.querySelector('.msg8 > .gauche5'), corps = r.querySelector('.corps6'), gb = g && g.getBoundingClientRect(), cb = corps && corps.getBoundingClientRect();
+      const ul = g && g.querySelector('[data-defil="messages"]'), ub = ul && ul.getBoundingClientRect();
+      const visibles = rangs.filter((e) => { const x = e.getBoundingClientRect(); return gb && x.top >= gb.top - 1 && x.bottom <= gb.bottom + 1; }).length;
+      return { n: rangs.length, premier: rangs[0] ? rangs[0].getAttribute('data-conv-b') : '', etat: la ? la.getAttribute('data-msg-etat') : null, de: la ? la.getAttribute('data-msg-de') : null,
+        txt: la ? la.textContent.replace(/\s+/g, ' ').trim() : '',
+        seg: seg ? { debord: seg.scrollWidth - seg.clientWidth, dehors: boutons.filter((x) => x.l < sb.left - 1 || x.rr > sb.right + 1 || x.w > 1).length } : null,
+        gauche: gb ? { haut: Math.round(gb.height), basCorps: cb ? Math.round(cb.bottom - gb.bottom) : null } : null, visibles };
+    }, CONV);
+    dit(Li.seg && Li.seg.debord <= 1 && Li.seg.dehors === 0, `${tag} : F7 les filtres tiennent dans la colonne (aucun coupé)`, Li.seg);
+    dit(Li.etat === 'repondre', `${tag} : F4 la conversation dont l'acheteur a écrit en dernier dit « à répondre » (même si le tri dit « rien à faire »)`, { etat: Li.etat, txt: Li.txt });
+    dit(Li.premier === CONV, `${tag} : F4 « à répondre » passe devant (même plus ancienne)`, Li.premier);
+    if (!mobile) dit(Li.gauche && Li.gauche.basCorps != null && Li.gauche.basCorps <= 24 && Li.visibles >= 6, `${tag} : F8 la liste occupe la hauteur (≥ 6 rangées visibles, jusqu'en bas)`, Li);
+  }
+  await clic(`[data-conv-b="${CONV}"]`); await t.pg.waitForTimeout(1200);
+  const F = await R(({ conv }) => {
+    const r = document.getElementById('vrm-badge').shadowRoot;
+    const z = [...r.querySelectorAll(`[data-conv-ouverte="${conv}"]`)].find((e) => e.getBoundingClientRect().width > 0);
+    if (!z) return null;
+    const zr = z.getBoundingClientRect();
+    const fil = z.querySelector('.msg8-fil'), m = z.querySelector('.msg8-m'), mb = m && m.getBoundingClientRect();
+    const bulles = [...z.querySelectorAll('[data-fil-msg]')].map((e) => { const x = e.getBoundingClientRect(); return { de: e.getAttribute('data-fil-msg'), t: (e.querySelector('[data-fil-texte]') || e).textContent.trim().slice(0, 30), vrm: e.hasAttribute('data-fil-vrm'), heure: !!e.querySelector('time, small'), gauche: Math.round(x.left - zr.left), droite: Math.round(zr.right - x.right), h: Math.round(x.height) }; });
+    const sys = [...z.querySelectorAll('[data-fil-systeme]')].map((e) => { const x = e.getBoundingClientRect(); return Math.abs((x.left + x.right) / 2 - (zr.left + zr.right) / 2); });
+    const der = [...z.querySelectorAll('[data-fil-msg]')].pop(), db = der && der.getBoundingClientRect();
+    return { bulles, sys, hautFil: fil ? Math.round(fil.getBoundingClientRect().height) : 0, hautM: mb ? Math.round(mb.height) : 0, dernierVu: !!(db && mb && db.bottom <= mb.bottom + 2 && db.top >= mb.top - 2 && db.height > 0),
+      offre: !!z.querySelector('[data-offre] [data-offre-quoi="accept"]') && !!z.querySelector('[data-offre] [data-offre-contre-ouvrir]'),
+      noteFausse: [...z.querySelectorAll('[data-conv-note]')].some((e) => /pas-su|pas encore|not yet/i.test(e.innerHTML)),
+      ko: (() => { const k = z.querySelector('[data-fil-raison]'); return k ? { code: k.getAttribute('data-fil-raison'), relire: !!z.querySelector('[data-fil-relire]'), txt: k.textContent.trim() } : null; })(),
+      squelette: !!z.querySelector('[data-fil-squelette]') };
+  }, { conv: CONV });
+  await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-fil.png`) });
+  if (mode === 'ko') {
+    dit(F && F.ko && /403/.test(F.ko.code) && F.ko.relire && /—/.test(F.ko.txt), `${tag} : F6 lecture ratée ⇒ « — pas su : raison » + Réessayer`, F && F.ko);
+  } else {
+    const ecrits = F ? F.bulles : [];
+    dit(ecrits.length === N_ECRITS, `${tag} : F1 les ${N_ECRITS} messages écrits sont dans le fil`, ecrits.length);
+    const ordre = ['Bonjour, elles', 'Bonjour ! Oui', 'Elles taillent', 'Non, elles', 'Je peux envoyer', 'Merci, ça', 'Tu peux faire'];
+    dit(ecrits.length === 7 && ecrits.every((x, i) => x.t.startsWith(ordre[i])), `${tag} : F1 dans l'ordre`, ecrits.map((x) => x.t));
+    dit(F && F.hautM >= 160 && ecrits.every((x) => x.h > 0), `${tag} : F1 le fil est VISIBLE (zone ≥ 160 px), en-tête chargé compris`, F && { zone: F.hautM, fil: F.hautFil });
+    const moi = ecrits.filter((x) => x.de === 'moi'), lui = ecrits.filter((x) => x.de === 'autre');
+    dit(moi.length === 3 && lui.length === 4 && moi.every((x) => x.droite < x.gauche) && lui.every((x) => x.gauche <= x.droite), `${tag} : F2 les siens à droite, l'acheteur à gauche`, ecrits);
+    dit(ecrits.filter((x) => x.vrm).length === 1 && ecrits.find((x) => x.vrm).t.startsWith('Je peux envoyer') && ecrits.every((x) => x.heure), `${tag} : F2 le message envoyé par VRM porte « VRM », chacun son heure`, ecrits.map((x) => [x.t.slice(0, 8), x.vrm, x.heure]));
+    dit(F && F.sys.length >= 2 && F.sys.every((d) => d < 30), `${tag} : F3 les étapes de Vinted en lignes centrées`, F && F.sys);
+    dit(F && F.offre, `${tag} : F3 l'offre en carte avec Accepter et Contre-offre`, F && F.offre);
+    dit(F && !F.noteFausse, `${tag} : F5 aucune « note pas encore lue »`, F && F.noteFausse);
+    dit(F && F.dernierVu, `${tag} : F9 ouvert sur le dernier message`, F && F.dernierVu);
+  }
+  dit(!t.erreurs.length, `${tag} : aucune erreur de page`, t.erreurs);
+  await t.ctx.close();
+}
+
+(async () => {
+  dit(FIL.length === 10 && N_ECRITS === 7, 'la règle du fond lit la forme rangée (7 écrits, 1 offre, 2 étapes)', FIL.length);
+  const nav = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  try {
+    for (const [largeur, hauteur, mobile, mode] of [[1512, 820, false, 'ok'], [390, 844, true, 'ok'], [1512, 820, false, 'ko']]) {
+      try { await un(nav, largeur, hauteur, mobile, mode); } catch (e) { dit(false, `${largeur}-${mode} a tourné`, e && e.stack); }
+    }
+  } finally { await nav.close(); }
+  console.log(`\n${ko ? '❌' : '✅'} ext-messages-fil : ${ok} vert(s), ${ko} rouge(s) — captures : ${SORTIE}`);
+  process.exit(ko ? 1 : 0);
+})();
