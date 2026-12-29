@@ -51,6 +51,8 @@ async function lireT(chemin) {
     return Array.isArray(j) ? { ok: true, lignes: j } : { ok: false, absent: false };
   } catch (_) { return { ok: false, absent: false }; }
 }
+// (29 déc., revue api) Supabase rend 1 000 lignes au plus sans le dire (§4.5) : gains, choix, versements et filleuls se
+// lisent TOUS, par pages, dans un ordre stable ; trop de pages ⇒ « pas su », jamais un total tronqué présenté complet.
 async function lireTout(chemin, ordre) {
   const tout = [];
   for (let page = 0; page < 200; page++) {
@@ -79,9 +81,9 @@ async function abonneDe(owner) {
 // (29 nov.) Les factures dont le gain est DÉJÀ réglé (crédité, ou couvert par un versement noté) · null pas su.
 async function regleesDe(parrain) {
   const [g, c, ve, v, ab] = await Promise.all([
-    lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&annulee_le=is.null&select=${CHAMPS_GAIN}&limit=2000`),
-    lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
-    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes&limit=1000`),
+    lireTout(`parrainage_gains?parrain=eq.${enc(parrain)}&annulee_le=is.null&select=${CHAMPS_GAIN}`, 'facture.asc'),
+    lireTout(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le`, 'le.asc'),
+    lireTout(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes`, 'verse_le.asc,cree.asc'),
     verificationsDe(parrain), abonneDe(parrain),
   ]);
   if (!g.ok || !c.ok || !ve.ok || !v || ab === undefined) return null;
@@ -97,8 +99,8 @@ async function ligneFilleul(owner) {
 }
 // Les filleuls d'un parrain prouvés « pas soi-même » (semaine créditée, aucun refus) et les refusés.
 async function verificationsDe(parrain) {
-  let r = await lireT(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,credit_filleul_le,refus&limit=1000`);
-  if (!r.ok) r = await lireT(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,credit_filleul_le&limit=1000`);
+  let r = await lireTout(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,credit_filleul_le,refus`, 'filleul.asc');
+  if (!r.ok) r = await lireTout(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,credit_filleul_le`, 'filleul.asc');
   if (!r.ok) return null;
   const verifies = new Set(), refuses = new Set();
   for (const x of r.lignes) {
@@ -196,10 +198,10 @@ export async function annulerGains(type, obj, maintenant = Date.now()) {
 export async function reglerGains(parrain, maintenant = Date.now()) {
   if (!service() || !UUID.test(String(parrain || ''))) return { ok: true, rien: 'sans-config' };
   const [g, c, v, ve, abonne] = await Promise.all([
-    lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&annulee_le=is.null&credite_le=is.null&select=${CHAMPS_GAIN}&limit=1000`),
-    lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
+    lireTout(`parrainage_gains?parrain=eq.${enc(parrain)}&annulee_le=is.null&credite_le=is.null&select=${CHAMPS_GAIN}`, 'facture.asc'),
+    lireTout(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le`, 'le.asc'),
     verificationsDe(parrain),
-    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes&limit=1000`),
+    lireTout(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes`, 'verse_le.asc,cree.asc'),
     abonneDe(parrain),
   ]);
   if (!g.ok) return g.absent ? { ok: true, rien: 'non-installe' } : { ok: false };
@@ -263,8 +265,8 @@ async function abonnementsDe(owners) {
 }
 // Les parrainages d'un parrain (avec `refus` si la 037 est passée) · null pas su.
 async function lignesParrain(parrain) {
-  let r = await lireT(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,inscrit,refus,credit_filleul_le&limit=1000`);
-  if (!r.ok) r = await lireT(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,inscrit,credit_filleul_le&limit=1000`);
+  let r = await lireTout(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,inscrit,refus,credit_filleul_le`, 'filleul.asc');
+  if (!r.ok) r = await lireTout(`parrainages?parrain=eq.${enc(parrain)}&select=filleul,inscrit,credit_filleul_le`, 'filleul.asc');
   return r.ok ? r.lignes : null;
 }
 
@@ -323,9 +325,9 @@ export async function poserMontrer(owner, montrer, brut, maintenant = Date.now()
 export async function vueGains(owner, maintenant = Date.now(), prix = {}, identites = null, code = null) {
   if (!service() || !UUID.test(String(owner || ''))) return undefined;
   const [g, c, ve, v, lignes, abonne, jr] = await Promise.all([
-    lireT(`parrainage_gains?parrain=eq.${enc(owner)}&select=${CHAMPS_GAIN}&limit=2000`),
-    lireT(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le&order=le.asc&limit=1000`),
-    lireT(`parrainage_versements?parrain=eq.${enc(owner)}&select=montant_centimes,verse_le,cree&order=verse_le.asc&limit=1000`),
+    lireTout(`parrainage_gains?parrain=eq.${enc(owner)}&select=${CHAMPS_GAIN}`, 'facture.asc'),
+    lireTout(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le`, 'le.asc'),
+    lireTout(`parrainage_versements?parrain=eq.${enc(owner)}&select=montant_centimes,verse_le,cree`, 'verse_le.asc'),
     verificationsDe(owner),
     lignesParrain(owner),
     abonneDe(owner),
@@ -382,9 +384,9 @@ export async function vueGains(owner, maintenant = Date.now(), prix = {}, identi
 // (22 déc.) Les états des gains d'un parrain (pour « disponible ») · null pas su.
 export async function etatsDuParrain(parrain, maintenant = Date.now()) {
   const [g, c, ve, v, abonne] = await Promise.all([
-    lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&select=${CHAMPS_GAIN}&limit=2000`),
-    lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
-    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes,verse_le&limit=1000`),
+    lireTout(`parrainage_gains?parrain=eq.${enc(parrain)}&select=${CHAMPS_GAIN}`, 'facture.asc'),
+    lireTout(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le`, 'le.asc'),
+    lireTout(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes,verse_le`, 'verse_le.asc,cree.asc'),
     verificationsDe(parrain), abonneDe(parrain),
   ]);
   if (!g.ok || !c.ok || !ve.ok || !v || abonne === undefined) return null;
@@ -395,7 +397,7 @@ export async function etatsDuParrain(parrain, maintenant = Date.now()) {
 export async function passageDisponibles({ maintenant = Date.now(), envoyer = null } = {}) {
   if (!service()) return { pret: false };
   const depuis = new Date(maintenant - 3 * 86400000).toISOString(), jusqua = new Date(maintenant).toISOString();
-  const r = await lireT(`parrainage_gains?due_le=gte.${enc(depuis)}&due_le=lte.${enc(jusqua)}&annulee_le=is.null&select=parrain&limit=1000`);
+  const r = await lireTout(`parrainage_gains?due_le=gte.${enc(depuis)}&due_le=lte.${enc(jusqua)}&annulee_le=is.null&select=parrain`, 'facture.asc');
   if (!r.ok) return { pret: true, parrains: 0, annonces: 0, arret: r.absent ? 'non-installe' : 'pas-su' };
   const parrains = [...new Set(r.lignes.map((x) => String(x.parrain)).filter((x) => UUID.test(x)))];
   let annonces = 0;
@@ -444,7 +446,7 @@ export async function vueParrainAdmin(parrain, prix = {}, maintenant = Date.now(
 export async function poserChoix(owner, mode, maintenant = Date.now()) {
   if (!MODES_REGLEMENT.includes(mode)) return { ok: false, http: 400, raison: 'mode' };
   if (!service() || !UUID.test(String(owner || ''))) return { ok: false, http: 503, raison: 'pas-su' };
-  const c = await lireT(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le&order=le.asc&limit=1000`);
+  const c = await lireTout(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le`, 'le.asc');
   if (!c.ok) return c.absent ? { ok: false, http: 409, raison: 'non-installe' } : { ok: false, http: 503, raison: 'pas-su' };
   // (29 nov.) Sans abonnement en cours, rien ne peut être crédité : le crédit est refusé (dit), le virement reste.
   if (mode === 'credit') {
@@ -554,8 +556,8 @@ export async function noterVerseParrain(corps, maintenant = Date.now()) {
 async function resteDu(parrain, maintenant = Date.now()) {
   const [g, c, ve, pr, ab] = await Promise.all([
     lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&select=${CHAMPS_GAIN}&limit=5000`),
-    lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
-    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes,verse_le&limit=1000`),
+    lireTout(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le`, 'le.asc'),
+    lireTout(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes,verse_le`, 'verse_le.asc,cree.asc'),
     verificationsDe(parrain), abonneDe(parrain),
   ]);
   if ([g, c, ve].some((x) => !x.ok && x.absent)) return { absent: true };
