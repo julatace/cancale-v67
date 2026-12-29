@@ -124,7 +124,8 @@ async function un(nav, largeur, hauteur, mobile, mode) {
     const bulles = [...z.querySelectorAll('[data-fil-msg]')].map((e) => { const x = e.getBoundingClientRect(); return { de: e.getAttribute('data-fil-msg'), t: (e.querySelector('[data-fil-texte]') || e).textContent.trim().slice(0, 30), vrm: e.hasAttribute('data-fil-vrm'), heure: !!e.querySelector('time, small'), gauche: Math.round(x.left - zr.left), droite: Math.round(zr.right - x.right), h: Math.round(x.height) }; });
     const sys = [...z.querySelectorAll('[data-fil-systeme]')].map((e) => { const x = e.getBoundingClientRect(); return Math.abs((x.left + x.right) / 2 - (zr.left + zr.right) / 2); });
     const der = [...z.querySelectorAll('[data-fil-msg]')].pop(), db = der && der.getBoundingClientRect();
-    return { bulles, sys, hautFil: fil ? Math.round(fil.getBoundingClientRect().height) : 0, hautM: mb ? Math.round(mb.height) : 0, dernierVu: !!(db && mb && db.bottom <= mb.bottom + 2 && db.top >= mb.top - 2 && db.height > 0),
+    const entieres = [...z.querySelectorAll('[data-fil-msg]')].filter((e) => { const x = e.getBoundingClientRect(); return mb && x.height > 0 && x.top >= mb.top - 1 && x.bottom <= mb.bottom + 1; }).length;
+    return { entieres, bulles, sys, hautFil: fil ? Math.round(fil.getBoundingClientRect().height) : 0, hautM: mb ? Math.round(mb.height) : 0, dernierVu: !!(db && mb && db.bottom <= mb.bottom + 2 && db.top >= mb.top - 2 && db.height > 0),
       offre: !!z.querySelector('[data-offre] [data-offre-quoi="accept"]') && !!z.querySelector('[data-offre] [data-offre-contre-ouvrir]'),
       noteFausse: [...z.querySelectorAll('[data-conv-note]')].some((e) => /pas-su|pas encore|not yet/i.test(e.innerHTML)),
       ko: (() => { const k = z.querySelector('[data-fil-raison]'); return k ? { code: k.getAttribute('data-fil-raison'), relire: !!z.querySelector('[data-fil-relire]'), txt: k.textContent.trim() } : null; })(),
@@ -138,7 +139,7 @@ async function un(nav, largeur, hauteur, mobile, mode) {
     dit(ecrits.length === N_ECRITS, `${tag} : F1 les ${N_ECRITS} messages écrits sont dans le fil`, ecrits.length);
     const ordre = ['Bonjour, elles', 'Bonjour ! Oui', 'Elles taillent', 'Non, elles', 'Je peux envoyer', 'Merci, ça', 'Tu peux faire'];
     dit(ecrits.length === 7 && ecrits.every((x, i) => x.t.startsWith(ordre[i])), `${tag} : F1 dans l'ordre`, ecrits.map((x) => x.t));
-    dit(F && F.hautM >= 160 && ecrits.every((x) => x.h > 0), `${tag} : F1 le fil est VISIBLE (zone ≥ 160 px), en-tête chargé compris`, F && { zone: F.hautM, fil: F.hautFil });
+    dit(F && F.hautM >= 160 && F.entieres >= 3 && ecrits.every((x) => x.h > 0), `${tag} : F1 le fil est VISIBLE (zone ≥ 160 px, ≥ 3 messages entiers à l'écran), en-tête chargé compris`, F && { zone: F.hautM, fil: F.hautFil, entieres: F.entieres });
     const moi = ecrits.filter((x) => x.de === 'moi'), lui = ecrits.filter((x) => x.de === 'autre');
     dit(moi.length === 3 && lui.length === 4 && moi.every((x) => x.droite < x.gauche) && lui.every((x) => x.gauche <= x.droite), `${tag} : F2 les siens à droite, l'acheteur à gauche`, ecrits);
     dit(ecrits.filter((x) => x.vrm).length === 1 && ecrits.find((x) => x.vrm).t.startsWith('Je peux envoyer') && ecrits.every((x) => x.heure), `${tag} : F2 le message envoyé par VRM porte « VRM », chacun son heure`, ecrits.map((x) => [x.t.slice(0, 8), x.vrm, x.heure]));
