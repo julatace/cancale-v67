@@ -86,7 +86,7 @@
   /* La fin : « Retirée partout ». */
   .rpg-fin { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 0 28px; gap: 10px; }
   .rpg-fin-coche { width: 112px; height: 112px; border-radius: 50%; background: var(--n-encre); color: var(--n-carte); display: grid; place-items: center; }
-  .rpg-anime .rpg-fin-coche { animation: rpg-coche 520ms cubic-bezier(.2,1.4,.4,1) both; }
+  .rpg-anime .rpg-fin-vient .rpg-fin-coche { animation: rpg-coche 520ms cubic-bezier(.2,1.4,.4,1) both; }
   .rpg-fin-titre { margin: 8px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -.02em; color: var(--n-encre); }
   .rpg-fin-sous { margin: 0; font-size: 16px; color: var(--n-encre-2); }
 
