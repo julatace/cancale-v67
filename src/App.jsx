@@ -24302,7 +24302,7 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
       if (it.photo && it.photo.url) couv[id] = it.photo.url;
       // (29 déc., photos-nettes-29dec) Les tailles de la COUVERTURE (f800 de 600 px, pleine taille, vignettes — mesuré) entrent au
       // registre (src/photoTaille.js) : le Stock et les listes, qui montrent la photo de la fiche, savent prendre la bonne.
-      noterPhotos(it.photo && typeof it.photo === 'object' ? it.photo : (Array.isArray(it.photos) ? it.photos[0] : null));
+      if (typeof noterPhotos === 'function') noterPhotos(it.photo && typeof it.photo === 'object' ? it.photo : (Array.isArray(it.photos) ? it.photos[0] : null));
       // Titre de l'annonce Vinted : repli quand la fiche N° n'en porte pas (le
       // choix de paire écrivait « — »). Même identifiant, aucune ressemblance.
       if (typeof it.title === 'string' && it.title.trim()) titre[id] = it.title.trim();
