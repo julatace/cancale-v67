@@ -140,7 +140,9 @@ export function texteBilan(v) {
   const tete = `Vendue sur ${v.venduSur || '—'}${v.num ? ' · N°' + v.num : ''}`;
   if (!faits.length && !reste.length) return null;
   const body = [faits.length ? `retirée sur ${faits.join(', ')}` : '', reste.length ? `reste à faire : ${reste.join(', ')}` : ''].filter(Boolean).join(' · ');
-  return { title: v.fini ? `✅ ${tete}` : tete, body: v.fini ? `Retirée partout · ${body}` : body };
+  // (29 déc., revue colis) + la rédaction : le serveur la réécrit dans la langue du compte (api/_lib/notif-sortes.js `retraitBilan`).
+  return { title: v.fini ? `✅ ${tete}` : tete, body: v.fini ? `Retirée partout · ${body}` : body,
+    redaction: { sorte: 'retraitBilan', num: v.num || '', venduSur: v.venduSur || '', faits, reste, fini: !!v.fini } };
 }
 // Une vente est-elle prête à être dite ? Tout est constaté, ou il ne reste que ce que VRM ne peut pas faire seul (à lui),
 // ou 30 min ont passé depuis le premier retrait vu à faire (`depuis`, registre) — jamais pendant qu'un retrait part.

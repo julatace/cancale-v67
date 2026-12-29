@@ -720,7 +720,9 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
     // la langue du vendeur (`redaction`) ; rangé pour plus tard, il dit le JOUR en clair, jamais « aujourd'hui ».
     const echeance = x.limiteAt || finDuJourParis(x.limite) || null;
     envoi = await sendPushToAll({ cat: 'colis', evt: 'retirer', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
-      redaction: { sorte: 'retrait', etat: x.etat, article: x.article || '', transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
+      // (29 déc., revue colis) Groupés : l'article du PREMIER et le nombre des autres, la sorte écrit « Parcel Mondial Relay + 2 »
+      // dans la langue du compte (avant : « Colis Mondial Relay + 2 », le français passait tel quel).
+      redaction: { sorte: 'retrait', etat: x.etat, article: groupe.length > 1 ? (groupe[0].article || '') : (x.article || ''), autres: groupe.length - 1, transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
   }
   // Aucun n° de suivi ni lieu dans la réponse d'un cron : des nombres.
   return { retrait: 'envoyé', dernier: nouveaux.filter((x) => x.etat === 'dernier').length, veille: nouveaux.filter((x) => x.etat === 'demain').length, aVerifier: nouveaux.filter((x) => x.etat === 'a_verifier').length,

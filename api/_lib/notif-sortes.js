@@ -238,6 +238,8 @@ const T2 = {
     enLigne1: (m) => `${m.Un || 'Un article'} vendu${m.e == null ? '' : m.e} encore en ligne`, enLigneN: (n, m) => `${n} ${m.noms || 'articles'} vendu${m.es == null ? 's' : m.es} encore en ligne`,
     retire: (sites, n, m) => `${sites} : retire-${n > 1 ? 'les' : (m.la || 'le')}, risque de double vente.`,
     test: 'VRM — test réussi !', testCorps: 'Les notifications push fonctionnent sur tes appareils.',
+    // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+    bilanVendue: (s) => `Vendue sur ${s}`, bilanRetiree: (l) => `retirée sur ${l}`, bilanReste: (l) => `reste à faire : ${l}`, bilanPartout: 'Retirée partout',
     revient: 'Ta vente revient', revientCorps: 'Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted.',
   },
   en: {
@@ -254,6 +256,8 @@ const T2 = {
     enLigne1: () => 'Sold item still listed', enLigneN: (n) => `${n} sold items still listed`,
     retire: (sites, n) => `${sites}: remove ${n > 1 ? 'them' : 'it'}, risk of double sale.`,
     test: 'VRM — test passed!', testCorps: 'Push notifications work on your devices.',
+    // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+    bilanVendue: (s) => `Sold on ${s}`, bilanRetiree: (l) => `removed from ${l}`, bilanReste: (l) => `still to do: ${l}`, bilanPartout: 'Removed everywhere',
     revient: 'Your sale is coming back', revientCorps: 'The carrier is sending the parcel back to you. Check the sale on Vinted.',
   },
   es: {
@@ -270,6 +274,8 @@ const T2 = {
     enLigne1: () => 'Artículo vendido aún en línea', enLigneN: (n) => `${n} artículos vendidos aún en línea`,
     retire: (sites, n) => `${sites}: retíra${n > 1 ? 'los' : 'lo'}, riesgo de doble venta.`,
     test: 'VRM — ¡prueba superada!', testCorps: 'Las notificaciones push funcionan en tus dispositivos.',
+    // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+    bilanVendue: (s) => `Vendido en ${s}`, bilanRetiree: (l) => `retirado de ${l}`, bilanReste: (l) => `queda por hacer: ${l}`, bilanPartout: 'Retirado en todas partes',
     revient: 'Tu venta vuelve', revientCorps: 'El transportista te devuelve el paquete. Revisa la venta en Vinted.',
   },
   it: {
@@ -286,6 +292,8 @@ const T2 = {
     enLigne1: () => 'Articolo venduto ancora online', enLigneN: (n) => `${n} articoli venduti ancora online`,
     retire: (sites, n) => `${sites}: rimuovil${n > 1 ? 'i' : 'o'}, rischio di doppia vendita.`,
     test: 'VRM — test riuscito!', testCorps: 'Le notifiche push funzionano sui tuoi dispositivi.',
+    // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+    bilanVendue: (s) => `Venduto su ${s}`, bilanRetiree: (l) => `ritirato da ${l}`, bilanReste: (l) => `resta da fare: ${l}`, bilanPartout: 'Ritirato ovunque',
     revient: 'La tua vendita torna indietro', revientCorps: 'Il corriere ti rimanda il pacco. Controlla la vendita su Vinted.',
   },
   de: {
@@ -302,6 +310,8 @@ const T2 = {
     enLigne1: () => 'Verkaufter Artikel noch online', enLigneN: (n) => `${n} verkaufte Artikel noch online`,
     retire: (sites, n) => `${sites}: entferne ${n > 1 ? 'sie' : 'ihn'}, Gefahr eines Doppelverkaufs.`,
     test: 'VRM — Test erfolgreich!', testCorps: 'Push-Benachrichtigungen funktionieren auf deinen Geräten.',
+    // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente (api/_lib/retraits-retard-notif.js).
+    bilanVendue: (s) => `Verkauft auf ${s}`, bilanRetiree: (l) => `entfernt von ${l}`, bilanReste: (l) => `noch zu tun: ${l}`, bilanPartout: 'Überall entfernt',
     revient: 'Dein Verkauf kommt zurück', revientCorps: 'Der Versanddienst schickt das Paket an dich zurück. Prüfe den Verkauf auf Vinted.',
   },
 };
@@ -319,7 +329,8 @@ const jourSeul = (v, ctx) => {
 const SORTE_retrait = (d, T, ctx) => {
   const W = T2[ctx.langue];
   const nom = espaces(d.transporteur).slice(0, 20) || 'Colis';
-  const quoi = espaces(d.article).slice(0, 60) || W.colisDe(nom);
+  const autres = Number.isInteger(d.autres) && d.autres > 0 ? d.autres : 0;   // (29 déc.) les autres colis du même point, même jour
+  const quoi = (espaces(d.article).slice(0, 60) || W.colisDe(nom)) + (autres ? ` + ${autres}` : '');
   const at = Number(d.limiteAt);
   const aAt = Number.isFinite(at) && at > 0;
   const h = aAt ? heureDe(at, ctx.langue) : '';
@@ -398,6 +409,17 @@ const SORTE_retraitsRetard = (d, T, ctx) => {
   const sites = (Array.isArray(d.sites) ? d.sites : []).map((x) => espaces(x).slice(0, 12)).filter(Boolean).join(', ');
   return { title: `⚠️ ${n > 1 ? W.enLigneN(n, m) : W.enLigne1(m)}`, body: joindre(nums, W.retire(sites, n, m)), ligne: nums };
 };
+// (29 déc., revue colis) Le bilan d'UNE vente « Retirée partout » (api/_lib/retrait-guide.js `texteBilan`, la forme française
+// d'origine) : vendue où, retirée où, ce qui reste ; dans la langue du compte.
+const SORTE_retraitBilan = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const liste = (a) => (Array.isArray(a) ? a : []).map((x) => espaces(x).slice(0, 14)).filter(Boolean).join(', ');
+  const faits = liste(d.faits), reste = liste(d.reste);
+  const n = espaces(d.num).slice(0, 24);
+  const tete = W.bilanVendue(espaces(d.venduSur).slice(0, 20) || '—') + (n ? ' · N°' + n : '');
+  const body = [faits ? W.bilanRetiree(faits) : '', reste ? W.bilanReste(reste) : ''].filter(Boolean).join(' · ');
+  return { title: d.fini ? `✅ ${tete}` : tete, body: d.fini ? `${W.bilanPartout} · ${body}` : body, ligne: n ? 'N°' + n : '' };
+};
 const SORTE_test = (d, T, ctx) => ({ title: `🔔 ${T2[ctx.langue].test}`, body: T2[ctx.langue].testCorps, ligne: '' });
 // (7 déc.) Le colis d'une VENTE que le transporteur renvoie chez le vendeur : jamais « vérifie le
 // remboursement » (c'est l'acheteur qui est remboursé), le geste est de suivre la vente.
@@ -414,7 +436,7 @@ const SORTES_SUIVI = new Set(['retrait']);
 // (24 déc., allègement du démarrage) Les sortes sont réunies ici en UN objet, jamais complétées après coup
 // (`SORTES.x = …`) : une affectation après coup est un effet que le bundler ne sait pas retirer — l'app,
 // qui n'appelle pas `rediger`, embarquait alors au démarrage toutes les sortes et leurs textes (~70 Ko).
-const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, test: SORTE_test, venteRevient: SORTE_venteRevient };
+const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, test: SORTE_test, venteRevient: SORTE_venteRevient };
 
 export const SORTES_NOTIF = Object.keys(SORTES);
 
