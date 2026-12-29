@@ -96,6 +96,24 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     let m2 = null; try { m2 = typeof ctx.anciensDesRepubs === 'function' ? await ctx.anciensDesRepubs('222') : 'absente'; } catch (_) {}
     dit(m2 && typeof m2 === 'object' && !Object.keys(m2).length, 'N2 · un autre compte : rien', JSON.stringify(m2));
   }
+  console.log('Le menu des comptes répond aussitôt (liste gardée de SON compte VRM)');
+  {
+    const f = faireFond({ src });
+    const { ctx } = f;
+    const vm = require('vm');
+    let lus = 0;
+    try { vm.runInContext("vendeurCourant = async () => 'vendeur-1'; comptesPanneau = async () => { globalThis.__lus = (globalThis.__lus || 0) + 1; await new Promise((r) => setTimeout(r, 300)); return { ok: true, comptes: [{ site: 'vinted', id: '111', nom: 'neuf' }] }; };", ctx); } catch (_) {}
+    await ctx.chrome.storage.local.set({ vrmComptesPanneau: { qui: 'vendeur-1', at: Date.now() - 5 * 60000, comptes: [{ site: 'vinted', id: '111', nom: 'garde' }, { site: 'vinted', id: '222', nom: 'second' }] } });
+    let r = null, dt = 0;
+    try { const t0 = Date.now(); r = typeof ctx.comptesPanneauVite === 'function' ? await ctx.comptesPanneauVite() : 'absente'; dt = Date.now() - t0; } catch (e) { r = 'erreur ' + e.message; }
+    dit(r && r.ok && Array.isArray(r.comptes) && r.comptes.length === 2 && dt < 150, 'K1 · le menu des comptes répond avec la liste gardée sans attendre la relecture', JSON.stringify({ r, dt }));
+    await attendre(400); try { lus = vm.runInContext('globalThis.__lus || 0', ctx); } catch (_) {}
+    const g = (await ctx.chrome.storage.local.get(['vrmComptesPanneau'])).vrmComptesPanneau;
+    dit(lus === 1 && g && g.comptes && g.comptes[0].nom === 'neuf', 'K2 · puis la liste est relue en arrière-plan (une fois) et gardée', JSON.stringify({ lus, g }));
+    await ctx.chrome.storage.local.set({ vrmComptesPanneau: { qui: 'autre-vendeur', at: Date.now(), comptes: [{ site: 'vinted', id: '999', nom: 'pas-a-lui' }] } });
+    let r3 = null; try { r3 = typeof ctx.comptesPanneauVite === 'function' ? await ctx.comptesPanneauVite() : 'absente'; } catch (_) {}
+    dit(r3 && r3.ok && !(r3.comptes || []).some((c) => c.id === '999'), 'K3 · la liste d’un AUTRE compte VRM n’est jamais montrée', JSON.stringify(r3));
+  }
   console.log('« Tout arrêter » : seulement SON geste voulu');
   {
     const f = faireFond({ src });

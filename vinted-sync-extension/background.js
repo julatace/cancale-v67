@@ -7561,7 +7561,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // 5.478 (Julien, 1er déc. : « montre TOUS mes comptes ») : la liste de SES comptes, tous sites, en LECTURE seule.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'comptesPanneau') {
-      comptesPanneau().then(sendResponse, () => sendResponse({ ok: false }));
+      comptesPanneauVite().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
@@ -48473,6 +48473,23 @@ async function nomEbayRobot() {
   if (l.length !== 1) return '';
   const a = l[0];
   return String(a.name || a.nom || a.login || a.pseudo || a.username || a.userName || a.userId || a.id || '').slice(0, 60);
+}
+// 29 déc. (Julien : « le choix du pseudo est lent ») : la liste des comptes (trois lectures en chaîne, plusieurs secondes) est
+//    gardée ; le menu répond AUSSITÔT avec la dernière liste lue (de SON compte VRM : la clé porte son identifiant), puis la relit
+//    en arrière-plan (au plus une fois par minute). Rien de lu ⇒ la lecture d'avant, comme avant.
+const COMPTES_PANNEAU_CLE = 'vrmComptesPanneau';
+let _comptesPanneauVol = null;
+async function comptesPanneauVite() {
+  const qui = await vendeurCourant();
+  let g = null; try { g = (await chrome.storage.local.get([COMPTES_PANNEAU_CLE]))[COMPTES_PANNEAU_CLE]; } catch (_) {}
+  const relire = () => { if (_comptesPanneauVol) return _comptesPanneauVol;
+    _comptesPanneauVol = comptesPanneau().then(async (r) => { if (r && r.ok && Array.isArray(r.comptes) && qui) { try { await chrome.storage.local.set({ [COMPTES_PANNEAU_CLE]: { qui, at: Date.now(), comptes: r.comptes } }); } catch (_) {} } return r; }).finally(() => { _comptesPanneauVol = null; });
+    return _comptesPanneauVol; };
+  if (qui && g && g.qui === qui && Array.isArray(g.comptes) && g.comptes.length) {
+    if (!(Date.now() - Number(g.at) < 60000)) sansRejet(relire(), 'comptes_panneau');
+    return { ok: true, comptes: g.comptes, garde: true };
+  }
+  return relire();
 }
 async function comptesPanneau() {
   const out = [];

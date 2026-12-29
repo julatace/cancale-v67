@@ -12775,7 +12775,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const rd = racine.querySelector('[data-vx-reduire]'); if (rd) rd.addEventListener('click', () => { vxReduit = !vxReduit; ranger({ vrmPanneauReduit: vxReduit }); rendre(); });
     const mj = racine.querySelector('[data-vx-maj]'); if (mj) mj.addEventListener('click', relire11);
     brancherAchatsLier(racine);
-    { const cb = racine.querySelector('[data-vx-comptes]'); if (cb) cb.addEventListener('click', () => { comptesOuvert = !comptesOuvert; if (comptesOuvert) comptesV = Array.isArray(comptesV) ? comptesV : undefined; rendre(); }); }
+    // 29 déc. (Julien : « le choix du pseudo est lent ») : le menu se pose AU TOUCHER, à côté de la pastille (les comptes sont déjà lus
+    //    quand la pastille s'affiche), une image est peinte, PUIS le panneau est recomposé (ses écouteurs) — plus d'attente sur le rendu.
+    { const cb = racine.querySelector('[data-vx-comptes]'); if (cb) cb.addEventListener('click', () => { comptesOuvert = !comptesOuvert; if (comptesOuvert) comptesV = Array.isArray(comptesV) ? comptesV : undefined;
+      try { const vieux = cb.parentNode && cb.parentNode.querySelector('.cpt7'); if (vieux) vieux.remove(); cb.setAttribute('aria-expanded', comptesOuvert ? 'true' : 'false');
+        if (comptesOuvert) { const t = document.createElement('template'); t.innerHTML = comptesMenuHtml(etat, (listes && listes.compte && listes.compte.nom) || (etat && etat.site && etat.site.nom) || ''); const m = t.content.firstElementChild; if (m) { m.setAttribute('data-menu-tot', '1'); cb.insertAdjacentElement('afterend', m); } } } catch (_) {}
+      requestAnimationFrame(() => setTimeout(rendre, 0)); }); }
     { const v = racine.querySelector('[data-comptes-voile]'); if (v) v.addEventListener('click', () => { comptesOuvert = false; rendre(); }); }
     racine.querySelectorAll('[data-compte-voir]').forEach((b) => b.addEventListener('click', () => {
       const [site, ...reste] = String(b.getAttribute('data-compte-voir')).split('|'); const id = reste.join('|');

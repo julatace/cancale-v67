@@ -52,7 +52,7 @@ async function un(nav, vp) {
     window.chrome = { runtime: { id: 'ext', lastError: null, getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: '5.818.1' }),
       sendMessage: (msg, cb) => {
         if (['fileLire', 'fileGeste', 'commeBleamLire'].includes(msg.action)) { window.__fond(msg).then((r) => { if (cb) cb(r); }); return; }
-        const rep = msg.action === 'etat' && msg.from === 'vrm-action' ? { ok: true, action: null } : msg.action === 'etat' ? E2 : msg.action === 'carteListes' ? L2 : msg.action === 'numeros' ? { ok: true, items: {} } : { ok: true };
+        const rep = msg.action === 'etat' && msg.from === 'vrm-action' ? { ok: true, action: null } : msg.action === 'etat' ? E2 : msg.action === 'carteListes' ? L2 : msg.action === 'numeros' ? { ok: true, items: {} } : msg.action === 'comptesPanneau' ? { ok: true, comptes: [{ site: 'vinted', id: '111', nom: 'shop_banc' }, { site: 'vinted', id: '222', nom: 'second_banc' }] } : { ok: true };
         if (cb) setTimeout(() => cb(copie(rep)), 0); }, onMessage: { addListener() {} } },
       i18n: { getUILanguage: () => 'fr', getMessage: () => '' },
       storage: { local: { get: (k, cb) => { const v = { vrmFile: window.__vrmFile || null }; if (cb) setTimeout(() => cb(copie(v)), 0); return Promise.resolve(copie(v)); }, set: (o, cb) => { if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, session: { get: (k, cb) => { if (cb) cb({}); return Promise.resolve({}); }, set: () => Promise.resolve() }, onChanged: { addListener: (fn) => ecoutes.push(fn) } } };
@@ -78,6 +78,19 @@ async function un(nav, vp) {
     const e2 = await etat();
     dit(!!b2 && e2.ouvert && e2.page && e2.nav > 3, `R${k} ${T} l’icône le rouvre en entier (page et onglets, jamais une page noire)`, JSON.stringify(e2));
     try { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, `${vp.largeur}-${vp.scheme}-rouvert-${k}.png`) }); } catch (_) {}
+  }
+  // C · (29 déc., Julien : « le choix du pseudo est lent ») le menu des comptes est là AU TOUCHER, avant toute recomposition du panneau.
+  {
+    const c = await R(() => { const o = document.getElementById('vrm-badge').shadowRoot; const b = o.querySelector('[data-vx-comptes]'); if (!b) return { absent: true };
+      // Le toucher ne recompose RIEN du panneau (aucun nœud retiré) : il pose le menu ; la recomposition vient après une image peinte.
+      const mo = new MutationObserver(() => {}); mo.observe(o, { childList: true, subtree: true });
+      const t0 = performance.now(); b.click(); const dt = performance.now() - t0; const recs = mo.takeRecords(); mo.disconnect();
+      const retires = recs.reduce((n, r) => n + r.removedNodes.length, 0);
+      const m = o.querySelector('.cpt7'); return { dt: Math.round(dt * 10) / 10, retires, menu: !!m, n: m ? m.querySelectorAll('[data-compte-voir]').length : 0 }; });
+    await pg.waitForTimeout(400);
+    const c2 = await R(() => { const o = document.getElementById('vrm-badge').shadowRoot; const m = o.querySelector('.cpt7'); return { menu: !!m, n: m ? m.querySelectorAll('[data-compte-voir]').length : 0 }; });
+    console.log("    (toucher : " + c.dt + " ms)");
+  dit(!c.absent && c.menu && c.n >= 2 && c.retires === 0 && c2.menu && c2.n >= 2, `C ${T} le menu des comptes s’ouvre au toucher (sans attendre le rendu du panneau), puis reste`, JSON.stringify({ c, c2 }));
   }
   dit(!erreurs.length, `T ${T} aucune erreur de page`, erreurs.join(' | '));
   await ctx.close();
