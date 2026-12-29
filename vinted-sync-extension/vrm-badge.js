@@ -1256,7 +1256,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .esp6 { flex: 1; }
   .rond6 { appearance: none; border: 0; background: transparent; width: 44px; height: 44px; border-radius: 10px; display: inline-grid; place-items: center; color: var(--n-encre-2); cursor: pointer; font-size: 22px; position: static !important; float: none !important; }
   .rond6:hover { background: rgb(127 127 127 / .10); }
-  .maj6 span { white-space: nowrap; }   /* (28 déc.) « Mis à jour il y a 11 min » tient sur UNE ligne (1280 px, Web Store) */
+  .maj6 span { white-space: nowrap; }
+  /* (29 déc., revue #2) l'ordinateur : l'âge en petit gris À GAUCHE d'un rond ⟳ de 40 px — plus une boîte de 234 px qui change de mot. */
+  .tete6 .maj6 { padding: 0; border: 0; background: transparent; color: var(--n-encre-2); font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; gap: 10px; }
+  .tete6 .maj6 span { order: -1; }
+  .tete6 .maj6 svg { box-sizing: content-box; padding: 11px; border: .5px solid var(--n-trait); border-radius: 50%; background: var(--n-carte); color: var(--n-encre); }
+  .tete6 .maj6:hover svg { background: color-mix(in srgb, var(--n-encre) 6%, var(--n-carte)); }   /* (28 déc.) « Mis à jour il y a 11 min » tient sur UNE ligne (1280 px, Web Store) */
   .maj6 { appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 14px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 500 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   .corps6 { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 0 24px; }
   .corps6 .gestes, .corps6 .listes5, .corps6 .panneau { background: transparent !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -2261,7 +2266,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .compte6 { max-width: 38vw; }
     .tete6 .maj6 { order: 5; flex: 0 0 auto; margin: -4px 0 0 -8px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--n-encre-2); font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; gap: 6px; }
     .tete6 .maj6 span { display: inline !important; }
-    .tete6 .maj6 svg { width: 14px; height: 14px; }
+    .tete6 .maj6 svg { width: 14px; height: 14px; padding: 0; border: 0; background: transparent; color: inherit; }
+    .tete6 .maj6 span { order: 0; }
     /* La barre d'outils : la recherche sur toute la largeur, puis UNE ligne d'outils qui défile (action, Statut…). */
     .barre6 { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px 10px; align-items: center; }
     .barre6 .cherche5 { order: -1; flex: 1 1 100%; max-width: none; }
@@ -2561,6 +2567,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte[data-grand] .side6 { background: var(--n-carte); border-right: 1px solid var(--n-trait); }
   .carte[data-grand] .nav6 { font: 500 14px/20px var(--n-police); min-height: 44px; color: var(--n-encre); border-radius: 8px; }
   .carte[data-grand] .nav6[aria-current="page"] { background: var(--n-teinte); color: var(--n-accent); font-weight: 600; }
+  /* (29 déc., revue #2) « Mis à jour » sur l'ordinateur : l'âge en petit gris, puis UN rond ⟳ de 40 px — plus une boîte de 234 px. */
+  @media (min-width: 761px) {
+    .carte[data-grand] .vx6 .tete6 .maj6 { padding: 0 0 0 6px; border: 0 !important; box-shadow: none !important; background: transparent !important; color: var(--n-encre-2); font: 400 13px/18px var(--n-police); gap: 10px; }
+    .carte[data-grand] .vx6 .tete6 .maj6:hover { background: transparent !important; color: var(--n-encre); }
+    .carte[data-grand] .vx6 .tete6 .maj6 svg { width: 16px; height: 16px; box-sizing: content-box; padding: 11px; border: .5px solid var(--n-trait); border-radius: 50%; background: var(--n-carte); color: var(--n-encre); }
+    .carte[data-grand] .vx6 .tete6 .maj6:hover svg { background: var(--n-carte-2); }
+  }
   .carte[data-grand] .marque6 { font: 700 15px/20px var(--n-police); }
   .carte[data-grand] .cols5-l { background: var(--n-carte); border: 1px solid var(--n-trait); border-radius: 10px; box-shadow: 0 8px 24px rgb(16 24 40/.12); }
   .carte[data-grand] .cols5-l label { font: 400 14px/20px var(--n-police); }
@@ -3605,6 +3618,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6:not([data-tel10]) .tete6 h1 { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; }
   .vx6:not([data-tel10]) :is(.compte6, .maj6) { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; }
   .vx6:not([data-tel10]) :is(.compte6, .maj6):hover { background: var(--ro-2) !important; }
+  /* (29 déc., revue #2) l'ordinateur : l'âge en gris, puis UN rond ⟳ (la boîte de 234 px s'en va). */
+  @media (min-width: 761px) { .vx6:not([data-tel10]) .tete6 .maj6 { border: 0 !important; background: transparent !important; color: var(--n-encre-2); font: 400 13px/18px var(--n-police) !important; padding: 0 0 0 6px; gap: 10px; }
+    .vx6:not([data-tel10]) .tete6 .maj6:hover { background: transparent !important; color: var(--n-encre); }
+    .vx6:not([data-tel10]) .tete6 .maj6 svg { width: 16px; height: 16px; box-sizing: content-box; padding: 11px; border: 1px solid var(--ro-f2, var(--n-trait)); border-radius: 50%; background: var(--n-carte); color: var(--n-encre); }
+    .vx6:not([data-tel10]) .tete6 .maj6:hover svg { background: var(--ro-2, var(--n-carte-2)); } }
   .vx6:not([data-tel10]) .champ6.ot6 { background: transparent !important; border-bottom: 1px solid var(--ro-f) !important; }
   /* (28 déc.) Cloud est un onglet d'Annonces : même marge, sinon la rangée d'onglets glissait de 8 px au toucher. */
   .vx6:not([data-tel10], [data-page="annonces"], [data-page="cloud"]) .corps6 { padding-inline: 8px !important; }
@@ -11678,7 +11696,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const ph = ((Array.isArray(comptesV) ? comptesV : []).find((x) => x.site === c.site && String(x.id) === String(c.id)) || {}).photo;
     return `<button type="button" class="pc9" data-pc9="${compteVu ? 'vu' : 'oui'}" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(n)} · ${esc(compteVu ? TU('cpt7_lecture_court') : TU('mz_connecte_ici'))}">${logo}${vig9(Object.assign({}, c, { nom: n, photo: c.photo || ph }), 'pt9')}<b>${esc(n)}</b>${compteVu ? `<small>${esc(TU('cpt7_lecture_court'))}</small>` : '<i class="pc9-p"></i>'}${l.length > 1 ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg>' : ''}</button>`;
   }
-  const CSS_PASTILLE9 = `.pc9{--pc:#5EC8CF;appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:min(300px,56vw);margin-left:4px;padding:0 12px 0 10px;border:1.5px solid var(--pc);border-radius:9px;background:color-mix(in srgb,var(--pc) 7%,transparent);color:var(--n-encre);font:600 13.5px/18px var(--n-police,system-ui);text-decoration:none;cursor:pointer;box-sizing:border-box}:host([data-theme="clair"]) .pc9{--pc:#0B7A82}@media (prefers-color-scheme:light){:host([data-theme="auto"]) .pc9{--pc:#0B7A82}}.pc9:hover,.pc9[aria-expanded="true"]{background:color-mix(in srgb,var(--pc) 15%,transparent)}.pc9:focus-visible{outline:2px solid var(--pc);outline-offset:2px}.pc9>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc9>small{color:var(--n-encre-2);font-weight:400}.pc9>svg{flex:none;color:var(--n-encre-2)}.pc9-l{flex:none;width:16px;height:16px;display:grid;place-items:center;color:var(--n-encre)}.pc9-l[data-site="vinted"]{color:var(--pc)}.pc9-l svg{width:100%;height:100%;display:block}.pc9-p{flex:none;width:8px;height:8px;border-radius:50%;background:var(--pc)}.pc9[data-pc9="non"]{border-style:dashed}.pc9[data-pc9="vu"]{border-color:color-mix(in srgb,var(--n-encre) 30%,transparent)}.pc9 .cpt9-v.pt9{width:26px;height:26px;border-radius:6px}@media (max-width:760px){.pc9{min-height:44px;max-width:62vw}}.cpt7-p{border-top:1px solid color-mix(in srgb,var(--n-encre) 12%,transparent);margin-top:6px;padding-top:6px}.cpt7-p button{appearance:none;display:block;width:100%;min-height:44px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--n-encre);text-align:left;cursor:pointer;font:500 13.5px/18px var(--n-police,system-ui)}.cpt7-p button:hover{background:color-mix(in srgb,var(--n-encre) 7%,transparent)}.cpt7-p small{display:block;color:var(--n-encre-2);font:400 12.5px/17px var(--n-police,system-ui)}`;
+  const CSS_PASTILLE9 = `.pc9{--pc:#5EC8CF;appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:min(300px,56vw);margin-left:4px;padding:0 12px 0 10px;border:1px solid var(--n-trait,color-mix(in srgb,var(--n-encre) 14%,transparent));border-radius:9px;background:transparent;color:var(--n-encre);font:600 13.5px/18px var(--n-police,system-ui);text-decoration:none;cursor:pointer;box-sizing:border-box}:host([data-theme="clair"]) .pc9{--pc:#0B7A82}@media (prefers-color-scheme:light){:host([data-theme="auto"]) .pc9{--pc:#0B7A82}}.pc9:hover,.pc9[aria-expanded="true"]{background:color-mix(in srgb,var(--n-encre) 6%,transparent)}.pc9:focus-visible{outline:2px solid var(--pc);outline-offset:2px}.pc9>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc9>small{color:var(--n-encre-2);font-weight:400}.pc9>svg{flex:none;color:var(--n-encre-2)}.pc9-l{flex:none;width:16px;height:16px;display:grid;place-items:center;color:var(--n-encre)}.pc9-l[data-site="vinted"]{color:var(--pc)}.pc9-l svg{width:100%;height:100%;display:block}.pc9-p{flex:none;width:8px;height:8px;border-radius:50%;background:var(--pc)}.pc9[data-pc9="non"]{border-style:dashed}.pc9[data-pc9="vu"]{border-color:color-mix(in srgb,var(--n-encre) 30%,transparent)}.pc9 .cpt9-v.pt9{width:26px;height:26px;border-radius:6px}@media (max-width:760px){.pc9{min-height:44px;max-width:62vw}}.cpt7-p{border-top:1px solid color-mix(in srgb,var(--n-encre) 12%,transparent);margin-top:6px;padding-top:6px}.cpt7-p button{appearance:none;display:block;width:100%;min-height:44px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--n-encre);text-align:left;cursor:pointer;font:500 13.5px/18px var(--n-police,system-ui)}.cpt7-p button:hover{background:color-mix(in srgb,var(--n-encre) 7%,transparent)}.cpt7-p small{display:block;color:var(--n-encre-2);font:400 12.5px/17px var(--n-police,system-ui)}`;
   carte.addEventListener('click', (ev) => { const g = ev.target && ev.target.closest ? ev.target.closest('[data-pc9-gerer]') : null; if (!g) return; ev.stopPropagation(); comptesOuvert = false; ongletListe = 'parametres'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }, true);
   function comptesMenuHtml(e, nomIci) {
     if (!comptesOuvert) return '';
@@ -12796,7 +12814,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!IC || LISTES || (listes ? listes.plateforme : etat && etat.plateforme) !== 'vinted') return ''; lireIaR9(false); lireIaJ9(false);
     const f = autoFavResume(), e = etatIaR9(), au = listes && listes.automatisations, onO = au && au.offres ? au.offres.actif === true || !!(au.paliers && au.paliers.actif === true) : null, on = [[f ? f.on : null, 'fav'], [e.k === 'lecture' || e.k === 'pas-su' ? null : e.on === true, 'rep'], [onO, 'off']], R = iaR9 && iaR9.decisions ? IC.ranger(iaR9.decisions, Date.now()) : null, d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const l = on.filter((x) => x[0] === true).map((x) => icT('v.q.' + x[1])), su = on.every((x) => x[0] != null), c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()).envoyesJour : null, n = (v) => (v == null ? '—' : String(v));
-    return `<button type="button" class="iav-e" data-ia18-accueil data-ir9-page="activite">${IC.ETOILE}<b>${esc(icT('nom'))}</b><span>${esc(l.length ? icT('v.on') + TU('dp') + l.join(', ') : su ? icT('v.toutoff') : '—')}</span><em>${esc(TU('ir9_faites', { n: n(c) }))}</em><em${R && R.prevues.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_prevues', { n: n(R && R.prevues.length) }))}</em><em${R && R.atoi.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_atoi', { n: n(R && R.atoi.length) }))}</em><i aria-hidden="true">›</i></button>`;
+    // (29 déc., revue #10) tout éteint, rien d'envoyé, rien de prévu, rien à toi : UNE ligne « Tout est éteint › », jamais trois zéros.
+    const eteinte = su && !l.length && !c && !(R && (R.prevues.length || R.atoi.length));
+    return `<button type="button" class="iav-e" data-ia18-accueil data-ir9-page="activite"${eteinte ? ' data-ia18-eteinte' : ''}>${IC.ETOILE}<b>${esc(icT('nom'))}</b><span>${esc(l.length ? icT('v.on') + TU('dp') + l.join(', ') : su ? icT('v.toutoff') : '—')}</span>${eteinte ? '' : `<em>${esc(TU('ir9_faites', { n: n(c) }))}</em><em${R && R.prevues.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_prevues', { n: n(R && R.prevues.length) }))}</em><em${R && R.atoi.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_atoi', { n: n(R && R.atoi.length) }))}</em>`}<i aria-hidden="true">›</i></button>`;
   }
   const allerConv18 = (conv) => { convChoisie = quiDe18({ conv }).conv; ongletListe = 'messages'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); };
   const ditIa18 = (t) => { iaDit18 = t; rendre(); setTimeout(() => { if (iaDit18 === t) { iaDit18 = ''; rendre(); } }, 6000); };
