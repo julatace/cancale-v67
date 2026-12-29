@@ -3332,6 +3332,23 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte .msg8 [data-fil-neuf] { animation: mf-arrive 260ms cubic-bezier(.23, 1, .32, 1) both; }
   @keyframes mf-arrive { from { opacity: 0; transform: translateY(10px) scale(.98); } }
   @media (prefers-reduced-motion: reduce) { .carte .msg8 [data-fil-neuf] { animation: none; } }
+  /* 29 déc. L'IA en un coup d'œil : l'état qui bat quand elle est allumée, la prochaine et les 3 dernières réponses, compactes ; le journal en frise. */
+  .ir9[data-ir9-etat="on"] .ir9-l .ir9-p { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ir-t, #5BC6CC) 55%, transparent); animation: ia29-pouls 1.8s ease-out infinite; }
+  @keyframes ia29-pouls { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .ia29 { list-style: none; margin: 0; padding: 4px 14px 8px; display: grid; gap: 2px; border-top: 1px solid var(--ir-f, color-mix(in srgb, var(--n-encre) 12%, transparent)); }
+  .ia29 li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; }
+  .ia29 .av6 { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--n-carte-2); color: var(--n-encre-2); font: 650 12px/1 var(--n-police, system-ui); }
+  .ia29 li > span:not(.av6) { display: flex; gap: 8px; min-width: 0; align-items: baseline; } .ia29 b { flex: none; font-size: 13.5px !important; } .ia29 small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ia29 em { font: 500 12px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); white-space: nowrap; } .ia29 em[data-ir9-conv="fait"], .ia29 em[data-ir9-conv="prevu"] { color: var(--ir-t, #5BC6CC); } .ia29 li[data-ia29="prochaine"] b::before { content: '→ '; color: var(--ir-t, #5BC6CC); }
+  .ij-vs { display: grid; gap: 4px; margin-top: 4px; } .ij-vs > .ij-m { margin-top: 0; padding-left: 10px; border-left: 2px solid var(--ij-f); -webkit-line-clamp: 2; }
+  .ij-l > .ij-a { position: relative; animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; } .ij-j > h4 { margin: 4px 0 6px; font: 600 12.5px/18px var(--n-police, system-ui); letter-spacing: .02em; color: var(--n-encre-2); text-transform: capitalize; }
+  .ij-a[data-ij-etat="envoye"] .ij-t > time { color: var(--ij-t, #5BC6CC); }
+  @media (prefers-reduced-motion: reduce) { .ir9[data-ir9-etat="on"] .ir9-l .ir9-p, .ia29 li, .ij-l > .ij-a { animation: none; } }
+  @media (min-width: 1024px) {   /* sur Messages : l'IA tient en une bande — à gauche son état et ses gestes, à droite ce qu'elle fait */
+    .carte[data-grand] .vx6[data-page="messages"] .ir9:has(> .ia29) { display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-content: start; }
+    .carte[data-grand] .vx6[data-page="messages"] .ir9:has(> .ia29) > * { grid-column: 1; min-width: 0; } .carte[data-grand] .vx6[data-page="messages"] .ir9 > .ia29 { grid-column: 2; grid-row: 1 / span 4; align-self: stretch; align-content: center; border-top: 0; border-left: 1px solid var(--ir-f, color-mix(in srgb, var(--n-encre) 12%, transparent)); padding: 6px 14px; }
+    .carte[data-grand] .vx6[data-page="messages"] .ir9 .ir9-l, .carte[data-grand] .vx6[data-page="messages"] .ir9 .sr18 { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
+  }
   @layer vrm-ordi { .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { gap: 0 12px !important; padding: 0 10px !important; } }   /* la couche de l'ordinateur pose 20 px : quatre filtres n'y tenaient pas */
   @media (min-width: 1024px) {
     .carte[data-grand] .msg8 > .volet5 .msg8-f > .msg8-m.msg8-m { min-height: 200px; }
@@ -12499,11 +12516,22 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (on && !iaR9.enLigne && iaR9.ia !== 'disponible') return { k: 'absente', t: TU('ir9_absente'), on };
     return { k: on ? 'on' : 'off', t: TU(on ? 'ir9_on' : 'ir9_off'), on };
   }
+  // 29 déc. (Julien : « l'IA… pas ouf, pas visuel ») — sous l'état : la PROCHAINE réponse (qui, quand) et les 3 dernières (qui, l'extrait,
+  //    partie ou gardée et pourquoi — les mots de `motIa9`, les mêmes que sur la rangée). Lecture seule : aucune règle ni garde ne change.
+  function dernieresIa29(l) {
+    const r = (l || []).filter((x) => x && !x.essai && x.conv);
+    const pro = r.filter((x) => x.etat === 'prevu' || x.etat === 'attente').sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15))[0];
+    const der = r.filter((x) => ['fait', 'au_vendeur', 'refuse', 'incertain', 'saute'].includes(x.etat)).sort((a, b) => (Number(b.finAt || b.at) || 0) - (Number(a.finAt || a.at) || 0)).slice(0, 3);
+    if (!pro && !der.length) return '';
+    const ligne = (x, prochaine) => { const m = motIa9(x, 0) || { k: 'atoi', t: TU('ir9_c_atoi') };
+      return `<li data-ia29="${prochaine ? 'prochaine' : esc(m.k)}"><span class="av6" aria-hidden="true">${esc(String(x.pseudo || '?').charAt(0).toUpperCase())}</span><span><b>${esc(x.pseudo || '—')}</b><small>${esc(String(x.texte || '').replace(/\s+/g, ' ').slice(0, 90) || '—')}</small></span><em data-ir9-conv="${esc(m.k)}">${esc(m.t)}</em></li>`; };
+    return `<ul class="ia29" data-ia29-liste>${pro ? ligne(pro, true) : ''}${der.map((x) => ligne(x, false)).join('')}</ul>`;
+  }
   function iaMessagesHtml9() {
     if (LISTES || !carte.hasAttribute('data-grand') || !listes || listes.plateforme !== 'vinted') return '';
     lireIaR9(false); const e = etatIaR9(), l = (iaR9 && iaR9.decisions) || [], d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const n = (f) => l.filter(f).length, c = [['prevues', n((x) => x.etat === 'prevu')], ['faites', n((x) => x.etat === 'fait' && Number(x.finAt || x.at) >= d0.getTime())], ['atoi', n((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && Number(x.at) >= d0.getTime())]].filter((x) => x[1] > 0);
-    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${iaR9Conf ? avantAllumer18() : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
+    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${dernieresIa29(l)}${iaR9Conf ? avantAllumer18() : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
   }
   // v18 (28 déc., Julien : « un seul bouton pour tout, c'est marqué Répondre aux messages ») — SA série, au même endroit : le bouton, puis
   //    l'avancement LU dans le journal du fond (« 4 / 9 envoyées · prochaine vers 10 h 42 »), puis le résultat (ce qui n'est pas parti, et pourquoi).
@@ -12637,10 +12665,18 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // 28 déc. (prepares) : un message PAS encore parti se lit comme il partirait ({pseudo} = la personne lue, sinon retiré ; {article} = son titre) ;
   //    un message parti montre le texte PARTI (`x.p`). La même règle que l'app (`texteLisibleIa`, src/ia/JournalIA.jsx).
-  const texteLisibleIa9 = (x, t) => (!t || (x && x.p) ? t || '' : String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || 'cet article').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1'));
+  const texteLisibleIa9 = (x, t) => (!t || (x && x.p) ? t || '' : String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || '—').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1'));
   function ligneIaJ9(x, k) {
-    const e = etatIa(x), t = texteLisibleIa9(x, texteIa(x)), ch = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), on = iaJ9O === k, qui = x.q || x.t || (num ? 'N° ' + num[1] : '') || TU('ij_s_' + x.s), quoi = [TU('ij_s_' + x.s) === qui ? '' : TU('ij_s_' + x.s), x.q ? x.t : '', num && qui !== 'N° ' + num[1] ? 'N° ' + num[1] : ''].filter(Boolean).join(' · ');
-    return `<li class="ij-a" data-ij="${esc(x.s)}" data-ij-etat="${e}"><button type="button" class="ij-t" aria-expanded="${on}" data-ij-ouvrir="${esc(k)}"><time>${esc(h17(quandIa(x)))}</time><span class="ij-h"><b>${esc(qui)}</b>${quoi ? `<span class="ij-q">${esc(quoi)}</span>` : ''}${t && !on ? `<span class="ij-m">${esc(t)}</span>` : ''}</span><span class="ij-e" data-e="${e}">${esc(TU('ij_i_' + e))}</span></button>`
+    // 29 déc. (Julien : « "cet article" », « plusieurs messages collés ») : les versions d'un message (un tableau) sont dites UNE par ligne, jamais
+    //    jointes par « , » ; une personne ou un article pas lus se disent « — » (jamais le type d'action à la place du nom).
+    //    Mesuré le 29 déc. (clés seulement) : 4 messages de favoris rangés avec leurs versions DANS une seule chaîne (« …!, Vous… ») — l'écran les sépare
+    //    (présentation seulement : le texte rangé ne change pas) ; une réponse sans pseudo prend celui de SA conversation (identité `conv:`).
+    const coupe = (v) => String(v || '').split(/(?<=[.!?…])\s*,\s+(?=[A-ZÀ-ÖØ-Ý«"“])/).map((w) => texteLisibleIa9(x, w)).filter((w) => w.trim());
+    const vers = ((c) => (!c ? null : Array.isArray(c[1]) ? c[1].flatMap(coupe) : ((l) => (l.length > 1 ? l : null))(coupe(c[1]))))(!x.p && ['favori', 'reponse'].includes(x.s) && Array.isArray(x.e) ? x.e.find((y) => ['message', 'texte', 'reponse'].includes(y[0])) : null);
+    const cv = /^conv:(.+)$/.exec(String(x.a || '')), cx = cv && !x.q ? ((listes && listes.messages && listes.messages.liste) || []).find((y) => String(y.conv).toLowerCase() === cv[1].toLowerCase() || y.uuid === cv[1].toLowerCase()) : null;
+    if (cx) x = Object.assign({}, x, { q: cx.qui || undefined, t: x.t || cx.article || undefined });
+    const e = etatIa(x), t = vers ? vers[0] || '' : texteLisibleIa9(x, texteIa(x)), ch = champsIa(Object.assign({}, x, { e: (Array.isArray(x.e) ? x.e : []).map((c) => (Array.isArray(c) && Array.isArray(c[1]) ? [c[0], c[1].map((v) => texteLisibleIa9(x, String(v || ''))).join('\n')] : c)) })), num = /^num:(.+)$/.exec(String(x.a || '')), on = iaJ9O === k, qui = x.q || x.t || (num ? 'N° ' + num[1] : '') || (['favori', 'reponse'].includes(x.s) ? '—' : TU('ij_s_' + x.s)), quoi = [TU('ij_s_' + x.s) === qui ? '' : TU('ij_s_' + x.s), x.q ? x.t || '—' : '', num && qui !== 'N° ' + num[1] ? 'N° ' + num[1] : ''].filter(Boolean).join(' · ');
+    return `<li class="ij-a" data-ij="${esc(x.s)}" data-ij-etat="${e}"><button type="button" class="ij-t" aria-expanded="${on}" data-ij-ouvrir="${esc(k)}"><time>${esc(h17(quandIa(x)))}</time><span class="ij-h"><b data-ij-qui>${esc(qui)}</b>${quoi ? `<span class="ij-q">${esc(quoi)}</span>` : ''}${!on ? (vers && vers.length > 1 ? `<span class="ij-vs" data-ij-versions="${vers.length}">${vers.map((v) => `<span class="ij-m" data-ij-version>${esc(v)}</span>`).join('')}</span>` : t ? `<span class="ij-m">${esc(t)}</span>` : '') : ''}</span><span class="ij-e" data-e="${e}">${esc(TU('ij_i_' + e))}</span></button>`
       + (on ? `<div class="ij-d">${x.lu || x.ph ? `<section><h4>${esc(TU('ij_lu'))}</h4>${x.ph ? `<p>${esc(TU('ij_photos', { n: x.ph }))}</p>` : ''}${x.lu ? `<p>${esc(x.lu)}</p>` : ''}</section>` : ''}${ch.length ? `<section><h4>${esc(TU('ij_ecrit'))}</h4><dl>${ch.map((c) => `<div><dt>${esc(TU('ij_c_' + c.cle))}</dt><dd>${esc(c.valeur)}</dd></div>`).join('')}</dl></section>` : ''}${x.p && !ch.some((c) => c.valeur === x.p) ? `<section><h4>${esc(TU('ij_parti'))}</h4><p>${esc(x.p)}</p></section>` : ''}${suiteIaJ18(x, e)}<small>${esc(x.m === 'chrome' ? icT('moteur.chrome') || TU('ij_chrome') : icT('moteur.vrm') || TU('ij_ligne'))}</small></div>` : '') + '</li>';
   }
   function iaJournalHtml9() {

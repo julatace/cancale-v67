@@ -53,7 +53,14 @@ const MSG = [{ conv: CONV, qui: 'acheteur_banc', texte: 'Tu peux faire 55 € li
 // la plus récente n'est PAS celle à répondre : elle doit quand même passer devant.
 MSG[1].at = T0 - 2 * MIN;
 const L = Object.assign({}, LISTES, { messages: { lu: T0 - 5 * MIN, liste: MSG }, offres: [{ conv: CONV, prix: 52, tx: '91000000077', oid: '7777', item: '7001', titre: 'Baskets banc 42', pseudo: 'acheteur_banc' }] });
-const IA = { ok: true, reglage: { actif: true }, decisions: [{ id: 'd1', conv: CONV, etat: 'fait', texte: 'Je peux envoyer des photos de la semelle si tu veux.', at: T0 - 61 * MIN, finAt: T0 - 60 * MIN, geste: 'repondre', sorte: 'reponse' }] };
+const IA = { ok: true, reglage: { actif: true }, decisions: [{ id: 'd1', conv: CONV, pseudo: 'acheteur_banc', etat: 'fait', texte: 'Je peux envoyer des photos de la semelle si tu veux.', at: T0 - 61 * MIN, finAt: T0 - 60 * MIN, geste: 'repondre', sorte: 'reponse' },
+  { id: 'd2', conv: '62003', pseudo: 'personne_3', etat: 'prevu', du: T0 + 7 * MIN, texte: 'Oui, toujours disponible.', at: T0 - MIN },
+  { id: 'd3', conv: '62005', pseudo: 'personne_5', etat: 'au_vendeur', texte: '', at: T0 - 90 * MIN, raison: 'prix' }] };
+// « Ce que l'IA a fait » : la forme RANGÉE (`vrm_ia_journal.l`, clés mesurées le 29 déc. : a, at, e, k, lu, m, n, r, s, t), valeurs inventées.
+const JOURNAL = [
+  { s: 'favori', at: T0 - 20 * MIN, a: 'annonce:7001', k: 'banc1', m: 'vrm', r: 'ok', n: 1, e: [['message', 'Bonjour, tu as ajouté {article} à tes favoris !, Tu aimes ce modèle, c’est noté !, Merci pour ton intérêt.']] },
+  { s: 'reponse', at: T0 - 40 * MIN, a: 'conv:' + CONV, k: '', m: 'vrm', r: 'ok', n: 1, e: [['reponse', 'Oui, toujours disponible.']] },
+];
 
 async function un(nav, largeur, hauteur, mobile, mode) {
   const tag = `${largeur}${mode === 'ko' ? '-ko' : ''}`;
@@ -66,9 +73,11 @@ async function un(nav, largeur, hauteur, mobile, mode) {
       if (msg && msg.action === 'repondreAcheteurs') return r(msg.quoi === 'proposer' ? { ok: true, texte: 'Je peux faire 53 €.', source: 'modele' } : ia);
       if (msg && msg.action === 'triConversations') return r({ ok: true, lignes: [{ conv, groupe: 'rien', raison: 'rien-a-faire' }], compteGroupes: { repondre: 0 } });
       if (msg && msg.action === 'noteAcheteur') return r({ ok: true, note: { k: 'pas-su' } });
+      if (msg && msg.action === 'iaJournal') return r({ ok: true, l: window.__journal, depuis: '2026-12-01T00:00:00.000Z' });
       return avant(msg, cb);
     };
   }, { fil: FIL, ia: IA, mode, conv: CONV });
+  await t.pg.evaluate((j) => { window.__journal = j; }, JOURNAL);
   const R = (fn, arg) => t.pg.evaluate(fn, arg);
   const b = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
   await t.pg.mouse.move(5, 5); await t.pg.mouse.move(b.x, b.y); await t.pg.mouse.click(b.x, b.y); await t.pg.waitForTimeout(500);
@@ -99,7 +108,11 @@ async function un(nav, largeur, hauteur, mobile, mode) {
     dit(Li.seg && Li.seg.debord <= 1 && Li.seg.dehors === 0, `${tag} : F7 les filtres tiennent dans la colonne (aucun coupé)`, Li.seg);
     dit(Li.etat === 'repondre', `${tag} : F4 la conversation dont l'acheteur a écrit en dernier dit « à répondre » (même si le tri dit « rien à faire »)`, { etat: Li.etat, txt: Li.txt });
     dit(Li.premier === CONV, `${tag} : F4 « à répondre » passe devant (même plus ancienne)`, Li.premier);
-    if (!mobile) dit(Li.gauche && Li.gauche.basCorps != null && Li.gauche.basCorps <= 24 && Li.visibles >= 5, `${tag} : F8 la liste occupe la hauteur (≥ 5 rangées visibles, jusqu'en bas)`, Li);
+    if (!mobile) dit(Li.gauche && Li.gauche.basCorps != null && Li.gauche.basCorps <= 24 && Li.gauche.haut >= 420 && Li.visibles >= 4, `${tag} : F8 la liste occupe la hauteur (jusqu'en bas, ≥ 420 px, ≥ 4 rangées entières)`, Li);
+    if (!mobile) {
+      const C = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('[data-ia29-liste] > li')].map((e) => e.getAttribute('data-ia29') + '|' + e.querySelector('b').textContent); });
+      dit(C.length === 3 && C[0] === 'prochaine|personne_3' && C.includes('fait|acheteur_banc'), `${tag} : I1 la carte de l'IA : la prochaine réponse (qui), puis les dernières (qui, partie ou gardée)`, C);
+    }
   }
   await clic(`[data-conv-b="${CONV}"]`); await t.pg.waitForTimeout(1200);
   const F = await R(({ conv }) => {
@@ -133,6 +146,15 @@ async function un(nav, largeur, hauteur, mobile, mode) {
     dit(F && F.offre, `${tag} : F3 l'offre en carte avec Accepter et Contre-offre`, F && F.offre);
     dit(F && !F.noteFausse, `${tag} : F5 aucune « note pas encore lue »`, F && F.noteFausse);
     dit(F && F.dernierVu, `${tag} : F9 ouvert sur le dernier message`, F && F.dernierVu);
+  }
+  if (!mobile && mode !== 'ko') {
+    await clic('[data-onglet-b="activite"]'); await t.pg.waitForTimeout(900);
+    const J = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const li = [...r.querySelectorAll('.ij-a')];
+      return li.map((e) => ({ s: e.getAttribute('data-ij'), qui: (e.querySelector('[data-ij-qui]') || {}).textContent || '', versions: [...e.querySelectorAll('[data-ij-version]')].map((v) => v.textContent), texte: e.textContent })); });
+    await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-ia-journal.png`) });
+    const fav = J.find((x) => x.s === 'favori'), rep = J.find((x) => x.s === 'reponse');
+    dit(fav && fav.versions.length === 3 && !/cet article|\{article\}|!,/.test(fav.texte), `${tag} : I2 un message de favori : ses 3 versions une par ligne, aucun « cet article » ni « {article} »`, fav);
+    dit(rep && rep.qui === 'acheteur_banc', `${tag} : I3 une réponse dit À QUI (le pseudo de SA conversation)`, rep && rep.qui);
   }
   dit(!t.erreurs.length, `${tag} : aucune erreur de page`, t.erreurs);
   await t.ctx.close();
