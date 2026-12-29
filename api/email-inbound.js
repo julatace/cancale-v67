@@ -18,7 +18,7 @@ import { ligneHtml, idHtml } from "./_lib/email-html.js";
 // On parse ici (ventes, factures, bordereaux) et on range dans Supabase, comme
 // le reste de l'app. Aucune dépendance à Google.
 //
-// Sécurité : on exige ?key=EMAIL_INBOUND_SECRET (variable d'env Vercel) pour que
+// Sécurité : on exige l'en-tête x-vrm-email-key = EMAIL_INBOUND_SECRET (plus jamais ?key=, 29 déc.) (variable d'env Vercel) pour que
 // personne d'autre ne puisse injecter de fausses données.
 //
 // Formats acceptés (normalisés) : Postmark, SendGrid, Mailgun, ou un JSON
@@ -2601,7 +2601,8 @@ export async function notifierRetraitConversation(tx) {
 // laisse deviner la clé caractère par caractère).
 function cleValide(req) {
   const secret = process.env.EMAIL_INBOUND_SECRET || '';
-  const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');
+  // (29 déc., revue sécurité) La clé dans l'EN-TÊTE seulement : une adresse `?key=` finit dans les journaux (Vercel, Apps Script).
+  const key = String(req.headers?.['x-vrm-email-key'] || '');
   if (!secret) return null;                       // pas de clé posée sur le serveur
   const a = crypto.createHash('sha256').update(key).digest();
   const b = crypto.createHash('sha256').update(secret).digest();
@@ -2668,7 +2669,7 @@ export async function modeScript(mode, req, res) {
     // Le signe que le script Gmail a été mis à jour (il envoie une clé) alors
     // que le serveur n'en a pas encore : c'est le moment de poser la variable.
     // Jamais la clé elle-même dans le journal.
-    if (req.headers?.['x-vrm-email-key'] || (req.query && req.query.key)) console.log('[email-inbound] script Gmail à jour (clé fournie) — EMAIL_INBOUND_SECRET pas encore posée');
+    if (req.headers?.['x-vrm-email-key']) console.log('[email-inbound] script Gmail à jour (clé fournie) — EMAIL_INBOUND_SECRET pas encore posée');
     res.status(503).json({ ok: false, error: 'cle-non-configuree', message: "La clé EMAIL_INBOUND_SECRET n'est pas posée sur le serveur." }); return;
   }
   if (!ok) { res.status(401).json({ ok: false, error: 'clé invalide' }); return; }
