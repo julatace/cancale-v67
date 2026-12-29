@@ -27,6 +27,7 @@ import { BoutonTexteV3 } from './natif/v3.jsx';   // (8 déc.) le bouton de text
 import { attrCible } from './cibleNotif.js';   // (15 nov.) la notification « À renvoyer » ouvre CETTE carte
 import { assistantLitige } from './assistantLitige.js';   // (9 déc.) l'assistant litige et retour : date limite, étapes, preuves
 import { SIGNALER_JOURS_VINTED } from './retourPasAPas.js';
+import { gesteDansVrm, clicGeste } from './ebay/gesteLitige.js';   // (29 déc., revue) un retour eBay que VRM sait traiter
 // (intégration g1) retours-litiges × vocabulaire-article : les textes qui nomment l'article ont une variante
 // `.art` (« l’article ») hors Sneakers ; un vendeur Sneakers garde « la paire » mot pour mot.
 const AVEC_ART = new Set(['pap.verifier', 'pap.etape.recevoir', 'pap.etape.fait', 'pap.revenue', 'pap.revenueN', 'pap.contester', 'asl.e.verifier', 'asl.e.stock']);
@@ -597,6 +598,7 @@ export function PasAPasRetour({ c, p, Feuille, onClose, onRevenue, onDossier, Bo
     if (g.quoi === 'signaler') return <Bouton variante="secondaire" href={g.url} target="_blank" rel="noreferrer" data-pap-contester={g.url} data-assistant-geste="verifier">{tv('pap.contester')} ↗</Bouton>;
     if (g.quoi === 'suivre') return <Bouton variante="secondaire" href={g.url} target="_blank" rel="noreferrer" data-assistant-geste="retour">{tr('vr.suivi.suivre')}</Bouton>;
     if (e.etat !== 'la') return null;
+    if (gesteDansVrm(c && c.geste)) return <Bouton variante="secondaire" onClick={clicGeste(c.geste)} data-assistant-geste="repondre" data-litige-vrm="">{tr('elit.repondreVrm')}</Bouton>;
     return <Bouton variante="secondaire" href={g.url} target="_blank" rel="noreferrer" data-assistant-geste="repondre">{tr('asl.g.repondre')} ↗</Bouton>;
   };
   const P = Photo || null;

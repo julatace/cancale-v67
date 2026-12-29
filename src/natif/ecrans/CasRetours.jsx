@@ -19,6 +19,7 @@ import { Feuille } from '../Feuille.jsx';
 import { Glyphe } from '../icones.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { GROUPES_RLC } from '../../retoursLitigesCas.js';
+import { gesteDansVrm, clicGeste } from '../../ebay/gesteLitige.js';   // (29 déc., revue) un retour eBay que VRM sait traiter : « Répondre dans VRM »
 import '../../styles-litiges.css';
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (22 déc., nouveau-fin) un cas capté pas encore vu
 import '../refonte-onglets.css';   // (26 déc.) les onglets refaits
@@ -32,16 +33,22 @@ export function gestesCas(c, { onStock, onRecu, onPasAPas } = {}) {
   if (c.geste === 'stock' && onStock) g.push({ k: 'stock', icone: 'box', libelle: tr('rlc.g.stock'), faire: () => onStock(c.ligne) });
   if (c.geste === 'recu' && onRecu) g.push({ k: 'recu', icone: 'check', libelle: tr('rlc.g.recu'), faire: () => onRecu(c.ligne) });
   if (c.carte && onPasAPas) g.push({ k: 'pasapas', icone: 'doc', libelle: tr('rlc.g.pasapas'), faire: () => onPasAPas(c.carte) });
-  if (c.lien) g.push({ k: 'site', icone: 'link', libelle: tr('rlc.g.site', { site: NOMS[c.site] || c.site }), faire: () => ouvrirLien(c.lien) });
+  // (29 déc., revue) le même geste que l'espace du site (LitigesSite) : VRM répond lui-même ⇒ « Répondre dans VRM », pas le lien du site.
+  if (repondVrm(c)) g.push({ k: 'vrm', icone: 'chat', libelle: tr('elit.repondreVrm'), faire: () => clicGeste(c.carte.geste)() });
+  else if (c.lien) g.push({ k: 'site', icone: 'link', libelle: tr('rlc.g.site', { site: NOMS[c.site] || c.site }), faire: () => ouvrirLien(c.lien) });
   return g;
 }
+const repondVrm = (c) => !!(c && c.carte && gesteDansVrm(c.carte.geste));
+// Le prochain pas « réponds sur le site » devient « réponds dans VRM » quand VRM le fait (la même source que le geste).
+const prochainCas = (c) => (c.prochain === 'repondre' && repondVrm(c) ? 'repondreVrm' : c.prochain);
 
-const titreCas = (c) => c.titre || (c.num ? tr('rlc.sansTitre.num', { n: c.num }) : tr('rlc.sansTitre'));
+// (29 déc., revue) Sans titre : « Article » — jamais « Article N° 57 » à côté de la plaque 57 (le N° ne s'écrit qu'une fois, sur SA plaque).
+const titreCas = (c) => c.titre || tr('rlc.sansTitre');
 const logoCas = (c) => <span className="n-rlc-site" data-rlc-logo={c.site}><LogoSite site={c.site} taille={14} nom={NOMS[c.site] || c.site}/></span>;
 
 function LigneCas({ c, Photo, onOuvrir }) {
   // UNE chose courte sous le titre : la date limite LUE, sinon le prochain pas (jamais les deux : la ligne ne se coupe plus).
-  const sous = c.limiteTexte ? tr('rlc.limite', { d: c.limiteTexte }) : tr('rlc.c.' + c.prochain);   // la forme COURTE (la phrase entière est dans la fiche)
+  const sous = c.limiteTexte ? tr('rlc.limite', { d: c.limiteTexte }) : tr('rlc.c.' + prochainCas(c));   // la forme COURTE (la phrase entière est dans la fiche)
   return (
     <div className="n-rlc-ligne" data-rlc-cas={c.cle} data-rlc-groupe={c.groupe} data-rlc-site={c.site} data-rlc-num={c.num || ''} data-rlc-etape={c.etape}
       data-rlc-prochain={c.prochain} data-rlc-geste={c.geste || ''} data-rlc-limite={c.limite || ''} data-rlc-identite={c.identite || ''}>
@@ -64,7 +71,7 @@ export function FicheCas({ c, Photo = null, onStock = null, onRecu = null, onPas
           plaque={c.num ? <Plaque numero={c.num}/> : null} pastilleSous={logoCas(c)}
           valeur={<span className="n-rlc-etat" data-rlc-fiche-etat={c.etape}>{tr('rlc.e.' + c.etape)}</span>}/>
       </Groupe>
-      <p className="n-rlc-prochain" data-rlc-fiche-prochain={c.prochain}>{tr('rlc.p.' + c.prochain)}{c.limiteTexte ? <span data-rlc-fiche-limite=""> · {tr('rlc.limite', { d: c.limiteTexte })}</span> : null}</p>
+      <p className="n-rlc-prochain" data-rlc-fiche-prochain={c.prochain}>{tr('rlc.p.' + prochainCas(c))}{c.limiteTexte ? <span data-rlc-fiche-limite=""> · {tr('rlc.limite', { d: c.limiteTexte })}</span> : null}</p>
       {gs.length ? (
         <Groupe titre={tr('rlc.fiche.gestes')} attrs={{ 'data-rlc-gestes': String(gs.length) }}>
           {gs.map((g) => <div key={g.k} data-rlc-fiche-geste={g.k}><Rangee titre={g.libelle} icone={<Glyphe nom={g.icone}/>} fin="chevron" onClick={() => faire(g)} attrs={{ 'data-rlc-bouton': g.k }}/></div>)}
@@ -103,7 +110,7 @@ export default function CasRetours({ res, Photo = null, onStock = null, onRecu =
         </Groupe>
       ) : null}
       {pasLus.length ? <p className="n-rlc-note" data-rlc-pas-lus={pasLus.join(',')}>{tr('rlc.pasLus', { sites: pasLus.join(', ') })}</p> : null}
-      <Feuille ouverte={!!choisi} onFermer={() => setOuvert(null)} titre={choisi ? (choisi.num ? tr('rlc.sansTitre.num', { n: choisi.num }) : tr('rlc.sansTitre')) : ''} className="n-rlc-feuille" attrs={{ 'data-rlc-feuille': choisi ? choisi.cle : '' }}>
+      <Feuille ouverte={!!choisi} onFermer={() => setOuvert(null)} titre={choisi ? titreCas(choisi) : ''} className="n-rlc-feuille" attrs={{ 'data-rlc-feuille': choisi ? choisi.cle : '' }}>
         {choisi ? <FicheCas c={choisi} Photo={Photo} onStock={onStock} onRecu={onRecu} onPasAPas={onPasAPas} apres={() => setOuvert(null)}/> : null}
       </Feuille>
     </div>
