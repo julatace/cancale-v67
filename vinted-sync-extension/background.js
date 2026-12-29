@@ -78721,7 +78721,7 @@ function annoncerModerationVc(evts) {
 try { if (chrome.notifications && chrome.notifications.onClicked) chrome.notifications.onClicked.addListener((id) => {
   const s = String(id || '');
   if (/^vrm-vc-mod-/.test(s)) { try { chrome.tabs.create({ url: 'https://vrm.center/?tab=plat_vestiaire' }); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} return; }
-  if (/^vrm-(garde|agent|ra)-/.test(s)) { noterDiag('notif_clic_' + s.split('-')[1]); try { Promise.resolve(ouvrirPanneauAccueil()).catch(() => {}); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} }
+  if (/^vrm-(?:(garde|agent|ra)-|sansmini$)/.test(s)) { noterDiag('notif_clic_' + s.split('-')[1]); try { Promise.resolve(ouvrirPanneauAccueil()).catch(() => {}); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} }
 }); } catch (_) {}
 async function rangerVcAnnoncesMaintenant(patch) {
   const rows = await sbGet('app_data?id=eq.vc_listings&select=data');
