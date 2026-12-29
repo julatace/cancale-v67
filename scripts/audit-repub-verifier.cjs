@@ -113,12 +113,12 @@ async function auditer() {
       && /la catégorie/.test(raison) && /Vinted refuse cette catégorie/.test(raison) && /« Modifier »/.test(raison) && /rien n'a été supprimé/i.test(raison),
       'V4a — au départ, le brouillon refusé (422 sur la catégorie) arrête l’article : SA raison, SON geste, coffre → brouillon, rien supprimé' + C,
       JSON.stringify({ etape: r1 && r1.etape, raison: raison.slice(0, 260), iB, supp: supp.length, vb: { etapes: vb.etapes, intacte: vb.intacte, cause: vb.cause } }));
-    const avant = f.j.vinted.length;
+    const avant = f.j.vinted.length, ongl0 = (f.j.ongletsCrees || []).length, nav0 = (f.j.navigations || []).length;
     const r = await verifier(f, ['9104', '9106', '9107']); const p = paire(r, '9104'), p6 = paire(r, '9106'), p7 = paire(r, '9107');
     const neufs = f.j.vinted.slice(avant);
-    const sansPage = !neufs.some((x) => x.methode !== 'GET') && !(f.j.ongletsCrees || []).length && !(f.j.navigations || []).length;
+    const sansPage = !neufs.some((x) => x.methode !== 'GET') && (f.j.ongletsCrees || []).length === ongl0 && (f.j.navigations || []).length === nav0;
     const demandee = (x) => x.etat === 'a-corriger' && /catégorie/.test((x.manque || []).join(' ')) && x.question && x.question.champ === 'catalog_id';
-    dit(demandee(p) && sansPage, 'V4b — le refus est retenu : le contrôle suivant de CETTE annonce dit « à corriger », la catégorie demandée, sans geste ni page' + C, JSON.stringify({ p, neufs: neufs.filter((x) => x.methode !== 'GET').map((x) => x.chemin), onglets: (f.j.ongletsCrees || []).length }));
+    dit(demandee(p) && sansPage, 'V4b — le refus est retenu : le contrôle suivant de CETTE annonce dit « à corriger », la catégorie demandée, sans geste ni page' + C, JSON.stringify({ p, neufs: neufs.filter((x) => x.methode !== 'GET').map((x) => x.chemin), onglets: (f.j.ongletsCrees || []).length - ongl0, nav: (f.j.navigations || []).length - nav0 }));
     dit(demandee(p6), 'V4c — une autre annonce de la même catégorie (refusée il y a peu) est retenue AVANT le départ' + C, JSON.stringify(p6));
     dit(p7.etat === 'ok', 'V4d — une annonce d’une autre catégorie reste « ok » (le refus ne déborde pas)' + C, JSON.stringify(p7)); }
   // V5
@@ -163,6 +163,8 @@ const MUTATIONS = [
   ['refus d’une catégorie oublié', 'bg', "return Object.values(m).some((e) => e && Number(e.cat) === cat", "return Object.values(m).some((e) => false && e && Number(e.cat) === cat"],
   ['raison du 422 avalée', 'bg', "  if (!rb.ok) {\n    noterDiag(`repub_req_brouillon_refuse_${rb.status}`);", "  if (false) {\n    noterDiag(`repub_req_brouillon_refuse_${rb.status}`);"],
   ['geste de la catégorie absent', 'bg', "if (!tailleRefusee(rc) && codesDuRefus(rc).includes('catalog_id')) return TEXTE_CATEGORIE_REFUSEE;", ''],
+  ['formulaire : refus du brouillon pas retenu', 'bg', "      await retenirRefus('r' + id, { ...(d && typeof d === 'object' ? d : {}), catalog_id:", "      if (false) await retenirRefus('r' + id, { ...(d && typeof d === 'object' ? d : {}), catalog_id:"],
+  ['formulaire : geste de la catégorie avalé', 'bg', "${gesteRefus({ status: rb.status, json: rb.json }, null)}", ''],
   ['supprimée avant le brouillon', 'bg', "  const rb = await vintedPageRepub(acc, '/api/v2/item_upload/drafts', corpsBV,", "  await vintedPageRepub(acc, `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 });\n  const rb = await vintedPageRepub(acc, '/api/v2/item_upload/drafts', corpsBV,"],
   ['absente prise pour ok', 'bg', "if (appris && (appris.status === 404 || appris.status === 410)) { paires.push({ id, etat: 'absente'", "if (false) { paires.push({ id, etat: 'absente'"],
   ['lectures du départ refusées', 'bg', "clic: { cle: 'cli', max: Infinity }", "clic: { cle: 'cli', max: 0 }"],

@@ -30488,11 +30488,14 @@ async function recreerParFormulaire(c) {
   await leverVerrouRecreer('r' + id);
   envoyes++;
   if (!rb.ok) {
+    // 29 déc. : le refus qui nomme un champ est retenu, avec SA catégorie (le contrôle avant le redit sans ouvrir de page).
+    { let d = null; try { const o = typeof rb.corps === 'string' ? JSON.parse(rb.corps) : rb.corps; d = o && (o.draft || o.item); } catch (_) { d = null; }
+      await retenirRefus('r' + id, { ...(d && typeof d === 'object' ? d : {}), catalog_id: Number(attendu.categorie) || Number(d && d.catalog_id) || 0 }, { status: rb.status, json: rb.json }); }
     const freinB = await poserFreinRepub(uid, { status: rb.status, json: rb.json });
     await intacte(`brouillon-refuse-${rb.status}`);
     const phB = await phraseRefusRepub(rb, uid, freinB, 'le brouillon');   // 5.670 : quoi, jusqu'à quand, quel geste
     if (phB) return fin({ accepte: true, etape: 'echec', rjCode: phB.code, raison: `${phB.texte} Rien n'a été supprimé, ton annonce est toujours en ligne.` });
-    return fin({ accepte: true, etape: 'echec', raison: `Vinted a refusé le brouillon (${rb.status}${raisonRefusVinted({ json: rb.json }) ? ' : ' + String(raisonRefusVinted({ json: rb.json })).slice(0, 200) : ''}) — rien n'a été supprimé, ton annonce est toujours en ligne.` });
+    return fin({ accepte: true, etape: 'echec', raison: `Vinted a refusé le brouillon (${rb.status}${raisonRefusVinted({ json: rb.json }) ? ' : ' + String(raisonRefusVinted({ json: rb.json })).slice(0, 200) : ''}) — rien n'a été supprimé, ton annonce est toujours en ligne.${gesteRefus({ status: rb.status, json: rb.json }, null)}` });
   }
   const draftId = idDeBrouillon(rb.json);
   if (!draftId) { await marquer(c.dejaSupprimee ? 'a-refaire' : 'fait', { cause: 'sans-id', peutExister: true, envoi: null }); return fin({ accepte: true, etape: 'echec', raison: "le brouillon est rangé sur Vinted, mais VRM n'a pas pu lire son identifiant — VRM s'arrête là : rien n'a été supprimé, ton annonce est toujours en ligne." }); }
