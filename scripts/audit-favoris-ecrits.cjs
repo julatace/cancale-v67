@@ -59,6 +59,15 @@ const UID = '111', S = { tab: { id: 7, url: 'https://www.vinted.fr/' } }, iso = 
     dit(f.appels.includes('chrome'), 'E il a CHOISI l’IA de Chrome, sans lot : c’est elle qui écrit pour cet article (le chemin d’avant)', { r, a: f.appels });
     const g = monter({ [LIGNE]: { v: 1, lot: { at: 1, offre: false, style: { adresse: 'vous' }, textes: ['Bonjour {pseudo}, ancien message d’une IA, à ne plus servir.'] } } }); let q = null; try { q = await envoi(g); } catch (e) { q = { err: String(e && e.message) }; }
     dit(q && D0.includes(q.modele), 'E un vieux lot écrit par une IA, sans choix posé : les messages de VRM le remplacent', q); }
+  // ── T : le ton des RÉPONSES de l'IA dans Messages (src/reponseAcheteur.js `raTonIa`, recopié dans background.js) ──
+  { const RA = await import('file://' + path.join(R, 'src/reponseAcheteur.js')), ton = typeof RA.raTonIa === 'function' ? RA.raTonIa : () => '';
+    const mauvais = { 'Super !!! Merci !': 'ton_exclamations', 'Oui elle est dispo ! Foncez !': 'ton_exclamations', 'Bonjour. Oui. Elle est là. Merci. Bonne journée.': 'ton_long', 'Oui, elle est disponible, mais elle partira bientôt.': 'ton_pression', 'Yes, hurry, last chance.': 'ton_pression' };
+    const r = Object.entries(mauvais).filter(([t, k]) => ton(t) !== k);
+    dit(!r.length && ton('Bonjour, oui, elle est toujours disponible. Je peux l’expédier rapidement.') === '', 'T réponses de l’IA : un « ! » au plus, trois phrases au plus, aucune pression ; le ton simple passe', r);
+    const f = monter(); let n = 0; f.ctx.raDemanderIA = async () => { n++; return { texte: 'Oui elle est dispo !! Foncez, elle partira bientôt !' }; };
+    const faits = f.ctx.raFaitsDe({ title: 'Blazer banc', size_title: '36', status: 'Bon état', price: { amount: '49' } }).faits;
+    let x = null; try { x = await f.ctx.raRediger({ plan: { geste: 'repondre', type: 'autre', question: 'Le tissu est doux ?', langue: 'fr', sansIA: false }, faits, messages: [], pseudo: 'lea', R: { profil: 'gentil' }, deja: [], auto: true, contexteTexte: '', regles: [], article: '1' }); } catch (e) { x = { err: String(e && e.message) }; }
+    dit(n === 1 && x && x.texte === null && /^filtre_ton_/.test(String(x.raison)), 'T l’extension : une réponse de l’IA trop expressive ne part pas, la raison est dite', x); }
   if (process.argv.includes('--mutation')) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'favecrits-')), src = fs.readFileSync(path.join(R, 'src/favorisIa.js'), 'utf8');
     const muts = [['pression', (s) => s.replace('if (PRESSION_FAVORI.test(t)) return false;', '')], ['défaut IA', (s) => s.replace("const sourceLotFavori = (choix) => (choix === 'chrome' || choix === 'vrm' ? choix : 'ecrit');", "const sourceLotFavori = (choix) => (choix === 'chrome' ? choix : 'vrm');")]];
