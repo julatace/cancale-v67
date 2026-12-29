@@ -20767,7 +20767,10 @@ function ApercuSansAbonnement({ tab, setTab }) {
       if (!r) { setTimeout(brancher, 120); return; }
       racine = r; marquer();
       defaire = bloquerGestes(r, () => setSigne((n) => n + 1));
-      obs = new MutationObserver(prevoir);
+      // (29 déc., revue compte) Un changement DANS une zone déjà floutée (une photo, une ligne, un texte sous le flou) reste
+      // couvert par le flou de son ancêtre : rien à refaire. Tout autre changement remarque l'écran, comme avant.
+      const sousFlou = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el !== r && el.closest && el.closest('[data-apercu-floute]')); };
+      obs = new MutationObserver((recs) => { if (recs.some((m) => !sousFlou(m.target))) prevoir(); });
       obs.observe(r, { childList: true, subtree: true, characterData: true, attributes: !!ap.zoneNette, attributeFilter: ap.zoneNette ? ['data-vv-toutes'] : undefined });
     };
     brancher();

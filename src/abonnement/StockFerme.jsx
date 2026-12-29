@@ -17,11 +17,11 @@ import { tr } from '../i18n/index.js';
 // sans réponse, « pas su » ⇒ ouvert, comme avant (stockOffre.js).
 export const ATTENTE_MAX_MS = 6000;
 export function useStockOuvert() {
-  const [x, setX] = React.useState(() => abonnementPublie());
+  // (29 déc., revue compte) L'état dérivé seul (un mot) : une publication qui ne le change pas ne redessine rien.
+  const [e, setEt] = React.useState(() => stockDansOffreApp(abonnementPublie()).etat);
   const [trop, setTrop] = React.useState(false);
-  React.useEffect(() => suivreAbonnement(setX), []);
+  React.useEffect(() => suivreAbonnement((x) => setEt(stockDansOffreApp(x).etat)), []);
   React.useEffect(() => { const t = setTimeout(() => setTrop(true), ATTENTE_MAX_MS); return () => clearTimeout(t); }, []);
-  const e = stockDansOffreApp(x).etat;
   return e === 'attente' && trop ? 'oui' : e;
 }
 

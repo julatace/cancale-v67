@@ -19,16 +19,16 @@ import { tr, monnaie } from '../i18n/index.js';
 
 // L'état « sommes ouvertes ? » suivi en direct (réponse du serveur partagée). Vrai seulement sur un « oui » lu.
 export function useCalculsOuverts() {
-  const [x, setX] = React.useState(() => abonnementPublie());
-  React.useEffect(() => suivreAbonnement(setX), []);
-  return calculsDansOffreApp(x).etat === 'oui';
+  const [oui, setOui] = React.useState(() => calculsDansOffreApp(abonnementPublie()).etat === 'oui');
+  React.useEffect(() => suivreAbonnement((x) => setOui(calculsDansOffreApp(x).etat === 'oui')), []);
+  return oui;
 }
 // (23 déc., train 7) Trois états pour la COQUE : true ouvert · false fermé (lu) · undefined pas encore su. « Pas su » ne vaut pas
 // « non » (CLAUDE.md §5) : un abonné Tout VRM voyait l'écran fermé (« Inclus dans … ») le temps de lire son abonnement.
 export function useCalculsEtat() {
-  const [x, setX] = React.useState(() => abonnementPublie());
-  React.useEffect(() => suivreAbonnement(setX), []);
-  const e = calculsDansOffreApp(x).etat;
+  // (29 déc., revue compte) L'état dérivé seul (un mot) : une publication qui ne le change pas ne redessine pas la coque.
+  const [e, setEt] = React.useState(() => calculsDansOffreApp(abonnementPublie()).etat);
+  React.useEffect(() => suivreAbonnement((x) => setEt(calculsDansOffreApp(x).etat)), []);
   return e === 'oui' ? true : e === 'non' ? false : undefined;
 }
 
