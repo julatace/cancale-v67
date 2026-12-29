@@ -6349,7 +6349,7 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }
     // Aujourd'hui ne somme que les soldes lus depuis moins de 24 h (la même somme, `resumePorteMonnaie`, sur ceux-là) et dit la couverture
     // (« À jour : 1 sur 7 », §5 : le manque nommé) ; aucun solde frais ⇒ le dernier lu, marqué `vieux` (estompé, « À relire · 19 nov. »).
     const maintenant = Date.now();
-    const frais = pc.filter((x) => x && Number(x.at) > 0 && maintenant - Number(x.at) >= 0 && maintenant - Number(x.at) < PM_FRAIS_MS);
+    const frais = pc.filter((x) => x && Number(x.at) > 0 && maintenant - Number(x.at) <= PM_FRAIS_MS);   // la règle « vieux » du porte-monnaie d'Argent (src/porteMonnaie.js)
     const F = frais.length ? resumePorteMonnaie(frais, choisis ? (u) => choisis.has(u) : null, null) : null;
     if (F) { const m = Math.max(R.m != null ? R.m : R.n, F.n); return { attente: F.attente, dispo: F.dispo, n: F.n, m, jours: F.jours, frais: true }; }
     return { attente: R.attente, dispo: R.dispo, n: R.n, m: R.m, jours: R.jours, vieux: true, at: R.at };
