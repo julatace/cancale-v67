@@ -48127,7 +48127,30 @@ async function bordereauCarte(msg, sender, opts = {}) {
 // monde isolé de l'extension de CET onglet — le panneau assemble, ouvre UN fichier pour l'impression. Aucune requête
 // vers Vinted, rien d'acheté, rien d'écrit. Bibliothèque pas chargée (navigateur qui refuse l'injection) ⇒ `assembler:
 // false` : le panneau ouvre les fichiers un par un, comme avant, et le dit.
-const FICHIERS_PDF = ['pdf-lib.min.js', 'vrm-pdf.js'];
+// (29 déc., bordereaux pareils — Julien : « le tamponnage des bordereaux et l'impression des bordereaux exactement pareils dans
+//   l'extension que dans l'application ») + pdf.js 3.11.174 (celui de l'app, Apache 2.0 — pdfjs.LICENSE.txt ; le « worker » chargé
+//   dans le même monde : aucun code distant) et LE MOTEUR DE L'APP (`vrm-bordereaux-app.js`, recopié par
+//   scripts/recopier-moteur-bordereaux.cjs : composerBordereaux, le tampon, la place blanche, la fiche colis, « Créé par vrm.center »).
+//   `vrm-pdf.js` reste le repli (réglages pas lus) : les pages telles quelles, une seule face, et c'est dit.
+const FICHIERS_PDF = ['pdf-lib.min.js', 'pdfjs-3.11.174.min.js', 'pdfjs-3.11.174.worker.min.js', 'vrm-bordereaux-app.js', 'vrm-pdf.js'];
+// Ce que le moteur de l'app lit dans SA mémoire (`load`) : les mêmes réglages, lus dans la ligne `main` du compte VRM.
+const CLES_MOTEUR_BORDEREAUX = ['vrm_tampons', 'vrm_impression', 'vrm_tampon_positions', 'vrm_imprimante', 'vrm_numero_ecrit', 'vrm_numero_vendeur', 'vrm_numeros_vendeur', 'vinted_annonce_numeros', 'vrm_room_plan'];
+// LA RÉPONSE BRUTE de l'abonnement (la route de l'app, /api/compte?mode=abonnement) : c'est elle que l'app publie
+//   (`publierAbonnement`) et que ses règles lisent (offre lue, N° de VRM, lecture seule). Pas lue ⇒ la dernière réponse de CE compte
+//   (24 h, comme `offrePanneau`), sinon undefined : « pas su », le même cas que l'app avant sa première réponse.
+async function abonnementBrut() {
+  const s = await loadSession().catch(() => null), owner = String((s && s.user_id) || '');
+  if (!owner || !s.access_token) return undefined;
+  let j = null;
+  try {
+    const r = await fetch(ABONNEMENT_API, { headers: Object.assign({ Authorization: `Bearer ${s.access_token}` }, await enteteVoirComme(owner).catch(() => ({}))), cache: 'no-store', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    j = r && r.ok ? await r.json().catch(() => null) : null;
+  } catch (_) { j = null; }
+  if (String((await loadSession().catch(() => null))?.user_id || '') !== owner) return undefined;
+  if (j && typeof j === 'object' && j.ok !== false) { try { await chrome.storage.local.set({ vrmAboBrut: { owner, at: Date.now(), j } }); } catch (_) {} return j; }
+  try { const m = (await chrome.storage.local.get('vrmAboBrut')).vrmAboBrut; if (m && m.owner === owner && m.j && Date.now() - Number(m.at || 0) < OFFRE_GARDE_MS) return m.j; } catch (_) {}
+  return undefined;
+}
 // ══ 28 déc. (`panneaudemande`, audit du panneau du 27 déc. : 4,2 Mo injectés dans CHAQUE page Vinted) — LE PANNEAU À LA DEMANDE ══
 //  Ces fichiers ne servent qu'au panneau OUVERT : ils ne sont plus dans le manifeste (ni dans les blocs Leboncoin / Vestiaire de
 //  <scripts-sites>). vrm-panneau-charge.js (injecté partout, 3 Ko) les demande au premier besoin (logo survolé ou touché, panneau
@@ -48153,24 +48176,33 @@ async function noterImprimes(txs) {
   await chrome.storage.local.set({ vrmBordImprimes: Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 500)) });
 }
 async function bordereauxUnPdf(msg, sender) {
-  // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
-  //   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
-  //   avant la 1re impression par le panneau ; un chemin qui ne la montre pas tamponne quand même, comme l'app. Pas lu ⇒ rien d'écrit, dit.
-  //   (28 déc., lot tampon2) TOUJOURS le PDF d'origine (`brut`) : la copie que le serveur tamponne à l'arrivée de l'e-mail
-  //   (`email_bord_*.pdfTamponneB64`) porte un N° retrouvé par RESSEMBLANCE de titre (api/email-inbound.js `numeroDEmail`,
-  //   `parTitre`) — que l'app ne lit jamais. Réglage pas lu ⇒ le PDF tel quel, et c'est dit ; jamais le N° d'un titre (§5).
-  const ctx = await etiquetteContexte().catch(() => null), pose = !!ctx;
+  // (29 déc., bordereaux pareils) LE CHEMIN DE L'APP (« Imprimer N bordereaux », `mergeAndDownloadBordereauxBrut` + `composerBordereaux`) :
+  //   · SANS ABONNEMENT (lecture seule, la règle de l'app `lectureSeuleDe`) ⇒ rien n'est imprimé, comme l'app arrête chaque clic ;
+  //   · le N° de CHAQUE vente par SON identité (n° de transaction → n° d'annonce → sa fiche de CE compte), le titre de la vente,
+  //     SA description et la lecture de SON numéro écrit (par l'identifiant d'annonce) : ce que l'app donne à `composerBordereaux` ;
+  //   · un N° porté par deux articles, ou « à vérifier sur son carton » ⇒ SA réponse d'abord (`confirmerNumerosAVerifier` de l'app,
+  //     sur les N° des bordereaux, comme l'app) ;
+  //   · le reste (ce qui s'écrit selon l'offre, « <titre> · N° ? », la place blanche, la fiche colis, l'ordre, UN fichier, son nom,
+  //     une seule face) : le moteur de l'app, dans CET onglet (`vrm-bordereaux-app.js`). Toujours le PDF d'origine (28 déc., lot tampon2).
+  //   Réglages ou ventes pas relus ⇒ les pages telles quelles (`vrm-pdf.js`), et c'est dit — jamais un N° deviné.
   const r = await bordereauCarte(msg, sender);
   if (!r || !r.ok) return r || { ok: false, code: 'erreur' };
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
-  // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
-  if (pose && pdfs.length) {
-    let txt = null; try { txt = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx); } catch (_) { txt = null; }
-    if (txt) for (const p of pdfs) { const e = txt[p.tx]; if (e) p.etiquette = e; } else if (ctx.choix !== 'rien') r.etiquettePasLue = true;
-    // Un N° douteux à tamponner ⇒ SA réponse d'abord (`numerosVerifies`), comme `confirmerNumerosAVerifier` de l'app ; rien n'est ouvert avant.
-    const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches);
-    if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
-  } else if (!ctx) r.etiquettePasLue = true;
+  const [m, abo] = await Promise.all([lireMain(CLES_MOTEUR_BORDEREAUX).catch(() => null), abonnementBrut().catch(() => undefined)]);
+  if (GARDES_APP.lectureSeuleDe(abo)) { try { noterDiag('bordereaux_abonnement_fini'); } catch (_) {} return { ok: false, code: 'abonnement' }; }
+  if (pdfs.length && m) {
+    const u = String(await compteConnecte(domOnglet(sender)) || '');
+    let a = null; try { a = await annoncesDesVentes(u, pdfs.map((p) => p.tx), m.vinted_annonce_numeros || {}); } catch (_) { a = null; }
+    if (a) {
+      const items = pdfs.map((p) => { const x = a[p.tx] || { vente: { titre: '' }, item: '', annonce: null, numeroVrm: '' };
+        return { tx: String(p.tx), numero: String(x.numeroVrm || ''), title: String((x.vente && x.vente.titre) || ''), itemId: x.item || '',
+          ...(x.annonce && typeof x.annonce.description === 'string' ? { description: x.annonce.description } : {}), ...(x.lecture ? { lecture: x.lecture } : {}) }; });
+      // Un N° douteux à tamponner ⇒ SA réponse d'abord (`numerosVerifies`), comme `confirmerNumerosAVerifier` de l'app ; rien n'est ouvert avant.
+      const dt = msg.numerosVerifies === true ? null : douteDesNumeros(items.map((it) => it.numero), m.vinted_annonce_numeros || {});
+      if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
+      r.moteur = { donnees: Object.fromEntries(CLES_MOTEUR_BORDEREAUX.map((k) => [k, m[k] === undefined ? null : m[k]])), abonnement: abo === undefined ? null : abo, langue: langueFond(), items };
+    } else r.etiquettePasLue = true;
+  } else if (pdfs.length) r.etiquettePasLue = true;
   if (!pdfs.length) return Object.assign({}, r, { assembler: false });
   const tabId = sender && sender.tab && sender.tab.id;
   if (!Number.isInteger(tabId)) return Object.assign({}, r, { assembler: false });
@@ -48236,6 +48268,7 @@ async function annoncesDesVentes(u, txs, fiches) {
     const it = d && d.parId ? d.parId[x.item] : null, titre = it && typeof it.title === 'string' ? it.title : '';
     const de = desc[x.item] !== undefined ? desc[x.item] : it && typeof it.description === 'string' ? it.description : undefined;
     if (titre || de !== undefined) x.annonce = { id: x.item, titre: titre || x.vente.titre, description: de };
+    if (it && it.numEcrit && typeof it.numEcrit === 'object') x.lecture = it.numEcrit;   // (29 déc.) la lecture de SON numéro écrit, par l'identifiant (l'app : `noterLectureNumero`)
     const f = fiches && fiches[x.item]; if (f && f.numero != null && String(f.accountId == null ? u : f.accountId) === u) x.numeroVrm = String(f.numero);
   }
   return out;
@@ -48775,15 +48808,18 @@ async function bordereauRetour(msg, sender) {
   // (28 déc., lot tampon — Julien : « et même pour les retours, il n'y a pas de tamponnage ») LE CARTOUCHE RETOUR DE L'APP : « RETOUR »,
   //   le N° de l'article relié à CET achat (`numerosParAchat` : SON n° de transaction, jamais le titre) selon la porte de l'offre, le
   //   titre, « Achat renvoyé · pas une vente ». Réglages pas lus ⇒ le bordereau tel quel, et c'est dit. Un N° douteux demande d'abord.
-  const ctx = await etiquetteContexte().catch(() => null);
+  // (29 déc., bordereaux pareils) LE RETOUR COMME DANS L'APP : un bordereau de retour passe par le moteur de l'app (`composerBordereaux`,
+  //   `retour: true`, site « retour ») — le cartouche RETOUR, le N° de l'article relié à CET achat (`numerosParAchat`, SON n° de
+  //   transaction), la porte de l'offre, la place blanche, la fiche. Sans abonnement (lecture seule) ⇒ rien, comme l'app.
   const p = { tx, b64, source: 'retour' }, rep0 = { ok: true, pdfs: [p], manque: [], passu: [] };
-  if (ctx) {
-    const titre = String((msg && msg.titre) || '').slice(0, 200), num = String(GARDES_APP.numerosParAchat(ctx.fiches)[tx] || '');
-    const x = { vente: { titre }, annonce: null, numeroVrm: num };
-    p.etiquette = GARDES_APP.texteRetour({ num, titre, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue !== false, numeroEcrit: ctx.vrmPermis ? '' : numeroEcritDe(x, ctx) }, (k) => { const m = motsTampon(); return k === 'impr.retour.pdfHaut' ? m.retourHaut : k === 'impr.retour.pdfBas' ? m.retourBas : ''; });
-    const n = ctx.vrmPermis ? num : '';
-    const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);
+  const [m, abo] = await Promise.all([lireMain(CLES_MOTEUR_BORDEREAUX).catch(() => null), abonnementBrut().catch(() => undefined)]);
+  if (GARDES_APP.lectureSeuleDe(abo)) { noterDiag('bordereau_retour_abonnement_fini'); return { ok: false, code: 'abonnement' }; }
+  if (m) {
+    const titre = String((msg && msg.titre) || '').slice(0, 200), num = String(GARDES_APP.numerosParAchat(m.vinted_annonce_numeros || {})[tx] || '');
+    const dt = msg.numerosVerifies === true ? null : douteDesNumeros([num], m.vinted_annonce_numeros || {});
     if (dt) { noterDiag('bordereau_retour_numero_douteux'); return { ok: false, code: 'douteux', douteux: dt, txs: [tx] }; }
+    rep0.moteur = { donnees: Object.fromEntries(CLES_MOTEUR_BORDEREAUX.map((k) => [k, m[k] === undefined ? null : m[k]])), abonnement: abo === undefined ? null : abo, langue: langueFond(),
+      items: [{ tx, numero: num, title: titre, itemId: '', retour: true, site: 'retour' }] };
   } else rep0.etiquettePasLue = true;
   const tabId = sender && sender.tab && sender.tab.id; let charge = false;
   if (Number.isInteger(tabId)) try { await chrome.scripting.executeScript({ target: { tabId, frameIds: [Number(sender.frameId) || 0] }, files: FICHIERS_PDF }); charge = true; } catch (_) { charge = false; }
@@ -67382,6 +67418,7 @@ ${desc}`);
     jugerConversation: () => jugerConversation,
     jugerTaille: () => jugerTaille,
     lancerPermis: () => lancerPermis,
+    lectureSeuleDe: () => lectureSeuleDe,
     lienAnnonce: () => lienAnnonce,
     lienVersion: () => lienVersion,
     ligneDePanne: () => ligneDePanne,
@@ -72660,6 +72697,9 @@ ${[...new Set(reste)].join("\n")}`;
     });
     return { aRevoir, mesurees, pasSu, enCours };
   }
+
+  // src/abonnement/lectureSeule.js
+  var lectureSeuleDe = (x) => !!x && typeof x === "object" && !x.proprietaire && x.acces === false && x.lecture === true;
 
   // api/_lib/fetch-delai.js
   var ACHAT_ETIQUETTE_INTERDIT = Object.freeze([

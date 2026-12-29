@@ -79,6 +79,7 @@ export { dossierReconnu, aDire as aDireReconnu } from './src/reconnu/ancienne.js
 export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » (5.667)
 export { annoncesFroides, deuxFoisDuCompte, lignesExport, lignesFinales, bilanExport, csvExport, zipStocke, decouperParties, LISEZMOI_EXPORT, FROIDE } from './src/qualite/annonces.js';   // (23 déc., ext-qualite 5.782) ne plaisent pas, publiée deux fois, export
 export { qualiteDePixels, jugerTaille, avisPhotos, COTE_QUALITE } from './src/qualitePhoto.js';   // (23 déc., ext-qualite 5.782) photos sombres, floues, petites
+export { lectureSeuleDe } from './src/abonnement/lectureSeule.js';   // (29 déc., bordereaux pareils) sans abonnement : l'impression s'arrête comme dans l'app
 export { ventesFaites, classifyOrderStatus, montantCommandeLu, compteEcarteChoix } from './api/_lib/ventes-regle.js';   // (28 déc., v18-stats) VENDU d'un compte au panneau = la règle de l'app (miroir d'App.jsx, audit-bilan-semaine)
 export { comptesHorsTotaux } from './src/rolesComptes.js';   // (28 déc., v18-stats) les comptes hors des totaux : écartés ET personnels
 export { annoncesStagnantes, selectionStagnantes, PLAFOND_UN_COUP as STAGNANTES_PLAFOND } from './src/republier/stagnantes.js';   // (24 déc., train ext 19, stagpanneau) « Ces N annonces stagnent » : la règle de l'app (quoiRepublier)

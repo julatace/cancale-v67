@@ -9,6 +9,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
 const R = path.join(__dirname, '..'), EXT = path.join(R, 'vinted-sync-extension');
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
+const { ouvrirPanneau } = require('./_panneau-impression.cjs');
 const { liste, NORMALES } = require('./mots-bordereau.cjs');
 const SRC = cheminSource(), lireExt = (f) => fs.readFileSync(path.join(path.dirname(SRC), f), 'utf8');
 if (process.argv.includes('--mutations')) {
@@ -25,7 +26,8 @@ if (process.argv.includes('--mutations')) {
   let rate = 0;
   for (const [f, a, b, nom] of M) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bext-'));
-    for (const x of ['background.js', 'vrm-pdf.js', 'pdf-lib.min.js', 'vrm-accueil.js', 'vrm-ui.js', 'vrm-badge.js']) { const s = fs.readFileSync(path.join(EXT, x), 'utf8'); if (x === f && !s.includes(a)) { console.log('❌ mutation introuvable : ' + nom); rate++; } fs.writeFileSync(path.join(d, x), x === f ? s.replace(a, b) : s); }
+    // (29 déc.) tout le dossier : le panneau injecte aussi pdf.js et le moteur de l'app.
+    for (const x of fs.readdirSync(EXT).filter((y) => /\.(js|json)$/.test(y) && fs.statSync(path.join(EXT, y)).isFile())) { const s = fs.readFileSync(path.join(EXT, x), 'utf8'); if (x === f && !s.includes(a)) { console.log('❌ mutation introuvable : ' + nom); rate++; } fs.writeFileSync(path.join(d, x), x === f ? s.replace(a, b) : s); }
     const r = spawnSync(process.execPath, [__filename, '--src', path.join(d, 'background.js'), '--court'], { encoding: 'utf8' }); fs.rmSync(d, { recursive: true, force: true });
     console.log(`${r.status ? '✅ rouge' : '❌ VERT'} · ${nom}`); if (!r.status) rate++;
   }
@@ -48,6 +50,9 @@ function monde({ ventes = [], messages = {}, lirePas = false, bleam = { actif: t
     return { status: 200, body: { code: 0 } };
   } });
   f.ctx.attendreEcriture = async () => ({ ok: true }); f.ctx.porteDiscretion = async () => null; f.ctx.secuGeste = async () => null; f.ctx.garde = async () => null; f.ctx.recupererLabelInsiste = async () => ({ ok: false, raison: 'banc' });
+  // (29 déc.) La capture range la lecture de SON numéro écrit (`numEcrit`), comme la vraie ; l'abonnement est la réponse du serveur.
+  for (const it of lignes[`harvest_${U}_listings`].payload.items) { const dsc = (lignes.vinted_item_details[it.id] || {}).description || ''; if (dsc.trim()) it.numEcrit = f.ctx.lectureNumeroDescription(dsc); }
+  f.ctx.abonnementBrut = async () => (plan === null ? undefined : { ok: true, plan, statut: 'active', acces: true, droits: { numerosVrm: plan === 'pro', plateformes: ['vinted'] } });
   const pro = plan === 'pro'; f.ctx.offrePanneau = async () => (plan === null ? { etat: 'pas-su', plan: null } : { etat: 'lu', plan, droits: { numerosVrm: pro, ia: pro, compta: pro, stock: pro } });
   return f;
 }
@@ -58,25 +63,35 @@ const G = (f) => f.store.vrmBordGarde && f.store.vrmBordGarde[U] ? f.store.vrmBo
   // ── A. LE TEXTE
   try {
     const V = [vente('801', 5001, 'Nike Air Max 90 blanches 42'), vente('802', 5002, 'Nike Air Max 90 blanches 42'), vente('803', 5999, 'Veste en jean bleue'), vente('804', 5001, 'Lot de 2 articles')];
-    const plus = { [`harvest_${U}_txn_804`]: { payload: { transaction: { id: 804, item_id: 5001, is_bundle: true } } } }; for (const v of V) plus[`harvest_${U}_label_${v.transaction_id}`] = { pdfB64: PDF, tx: String(v.transaction_id), item: String(v.item_id), items: [String(v.item_id)] };
-    const imprime = async (choix, mots, plan) => { const f = monde({ ventes: V, plus, plan }); f.ctx.chrome.scripting.executeScript = async () => []; const p = await f.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'poser', choix, mots }, ongletV); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['801', '802', '803', '804'] }, ongletV); return { p, f, e: Object.fromEntries(((r && r.pdfs) || []).map((x) => [x.tx, x.etiquette || null])) }; };
+    // (29 déc.) Un VRAI PDF inventé (une page A4, une fausse adresse) : le moteur de l'app le lit pour y poser le tampon.
+    const VRAI = await (async () => { const PL = require(path.join(R, 'node_modules', 'pdf-lib')), d = await PL.PDFDocument.create(), pg = d.addPage([595.28, 841.89]), fo = await d.embedFont(PL.StandardFonts.Helvetica);
+      pg.drawRectangle({ x: 10, y: 380, width: 283, height: 420, borderColor: PL.rgb(0, 0, 0), borderWidth: 1 }); pg.drawText('COLIS INVENTE A4', { x: 30, y: 700, size: 12, font: fo }); pg.drawText('DESTINATAIRE INVENTE', { x: 30, y: 520, size: 10, font: fo });
+      return Buffer.from(await d.save()).toString('base64'); })();
+    const plus = { [`harvest_${U}_txn_804`]: { payload: { transaction: { id: 804, item_id: 5001, is_bundle: true } } } }; for (const v of V) plus[`harvest_${U}_label_${v.transaction_id}`] = { pdfB64: VRAI, tx: String(v.transaction_id), item: String(v.item_id), items: [String(v.item_id)] };
+    // (29 déc., bordereaux pareils) Le texte est jugé sur le bordereau IMPRIMÉ : la réponse du fond passe par la vraie fonction du
+    //   panneau (`unSeulPdf` + le moteur de l'app, Chromium) et l'on lit la page de chaque vente (scripts/_panneau-impression.cjs).
+    const P = await ouvrirPanneau(path.dirname(SRC)), voir = process.argv.includes('--voir');
+    const imprime = async (choix, mots, plan) => { const f = monde({ ventes: V, plus, plan }); f.ctx.chrome.scripting.executeScript = async () => []; const p = await f.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'poser', choix, mots }, ongletV); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['801', '802', '803', '804'] }, ongletV); const x = r && r.ok ? await P.imprimer(r) : null; if (voir) console.log(choix, mots, plan, JSON.stringify(x && x.parTx)); return { p, f, x, e: Object.fromEntries(Object.entries((x && x.parTx) || {}).map(([k, v]) => [k, v.replace(/^COLIS INVENTE A4 DESTINATAIRE INVENTE ?(Créé par vrm\.center ?)?/, '')])) }; };
     const f0 = monde({ ventes: V, plus }), l0 = await f0.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'lire' }, ongletV);
     dit(l0 && l0.ok && l0.vu === false, 'jamais choisi ⇒ l’extension demande', l0);
     // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage » ; « si je choisis pas, juste le titre ») jamais
     //    choisi ⇒ le réglage de l'app par défaut, comme l'app : à 9,99 € (le monde de ce banc) SON numéro écrit dans SON annonce (lireNumeroEcrit, comme l'app), sinon le titre ; jamais un N° de VRM. Détail : audit-tampon-extension.
-    { const r = await f0.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['801'] }, ongletV), e = r && r.pdfs && r.pdfs[0] && r.pdfs[0].etiquette; dit(e && e.grand === 'N° 117' && e.petit === 'Nike Air Max 90 blanches 42' && !/204/.test(JSON.stringify(e)), 'jamais choisi ⇒ le réglage de l’app : à 9,99 €, SON numéro marqué dans SON annonce (« N°117 ») et le titre, jamais le N° de VRM', e); }
+    { const r = await f0.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['801'] }, ongletV), x = r && r.ok ? await P.imprimer(r) : null, e = (x && x.parTx && x.parTx[801]) || ''; dit(x && x.moteur && /N° 117/.test(e) && e.includes('Nike Air Max 90 blanches 42') && !/204/.test(e), 'jamais choisi ⇒ le réglage de l’app : à 9,99 €, SON numéro marqué dans SON annonce (« N°117 ») et le titre, jamais le N° de VRM', e); }
     { const a = await f0.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'apercu', tx: '801' }, ongletV); dit(a && a.apercu && a.apercu.mots_titre[2].grand === '90 blanches 42' && a.apercu.titreSeul.grand === 'Nike Air Max 90 blanches 42' && a.apercu.vrm === null, 'aperçu de chaque choix sur la vraie vente ; le N° de VRM n’est pas montré à 9,99 €', a && a.apercu); }
-    let r = await imprime('titre'); dit(r.p && r.p.ok && r.p.vu === true && r.e[801] && r.e[801].grand === 'Nike Air Max 90 blanches 42', 'choix « titre » retenu et écrit', r.p);
+    let r = await imprime('titre'); dit(r.p && r.p.ok && r.p.vu === true && r.e[801] === 'Nike Air Max 90 blanches 42', 'choix « titre » retenu et écrit', [r.p, r.e[801]]);
     { const l = await r.f.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'lire' }, ongletV); dit(l && l.vu === true && l.choix === 'titre', 'le choix est relu, plus jamais redemandé', l); }
-    dit(r.e[803] && r.e[803].grand === 'Veste en jean bleue' && r.e[803].repli === 'annonce-pas-lue', 'annonce pas lue ⇒ le titre de la vente, et c’est dit', r.e[803]);
-    r = await imprime('mots_titre', 2); dit(r.e[801].grand === 'blanches 42', 'les 2 derniers mots du titre', r.e[801]);
-    r = await imprime('mots_desc', 3); dit(r.e[801].grand === 'avec boîte. N°117' && r.e[802].grand === 'fois, sans boîte', 'les 3 derniers mots de la description de SON annonce (deux annonces au même titre)', [r.e[801], r.e[802]]);
-    dit(r.e[804] && r.e[804].grand === 'Lot de 2 articles', 'un lot ⇒ le titre de la vente, jamais une annonce prise au hasard', r.e[804]);
-    r = await imprime('numero'); dit(r.e[801].grand === '117' && r.e[802].repli === 'numero-pas-trouve' && r.e[802].grand === 'Nike Air Max 90 blanches 42', 'SON numéro lu dans l’annonce ; pas trouvé ⇒ le titre, dit', [r.e[801], r.e[802]]);
-    r = await imprime('rien'); dit(r.p.ok && !(r.e[801] && r.e[801].grand), 'rien ⇒ rien', r.e[801]);
+    dit(r.e[803] === 'Veste en jean bleue', 'annonce pas lue ⇒ le titre de la vente (comme l’app)', r.e[803]);
+    r = await imprime('mots_titre', 2); dit(/^blanches 42\b/.test(r.e[801] || ''), 'les 2 derniers mots du titre', r.e[801]);
+    r = await imprime('mots_desc', 3); dit(/^avec boîte\. N°117\b/.test(r.e[801] || '') && /^fois, sans boîte\b/.test(r.e[802] || ''), 'les 3 derniers mots de la description de SON annonce (deux annonces au même titre)', [r.e[801], r.e[802]]);
+    dit(/^Lot de 2 articles\b/.test(r.e[804] || '') && !/N°117|boîte/.test(r.e[804] || ''), 'un lot ⇒ le titre de la vente, jamais une annonce prise au hasard', r.e[804]);
+    // (29 déc.) « Son numéro » suit la règle de l'APP (`lireSku` : SON numéro vendeur, réglé dans l'app) — l'ancienne règle propre à
+    //   l'extension lisait « 117 » dans la description ; l'app, sans règle de numéro vendeur posée, n'écrit rien de plus. Jamais le N° de VRM à 9,99 €.
+    r = await imprime('numero'); dit(r.x && r.x.moteur && !/204|117/.test(r.e[801] || '') && (r.e[802] || '').startsWith('Nike Air Max 90 blanches 42') && !/\d{3}/.test((r.e[802] || '').replace('Nike Air Max 90 blanches 42', '')), 'SON numéro selon la règle de l’app ; aucun ⇒ rien d’inventé, le titre si rien d’autre', [r.e[801], r.e[802]]);
+    r = await imprime('rien'); dit(r.p.ok && r.x && r.e[801] === '', 'rien ⇒ rien', r.e[801]);
     r = await imprime('vrm', 3, 'extension'); dit(r.p && r.p.ok === false && r.p.code === 'offre', 'le N° donné par VRM : refusé à 9,99 €', r.p);
     r = await imprime('vrm', 3, null); dit(r.p && r.p.ok === false && r.p.code === 'lecture', 'offre pas lue ⇒ refusé aussi (pas su ne vaut pas oui)', r.p);
-    r = await imprime('vrm', 3, 'pro'); dit(r.p.ok && r.e[801].grand === 'N° 204' && r.e[802].repli === 'numero-vrm-absent', 'à 19,99 € : « N° 204 », et le titre si l’article n’a pas de N°', [r.e[801], r.e[802]]);
+    r = await imprime('vrm', 3, 'pro'); dit(r.p.ok && /N° 204/.test(r.e[801] || '') && (r.e[802] || '').includes('Nike Air Max 90 blanches 42 · N° ?'), 'à 19,99 € : « N° 204 », et « <titre> · N° ? » si l’article n’a pas de N°', [r.e[801], r.e[802]]);
+    await P.fermer();
   } catch (e) { dit(false, 'A — exception', e && e.stack); }
   // ── B. LE PDF
   try {

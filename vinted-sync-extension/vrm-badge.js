@@ -8028,9 +8028,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // sélection), ouvert dans un onglet pour l'impression. Le fond rend les PDF déjà rangés et charge la bibliothèque PDF
   // (`vrm-pdf.js`, pdf-lib) dans CET onglet ; un bordereau illisible n'entre pas dans le fichier : il s'ouvre seul, dit.
   // Bibliothèque absente (navigateur qui refuse) ⇒ les fichiers un par un, comme avant, et c'est dit.
+  // (29 déc., bordereaux pareils — Julien : « exactement pareil dans l'extension que dans l'application ») LE MOTEUR DE L'APP
+  //    (`vrm-bordereaux-app.js`, recopié de l'app : composerBordereaux, le tampon, la place blanche, la fiche, le nom du fichier) quand le
+  //    fond a relu les réglages et les ventes (`r.moteur`) ; sinon les pages telles quelles (`vrm-pdf.js`), et c'est dit.
   async function unSeulPdf(r) {
+    if (!r || r.assembler !== true) return null;
+    const M = globalThis.__vrmBordereauxApp;
+    if (r.moteur && M && typeof M.imprimerPourExtension === 'function') {
+      try { const x = await M.imprimerPourExtension(r.moteur, r.pdfs || []); if (x && (x.ok || x.code === 'illisibles' || x.code === 'abonnement')) return Object.assign(x, { moteur: true }); } catch (_) {}
+    }
     const A = globalThis.__vrmAssemblerPdf;
-    if (!r || r.assembler !== true || typeof A !== 'function') return null;
+    if (typeof A !== 'function') return null;
     try { const x = await A((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64, etiquette: p.etiquette || null }))); return x && (x.ok || x.code === 'illisibles') ? x : null; } catch (_) { return null; }
   }
   // 5.450 (§3, audit-confiance-publique G5) : un fichier pour LUI se télécharge par le service worker (`chrome.downloads`,
@@ -8096,12 +8104,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     };
     const fini = (r, un) => {
       impEnVol = false;
+      // (29 déc.) Sans abonnement (la règle de l'app, lue par le moteur) : rien n'est ouvert, comme dans l'app.
+      if (un && un.code === 'abonnement') { try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_abonnement') }; rendre(); return; }
       const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
       let ouverts = 0, telecharges = 0, dansUn = 0, pages = 0, unOuvert = false;
       // Les bordereaux qui ne sont PAS dans le fichier unique : illisibles, ou tous si le fichier n'a pas pu être fait.
       const seuls = un ? new Set((un.illisibles || []).map(String)) : null;
       if (un && un.ok) {
-        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), un.inclus.length === 1 ? nomDe(String(un.inclus[0].tx)) : `bordereaux-${un.inclus.length}.pdf`);
+        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), un.nom ? String(un.nom) : un.inclus.length === 1 ? nomDe(String(un.inclus[0].tx)) : `bordereaux-${un.inclus.length}.pdf`);   // (29 déc.) le nom de l'app
         if (o) { dansUn = un.inclus.length; pages = un.pages; unOuvert = o === 'ouvert'; }
       }
       for (const p of pdfs) {
@@ -8125,7 +8135,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // (28 déc., lot tampon) À 9,99 €, le titre est CE qui s'écrit (repli `offre`) : ce n'est pas un repli à dire. L'offre pas lue, si.
       const replis = pdfs.filter((p) => p.etiquette && p.etiquette.repli && !['offre', 'offre-pas-lue'].includes(p.etiquette.repli)).length, voulus = pdfs.filter((p) => p.etiquette && (p.etiquette.grand || p.etiquette.lignes)).length;
       const offrePasLue = pdfs.some((p) => p.etiquette && p.etiquette.repli === 'offre-pas-lue');
-      if (r.etiquettePasLue || (voulus && !dansUn)) parts.push(TU('et_sans_texte')); else { if (offrePasLue) parts.push(TU('et_offre_passu')); if (replis) parts.push(TU('et_replis', { n: replis })); }
+      if (r.etiquettePasLue || (voulus && !dansUn) || (r.moteur && dansUn && !(un && un.moteur))) parts.push(TU('et_sans_texte')); else { if (offrePasLue || (un && un.moteur && un.offrePasLue)) parts.push(TU('et_offre_passu')); if (replis) parts.push(TU('et_replis', { n: replis })); }
       impEtat = { ton: manque || passu || illisibles ? 'ambre' : '', texte: parts.filter(Boolean).join(' · ') || TU('imp_passu'), un: dansUn, pages };
       for (const p of pdfs) venSel.delete(String(p.tx));
       rendre();
@@ -8138,6 +8148,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         try { void chrome.runtime.lastError; } catch (_) {}
         // (28 déc., lot tampon) Un N° douteux à tamponner : SA réponse d'abord ; « imprimer » relance le MÊME geste, N° vérifiés.
         if (r && r.ok === false && r.code === 'douteux' && r.douteux) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = null; tpQ9 = { dt: r.douteux, etape: 'doubles', suite: () => imprimerTout9(ids, Object.assign({}, demande || { from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids }, { numerosVerifies: true })) }; rendre(); poserQuestion9(); return; }
+        if (r && r.ok === false && r.code === 'abonnement') { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_abonnement') }; rendre(); return; }   // (29 déc.) comme l'app
         if (!r || !r.ok) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); return; }
         if ((r.pdfs || []).length >= 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
         else fini(r, null);
