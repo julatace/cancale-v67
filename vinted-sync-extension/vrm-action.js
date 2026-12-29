@@ -305,9 +305,9 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { content: ''; position: absolute; inset: 0; background: var(--sr-t); transform-origin: left center; animation: sr18-remplit 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
   .boite:not(.fav):has([data-action-quoi="republier"]) .photo::after { content: ''; position: absolute; inset: -5px; border-radius: 16px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sr-t) 55%, transparent); pointer-events: none; }
   .boite:not(.fav):has([data-action-quoi="republier"]) .gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-pause-apres] { order: -1; flex: 1 1 200px; background: var(--vu-plein, #F5F5F7); color: var(--vu-plein-encre, #0B0B0D); box-shadow: none; font-weight: 600; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-pause-apres] { order: -1; flex: 1 1 200px; background: var(--n-encre, #F5F5F7) !important; color: var(--n-carte, #0B0B0D) !important; box-shadow: none !important; font-weight: 600; }
   .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-reduire] { flex: 0 0 auto; }
-  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret { order: 2; flex: 0 0 auto; min-width: 44px; padding: 0 8px; background: transparent; box-shadow: none; color: var(--n-encre-2, #A0A0A8); font-weight: 500; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret { order: 2; flex: 0 0 auto; min-width: 44px; padding: 0 8px; background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, #A0A0A8) !important; font-weight: 500; }
   @media (hover: hover) { .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret:hover { color: var(--vu-encre, #F5F5F7); text-decoration: underline; text-underline-offset: 3px; } }
   .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-btn:active { transform: scale(.97); }
   @keyframes sr18-pouls { 0%, 100% { opacity: 1; transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { opacity: .55; transform: scale(1.2); } 60% { transform: scale(1); } }
