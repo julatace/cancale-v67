@@ -376,7 +376,10 @@
   const mdeN = (p) => (/^\d{4}$/.test(p) ? Array.from({ length: 12 }, (_, i) => `${p}-${String(i + 1).padStart(2, '0')}`) : [p]);
   function brancher(R) {
     dessinerPoints(R);
-    const s = (q, f) => R.querySelectorAll(q).forEach((b) => b.addEventListener('click', (ev) => f(b, ev))), a = (b, k) => b.getAttribute('data-ge-' + k);
+    // (29 déc., v18-stats — Julien : « le bouton sortir des statistiques ne marche pas ») UN appui = UN geste. Le panneau redessine EN PLACE
+    // (`poserHtml` réutilise les nœuds) : après « ‹ Statistiques », la section du grand cadre devenait le cadre « Évolution », que le
+    // branchement venait d'écouter, et le MÊME clic, en remontant, le rouvrait. Le clic s'arrête au bouton qui l'a traité.
+    const s = (q, f) => R.querySelectorAll(q).forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); f(b, ev); })), a = (b, k) => b.getAttribute('data-ge-' + k);
     s('[data-ge-relire]', () => { S.d = undefined; S.at = 0; ST.s = undefined; O.rendre(); });
     s('[data-ge-q4]', (b) => { const k = a(b, 'q4'); Q.cle = Q.cle === k ? '' : k; Q.n = 40; O.rendre(); });
     s('[data-ge-q4plus]', () => { Q.n += 200; O.rendre(); });
