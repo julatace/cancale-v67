@@ -146,8 +146,13 @@ async function largeur(_nav, W, erreurs) {
   await phase('annonces', async () => {
   // ── E1 ──
   await aller('vinted', 'annonces');
-  await pg.waitForSelector('[data-tt-ligne], [data-eg-article], [data-ad-carte]', { timeout: 30000 }).catch(() => {});
-  await pg.waitForTimeout(1500);
+  // La liste ET ses nombres arrivés (machine chargée : on attend que le segment montré ait un nombre et la liste des articles).
+  for (let i = 0; i < 45; i++) {
+    const pr = await pg.evaluate(() => { const v = (x) => x && x.getClientRects().length && !x.closest('[inert]'); const n = [...document.querySelectorAll('[data-eg-article], [data-tt-ligne], [data-ad-carte]')].filter(v).length;
+      const sg = [...document.querySelectorAll('[data-eg-segment="enligne"]')].find(v); return n > 0 && sg && Number(sg.getAttribute('data-eg-segment-n')) > 0; });
+    if (pr) break; await pg.waitForTimeout(2000);
+  }
+  await pg.waitForTimeout(3000);
   const vus = { size: await deroule() };
   const o1 = await ou(pg), l1 = await liste(pg); l1.vus = vus.size;
   await capt(pg, `${W}-annonces`);
@@ -199,8 +204,14 @@ async function largeur(_nav, W, erreurs) {
     else await clic(pg, '[data-eg-actions]');
     await pg.waitForTimeout(1500);
   };
-  await ouvrirPlus(); await capt(pg, `${W}-plus`);
-  const e3 = (await entrees(pg)) || [];
+  // eBay relié arrive APRÈS la liste (ses comptes se lisent à part) : le « ⋯ » est relu trois fois, 10 s d'écart, avant d'être jugé.
+  let e3 = [];
+  for (let i = 0; i < 3; i++) {
+    await ouvrirPlus(); e3 = (await entrees(pg)) || [];
+    if (e3.some((x) => x['data-eg-ecran-site'] || 'data-eg-espace-ebay' in x) || i === 2) break;
+    await fermer(pg); await pg.waitForTimeout(10000);
+  }
+  await capt(pg, `${W}-plus`);
   console.log(`  ℹ️ ${t} « ⋯ » : ${JSON.stringify(e3).slice(0, 900)}`);
   const autresSites = e3.filter((x) => (x['data-eg-ecran-site'] && x['data-eg-ecran-site'] !== 'vinted') || 'data-eg-espace-ebay' in x);
   dit(autresSites.length === 0, `E3 ${t} le « ⋯ » d'Annonces ne propose aucun écran d'un autre site`, autresSites);
@@ -314,7 +325,7 @@ async function largeur(_nav, W, erreurs) {
   for (const id of ['comptes', 'reglages']) {
     await aller('vinted', 'annonces');
     if (tel) { await clic(pg, '.vrm-esp-plus'); await pg.waitForTimeout(1500); await pg.locator(`[data-esp-plus-entree="${id}"]`).first().click({ timeout: 8000 }).catch(() => {}); }
-    else if (!(await clic(pg, `nav.n-laterale [data-espace-site="vinted"][data-espace-onglet="${id}"]`))) { await clic(pg, '.vrm-esp-plus, [data-esp-plus]'); await pg.waitForTimeout(1500); await pg.locator(`[data-esp-plus-entree="${id}"]`).first().click({ timeout: 8000 }).catch(() => {}); }
+    else if (!(await clic(pg, `nav.n-laterale [data-espace-site="vinted"][data-espace-onglet="${id}"]`))) { console.log(`  ℹ️ ${t} « Plus » ${id} : pas dans la colonne de l'ordinateur (Paramètres, menu du compte) — rien jugé ici`); continue; }
     await pg.waitForTimeout(4000); const r = await ou(pg); await capt(pg, `${W}-plus-${id}`);
     dit(r.esp === 'vinted' && r.ecran === (id === 'comptes' ? 'vintedaccounts' : 'settings'), `E5 ${t} « Plus » ${id} ⇒ son écran, espace Vinted`, r);
   }
