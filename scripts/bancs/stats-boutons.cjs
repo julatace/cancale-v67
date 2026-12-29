@@ -99,6 +99,9 @@ const J = 864e5;
     const txt = await texte();
     if (/Lu le|dernier relevé/i.test(txt)) ok(solde.length > 0 && solde.every((s) => s.ancien === '1' && /dernier relevé le/i.test(s.t)) && !/Lu le \d/.test(txt), `${vue} : le solde lu il y a 41 jours dit « dernier relevé le … », atténué`, { solde, extrait: (txt.match(/.{0,60}(Lu le|dernier relevé).{0,40}/i) || [''])[0] });
 
+    // 4 bis. LE MONTANT D'UN CLASSEMENT n'est pas le vendu : « marque connue pour K ventes sur N · X vendus en tout ».
+    { const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-graphe="marque"] header small'); return e ? e.innerText.replace(/[\u00a0\u202f\s]+/g, ' ') : null; });
+      if (c != null) ok(/marque connue pour [\d ]+ ventes sur [\d ]+ · .*vendus en tout/.test(c) || /^\d+ ventes?$/.test(c), `${vue} : la carte Marques dit sur combien de ventes la marque est connue, et le vendu en tout`, c); }
     // 5. LA MARQUE CHOISIE : toucher une marque ouvre SES chiffres.
     const nM = await R(() => document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ge-graphe="marque"]').length);
     if (nM) {
