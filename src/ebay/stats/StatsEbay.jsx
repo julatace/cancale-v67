@@ -27,7 +27,7 @@ import { debutsEbay } from '../chiffres.js';
 import { lignesDuReleve } from '../../lignesReleve.js';
 import {
   ventesDeclarables, useExcluAutre, lireEbayParCompte, lireEbayTous, lireReleveVentes, lireExtrasRepartition,
-  clesVenteStats, dateMiseEnLigneMs, telechargerFichier, load, nomCompteEbay, voirAbonnement,
+  clesVenteStats, dateMiseEnLigneMs, telechargerFichier, load, nomCompteEbay, voirAbonnement, SEL_EBAY_ANNONCES,
 } from '../../App.jsx';
 import {
   PERIODES_STATS, MIN_TAUX, bornes, lignesStats, filtrer, resume, variation, serie, parAxe, grilleHeures, delaiAvantVente,
@@ -207,10 +207,16 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
       if (mort) return;
       if (!r || r.lignes.some((x) => x.ligne === undefined)) { setFin(null); return; }
       const commandes = {}; let hors = {};
-      for (const { ligne } of r.lignes) { if (ligne && ligne.c && typeof ligne.c === 'object') Object.assign(commandes, ligne.c); if (ligne && ligne.h && ligne.h.EUR) hors = { EUR: { total: Math.round(((hors.EUR ? hors.EUR.total : 0) + ligne.h.EUR.total) * 100) / 100, types: { ...(hors.EUR ? hors.EUR.types : {}), ...ligne.h.EUR.types } } }; }
+      for (const { ligne } of r.lignes) { if (ligne && ligne.c && typeof ligne.c === 'object') Object.assign(commandes, ligne.c); if (ligne && ligne.h && typeof ligne.h === 'object') for (const [dev, x] of Object.entries(ligne.h)) {
+        // (29 déc., revue eBay) chaque type SOMMÉ d'un compte à l'autre (jamais écrasé) ; une autre devise gardée pour être nommée.
+        if (!x || typeof x !== 'object') continue;
+        const h0 = hors[dev] || { total: 0, types: {} }; const types = { ...h0.types };
+        for (const [k, v] of Object.entries(x.types || {})) if (Number.isFinite(Number(v))) types[k] = Math.round(((types[k] || 0) + Number(v)) * 100) / 100;
+        hors = { ...hors, [dev]: { total: Math.round((h0.total + (Number(x.total) || 0)) * 100) / 100, types } };
+      } }
       setFin({ commandes, hors });
     }, () => { if (!mort) setFin(null); });
-    lireEbayTous('ebay_listings', 'items:data->items', 'items', cmdTous && cmdTous.comptes).then((r) => { if (!mort) setAnnonces(r && !r.illisibles.length ? r.items : null); }, () => { if (!mort) setAnnonces(null); });
+    lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items', cmdTous && cmdTous.comptes).then((r) => { if (!mort) setAnnonces(r && !r.illisibles.length ? r.items : null); }, () => { if (!mort) setAnnonces(null); });
     lireExtrasRepartition().then((x) => { if (!mort) setExtras(x || null); }, () => { if (!mort) setExtras(null); });
     return () => { mort = true; };
   }, [comptesCle]); // eslint-disable-line react-hooks/exhaustive-deps

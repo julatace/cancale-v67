@@ -17,7 +17,7 @@ import { Bouton, Segmente, Pourquoi } from '../natif/index.js';
 import { lignesDuReleve } from '../lignesReleve.js';
 import { datesVersementEbay } from './tableau.js';
 import { AXES_VITE_EBAY, SEUIL_COMPARER, debutsEbay, lignesEbayVendues, comparerVite, moisDuReleve, partPubliee, releveMoisEbay, csvReleveEbay, pdfReleveEbay } from './chiffres.js';
-import { clesVenteStats, dateMiseEnLigneMs, lireReleveVentes, lireExtrasRepartition, lireEbayParCompte, lireEbayTous, ventesDeclarables, commandeEbayEngagee, lireDeclarations, useExcluAutre, useLigneUrssaf, ymDeTs, ymCourant, load, telechargerFichier } from '../App.jsx';
+import { clesVenteStats, dateMiseEnLigneMs, lireReleveVentes, lireExtrasRepartition, lireEbayParCompte, lireEbayTous, SEL_EBAY_ANNONCES, ventesDeclarables, commandeEbayEngagee, lireDeclarations, useExcluAutre, useLigneUrssaf, ymDeTs, ymCourant, load, telechargerFichier } from '../App.jsx';
 import './chiffres-ebay.css';
 import { BarresMois } from '../natif/v4.jsx';
 import { RangeePilules, Pilule } from '../natif/v3.jsx';
@@ -48,12 +48,14 @@ function useLecturesEbay(cmdTous) {
         if (!mort) setFin({ dates: datesVersementEbay(r.lignes), commandes });
       } catch (_) { if (!mort) setFin(null); }
     })();
-    lireEbayTous('ebay_listings', 'items:data->items', 'items', cmdTous && cmdTous.comptes)
+    // (29 déc., revue eBay) la projection PARTAGÉE (`SEL_EBAY_ANNONCES`) et les marques lues EN MÊME TEMPS que les annonces.
+    const marquesLues = lireEbayParCompte('ebay_marques', 'm:data->marques', cmdTous && cmdTous.comptes).catch(() => null);
+    lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items', cmdTous && cmdTous.comptes)
       .then(async (r) => {
         // (17 déc., stats-tous-sites) La marque LUE (caractéristique « Marque ») des annonces en ligne ET de celles déjà
         // vendues (`ebay_marques{suffixe}`), par le n° d'annonce — jamais le titre (api/_lib/marque-lue.js).
         let mq = fusionMarquesEbay(null, r && r.items);
-        try { const rm = await lireEbayParCompte('ebay_marques', 'm:data->marques', cmdTous && cmdTous.comptes); for (const { ligne } of ((rm && rm.lignes) || [])) if (ligne && ligne.m && typeof ligne.m === 'object') mq = { ...ligne.m, ...mq }; } catch (_) { /* les marques en ligne restent */ }
+        try { const rm = await marquesLues; for (const { ligne } of ((rm && rm.lignes) || [])) if (ligne && ligne.m && typeof ligne.m === 'object') mq = { ...ligne.m, ...mq }; } catch (_) { /* les marques en ligne restent */ }
         if (!mort) { setDeb(r && !r.illisibles.length ? debutsEbay([{ items: r.items }]) : null); setMarques(mq); }
       }, () => { if (!mort) setDeb(null); });
     lireExtrasRepartition().then((x) => { if (!mort) setExtras(x || { txn: null, items: null, dates: null }); }, () => { if (!mort) setExtras({ txn: null, items: null, dates: null }); });
@@ -295,7 +297,7 @@ export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant, rel
   const lectures = useLecturesEbay(cmdTous);
   const ov = ouVendre ? (
     <section className="ebc-bloc" data-ebc-bloc="ouvendre" aria-labelledby="ebc-ov-t">
-      <h3 className="ebc-titre" id="ebc-ov-t">{tr('ebc.ov.titre')}</h3>
+      <h3 className="ebc-titre" id="ebc-ov-t">{tr('ebc.ov.titre.art')}</h3>
       <div className="ebc-ov">{ouVendre}</div>
     </section>
   ) : null;

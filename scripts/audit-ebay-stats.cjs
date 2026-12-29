@@ -69,6 +69,8 @@ async function juger(dir) {
   voir(by.B && by.B.benefice === null && by.B.achatManque === 1, 'B : achat pas saisi ⇒ bénéfice null');
   voir(by.C && by.C.benefice === null && by.C.rembourse === true, 'C : remboursée ⇒ bénéfice null');
   voir(R.lignesStats({ decl: DECL, commandes: COMMANDES, finances: null, achatDe: (i, s) => ACHATS[s] ?? null }).every((l) => l.pub === null && l.benefice === null), 'versements pas lus ⇒ pub et bénéfice « pas su »');
+  // (29 déc., revue eBay) une commande que Finances n'a pas vue : pub PAS SUE (jamais 0), donc bénéfice pas sûr.
+  voir(R.lignesStats({ decl: DECL, commandes: COMMANDES, finances: {}, achatDe: (i, s) => ACHATS[s] ?? null }).every((l) => l.pub === null && l.benefice === null), 'commande absente des versements ⇒ pub et bénéfice « pas su » (jamais 0)');
   voir(R.lignesStats({ decl: undefined, commandes: COMMANDES }) === undefined && R.lignesStats({ decl: null, commandes: COMMANDES }) === null, 'trois états (en cours, pas su)');
 
   // 2. Période de 30 j (23 nov. → 22 déc. inclus) : A, B, C, D. CA 290, reçu 253, frais 37, pub 7 (k 4), bénéfice 80 sur 2, panier 72,5.
@@ -183,7 +185,8 @@ const MUTATIONS = [
   { nom: 'acheteur revenu mal daté', fichier: 'src/ebay/stats/regles.js', fn: (t) => t.replace('if (premiere.get(l.acheteur) < de) revenus++', 'if (premiere.get(l.acheteur) <= l.ts) revenus++') },
   { nom: 'offres expirées oubliées', fichier: 'src/ebay/stats/regles.js', fn: (t) => t.replace(" + (p.Expired || 0)", '') },
   { nom: 'ROAS inversé', fichier: 'src/ebay/stats/regles.js', fn: (t) => t.replace('(ventes / cout)', '(cout / ventes)') },
-  { nom: 'pub pas lue = 0', fichier: 'src/ebay/stats/regles.js', fn: (t) => t.replace('const pubC = finances == null ? null :', 'const pubC = finances == null ? 0 :') },
+  { nom: 'pub pas lue = 0', fichier: 'src/ebay/stats/regles.js', fn: (t) => t.replace('const pubC = finances == null || !f ? null :', 'const pubC = finances == null ? 0 : !f ? null :') },
+  { nom: 'commande absente des versements = pub 0', fichier: 'src/ebay/stats/regles.js', fn: (t) => t.replace('const pubC = finances == null || !f ? null :', 'const pubC = finances == null ? null : !f ? 0 :') },
   { nom: 'taux de vente sans les vendues', fichier: 'src/statsVentes.js', fn: (t) => t.replace('const d = Number(vendusMois) + Number(enLigne);', 'const d = Number(enLigne);') },
   { nom: 'lecture ratée écrase la rangée', fichier: 'api/_lib/ebay-stats.js', fn: (t) => t.replace("const garde = (k) => (lu[k] && !lu[k].ko ? lu[k] : (vieux[k] && !vieux[k].ko ? { ...vieux[k], ancien: true } : lu[k]));", 'const garde = (k) => lu[k];') },
   { nom: 'cache ignoré', fichier: 'api/_lib/ebay-stats.js', fn: (t) => t.replace('age < CACHE_MS && !force', 'false') },
