@@ -14,6 +14,7 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { enfantsDe, chercherArbre, normArbre } from './arbres.js';
+import '../atelier/atelier-vente.css';   // (29 déc.) ses styles avec elle, même ouverte hors de l'atelier
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 const dateCourte = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
