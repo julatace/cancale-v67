@@ -788,6 +788,36 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe [data-ebc-bloc] { border-radius: var(--ebz-r) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebt-carte { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important; }
 
+  /* ── Les sous-choix (En ligne · Brouillons · Terminées ; Le mois · Par commande ; les mois) : un segment fin, l'actif enfoncé avec le trait
+     teal ; plus de diode posée SUR le premier mot. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules { display: flex !important; gap: 2px !important; width: max-content !important; max-width: 100% !important; padding: 3px !important; margin: 0 0 14px !important;
+    border-radius: 11px !important; background: var(--n-v3-puits, var(--n-carte-2)) !important; overflow-x: auto !important; scrollbar-width: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule { position: relative !important; min-height: 38px !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important;
+    color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 600 13px/18px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule::before { display: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs), inset 0 -2px 0 var(--n-teal) !important; }
+  @media (pointer: coarse) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule { min-height: 44px !important; } }
+
+  /* ── Chiffres · Le mois : le relevé dans UNE carte ; le reçu du mois en chiffre d'affiche, ventes et frais dessous. ── */
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 { gap: 18px !important; padding: 18px !important; border-radius: var(--ebz-r) !important; background: var(--ebz-surface) !important; border: 1px solid var(--ebz-trait) !important; box-shadow: var(--ebz-ombre) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 > .n-v3-pilules { margin: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-total { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-tete .n-v4-lab { font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-barres .is-plein { background: var(--n-teal) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-trois { padding-top: 14px !important; border-top: 1px solid var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4-ligne { margin: -8px 0 0 !important; }
+
+  /* ── L'alignement à l'ordinateur : la bande, la navigation, les parties et l'accueil sur UNE colonne de 1 040 px. ── */
+  @media (min-width: 900px) {
+    html:root:root:root:root:root:root:root body .vrm-ebe.n-v4-col > :not(.n-feuille):not([role="dialog"]), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-ventes,
+    html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-outils].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-geste].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids,
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi, html:root:root:root:root:root:root:root body .vrm-ebe .ebr, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-neuf { max-width: 1040px !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] { max-width: 1040px !important; margin-inline: 0 !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-nav { max-width: 1040px !important; margin: 16px 0 18px !important; display: flex !important; align-items: center !important; gap: 12px !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglets { flex: 0 1 auto !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet { padding: 0 18px !important; }
+  }
+
   /* ── Le mouvement : les 12 premières rangées montent en fondu ; rien au-delà (1 000 annonces ne rament pas). ── */
   @media (prefers-reduced-motion: no-preference) {
     html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(-n+13), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > * { animation: ebz-monte .32s cubic-bezier(.2, .8, .2, 1) both !important; }
