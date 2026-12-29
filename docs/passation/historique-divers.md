@@ -4913,3 +4913,6 @@ Une ligne par chantier.
 - **28 déc. · Tampon Leboncoin, Vestiaire, eBay = une règle** : N° par identité (référence, lien, SKU de CHAQUE article eBay « 12 · 15 ») ; offre pas lue ⇒ titre seul, dit (app = extension) · `audit-tampon-sites` · geste : aucun.
 - **28 déc. · Écrans fixes à l'ouverture (v18-visuel3)** : 8 écrans attendent leurs lectures en une forme ; Messages ordi sans chevauchement · `2026-12-28-v18-visuel3.md` · geste : aucun.
 - **28 déc. · Découpe d'App.jsx** : feuilles, écrans rares et 28 pièces à la demande (lot −36 Ko gz) ; audits lisent l'app entière · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
+- **28 déc. · Bordereau e-mail sans N° par titre** : `findNumeroByTitle` et `pdfTamponneB64` retirés du serveur ; l'app n'admet qu'un N° écrit dans le titre reçu · `historique-numeros.md` · geste : aucun.
+- **28 déc. · Vente du jour en direct** : prise Realtime muette (battement sans réponse 10 s) ⇒ rouverte aussitôt · `2026-12-28-vente-du-jour.md` · geste : aucun.
+- **28 déc. · Favoris auto continus** : carte en attente ≠ agent bloqué ; arrêt dit (`auto_arret`) ; « N envoyés · M en file » · `historique-favoris-messages.md` · geste : aucun.
