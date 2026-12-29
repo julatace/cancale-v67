@@ -23,6 +23,7 @@ import { gestesVrmEntre, heureEvenement, statsPeriodes, releveParPeriode, parCom
 import { secondesGeste } from '../accueil/tempsGagne.js';
 import { vendsMieux } from '../vendsMieux.js';
 import { attribuerVentesFavoris, FV_JOURS } from '../favorisVentes.js';
+import { margesPar } from '../statsVentes.js';   // 29 déc. (revue favoris) LE bénéfice d'une vente : la règle du propriétaire, jamais recalculé ici
 
 const JOUR = 86400000;
 // (17 déc., stats-tous-sites) + « 12 mois » (365 jours glissants), comme les tableaux de bord pros ; les mêmes bornes (`fenetre`).
@@ -105,23 +106,32 @@ export function ventesFavorisFenetre({ rowsReponses, releve, txn, items, cle, ma
   if (!Array.isArray(rowsReponses)) return null;
   const F = fenetre(cle, maintenant);
   const vus = new Set(), envois = [];
+  let lignesLues = 0;
   for (const r of rowsReponses) {
     const m = /^favoris_reponses_(\d{1,20})_[A-Za-z0-9-]{1,64}$/.exec(String((r && r.id) || ''));
     if (!m || !Array.isArray(r.e)) continue;
+    lignesLues += 1;
     for (const e of r.e) { const k = m[1] + ':' + (e && e.t) + ':' + (e && e.i); if (!e || vus.has(k)) continue; vus.add(k); envois.push({ ...e, compte: m[1] }); }
   }
+  // 29 déc. (revue favoris) AUCUNE ligne de l'extension (navigateur qui ne publie pas, première fois) : « rien lu », pas « 0 ».
+  // La carte prend alors le journal des gestes, ou dit « — » — jamais « Envoyés 0 » tiré d'une source absente.
+  if (!lignesLues) return null;
   let ventes = null;
   if (Array.isArray(releve) && txn) {
     ventes = [];
     for (const l of releve) {
       if (!l || l.plateforme !== 'Vinted' || l.id == null) continue;
-      const t = txn[String(l.id)] || null; const item = t && t.item ? String(t.item) : '';
-      if (!item) continue;
-      const ts = Number(l.ts), eur = Number(l.eur), achat = l.achat == null ? null : Number(l.achat), frais = l.frais == null ? 0 : Number(l.frais);
+      // 29 déc. (revue favoris) une vente dont la transaction n'est pas lue n'est plus jetée : elle part sans annonce, et la règle
+      // la compte à part (`nonJugees`, « au moins »).
+      const t = txn[String(l.id)] || null; const item = t && t.item ? String(t.item) : null;
+      const ts = Number(l.ts), eur = Number(l.eur);
       const ok = Number.isFinite(ts) && ts > 0;
-      const it = items && items[item];
+      const it = item && items && items[item];
+      // Le bénéfice = `margesPar` (src/statsVentes.js), la règle de Finances : frais pas lus ⇒ net null (« au moins … sur N »),
+      // jamais 0 € de frais deviné.
+      const mg = margesPar([l], () => 'v'); const g0 = mg && mg.groupes && mg.groupes[0];
       ventes.push({ tx: String(l.id), item, ts: ok ? ts : null, dateSure: ok, acheteur: (t && t.acheteur) || '', compte: '',
-        montant: Number.isFinite(eur) ? eur : null, benefice: achat != null && Number.isFinite(achat) && Number.isFinite(eur) && Number.isFinite(frais) ? Math.round((eur - achat - frais) * 100) / 100 : null,
+        montant: Number.isFinite(eur) ? eur : null, benefice: g0 && g0.net != null ? g0.net : null,
         prixAnnonce: it && Number(it.price) > 0 ? Number(it.price) : null });
     }
   }

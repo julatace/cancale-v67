@@ -185,6 +185,16 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   dit(FvR && FvR.attribuees.n === 1 && FvR.repartition.sans_contact === 1 && FvR.attribuees.ca === 30,
     'V2 vente obtenue = même article ET même acheteur : 333 (B3 → B3) compte, 111 vendue à un AUTRE acheteur ne compte pas', FvR && { n: FvR.attribuees.n, r: FvR.repartition });
 
+  // V3 (29 déc., revue favoris) AUCUNE ligne `favoris_reponses_*` ⇒ « rien lu » (null : la carte prend le journal), jamais « Envoyés 0 ».
+  const FvVide = P.ventesFavorisFenetre({ rowsReponses: [], releve: releveR, txn: txnR, items: {}, cle: '30', maintenant: MAINTENANT });
+  dit(FvVide === null, 'V3 aucune ligne de l’extension ⇒ null (pas su), jamais un entonnoir à zéro', FvVide && FvVide.total);
+  // V4 (29 déc.) le bénéfice d'une vente obtenue = `margesPar` (Finances) : frais pas lus ⇒ null (« au moins … sur N »), jamais 0 € de frais deviné ;
+  // une vente dont la transaction n'est pas lue n'est pas jetée : `nonJugees`, « au moins ».
+  const releveB = [{ plateforme: 'Vinted', id: 't4', ts: D(11, 21, 14), eur: 100, achat: 60, frais: null }, { plateforme: 'Vinted', id: 't9', ts: D(11, 21, 15), eur: 20 }];
+  const FvB = P.ventesFavorisFenetre({ rowsReponses: rowsR, releve: releveB, txn: txnR, items: {}, cle: '30', maintenant: MAINTENANT });
+  dit(FvB && FvB.attribuees.n === 1 && FvB.attribuees.benefice === null && FvB.attribuees.beneficePartiel === true, 'V4 frais pas lus ⇒ bénéfice « — » (la règle de Finances), jamais 40 € avec 0 € de frais', FvB && FvB.attribuees);
+  dit(FvB && FvB.nonJugees === 1 && FvB.attribuees.auMoins === true, 'V4 une vente sans transaction lue ⇒ comptée à part, « au moins »', FvB && { nj: FvB.nonJugees, am: FvB.attribuees.auMoins });
+
   console.log('\n── U. Une source par chiffre');
   const vrai = proprietaire(LIGNES, { brut: (B, L) => ({ valeur: 33.3, partiel: true, couverture: '1 sur 2', n: 2 }) });
   const SF = P.statsFenetre({ cle: '7', valeur: vrai, evenements: EV, lignes: LIGNES, itemDeTx: (tx) => ITEM[tx] || null, releve: null, regles: { delaisPar: SV.delaisPar, margesPar: SV.margesPar }, raisonCourte,
