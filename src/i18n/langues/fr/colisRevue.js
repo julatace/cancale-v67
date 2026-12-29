@@ -85,4 +85,11 @@ export default {
   "rsu.jamais.t": "{nom} : pas encore lu — VRM le lit tant que l’app est ouverte",
   "bxa.reglageKo": "Réglage indisponible. Recharge la page pour réessayer.",
   "bxa.modifKo": "Modification non enregistrée. Réessaie.",
+  "dlr.depasse": "délai dépassé",
+  "dlr.dernier": "dernier jour",
+  "dlr.encore": "encore {n} j",
+  "dlr.val.depasse": "Délai dépassé (limite le {date})",
+  "dlr.val.dernier": "Dernier jour pour retirer (limite le {date})",
+  "dlr.val.encore": {"one": "Encore {n} jour pour retirer, sur {total} (limite le {date})", "other": "Encore {n} jours pour retirer, sur {total} (limite le {date})"},
+  "dlr.estimee": ", date estimée",
 };

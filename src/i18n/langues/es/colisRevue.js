@@ -85,4 +85,11 @@ export default {
   "rsu.jamais.t": "{nom}: aún no leído — VRM lo lee mientras la app esté abierta",
   "bxa.reglageKo": "Ajuste no disponible. Recarga la página para reintentarlo.",
   "bxa.modifKo": "Cambio no guardado. Inténtalo de nuevo.",
+  "dlr.depasse": "plazo superado",
+  "dlr.dernier": "último día",
+  "dlr.encore": "quedan {n} d",
+  "dlr.val.depasse": "Plazo superado (límite el {date})",
+  "dlr.val.dernier": "Último día para recoger (límite el {date})",
+  "dlr.val.encore": {"one": "Queda {n} día para recoger, de {total} (límite el {date})", "other": "Quedan {n} días para recoger, de {total} (límite el {date})"},
+  "dlr.estimee": ", fecha estimada",
 };

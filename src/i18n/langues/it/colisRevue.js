@@ -85,4 +85,11 @@ export default {
   "rsu.jamais.t": "{nom}: non ancora letto — VRM lo legge finché l’app è aperta",
   "bxa.reglageKo": "Impostazione non disponibile. Ricarica la pagina per riprovare.",
   "bxa.modifKo": "Modifica non salvata. Riprova.",
+  "dlr.depasse": "termine superato",
+  "dlr.dernier": "ultimo giorno",
+  "dlr.encore": "ancora {n} g",
+  "dlr.val.depasse": "Termine superato (limite il {date})",
+  "dlr.val.dernier": "Ultimo giorno per ritirare (limite il {date})",
+  "dlr.val.encore": {"one": "Ancora {n} giorno per ritirare, su {total} (limite il {date})", "other": "Ancora {n} giorni per ritirare, su {total} (limite il {date})"},
+  "dlr.estimee": ", data stimata",
 };

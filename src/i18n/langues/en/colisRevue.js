@@ -85,4 +85,11 @@ export default {
   "rsu.jamais.t": "{nom}: not read yet — VRM reads it while the app is open",
   "bxa.reglageKo": "Setting unavailable. Reload the page to try again.",
   "bxa.modifKo": "Change not saved. Try again.",
+  "dlr.depasse": "deadline passed",
+  "dlr.dernier": "last day",
+  "dlr.encore": "{n} d left",
+  "dlr.val.depasse": "Deadline passed (limit {date})",
+  "dlr.val.dernier": "Last day to pick up (limit {date})",
+  "dlr.val.encore": {"one": "{n} day left to pick up, out of {total} (limit {date})", "other": "{n} days left to pick up, out of {total} (limit {date})"},
+  "dlr.estimee": ", estimated date",
 };

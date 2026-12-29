@@ -85,4 +85,11 @@ export default {
   "rsu.jamais.t": "{nom}: noch nicht gelesen — VRM liest es, solange die App offen ist",
   "bxa.reglageKo": "Einstellung nicht verfügbar. Lade die Seite neu, um es erneut zu versuchen.",
   "bxa.modifKo": "Änderung nicht gespeichert. Versuche es erneut.",
+  "dlr.depasse": "Frist abgelaufen",
+  "dlr.dernier": "letzter Tag",
+  "dlr.encore": "noch {n} T.",
+  "dlr.val.depasse": "Frist abgelaufen (Frist {date})",
+  "dlr.val.dernier": "Letzter Tag zum Abholen (Frist {date})",
+  "dlr.val.encore": {"one": "Noch {n} Tag zum Abholen, von {total} (Frist {date})", "other": "Noch {n} Tage zum Abholen, von {total} (Frist {date})"},
+  "dlr.estimee": ", geschätztes Datum",
 };
