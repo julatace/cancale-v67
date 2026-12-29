@@ -243,6 +243,9 @@ async function main() {
         const lireP = () => pg.evaluate(() => { const a = document.querySelector('[data-parametres] [data-auto-actives]'); return a ? a.getAttribute('data-auto-actives') : null; }).catch(() => null);
         let p = await lireP();
         if (p == null) { await ouvrirParametres(pg, 'extension'); await pg.waitForSelector('[data-parametres] [data-auto-actives]', { timeout: 20000 }).catch(() => {}); p = await lireP(); }
+        // (29 déc., vague 2) depuis reglages-vinted, la rangée « Automatisations » vit dans Réglages Vinted (`site-vinted`, banc
+        // reglages-sites-ouvrent) : la catégorie se demande comme « ⋯ › Réglages Vinted » (`vrm:parametres-categorie`).
+        if (p == null) { await pg.evaluate(() => { window.__vrmCategorieDemandee = 'site-vinted'; window.dispatchEvent(new Event('vrm:parametres-categorie')); }).catch(() => {}); await pg.waitForSelector('[data-parametres] [data-auto-actives]', { timeout: 20000 }).catch(() => {}); p = await lireP(); }
         if (p == null) await shot(pg, `${vp.width}-${theme}-A-parametres`);
         if (doigt) { await pg.goto(URL0('tab=menu'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '^menu$'); }
         await pg.waitForSelector('[data-n-plus-entree="automatisations-ext"][data-auto-actives]', { timeout: 30000 }).catch(() => {});
