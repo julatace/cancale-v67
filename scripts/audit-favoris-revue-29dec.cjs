@@ -64,6 +64,23 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
     dit(/const zero = !v && lu && chiffresLus\[s\] > 0/.test(C) && !/: lu \? '0' : '—'/.test(C), 'C11 « 0 » seulement si des nombres ont été lus ; aucun nombre lu ⇒ « — »');
   });
 
+  console.log('\n── D. Les portes d’entrée (Ma journée, Messages) mènent à ce qu’elles annoncent');
+  await essaie('D', async () => {
+    const RF = await import(pathToFileURL(path.join(R, 'src/relanceFavoris.js')));
+    const T = Date.now();
+    const annonces = [{ plateforme: 'vinted', id: '11', uid: 'B', favoris: 5, age: 20 }, { plateforme: 'vinted', id: '12', uid: 'A', favoris: 5, age: 20 }];
+    const r = RF.cartesRelance({ annonces, datesFavoris: {}, clochesLues: new Set(['A']), maintenant: T });
+    dit(r && r.cartes.length === 1 && r.cartes[0].id === '12' && r.ecartees.pasLu === 1, 'D1 « Relancer au bon moment » : une annonce d’un compte dont la cloche n’est pas lue n’a pas de carte (jamais « depuis 20 j » sans ses favoris)', r && { c: r.cartes.map((x) => x.id), e: r.ecartees });
+    const CO = lire('src/ecrans/Comptabilite.jsx');
+    dit(/clochesLues: new Set\(/.test(CO), 'D2 Ma journée passe les comptes dont la cloche est lue');
+    const PF = sansCommentaires(lire('src/favorisPilote/PiloteFavoris.jsx'));
+    dit(/sessionStorage\.getItem\(CLE_PREPARE\)/.test(PF) && /sessionStorage\.removeItem\(CLE_PREPARE\)/.test(PF), 'D3 « Envoyer une offre » (Ma journée) : la sélection préparée est LUE (et effacée) par la liste des favoris');
+    dit(/prendreVue\('favoris'\)\) \{ setZoneMessages\('favoris'\); setZoneFav\('favoris'\); \}/.test(CO), 'D4 « N annonces ont de nouveaux favoris › » : le segment Favoris, jamais celui laissé sur « Offres »');
+    const n = (CO.match(/<FavorisDansExtension[\s\S]{0,900}?\/>/g) || []).filter((b) => /feuilleV4=\{feuilleFavV4\}/.test(b)).length;
+    const tous = (CO.match(/<FavorisDansExtension/g) || []).length;
+    dit(tous >= 2 && n === tous, 'D5 chaque FavorisDansExtension reçoit la feuille « ⋯ » (le bouton de la barre n’est jamais mort)', { n, tous });
+  });
+
   console.log(`\n${ko ? '❌' : '✅'} audit-favoris-revue-29dec : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

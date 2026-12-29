@@ -36,7 +36,8 @@ import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., repri
 // filtres, personnes et articles, détail, sélection comme Mail, et la feuille « Écrire » (rythme, plafonds, offre au plancher DITS).
 import Centre from './Centre.jsx';
 import FeuilleEcrire from './FeuilleEcrire.jsx';
-import { personnesVinted, personnesChoisies } from './centre.js';
+import { personnesVinted, personnesChoisies, FC_MAX } from './centre.js';
+import { CLE_PREPARE } from '../favorisJournee.js';   // 29 déc. (revue favoris) la carte de Ma journée « Envoyer une offre » prépare CETTE sélection
 import { cadenceDe } from '../reglagesAutoLigne.js';
 // (21 déc., messages-favoris — Julien : « fusionner ça avec Messages », « la prochaine fois, tu envoies ce message si la personne n'a
 // pas déjà envoyé de message entre-temps ») La vue « Nouveaux favoris · Message envoyé » de Messages, et la programmation.
@@ -277,6 +278,18 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // (`deposer('favoris', …, confirme)`), la porte `peutAgir`, l'extension et toutes ses gardes — rien ne change dans les plafonds.
   // L'état de l'envoi (n/N relus, pause, compte à rebours, refus) reste au-dessus de la liste dès qu'un envoi existe.
   const poserChoixC = (s) => { setChoixC(s); setChoix(new Set(personnesChoisies(personnes, s).map((x) => x.id))); };
+  // 29 déc. (revue favoris) « N annonces ont de nouveaux favoris depuis hier · Envoyer une offre » (Ma journée) et « Relancer au bon
+  //    moment » écrivent `vrm_favoris_prepare` (src/favorisJournee.js) : la liste ouvre AVEC ces favoris cochés — ceux de moins de
+  //    24 h (ou ceux de L'annonce de la relance), à écrire, 15 au plus — puis la clé est effacée. Même compte, moins de 10 min.
+  React.useEffect(() => {
+    if (!uid || p.lecture || p.pasSu || !personnes.length) return;
+    let d = null; try { d = JSON.parse(sessionStorage.getItem(CLE_PREPARE) || 'null'); } catch (_) { d = null; }
+    if (!d || String(d.uid) !== String(uid) || !(Date.now() - Number(d.at) < 10 * 60000)) return;
+    try { sessionStorage.removeItem(CLE_PREPARE); } catch (_) {}
+    const t = Date.now();
+    const cibles = personnes.filter((x) => x.cochable && (d.item ? String(x.itemId) === String(d.item) : Number(x.recu) >= t - 864e5)).slice(0, FC_MAX);
+    if (cibles.length) poserChoixC(new Set(cibles.map((x) => x.cle)));
+  }, [uid, p.lecture, p.pasSu, personnes]);   // eslint-disable-line react-hooks/exhaustive-deps
   const envoyerCentre = async ({ ids, texte, taux }) => {
     const pour = uid;
     if (uidRef.current !== pour || !ids || !ids.length) return { ok: false, raison: 'base' };
