@@ -10,7 +10,8 @@ import { unParArticle, planchesCases, planchesRangees } from '../stockRegles.js'
 import { reglagesDe, avecReglages } from '../etageres/reglages.js';   // (20 nov.) « Personnaliser » : le style (affichage) du meuble
 import { placerMeuble, tasserApres, opsSortieCases, ordonner, deplacerMeuble, couleurCase, colonnesEnPile, typeDe, TYPES, TYPES_ORDRE, COULEURS, COLS_MAX, RANGEES_MAX, peindre, couleursDans } from '../stockEtageres.js';
 import { phraseDescentes, listeNumeros, descentesDesOps } from '../etageresTextes.js';
-import { appliquerReglage, meubleNeuf, dupliquerMeuble as copieMeuble, meubleRegle } from '../stockPlaces.js';   // (4 déc., stock-simple) tout personnalisable
+import { appliquerReglage, meubleNeuf, dupliquerMeuble as copieMeuble, meubleRegle, placeDe } from '../stockPlaces.js';
+import { placeSeule } from '../stockV2/placeMots.js';   // (29 déc., revue stock) la place dite comme le plan   // (4 déc., stock-simple) tout personnalisable
 import { annuaireLbc, nomPlateforme } from '../plateformes.js';
 import { MarqueSite, EtatSite } from '../plateformes/MarqueSite.jsx';   // (15 nov.) les logos des sites où la paire est en ligne, sur sa case ; (15 déc.) la marque unique, l'état dit par un mot
 // (5 déc., ligne-plateforme-partout) LA RANGÉE PLATEFORMES · COMPTES de Ventes, Annonces et Messages, en haut du Stock aussi.
@@ -1775,9 +1776,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const g = { ...(load('vrm_stock_garder', {}) || {}) }; g[k] = Date.now(); saveTout('vrm_stock_garder', g);
     const nj = { ...(journal || {}) }; delete nj[x.cle]; saveTout('vrm_stock_sortis', nj); setJournal(nj);
     const r = remettreCase({ slots, meubles, sorti: x, vendus, cle: cleNum });
-    if (r.remise) { if (r.slots !== slots) ecrireSlots(r.slots); toast(tr('stock.remiseDansSera', { num: String(x.num), itemName: String(x.itemName), nom: String(x.nom) }), 'ok'); }
+    if (r.remise) { if (r.slots !== slots) ecrireSlots(r.slots); const mm = meubles.find((m) => String(m.id) === String(x.meubleId)); const pp = mm ? placeDe(mm, x.i) : null;   // (29 déc.) les mots de la place, à l'affichage (comme le plan et « Où est… »)
+      toast(tr('stock.remiseDansSera', { num: String(x.num), itemName: String(mm ? mm.name : x.itemName), nom: String(pp ? placeSeule(pp) : x.nom) }), 'ok'); }
     else if (designV2) toast(tr('stp.sortis.aRanger', { num: String(x.num) }));
-    else { setPlace(k); toast(tr('stock.toucheCasePoses', { num: String(x.num), raison: String(r.raison) })); }
+    else { setPlace(k); toast(tr('stock.toucheCasePoses', { num: String(x.num), raison: r.code ? tr('stock.raison.' + r.code) : String(r.raison) })); }
     return true;
   };
   // (14 déc., N° 213 — Julien : « elle doit l'enlever toute seule ») « ANNULER » une sortie SEULE (`auto`, posée par la sortie

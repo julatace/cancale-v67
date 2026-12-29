@@ -278,4 +278,12 @@ export default {
   "masq.declare": " · déclaré parti",
   "masq.encore": "Il est encore là",
   "masq.plusLa": "Il n’est plus là",
+  "stock.raison.illisible": "numéro illisible",
+  "stock.raison.vendu": "vendu, parti chez son acheteur",
+  "stock.raison.dejaRange": "déjà rangé",
+  "stock.raison.meublePlus": "le meuble n’existe plus",
+  "stock.raison.casePlus": "la case n’existe plus",
+  "stock.raison.casePrise": "sa case est prise",
+  "stock.raison.caseHors": "sa case est hors service",
+  "stock.raison.pasAuto": "pas une sortie automatique",
 };

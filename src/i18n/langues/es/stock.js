@@ -278,4 +278,12 @@ export default {
   "masq.declare": " · marcado como ido",
   "masq.encore": "Sigue aquí",
   "masq.plusLa": "Ya no está",
+  "stock.raison.illisible": "número ilegible",
+  "stock.raison.vendu": "vendido, enviado a su comprador",
+  "stock.raison.dejaRange": "ya guardado",
+  "stock.raison.meublePlus": "el mueble ya no existe",
+  "stock.raison.casePlus": "el hueco ya no existe",
+  "stock.raison.casePrise": "su hueco está ocupado",
+  "stock.raison.caseHors": "su hueco está fuera de servicio",
+  "stock.raison.pasAuto": "no es una salida automática",
 };

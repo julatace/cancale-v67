@@ -278,4 +278,12 @@ export default {
   "masq.declare": " · segnato come andato",
   "masq.encore": "È ancora qui",
   "masq.plusLa": "Non c’è più",
+  "stock.raison.illisible": "numero illeggibile",
+  "stock.raison.vendu": "venduto, partito dal suo acquirente",
+  "stock.raison.dejaRange": "già riposto",
+  "stock.raison.meublePlus": "il mobile non esiste più",
+  "stock.raison.casePlus": "lo spazio non esiste più",
+  "stock.raison.casePrise": "il suo spazio è occupato",
+  "stock.raison.caseHors": "il suo spazio è fuori servizio",
+  "stock.raison.pasAuto": "non è un’uscita automatica",
 };

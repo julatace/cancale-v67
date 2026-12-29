@@ -278,4 +278,12 @@ export default {
   "masq.declare": " · als weg gemeldet",
   "masq.encore": "Noch da",
   "masq.plusLa": "Nicht mehr da",
+  "stock.raison.illisible": "Nummer unlesbar",
+  "stock.raison.vendu": "verkauft, beim Käufer",
+  "stock.raison.dejaRange": "schon eingeräumt",
+  "stock.raison.meublePlus": "das Möbel gibt es nicht mehr",
+  "stock.raison.casePlus": "das Fach gibt es nicht mehr",
+  "stock.raison.casePrise": "sein Fach ist belegt",
+  "stock.raison.caseHors": "sein Fach ist außer Betrieb",
+  "stock.raison.pasAuto": "keine automatische Entnahme",
 };

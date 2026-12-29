@@ -278,4 +278,12 @@ export default {
   "masq.declare": " · marked as gone",
   "masq.encore": "Still here",
   "masq.plusLa": "No longer here",
+  "stock.raison.illisible": "number unreadable",
+  "stock.raison.vendu": "sold, gone to its buyer",
+  "stock.raison.dejaRange": "already stored",
+  "stock.raison.meublePlus": "the furniture no longer exists",
+  "stock.raison.casePlus": "the space no longer exists",
+  "stock.raison.casePrise": "its space is taken",
+  "stock.raison.caseHors": "its space is out of service",
+  "stock.raison.pasAuto": "not an automatic exit",
 };
