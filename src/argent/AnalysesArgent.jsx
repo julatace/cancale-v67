@@ -315,7 +315,7 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
       </div>
       {A.etat === 'passu' ? (
         <div className="argan-vide" data-argan-vide="passu"><b>{tr('argan.passu')}</b>
-          {onNav ? <Geste libelle={tr('argan.ouvrirVentes')} onClick={() => onNav('cat_ventes')} attrs={{ 'data-argan-geste': 'ventes' }}/> : null}</div>
+          {onNav ? <Geste libelle={tr('argan.ouvrirVentes')} onClick={() => onNav('ventes')} attrs={{ 'data-argan-geste': 'ventes' }}/> : null}</div>
       ) : A.etat === 'lu' && A.n === 0 ? (
         <>
           <div className="argan-vide" data-argan-vide="0"><b>{tr('argan.aucune')}</b></div>

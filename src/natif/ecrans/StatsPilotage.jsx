@@ -38,7 +38,7 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
   const raison = (k, x = '') => (lecture(k) ? tr('v2.jour.lecture') : (etats[k] === 'passu' ? tr(PAS_SU[k] || 'v2.jour.pasSu') : x));
   const sur = tr('v2.ps.fenetre.' + f);
   const C = M ? M.chiffres : null;
-  const ouvrirVentes = onNav ? () => onNav('cat_ventes') : null;
+  const ouvrirVentes = onNav ? () => onNav('ventes') : null;
 
   // ── PILOTAGE ──
   const G = M && M.gestes, T = M && M.temps, Se = M && M.serie, Fv = M && M.favoris, D = M && M.dernier, FvR = M ? M.favorisVentes : undefined;

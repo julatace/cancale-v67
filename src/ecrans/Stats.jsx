@@ -1790,7 +1790,7 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
       <SheetShell titre={titre} sousTitre={sous} onClose={fermer} z={20000} maxWidth={560} className="vrm-sp-rec-feuille" data-noswipe="" data-sp-record-feuille={ouvert}>
         <div className="vrm-sp-rec-feuille-corps">
           {corps}
-          {onGo ? <button type="button" className="vrm-lien-action vrm-sp-rec-aller" data-sp-record-aller="" onClick={() => { fermer(); onGo('cat_ventes'); }}>{tr('stats.voirMesVentes')} <span aria-hidden="true">›</span></button> : null}
+          {onGo ? <button type="button" className="vrm-lien-action vrm-sp-rec-aller" data-sp-record-aller="" onClick={() => { fermer(); onGo('ventes'); }}>{tr('stats.voirMesVentes')} <span aria-hidden="true">›</span></button> : null}
         </div>
       </SheetShell>
     );
