@@ -5772,7 +5772,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       src = 'file';
       const enC = (y) => y && (y[1] === 'reserve' || (st.enCours && st.cours === y[0]));
       const j = st.jobs.find(enC) || st.jobs.find((y) => y && y[1] === 'attente');
-      if (j) { cours = par(j[0]); quand = enC(j) ? 0 : Number(st.prochain) > Date.now() ? Number(st.prochain) : 0; }
+      if (j) { cours = par(j[0]) || { id: String(j[0]), pseudo: '', titre: '', photo: '' }; quand = enC(j) ? 0 : Number(st.prochain) > Date.now() ? Number(st.prochain) : 0; }
       suivants = st.jobs.filter((y) => y && y[1] === 'attente' && (!j || y[0] !== j[0])).map((y) => par(y[0])).filter(Boolean).slice(0, 3);
       const fi = st.file || {}; total = Number(fi.total) || Number(st.total) || st.jobs.length; faits = Number(fi.envoyes) || st.jobs.filter((y) => y && y[1] === 'envoye').length;
     } else {
@@ -5863,7 +5863,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const envoi = favorisFileHtml(e);
     if (!a) {
       const corps = favorisOngletCorps(e);
-      return `<div class="fav6 fv29" data-fav6="sans-liste">${haut29(e, [], st, null, envoi)}${tete11([])}${envoi ? '' : corps}</div>`;
+      return `<div class="fav6 fv29" data-fav6="sans-liste">${haut29(e, [], st, null, envoi)}${tete11([])}${exclus29Html()}${envoi ? '' : corps}</div>`;
     }
     const tous = favTous(a);
     const parGroupe = { tous: tous.length, nouveaux: 0, envoyes: 0, ignores: 0 };
