@@ -92,7 +92,7 @@ export function personnesVinted({ p, apercu, vue, uid, compte = '', reponses = n
   // L'heure du PROCHAIN envoi n'appartient qu'au premier « en file » (la file ne la donne que pour lui).
   const prochain = vue && vue.active && Number(vue.prochain) > 0 ? Number(vue.prochain) : null;
   let premierFile = true;
-  return p.lignes.map((l) => {
+  return dedoublerFavoris(p.lignes.map((l) => {
     const x = brut.get(l.id) || {};
     const j = jobs.get(l.id) || null;
     const etat = l.etat;
@@ -107,7 +107,30 @@ export function personnesVinted({ p, apercu, vue, uid, compte = '', reponses = n
       offre: l.offre, offreFaite: x.offreFaite === true || !!(j && j.offre), resultat: resultatDe(envois, l.itemId, acheteurId),
       ecrit: etat === 'envoye' || etat === 'deja', cochable: l.cochable === true, acheteurId, num: fiche && fiche.numero != null ? str(fiche.numero) : '',
     };
-  });
+  }));
+}
+// 29 déc. (capture de Julien : « hele_rdgs » deux fois sur le même article, le 19 et le 20 nov.) — UNE personne, UN article, UNE
+// rangée. Vinted envoie une notification à chaque « J'aime » (aimé, retiré, ré-aimé) : la même personne revenait deux fois. Identité :
+// l'article (`itemId`) + la personne (son numéro porté par la notification, sinon son pseudo Vinted, jamais un titre). On garde le
+// favori le PLUS RÉCENT ; si un AUTRE favori du même couple a déjà un état de contact (envoyé, en file, en cours, déjà en conversation,
+// à vérifier, exclu), c'est cet état qui est dit et la rangée n'est plus cochable (jamais deux messages au même couple).
+const ETATS_CONTACT = ['envoye', 'cours', 'attente', 'deja', 'verifier', 'exclu'];
+const cleCouple = (x) => { const qui = x.acheteurId ? 'n:' + x.acheteurId : x.pseudo ? 'p:' + str(x.pseudo).trim().toLowerCase() : ''; return x.itemId && qui ? `${x.uid}:${x.itemId}:${qui}` : ''; };
+export function dedoublerFavoris(lignes) {
+  const out = [], parCle = new Map();
+  for (const x of lignes || []) {
+    const k = cleCouple(x);
+    if (!k) { out.push(x); continue; }
+    const a = parCle.get(k);
+    if (!a) { parCle.set(k, { i: out.length, l: [x] }); out.push(x); continue; }
+    a.l.push(x);
+    const recent = a.l.reduce((m, y) => ((Number(y.recu) || 0) > (Number(m.recu) || 0) ? y : m), a.l[0]);
+    const contact = a.l.find((y) => ETATS_CONTACT.includes(y.etat));
+    out[a.i] = contact && contact !== recent
+      ? { ...recent, etat: contact.etat, heure: contact.heure, vers: contact.vers, raison: contact.raison, ecrit: contact.ecrit, cochable: false, offreFaite: contact.offreFaite, resultat: contact.resultat || recent.resultat, doublons: a.l.length - 1 }
+      : { ...recent, doublons: a.l.length - 1 };
+  }
+  return out;
 }
 
 // LES ARTICLES : les personnes groupées par annonce (Vinted), puis les annonces des autres sites (nombres seulement).
