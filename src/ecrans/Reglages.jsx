@@ -124,7 +124,6 @@ import { formatRetenu } from '../impression/lotSimple.js';
 import { lireSitesPresents } from '../importSites.js';   // (12 déc., parametres-propres) « Mon historique » : seulement s'il y a un autre site
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
-import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
 import { lireNombreComptes, EVT_COMPTES_TOTAL } from '../aDistance/comptesTotal.js';   // (13 déc., constat 30)
 import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU, motifValide } from '../numeroEcrit.js';
 // (9 nov.) Les sources cochées (« Où est ton numéro ? ») passent à chaque lecture.
@@ -3107,9 +3106,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (21 déc., parametres-clairs) L'ÉCRAN des automatismes (src/automatisations/, `?tab=automatisations`) : la première rangée de la
       // page « Automatismes » — avant, on ne le trouvait que dans la barre de l'ordinateur. Il ouvre l'écran, rien d'autre.
       { id:'automatismes-ecran', type:'nav', ic:'curseurs', lib:tr('pmc.l.automatismes-ecran'), desc:tr('pmc.d.automatismes-ecran'), onClick:()=>setTab('automatisations'), data:{ 'data-reglage-automatismes-ecran':'' } },
-      ((r) => ((!vmrExtPresent() && appareilSansExtension())
-        ? { id:r.id, type:'info', ic:r.ic, lib:r.lib, val:r.val, desc:<span data-auto-sur-ordi="">{tr('actionsExt.autoSurOrdi')}</span>, data:{ 'data-auto-actives': String(automatisationsActives(load)), 'data-auto-ici': 'non' } }
-        : r))({ id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:((n) => (n === null ? undefined : tr('actionsExt.autoActives', { n })))(automatismesAllumes(load, bleamDeReglages)), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } }),
+      // (29 déc., reglages-vinted — Julien : « ça marche pas quand je clique ») Au téléphone la rangée « info » grisait au toucher
+      // sans rien ouvrir, et son nom et son nombre se coupaient (« Automatisations … », « 2 automatisations ac… »). Sans extension
+      // qui répond ICI (téléphone, ou ordinateur sans elle : le panneau aurait été refusé), la rangée OUVRE l'écran des automatisations de l'app (`?tab=automatisations` : l'état de chaque automatisme,
+      // ses interrupteurs, recopiés dans la ligne que l'extension lit) ; le nombre d'automatisations actives passe SOUS le nom.
+      ((r) => (!vmrExtPresent()
+        ? { ...r, lib:tr('actionsExt.autoRangeeIci'), onClick:()=>setTab('automatisations'), data:{ 'data-auto-actives': String(automatisationsActives(load)), 'data-auto-ici': 'ecran', 'data-auto-ecran-ouvrir': '' } }
+        : r))({ id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:((n) => <span data-auto-nombre={n === null ? '' : String(n)}>{n === null ? tr('pmc.d.automatismes-ecran') : tr('actionsExt.autoActives', { n })}</span>)(automatismesAllumes(load, bleamDeReglages)), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } }),
       ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       // (9 déc., lot ebay-reglages-vente) Retours, acheteurs à risque, enchères, vente à l'étranger : src/ebay/ReglagesVenteEbay.jsx.
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
@@ -3548,7 +3551,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // « Administration », « Photo et prénom ») : des panneaux comme les autres (le même `sous`, le même retour), montés à l'ouverture.
   const sousPagesV4 = Object.entries(SOUS_PAGES_V4).filter(([k]) => groupesSousPageV4(k, itemsV4).length).map(([k, sp]) => ({ id: k, type: 'panneau', v4page: true, paresseux: true, ic: sp.ic,
     lib: tr(sp.titre), titrePage: sp.titrePage ? tr(sp.titrePage) : null, get el() { return corpsSousPageV4(k); } }));
-  const panneaux = [...groupes.flatMap((g) => g.items.filter((it) => it.type === 'panneau' && !it.bientot)).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];   // (20 déc.) une rangée « Bientôt » n'ouvre aucun panneau (ni lien `?reglage=`, ni recherche)
+  // ⚠️ (29 déc., reglages-vinted — Julien : « ça marche pas quand je clique sur les boutons ») Depuis le 23 déc. une rangée de site
+  // (Rythme des comptes, Discrétion, Santé des comptes, Comptes eBay) sort de `groupes` pour vivre dans « Réglages <site> » : les
+  // panneaux étaient lus dans `groupes` seul ⇒ `ouvert` restait nul, la rangée grisait au toucher et rien ne s'ouvrait. Les panneaux
+  // se lisent dans TOUTES les rangées (`groupesTous`) : une rangée qui porte un chevron ouvre toujours sa cible (banc reglages-sites-ouvrent).
+  const panneaux = [...groupesTous.flatMap((g) => g.items.filter((it) => it.type === 'panneau' && !it.bientot)).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];   // (20 déc.) une rangée « Bientôt » n'ouvre aucun panneau (ni lien `?reglage=`, ni recherche)
   const ouvert = sous ? panneaux.find((it) => it.id === sous) : null;
   // La page qui contient le panneau ouvert (une sous-page v4, « Tout va bien ? ») : le retour y ramène.
   const parentOuvert = ouvert && PARENT_V4[ouvert.id] && panneaux.some((it) => it.id === PARENT_V4[ouvert.id]) ? panneaux.find((it) => it.id === PARENT_V4[ouvert.id]) : null;
