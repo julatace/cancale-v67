@@ -288,4 +288,6 @@ export default {
   "adr.aide.7b": "Réglages → ton nom → Connexion et sécurité → Se connecter avec Apple → Vinted → Transférer à",
   "adr.exemple": "tonnom@exemple.fr",
   "adr.aide.decide": "L’adresse d’arrivée décide : elle ne se falsifie pas.",
+  "mail29.relieRien": " — relié à rien de précis.",
+  "mail29.plafond": {"one": "{n} e-mail affiché : les plus anciens, cherche-les.", "other": "{n} e-mails affichés : les plus anciens, cherche-les."},
 };

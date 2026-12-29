@@ -149,6 +149,52 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
     verifie('C6b (#24) le refus est rédigé par l\'app d\'après sa raison', /function messagePreuve\(/.test(rg) && /RAISONS_PREUVE/.test(rg));
   }
 
+  // ── D. Boîte, navigation, serveur (#11 #12 #13 #14 #15 #17 #18 #19 #20 #21 #22 #23 #28 #29 #30 #31 #32 #33 #34) ──────
+  {
+    const ra = sansCommentaires(lire('api/email-rattacher.js')).replace(/\s+/g, ' ');
+    verifie('D1 (#29) « compte=1&lire=… » passe par la porte de l\'offre', /&& !req\.query\.lire;/.test(ra) && /if \(q\.lire && !porte\.droits\)/.test(ra));
+    // D2 (#31) la dernière page du journal est DITE, jamais redonnée comme une suite — exécuté
+    const RE = await imp('api/_lib/reception-email.js');
+    const lignesJ = Array.from({ length: 60 }, (_, i) => ({ id: 'email_reception_' + i, at: new Date(Date.UTC(2026, 11, 20) - i * 6e4).toISOString(), etat: 'integre', type: 'suivi', subject: 's', from: 'no-reply@vinted.fr' }));
+    const fetcher = async (u) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => (/id=eq\.vrm_emails_lus/.test(u) ? [] : /select=id,at/.test(u) || /select=id%2Cat/.test(u) ? lignesJ : lignesJ), text: async () => '[]' });
+    let rp = null; try { rp = await RE.lireJournalEmail({ owner: '11111111-1111-1111-1111-111111111111', url: 'https://x', headers: {}, fetcher, page: 99, parPage: 50 }); } catch (e) { rp = { erreur: String(e) }; }
+    verifie('D2 (#31) page demandée au-delà du plafond ⇒ suite faux', rp && rp.suite === false, JSON.stringify(rp && { page: rp.page, suite: rp.suite, plafond: rp.plafond, erreur: rp.erreur }));
+    const bx = sansCommentaires(lire('src/BoiteEmails.jsx'));
+    const bxs = bx.replace(/\s+/g, ' ');
+    verifie('D2b (#31) le client s\'arrête sur une page redonnée', /Number\(r\.json\.page\) !== page/.test(bxs));
+    verifie('D3 (#11) les nombres des pastilles sont ceux du compte choisi', /nombres\.current\.compte !== compteDesNombres/.test(bxs));
+    verifie('D4 (#12 #13) la demande d\'ailleurs est servie puis éteinte ; « adresses » déplie les réglages', /const servirDemande/.test(bxs) && /d\.vers === 'adresses' \|\| d\.vers === 'journal'\) setVoirReglages\(true\); else d\.on = false/.test(bxs) && /demande=\{\(\)=>DEMANDE_ADRESSES\}/.test(lire('src/App.jsx')));
+    const relier = bxs.slice(bxs.indexOf("vue === 'relier' ?"), bxs.indexOf("vue === 'relier' ?") + 400);
+    verifie('D5 (#14) « Relier ma boîte » a son entrée d\'historique (retour du système ⇒ la boîte)', /<FermeAuRetour fermer=\{\(\) => setVue\('boite'\)\}/.test(relier));
+    verifie('D6 (#15) « Non lus » partiel porte « + » comme « À traiter »', /\(k === 'atraiter' \|\| k === 'nonlus'\) && N\.plus/.test(bxs));
+    verifie('D7 (#17) « Sélectionner » ferme l\'e-mail ouvert (un seul plein)', /setFeuille\(false\); setOuvert\(''\); serie\.ouvrir\(\)/.test(bxs));
+    verifie('D8 (#18) la vue « Tout » (par nature) dit le jour', /heureOuJour\(dateEmail\(e\), useContext\(JourDansLigne\)\)/.test(bxs) && /<JourDansLigne\.Provider value=\{groupes\.some/.test(bxs));
+    verifie('D9 (#19) le bouton « Vérifier les adresses » échappe au revert-layer', /:not\([^)]*\.vrm-mail-compte-a-verifier \*\)/.test(lire('src/emails-mail.css')));
+    verifie('D10 (#20) boîte vide : « Relier ma boîte » une seule fois', /large && !videRelier \?/.test(bxs) && /!large && pages !== undefined && !videRelier/.test(bxs));
+    verifie('D11 (#21 #23) chaque identité une fois, plus de phrase de vingt mots', /new Set\(relies\.map/.test(bxs) && !/emails\.relieAucunColis/.test(bxs));
+    const meta = bxs.slice(bxs.indexOf('data-boite-meta'), bxs.indexOf('data-boite-meta') + 600);
+    verifie('D12 (#22) la ligne du bas ne redit ni la date ni le compte', !/quandLong/.test(meta) && !/e\.compte\.nom/.test(meta));
+    const inb = sansCommentaires(lire('api/email-inbound.js')).replace(/\s+/g, ' ');
+    verifie('D13 (#28) une adresse VRM lue dans les en-têtes garde la vérification de signature', /parEntetes: !enveloppe\.length/.test(inb) && (inb.match(/\(!unique \|\| unique\.parEntetes\) && !req\.__ownerForce/g) || []).length === 2);
+    verifie('D14 (#30) la facture n\'est pas relue entière pour savoir si elle existe', /select=id,number:data->>number,status:data->>status/.test(inb));
+    verifie('D15 (#32) N° « pas su » ⇒ 503, jamais une erreur avalée', /typeof lecteurN !== 'function'\) \{ await ko503\(\); return true; \}/.test(inb));
+    verifie('D16 (#33) la naissance d\'une vente est un état de la ligne, rejouable', /nouvelle = !cur \|\| cur\.effets === 'attente'/.test(inb) && /effets: 'faits'/.test(inb));
+    // D17 (#34) les gestes lu / non lu partent dans l'ordre des touchers, un à la fois — exécuté
+    const EL = await imp('src/emailsLusEcriture.js');
+    const journal = []; let enCours = 0, maxEnCours = 0; let ligneLus = null;
+    const f2 = async (u, o = {}) => {
+      enCours++; maxEnCours = Math.max(maxEnCours, enCours); await new Promise((r) => setTimeout(r, 5));
+      try {
+        if (!o.method) return { ok: true, status: 200, json: async () => (ligneLus ? [{ id: 'vrm_emails_lus', data: ligneLus }] : []) };
+        const corps = JSON.parse(o.body); const d = Array.isArray(corps) ? corps[0].data : corps.data; journal.push(o.method); ligneLus = d;
+        return { ok: true, status: 201, json: async () => [{ id: 'vrm_emails_lus' }] };
+      } finally { enCours--; }
+    };
+    const opt = { url: 'https://x', entetes: () => ({}), avecOwner: (x) => x, owner: 'u1', cloisonne: true, fetcher: f2 };
+    await Promise.all([EL.ecrireEmailsLus([{ k: 'nonlu', id: 'email_reception_a', at: '2026-12-20T10:00:00Z' }], opt), EL.ecrireEmailsLus([{ k: 'lu', id: 'email_reception_a', at: '2026-12-20T10:00:00Z' }], opt)]);
+    verifie('D17 (#34) une écriture à la fois', maxEnCours === 1, 'en même temps : ' + maxEnCours);
+  }
+
   console.log(`audit-emails-revue-29dec : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

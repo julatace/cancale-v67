@@ -288,4 +288,6 @@ export default {
   "adr.aide.7b": "Einstellungen → dein Name → Anmelden & Sicherheit → Mit Apple anmelden → Vinted → Weiterleiten an",
   "adr.exemple": "deinname@beispiel.de",
   "adr.aide.decide": "Die Empfangsadresse entscheidet: Sie lässt sich nicht fälschen.",
+  "mail29.relieRien": " — mit nichts Bestimmtem verknüpft.",
+  "mail29.plafond": {"one": "{n} E-Mail angezeigt: Ältere über die Suche.", "other": "{n} E-Mails angezeigt: Ältere über die Suche."},
 };

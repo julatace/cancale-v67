@@ -288,4 +288,6 @@ export default {
   "adr.aide.7b": "Ajustes → tu nombre → Inicio de sesión y seguridad → Iniciar sesión con Apple → Vinted → Reenviar a",
   "adr.exemple": "tunombre@ejemplo.es",
   "adr.aide.decide": "Decide la dirección de llegada: no se puede falsificar.",
+  "mail29.relieRien": " — sin vínculo concreto.",
+  "mail29.plafond": {"one": "{n} correo mostrado: busca los más antiguos.", "other": "{n} correos mostrados: busca los más antiguos."},
 };

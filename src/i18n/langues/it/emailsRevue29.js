@@ -288,4 +288,6 @@ export default {
   "adr.aide.7b": "Impostazioni → il tuo nome → Accesso e sicurezza → Accedi con Apple → Vinted → Inoltra a",
   "adr.exemple": "tuonome@esempio.it",
   "adr.aide.decide": "Decide l’indirizzo di arrivo: non si può falsificare.",
+  "mail29.relieRien": " — non collegato a nulla di preciso.",
+  "mail29.plafond": {"one": "{n} e-mail mostrata: cerca le più vecchie.", "other": "{n} e-mail mostrate: cerca le più vecchie."},
 };

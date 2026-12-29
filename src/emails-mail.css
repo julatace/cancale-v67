@@ -10,8 +10,9 @@
    les règles de champs d'avant sont SANS couche et gagnent sur toute couche. Ici, sans couche et sans AUCUNE valeur,
    `all: revert-layer` renvoie les contrôles de l'écran à la couche `vrm-natif` (ce fichier, les composants natifs).
    Exceptions : les pièces d'avant gardées telles quelles (`.vrm-pv` : choix du compte, sa vérification ; `.vrm-boite` :
-   l'ancienne scène quand l'adresse VRM n'est pas ouverte). */
-:is(.n-mail, .n-mail-feuille, .n-mail-arelier-feuille, .n-relier) :is(button, input, select, textarea, a):not(.vrm-pv *, .vrm-boite *, .n-mail-reglages-corps *) {
+   l'ancienne scène quand l'adresse VRM n'est pas ouverte ; (29 déc., revue #19) `.vrm-mail-compte-a-verifier` : son bouton
+   « Vérifier les adresses » garde ses 44 px, son fond et son rayon). */
+:is(.n-mail, .n-mail-feuille, .n-mail-arelier-feuille, .n-relier) :is(button, input, select, textarea, a):not(.vrm-pv *, .vrm-boite *, .n-mail-reglages-corps *, .vrm-mail-compte-a-verifier *) {
   all: revert-layer;
 }
 #vrm-contenu .n-mail-cherche input { background: transparent !important; box-shadow: none !important; }

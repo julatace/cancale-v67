@@ -288,4 +288,6 @@ export default {
   "adr.aide.7b": "Settings → your name → Sign-In & Security → Sign in with Apple → Vinted → Forward To",
   "adr.exemple": "yourname@example.com",
   "adr.aide.decide": "The arrival address decides: it can’t be faked.",
+  "mail29.relieRien": " — not linked to anything specific.",
+  "mail29.plafond": {"one": "{n} email shown: search for older ones.", "other": "{n} emails shown: search for older ones."},
 };
