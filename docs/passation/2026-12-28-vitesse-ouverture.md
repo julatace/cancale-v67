@@ -123,3 +123,41 @@ budget-vitesse (ici, à la même heure, `VITESSE_DIST`) : le JS « appareil neuf
 comme sur la découpe. Ma journée : 2 765 contre 2 758 Ko, pour un plafond de 2 600. Messages : 2 729 contre 2 722 Ko, pour un
 plafond de 2 550. Les autres écrans sont rouges de 3 à 8 % des deux côtés. Aucun plafond n'est monté. Aucun n'est baissé non
 plus, puisque la mesure est déjà au-dessus.
+
+## Suite (28–29 déc., lot budget-vitesse) — ce qui a été gagné, ce qui ne peut pas l'être sans chantier
+
+Mesuré « appareil neuf », 390 px, JS+CSS gz, même méthode que le banc (`VITESSE_HONNETE=1`), avant → après les commits du lot
+(54a55737ea, 3d4491c918, 3754304692) sur l'arbre fusionné avec `claude/v18-suite-28dec` :
+
+| écran | plafond | avant (fusion) | après |
+|---|---|---|---|
+| Ma journée | 2 600 | 2 712 | 2 710 |
+| Ventes | 2 690 | 2 784 | 2 754 |
+| Annonces | 2 680 | 2 861 | 2 814 |
+| Achats | 2 690 | 2 844 | 2 842 |
+| Garage | 2 130 | 2 176 | 2 174 |
+| Messages | 2 550 | 2 678 | 2 676 |
+| Argent | 2 300 | 1 997 | 1 995 |
+| E-mails | 2 050 | 2 133 | 2 108 |
+
+(Avant la fusion, les deux premiers commits avaient fait passer Ma journée de 2 760 à 2 713.)
+
+Gestes du lot : les pièces d'animation passent par le morceau App ; « En attente » ne charge plus la lecture des couvertures sans
+article qui attend ; le tuto « Relier ma boîte » (≈ 28 Ko) arrive à sa première ouverture ; RetraitsPoints / RienARetirer ne sont
+plus préchargés avec Ventes et Annonces (ils ne se dessinent que dans Achats). Captures 390 et 1512, clair et sombre : identiques
+(les seuls écarts à 1512 se retrouvent entre deux prises du MÊME arbre — chargement inégal de la machine).
+
+Essayé et écarté :
+- `output.experimentalMinChunkSize` (20 000) de Rollup : +400 à +520 Ko par écran (des morceaux à la demande sont fusionnés dans le
+  démarrage). Ne pas le remettre.
+- Différer une partie de App.css (≈ 317 Ko gz, 2,2 Mo brut, ≈ 4 % des règles servent Ma journée) : une analyse par règle (classes
+  nommées seulement hors des morceaux de démarrage) trouve ≈ 100 Ko gz « différables », mais dès qu'on exige que l'ordre de la
+  cascade ne change rien (même couche, même spécificité, même famille de propriété plus loin), il en reste 2 Ko. Une feuille
+  critique + la feuille entière plus tard compte dans la fenêtre du banc (25–50 s) ou fait un éclair de style. Rien de livré.
+- Le gros du socle commun (≈ 1 950 Ko sur chaque écran) est le morceau App (≈ 1 090 Ko gz, dont App.jsx ≈ 1,9 Mo rendu) et
+  App.css : les modules lourds (importAchatsCsv, accompagnement, suggestionsAchat, aDistance…) sont importés par 5 à 30 autres
+  modules du démarrage. Les sortir est un chantier de découpe (plusieurs jours), pas un réglage.
+
+Conclusion : le banc reste rouge de 2 à 5 % (Ma journée +110, Annonces +134, Achats +152, Messages +126) ; aucun plafond n'a été
+monté. Pour le passer au vert sans relever : découper App.jsx (morceaux par écran) et App.css avec lui, en gardant l'ordre de la
+cascade — à planifier comme un lot à part.
