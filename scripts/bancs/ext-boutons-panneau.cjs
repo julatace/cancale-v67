@@ -26,6 +26,8 @@
 //  Le banc RAPPORTE tout (JSON + captures sous captures/ext-boutons-panneau/) ; il rougit sur une cible couverte, un contrôle
 //  sans effet (hors contrôles grisés), une erreur, S1, S2, S3.
 //  Usage : node scripts/bancs/ext-boutons-panneau.cjs [--etats=repos,serie,serie-entre] [--pages=annonces,favoris] [--max=30] [--json=f]
+//  `BANC_ORDRE=reaccroche` : l'hôte de l'écran d'action retiré par la page puis raccroché (il passe après le panneau) — mesuré sur
+//     la VRAIE extension 5.818.2 chargée dans Chromium : son voile couvre alors tout le panneau (chaque clic tombe sur `.voile`).
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : un autre paquet (§6.1 ; par exemple le zip public décompressé).
 //  Tout est inventé (le dépôt est public) ; rien ne sort (garde réseau, routes servies par le banc).
 // ════════════════════════════════════════════════════════════════════════════
@@ -112,12 +114,18 @@ function storeEtat(nom, T0) {
   return Object.assign(base, { vrmAtelierRepub: atelier, vrmActionEnCours: action });
 }
 
+const re0 = () => (process.env.BANC_ORDRE === 'reaccroche' ? 1500 : 50);
 async function ouvrirMonde(nav, nomEtat) {
   const m = await P.monde({ store: storeEtat(nomEtat, Date.now()) });
   const t = await P.ouvrir(nav, m, { largeur: 1512, hauteur: 900, robot: true });
   // Les fichiers posés après vrm-badge.js (manifeste), puis le panneau à la demande : dans la même page, le même `chrome`.
   await t.pg.evaluate((fichiers) => { for (const js of fichiers) { if (!js) continue; const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); } }, APRES.map(lireExt));
   await t.pg.waitForTimeout(600);
+  // L'ordre des hôtes de la VRAIE page : vrm-action.js est dans un groupe du manifeste AVANT vrm-badge.js (même z-index : le
+  //    dernier posé gagne). `BANC_ORDRE=reaccroche` rejoue ce qui arrive quand la page retire l'hôte de l'écran d'action et qu'il
+  //    se raccroche (`accrocher`, vrm-action.js) : il revient APRÈS le panneau.
+  await t.pg.evaluate((re) => { const a = document.getElementById('vrm-action'), b = document.getElementById('vrm-badge'); if (a && b) { if (re) { a.remove(); } else b.before(a); } }, process.env.BANC_ORDRE === 'reaccroche');
+  await t.pg.waitForTimeout(re0());
   await t.pg.evaluate(DANS_PAGE);
   t.m = m;
   return t;
