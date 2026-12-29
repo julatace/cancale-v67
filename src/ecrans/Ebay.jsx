@@ -2824,7 +2824,7 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
 // (10 déc., onglet eBay — Julien : « ventes annulées, en cours, litige, retour. Du coup, retour va avec litige. ») `parEtat` : dans
 // l'onglet eBay, une pilule par état (En cours · Terminées · Annulées · Retours et litiges, src/ebay/ventesEtats.js), chaque
 // commande dans UNE case ; `retours` : les retours et litiges LUS chez eBay (la section `retours` de l'app), montrés dans leur case.
-function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=false,retours=null,filtre=null,onClearFiltre=null,garder=null }) {
+function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=false,retours=null,filtreListe=null,onClearFiltre=null,garder=null }) {
   const E = EBAY_SKIN;
   const [filtre,setFiltre]=useVueSession('ebay-ventes-filtre','all');
   const [etatVu,setEtatVu]=useVueSession('ebay-ventes-etat','encours');
@@ -2886,15 +2886,15 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   // commandes que LA règle du nombre retient, par identité (compte + n°) — `colisEbay` (à poster) · `ventesDuMoisEbayListe` (créées ce
   // mois à Paris, payées et engagées). Le nombre n'est pas redit (la bande le porte) ; « ‹ Toutes les ventes » rend les pilules.
   const cleFiltre = (o) => (o._compte || 'principal') + ':' + o.orderId;
-  const filtreCles = ranges && filtre ? (() => {
-    if (filtre === 'envoyer') { const c = colisEbay(orders); return c ? new Set(c.aPoster.map((e) => e.compte + ':' + e.orderId)) : null; }
-    if (filtre === 'mois') { const l = ventesDuMoisEbayListe(orders, garder); return Array.isArray(l) ? new Set(l.map(cleVenteEbay)) : null; }
+  const filtreCles = ranges && filtreListe ? (() => {
+    if (filtreListe === 'envoyer') { const c = colisEbay(orders); return c ? new Set(c.aPoster.map((e) => e.compte + ':' + e.orderId)) : null; }
+    if (filtreListe === 'mois') { const l = ventesDuMoisEbayListe(orders, garder); return Array.isArray(l) ? new Set(l.map(cleVenteEbay)) : null; }
     return null;
   })() : null;
   const barreFiltre = filtreCles ? (
-    <div className="vrm-ebe-filtre" data-ebe-ventes-filtre={filtre} data-n={illisibles.length ? 'pas-su' : filtreCles.size}>
+    <div className="vrm-ebe-filtre" data-ebe-ventes-filtre={filtreListe} data-n={illisibles.length ? 'pas-su' : filtreCles.size}>
       <button type="button" className="sb-lien" style={{ minHeight: 44 }} onClick={() => { if (onClearFiltre) onClearFiltre(); }} data-ebe-filtre-toutes="">{tr('ebe.v.toutes')}</button>
-      <h3 className="vrm-ebe-sous">{tr(filtre === 'envoyer' ? 'ebe.tuile.expedier' : 'journee.ventesMois')}</h3>
+      <h3 className="vrm-ebe-sous">{tr(filtreListe === 'envoyer' ? 'ebe.tuile.expedier' : 'journee.ventesMois')}</h3>
     </div>
   ) : null;
   // (10 déc., revue) Les quatre états en COMPTEURS (le nombre au-dessus, le libellé dessous : quatre cases égales, tous lisibles à 390).
@@ -2907,7 +2907,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   const listeRetours = parEtat && etatCourant === 'retours' && retours ? <div data-ebe-ventes-retours-lus="">{retours}</div> : null;
   // Un état vide dit une phrase utile et UN geste (publier quand rien n'est en cours ; sinon revenir aux ventes en cours).
   if (filtreCles && !filtreCles.size) return wrap(<>{barreFiltre}{noteIllisibles}
-    <div className="vrm-ebe-vide" data-ebe-ventes-vide={'filtre-' + filtre}><p>{tr('ebe.v.vide.encours')}</p></div></>);
+    <div className="vrm-ebe-vide" data-ebe-ventes-vide={'filtre-' + filtreListe}><p>{tr('ebe.v.vide.encours')}</p></div></>);
   if (ranges && !filtreCles && !ranges[etatCourant].length) return wrap(<>{pilulesEtat}{noteIllisibles}
     <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}><p>{tr('ebe.v.vide.' + etatCourant)}</p>
       {etatCourant === 'encours'
@@ -2938,7 +2938,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     return wrap(<>
       {filtreCles ? barreFiltre : pilulesEtat}{noteIllisibles}
       {!filtreCles && etatCourant === 'retours' ? <h3 className="vrm-ebe-sous">{tr('ebe.v.partiels')}</h3> : null}
-      <div className="ebv-liste" aria-label={filtreCles ? tr(filtre === 'envoyer' ? 'ebe.tuile.expedier' : 'journee.ventesMois') : tr('ebe.v.' + etatCourant)} data-ebe-ventes-liste={filtreCles ? 'filtre-' + filtre : etatCourant}>
+      <div className="ebv-liste" aria-label={filtreCles ? tr(filtreListe === 'envoyer' ? 'ebe.tuile.expedier' : 'journee.ventesMois') : tr('ebe.v.' + etatCourant)} data-ebe-ventes-liste={filtreCles ? 'filtre-' + filtreListe : etatCourant}>
         <div className="ebv-tete" aria-hidden="true">{['article', 'num', 'acheteur', 'date', 'etat', 'montant'].map((c) => <span key={c} className={'ebv-c-' + c}>{tr('ebe.col.' + c)}</span>)}<span className="ebv-c-plus" aria-hidden="true"/></div>
         {vues.map((o) => {
           const id = (o._compte || 'principal') + ':' + o.orderId;

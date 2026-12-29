@@ -152,6 +152,7 @@ async function ouvrir(b, vp, sombre) {
     if (body.action === 'offreinfo') return j({ ok: true, eligibles: ['110000000001', '110000000077'], complet: true, enCours: {} });
     if (body.action === 'argent') return j({ ok: true, solde: { dispo: { v: 85.4, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 85.4, c: 'EUR' } }, versements: [{ id: 'P1', statut: 'SUCCEEDED', date: '2026-12-05T03:00:00.000Z', montant: { v: 85.4, c: 'EUR' }, n: 1, vers: 'BANK •••• 4321' }], complet: true, depuis: iso(MAINTENANT - 90 * JOUR),
       commandes: { '07-33333-44444': { net: 85.4, frais: 12.6, devise: 'EUR', versement: '2026-12-05T03:00:00.000Z', statut: 'SUCCEEDED', rembourse: false, sur: true, autresFrais: 0 } }, horsVente: {} });
+    if (body.action === 'gererannonces') return j({ ok: true, annonces: [], encheresFin: [] });   // Gérer sans annonce : « Publier » (D4)
     return j({ ok: true });
   });
   return { ctx, pg, errs };
@@ -227,7 +228,7 @@ async function parcours(b, vp, sombre, nom) {
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' accueil', async () => {
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-espace-ebay="jour"] .vrm-ebe-grille');
+    await attendre(pg, '[data-espace-ebay="jour"] .vrm-ebe-grille').catch(async (e) => { await capt(pg, nom + '-accueil-rate'); throw e; });
     await pg.waitForFunction(() => { const l = [...document.querySelectorAll('[data-ebe-bande] [data-ebe-bande-case]')]; return l.length === 4 && l.every((x) => x.getAttribute('data-n') !== 'en-cours'); }, null, { timeout: 20000 });
     await capt(pg, nom + '-accueil');
     const bd = await bandeN(pg);
@@ -338,7 +339,7 @@ async function parcours(b, vp, sombre, nom) {
     const rubs = await pg.$$eval('[data-ebe-feuille] [data-ebe-rubrique]', (x) => x.map((y) => y.getAttribute('data-ebe-rubrique')));
     await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
     const rfaux = [];
-    for (const k of rubs) {
+    for (const k of rubs) { try {
       if (!(await pg.$('[data-ebe-feuille]'))) { await accueil(pg); await toucher(pg, '[data-ebe-reglages]'); await attendre(pg, `[data-ebe-feuille] [data-ebe-rubrique="${k}"]`); }
       await toucher(pg, `[data-ebe-feuille] [data-ebe-rubrique="${k}"]`);
       const ok = await pg.waitForSelector(`[data-espace-ebay="${k}"]`, { timeout: 8000 }).then(() => true, () => false);
@@ -353,8 +354,8 @@ async function parcours(b, vp, sombre, nom) {
           continue;
         } else dit(false, `D4 ${nom} : Gérer sans annonce montre « Publier »`, 'absent');
       }
-      if (ok) { await toucherRetourEbay(pg, '[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); }
-    }
+      if (ok) { await toucherRetourEbay(pg, '[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]', 10000); }
+    } catch (e) { rfaux.push(k + ' a levé : ' + String((e && e.message) || e).split('\n')[0].slice(0, 120) + ' ' + JSON.stringify(await ou(pg))); await capt(pg, nom + '-rubrique-' + k); await aller(pg, 'tab=ebay'); await attendre(pg, '[data-espace-ebay="jour"]').catch(() => {}); } }
     dit(rubs.length >= 5 && !rfaux.length, `D3 ${nom} : les ${rubs.length} rubriques du « ⋯ » ouvrent chacune SA page de l'onglet eBay`, JSON.stringify({ rubs, rfaux }));
   });
   dit(!errs.length, `E ${nom} : aucune erreur de page`, errs.join(' | '));
