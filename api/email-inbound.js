@@ -106,7 +106,7 @@ import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc
 import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';
 // (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
 // identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
-import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS } from './_lib/email-ia-secours.js';
+import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS, ID_CHOIX_IA_EMAILS } from './_lib/email-ia-secours.js';
 import { fournisseurGemini, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne, CACHE_IA } from './_lib/ia-en-ligne.js';
 import { lireVerdictsBanc } from './_lib/ia-ouverture.js';   // (22 déc., lot ia-banc-prod) éteinte tant que le banc n'a pas dit PRÊT
 import { incoherenceCode, incoherenceLieu, incoherenceLimiteTransporteur, incoherenceMontant, incoherenceSuiviDeuxVentes, incoherenceVenteAnnulee, incoherenceLimitePassee, phraseIncoherence, ajouterIncoherences, ID_INCOHERENCES } from './_lib/email-coherence.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
@@ -1074,6 +1074,13 @@ export const depsIaEmail = () => ({
   palier: palierIaEnLigne(),
   modele: modeleIaEnLigne(),
   verdictsBanc: () => lireVerdictsBanc(),
+  // (29 déc., RGPD art. 21) le choix du vendeur (sa ligne `vrm_ia_emails`, `allumee: true`) — absent ⇒ non ; lecture ratée ⇒ « pas su ».
+  async choixVendeur(owner) {
+    if (!UUID_IA.test(String(owner || ''))) return undefined;
+    const l = await lireJsonIa(`app_data?owner=eq.${owner}&id=eq.${ID_CHOIX_IA_EMAILS}&select=a:data->>allumee`);
+    if (l === undefined) return undefined;
+    return !!(l[0] && l[0].a === 'true');
+  },
   fournisseur: (d) => fournisseurGemini(d),
   cache: CACHE_IA,   // (24 déc., lot ia-jetons) le même e-mail rejoué : pas de 2e appel (mémoire de l'instance seulement)
   async lireAbonnement(owner) {

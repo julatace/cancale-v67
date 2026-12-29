@@ -21,6 +21,7 @@
 // Exécuté par scripts/audit-ebay-chiffres.cjs (+ --mutation).
 // ════════════════════════════════════════════════════════════════════════════
 import { delaisPar } from '../statsVentes.js';
+import { sansFormule } from '../celluleCsv.js';
 import { SEUIL_CONCLUSION } from '../vendrePlus.js';
 
 export const SEUIL_COMPARER = SEUIL_CONCLUSION;
@@ -168,7 +169,7 @@ export function releveMoisEbay({ decl, ym, finances = null, publie = undefined, 
 const eurCsv = (c) => (c == null ? '' : (c < 0 ? '-' : '') + String(Math.floor(Math.abs(c) / 100)) + ',' + String(Math.abs(c) % 100).padStart(2, '0'));
 const jourIso = (t) => { if (t == null) return ''; const d = new Date(t); return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); };
 export function csvReleveEbay(R, t) {
-  const e = (v) => { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const e = (v) => { const s = sansFormule(String(v == null ? '' : v)); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const L = [];
   L.push([t('ebc.csv.titre', { mois: R.ym })]);
   L.push([t('ebc.csv.ventes'), String(R.n)]);

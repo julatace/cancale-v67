@@ -22,6 +22,7 @@
 // Exécuté par scripts/audit-ebay-stats.cjs (jeu inventé recalculé à la main, `--mutation`).
 // ════════════════════════════════════════════════════════════════════════════
 import { stockQuiDort, rotationStock, tauxVenteMois, delaisPar, margesPar, minuitLocal } from '../../statsVentes.js';
+import { sansFormule } from '../../celluleCsv.js';
 import { heureJourParis } from '../commandesCompte.js';
 import { jourParis } from '../../dateParis.js';   // (22 déc. soir) le jour du CSV à l'heure de Paris (audit-dates-paris)
 
@@ -360,7 +361,8 @@ export function comparerSites(releve, de, a, sites = ['Vinted', 'eBay']) {
 
 // ── L'EXPORT CSV ─────────────────────────────────────────────────────────────
 // Une ligne par commande de la période ; « pas su » = cellule vide (jamais 0) ; séparateur « ; », virgule décimale.
-const cel = (v) => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const cel = (v) => { const s = sansFormule(v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v));   // (29 déc.) jamais une formule
+  return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export function csvStats(lignes, de, a, entetes) {
   const h = entetes || ['date', 'commande', 'compte', 'article', 'pays', 'vente', 'recu', 'frais', 'pub', 'achat', 'benefice', 'rembourse'];
   const rows = [h.map(cel).join(';')];

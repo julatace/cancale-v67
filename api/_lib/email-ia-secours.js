@@ -55,6 +55,7 @@ export const IA_EMAIL = Object.freeze({
 export const CHAMPS_EMAIL = Object.freeze(['code', 'suivi', 'lieu', 'limite', 'transaction', 'montant']);
 export const ID_GABARITS = 'email_ia_gabarits';
 export const ID_PLAFONDS = 'email_ia_plafonds';
+export const ID_CHOIX_IA_EMAILS = 'vrm_ia_emails';   // (29 déc.) la ligne du VENDEUR : { allumee: true } = son oui (absente = non)
 const NEUTRE = '00000000-0000-0000-0000-000000000000';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -94,12 +95,18 @@ const PIED = /\n[^\n]{0,80}(?:se\s+d[ée]sinscrire|d[ée]sabonner|unsubscribe|me
 const SIGNATURE = /\n--\s*\n|\n(?:cordialement|bien\s+[àa]\s+(?:vous|toi)|best\s+regards|envoy[ée]\s+de\s+mon\s+(?:iphone|android))[\s,]*\n/i;
 const RE_EMAIL = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,120}\.[A-Za-z]{2,24}/g;
 const RE_LIEN = /\bhttps?:\/\/[^\s<>"')]{1,800}|<https?:[^>]{1,800}>/gi;
+const RE_PERSONNE = /((?:destinataire|acheteu(?:r|se)|exp[ée]di(?:teur|trice|teuse)|[àa]\s+l['’]attention\s+de|nom(?:\s+complet)?|pr[ée]nom)\s*:\s*)[^\n]{2,120}/gi;
+const RE_TEL = /(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/g;
 export const normEsp = (s) => String(s == null ? '' : s).replace(/[\u00a0\u2007\u202f\u200b\t\r]+/g, ' ').replace(/\s+/g, ' ').trim();
 export function texteReduit(texte) {
   let t = String(texte == null ? '' : texte).replace(/\r/g, '');
   const p = PIED.exec(t); if (p && p.index > 120) t = t.slice(0, p.index);
   const s = SIGNATURE.exec(t); if (s && s.index > 120) t = t.slice(0, s.index);
   t = t.replace(RE_LIEN, '[lien]').replace(RE_EMAIL, '[e-mail]').replace(/<[^>]{0,400}>/g, ' ');
+  // (29 déc., revue sécurité — RGPD art. 5(1)(c)) Aucune personne ne part chez le sous-traitant : le nom (et ce qui le suit
+  // sur sa ligne : l'adresse d'un acheteur) sous une étiquette de PERSONNE, et tout téléphone. Le lieu d'un point relais
+  // (« Livré à : Relais … ») reste : c'est un des champs cherchés, et un commerce n'est pas une personne.
+  t = t.replace(RE_PERSONNE, '$1[nom]').replace(RE_TEL, '[tél]');
   t = t.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n(\s*\n)+/g, '\n\n').trim();
   return t.length > IA_EMAIL.texteMax ? t.slice(0, IA_EMAIL.texteMax) : t;
 }
@@ -273,6 +280,13 @@ export async function lireParIa({ owner = '', from = '', subject = '', texte = '
     if (deps.allumee !== true) return { appele: false, raison: 'eteinte' };
     if (!String(deps.cle || '').trim()) return { appele: false, raison: 'pas-branche' };
     if (!UUID.test(String(owner)) || String(owner) === NEUTRE) return { appele: false, raison: 'sans-vendeur' };
+    // (29 déc., revue sécurité — RGPD art. 21) LE CHOIX DU VENDEUR, lu côté serveur (sa ligne `vrm_ia_emails`), ÉTEINT par
+    // défaut : sans son « oui », ses e-mails ne partent jamais chez le sous-traitant. « Pas su » ⇒ pas d'appel.
+    {
+      const ch = typeof deps.choixVendeur === 'function' ? await deps.choixVendeur(owner) : undefined;
+      if (ch === undefined) return { appele: false, raison: 'pas-su' };
+      if (ch !== true) return { appele: false, raison: 'pas-choisi' };
+    }
     // (22 déc., lot ia-banc-prod) Éteinte tant que le banc qualité n'a pas dit « PRÊT » pour le modèle en service
     // (api/_lib/ia-en-ligne.js `iaOuverteDe`) ; « pas su » ⇒ rien n'est appelé.
     {

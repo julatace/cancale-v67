@@ -37,6 +37,8 @@ const MUTATIONS = {
   'allumee-par-defaut': ['api/email-inbound.js', "allumee: process.env.EMAIL_IA_SECOURS === 'allumee',", 'allumee: true,'],
   'interrupteur-ignore': ['api/_lib/email-ia-secours.js', "if (deps.allumee !== true) return { appele: false, raison: 'eteinte' };", ''],
   'sans-cle-appelle': ['api/_lib/email-ia-secours.js', "if (!String(deps.cle || '').trim()) return { appele: false, raison: 'pas-branche' };", ''],
+  'choix-vendeur-ignore': ['api/_lib/email-ia-secours.js', "if (ch !== true) return { appele: false, raison: 'pas-choisi' };", ''],
+  'personne-envoyee': ['api/_lib/email-ia-secours.js', "t = t.replace(RE_PERSONNE, '$1[nom]').replace(RE_TEL, '[tél]');", ''],
   'neutre-lu': ['api/_lib/email-ia-secours.js', "if (!UUID.test(String(owner)) || String(owner) === NEUTRE) return { appele: false, raison: 'sans-vendeur' };", ''],
   'incoherence-redite': ['api/_lib/email-coherence.js', 'if (!f || !f.cle || vues.has(f.cle) ||', 'if (!f || !f.cle ||'],
   'gabarit-adresse': ['api/_lib/email-ia-secours.js', "    .replace(/\\b\\d{5}\\s+[A-Za-zÀ-ÿ'’ -]{2,40}/g, '⟨CP_VILLE⟩')", ''],
@@ -78,7 +80,7 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
   const route = await f.charger();
   const { EMPREINTE_CONSIGNES: EMPREINTE } = await import('file://' + path.join(R, 'api', '_lib', 'ia-en-ligne.js'));
   // Le faux fournisseur : rend ce que le scénario lui fait dire ; chaque demande est gardée.
-  let reponseIa = {}; let abonnement = { plan: 'pro', statut: 'active', fin_periode: '2099-01-01T00:00:00Z' };
+  let reponseIa = {}; let choixIa = true; let abonnement = { plan: 'pro', statut: 'active', fin_periode: '2099-01-01T00:00:00Z' };
   const appels = [];
   const fetchBanc = async (url, o = {}) => {
     const u = String(url);
@@ -90,6 +92,8 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     // (22 déc., lot ia-banc-prod) le banc qualité a dit PRÊT pour le modèle en service (la porte : scripts/audit-ia-banc-prod.cjs)
     if (/\/rest\/v1\/app_data\?owner=eq\.[0-9a-f-]{36}&id=eq\.vrm_ia_banc&select=verdicts/.test(u)) return new Response(JSON.stringify([{ verdicts: { 'gemini-3.5-flash-lite': { pret: true, reel: true, complet: true, consignes: EMPREINTE } } }]), { status: 200, headers: { 'content-type': 'application/json' } });
     if (/\/rest\/v1\/abonnements/.test(u)) return new Response(JSON.stringify(abonnement ? [abonnement] : []), { status: 200, headers: { 'content-type': 'application/json' } });
+    // (29 déc., RGPD art. 21) le choix du vendeur, lu côté serveur : true = « oui », false = rien posé, 'panne' = lecture ratée.
+    if (/\/rest\/v1\/app_data\?owner=eq\.[0-9a-f-]{36}&id=eq\.vrm_ia_emails&select=a:data->>allumee/.test(u)) return choixIa === 'panne' ? new Response('<html>522</html>', { status: 522 }) : new Response(JSON.stringify(choixIa ? [{ a: 'true' }] : []), { status: 200, headers: { 'content-type': 'application/json' } });
     return f.fauxFetch(url, o);
   };
   let n = 0;
@@ -137,6 +141,22 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     dit(r.code === 200 && appels.length === 0 && l && !l.ia, 'A3 sans IA_EN_LIGNE_PALIER=payant : AUCUN appel, aucune proposition', `${r.code} · ${appels.length} appel(s)`);
   });
   process.env.IA_EN_LIGNE_PALIER = 'payant';
+  // (29 déc., revue sécurité — RGPD art. 21) A4 : tout est prêt côté serveur, mais LE VENDEUR n'a pas dit oui (ou on ne sait pas).
+  console.log('§A4 le choix du vendeur, éteint par défaut');
+  for (const [cas, v] of [['rien posé', false], ['lecture ratée', 'panne']]) {
+    await essaie('A4 ' + cas, async () => {
+      f.vider(); appels.length = 0; reponseIa = { code: '482913' }; choixIa = v;
+      const r = await recoit(nouveauFormat('41000073', '482913'));
+      const l = ligne('email_track_mondialrelay_41000073');
+      dit(r.code === 200 && appels.length === 0 && l && !l.ia, `A4 son choix ${cas} : AUCUN appel, l’e-mail est rangé comme avant`, `${r.code} · ${appels.length} appel(s)`);
+    });
+  }
+  choixIa = true;
+  await essaie('A4 texte', async () => {
+    const M0 = await import('file://' + path.join(R, 'api', '_lib', 'email-ia-secours.js'));
+    const t = M0.texteReduit('Votre colis est disponible au point relais.\nDestinataire : Marie Exemple, 12 rue Inventée, 75011 Paris\nTél. 06 12 34 56 78\nLivré à : Relais Tabac Exemple, 5 Rue Exemple 67000 Strasbourg\nLe code est 482913, à retirer avant le 3 janvier.');
+    dit(!/Marie|Inventée|75011|06 12/.test(t) && /Relais Tabac Exemple/.test(t) && /67000 Strasbourg/.test(t) && /482913/.test(t), 'A4 ce qui part n’a ni nom ni adresse d’une personne, ni téléphone ; le point relais et le code restent', t);
+  });
   console.log('§B avec clé, vendeur abonné : une proposition « lu par l’IA », jamais une identité');
   await essaie('B', async () => {
     f.vider(); appels.length = 0; reponseIa = { code: '482913' };
@@ -197,7 +217,7 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     const v7 = M.verifierExtraction({ lieu: 'TABAC EXEMPLE, 5 Rue Exemple' }, 'Votre colis est au point relais TABAC EXEMPLE, 5 Rue Exemple');
     dit(!v6.champs.lieu && v6.rejetes[0] && v6.rejetes[0].raison === 'absent-du-texte' && v7.champs.lieu && v7.champs.lieu.source === 'ia', 'D un lieu inventé est rejeté (absent du texte) ; recopié tel quel, il est gardé (source ia)', J([v6, v7]));
     const neutre = await M.lireParIa({ owner: NEUTRE, from: MR, subject: 'Votre colis est disponible', texte: 'Votre colis est disponible au point relais, le code est 482913, à retirer.' },
-      { allumee: true, cle: CLE, palier: 'payant', fournisseur: async () => { throw new Error('appelé'); }, lireAbonnement: async () => abonnement, prendrePlafond: async () => ({ ok: true }) });
+      { allumee: true, choixVendeur: async () => true, cle: CLE, palier: 'payant', fournisseur: async () => { throw new Error('appelé'); }, lireAbonnement: async () => abonnement, prendrePlafond: async () => ({ ok: true }) });
     dit(neutre.appele === false && neutre.raison === 'sans-vendeur', 'G l’e-mail en quarantaine (propriétaire neutre) n’est jamais lu par l’IA', J(neutre));
     dit(v1.champs.code && !v2.champs.code && v3.champs.montant && !v4.champs.montant && v5.champs.limite && v5.champs.limite.jour === '2026-12-27',
       'D `verifierExtraction` : annonce ⇒ gardé ; ordre ⇒ rejeté ; montant écrit à côté de € ⇒ gardé, inventé ⇒ rejeté ; date relue par la règle', J([v1, v2, v4.rejetes, v5.champs]));
