@@ -444,12 +444,19 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
     if (l.manque.length) return { fait: false, raison: l.scopePaiement ? 'scope-litiges' : 'litiges-pas-sus', manque: l.manque };
     const blocages = blocagesDe([l.retours, l.reclamations, l.cas, l.paiements]);
     const faits = (journal && journal.faits) || {};
+    const plancher = Number(journal && journal.plancher) || 0;   // (29 déc.) au plus tard ce jour-là : sorties du journal, donc déjà faites
+    const sousPlancher = (o) => plancher > 0 && (Date.parse(o.creationDate || '') || 0) <= plancher;
     const envois24 = (journal && Array.isArray(journal.lignes) ? journal.lignes : []).filter((x) => x.etat !== 'saute' && now - Number(x.le) < 86400000).length;
     let budget = Math.max(0, Math.min(max, ENVOIS_PAR_JOUR - envois24));
     // La livraison PROUVÉE (Trading GetOrders) des commandes expédiées qu'un automatisme attend.
     let livraisons = new Map();
     if (actifs.some((k) => k === 'livraison' || k === 'demandeEval')) {
-      const ids = miennes.filter((o) => ['livraison', 'demandeEval'].some((k) => reg.auto[k].actif && !(faits[o.orderId] && faits[o.orderId][k]) && Date.parse(o.creationDate || '') >= reg.auto[k].depuis)).map((o) => o.orderId).filter((x) => /^[A-Za-z0-9-]{1,64}$/.test(x)).slice(0, 20);
+      // (29 déc., revue eBay) Seules les commandes à qui il ne MANQUE que la preuve de livraison (jugées avec une livraison
+      // supposée : exclues, bloquées, pas expédiées, déjà faites sortent) ; les plus récentes d'abord — une commande coincée
+      // (retour, livraison jamais datée) ne prend plus la place des autres pour toujours.
+      const ids = miennes.filter((o) => !sousPlancher(o) && ['livraison', 'demandeEval'].some((k) => jugerAutomatisme({ quoi: k, order: o, reglage: reg.auto[k], faits, exclus, blocages, livreLe: 0, maintenant: now }).ok))
+        .sort((x, y) => (Date.parse(y.creationDate || '') || 0) - (Date.parse(x.creationDate || '') || 0))
+        .map((o) => o.orderId).filter((x) => /^[A-Za-z0-9-]{1,64}$/.test(x)).slice(0, 20);
       if (ids.length) { const r = await lire(a.token, 'GetOrders', `<OrderIDArray>${ids.map((x) => `<OrderID>${xml(x)}</OrderID>`).join('')}</OrderIDArray><OrderRole>Seller</OrderRole>`); if (r) livraisons = livraisonsLues(r); }
     }
     // L'évaluation que l'acheteur a déjà laissée ⇒ pas de demande d'évaluation.
@@ -469,6 +476,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
       const v = /^[A-Za-z0-9 -]{4,60}$/.test(n) ? n : null; suivis.set(o.orderId, v); return v;
     };
     for (const o of miennes.sort((x, y) => (Date.parse(x.creationDate || '') || 0) - (Date.parse(y.creationDate || '') || 0))) {
+      if (sousPlancher(o)) continue;
       for (const quoi of actifs) {
         if (budget <= 0) { bilan.attente++; continue; }
         const rg = reg.auto[quoi];
@@ -490,13 +498,17 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
         if (!choix) { saute('texte-pas-remplissable'); continue; }
         // RÉSERVER avant d'envoyer (comparer-et-échanger) : un autre passage qui l'a déjà pris gagne.
         let pris = false;
+        const creeLe = Date.parse(o.creationDate || '') || null;
         const res = await modifierDonnee(LIGNE_JOURNAL + sfx, owner, (jd) => {
           pris = false;
           const f = { ...((jd && jd.faits) || {}) };
           if (f[o.orderId] && f[o.orderId][quoi]) return undefined;
-          f[o.orderId] = { ...(f[o.orderId] || {}), [quoi]: { etat: 'en-cours', le: now, v: choix.i } };
-          const cles = Object.keys(f); if (cles.length > FAITS_MAX) for (const k of cles.slice(0, cles.length - FAITS_MAX)) delete f[k];
-          pris = true; return { ...(jd || {}), faits: f };
+          f[o.orderId] = { ...(f[o.orderId] || {}), [quoi]: { etat: 'en-cours', le: now, v: choix.i, cree: creeLe } };
+          // (29 déc., revue eBay) Une commande sortie du journal (plus de FAITS_MAX) ne doit jamais redevenir « à faire » :
+          // le PLANCHER garde la date de la plus récente commande sortie (sa date de création, sinon celle de la réservation).
+          let plancher = Number(jd && jd.plancher) || 0;
+          const cles = Object.keys(f); if (cles.length > FAITS_MAX) for (const k of cles.slice(0, cles.length - FAITS_MAX)) { for (const e of Object.values(f[k] || {})) { const p = Number(e && e.cree) || Number(e && e.le) || 0; if (p > plancher) plancher = p; } delete f[k]; }
+          pris = true; return { ...(jd || {}), faits: f, ...(plancher ? { plancher } : {}) };
         });
         if (res !== true || !pris) { saute(res === true ? 'deja-fait' : 'journal-pas-ecrit'); continue; }
         faits[o.orderId] = { ...(faits[o.orderId] || {}), [quoi]: { etat: 'en-cours' } };
@@ -508,7 +520,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
         bilan[fin === 'envoye' ? 'envoyes' : fin === 'refuse' ? 'refuses' : 'incertains']++;
         await modifierDonnee(LIGNE_JOURNAL + sfx, owner, (jd) => {
           const f = { ...((jd && jd.faits) || {}) };
-          f[o.orderId] = { ...(f[o.orderId] || {}), [quoi]: { etat: fin, le: maintenant(), v: choix.i } };
+          f[o.orderId] = { ...(f[o.orderId] || {}), [quoi]: { etat: fin, le: maintenant(), v: choix.i, cree: creeLe } };
           const lignes = [{ le: maintenant(), quoi, orderId: o.orderId, acheteur: o.buyer.username, itemId: item, version: choix.i + 1, etat: fin }, ...((jd && Array.isArray(jd.lignes)) ? jd.lignes : [])].slice(0, JOURNAL_MAX);
           return { ...(jd || {}), faits: f, lignes };
         }).catch(() => null);
