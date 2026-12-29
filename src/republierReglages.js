@@ -255,8 +255,11 @@ export const TITRE_NEUTRE = Object.freeze({ mode: 'aucun', valeur: '', chercher:
 export function lotAppliqueTitre(base, op) {
   let t = String(base == null ? '' : base);
   const v = String(op.valeur == null ? '' : op.valeur);
-  if (op.mode === 'prefixe') { if (v && !t.startsWith(v)) t = v + t; }
-  else if (op.mode === 'suffixe') { if (v && !t.endsWith(v)) t = t + v; }
+  // (29 déc., revue) Un espace entre le texte ajouté et le titre (la règle de `texteTitre`, src/republier/reglagesRepub.js) :
+  // « Comme neuves » + « Nike » = « Comme neuves Nike », jamais « Comme neuvesNike » ; déjà présent ⇒ rien n'est ajouté.
+  const vt = v.trim();
+  if (op.mode === 'prefixe') { if (vt && !t.trimStart().startsWith(vt)) t = vt + (t.trim() ? ' ' : '') + t.trimStart(); }
+  else if (op.mode === 'suffixe') { if (vt && !t.trimEnd().endsWith(vt)) t = t.trimEnd() + (t.trim() ? ' ' : '') + vt; }
   else if (op.mode === 'remplacer') { const c = String(op.chercher == null ? '' : op.chercher); if (c) t = t.split(c).join(v); }
   else if (op.mode === 'supprimer') { const c = String(op.chercher == null ? '' : op.chercher); if (c) t = t.split(c).join(''); }
   else if (op.mode === 'inserer') { const pos = Math.max(0, Math.min(t.length, Math.round(Number(op.pos)) || 0)); t = t.slice(0, pos) + v + t.slice(pos); }
