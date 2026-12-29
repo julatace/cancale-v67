@@ -264,4 +264,12 @@ export default {
   "rt.lit.jamaisVu": "von VRM noch nicht gelesen",
   "rt.ac.completer": "Ergänzen",
   "rt.ac.completerAria": "{titre} in VRM ergänzen (von der Erweiterung an Vinted gesendet)",
+  "partout.raison.passuSite": "Noch nicht gelesen: Öffne „Meine Anzeigen“ auf {site}, damit VRM prüft, oder veröffentliche, wenn du sicher bist, dass sie nicht dort ist.",
+  "partout.raison.passuVerifie": "Deine {site}-Anzeigen sind nicht gelesen: von Hand eingestellt? Prüfe es vorher.",
+  "pa.changer": "Ändern",
+  "pa.passuPaires": "Deine Vinted-Anzeigen sind nicht gelesen — nichts geht verloren, versuch es gleich noch einmal.",
+  "pa.aucuneNum": "Kein Artikel mit dieser Nr.",
+  "pa.aucune": "Kein Artikel online oder bei dir zum Anbieten",
+  "pa.lectureSites": "Ich lese deine Anzeigen auf jeder Seite…",
+  "pa.memeNumero": "Dieselbe Nr. auf jeder Seite",
 };

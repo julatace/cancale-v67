@@ -264,4 +264,12 @@ export default {
   "rt.lit.jamaisVu": "VRM aún no lo lee",
   "rt.ac.completer": "Completar",
   "rt.ac.completerAria": "Completar {titre} en VRM (enviado a Vinted por la extensión)",
+  "partout.raison.passuSite": "Aún no leído: abre «Mis anuncios» en {site} para que VRM lo compruebe, o publica si estás seguro de que no está.",
+  "partout.raison.passuVerifie": "Tus anuncios de {site} no se han leído: ¿publicado a mano? Compruébalo antes.",
+  "pa.changer": "Cambiar",
+  "pa.passuPaires": "Tus anuncios de Vinted no se han leído — no se pierde nada, vuelve a intentarlo en un momento.",
+  "pa.aucuneNum": "Ningún artículo con este N.º",
+  "pa.aucune": "Ningún artículo en línea o en casa para proponer",
+  "pa.lectureSites": "Leyendo tus anuncios en cada sitio…",
+  "pa.memeNumero": "El mismo N.º en cada sitio",
 };

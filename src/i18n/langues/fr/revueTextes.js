@@ -264,4 +264,12 @@ export default {
   "rt.lit.jamaisVu": "pas encore lu par VRM",
   "rt.ac.completer": "Compléter",
   "rt.ac.completerAria": "Compléter {titre} dans VRM (envoyé à Vinted par l’extension)",
+  "partout.raison.passuSite": "Pas encore lu : ouvre « Mes annonces » sur {site} pour que VRM vérifie, ou publie si tu es sûr qu’elle n’y est pas.",
+  "partout.raison.passuVerifie": "Tes annonces {site} ne sont pas lues : publiée à la main ? Vérifie avant.",
+  "pa.changer": "Changer",
+  "pa.passuPaires": "Tes annonces Vinted ne sont pas lues — rien n’est perdu, réessaie dans un moment.",
+  "pa.aucuneNum": "Aucun article à ce N°",
+  "pa.aucune": "Aucun article en ligne ou chez toi à proposer",
+  "pa.lectureSites": "Je lis tes annonces sur chaque site…",
+  "pa.memeNumero": "Le même N° sur chaque site",
 };

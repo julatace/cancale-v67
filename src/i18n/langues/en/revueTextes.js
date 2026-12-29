@@ -264,4 +264,12 @@ export default {
   "rt.lit.jamaisVu": "not read by VRM yet",
   "rt.ac.completer": "Complete",
   "rt.ac.completerAria": "Complete {titre} in VRM (sent to Vinted by the extension)",
+  "partout.raison.passuSite": "Not read yet: open “My listings” on {site} so VRM can check, or publish if you’re sure it isn’t there.",
+  "partout.raison.passuVerifie": "Your {site} listings aren’t read: posted by hand? Check first.",
+  "pa.changer": "Change",
+  "pa.passuPaires": "Your Vinted listings aren’t read — nothing is lost, try again in a moment.",
+  "pa.aucuneNum": "No item with this No.",
+  "pa.aucune": "No item online or at home to offer",
+  "pa.lectureSites": "Reading your listings on each site…",
+  "pa.memeNumero": "The same No. on every site",
 };
