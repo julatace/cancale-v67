@@ -69,7 +69,10 @@ async function ouvrir(nav, { largeur = 1512, hauteur = 900, theme = 'light', mou
   await pg.addInitScript(FAUX_CHROME);
   // (8 déc.) Le banc garde une main sur l'ombre FERMÉE de la carte, pour lire ses textes (§7 : un nombre une fois) — la page, elle, n'y a pas accès.
   await pg.addInitScript(() => { const a = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { const r = a.call(this, o); window.__ombreBilan = r; return r; }; });
-  await pg.goto('https://kops.gg/purchases');
+  // (29 déc., lot kops-achats) Sur la page d'un OUTIL d'achat (kops.gg…), plus d'animation ni de carte d'office : le petit logo
+  //  (banc kops-logo.cjs). L'animation et la carte se jugent ici sur une page Vinted, où elles restent.
+  await pg.route('https://www.vinted.fr/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PAGE }));
+  await pg.goto('https://www.vinted.fr/member/purchases');
   if (BILAN) await pg.addScriptTag({ content: BILAN });
   return { ctx, pg };
 }

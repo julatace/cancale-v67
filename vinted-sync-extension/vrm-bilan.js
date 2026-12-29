@@ -68,6 +68,10 @@
     pas_su: { fr: '— ({r})', en: '— ({r})', es: '— ({r})', it: '— ({r})', de: '— ({r})' },
     voir: { fr: 'Voir dans VRM', en: 'View in VRM', es: 'Ver en VRM', it: 'Vedi in VRM', de: 'In VRM ansehen' },
     fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
+    // (29 déc., lot kops-achats) le petit logo des pages d'outil d'achat : son nom au lecteur d'écran, et la seule ligne qu'il dit.
+    logo_aria: { fr: 'VRM : voir ce qui a été ajouté', en: 'VRM: see what was added', es: 'VRM: ver lo añadido', it: 'VRM: vedi cosa è stato aggiunto', de: 'VRM: Hinzugefügtes ansehen' },
+    plus_achats: { fr: '+{n} achats', en: '+{n} purchases', es: '+{n} compras', it: '+{n} acquisti', de: '+{n} Käufe' },
+    'plus_achats-1': { fr: '+1 achat', en: '+1 purchase', es: '+1 compra', it: '+1 acquisto', de: '+1 Kauf' },
     rien: { fr: 'Rien de nouveau, tout est à jour', en: 'Nothing new, all up to date', es: 'Nada nuevo, todo al día', it: 'Niente di nuovo, tutto aggiornato', de: 'Nichts Neues, alles aktuell' },
     'r-vente': { fr: 'une vente, pas un achat', en: 'a sale, not a purchase', es: 'una venta, no una compra', it: 'una vendita, non un acquisto', de: 'ein Verkauf, kein Kauf' },
     'r-pas-un-achat': { fr: 'pas un achat', en: 'not a purchase', es: 'no es una compra', it: 'non è un acquisto', de: 'kein Kauf' },
@@ -106,6 +110,16 @@
   const N = (k, n) => T(Number(n) === 1 && MOTS[k + '-1'] ? k + '-1' : k, { n });   // le singulier
   const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-Tools', t3: 'Kops', t4: 'Souk' };   // 5.785 : + Souk (avant : « t4 » à l'écran)
   const VUES = { achats: 'achats', ventes: 'ventes', comptes: 'vintedaccounts', annonces: 'annonces' };
+  // ⚠️ (29 déc., lot kops-achats — un testeur sur Kops : la grande carte « 1 nouvel achat dans VRM · Détails · Voir dans VRM » était posée
+  //   À CÔTÉ du bouton « Valider » de Kops et le gênait ; Julien : « moche, ça sert à rien », « juste le petit logo de VRM ») SUR LA PAGE
+  //   D'UN OUTIL D'ACHAT (Kops, V-Tools, Souk) : ni contour, ni jeton, ni carte d'office. UN petit logo VRM (la marque de l'app,
+  //   public/vrm-marque.svg), rond, 40 px, dans un COIN LIBRE : avant de se poser et tant qu'il est là, il vérifie par
+  //   `elementFromPoint` qu'aucun bouton, lien ou champ de la page n'est dessous ; sinon il change de coin (le coin le moins gênant
+  //   en dernier recours, jamais la place d'une action trouvée). Une pastille dit le nombre de NOUVEAUX achats de cette page ; une
+  //   seule ligne courte (« +1 achat ») après une écriture acceptée qui en apporte, 2,6 s, jamais redite. Le toucher ouvre le détail
+  //   (la même carte, à côté du logo) ; « × » le retire pour l'onglet (sessionStorage). Position fixe, hôte `pointer-events: none` :
+  //   la page ne bouge jamais d'un pixel.
+  const SUR_OUTIL = /(^|\.)(kops\.gg|getkops\.com|v-tools\.com|souk\.to)$/i.test(String(location.hostname || ''));
   const RAPIDE = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; } })();
 
   // ── L'HÔTE : ombre fermée, rien ne capte la souris sauf la pastille et la carte ──
@@ -153,7 +167,17 @@
     .tout { padding: 0 16px 12px; max-height: 46vh; overflow: auto; } .tout[hidden] { display: none; }
     .ligne { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--ligne); } .ligne .v { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
     .anom { padding: 6px 0 0; border-top: 1px solid var(--ligne); } .anom div { padding: 3px 0 3px 14px; position: relative; font-size: 12.5px; } .anom div::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; background: var(--teal); }
-    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour { transition: none; animation: none !important; } }
+    .lo { position: fixed; z-index: 4; width: 40px; height: 40px; border-radius: 50%; pointer-events: auto; cursor: pointer; box-sizing: border-box; padding: 0; margin: 0;
+      background: #0B0B0D; color: #F5F5F7; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 4px 14px rgba(0,0,0,.28); display: flex; align-items: center; justify-content: center;
+      opacity: 0; transform: scale(.9); transition: opacity 200ms var(--doux-m), transform 200ms var(--doux-m); -webkit-appearance: none; appearance: none; font: inherit; }
+    .lo.on { opacity: 1; transform: none; } .lo:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .lo .logo { width: 28px; height: 14px; color: #F5F5F7; }
+    .lo-n { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #6ED6D6; color: #0B0B0D;
+      font: 700 10px/16px var(--pol); text-align: center; font-variant-numeric: tabular-nums; }
+    .lo-dit { position: fixed; z-index: 4; pointer-events: none; background: #0B0B0D; color: #F5F5F7; border-radius: 10px; padding: 0 10px; height: 28px; font: 600 12px/28px var(--pol);
+      white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.28); opacity: 0; transition: opacity 200ms var(--doux-m); }
+    .lo-dit.on { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour, .lo, .lo-dit { transition: none; animation: none !important; } }
     @media (max-width: 480px) { .boite.carte { width: auto; left: 16px; } }
   `;
   function monter() {
@@ -299,7 +323,7 @@
     p.replaceChildren();
     const nv = b.nouveaux || {}, nA = (b.anomalies || []).length;
     const tete = el('div', 'tete');
-    const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', T('fermer')); x.setAttribute('data-bilan-fermer', ''); x.addEventListener('click', fermer);
+    const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', T('fermer')); x.setAttribute('data-bilan-fermer', ''); x.addEventListener('click', () => { fermer(); if (SUR_OUTIL) masquerLogo(); });
     tete.append(marque(), el('div', 'qui', [NOMS[b.source] || b.source, b.compte].filter(Boolean).join(' · ')), x);
     // UN grand chiffre : les nouveaux de la vue lue (sinon ceux qu'il y a). Pas su ⇒ dit, jamais 0. Rien de neuf ⇒ « Tout est à jour ».
     const cles = ['achats', 'ventes', 'annonces'].filter((k) => k in nv), kG = cles.includes(b.vue) && nv[b.vue] !== 0 ? b.vue : cles.find((k) => nv[k] > 0) || (cles.includes(b.vue) ? b.vue : cles[0]);
@@ -336,6 +360,7 @@
     det.addEventListener('click', () => { tout.hidden = !tout.hidden; det.setAttribute('aria-expanded', String(!tout.hidden)); minFermer = Date.now() + 60000; situer(); });
     if (tout.childElementCount) pied.append(det); pied.append(v);
     p.append(tout, pied);
+    if (SUR_OUTIL) placerCarte(p);
     minFermer = Math.max(minFermer, Date.now() + ((b.anomalies || []).length ? 20000 : 12000));
     etat('etat', 'carte'); etat('anomalies', (b.anomalies || []).length); etat('vue', VUES[b.vue] || 'achats');
     const situer = () => requestAnimationFrame(() => { try { const q = v.getBoundingClientRect(), z = x.getBoundingClientRect(); etat('voir', [q.left, q.top, q.width, q.height].map(Math.round).join(',')); etat('fermer', [z.left, z.top, z.width, z.height].map(Math.round).join(',')); } catch (_) {} });
@@ -349,7 +374,125 @@
     etat('etat', 'ferme');
   }
 
+  // ── LE PETIT LOGO DES PAGES D'OUTIL ──
+  const CLE_MASQUE = 'vrmBilanLogoMasque';
+  const masque = () => { try { return sessionStorage.getItem(CLE_MASQUE) === '1'; } catch (_) { return false; } };
+  let outilB = null, outilCle = '', logo = null, coin = '', tVeille = 0, dits = new Set();
+  // Ce qui se touche sur une page : un bouton, un lien, un champ, une étiquette de champ, un rôle d'action, un curseur « main ».
+  const SEL_ACTION = 'a[href],button,input,select,textarea,label,summary,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="switch"],[contenteditable="true"],[onclick]';
+  const actionSous = (x, y) => {
+    let e = null; try { e = document.elementFromPoint(x, y); } catch (_) {}
+    if (!e || e === hote || (hote && hote.contains(e)) || e === document.documentElement || e === document.body) return false;
+    if (e.closest && e.closest(SEL_ACTION)) return true;
+    try { return getComputedStyle(e).cursor === 'pointer'; } catch (_) { return false; }
+  };
+  const TAILLE = 40, MARGE = 16;
+  const COINS = ['bg', 'hg', 'bd', 'hd', 'mg', 'md'];   // bas-gauche d'abord (les actions d'une page vivent à droite et en bas à droite)
+  const rectCoin = (c) => {
+    const w = innerWidth, h = innerHeight, gx = MARGE, dx = w - MARGE - TAILLE, hy = MARGE + 56, by = h - MARGE - TAILLE, my = Math.round(h / 2 - TAILLE / 2);
+    const x = c[1] === 'g' ? gx : dx, y = c[0] === 'h' ? hy : c[0] === 'b' ? by : my;
+    return { x, y, w: TAILLE, h: TAILLE };
+  };
+  // Les points testés : le rectangle du logo ET sa marge de 8 px (un doigt qui vise le logo ne doit pas tomber sur un bouton voisin).
+  function genes(c) {
+    const r = rectCoin(c); let n = 0;
+    for (const fx of [-8, 0, 0.5, 1, 8]) for (const fy of [-8, 0, 0.5, 1, 8]) {
+      const x = fx === -8 ? r.x - 8 : fx === 8 ? r.x + r.w + 8 : r.x + fx * (r.w - 1), y = fy === -8 ? r.y - 8 : fy === 8 ? r.y + r.h + 8 : r.y + fy * (r.h - 1);
+      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && actionSous(x, y)) n++;
+    }
+    return n;
+  }
+  function choisirCoin() {
+    if (!logo) return '';
+    const v = logo.style.visibility; logo.style.visibility = 'hidden';
+    const d = ombre.querySelector('.lo-dit'); if (d) d.style.visibility = 'hidden';
+    const b = ombre.querySelector('.boite'); const bv = b ? b.style.visibility : ''; if (b) b.style.visibility = 'hidden';
+    let meilleur = '', min = Infinity;
+    const essai = coin ? [coin, ...COINS.filter((c) => c !== coin)] : COINS;
+    for (const c of essai) { const g = genes(c); if (g < min) { min = g; meilleur = c; } if (g === 0) break; }
+    logo.style.visibility = v; if (d) d.style.visibility = ''; if (b) b.style.visibility = bv;
+    etat('gene', min);
+    return meilleur;
+  }
+  function poserCoin(c) {
+    if (!logo || !c) return;
+    coin = c; const r = rectCoin(c);
+    Object.assign(logo.style, { left: r.x + 'px', top: r.y + 'px' });
+    logo.setAttribute('data-coin', c); etat('coin', c); etat('logo', [r.x, r.y, r.w, r.h].join(','));
+    const d = ombre.querySelector('.lo-dit'); if (d) placerDit(d);
+    const b = ombre.querySelector('.boite.carte'); if (b) placerCarte(b);
+  }
+  function veiller() {
+    clearTimeout(tVeille);
+    if (!logo || !logo.isConnected) return;
+    const c = choisirCoin(); if (c && c !== coin) poserCoin(c);
+    tVeille = setTimeout(veiller, 1500);
+  }
+  let tRe = 0; const reVeiller = () => { clearTimeout(tRe); tRe = setTimeout(() => { if (logo) veiller(); }, 200); };
+  addEventListener('scroll', reVeiller, { passive: true, capture: true }); addEventListener('resize', reVeiller, { passive: true });
+  function placerDit(d) {
+    const r = rectCoin(coin || 'bg'); const droite = (coin || 'bg')[1] === 'd';
+    d.style.top = r.y + 6 + 'px';
+    if (droite) { d.style.left = ''; d.style.right = innerWidth - r.x + 8 + 'px'; } else { d.style.right = ''; d.style.left = r.x + r.w + 8 + 'px'; }
+  }
+  function placerCarte(p) {
+    const r = rectCoin(coin || 'bg'), c = coin || 'bg';
+    Object.assign(p.style, { left: '', right: '', top: '', bottom: '' });
+    if (c[1] === 'd') p.style.right = MARGE + 'px'; else p.style.left = MARGE + 'px';
+    if (c[0] === 'h') p.style.top = r.y + r.h + 8 + 'px';
+    else if (c[0] === 'b') p.style.bottom = innerHeight - r.y + 8 + 'px';
+    else p.style.top = Math.max(MARGE, r.y - 120) + 'px';
+  }
+  function masquerLogo() {
+    try { sessionStorage.setItem(CLE_MASQUE, '1'); } catch (_) {}
+    clearTimeout(tVeille);
+    if (logo) logo.remove(); logo = null;
+    const d = ombre && ombre.querySelector('.lo-dit'); if (d) d.remove();
+    etat('etat', 'masque');
+  }
+  function montrerLogo(b) {
+    const r = racine();
+    if (!logo || !logo.isConnected) {
+      logo = el('button', 'lo'); logo.type = 'button'; logo.setAttribute('data-bilan-logo', ''); logo.setAttribute('aria-label', T('logo_aria'));
+      logo.appendChild(marque());
+      logo.addEventListener('click', () => { if (ombre.querySelector('.boite.carte')) { fermer(); return; } passe = { cle: outilCle, b: outilB, lignes: [], vus: 0, joue: false }; carte(outilB); etat('details', 'ouvert'); });
+      r.appendChild(logo);
+      poserCoin(choisirCoin() || 'bg');
+      requestAnimationFrame(() => logo && logo.classList.add('on'));
+      veiller();
+    }
+    const n = Number.isSafeInteger(b && b.nouveaux && b.nouveaux.achats) && b.nouveaux.achats > 0 ? b.nouveaux.achats : 0;
+    let pn = logo.querySelector('.lo-n');
+    if (n) { if (!pn) { pn = el('span', 'lo-n'); pn.setAttribute('aria-hidden', 'true'); logo.appendChild(pn); } pn.textContent = n > 99 ? '99+' : String(n); }
+    else if (pn) pn.remove();
+    logo.setAttribute('data-bilan-n', String(n)); etat('n', n); etat('etat', 'logo');
+  }
+  function direUneFois(n) {
+    const t = N('plus_achats', n);
+    if (!n || dits.has(t)) return;
+    dits.add(t);
+    const r = racine(); let d = r.querySelector('.lo-dit');
+    if (!d) { d = el('div', 'lo-dit'); d.setAttribute('data-bilan-dit', ''); d.setAttribute('role', 'status'); r.appendChild(d); }
+    d.textContent = t; placerDit(d); etat('dit', t); compter('phrases');
+    requestAnimationFrame(() => d.classList.add('on'));
+    setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 260); }, 2600);
+  }
+  cpt.phrases = 0;
+  if (SUR_OUTIL) addEventListener('keydown', (e) => { if (e.key === 'Escape' && ombre && ombre.querySelector('.boite.carte')) fermer(); }, true);
+  function recevoirOutil(b) {
+    if (masque()) { etat('etat', 'masque'); return; }
+    const cle = cleDe(b);
+    outilB = outilB && outilCle === cle ? additionner(outilB, b) : additionner(null, b); outilCle = cle;
+    const nLot = Number.isSafeInteger(b.nouveaux && b.nouveaux.achats) && b.nouveaux.achats > 0 ? b.nouveaux.achats : 0;
+    const aDire = nLot > 0 || (b.anomalies || []).length > 0 || !!b.montrer;
+    if (!aDire && !logo) return;   // rien de neuf, rien à regarder : rien ne s'affiche
+    montrerLogo(outilB);
+    if (nLot) direUneFois(nLot);
+    const c = ombre.querySelector('.boite.carte'); if (c) carte(outilB);
+  }
+
   async function recevoir(b, lignes) {
+    if (SUR_OUTIL) { recevoirOutil(b); return; }
     const cle = cleDe(b);
     if (passe && passe.cle === cle) { passe.b = additionner(passe.b, b); passe.lignes.push(...lignes); }
     else { if (passe) fermer(); passe = { cle, b: additionner(null, b), lignes: lignes.slice(), vus: 0, joue: false }; }

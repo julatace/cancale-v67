@@ -26,6 +26,11 @@
 (() => {
   'use strict';
   if (window.top !== window || window.__vrmRobot) return;
+  // (29 déc., lot kops-achats — Julien : « le chatbot fait que parler », « juste le petit logo de VRM ») SUR LA PAGE D'UN OUTIL
+  //   D'ACHAT (Kops, V-Tools, Souk), LE ROBOT NE SE MONTRE PAS ET NE PARLE PAS : le seul signe de VRM y est le petit logo de
+  //   vrm-bilan.js (un coin libre, jamais sur un bouton de la page), qui dit au plus « +1 achat » une fois après une écriture
+  //   acceptée. Le reste se lit dans le panneau et dans VRM.
+  if (/(^|\.)(kops\.gg|getkops\.com|v-tools\.com|souk\.to)$/i.test(String(location.hostname || ''))) { window.__vrmRobot = 'outil'; return; }
   window.__vrmRobot = true;
   const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
   if (!vivant()) return;
