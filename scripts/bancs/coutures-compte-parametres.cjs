@@ -269,7 +269,7 @@ async function main() {
       if (fait('M')) await essaie(`M ${T}`, async () => {
         const ouvrirMenu = async () => {
           await assure();
-          if (doigt) { await pg.goto(URL0('tab=menu'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '^menu$'); await pause(700); }
+          if (doigt) { await pg.goto(URL0('tab=menu'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '^menu$'); await pg.waitForSelector('[data-n-plus-entree="ia"]:visible', { timeout: 30000 }).catch(() => {}); await pause(500); }
           else { await pg.goto(URL0('tab=communaute'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '.'); await pg.waitForSelector('[data-n-plus-entree="ia"]:visible', { timeout: 20000 }).catch(() => {}); await pause(500); }
         };
         await ouvrirMenu();
