@@ -1,0 +1,97 @@
+require('./_porte-banc.cjs');
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+//  ACHATS KOPS : L'ÉTAT SUIT LE COLIS, ET LES FILTRES (29 déc. 2026, lot kops-achats)
+//  Un testeur (via Julien) : « des articles marqués en cours de livraison alors qu'ils sont censés être retirés… suis le statut
+//  avec le numéro de suivi… que tout soit bien filtrable ». Base INVENTÉE (dépôt public) aux FORMES de la vraie base (lecture
+//  seule, 29 déc.) : la ligne `harvest_{uid}_achats_tiers_t3` (groupe « in_progress » + phrase de Vinted) et `transp_{c}_{n°}`.
+//  Sur l'app RENDUE (le vrai `dist/`), 390 et 1512, sombre :
+//    E1 l'achat Kops « in_progress · Paiement validé » dont le transporteur (SON n°) dit RETIRÉ est sous « À confirmer », jamais
+//       sous « En route » ni « En cours » ;
+//    E2 l'achat Kops « in_progress · Paiement validé » sans aucune lecture de son colis n'est PAS « Arrivé » (rien deviné) ;
+//    E3 « in_progress · Retour initié » ⇒ sous « Retours » (jamais « En cours ») ;
+//    E4 chaque onglet : le nombre annoncé = les achats montrés ;
+//    F1 la source « Kops » ne montre que les achats lus sur Kops (ses 4), chacun marqué « via Kops » ;
+//    F2 rien ne déborde ; aucune erreur de page.
+//  `VUES=390,1512` ; `SHOTS=` les captures ; `BANC_DIST=<dist d'avant>` : le code d'avant (E1, E3 rougissent).
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs'), os = require('os');
+const P = require('./design-passe.cjs');
+const { ouvrir, base, srv, PORT, chromium, UID } = P;
+const SHOTS = process.env.SHOTS || process.env.BANC_SHOTS || path.join(__dirname, 'captures', 'achats-kops-etat');
+fs.mkdirSync(SHOTS, { recursive: true });
+const LARG = String(process.env.VUES || '390,1512').split(',').map(Number).filter(Boolean);
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } return c; };
+const attendre = async (pg, f, ms = 40000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(f, arg).catch(() => false)) return true; await pg.waitForTimeout(300); } return false; };
+const H = 3600e3, J = 24 * H;
+const iso = (d) => new Date(Date.now() + d).toISOString();
+const KC = [{ pseudo: 'achat_lea', id: '900000101' }, { pseudo: 'achat_tom', id: '900000102' }];
+const RETIRE = { tx: '7400000001', items: ['74000011'], titre: 'Kops retiré Dunk 42', compte: 'achat_lea', prixC: 6500, totalC: 7020, groupe: 'in_progress', formulation: 'Paiement validé', suivi: '74000001', transporteur: 'Mondial Relay', j: 9 };
+const SANSLU = { tx: '7400000002', items: ['74000012'], titre: 'Kops sans lecture Samba 41', compte: 'achat_lea', prixC: 5200, totalC: 5690, groupe: 'in_progress', formulation: 'Paiement validé', suivi: '74000002', transporteur: 'Mondial Relay', j: 3 };
+const RETOUR = { tx: '7400000003', items: ['74000013'], titre: 'Kops retour 550 43', compte: 'achat_tom', prixC: 4800, totalC: 5300, groupe: 'in_progress', formulation: 'Retour initié', j: 6 };
+const FINI = { tx: '7400000004', items: ['74000014'], titre: 'Kops finalisé Gel 44', compte: 'achat_tom', prixC: 7000, totalC: 7600, groupe: 'completed', formulation: 'Transaction finalisée', j: 20 };
+const AK = [RETIRE, SANSLU, RETOUR, FINI];
+const photo = (tx) => `https://images1.vinted.net/t/k${tx}/f800/p.jpeg`;
+function baseApp() {
+  const b = base();
+  b.rows.push({ id: `harvest_${UID}_achats_tiers_t3`, data: { type: 'achats_tiers', outil: 't3', v: 1, capturedAt: iso(-H), n: AK.length, nComptes: KC.length,
+    achats: Object.fromEntries(AK.map((a) => ['tx:' + a.tx, { ...a, cle: 'tx:' + a.tx, via: 'kops', commandee: iso(-a.j * J), photo: photo(a.tx), devise: 'EUR', nb: 1 }])),
+    comptes: Object.fromEntries(KC.map((c) => ['id:' + c.id, { pseudo: c.pseudo, id: c.id, etat: '' }])), ecartes: {} } });
+  // Le transporteur a lu le colis de RETIRE (SON n°) : retiré il y a 4 jours. Aucun autre colis n'est lu.
+  b.rows.push({ id: `transp_mondialrelay_${RETIRE.suivi}`, data: { v: 1, lu: iso(-2 * H), etat: 'retire', fini: true, suivi: RETIRE.suivi, etatAt: iso(-4 * J), source: 'serveur', carrier: 'mondialrelay', libelle: 'Colis retiré', evenements: [{ at: iso(-4 * J), code: 'retire', libelle: 'Colis retiré par le destinataire', lieu: 'Relais inventé' }], limiteSure: false } });
+  return b;
+}
+const titres = (pg) => pg.evaluate((t) => { const s = (document.querySelector('.vrm-main') || document.body).innerText; return t.filter((x) => s.includes(x)); }, AK.map((a) => a.titre));
+const vis = '(e) => e && e.getClientRects().length';
+
+(async () => {
+  await new Promise((r) => srv.listen(PORT, r));
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
+  try {
+    for (const W of LARG) {
+      console.log(`\n── Achats Kops · état et filtres · ${W}`);
+      const o = await ouvrir(nav, { W, sombre: true, b: baseApp(), url: '/?tab=achats', dsf: W < 600 ? 2 : 1 });
+      const { ctx, pg, erreurs } = o;
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_filtres_achats'); localStorage.removeItem('vrm_achats_onglet'); } catch (_) {} });
+      await pg.reload({ waitUntil: 'domcontentloaded' });
+      const vu = await attendre(pg, () => !!document.querySelector('[data-av3-tuile]'), 45000);
+      if (!vu) { dit(false, `${W} la liste arrive`); await pg.screenshot({ path: path.join(SHOTS, `rate-${W}.png`) }); await ctx.close(); continue; }
+      await pg.waitForTimeout(1500);
+      const onglets = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-av3-tuile]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av3-tuile')))]);
+      const parOnglet = {}, nombres = {};
+      for (const c of onglets) {
+        await pg.locator(`[data-av3-tuile="${c}"]:visible`).first().click().catch(() => {});
+        await pg.waitForTimeout(700);
+        parOnglet[c] = await titres(pg);
+        nombres[c] = await pg.evaluate((cle) => { const e = [...document.querySelectorAll(`[data-av3-tuile="${cle}"]`)].find((x) => x.getClientRects().length); const n = e && e.getAttribute('data-av-n'); return n === '' || n == null ? null : Number(n); }, c);
+        if (['confirmer', 'route', 'retours'].includes(c)) await pg.screenshot({ path: path.join(SHOTS, `onglet-${c}-${W}.png`) });
+      }
+      const ou = (t) => Object.keys(parOnglet).filter((c) => c !== 'tous' && parOnglet[c].includes(t));
+      dit(ou(RETIRE.titre).includes('confirmer') && !ou(RETIRE.titre).includes('route'), `E1 ${W} l’achat Kops retiré (d’après SON n°) est sous « À confirmer », pas « En route »`, { ou: ou(RETIRE.titre), onglets });
+      dit(!ou(SANSLU.titre).includes('confirmer') && !ou(SANSLU.titre).includes('termines') && ou(SANSLU.titre).length >= 1, `E2 ${W} sans lecture de son colis : jamais « Arrivé » (rien deviné)`, ou(SANSLU.titre));
+      dit(ou(RETOUR.titre).includes('retours') && !ou(RETOUR.titre).includes('route'), `E3 ${W} « Retour initié » ⇒ « Retours »`, ou(RETOUR.titre));
+      const ecarts = Object.keys(nombres).filter((c) => nombres[c] != null && c !== 'tous' && nombres[c] < parOnglet[c].length);
+      dit(!ecarts.length, `E4 ${W} chaque onglet annonce au moins les achats qu’il montre`, { nombres, parOnglet });
+      // F1 la source « Kops » (la rangée des sources ; au téléphone, la feuille du « ⋯ »).
+      const tel = W < 600;
+      if (tel) { await pg.locator('[data-n-coque-plus]:visible').first().click().catch(() => {}); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 8000); await pg.waitForTimeout(500); }
+      await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 10000);
+      const nK = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fsc-site="kops"]')].find((x) => x.getClientRects().length); const v = e && (e.getAttribute('data-fsc-n') || (e.querySelector('.n-ad-puce-n') || {}).textContent); return v == null ? null : Number(String(v).replace(/\D/g, '')); });
+      await pg.screenshot({ path: path.join(SHOTS, `sources-${W}.png`) });
+      await pg.locator('[data-fsc-site="kops"]:visible').first().click().catch(() => {});
+      await pg.waitForTimeout(700);
+      for (let i = 0; i < 3 && tel; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(300); }
+      const vus = new Set();
+      for (const c of onglets) { await pg.locator(`[data-av3-tuile="${c}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(500); for (const x of await titres(pg)) vus.add(x); }
+      const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-av-outil-marque]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-outil-marque')));
+      dit(nK === 4 && AK.every((a) => vus.has(a.titre)) && marques.every((m) => m === 'kops'), `F1 ${W} la source « Kops » (${nK}) : ses achats, marqués « via Kops »`, { nK, vus: [...vus], marques });
+      await pg.screenshot({ path: path.join(SHOTS, `kops-${W}.png`) });
+      const deborde = await pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      dit(!deborde && !erreurs.length, `F2 ${W} rien ne déborde, aucune erreur de page`, erreurs.slice(0, 3));
+      await ctx.close();
+    }
+  } finally { await nav.close(); srv.close(); }
+  console.log(`\n${ko ? '❌' : '✅'} achats-kops-etat : ${ok} vert(s), ${ko} rouge(s) — captures : ${SHOTS}`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'kops-achats-suivis': {
+    en: ['Kops purchases: the status follows the parcel', 'Tracked by its number, and “via Kops” on your emails.'],
+    es: ['Compras Kops: el estado sigue al paquete', 'Seguido por su número, y «vía Kops» en tus correos.'],
+    it: ['Acquisti Kops: lo stato segue il pacco', 'Seguito dal suo numero, e «via Kops» sulle tue e-mail.'],
+    de: ['Kops-Käufe: der Status folgt dem Paket', 'Über seine Nummer verfolgt, und „über Kops“ in deinen E-Mails.'],
+  },
   'notif-retraits': {
     en: ['Parcel picked up: VRM says where it saw it', 'One notification per pickup, and pickups per day.'],
     es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
