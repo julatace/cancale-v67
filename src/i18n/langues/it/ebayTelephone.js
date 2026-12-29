@@ -58,4 +58,5 @@ export default {
   "etel.eva.aucune": "Nessuna valutazione da lasciare per ora.",
   "etel.eva.aria": "Commento per {nom}",
   "etel.eva.geste": "Valuta (positiva)",
+  "etel.suite.titre": "Bozze e monitoraggio",
 };
