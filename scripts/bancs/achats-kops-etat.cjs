@@ -52,7 +52,9 @@ function baseApp() {
 }
 // (29 déc., banc sur le vrai dist) Une liste montre 30 achats puis « Voir plus » (PAR_PAGE) : on déplie TOUT avant de lire, sinon un
 // achat rangé plus bas paraît « dans aucun onglet ».
-const toutDeplier = async (pg) => { for (let i = 0; i < 40; i++) { const b = pg.locator('[data-av-plus] button:visible, button[data-av-plus]:visible, [data-av-plus]:visible').first(); if (!(await b.count())) return; await b.click().catch(() => {}); await pg.waitForTimeout(400); } };
+// (29 déc., kops3c) + chaque pile de point repliée (« 4 colis · Dérouler », src/natif/ecrans/PilePoint.jsx) : ses colis se lisent dépliés.
+const toutDeplier = async (pg) => { for (let i = 0; i < 40; i++) { const b = pg.locator('[data-av-plus] button:visible, button[data-av-plus]:visible, [data-av-plus]:visible').first(); if (!(await b.count())) break; await b.click().catch(() => {}); await pg.waitForTimeout(400); }
+  for (let i = 0; i < 20; i++) { const d = pg.locator('[data-av-derouler="derouler"]:visible').first(); if (!(await d.count())) break; await d.click().catch(() => {}); await pg.waitForTimeout(400); } };
 // L'écran écrit la taille à part (« Kops retiré Dunk · 42 ») : le séparateur ne compte pas dans la comparaison.
 const titresBruts = (pg) => pg.evaluate((t) => { const n = (x) => String(x).replace(/\s+·\s+/g, ' ').replace(/\s+/g, ' '); const s = n((document.querySelector('.vrm-main') || document.body).innerText); return t.filter((x) => s.includes(n(x))); }, AK.map((a) => a.titre));
 // « Tous » (300 achats et plus) n'est jamais déplié : aucun contrôle ne le lit (E1-E4, L38 l'écartent ; F1 se fait sur l'union des autres
