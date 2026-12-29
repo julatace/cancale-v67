@@ -1249,35 +1249,31 @@ const ongletAuRepos = (x) => !!x && !ongletEnCharge(x) && !x.active && !!origine
 //  onglet vinted.fr neuf sur le panneau. Jamais vrm.center. Un onglet qui charge n'est jamais touché (5.455.2).
 const HOTE_SITE_PANNEAU = /^(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|vestiairecollective\.com)$/i;
 function origineSitePanneau(u) { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && HOTE_SITE_PANNEAU.test(x.hostname) ? x.origin : ''; } catch (_) { return ''; } }
+// ⚠️ 29 déc. (Julien : « quand je mets l'extension, ça ouvre directement une nouvelle page Vinted… enlève ça ») — remplace la règle
+//    du 27 nov. (« l'icône ouvre un onglet vinted.fr ») : l'extension ne CRÉE jamais un onglet Vinted / Leboncoin / Vestiaire et n'en
+//    RECHARGE jamais un. Un onglet du site ouvert qui répond ⇒ le panneau s'y ouvre, sur place. Sinon : pas connecté ⇒ la page de
+//    connexion de VRM (vrm.center) ; connecté ⇒ rien ne s'ouvre (vrm.center le dit : « le panneau t'y attend »).
+const PAGE_CONNEXION_VRM = 'https://vrm.center/';
+async function panneauDansOnglet(t) {
+  if (!t || !Number.isInteger(t.id) || t.id < 0 || !origineSitePanneau(t.url) || ongletEnCharge(t)) return false;
+  const r = await avecDelai(new Promise((res) => {
+    try { chrome.tabs.sendMessage(t.id, { from: 'vrm-fond', action: 'panneauConnexion' }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} res(x || null); }); } catch (_) { res(null); }
+  }), 2500, null);
+  return !!(r && r.ok);
+}
 async function ouvrirPanneauConnexion(tab) {
-  const o = tab && Number.isInteger(tab.id) && tab.id >= 0 ? origineSitePanneau(tab.url) : '';
-  if (o && !ongletEnCharge(tab)) {
-    const r = await avecDelai(new Promise((res) => {
-      try { chrome.tabs.sendMessage(tab.id, { from: 'vrm-fond', action: 'panneauConnexion' }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} res(x || null); }); } catch (_) { res(null); }
-    }), 2500, null);
-    if (r && r.ok) { noterDiag('panneau_connexion_ici'); return { ok: true, tab: tab.id, ici: true }; }
-    // 5.460 (revue du 29 nov.) : la page ne répond pas (ouverte avant l'installation) ⇒ un NOUVEL onglet du même site sur
-    //    le panneau. Jamais l'onglet qu'il regarde n'est rechargé : il peut contenir une annonce à moitié remplie.
-    try { const n = await chrome.tabs.create({ url: o + PANNEAU_ACCUEIL, active: true }); noterDiag('panneau_connexion_lien'); return { ok: true, tab: n && n.id, ici: false, nouveau: true }; } catch (_) {}
-  }
-  try { const n = await chrome.tabs.create({ url: 'https://www.vinted.fr' + PANNEAU_ACCUEIL, active: true }); noterDiag('panneau_connexion_nouveau'); return { ok: true, tab: n && n.id, nouveau: true }; } catch (_) { return { ok: false }; }
+  if (await panneauDansOnglet(tab)) { noterDiag('panneau_connexion_ici'); return { ok: true, tab: tab.id, ici: true }; }
+  // La page du site ne répond pas (ouverte avant l'installation) : rien de neuf sur le site — la connexion se fait sur VRM.
+  try { const n = await chrome.tabs.create({ url: PAGE_CONNEXION_VRM, active: true }); noterDiag('panneau_connexion_vrm'); return { ok: true, tab: n && n.id, vrm: true }; } catch (_) { return { ok: false }; }
 }
 async function ouvrirPanneauAccueil(tabId) {
-  let t = null, o = '', site = '';
-  if (Number.isInteger(tabId) && tabId >= 0) { try { t = await chrome.tabs.get(tabId); site = t ? originePanneau(t.url) : ''; o = t && !ongletEnCharge(t) ? site : ''; } catch (_) { t = null; } }
-  if (!o) { t = null; try { const a = (await chrome.tabs.query({})).find(ongletAuRepos); if (a) { t = a; o = originePanneau(a.url); } } catch (_) {} }
-  const url = (o || site || 'https://www.vinted.fr') + PANNEAU_ACCUEIL;
-  // 5.460 : l'onglet a déjà le panneau (flouté, pas connecté) ⇒ il s'ouvre et se dé-floute SUR PLACE, la page n'est pas
-  //    rechargée ; sans réponse (page sans le script), le lien du panneau comme avant.
-  if (t && o) {
-    const r = await avecDelai(new Promise((res) => { try { chrome.tabs.sendMessage(t.id, { from: 'vrm-fond', action: 'panneauConnexion' }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} res(x || null); }); } catch (_) { res(null); } }), 2500, null);
-    if (r && r.ok) { try { await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_ici'); return { ok: true, tab: t.id, nouveau: false, ici: true }; }
-  }
-  try {
-    // 5.460 (revue) : l'onglet qu'il regarde n'est jamais rechargé (annonce à moitié remplie) ; un onglet au repos, si.
-    if (t && o && !t.active) { await chrome.tabs.update(t.id, { url, active: true }); try { await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_onglet'); return { ok: true, tab: t.id, nouveau: false }; }
-    const n = await chrome.tabs.create({ url, active: true }); noterDiag('panneau_apres_connexion_nouveau'); return { ok: true, tab: n && n.id, nouveau: true };
-  } catch (_) { return { ok: false }; }
+  let t = null;
+  if (Number.isInteger(tabId) && tabId >= 0) { try { t = await chrome.tabs.get(tabId); } catch (_) { t = null; } }
+  if (!t || !origineSitePanneau(t.url)) { t = null; try { const l = (await chrome.tabs.query({})).filter((x) => x && origineSitePanneau(x.url) && !ongletEnCharge(x)); t = l.find((x) => x.active) || l[0] || null; } catch (_) {} }
+  if (t && await panneauDansOnglet(t)) { try { await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_ici'); return { ok: true, tab: t.id, nouveau: false, ici: true }; }
+  // Aucun onglet du site qui réponde : rien ne s'ouvre, rien n'est rechargé — le panneau l'attendra sur vinted.fr.
+  noterDiag('panneau_apres_connexion_attend');
+  return { ok: true, attend: true, texte: 'Connecté. Ouvre vinted.fr quand tu veux : le panneau t’y attend.' };
 }
 // ── 5.325 (8 nov.) : « CONTINUER AVEC GOOGLE / DISCORD » ──────────────────
 // Julien : « une personne qui a créé son compte avec Google ou Discord […] ne
@@ -84257,6 +84253,8 @@ async function relireLbcEnFond(maintenant = Date.now(), force = false) {   // (5
       if (r && maintenant - Number(r.at) < LBC_RELECTURE_MS) return { fait: false, raison: 'deja-lue' };
     }
     try { await chrome.storage.local.set({ vrmLbcRelecture: { at: maintenant, prochaine: maintenant + LBC_RELECTURE_MS } }); } catch (_) { return { fait: false, raison: 'stockage' }; }
+    // 29 déc. : jamais d'onglet Leboncoin créé tout seul (toutes les 6 h) — seulement sur SA commande (`force`, depuis l'app).
+    if (!force) { noterDiag('lbc_relecture_sans_onglet'); return { fait: false, raison: 'sans-onglet' }; }
     try { ouvert = await chrome.tabs.create({ url: 'https://www.leboncoin.fr/compte/part/mes-annonces', active: false }); } catch (_) { ouvert = null; }
     if (!ouvert || ouvert.id == null) { noterDiag('lbc_relecture_onglet_refuse'); return { fait: false, raison: 'onglet' }; }
     const s = await attendreSessionOnglet(ouvert.id, LBC_RELECTURE_ATTENTE_MS);

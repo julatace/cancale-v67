@@ -82,6 +82,26 @@ const panneaux = (f) => (f.j.ongletsCrees || []).filter((t) => /^https:\/\/www\.
     dit(!(f.j.ongletsCrees || []).length, 'I6 · stockage illisible : aucun onglet', JSON.stringify(f.j.ongletsCrees));
   }
 
+  console.log('Aucun onglet d’un site créé ni rechargé (connexion, icône, relecture)');
+  {
+    // 29 déc. (Julien : « quand je mets l'extension, ça ouvre directement une nouvelle page Vinted… enlève ça ») : après la
+    //    connexion (aucun onglet du site, ou un onglet qui ne répond pas), à l'icône hors des sites, à la relecture Leboncoin de
+    //    6 h : aucun onglet Vinted / Leboncoin / Vestiaire n'est créé, aucun n'est rechargé.
+    const MARCHE = /^https:\/\/([\w-]+\.)*(vinted\.[a-z.]+|leboncoin\.fr|vestiairecollective\.com)(\/|$)/i;
+    const essai = async (nom, onglets, fn) => {
+      const f = faireFond({ src, onglets });
+      try { f.ctx.chrome.tabs.sendMessage = (id, m, cb) => { if (typeof cb === 'function') cb(undefined); }; } catch (_) {}
+      try { await fn(f.ctx); } catch (_) {}
+      await new Promise((r) => setTimeout(r, 30));
+      const crees = (f.j.ongletsCrees || []).map((t) => t.url).filter((u) => MARCHE.test(u));
+      const navs = (f.j.navigations || []).map((x) => String((x && (x.url || x)) || '')).filter((u) => MARCHE.test(u));
+      dit(!crees.length && !navs.length, `N · ${nom} : aucun onglet du site créé ni rechargé`, JSON.stringify({ crees, navs }));
+    };
+    await essai('connexion, aucun onglet du site', [], (c) => c.ouvrirPanneauAccueil(null));
+    await essai('connexion, un onglet vinted.fr au repos qui ne répond pas', [{ id: 5, url: 'https://www.vinted.fr/catalog', status: 'complete', active: false, windowId: 1 }], (c) => c.ouvrirPanneauAccueil(null));
+    await essai('icône hors des sites, pas connecté', [{ id: 6, url: 'https://exemple.fr/', status: 'complete', active: true, windowId: 1 }], (c) => c.ouvrirPanneauConnexion({ id: 6, url: 'https://exemple.fr/', status: 'complete', active: true, windowId: 1 }));
+    await essai('icône sur vinted.fr qui ne répond pas', [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete', active: true, windowId: 1 }], (c) => c.ouvrirPanneauConnexion({ id: 7, url: 'https://www.vinted.fr/', status: 'complete', active: true, windowId: 1 }));
+  }
   console.log('Désinstallation');
   {
     // 29 déc. (Julien : « laisse tomber ça ») : un dossier chargé à la main ⇒ RIEN ne s'ouvre quand il la retire ;
