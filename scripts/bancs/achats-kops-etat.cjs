@@ -81,7 +81,7 @@ const vis = '(e) => e && e.getClientRects().length';
         await pg.waitForTimeout(700);
         parOnglet[c] = await titres(pg);
         nombres[c] = await pg.evaluate((cle) => { const e = [...document.querySelectorAll(`[data-av3-tuile="${cle}"]`)].find((x) => x.getClientRects().length); const n = e && e.getAttribute('data-av-n'); return n === '' || n == null ? null : Number(n); }, c);
-        if (['confirmer', 'route', 'retours'].includes(c)) await pg.screenshot({ path: path.join(SHOTS, `onglet-${c}-${W}.png`) });
+        if (['confirmer', 'route', 'retours', 'retirer'].includes(c)) await pg.screenshot({ path: path.join(SHOTS, `onglet-${c}-${W}.png`) });
       }
       const ou = (t) => Object.keys(parOnglet).filter((c) => c !== 'tous' && parOnglet[c].includes(t));
       dit(ou(RETIRE.titre).includes('confirmer') && !ou(RETIRE.titre).includes('route'), `E1 ${W} l’achat Kops retiré (d’après SON n°) est sous « À confirmer », pas « En route »`, { ou: ou(RETIRE.titre), onglets });
@@ -99,7 +99,7 @@ const vis = '(e) => e && e.getClientRects().length';
       // (29 déc., kops3c) COMPTÉ : la ligne synthétique du transporteur (`ligneDuTransporteur`) se relie à SON achat Kops par SON n°
       // (`avecSuivisTiers`, src/liensColis.js) ; le code d'avant (n° Kops absent de l'index) la laisse « En chemin » : rouge.
       // Une carte, pas deux : l'achat n'est ni sous « À retirer » deux fois, ni aussi « En chemin ».
-      dit(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]));
+      dit(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, { ou: LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]), onglets, nombres });
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900); await toutDeplier(pg);
       const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-av-ch-rangee]')].filter(v);
         const grand = [...document.querySelectorAll('[data-av3-grille-points], .av3-groupe-point, [data-av-arrivee]')].filter(v).length;
