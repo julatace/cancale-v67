@@ -384,7 +384,10 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   };
   // Une devise étrangère est DITE (« 12,50 £ » sur un compte eBay en livres), jamais convertie ; l'euro par `montant()`.
   const dit = (n, d) => (d && d !== 'EUR' ? formaterMontantEbay(Number(n).toFixed(2), d) : montant(n, { devise: 'EUR' }));
-  const prix = (l) => l.prix == null ? '' : dit(l.prix, l.devise);
+  // (29 déc., revue « ventes ») `prix`, `nomSite` et les lignes du tableau gardent leur IDENTITÉ d'un rendu à l'autre : le tableau de
+  // travail (VentesTableau → TableauTravail) ne refait ni ses rangées ni son tri, et « Voir plus » ne se replie plus sous le curseur.
+  const prix = React.useCallback((l) => (l.prix == null ? '' : dit(l.prix, l.devise)), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nomSiteT = React.useCallback((x) => NOM[x] || x, []);
   const enCours = etats.some((e) => e[1] === 'lecture');
   // (5 déc.) Les nombres du segmenté (« Toutes », « Annulées ») : ceux de la liste filtrée ; une lecture en cours ⇒ pas su (null).
   // (10 déc. après-midi) LES QUATRE CASES (src/ventes/quatreCases.js) : chaque vente dans UNE case, la somme = « Toutes » ; les
@@ -523,10 +526,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (src/natif/ecrans/VentesTableau.jsx) — les MÊMES
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
-  if (ordiT) {
+  const pasSuT = visibles.some((e) => e[1] === 'pas-su');
+  const lignesT = React.useMemo(() => {
+    if (!ordiT) return undefined;
     const depuisT = { tout: null, j7: 7, j30: 30 }[filtreT.periode];
-    const lignesT = enCours && !lignes.length ? undefined : (visibles.some((e) => e[1] === 'pas-su') && !lignes.length ? null
+    return enCours && !lignes.length ? undefined : (pasSuT && !lignes.length ? null
       : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute)));
+  }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre]);
+  if (ordiT) {
     // (11 déc., train #1869) Ma journée « N ventes à vérifier sur Vinted › » à l'ordinateur : le tableau aussi n'a que celles-là
     // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
     // (5 déc.) Le site et le compte : la barre Plateformes · Comptes au-dessus du tableau (plus une entrée cachée du menu).
@@ -542,7 +549,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
-          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
+          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
           imprimable={(l) => l.site === 'vinted' && motEtatVente(l.etat) === L.aEnvoyer}

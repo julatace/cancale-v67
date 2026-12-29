@@ -273,7 +273,10 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // malgré le repli automatique (`forcees`, mémorisées comme les cachées).
   const [forcees, setForcees] = React.useState(() => new Set(Array.isArray(memo0.forcees) ? memo0.forcees.map(String) : []));
   React.useEffect(() => { ecrireMemo(id, { cachees: [...cachees], forcees: [...forcees], vue, tri }); }, [id, cachees, forcees, vue, tri]);
-  React.useEffect(() => { setMax(PAR_PAGE); }, [q, statutsSel, lignes]);
+  // (29 déc., revue « ventes ») « Voir plus » ne se replie que si la LISTE change vraiment (ses clés), jamais à chaque nouveau tableau
+  // de mêmes lignes (un rendu du parent) : la liste ne rétrécit plus sous le curseur.
+  const sigLignes = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => (l && l.cle != null ? String(l.cle) : '')).join('|') : String(lignes)), [lignes]);
+  React.useEffect(() => { setMax(PAR_PAGE); }, [q, statutsSel, sigLignes]);
 
   const liste = Array.isArray(lignes) ? lignes : [];
   // 1) la recherche ; 2) les compteurs ; 3) le filtre Statut ; 4) le tri.
