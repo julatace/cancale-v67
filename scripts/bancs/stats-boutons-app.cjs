@@ -94,6 +94,41 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
         if (cas.length) dit(cas.length === 4 && cas.every(([, t]) => t && !/^−?0\s*€$/.test(t.replace(/\u00a0/g, ' '))), `D ${W} : la cascade dit chaque montant, « Il reste » compris, jamais « −0 € »`, cas);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `app-${W}-cascade.png`) });
         for (const p of ['mois', 'annee', 'tout']) { await pg.evaluate((p) => { const e = document.querySelector(`[data-gx-p="${p}"]`); if (e) e.click(); }, p); await pg.waitForTimeout(500); const x = await texte(); const faux = x.match(/(?<![\d,.])(0|1) (jours|ventes|articles|versements)\b/g); dit(!faux, `D ${W} · ${p} : aucun « 1 jours », « 0 jours », « 1 ventes »`, faux); }
+        // E. LE CHOIX DE DATES (29 déc.) — les chiffres de la plage, comparés à ceux qu'un AUTRE chemin donne pour les mêmes jours :
+        //   « Mois dernier » = la vue Mois du mois d'avant (‹) ; du 1er au 15 = la somme des 15 premières colonnes de ce mois.
+        await pg.evaluate(() => { const e = document.querySelector('[data-gx-p="mois"]'); if (e) e.click(); }); await pg.waitForTimeout(400);
+        await appui('[data-gx-aller="-1"]'); await pg.waitForTimeout(500);
+        await appui('[data-gx-choix="colonnes"]'); await pg.waitForTimeout(500);
+        const mur = () => pg.evaluate(() => { const m = document.querySelector('[data-gx-mur]'); return { c: Number(m.getAttribute('data-gx-total')), n: Number(m.getAttribute('data-gx-n')), p: m.getAttribute('data-gx-periode') }; });
+        const M = await mur(), cols = await pg.evaluate(() => { const e = document.querySelector('.gx-scene [data-gx-colonnes]'); return e ? e.getAttribute('data-gx-colonnes').split(',').map(Number) : null; });
+        const d = new Date(), an = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(), mo = (d.getMonth() + 11) % 12, j = (k) => `${an}-${String(mo + 1).padStart(2, '0')}-${String(k).padStart(2, '0')}`;
+        dit(M.p === 'mois' && M.n > 0 && Array.isArray(cols) && cols.reduce((t, x) => t + x, 0) === M.c, `E ${W} : le mois d'avant, lu par la vue Mois (${M.n} ventes, ${M.c} c)`, [M, cols && cols.length]);
+        await appui('[data-gx-p="plage"]'); await pg.waitForTimeout(400);
+        const F = await pg.evaluate(() => { const f = document.querySelector('[data-gx-dates-feuille]'); return f ? { k: f.getAttribute('data-gx-dates-feuille'), mois: f.querySelectorAll('.gx-dates-mois').length, r: [...f.querySelectorAll('[data-gx-raccourci]')].map((e) => e.getAttribute('data-gx-raccourci')), petits: [...f.querySelectorAll('button')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.height < 40 || b.width < 38); }).length, foc: document.activeElement && document.activeElement.getAttribute('data-gx-raccourci') } : null; });
+        dit(!!F && F.k === (tel ? 'feuille' : 'calendrier') && F.mois === (tel ? 1 : 2) && F.r.join() === '7j,30j,ceMois,moisDernier,cetteAnnee,anneeDerniere,tout' && !F.petits && F.foc === '7j', `E ${W} : « Dates » ouvre ${tel ? 'une feuille, un mois' : 'deux mois'}, les 7 raccourcis, rien sous 44 px, le focus dedans`, F);
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `app-${W}-dates.png`) });
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+        dit(!(await pg.evaluate(() => !!document.querySelector('[data-gx-dates-feuille]'))), `E ${W} : Échap ferme le choix de dates`);
+        await appui('[data-gx-p="plage"]'); await pg.waitForTimeout(400);
+        await appui('[data-gx-raccourci="moisDernier"]'); await pg.waitForTimeout(600);
+        const R1 = await mur(), nom1 = await pg.evaluate(() => { const e = document.querySelector('[data-gx-plage]'); return e ? e.textContent.replace(/[\u00a0\u202f]/g, ' ') : null; });
+        dit(R1.p === 'plage' && R1.c === M.c && R1.n === M.n && /^du 1 .* au 3[01] /.test(nom1 || ''), `E ${W} : « Mois dernier » = ${R1.n} ventes, ${R1.c} c, exactement la vue Mois ; « ${nom1} »`, [R1, M, nom1]);
+        const couvP = await pg.evaluate(() => { const e = document.querySelector('.gx-scene .gx-couv'); return e ? e.textContent.replace(/[\u00a0\u202f]/g, ' ') : ''; });
+        dit(/du 1 .* au 3[01] /.test(couvP), `E ${W} : la carte dit la plage dans sa ligne`, couvP);
+        // une carte ouvre aussi le choix (son bouton calendrier), puis du 1er au 15 au calendrier
+        await appui('.gx-scene [data-gx-dates]'); await pg.waitForTimeout(400);
+        await appui(`[data-gx-jour="${j(1)}"]`); await pg.waitForTimeout(150);
+        const mi = await pg.evaluate(() => { const e = document.querySelector('[data-gx-dates-plage]'); return e ? e.textContent : ''; });
+        await appui(`[data-gx-jour="${j(15)}"]`); await pg.waitForTimeout(150);
+        await appui('[data-gx-dates-ok]'); await pg.waitForTimeout(600);
+        const R2 = await mur(), att = Array.isArray(cols) ? cols.slice(0, 15).reduce((t, x) => t + x, 0) : NaN;
+        dit(/^du 1 /.test(mi) && R2.p === 'plage' && R2.c === att, `E ${W} : du 1er au 15 au calendrier = ${R2.c} c, la somme exacte des 15 premières colonnes (${att} c)`, [mi, R2, att]);
+        await appui('[data-gx-choix="colonnes"]'); await pg.waitForTimeout(500);
+        const c2 = await pg.evaluate(() => { const e = document.querySelector('.gx-scene [data-gx-colonnes]'); return e ? e.getAttribute('data-gx-colonnes').split(',').map(Number) : null; });
+        dit(Array.isArray(c2) && c2.length === 15 && c2.join() === cols.slice(0, 15).join(), `E ${W} : la plage a 15 colonnes, un jour chacune, les mêmes`, [c2 && c2.length]);
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `app-${W}-plage.png`) });
+        await appui('[data-gx-p="tout"]'); await pg.waitForTimeout(400);
+        dit((await mur()).p === 'tout', `E ${W} : « Depuis le début » quitte la plage`);
         dit(!erreurs.length, `${W} : aucune erreur d’app`, erreurs); if (process.env.TRACE) console.log(RES.join('\n')); if (process.env.TRACE) console.log(await pg.evaluate(() => { const e = document.querySelector('[data-gx-mur]'); const k = Object.keys(e).find((x) => x.startsWith('__reactFiber')); let f = e[k]; const out = []; while (f) { const p = f.memoizedProps; if (p && 'extras' in p && 'V' in p) { const V = p.V || [], X = p.extras || {}; out.push(JSON.stringify({ nV: V.length, v0: V[0], nA: (p.A || []).length, a0: (p.A || [])[0], txn: X.txn ? Object.keys(X.txn).length : X.txn, t0: X.txn ? Object.entries(X.txn)[0] : null, items: X.items ? Object.keys(X.items).length : X.items, dates: X.dates ? 'ok' : X.dates }).slice(0, 1500)); break; } f = f.return; } return out.join('\n'); }));
       } finally { await ctx.close(); }
     }

@@ -102,6 +102,18 @@ const J = 864e5;
     // 4 bis. LE MONTANT D'UN CLASSEMENT n'est pas le vendu : « marque connue pour K ventes sur N · X vendus en tout ».
     { const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-graphe="marque"] header small'); return e ? e.innerText.replace(/[\u00a0\u202f\s]+/g, ' ') : null; });
       if (c != null) ok(/marque connue : [\d ]+ sur [\d ]+ · .*en tout/.test(c) || /^\d+ ventes?$/.test(c), `${vue} : la carte Marques dit sur combien de ventes la marque est connue, et le vendu en tout`, c); }
+    // 6. LES DATES (29 déc.) : « Mois dernier » et « du 1er au dernier jour » = exactement la vue Mois du mois d'avant (‹).
+    { const lit = () => R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-periode-type]'); return e ? { p: e.getAttribute('data-ge-periode-type'), c: Number(e.getAttribute('data-ge-total')), n: Number(e.getAttribute('data-ge-n')) } : null; });
+      await appui('[data-ge-p="mois"]'); await w(300); await appui('[data-ge-va="-1"]'); await w(300);
+      const M = await lit(); await appui('[data-ge-r="moisDernier"]'); await w(300); const R1 = await lit();
+      ok(!!M && M.p === 'mois' && M.n > 0 && !!R1 && R1.p === 'plage' && R1.c === M.c && R1.n === M.n, `${vue} : « Mois dernier » = ${R1 && R1.n} ventes, ${R1 && R1.c} c, exactement la vue Mois`, [M, R1]);
+      const d = new Date(), de = new Date(d.getFullYear(), d.getMonth() - 1, 1), fin = new Date(d.getFullYear(), d.getMonth(), 0), iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+      await appui('[data-ge-r="7j"]'); await w(300);
+      await R(([a, b]) => { const r = document.getElementById('vrm-badge').shadowRoot; r.querySelector('[data-ge-du]').value = a; r.querySelector('[data-ge-au]').value = b; }, [iso(fin), iso(de)]);
+      await appui('[data-ge-plage-ok]'); await w(300); const R2 = await lit();
+      const nom = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-plage-nom]'); return e ? e.textContent.replace(/[\u00a0\u202f]/g, ' ') : ''; });
+      ok(!!R2 && R2.p === 'plage' && R2.c === M.c && R2.n === M.n && /^du 1 .* au 3[01] /.test(nom), `${vue} : du … au … (dans le désordre) = la même chose, « ${nom} »`, [R2, nom]);
+      await shot('plage'); await appui('[data-ge-p="annee"]'); await w(300); }
     // 5. LA MARQUE CHOISIE : toucher une marque ouvre SES chiffres.
     const nM = await R(() => document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ge-graphe="marque"]').length);
     if (nM) {
