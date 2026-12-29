@@ -275,9 +275,11 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{a.sites.map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
+                  : <>{/* (29 déc., coutures) les sites VRAIS de l'article (`sitesTous`, avant la restriction de l'espace d'un site) : dans
+                       l'espace Vinted, un article aussi sur eBay montrait eBay « creux » (« pas sur eBay ») — faux. */}
+                    {(Array.isArray(a.sitesTous) ? a.sitesTous : a.sites).map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
                     {/* (23 déc.) pastille CREUSE : un site du vendeur où cet article n'est pas (encore) — la pleine dit « en ligne là-bas » */}
-                    {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !a.sites.includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
+                    {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !(Array.isArray(a.sitesTous) ? a.sitesTous : a.sites).includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
                     {a.filigrane ? <MotFiligrane f={a.filigrane}/> : null}</>}
               </span>
             </span>
