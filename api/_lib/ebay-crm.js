@@ -491,6 +491,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
         // RÉSERVER avant d'envoyer (comparer-et-échanger) : un autre passage qui l'a déjà pris gagne.
         let pris = false;
         const res = await modifierDonnee(LIGNE_JOURNAL + sfx, owner, (jd) => {
+          pris = false;
           const f = { ...((jd && jd.faits) || {}) };
           if (f[o.orderId] && f[o.orderId][quoi]) return undefined;
           f[o.orderId] = { ...(f[o.orderId] || {}), [quoi]: { etat: 'en-cours', le: now, v: choix.i } };

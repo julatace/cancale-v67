@@ -246,7 +246,7 @@ export function creerAchatEtiquette(d) {
     const faits = [];
     for (const x of choix) {
       let pose = false;
-      const w = await majRegistre(ctx, x.orderId, (e) => { if (!peutAcheter(e).ok) return undefined; pose = true; return { ...e, etat: 'achat', depuis: now }; });
+      const w = await majRegistre(ctx, x.orderId, (e) => { pose = false; if (!peutAcheter(e).ok) return undefined; pose = true; return { ...e, etat: 'achat', depuis: now }; });
       if (w !== true || !pose) { const rs = w === true ? 'achat-en-cours' : 'base'; faits.push({ orderId: x.orderId, ok: false, reason: rs, error: PHRASES[rs] }); continue; }
       const rep = await avecPermis('achat', () => appel(token, '/shipment/create_from_shipping_quote', { corps: { shippingQuoteId: x.quoteId, rateId: x.rateId } }));
       const fin = (etat, plus) => majRegistre(ctx, x.orderId, (e) => ({ ...(e || {}), etat, verifie: false, at: maint(), ...plus }));
@@ -284,7 +284,7 @@ export function creerAchatEtiquette(d) {
     const orderId = str(b && b.orderId);
     if (!ORDRE.test(orderId) || !b || b.confirme !== true) return refus('confirmer', 400);
     let fait = false;
-    const w = await majRegistre(ctx, orderId, (e) => { if (!e || e.etat !== 'incertain') return undefined; fait = true; return { ...e, verifie: true, devis: null }; });
+    const w = await majRegistre(ctx, orderId, (e) => { fait = false; if (!e || e.etat !== 'incertain') return undefined; fait = true; return { ...e, verifie: true, devis: null }; });
     return w === true && fait ? { status: 200, body: { ok: true } } : refus('base', 409);
   }
 

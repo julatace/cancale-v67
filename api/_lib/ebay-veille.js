@@ -166,7 +166,7 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
     if (doitReconnecter(cmd) && typeof pousser === 'function') {
       // Le mémo écrit AVANT l'envoi (pas écrit ⇒ rien ne part) ; déjà dit pour cette panne ⇒ rien.
       let dire = false;
-      const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}; if (Number(x.reconnecterAt) > 0) return undefined; dire = true; return { ...x, reconnecterAt: maintenant() }; });
+      const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { dire = false; const x = d && typeof d === 'object' ? d : {}; if (Number(x.reconnecterAt) > 0) return undefined; dire = true; return { ...x, reconnecterAt: maintenant() }; });
       if (w === true && dire) { try { await pousser(notifReconnecter(compte)); bilan.poussees++; } catch (_) { /* la veille d'après ne redit rien : le mémo est posé */ } }
     }
     // (22 déc.) La SEULE reconnexion prévisible : la fin du jeton de renouvellement (durée donnée par eBay à la connexion,
@@ -177,7 +177,7 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
       const fin = finJetonProche(ej, maintenant());
       if (fin) {
         let dire = false;
-        const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}; if (Number(x.finJetonDite) === fin.expireLe) return undefined; dire = true; return { ...x, finJetonDite: fin.expireLe }; });
+        const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { dire = false; const x = d && typeof d === 'object' ? d : {}; if (Number(x.finJetonDite) === fin.expireLe) return undefined; dire = true; return { ...x, finJetonDite: fin.expireLe }; });
         if (w === true && dire) { try { await pousser(notifFinJeton(compte, fin.joursRestants)); bilan.poussees++; } catch (_) {} }
       }
     }

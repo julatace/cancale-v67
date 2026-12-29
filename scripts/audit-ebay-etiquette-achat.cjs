@@ -122,6 +122,19 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   const avant = achats();
   const [p1, p2] = await Promise.all([E.acheter({ orderId: O2, rateId: 'R-CO', prixVuC: 710, confirme: true }, ctx), E.acheter({ orderId: O2, rateId: 'R-CO', prixVuC: 710, confirme: true }, ctx)]);
   dit(achats() - avant === 1, 'E9 deux touchers simultanés sur la même commande : UN seul achat (verrou posé avant l’appel)', JSON.stringify([p1.status, p2.status]));
+  // E9b (29 déc., revue eBay) le comparer-et-échanger REJOUE la fonction après un conflit : la 2e lecture voit l'autre
+  // requête passée ⇒ rien n'est réservé, donc RIEN acheté (le drapeau du premier essai ne survit pas au second).
+  let course = false;
+  const modifierRejoue = async (id, owner, f) => { const k = owner + '|' + id; const lire = () => (base.has(k) ? structuredClone(base.get(k)) : null);
+    if (course) { course = false; const n0 = f(lire()); if (n0 !== undefined) base.set(k, n0); }   // l'autre requête écrit la première
+    const n = f(lire()); if (n === undefined) return true; base.set(k, n); return true; };
+  const Eb = A.creerAchatEtiquette({ lireDonnee, modifierDonnee: modifierRejoue, storeData, accessToken: async () => ({ ok: true, token: 'jeton' }), fetcher: (...a) => F.fetchAvecDelai(...a), marche: () => marche,
+    lireCommande: async (ctx, id, token) => { const r = await F.fetchAvecDelai('https://api.ebay.com/sell/fulfillment/v1/order/' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token } }); return r.ok ? r.json() : null; } });
+  const O7 = '11-00000-00007';
+  await Eb.devis({ orderId: O7 }, ctx);
+  const av9 = achats(); course = true;
+  r = await Eb.acheter({ orderId: O7, rateId: 'R-MR', prixVuC: 495, confirme: true }, ctx);
+  dit(achats() === av9 && r.body.faits && r.body.faits[0].reason === 'achat-en-cours', 'E9b conflit puis 2e essai qui voit l’autre achat : aucun achat de plus (drapeau remis à zéro à chaque essai)', JSON.stringify(r.body.faits));
   // E10 eBay muet
   await E.devis({ orderId: O3 }, ctx);
   panneAchat = 'muet';
