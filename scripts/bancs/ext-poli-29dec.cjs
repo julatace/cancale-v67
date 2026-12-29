@@ -21,7 +21,8 @@
 //   P15 · 390 : les filtres de Messages sur une ligne ; P16 · 390 : la puce du compte sans nom tronqué (le nom reste lu) ;
 //   P17 · 390 : Accueil, « Non lus » sur une ligne ;
 //   P18 · Ventes : « Générer le bordereau à chaque vente » n'est plus posé sur « Toutes » (réglage rangé dans Automatisations →
-//         Après-vente, « Bordereau tout seul », le même) ; il reste sur « Sans bordereau ».
+//         Après-vente, « Bordereau tout seul », le même) ; il reste sur « Sans bordereau » ;
+//   P19 · Annonces : rien à publier ⇒ pas de bande « À publier · Rien en attente » avant la liste.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu.
 //  Captures : $BANC_CAPTURES/ext-poli-29dec/ (sinon le dossier temporaire).
 // ════════════════════════════════════════════════════════════════════════
@@ -160,6 +161,8 @@ const ombreTxt = () => {
     await aller(t, 'annonces');
     const an = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = Array.from(r.querySelectorAll('.oa9 [data-onglet-b="cloud"]')).find((x) => x.getClientRects().length); return b ? b.innerText.replace(/\s+/g, ' ').trim() : null; });
     dit(an != null && !/—/.test(an), `P14 ${w} · Annonces : l'onglet « Cloud » sans « — »`, an);
+    const pb = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return Array.from(r.querySelectorAll('[data-pret="ferme"][data-pret-n="0"]')).filter((x) => x.getClientRects().length).length; });
+    dit(pb === 0, `P19 ${w} · Annonces : pas de bande « À publier · Rien en attente »`, pb);
     await aller(t, 'ventes');
     const v0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { auto: !!Array.from(r.querySelectorAll('[data-ven-auto]')).find((x) => x.getClientRects().length), av: !!r.querySelector('[data-onglet-b]') }; });
     dit(!v0.auto, `P18 ${w} · Ventes « Toutes » : pas de carte « Générer le bordereau à chaque vente »`, JSON.stringify(v0));
