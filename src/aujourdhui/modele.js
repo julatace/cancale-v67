@@ -316,11 +316,13 @@ export function bornesFenetre(jours, maintenant = Date.now()) {
 export function chiffresFenetre({ V = {}, N = {}, Bb = {}, A = {}, raisonCourte = () => '' }) {
   V = V || {}; N = N || {}; Bb = Bb || {}; A = A || {};
   const nV = N.valeur == null || N.partiel ? null : N.valeur;
-  const nB = Number.isFinite(Bb.n) ? Bb.n : null;
-  const brut = Bb.valeur == null || (nB === 0 && (nV == null || nV > 0)) ? null : Bb.valeur;
-  const k = Number.isFinite(Bb.nCout) ? Bb.nCout : nB;
-  const tot = N.valeur == null || nB == null ? null : Math.max(N.valeur, nB);
-  const couv = brut != null && nB != null && k != null && (Bb.partiel || (tot != null && tot > k)) ? `${k}/${tot != null ? tot : nB}` : '';
+  // (29 déc., revue) UNE population (finalisées + en cours), celle des cases et du graphique (`beneficeBrutFenetre`) : le héros
+  // disait « 180 € · sur 6/20 » (finalisées seules) au-dessus d'une case « 610 € » pour le même mois, et ses « prix manquants »
+  // venaient de l'autre population.
+  const bF = beneficeBrutFenetre(Bb, N);
+  const brut = bF.valeur == null ? null : bF.valeur;
+  const couv = brut != null && bF.k != null && bF.n != null && bF.partiel ? `${bF.k}/${bF.n}` : '';
+  const nB = Bb.vendus && Number.isFinite(Bb.vendus.n) ? Bb.vendus.n : Number.isFinite(Bb.n) ? Bb.n : null;
   const ecart = V.valeur != null && !V.partiel && A.valeur != null && !A.partiel && A.valeur > 0 ? Math.round(((V.valeur - A.valeur) / A.valeur) * 100) : null;
   return { vendu: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, raison: V.valeur == null ? raisonCourte(V) : '', ventes: N.valeur == null ? null : N.valeur, ventesPartiel: !!N.partiel,
     brut, brutCouv: couv, ecart, manque: nV != null && nB != null ? Math.max(0, nV - nB) : null,
