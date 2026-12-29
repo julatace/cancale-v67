@@ -205,7 +205,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
                 meta={[duel.el.site || '', dateDite(duel.el)].filter(Boolean).join(' · ')} Photo={Photo} Plaque={Plaque}/>
             </div>
             {duel.el.lot ? <span className="n-rf-lot" data-la-lot="">{duel.el.lot}</span> : null}
-            {(() => { const b = typeof beneficeDe === 'function' && !duel.el.lot ? beneficeDe(duel.el) : null; return b ? <div className="n-fr-duel-gain" data-fr-gain={b.ton || ''}><span>{tr(b.affiche ? 'rsf.beneficeAffiche' : 'rsf.benefice')}</span><b>{b.texte}</b></div> : null; })()}
+            {(() => { const b = typeof beneficeDe === 'function' && !duel.el.lot ? beneficeDe(duel.el) : null; return b && !b.affiche ? <div className="n-fr-duel-gain" data-fr-gain={b.ton || ''}><span>{tr(b.affiche ? 'rsf.beneficeAffiche' : 'rsf.benefice')}</span><b>{b.texte}</b></div> : null; })()}
             {raisonDuel ? <p className="n-fr-duel-pourquoi" data-fr-raison="" data-fr-duel-pourquoi="">{raisonDuel}</p> : null}
             <div className="n-fr-duel-gestes">
               <button type="button" className="n-fr-pas-ca" data-fr-ecarter={duel.el.cle} data-fr-pas-ca="" onClick={() => ecarter(duel.el)}>{tr('rsf.pasCa')}</button>

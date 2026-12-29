@@ -86,6 +86,8 @@ export default {
   "liaison.relieTitre": "Compra vinculada",
   "liaison.relieSous": "Beneficio {benef}",
   "liaison.relieSousAffiche": "Beneficio {benef} al precio anunciado",
+  "liaison.relieAnnonce": "Compra vinculada · aún no vendido",
+  "liaison.relieSousAnnonce": "El beneficio llegará con la venta",
   "liaison.recu": "Recibo",
   "glisser.aideCible": "Toca la compra de este par.",
   "glisser.aideCible.art": "Toca la compra de este artículo.",

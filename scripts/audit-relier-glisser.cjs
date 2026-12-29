@@ -200,13 +200,13 @@ const sans = (s) => s.replace(/\/\/[^\n]*/g, '');
   const app = sans(APP);
   // ── R · le résultat d'une liaison : le bénéfice et le reçu (ajout de Julien) ──
   let BL = null; try { BL = await import(pathToFileURL(path.join(SRC, 'beneficeLigne.js')).href); } catch (_) {}
-  const tA = (k, v) => ({ 'liaison.relieBenef': 'Achat relié · Bénéfice {benef}', 'liaison.relieAffiche': 'Achat relié · Bénéfice {benef} au prix affiché', 'liaison.relieTitre': 'Achat relié', 'liaison.relieSous': 'Bénéfice {benef}', 'liaison.relieSousAffiche': 'Bénéfice {benef} au prix affiché' }[k] || k).replace('{benef}', v && v.benef);
+  const tA = (k, v) => ({ 'liaison.relieBenef': 'Achat relié · Bénéfice {benef}', 'liaison.relieAffiche': 'Achat relié · Bénéfice {benef} au prix affiché', 'liaison.relieTitre': 'Achat relié', 'liaison.relieSous': 'Bénéfice {benef}', 'liaison.relieSousAffiche': 'Bénéfice {benef} au prix affiché', 'liaison.relieAnnonce': 'Achat relié · pas encore vendu', 'liaison.relieSousAnnonce': 'Le bénéfice viendra avec la vente' }[k] || k).replace('{benef}', v && v.benef);
   const ap = (o) => (G.texteApresLiaison ? G.texteApresLiaison(o, tA, BL.beneficeLigneVente, BL.texteBenefice) : { texte: '' });
   const nb = (x) => String(x).replace(/\u00a0/g, ' ');
   dit(BL && nb(ap({ genre: 'vente', prix: '60.00', entree: { buyPrice: '37.43', fraisComplets: true } }).texte) === 'Achat relié · Bénéfice +22,57 €', 'R1 vente 60 € − achat 37,43 €, frais confirmés ⇒ « Achat relié · Bénéfice +22,57 € » (la règle de la ligne)', BL ? nb(ap({ genre: 'vente', prix: '60.00', entree: { buyPrice: '37.43', fraisComplets: true } }).texte) : 'beneficeLigne absent');
   dit(BL && nb(ap({ genre: 'vente', prix: '60.00', entree: { buyPrice: '37.43', commission: '3.00' } }).texte) === 'Achat relié · Bénéfice au plus +19,57 €', 'R2 frais pas confirmés ⇒ « au plus » (la règle), les frais connus déduits');
   dit(BL && nb(ap({ genre: 'vente', prix: null, entree: { buyPrice: '37.43' } }).texte) === 'Achat relié · Bénéfice —', 'R3 prix pas lu ⇒ « — » (jamais un 0)');
-  dit(BL && /au prix affiché$/.test(nb(ap({ genre: 'annonce', prix: 70, entree: { buyPrice: '40' } }).texte)), 'R4 une annonce pas vendue : le bénéfice au prix affiché');
+  { const ra = BL ? ap({ genre: 'annonce', prix: 70, entree: { buyPrice: '40' } }) : {}; dit(BL && ra.benefice == null && !/€|\d/.test(nb(ra.texte) + ' ' + nb(ra.sous)) && /pas encore vendu/.test(nb(ra.texte)), 'R4 une annonce pas vendue : AUCUN bénéfice (29 déc., Julien), « pas encore vendu »', JSON.stringify(ra)); }
   const pil = (() => { try { return fs.readFileSync(path.join(SRC, 'PiluleAnnuler.jsx'), 'utf8'); } catch (_) { return ''; } })();
   dit(/\{v && v\.action \? <button[^>]*data-pilule-autre=/.test(pil), 'R5 la pilule offre le second geste (« Reçu »), à côté d’« Annuler »');
   {
@@ -222,7 +222,8 @@ const sans = (s) => s.replace(/\/\/[^\n]*/g, '');
   // qui passe à la ligne au lieu d'être coupé (une seule ligne coupait « Bénéfice au plus… » au téléphone ET à l'ordinateur).
   {
     const r = BL ? ap({ genre: 'annonce', prix: 70, entree: { buyPrice: '40' } }) : {};
-    dit(r.titre === 'Achat relié' && /^Bénéfice .+ au prix affiché$/.test(nb(r.sous || '')), 'R10 le résultat en deux morceaux : « Achat relié » + « Bénéfice … au prix affiché »', JSON.stringify(r));
+    const rv = BL ? ap({ genre: 'vente', prix: 70, entree: { buyPrice: '40' } }) : {};
+    dit(r.titre === 'Achat relié' && nb(r.sous || '') === 'Le bénéfice viendra avec la vente' && rv.titre === 'Achat relié' && /^Bénéfice .+/.test(nb(rv.sous || '')), 'R10 le résultat en deux morceaux : « Achat relié » + le bénéfice (vente) ou « Le bénéfice viendra avec la vente » (annonce)', JSON.stringify([r, rv]));
     const g = GA.creerGestes({ minuterie: () => 0, arreter: () => {} });
     g.lancer({ texte: 'x · y', titre: 'x', sous: 'y', cles: [], vue: () => {}, ecrire: async () => ({ ok: true }) });
     const v = ((g.etat ? g.etat() : g.instantane ? g.instantane() : {}) || {}).visible || {};

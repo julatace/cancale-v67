@@ -194,8 +194,11 @@ export function texteApresLiaison({ genre = 'vente', prix = null, entree = null 
   const b = r && r.benefice != null ? texte(r) : '—';
   // (16 nov., reprise) La pilule montre le bénéfice EN ENTIER : « Achat relié » en titre, le bénéfice dessous (deux lignes
   // au plus, jamais coupé par « … ») ; `texte` (la phrase entière) reste ce que VoiceOver annonce.
-  return { texte: t(genre === 'annonce' ? 'liaison.relieAffiche' : 'liaison.relieBenef', { benef: b }),
-    titre: t('liaison.relieTitre', {}), sous: t(genre === 'annonce' ? 'liaison.relieSousAffiche' : 'liaison.relieSous', { benef: b }), benefice: r && r.benefice != null ? r.benefice : null, etat: r ? r.etat : 'prix' };
+  // (29 déc., Julien : « il faut pas que ça affiche le bénéfice quand je relie un achat à une annonce en ligne, parce que
+  //   c'est pas encore vendu ») Une annonce pas vendue : AUCUN bénéfice, même « au prix affiché » ; il viendra avec la vente.
+  if (genre === 'annonce') return { texte: t('liaison.relieAnnonce', {}), titre: t('liaison.relieTitre', {}), sous: t('liaison.relieSousAnnonce', {}), benefice: null, etat: 'pasvendu' };
+  return { texte: t('liaison.relieBenef', { benef: b }),
+    titre: t('liaison.relieTitre', {}), sous: t('liaison.relieSous', { benef: b }), benefice: r && r.benefice != null ? r.benefice : null, etat: r ? r.etat : 'prix' };
 }
 
 // ── (20 nov., Julien : « trie de la plus récente à la plus ancienne, des deux côtés ; des filtres plateforme, marque,
