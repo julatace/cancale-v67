@@ -10332,7 +10332,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
           + section('au6_messages', `<label class="champ6"><b>${esc(TU('oa_acc_msg'))}</b><small>${esc(TU('oa_acc_note'))}</small><textarea data-ra-champ="accepte" maxlength="1000" rows="2">${esc(ta)}</textarea></label>`
             + `<div class="rg6" data-oa-non-engagee="${ne ? 'oui' : 'non'}"><span><b>${esc(TU('oa_non_engagee'))}</b><small>${esc(TU('oa_non_engagee_note'))}</small></span><div class="vu-seg vue5" role="group">${['oui', 'non'].map((k) => `<button type="button" data-oa-ne="${k}" aria-pressed="${(k === 'oui') === ne}">${esc(TU(k === 'oui' ? 'pp_oui' : 'pp_non'))}</button>`).join('')}</div></div>`
             + `<label class="champ6"><b>${esc(TU('ra_refus_msg'))}</b><small>${esc(TU('ra_refus_note'))}</small><textarea data-ra-champ="refus" maxlength="1000" rows="3">${esc(t)}</textarea></label>`)
-          + section('au6_delais', ligne('au_attente', TU('au6_offres_delai'))) + noteReglageHtml();
+          + section('au6_delais', ligne('au_attente_offre', TU('au6_offres_delai'))) + noteReglageHtml();
       } else if (autoChoisie === 'paliers') {
         const pcts = b0.paliers != null ? b0.paliers : (pa ? pa.paliers.join(', ') : '50, 80, 100');
         const rem = b0.remise != null ? b0.remise : (pa && pa.remiseMax ? String(pa.remiseMax) : '');

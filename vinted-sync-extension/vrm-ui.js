@@ -2950,6 +2950,7 @@
     au_version_une: { fr: "1 version", en: "1 version", es: "1 versión", it: "1 versione", de: "1 Version" },
     au_pas_de_message: { fr: "Aucun message enregistré", en: "No message saved", es: "Ningún mensaje guardado", it: "Nessun messaggio salvato", de: "Keine Nachricht gespeichert" },
     au_attente: { fr: "Traiter un favori après", en: "Handle a favourite after", es: "Tratar un favorito tras", it: "Gestire un preferito dopo", de: "Favorit bearbeiten nach" },
+    au_attente_offre: { fr: "Répondre à une offre après", en: "Answer an offer after", es: "Responder a una oferta tras", it: "Rispondere a un'offerta dopo", de: "Auf ein Angebot antworten nach" },
     au_minutes: { fr: "{a} à {b} min", en: "{a} to {b} min", es: "{a} a {b} min", it: "da {a} a {b} min", de: "{a} bis {b} Min." },
     au_premier: { fr: "Premier message", en: "First message", es: "Primer mensaje", it: "Primo messaggio", de: "Erste Nachricht" },
     au_premier_v: { fr: "{a} à {b} s après le favori", en: "{a}–{b} s after the favourite", es: "{a} a {b} s tras el favorito", it: "{a}–{b} s dopo il preferito", de: "{a}–{b} s nach dem Favoriten" },
@@ -6933,7 +6934,7 @@
   // `mode` : modeIa(...) ; `moteur` : moteurIa(...) ; `sans` : ne redit pas ce que l'écran montre déjà juste au-dessus ('fera') ; `suite` : du HTML posé à droite.
   function iaBande({ lieu, mode, moteur = null, sans = '', suite = '' }) {
     if (!LIEUX_IA[lieu]) return ''; const o = iaPqOuverts.has(lieu), id = 'iac-' + lieu;
-    return `<div class="iac" data-iac="${lieu}" data-iac-mode="${mode}" data-iac-moteur="${moteur ? moteur.k : ''}"><div class="iac-l"><em class="iac-m" data-m="${mode}">${esc(iaT('mode.' + mode))}</em>${sans === 'fera' ? '' : `<b>${I_ETOILE}${esc(iaT('l.' + lieu + '.fera'))}</b>`}<span>${esc(iaT('l.' + lieu + '.jamais'))}</span>${moteur ? `<small>${esc(iaMoteurDit(moteur))}</small>` : ''}<button type="button" class="iac-pq" data-iac-pq="${lieu}" aria-expanded="${o}" aria-controls="${id}">${esc(iaT('pourquoi'))}</button>${suite}</div><p id="${id}" class="iac-p"${o ? '' : ' hidden'}>${esc(iaT('l.' + lieu + '.pq'))}</p></div>`;
+    return `<div class="iac" data-iac="${lieu}" data-iac-mode="${mode}" data-iac-moteur="${moteur ? moteur.k : ''}"><div class="iac-l"><em class="iac-m" data-m="${mode}">${esc(iaT('mode.' + mode))}</em>${sans === 'fera' ? '' : `<b>${I_ETOILE}${esc(iaT('l.' + lieu + '.fera'))}</b>`}<span>${esc(iaT('l.' + lieu + '.jamais'))}</span>${moteur && moteur.k !== 'passu' ? `<small>${esc(iaMoteurDit(moteur))}</small>` : ''}<button type="button" class="iac-pq" data-iac-pq="${lieu}" aria-expanded="${o}" aria-controls="${id}">${esc(iaT('pourquoi'))}</button>${suite}</div><p id="${id}" class="iac-p"${o ? '' : ' hidden'}>${esc(iaT('l.' + lieu + '.pq'))}</p></div>`;
   }
   const iaPqBasculer = (lieu) => { if (iaPqOuverts.has(lieu)) iaPqOuverts.delete(lieu); else iaPqOuverts.add(lieu); };
   // La flèche qui refait CE texte seul, partout la même (44 px, nommée).
