@@ -45,18 +45,27 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   const elSites = enLigneParSite({ cases: ordre.cases, parSite: stats2 && stats2.stock ? stats2.stock.enLigneParSite : null });
   const versAnnoncesSite = (cle) => { allerVentesSite(cle, { onNav, estBientot: estBientotIci, tache: 'annonces' }); };
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
-  const ligne = (cle, icone, cleTexte, v, onClick) => ({ cle, libelle: <>{ic(icone)}{tr(cleTexte)}</>, valeur: v == null ? null : nombre(v), onClick: onClick || undefined, attrs: { 'data-v4-info': cle, 'data-v4-info-icone': icone, 'data-v4-info-n': v == null ? '' : String(v) } });
+  // (29 déc., revue Aujourd'hui) « — » dit POURQUOI (§5 : « l'écran dit « — » avec la raison ») : `raison` sous la rangée, au lecteur d'écran
+  // aussi ; un nombre PARTIEL (`auMoins` : un compte pas lu) dit « au moins » et nomme ce qui manque.
+  const ligne = (cle, icone, cleTexte, v, onClick, { raison = '', auMoins = false, manque = [] } = {}) => {
+    const r = v == null ? raison : auMoins ? (manque.length ? tr('v4.aj.manque', { noms: manque.join(', ') }) : tr('v4ns.partielCourt')) : '';
+    return { cle, libelle: <>{ic(icone)}{tr(cleTexte)}</>, valeur: v == null ? null : (auMoins ? tr('journee.moins') + ' ' : '') + nombre(v), raison: r || '', onClick: onClick || undefined,
+      attrs: { 'data-v4-info': cle, 'data-v4-info-icone': icone, 'data-v4-info-n': v == null ? '' : String(v), 'data-v4-info-partiel': auMoins && v != null ? '1' : undefined, 'data-v4-info-raison': r ? '1' : undefined, title: r || undefined } };
+  };
+  const raisonColis = tr('v4.aj.raisonColis');
+  const st = stats2 && stats2.stock ? stats2.stock : {};
   // une rangée dont la valeur SUE est 0 se tait (sauf En ligne) ; pas su ⇒ « — ».
   // (29 déc., revue) Le bouton blanc dit déjà « N commandes à envoyer » (eBay seul, le même N) : la rangée ne le redit pas.
   const infos = !pret ? [] : [
-    n == null || (n > 0 && n !== nGeste) ? ligne('expedier', 'box', 'v4.aj.expedier', n, onColis) : null,
-    nRet == null || nRet > 0 ? ligne('retirer', 'pin', 'v4.aj.retirer', nRet, onRetraits) : null,
+    n == null || (n > 0 && n !== nGeste) ? ligne('expedier', 'box', 'v4.aj.expedier', n, onColis, { raison: raisonColis }) : null,
+    nRet == null || nRet > 0 ? ligne('retirer', 'pin', 'v4.aj.retirer', nRet, onRetraits, { raison: raisonColis }) : null,
     offresSR && offresSR.n > 0 ? ligne('offres', 'tag', 'v4.aj.offres', offresSR.n, offresSR.ouvrir) : null,
     // (29 déc., coutures-aujourdhui) « En ligne » compte TOUS les sites ; Annonces n'en montre qu'un. Un seul site ⇒ la rangée ouvre
     // SES annonces ; plusieurs ⇒ la rangée se tait et « En ligne » devient une rangée de sites (chaque case ouvre les annonces de SON
     // site, son nombre = celui de la liste qu'elle ouvre). Répartition pas sue ⇒ la rangée d'avant, sans geste deviné.
     elSites && elSites.length > 1 ? null : ligne('enligne', 'vitrine', 'v4.aj.enLigne', enLigne == null ? null : enLigne,
-      elSites && elSites.length === 1 ? () => versAnnoncesSite(elSites[0].cle) : null),
+      elSites && elSites.length === 1 ? () => versAnnoncesSite(elSites[0].cle) : null,
+      { raison: st.raisonEnLigne || tr('v4.aj.raisonAnnonces'), auMoins: !!st.enLignePartiel, manque: Array.isArray(st.manqueEnLigne) ? st.manqueEnLigne : [] }),
   ].filter(Boolean);
   return (
     <>

@@ -50,4 +50,5 @@ export default {
   "stc.autres": "Weitere Status",
   "stc.titre": "Status",
   "a3.statuts": "Status der Käufe",
+  "vq.montantEnvoyerCourt": "Zu versenden"
 };

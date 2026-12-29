@@ -2,6 +2,7 @@ import React from 'react';
 import { tr, nombre, localeCourante, date as dateLoc } from '../../i18n/index.js';
 import { Lab, useToucheGraphe } from '../v4.jsx';
 import { BATONS } from '../../aujourdhui/indicateurs.js';
+import { ouvrirBenefice, destinationBenefice } from '../../aujourdhui/destinations.js';
 
 // (13 déc., Julien : « une ligne journée, semaine, mois … le chiffre d'affaires, le panier moyen … ») LES INDICATEURS DE MA JOURNÉE.
 // (14 déc., Julien : « j'ai demandé stat de la journée, panier moyen, CA, bénef, et pareil pour le mois et la semaine », puis, devant
@@ -50,7 +51,7 @@ function Batons({ p, serie, eur }) {
   const titre = tr('v4.ind.batons.' + p);
   // VoiceOver : les bâtons au bénéfice négatif, nommés (le trait sous la ligne de base ne se lit pas).
   const negs = L.filter((b) => b.v != null && b.b != null && Number(b.b) < 0);
-  const ditNeg = negs.length ? tr('v4.ind.negatif') + ' : ' + negs.map((b) => quand(b)).join(', ') : '';
+  const ditNeg = negs.length ? tr('v4.ind.negatifListe', { quand: negs.map((b) => quand(b)).join(', ') }) : '';   // (29 déc.) la ponctuation de la langue
   return (
     <div className="n-v4-ind-graphe">
       <div className="n-v4-ind-tete">
@@ -96,14 +97,21 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
   // (« en partie lu · 9/39 » était coupé à 390 px : la couverture k/n passe dans le titre de la case, lue au survol et par VoiceOver.)
   // (17 déc., revue) Un CA « — » dit POURQUOI sous lui (« il manque 2 comptes », « lecture… ») : une fois, sous le CA seul (le panier et
   // le bénéfice « — » ont la même raison : la même phrase ne s'écrit pas trois fois).
+  // (29 déc., revue Aujourd'hui) Ce qui manque est NOMMÉ (« pas lu : eBay, Vestiaire » — « il manque 2 comptes » comptait des sites comme
+  // des comptes) ; le panier et le bénéfice « — » ont leur raison quand le CA est lu (src/aujourdhui/indicateurs.js).
   const sous = (cle, x) => (x && (x.auMoins || x.sur) ? tr('v4ns.partielCourt')
-    : x === null && cle === 'ca' && P.pourquoiCa ? (P.pourquoiCa.manque ? tr('v4.manque.pasLus', { n: P.pourquoiCa.manque }) : tr('v2.jour.lecture'))
-      : '\u00a0');
+    : x === null && cle === 'ca' && P.pourquoiCa ? (P.pourquoiCa.manque ? (Array.isArray(P.pourquoiCa.noms) && P.pourquoiCa.noms.length ? tr('v4.aj.manque', { noms: P.pourquoiCa.noms.join(', ') }) : tr('v4.manque.pasLus', { n: P.pourquoiCa.manque })) : tr('v2.jour.lecture'))
+      : x === null && cle === 'panier' && P.pourquoiPanier ? tr('v4ns.partielCourt')
+        : x === null && cle === 'benefice' && P.pourquoiBenef && P.pourquoiBenef.note ? P.pourquoiBenef.note
+          : '\u00a0');
   const titreCase = (cle, x) => (x && x.sur ? tr('v4.ind.' + cle) + ' · ' + tr('v4ns.partielCourt') + ' · ' + x.sur.k + '/' + x.sur.n : undefined);
-  const cles = CLES.filter((cle) => !(cote && cle === 'ca'));
+  // (29 déc., revue Aujourd'hui) Au téléphone, en « Semaine », le CA EST le grand chiffre du haut (« Vendu cette semaine », la même
+  // source) : la case ne le redit pas (§7, le même nombre jamais deux fois), comme à l'ordinateur ; ses bâtons restent.
+  const sansCa = cote || p === 'semaine';
+  const cles = CLES.filter((cle) => !(sansCa && cle === 'ca'));
   return (
     <section className="n-v4-ind-bloc" data-v4-ind-periode={p} aria-label={tr(TITRE_IND[p])}>
-      <div className={'n-v4-ind' + (cote ? ' n-v4-ind-deux' : '')}>
+      <div className={'n-v4-ind' + (sansCa ? ' n-v4-ind-deux' : '')} data-v4-ind-sans-ca={sansCa ? '1' : undefined}>
         {cles.map((cle) => {
           const x = P[cle];
           const v = val(cle, x);
@@ -112,9 +120,13 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
           return (
             <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className={'n-v4-ind-c' + (cle === 'ca' ? ' is-grand' : '')}
               // (14 déc., fix-chiffres n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
-              onClick={Tag === 'button' ? () => onNav(p === 'semaine' ? 'semaine' : 'compta') : undefined}
+              // (29 déc., revue Aujourd'hui) … et le MOIS ouvre Argent sur le mois (la période d'Argent était la dernière choisie : trimestre,
+              // année) ; le JOUR, Ma semaine, où sa ligne est (Argent ne connaît pas le jour) — src/aujourdhui/destinations.js.
+              onClick={Tag === 'button' ? () => ouvrirBenefice(p, onNav) : undefined}
+              data-v4-ind-ouvre={Tag === 'button' ? destinationBenefice(p).tab : undefined}
               data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined} title={titreCase(cle, x)}
-              data-v4-ind-pourquoi={x === null && cle === 'ca' && P.pourquoiCa ? (P.pourquoiCa.manque ? 'manque' : 'lecture') : undefined}
+              data-v4-ind-pourquoi={x === null && cle === 'ca' && P.pourquoiCa ? (P.pourquoiCa.manque ? 'manque' : 'lecture') : x === null && cle === 'panier' && P.pourquoiPanier ? 'partiel' : x === null && cle === 'benefice' && P.pourquoiBenef && P.pourquoiBenef.note ? 'note' : undefined}
+              data-v4-ind-manque={x === null && cle === 'ca' && P.pourquoiCa && Array.isArray(P.pourquoiCa.noms) ? P.pourquoiCa.noms.join(',') : undefined}
               data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={etatDe(x)}>
               <span className="n-v4-ind-l">{tr('v4.ind.' + cle)}</span>
               <span className="n-v4-ind-v">{v === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : v == null ? '—' : v}</span>

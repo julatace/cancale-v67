@@ -524,8 +524,12 @@ export function LigneAEnvoyer({ pub, memeQue = null }) {
     <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''} data-v4-a-envoyer-egal={egal ? '1' : undefined}
       aria-hidden={dit ? undefined : 'true'}>
       {dit ? <p className="n-v4-a-envoyer-l">
-        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{[m.connus > 0 || !(m.autres || []).length ? texteMontant(m) : '', ...(m.autres || []).map((a) => formaterMontantEbay(a.montant.toFixed(2), a.devise))].filter(Boolean).join(' + ')}</b>
-        {m.inconnus > 0 ? <><span aria-hidden="true">{' · '}</span><span className="n-v4-a-envoyer-i">{tr('vq.montantsInconnus', { n: m.inconnus })}</span></> : null}
+        {/* (29 déc., revue Aujourd'hui) À 390 px, « Montant des articles à envoyer » (6 mots) poussait le manque derrière le « … » : la ligne dit
+            « À envoyer », la phrase entière reste au lecteur d'écran ; un montant INCONNU passe AVANT les montants (jamais coupé) ; le montant
+            est sensible (les livres et dollars aussi, `vrm-sensible`). */}
+        <span className="n-lu-seul"><span>{tr('vq.montantEnvoyer')}</span></span><span aria-hidden="true">{tr('vq.montantEnvoyerCourt')}</span><span aria-hidden="true">{' · '}</span>
+        {m.inconnus > 0 ? <><span className="n-v4-a-envoyer-i" data-v4-a-envoyer-inconnus-avant="">{tr('vq.montantsInconnus', { n: m.inconnus })}</span><span aria-hidden="true">{' · '}</span></> : null}
+        <b className="n-v4-a-envoyer-m vrm-sensible" data-stream-type="montant">{[m.connus > 0 || !(m.autres || []).length ? texteMontant(m) : '', ...(m.autres || []).map((a) => formaterMontantEbay(a.montant.toFixed(2), a.devise))].filter(Boolean).join(' + ')}</b>
       </p> : null}
     </div>
   );
@@ -606,7 +610,11 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
   if (lignesVLues.length) LIGNES_V_VUES = { proprio, lignes: lignesVLues };
   const lignesV = lignesVLues.length ? lignesVLues : tenirPlace && LIGNES_V_VUES && LIGNES_V_VUES.proprio === proprio ? LIGNES_V_VUES.lignes : [];
   // (17 déc., etats-erreur) Base injoignable : les dernières ventes ne viendront pas — pas de quatre cases d'attente pour toujours.
-  const ventesAttente = !baseKOJ && tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
+  // (29 déc., revue Aujourd'hui) … mais tant que les ventes sont EN LECTURE, les quatre cases d'attente restent, même après le temps de
+  // grâce (elles disparaissaient à 3 s : une zone vide qui se lisait « aucune vente », puis les ventes poussaient la page). Et une lecture
+  // PAS SUE (`passu`) dit « — » et pourquoi, jamais une grille vide (§4.1 : une liste vide n'est jamais une réponse).
+  const ventesAttente = !baseKOJ && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
+  const ventesPasSu = !baseKOJ && !lignesV.length && !!ventes && ventes.etat === 'passu';
   const ventesArrivent = useArrive(lignesV.length > 0, 'journee-ventes');   // (24 nov., « sans latence ») déjà connues au montage ⇒ là d'un coup
   // « Argent à venir » : seulement s'il est lu ET qu'il y en a (« 0 € à venir » n'apprend rien).
   const aVenirLu = !!aVenir && aVenir.valeur != null && aVenir.valeur > 0;
@@ -1123,7 +1131,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // règle — `colisEbay`, site 'ebay' — rien de recompté) : LE bouton blanc dit « N commandes à expédier », la marque eBay devant,
     // et ouvre « À envoyer » où elles sont.
     const nEbayExp = Array.isArray(colis) ? colis.filter((c) => c && c.site === 'ebay').length : 0;
-    const versEbay = typeof allerBordereaux === 'function' ? allerBordereaux : typeof onColis === 'function' ? onColis : null;
+    // (29 déc., revue Aujourd'hui) Le bouton compte les commandes eBay SEULES : il ouvre les ventes d'eBay (le chemin partagé des sites,
+    // src/aujourdhui/parSite.js), plus « À envoyer » de tous les sites (`cat_bord`) où les N commandes étaient mêlées aux colis Vinted.
+    const versEbay = () => { if (allerVentesSite('ebay', { onNav, estBientot: estBientotIci })) return; if (typeof allerBordereaux === 'function') allerBordereaux(); else if (typeof onColis === 'function') onColis(); };
     const ebayExp = !peutImprimer && !qrSeul && pret && nEbayExp > 0;
     const sansPm = porteMonnaie === false;   // (17 déc., ebay-seul) aucun Vinted chez ce vendeur : pas de porte-monnaie Vinted
     return (
@@ -1174,6 +1184,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
             { cle: 'dispo', valeur: valPm(pm && !(pmVieux && dispoZero) ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? (pmVieux ? 'vieux' : '1') : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined, 'data-pm-vieux': pmAncien ? '1' : undefined, title: aidePm } },
           ]}/>}
           {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
+          {ventesPasSu ? <p className="n-v4-dv-passu" data-v4-ventes-passu=""><span aria-hidden="true">—</span> {tr('v4.dv.pasRelues')}</p> : null}
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,

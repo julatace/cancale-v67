@@ -997,3 +997,13 @@
 }
 /* (27 déc.) Les gestes de l'export URSSAF gardent 44 px à la souris aussi (banc compta-export). */
 @layer vrm-ordi { html:root:root:root:root:root body .vrm-main [data-export-urssaf] :is(button, select) { min-height: 44px !important; height: 44px !important; } }
+
+/* (29 déc., revue Aujourd'hui) UNE TABLETTE AU DOIGT charge cette feuille (sa requête couvre (hover: none) et (pointer: coarse)) : le geste
+   du jour (36 px) et « Créer une nouvelle annonce » (34 px) passaient sous les 44 px exigés au doigt (§7). Ils les retrouvent ici, au
+   doigt seulement — à la souris rien ne change (comme la croix des feuilles, refonte-messages.css). */
+@layer vrm-ordi {
+  @media (hover: none), (pointer: coarse) {
+    html:root:root:root:root:root:root body .vrm-main .n-groupe.n-v4-creer :is(.n-rangee, .n-rangee-corps) { min-height: 44px !important; height: 44px !important; }
+    .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-j-gauche > .n-v4-plein { height: 44px !important; min-height: 44px !important; }
+  }
+}

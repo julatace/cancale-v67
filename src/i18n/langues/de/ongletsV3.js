@@ -338,5 +338,10 @@ export default {
   "ru.litige": "Streitfall ansehen",
   "ru.conversation": "Unterhaltung öffnen",
   "ru.fiche": "Kaufdetails",
-  "atel.remettre": "Wieder abzuholen"
+  "atel.remettre": "Wieder abzuholen",
+  "v4.aj.manque": "nicht gelesen: {noms}",
+  "v4.aj.raisonColis": "Pakete nicht gelesen",
+  "v4.aj.raisonAnnonces": "Anzeigen nicht gelesen",
+  "v4.ind.negatifListe": "Negativer Gewinn: {quand}",
+  "v4.dv.pasRelues": "Verkäufe nicht gelesen"
 };

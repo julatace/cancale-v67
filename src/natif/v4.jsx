@@ -365,7 +365,7 @@ export function ListeChiffres({ lignes = [], attrs = null }) {
         const Tag = l.onClick ? 'button' : 'div';
         return (
           <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4-r" onClick={l.onClick || undefined} {...(l.attrs || {})}>
-            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null || l.valeur === '—' ? <Tiret/> : l.valeur}</b>
+            <span>{l.libelle}{l.raison ? <small className="n-v4-r-raison" data-v4-r-raison="">{l.raison}</small> : null}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null || l.valeur === '—' ? <Tiret/> : l.valeur}</b>
           </Tag>
         );
       })}

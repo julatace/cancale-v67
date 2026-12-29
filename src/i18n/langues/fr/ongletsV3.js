@@ -338,5 +338,10 @@ export default {
   "ru.litige": "Voir le litige",
   "ru.conversation": "Ouvrir la conversation",
   "ru.fiche": "Fiche de l’achat",
-  "atel.remettre": "Remettre à retirer"
+  "atel.remettre": "Remettre à retirer",
+  "v4.aj.manque": "pas lu : {noms}",
+  "v4.aj.raisonColis": "colis pas lus",
+  "v4.aj.raisonAnnonces": "annonces pas lues",
+  "v4.ind.negatifListe": "Bénéfice négatif : {quand}",
+  "v4.dv.pasRelues": "ventes pas relues"
 };

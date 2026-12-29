@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aujourdhui-revue-chiffres': {
+    en: ['Today: every figure says why', 'A “—” gives its reason, the late account is named.'],
+    es: ['Hoy: cada cifra dice por qué', 'Un «—» da su motivo, la cuenta atrasada se nombra.'],
+    it: ['Oggi: ogni cifra dice perché', 'Un «—» dà il suo motivo, l’account in ritardo è nominato.'],
+    de: ['Heute: jede Zahl sagt, warum', 'Ein „—“ nennt seinen Grund, das verspätete Konto wird genannt.'],
+  },
   'aujourdhui-chaque-site': {
     en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
     es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],

@@ -338,5 +338,10 @@ export default {
   "ru.litige": "View the dispute",
   "ru.conversation": "Open the conversation",
   "ru.fiche": "Purchase details",
-  "atel.remettre": "Back to collect"
+  "atel.remettre": "Back to collect",
+  "v4.aj.manque": "not read: {noms}",
+  "v4.aj.raisonColis": "parcels not read",
+  "v4.aj.raisonAnnonces": "listings not read",
+  "v4.ind.negatifListe": "Negative profit: {quand}",
+  "v4.dv.pasRelues": "sales not read"
 };

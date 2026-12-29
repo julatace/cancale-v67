@@ -338,5 +338,10 @@ export default {
   "ru.litige": "Ver la disputa",
   "ru.conversation": "Abrir la conversación",
   "ru.fiche": "Ficha de la compra",
-  "atel.remettre": "Volver a recoger"
+  "atel.remettre": "Volver a recoger",
+  "v4.aj.manque": "sin leer: {noms}",
+  "v4.aj.raisonColis": "paquetes sin leer",
+  "v4.aj.raisonAnnonces": "anuncios sin leer",
+  "v4.ind.negatifListe": "Beneficio negativo: {quand}",
+  "v4.dv.pasRelues": "ventas sin leer"
 };

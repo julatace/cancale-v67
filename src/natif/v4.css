@@ -961,3 +961,14 @@ html:root:root body [data-pm-vieux="1"] .n-v4-case-v, html:root:root body [data-
    de 28 px (rien ne bouge en dessous). */
 :root:root body .n-v4-a-envoyer:not(:empty) { align-items: flex-start !important; padding-top: 12px !important; box-sizing: border-box !important; }
 :root:root body .n-v4-a-envoyer-l { margin: 0 !important; }
+
+/* (29 déc., revue Aujourd'hui) La raison d'un « — » (ou ce qui manque à un « au moins ») dans la rangée : sur la même ligne que le libellé,
+   en gris, la rangée garde ses 54 px ; trop longue, elle s'arrête net (le texte entier est au survol et au lecteur d'écran). */
+:root:root body .n-v4-r > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root:root body .n-v4-r > span .n-v4-r-raison { margin-left: 8px !important; font-size: 13px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; }
+
+/* (29 déc., revue Aujourd'hui) « 12 ventes · +3 sans montant · il manque 2 comptes · il manque 1 site » ne tient pas sur une ligne à 390 px :
+   ce qui MANQUE au total (§5, nommé) était coupé par « … ». Sous un vendu partiel (`data-v4-manque`), la ligne prend DEUX lignes au plus. */
+:root:root body .n-v4-heros[data-v4-manque] .n-v4-sous { height: auto !important; min-height: 22px !important; max-height: 44px !important; white-space: normal !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
+/* (29 déc., revue Aujourd'hui) « Dernières ventes » pas sues : « — ventes pas relues », à la hauteur d'une ligne, jamais une grille vide. */
+:root:root body .n-v4-dv-passu { margin: 0 0 8px !important; font: 400 15px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; }

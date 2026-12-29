@@ -338,5 +338,10 @@ export default {
   "ru.litige": "Vedi la controversia",
   "ru.conversation": "Apri la conversazione",
   "ru.fiche": "Scheda dell’acquisto",
-  "atel.remettre": "Rimetti da ritirare"
+  "atel.remettre": "Rimetti da ritirare",
+  "v4.aj.manque": "non letto: {noms}",
+  "v4.aj.raisonColis": "pacchi non letti",
+  "v4.aj.raisonAnnonces": "annunci non letti",
+  "v4.ind.negatifListe": "Utile negativo: {quand}",
+  "v4.dv.pasRelues": "vendite non lette"
 };
