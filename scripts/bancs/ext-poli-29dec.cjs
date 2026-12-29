@@ -18,7 +18,7 @@
 //   P12 · E-mails en panne : pas de volet « Choisis un e-mail », pas d'onglets vides ;
 //   P13 · Messages hors offre : la carte de l'IA sans la bande redite ;
 //   P14 · Annonces : l'onglet « Cloud » sans « — » ;
-//   P15 · 390 : les filtres de Messages sur une ligne ; P16 · 390 : la puce du compte sans nom tronqué (le nom reste lu) ;
+//   P16 · 390 : la puce du compte sans nom tronqué (le nom reste lu) ;
 //   P17 · 390 : Accueil, « Non lus » sur une ligne ;
 //   P18 · Ventes : « Générer le bordereau à chaque vente » n'est plus posé sur « Toutes » (réglage rangé dans Automatisations →
 //         Après-vente, « Bordereau tout seul », le même) ; il reste sur « Sans bordereau » ;
@@ -157,7 +157,6 @@ const ombreTxt = () => {
     const ms = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, c = r.querySelector('.ir9[data-ir9-etat="pro"]'), seg = Array.from(r.querySelectorAll('[data-tri-conv] > button')).filter((b) => b.getClientRects().length);
       return { pro: !!c, bande: c ? !!c.querySelector('.iac') : null, tops: Array.from(new Set(seg.map((b) => Math.round(b.getBoundingClientRect().top)))) }; });
     dit(ms.pro && ms.bande === false, `P13 ${w} · Messages hors offre : la carte de l'IA sans la bande redite`, JSON.stringify(ms));
-    if (mob) dit(ms.tops.length === 1, 'P15 390 · les filtres de Messages tiennent sur une ligne', JSON.stringify(ms.tops));
     await t.pg.screenshot({ path: path.join(SORTIE, `messages-${w}.jpg`), type: 'jpeg', quality: 55 });
     await aller(t, 'annonces');
     const an = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = Array.from(r.querySelectorAll('.oa9 [data-onglet-b="cloud"]')).find((x) => x.getClientRects().length); return b ? b.innerText.replace(/\s+/g, ' ').trim() : null; });

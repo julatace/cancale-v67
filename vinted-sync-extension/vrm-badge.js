@@ -3387,8 +3387,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .carte[data-grand] .vx6[data-page="messages"] .ir9 .ir9-l, .carte[data-grand] .vx6[data-page="messages"] .ir9 .sr18 { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
   }
   @layer vrm-ordi { .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { gap: 0 12px !important; padding: 0 10px !important; } }   /* la couche de l'ordinateur pose 20 px : quatre filtres n'y tenaient pas */
-  /* (29 déc., revue #5) au téléphone, les filtres de Messages tiennent sur UNE ligne qui défile (« Non lues » ne tombe plus seul dessous). */
-  @media (max-width: 760px) { .vx6.vx6.vx6.vx6 .msg8 .tc6-seg.tc6-seg.tc6-seg { flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none; } .vx6.vx6.vx6.vx6 .msg8 .tc6-seg.tc6-seg.tc6-seg > button { flex: none !important; white-space: nowrap; } }
   @media (min-width: 1024px) {
     .carte[data-grand] .msg8 > .volet5 .msg8-f > .msg8-m.msg8-m { min-height: 200px; }
     .carte[data-grand] .msg8 > .volet5 > .msg8-f { position: relative; } .carte[data-grand] .msg8 > .volet5 .msg8-t { padding-right: 300px; min-height: 68px; box-sizing: border-box; }
