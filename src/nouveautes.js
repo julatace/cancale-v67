@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., lot vente-lot — Julien : « une vente avec 2 articles … relier à 2 numéros pour bien faire la compta ») La ligne d'un
+  // lot montre les photos empilées et se déplie en ses articles : N° par identité, prix affiché, part du lot au prorata.
+  { id: 'vente-lot-articles', date: '2026-12-29', titre: 'Un lot se déplie en ses articles', phrase: 'Chaque article : son N°, son prix, sa part du lot.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-voir]' },
   // (29 déc., lot v18-repubvisuel — Julien : « la série a l'air buguée », « le design de la pause pue ») La série Republier du
   // panneau en une carte : la photo, la frise qui se remplit, « 3/6 », la prochaine dans m min s, les Faites avec leur prix.
   { id: 'serie-republier-carte', date: '2026-12-29', titre: 'Republier : la série en une carte', phrase: 'La photo, chaque étape, la prochaine et son compte à rebours.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
