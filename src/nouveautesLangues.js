@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-auto-moins5': {
+    en: ['Favourites: −5% without a minimum price', 'Exclude a member by typing their username.'],
+    es: ['Favoritos: −5 % sin precio mínimo', 'Excluye a un miembro escribiendo su usuario.'],
+    it: ['Preferiti: −5% senza prezzo minimo', 'Escludi un membro scrivendo il suo nome utente.'],
+    de: ['Favoriten: −5 % ohne Mindestpreis', 'Schließe ein Mitglied aus, indem du seinen Namen tippst.'],
+  },
   'notif-retraits': {
     en: ['Parcel picked up: VRM says where it saw it', 'One notification per pickup, and pickups per day.'],
     es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
