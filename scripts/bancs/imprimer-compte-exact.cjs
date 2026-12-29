@@ -341,14 +341,16 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         await shot(v4.pg, `${nom}-v4-sombre-bas`);
         await v4.ctx.close();
       }
-      // C10 (11 déc., feuille « Retirée partout » de Julien) N°40 vendue sur Vinted, son annonce Leboncoin mise en pause : la feuille
+      // C10 (11 déc., feuille « Retirée partout » de Julien) N°40 vendue sur Vinted, son annonce d'ailleurs retirée : la feuille
       // ⇒ « Imprimer le bordereau » IMPRIME le bordereau de CETTE paire (aperçu d'UN bordereau, puis le PDF de son étiquette) — avant,
       // il menait à Colis sans rien imprimer. (20 déc., Julien : « ça fait que me proposer ça tout en haut […] faut que je mette
       // fait ») Une vente retirée partout n'a plus de carte en tête de Ma journée : sa feuille s'ouvre par la notification
       // (`cible=retirerpartout`), et « Imprimer » n'y vient que parce que N°40 est un colis À EXPÉDIER (publication de Ventes).
       {
         const LISTE = { v: 1, at: Date.now(), complet: true, banc: true, ambigus: 0, pasSurs: [], items: [
-          { site: 'leboncoin', id: '2600000040', compte: 'aaaaaaaa-1111-4222-8333-444444444444', compteNom: 'Toto la sneaker du dimanche', num: '40', venduSur: 'Vinted', enLigne: false, titre: 'Asics Gel 1130', taille: '43', prixC: 7000, venteC: 7000, lien: 'https://www.leboncoin.fr/vi/2600000040.htm' }] };
+          // (29 déc.) Julien le 28 déc. : « Enlève Le Bon Coin et Vestiaire Collective » — « Retirée partout » ne montre que les sites
+          // OUVERTS (api/_lib/retrait-guide.js `sitesGuideMontres`) : l'annonce d'ailleurs est donc sur eBay, terminée (même garantie).
+          { site: 'ebay', id: '330000000040', compte: 'aaaaaaaa-1111-4222-8333-444444444444', compteNom: 'Toto la sneaker du dimanche', num: '40', venduSur: 'Vinted', enLigne: false, titre: 'Asics Gel 1130', taille: '43', prixC: 7000, venteC: 7000, lien: 'https://www.ebay.fr/itm/330000000040' }] };
         const COLIS = { banc: true, at: Date.now(), total: 1, vinted: 1, liste: [{ nom: 'Asics Gel 1130', num: '40', jour: '', heure: '', estimee: true, retard: false }] };
         const r = await ouvrir(b, { vp, ROWS, tab: 'journee&cible=retirerpartout&num=40', sombre: true, brut: { vrm_design_v2: '1' }, ios: vp.width < 600, retrait: LISTE, colis: COLIS });
         await essaie(`${nom} : C10 « Retirée partout » ⇒ « Imprimer le bordereau »`, async () => {
