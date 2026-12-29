@@ -15,6 +15,8 @@ export default {
   "v4st.crochetX": "{m} · gancio {n}",
   "v4st.caseX": "{m} · casella {n}",
   "v4st.aRanger": "Da sistemare",
+  "v4st.aRangerRien": "Niente da sistemare: ogni articolo ha il suo posto",
+  "v4st.aRangerPasSu": "Non ancora noto: la lettura non è finita",
   "v4st.aucunRange": "Nessuno sistemato",
   "v4st.vide.titre": "Nessun mobile",
   "v4st.vide.ligne": "Creane uno per sistemare i tuoi articoli.",
