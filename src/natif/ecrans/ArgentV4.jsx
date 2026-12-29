@@ -97,7 +97,10 @@ const G_ARGENT = {
 // (26 déc., mise en ligne) Six sujets déjà écrits (src/graphes/argentPlus.jsx) attendent d'avoir été vus sur de vrais chiffres : ils ont besoin du
 // relevé des articles de l'appareil. Retirer un nom d'ici suffit à le montrer.
 const SUJETS_SUIVANTS = new Set(['meilleurs', 'margeMarque', 'margeAchat', 'vrm', 'stock', 'auPlus']);
-for (const m of Object.keys(G_ARGENT)) G_ARGENT[m] = G_ARGENT[m].map(([g, L]) => [g, L.filter((k) => !SUJETS_SUIVANTS.has(k))]).filter(([, L]) => L.length);
+// (29 déc., revue argent n° 7) Mois et Année montrent déjà le vendu (carré + courbe), le reçu, le bénéfice et l'à venir : la liste « Plus » ne les
+// répète pas (§7, un nombre ne s'écrit jamais deux fois). « Depuis le début » n'a que la liste : il les garde.
+const DEJA_ECRITS = new Set(['cumul', 'recu', 'cascade', 'avenir']);
+for (const m of Object.keys(G_ARGENT)) G_ARGENT[m] = G_ARGENT[m].map(([g, L]) => [g, L.filter((k) => !SUJETS_SUIVANTS.has(k) && (m === 'tout' || !DEJA_ECRITS.has(k)))]).filter(([, L]) => L.length);
 const BLOCS_ARGENT = Object.fromEntries(Object.entries(G_ARGENT).map(([k, G]) => [k, G.flatMap(([, L]) => L)]));
 // La place du grand graphique et de sa liste, réservée AVANT leur arrivée : le bénéfice et ses gestes, dessous, ne sautent pas sous le doigt.
 const placeGx = (mode) => { const n = (BLOCS_ARGENT[mode] || []).length, g = (G_ARGENT[mode] || []).length; let tel = false; try { tel = window.innerWidth < 760; } catch (_) { /* sans fenêtre */ } return tel ? 368 + n * 52 + g * 34 : n * 46 + g * 34; };
