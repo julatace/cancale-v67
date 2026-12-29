@@ -33589,13 +33589,14 @@ function AppCoeur() {
     // un geste : rien n'est empilé (le minuteur d'un écran pas encore posé, lui, reste).
     if(h.silence){ h.silence=false; return; }
     clearTimeout(h.minuteur);
+    // (29 déc.) L'entrée posée AU TOUCHER (`entreeTot`, plus bas) est celle de cet écran : elle prend son état exact (section comprise), rien n'est empilé de plus.
+    const prendreTot=()=>{ const st0=window.history.state||{}; if(!st0.vrmTot) return false; h.tot=null; const { vrmTot, ...reste }=st0; void vrmTot; window.history.replaceState({ ...reste, vrmTab:h.tab, vrmSub:h.sub }, ''); return true; };
     const pousser=()=>{
       // Une feuille vient d'être fermée : son entrée part (history.back, asynchrone).
       // On attend que ce retour soit fait avant d'empiler l'écran suivant.
       if(window.__vrmRetourFeuille){ h.minuteur=setTimeout(pousser,30); return; }
       try{
-        // (29 déc.) L'entrée posée AU TOUCHER (`entreeTot`) est celle de cet écran : elle prend son état exact (section comprise), rien n'est empilé de plus.
-        { const st0=window.history.state||{}; if(st0.vrmTot){ h.tot=null; const { vrmTot, ...reste }=st0; void vrmTot; window.history.replaceState({ ...reste, vrmTab:h.tab, vrmSub:h.sub }, ''); return; } }
+        if(prendreTot()) return;
         // (16 nov., lot barre-achats — Julien : « je ne veux pas qu'on puisse glisser entre les onglets »)
         // D'un onglet de la barre à un autre, l'entrée est REMPLACÉE (src/navHistorique.js) : le retour du
         // système (bord gauche sur iPhone) n'a plus d'onglet voisin à montrer. Feuilles et écrans du menu empilent.
