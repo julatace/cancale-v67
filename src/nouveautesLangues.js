@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: lo stesso aspetto di Vinted', 'Stesse righe, stessi angoli, un gruppo sotto l’elenco.'],
     de: ['eBay: derselbe Look wie Vinted', 'Gleiche Zeilen, gleiche Ecken, eine Gruppe unter der Liste.'],
   },
+  'aujourdhui-soldes-frais': {
+    en: ['Today: only today’s balances', 'An old balance is dimmed, with its date.'],
+    es: ['Hoy: solo los saldos del día', 'Un saldo antiguo aparece atenuado, con su fecha.'],
+    it: ['Oggi: solo i saldi del giorno', 'Un saldo vecchio è attenuato, con la sua data.'],
+    de: ['Heute: nur aktuelle Salden', 'Ein alter Saldo wird abgeblendet, mit Datum.'],
+  },
   'aujourdhui-chaque-site': {
     en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
     es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],

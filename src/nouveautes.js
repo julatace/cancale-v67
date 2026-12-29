@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (29 déc., v18-ebay-beau — Julien : « Fait plus beau et en raccord avec VRM pour eBay ») les rangées et les cadres d'Annonces · Vinted.
   { id: 'ebay-comme-vinted', date: '2026-12-29', titre: 'eBay : le même look que Vinted', phrase: 'Mêmes rangées, mêmes coins, un seul groupe sous la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (29 déc., aujourdhui-bugs — capture de Julien « Corrige les bugs comme ça ») Les soldes de plus de 24 h ne sont plus présentés comme ceux du jour.
+  { id: 'aujourdhui-soldes-frais', date: '2026-12-29', titre: 'Aujourd’hui : soldes du jour seulement', phrase: 'Un solde ancien est estompé, avec sa date.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Chaque toucher d'Aujourd'hui ouvre la liste de SON site.
   { id: 'aujourdhui-chaque-site', date: '2026-12-29', titre: 'Aujourd’hui : chaque site ouvre sa liste', phrase: 'Une vente ou « En ligne » ouvre la liste de son site.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-robot-anim — Julien : « plus d'animation pour qu'on comprenne à toutes les actions ») ; le robot rassure.
