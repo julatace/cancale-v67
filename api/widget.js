@@ -208,7 +208,7 @@ async function ownerDuToken(req, res) {
 // (11 nov., familles-serveur) Les ventes lues dans les e-mails : le widget n'en
 // veut que la date, le compte et le prix. `select=data` ramenait chaque e-mail
 // de vente ENTIER (corps, article…) à chaque rafraîchissement : projeté (§4.4).
-export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix';
+export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix,tx:data->>transaction';
 // (7 déc., banc des milliers) Le widget ne compte que les ventes du MOIS (`moisVenteEmail(…) === ym`, plus bas) :
 // il relisait TOUT l'historique des e-mails de vente à chaque rafraîchissement (~70 o par vente ; 3 000 ventes ⇒
 // 214 Ko, 4 fois par heure, jour et nuit — mesuré par scripts/charge/banc-milliers.cjs). La lecture s'arrête au
@@ -1125,9 +1125,13 @@ export default async function handler(req, res) {
       // (27 déc.) L'app n'a pas été ouverte depuis : les ventes arrivées par e-mail APRÈS la photo s'ajoutent ; une photo de plus de 24 h
       // ne peut dire qu'un minimum (`moneyAuMoins`), comme « reçu » et « en ligne » ont leur âge.
       const atPhoto = Date.parse(snap.updatedAt || '');
+      // (29 déc., revue api) PAR IDENTITÉ : une vente dont la transaction était déjà captée (moisson) AVANT la photo est
+      // déjà dans les chiffres de l'app — l'e-mail traité ou rejoué plus tard ne la compte pas une 2e fois.
+      const capVente = (txSold ? txSold.capDe : sold && sold.capDe) || {};
+      const dejaDansPhoto = (s) => s.tx != null && Number.isFinite(Number(capVente[String(s.tx)])) && Number(capVente[String(s.tx)]) <= atPhoto;
       if (Number.isFinite(atPhoto)) {
         for (const s of sales) {
-          if (!(Date.parse(s.receivedAt || '') > atPhoto) || moisVenteEmail(s.receivedAt) !== ym || venteHorsPlan(regle, s.uid) || (s.uid != null && horsTotaux.has(String(s.uid)))) continue;
+          if (!(Date.parse(s.receivedAt || '') > atPhoto) || dejaDansPhoto(s) || moisVenteEmail(s.receivedAt) !== ym || venteHorsPlan(regle, s.uid) || (s.uid != null && horsTotaux.has(String(s.uid)))) continue;
           salesMonth += 1; const p = parseFloat(String(s.prix || '').replace(',', '.')); if (!isNaN(p) && p > 0) moneyMonth += p; else sansPrixPhoto += 1;
         }
         photoVieille = Date.now() - atPhoto > 864e5;
