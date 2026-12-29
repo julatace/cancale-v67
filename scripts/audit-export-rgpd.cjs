@@ -81,6 +81,15 @@ const reset = () => {
     vinted_accounts: [{ owner: A, vinted_user_id: '111', login: 'aaa_login', domain: 'www.vinted.fr', access_token: 'AAA-VINTED-SECRET' }, { owner: B, vinted_user_id: '222', login: 'bbb_login', domain: 'www.vinted.fr', access_token: 'BBB-VINTED-SECRET' }],
     abonnements: [{ owner: A, statut: 'canceled', plan: 'solo', fin_periode: '2026-11-01T00:00:00Z', annule_fin_periode: true, mode_test: false, client_stripe: 'cus_A' }, { owner: B, statut: 'active', plan: 'pro', client_stripe: 'cus_B' }],
     parrainage_codes: [{ owner: A, code: 'AAAACODE' }, { owner: B, code: 'BBBBCODE' }],
+    // (29 déc., revue sécurité v18) ce que VRM garde en son nom hors de app_data.
+    ia_generations: [{ owner: A, generation: 'gen-aaa-0001', periode: '2026-12', sorte: 'annonce', article: 'AAA-article-ia', rang: 0, credit: false, demandes: 1, cree: '2026-12-01T00:00:00Z' },
+      { owner: B, generation: 'gen-bbb-0001', periode: '2026-12', sorte: 'annonce', article: 'BBB-article-ia', rang: 0, credit: false, demandes: 1, cree: '2026-12-01T00:00:00Z' }],
+    numeros_gardes: [{ owner: A, numeros: { '12': 'AAA-num' }, garde_le: '2026-12-02T00:00:00Z' }, { owner: B, numeros: { '9': 'BBB-num' }, garde_le: '2026-12-02T00:00:00Z' }],
+    vrm_agent_journal: [{ owner: A, at: '2026-12-03T00:00:00Z', compte: 'aaa_ebay', geste: 'message', cible: '01-1', numero: '12', resultat: 'ok', texte: 'AAA-message-agent', ref: 'r1', source: 'agent' },
+      { owner: B, at: '2026-12-03T00:00:00Z', compte: 'bbb_ebay', geste: 'message', cible: '02-1', numero: '9', resultat: 'ok', texte: 'BBB-message-agent', ref: 'r2', source: 'agent' }],
+    vrm_agent_commandes: [{ owner: A, plateforme: 'ebay', compte: 'aaa_ebay', commande: '01-1', etape: 'expedier', rang: 1 }, { owner: B, plateforme: 'ebay', compte: 'bbb_ebay', commande: '02-1', etape: 'expedier', rang: 1 }],
+    vrm_communaute_profils: [{ owner: A, pseudo: 'AAA-pseudo', ville: 'Rennes', pays: 'FR', lat: 48.1, lon: -1.7 }, { owner: B, pseudo: 'BBB-pseudo', ville: 'Lyon', pays: 'FR', lat: 45.75, lon: 4.85 }],
+    vrm_communaute_messages: [{ conv: 'c1', de: A, texte: 'AAA-message-communaute', envoye_le: '2026-12-04T00:00:00Z' }, { conv: 'c1', de: B, texte: 'BBB-message-communaute', envoye_le: '2026-12-04T00:01:00Z' }],
     parrainages: [{ filleul: B, parrain: A, inscrit: '2026-10-05T00:00:00Z', paye_le: '2026-10-12T00:00:00Z', credit_parrain_le: '2026-10-12T00:00:00Z', credit_filleul_le: '2026-10-12T00:00:00Z' }],
   };
   return B_;
@@ -203,6 +212,14 @@ global.fetch = async (u, o = {}) => {
     dit(c.parrainage.ton_code === 'AAAACODE' && c.parrainage.tes_filleuls.inscrits === 1 && c.parrainage.tes_filleuls.ont_paye === 1 && Object.keys(c.parrainage.tes_filleuls).length === 3, '  parrainage : son code et des NOMBRES (jamais l’identifiant du filleul)', JSON.stringify(c.parrainage));
     dit(c.signalements_envoyes.length === 1 && c.signalements_envoyes[0].texte === 'AAA ne marche pas' && !('de' in c.signalements_envoyes[0]), '  ses signalements, sans « de »', JSON.stringify(c.signalements_envoyes));
     dit(c.adresses_prouvees.length === 1 && c.adresses_prouvees[0].adresse === 'a-recoit@exemple.test', '  son adresse prouvée (sans le jeton de preuve)', JSON.stringify(c.adresses_prouvees));
+    // (29 déc., revue sécurité v18 — RGPD art. 15/20) l'IA, les N° gardés, l'agent eBay, la communauté : les siens, et seulement eux.
+    dit(c.historique_ia && c.historique_ia.length === 1 && c.historique_ia[0].article === 'AAA-article-ia' && c.numeros_gardes && c.numeros_gardes.numeros['12'] === 'AAA-num'
+      && c.agent_ebay && c.agent_ebay.journal.length === 1 && c.agent_ebay.journal[0].texte === 'AAA-message-agent' && c.agent_ebay.commandes_suivies.length === 1
+      && c.communaute && c.communaute.profil && c.communaute.profil.pseudo === 'AAA-pseudo' && c.communaute.messages_envoyes.length === 1 && c.communaute.messages_envoyes[0].texte === 'AAA-message-communaute',
+      '  (29 déc.) l’historique de l’IA, ses N° gardés, le journal de l’agent eBay, son profil et SES messages de la communauté', JSON.stringify({ ia: c.historique_ia, ag: c.agent_ebay, co: c.communaute }).slice(0, 300));
+    const horsAppData = requetes.filter((u) => /\/rest\/v1\/(ia_generations|numeros_gardes|vrm_agent_journal|vrm_agent_commandes|vrm_communaute_profils)\?/.test(u) && !/owner=eq\./.test(u))
+      .concat(requetes.filter((u) => /\/rest\/v1\/vrm_communaute_messages\?/.test(u) && !/de=eq\./.test(u)));
+    dit(!horsAppData.length, '  … chaque lecture porte son identifiant (owner=eq. / de=eq.)', horsAppData[0]);
     const lis = res.fichiers.find((f) => /LISEZMOI\.txt$/.test(f.nom));
     dit(lis && /ne figure pas/.test(lis.texte) && /PDF/.test(lis.texte) && /jetons/.test(lis.texte), '  LISEZMOI dit ce qui manque exprès, et pourquoi');
   });
