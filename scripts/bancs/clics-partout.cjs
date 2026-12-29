@@ -75,7 +75,11 @@ async function parcourirLargeur(nav, W, R) {
   const errs = [];
   pg.on('pageerror', (e) => errs.push('pageerror ' + String(e.message || e).slice(0, 300)));
   pg.on('console', (m) => { if (m.type() === 'error') { const t = m.text(); if (!BRUIT_CONSOLE.test(t)) errs.push('console ' + t.slice(0, 300)); } });
-  pg.on('request', (r) => { const u = r.url(); if (/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) { net.n++; if (!/^(GET|HEAD)$/.test(r.method())) net.ecrits.push(r.method() + ' ' + decodeURIComponent(u).replace(/^.*\/(rest\/v1|api)\//, '').slice(0, 60)); } });
+  // Une requête n'est l'effet d'un geste que si sa SIGNATURE (méthode, route, geste de l'API) n'est jamais partie toute seule :
+  // les relectures de fond (état eBay, sauvegardes publiées) apprises pendant les silences ne prouvent rien.
+  const sigReq = (r) => { let a = ''; try { const j = /\/api\//.test(r.url()) ? JSON.parse(r.postData() || 'null') : null; if (j && typeof j.action === 'string') a = '#' + j.action; } catch (_) {} return r.method() + ' ' + decodeURIComponent(r.url()).replace(/^.*\/(rest\/v1|api|functions\/v1)\//, '').replace(/[?&](select|order|limit|offset|owner)=[^&]*/g, '').replace(/\d{4,}/g, '#').slice(0, 80) + a; };
+  net.bruit = new Set(); net.ecoute = true; net.vus = [];
+  pg.on('request', (r) => { const u = r.url(); if (!/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) return; const sg = sigReq(r); if (net.ecoute) { net.bruit.add(sg); return; } if (net.bruit.has(sg)) return; net.vus.push(sg); if (/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) { net.n++; if (!/^(GET|HEAD)$/.test(r.method())) net.ecrits.push(r.method() + ' ' + decodeURIComponent(u).replace(/^.*\/(rest\/v1|api)\//, '').slice(0, 60)); } });
   pg.on('dialog', (d) => { sorties.dlg++; d.dismiss().catch(() => {}); });
   pg.on('filechooser', () => { sorties.fichier++; });
   pg.on('download', (d) => { sorties.telech++; d.cancel().catch(() => {}); });
@@ -95,7 +99,18 @@ async function parcourirLargeur(nav, W, R) {
     await E(() => window.__cb && window.__cb.silence(900, 5000));
     return E(() => window.__cb && window.__cb.cle());
   };
+  // La loupe « Tout sur le N° » ouverte par un geste n'est pas une couche de la clé : refermée avant l'essai suivant (sinon elle
+  // reste posée et prend le doigt des contrôles d'après — un faux « recouvert »).
+  const fermerRecherche = async () => {
+    for (let i = 0; i < 3; i++) {
+      const f = await E(() => { const z = document.querySelector('[data-n-recherche-ouverte]') || document.querySelector('[data-recherche-ouverte="1"]'); if (!z) return null; const b = [...z.querySelectorAll('button')].reverse().find((x) => /^(Fermer|Annuler)$/i.test((x.textContent || '').trim()) || /^Fermer/i.test(x.getAttribute('aria-label') || '')); if (!b) return { esc: true }; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      if (!f) return;
+      if (f.esc) await pg.keyboard.press('Escape').catch(() => {}); else await toucher(f.x, f.y);
+      await pg.waitForTimeout(350);
+    }
+  };
   const fermerTout = async (k0) => {
+    await fermerRecherche();
     for (let i = 0; i < 4; i++) {
       const c = await E(() => window.__cb && window.__cb.cle()); if (!c) return false;
       if (!c.n && cleTexte(c) === k0) return true;
@@ -109,6 +124,7 @@ async function parcourirLargeur(nav, W, R) {
   for (const tab of ECRANS) {
     const r0 = { vue, tab, ecran: '', teste: 0, morts: [], grises: 0, hors: 0, sautes: 0, monte: true };
     errs.length = 0;
+    net.ecoute = true;
     let c0 = await ouvrirEcran(tab);
     if (!c0 || !c0.ecran) {
       const gf = await E(() => document.body.innerText.slice(0, 120).replace(/\s+/g, ' '));
@@ -132,13 +148,15 @@ async function parcourirLargeur(nav, W, R) {
     for (const x of aFaire) {
       // Revenir à l'écran de départ (feuille refermée ; sinon l'écran rechargé).
       if (!(await fermerTout(k0))) { c0 = await ouvrirEcran(tab); }
-      if (!(await E((s) => window.__cb.trouver(s), x.sig))) { r0.hors++; continue; }
-      const e = await E((t) => window.__cb.examiner(t), tactile);
+      if (!(await E((s) => window.__cb.trouver(s), x.sig))) { await ouvrirEcran(tab); if (!(await E((s) => window.__cb.trouver(s), x.sig))) { r0.hors++; continue; } }
+      let e = await E((t) => window.__cb.examiner(t), tactile);
+      // Recouvert : peut-être un reste du geste d'avant (un panneau, un menu sans rôle). L'écran rechargé propre, on regarde encore.
+      if (e && e.recouvert) { await ouvrirEcran(tab); if (await E((s) => window.__cb.trouver(s), x.sig)) e = await E((t) => window.__cb.examiner(t), tactile); }
       if (!e || e.horsEcran) { r0.hors++; continue; }
       if (e.grise) { r0.grises++; if (!e.raison) r0.morts.push({ cause: 'K4 grisé muet', lib: x.lib, detail: 'désactivé sans raison dite', capture: await capture(tab + '-' + x.lib) }); continue; }
       r0.teste++;
       if (e.recouvert) { r0.morts.push({ cause: 'K1 recouvert', lib: x.lib, detail: 'au centre : ' + e.par, capture: await capture(tab + '-' + x.lib) }); continue; }
-      await E(() => window.__cb.silence(400, 2500));
+      net.ecoute = true; await E(() => window.__cb.silence(400, 2500)); net.ecoute = false;
       await E(() => window.__cb.armer());
       const avant = await E(INSTANT);
       const n0 = net.n, s0 = JSON.stringify(sorties), nErr = errs.length;
@@ -158,6 +176,9 @@ async function parcourirLargeur(nav, W, R) {
         if (net.n > n0) { effet = 'requête ' + (net.ecrits.slice(-1)[0] || 'lecture'); break; }
       }
       if (!effet && apres && apres.foc !== avant.foc) effet = 'focus ' + apres.foc;
+      // Un segment, un onglet ou un interrupteur DÉJÀ choisi : le toucher ne change rien, c'est voulu.
+      if (!effet && e.attrs && ['aria-checked', 'aria-selected', 'aria-pressed', 'aria-current'].some((a) => /^(true|page)$/.test(String(e.attrs[a])))) effet = 'déjà choisi';
+      net.ecoute = true;
       const nouvelles = errs.slice(nErr);
       if (nouvelles.length) r0.morts.push({ cause: 'K3 erreur', lib: x.lib, detail: nouvelles.slice(0, 2).join(' | '), capture: await capture(tab + '-err-' + x.lib) });
       if (!effet) r0.morts.push({ cause: 'K2 mort', lib: x.lib, detail: `${x.tag}${x.role ? '[' + x.role + ']' : ''} ${e.l}×${e.h} à (${Math.round(e.x)},${Math.round(e.y)}) — rien d'observable en 1,8 s`, capture: await capture(tab + '-mort-' + x.lib) });
