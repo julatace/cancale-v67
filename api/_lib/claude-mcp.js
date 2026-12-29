@@ -45,6 +45,8 @@ export const VERSIONS_PROTOCOLE = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export const NOM_SERVEUR = { name: 'vrm', title: 'VRM', version: '1.0.0' };
 const PLATEFORMES = ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire', 'Ailleurs'];
 const RE_YMD = /^\d{4}-\d{2}-\d{2}$/;
+// (29 déc., revue api) Une date qui EXISTE : « 2026-02-31 » ne roule plus au 3 mars (fenêtre inversée, étiquette fausse).
+const jourReel = (x) => RE_YMD.test(x) && Number.isFinite(Date.parse(x + 'T00:00:00Z')) && new Date(Date.parse(x + 'T00:00:00Z')).toISOString().slice(0, 10) === x;
 const r2 = (x) => Math.round(Number(x) * 100) / 100;
 
 // ── LES PÉRIODES, À PARIS ───────────────────────────────────────────────────
@@ -58,7 +60,7 @@ export function calendrier(args, maintenant = Date.now()) {
   const auj = dateParis(maintenant);
   if (a.du != null || a.au != null) {
     const du = String(a.du || ''), au0 = String(a.au || auj);
-    if (!RE_YMD.test(du) || !RE_YMD.test(au0) || Number.isNaN(Date.parse(du)) || Number.isNaN(Date.parse(au0))) return { erreur: 'Dates au format AAAA-MM-JJ (du, au).' };
+    if (!jourReel(du) || !jourReel(au0)) return { erreur: 'Dates au format AAAA-MM-JJ (du, au).' };
     if (du > au0) return { erreur: '« du » doit précéder « au ».' };
     if (du > auj) return { erreur: 'Cette période est dans le futur.' };
     const au = au0 > auj ? auj : au0;

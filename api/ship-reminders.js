@@ -2438,7 +2438,8 @@ function lecteursClaude(owner) {
   const L = {};
   L.donnees = une(async () => (await lireDonneesBilan()) || undefined);
   L.pub = une(async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; });
-  L.main = une(async () => { const m = await getRowProjete('main', MAIN_RESUME_MOIS); return m === undefined ? null : m; });
+  // (29 déc., revue api) RATÉE ⇒ `undefined` (pas gardée 60 s, l'outil suivant relit) ; `colis` en fait « pas su » (`main || null`).
+  L.main = une(() => getRowProjete('main', MAIN_RESUME_MOIS));
   L.relecture = (m) => relectureRetraits(m).catch(() => null);
   L.colis = une(async () => { const d = await L.donnees(); if (!d) return null; const n = colisAExpedier(d); if (!Number.isInteger(n)) return null; const manque = colisManque(txsAExpedier(d)); return { n, auMoins: manque.length > 0, manque }; });
   L.widget = une(() => getRow('widget_stats'));
