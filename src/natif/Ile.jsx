@@ -395,12 +395,15 @@ export function Ile() {
           onFocus={(x) => { let clavier = false; try { clavier = x.target.matches(':focus-visible'); } catch (_) {} if (clavier) tenir('focus', true); }}
           onBlur={(x) => { if (!x.currentTarget.contains(x.relatedTarget)) tenir('focus', false); }}>
           <div ref={contenu} className="n-ile-contenu" aria-hidden={ouvert ? undefined : 'true'}>
-            <button type="button" className="n-ile-toucher" onClick={toucher} tabIndex={ouvert ? 0 : -1}
-              aria-label={nomAccessible(e, deplie) + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer'))}>
-              {Array.isArray(e.photos) ? <Duo e={e}/> : <Rond e={e}/>}
+            {/* (29 déc., clics-partout) Une petite île d'INFORMATION (compacte, rien à ouvrir : « Mis à jour à 14:02 ») ne prend aucun
+                toucher (ile.css) : elle n'est donc pas un bouton « — Fermer » qu'on ne peut pas toucher. Son texte reste lu par la zone
+                `role=status` ; elle part seule. */}
+            {React.createElement(e.compact && !e.ouvrir ? 'div' : 'button', e.compact && !e.ouvrir ? { className: 'n-ile-toucher', 'data-n-ile-info': '' } : { type: 'button', className: 'n-ile-toucher', onClick: toucher, tabIndex: ouvert ? 0 : -1,
+              'aria-label': nomAccessible(e, deplie) + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer')) },
+              <>{Array.isArray(e.photos) ? <Duo e={e}/> : <Rond e={e}/>}
               <Textes x={e} montrerT3={deplie}/>{' '}
-              {e.droite ? <span className="n-ile-droite" data-ton={e.vert ? 'vert' : undefined} data-n-ile-montant="">{e.droite}</span> : null}
-            </button>
+              {e.droite ? <span className="n-ile-droite" data-ton={e.vert ? 'vert' : undefined} data-n-ile-montant="">{e.droite}</span> : null}</>
+            )}
             {deplie && Array.isArray(e.detail) && e.detail.length ? (
               <ul className="n-ile-detail" data-n-ile-detail="">
                 {e.detail.map((l) => <LigneDetail key={l.cle} l={l} ouvert={ouvert} partir={partir}/>)}
