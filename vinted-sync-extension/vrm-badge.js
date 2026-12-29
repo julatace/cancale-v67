@@ -12809,8 +12809,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const loc = iaEnv30.get(k) || {}, en = loc.etat === 'envoi';
     const g = so.k === 'envoye' ? `<span data-ij-envoye="${esc(h17(so.at))}">${esc(T30('ia30_envoye', { h: so.at ? h17(so.at) : '—' }))}</span>`
       : so.k === 'part' ? `<span data-ij-part="${so.at ? esc(h17(so.at)) : ''}">${esc(so.at ? T30('ia30_part', { h: h17(so.at) }) : icT('v.part_vite') || T30('ia30_part_fav'))}</span>`
-        : so.k === 'part-fav' ? `<span data-ij-part="">${esc(T30('ia30_part_fav'))}</span>`
-          : so.k === 'envoyer-fav' ? (o.favVieux ? '' : `<button type="button" data-ij-favoris data-ij-envoyer-fav>${esc(T30('ia30_envoyer_fav'))}</button>`)
+        : so.k === 'part-fav' ? `<span data-ij-part=""${o.favPrep && !o.favVieux ? ' data-ij-destin="favoris"' : ''}>${esc(T30('ia30_part_fav'))}</span>`
+          : so.k === 'envoyer-fav' ? (o.favVieux ? '' : `<button type="button" data-ij-favoris data-ij-envoyer-fav${o.favPrep ? ' data-ij-destin="favoris"' : ''}>${esc(T30('ia30_envoyer_fav'))}</button>`)
             : so.k === 'envoyer' && ms.length === 1 ? (loc.etat === 'confirme' ? `<span data-ij-confirme role="alertdialog">${esc(T30('ia30_long', { n: ms[0].length }))}</span><button type="button" data-ij-oui="${esc(k)}">${esc(T30('ia30_oui'))}</button><button type="button" data-ij-non="${esc(k)}">${esc(TU('ra_annuler'))}</button>` : `<button type="button" data-ij-envoyer="${esc(k)}"${en ? ' disabled' : ''}>${esc(en ? T30('ia30_envoi') : T30('ia30_envoyer'))}</button>`) : '';
     const lien = conv ? `<button type="button" data-ia18-ouvrir="${esc(conv)}">${esc(T30('ia30_conv'))}</button>` : '';
     const e = so.k === 'envoye' ? 'envoye' : 'prepare';
@@ -12818,7 +12818,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + `<div class="ij-pr-ms"${ms.length > 1 ? ` data-ij-versions="${ms.length}"` : ''}>${ms.map((m) => `<p class="ij-m-pr"${ms.length > 1 ? ' data-ij-version' : ''} data-ij-texte>${esc(m)}</p>`).join('')}</div>`
       + (loc.etat === 'ko' && so.k !== 'envoye' ? `<p class="ij-pr-ko" role="alert" data-ij-ko>${esc(loc.raison || T30('ia30_pas_parti'))}</p>` : '')
       + (g || lien ? `<div class="ij-pr-g">${g}${lien}</div>` : '')
-      + (o.favPrep ? `<small class="ij-o" data-ij-destin="${o.favVieux ? 'vieux' : 'favoris'}" style="margin-left:70px">${esc(TU(o.favVieux ? 'mf_ij_vieux' : 'mf_ij_part'))}</small>` : '') + '</li>';
+      + (o.favPrep && (o.favVieux || !['part-fav', 'envoyer-fav'].includes(so.k)) ? `<small class="ij-o ij-pr-ko" data-ij-destin="${o.favVieux ? 'vieux' : 'favoris'}">${esc(TU(o.favVieux ? 'mf_ij_vieux' : 'mf_ij_part'))}</small>` : '') + '</li>';
   }
   // « Envoyer » : LA commande des Messages, au nom du compte de l'onglet ; le texte part tel qu'il est lu (jamais une variable littérale).
   function envoyerIa30(k, confirme) {
