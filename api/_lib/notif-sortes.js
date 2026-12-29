@@ -434,22 +434,23 @@ const SORTE_retraitBilan = (d, T, ctx) => {
 const SORTE_compteRestriction = (d, T, ctx) => {
   const W = T2[ctx.langue];
   const n = espaces(d.nom).slice(0, 24) || (/^\d{1,15}$/.test(str(d.uid)) ? 'n° ' + str(d.uid) : '—');
-  if (d.quoi === 'suspendu') return { title: `⛔ ${W.suspendu(n)}`, body: W.suspenduCorps, ligne: n };
-  if (d.quoi === 'leve') return { title: `✅ ${W.leve(n)}`, body: W.leveCorps, ligne: n };
+  if (d.quoi === 'suspendu') return { title: W.suspendu(n), body: W.suspenduCorps, ligne: n };
+  if (d.quoi === 'leve') return { title: W.leve(n), body: W.leveCorps, ligne: n };
   const jour = d.jusqua ? dateClaire(String(d.jusqua).slice(0, 10), { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false }) : null;
-  return { title: `⚠ ${W.restreint(n)}`, body: jour && jour.texte ? W.restreintJusqua(jour.texte) : W.restreintCorps, ligne: n };
+  return { title: W.restreint(n), body: jour && jour.texte ? W.restreintJusqua(jour.texte) : W.restreintCorps, ligne: n };
 };
 // (29 déc., revue api) Vente annulée, colis peut-être perdu, retour à renvoyer (api/email-inbound.js) : dans
 // la langue du vendeur, le titre de l'article dans le titre s'il tient (sinon dans le corps), comme `venteRevient`.
-const sorteAvecArticle = (cle, corps, emoji) => (d, T, ctx) => {
+// (Aucun pictogramme : notif-belle.js les retire tous, et compté ici il volait la place du nom.)
+const sorteAvecArticle = (cle, corps) => (d, T, ctx) => {
   const W = T2[ctx.langue];
   const a = nomCourt(d.article);
   const { title, reste } = titreAvecObjet(W[cle], a, d.article);
-  return { title: `${emoji} ${title}`, body: joindre(reste, typeof W[corps] === 'function' ? W[corps](d.limite ? (dateClaire(String(d.limite).slice(0, 10), { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false }) || {}).texte || '' : '') : W[corps]), ligne: a };
+  return { title, body: joindre(reste, typeof W[corps] === 'function' ? W[corps](d.limite ? (dateClaire(String(d.limite).slice(0, 10), { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false }) || {}).texte || '' : '') : W[corps]), ligne: a };
 };
-const SORTE_venteAnnulee = sorteAvecArticle('annulee', 'annuleeCorps', '↩️');
-const SORTE_colisPerdu = sorteAvecArticle('perdu', 'perduCorps', '⚠️');
-const SORTE_retourARenvoyer = sorteAvecArticle('aRenvoyer', 'aRenvoyerCorps', '↩️');
+const SORTE_venteAnnulee = sorteAvecArticle('annulee', 'annuleeCorps');
+const SORTE_colisPerdu = sorteAvecArticle('perdu', 'perduCorps');
+const SORTE_retourARenvoyer = sorteAvecArticle('aRenvoyer', 'aRenvoyerCorps');
 // (29 déc., revue api) Le retour arrivé chez lui (retour-vente-notif.js), l'annonce vue en ligne (enligne-notif.js) et la
 // republication programmée pas partie (repub-programme-notif.js) : dans la langue du vendeur, les mêmes faits.
 const SORTE_retourArrive = (d, T, ctx) => {

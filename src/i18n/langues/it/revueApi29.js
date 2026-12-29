@@ -22,6 +22,6 @@ export default {
   "supprAnnul.fait": "Eliminazione annullata: il tuo account e i tuoi dati restano.",
   "supprAnnul.rien": "Nessuna eliminazione era prevista: il tuo account è qui.",
   "supprAnnul.aboRepris": "Il tuo abbonamento continua come prima.",
-  "supprAnnul.aboPasSu": "Il tuo abbonamento resta disdetto a fine periodo: riprendilo in Impostazioni → Abbonamento.",
-  "supprAnnul.aboFini": "Il tuo abbonamento è terminato: puoi riabbonarti in Impostazioni → Abbonamento.",
+  "supprAnnul.aboPasSu": "Il tuo abbonamento resta disdetto a fine periodo: riprendilo in Impostazioni → Account e abbonamento.",
+  "supprAnnul.aboFini": "Il tuo abbonamento è terminato: puoi riabbonarti in Impostazioni → Account e abbonamento.",
 };

@@ -22,6 +22,6 @@ export default {
   "supprAnnul.fait": "Eliminación cancelada: tu cuenta y tus datos se quedan.",
   "supprAnnul.rien": "No había ninguna eliminación prevista: tu cuenta está aquí.",
   "supprAnnul.aboRepris": "Tu suscripción sigue como antes.",
-  "supprAnnul.aboPasSu": "Tu suscripción sigue cancelada al final del periodo: reanúdala en Ajustes → Suscripción.",
-  "supprAnnul.aboFini": "Tu suscripción ha terminado: puedes volver a suscribirte en Ajustes → Suscripción.",
+  "supprAnnul.aboPasSu": "Tu suscripción sigue cancelada al final del periodo: reanúdala en Ajustes → Cuenta y suscripción.",
+  "supprAnnul.aboFini": "Tu suscripción ha terminado: puedes volver a suscribirte en Ajustes → Cuenta y suscripción.",
 };

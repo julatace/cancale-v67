@@ -22,6 +22,6 @@ export default {
   "supprAnnul.fait": "Löschung abgebrochen: dein Konto und deine Daten bleiben.",
   "supprAnnul.rien": "Es war keine Löschung geplant: dein Konto ist da.",
   "supprAnnul.aboRepris": "Dein Abo läuft weiter wie bisher.",
-  "supprAnnul.aboPasSu": "Dein Abo bleibt zum Ende des Zeitraums gekündigt: setze es unter Einstellungen → Abo fort.",
-  "supprAnnul.aboFini": "Dein Abo ist beendet: du kannst es unter Einstellungen → Abo neu abschließen.",
+  "supprAnnul.aboPasSu": "Dein Abo bleibt zum Ende des Zeitraums gekündigt: setze es unter Einstellungen → Konto und Abo fort.",
+  "supprAnnul.aboFini": "Dein Abo ist beendet: du kannst es unter Einstellungen → Konto und Abo neu abschließen.",
 };
