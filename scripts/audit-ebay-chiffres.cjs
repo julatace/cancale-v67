@@ -38,7 +38,7 @@ function extraire(src, nom) {
 // Une copie de l'arbre (les fichiers que le module lit), avec une mutation éventuelle sur chiffres.js.
 function copie(R, mut) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ebc-'));
-  for (const f of ['src/ebay/chiffres.js', 'src/statsVentes.js', 'src/vendrePlus.js', 'src/lignesReleve.js', 'src/ceQuiRapporte.js']) {
+  for (const f of ['src/ebay/chiffres.js', 'src/statsVentes.js', 'src/vendrePlus.js', 'src/lignesReleve.js', 'src/ceQuiRapporte.js', 'src/celluleCsv.js']) {
     const src = path.join(R, f); if (!fs.existsSync(src)) continue;
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     let t = fs.readFileSync(src, 'utf8');

@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { lectureCompleteDe } from '../premiereLecture.js';   // (24 déc., arrivee-client — 54)
+import { sansFormule } from '../celluleCsv.js';
 import { coutRetoursMois } from '../coutRetours.js';   // (24 déc., compta-juste-2, 162)
 import { CoutRetoursCarte } from '../comptaJuste/ComptaJuste.jsx';
 import { date as dateLangueCR } from '../i18n/index.js';
@@ -21936,7 +21937,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Export CSV du rapport (ventes + registre d'achats).
   const exportReportCsv = () => {
     // (11 nov.) un montant s'écrit « 12,50 » (Excel français lit « 12.50 » comme du texte ou une date) — la règle de `nbT`.
-    const R=report; const e=(v)=>{ let s=String(v==null?'':v); if(typeof v==='string'&&/^-?\d+\.\d{2}$/.test(s)) s=s.replace('.',','); return `"${s.replace(/"/g,'""')}"`; };
+    const R=report; const e=(v)=>{ let s=String(v==null?'':v); if(typeof v==='string'&&/^-?\d+\.\d{2}$/.test(s)) s=s.replace('.',','); return `"${sansFormule(s).replace(/"/g,'""')}"`; };   // (29 déc.) jamais une formule
     const L=[];
     L.push([`Rapport ${R.monthLabel}`]);
     L.push([`Régime`, libelleRegime(R.regime)]);
@@ -22146,7 +22147,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const exportAnnualCsv = () => {
     // (11 nov.) un montant s'écrit « 12,50 » (Excel français lit « 12.50 » comme du texte ou une date) — la règle de `nbT`.
-    const R=annual; const e=(v)=>{ let s=String(v==null?'':v); if(typeof v==='string'&&/^-?\d+\.\d{2}$/.test(s)) s=s.replace('.',','); return `"${s.replace(/"/g,'""')}"`; };
+    const R=annual; const e=(v)=>{ let s=String(v==null?'':v); if(typeof v==='string'&&/^-?\d+\.\d{2}$/.test(s)) s=s.replace('.',','); return `"${sansFormule(s).replace(/"/g,'""')}"`; };   // (29 déc.) jamais une formule
     const L=[];
     L.push([`Bilan annuel ${R.year}`]);
     L.push([`Régime`, libelleRegime(R.regime)]);
@@ -24523,7 +24524,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const sourcesAutresKO = [lbcLu === null ? 'Leboncoin' : null, ebayCmd === null ? 'eBay' : null, ventesVc === null ? 'Vestiaire' : null].filter(Boolean);
     if (sourcesAutresKO.length) rows.push([`Ventes pas lues : ${sourcesAutresKO.join(', ')} — absentes de ce fichier`]);
     if (nAutres) rows.push([`Leboncoin, eBay et Vestiaire : ventes finalisées seulement (montant reçu) ; en cours ou montant pas sûr : absentes`]);
-    const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const csv = rows.map(r=>r.map(c=>`"${sansFormule(String(c)).replace(/"/g,'""')}"`).join(';')).join('\n');   // (29 déc.) jamais une formule
     const blob = new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
     a.href = url; a.download = 'comptabilite-ventes.csv'; document.body.appendChild(a); a.click(); a.remove();

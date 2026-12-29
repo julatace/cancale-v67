@@ -1,3 +1,4 @@
+import { sansFormule } from './celluleCsv.js';
 // ══════════════════════════════════════════════════════════════════════════════
 //  SÉLECTIONNER PLUSIEURS LIGNES, AGIR UNE FOIS (11 nov. 2026, lot actions-serie)
 // ══════════════════════════════════════════════════════════════════════════════
@@ -161,7 +162,7 @@ export const gestesUnitaires = (n, parLigne = 2) => Math.max(0, n) * parLigne;
 // Une ligne de CSV (point-virgule, Excel français), guillemets doublés.
 export function ligneCsv(valeurs) {
   return (Array.isArray(valeurs) ? valeurs : []).map((v) => {
-    const t = S(v);
+    const t = sansFormule(S(v));   // (29 déc., revue sécurité) une cellule n'est jamais une formule
     return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   }).join(';');
 }

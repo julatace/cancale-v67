@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
-import { lireTout, askConfirm, enTeteSession } from '../App.jsx';
+import { lireTout, askConfirm, enTeteSession, sbAuth, withOwner, SUPABASE_URL, AUTH } from '../App.jsx';
 import { etatEnLigneMemo } from '../publier/moteurIA.js';
 import { etatModele, chromePermisIci } from '../iaNavigateur.js';
 import { prefixeLike } from '../motifLike.js';
@@ -99,6 +99,29 @@ function ParCompte({ uids, nomDe, load, lireFavorisAuto, onRegler }) {
       <ul>{uids.map((u) => { const b = bleam === undefined ? null : bleamDe(bleam, u); return <li key={u} data-ia18-compte=""><span><b>{nomDe(u)}</b></span><span className="iav-o">{etat('fav', fav[u] === undefined ? null : fav[u])}{etat('rep', b ? !!(b.repondreAcheteurs && b.repondreAcheteurs.actif === true) : null)}{etat('off', b ? offres && !!(b.offresIA && b.offresIA.actif === true && b.offresIA.essai !== true) : null)}</span></li>; })}</ul></section></div>
   );
 }
+// (29 déc., revue sécurité — RGPD art. 21) SON choix pour la lecture de secours des e-mails par l'IA en ligne : sa ligne
+//    `vrm_ia_emails` ({ allumee }), lue par le SERVEUR avant tout appel (api/_lib/email-ia-secours.js) ; absente = éteinte.
+//    « Pas su » ⇒ « — » et aucun bouton (jamais un « éteinte » inventé).
+const ID_CHOIX_EMAILS = 'vrm_ia_emails';
+function LectureEmails() {
+  const [v, setV] = React.useState(undefined), [rate, setRate] = React.useState(false), [envoi, setEnvoi] = React.useState(false);
+  React.useEffect(() => { let vif = true; lireTout(`id=eq.${ID_CHOIX_EMAILS}&select=a:data->>allumee`, { strict: true }).then((l) => { if (vif) setV(Array.isArray(l) ? !!(l[0] && l[0].a === 'true') : null); }, () => { if (vif) setV(null); }); return () => { vif = false; }; }, []);
+  const basculer = async () => {
+    if (typeof v !== 'boolean' || !AUTH.user) return;
+    setEnvoi(true); setRate(false);
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([withOwner({ id: ID_CHOIX_EMAILS, data: { allumee: !v, at: new Date().toISOString() } })]) });
+      if (r.ok) setV(!v); else setRate(true);
+    } catch (_) { setRate(true); }
+    setEnvoi(false);
+  };
+  return (
+    <div className="iav" data-ia-emails={v === undefined ? 'lecture' : v === null ? 'passu' : v ? 'oui' : 'non'}><section className="iav-c"><header><h3>{tr('iaJ.emails.titre')}</h3>{typeof v === 'boolean' ? <button type="button" className="ij-b" aria-pressed={v} disabled={envoi} onClick={basculer} data-ia-emails-basculer="">{tr(v ? 'iaJ.emails.oui' : 'iaJ.emails.non')}</button> : <span>—</span>}</header>
+      <p className="ij-v">{tr(v === null ? 'iaJ.emails.passu' : 'iaJ.emails.pourquoi')}</p>
+      {rate ? <p className="ij-v" role="status" data-ia-emails-rate="">{tr('iaJ.emails.rate')}</p> : null}
+    </section></div>
+  );
+}
 // (29 déc., revue messages) Tout ce que l'extension garde (RAC_MAX = 200 décisions par compte, background.js) : la fenêtre de 7 jours
 //    d'Activité et les comptes du coup d'œil ne jugent plus sur les 40 dernières seulement.
 const RAC_MAX = 200;
@@ -170,6 +193,7 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
         <CoupOeil envoyes={j ? c.envoyesJour : null} decisions={dec} uids={uids} nomDe={nomDe}/>
         <ActiviteReponses decisions={dec} uids={uids} nomDe={nomDe}/>
         <ParCompte uids={uids} nomDe={nomDe} load={load} lireFavorisAuto={lireFavorisAuto} onRegler={onRegler}/>
+        <LectureEmails/>
         <h3 className="ij-titre">{tr('iaJ.titre')}</h3>
         <div className="ij-f" role="group" aria-label={tr('iaJ.titre')}>
           {/* 28 déc. (Julien : « 47 écrit trois fois ») : « Tout » dit SA période (le journal garde 30 jours) ; un filtre qui garderait TOUT

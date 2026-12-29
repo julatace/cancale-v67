@@ -130,12 +130,16 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
       async session(uid, email) { sessionsFaites.push(uid); return { access_token: jwt({ sub: uid, aal: 'aal1', neuve: sessionsFaites.length }), refresh_token: 'r-' + sessionsFaites.length, expires_in: 3600, user: { id: uid, email, factors: uid === 'u-mfa' ? MFA.factors : [] } }; },
     };
     let t0 = Date.parse('2026-11-14T09:00:00Z');
-    const R = (corps, jeton = '', maintenant = t0) => Q.routeQrConnexion({ corps, jeton, cle: CLE, depot, auth, maintenant });
+    const UA_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+    const FR = { pays: 'FR', ville: 'Paris' };
+    const R = (corps, jeton = '', maintenant = t0, lieu = FR) => Q.routeQrConnexion({ corps, jeton, cle: CLE, depot, auth, maintenant, ua: UA_MAC, lieu });
     const c = await R({ action: 'creer', appareil: 'Mac de Julien <script>' });
     ok(c.status === 200 && c.body.ticket && c.body.secret && c.body.exp - t0 <= 120000, 'Q1 l\'ordinateur reçoit un ticket signé valable ≤ 2 min, et son secret');
     ok(!c.body.ticket.includes(c.body.secret), 'Q1 le ticket (le QR) ne porte pas le secret');
     ok(lignes.size === 0, 'Q1 créer un ticket n\'écrit rien en base (un inconnu ne remplit pas la base)');
-    ok(c.body.appareil === 'Mac de Julien script', 'Q1 le nom de l\'appareil est nettoyé (aucune balise)');
+    // (29 déc., QRLjacking) le demandeur ne choisit plus le nom affiché : il vient de SON User-Agent.
+    ok(c.body.appareil === 'Chrome · Mac' && !/Julien/.test(JSON.stringify(c.body)), 'Q1 le nom affiché vient du serveur (User-Agent), jamais du demandeur');
+    ok(/^[1-9][0-9]$/.test(String(c.body.code)) && !Buffer.from(c.body.ticket.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString().includes('"' + c.body.code + '"'), 'Q1 l\'ordinateur reçoit un code à 2 chiffres, ABSENT du QR');
     const { ticket, secret } = c.body;
     // Sans clic : rien.
     const a0 = await R({ action: 'attendre', ticket, secret }, '', t0 + 5000);
@@ -146,10 +150,10 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     const ap0 = await R({ action: 'approuver', ticket }, 'jeton-bidon', t0 + 6000);
     ok(ap0.status === 401 && lignes.size === 0, 'Q2 approuver sans session valide ⇒ 401, rien écrit');
     const v1 = await R({ action: 'voir', ticket }, jetonIphone, t0 + 7000);
-    ok(v1.status === 200 && v1.body.appareil === 'Mac de Julien script', 'Q3 l\'iPhone connecté voit « Connecter “Mac de Julien …” ? »');
-    const ap1 = await R({ action: 'approuver', ticket }, jetonIphone, t0 + 8000);
+    ok(v1.status === 200 && v1.body.appareil === 'Chrome · Mac' && v1.body.pays === 'FR' && v1.body.ville === 'Paris' && v1.body.creeAt === t0 && v1.body.memePays === true, 'Q3 l\'iPhone connecté voit ce que le SERVEUR a constaté (appareil, ville, pays, heure)');
+    const ap1 = await R({ action: 'approuver', ticket, code: c.body.code }, jetonIphone, t0 + 8000);
     ok(ap1.status === 200 && ap1.body.etat === 'approuve', 'Q3 SON clic approuve');
-    const ap2 = await R({ action: 'approuver', ticket }, jetonIphone, t0 + 8500);
+    const ap2 = await R({ action: 'approuver', ticket, code: c.body.code }, jetonIphone, t0 + 8500);
     ok(ap2.status === 409, 'Q3 une seconde approbation du même ticket ⇒ refusée');
     const mauvais = await R({ action: 'attendre', ticket, secret: secret.slice(0, -2) + 'AA' }, '', t0 + 9000);
     ok(mauvais.status === 403 && sessionsFaites.length === 0, 'Q4 mauvais secret (quelqu\'un qui a vu le QR) ⇒ refusé, aucune session');
@@ -162,12 +166,12 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     const c2 = await R({ action: 'creer', appareil: 'PC' });
     const exp = c2.body.exp;
     const ve = await R({ action: 'voir', ticket: c2.body.ticket }, jetonIphone, exp + 1);
-    const ape = await R({ action: 'approuver', ticket: c2.body.ticket }, jetonIphone, exp + 1);
+    const ape = await R({ action: 'approuver', ticket: c2.body.ticket, code: c2.body.code }, jetonIphone, exp + 1);
     const ae = await R({ action: 'attendre', ticket: c2.body.ticket, secret: c2.body.secret }, '', exp + 1);
     ok(ve.status === 410 && ape.status === 410 && ae.status === 410, 'Q7 défi EXPIRÉ ⇒ refusé partout (voir, approuver, attendre)');
     // Approuvé à temps, récupéré après l'expiration : refusé.
     const c2b = await R({ action: 'creer', appareil: 'PC' });
-    await R({ action: 'approuver', ticket: c2b.body.ticket }, jetonIphone, t0 + 1000);
+    await R({ action: 'approuver', ticket: c2b.body.ticket, code: c2b.body.code }, jetonIphone, t0 + 1000);
     const aeb = await R({ action: 'attendre', ticket: c2b.body.ticket, secret: c2b.body.secret }, '', c2b.body.exp + 1);
     ok(aeb.status === 410 && sessionsFaites.length === 1, 'Q7 approuvé mais récupéré après 2 min ⇒ refusé, aucune session');
     // Ticket altéré : signature, expiration rallongée.
@@ -179,9 +183,9 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     ok(alt.status === 400 && alt2.status === 400, 'Q8 ticket altéré (expiration rallongée, signature changée) ⇒ refusé');
     // Double vérification.
     const c3 = await R({ action: 'creer', appareil: 'Mac' });
-    const m1 = await R({ action: 'approuver', ticket: c3.body.ticket }, jetonMfa1, t0 + 1000);
+    const m1 = await R({ action: 'approuver', ticket: c3.body.ticket, code: c3.body.code }, jetonMfa1, t0 + 1000);
     ok(m1.status === 403 && m1.body.erreur === 'mfa', 'Q9 compte avec double vérification : approuver depuis une session aal1 ⇒ refusé');
-    const m2 = await R({ action: 'approuver', ticket: c3.body.ticket }, jetonMfa2, t0 + 1000);
+    const m2 = await R({ action: 'approuver', ticket: c3.body.ticket, code: c3.body.code }, jetonMfa2, t0 + 1000);
     const m3 = await R({ action: 'attendre', ticket: c3.body.ticket, secret: c3.body.secret }, '', t0 + 2000);
     const pl = m3.body.session ? JSON.parse(Buffer.from(m3.body.session.access_token.split('.')[1], 'base64').toString()) : {};
     ok(m2.status === 200 && m3.body.etat === 'connecte' && pl.aal === 'aal1' && m3.body.session.user.factors.length === 1, 'Q9 aal2 approuve ; l\'ordinateur reçoit une session aal1 AVEC ses facteurs ⇒ la porte du code (PorteMfa) le lui demande');
@@ -193,12 +197,29 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     ok(r4.body.etat === 'refuse' && sessionsFaites.length === avant, 'Q10 refusé sur l\'iPhone ⇒ l\'ordinateur le dit, aucune session');
     // Deux récupérations simultanées.
     const c5 = await R({ action: 'creer', appareil: 'Mac' });
-    await R({ action: 'approuver', ticket: c5.body.ticket }, jetonIphone, t0 + 1000);
+    await R({ action: 'approuver', ticket: c5.body.ticket, code: c5.body.code }, jetonIphone, t0 + 1000);
     const av5 = sessionsFaites.length;
     const [x, y] = await Promise.all([R({ action: 'attendre', ticket: c5.body.ticket, secret: c5.body.secret }, '', t0 + 2000), R({ action: 'attendre', ticket: c5.body.ticket, secret: c5.body.secret }, '', t0 + 2000)]);
     ok([x, y].filter((r) => r.body.etat === 'connecte').length === 1 && sessionsFaites.length === av5 + 1, 'Q11 deux récupérations en même temps ⇒ UNE seule session (comparer-et-échanger)');
     const sansCle = await Q.routeQrConnexion({ corps: { action: 'creer' }, cle: '', depot, auth });
     ok(sansCle.status === 503, 'Q12 sans clé de signature ⇒ 503 (rien n\'est inventé)');
+    // (29 déc., QRLjacking) le code affiché sur l'ordinateur et le pays constaté.
+    const c6 = await R({ action: 'creer' });
+    const faux = String(c6.body.code) === '42' ? '43' : '42';
+    const sansCode = await R({ action: 'approuver', ticket: c6.body.ticket }, jetonIphone, t0 + 1000);
+    const apresRate = await R({ action: 'approuver', ticket: c6.body.ticket, code: c6.body.code }, jetonIphone, t0 + 1500);
+    const av6 = sessionsFaites.length;
+    const r6 = await R({ action: 'attendre', ticket: c6.body.ticket, secret: c6.body.secret }, '', t0 + 2000);
+    ok(sansCode.status === 403 && sansCode.body.erreur === 'code' && apresRate.status === 409 && r6.body.etat === 'refuse' && sessionsFaites.length === av6, 'Q13 approuver SANS le code de l\'ordinateur ⇒ refusé, le ticket est brûlé (même le bon code ensuite ne passe plus)');
+    const c7 = await R({ action: 'creer' });
+    const r7 = await R({ action: 'approuver', ticket: c7.body.ticket, code: faux === c7.body.code ? '11' : faux }, jetonIphone, t0 + 1000);
+    ok(r7.status === 403 && r7.body.erreur === 'code', 'Q13 un mauvais code ⇒ refusé');
+    const c8 = await R({ action: 'creer' }, '', t0, { pays: 'NG', ville: 'Lagos' });
+    const v8 = await R({ action: 'voir', ticket: c8.body.ticket }, jetonIphone, t0 + 1000);
+    const r8 = await R({ action: 'approuver', ticket: c8.body.ticket, code: c8.body.code }, jetonIphone, t0 + 1000);
+    const a8 = await R({ action: 'attendre', ticket: c8.body.ticket, secret: c8.body.secret }, '', t0 + 2000);
+    ok(v8.body.memePays === false && v8.body.ville === 'Lagos' && r8.status === 403 && r8.body.erreur === 'pays' && a8.body.etat === 'refuse', 'Q14 demande venue d\'un AUTRE pays que l\'iPhone : dit à l\'écran, puis refusée même avec le bon code');
+    ok(Q.lieuDeEntetes({ 'x-vercel-ip-country': 'fr', 'x-vercel-ip-city': 'Saint-%C3%89tienne' }).ville === 'Saint-Étienne' && Q.lieuDeEntetes({}).pays === '', 'Q14 le lieu vient des en-têtes posés par Vercel (décodés), absent ⇒ vide');
   }
   // ═══ L · 120 ═══
   {

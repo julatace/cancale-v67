@@ -51,10 +51,12 @@ const lignes = (u) => [...base.entries()].filter(([cle, d]) => {
   }
   return true;
 });
+let lectures = 0;
 global.fetch = async (url, opts = {}) => {
   const u = new URL(String(url)); const m = (opts.method || 'GET').toUpperCase();
   if (u.pathname === '/auth/v1/user') return rep({ msg: 'non' }, 401);
   if (u.pathname !== '/rest/v1/app_data') return rep([]);
+  lectures++;
   if (panne) return new Response('<html>522</html>', { status: 522 });
   if (m === 'POST') { for (const r of JSON.parse(opts.body || '[]')) { base.set(`${r.owner}|${r.id}`, r.data); ecritures++; } return new Response('', { status: 201 }); }
   if (m === 'PATCH') { const c = JSON.parse(opts.body || '{}'); const t = lignes(u); for (const [cle] of t) { base.set(cle, c.data); ecritures++; } return rep(t.map(([cle]) => ({ id: cle.split('|')[1] }))); }
@@ -68,7 +70,10 @@ const sub = (e) => ({ endpoint: e, keys: { p256dh: 'BPbancp256dhInvente', auth: 
 const listeDe = (o) => ((base.get(`${o}|push_subs`) || {}).subs || []).map((s) => s.endpoint);
 (async () => {
   const push = await import('file://' + path.join(RACINE, 'api', 'push.js'));
-  const appel = async (corps) => { const r = res(); await push.default({ method: 'POST', query: {}, headers: {}, body: corps }, r); return r; };
+  // (29 déc.) le frein public (api/_lib/debit-vendeur.js) compte en mémoire : remis à zéro avant chaque appel, sauf R7 qui le juge.
+  let vider = null; try { vider = (await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js')))._viderDebits; } catch (_) { vider = null; }
+  const appelBrut = async (corps, headers = {}) => { const r = res(); await push.default({ method: 'POST', query: {}, headers, body: corps }, r); return r; };
+  const appel = async (corps) => { if (typeof vider === 'function') vider(); return appelBrut(corps); };
   const reset = () => { base.clear(); panne = false; ecritures = 0;
     base.set(`${A}|push_subs`, { subs: [sub('https://web.push.apple.com/iphone-a'), sub(VIEUX)], rev: 'r1' });
     base.set(`${B}|push_subs`, { subs: [sub('https://web.push.apple.com/iphone-b')], rev: 'r1' }); };
@@ -88,6 +93,12 @@ const listeDe = (o) => ((base.get(`${o}|push_subs`) || {}).subs || []).map((s) =
   reset(); panne = true;
   r = await appel({ action: 'renouveler', ancien: VIEUX, sub: sub(NEUF) });
   dit(r.code === 503 && ecritures === 0, 'R5 base pas lue ⇒ 503, rien d’écrit', { code: r.code, ecritures });
+  // R7 (29 déc., revue sécurité v18) des points d'envoi essayés en série depuis UNE adresse : freinés AVANT toute lecture.
+  reset(); panne = false; if (typeof vider === 'function') vider();
+  let lectures0 = lectures; const codes = [];
+  for (let k = 0; k < 8; k++) codes.push((await appelBrut({ action: 'renouveler', ancien: 'https://fcm.googleapis.com/fcm/send/essai-' + k, sub: sub(NEUF) }, { 'x-real-ip': '203.0.113.9' })).code);
+  const p429 = codes.indexOf(429);
+  dit(p429 > 0 && p429 <= 5 && codes.slice(p429).every((c) => c === 429) && lectures - lectures0 <= p429 && ecritures === 0, 'R7 sans session, des points d’envoi essayés en série depuis une adresse ⇒ 429 (Retry-After), plus aucune lecture', { codes, lectures: lectures - lectures0 });
   const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
   const bloc = (/addEventListener\('pushsubscriptionchange'[\s\S]*?\n\}\);/.exec(sw) || [''])[0];
   dit(/action: 'renouveler', ancien, sub: sub\.toJSON\(\)/.test(bloc) && /event\.oldSubscription && event\.oldSubscription\.endpoint\) \|\| await pointPushRetenu\(\)/.test(bloc) && /addEventListener\('push', event => \{\n  try \{ event\.waitUntil\(retenirPointPush\(\)\); \}/.test(sw),

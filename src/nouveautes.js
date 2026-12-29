@@ -49,6 +49,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'aujourdhui-chaque-site', date: '2026-12-29', titre: 'Aujourd’hui : chaque site ouvre sa liste', phrase: 'Une vente ou « En ligne » ouvre la liste de son site.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-robot-anim — Julien : « plus d'animation pour qu'on comprenne à toutes les actions ») ; le robot rassure.
   { id: 'actions-animees', date: '2026-12-29', titre: 'Chaque action se voit avancer', phrase: 'Étape, compte qui roule, coche à la fin.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (29 déc., v18-securite) Connexion par QR : l'iPhone montre le lieu constaté et demande le code de l'ordinateur.
+  { id: 'qr-connexion-code', date: '2026-12-29', titre: 'Connexion par QR : un code en plus', phrase: 'L’iPhone montre d’où vient la demande.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-ebay-ui — Julien : « Moche et pas pratique ») Vendre sur eBay : la catégorie en un toucher ; Annonces eBay sans débordement.
   { id: 'favoris-par-article-3-semaines', date: '2026-12-29', titre: 'Favoris : rangés par article', phrase: 'Plus de 3 semaines : jamais d’envoi automatique.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vmf-groupes="article"]' },
   { id: 'ebay-categorie-un-toucher', date: '2026-12-29', titre: 'eBay : la catégorie en un toucher', phrase: 'Vendre sur eBay ouvre directement la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

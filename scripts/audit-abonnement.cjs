@@ -47,7 +47,7 @@ let listesStripe = [], listesFaux = {};   // (16 nov., H19) les listes Stripe re
 let vintedIds, essaiConsomme, essaisEcrits, panneEssais;
 // « 1 compte Vinted = 1 compte VRM » (mode vinted-pris) : qui possède quel
 // compte Vinted (vinted_user_id → [owners]), et une panne de lecture.
-let vintedParId, panneVintedPris;
+let vintedParId, panneVintedPris, litiges = {}, lecturesComptesVinted = 0;
 // Le prix rangé chez Stripe sous `vrm_solo_mensuel`, tel que Stripe le rend (centimes
 // entiers). Par défaut : celui des CGV (12,99 € par mois).
 // (21 déc., offres finales) le prix de référence des CGV est celui de Tout VRM (`vrm_toutes_mensuel`), LU de la source.
@@ -58,7 +58,7 @@ const reset = () => {
   subsStripe = {}; facturesStripe = []; panneFactures = false;
   obligatoire = false; panneRpc = false; appData = {}; lecturesSubs = []; ecrituresData = []; mains = [];
   vintedIds = []; essaiConsomme = []; essaisEcrits = []; panneEssais = false;
-  vintedParId = {}; panneVintedPris = false;
+  vintedParId = {}; panneVintedPris = false; litiges = {}; lecturesComptesVinted = 0;
   if (oublierAcces) oublierAcces();
 };
 let oublierAcces = null;
@@ -102,6 +102,12 @@ global.fetch = async (url, opts = {}) => {
     }
     if (/select=owner&limit=1/.test(u)) return rep([]);                      // base cloisonnée
     if (id && id[1] === 'main') return rep(mains);
+    // (29 déc.) le refus noté par vinted-connect chez CE vendeur (mode vinted-pris) : `litiges` = { 'owner|vid': true }.
+    if (id && /^vrm_vinted_litige_/.test(id[1])) {
+      if (panneVintedPris) return rep('<html>522</html>', 522);
+      const o = own ? decodeURIComponent(own[1]) : '';
+      return rep(litiges[`${o}|${id[1].slice('vrm_vinted_litige_'.length)}`] ? [{ id: id[1] }] : []);
+    }
     if (id && (id[1] === 'push_subs' || id[1] === 'push_prefs')) {
       const o = own ? decodeURIComponent(own[1]) : null;
       if (id[1] === 'push_subs') lecturesSubs.push(o);
@@ -175,7 +181,8 @@ global.fetch = async (url, opts = {}) => {
   // Les comptes Vinted du vendeur (clé de service), et le registre des essais.
   if (u.includes('/rest/v1/vinted_accounts')) {
     const vid = /vinted_user_id=eq\.([^&]+)/.exec(u);
-    if (vid && /select=owner/.test(u)) {                 // mode vinted-pris (clé de service)
+    if (vid && /select=owner/.test(u)) {                 // (avant le 29 déc.) mode vinted-pris (clé de service)
+      lecturesComptesVinted++;
       if (panneVintedPris) return rep('<html>522</html>', 522);
       return rep((vintedParId[decodeURIComponent(vid[1])] || []).map((o) => ({ owner: o })));
     }
@@ -418,11 +425,20 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     const r = await estPris('aa.bb.A', 'abc; drop');
     dit(r.code === 400 && r.corps && r.corps.raison === 'id', 'un id qui n’est pas un nombre est refusé net', JSON.stringify(r.corps));
   });
-  await essaie('déjà pris par un AUTRE compte VRM ⇒ pris:true, sans dire QUI', async () => {
+  // (29 déc., revue sécurité v18) Plus d'oracle : « relié ailleurs » ne se dit qu'après la PREUVE (le refus que vinted-connect
+  // a noté chez CE vendeur quand son extension a présenté le jeton du compte Vinted) ; `vinted_accounts` n'est jamais lu ici.
+  await essaie('déjà pris par un AUTRE compte VRM, refus noté chez moi ⇒ pris:true, sans dire QUI', async () => {
+    reset(); vintedParId = { '42': [B] }; litiges = { [`${A}|42`]: true };
+    const r = await estPris('aa.bb.A', '42');
+    dit(r.code === 200 && r.corps.pris === true, 'A, dont l’extension a présenté le compte Vinted 42 (à B), voit qu’il est déjà réservé', JSON.stringify(r.corps));
+    dit(r.corps && !('owner' in r.corps) && !JSON.stringify(r.corps).includes(B), '… et la réponse ne révèle AUCUN propriétaire (juste oui/non)', JSON.stringify(r.corps));
+  });
+  await essaie('un identifiant Vinted quelconque (pas de preuve chez moi) ⇒ rien n’est révélé', async () => {
     reset(); vintedParId = { '42': [B] };
     const r = await estPris('aa.bb.A', '42');
-    dit(r.code === 200 && r.corps.pris === true, 'A voit que le compte Vinted 42 (à B) est déjà réservé', JSON.stringify(r.corps));
-    dit(r.corps && !('owner' in r.corps) && !JSON.stringify(r.corps).includes(B), '… et la réponse ne révèle AUCUN propriétaire (juste oui/non)', JSON.stringify(r.corps));
+    dit(r.code === 200 && r.corps.pris === false && lecturesComptesVinted === 0, 'A demande le 42 (à B) sans l’avoir présenté : « pas pris », et vinted_accounts n’est pas lu (aucun oracle)', JSON.stringify({ corps: r.corps, lectures: lecturesComptesVinted }));
+    const rb = await estPris('aa.bb.P', '42');
+    dit(rb.code === 200 && rb.corps.pris === false && lecturesComptesVinted === 0, '… un autre compte non plus', JSON.stringify(rb.corps));
   });
   await essaie('à MOI ⇒ pris:false', async () => {
     reset(); vintedParId = { '42': [A] };
@@ -437,7 +453,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   // (11 nov., familles-serveur, M52) « pas su » n'est ni « pris » ni « libre » : 503,
   // `pris` jamais true (pas de fausse alerte) ni false (pas de fausse assurance).
   await essaie('lecture ratée ⇒ 503 pas su (ni alerte, ni « libre »)', async () => {
-    reset(); vintedParId = { '42': [B] }; panneVintedPris = true;
+    reset(); vintedParId = { '42': [B] }; litiges = { [`${A}|42`]: true }; panneVintedPris = true;
     const r = await estPris('aa.bb.A', '42');
     dit(r.code === 503 && r.corps.pris !== true && r.corps.pris !== false, 'la base ne répond pas ⇒ ni alerte inventée, ni « libre » (503, l’app se tait ; la base bloque la capture de toute façon)', JSON.stringify(r.corps));
   });

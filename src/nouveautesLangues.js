@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ogni azione mostra il suo avanzamento', 'Passo, contatore che scorre, spunta alla fine.'],
     de: ['Jede Aktion zeigt ihren Fortschritt', 'Schritt, rollender Zähler, Haken am Ende.'],
   },
+  'qr-connexion-code': {
+    en: ['QR sign-in: one more code', 'The iPhone shows where the request comes from.'],
+    es: ['Conexión por QR: un código más', 'El iPhone muestra de dónde viene la solicitud.'],
+    it: ['Accesso con QR: un codice in più', 'L’iPhone mostra da dove arriva la richiesta.'],
+    de: ['QR-Anmeldung: ein Code mehr', 'Das iPhone zeigt, woher die Anfrage kommt.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],

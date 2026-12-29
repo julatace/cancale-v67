@@ -13735,7 +13735,8 @@ async function assurerSessionExtension(opts) {
     }
     // 2. Une session à ELLE, fabriquée par le serveur (notre connexion fait foi).
     let r = null;
-    try { r = await fetch('/api/compte?mode=session-extension', { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${s.access_token}` } }); } catch (_) { r = null; }
+    const jeton = await jetonPourSessionExt(s);
+    try { r = await fetch('/api/compte?mode=session-extension', { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${jeton}` } }); } catch (_) { r = null; }
     const j = r ? await r.json().catch(() => null) : null;
     // ⚠️ Déconnexion ou changement de compte PENDANT l'attente : on n'envoie pas
     //    la session d'un compte qui n'est plus celui de cette page.
@@ -13766,6 +13767,16 @@ async function assurerSessionExtension(opts) {
     if (lierIci) poserLier(Object.assign({}, lier, { etat: 'erreur', message: '' }));
   } finally { enVolSession(false); }
 }
+// (29 déc., revue sécurité v18) `/api/compte?mode=session-extension` n'accepte qu'un jeton émis il y a moins de 15 min
+// (un jeton volé ne devient plus une session durable) : le nôtre est renouvelé d'abord s'il a plus de 10 min.
+function emisJetonMs(t) {
+  try { const p = String(t || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); const j = JSON.parse(atob(p + '='.repeat((4 - p.length % 4) % 4))); return Number.isFinite(j.iat) ? j.iat * 1000 : null; } catch (_) { return null; }
+}
+async function jetonPourSessionExt(s) {
+  const emis = emisJetonMs(s && s.access_token);
+  if (emis !== null && Date.now() - emis > 10 * 60000) { try { await authRefresh(); } catch (_) {} }
+  return (AUTH.session && AUTH.session.access_token) || (s && s.access_token) || '';
+}
 // ══ UNE EXTENSION D'AVANT LA 5.171 : L'ANCIEN MESSAGE DE LA PAGE ═══════════
 // Le chemin de la production 2fed734, gardé pour les extensions qu'il a
 // AUJOURD'HUI (5.164, 5.170 — il ne peut pas les mettre à jour) et resserré :
@@ -13780,7 +13791,14 @@ async function assurerSessionExtension(opts) {
 //     le serveur refuse (on le dit, `__sessExtErreur`) ;
 //   · `session: null` n'est jamais posté ici : seul un geste le poste
 //     (`deconnecterExtensionAncienne`).
+// ⚠️ (29 déc., revue sécurité v18) CE CHEMIN NE REMET PLUS DE SESSION : `window.postMessage` est entendu par TOUT script
+// de contenu présent sur vrm.center (n'importe quelle extension), et la session fabriquée porte un jeton de renouvellement
+// qu'une déconnexion de l'app ne ferme pas. Les extensions d'avant la 5.171 ne sont plus servies : elles se connectent
+// depuis leur fenêtre (l'état « trop ancienne » le dit). La session ne se remet plus qu'à l'extension adressée, avec son
+// nonce (`versExtension`, plus haut).
+const SESSION_PAR_LA_PAGE = false;
 async function sessionParLaPage(s, u, e) {
+  if (!SESSION_PAR_LA_PAGE) return;
   const v = e && e.ok ? e.vrm : null;
   if (!v || typeof v !== 'object') return;
   const monId = String(u.id), monMail = String(u.email || '').trim().toLowerCase();
@@ -13793,7 +13811,8 @@ async function sessionParLaPage(s, u, e) {
   enVolSession(true);
   try {
     let r = null;
-    try { r = await fetch('/api/compte?mode=session-extension', { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${s.access_token}` } }); } catch (_) { r = null; }
+    const jeton = await jetonPourSessionExt(s);
+    try { r = await fetch('/api/compte?mode=session-extension', { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${jeton}` } }); } catch (_) { r = null; }
     const j = r ? await r.json().catch(() => null) : null;
     // Déconnexion ou changement de compte PENDANT l'attente : on n'envoie pas la
     // session d'un compte qui n'est plus celui de cette page. Et si une seconde
