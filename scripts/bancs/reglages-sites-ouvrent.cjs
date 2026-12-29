@@ -65,7 +65,7 @@ const attendreQue = async (pg, f, arg, ms = 40000) => { const t0 = Date.now(); l
 async function ouvrirPage(pg, cat, vite = false) {
   // `vite` : Paramètres est encore là (un panneau s'est ouvert) — la catégorie est redemandée sans recharger (elle ferme le panneau).
   const ici = vite && await pg.evaluate(() => !!document.querySelector('[data-parametres]') && !document.querySelector('[role="dialog"]')).catch(() => false);
-  if (!ici) await pg.goto('https://vrm.center/?tab=settings', { waitUntil: 'domcontentloaded' });
+  if (!ici) { for (let k = 0; k < 3; k++) { try { await pg.goto('https://vrm.center/?tab=settings', { waitUntil: 'domcontentloaded' }); break; } catch (e) { if (k === 2) return false; await attendre(800); } } }   // une navigation laissée en vol par le geste d'avant peut interrompre la première
   const pret = await attendreQue(pg, () => !!document.querySelector('[data-parametres]'), null, 60000);
   if (!pret) return false;
   await pg.evaluate((c) => { window.__vrmCategorieDemandee = c; window.dispatchEvent(new Event('vrm:parametres-categorie')); }, cat);
