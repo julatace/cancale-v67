@@ -263,7 +263,10 @@ const periodesUrssaf = (freq, now = new Date()) => {
 //   `paye`    = les cotisations qu'il a PAYÉES (facultatif, ajouté le 29 oct.).
 // ⚠️ `montant` n'est PAS un paiement (le formulaire du rapport le dit : « montant
 // de ta déclaration ») — la première version du suivi l'affichait « payé ».
-const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) : (Number(d && d.ca) || 0);
+// (29 déc., revue argent-declarer) Sans montant tapé : ce qui a été DÉCLARÉ est le reste après le précompte (`montantAComparer`, la règle
+// du registre), plus le CA brut noté. `precompteNote` : la part déjà déclarée par la plateforme, rangée avec la déclaration (centimes).
+const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) : (d ? montantAComparer(d) : 0);
+const precompteNoteC = (d) => (d && d.precompte && typeof d.precompte === 'object' ? Math.round((Number(d.precompte.couvert) || 0) * 100) + Math.round((Number(d.precompte.aVerifier) || 0) * 100) : 0);
 // ⟦← App.jsx #11⟧
 const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf() } = {}) => {
   if (!declare || typeof declare !== 'object' || Array.isArray(declare)) return null;
@@ -291,7 +294,10 @@ const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf
     }
     // L'écart ne se juge que sur une période ENTIÈREMENT notée et un chiffre de
     // VRM complet (« au moins » ne prouve aucun écart). Sous 1 € : 0 (arrondis).
-    const brut = etat === 'declaree' && calc.ca != null && !calc.partiel ? r2(calc.ca - caDecl) : null;
+    // (29 déc., revue) Le montant tapé est le RESTE après le précompte eBay (22 déc.) : le CA de VRM se compare donc sans la part que la
+    // plateforme a déjà déclarée (rangée avec chaque mois noté). Sans ce retrait, un compte PRO voyait un « écart » égal au précompte.
+    const precC = notes.reduce((t, ym) => t + precompteNoteC(declare[ym]), 0);
+    const brut = etat === 'declaree' && calc.ca != null && !calc.partiel ? r2((Math.round(calc.ca * 100) - precC) / 100 - caDecl) : null;
     const ecart = brut == null ? null : (Math.abs(brut) >= 1 ? brut : 0);
     // Une période finie sans rien (aucune vente comptée, rien noté) ne s'affiche pas.
     if (!notes.length && finie && calc.ca === 0 && !calc.partiel) continue;
@@ -1367,8 +1373,10 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
     onSave({...data,sellPrice:prixLu.toFixed(2)});
   };
   
-  return (
-    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.nouvelleFacture2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
+  // (29 déc., revue argent-declarer) Par un PORTAIL, au-dessus des feuilles (19000) : ouverte depuis « Factures reçues » (une NFeuille),
+  // elle restait dessous (zIndex 999, §7 « les feuilles et confirmations passent par un portail »).
+  return createPortal((
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.nouvelleFacture2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:Z_REGISTRES,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
       onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
@@ -1424,7 +1432,7 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
 
 // Réglages personnalisables
@@ -1445,8 +1453,10 @@ function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,active
   const addEnt=()=>{ const id='ent_'+Date.now(); const blank={id,companyName:'',companyType:'Entrepreneur individuel',companyAddress:'',siret:'',tvaMention:'TVA non applicable, art. 293 B du CGI',footer:'Merci pour votre achat !'}; const next=[...list,blank]; setEntreprises(next); setSel(id); setData(blank); };
   const delEnt=()=>{ if(list.length<=1) return; const next=list.filter(e=>e.id!==sel); const newActive=(activeEnt===sel)?next[0].id:activeEnt; persist(next,newActive); const nsel=next[0].id; setSel(nsel); setData(next[0]); };
   const makeActive=()=>{ const next=list.map(e=>e.id===sel?{...e,...data,id:sel}:e); persist(next,sel); };
-  return (
-    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.reglagesFactures2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
+  // (29 déc., revue argent-declarer) Par un PORTAIL, au-dessus des feuilles (19000) : ouverte depuis « Factures reçues » (une NFeuille),
+  // elle restait dessous (zIndex 999, §7 « les feuilles et confirmations passent par un portail »).
+  return createPortal((
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.reglagesFactures2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:Z_REGISTRES,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
@@ -1483,7 +1493,7 @@ function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,active
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
 
 // Helper pour les champs du formulaire

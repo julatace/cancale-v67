@@ -14,6 +14,7 @@
 //   J · Factures : un seul segmenté (les rangs) ; « Abonnement » est une rangée à chevron, plus une option qui navigue.
 //   K · DAC7 : jamais « au moins » devant zéro (« — », le manque nommé dessous).
 //   L · Ma journée : le rythme URSSAF n'est jamais deviné ; rappels URSSAF et DAC7 par tr(), la plateforme nommée.
+//   M · « Nouvelle facture » et « Réglages des factures » s'ouvrent par un portail AU-DESSUS des feuilles (19000).
 //   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -92,9 +93,12 @@ function controlesEcrans(mut) {
   const bloc = (app.match(/const ligneU = lireLigneUrssaf\(\);[\s\S]*?job:'dac7'[^\n]*/) || [''])[0];
   r.L = !!bloc && !/vinted_urssaf_freq',\s*'trimestriel'/.test(bloc) && /load\('vinted_urssaf_freq', null\)/.test(bloc) && /tr\('dg\.nj\.rythme'\)/.test(bloc)
     && !/text:r\.text/.test(bloc) && !/Vinted te demandera/.test(bloc) && /tr\('dg\.nj\.dac7Sous', \{ n: d\.resteVentes[^}]*site: d\.plateforme/.test(bloc) && !/[Aa]u moins/.test(bloc);
+  const co = lit('src/ecrans/Compta.jsx'), fn = (nom) => { const i = co.indexOf(`function ${nom}(`); return i < 0 ? '' : co.slice(i, co.indexOf('\nfunction ', i + 10)); };
+  const z = Number((co.match(/const Z_REGISTRES = (\d+);/) || [])[1]);
+  r.M = z > 19000 && ['InvoiceForm', 'InvoiceSettings'].every((n) => { const f = fn(n); return /return createPortal\(\(\s*<div ref=\{refModale\} role="dialog"[^\n]*zIndex:Z_REGISTRES/.test(f) && /\), document\.body\);/.test(f); });
   return r;
 }
-const QUOI2 = { J: 'J · Factures : une rangée de pilules (les rangs), « Abonnement » en rangée à chevron', K: 'K · DAC7 : « — » quand rien n’est compté, jamais « au moins 0 »', L: 'L · Ma journée : rythme jamais deviné, rappels URSSAF/DAC7 par tr(), plateforme nommée, sans « au moins »' };
+const QUOI2 = { M: 'M · Nouvelle facture / Réglages : portail au-dessus des feuilles (z > 19000)', J: 'J · Factures : une rangée de pilules (les rangs), « Abonnement » en rangée à chevron', K: 'K · DAC7 : « — » quand rien n’est compté, jamais « au moins 0 »', L: 'L · Ma journée : rythme jamais deviné, rappels URSSAF/DAC7 par tr(), plateforme nommée, sans « au moins »' };
 const QUOI = { B: 'B · « J’ai déclaré T4 » ouvre la série des trois mois ; un mois nommé ouvre ce mois', C: 'C · chaque « Ouvrir » mène aux ventes de SON site, jamais Ventes · Vinted par défaut ; Leboncoin à dater sans bouton mort',
   D: 'D · détail par site, « à vérifier », estimation : les mois du montant (notés retirés)', E: 'E · le taux écrit est celui de la période (P.taux), aux deux endroits', F: 'F · l’historique dit le montant DÉCLARÉ (montantAComparer)', G: 'G · plafond : la fraction porte le seuil du pourcentage (prorata)' };
 
@@ -118,6 +122,7 @@ async function controleCascade(mut) {
   return { ok: k4 && k4.reste === null && k4.raison === 'ventes' && k1 && k1.reste === null && !k1.complet && k1.manque === 2 && k2 && k2.complet && k2.reste === 376 && k3 && k3.reste === null && k3.manque === 2, k1, k2, k3 };
 }
 const MUTATIONS = [
+  { nom: 'M · la fiche facture sous la feuille (zIndex 999)', fichier: /Compta\.jsx$/, re: /zIndex:Z_REGISTRES/, par: 'zIndex:999', ctl: (m) => ({ ok: controlesEcrans(m).M }) },
   { nom: 'J · Abonnement redevient une option du segmenté', fichier: /ArgentV4\.jsx$/, re: /\{F && F\.abonnement \? <LigneListe[^\n]*\n/, par: "<Segmente options={[{ cle: 'abonnement' }]}/>\n", ctl: (m) => ({ ok: controlesEcrans(m).J }) },
   { nom: 'K · au moins 0 / 30', fichier: /Dac7Comptes\.jsx$/, re: /<b data-dac7-ventes="">\{ventesTxt\}<\/b>/, par: '<b data-dac7-ventes="">{lu ? `${am}${k.n} / ${DAC7.ventes}` : \'—\'}</b>', ctl: (m) => ({ ok: controlesEcrans(m).K }) },
   { nom: 'L · le rythme deviné trimestriel', fichier: /App\.jsx$/, re: /const freqU = load\('vinted_urssaf_freq', null\);/, par: "const freqU = load('vinted_urssaf_freq','trimestriel');", ctl: (m) => ({ ok: controlesEcrans(m).L }) },
