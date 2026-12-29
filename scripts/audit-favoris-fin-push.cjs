@@ -242,7 +242,8 @@ async function principal() {
       g0.auto.aVenir = 12; f0.autoEnvois = Array.from({ length: 30 }, (_, i) => horloge - 20 * H + i * 10 * MIN);
       const { b, call } = neuf(f0); monde(b, { maintenant: horloge, favoris: [] });
       const r = await call('auto', { extension: { disponible: true } }); const f = fins();
-      dit(r.code === 200 && r.body.etat === 'quota_jour' && f.length === 1 && /^Favoris : 3 envoyés · 12 en file$/.test(f[0].title || '') && /^limite du jour atteinte · reprise \d\d:\d\d$/.test(f[0].body || '') && !/✅|Tout est parti|terminée/.test(f[0].title + f[0].body), 'N9 limite du jour, 12 favoris en file : « Favoris : 3 envoyés · 12 en file » / « limite du jour atteinte · reprise HH:MM » (jamais « fait »)', r.code + ' ' + (r.body && r.body.etat) + ' ' + resume());
+      // ⚠️ 29 déc. (Julien, carte de question : « Pas de limite du jour ») : 30 messages en 24 h n'arrêtent plus rien — aucune « limite du jour ».
+      dit(r.code === 200 && r.body.etat !== 'quota_jour' && !f.some((x) => /limite du jour/.test((x.title || '') + (x.body || ''))), 'N9 30 messages en 24 h : plus de « limite du jour atteinte » (29 déc.)', JSON.stringify({ e: r.body.etat, f }));
       partis.length = 0; horloge += 5 * MIN; await call('auto', { extension: { disponible: true } });
       dit(fins().length === 0, 'N9 le tour suivant ne la redit pas (une fois par raison)', resume()); }
     // N10 : l'EXTENSION dit qu'aucun onglet Vinted n'est ouvert (`auto_arret`) : dit une fois si des favoris attendent ; rien à envoyer ⇒ rien.
