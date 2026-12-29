@@ -145,16 +145,19 @@ async function largeur(_nav, W, erreurs) {
     await pg.evaluate(() => { [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .n-page, [data-defile]')].forEach((x) => { if (x) x.scrollTop = 0; }); }); await pg.waitForTimeout(600);
     return vus.size;
   };
+  const allerAnnonces = async () => {
+    await aller('vinted', 'annonces');
+    // La liste ET ses nombres arrivés (machine chargée : on attend que le segment montré ait un nombre et la liste des articles).
+    for (let i = 0; i < 45; i++) {
+      const pr = await pg.evaluate(() => { const v = (x) => x && x.getClientRects().length && !x.closest('[inert]'); const n = [...document.querySelectorAll('[data-eg-article], [data-tt-ligne], [data-ad-carte]')].filter(v).length;
+        const sg = [...document.querySelectorAll('[data-eg-segment="enligne"]')].find(v); return n > 0 && sg && Number(sg.getAttribute('data-eg-segment-n')) > 0; });
+      if (pr) break; await pg.waitForTimeout(2000);
+    }
+    await pg.waitForTimeout(3000);
+  };
   await phase('annonces', async () => {
   // ── E1 ──
-  await aller('vinted', 'annonces');
-  // La liste ET ses nombres arrivés (machine chargée : on attend que le segment montré ait un nombre et la liste des articles).
-  for (let i = 0; i < 45; i++) {
-    const pr = await pg.evaluate(() => { const v = (x) => x && x.getClientRects().length && !x.closest('[inert]'); const n = [...document.querySelectorAll('[data-eg-article], [data-tt-ligne], [data-ad-carte]')].filter(v).length;
-      const sg = [...document.querySelectorAll('[data-eg-segment="enligne"]')].find(v); return n > 0 && sg && Number(sg.getAttribute('data-eg-segment-n')) > 0; });
-    if (pr) break; await pg.waitForTimeout(2000);
-  }
-  await pg.waitForTimeout(3000);
+    await allerAnnonces();
   const vus = { size: await deroule() };
   const o1 = await ou(pg), l1 = await liste(pg); l1.vus = vus.size;
   await capt(pg, `${W}-annonces`);
@@ -200,6 +203,7 @@ async function largeur(_nav, W, erreurs) {
   }
   });
   await phase('plus', async () => {
+  await allerAnnonces();
   // ── E3 le « ⋯ » d'Annonces : chaque entrée qui mène ailleurs est touchée ──
   const ouvrirPlus = async () => {
     if (tel) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'annonces' }, cancelable: true })));
