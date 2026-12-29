@@ -272,4 +272,10 @@ export default {
   "stock.enlever.faitUn": "aus dem Bestand entfernt",
   "stock.enlever.faitPlusieurs": "aus dem Bestand entfernt",
   "stock.enlever.caseIntrouvable": "Fach nicht gefunden",
+  "masq.presentes": {"one": "{n} Artikel von Vinted ausgeblendet, in deinem Regal gezählt", "other": "{n} Artikel von Vinted ausgeblendet, in deinem Regal gezählt"},
+  "masq.parties": {"one": "{n} Artikel von Vinted ausgeblendet, als weg gemeldet", "other": "{n} Artikel von Vinted ausgeblendet, als weg gemeldet"},
+  "masq.sous": "Nicht mehr im Verkauf, aber ihre Nummer bleibt geschützt. Wenn einer nicht mehr bei dir ist, sag es.",
+  "masq.declare": " · als weg gemeldet",
+  "masq.encore": "Noch da",
+  "masq.plusLa": "Nicht mehr da",
 };

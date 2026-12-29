@@ -272,4 +272,10 @@ export default {
   "stock.enlever.faitUn": "removed from the stock",
   "stock.enlever.faitPlusieurs": "removed from the stock",
   "stock.enlever.caseIntrouvable": "space not found",
+  "masq.presentes": {"one": "{n} item hidden by Vinted, counted on your shelf", "other": "{n} items hidden by Vinted, counted on your shelf"},
+  "masq.parties": {"one": "{n} item hidden by Vinted, marked as gone", "other": "{n} items hidden by Vinted, marked as gone"},
+  "masq.sous": "No longer for sale, but their number stays protected. If one is no longer with you, say so.",
+  "masq.declare": " · marked as gone",
+  "masq.encore": "Still here",
+  "masq.plusLa": "No longer here",
 };

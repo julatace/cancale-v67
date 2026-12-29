@@ -272,4 +272,10 @@ export default {
   "stock.enlever.faitUn": "tolto dallo stock",
   "stock.enlever.faitPlusieurs": "tolti dallo stock",
   "stock.enlever.caseIntrouvable": "spazio non trovato",
+  "masq.presentes": {"one": "{n} articolo nascosto da Vinted, contato sul tuo scaffale", "other": "{n} articoli nascosti da Vinted, contati sul tuo scaffale"},
+  "masq.parties": {"one": "{n} articolo nascosto da Vinted, segnato come andato", "other": "{n} articoli nascosti da Vinted, segnati come andati"},
+  "masq.sous": "Non più in vendita, ma il loro numero resta protetto. Se uno non è più da te, dillo.",
+  "masq.declare": " · segnato come andato",
+  "masq.encore": "È ancora qui",
+  "masq.plusLa": "Non c’è più",
 };

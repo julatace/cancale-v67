@@ -272,4 +272,10 @@ export default {
   "stock.enlever.faitUn": "enlevé du stock",
   "stock.enlever.faitPlusieurs": "enlevés du stock",
   "stock.enlever.caseIntrouvable": "case introuvable",
+  "masq.presentes": {"one": "{n} article masqué par Vinted, compté sur ton étagère", "other": "{n} articles masqués par Vinted, comptés sur ton étagère"},
+  "masq.parties": {"one": "{n} article masqué par Vinted, déclaré parti", "other": "{n} articles masqués par Vinted, déclarés partis"},
+  "masq.sous": "Plus en vente, mais leur numéro reste protégé. Si l’un n’est plus chez toi, dis-le.",
+  "masq.declare": " · déclaré parti",
+  "masq.encore": "Il est encore là",
+  "masq.plusLa": "Il n’est plus là",
 };

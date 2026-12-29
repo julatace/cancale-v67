@@ -272,4 +272,10 @@ export default {
   "stock.enlever.faitUn": "quitado del stock",
   "stock.enlever.faitPlusieurs": "quitados del stock",
   "stock.enlever.caseIntrouvable": "hueco no encontrado",
+  "masq.presentes": {"one": "{n} artículo oculto por Vinted, contado en tu estantería", "other": "{n} artículos ocultos por Vinted, contados en tu estantería"},
+  "masq.parties": {"one": "{n} artículo oculto por Vinted, marcado como ido", "other": "{n} artículos ocultos por Vinted, marcados como idos"},
+  "masq.sous": "Ya no están a la venta, pero su número sigue protegido. Si uno ya no está contigo, dilo.",
+  "masq.declare": " · marcado como ido",
+  "masq.encore": "Sigue aquí",
+  "masq.plusLa": "Ya no está",
 };
