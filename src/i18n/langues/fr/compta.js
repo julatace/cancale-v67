@@ -174,6 +174,8 @@ export default {
   "compta.jeRelisAbord": "Je relis d'abord les numéros de facture déjà donnés — réessaie dans un instant.",
   "compta.statutReluChez": "Statut relu chez Super PDP pour {numero}.",
   "compta.superPdpRepondu": "Super PDP n'a pas répondu : statut pas relu.",
+  "compta.delai.quoi": "Le délai de paiement",
+  "compta.delai.passu": "Tes ventes n’ont pas pu être lues : ouvre Ventes pour les relire.",
   "compta.benef.urssafPasLu": "montant des ventes pas lu : ouvre Ventes",
   "compta.benef.urssafTaux": "{t} % des mêmes ventes ({ca})",
   "compta.relirePasArrive": "La réponse du serveur n'est pas arrivée : statut pas relu. Réessaie dans un instant.",

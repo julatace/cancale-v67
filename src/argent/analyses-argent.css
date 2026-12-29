@@ -51,7 +51,9 @@
 .argan-duo-case span { font-size: 12px; line-height: 16px; color: var(--n-encre-2, inherit); }
 
 /* Colonnes : une teinte, la valeur au-dessus de la colonne choisie seulement. */
-.argan-cols { display: grid; grid-template-columns: repeat(var(--argan-n, 12), minmax(0, 1fr)); gap: 4px; height: 128px; padding-top: 22px; }
+.argan-cols { display: grid; grid-template-columns: repeat(var(--argan-n, 12), minmax(0, 1fr)); gap: 0; height: 128px; padding-top: 22px; }
+/* (29 déc., revue argent n° 24) Plus d'espace mort entre deux mois : chaque colonne se touche sur TOUTE sa largeur (l'écart est dessiné dans la piste). */
+.argan-col-piste { margin: 0 2px; }
 .argan-col { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* (26 déc., capture iPhone de Julien) La règle générale des boutons nommés (44 px de large au moins) élargissait chaque mois : 12 colonnes qui se
    chevauchaient et décembre hors du cadre. La colonne a sa largeur à elle ; sa hauteur, elle, se touche bien. */

@@ -174,6 +174,8 @@ export default {
   "compta.jeRelisAbord": "Rileggo prima i numeri di fattura già emessi — riprova tra poco.",
   "compta.statutReluChez": "Stato riletto su Super PDP per {numero}.",
   "compta.superPdpRepondu": "Super PDP non ha risposto: stato non riletto.",
+  "compta.delai.quoi": "Il tempo di pagamento",
+  "compta.delai.passu": "Non è stato possibile leggere le tue vendite: apri Vendite per rileggerle.",
   "compta.benef.urssafPasLu": "importo delle vendite non letto: apri Vendite",
   "compta.benef.urssafTaux": "{t} % delle stesse vendite ({ca})",
   "compta.relirePasArrive": "La risposta del server non è arrivata: stato non verificato. Riprova tra un attimo.",

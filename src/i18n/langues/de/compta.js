@@ -174,6 +174,8 @@ export default {
   "compta.jeRelisAbord": "Ich lese zuerst die schon vergebenen Rechnungsnummern — gleich erneut versuchen.",
   "compta.statutReluChez": "Status bei Super PDP für {numero} neu gelesen.",
   "compta.superPdpRepondu": "Super PDP hat nicht geantwortet: Status nicht neu gelesen.",
+  "compta.delai.quoi": "Die Zahlungsdauer",
+  "compta.delai.passu": "Deine Verkäufe konnten nicht gelesen werden: Öffne Verkäufe, um sie neu zu lesen.",
   "compta.benef.urssafPasLu": "Betrag der Verkäufe nicht gelesen: Öffne Verkäufe",
   "compta.benef.urssafTaux": "{t} % derselben Verkäufe ({ca})",
   "compta.relirePasArrive": "Die Antwort des Servers ist nicht angekommen: Status nicht geprüft. Versuche es gleich noch einmal.",

@@ -5537,7 +5537,7 @@ function DelaiPaiementCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, ac
   // (17 déc., etats-erreur — audit F2) Base injoignable : rien n'arrivera — « — » et la raison, jamais « Lecture en cours… » pour toujours.
   if (R === undefined && baseKOD) return <p className="vrm-compta-phrase" data-delai-etat="base" style={{ margin: 0 }}>{tr('ee.delai.pasLu')}</p>;
   if (R === undefined) return <p className="vrm-compta-phrase" data-delai-etat="encours" style={{ margin: 0 }}><span {...attrsAttente(true, 'valeur')}>{PAS_SU.enCours}</span></p>;
-  if (R === null) return <EtatPanne quoi="Le délai de paiement" raison="Tes ventes n’ont pas pu être lues." compact />;
+  if (R === null) return <EtatPanne quoi={tr('compta.delai.quoi')} raison={tr('compta.delai.passu')} compact />;   // (29 déc., revue argent n° 27) dans SA langue, avec le geste
   if (!R.sites.length) return <p className="vrm-compta-phrase" data-delai-etat="vide" style={{ margin: 0 }}>{tr('compta.aucuneVenteRecue')}</p>;
   return (
     <div className="vrm-delai-paiement" data-delai-etat="lu">

@@ -208,13 +208,14 @@ export function Cascade({ etapes, montant, court, aria, h = 240 }) {
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} data-gx-cascade={etapes.map((e) => e.v).join(',')}>
           <line x1={m.g} x2={w - m.d} y1={Y(0)} y2={Y(0)} className="gx-trait is-base"/>
-          {P.map((p, k) => { const x = m.g + pas * k + (pas - lar) / 2, y = Y(p.haut), hh = Math.max(2, Y(p.bas) - y); return (
+          {P.map((p, k) => { const x = m.g + pas * k + (pas - lar) / 2, y = Y(p.haut), hh = Math.max(2, Y(p.bas) - y), fin = k === n - 1 && !!p.total; return (
             <g key={p.k} className={cx('gx-groupe', i != null && i !== k && 'is-eteint')}>
               <rect x={x} y={y} width={lar} height={hh} rx="3" style={{ fill: p.couleur }}/>
               {k < n - 1 ? <line x1={x + lar} x2={x + pas} y1={Y(p.fin)} y2={Y(p.fin)} className="gx-lien"/> : null}
-              <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur">{p.total ? '' : '−'}{court(p.v / 100)}</text>
+              {/* (29 déc., revue argent n° 22) La dernière marche est le chiffre de la carte (son en-tête) : ni sa valeur ni sa part n'y sont répétées. */}
+              {fin ? null : <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur">{p.total ? '' : '−'}{court(p.v / 100)}</text>}
               <text x={x + lar / 2} y={h - 22} textAnchor="middle" className="gx-axe is-fort">{p.lib}</text>
-              {p.part ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
+              {p.part && !fin ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
             </g>); })}
         </svg>) : null}</Zone>
     </div>

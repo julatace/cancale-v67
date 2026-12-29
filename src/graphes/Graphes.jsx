@@ -297,7 +297,7 @@ const lirePub = (owner) => (cle) => { try { const v = JSON.parse(localStorage.ge
 function usePubColis(owner, utile) {
   const lire = () => (utile ? { ventes: reunirPubTransp('ventes', lirePub(owner)), achats: reunirPubTransp('achats', lirePub(owner)) } : null);
   const [p, setP] = React.useState(lire);
-  React.useEffect(() => { if (!utile) return undefined; const f = () => setP(lire()); f(); window.addEventListener('vrm:stats-transporteurs', f); window.addEventListener('storage', f); return () => { window.removeEventListener('vrm:stats-transporteurs', f); window.removeEventListener('storage', f); }; }, [owner, utile]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!utile) return undefined; const f = () => setP(lire()); const fs = (e) => { if (!e || e.key == null || /^vrm_stats_transporteurs/.test(String(e.key))) f(); };   /* (29 déc., revue argent n° 25) un autre onglet n'écrit pas les colis ⇒ rien refait */ f(); window.addEventListener('vrm:stats-transporteurs', f); window.addEventListener('storage', fs); return () => { window.removeEventListener('vrm:stats-transporteurs', f); window.removeEventListener('storage', fs); }; }, [owner, utile]); // eslint-disable-line react-hooks/exhaustive-deps
   return p;
 }
 const gesteAchats = (x) => (x.onAchats ? <button type="button" className="gx-choix" onClick={x.onAchats} data-gx-achats="">{tr('gx.ouvrirAchats')}</button> : null);
