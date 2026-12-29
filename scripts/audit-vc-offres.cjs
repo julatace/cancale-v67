@@ -122,7 +122,10 @@ function chrome2(bus) {
   const winP = {}, winR = {};
   // 17 déc. (5.677) : le capteur remet son PORT PRIVÉ par `window` (origine, ports transmis, livré au tour suivant comme
   // `window.postMessage` : le relais est posé juste après le capteur) ; ce qui passe ensuite sur ce port est noté dans `posts`.
-  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise : un port démarré ne livre qu'aux écouteurs présents)
+  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const pt of (ports || [])) { try { if (typeof pt.onmessage === 'function') pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise : un port démarré ne livre qu'aux écouteurs présents)
+  // 29 déc. (seconde offre du canal, vc-inject.js) : seul le port que le relais a PRIS (il y pose son écoute) est noté — la
+  // seconde offre remise après « prêt » quand le relais tient déjà le premier port n'a personne au bout : ce qui y passe
+  // n'arrive nulle part, comme dans Chrome. Un doublon sur le port pris reste rouge (O1 « une seule fiche »).
   Object.assign(winP, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase();
