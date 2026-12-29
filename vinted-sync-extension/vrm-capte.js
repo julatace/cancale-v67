@@ -83,6 +83,12 @@
     bord_capte: { fr: 'Bordereau capté', en: 'Label captured', es: 'Etiqueta capturada', it: 'Etichetta acquisita', de: 'Etikett erfasst' },
     bords_captes: { fr: '{n} bordereaux captés', en: '{n} labels captured', es: '{n} etiquetas capturadas', it: '{n} etichette acquisite', de: '{n} Etiketten erfasst' },
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
+    // 29 déc. (<robot-bilan-regle>) : le bilan d'une lecture de Vinted, dit par le robot (plus de carte en bas à droite).
+    bl_annonces: { fr: ['+{n} annonce', '+{n} annonces'], en: ['+{n} listing', '+{n} listings'], es: ['+{n} anuncio', '+{n} anuncios'], it: ['+{n} annuncio', '+{n} annunci'], de: ['+{n} Anzeige', '+{n} Anzeigen'] },
+    bl_ventes: { fr: ['+{n} vente', '+{n} ventes'], en: ['+{n} sale', '+{n} sales'], es: ['+{n} venta', '+{n} ventas'], it: ['+{n} vendita', '+{n} vendite'], de: ['+{n} Verkauf', '+{n} Verkäufe'] },
+    bl_achats: { fr: ['+{n} achat', '+{n} achats'], en: ['+{n} purchase', '+{n} purchases'], es: ['+{n} compra', '+{n} compras'], it: ['+{n} acquisto', '+{n} acquisti'], de: ['+{n} Kauf', '+{n} Käufe'] },
+    bl_dans: { fr: '{x} dans VRM', en: '{x} in VRM', es: '{x} en VRM', it: '{x} in VRM', de: '{x} in VRM' },
+    bl_voir: { fr: 'Voir dans VRM', en: 'View in VRM', es: 'Ver en VRM', it: 'Vedi in VRM', de: 'In VRM ansehen' },
     bravo: { fr: 'Bravo, {x} !', en: 'Nice, {x}!', es: '¡Bien, {x}!', it: 'Ottimo, {x}!', de: 'Super, {x}!' },
     envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
     // 5.700 (18 déc., `kopsrequetes`) : les TOTAUX dans VRM pour l'outil, après chaque écriture acceptée (« — » = pas su).
@@ -252,6 +258,10 @@
     .act.sec{background:#202024;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
     .act:disabled{opacity:.55;cursor:default}
     .acts{flex-wrap:wrap}
+    /* 29 déc. (<robot-bilan-regle>) : « Voir dans VRM », un LIEN discret dans la bulle (pas un bouton plein) ; 44 px au doigt. */
+    .lien{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-6px 0 -10px;padding:0;color:#F5F5F7;font-size:13px;font-weight:600;text-decoration:underline;text-decoration-color:rgba(245,245,247,.4);text-underline-offset:3px;cursor:pointer}
+    .lien:hover{text-decoration-color:#F5F5F7}.lien:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px;border-radius:4px}
+    .lien svg{width:12px;height:12px;flex:none}
     /* 5.656 : la liste qui se déroule sur place (une case par article, toutes cochées ; il décoche ce qu'il ne veut pas). */
     .coin[data-liste] .bulle{max-width:min(380px,calc(100vw - 90px))}
     .fiches[data-ouvrable]{cursor:pointer}
@@ -474,6 +484,11 @@
   // ── CE QUE DIT LE FOND ─────────────────────────────────────────────────────────────────────────────────────────────────
   let gardeAvant = null, lotDit = '', ici = null;
   const DIT_NOMBRE = new Set(['ventes', 'bordereaux', 'offres', 'codes', 'aimes']);
+  // 29 déc. (<robot-bilan-regle>) : les sortes dites à voix haute il y a moins de 20 s (lot, « Lu », changements nommés) — le bilan
+  //   d'une lecture ne les redit pas (jamais deux fois le même fait, jamais deux bulles pour la même lecture).
+  const SORTES_DITES = new Map();
+  const noterDit = (sortes) => { const t = Date.now(); for (const x of sortes || []) if (x) SORTES_DITES.set(x, t); };
+  const ditRecemment = (x) => Date.now() - Number(SORTES_DITES.get(x) || 0) < 20000;
   // Une chose dite UNE fois par `ms` (partagé par tous les onglets) ; stockage muet ⇒ rien n'est dit (jamais deux fois).
   async function uneFois(cle, ms) {
     try {
@@ -514,6 +529,7 @@
     const autres = Object.assign({}, n); delete autres.ventes; delete autres.bordereaux;
     const morceaux = phraseLot(autres);
     if (!etapes.length && !morceaux.length) return;
+    noterDit(Object.keys(n).filter((x) => Number(n[x]) > 0));
     if (morceaux.length) etapes.push(T('bravo', { x: morceaux.join(', ') }));
     // « C'est dans VRM » est dit par la coche (le lot n'existe qu'après une écriture acceptée) : plus de « Je l'envoie… » après coup.
     dire(etapes.map((texte, i) => Object.assign({ texte, coche: true, humeur: 'content', ms: i ? 1600 : 1000 }, i ? {} : { fiches, site: l.p, total, vol: true, avantVol: fiches.length ? 1800 : 1200 })));
@@ -720,6 +736,7 @@
       const textes = a.textes.slice(0, 2);   // <robot-parle-vrai> : deux au plus, le reste dans son journal
       if (textes.length) {
         coin.setAttribute('data-lu-change', a.sortes.join(','));
+        noterDit(a.sortes);
         coin.setAttribute('data-lu-change-n', String(textes.length));
         dire(textes.map((texte, i) => ({ texte, coche: i === 0, humeur: 'content', ms: Math.min(5200, 1800 + texte.length * 35) })));
       }   // (« Tout est à jour » : retiré le 26 déc. — une liste d'un compte ne dit rien des autres)
@@ -762,7 +779,12 @@
       if (!morceaux.length) return;
       coin.setAttribute('data-lu', LUS_ORDRE.filter((s) => g[s]).map((s) => `${s}:${g[s].lus}:${g[s].nv == null ? '-' : g[s].nv}`).join(','));
       if (g.bordereaux && !g.bordereaux.trace) marquerBordsDits();
-      dire([{ texte: morceaux.slice(0, 2).join(', '), coche: true, humeur: 'content', ms: 3000 }]);
+      // 29 déc. (<robot-bilan-regle>) : le bilan de la MÊME lecture, s'il attend, s'ajoute à CETTE ligne (une bulle, pas deux).
+      const ditesLu = LUS_ORDRE.filter((x) => g && g[x] && g[x].nv > 0 && DIT_NOMBRE.has(x)).slice(0, 2);
+      noterDit(ditesLu);
+      const bl = prendreBilan();
+      const texteLu = morceaux.slice(0, 2).join(', ');
+      dire([Object.assign({ texte: bl ? texteLu + ' · ' + bl.texte : texteLu, coche: true, humeur: 'content', ms: bl ? 4200 : 3000 }, bl ? { actes: [bl.lien] } : {})]);
     }, 1200);
   }
   // 5.655 (15 déc., `minitel`, Julien : « et le robot doit aussi dire qu'il capte les bordereaux sur ordi ») — LES BORDEREAUX
@@ -1207,6 +1229,57 @@
     const na = ent(b.nouveaux && b.nouveaux.achats), px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((x) => x && x.code === 'prix-non-pose');
     return na ? [{ texte: T('k_ajoutes', { n: na }) + (px && ent(px.n) ? ' · ' + T('k_prix', { n: ent(px.n) }) : ''), coche: true, humeur: 'content', ms: 2600 }] : [];
   };
+  // ══ 29 déc. (v18-bilanrobot, <robot-bilan-regle>) — LE BILAN D'UNE LECTURE DE VINTED, DIT PAR LE ROBOT ══════════════════════
+  //  Julien (sur vinted.fr, la carte « VRM. · 1 nouvelle annonce dans VRM · Détails · Voir dans VRM » en bas à droite) : « vraiment
+  //  trop moche, c'est horrible avec l'ancien logo… Ça devrait être le robot qui le dit quand tu captes. » La carte de vrm-bilan.js
+  //  ne se pose plus sur un site ; le robot dit ce que la base a PRIS (`nouveaux`, envoyés par le fond APRÈS l'écriture) en UNE
+  //  ligne courte — « +1 annonce dans VRM » — et le lien « Voir dans VRM ». Règles : un nombre seulement s'il est su (null ⇒ rien),
+  //  rien de neuf ⇒ rien ; une fois par bilan ; onglet visible, même compte ; une sorte déjà dite (lot, « Lu ») il y a moins de 20 s
+  //  n'est pas redite ; une ligne « Lu » de la même lecture la PREND (une bulle) ; « Non » ⇒ silence, « Seulement les ventes » ⇒
+  //  les ventes seules. (Kops / V-Tools / Souk : le robot ne s'y monte pas — le petit logo de vrm-bilan.js seul.)
+  const BILAN_SORTES = ['ventes', 'achats', 'annonces'];
+  const BILAN_VUES = { ventes: 'ventes', achats: 'achats', annonces: 'annonces' };
+  const BILANS_VUS = new Set();
+  let bilanAttente = null;
+  function lienVoir(vue) {
+    const l = document.createElement('a'); l.className = 'lien'; l.href = 'https://vrm.center/?tab=' + encodeURIComponent(vue); l.target = '_blank'; l.rel = 'noopener';
+    l.setAttribute('data-robot-bilan-voir', vue);
+    l.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+    l.appendChild(document.createTextNode(T('bl_voir')));
+    return l;
+  }
+  // Le bilan qui attend, prêt à dire (sortes déjà dites retirées) ; consommé. Rien à dire ⇒ null.
+  function prendreBilan() {
+    const a = bilanAttente; bilanAttente = null;
+    if (!a || Date.now() - a.at > 8000) return null;
+    const sortes = BILAN_SORTES.filter((x) => a.n[x] > 0 && !ditRecemment(x) && (reglage !== 'ventes' || x === 'ventes'));
+    if (!sortes.length) return null;
+    noterDit(sortes);
+    coin.setAttribute('data-robot-bilan', sortes.map((x) => x + ':' + a.n[x]).join(','));
+    return { texte: T('bl_dans', { x: sortes.map((x) => T('bl_' + x, { n: a.n[x] })).join(', ') }), lien: lienVoir(BILAN_VUES[sortes[0]]) };
+  }
+  try {
+    chrome.runtime.onMessage.addListener((m, s) => {
+      try {
+        if (!m || m.from !== 'vrm-bilan-fond' || m.action !== 'bilan' || !s || s.id !== chrome.runtime.id || s.tab) return;
+        const b = m.bilan || {};
+        if (b.source !== 'vinted' || reglage === 'non' || document.visibilityState !== 'visible' || !ici || ici.site !== 'vinted') return;
+        const qui = String(b.compte || '').toLowerCase();
+        if (qui && ![ici.nom, ici.compte].some((c) => String(c || '').toLowerCase() === qui)) return;
+        const cle = qui + '|' + String(b.at || '');
+        if (BILANS_VUS.has(cle)) return;
+        BILANS_VUS.add(cle);
+        const nv = b.nouveaux && typeof b.nouveaux === 'object' ? b.nouveaux : {};
+        const n = {}; for (const x of BILAN_SORTES) if (Number.isSafeInteger(nv[x]) && nv[x] > 0) n[x] = Math.min(nv[x], 99999);
+        if (!Object.keys(n).length) return;   // rien de neuf, ou pas su : rien n'est dit
+        if (bilanAttente) for (const x of Object.keys(bilanAttente.n)) n[x] = (n[x] || 0) + bilanAttente.n[x];   // deux lots de la même passe : une ligne
+        bilanAttente = { n, at: Date.now() };
+        clearTimeout(prendreBilan.t);
+        // 1,6 s : une ligne « Lu » de la même lecture (1,2 s) le prend ; sinon il le dit seul.
+        prendreBilan.t = setTimeout(() => { const bl = prendreBilan(); if (bl) dire([{ texte: bl.texte, coche: true, humeur: 'content', ms: 4200, actes: [bl.lien] }]); }, 1600);
+      } catch (_) {}
+    });
+  } catch (_) {}
   // 5.594 : sur Kops / V-tools, le bilan d'une lecture (le fond l'envoie APRÈS l'écriture : « nouveaux » = ce que la base a pris).
   try {
     chrome.runtime.onMessage.addListener((m, s) => {
