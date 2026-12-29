@@ -172,7 +172,7 @@
       opacity: 0; transform: scale(.9); transition: opacity 200ms var(--doux-m), transform 200ms var(--doux-m); -webkit-appearance: none; appearance: none; font: inherit; }
     .lo.on { opacity: 1; transform: none; } .lo:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
     .lo .logo { width: 30px; height: 30px; color: #F5F5F7; }
-    .logo img { display: block; width: 100%; height: 100%; object-fit: contain; } .logo-mot { display: block; font: 800 10px/1 var(--pol); letter-spacing: -.02em; text-align: center; line-height: inherit; }
+    .logo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 7px; } .lo .logo img { border-radius: 50%; } .logo-mot { display: block; font: 800 10px/1 var(--pol); letter-spacing: -.02em; text-align: center; line-height: inherit; }
     .tete .logo { width: 30px; height: 30px; }
     .lo-n { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #6ED6D6; color: #0B0B0D;
       font: 700 10px/16px var(--pol); text-align: center; font-variant-numeric: tabular-nums; }
