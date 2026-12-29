@@ -62,7 +62,9 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
     return () => window.removeEventListener('vrm:agir-envoye', f);
   }, [conv, owner, save, load]);
   if (res === null || cache || !der || der.deMoi !== false) return null;
-  if (res === undefined) return <div className="n-rac-prop" data-rac-prop="lecture" role="status"><span className="n-rac-prop-titre">{tr('rac.prop.titre')}</span><span className="n-rac-prop-texte">{tr('rac.prop.lecture')}</span></div>;
+  // (29 déc., revue messages) rien tant que la proposition se calcule : l'encart n'apparaît plus pour disparaître ou changer de taille
+  //    (la conversation et le champ ne sautent plus) ; il s'insère une fois, quand il y a quelque chose à proposer.
+  if (res === undefined) return null;
   const a = res.plan && res.plan.action;
   // (29 déc., revue messages) le montant est dit UNE fois : dans le bouton de l'offre quand il y en a un, sinon ici.
   const sousTitre = [a && a.prixC && !tx ? tr(a.geste === 'dernier' ? 'rac.essai.dernier' : a.geste === 'offre' ? 'rac.essai.accepte' : 'rac.essai.palier', { m: raEuros(a.prixC) }) : '',
