@@ -100,6 +100,9 @@
     :root, :root[data-theme="clair"] { --n-fond: #E9EAEC; --n-carte: #F4F5F6; --n-carte-2: #EEEFF1; --n-trait: #DADCE0; --n-encre: #16181C; --n-encre-2: #555A62; --n-plein: #16181C; --n-sur-plein: #FFFFFF; --n-accent: #16181C; --n-ambre: #16181C; --n-teinte: rgb(22 24 28 / .08); }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --n-accent: #F2F3F5; --n-ambre: #F2F3F5; --n-teinte: rgb(242 243 245 / .10); } }
     :root[data-theme="sombre"] { --n-accent: #F2F3F5; --n-ambre: #F2F3F5; --n-teinte: rgb(242 243 245 / .10); }
+    /* 29 déc. (revue) : le point « connecté » à l'encre — le vert est réservé à une hausse. */
+    :root, :root[data-theme="clair"], :root[data-theme="sombre"] { --n-ok: var(--n-encre); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --n-ok: var(--n-encre); } }
     body:not(.carte) { width: 360px; margin: 0 auto; padding: 20px 16px 16px; }
     body.onglet { width: auto; max-width: 420px; margin: 24px auto; }
     body[data-connexion="deconnecte"] #tete, body[data-connexion="expiree"] #tete { display: none; }
@@ -207,19 +210,19 @@
     <div id="pratique-outil" hidden role="status"></div>
   </section>
   <!-- 5.409 : le diagnostic des favoris, replié ; 5.415 : seulement quand l'extension est reliée. -->
-  <details id="details-diag" hidden><summary>Détails</summary>
+  <details id="details-diag" hidden><summary data-pt="pd_details">Détails</summary>
   <section id="pratique-diag"></section>
   <section id="parcours-favoris" hidden>
-    <h2 style="font-size:15px;margin:0 0 8px">Diagnostic des favoris</h2>
-    <p>Enregistre ton parcours : cloche → notification → conversation. Aucun clic automatique, aucune saisie ni contenu de message enregistré.</p>
-    <p>Un seul onglet Vinted, trois minutes maximum. Rapport local, effaçable, sans envoi à VRM. Le rapport expire 30 minutes après le démarrage, à la prochaine consultation.</p>
+    <h2 style="font-size:15px;margin:0 0 8px" data-pt="pd_titre">Diagnostic des favoris</h2>
+    <p data-pt="pd_p1">Enregistre ton parcours : cloche → notification → conversation. Aucun clic automatique, aucune saisie ni contenu de message enregistré.</p>
+    <p data-pt="pd_p2">Un seul onglet Vinted, trois minutes maximum. Rapport local, effaçable, sans envoi à VRM. Le rapport expire 30 minutes après le démarrage, à la prochaine consultation.</p>
     <p id="parcours-statut" role="status"></p>
-    <button id="parcours-demarrer" type="button">Enregistrer le parcours</button>
-    <button id="parcours-arreter" type="button" disabled>Arrêter et voir le rapport</button>
-    <label for="parcours-rapport">Rapport à consulter avant partage</label>
-    <textarea id="parcours-rapport" readonly hidden rows="9" style="width:100%;font:11px monospace;resize:vertical" aria-label="Rapport du parcours Vinted"></textarea>
-    <button id="parcours-copier" type="button" disabled>Copier le rapport</button>
-    <button id="parcours-effacer" type="button" disabled>Effacer le rapport</button>
+    <button id="parcours-demarrer" type="button" data-pt="pd_demarrer">Enregistrer le parcours</button>
+    <button id="parcours-arreter" type="button" disabled data-pt="pd_arreter">Arrêter et voir le rapport</button>
+    <label for="parcours-rapport" data-pt="pd_label">Rapport à consulter avant partage</label>
+    <textarea id="parcours-rapport" readonly hidden rows="9" style="width:100%;font:11px monospace;resize:vertical" aria-label="Rapport du parcours Vinted" data-pt-aria="pd_aria"></textarea>
+    <button id="parcours-copier" type="button" disabled data-pt="pd_copier">Copier le rapport</button>
+    <button id="parcours-effacer" type="button" disabled data-pt="pd_effacer">Effacer le rapport</button>
   </section>
   </details>
   <script src="vrm-ui.js"></script>

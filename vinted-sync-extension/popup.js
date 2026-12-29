@@ -158,6 +158,27 @@ const MOTS = {
   p_deconnecte: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
   // 5.594 (10 déc., « Extension magnifique ») : la page de connexion dit en UNE phrase à quoi sert l'extension, UN bouton.
   cx6_phrase: { fr: "Connecte l’extension à ton compte VRM.", en: 'Connect the extension to your VRM account.', es: 'Conecta la extensión a tu cuenta VRM.', it: 'Collega l’estensione al tuo account VRM.', de: 'Verbinde die Erweiterung mit deinem VRM-Konto.' },
+  // 29 déc. (revue) : le diagnostic des favoris (popup.html, parcours-popup.js) dans les 5 langues.
+  pd_details: { fr: 'Détails', en: 'Details', es: 'Detalles', it: 'Dettagli', de: 'Details' },
+  pd_titre: { fr: 'Diagnostic des favoris', en: 'Favourites diagnostic', es: 'Diagnóstico de favoritos', it: 'Diagnostica dei preferiti', de: 'Favoriten-Diagnose' },
+  pd_p1: { fr: 'Enregistre ton parcours : cloche → notification → conversation. Aucun clic automatique, aucune saisie ni contenu de message enregistré.', en: 'Record your path: bell → notification → conversation. No automatic click, no typing and no message content recorded.', es: 'Graba tu recorrido: campana → notificación → conversación. Ningún clic automático, ni texto escrito ni contenido de mensaje grabado.', it: 'Registra il tuo percorso: campanella → notifica → conversazione. Nessun clic automatico, nessuna digitazione né contenuto dei messaggi registrato.', de: 'Zeichne deinen Weg auf: Glocke → Benachrichtigung → Unterhaltung. Kein automatischer Klick, keine Eingabe und kein Nachrichteninhalt wird gespeichert.' },
+  pd_p2: { fr: 'Un seul onglet Vinted, trois minutes maximum. Rapport local, effaçable, sans envoi à VRM. Le rapport expire 30 minutes après le démarrage, à la prochaine consultation.', en: 'One Vinted tab only, three minutes at most. Local report, erasable, never sent to VRM. The report expires 30 minutes after the start, at the next look.', es: 'Una sola pestaña de Vinted, tres minutos como máximo. Informe local, borrable, sin envío a VRM. El informe caduca 30 minutos después del inicio, en la siguiente consulta.', it: 'Una sola scheda Vinted, tre minuti al massimo. Rapporto locale, cancellabile, mai inviato a VRM. Il rapporto scade 30 minuti dopo l’avvio, alla consultazione successiva.', de: 'Nur ein Vinted-Tab, höchstens drei Minuten. Lokaler, löschbarer Bericht, nie an VRM gesendet. Der Bericht verfällt 30 Minuten nach dem Start, beim nächsten Aufruf.' },
+  pd_demarrer: { fr: 'Enregistrer le parcours', en: 'Record the path', es: 'Grabar el recorrido', it: 'Registra il percorso', de: 'Weg aufzeichnen' },
+  pd_arreter: { fr: 'Arrêter et voir le rapport', en: 'Stop and see the report', es: 'Detener y ver el informe', it: 'Ferma e vedi il rapporto', de: 'Stoppen und Bericht ansehen' },
+  pd_label: { fr: 'Rapport à consulter avant partage', en: 'Report to read before sharing', es: 'Informe para leer antes de compartir', it: 'Rapporto da leggere prima di condividerlo', de: 'Bericht vor dem Teilen lesen' },
+  pd_aria: { fr: 'Rapport du parcours Vinted', en: 'Vinted path report', es: 'Informe del recorrido de Vinted', it: 'Rapporto del percorso Vinted', de: 'Bericht des Vinted-Wegs' },
+  pd_copier: { fr: 'Copier le rapport', en: 'Copy the report', es: 'Copiar el informe', it: 'Copia il rapporto', de: 'Bericht kopieren' },
+  pd_effacer: { fr: 'Effacer le rapport', en: 'Erase the report', es: 'Borrar el informe', it: 'Cancella il rapporto', de: 'Bericht löschen' },
+  pd_en_cours: { fr: 'Enregistrement en cours. Ferme cette fenêtre et ouvre la cloche puis le favori sur Vinted.', en: 'Recording. Close this window, then open the bell and the favourite on Vinted.', es: 'Grabación en curso. Cierra esta ventana y abre la campana y luego el favorito en Vinted.', it: 'Registrazione in corso. Chiudi questa finestra e apri la campanella, poi il preferito su Vinted.', de: 'Aufzeichnung läuft. Schließe dieses Fenster und öffne auf Vinted die Glocke, dann den Favoriten.' },
+  pd_arrete: { fr: 'Enregistrement arrêté · {n} étapes. Lis le rapport avant de le copier.', en: 'Recording stopped · {n} steps. Read the report before copying it.', es: 'Grabación detenida · {n} pasos. Lee el informe antes de copiarlo.', it: 'Registrazione fermata · {n} passaggi. Leggi il rapporto prima di copiarlo.', de: 'Aufzeichnung gestoppt · {n} Schritte. Lies den Bericht, bevor du ihn kopierst.' },
+  pd_ouvre: { fr: 'Ouvre Vinted dans l’onglet actif, puis démarre.', en: 'Open Vinted in the active tab, then start.', es: 'Abre Vinted en la pestaña activa y luego empieza.', it: 'Apri Vinted nella scheda attiva, poi avvia.', de: 'Öffne Vinted im aktiven Tab und starte dann.' },
+  pd_muet: { fr: 'L’extension n’a pas répondu. Aucun démarrage confirmé.', en: 'The extension did not answer. No start confirmed.', es: 'La extensión no respondió. Ningún inicio confirmado.', it: 'L’estensione non ha risposto. Nessun avvio confermato.', de: 'Die Erweiterung hat nicht geantwortet. Kein Start bestätigt.' },
+  pd_indispo: { fr: 'Le rapport local est indisponible.', en: 'The local report is unavailable.', es: 'El informe local no está disponible.', it: 'Il rapporto locale non è disponibile.', de: 'Der lokale Bericht ist nicht verfügbar.' },
+  pd_navigateur: { fr: 'Ce navigateur ne permet pas cette commande.', en: 'This browser does not allow this command.', es: 'Este navegador no permite este comando.', it: 'Questo browser non consente questo comando.', de: 'Dieser Browser erlaubt diesen Befehl nicht.' },
+  pd_verif: { fr: 'Vérification…', en: 'Checking…', es: 'Comprobando…', it: 'Verifica…', de: 'Wird geprüft…' },
+  pd_pas_confirme: { fr: 'Le rapport local n’a pas pu être confirmé.', en: 'The local report could not be confirmed.', es: 'No se pudo confirmar el informe local.', it: 'Non è stato possibile confermare il rapporto locale.', de: 'Der lokale Bericht konnte nicht bestätigt werden.' },
+  pd_copie: { fr: 'Rapport copié. Tu peux le partager avec l’assistance VRM.', en: 'Report copied. You can share it with VRM support.', es: 'Informe copiado. Puedes compartirlo con el soporte de VRM.', it: 'Rapporto copiato. Puoi condividerlo con l’assistenza VRM.', de: 'Bericht kopiert. Du kannst ihn mit dem VRM-Support teilen.' },
+  pd_selectionne: { fr: 'Sélectionne puis copie le rapport ci-dessous.', en: 'Select, then copy the report below.', es: 'Selecciona y copia el informe de abajo.', it: 'Seleziona e copia il rapporto qui sotto.', de: 'Markiere den Bericht unten und kopiere ihn.' },
   cx6_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
   cx6_email: { fr: 'Me connecter avec mon e-mail', en: 'Sign in with my e-mail', es: 'Conectarme con mi correo', it: 'Accedi con la mia e-mail', de: 'Mit meiner E-Mail anmelden' },
   cx6_pas_connecte: { fr: 'Pas connecté', en: 'Not connected', es: 'No conectado', it: 'Non connesso', de: 'Nicht verbunden' },
@@ -542,9 +563,18 @@ async function rendreBilans() {
     const val = n === null || x.maj === null ? T(x.pasSu === 'premiere' ? 'bl_premiere' : 'bl_pas_su') : T('bl_ligne', { n, m: x.maj || 0 });
     const an = Array.isArray(x.anomalies) && x.anomalies.length ? ' · ' + (x.anomalies.length === 1 ? T('bl_anom1') : T('bl_anom', { n: x.anomalies.length })) : '';
     // Deux lignes : la source et l'heure, puis la phrase entière (jamais coupée par « … »).
-    return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), heure(Number(x.at) || Date.now()), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
+    return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), quandBilan(Number(x.at)), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
   }).join('');
   poserHtml(b, `<div class="groupe"><div class="rangee"><span class="lab fort">${esc(T('bl_titre'))}</span></div>${lignes}</div>`);
+}
+// 29 déc. (revue) : un bilan d'un autre jour (heure de Paris) porte sa date — jamais « 14:32 » pour une lecture d'il y a 3 jours ;
+//    sans date, « — » (jamais « maintenant »).
+function quandBilan(t) {
+  if (!(t > 0)) return '—';
+  const jour = (x) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(x)); } catch (_) { return new Date(x).toDateString(); } };
+  if (jour(t) === jour(Date.now())) return heure(t);
+  let d = ''; try { d = new Date(t).toLocaleDateString(LANGUE === 'en' ? 'en-GB' : LANGUE, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { d = jour(t); }
+  return d + ' · ' + heure(t);
 }
 let kopsMinut = null;
 // 29 déc. (revue) <rendu-garde-regle> : la carte Kops se relit toutes les 5 s par le rendu qui garde les boutons (poserHtml),
