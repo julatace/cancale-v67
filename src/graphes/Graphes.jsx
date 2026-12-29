@@ -342,12 +342,18 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   React.useEffect(() => { setAnC(0); }, [P.type, P.annee]);
   const sites = React.useMemo(() => { const s = new Set((V || []).map((l) => l && l.plateforme).filter(Boolean)); return SITES.filter((x) => s.has(x)); }, [V]);
   const cleBenef = benefice ? [benefice.valeur, benefice.base, benefice.cout, benefice.n, benefice.nCout, benefice.notion].join('|') : String(benefice);
+  // (29 déc., revue argent n° 12) Les gestes ne sont lus qu'au toucher : une fonction neuve à chaque rendu du parent ne refait plus
+  // tous les graphiques (le mémo gardait `onAchats`/`onPrix` dans ses dépendances et ne servait jamais). Le geste appelé = le dernier reçu.
+  const gestes = React.useRef({}); gestes.current = { onAchats, onPrix };
+  const aAchats = !!onAchats, aPrix = !!onPrix;
+  const onAchatsS = React.useMemo(() => (aAchats ? (...a) => gestes.current.onAchats && gestes.current.onAchats(...a) : onAchats), [aAchats]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const onPrixS = React.useMemo(() => (aPrix ? (...a) => gestes.current.onPrix && gestes.current.onPrix(...a) : onPrix), [aPrix]);   // eslint-disable-line react-hooks/exhaustive-deps
   const x = React.useMemo(() => {
     if (!Array.isArray(V)) return null;
     const Vs = K.ventesValides(V, site), As = Array.isArray(A) ? (site ? A.filter((a) => a.plateforme === site) : A) : A, b = K.bornesG(P, Vs, now), Es = extras === undefined || A === undefined ? undefined : K.articlesDuVendu(Vs, As, extras, dateMiseEnLigneMs);
     const nomP = P.type === 'tout' ? tr('gx.depuisDebut') : P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime()));
-    return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats, onPrix, site, benefice };
-  }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchats, onPrix, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
+    return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats: onAchatsS, onPrix: onPrixS, site, benefice };
+  }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchatsS, onPrixS, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
   const vus = blocs.filter((k) => BLOCS[k] && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));

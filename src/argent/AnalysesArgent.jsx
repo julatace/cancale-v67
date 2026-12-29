@@ -39,12 +39,15 @@ function useQuandVisible(lire) {
   const parti = React.useRef(false);
   React.useEffect(() => {
     if (!el || parti.current) return undefined;
-    let mort = false;
-    const go = () => { if (parti.current) return; parti.current = true; Promise.resolve().then(lire).then((x) => { if (!mort) setV(x == null ? null : x); }, () => { if (!mort) setV(null); }); };
-    if (typeof IntersectionObserver !== 'function') { go(); return () => { mort = true; }; }
+    // (29 déc., revue argent n° 14) Une lecture pas finie quand l'élément change (la carte remplacée) repartira au prochain : sinon
+    // `parti` restait vrai, le résultat était jeté, et la carte attendait pour toujours (la lecture est mémorisée : la relancer ne coûte rien).
+    let mort = false, fini = false;
+    const go = () => { if (parti.current) return; parti.current = true; Promise.resolve().then(lire).then((x) => { fini = true; if (!mort) setV(x == null ? null : x); }, () => { fini = true; if (!mort) setV(null); }); };
+    const lacher = () => { mort = true; if (!fini) parti.current = false; };
+    if (typeof IntersectionObserver !== 'function') { go(); return lacher; }
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { go(); io.disconnect(); } }, { rootMargin: '200px' });
     io.observe(el);
-    return () => { mort = true; io.disconnect(); };
+    return () => { lacher(); io.disconnect(); };
   }, [el]);   // eslint-disable-line react-hooks/exhaustive-deps
   return [v, setEl];
 }
