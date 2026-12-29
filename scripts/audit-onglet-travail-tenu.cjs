@@ -168,13 +168,15 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
   { const f = monter({ deranger: async (f2, id) => { if (typeof f2.ctx.remplacerOngletTravail === 'function') await f2.ctx.remplacerOngletTravail(ACC, UID, {}); else await f2.ctx.chrome.tabs.remove(id); return id; } });
     const id0 = await commencer(f); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f), 'T4 l’envoi se termine, une fois', court(f, r));
-    dit(!(f.j.fermes || []).includes(id0) && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0) && travailId(f) !== id0 && travailCrees(f) === 1, 'T4 remplacé par VRM : jamais « fermé par lui », SON onglet n’est jamais fermé par VRM', court(f, r)); }
+    dit(!(f.j.fermes || []).includes(id0) && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0) && travailId(f) === id0 && travailCrees(f) === 0, 'T4 remplacé par VRM : jamais « fermé par lui », SON onglet n’est jamais fermé par VRM, aucun onglet ouvert (29 déc.)', court(f, r)); }
 
   console.log('\nT5. Disparu PENDANT un geste de VRM');
   { const f = monter({ deranger: async (f2, id) => { await f2.ctx.chrome.tabs.remove(id); return id; } });
     const id0 = await commencer(f); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f), 'T5 rouvert une fois : l’envoi se termine, une offre et un message, une fois', court(f, r));
-    dit(travailCrees(f) === 1 && travailId(f) !== id0 && f.j.diags.includes('travail_rouvert'), 'T5 un seul onglet rouvert (le dit au diagnostic)', court(f, r)); }
+    // ⚠️ 29 déc. (<onglet-de-lui>, Julien : « ça m'a ouvert sur un onglet », « ça réouvre en boucle des pages Vinted ») : VRM n'OUVRE plus aucun onglet de travail (`ouvrirOngletTravail` sans `creer` ⇒ refus `onglet`) — remplace « rouvert une fois » : son onglet disparu pendant un geste ⇒ l'envoi s'arrête, dit
+    //   (refus `onglet_vinted`), aucun onglet ouvert, rien d'écrit deux fois.
+    dit(r && r.json && r.json.resultat === 'refuse' && r.json.raison === 'onglet_vinted' && ecrit(f, /\/replies$/).length === 0 && ecrit(f, /\/offers$/).length <= 1, 'T5 disparu pendant un geste : l’envoi s’arrête et le dit (« onglet »), rien deux fois', court(f, r));
+    dit(travailCrees(f) === 0 && !f.j.diags.includes('travail_rouvert') && f.j.diags.includes('travail_pas_ouvert'), 'T5 aucun onglet rouvert par VRM (le dit au diagnostic)', court(f, r)); }
   { // une 2ᵉ perte dans la même série ⇒ arrêt, rien de plus
     let n = 0;
     const f = monter({ deranger: async (f2, id) => { await f2.ctx.chrome.tabs.remove(id); return id; } });
@@ -182,7 +184,7 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
     const exec1 = f.ctx.chrome.scripting.executeScript;
     f.ctx.chrome.scripting.executeScript = async (x) => { if (Array.isArray(x && x.files) && f.j.diags.includes('travail_rouvert') && f.j.diags.includes('interface_offre_ok') && n === 0) { n++; try { await f.ctx.chrome.tabs.remove(travailId(f)); } catch (_) {} } return exec1(x); };
     const r = await jouer(f);
-    dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /\/replies$/).length === 0 && ecrit(f, /\/offers$/).length === 1 && travailCrees(f) === 1, 'T5 disparu une 2ᵉ fois (au message) ⇒ arrêt, aucun troisième onglet, rien deux fois', court(f, r)); }
+    dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /\/replies$/).length === 0 && ecrit(f, /\/offers$/).length <= 1 && travailCrees(f) === 0, 'T5 disparu (et rien rouvert) ⇒ arrêt, aucun onglet ouvert, rien deux fois', court(f, r)); }
 
   console.log('\nT6. Fermé par LUI, hors des gestes de VRM');
   { const f = monter(); const id0 = await commencer(f);
@@ -230,7 +232,8 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
   { const f = monter({ store: DEF }); const id0 = await commencer(f); carte(f, id0);
     if (typeof f.ctx.remplacerOngletTravail === 'function') await f.ctx.remplacerOngletTravail(ACC, UID, {}); else await f.ctx.chrome.tabs.remove(id0);
     await new Promise((ok2) => setTimeout(ok2, 20)); await tick(f);
-    dit(!arreteFerme(f) && !(f.j.fermes || []).includes(id0) && travailId(f) !== id0, 'R2 remplacé par VRM : la file continue (jamais « travail_ferme »), SON onglet jamais fermé', etatCarte(f)); }
+    // ⚠️ 29 déc. (<onglet-de-lui>, Julien : « ça m'a ouvert sur un onglet », « ça réouvre en boucle des pages Vinted ») : VRM n'OUVRE plus aucun onglet de travail (`ouvrirOngletTravail` sans `creer` ⇒ refus `onglet`) : « remplacer » garde SON onglet, n'en ouvre aucun.
+    dit(!arreteFerme(f) && !(f.j.fermes || []).includes(id0) && travailId(f) === id0 && travailCrees(f) === 0, 'R2 remplacé par VRM : la file continue (jamais « travail_ferme »), SON onglet jamais fermé, aucun onglet ouvert', etatCarte(f)); }
 
   console.log('\nR3. Chemin par défaut : déchargé par Chrome');
   { const f = monter({ store: DEF }); const id0 = await commencer(f);
