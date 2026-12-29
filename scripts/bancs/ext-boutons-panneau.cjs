@@ -110,6 +110,8 @@ function storeEtat(nom, T0) {
     modif: { debut: T0 - 30 * P.MIN, estimeMs: 90000 }, bilan: [{ id: '111000', sorte: 'republier', ok: true, at: T0 - 20 * P.MIN }, { id: '111001', sorte: 'republier', ok: true, at: T0 - 8 * P.MIN }], etape: 'brouillon' };
   // `serie-app` : la même série lancée HORS de l'atelier de ce panneau (l'app, un créneau programmé) — aucune `vrmAtelierRepub` :
   //    le panneau montre alors SON suivi (`suiviModif6Html`) ; on la prend ENTRE deux annonces (enCours:false), comme au délai.
+  // `serie-form` : la même, par le FORMULAIRE de Vinted (la réserve `vrmRepubChemin`, `formulaire:true`) : l'écran plein reste voulu.
+  if (nom === 'serie-form') return Object.assign(base, { vrmActionEnCours: Object.assign({}, action, { enCours: false, attente: 'publication', prochain: T0 + 6 * P.MIN, formulaire: true }) });
   if (nom === 'serie-app') return Object.assign(base, { vrmActionEnCours: Object.assign({}, action, { enCours: false, attente: 'publication', prochain: T0 + 6 * P.MIN }) });
   return Object.assign(base, { vrmAtelierRepub: atelier, vrmActionEnCours: action });
 }
@@ -168,7 +170,9 @@ async function preparer(nav, nomEtat, page) {
         await t.pg.screenshot({ path: path.join(SORTIE, `${nomEtat}-annonces.png`) });
         console.log('  couches : ' + JSON.stringify(RE.couches));
         console.log('  qui prend le point : ' + JSON.stringify(RE.points));
-        if (nomEtat.startsWith('serie')) { const h = await t.pg.evaluate(() => window.__bb.enTete()); RE.enTete = h; dit(h && h.etat === 'cours', `S1 [${nomEtat}] série 2/5 pas finie : le suivi est montré et dit « en cours » (jamais « terminée »)`, JSON.stringify(h) + ' (null = suivi absent du panneau)'); }
+        // S0 : le panneau ouvert prend TOUS les points (rien de VRM ni de la page ne se pose dessus).
+        dit(RE.points.every((p) => /^div#vrm-badge/.test(p.hote)), `S0 [${nomEtat}] le panneau ouvert prend chaque point (aucune couche par-dessus)`, JSON.stringify(RE.points.filter((p) => !/^div#vrm-badge/.test(p.hote))));
+        if (nomEtat.startsWith('serie')) { const h = await t.pg.evaluate(() => window.__bb.enTete()); RE.enTete = h; dit(nomEtat === 'serie-app' ? !!h && h.etat === 'cours' : !h || h.etat === 'cours', `S1 [${nomEtat}] série 2/5 pas finie : le suivi est montré et dit « en cours » (jamais « terminée »)`, JSON.stringify(h) + ' (null = suivi absent du panneau)'); }
         const croix = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('.carte button, .carte [role=button]')).find((x) => x.getClientRects().length && (x.hasAttribute('data-fermer-carte') || /^(fermer|close)$/i.test((x.getAttribute('aria-label') || x.getAttribute('title') || '').trim()))); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, s: b.outerHTML.slice(0, 160) }; });
         if (croix) {
           RE.croix = Object.assign({}, croix, { point: await t.pg.evaluate(({ x, y }) => window.__bb.profond(x, y), croix) });
@@ -214,7 +218,10 @@ async function preparer(nav, nomEtat, page) {
           Object.assign(r, { ms: premier, ecran: e1 !== e0, ecritures: ecr, stockage: JSON.stringify(tt.m.f.store) !== st0, adresse: tt.pg.url() !== url0, ouvert: (await tt.pg.evaluate(() => window.__ouverts.length).catch(() => ouv0)) > ouv0, erreurs: tt.erreurs.slice(er0), muets: msgs.filter((x) => x.muet).map((x) => x.msg.action) });
           r.effet = r.ecran || r.ecritures.length > 0 || r.stockage || r.adresse || r.ouvert;
           RP.controles.push(r);
-          if (r.couvert) RE.couverts.push({ page, texte: c.texte, s: c.s, par: r.couvert, effet: r.effet });
+          // Le voile d'un menu ou d'une feuille DU panneau (ex. le menu du compte, `[data-comptes-voile]`) couvre le reste exprès :
+          //    le toucher le ferme. Seule une couche AUTRE que le panneau, ou un élément du panneau qui n'est pas un voile, rougit.
+          const voileDuPanneau = r.couvert && /^div#vrm-badge/.test(r.couvert.hote) && /voile/.test(r.couvert.el);
+          if (r.couvert && !voileDuPanneau) RE.couverts.push({ page, texte: c.texte, s: c.s, par: r.couvert, effet: r.effet });
           if (!r.effet && !c.off) RE.morts.push({ page, texte: c.texte, s: c.s, couvert: r.couvert });
           if (r.erreurs.length) RE.erreurs.push(...r.erreurs.map((x) => page + ' · ' + c.texte + ' : ' + x));
           console.log(`    ${r.couvert ? '🟥 COUVERT' : r.effet ? '🟩' : c.off ? '⬜ grisé' : '🟧 SANS EFFET'} ${page} · « ${c.texte || c.s.slice(0, 60)} »${r.couvert ? ' par ' + JSON.stringify(r.couvert) : ''}${r.ms != null ? ' · ' + r.ms + ' ms' : ''}${r.ecritures.length ? ' · ' + r.ecritures.join(',') : ''}${r.muets.length ? ' · muet ' + r.muets.join(',') : ''}${r.erreurs.length ? ' · ERREUR ' + r.erreurs[0].slice(0, 200) : ''}`);
