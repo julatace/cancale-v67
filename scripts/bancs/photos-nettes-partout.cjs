@@ -61,15 +61,15 @@ const photoObj = (seg, i = 0) => ({ id: 9000 + i, url: VT(seg, 'f800'), width: 6
     { type: 'thumb310x430', url: VT(seg, '310x430'), width: 310, height: 413 }, { type: 'thumb428x624', url: VT(seg, 'f800'), width: 321, height: 428 }] });
 
 const ARTICLES = [
-  { id: 61000, seg: '06_0111c_BancPartoutA', titre: 'Nike Air Max 90 blanche taille 41', prix: '65.0', fiche: 'f800' },
-  { id: 61001, seg: '06_0111c_BancPartoutB', titre: 'Asics Gel-1130 argent taille 42', prix: '70.0', fiche: 'tc' },
-  { id: 61002, seg: '06_0111c_BancPartoutC', titre: 'New Balance 530 grise taille 40', prix: '58.0', fiche: '150x210' },
-  { id: 61003, seg: '06_0111c_BancPartoutD', titre: 'Adidas Samba noire taille 44', prix: '55.0', fiche: 'f800' },
-  { id: 61004, seg: '06_0111c_BancPartoutE', titre: 'Salomon XT-6 noire taille 43', prix: '120.0', fiche: 'f800' },
-  { id: 61005, seg: '06_0111c_BancPartoutF', titre: 'Jordan 1 Mid chicago taille 42', prix: '90.0', fiche: 'tc' },
+  { id: 61000, seg: '06_0111c_BancPartoutA', marque: 'Nike', titre: 'Nike Air Max 90 blanche taille 41', prix: '65.0', fiche: 'f800' },
+  { id: 61001, seg: '06_0111c_BancPartoutB', marque: 'Asics', titre: 'Asics Gel-1130 argent taille 42', prix: '70.0', fiche: 'tc' },
+  { id: 61002, seg: '06_0111c_BancPartoutC', marque: 'New Balance', titre: 'New Balance 530 grise taille 40', prix: '58.0', fiche: '150x210' },
+  { id: 61003, seg: '06_0111c_BancPartoutD', marque: 'Adidas', titre: 'Adidas Samba noire taille 44', prix: '55.0', fiche: 'f800' },
+  { id: 61004, seg: '06_0111c_BancPartoutE', marque: 'Salomon', titre: 'Salomon XT-6 noire taille 43', prix: '120.0', fiche: 'f800' },
+  { id: 61005, seg: '06_0111c_BancPartoutF', marque: 'Jordan', titre: 'Jordan 1 Mid chicago taille 42', prix: '90.0', fiche: 'tc' },
 ];
 const LISTINGS = ARTICLES.map((a, i) => ({ id: a.id, title: a.titre, price: { amount: a.prix, currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false,
-  photos: [photoObj(a.seg, 0)], brand_title: a.titre.split(' ')[0], size_title: a.titre.split(' ').pop(), status: 'Très bon état', view_count: 3 + i, favourite_count: i,
+  photos: [photoObj(a.seg, 0)], brand_title: a.marque, size_title: a.titre.split(' ').pop(), status: 'Très bon état', view_count: 3 + i, favourite_count: i,
   created_at_ts: Math.floor((MAINTENANT - (i + 1) * 86400000) / 1000) }));
 const FICHES = {}; ARTICLES.forEach((a, i) => { FICHES[a.id] = { numero: String(i + 1), photo: VT(a.seg, a.fiche), title: a.titre, accountId: '111', auto: false, manuelAt: iso(i + 1), at: iso(i + 1) }; });
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'vendeuse_a', domain: 'www.vinted.fr', updated_at: iso(0), created_at: iso(30) }];
