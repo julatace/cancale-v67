@@ -22,5 +22,6 @@ export default {
   "stx.aVerifier": "Da verificare · {n}",
   "stx.raison.remise-en-ligne": "Venduto con questo N., rimesso online dopo",
   "stx.raison.envoi-pas-lu": "Venduto, spedizione non letta",
+  "stx.raison.autre-annonce": "Venduto con questo N., un altro annuncio lo porta",
   "stx.raison.vinted-sans-preuve": "Vinted dice venduto, nessuna vendita letta"
 };

@@ -22,5 +22,6 @@ export default {
   "stx.aVerifier": "To check · {n}",
   "stx.raison.remise-en-ligne": "Sold under this No., listed again since",
   "stx.raison.envoi-pas-lu": "Sold, shipping not read",
+  "stx.raison.autre-annonce": "Sold under this No., another listing carries it",
   "stx.raison.vinted-sans-preuve": "Vinted says sold, no sale read"
 };
