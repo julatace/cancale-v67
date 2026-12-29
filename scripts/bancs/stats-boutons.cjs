@@ -23,7 +23,7 @@ const J = 864e5;
   for (const vue of (process.env.VUES || '1512,390').split(',')) {
     const L = Number(vue) || 1512, tel = L < 600, B = base('moyen', {});
     // Le solde Vinted relu il y a 41 jours (la photo de Julien, « Lu le 18 nov. ») : il ne se dit plus jamais comme le chiffre d'aujourd'hui.
-    if (B.s && typeof B.s === 'object') { const at = Date.now() - 41 * J; B.s.solde = { attente: 2538.9, dispo: 70, at }; }
+    B.pm = { lignes: [{ id: 'harvest_111_billing', main: { amount: '70.00', currency_code: 'EUR' }, escrow: { amount: '2538.90', currency_code: 'EUR' }, cap: new Date(Date.now() - 41 * J).toISOString() }], comptes: [{ uid: '111', login: 'shop_sophie' }] };
     const LI = JSON.parse(JSON.stringify(LISTES));
     const t = await ouvrir(nav, { scheme: 'dark', largeur: L, hauteur: tel ? 844 : 900, mobile: tel, L: LI }), R = (f, x) => t.pg.evaluate(f, x), w = (n) => t.pg.waitForTimeout(n), err = []; t.pg.on('pageerror', (e) => err.push(e.message)); t.pg.on('console', (m) => { if (/\[VRM/.test(m.text())) err.push('console: ' + m.text().slice(0, 300)); });
     await t.pg.route(/vinted\.net\//, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9" fill="#445"/></svg>' }));
@@ -33,7 +33,7 @@ const J = 864e5;
       window.chrome.runtime.sendMessage = (m, cb) => a(m, cb ? (r) => {
         if (m.action === 'etat') r.offre = offre;
         if (m.action === 'offresCompte') r = { ok: true, connecte: true, plan: 'pro', actif: true, statut: 'active', droits: offre.droits, grille: {} };
-        if (m.action === 'gestionLire') r = m.quoi === 'mois' ? { ok: true, m: b.pub ? b.pub.m : {} } : m.quoi === 'stats' ? { ok: true, s: b.s } : { ok: true, main: b.main, pub: b.pub ? { ...b.pub, m: undefined } : null, ext: b.ext };
+        if (m.action === 'gestionLire') r = m.quoi === 'mois' ? { ok: true, m: b.pub ? b.pub.m : {} } : m.quoi === 'stats' ? { ok: true, s: b.s } : { ok: true, main: b.main, pub: b.pub ? { ...b.pub, m: undefined } : null, ext: b.ext, pm: b.pm };
         if (m.action === 'gestionPoser') { b.ext = GD.ligneAvecGeste(b.ext, { declare: m.declare || null, annuler: m.annuler || null, reglage: m.reglage || null }); r = { ok: true, ext: b.ext }; }
         cb(r); } : undefined);
     }, [JSON.parse(JSON.stringify(B)), D]);
