@@ -48,7 +48,7 @@ function base() {
   eo.data.total = eo.data.orders.length;
   // un achat Vinted de cette semaine dont le prix n'est pas lu (« 1 sans prix › » dans Achats d'Aujourd'hui)
   const ach = rows.find((r) => r.id === 'harvest_111_orders_purchased');
-  ach.data.payload.my_orders.push({ transaction_id: 91001, id: 91001, item_id: 591001, title: 'Achat inventé 91001', price: { amount: '', currency_code: 'EUR' }, status: 'Commande finalisée', date: B.iso(ilYa(5)) });
+  if (!process.env.BANC_SANS_ACHAT) ach.data.payload.my_orders.push({ transaction_id: 91001, id: 91001, item_id: 591001, title: 'Achat inventé 91001', price: null, status: 'Commande finalisée', date: B.iso(ilYa(5)) });
   return rows;
 }
 // La publication d'Annonces (src/vuesFavoris.js) : 2 annonces Vinted + 3 eBay en ligne, lues à l'instant (inventées).
@@ -71,7 +71,13 @@ async function ouvrir(b, T) {
     localStorage.setItem('vrm_ordre_sites_cache', JSON.stringify({ ordre: ['vinted', 'ebay', 'leboncoin', 'vestiaire'], source: 'ventes', at: 1 }));
     localStorage.setItem('vrm_vues_favoris', JSON.stringify({ ...pub, at: Date.now() }));
   } catch (_) {} }, [PUB_ANNONCES(0)]);
-  await B.demarrer(p.pg, PORT, 'journee');
+  // comme `B.demarrer` (Ventes d'abord, puis l'onglet), avec des délais tenus pour une machine chargée.
+  for (let k = 0; k < 3; k++) { try { await p.pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded', timeout: 90000 }); break; } catch (_) { /* nouvel essai */ } }
+  await p.pg.waitForSelector('.vrm-main, main', { timeout: 90000 }).catch(() => {});
+  await p.pg.waitForFunction(() => { const d = document.getElementById('vrm-demarrage'); return !d || d.hasAttribute('data-sortie') || getComputedStyle(d).opacity === '0'; }, null, { timeout: 90000 }).catch(() => {});
+  await p.pg.waitForTimeout(5000);
+  await p.pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })); } catch (_) {} });
+  await p.pg.waitForTimeout(3000);
   await p.pg.waitForSelector('[data-v4-journee]', { timeout: 30000 }).catch(() => {});
   // les rangées du bas (À envoyer, En ligne…) se posent quand les lectures des colis sont faites (`pret`) : on les attend.
   await p.pg.waitForSelector('[data-v4-infos]', { timeout: 45000 }).catch(() => {});
@@ -211,6 +217,8 @@ const fait = (x) => !SEUL || SEUL.includes(x);
           const change = apres.ecran !== avant.ecran || apres.dialog > avant.dialog || ev.length > 0 || apres.url !== avant.url;
           dit(change, `M « ${x.id} » fait quelque chose`, JSON.stringify({ avant: avant.ecran, apres: apres.ecran, feuille: apres.dialog, ev }));
           if (x.nav && x.nav !== 'journee') dit(apres.ecran !== 'journee', `M « ${x.id} » (écran ${x.nav}) n’ouvre pas Aujourd’hui`, apres.ecran);
+          // « Automatismes » sans extension ICI : l'écran des automatisations de l'app (le panneau aurait été refusé, rien ouvert).
+          if (x.id === 'automatisations-ext') dit(apres.ecran === 'automatisations', 'M « Automatismes » sans extension ici ouvre l’écran des automatisations', apres.ecran);
           if (CAP && !change) await cap(pm, 'M-mort-' + x.id + '-' + m);
           await pm.keyboard.press('Escape').catch(() => {});
         }
