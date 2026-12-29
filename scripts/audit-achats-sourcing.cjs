@@ -128,6 +128,13 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
     dit(S.totalARepartir(lot, 'paye', vent) === 10870 && S.totalARepartir(lot, 'paye', { trouve: true, somme: 'fausse', paye: 10870 }) === null && S.totalARepartir(lot, 'paye', null) === null, 'L12 port/frais inclus : seulement sur un reçu qui tombe juste');
     const wp = S.ecrituresRepartition({ achat: lot, articles: articles.slice(0, 2), saisies: ['54,35', '54,35'], inclus: 'paye', ventilation: vent, confirme: true });
     dit(wp && wp.journal.total === 10870 && wp.ecritures[0].patch.buyFrom.inclus === 'paye', 'L13 répartir le montant payé (108,70 €) quand il le choisit');
+    // (29 déc., revue achats) une part n'est plus « le reçu entier » : la provenance d'avant part, « Annuler » la remet.
+    { const arts = [{ cle: 'f:r', numero: '1', entree: { buyFromId: '4000001', buyPrice: '108,70', buyPriceSource: 'recu', buyPriceRecuTx: '4000001' } }, { cle: 'f:s', numero: '2', entree: { buyFromId: '4000001' } }];
+      const wr = S.ecrituresRepartition({ achat: lot, articles: arts, saisies: ['54,35', '54,35'], inclus: 'paye', ventilation: vent, confirme: true });
+      const wa = S.ecrituresRepartition({ achat: lot, articles: arts, saisies: ['50', '50'], confirme: true });
+      const ur = S.annulationRepartition(wr && wr.journal).find((x) => x.cle === 'f:r');
+      dit(wr && wr.ecritures[0].patch.buyPriceSource === 'division' && wr.ecritures[0].patch.buyPriceRecuTx === '4000001' && wa && wa.ecritures[0].patch.buyPriceSource === null
+        && ur && ur.patch.buyPriceSource === 'recu' && ur.patch.buyPriceRecuTx === '4000001', 'L13b une part : plus « repris du reçu » (une division du payé, sinon rien) ; « Annuler » remet la provenance', JSON.stringify({ p: wr && wr.ecritures[0].patch, ur })); }
     // Relier depuis un achat : un lot ne reçoit jamais le prix entier ; un prix saisi n'est pas écrasé.
     const pl = S.ecritureLienAchat({}, lot, { lot: true, montant: 10000 });
     dit(pl && pl.buyPrice === undefined && pl.buyFromId === '4000001', 'L14 relier un N° à un LOT : le lien seul, jamais le prix du lot');

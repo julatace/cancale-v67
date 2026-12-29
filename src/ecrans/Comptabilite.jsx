@@ -12061,6 +12061,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return s; }, [numeros, saleOv, divisionsAchats]);
   const setSaleOverride = (tid, patch) => {
     const k = String(tid);
+    // (29 déc., revue achats) Un prix d'achat écrit SANS dire d'où il vient (sa saisie, sa correction) n'est plus « repris du reçu » :
+    // sa provenance part avec l'ancien prix (sinon un remboursement se retirait seul de SON prix tapé, src/coutAchatNet.js).
+    if (patch && ('buyPrice' in patch) && !('buyPriceSource' in patch)) patch = { ...patch, buyPriceSource: null, buyPriceRecuTx: null };
     if (patch && ('buyFromId' in patch)) lienVoulu('vinted_sale_overrides', k);   // (1er déc.) le lien de CETTE vente change exprès
     setSaleOv(prev => {
       const cur = { ...(prev[k] || {}), ...patch };

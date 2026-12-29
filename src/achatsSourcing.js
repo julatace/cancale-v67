@@ -204,10 +204,13 @@ export function ecrituresRepartition({ achat, articles = [], saisies = [], inclu
   const ecritures = [], avant = {}, parts = {};
   articles.forEach((a, i) => {
     const x = a.entree || {};
-    avant[a.cle] = { buyPrice: x.buyPrice != null ? x.buyPrice : '', buyFromId: x.buyFromId != null ? x.buyFromId : null, buyFrom: x.buyFrom != null ? x.buyFrom : null };
+    avant[a.cle] = { buyPrice: x.buyPrice != null ? x.buyPrice : '', buyFromId: x.buyFromId != null ? x.buyFromId : null, buyFrom: x.buyFrom != null ? x.buyFrom : null,
+      buyPriceSource: x.buyPriceSource != null ? x.buyPriceSource : null, buyPriceRecuTx: x.buyPriceRecuTx != null ? x.buyPriceRecuTx : null };
     parts[a.cle] = e.parts[i];
+    // (29 déc., revue achats) SA part n'est plus « le reçu entier » : la provenance d'avant (« repris du reçu ») part ; une part du
+    // montant PAYÉ porte celle d'une division (src/achatDivise.js : jamais de remboursement retiré seul d'une part).
     ecritures.push({ cle: a.cle, patch: {
-      buyPrice: texteEur(e.parts[i]),
+      buyPrice: texteEur(e.parts[i]), buyPriceSource: inclus === 'paye' ? 'division' : null, buyPriceRecuTx: inclus === 'paye' ? tx : null,
       buyFromId: tx,
       buyFrom: { ...(x.buyFrom && typeof x.buyFrom === 'object' ? x.buyFrom : {}), title: achat.title || '', date: achat.date || '', photo: photo || (x.buyFrom && x.buyFrom.photo) || '',
         price: e.parts[i] / 100, devise: 'EUR', status: achat.status || '', account: accNom || (x.buyFrom && x.buyFrom.account) || '',
@@ -219,7 +222,8 @@ export function ecrituresRepartition({ achat, articles = [], saisies = [], inclu
 // « Annuler » : rend l'état d'avant de chaque article du journal.
 export function annulationRepartition(journal) {
   if (!journal || !journal.avant || typeof journal.avant !== 'object') return [];
-  return Object.entries(journal.avant).map(([cle, x]) => ({ cle, patch: { buyPrice: x && x.buyPrice != null ? x.buyPrice : '', buyFromId: x ? x.buyFromId : null, buyFrom: x ? x.buyFrom : null } }));
+  return Object.entries(journal.avant).map(([cle, x]) => ({ cle, patch: { buyPrice: x && x.buyPrice != null ? x.buyPrice : '', buyFromId: x ? x.buyFromId : null, buyFrom: x ? x.buyFrom : null,
+    buyPriceSource: x && x.buyPriceSource != null ? x.buyPriceSource : null, buyPriceRecuTx: x && x.buyPriceRecuTx != null ? x.buyPriceRecuTx : null } }));
 }
 
 // ── RELIER depuis un achat (son clic sur un N°) ────────────────────────────

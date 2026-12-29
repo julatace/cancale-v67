@@ -66,6 +66,7 @@ async function juger({ module: fichier, app, compta }, bavard) {
   dit(/lienVoulu\('vinted_annonce_numeros'/.test(up) && /emptyLien &&/.test(up), 'updatePair : déclare un lien changé, n\'efface jamais une fiche reliée');
   const so = (/const setSaleOverride = \(tid, patch\) => \{[\s\S]*?\n  \};/.exec(C) || [''])[0];
   dit(/lienVoulu\('vinted_sale_overrides'/.test(so), 'setSaleOverride : déclare un lien changé');
+  dit(/if \(patch && \('buyPrice' in patch\) && !\('buyPriceSource' in patch\)\) patch = \{ \.\.\.patch, buyPriceSource: null, buyPriceRecuTx: null \};/.test(so), 'setSaleOverride : un prix écrit sans provenance n’est plus « repris du reçu » (29 déc.)');
   return ko;
 }
 

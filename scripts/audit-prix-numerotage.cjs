@@ -71,7 +71,10 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
       dit(w.etat === 'vide' && w.patch === null, `E1 vide (${JSON.stringify(v)}) ⇒ rien n’est écrit`, JSON.stringify(w));
     }
     const ok25 = M.ecriturePrixSaisi('25');
-    dit(ok25.etat === 'ok' && JSON.stringify(ok25.patch) === JSON.stringify({ buyPrice: '25,00', buyFromId: null, buyFrom: null }), 'E2 « 25 » ⇒ { buyPrice: "25,00", buyFromId: null, buyFrom: null } (un prix tapé n’est pas relié)', JSON.stringify(ok25));
+    // (29 déc., revue achats) + la provenance effacée : un prix tapé n'est jamais « repris du reçu ».
+    dit(ok25.etat === 'ok' && JSON.stringify(ok25.patch) === JSON.stringify({ buyPrice: '25,00', buyFromId: null, buyFrom: null, buyPriceSource: null, buyPriceRecuTx: null }), 'E2 « 25 » ⇒ { buyPrice: "25,00", buyFromId: null, buyFrom: null, provenance effacée } (un prix tapé n’est pas relié, ni « du reçu »)', JSON.stringify(ok25));
+    { const r = M.ecriturePrixSaisi('30', { buyFromId: '9100017', buyPriceSource: 'recu', buyPriceRecuTx: '9100017' });
+      dit(r.patch && r.patch.buyPrice === '30,00' && r.patch.buyPriceSource === null && r.patch.buyPriceRecuTx === null && !('buyFromId' in r.patch), 'E2b corriger le prix d’un article relié : le lien reste, « repris du reçu » part', JSON.stringify(r)); }
     for (const [t, attendu] of [['12,5', '12,50'], ['12.5', '12,50'], ['25 €', '25,00'], ['1 200', '1200,00'], ['0', '0,00'], ['32,90', '32,90']]) {
       const w = M.ecriturePrixSaisi(t);
       dit(w.etat === 'ok' && w.patch.buyPrice === attendu, `E3 « ${t} » ⇒ ${attendu} (centimes exacts)`, JSON.stringify(w));
