@@ -782,6 +782,8 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste :is(.vrm-eb-carte, .ebe-a-ligne, .vrm-eb-tete) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; margin: 0 !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .ebe-a-ligne { padding-top: 12px !important; padding-bottom: 12px !important; padding-left: 14px !important; }
   @media (max-width: 899px) { html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .ebe-a-ligne { padding-right: 14px !important; } }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste.ebe-a-liste > div { border-width: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste.ebe-a-liste > div + div { border-top: 1px solid var(--ebz-trait) !important; }
   /* Les sous-choix au téléphone : la partie déborde de 22 px de chaque côté (défilement bord à bord) ; le segment se recale sur la colonne. */
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie.vrm-ebe-partie > .n-v3-pilules.n-v3-pilules { margin-left: 22px !important; margin-right: 22px !important; max-width: calc(100% - 44px) !important; }
   @media (min-width: 900px) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie.vrm-ebe-partie > .n-v3-pilules.n-v3-pilules { margin-left: 0 !important; margin-right: 0 !important; max-width: 100% !important; } }
