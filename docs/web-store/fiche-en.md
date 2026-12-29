@@ -15,7 +15,7 @@
 
 **Summary** (`_locales/en/messages.json`, ≤ 132 characters; 101 here):
 <!-- resume -->
-Connect your Vinted and eBay accounts to VRM: listings, sales, parcels and labels, from your browser.
+Connect your Vinted, Leboncoin, eBay and Vestiaire Collective accounts to VRM: listings, sales, parcels and labels.
 <!-- /resume -->
 
 **Description**:
@@ -29,9 +29,10 @@ What it does for you
 • It fetches the shipping labels of your sales, ready to print with the item's storage number.
 • It reads the pickup codes of your parcels and their carrier status.
 • On your click in VRM: repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
-• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site, send your message to people who favourite your listing.
+• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site.
+• In this version no message goes to another person on its own: a message (favourites, offer, reply) is sent on your click, after you have read its text and its recipients.
 • For some actions (reposting, filling in a listing form), it clicks in the site's page itself, on your request and in front of you. While it acts for you on the site, a screen says so, with "Stop everything".
-• With AI, if your plan includes it and you ask for it or switch it on: write a listing, suggest a reply, write a message to people who favourite. First Chrome's built-in AI, on your device; otherwise VRM's online AI, which sends Google (Gemini API) the photo, listing or conversation concerned.
+• With AI, if your plan includes it and you ask for it or switch it on: write a listing, suggest a reply or a message to people who favourite, which you read before sending. First Chrome's built-in AI, on your device; otherwise VRM's online AI, which sends Google (Gemini API) the photo, listing or conversation concerned.
 
 Its safeguards
 • It only acts for the account signed in to the tab, never another one.
@@ -81,7 +82,7 @@ Connect the user's own reseller accounts (Vinted and eBay; Leboncoin and Vestiai
 |---|---|
 | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | The user's Vinted accounts: read their activity, carry out their actions. Only the Vinted countries that use the euro (plus vinted.com): another currency is never read or converted. |
 | `https://*.vinted.net/*` | The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site. |
-| `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
+| `https://svc-shipping-labels.s3.amazonaws.com/*`, `https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*`, `https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/*` ; optional, requested with Vestiaire : `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
 | optional (`optional_host_permissions`): `https://*.leboncoin.fr/*` | The user's Leboncoin accounts. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site. |
 | optional (`optional_host_permissions`): `https://*.ebay.fr/*`, `https://*.ebay.com/*`, `https://*.ebay.de/*`, `https://*.ebay.it/*`, `https://*.ebay.es/*` | The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. eBay.de, eBay.it and eBay.es: only fetch the shipping label already paid by the buyer of a sale on that site (never a label purchase). Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site. |
 | optional (`optional_host_permissions`): `https://i.ebayimg.com/*` | Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site. |

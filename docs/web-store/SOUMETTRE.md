@@ -267,7 +267,7 @@ Restart periodic tasks: account reading (every 10 to 20 minutes), pending photos
 **offscreen**
 
 ```text
-Open an invisible extension document to use Chrome's built-in language model (on the device) when the service worker does not expose it: drafting a reply to a buyer, if the seller turned it on and their plan includes it. No web page is loaded. The model runs on the device and nothing goes to an AI provider; only the text it wrote is noted in the seller's AI log, in their VRM space (30 days).
+Open an invisible extension document to use Chrome's built-in language model (on the device) when the service worker does not expose it: drafting a reply to a buyer, if the seller turned it on and their plan includes it. No web page is loaded. The model runs on the device and nothing goes to an AI provider; only the text it wrote is noted in the seller's AI log, in their VRM space (30 days). Chrome's list of offscreen reasons has none for the built-in language model: the document is created with the reason WORKERS (the closest one; the model runs in its own process) and its justification says “Chrome built-in language model (Prompt API) for buyer replies”.
 ```
 
 **scripting**
@@ -303,7 +303,7 @@ Keep the computer awake (the screen may turn off) only while an automation the u
 **notifications**
 
 ```text
-Tell the user on their computer about an event on THEIR accounts (for example Vestiaire Collective approving or rejecting one of their listings, an account paused for safety); a click opens VRM. No advertising.
+Tell the user on their computer, one notification per event, a click opens the extension panel or VRM: Vestiaire Collective approving, rejecting or asking to fix one of THEIR listings; one of their automations stopping (a bot check or a slow-down asked by the site, an account blocked); a write they ordered being refused by the extension's safety check (price, account of the tab). No advertising, no other use.
 ```
 
 ### Autorisation d'hôte — une seule case
@@ -313,7 +313,8 @@ Colle tout ce cadre dans la case « Justification de l'autorisation d'hôte » :
 ```text
 https://*.vinted.fr/*, https://*.vinted.com/*, https://*.vinted.it/*, https://*.vinted.de/*, https://*.vinted.be/*, https://*.vinted.nl/*, https://*.vinted.es/*, https://*.vinted.pt/*, https://*.vinted.at/*, https://*.vinted.lu/*, https://*.vinted.ie/*, https://*.vinted.fi/*, https://*.vinted.sk/*, https://*.vinted.lt/*, https://*.vinted.gr/*, https://*.vinted.hr/* — The user's Vinted accounts: read their activity, carry out their actions. Only the Vinted countries that use the euro (plus vinted.com): another currency is never read or converted.
 https://*.vinted.net/* — The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site.
-https://*.amazonaws.com/* — Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale.
+https://svc-shipping-labels.s3.amazonaws.com/*, https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*, https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/* — The Amazon S3 bucket from which Vinted serves shipping-label PDFs; the extension downloads the label of a sale to file it with that sale. No other AWS storage.
+optional (optional_host_permissions, requested together with Vestiaire Collective): https://*.amazonaws.com/* — Vestiaire Collective puts the shipping-label PDF of a sale on Amazon S3 storage (a signed address it gives); the extension only fetches that address, on an S3 bucket, as a .pdf.
 optional (optional_host_permissions): https://*.leboncoin.fr/* — The user's Leboncoin accounts. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
 optional (optional_host_permissions): https://*.ebay.fr/*, https://*.ebay.com/*, https://*.ebay.de/*, https://*.ebay.it/*, https://*.ebay.es/* — The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. eBay.de, eBay.it and eBay.es: only fetch the shipping label already paid by the buyer of a sale on that site (never a label purchase). Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
 optional (optional_host_permissions): https://i.ebayimg.com/* — Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
