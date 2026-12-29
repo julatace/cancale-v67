@@ -57,13 +57,15 @@ function useLarge() {
 // Ce qui est VU en ligne (par identité) : la dernière lecture « en ligne » du dressing Vinted de CE compte, SES annonces eBay lues.
 async function lireVus(M, uidVinted) {
   if (M && typeof M.vusPublier === 'function') return M.vusPublier();
-  let sites = null; try { sites = await (await import('../enAttente/sites.js')).lireSitesArticle(M); } catch (_) { sites = null; }
+  // (29 déc., revue) Le suivi ne montre QUE l'état eBay : la seule lecture d'eBay (la même que `lireSitesArticle`), plus Leboncoin,
+  // Vestiaire ni leurs empreintes relus toutes les 20 s pour rien.
+  let ebay = null; try { const e = typeof M.lireEbayEnLigne === 'function' ? await M.lireEbayEnLigne() : null; ebay = e && e.nums instanceof Set ? e.nums : null; } catch (_) { ebay = null; }
   let vinted = null;
   if (/^\d{1,20}$/.test(String(uidVinted || '')) && M.SUPABASE_URL) {
     try { const r = await fetch(`${M.SUPABASE_URL}/rest/v1/app_data?id=eq.harvest_${uidVinted}_enligne&select=ids:data->ids`, { headers: M.sbAuth(), cache: 'no-store' });
       if (r.ok) { const l = await r.json(); vinted = Array.isArray(l) ? new Set(((l[0] && l[0].ids) || []).map(String)) : null; } } catch (_) { vinted = null; }
   }
-  return { vinted, numerosVinted: (M.load && M.load('vinted_annonce_numeros', {})) || {}, ebay: sites ? sites.ebay : null };
+  return { vinted, numerosVinted: (M.load && M.load('vinted_annonce_numeros', {})) || {}, ebay };
 }
 async function lireComptes(M) {
   if (M && typeof M.comptesPublier === 'function') { const c = await M.comptesPublier(); return { vinted: c && c.vinted, ebay: c && c.ebay }; }
@@ -119,6 +121,12 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const fiche = ficheDe();
   const [F, setF] = React.useState(() => formDepuisFiche(fiche));
   const [photos, setPhotos] = React.useState([]);   // [{ cle, blob, url }]
+  // (29 déc., revue) Les adresses blob: créées ICI (et seulement elles) sont rendues quand leur photo sort de la liste, et toutes à la
+  // fermeture : 15 articles à 8 photos laissaient des centaines de Mo retenus sur l'iPhone.
+  const urlsCreees = React.useRef(new Set());
+  const urlDe = (b) => { const u = URL.createObjectURL(b); urlsCreees.current.add(u); return u; };
+  React.useEffect(() => { const ici = new Set(photos.map((p) => p && p.url)); for (const u of [...urlsCreees.current]) if (!ici.has(u)) { try { URL.revokeObjectURL(u); } catch (_) {} urlsCreees.current.delete(u); } }, [photos]);
+  React.useEffect(() => () => { for (const u of urlsCreees.current) { try { URL.revokeObjectURL(u); } catch (_) {} } urlsCreees.current.clear(); }, []);
   const [etape, setEtape] = React.useState(() => (fiche ? 1 : 0));
   const [onglet, setOnglet] = React.useState(() => ((depart && depart.sites && depart.sites.length === 1) ? depart.sites[0] : 'vinted'));
   const [choix, setChoix] = React.useState(() => { const s = (depart && depart.sites && depart.sites.length) ? depart.sites : SITES_DEUX; return { vinted: s.includes('vinted'), ebay: s.includes('ebay') }; });
@@ -152,7 +160,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
 
   // Les photos d'un article existant : celles de SON dossier (par son N°), jamais une autre.
   React.useEffect(() => { if (!A || !fiche || photos.length) return undefined; let vivant = true;
-    (typeof M.photosArticle === 'function' ? M.photosArticle(fiche) : photosDeLArticle(M, fiche)).then((l) => { if (vivant && Array.isArray(l) && l.length) setPhotos(l.map((b, i) => ({ cle: 'a' + i, blob: b, url: typeof b === 'string' ? b : URL.createObjectURL(b), deja: true, id: (b && b.vrmPhoto) || '' }))); }, () => {});
+    (typeof M.photosArticle === 'function' ? M.photosArticle(fiche) : photosDeLArticle(M, fiche)).then((l) => { if (vivant && Array.isArray(l) && l.length) setPhotos(l.map((b, i) => ({ cle: 'a' + i, blob: b, url: typeof b === 'string' ? b : urlDe(b), deja: true, id: (b && b.vrmPhoto) || '' }))); }, () => {});
     return () => { vivant = false; }; }, [A]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!A) return undefined; let vivant = true; lireComptes(M).then((c) => { if (!vivant) return; setComptes(c);
     const memo = lireLocal(CLE_SITES_ATV) || {};
@@ -200,7 +208,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const changer = (site, k, v) => { setF((o) => ({ ...o, [site]: { ...o[site], [k]: v } })); setAussiDit((d) => ({ ...d, [site + k]: '' })); if (site === 'ebay' && k === 'titre') setCats(undefined); };
   const changerAspect = (nom, v) => setF((o) => ({ ...o, ebay: { ...o.ebay, aspects: { ...o.ebay.aspects, [nom]: v } } }));
   const aussi = (champ, vers) => { const r = appliquerAussi(F, champ, vers, { champsEbay: champsE || null }); setF(r.F); setAussiDit((d) => ({ ...d, [vers + champ]: r.ok ? (r.raison || 'fait') : r.raison })); if (r.ok && vers === 'ebay' && champ === 'titre') setCats(undefined); };
-  const ajouterPhotos = (l) => setPhotos((p) => [...p, ...l.map((b, i) => ({ cle: 'n' + Date.now() + i, blob: b, url: URL.createObjectURL(b) }))].slice(0, PHOTOS_MAX.vinted));
+  const ajouterPhotos = (l) => setPhotos((p) => [...p, ...l.map((b, i) => ({ cle: 'n' + Date.now() + i, blob: b, url: urlDe(b) }))].slice(0, PHOTOS_MAX.vinted));
 
   // ── « PUBLIER SUR 2 SITES » ────────────────────────────────────────────────────────────────────────────────────────
   const ecrirePub = (patch) => { const f = ficheDe(); if (!f) return; const p = { ...(f.atelierPub || {}), ...patch, at: new Date().toISOString() }; M.modifierArticleEnAttente(f.id, { atelierPub: p }); maj(); };
@@ -505,7 +513,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
             {i === 0 ? <figcaption>{tr('p2.couverture')}</figcaption> : null}
             {!p.deja ? <button type="button" className="p2-retirer" aria-label={tr('p2.retirerPhoto')} onClick={() => setPhotos((l) => l.filter((x) => x.cle !== p.cle))}><Glyphe nom="close" taille={14}/></button> : null}</figure>)}</div> : null}
           {nPhotos < PHOTOS_MAX.vinted ? <SourcesPhotos M={M} site={choix.ebay && !choix.vinted ? 'ebay' : 'vinted'} avecVrm={!fiche} onPhotos={(l) => ajouterPhotos(l)}
-            onArticle={(f2, blobs) => { refFicheId.current = String(f2.id); setF(formDepuisFiche(f2)); setPhotos((blobs || []).map((b, i) => ({ cle: 'a' + i, blob: b, url: URL.createObjectURL(b), deja: true, id: (b && b.vrmPhoto) || '' }))); }}/> : null}
+            onArticle={(f2, blobs) => { refFicheId.current = String(f2.id); setF(formDepuisFiche(f2)); setPhotos((blobs || []).map((b, i) => ({ cle: 'a' + i, blob: b, url: urlDe(b), deja: true, id: (b && b.vrmPhoto) || '' }))); }}/> : null}
           {choix.ebay && nPhotos > PHOTOS_MAX.ebay ? <p className="p2-note" data-p2-note="ebay12">{tr('p2.ebay12', { n: PHOTOS_MAX.ebay })}</p> : null}
         </div>
       ) : (
