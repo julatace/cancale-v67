@@ -305,6 +305,7 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
         <div className="argan-periodes" role="radiogroup" aria-label={tr('argan.periode.aria')}>
           {PERIODES_ANALYSES.map((p) => <button key={p} type="button" role="radio" aria-checked={periode === p ? 'true' : 'false'} className="argan-periode" data-argan-choix={p} onClick={() => setPeriode(p)}>{tr('argan.periode.' + p)}</button>)}
         </div>
+        {A.etat === 'lu' && A.depuis != null && Number.isFinite(A.depuis) ? <p className="argan-phrase" data-argan-depuis={String(A.depuis)}>{tr('argan.depuis', { d: new Date(A.depuis).toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) })}</p> : null}
       </div>
       {A.etat === 'passu' ? (
         <div className="argan-vide" data-argan-vide="passu"><b>{tr('argan.passu')}</b>

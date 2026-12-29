@@ -2,6 +2,7 @@
 export default {
   "argan.titre": "Analysen",
   "argan.phrase": "Deine abgeschlossenen Verkäufe, erklärt.",
+  "argan.depuis": "Gelesene Verkäufe seit {d}.",
   "argan.periode.aria": "Zeitraum der Analysen",
   "argan.periode.mois": "Dieser Monat",
   "argan.periode.annee": "Dieses Jahr",

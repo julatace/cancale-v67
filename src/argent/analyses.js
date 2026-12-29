@@ -159,6 +159,9 @@ export function analysesArgent({ lignes, vendu, valeurStock, stockPub, txn, ebay
   const R = resume(A);
   return {
     etat: 'lu', periode: b, n: A.length, nTotal: tous.length,
+    // (29 déc., revue argent n° 5) « Tout » = ce que le relevé couvre (il part de janvier de l'année d'avant) : SA première vente est
+    // dite à l'écran (« depuis … »), jamais « tout » sans date.
+    depuis: b.type === 'tout' && tous.length ? tous.reduce((m, a) => Math.min(m, a.ts), Infinity) : null,
     ca: R.ca,
     panier: panierDe(tous, A, maintenant),
     benefice: beneficeDe(A),

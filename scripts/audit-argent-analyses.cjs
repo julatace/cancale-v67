@@ -121,6 +121,8 @@ function juger(M, etiquette = '') {
   // Période « Cette année » : ventes 1 à 11 (la 12 est de 2025) ; « Tout » : 12.
   const An = M.analysesArgent({ ...base, periode: 'annee' }), Tt = M.analysesArgent({ ...base, periode: 'tout' });
   dit(An.n === 11 && Tt.n === 12, e('cette année : 11 ventes ; tout : 12'), [An.n, Tt.n]);
+  // (29 déc., revue argent n° 5) « Tout » nomme SA première vente lue (le relevé ne remonte qu'à janvier de l'année d'avant) ; une autre période : rien.
+  { const t0 = Math.min(...base.lignes.map((l) => Number(Array.isArray(l) ? l[3] : l.ts)).filter(Number.isFinite)); dit(Tt.depuis === t0 && An.depuis === null, e('« Tout » dit depuis quand (la première vente lue), « Cette année » non'), [Tt.depuis, t0, An.depuis]); }
   // Trois états : relevé en lecture ⇒ 'encours' ; pas su ⇒ 'passu' (jamais 0) ; stock pas publié ⇒ null (« — »).
   const Enc = M.analysesArgent({ ...base, lignes: undefined }), Ps = M.analysesArgent({ ...base, lignes: null, valeurStock: null, stockPub: null });
   dit(Enc.etat === 'encours' && Ps.etat === 'passu' && Ps.stock.valeur === null && Ps.stock.ages === null && Ps.panier === undefined, e('en lecture / pas su : jamais un chiffre inventé'), [Enc.etat, Ps.etat, Ps.stock]);
