@@ -83,6 +83,8 @@ const etatBrut = (pg) => pg.evaluate(() => {
   };
 });
 
+// Une touche du clavier ne pend jamais le banc (une page occupée la retient) : 5 s au plus.
+const touche = (pg, k) => Promise.race([pg.keyboard.press(k).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
 // Après un toucher : l'état se stabilise (même état 1,6 s de suite, 14 s au plus — la machine du banc est lente, l'écran arrive à la demande).
 async function pose(pg, depart = null) {
   const t0 = Date.now(); let der = '', depuis = Date.now();
@@ -136,7 +138,7 @@ async function colonne(nav, b0, erreursTout) {
       const ecranAttendu = { 'n1-vinted': 'annonces', 'n1-ebay': 'plat_ebay' }[e.cle] || (e.cle || '').replace(/^n1-/, '');
       dit(s.ecran && (s.ecran === ecranAttendu || ecranAttendu === 'journee' && s.ecran === 'journee'), `L3 [${nom}] l'écran ouvert est le sien (${ecranAttendu})`, s);
     }
-    await pg.keyboard.press('Escape').catch(() => {}); await pg.keyboard.press('Escape').catch(() => {});
+    await touche(pg, 'Escape'); await touche(pg, 'Escape');
     await Promise.race([pg.evaluate(() => { const j = document.querySelector('[data-n-laterale] .n-laterale-entree[data-n-entree="journee"]'); if (j) j.click(); }), new Promise((r) => setTimeout(r, 8000))]); await pg.waitForTimeout(900);
   }
   // La roue de chaque groupe de site : Paramètres de CE site.
@@ -229,7 +231,7 @@ async function barres(nav, b0, erreursTout) {
     await l.click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(900);
     await pg.screenshot({ path: path.join(SHOTS, `${cle}-390-sombre.png`) });
     const ouvert = await pose(pg);
-    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(800);
+    await touche(pg, 'Escape'); await pg.waitForTimeout(800);
     const apres = await pose(pg);
     dit(apres.ecran === avant.ecran && apres.barreEsp === avant.barreEsp, `P1 [${cle}] ouvert puis fermé : même écran, même espace`, { avant, ouvert, apres });
   }
