@@ -80,6 +80,7 @@ import ecran_textesEnDur from './en/textesEnDur.js';   // (12 déc., lot langues
 import ecran_robot_conseiller from './en/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_robot_guide from './en/robotGuide.js';   // (19 déc., app-intelligente) le robot qui guide
 import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
+import ecran_colis_revue from './en/colisRevue.js';   // (29 déc., revue colis) À retirer, scanner, suivi, e-mail
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './en/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './en/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
@@ -466,6 +467,7 @@ import ecran_brancher_claude from './en/brancherClaude.js';   // (28 déc., lot 
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
+  ...ecran_colis_revue,
   ...ecran_robot_conseiller,
   ...ecran_robot_guide,
   ...ecran_revue_lbc,

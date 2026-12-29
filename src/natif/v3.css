@@ -395,6 +395,8 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root body .rpg-place[data-rpg-place="flottante"] .rpg-carte { margin: 0; }
 /* (20 déc.) Rien à proposer : la place réservée se replie (Julien : « c'est chiant » — rien à faire ne prend aucune place). */
 :root body .rpg-place:empty { display: none; }
+/* (29 déc., revue colis) La section des alertes de tête est toujours montée (la carte « Retirée partout » y garde sa place) : vide, rien. */
+:root body .sj-alertes:empty { display: none; }
 @keyframes rpg-pop-haut { from { transform: translateY(-120%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root body .rpg-place[data-rpg-place="flottante"] { animation: none; } }
 :root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }

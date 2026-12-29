@@ -49,14 +49,14 @@ export function LigneSuivi({ C, cle = '', suivi, logo = null, nom = '', lien = n
       <div className="vrm-sl-rang">
         {logo ? <span className="vrm-sl-logo">{logo}</span> : null}
         {nom ? <span className="vrm-sl-nom">{nom}</span> : null}
-        <button type="button" className="vrm-sl-n" onClick={copier} data-suivi-copier={suivi} aria-label={`Copier le n° de suivi ${suivi}`} title={tr('td.copierNSuivi')}>
-          <span data-suivi-copie={copie ? '1' : '0'}>{copie ? 'Copié ✓' : `N° ${suivi}`}</span>
+        <button type="button" className="vrm-sl-n" onClick={copier} data-suivi-copier={suivi} aria-label={tr('scl.copierN', { n: suivi })} title={tr('td.copierNSuivi')}>
+          <span data-suivi-copie={copie ? '1' : '0'}>{copie ? tr('suivi.journal.copie') : `N° ${suivi}`}</span>
         </button>
         {lien ? <a className="vrm-sl-lien" href={lien.url} target="_blank" rel="noreferrer" data-suivi-lien={lien.site ? 'transporteur' : 'recherche'}
-          aria-label={lien.site ? 'Suivre chez le transporteur' : 'Chercher ce n° de suivi'} title={lien.site ? 'Suivre chez le transporteur' : 'Chercher ce n° de suivi'} onClick={(e) => e.stopPropagation()}>↗</a> : null}
+          aria-label={lien.site ? tr('scl.suivreTransp') : tr('scl.chercher')} title={lien.site ? tr('scl.suivreTransp') : tr('scl.chercher')} onClick={(e) => e.stopPropagation()}>↗</a> : null}
         {court ? <span className="vrm-sl-statut" data-suivi-texte="">{court}</span> : null}
         {quand ? <span className="vrm-sl-quand" data-suivi-lu="">{quand}</span> : null}
-        {detail ? <button type="button" className="vrm-sl-plus" aria-expanded={ouvert} aria-label={ouvert ? 'Masquer le détail du suivi' : 'Voir le détail du suivi'}
+        {detail ? <button type="button" className="vrm-sl-plus" aria-expanded={ouvert} aria-label={ouvert ? tr('scl.masquerDetail') : tr('scl.voirDetail')}
           data-suivi-deplier="" onClick={(e) => { e.stopPropagation(); setOuvert((o) => !o); }}>{ouvert ? '‹' : '›'}</button> : null}
       </div>
       {ouvert && detail ? <div className="vrm-sl-detail" data-suivi-detail="">{quand ? <span className="vrm-sl-detail-quand">{quand} · </span> : null}{detail}</div> : null}

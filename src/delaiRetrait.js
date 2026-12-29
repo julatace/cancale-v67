@@ -14,7 +14,7 @@
 //  dernier · demain · date.
 // ════════════════════════════════════════════════════════════════════════════
 import { jourParis } from './dateParis.js';
-import { localeCourante } from './i18n/index.js';
+import { localeCourante, trOu } from './i18n/index.js';   // (29 déc., revue colis) 5 langues ; le français reste dit hors de l'app
 const H24 = 24 * 3600e3;
 const jourValide = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').slice(0, 10)) ? String(s).slice(0, 10) : '';
 const msIso = (v) => { if (v == null || v === '') return null; const t = typeof v === 'number' ? v : Date.parse(String(v)); return Number.isFinite(t) ? t : null; };
@@ -49,14 +49,15 @@ export function delaiRetrait({ arriveeMs = null, limite = null, limiteAt = null,
   const jours = joursRestantsRetrait(jour, maintenant);
   const depasse = restantMs < 0;
   const code = depasse ? 'depasse' : jours <= 0 ? 'dernier' : jours === 1 ? 'demain' : 'date';
-  const texte = depasse ? 'délai dépassé' : jours <= 0 ? 'dernier jour' : `encore ${jours} j`;
+  const texte = depasse ? trOu('dlr.depasse', 'délai dépassé') : jours <= 0 ? trOu('dlr.dernier', 'dernier jour') : trOu('dlr.encore', 'encore {n} j', { n: jours });
   const dateTxt = new Date(`${jour}T12:00:00`).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' });
   const totalJ = Math.max(1, ecartJours(jour, jourLocal(arr)) + 1);
-  const valeur = depasse ? `Délai dépassé (limite le ${dateTxt})` : jours <= 0 ? `Dernier jour pour retirer (limite le ${dateTxt})` : `Encore ${jours} jour${jours > 1 ? 's' : ''} pour retirer, sur ${totalJ} (limite le ${dateTxt})`;
+  const valeur = depasse ? trOu('dlr.val.depasse', 'Délai dépassé (limite le {date})', { date: dateTxt }) : jours <= 0 ? trOu('dlr.val.dernier', 'Dernier jour pour retirer (limite le {date})', { date: dateTxt })
+    : trOu('dlr.val.encore', `Encore {n} jour${jours > 1 ? 's' : ''} pour retirer, sur {total} (limite le {date})`, { n: jours, total: totalJ, date: dateTxt });
   return {
     pct, restantMs, jours, code, texte, estimee: !!estimee, jour, finMs: fin, arriveeMs: arr,
     ambre: restantMs <= H24,
-    valeurTexte: valeur + (estimee ? ', date estimée' : ''),
+    valeurTexte: valeur + (estimee ? trOu('dlr.estimee', ', date estimée') : ''),
     cle: `${jourLocal(arr)}|${fin}|${estimee ? 1 : 0}`,
   };
 }

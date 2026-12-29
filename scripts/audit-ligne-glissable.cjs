@@ -72,7 +72,7 @@ function juger(regleSrc, sources) {
   dit(memeQue(A, "faire: ()=>imprimerBordereauVente(o)", "onClick={()=>imprimerBordereauVente(o)}") || memeQue(A, "faire: ()=>imprimerBordereauVente(o)", "onClick={(ev)=>occuperPendant(ev.currentTarget, ()=>imprimerBordereauVente(o))}"), 'Ventes : « Imprimer » au glisser = le bouton « Imprimer le bordereau »');
   dit(/fuPdf \? \{ cle: 'imprimer'/.test(A), 'Ventes : « Imprimer » seulement quand le PDF est là (comme le bouton)');
   dit(/<LigneGlissable actif=\{aDeposerVente && !deposeIci\}/.test(A), 'Ventes : seule une vente à expédier, pas déjà en attente, se glisse (« Imprimer »)');
-  dit(memeQue(R, "faire: () => retirer(x)", "onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>J’ai retiré</button>"), 'À retirer : « Retiré » au glisser = « J’ai retiré » (le geste annulable)');
+  dit(memeQue(R, "faire: () => retirer(x)", "onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>{tr('achats.aiRetire')}</button>"), 'À retirer : « Retiré » au glisser = « J’ai retiré » (le geste annulable)');
   dit(/faire: \(\) => \(desaccord \? setOuvert\(true\) : voirCode\(\)\)/.test(R), 'À retirer : « Le code » = le bouton « Code » ; deux codes en désaccord ⇒ la ligne s’ouvre, rien n’est choisi');
   dit(memeQue(A, "faire: ()=>markCollected(t)", "onClick={()=>markCollected(t)}") && memeQue(A, "faire: ()=>markPickupDone(o)", "onClick={()=>markPickupDone(o)}"), 'Achats (cartes) : « Retiré » = « J’ai retiré » de la carte');
   dit(/qrVivant\(t\) \? \{ cle: 'code'[\s\S]{0,200}?faire: \(\)=>openQrView\(t\)/.test(A), 'Achats (cartes) : « Le code » seulement quand la carte porte le bouton du QR (`openQrView`)');

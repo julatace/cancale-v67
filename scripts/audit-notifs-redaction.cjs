@@ -255,6 +255,17 @@ function serviceWorker() {
     const vc = RD.rediger({ sorte: 'offre', montant: '40', article: 'Salomon XT-6 blanc taille 40', site: 'vestiaire' }, { langue: 'fr' });
     const vi = RD.rediger({ sorte: 'offre', montant: '40', article: 'Salomon XT-6 blanc taille 40' }, { langue: 'fr' });
     dit(/expire dans 24 h/.test(String(vc && vc.body)) && !/expir/i.test(String(vi && vi.body) + String(vi && vi.ligne)), '4 la règle : « expire dans 24 h » pour Vestiaire seulement', `${vc && vc.body} | ${vi && vi.body}`);
+    // (29 déc., revue colis) « Retirée partout » : le bilan d'une vente se dit dans la langue du compte (le français d'origine
+    // à l'identique) ; un rappel groupé dit « Parcel Mondial Relay + 2 », jamais « Colis … » en anglais.
+    { const SO = await import(pathToFileURL(path.join(R, 'api', '_lib', 'notif-sortes.js')).href);
+      const G = await import(pathToFileURL(path.join(R, 'api', '_lib', 'retrait-guide.js')).href);
+      const tb = G.texteBilan({ num: '12', venduSur: 'Vinted', fini: true, lignes: [{ site: 'ebay', etat: 'vu' }, { site: 'leboncoin', etat: 'vu' }] });
+      const bf = SO.rediger(tb.redaction, { langue: 'fr', maintenant: Date.now(), relatif: true }), be = SO.rediger(tb.redaction, { langue: 'en', maintenant: Date.now(), relatif: true });
+      dit(bf && bf.title === tb.title && bf.body === tb.body && be && /^✅ Sold on Vinted · N°12$/.test(be.title) && !/Vendue|retirée/.test(be.body), '4 « Retirée partout » : le bilan en français à l’identique, en anglais traduit', `${bf && bf.title} | ${be && be.title} · ${be && be.body}`);
+      const ge = SO.rediger({ sorte: 'retrait', etat: 'demain', article: '', autres: 2, transporteur: 'Mondial Relay', lieu: 'Bar', code: '', suivi: '123', limite: '2026-12-30' }, { langue: 'en', maintenant: Date.now(), relatif: true });
+      dit(ge && /Mondial Relay parcel \+ 2/.test(`${ge.title} ${ge.body}`) && !/Colis/.test(`${ge.title} ${ge.body}`), '4 rappel groupé : « Mondial Relay parcel + 2 » en anglais', ge && `${ge.title} | ${ge.body}`);
+      const src = fs.readFileSync(path.join(R, 'api', '_lib', 'retraits-retard-notif.js'), 'utf8'), sr = fs.readFileSync(path.join(R, 'api', 'ship-reminders.js'), 'utf8');
+      dit(/sendPushToAll\(\{[^\n]*redaction: x\.redaction/.test(src) && /autres: groupe\.length - 1/.test(sr), '4 le bilan et le rappel groupé passent leur rédaction à sendPushToAll'); }
     await auTelephone(p, '4 huit offres', L.DESTINATIONS.offres());
   });
 

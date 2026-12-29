@@ -150,7 +150,7 @@ export async function notifierRetraitsBilan({ maintenant = Date.now() } = {}) {
   if (!(await ecrireBilans(items))) return { status: 503, envoye: false, raison: 'écriture ratée — rien envoyé' };
   let envoye = false;
   for (const x of l.slice(0, 5)) {
-    const envoi = await sendPushToAll({ cat: 'capture', urgent: !x.fini, title: x.title, body: x.body, tag: ('vrm-retrait-bilan-' + x.num).replace(/[^\w-]/g, '').slice(0, 80), url: lienNotif('journee', { cible: 'retirerpartout', num: x.num }) });
+    const envoi = await sendPushToAll({ cat: 'capture', urgent: !x.fini, title: x.title, body: x.body, redaction: x.redaction, tag: ('vrm-retrait-bilan-' + x.num).replace(/[^\w-]/g, '').slice(0, 80), url: lienNotif('journee', { cible: 'retirerpartout', num: x.num }) });
     envoye = envoye || !!(envoi && envoi.sent);
   }
   return { status: 200, envoye, n: l.length, dits: dejaDits.concat(l.map((x) => x.num)) };
