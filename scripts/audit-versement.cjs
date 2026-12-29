@@ -52,7 +52,7 @@ function faireCtx({ ventes = VENTES, txn = TXN, gardeStop = null, srcOverride = 
       cookies: { get: dual(null), getAll: dual([]), onChanged: { addListener() {} } },
       downloads: { onCreated: { addListener() {} } },
       action: { setBadgeText() {}, setBadgeBackgroundColor() {}, setTitle() {} },
-      tabs: { onUpdated: { addListener() {} }, query: dual([]), sendMessage: dual(undefined) },
+      tabs: { onUpdated: { addListener() {} }, query: dual([{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }]), sendMessage: dual(undefined) },   // v18 (28 déc.) : une visite = un onglet vinted.fr ouvert (sans onglet, rien n'est lu)
       storage: { local: {
         get: function (k, cb) { const cles = Array.isArray(k) ? k : (typeof k === 'string' ? [k] : Object.keys(k || {})); const out = {}; for (const c of cles) if (store[c] !== undefined) out[c] = store[c]; if (typeof cb === 'function') { cb(out); return; } return Promise.resolve(out); },
         set: function (o, cb) { Object.assign(store, o); if (typeof cb === 'function') { cb(); return; } return Promise.resolve(); },

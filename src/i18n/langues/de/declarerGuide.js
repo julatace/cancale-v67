@@ -15,6 +15,7 @@ export default {
   "dg.e1.couvManque": "{quoi} noch nicht enthalten · siehe {e}",
   "dg.e1.uneVente": "1 Verkauf",
   "dg.e1.nVentes": "{n} Verkäufe",
+  "dg.e1.enLecture": {"one": "{v} Verkauf erhalten, Datum wird gelesen", "other": "{v} Verkäufe erhalten, Datum wird gelesen"},
   "dg.e1.unSite": "1 Seite",
   "dg.e1.nSites": "{n} Seiten",
   "dg.e1.et": " und ",

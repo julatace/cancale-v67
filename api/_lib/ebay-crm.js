@@ -32,7 +32,7 @@ import { marcheCourant } from './ebay-marches.js';
 import { sbCle } from './cle.js';
 import {
   cleAcheteur, acheteurMasque, acheteurDeCommande, memeAcheteur, AUTOMATISMES, AUTO_MESSAGE, LONGUEUR_EVALUATION, LONGUEUR_MESSAGE, LONGUEUR_SUJET,
-  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, prenomAcheteur, lienExterne, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, exclusionCompte, texteValide, choisirTexte,
+  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, prenomAcheteur, lienExterne, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, exclusionCompte, pseudoVinted, texteValide, choisirTexte,
   jugerAutomatisme, raisonBlocage, commandesDeAcheteur, resumeAchats, annuaireAcheteurs, fideliteAcheteur, TEXTES_MAX, DELAI_MAX_J,
 } from './ebay-crm-regle.js';
 
@@ -261,22 +261,46 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
     if (d === undefined) return echec('Je n’ai pas pu lire ta liste d’exclusion.', 503, 'pas-su');
     return succes({ exclus: normaliserExclus(d).liste });
   }
+  // (28 déc., lot exclus) Vinted : `pseudo` (tapé par lui) — seul, ou avec le numéro de membre quand un favori le montre
+  //    (`id`). Un pseudo seul s'enregistre « en attente de numéro » ; le même pseudo revu avec son numéro le reçoit (fusion,
+  //    jamais un doublon, jamais un numéro remplacé). Un texte qui n'est ni un numéro ni un lien est lu comme un pseudo.
+  function lireCible(site, b) {
+    if (site !== 'vinted') return { id: cleExclusion(site, b.id), pseudo: '' };
+    const brut = String(b.id == null ? '' : b.id).trim();
+    const id = cleExclusion(site, brut);
+    const lien = /\/member\/\d{1,20}-([A-Za-z0-9._-]{1,64})/.exec(brut);
+    const pseudo = pseudoVinted(b.pseudo) || (lien ? pseudoVinted(lien[1]) : '') || (!id && !/\//.test(brut) ? pseudoVinted(brut) : '');
+    return { id, pseudo };
+  }
   async function exclure(b, owner) {
-    const site = String(b.site || ''), id = cleExclusion(site, b.id);
-    if (!id) return echec(site === 'vinted' ? 'Colle le lien du profil Vinted (…/member/123…) ou son numéro de membre.' : 'Identifiant de compte illisible — jamais un nom.', 400, 'identifiant');
+    const site = String(b.site || ''), { id, pseudo } = lireCible(site, b);
+    if (!id && !pseudo) return echec(site === 'vinted' ? 'Tape son pseudo Vinted, ou colle le lien de son profil.' : 'Identifiant de compte illisible — jamais un nom.', 400, 'identifiant');
     if (b.confirme !== true) return echec('Confirme l’exclusion.', 400, 'confirmation');
     // (23 déc., ext-mesure) `portee` : le n° du compte Vinted (« sur ce compte ») ; absent ⇒ sur tous ses comptes.
     const compte = exclusionCompte(site, b.portee);
     if (b.portee != null && b.portee !== '' && !compte) return echec('Compte Vinted illisible.', 400, 'portee');
-    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => { const n = normaliserExclus(d); if (n.liste.some((e) => e.site === site && e.id === id && (e.compte || '') === compte)) return undefined; n.liste.unshift({ site, id, ...(compte ? { compte } : {}), note: String(b.note || '').slice(0, 120), le: maintenant() }); return normaliserExclus(n); });
+    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => {
+      const n = normaliserExclus(d);
+      const meme = (e) => e.site === site && (e.compte || '') === compte && ((id && e.id === id) || (pseudo && e.pseudo === pseudo));
+      const deja = n.liste.find(meme);
+      if (deja) {
+        // Déjà là : on complète ce qui manque (le numéro d'un pseudo, le pseudo d'un numéro) — jamais rien de remplacé.
+        if ((id && !deja.id) || (pseudo && !deja.pseudo)) { const l = n.liste.map((e) => (e === deja ? { ...e, ...(id && !e.id ? { id } : {}), ...(pseudo && !e.pseudo ? { pseudo } : {}) } : e)); return normaliserExclus({ liste: l }); }
+        return undefined;
+      }
+      n.liste.unshift({ site, id, ...(pseudo ? { pseudo } : {}), ...(compte ? { compte } : {}), note: String(b.note || '').slice(0, 120), le: maintenant() });
+      return normaliserExclus(n);
+    });
     if (r !== true) return echec('Exclusion pas enregistrée (base injoignable).', 503, 'base');
     return exclusLire(b, owner);
   }
   async function reintegrer(b, owner) {
-    const site = String(b.site || ''), id = cleExclusion(site, b.id);
-    if (!id) return echec('Identifiant illisible.', 400);
+    const site = String(b.site || ''), { id, pseudo } = lireCible(site, b);
+    if (!id && !pseudo) return echec('Identifiant illisible.', 400);
     const compte = exclusionCompte(site, b.portee);
-    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => { const n = normaliserExclus(d); const l = n.liste.filter((e) => !(e.site === site && e.id === id && (e.compte || '') === compte)); return l.length === n.liste.length ? undefined : { ...n, liste: l }; });
+    // Réintégrer retire l'entrée touchée : par son numéro s'il est donné, sinon par son pseudo.
+    const vise = (e) => e.site === site && (e.compte || '') === compte && (id ? e.id === id : !!pseudo && e.pseudo === pseudo);
+    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => { const n = normaliserExclus(d); const l = n.liste.filter((e) => !vise(e)); return l.length === n.liste.length ? undefined : { ...n, liste: l }; });
     if (r !== true) return echec('Pas enregistré (base injoignable).', 503, 'base');
     return exclusLire(b, owner);
   }

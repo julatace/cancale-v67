@@ -1857,3 +1857,47 @@ RECRÉÉS par écran (`poserHtml` faisait `replaceChildren`) ; chaque appui fais
   la place de la pastille « • » réservée sur chaque filtre ; une ligne de filtres ne défile que si le choisi est caché ;
   onglets d'Annonces : « — » tant que le nombre n'est pas lu, Cloud à la même marge qu'Annonces.
 - Le banc échoue sur le code d'avant et sous `MUTATION=recree` (rendu forcé en remplacement).
+
+
+## 28 déc. — Republier quand la session de la page Vinted a expiré (`<relecture-annonce-regle>`, extension 5.818)
+
+Julien (5.817, Chrome, onglet vinted.fr, Vintex installé aussi) : six republications finies sur « la republication n'a pas
+abouti, le site a refusé », l'écran disant « VRM ne connaît pas la description de cette annonce […] Ouvre-la sur Vinted →
+« Modifier » → « Enregistrer » une fois ». Mesures (lecture seule) : aucun coffre ni trace de republication écrits ce soir-là
+(l'arrêt est AVANT le coffre, rien n'est parti chez Vinted) ; l'Observateur montre la session de la page renouvelée par Vinted
+lui-même à 21:40:17 (`/session-refresh` puis `POST /web/api/auth/refresh` 200), après les essais ; le rapport du 28 déc. au
+matin avait 145 renouvellements en 400 (session morte). Vintex relit l'annonce (`GET /api/v2/item_upload/items/{id}`) et
+republie avec ce que Vinted rend ; il n'a pas eu de session expirée dans les rapports.
+Cause : la copie rangée n'avait pas la description, VRM relisait l'annonce chez Vinted (comme Vintex), la lecture répondait 401
+(session de la page expirée, renouvellement raté) et la raison était PERDUE : l'arrêt accusait la description, demandait un
+geste à la main (§2.10), et son code (`description-absente`) tombait dans « le site a refusé » (`causeRetour`, défaut).
+Correction : `apprendreRecetteVinted` rend SON code (garde, `onglet-vinted`, `session-vinted` sur 401, `lecture-annonce`) ;
+`arretRelectureAnnonce` dit la vraie raison (« Session Vinted expirée : … Recharge l'onglet vinted.fr … Rien n'a été touché. ») ;
+la description lue reste même si le reste de la forme est inconnu ; `vintedPageRepub` refait UNE fois une écriture en 401 après
+le renouvellement par la page (comme les favoris, 5.817) ; resté 401 : attributs/photo/brouillon ⇒ rien supprimé, suppression
+⇒ l'ancienne reste en ligne, le brouillon attend, mise en ligne ⇒ « à reprendre » — jamais retenu comme refus de Vinted ;
+`causeRetour` : `session-vinted` ⇒ « Session Vinted expirée : recharge vinted.fr, puis relance. », `description-absente` ⇒
+« Vinted exige une description (5 caractères au moins). ». Le plafond de l'heure : une favori préparée ne prend pas de place
+(réservée au geste, rendue pour ce qui n'est pas parti, `finally` de l'envoi) ; un refus du plafond dit « Limite de l'heure
+atteinte » + l'heure de reprise et l'atelier attend seul. Défauts et gardes inchangés.
+Banc : `scripts/audit-repub-session-vintex.cjs` (vrai `background.js`) — 19 verts, 9 rouges sur le code d'avant (dont le
+message exact vu par Julien), 7 mutations mordent.
+## 28 déc. 2026 — « Lu avant d'agir » (`<lu-avant-d-agir-regle>`, lot chasse)
+
+Julien, après 6 republications refusées par « VRM ne connaît pas la description… Ouvre-la sur Vinted, enregistre une fois » :
+« des erreurs comme ça, c'est pas possible, on ne peut pas en avoir d'autres ». Règle : ce que la copie de VRM n'a pas se LIT
+chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) juste avant le geste ; la lecture impossible
+⇒ rien ne part et la raison est celle de VRM (sa garde) ou de Vinted (sa réponse), jamais un geste à faire à la main.
+
+- `publierBrouillon` : contenu inconnu (`brouillon-inconnu`), absent du dressing gardé (`pas-dans-dressing`), titre/prix/
+  description/photos manquants : le brouillon est lu UNE fois (`item_upload/items/{id}`, `lireB`), sa lecture sert partout
+  ensuite (aucune seconde lecture comptée) ; `is_draft` et `user_id` lus jugent ; titre et prix lus gagnent (`poserTitrePrixLus`).
+  `audit-recreer` §N (8 rouges sur l'avant, 2 sous mutation).
+- `creerVintedFiche` : arbre des catégories inconnu ⇒ `lireCatalogueVintedIci` (`GET /api/v2/item_upload/catalogs`, rangé par
+  `storeVintedCatalogue`). `audit-catalogue-vinted` E7 (rouge sur l'avant et sous mutation).
+- `baisserPrixVinted` : pas de coffre ⇒ sauvegardé depuis l'annonce LUE pour le prix (`archiverAnnonce`) ; non exigé par les
+  requêtes de la page (comme « Modifier »), exigé par le formulaire de réserve. `audit-baisse-prix` A7 + mutation
+  `coffre_exige_sans_lecture`.
+- Laissé au lot `repub` (même classe, son terrain) : `recreerVinted` / `apprendreRecetteVinted` — la description lue est JETÉE
+  quand la recette est « incomplète » (pas de `package_size_id`…), et la raison d'une lecture bloquée par la garde de VRM est
+  ignorée ; le message dit alors « VRM ne connaît pas… Vinted refuse… ouvre-la sur Vinted ».

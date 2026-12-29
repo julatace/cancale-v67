@@ -5,7 +5,7 @@
 //    P1–P7  src/versementPeriode.js : une vente et la liste qui la dit finalisée dans la même période ⇒ versée dans cette
 //           période, sans aucune lecture ; sinon « pas su » ; une date lue gagne ; le total dit s'il est complet.
 //    E1–E7  le VRAI background.js : champ machine (compte lu en anglais), ordre (mois en cours, à cheval, le reste),
-//           budget inchangé (20/h), part gardée devant les photos, état par mois, rythme mesuré ou « pas su ».
+//           SON budget (40/h, 28 déc.), part gardée devant les photos, état par mois, rythme mesuré ou « pas su ».
 //    A1     src/datesEtat.js : la durée vient du rythme mesuré, jamais supposée.
 //  `--prouve` : chaque mutation doit rendre ROUGE.
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -25,7 +25,7 @@ const MUTATIONS = {
   'cheval-ignore': [[BG, 'd - t <= VERSEMENT_CHEVAL_MS) ? 1 : 2', 'd - t <= VERSEMENT_CHEVAL_MS) ? 2 : 2']],
   'recentes-ignorees': [[BG, 'if (t0 - t < VERSEMENT_RECENTES_MS) return 0;', '']],
   'part-de-5': [[BG, 'const VERSEMENT_RESERVE_RATTRAPAGE = 10;', 'const VERSEMENT_RESERVE_RATTRAPAGE = 5;']],
-  'plafond-monte': [[BG, 'const VERSEMENT_MAX_HEURE = 20; ', 'const VERSEMENT_MAX_HEURE = 40; '], [BG, 'const LECTURES_MAX_HEURE = 20;', 'const LECTURES_MAX_HEURE = 40;'], [BG, '? SRV_RAPIDE_LECTURES_HEURE : 20;', '? SRV_RAPIDE_LECTURES_HEURE : 40;']],
+  'plafond-monte': [[BG, 'const LECTURES_DATES_MAX_HEURE = 40;', 'const LECTURES_DATES_MAX_HEURE = 60;']],
   'rythme-invente': [[BG, 'v.length >= VERSEMENT_RYTHME_MIN_H && som > 0 ?', 'som > 0 ?']],
   'mois-muets': [[BG, 'if (!datees.has(String(o.transaction_id))) q[1]++;', '']],
   'vues-avancent': [[BG, 'if (a === undefined || Date.parse(cap) < Date.parse(a)) { par.set(x, cap); neuf = true; }', 'par.set(x, cap); neuf = true;']],
@@ -88,9 +88,9 @@ const EN = 'Order completed successfully. The buyer accepted the item.', FR = "C
     const t = Date.now(), beaucoup = Array.from({ length: 60 }, (_, i) => v(9200 + i, t - (i + 1) * J));
     const f = faireFond({ src: SRC, lignes: lignesDe(beaucoup), vinted: repond, connecte: UID, store: rien() }); f.ctx.__vrmPausesVues = [];
     for (let i = 0; i < 3; i++) { Object.assign(f.store.vrmLecturesDues[UID], rien().vrmLecturesDues[UID]); await f.ctx.capterDatesVersement(UID); }
-    dit(lus(f).length === 20 && f.j.maxEnVol === 1, 'E5 toujours 20 lectures par heure et une requête à la fois', { n: lus(f).length, vol: f.j.maxEnVol });
+    dit(lus(f).length === 40 && f.j.maxEnVol === 1 && !((f.store.vrmLectures || {})[UID] || []).length, 'E5 (28 déc.) SON compte : 40 lectures par heure, rien pris au commun, une requête à la fois', { n: lus(f).length, vol: f.j.maxEnVol });
     const e = f.lignes[`ext_dates_${UID}`] || {}, m = Object.values(e.mois || {});
-    dit(m.reduce((s, x) => s + x[1], 0) === 40 && e.nonDatees === 40, 'E6 les mois disent ce qui reste (40)', e.mois);
+    dit(m.reduce((s, x) => s + x[1], 0) === 20 && e.nonDatees === 20, 'E6 les mois disent ce qui reste (20)', e.mois);
     const res = async (reste) => { const at = Date.now(); const g = faireFond({ src: SRC, lignes: {}, connecte: UID, store: { vrmLecturesDues: { [UID]: { ...rien().vrmLecturesDues[UID], versement: { reste, at }, enligne: { reste: 0, at }, import: { reste: 0, at } } } } }); return g.ctx.reserveLectures(UID, 'photos'); };
     dit(await res(1885) === 10 && await res(3) === 3 && await res(0) === 0, 'E7 un rattrapage noté garde 10 places devant les photos ; fini ⇒ aucune', [await res(1885), await res(3), await res(0)]);
     const h = Math.floor(Date.now() / 3600000), g = faireFond({ src: SRC, lignes: {}, connecte: UID, store: { vrmVersementRythme: { [UID]: { [h - 1]: 4, [h - 2]: 8, [h - 400]: 90 } } } });

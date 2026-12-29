@@ -126,8 +126,11 @@ const ok = (cond, msg) => { if (cond) { verts += 1; console.log('✅ ' + msg); }
     const compta = sansCommentaires(lire('src/ecrans/Compta.jsx') || '');
     // (17 déc., urssaf-accompagne) Le guide « Déclarer » : l'estimation est dite sur la ligne des ventes à dater (étape 2),
     // jamais additionnée au montant (étape 1 = P.ca strict).
-    ok(/data-urssaf-estime-c/.test(compta) && /const est = mesure \? estimeSurMois\(ligne, mois\) : null/.test(compta) && /const ca = P\.etat === 'lu' \? P\.ca : null/.test(compta), 'E7 Déclarer dit l’estimation de la période À CÔTÉ (data-urssaf-estime-c, sur la ligne à dater)');
+    // (28 déc., Julien : « enlève les ventes sans date de versement ») La rangée Vinted « à dater » est retirée : l'estimation (et le
+    // nombre de ventes en lecture) est dite sous le montant, sur la ligne de couverture — toujours À CÔTÉ, jamais additionnée.
     const v4 = sansCommentaires(lire('src/natif/ecrans/DeclarerGuide.jsx') || '');
+    ok(/estime: enLectureV \? \{ c: Number\(est\.c\)/.test(compta) && /const est = mesure \? estimeSurMois\(ligne, mois\) : null/.test(compta) && /const ca = P\.etat === 'lu' \? P\.ca : null/.test(compta)
+      && /'data-urssaf-estime-c': String\(D\.estime\.c\)/.test(v4), 'E7 Déclarer dit l’estimation de la période À CÔTÉ (data-urssaf-estime-c, sous le montant)');
     ok(/data-prevision-ca-v4=\{cts\(D\.ca\)\}/.test(v4) && /data-dg-ca=\{cts\(D\.ca\)\}/.test(v4) && !/est\b[^\n]*\+\s*D\.ca|D\.ca\s*\+/.test(v4), 'E7 guide : le montant reste D.ca (strict), l’estimation sur sa propre ligne');
   }
   // E8 — publication et écran.

@@ -21,7 +21,17 @@ export default {
   "excl.portee.compte": "Konto {nom}",
   "excl.erreur": "Nicht gespeichert: versuche es erneut.",
   "excl.membre": "Mitglied Nr. {id}",
-  "excl.pq": "Von dir gewählt, umkehrbar. Erkannt an der Vinted-Mitgliedsnummer, nie am Benutzernamen.",
+  "excl.pq": "Deine Wahl, umkehrbar. Erkannt an der Vinted-Mitgliedsnummer; ein eingegebener Nutzername wird mit seiner Nummer verknüpft, sobald ein Favorit sie zeigt.",
   "excl.reglages.desc": "Sie erhalten nichts Automatisches mehr.",
-  "excl.dejaExclu": "Bereits ausgeschlossen"
+  "excl.dejaExclu": "Bereits ausgeschlossen",
+  // (28 déc., lot exclus) exclure par pseudo, dans Messages → Favoris
+  "excl.fav.titre": "Ausgeschlossene Personen",
+  "excl.fav.champ": "Vinted-Nutzername",
+  "excl.fav.indice": "Nutzername oder Profillink",
+  "excl.fav.ajouter": "Ausschließen",
+  "excl.fav.attente": "Nummer noch nicht gesehen",
+  "excl.fav.illisible": "Nutzername unlesbar: Buchstaben, Ziffern, . _ -",
+  "excl.fav.pq": "Keine Nachrichten oder Angebote mehr an Favoriten: weder von Hand noch im Automodus noch im Paket. Erkannt am Nutzernamen, dann an der Mitgliedsnummer, sobald ein Favorit sie zeigt.",
+  "excl.fav.portee": "Geltung",
+  "excl.fav.n": {"one": "{n} ausgeschlossen", "other": "{n} ausgeschlossen"}
 };

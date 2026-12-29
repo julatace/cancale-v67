@@ -18,7 +18,10 @@ ajouterSourceApp(frApp);
 const App = lazySur(() => import('../../App.jsx'));
 // Un moment de l'app se joue avec TOUTES ses feuilles de style (App.jsx les pose) : le même dessin que pour l'utilisateur. La page
 // publique, elle, n'a jamais l'app : `vitrine`.
-const paresseux = (f) => lazySur(() => Promise.all([f(), import('../../App.jsx')]).then(([m]) => m));
+// (28 déc., budget-vitesse) Ses pièces viennent PAR le morceau App (`PIECES_ANIM`, ./piecesApp.js), jamais d'un `import()` écrit ici :
+// demandées d'ici, elles sortaient du morceau App en petits fichiers que chaque ouverture de l'app téléchargeait en plus.
+const depuisApp = (cle) => import('../../App.jsx').then((A) => A.PIECES_ANIM[cle]());
+const paresseux = (f) => lazySur(f);
 const vitrine = (f) => lazySur(() => Promise.all([f(), import('../../accueil/accueil.css')]).then(([m]) => m));
 const rien = () => {};
 // Les trois titres d'exemple, à tour de rôle.
@@ -35,51 +38,51 @@ const depsPro = () => ({ ...memoire(), isCloudReady: () => true, estRelie: () =>
 const Film = vitrine(() => import('../../accueil/FilmVente.jsx'));
 const Demonstration = vitrine(() => import('../../accueil/Demonstration.jsx'));
 const Simulations = vitrine(() => import('../../accueil/Simulations.jsx'));
-const CodeEmail = paresseux(() => import('../../codeEmail/CodeEmail.jsx'));
-const AccueilSites = paresseux(() => import('../../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.AccueilSites })));
-const LigneFete = paresseux(() => import('../../premiersPas/PremiersPas.jsx').then(() => import('../../parcoursEssai/PremiersGestes.jsx')).then((m) => ({ default: m.LigneFete })));
-const CarteCompteAjoute = paresseux(() => import('../../compteAjoute/CompteAjoute.jsx').then((m) => ({ default: m.CarteCompteAjoute })));
-const FeuilleComptePro = paresseux(() => import('../../CompteProSiret.jsx').then((m) => ({ default: m.FeuilleComptePro })));
-const MomentPro = paresseux(() => import('../../vu/MomentPro.jsx'));
-const QuestionNotifs = paresseux(() => import('../../accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.QuestionNotifs })));
-const Explication = paresseux(() => import('../../reconnu/Explication.jsx'));
-const TutoBoite = paresseux(() => Promise.all([import('../../TutoBoite.jsx'), import('../../relier-ma-boite.css')]).then(([m]) => m));
-const StudioTuto = paresseux(() => import('../../StudioTuto.jsx'));
-const GuideIphone = paresseux(() => import('../../GuideIphone.jsx'));
-const FeteRobot = paresseux(() => import('../../ecrans/FeteVente.jsx').then((m) => ({ default: m.FeteRobot })));
-const VenteLue = paresseux(() => import('../../robot/VenteLue.jsx'));
-const ArriveeBordereau = paresseux(() => import('../../colis/ArriveeBordereau.jsx'));
-const PassageCalculs = paresseux(() => import('../../robot/PassageCalculs.jsx'));
-const ExpliqueMondialRelay = paresseux(() => import('../../ExpliqueMondialRelay.jsx'));
-const DemoLecteur = paresseux(() => import('../../demos/DemoLecteur.jsx'));
-const Aides = paresseux(() => Promise.all([import('../../composants/AideAnimation.jsx'), import('../../aideAnimations.js')]).then(([a, d]) => ({
+const CodeEmail = paresseux(() => depuisApp('codeEmail'));
+const AccueilSites = paresseux(() => depuisApp('accueilSites').then((m) => ({ default: m.AccueilSites })));
+const LigneFete = paresseux(() => depuisApp('premiersPas').then(() => depuisApp('premiersGestes')).then((m) => ({ default: m.LigneFete })));
+const CarteCompteAjoute = paresseux(() => depuisApp('compteAjoute').then((m) => ({ default: m.CarteCompteAjoute })));
+const FeuilleComptePro = paresseux(() => depuisApp('compteProSiret').then((m) => ({ default: m.FeuilleComptePro })));
+const MomentPro = paresseux(() => depuisApp('momentPro'));
+const QuestionNotifs = paresseux(() => depuisApp('accueilNouveaux').then((m) => ({ default: m.QuestionNotifs })));
+const Explication = paresseux(() => depuisApp('explication'));
+const TutoBoite = paresseux(() => Promise.all([depuisApp('tutoBoite'), depuisApp('relierMaBoiteCss')]).then(([m]) => m));
+const StudioTuto = paresseux(() => depuisApp('studioTuto'));
+const GuideIphone = paresseux(() => depuisApp('guideIphone'));
+const FeteRobot = paresseux(() => depuisApp('feteVente').then((m) => ({ default: m.FeteRobot })));
+const VenteLue = paresseux(() => depuisApp('venteLue'));
+const ArriveeBordereau = paresseux(() => depuisApp('arriveeBordereau'));
+const PassageCalculs = paresseux(() => depuisApp('passageCalculs'));
+const ExpliqueMondialRelay = paresseux(() => depuisApp('expliqueMondialRelay'));
+const DemoLecteur = paresseux(() => depuisApp('demoLecteur'));
+const Aides = paresseux(() => Promise.all([depuisApp('aideAnimation'), depuisApp('aideAnimations')]).then(([a, d]) => ({
   default: () => <div className="an-sc-aides">{Object.keys(d.ANIMATIONS_ECRANS).map((k) => <section key={k}><h2>{d.ANIMATIONS_ECRANS[k].titre}</h2><a.AideAnimation cle={k}/></section>)}</div> })));
-const BienDemarrer = paresseux(() => Promise.all([import('../../bienDemarrer/BienDemarrer.jsx'), import('../../bienDemarrer/Accompagnement.jsx')]).then(([b, a]) => ({
+const BienDemarrer = paresseux(() => Promise.all([depuisApp('bienDemarrer'), depuisApp('accompagnement')]).then(([b, a]) => ({
   default: function Guide() {
     const etapes = [{ cle: 'extension', etat: 'fait' }, { cle: 'compte', etat: 'afaire' }, { cle: 'lecture', etat: 'afaire' }];
     const [cle, setCle] = React.useState('compte');
     return <><b.default etapes={etapes} onEtape={setCle} onGuider={setCle} onMasquer={rien}/>{cle ? <a.default ouverte etapes={etapes} cle={cle} setCle={setCle} nav="chrome" onGeste={rien} onFermer={() => setCle(null)}/> : null}</>;
   } })));
 // « Nouveau » : trois rangées, dont deux lues depuis la dernière visite.
-const RangeesNouveau = paresseux(() => Promise.all([import('../../vu/Nouveaute.jsx'), import('../../natif/index.js')]).then(([V, N]) => {
+const RangeesNouveau = paresseux(() => Promise.all([depuisApp('nouveaute'), depuisApp('natif')]).then(([V, N]) => {
   const m = memoire(); V.brancherNouveautes(m);
   return { default: () => <N.Page titre={tr('anim.ex.ventes')}><N.Groupe>{[1, 2, 3].map((i) => (
     <N.Rangee key={i} titre={article(i)} sousTitre={tr('anim.ex.compte')} droite={<b>{[45, 60, 38][i - 1]} €</b>} fin={i < 3 ? <V.MarqueNouveau genre="ventes" id={'ex' + i} t={Date.now() + 5000}/> : undefined}/>))}</N.Groupe></N.Page> };
 }));
-const NouveauteEntouree = paresseux(() => Promise.all([import('../../SurbrillanceNouveaute.jsx'), import('../../surbrillanceNouveaute.js'), import('../../natif/index.js')]).then(([S, R, N]) => ({
+const NouveauteEntouree = paresseux(() => Promise.all([depuisApp('surbrillanceNouveauteJsx'), depuisApp('surbrillanceNouveaute'), depuisApp('natif')]).then(([S, R, N]) => ({
   default: function Entouree() {
     React.useEffect(() => { const t = setTimeout(() => R.demanderSurbrillance({ id: 'exemple', tab: 'exemple', cible: '[data-anim-cible]' }), 500); return () => clearTimeout(t); }, []);
     return <N.Page titre={tr('anim.ex.ventes')}><N.Groupe>{[1, 2, 3].map((i) => <N.Rangee key={i} titre={article(i)} sousTitre={tr('anim.ex.compte')} attrs={i === 2 ? { 'data-anim-cible': '' } : null}/>)}</N.Groupe><S.default tab="exemple"/></N.Page>;
   } })));
-const MonteeSite = paresseux(() => import('../../navigation/MonteeSite.jsx').then((m) => ({ default: function Montee() { React.useEffect(() => { m.ouvrirMonteeSite('ebay'); }, []); return <m.HoteMonteeSite/>; } })));
+const MonteeSite = paresseux(() => depuisApp('monteeSite').then((m) => ({ default: function Montee() { React.useEffect(() => { m.ouvrirMonteeSite('ebay'); }, []); return <m.HoteMonteeSite/>; } })));
 // L'île de l'app, puis ce qui la remplit.
-const avecIle = (jouer) => paresseux(() => import('../../natif/Ile.jsx').then((I) => ({ default: function Ile({ a }) {
+const avecIle = (jouer) => paresseux(() => depuisApp('ile').then((I) => ({ default: function Ile({ a }) {
   React.useEffect(() => { let t = [], mort = false; const plus = (f, ms) => t.push(setTimeout(() => { if (!mort) f(); }, ms)); Promise.resolve(jouer({ a, plus })).catch(rien); return () => { mort = true; t.forEach(clearTimeout); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const C = I.Ile || I.default; return <><Fond/><C/></>;
 } })));
-const IleArrivee = avecIle(async ({ a }) => { const m = await import('../../natif/ileArrivees.js'); m.annoncerArrivee({ sorte: a.arrivee, id: 'exemple', n: a.arrivee === 'vente' ? 1 : 3, photo: a.arrivee === 'vente' ? PHOTO : null, droite: a.arrivee === 'vente' ? '45 €' : '' }); });
-const IleVoyage = avecIle(async ({ plus }) => { const m = await import('../../natif/voyage.js'); const v = m.partir({ photo: PHOTO, numero: '124', titre: tr('anim.ex.article1'), sites: ['ebay'] }); plus(() => v.arrive('ebay'), 2200); });
-const IleRelies = avecIle(async ({ plus }) => { const m = await import('../../natif/relier-anim.js'); let fin; const issue = new Promise((ok) => { fin = ok; });
+const IleArrivee = avecIle(async ({ a }) => { const m = await depuisApp('ileArrivees'); m.annoncerArrivee({ sorte: a.arrivee, id: 'exemple', n: a.arrivee === 'vente' ? 1 : 3, photo: a.arrivee === 'vente' ? PHOTO : null, droite: a.arrivee === 'vente' ? '45 €' : '' }); });
+const IleVoyage = avecIle(async ({ plus }) => { const m = await depuisApp('voyage'); const v = m.partir({ photo: PHOTO, numero: '124', titre: tr('anim.ex.article1'), sites: ['ebay'] }); plus(() => v.arrive('ebay'), 2200); });
+const IleRelies = avecIle(async ({ plus }) => { const m = await depuisApp('relierAnim'); let fin; const issue = new Promise((ok) => { fin = ok; });
   m.relierDeux({ a: { photo: PHOTO, numero: '124', titre: tr('anim.ex.article1') }, b: { photo: PHOTO_B, numero: '124', titre: tr('anim.ex.article1') }, numero: '124', issue, ouvrir: false }); plus(() => fin({ ok: true }), 1500); });
 
 // Un fond d'écran calme (une liste d'exemple) derrière une île ou une fête : on voit OÙ elle se pose.
@@ -96,7 +99,7 @@ function Vente() {
   return <Fond enfant={<VenteLue rangs={rangs}/>}/>;
 }
 function Passage() {
-  React.useEffect(() => { import('../../abonnement/etatAbonnement.js').then((m) => m.publierAbonnement({ ok: true, plan: 'pro', actif: true, droits: { calculs: true }, passageCalculs: { id: 'p1766800000000', de: 'extension', vers: 'pro', le: new Date().toISOString() } })).catch(rien); }, []);
+  React.useEffect(() => { depuisApp('etatAbonnement').then((m) => m.publierAbonnement({ ok: true, plan: 'pro', actif: true, droits: { calculs: true }, passageCalculs: { id: 'p1766800000000', de: 'extension', vers: 'pro', le: new Date().toISOString() } })).catch(rien); }, []);
   return <PassageCalculs lire={(k) => ({ vrm_stats_ventes: { l: Array.from({ length: 48 }, () => ({})) }, vinted_urssaf_mois: { mois: [1, 2, 3, 4, 5, 6] } }[k] || null)}/>;
 }
 

@@ -3053,6 +3053,25 @@ après 22 h 40. Ce matin : envois à la main.
   Banc `audit-favoris-fin-push` (route réelle, vrai `sendPushToAll`, seul web-push remplacé) ; `--prouve` rouge sur ca263b079a
   et sous 10 mutations.
 
+## 28 déc. 2026 — Favoris au téléphone (lot favoris-tel, capture iPhone de Julien)
+
+Sa capture (Messages → Favoris, sombre, 390 px) montrait cinq défauts. Corrigés, banc `scripts/bancs/favoris-telephone-28dec.cjs`
+(rouge sur l'arbre d'avant : 16 rouges sur 22 à 390) :
+- **« Par jour · 14 jours »** : les 14 nombres au-dessus des barres se chevauchaient (« 2124252665206837 »). Un seul nombre est écrit,
+  celui du jour CHOISI (aujourd'hui d'abord, toucher une barre la choisit) ; au bord il s'aligne sur le bord. Même garde dans
+  `Colonnes` (src/graphes/pieces.jsx) : les nombres `ecrit` ne s'écrivent tous que s'ils tiennent chacun dans leur colonne, sinon le
+  plus haut et le choisi. Les colonnes de l'extension (vrm-gestion.js `colonnes`) n'écrivent aucun nombre (axe + bulle) : rien à faire.
+- **Cadres** : au téléphone, « À écrire » (132 px) et « Par jour » côte à côte, « Les plus aimés » sur toute la largeur dessous
+  (titres jusqu'aux « … ») — plus de rangée qui glisse avec un cadre coupé.
+- **Comptes** : la rangée qui déborde le montre (fondu `mask-image` du côté qui reste, `data-vmf-deborde`), s'arrête sur un compte
+  entier (scroll-snap), et amène le compte choisi dans la vue.
+- **Barre du bas** : rien de choisi + un lot en file ⇒ plus deux boutons éteints (« Programmer », « 0 sur 2 envoyés ») mais l'état
+  dit, tiré des sources publiées (`etatEnvoiFile`, FavorisMessages.jsx) : présences pas lues ⇒ « 0 sur 2 · état pas lu » ; aucun
+  navigateur ne MÈNE l'envoi de ce compte (`p.live.actif`) ⇒ « En attente de l'ordinateur · 0 sur 2 » + la raison (la porte, sinon
+  « Ouvre Vinted sur ton ordinateur ») ; « Envoi en cours » seulement quand le navigateur le dit ; pause, prochain (compte à rebours).
+  Le haut ne répète plus « 0 sur 2 » (`barreDit`, PiloteFavoris.jsx).
+- **Le titre qui recouvre** : vérifié, la bande du grand titre est opaque et au-dessus (le filet de couleur est celui de l'espace) ;
+  le banc le tient (T5).
 ## 28 déc. 2026 (soir) · « L'extension continue à envoyer pendant que je suis pas là » (lot favauto2, branche `claude/v18-favauto2-28dec`)
 
 Julien : « une fois que mon article… envoyé mes favoris, s'il y en a d'autres à envoyer, l'extension continue à en envoyer pendant que
@@ -3085,3 +3104,32 @@ compte, VRM…) reste `actif` sans relire VRM, et `piloteFavorisTick` répondait
   6 mutations. `audit-favoris-fin-push` N8–N10 (vraie route, vrai envoi) ; `audit-favoris-auto-pilote` P5 et `audit-favori-notif` N1
   mis à la règle (rouges sous mutation).
 - Geste de Julien : installer l'extension 5.818.0 (il avait la 5.817.0).
+
+## 28 déc. 2026 — L'IA qui répond : seulement SES acheteurs, conversations commencées, « non lu » juste, Activité (lot v18-iarep)
+Julien : 1) l'IA ne répond qu'aux acheteurs de SES annonces, jamais quand il achète ; 2) aussi dans une conversation déjà commencée
+(par lui à la main, ou plus ancienne) quand le dernier message de l'acheteur attend ; 3) pas de surlignage quand le dernier message est
+le nôtre ; 4) un écran Activité clair.
+- `<ra-role-regle>` (`raRoleConv`, background.js) : par IDENTITÉ — `current_user_side` de la transaction, sinon l'annonce du fil est
+  EXACTEMENT une annonce de SON dressing lu. Acheteur ⇒ rien ; pas su ⇒ aucune réponse, notée UNE fois par question
+  (`p:{conv}:{empreinte}`, `etat: 'saute'`, `raison: 'role_pas_su'`, sans `cle` : elle ne bloque pas une réponse le jour où le côté est su).
+  La série « Répondre aux messages » garde `raProposer` (« pas_sa_vente »). Gardes inchangées (garde, plafonds, 3–20 min, une à la fois,
+  403/429, captcha, interrupteur).
+- Conversations commencées : `lireFilsNonLus` relit aussi une conversation déjà LUE sur Vinted qui a bougé depuis notre dernière lecture
+  (48 h = `RA_AGE_MAX_MS`), seulement quand « Répondre aux acheteurs » (ou SA série) est allumé ; même budget, non lues d'abord.
+  Avant, le fil rangé finissait sur SON message (« dernier_de_moi ») et la réponse de l'acheteur n'était jamais vue.
+- Décisions : `pseudo`, `titre`, `photo` (l'article du fil) notés pour l'écran.
+- « Non lu » (app) : `dernierDeMoiProuve` / `conversationALire` (src/messagesNonLus.js) — notre message ou notre offre en dernier,
+  PROUVÉ par le fil capté ⇒ pas « à lire » ; `entree()` (src/filUnique.js) pose `nonLu: false` quand `deMoi === true` ; chaque compteur
+  de Comptabilite.jsx passe par `aLireConv`. Reste sur l'ancienne règle (aucun fil lu à cet endroit) : les compteurs de fond d'App.jsx
+  (notifications, `unreadConvs`) et le panneau de l'extension.
+- Écran « L'IA » (`?tab=ia`) : « Réponses aux acheteurs » — Va partir · Pas envoyées (et pourquoi) · Envoyées, 7 jours
+  (`activiteReponses`, src/ia/journalIa.js). « T'attend » (`rangerDecisionsIa`) compte aussi `role_pas_su`.
+- Panneau (vrm-badge.js, pas modifié) : patch proposé pour dire `role_pas_su` dans `motIa9`.
+- Coût de l'IA en ligne : compté en base (`ia_compteurs`, `ia_depenses`, `ia_global` en µ€ au tarif borne haute `IA_TARIF`) ; la facture
+  exacte se lit dans Google AI Studio / Google Cloud → Facturation du projet de la clé.
+- Preuves : audit-v18-echanges R1b R1c R13 M1–M4 (rouges sur le code d'avant et sous mutation), audit-v18-ia-clair R9 R10.
+## 28 déc. 2026 — Exclure une personne des favoris par son pseudo (lot exclus)
+Julien : « Je veux que l'on puisse exclure des personnes aux favoris, en mettant le pseudo de la personne. »
+- Liste : celle des membres exclus (`vrm_crm_exclus`, route `exclure`/`reintegrer` de `api/_lib/ebay-crm.js`, lire-fusionner-réécrire, `withOwner`). Une entrée Vinted peut porter `pseudo` (sans casse, espaces et « @ » retirés) sans numéro ; dès qu'un favori montre ce pseudo avec son numéro de membre, le numéro est posé sur la MÊME entrée (`resoudrePseudoExclu`) et reste l'identité.
+- Règle : bloc `<exclusion-membre-regle>` de `api/_lib/ebay-crm-regle.js`, recopié dans `background.js` (`node scripts/audit-exclusion-membre.cjs --recopie`). Aperçu : « Exclu », jamais cochable, hors « à envoyer » ; réservation et file : la tâche sort (« exclu ») ; mode auto : jamais choisie, notée au journal ; extension : le geste et les lots écartent le pseudo ; panneau : un pseudo seul se voit et se réintègre.
+- Preuves : `scripts/audit-exclusion-pseudo.cjs` (31 verts ; `--prouve` 11/11 mutations ; `--avant=` l'arbre d'avant : 21 rouges), banc `scripts/bancs/favoris-exclus.cjs` (390/1512, clair/sombre).

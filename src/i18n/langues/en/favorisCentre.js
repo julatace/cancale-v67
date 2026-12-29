@@ -134,4 +134,5 @@ export default {
   "fc.e.pq.sansPlancher": {"one": "{n} item with no minimum or purchase price: the offer goes at the chosen %.", "other": "{n} items with no minimum or purchase price: the offer goes at the chosen %."},
   "fc.compteurSur": {"one": "{fait} of {n} sent", "other": "{fait} of {n} sent"},
   "fc.prochainDans": "Next in",
+  "fc.msg.exclu": "Excluded"
 };

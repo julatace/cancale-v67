@@ -2,6 +2,7 @@
 // La ligne `vrm_ia_journal` du vendeur (écrite par le serveur : api/_lib/ia-journal.js). Rien n'est deviné : « Envoyé » seulement si
 // la suite est PROUVÉE (`i`) ; « Préparé » = un message écrit dont l'envoi n'est pas prouvé ;
 // « Écrit » = l'IA a répondu, la suite n'est pas connue.
+import { raisonIa } from './iaClair.js';
 export const FILTRES_IA = Object.freeze({ tout: null, envoyes: 'envoye', prepares: 'prepare', messages: ['favori', 'reponse'], annonces: ['annonce', 'categorie'], prix: ['prix'], emails: ['email'] });
 export const MOTS_CHAMPS_IA = Object.freeze({ message: 'message', texte: 'message', reponse: 'message', titre: 'titre', description: 'description', categorie: 'categorie', choix: 'choix', marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat',
   couleur: 'couleur', couleurs: 'couleur', couleur2: 'couleur', matiere: 'matiere', matieres: 'matiere', prix: 'prix', prixEstime: 'prix', min: 'min', max: 'max', confiance: 'confiance', raison: 'raison', motsCles: 'mots', defautsVus: 'defauts',
@@ -34,4 +35,31 @@ export function champsIa(x) {
 export function comptesIa(liste, debutJour) {
   const l = actionsIa(liste); return { jour: l.filter((x) => Number(x.at) >= debutJour).length, envoyes: l.filter((x) => x.i === 'envoye').length, total: l.length,
     envoyesJour: l.filter((x) => etatIa(x) === 'envoye' && quandIa(x) >= debutJour).length, preparesJour: l.filter((x) => etatIa(x) === 'prepare' && quandIa(x) >= debutJour).length };
+}
+// ── ACTIVITÉ : LES RÉPONSES AUX ACHETEURS (28 déc., Julien : « clair et visuel ») ─────────────────────────────────────────────
+// Les décisions du fond (`vrm_ra_{uid}`), rangées en trois groupes : ce qui VA PARTIR (le prochain d'abord), ce qui est ENVOYÉ (« fait »
+// = confirmé par Vinted), ce qui n'est PAS ENVOYÉ et pourquoi (rendu au vendeur, refusé, à vérifier, pas sûr que ce soit SA vente).
+// Rien n'est deviné : un envoi « en vol » depuis plus de 10 min est « pas envoyé · à vérifier » ; un essai n'est jamais « envoyé ».
+export const ACTIVITE_JOURS = 7;
+export function etatActivite(x, maintenant) {
+  if (!x || typeof x !== 'object') return null;
+  if (x.essai) return x.etat === 'saute' ? null : 'essai';
+  if (x.etat === 'fait') return 'envoyee';
+  if (x.etat === 'envol') return maintenant - (Number(x.envolAt) || Number(x.at) || 0) > 600000 ? 'pasenvoyee' : 'avenir';
+  if (x.etat === 'prevu' || x.etat === 'attente') return 'avenir';
+  if (['au_vendeur', 'refuse', 'incertain'].includes(x.etat) || (x.etat === 'saute' && x.raison === 'role_pas_su')) return 'pasenvoyee';
+  return null;
+}
+export function activiteReponses(l, maintenant, jours = ACTIVITE_JOURS) {
+  const g = { avenir: [], envoyee: [], pasenvoyee: [] };
+  for (const x of Array.isArray(l) ? l : []) {
+    if (!x || !x.conv || !(Number(x.at) > maintenant - jours * 864e5)) continue;
+    const e = etatActivite(x, maintenant); if (!e) continue;
+    const quand = e === 'envoyee' ? Number(x.finAt) || Number(x.at) : e === 'avenir' ? Number(x.du) || Number(x.at) : Number(x.finAt) || Number(x.at);
+    const photo = /^https:\/\/[\w.-]+\//.test(String(x.photo || '')) ? String(x.photo) : '';
+    const r = { cle: String(x.uid || '') + ':' + String(x.id || ''), uid: String(x.uid || ''), conv: String(x.conv), pseudo: String(x.pseudo || ''), titre: String(x.titre || ''), photo, etat: e, attente: x.etat === 'attente' || !!x.attend, quand, texte: String(x.texte || ''), raison: e === 'pasenvoyee' ? raisonIa(x) : '' };
+    (e === 'essai' ? g.pasenvoyee : g[e]).push(r);
+  }
+  g.avenir.sort((a, b) => a.quand - b.quand); g.envoyee.sort((a, b) => b.quand - a.quand); g.pasenvoyee.sort((a, b) => b.quand - a.quand);
+  return g;
 }

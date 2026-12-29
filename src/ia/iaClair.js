@@ -36,7 +36,7 @@ export function resteIa(etat) {
 export function rangerDecisionsIa(l, maintenant, joursMax = 2) {
   const d = (Array.isArray(l) ? l : []).filter((x) => x && !x.essai), jeune = (x) => Number(x.at) > maintenant - joursMax * 864e5;
   return { prevues: d.filter((x) => (x.etat === 'prevu' || x.etat === 'attente' || x.etat === 'envol') && jeune(x)).sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15)),
-    atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
+    atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain' || (x.etat === 'saute' && x.raison === 'role_pas_su')) && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
 }
 // POURQUOI elle t'a laissé la main, ou n'a rien écrit : un code du fond ⇒ une phrase (`iaC.r.<k>`) et quoi faire. Inconnu ⇒ 'autre'.
 export function raisonIa(x) {
@@ -45,6 +45,7 @@ export function raisonIa(x) {
   if (/^risque_/.test(r)) return 'risque'; if (/^filtre_|texte_interdit|ia_forme/.test(r)) return 'passur'; if (/^(sans_plancher|prix_inconnu|plancher_inconnu)$/.test(r)) return 'sansmini';
   if (/^(paliers_epuises|dernier_prix_dit|sous_plancher|deux_refus|tours|sous_bas|proposition_pas_confirmee)$/.test(r)) return 'prix'; if (/^(ia_absente|ia_injoignable)$/.test(r)) return 'iaabsente'; if (r === 'ia_quota') return 'quota';
   if (/^(fil_pas_relu|garde|trop_vieux|plafond|jour|type|rodage)$/.test(r)) return 'troptard'; if (/^eviter_/.test(r)) return 'eviter'; if (r === 'dispo_pas_prouvee' || r === 'annonce_pas_lue') return 'dispo';
+  if (r === 'role_pas_su') return 'role';   // v18 (28 déc.) pas su si la conversation est SA vente (<ra-role-regle>) : aucune réponse
   if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
 }
 // </ia-clair-regle>

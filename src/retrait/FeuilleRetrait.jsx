@@ -18,7 +18,7 @@ import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Plaque, titreTaille } from '../natif/index.js';
-import { guideRetraits, journalEbayParId, cleMarque, aRemettreEbay, NOM_SITE, BOUTON_SITE } from '../../api/_lib/retrait-guide.js';
+import { guideRetraits, journalEbayParId, cleMarque, aRemettreEbay, NOM_SITE, BOUTON_SITE, sitesGuideMontres } from '../../api/_lib/retrait-guide.js';   // (28 déc.) sitesGuideMontres : Vinted et eBay, les sites ouverts
 import { RETIRER_CLE, RETRAITS_REGISTRE, RETIRER_REGLAGE_CLE } from '../retirerPartout.js';
 import { agirMaintenant, useFaitsAgir, envoyerSerie } from '../agir/porte.js';
 import { pauseLbcAgir } from '../agir/Agir.jsx';
@@ -86,7 +86,8 @@ export function useGuide() {
   const liste = load(RETIRER_CLE, null);
   const marques = marquesLues();
   const ebayAuto = load('vrm_ebay_retrait_auto', true) !== false;
-  const guide = guideRetraits({ liste, registre: lu.registre || {}, masquees: lu.masquees || {}, ebay: lu.ebay || {}, marques, reglage: load(RETIRER_REGLAGE_CLE, null) || {}, ebayAuto });
+  // (28 déc., Julien : « pourquoi j'ai pas eBay ? Enlève Le Bon Coin et Vestiaire Collective ») les sites OUVERTS seulement.
+  const guide = guideRetraits({ liste, registre: lu.registre || {}, masquees: lu.masquees || {}, ebay: lu.ebay || {}, marques, reglage: load(RETIRER_REGLAGE_CLE, null) || {}, ebayAuto, sites: sitesGuideMontres() });
   return { guide, lu: lu.registre != null && lu.masquees != null && lu.ebay != null };
 }
 
@@ -394,7 +395,7 @@ export function CarteRetraits({ marge = false, rangee = false } = {}) {
 }
 // Le nombre de cartes à montrer (synchrone : la place de la carte est connue dès la 1re image).
 export function nCarteRetraits() {
-  const g = guideRetraits({ liste: load(RETIRER_CLE, null), registre: _lu.registre || {}, masquees: _lu.masquees || {}, ebay: _lu.ebay || {}, marques: marquesLues(), reglage: load(RETIRER_REGLAGE_CLE, null) || {} });
+  const g = guideRetraits({ liste: load(RETIRER_CLE, null), registre: _lu.registre || {}, masquees: _lu.masquees || {}, ebay: _lu.ebay || {}, marques: marquesLues(), reglage: load(RETIRER_REGLAGE_CLE, null) || {}, ebayAuto: load('vrm_ebay_retrait_auto', true) !== false, sites: sitesGuideMontres() });
   return (ventesAMontrer(g) || []).length;
 }
 // (9 déc.) Vente annulée ⇒ les annonces eBay mises en PAUSE par VRM reviennent (route `remettreretrait`, qui revérifie le journal

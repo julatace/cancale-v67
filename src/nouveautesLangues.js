@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retiree-partout-ebay': {
+    en: ["Sold elsewhere: removed from eBay too", "Vinted and eBay, with eBay’s real state."],
+    es: ["Vendido en otro sitio: retirado de eBay también", "Vinted y eBay, con el estado real de eBay."],
+    it: ["Venduto altrove: ritirato anche da eBay", "Vinted ed eBay, con lo stato reale di eBay."],
+    de: ["Woanders verkauft: auch von eBay entfernt", "Vinted und eBay, mit dem echten eBay-Status."],
+  },
+  'favoris-exclus-pseudo': {
+    en: ["Favourites: exclude someone by username", "They no longer get messages or offers."],
+    es: ["Favoritos: excluir a alguien por su usuario", "Ya no recibe mensajes ni ofertas."],
+    it: ["Preferiti: escludi qualcuno per nome utente", "Non riceve più messaggi né offerte."],
+    de: ["Favoriten: jemanden per Nutzername ausschließen", "Bekommt keine Nachrichten oder Angebote mehr."],
+  },
+  'lire-annonce-extension': {
+    en: ["Photos and description re-read by the extension", "No need to open the listing on Vinted any more."],
+    es: ["Fotos y descripción releídas por la extensión", "Ya no hace falta abrir el anuncio en Vinted."],
+    it: ["Foto e descrizione rilette dall’estensione", "Non serve più aprire l’annuncio su Vinted."],
+    de: ["Fotos und Beschreibung von der Erweiterung neu gelesen", "Die Anzeige muss nicht mehr auf Vinted geöffnet werden."],
+  },
   'favoris-auto-continu': {
     en: ["Automatic favourites: it keeps going without you", "Blocked? The reason and “queued”, never “done”."],
     es: ["Favoritos automáticos: sigue sin ti", "¿Bloqueado? El motivo y «en cola», nunca «hecho»."],
@@ -23,6 +41,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ["Gráficos más simples: puntos unidos", "Vendido y recibido en línea, las marcas en tarta."],
     it: ["Grafici più semplici: punti collegati", "Venduto e ricevuto in linea, i marchi a torta."],
     de: ["Einfachere Diagramme: verbundene Punkte", "Verkauft und erhalten als Linie, Marken als Torte."],
+  },
+  'ia-activite-reponses': {
+    en: ['AI: every reply to buyers, clearly', 'The buyer, the item, sent or not, and why.'],
+    es: ['IA: cada respuesta a compradores, clara', 'El comprador, el artículo, enviada o no, y por qué.'],
+    it: ['IA: ogni risposta agli acquirenti, chiara', 'L’acquirente, l’articolo, inviata o no, e perché.'],
+    de: ['KI: jede Antwort an Käufer, klar', 'Der Käufer, der Artikel, gesendet oder nicht, und warum.'],
   },
   'ia-reste-pareil': {
     en: ["AI: what is left, said the same everywhere", "“22 of 25 left”, replies and listings."],
@@ -113,6 +137,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Responder a los mensajes: un solo botón', 'Cada comprador que espera recibe su respuesta, enviada y comprobada.'],
     it: ['Rispondi ai messaggi: un solo pulsante', 'Ogni acquirente in attesa riceve la risposta, inviata e verificata.'],
     de: ['Nachrichten beantworten: ein einziger Knopf', 'Jeder wartende Käufer bekommt eine Antwort, gesendet und geprüft.'],
+  },
+  'compta-recu-achats': {
+    en: ['Accounting: more accurate figures', 'Payment dates read on their own, purchases paid this year.'],
+    es: ['Contabilidad: cifras más justas', 'Fechas de cobro leídas solas, compras pagadas del año.'],
+    it: ['Contabilità: cifre più giuste', 'Date di incasso lette da sole, acquisti pagati dell’anno.'],
+    de: ['Buchhaltung: genauere Zahlen', 'Zahlungsdaten selbst gelesen, im Jahr bezahlte Einkäufe.'],
+  },
+  'favoris-telephone-lisible': {
+    en: ['Favourites on iPhone: everything reads clearly', 'One number per tapped day; a waiting send says why.'],
+    es: ['Favoritos en el iPhone: todo se lee', 'Un número por día tocado; el envío en espera dice por qué.'],
+    it: ['Preferiti su iPhone: tutto si legge', 'Un numero per giorno toccato; l’invio in attesa dice perché.'],
+    de: ['Favoriten am iPhone: alles lesbar', 'Eine Zahl pro angetipptem Tag; ein wartender Versand sagt warum.'],
   },
   'favoris-ca-part': {
     en: ['Favourites: you know if it goes', 'Next message, summary on your iPhone, one message per buyer.'],

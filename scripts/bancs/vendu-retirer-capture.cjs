@@ -72,11 +72,12 @@ const PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http:
         const l = [...document.querySelectorAll('[data-rpg-ligne]')].map((e) => ({ site: e.dataset.rpgLigne, etat: e.dataset.rpgEtat, pasSur: e.dataset.rpgPasSur || '', txt: e.textContent.slice(0, 200) }));
         return { l, pourMoi: !!document.querySelector('[data-rpg-pour-moi]') };
       });
-      J.dit(vue, 'C3 la feuille montre ses 2 annonces (Leboncoin, eBay), « pas sûr »', f.l.length === 2 && f.l.every((x) => x.pasSur === '1'), JSON.stringify(f.l.map((x) => [x.site, x.etat])));
-      J.dit(vue, 'C3 chacune dit « Vente vue par e-mail »', f.l.length === 2 && f.l.every((x) => /Vente vue par e-mail/.test(x.txt)), JSON.stringify(f.l.map((x) => x.txt.slice(0, 80))));
+      // (28 déc., Julien : « Enlève Le Bon Coin et Vestiaire Collective ») seuls les sites OUVERTS sont montrés : l'annonce eBay ; Leboncoin, fermé, non.
+      J.dit(vue, 'C3 la feuille montre son annonce eBay (Leboncoin fermé : pas montrée), « pas sûr »', f.l.length === 1 && f.l[0].site === 'ebay' && f.l.every((x) => x.pasSur === '1'), JSON.stringify(f.l.map((x) => [x.site, x.etat])));
+      J.dit(vue, 'C3 elle dit « Vente vue par e-mail »', f.l.length === 1 && f.l.every((x) => /Vente vue par e-mail/.test(x.txt)), JSON.stringify(f.l.map((x) => x.txt.slice(0, 80))));
       J.dit(vue, 'C3 aucun « Retirer pour moi » (rien d’automatique sur une vente pas prouvée)', !f.pourMoi);
       await pg.screenshot({ path: path.join(SORTIE, `${vue}-3-feuille.png`) });
-      await pg.locator('[data-rpg-ligne="leboncoin"] .rpg-ligne-tete').click().catch(() => {});
+      await pg.locator('[data-rpg-ligne="ebay"] .rpg-ligne-tete').click().catch(() => {});
       await pg.waitForTimeout(700);
       const raison = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-raison="email"]'); return e ? e.textContent : null; });
       J.dit(vue, 'C3 la raison dite : « confirme la vente sur le site, puis retire-la »', !!raison && /confirme la vente/.test(raison), raison);

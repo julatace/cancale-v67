@@ -11,7 +11,7 @@ import { LIGNES_OFFRES, DROITS } from '../abonnement/catalogueOffres.js';
 // Chaque automatisme de l'écran ⇒ la ligne du catalogue qui l'ouvre (son nom dans `LIGNES_OFFRES`).
 export const LIGNE_DE_AUTO = Object.freeze({
   offres: 'offresAccepter', refus: 'offresAccepter', paliers: 'offresPaliers', relanceOffres: 'offresRelance', offreAcceptee: 'relances',
-  repondreAcheteurs: 'iaReponse', baisse: 'baisse', retirerLbc: 'retirerPartout', retirerVc: 'retirerPartout',
+  repondreAcheteurs: 'iaReponse', baisse: 'baisse', retirerLbc: 'retirerPartout', retirerVc: 'retirerPartout', retirerEbay: 'retirerPartout',
   favorisAuto: 'favoris', lotFavoris: 'favorisLot', bordereau: 'bordereau', msgVente: 'messagesVente', msgEvaluation: 'evaluation', eval5: 'evaluation',
 });
 // Les offres qu'on propose, de la moins chère à la plus complète (OFFRES_DEMANDABLES de src/abonnement/ouvrirOffres.js, sans le Gratuit).

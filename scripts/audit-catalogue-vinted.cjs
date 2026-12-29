@@ -142,6 +142,39 @@ const MARQUES = { brands: [{ id: 53, title: 'Nike' }, { id: 1452, title: 'Nike A
     dit(r && r.code !== 'question' && m.categorie === '1242' && m.marque === '53' && m.taille === '776' && m.etat === '2' && m.couleurs === '12',
       'E6 le dépôt pose dans le formulaire de Vinted catégorie 1242, marque 53, taille 776, état 2, couleur 12 — les identifiants de la fiche', { r: r && { code: r.code, raison: r.raison }, poses });
   });
+  // E7 · 28 déc. (`<lu-avant-d-agir-regle>`, Julien : « des erreurs comme ça, c'est pas possible ») : l'arbre des catégories
+  //      inconnu de VRM est LU chez Vinted (une lecture, son clic), rangé, et le dépôt continue — jamais « ouvre la page Vendre ».
+  const depotSansArbre = async (repCat) => {
+    const vus = [];
+    const F = fond({ lignes: { vinted_catalogue_marques: { v: 1, at: '2026-12-01T00:00:00Z', n: 1, marques: { 53: 'Nike' } } },
+      vinted: (e) => { vus.push(e.methode + ' ' + e.chemin); if (e.methode === 'GET' && /\/api\/v2\/item_upload\/catalogs$/.test(e.chemin)) return repCat; return { status: 404, body: {} }; } });
+    const C = F.ctx;
+    C.getStoredAccounts = async () => [{ vinted_user_id: UID, domain: 'www.vinted.fr' }];
+    C.gardeStricte = async () => null; C.lireFreinRepub = async () => null; C.verrouFiche = async () => null; C.poserVerrouFiche = async () => {};
+    C.lireMain = async () => ({ vinted_annonce_numeros: {}, vrm_fiches_neuves: {} }); C.lireResa = async () => ({ items: {}, attente: {} });
+    C.optionsQuestion = async () => [];
+    C.grilleTailles = async () => ({ options: [{ id: 776, t: '42' }], etats: [{ id: 2, t: 'Très bon état' }], codes: ['size', 'status'], requis: ['size', 'status'] });
+    C.couleursConnues = async () => ({ 1: 'Noir', 12: 'Blanc' });
+    C.refusDejaVu = async () => null; C.rendreActions = async () => {}; C.suiviRepub = () => {}; C.etapeRepub = () => {};
+    C.photosFicheFormulaire = async () => ({ photos: [{ b64: 'AAAA', type: 'image/jpeg', nom: 'photo-1.jpg' }] });
+    C.ongletTravailVinted = async () => ({ tabId: 7 }); C.naviguerTravail = async () => true; C.pauseFormulaire = async () => {}; C.arretFormulaire = async () => null;
+    C.nomCategorieVinted = async () => ({ nom: 'Baskets' }); C.modeDescription = async () => 'taper';
+    const poses = [];
+    C.etapeFormulaire = async (acc, tab, etape, d) => { if (etape === 'champ') poses.push([d.quoi, d.id != null ? d.id : (d.ids || d.valeur)]); if (etape === 'brouillon') return { ok: false, code: 'arret-banc' }; return { ok: true, envoyes: [] }; };
+    const payload = payloadDepot({ ...fiche, categorie: 'Hommes > Chaussures > Baskets', vintedIds: undefined }, ['data:image/jpeg;base64,AAAA']);
+    delete payload.ids;
+    const r = await C.creerVintedFiche({ cmd: 'creerVintedFiche', uid: UID, confirme: true, fiche: payload });
+    return { r, vus, poses, L: F.lignes || F.base || {} };
+  };
+  await etape(async () => {
+    const ARBRE = { catalogs: [{ id: 5, title: 'Hommes', catalogs: [{ id: 1231, title: 'Chaussures', catalogs: [{ id: 1242, title: 'Baskets', catalogs: [] }] }] }] };
+    const { r, vus, poses } = await depotSansArbre({ status: 200, body: ARBRE });
+    const lus = vus.filter((x) => /^GET \/api\/v2\/item_upload\/catalogs$/.test(x));
+    const m = Object.fromEntries(poses.map(([q, v]) => [q, String(v)]));
+    dit(lus.length === 1 && r && r.code !== 'catalogue-absent' && m.categorie === '1242', 'E7 arbre des catégories inconnu : LU chez Vinted (une lecture), puis la catégorie 1242 est posée — jamais « ouvre la page Vendre »', { r: r && { code: r.code, raison: r.raison }, lus, poses });
+    const { r: r2, vus: v2 } = await depotSansArbre({ status: 403, body: {} });
+    dit(r2 && r2.code === 'catalogue-absent' && /Vinted n’a pas donné ses catégories \(403\)/.test(r2.raison || '') && !/ouvre la page/i.test(r2.raison || '') && v2.every((x) => /^GET /.test(x)), 'E7 lecture refusée par Vinted : rien n’est envoyé, la raison de Vinted dite (403), aucun geste à la main', { r2, v2 });
+  });
   console.log(`\n${verts} vert(s), ${rouges} rouge(s)`);
   process.exit(rouges ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

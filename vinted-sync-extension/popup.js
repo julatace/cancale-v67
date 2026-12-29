@@ -113,6 +113,21 @@ function enfantsRendu(a, b, neufs) {
   while (a.childNodes.length > voulu.length) a.removeChild(a.lastChild);
 }
 const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); enfantsRendu(el, d.body, []); };
+// (28 déc., v18-boutons) <clic-garde-regle> Une relecture venue d'ailleurs (une capture de Vinted, la session) redessine la fenêtre ;
+//    tombée entre l'appui et le relâché, elle faisait disparaître le bouton enfoncé et le clic était perdu. Elle attend le relâché
+//    (1,5 s au plus) ; un clic, lui, rend tout de suite.
+let appuiF = false, appuiFMinut = null; const apresAppuiF = [];
+const relacherF = () => { if (!appuiF) return; appuiF = false; clearTimeout(appuiFMinut); setTimeout(() => { while (apresAppuiF.length && !appuiF) { try { apresAppuiF.shift()(); } catch (_) {} } }, 0); };
+try {
+  document.addEventListener('pointerdown', (ev) => { if (ev.button > 0) return; const c = ev.target && ev.target.closest ? ev.target.closest('button, a[href], summary, label, [role=button], input[type=checkbox], input[type=radio]') : null; if (!c) return; appuiF = true; clearTimeout(appuiFMinut); appuiFMinut = setTimeout(relacherF, 1500); }, true);
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, relacherF, true);
+  window.addEventListener('blur', relacherF);
+} catch (_) {}
+// (28 déc., v18-boutons) <double-envoi-regle> UN double clic = UN geste : le second clic (`detail` ≥ 2) est arrêté avant
+//    tout gestionnaire (il retombait sur le bouton redessiné : « Se connecter », « Réessayer » partaient deux fois). Cases et champs libres.
+function vrmDoubleEnvoiF(ev) { if (!ev || !(ev.detail >= 2) || !ev.isTrusted) return false; const t = ev.target && ev.target.closest ? ev.target : null; return !!(t && !t.closest('[data-repete], input, select, textarea, label')); }
+try { document.addEventListener('click', (ev) => { if (!vrmDoubleEnvoiF(ev)) return; ev.stopImmediatePropagation(); ev.preventDefault(); }, true); } catch (_) {}
+const quandRelache = (fn) => { if (!appuiF) { fn(); return; } if (!apresAppuiF.includes(fn)) apresAppuiF.push(fn); };
 
 // ── LES MOTS (fr, en, es, it, de — la langue du navigateur, comme vrm-ui.js) ──
 // 7 déc. (« fait une intermediaire ») : la PETITE (« VRM Kops », paquet-kops.js posé avant ce script par
@@ -391,7 +406,7 @@ try {
     if (o && o.etat === 'mfa') { oauthEnCours = ''; const b = document.getElementById('auth'); if (b && b.querySelector('#mdpForm') && !b.querySelector('[data-mfa]')) poserMfa(b); }   // 5.460
     if (o && o.etat === 'erreur' && oauthEnCours) { oauthEnCours = ''; const err = document.getElementById('authErr'); if (err) { err.textContent = o.message || T('e_fourn'); err.hidden = false; err.classList.remove('info'); } }
     if (REPARER || CARTE) return;
-    if (ch.vrmSession || ch.vrmLiaison || ch.vrmRenouv || ch.vrmDeconnexionVoulue) { clearTimeout(minuterie); minuterie = setTimeout(() => charger(), 150); }
+    if (ch.vrmSession || ch.vrmLiaison || ch.vrmRenouv || ch.vrmDeconnexionVoulue) { clearTimeout(minuterie); minuterie = setTimeout(() => quandRelache(charger), 150); }
   });
 } catch (_) {}
 
@@ -503,7 +518,8 @@ async function lireAccueilFenetre() {
   b.querySelectorAll('[data-ac-connecter]').forEach((x) => x.addEventListener('click', seConnecter));
 }
 // (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
-function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }, 400); }
+function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => quandRelache(relireAccueilF), 400); }
+function relireAccueilF() { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }
 const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
 async function rendreBilans() {
   const b = document.getElementById('bilanBox'); if (!b) return;

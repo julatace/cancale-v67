@@ -9,11 +9,12 @@
 // l'extension la relit avant d'agir (`membreExclu`, audit-exclusion-membre.cjs).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Rangee, Feuille, Bouton, Groupe, Attente } from '../natif/index.js';
+import { Rangee, Feuille, Bouton, Groupe, Attente, Champ, Segmente } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { appelCrm } from '../crm/api.js';
 
 const RE_ID = /^\d{1,20}$/;
+const RE_PSEUDO = /^@?[A-Za-z0-9._-]{1,64}$/;   // (28 déc., lot exclus) un pseudo Vinted (la règle : `pseudoVinted`, api/_lib/ebay-crm-regle.js)
 const hf = (h) => (typeof h === 'function' ? h : () => h || {});   // appelerEbay appelle `headers()`
 // Les membres exclus, lus une fois par page (et relus après un geste) ; null = pas su.
 let _liste = null;
@@ -24,8 +25,8 @@ export function lireExclus(headers, { neuf = false } = {}) {
     .then((l) => { if (l === null) _liste = null; return l; });
   return _liste;
 }
-function poser(l) { _liste = Promise.resolve(l); for (const f of _ecoute) { try { f(l); } catch (_) {} } }
-function useExclus(headers) {
+export function poser(l) { _liste = Promise.resolve(l); for (const f of _ecoute) { try { f(l); } catch (_) {} } try { window.dispatchEvent(new CustomEvent('vrm:exclus-change')); } catch (_) {} }
+export function useExclus(headers) {
   const [l, setL] = React.useState(undefined);
   React.useEffect(() => { let vivant = true; Promise.resolve(lireExclus(headers)).then((x) => { if (vivant) setL(x); }); const f = (x) => setL(x); _ecoute.add(f); return () => { vivant = false; _ecoute.delete(f); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return l;
@@ -37,7 +38,7 @@ export function exclusionDe(liste, membre, compte) {
   return liste.find((e) => e && e.site === 'vinted' && String(e.id) === m && !e.compte) || liste.find((e) => e && e.site === 'vinted' && String(e.id) === m && c && String(e.compte || '') === c) || null;
 }
 
-export function ExclureMembre({ membre, compte, nomCompte = '', headers = () => ({}) }) {
+export function ExclureMembre({ membre, compte, nomCompte = '', pseudo = '', headers = () => ({}) }) {
   const h = hf(headers);
   const l = useExclus(h);
   const [ouverte, setOuverte] = React.useState(false), [envoi, setEnvoi] = React.useState(''), [err, setErr] = React.useState('');
@@ -46,7 +47,7 @@ export function ExclureMembre({ membre, compte, nomCompte = '', headers = () => 
   const exclure = async (portee) => {
     setEnvoi(portee || 'tous'); setErr('');
     try {
-      const j = await appelCrm('crmexclure', { site: 'vinted', id: String(membre), ...(portee ? { portee: String(portee) } : {}), confirme: true }, hf(headers), 'principal', true);
+      const j = await appelCrm('crmexclure', { site: 'vinted', id: String(membre), ...(RE_PSEUDO.test(String(pseudo || '')) ? { pseudo: String(pseudo) } : {}), ...(portee ? { portee: String(portee) } : {}), confirme: true }, hf(headers), 'principal', true);
       if (j && Array.isArray(j.exclus)) poser(j.exclus);
       setOuverte(false);
     } catch (_) { setErr(tr('excl.erreur')); }
@@ -83,17 +84,89 @@ export function MembresExclus({ headers = () => ({}), nomDe = (c) => c }) {
   const v = Array.isArray(l) ? l.filter((e) => e && e.site === 'vinted') : null;
   const reintegrer = async (e) => {
     setErr('');
-    try { const j = await appelCrm('crmreintegrer', { site: 'vinted', id: String(e.id), ...(e.compte ? { portee: String(e.compte) } : {}) }, hf(headers), 'principal', true); if (j && Array.isArray(j.exclus)) poser(j.exclus); }
+    try { const j = await appelCrm('crmreintegrer', { site: 'vinted', ...(e.id ? { id: String(e.id) } : { pseudo: String(e.pseudo || '') }), ...(e.compte ? { portee: String(e.compte) } : {}) }, hf(headers), 'principal', true); if (j && Array.isArray(j.exclus)) poser(j.exclus); }
     catch (_) { setErr(tr('excl.erreur')); }
   };
   return (<>
     <Groupe attrs={{ 'data-membres-exclus': v ? String(v.length) : 'passu' }}>
       {v === null ? <Rangee titre="—" sousTitre={tr('excl.erreur')}/> : !v.length ? <Rangee titre={tr('excl.vide')}/> : v.map((e) => (
-        <Rangee key={e.id + ':' + (e.compte || '')} titre={tr('excl.membre', { id: e.id })} sousTitre={e.compte ? tr('excl.portee.compte', { nom: nomDe(e.compte) }) : tr('excl.portee.tous')}
-          fin={<Bouton variante="teinte" ajuste onClick={() => reintegrer(e)} attrs={{ 'data-exclu-reintegrer': '' }}>{tr('excl.reintegrer')}</Bouton>} attrs={{ 'data-membre-exclu': e.id + ':' + (e.compte || 'tous') }}/>
+        <Rangee key={(e.id || '@' + e.pseudo) + ':' + (e.compte || '')} titre={e.pseudo ? e.pseudo : tr('excl.membre', { id: e.id })} sousTitre={e.compte ? tr('excl.portee.compte', { nom: nomDe(e.compte) }) : tr('excl.portee.tous')}
+          fin={<Bouton variante="teinte" ajuste onClick={() => reintegrer(e)} attrs={{ 'data-exclu-reintegrer': '' }}>{tr('excl.reintegrer')}</Bouton>} attrs={{ 'data-membre-exclu': (e.id || '@' + e.pseudo) + ':' + (e.compte || 'tous') }}/>
       ))}
       {err ? <p className="n-note" role="status">{err}</p> : null}
     </Groupe>
     <Pourquoi attrs={{ 'data-membres-exclus-pq': '' }}>{tr('excl.pq')}</Pourquoi>
   </>);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (28 déc., lot exclus) « EXCLURE PAR SON PSEUDO » — Messages → Favoris → Messages (les réglages des favoris)
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien : « Je veux que l'on puisse exclure des personnes aux favoris, en mettant le pseudo de la personne. » Il tape un
+// pseudo (ou colle le lien du profil), choisit « tous mes comptes » ou « ce compte », « Exclure » : la liste se voit
+// dessous, « Réintégrer » la retire. La liste est la MÊME que celle des membres exclus (`vrm_crm_exclus`, route `/api/ebay`
+// crmexclure / crmreintegrer, une ligne par compte VRM, compare-et-échange) : un exclu ne reçoit ni message ni offre aux
+// favoris — à la main, en mode auto, en lot (audit-exclusion-pseudo.cjs). Un pseudo dont le numéro n'est pas encore connu
+// est relié à son numéro dès que l'aperçu des favoris le montre (`resoudre`, rendu par le serveur) : le numéro reste.
+export function ExclusFavoris({ uid = '', nomCompte = '', resoudre = null, headers = () => ({}) }) {
+  const h = hf(headers);
+  const l = useExclus(h);
+  const [saisie, setSaisie] = React.useState(''), [portee, setPortee] = React.useState('tous'), [envoi, setEnvoi] = React.useState(false), [err, setErr] = React.useState('');
+  const faits = React.useRef(new Set());
+  const unCompte = RE_ID.test(String(uid || ''));
+  // Un pseudo exclu vu dans un favori avec son numéro : le numéro est posé UNE fois (la route complète l'entrée, rien de remplacé).
+  React.useEffect(() => {
+    if (!Array.isArray(l) || !Array.isArray(resoudre) || !resoudre.length) return;
+    for (const r of resoudre) {
+      if (!r || !RE_ID.test(String(r.id || '')) || !RE_PSEUDO.test(String(r.pseudo || ''))) continue;
+      for (const e of l.filter((x) => x && x.site === 'vinted' && x.pseudo === r.pseudo && !x.id)) {
+        const k = r.pseudo + ':' + (e.compte || '');
+        if (faits.current.has(k)) continue;
+        faits.current.add(k);
+        appelCrm('crmexclure', { site: 'vinted', id: String(r.id), pseudo: r.pseudo, ...(e.compte ? { portee: String(e.compte) } : {}), confirme: true }, h, 'principal', true)
+          .then((j) => { if (j && Array.isArray(j.exclus)) poser(j.exclus); }).catch(() => { faits.current.delete(k); });
+      }
+    }
+  }, [l, resoudre]); // eslint-disable-line react-hooks/exhaustive-deps
+  const brut = saisie.trim();
+  const lisible = RE_PSEUDO.test(brut) || /\/member\/\d{1,20}/.test(brut);
+  const ajouter = async () => {
+    if (!lisible || envoi) { if (brut) setErr(tr('excl.fav.illisible')); return; }
+    setEnvoi(true); setErr('');
+    try {
+      const j = await appelCrm('crmexclure', { site: 'vinted', id: brut, ...(portee === 'compte' && unCompte ? { portee: String(uid) } : {}), confirme: true }, h, 'principal', true);
+      if (j && Array.isArray(j.exclus)) poser(j.exclus);
+      setSaisie('');
+    } catch (_) { setErr(tr('excl.erreur')); }
+    setEnvoi(false);
+  };
+  const retirer = async (e) => {
+    setErr('');
+    try { const j = await appelCrm('crmreintegrer', { site: 'vinted', ...(e.id ? { id: String(e.id) } : { pseudo: String(e.pseudo || '') }), ...(e.compte ? { portee: String(e.compte) } : {}) }, h, 'principal', true); if (j && Array.isArray(j.exclus)) poser(j.exclus); }
+    catch (_) { setErr(tr('excl.erreur')); }
+  };
+  const v = Array.isArray(l) ? l.filter((e) => e && e.site === 'vinted') : l;
+  return (
+    <section className="vfm vfx" data-exclus-favoris={Array.isArray(v) ? String(v.length) : v === null ? 'passu' : 'lecture'} aria-label={tr('excl.fav.titre')}>
+      <Groupe titre={tr('excl.fav.titre')} attrs={{ 'data-exclus-favoris-groupe': '' }}>
+        <form className="vfx-saisie" onSubmit={(ev) => { ev.preventDefault(); ajouter(); }} data-exclus-favoris-form="">
+          <Champ libelle={tr('excl.fav.champ')} valeur={saisie} onChange={(x) => { setSaisie(x); if (err) setErr(''); }} placeholder={tr('excl.fav.indice')} attrs={{ 'data-exclus-favoris-champ': '', autoCapitalize: 'none', spellCheck: false, enterKeyHint: 'done', maxLength: 200 }}/>
+          {unCompte ? <Segmente forme="pilules" libelle={tr('excl.fav.portee')} valeur={portee} onChange={setPortee}
+            options={[{ cle: 'tous', libelle: tr('excl.tous'), attrs: { 'data-exclus-favoris-portee': 'tous' } }, { cle: 'compte', libelle: nomCompte ? tr('excl.portee.compte', { nom: nomCompte }) : tr('excl.ceCompte'), attrs: { 'data-exclus-favoris-portee': 'compte' } }]}/> : null}
+          <Bouton variante="teinte" ajuste chargement={envoi} indisponible={!brut} onClick={ajouter} attrs={{ 'data-exclus-favoris-ajouter': '' }}>{tr('excl.fav.ajouter')}</Bouton>
+        </form>
+        {err ? <p className="n-note" role="status" data-exclus-favoris-erreur="">{err}</p> : null}
+        {v === undefined ? <Attente forme="rangees" n={1}/>
+          : v === null ? <Rangee titre="—" sousTitre={tr('excl.erreur')}/>
+          : !v.length ? <Rangee titre={tr('excl.vide')} attrs={{ 'data-exclus-favoris-vide': '' }}/>
+          : v.map((e) => (
+            <Rangee key={(e.id || '@' + e.pseudo) + ':' + (e.compte || '')} titre={e.pseudo || tr('excl.membre', { id: e.id })}
+              sousTitre={(e.compte ? tr('excl.portee.compte', { nom: e.compte === String(uid) && nomCompte ? nomCompte : e.compte }) : tr('excl.portee.tous')) + (e.id ? '' : ' · ' + tr('excl.fav.attente'))} sousLignes={2}
+              fin={<Bouton variante="teinte" ajuste onClick={() => retirer(e)} attrs={{ 'data-exclus-favoris-retirer': e.id || '@' + e.pseudo }}>{tr('excl.reintegrer')}</Bouton>}
+              attrs={{ 'data-exclus-favoris-ligne': (e.id || '@' + e.pseudo) + ':' + (e.compte || 'tous'), 'data-exclus-favoris-numero': e.id ? 'oui' : 'non' }}/>
+          ))}
+      </Groupe>
+      <Pourquoi attrs={{ 'data-exclus-favoris-pq': '' }}>{tr('excl.fav.pq')}</Pourquoi>
+    </section>
+  );
 }

@@ -397,8 +397,14 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const pj = parJour(d.ventes, d.jours, d.maintenant), max = pj ? Math.max(1, ...pj.jours.map((j) => j.n)) : 1;
     const court = (j, i) => (d.jours === 7 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'short' }).replace('.', '') : i % 5 === 4 || i === 0 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { day: 'numeric', month: 'numeric' }) : '');
     const choix = `<span class="mz-choix" role="group" aria-label="${T('periode')}">${[7, 30].map((n) => `<button type="button" data-mz-jours="${n}" aria-pressed="${d.jours === n}">${T('jours', { n })}</button>`).join('')}</span>`;
-    const graphe = pj ? `<div class="mz-g" data-mz-graphe="${d.jours}" data-n="${pj.n}"><p class="mz-gros"><b>${pj.auMoins ? T('au_moins', { n: nb(pj.n) }) : nb(pj.n)}</b> ${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${d.pro && pj.n ? `<i>${pj.auMoins ? T('au_moins', { n: eur(pj.eur) }) : esc(eur(pj.eur))}</i>` : !d.pro && d.offre ? `<button type="button" class="mz-ca" data-offres-ouvrir="pro" data-mz-verrou="ca" aria-label="${T('ca')}, ${T('avec')}">${T('ca')}${I.verrou}</button>` : ''}</p>
-      <div class="mz-barres" role="img" aria-label="${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${esc(TU('dp'))}${pj.jours.map((j) => j.n == null ? '—' : j.n).join(', ')}">${pj.jours.map((j, i) => `<span class="mz-b" title="${esc(j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}${esc(TU('dp'))}${j.n == null ? T('pas_lu') : j.n}"${i === pj.jours.length - 1 ? ' data-auj' : ''}${j.n == null ? ' data-pas-lu' : ''}><em>${j.n && (d.jours === 7 || j.n === max) ? j.n : ''}</em><i style="height:${j.n ? Math.max(6, Math.round(j.n / max * 100)) : 0}%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+    // (28 déc., Julien : « l'extension bouge sans cesse ») PAS ENCORE LU ⇒ le MÊME graphe, à sa taille finale : les jours de la période
+    //   hachurés (`data-pas-lu`), « — » à la place du nombre ; les listes gardent leur place (`attente`). Les données arrivent DEDANS,
+    //   rien en dessous ne descend.
+    const attente = (corps, h) => `<div class="mz-att" data-mz-attente style="min-height:${h}px">${corps}</div>`;
+    const grapheAttente = () => { const fin = minuit(d.maintenant), l = []; for (let i = d.jours - 1; i >= 0; i--) { const x = new Date(fin); x.setDate(x.getDate() - i); l.push({ d: x }); }
+      return `<div class="mz-g" data-mz-graphe="${d.jours}" data-mz-attente data-n=""><p class="mz-gros"><b>—</b> ${T('pas_lu')}</p><div class="mz-barres" role="img" aria-label="${T('pas_lu')}">${l.map((j, i) => `<span class="mz-b" data-pas-lu${i === l.length - 1 ? ' data-auj' : ''}><em></em><i style="height:0%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>`; };
+    const graphe = !pj ? grapheAttente() : `<div class="mz-g" data-mz-graphe="${d.jours}" data-n="${pj.n}"><p class="mz-gros"><b>${pj.auMoins ? T('au_moins', { n: nb(pj.n) }) : nb(pj.n)}</b> ${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${d.pro && pj.n ? `<i>${pj.auMoins ? T('au_moins', { n: eur(pj.eur) }) : esc(eur(pj.eur))}</i>` : !d.pro && d.offre ? `<button type="button" class="mz-ca" data-offres-ouvrir="pro" data-mz-verrou="ca" aria-label="${T('ca')}, ${T('avec')}">${T('ca')}${I.verrou}</button>` : ''}</p>
+      <div class="mz-barres" role="img" aria-label="${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${esc(TU('dp'))}${pj.jours.map((j) => j.n == null ? '—' : j.n).join(', ')}">${pj.jours.map((j, i) => `<span class="mz-b" title="${esc(j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}${esc(TU('dp'))}${j.n == null ? T('pas_lu') : j.n}"${i === pj.jours.length - 1 ? ' data-auj' : ''}${j.n == null ? ' data-pas-lu' : ''}><em>${j.n && (d.jours === 7 || j.n === max) ? j.n : ''}</em><i style="height:${j.n ? Math.max(6, Math.round(j.n / max * 100)) : 0}%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>`;
 
     // 3. À FAIRE MAINTENANT
     const F = d.afaire;
@@ -412,7 +418,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
       F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats', 'achats:retirer')) : '',
       ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),
     ].filter(Boolean);
-    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `<p class="mz-vide">${F.su ? I.fait + T('rien_a_faire') : '— ' + T('pas_lu')}</p>${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
+    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `${F.su ? `<p class="mz-vide">${I.fait + T('rien_a_faire')}</p>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 174)}${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
 
     // 4. À 19,99 € ET PLUS : LES CHIFFRES
     const P = d.chiffres || {};
@@ -429,7 +435,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 
     // 5. LES DERNIÈRES VENTES
     const vs = d.ventes && Array.isArray(d.ventes.liste) ? d.ventes.liste.slice().sort((x, y) => (Number(y.date) || 0) - (Number(x.date) || 0)).slice(0, 5) : null;
-    const dernieres = vs === null ? `<p class="mz-vide">— ${T('pas_lu')}</p>` : !vs.length ? `<p class="mz-vide">${T('aucune_vente')}</p>` : `<ul class="mz-v">${vs.map((x) => `<li data-accueil-vente="${esc(x.tx)}">${H.vignette(x.photo)}<span class="mz-vt"><b>${esc(x.titre || '—')}</b><small>${esc(H.depuis(x.date) || '')}</small></span><span class="mz-vl">${H.transporteur(x)}</span><span class="mz-ve">${H.etat(x)}</span><span class="mz-vp">${esc(H.euros(x.prix))}</span><span class="mz-vb">${H.bouton(x)}</span></li>`).join('')}</ul>`;
+    const dernieres = vs === null ? attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 300) : !vs.length ? `<p class="mz-vide">${T('aucune_vente')}</p>` : `<ul class="mz-v">${vs.map((x) => `<li data-accueil-vente="${esc(x.tx)}">${H.vignette(x.photo)}<span class="mz-vt"><b>${esc(x.titre || '—')}</b><small>${esc(H.depuis(x.date) || '')}</small></span><span class="mz-vl">${H.transporteur(x)}</span><span class="mz-ve">${H.etat(x)}</span><span class="mz-vp">${esc(H.euros(x.prix))}</span><span class="mz-vb">${H.bouton(x)}</span></li>`).join('')}</ul>`;
 
     // 6. L'ACTIVITÉ
     const j = d.jauge, ma = d.semaine;
@@ -437,7 +443,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const activite = (j ? mesure(T('a_heure'), j.h, j.maxH, !j.complet) + mesure(T('a_jour'), j.j, j.maxJ, !j.complet) : mesure(T('a_heure'), null, 0) + mesure(T('a_jour'), null, 0))
       + (ma ? `<dl class="mz-dl"><div><dt>${T('a_repub')}</dt><dd>${nb(ma.republications)}</dd></div><div><dt>${T('a_msg')}</dt><dd>${nb(ma.messages)}</dd></div></dl>` : '') + (H.sante || '');
     // 7. LES AUTOMATISATIONS ; ce que l'extension a lu
-    const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="pro" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.retenu ? 'retenu' : x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i${x.retenu ? ` data-mz-retenu="${esc(x.retenu)}"` : ''}>${x.retenu ? esc(TU(x.retenu)) : x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+    const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="pro" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.retenu ? 'retenu' : x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i${x.retenu ? ` data-mz-retenu="${esc(x.retenu)}"` : ''}>${x.retenu ? esc(TU(x.retenu)) : x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 220);
     const lus = `<ul class="mz-o" data-mz-lus>${d.lus.map((x) => `<li data-mz-lu="${x.k}"><button type="button" data-onglet-b="${x.page}"><span>${esc(TU(x.titre))}</span><i>${x.at ? esc(H.depuis(x.at) || '') : '—'}</i></button></li>`).join('')}</ul>`;
 
     // 8. SON offre ; et, sous 19,99 €, UNE carte à la place exacte des quatre blocs Pro (mêmes cases, même ordre) : l'offre au-dessus
@@ -494,7 +500,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-b em{grid-row:1}.mz-b small{grid-row:3;align-self:end;font:400 12px/16px var(--n-police,system-ui);color:var(--n-encre-2);white-space:nowrap}
 .mz-b[data-auj] i,.mz-b:hover i{background:var(--mz-a)}.mz-b[data-auj] small{color:var(--n-encre);font-weight:600}
 .mz-lance{display:grid;justify-items:start;gap:12px;padding:0 16px 18px}.mz-lance p{margin:0;color:var(--n-encre-2)}.mz-lance .vu-btn{min-height:44px;width:auto!important}.mz-vide{margin:0;padding:22px 16px;color:var(--n-encre-2);display:flex;align-items:center;gap:8px}
-.mz ul{list-style:none;margin:0;padding:0}
+.mz ul{list-style:none;margin:0;padding:0}.mz-att{flex:1;box-sizing:border-box}
 .mz-f{flex:1;display:flex;flex-direction:column}
 .mz-f li{flex:1 1 0;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 16px}.mz-f li+li,.mz-v li+li,.mz-o li+li{border-top:1px solid var(--mz-f2)}
 .mz-f li>svg{flex:none;color:var(--n-encre-2)}.mz-f li>span:nth-child(2){flex:1;min-width:0}

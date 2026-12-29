@@ -13,7 +13,7 @@ import { langueCourante } from '../i18n/index.js';
 import { iaOuverte } from '../abonnement/porteIa.js';
 import { resteIa, rangerDecisionsIa, raisonIa } from './iaClair.js';
 import './iaClair.css';
-import { actionsIa, champsIa, comptesIa, etatIa, joursIa, quandIa, texteIa, FILTRES_IA } from './journalIa.js';
+import { actionsIa, champsIa, comptesIa, etatIa, joursIa, quandIa, texteIa, FILTRES_IA, activiteReponses, ACTIVITE_JOURS } from './journalIa.js';
 import { deposerJournalIa } from '../iaEnLigne.js';
 import './journalIa.css';
 
@@ -36,9 +36,6 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
   const [q, setQ] = React.useState(undefined);
   React.useEffect(() => { let vif = true; Promise.all([chromePermisIci() ? etatModele({ langue: langueCourante() }).catch(() => 'absente') : 'absente', etatEnLigneMemo().catch(() => null)]).then(([chrome, etat]) => { if (vif) setQ({ gratuit: chrome === 'disponible' && iaOuverte(), reste: resteIa(etat) }); }); return () => { vif = false; }; }, []);
   const R = decisions ? rangerDecisionsIa(decisions, Date.now()) : null;
-  const nomCompte = (x) => (uids.length > 1 ? nomDe(x.uid) : '');
-  const part = (x) => (Number(x.du) > Date.now() ? tr(x.etat === 'attente' || x.attend ? 'iaC.v.reprend' : 'iaC.v.part', { h: quand(Number(x.du)) }) : tr('iaC.v.part_vite'));
-  const vide = !R || (!R.prevues.length && !R.atoi.length);
   return (
     <div className="iav" data-ia18="coup-oeil">
       <div className="iav-n">
@@ -47,11 +44,41 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
         <div><small>{tr('iaC.v.atoi')}</small><b data-ia18-n="atoi">{nombre(R && R.atoi.length)}</b></div>
         <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr(x.reste <= 1 ? 'iaC.v.q.resteSur1' : 'iaC.v.q.resteSur', { n: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
       </div>
-      {vide ? null : <div className="iav-2">
-        <section className="iav-c" data-ia18-bloc="atoi"><header><h3>{tr('iaC.v.atoi')}</h3></header>{R.atoi.length ? <ul>{R.atoi.slice(0, 10).map((x) => <li key={x.uid + x.id} data-ia18-atoi={x.id}><span><b>{x.pseudo || tr('iaJ.s.reponse')}</b><small>{[x.titre, nomCompte(x), tr('iaC.r.' + raisonIa(x))].filter(Boolean).join(' · ')}</small><small>{tr('iaC.r.' + raisonIa(x) + '.f')}</small></span><Ouvrir a={'conv:' + x.conv} court/></li>)}</ul> : <p className="ij-v" style={{ border: 0 }}>{tr('iaC.v.rienatoi')}</p>}</section>
-        <section className="iav-c" data-ia18-bloc="prevus"><header><h3>{tr('iaC.v.prevus')}</h3></header>{R.prevues.length ? <ul>{R.prevues.slice(0, 10).map((x) => <li key={x.uid + x.id} data-ia18-prevue={x.id}><span><b>{x.pseudo || tr('iaJ.s.reponse')}</b>{x.titre || nomCompte(x) ? <small>{[x.titre, nomCompte(x)].filter(Boolean).join(' · ')}</small> : null}</span><time>{part(x)}</time>{x.texte ? <q>{x.texte}</q> : null}<Ouvrir a={'conv:' + x.conv} court/></li>)}</ul> : <p className="ij-v" style={{ border: 0 }}>{tr('iaC.v.rienprevu')}</p>}</section>
-      </div>}
     </div>
+  );
+}
+// ACTIVITÉ (28 déc., Julien : « clair et visuel ») : chaque réponse aux acheteurs — l'acheteur, la photo de l'article, ce que VRM a fait
+// (envoyée · va partir · pas envoyée, et pourquoi), quand. Trois groupes ; rien ne bouge. Règle : activiteReponses (./journalIa.js).
+const MOT_ETAT_A = { envoyee: 'iaC.act.envoyee', pasenvoyee: 'iaC.act.pasenvoyee', essai: 'iaC.act.essai' };
+function LigneActivite({ x, nomCompte }) {
+  const etat = x.etat === 'avenir' ? (x.quand > Date.now() ? tr(x.attente ? 'iaC.act.reprend' : 'iaC.act.part', { h: quand(x.quand) }) : tr('iaC.act.vite')) : tr(MOT_ETAT_A[x.etat]);
+  const j0 = new Date(x.quand).setHours(0, 0, 0, 0), jour = x.etat === 'avenir' ? '' : (j0 >= minuit() ? '' : jourDit(j0) + ' · ') + quand(x.quand);
+  const nom = x.pseudo || tr('iaC.act.acheteur');
+  return (
+    <li className="iaa-l" data-iaa={x.etat} data-iaa-raison={x.raison || undefined}>
+      <span className="iaa-ph" aria-hidden="true">{x.photo ? <img src={x.photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/> : <i>{nom.charAt(0).toLocaleUpperCase(localeCourante())}</i>}</span>
+      <span className="iaa-c"><b>{nom}</b>{x.titre || nomCompte(x) ? <small>{[x.titre, nomCompte(x)].filter(Boolean).join(' · ')}</small> : null}
+        {x.raison ? <small className="iaa-pq">{tr('iaC.r.' + x.raison)} {tr('iaC.r.' + x.raison + '.f')}</small> : null}</span>
+      <span className="iaa-e"><span className="iaa-q"><em data-iaa-etat={x.etat}>{etat}</em>{jour ? <time>{jour}</time> : null}</span><Ouvrir a={'conv:' + x.conv} court/></span>
+    </li>
+  );
+}
+function ActiviteReponses({ decisions, uids, nomDe }) {
+  const [plus, setPlus] = React.useState({});
+  if (decisions === undefined) return null;
+  const G = decisions ? activiteReponses(decisions, Date.now()) : null;
+  const nomCompte = (x) => (uids.length > 1 ? nomDe(x.uid) : '');
+  const vide = G && !G.avenir.length && !G.envoyee.length && !G.pasenvoyee.length;
+  return (
+    <section className="iaa" data-ia18="activite" aria-label={tr('iaC.act.titre')}>
+      <h3 className="ij-titre">{tr('iaC.act.titre')}</h3>
+      {!G ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : vide ? <p className="ij-v" data-iaa-vide="">{tr('iaC.act.vide', { n: ACTIVITE_JOURS })}</p> : null}
+      {G ? ['avenir', 'pasenvoyee', 'envoyee'].filter((k) => G[k].length).map((k) => { const n = plus[k] || 6; return (
+        <div className="iaa-g" key={k} data-iaa-groupe={k}><h4>{tr('iaC.act.g.' + k)}</h4>
+          <ul>{G[k].slice(0, n).map((x) => <LigneActivite key={x.cle} x={x} nomCompte={nomCompte}/>)}</ul>
+          {G[k].length > n ? <button type="button" className="ij-b" onClick={() => setPlus((p) => ({ ...p, [k]: n + 12 }))}>{tr('iaC.act.plus')}</button> : null}
+        </div>); }) : null}
+    </section>
   );
 }
 // CE QUI EST ALLUMÉ, compte par compte (SES réglages dans VRM) ; « Régler » mène aux Automatismes.
@@ -75,8 +102,14 @@ async function lireDecisions(uids) {
     return l.flatMap((r) => { const u = String(r.id || '').slice(7); return s.has(u) && Array.isArray(r.j) ? r.j.slice(-40).map((x) => ({ ...x, uid: u })) : []; }); } catch (_) { return null; }
 }
 
+// 28 déc. (prepares, Julien : « Bonjour {pseudo} ») : un message PAS encore parti se lit comme il partirait — {pseudo} = la personne lue
+//    (sinon retiré, comme l'envoi neutre), {article} = son titre ; un message parti montre le texte PARTI (`x.p`), tel quel.
+export function texteLisibleIa(x, t) {
+  if (!t || (x && x.p)) return t || '';
+  return String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || 'cet article').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');
+}
 function Action({ x, ouverte, basculer, decision }) {
-  const e = etatIa(x), t = texteIa(x), champs = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), sorte = tr('iaJ.s.' + x.s), n = num ? 'N° ' + num[1] : '';
+  const e = etatIa(x), t = texteLisibleIa(x, texteIa(x)), champs = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), sorte = tr('iaJ.s.' + x.s), n = num ? 'N° ' + num[1] : '';
   // UNE ligne = l'heure, QUI, QUOI, le RÉSULTAT (27 déc.).
   const qui = x.q || x.t || n || sorte, quoi = [sorte === qui ? '' : sorte, x.q ? x.t : '', n && n !== qui ? n : ''].filter(Boolean).join(' · ');
   return (
@@ -125,10 +158,13 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
     <Page titre={tr('iaC.nom')} attrs={{ 'data-ecran-ia': '', 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
       <div className="ij">
         <CoupOeil envoyes={j ? c.envoyesJour : null} decisions={dec} uids={uids} nomDe={nomDe}/>
+        <ActiviteReponses decisions={dec} uids={uids} nomDe={nomDe}/>
         <ParCompte uids={uids} nomDe={nomDe} load={load} lireFavorisAuto={lireFavorisAuto} onRegler={onRegler}/>
         <h3 className="ij-titre">{tr('iaJ.titre')}</h3>
         <div className="ij-f" role="group" aria-label={tr('iaJ.titre')}>
-          {Object.keys(FILTRES_IA).filter((k) => k === 'tout' || k === f || actionsIa(tous, k).length).map((k) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.tout' : 'iaJ.f.' + k)}{j ? <i>{actionsIa(tous, k).length}</i> : null}</button>)}
+          {/* 28 déc. (Julien : « 47 écrit trois fois ») : « Tout » dit SA période (le journal garde 30 jours) ; un filtre qui garderait TOUT
+              (même nombre) ou rien n'est pas montré — un nombre, une fois. Celui qu'il a choisi reste. */}
+          {Object.keys(FILTRES_IA).map((k) => [k, actionsIa(tous, k).length]).filter(([k, n]) => k === 'tout' || k === f || (n > 0 && n < tous.filter((x) => x && Number(x.at) > 0).length)).map(([k, n]) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.total' : 'iaJ.f.' + k)}{j ? <i>{n}</i> : null}</button>)}
         </div>
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
         {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
