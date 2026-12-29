@@ -30,3 +30,6 @@
 @keyframes vrm-lot-fondu { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .vrm-lot-art { animation: vrm-lot-fondu 200ms ease both; animation-delay: 0ms; } }
 @media (max-width: 700px) { .vrm-lot-deplie { padding-left: 14px; } }
+.n-v3-ligne:has(> .vrm-lot-deplie) { flex-wrap: wrap; }
+.n-v3-ligne > .vrm-lot-deplie { flex: 1 0 100%; padding: 0 0 8px 62px; box-sizing: border-box; }
+@media (max-width: 700px) { .n-v3-ligne > .vrm-lot-deplie { padding-left: 8px; } }

@@ -96,28 +96,28 @@ const ouvrir = async (b, vp) => {
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
-  await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 });
-  await pg.locator('.vrm-sale-row[data-tx="8001"] [data-lot-pile]').first().waitFor({ timeout: 15000 }).catch(() => {});
+  await pg.locator('[data-lot-pile]').first().waitFor({ timeout: 30000 }).catch(async (e) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'echec-ouverture.png') }); console.log('URL', pg.url(), 'erreurs', errs.join(' | ').slice(0, 300)); throw e; });
   await pg.waitForTimeout(800);
   return { ctx, pg, errs };
 };
 const lectureLourde = [];
-const sous = (pg, tx) => pg.evaluate((tx) => {
-  const row = document.querySelector(`.vrm-sale-row[data-tx="${tx}"]`);
+const RANG = (tx) => `[data-vn-rang="v:${tx}"], [data-vn-route="v:${tx}"], .vrm-sale-row[data-tx="${tx}"]`;
+const sous = (pg, tx) => pg.evaluate((sel) => {
+  const row = document.querySelector(sel);
   const d = row && row.querySelector('[data-lot-deplie]');
   const pile = row && row.querySelector('[data-lot-pile]');
   const vw = window.innerWidth, vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   return { pile: pile ? pile.getAttribute('data-lot-pile') : null, plus: pile ? pile.getAttribute('data-lot-pile-plus') : null,
     photos: pile ? [...pile.querySelectorAll('[data-lot-pile-photo]')].map((x) => x.getAttribute('data-lot-pile-photo')).join('') : '',
-    prixLigne: (row && row.querySelector('[data-prix-vente]') || { getAttribute: () => null }).getAttribute('data-prix-vente'),
+    prixLigne: row ? (row.getAttribute('data-vn-prix') || (row.querySelector('[data-prix-vente]') || { getAttribute: () => '' }).getAttribute('data-prix-vente')) : null,
     ouvert: d ? d.getAttribute('data-lot-ouvert') : null, somme: d ? d.getAttribute('data-lot-somme-parts') : null,
     regle: (d && d.querySelector('[data-lot-regle]') || { getAttribute: () => null }).getAttribute('data-lot-regle'),
     arts: d ? [...d.querySelectorAll('[data-lot-sous]')].map((li) => ({ item: li.getAttribute('data-lot-sous'), num: li.getAttribute('data-lot-sous-num'), part: li.getAttribute('data-lot-sous-part'), prix: li.getAttribute('data-lot-sous-prix'), relier: !!li.querySelector('[data-lot-relier]') })) : [],
     petites: d ? [...d.querySelectorAll('button, input')].filter(vis).filter((e) => e.getBoundingClientRect().height < 31.5).map((e) => (e.innerText || '').trim().slice(0, 20)) : [],
-    hors: [...document.querySelectorAll('.vrm-sale-row *')].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).length,
+    hors: [...(row ? row.querySelectorAll('*') : [])].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).length,
     deb: document.documentElement.scrollWidth - vw };
-}, tx);
-const deplier = async (pg, tx) => { const b = pg.locator(`.vrm-sale-row[data-tx="${tx}"] [data-lot-voir]`).first(); await b.scrollIntoViewIfNeeded(); await b.click(); await pg.waitForTimeout(450); };
+}, RANG(tx));
+const deplier = async (pg, tx) => { const b = pg.locator(`:is(${RANG(tx)}) [data-lot-voir]`).first(); await b.scrollIntoViewIfNeeded(); await b.click(); await pg.waitForTimeout(450); };
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch(() => chromium.launch());
@@ -130,7 +130,7 @@ const deplier = async (pg, tx) => { const b = pg.locator(`.vrm-sale-row[data-tx=
         dit(s.pile === '2' && s.photos === '11' && !s.plus, 'A1 lot de 2 : deux photos empilées', JSON.stringify(s));
         dit(s3.pile === '3' && s3.plus === '1', 'A2 lot de 3 : deux photos + « +1 »', JSON.stringify(s3));
         dit(s.ouvert === '0' && s.arts.length === 0, 'A3 replié par défaut');
-        if (SHOTS) { await pg.locator('.vrm-sale-row[data-tx="8001"]').first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `lot-pile-${nom}.png`) }); }
+        if (SHOTS) { await pg.locator(RANG('8001')).first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `lot-pile-${nom}.png`) }); }
       });
       await essaie('B. le lot déplié', async () => {
         await deplier(pg, '8001');
@@ -138,7 +138,7 @@ const deplier = async (pg, tx) => { const b = pg.locator(`.vrm-sale-row[data-tx=
         dit(s.arts.length === 2 && s.arts.map((a) => a.num).join() === '237,273', 'B1 deux sous-lignes, N°237 et N°273 par identité', JSON.stringify(s.arts));
         dit(s.regle === 'prorata' && s.arts.map((a) => a.part).join() === '3430,2770' && s.somme === '6200', 'B2 parts au prorata 34,30 + 27,70 = 62,00 €', JSON.stringify(s));
         dit(s.arts.map((a) => a.prix).join() === '5200,4200', 'B3 prix affichés 52 € et 42 €');
-        dit(s.prixLigne === '6200', 'B4 le prix de la ligne (CA) reste 62 €', s.prixLigne);
+        dit(/^(6200|62[,.]00\s*€)$/.test(String(s.prixLigne || '').replace(/\u00a0/g, ' ').trim()), 'B4 le prix de la ligne (CA) reste 62 €', s.prixLigne);
         dit(s.deb <= 1 && s.hors === 0, 'B5 aucun débordement', `${s.deb} px, ${s.hors}`);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `lot-deplie-${nom}.png`) });
       });
@@ -147,10 +147,10 @@ const deplier = async (pg, tx) => { const b = pg.locator(`.vrm-sale-row[data-tx=
         const s = await sous(pg, '8002');
         dit(s.regle === 'inconnu' && s.arts.every((a) => a.part === ''), 'C1 un prix affiché pas lu ⇒ part « — » partout', JSON.stringify(s.arts));
         dit(s.arts.map((a) => a.num).join() === '301,,' && s.arts.map((a) => a.relier).join() === 'false,true,true', 'C2 sans fiche (même titre) : « N° — » + « Relier », jamais deviné', JSON.stringify(s.arts));
-        if (SHOTS) { await pg.locator('.vrm-sale-row[data-tx="8002"]').first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `lot-inconnu-${nom}.png`) }); }
-        await pg.locator('.vrm-sale-row[data-tx="8002"] [data-lot-relier="6203"]').first().click();
-        await pg.locator('.vrm-sale-row[data-tx="8002"] [data-lot-saisie="6203"] input').first().fill('320');
-        await pg.locator('.vrm-sale-row[data-tx="8002"] [data-lot-valider="6203"]').first().click();
+        if (SHOTS) { await pg.locator(RANG('8002')).first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `lot-inconnu-${nom}.png`) }); }
+        await pg.locator(`:is(${RANG('8002')}) [data-lot-relier="6203"]`).first().click();
+        await pg.locator(`:is(${RANG('8002')}) [data-lot-saisie="6203"] input`).first().fill('320');
+        await pg.locator(`:is(${RANG('8002')}) [data-lot-valider="6203"]`).first().click();
         await pg.waitForTimeout(600);
         const liens = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_lot_liens') || '{}'));
         dit(liens['8002'] && liens['8002']['6203'] === '320', 'C3 « Relier » (SON N°) rangé par transaction et identifiant d’annonce', JSON.stringify(liens));
