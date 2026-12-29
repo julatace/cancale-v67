@@ -13,7 +13,7 @@ import { DuoCases, Lab, useToucheGraphe, EmplacementValeur, ListeChiffres } from
 import { Pourquoi } from '../Actions.jsx';
 import { cx } from '../outils.js';
 import { statsRetraits, SOURCES_STATS } from '../../achats/retraitsParJour.js';
-import './retraits-jours.css';
+import '../retraits-jours.css';
 
 const jourDe = (j) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(j || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)) : null; };
 const jourLong = (j) => { const d = jourDe(j); return d ? dateLoc(d, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''; };

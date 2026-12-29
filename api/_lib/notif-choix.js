@@ -50,7 +50,7 @@ export const FAMILLES_HORS_CHOIX = new Set(ALERTE_MODERATION ? [] : ['moderation
 export const GROUPES_CHOIX = [
   { id: 'ventes', ids: ['ventes', 'doublevente', 'bilan'] },
   { id: 'echanges', ids: ['offres', 'messages', 'favoris', 'automatismes'] },
-  { id: 'colis', ids: ['poster', 'arrives', 'retires', 'colisdanger', 'envois'] },
+  { id: 'colis', ids: ['poster', 'arrives', 'colisdanger', 'retires', 'envois'] },
   { id: 'compte', ids: ['pannes', 'comptes', 'avis', 'rappels'] },
   { id: 'achats', ids: ['achatsoutil', 'alertesebay', 'communaute', 'parrainage'] },
 ];
