@@ -53,16 +53,50 @@
   const lireEvenement = (e) => (LIRE_DATA ? RA(LIRE_DATA, e, []) : (e && e.data));
   let canalVc = null;
   const ecoutesOrdresVc = [];
-  try {
-    const mc = new MessageChannel();
-    canalVc = mc.port1;
-    if (typeof PM !== 'function') PM = Object.getPrototypeOf(canalVc).postMessage;   // (bancs sans `MessagePort` global : figé ici, au chargement)
+  // 29 déc. (revue ext-panneau, comme Leboncoin le 24 déc.) — L'ACCUSÉ ET LA SECONDE OFFRE. Le monde MAIN peut passer AVANT
+  //    le relais isolé (vc.js), même à document_start : le port remis alors était perdu, `canalVc` du relais restait vide
+  //    sans limite, et le premier script de la page qui postait un port devenait le canal. Désormais vc.js dit « prêt » sur
+  //    la fenêtre et accuse réception (`canal-ok`) sur le port ; si notre offre est déjà passée sans accusé quand « prêt »
+  //    arrive, on en remet UNE aussitôt (dans la même distribution que « prêt » : avant tout script de la page, nos écoutes
+  //    étant posées au chargement). Tant qu'aucun port n'a d'accusé, ce qui part va aux ports offerts, gardé (borné) pour la
+  //    seconde offre ; l'accusé désigne LE port.
+  let portsVc = [], canalOk = false, offreVue = false, renvoye = false;
+  const avantOk = []; let octetsAvantOk = 0;
+  const offrirCanal = () => {
+    const mc = new MessageChannel(), p = mc.port1;
+    if (typeof PM !== 'function') PM = Object.getPrototypeOf(p).postMessage;   // (bancs sans `MessagePort` global : figé ici, au chargement)
     // Chaque écoute d'ordre reçoit `{ source: window, data }` (la forme d'avant) : seul ce port en apporte.
-    canalVc.onmessage = (e) => { let d = null; try { d = lireEvenement(e); } catch (_) { return; } if (!d || typeof d !== 'object' || d.__tag !== 'CANCALE_VC_ORDRE') return; const ev = { source: window, data: d }; for (let i = 0; i < ecoutesOrdresVc.length; i++) { try { const r = ecoutesOrdresVc[i](ev); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (_) {} } };
+    p.onmessage = (e) => { let d = null; try { d = lireEvenement(e); } catch (_) { return; } if (!d || typeof d !== 'object') return;
+      if (d.__tag === 'CANCALE_VC_RELAY' && d.kind === 'canal-ok') { if (!canalOk) { canalOk = true; canalVc = p; portsVc = [p]; avantOk.length = 0; octetsAvantOk = 0; } return; }
+      if (d.__tag !== 'CANCALE_VC_ORDRE' || (canalOk && p !== canalVc)) return; const ev = { source: window, data: d }; for (let i = 0; i < ecoutesOrdresVc.length; i++) { try { const r = ecoutesOrdresVc[i](ev); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (_) {} } };
+    portsVc[portsVc.length] = p; canalVc = p;
     window.postMessage({ __tag: 'CANCALE_VC_CANAL' }, location.origin, [mc.port2]);
-  } catch (_) { canalVc = null; }
+  };
+  try { offrirCanal(); } catch (_) { canalVc = null; }
+  try {
+    window.addEventListener('message', (event) => {
+      if (canalOk || renvoye || event.source !== window) return;
+      let d = null; try { d = lireEvenement(event); } catch (_) { return; }
+      if (!d || typeof d !== 'object') return;
+      if (d.__tag === 'CANCALE_VC_CANAL') { offreVue = true; return; }   // notre offre est passée (ou une autre avant elle)
+      if (d.__tag !== 'CANCALE_VC_RELAY' || d.kind !== 'pret' || !offreVue) return;   // offre pas encore passée : elle arrive APRÈS « prêt »
+      renvoye = true;
+      const garde = avantOk.splice(0); octetsAvantOk = 0;
+      try { offrirCanal(); } catch (_) { return; }
+      for (let i = 0; i < garde.length; i++) { try { RA(PM, canalVc, [garde[i]]); } catch (_) {} }
+    });
+  } catch (_) {}
   const surOrdreVc = (fn) => { ecoutesOrdresVc[ecoutesOrdresVc.length] = fn; };
-  const post = (payload) => { if (!canalVc) return; try { RA(PM, canalVc, [Object.assign({ __tag: TAG }, payload)]); } catch (_) {} };
+  const post = (payload) => {
+    if (!canalVc) return;
+    const m = Object.assign({ __tag: TAG }, payload);
+    if (!canalOk) {
+      if (!renvoye) { let t = 0; try { t = JSON.stringify(m).length; } catch (_) { t = 0; } if (t && t <= 1500000) { avantOk[avantOk.length] = m; octetsAvantOk += t; while (avantOk.length > 64 || octetsAvantOk > 4000000) { const x = avantOk.shift(); try { octetsAvantOk -= JSON.stringify(x).length; } catch (_) {} } } }
+      for (let i = 0; i < portsVc.length; i++) { try { RA(PM, portsVc[i], [m]); } catch (_) {} }
+      return;
+    }
+    try { RA(PM, canalVc, [m]); } catch (_) {}
+  };
   const NOISE = /(datadome|captcha|track|metric|telemetr|analytic|consent|pixel|gtm|beacon|sentry|hotjar|optimizely|segment\.io)/i;
   const DE_VC = (url) => { try { return /(^|\.)vestiairecollective\.com$/i.test(new URL(url, location.origin).hostname); } catch (_) { return false; } };
   const hoteDe = (url) => { try { return new URL(url, location.origin).hostname; } catch (_) { return ''; } };
