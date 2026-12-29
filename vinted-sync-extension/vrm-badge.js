@@ -8936,7 +8936,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 5.814 (Julien, 27 déc. : « ça capte mal les messages ») « Toutes » = la boîte comme sur Vinted : la plus récente d'abord. Les urgentes ne
     //    passent devant que dans « À répondre » ; ailleurs, leur raison reste écrite sur la rangée.
     if (tcGroupe === 'tout') return devantMf(vus.slice().sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)));
-    if (tcGroupe === 'repondre') return vus.filter(aRepondreMf).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    // (29 déc.) « À répondre » : les urgentes (litige, rang du tri) devant, comme avant 5.814 ; à rang égal, la plus récente d'abord.
+    if (tcGroupe === 'repondre') { const rg = (x) => { const c = tcEtat && tcEtat.par ? tcEtat.par.get(String(x.conv)) : null; return c && Number.isFinite(c.rangTri) ? c.rangTri : 1e9; }; return vus.filter(aRepondreMf).sort((a, b) => rg(a) - rg(b) || (Number(b.at) || 0) - (Number(a.at) || 0)); }
     if (!tcEtat || !tcEtat.par) return tcGroupe === 'offre' ? [] : vus;
     const l = vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && (MSG_FILTRES6[tcGroupe] || [tcGroupe]).includes(c.groupe); });
     return l.sort((a, b) => { const ca = tcEtat.par.get(String(a.conv)), cb = tcEtat.par.get(String(b.conv)); return (ca ? ca.rangTri : 1e9) - (cb ? cb.rangTri : 1e9); });
