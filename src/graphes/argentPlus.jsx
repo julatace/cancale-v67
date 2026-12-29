@@ -93,7 +93,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
         corps: () => <Barres aria={tr('gx.n.auPlus')} L={M.L.slice(0, 8).map((g) => ({ k: g.k, nom: g.nom, v: g.max, ecrit: `${tr('gx.auPlusV', { m: mC(g.max).replace(/[.,]00/, '') })} · ${nombre(g.n)}` }))}/> });
     },
     comptes(x) {
-      const C = K.comparerComptes(x.Vp, x.Ep); if (!C || !C.length) return passu('comptes', x);
+      const C = K.comparerComptes(x.Vp, x.Ap);   // (29 déc., revue argent n° 4) le RELEVÉ (compte, achat, frais, mise en ligne), pas `Ep` qui ne les porte pas if (!C || !C.length) return passu('comptes', x);
       return lu('comptes', { nom: nomDe('comptes', x), val: nombre(C.length), couv: '', aide: [tr('gx.comptes.aide')], mini: { t: 'barres', v: C.map((c) => c.panier), i: C.findIndex((c) => c.panier === Math.max(...C.map((q) => q.panier))) },
         corps: () => <Comparatif tetes={[tr('gx.t.ventes'), tr('gx.t.panier'), tr('gx.t.delaiC'), tr('gx.n.cascade')]} L={C.slice(0, 12).map((c) => ({ k: c.k, nom: nomCompte(c.k), v: [[c.n, nombre(c.n)], [c.panier, mC(c.panier)], [c.delai, c.delai == null ? '—' : c.delai < 1 ? `<\u00a0${tr('gx.jN', { n: 1 })}` : tr('gx.jN', { n: nombre(Math.round(c.delai)) })], [c.brut, c.brut == null ? '—' : lie(mC(c.brut))]] }))}/> });
     },
