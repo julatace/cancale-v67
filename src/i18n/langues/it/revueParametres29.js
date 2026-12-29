@@ -68,4 +68,9 @@ export default {
   "rp29.zoom.grand": "Grande",
   "rp29.zoom.titre": "Dimensione della visualizzazione",
   "rp29.zoom.appareil": "Impostazione propria di questo dispositivo.",
+  "rp29.sec.creationAuto": "Un nuovo account è utilizzabile senza confermare l'e-mail. Da fare: Supabase → Authentication → Sign In / Providers → Email, attiva «Confirm email».",
+  "rp29.sec.geste": "Da fare: applica la migrazione di isolamento (pulsante qui sotto) nell'editor SQL di Supabase.",
+  "rp29.sec.gesteAutre": "Niente da fare da parte tua: se ne occupa il team di VRM.",
+  "rp29.mfa.tropFacteurs": "Troppi dispositivi per la verifica in due passaggi: rimuovine uno vecchio, poi riprova. Non viene attivato nulla.",
+  "rp29.mfa.refuse": "Il servizio di accesso ha rifiutato: {msg} Non viene attivato nulla.",
 };

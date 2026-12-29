@@ -86,6 +86,29 @@ const APP = sansCommentaires(lire('src/App.jsx'));
     for (const L of langues) { const t = lire(`src/i18n/langues/${L}/revueParametres29.js`); const main = lire(`src/i18n/langues/${L}.js`); if (!/revueParametres29/.test(main)) manque.push(`${L}.js n'importe pas`); for (const k of cles) if (!t.includes(`"${k}"`)) manque.push(`${L}:${k}`); }
     dit(cles.length > 20 && !manque.length, `C les clés rp29.* (${cles.length}) existent dans les 5 langues`, manque.slice(0, 6).join(', ')); }
 
+  // ── E ── Sécurité des données, langue, navigation
+  { const m = REG.match(/const sondeJetons = [\s\S]*?\}\)\(\);/); const f = m ? m[0] : REG;
+    dit(/\.length > 0 \? true : null\)/.test(f) && !/\(await r\.json\(\)\)\.length > 0\s*:/.test(REG), 'E1 jetons Vinted : 200 + [] (table vide) ⇒ pas su, jamais « fermé »'); }
+  dit(/ok=\{s\.mailAuto == null \? null : s\.mailAuto === false\}/.test(REG) && /rp29\.sec\.creationAuto/.test(REG), 'E2 création de compte : la confirmation exigée a la coche ; l’immédiate est l’alerte, avec le geste');
+  dit(!/setExt\(await vmrAuthEtat\(\)\)/.test(REG) && /AbortSignal\.timeout\(8000\)/.test(REG), 'E3 sondes en parallèle bornées à 8 s ; l’état de l’extension demandé à part');
+  { const I = sansCommentaires(lire('src/i18n/index.js')); const m = I.match(/export async function choisirLangue[\s\S]*?\n\}/); const f = m ? m[0] : '';
+    dit(!!f && f.indexOf('await appliquerLangue') > -1 && f.indexOf('await appliquerLangue') < f.indexOf('ranger(') && /if \(!ok\) return false;/.test(f), 'E4 langue : chargée d’abord, rangée seulement si elle s’est posée'); }
+  dit(/avantMesComptes \? retourMesComptes : sousReglages/.test(APP), 'E5 Mes comptes ouvert d’ailleurs : le retour ramène d’où l’on vient');
+  { const m = REG.match(/const allerARangee = \(id\) => \{[\s\S]*?\n  \};/); const f = m ? m[0] : '';
+    dit(!!f && /PARENT_V4\[id\]/.test(f) && /allerAuReglage\(id\)/.test(f) && /ouvrirSous\(parent\)/.test(f), 'E6 recherche : une rangée de sous-page ouvre sa sous-page (ou son panneau)'); }
+  dit(/catParentRef\.current = cat &&/.test(REG) && /if \(parent && String\(c \|\| ''\)\.startsWith\('site-'\)\)/.test(REG) && /quitterVers\('vintedaccounts'\)/.test(REG) && /__vrmCategorieRetour/.test(REG),
+    'E7 retour : Réglages <site> ramène à Plateformes ; Mes comptes et Organisation rendent la catégorie ouverte');
+  dit(/m\.has\('export'\)/.test(REG) && /'data-derniere-sauvegarde': d\.t \?/.test(REG), 'E8 v4 : la date de la dernière sauvegarde reste dite (valeur de « Exporter »)');
+  { const V4 = lire('src/parametres/categoriesV4.js'); const C2 = lire('src/parametres/categories.js');
+    dit(/cle: 'automatismes'[^\n]*onClick: \(\) => setTab\('automatisations'\)/.test(REG) && !/VALEUR_V4 = \{ extension: 'automatisations-ext'/.test(V4) && !/extension: 'automatisations-ext'/.test(C2),
+      'E9 « Automatismes N » ouvre l’écran qui porte ce nombre ; la valeur d’Extension se lit sur une rangée présente'); }
+  dit(/preuve\.cas === 'oauth-ancien' && i === 0 && !\(recente \|\| champMdp\) \? 'primaire'/.test(REG), 'E10 Fermer mon compte : un seul bouton plein');
+  { const ko2 = ['fr', 'en', 'es', 'it', 'de'].filter((L) => { const m = lire(`src/i18n/langues/${L}.js`).match(/"reglages\.apparence\.desc": "([^"]*)"/); return !m || /soir|evening|noche|sera|abends/i.test(m[1]); });
+    dit(!ko2.length, 'E11 Apparence : la phrase ne promet plus « le soir » (5 langues)', ko2.join(',')); }
+  dit(!/tr\('mfa2\.refuseMsg', \{ msg: r\.json\.msg/.test(REG) && /erreurAuthLisible\(r\.json\.msg/.test(REG), 'E12 double vérification : jamais la phrase brute du service');
+  dit(!/k === 'prudence' \? cadenceV4\(\)/.test(REG), 'E13 « Prudence » ne dit plus une cadence absente de sa page');
+  dit(/data-sec-verdict="" style=\{\{fontSize:12/.test(REG), 'E14 verdict de Sécurité des données à 12 px (échelle)');
+
   console.log(ko ? `\n❌ revue Paramètres : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ revue Paramètres : ${ok} verts`);
   process.exit(ko ? 1 : 0);
 })();

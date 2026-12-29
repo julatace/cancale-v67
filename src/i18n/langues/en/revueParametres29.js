@@ -68,4 +68,9 @@ export default {
   "rp29.zoom.grand": "Large",
   "rp29.zoom.titre": "Display size",
   "rp29.zoom.appareil": "This setting is for this device only.",
+  "rp29.sec.creationAuto": "A new account can be used without confirming its email. To do: Supabase → Authentication → Sign In / Providers → Email, turn on “Confirm email”.",
+  "rp29.sec.geste": "To do: apply the isolation migration (button below) in the Supabase SQL editor.",
+  "rp29.sec.gesteAutre": "Nothing to do on your side: the VRM team handles it.",
+  "rp29.mfa.tropFacteurs": "Too many devices for two-step verification: remove an old device, then try again. Nothing is turned on.",
+  "rp29.mfa.refuse": "The sign-in service refused: {msg} Nothing is turned on.",
 };

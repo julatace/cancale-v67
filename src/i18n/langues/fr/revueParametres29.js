@@ -68,4 +68,9 @@ export default {
   "rp29.zoom.grand": "Grand",
   "rp29.zoom.titre": "Taille de l'affichage",
   "rp29.zoom.appareil": "Réglage propre à cet appareil.",
+  "rp29.sec.creationAuto": "Un nouveau compte est utilisable sans confirmer son e-mail. À faire : Supabase → Authentication → Sign In / Providers → Email, active « Confirm email ».",
+  "rp29.sec.geste": "À faire : applique la migration de cloisonnement (bouton ci-dessous), dans l'éditeur SQL de Supabase.",
+  "rp29.sec.gesteAutre": "Rien à faire de ton côté : c'est réglé par l'équipe VRM.",
+  "rp29.mfa.tropFacteurs": "Trop d’appareils pour la double vérification : retire un ancien appareil, puis réessaie. Rien n’est activé.",
+  "rp29.mfa.refuse": "Le service de connexion a refusé : {msg} Rien n’est activé.",
 };

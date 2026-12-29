@@ -19776,7 +19776,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   const [niveauReglages, setNiveauReglages] = React.useState('');
   React.useEffect(() => { const f = () => { setPageReglages(window.__vrmPageReglages || ''); setTitreReglages(window.__vrmTitreReglages || ''); setNiveauReglages(window.__vrmNiveauReglages || ''); }; window.addEventListener('vrm:page-reglages', f); f(); return () => window.removeEventListener('vrm:page-reglages', f); }, []);
   const pageR = tab === 'settings' && pageReglages ? pageReglages : '';
-  const libRetour = pageR || (sousReglages ? tr('menu.parametres') : nomDuMenu());
+  // (29 déc., revue-parametres #13) « Mes comptes » s'ouvre aussi depuis Argent, l'alerte « Compte bloqué » ou E-mails : son retour
+  // ramène D'OÙ L'ON VIENT (titre et geste), « ‹ Paramètres » seulement quand on venait de Paramètres (ou d'un écran inconnu).
+  const avantMesComptes = tab === 'vintedaccounts' && precedent.current.avant && precedent.current.avant !== 'settings' && precedent.current.avant !== tab && titreEcran(precedent.current.avant) !== 'VRM' ? precedent.current.avant : '';
+  const retourMesComptes = () => { revenirSurOnglet(); if (setTab) setTab(avantMesComptes); };
+  const libRetour = pageR || (avantMesComptes ? (avantMesComptes === 'menu' ? nomDuMenu() : avantMesComptes === 'journee' ? tr('nav.journee.court') : titreEcran(avantMesComptes)) : sousReglages ? tr('menu.parametres') : nomDuMenu());
   // (8 déc., v3 — Julien : « Je ne dois avoir aucun ancien design ») PARAMÈTRES porte la tête v3 au téléphone : son titre DANS la barre
   // (celui de la page ouverte, sinon « Paramètres »), et le retour (au Menu, ou à la page d'avant) est un ROND de la v3 à sa gauche,
   // comme les icônes de la barre — plus la ligne « ‹ Menu » ni le grand titre posé sous la barre. Les mêmes gestes, les mêmes repères.
@@ -19809,7 +19813,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     }
     revenirSurOnglet(); if (setTab) setTab(origineV4);
   };
-  const fermerReglages = pageR ? () => { try { window.dispatchEvent(new Event('vrm:reglages-retour')); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu;
+  const fermerReglages = pageR ? () => { try { window.dispatchEvent(new Event('vrm:reglages-retour')); } catch (_) {} } : avantMesComptes ? retourMesComptes : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu;
   // (9 déc., maquettes v4 17a–18) LE STOCK au téléphone porte la tête v4 : le rond « retour » à gauche (d'un meuble ouvert, de Ranger ou
   // de la recherche : la vue d'ensemble — l'écran prend `vrm:v4-retour` ; sinon le Menu), le grand titre dessous (celui que l'écran
   // publie : « Étagère A »), la loupe et le « ⋯ » (la feuille du Stock) à droite ; Ranger : « 1 sur 12 » au centre, sans loupe ni « ⋯ ».
@@ -19832,9 +19836,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     attrs={{ 'data-v3-retour': '', 'data-v4st-retour': '' }}/>
     : reglagesV3 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: libRetour })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={fermerReglages}
     attrs={{ 'data-v3-retour': '', 'data-n-retour-menu': pageR || sousReglages ? undefined : '', 'data-n-retour-reglages': pageR || sousReglages ? '' : undefined,
-      'data-sous-retour': pageR && niveauReglages === 'sous' ? '' : undefined, 'data-categorie-retour': pageR && niveauReglages === 'cat' ? '' : undefined }}/> : null;
+      'data-sous-retour': pageR && niveauReglages === 'sous' ? '' : undefined, 'data-categorie-retour': pageR && niveauReglages === 'cat' ? '' : undefined, 'data-mes-comptes-retour': avantMesComptes || undefined }}/> : null;
   const gauche = depuisMenu ? (
-    <button type="button" className="n-barre-retour" data-n-retour-menu={sousReglages || pageR ? undefined : ''} data-n-retour-reglages={sousReglages || pageR ? '' : undefined} onClick={pageR ? () => { try { window.history.back(); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu} aria-label={tr('natif.retourVers', { ecran: libRetour })}>
+    <button type="button" className="n-barre-retour" data-n-retour-menu={sousReglages || pageR ? undefined : ''} data-n-retour-reglages={sousReglages || pageR ? '' : undefined} onClick={pageR ? () => { try { window.history.back(); } catch (_) {} } : avantMesComptes ? retourMesComptes : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu} aria-label={tr('natif.retourVers', { ecran: libRetour })}>
       <Natif.Glyphe nom="chevron" taille={22} className="n-barre-retour-fleche"/>
       <span className="n-barre-retour-libelle">{libRetour}</span>
     </button>

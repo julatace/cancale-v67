@@ -1027,7 +1027,7 @@ export default {
   "reglages.alertes.desc": "Un aviso para tus ventas y facturas, con la app abierta.",
   "reglages.alertes.lib": "Alertas en la app",
   "reglages.appareils.lib": "Dispositivos conectados",
-  "reglages.apparence.desc": "Claro, oscuro, como el dispositivo u oscuro por la noche.",
+  "reglages.apparence.desc": "Claro, oscuro o como el dispositivo.",
   "reglages.apparence.lib": "Apariencia",
   "reglages.associe": "Tu cuenta de {nom} está asociada a VRM.",
   "reglages.centre-aide.desc": "Instalar la extensión, vincular tu buzón, los números, la URSSAF.",

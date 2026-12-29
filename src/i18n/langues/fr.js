@@ -1032,7 +1032,7 @@ export default {
   "reglages.alertes.desc": "Un bandeau pour tes ventes et factures, quand l’app est ouverte.",
   "reglages.alertes.lib": "Alertes dans l’app",
   "reglages.appareils.lib": "Appareils connectés",
-  "reglages.apparence.desc": "Clair, sombre, comme l’appareil, ou sombre le soir.",
+  "reglages.apparence.desc": "Clair, sombre ou comme l’appareil.",
   "reglages.apparence.lib": "Apparence",
   "reglages.associe": "Ton compte {nom} est associé à VRM.",
   "reglages.centre-aide.desc": "Installer l’extension, relier ta boîte, les numéros, l’URSSAF.",

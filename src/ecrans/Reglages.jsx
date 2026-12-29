@@ -133,7 +133,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { useCleSynchro, lireMasquesVinted, objetCleLue, ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, SCHEMA_MESURE, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, casesPaiementCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
+import { erreurAuthLisible, useCleSynchro, lireMasquesVinted, objetCleLue, ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, SCHEMA_MESURE, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, casesPaiementCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
 import { BlocComptesMuets, CaseCgv } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
@@ -2835,13 +2835,21 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const ouvrirCategorie = (c) => { aNavigue.current = true; setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
   // Les deux à la fois (comme `vrm:parametres-categorie`) : au premier rendu, la largeur n'est pas encore lue (`etroit` peut changer).
-  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
+  // (29 déc., revue-parametres #14) La catégorie d'où l'on ouvre « Réglages <site> » (Plateformes) : le retour y ramène, plus à la racine.
+  const catParentRef = React.useRef(null);
+  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; catParentRef.current = cat && !String(cat).startsWith('site-') ? cat : null; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
+  // Mes comptes et Organisation sont des écrans À PART (Paramètres se démonte) : la catégorie ouverte est notée au départ, et
+  // reprise au retour (15 min au plus ; une seule fois).
+  const quitterVers = (t) => { try { window.__vrmCategorieRetour = cat ? { cat, tab: t, at: Date.now() } : null; } catch (_) {} setTab(t); };
+  React.useEffect(() => { let r = null; try { r = window.__vrmCategorieRetour; window.__vrmCategorieRetour = null; } catch (_) {} if (r && r.cat && Date.now() - r.at < 15 * 60e3) { setPousse({ cat: false, sous: false }); setSous(null); setCat(r.cat); setCatActive(r.cat); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrirSiteRef = React.useRef(ouvrirReglagesSite); ouvrirSiteRef.current = ouvrirReglagesSite;
   React.useEffect(() => {
     const f = () => { const s = demandeReglagesSite(true); if (s) ouvrirSiteRef.current(s); };
     f(); window.addEventListener(EVT_REGLAGES_SITE, f); return () => window.removeEventListener(EVT_REGLAGES_SITE, f);
   }, []);
-  const fermerCategorie = () => { const c = cat; setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
+  const fermerCategorie = () => { const c = cat; const parent = catParentRef.current; catParentRef.current = null;
+    if (parent && String(c || '').startsWith('site-')) { setSous(null); setCat(parent); setCatActive(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-reglages-site-lien="${String(c).slice(5)}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); return; }
+    setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
   // ouvre le panneau « Comptes eBay » — une fois, puis la demande est consommée.
   // ⚠️ (24 déc., réglages par site) Le panneau « ebay » a quitté les panneaux du général (c'est un réglage de SITE, src/navigation/
@@ -3044,7 +3052,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (24 nov.) « Connexions de l'extension » : chaque navigateur (version, vu quand, ce qu'il lit, son problème) et chaque compte (src/connexions/).
       { id:'connexionsext', type:'nav', ic:'relier', lib:tr('cnx.reglages.lib'), desc:tr('cnx.reglages.desc'), data:{ 'data-reglage-connexions-ext':'' }, onClick:()=>setTab('connexions') },
       { id:'adistance', type:'nav', ic:'ordi', lib:tr('nav.adistance'), desc:tr('adist.reglages.desc'), data:{ 'data-reglage-adistance':'' }, onClick:()=>setTab('adistance') },
-      { id:'liens', type:'nav', ic:'link', lib:tr('v4.pm.l.mes-comptes'), desc:tr('reglages.liens.desc'), onClick:()=>setTab('vintedaccounts') },   // (1er déc., brancher-vrm) « Comptes liés » fondu dans « Mes comptes » ; (12 déc., une-verite) `adist.titre` = « À distance » : la rangée prend le nom de « Mes comptes »
+      { id:'liens', type:'nav', ic:'link', lib:tr('v4.pm.l.mes-comptes'), desc:tr('reglages.liens.desc'), onClick:()=>quitterVers('vintedaccounts') },   // (1er déc., brancher-vrm) « Comptes liés » fondu dans « Mes comptes » ; (12 déc., une-verite) `adist.titre` = « À distance » : la rangée prend le nom de « Mes comptes »
       { id:'connexions', type:'panneau', ic:'pulse', lib:tr('reglages.connexions.lib'), desc:tr('reglages.connexions.desc'), titreInterne:true, el:<ConnexionsSetting key={AUTH.user?.id||'sans-session'} comptes={comptes||[]} onComptes={()=>setTab('vintedaccounts')} onPlateforme={versPlateforme}/> },
       // (11 nov., lot import-depart) Tout l'historique Vinted (ventes, achats), lu par l'extension ; « Tout récupérer » pour le compte de l'onglet.
       historiqueUtile && { id:'historique', type:'panneau', ic:'box', lib:tr('reglages.historique.lib'), desc:tr('reglages.historique.desc'), data:{ 'data-reglage-historique':'' }, el:<><HistoriqueVinted comptes={comptes||[]} variante="reglages"/><HistoriqueSites/></> },
@@ -3500,7 +3508,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const idV2 = (id) => (id === 'securite-comptes' || id === 'donnees' ? 'securite-donnees' : id);
   const sectionDeRangee = (id) => { const c = catsV2.find((x) => Array.isArray(x.ids) && x.ids.includes(id)); return c ? c.id : null; };
   // La recherche mène AU réglage : sa section s'ouvre, la rangée vient au centre, surlignée.
-  const allerARangee = (id) => { const sec = sectionDeRangee(id); setRechercheReglage(''); if (etroit) ouvrirCategorie(sec); else setCatActive(sec); setSurligne(id); };
+  // (29 déc., revue-parametres #10) Une rangée rangée dans une sous-page v4 (« Double vérification », « Appareils », « Vacances »…) ou
+  // sous « Tout va bien ? » : un PANNEAU s'ouvre directement (le lien `?reglage=`) ; une rangée simple ⇒ sa sous-page s'ouvre, puis
+  // la rangée est surlignée. Avant, seule la catégorie s'ouvrait et la rangée cherchée n'était pas à l'écran.
+  const allerARangee = (id) => {
+    const sec = sectionDeRangee(id); setRechercheReglage('');
+    const parent = estReglageDeSite(id) ? null : PARENT_V4[id];
+    if (parent && panneaux.some((it) => it.id === id && !it.v4page)) { allerAuReglage(id); return; }
+    if (etroit) ouvrirCategorie(sec); else setCatActive(sec);
+    if (parent && panneaux.some((it) => it.id === parent)) ouvrirSous(parent);
+    setSurligne(id);
+  };
   const TITRES_V2 = { plateformes: 'v2.pm.cat.plateformes', argent: 'v2.pm.cat.argent', 'securite-donnees': 'v2.pm.cat.securite', aide: 'v2.pm.cat.aide' };
   // (9 déc., maquettes v4 validées) Les noms des catégories sont ceux des maquettes (« Plateformes », « Extension », « Données »…).
   const titreCat = (id) => (/^site-/.test(String(id)) ? tr('esp.p.reglages.' + String(id).slice(5)) : tr(`v4.pm.cat.${idV2(id)}`));
@@ -3510,9 +3528,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const itemsV4 = (() => {
     const m = new Map();
     for (const g of groupes) for (const it of g.items) if (it && !m.has(it.id)) m.set(it.id, NOMS_V4.includes(it.id) ? { ...it, lib: tr(`v4.pm.l.${it.id}`) } : it);
+    // (29 déc., revue-parametres #11) La date de la dernière sauvegarde (et « à refaire ») : le `pied` du groupe n'est pas rendu en v4 ⇒
+    // elle passe en VALEUR de « Exporter » (la même règle que l'accueil : `derniereSauvegarde`), jamais perdue.
+    // (29 déc., revue-parametres #12) « Automatismes » (l'écran) porte le nombre d'automatismes allumés : la valeur de la catégorie
+    // Extension (`VALEUR_V4`) se lit sur une rangée qui EXISTE ici.
+    if (m.has('automatismes-ecran')) { const n = automatismesAllumes(load, bleamDeReglages); if (n != null) m.set('automatismes-ecran', { ...m.get('automatismes-ecran'), val: tr('actionsExt.autoActives', { n }) }); }
+    if (m.has('export')) { const ex = m.get('export'); const d = derniereSauvegarde; m.set('export', { ...ex,
+      val: d.t ? (d.days === 0 ? tr('commun.aujourdhui') : d.days === 1 ? tr('commun.hier') : tr('commun.ilYaJours', { n: d.days })) + (d.old ? tr('reglages.sauvegarde.aRefaire') : '') : tr('parametres.val.jamaisSauve'),
+      data: { ...(ex.data || {}), 'data-derniere-sauvegarde': d.t ? (d.old ? 'ancienne' : 'recente') : 'jamais' } }); }
     if (MULTI_USER && AUTH.user) m.set('parrainage-v4', { id: 'parrainage-v4', type: 'nav', ic: 'cadeau', lib: tr('v4.pm.l.parrainage-v4'), onClick: () => setTab('parrainage'), data: { 'data-reglage-parrainage': '' } });
     if (MULTI_USER) m.set('etat-actions-v4', { id: 'etat-actions-v4', type: 'nav', ic: 'shield', lib: tr('menu.etat'), onClick: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, data: { 'data-reglage-etat-actions': '' } });
-    m.set('organisation-v4', { id: 'organisation-v4', type: 'nav', ic: 'archive', lib: tr('v4.pm.l.organisation-v4'), onClick: () => setTab('organisation'), data: { 'data-reglage-organisation': '' } });
+    m.set('organisation-v4', { id: 'organisation-v4', type: 'nav', ic: 'archive', lib: tr('v4.pm.l.organisation-v4'), onClick: () => quitterVers('organisation'), data: { 'data-reglage-organisation': '' } });
     return m;
   })();
   // Les sous-pages v4 (« Connexion et sécurité », « Prudence », « Quand tu filmes », « Raccourcis », « Revoir les guides »,
@@ -3699,16 +3725,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {chevron}
       </button>
     );
-    return ligne({ id: k, type: 'panneau', ic: sp.ic, lib: tr(sp.titre), val: k === 'prudence' ? cadenceV4() : null, data: { 'data-v4-sous-page': k } });
-  };
-  // (9 déc., maquette v4 34) « Prudence · 50 / h » : la cadence d'actions par heure, telle que l'extension la lit (`vinted_cadence`,
-  // une valeur par compte, défaut 50 — src/reglagesAutoLigne.js). Plusieurs comptes à des cadences différentes ⇒ rien (jamais une moyenne).
-  const cadenceV4 = () => {
-    let c; try { c = load('vinted_cadence', null); } catch (_) { return null; }
-    const comptesC = c && typeof c === 'object' && c.comptes && typeof c.comptes === 'object' ? Object.values(c.comptes) : [];
-    const v = new Set(comptesC.map((x) => (x && Number.isInteger(x.actionsHeure) ? x.actionsHeure : 50)));
-    if (!v.size) v.add(50);
-    return v.size === 1 ? tr('v4.pm.parHeure', { n: [...v][0] }) : null;
+    return ligne({ id: k, type: 'panneau', ic: sp.ic, lib: tr(sp.titre), val: null, data: { 'data-v4-sous-page': k } });   // (29 déc., revue-parametres #37) plus « 50 / h » : la cadence n'est plus dans cette sous-page (Réglages Vinted)
   };
   const groupesV4 = (gs) => gs.map((g) => (
     <section key={g.id} className="vrm-set-groupe vrm-pm4-groupe" data-groupe-reglages={g.id}>
@@ -3800,7 +3817,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const casesEtat = [
     MULTI_USER && AUTH.user ? { cle: 'offre', nom: tr('pr.e.offre'), valeur: offreCompte(), onClick: () => allerAuReglage('abonnement') } : null,
     existeCat('plateformes') ? { cle: 'comptes', nom: tr(nComptes || !(comptes || []).length ? 'pr.e.comptes' : 'pr.e.comptesVinted'), valeur: nComptes ? String(nComptes) : (comptes || []).length ? String(comptes.length) : null, onClick: () => allerCategorie('plateformes') } : null,
-    existeCat('extension') ? { cle: 'automatismes', nom: tr('pr.e.automatismes'), valeur: nAuto == null ? null : String(nAuto), onClick: () => allerCategorie('extension') } : null,
+    // (29 déc., revue-parametres #12) Le nombre se lit sur l'écran « Automatismes » (la même règle `automatismesAllumes`) : la case
+    // l'ouvre. Avant, elle ouvrait la catégorie Extension, où ce nombre ne figurait plus (la rangée est partie dans Réglages Vinted).
+    existeCat('extension') ? { cle: 'automatismes', nom: tr('pr.e.automatismes'), valeur: nAuto == null ? null : String(nAuto), onClick: () => setTab('automatisations') } : null,
     existeCat('securite-donnees') ? { cle: 'sauvegarde', nom: tr('pr.e.sauvegarde'), valeur: derniereSauvegarde.t ? (derniereSauvegarde.days === 0 ? tr('commun.aujourdhui') : derniereSauvegarde.days === 1 ? tr('commun.hier') : tr('commun.ilYaJours', { n: derniereSauvegarde.days })) : tr('pr.e.jamais'), onClick: () => allerCategorie('securite-donnees') } : null,
     existeCat('aide') ? { cle: 'regler', nom: tr('pr.e.regler'), vif: !!(aReglerPublie && aReglerPublie.n > 0), valeur: aReglerPublie && Number.isFinite(aReglerPublie.n) ? String(aReglerPublie.n) : null, onClick: () => allerAuReglage('toutvabien') } : null,
   ].filter(Boolean);
@@ -4115,7 +4134,10 @@ function DoubleVerification({ onEtat } = {}) {
       else if (r.status === 429) setMsg({ t: MFA_TROP() + ' ' + tr('cx.mfa.rienChange'), ton: 'err' });
       else if (/name_conflict|friendly name/i.test(brut)) setMsg({ t: tr('mfa2.nomConflit', { nom: n }), ton: 'err' });
       else if (r.status === 403 || /insufficient_aal|aal2/i.test(brut)) setMsg({ t: tr('mfa2.aal2'), ton: 'err' });
-      else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? tr('mfa2.refuseMsg', { msg: r.json.msg || r.json.message }) : tr('mfa2.refuseCode', { code: r.status }), ton: 'err' });
+      // (29 déc., revue-parametres #22) Jamais la phrase brute (anglaise) du service : un refus connu dit son geste, le reste passe
+      // par `erreurAuthLisible` (la règle des autres messages de connexion) ; « Réessaie » en dernier recours.
+      else if (/too_many_enrolled_mfa_factors|maximum number of (?:verified )?factors|too many factors/i.test(brut)) setMsg({ t: tr('rp29.mfa.tropFacteurs'), ton: 'err' });
+      else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? tr('rp29.mfa.refuse', { msg: erreurAuthLisible(r.json.msg || r.json.message) }) : tr('mfa2.refuseCode', { code: r.status }), ton: 'err' });
       return;
     }
     const qr = await import('../qrMfa.js').then((m) => m.qrMfa(t)).catch(() => '');   // (6 nov., vitesse 2) à la demande
@@ -4753,8 +4775,10 @@ function FermerCompte({ onExporter }) {
                 )}
                 {!recente && preuve.oauth.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                    {preuve.oauth.map((p) => (
-                      <Bouton key={p} variante={preuve.cas === 'oauth-ancien' ? 'primaire' : 'secondaire'} onClick={() => reconnecter(p)} disabled={!!recoEnCours} data-supprimer-reconnecter={p}>
+                    {/* (29 déc., revue-parametres #19) UN plein par écran : le premier fournisseur seul, et aucun quand le geste final
+                        (« Supprimer dans 30 jours », plein) est déjà là. */}
+                    {preuve.oauth.map((p, i) => (
+                      <Bouton key={p} variante={preuve.cas === 'oauth-ancien' && i === 0 && !(recente || champMdp) ? 'primaire' : 'secondaire'} onClick={() => reconnecter(p)} disabled={!!recoEnCours} data-supprimer-reconnecter={p}>
                         {recoEnCours === p ? tr('sup.ouverture') : tr('sup.recoAvec', { nom: nomFournisseur(p) })}
                       </Bouton>
                     ))}
@@ -6907,8 +6931,25 @@ function SecuriteSetting() {
     //    affichait « Propriétaire des lignes · colonne absente » et le bouton
     //    « Copier la migration SQL » — un diagnostic et son remède sur une
     //    mesure qui n'avait pas eu lieu. « Pas su » ne vaut pas « non ».
+    // (29 déc., revue-parametres #46) Les sondes partent ENSEMBLE, chacune bornée à 8 s (`delai`) : une sonde qui pend ne retient
+    // plus les autres (ni l'état de l'extension, demandé à part). Une sonde coupée reste « pas su ».
+    const delai = () => { try { return AbortSignal.timeout(8000); } catch (_) { return undefined; } };
+    const sondeJetons = (async () => {
+      // 2 ter (voir plus bas) — lancée tout de suite.
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=id&limit=1`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, signal: delai() });
+        // ⚠️ (29 déc., revue-parametres #8) Un 200 + `[]` ne prouve RIEN : une table vide répond `[]` que RLS soit actif ou non.
+        // Seul un 401/403 prouve la fermeture ; des lignes lues prouvent l'ouverture ; `[]` ⇒ pas su (comme la sonde d'écriture).
+        return r.ok ? ((await r.json()).length > 0 ? true : null) : ((r.status === 401 || r.status === 403) ? false : null);
+      } catch (_) { return null; }
+    })();
+    const sondeMail = (async () => {
+      try { const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, signal: delai() }); if (r.ok) { const j = await r.json(); return !!j.mailer_autoconfirm; } } catch (_) {}
+      return null;
+    })();
+    const sondeLecture = Promise.resolve().then(() => sondeLectureSansCompte()).catch(() => null);
     try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?select=owner&limit=1`, { headers: sbAuth() });
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?select=owner&limit=1`, { headers: sbAuth(), signal: delai() });
       out.colonne = r.ok ? true : (r.status === 400 ? false : null);
     }
     catch (_) { out.colonne = null; }
@@ -6918,7 +6959,7 @@ function SecuriteSetting() {
     // §11 : la règle vit dans `sondeLectureSansCompte`, la porte d'entrée lit
     // la MÊME. Elle rend trois états, dont `null` = pas su — c'était le feu
     // vert menteur du 11 septembre (`: false` sur tout échec).
-    out.lisibleSansCompte = await sondeLectureSansCompte();
+    out.lisibleSansCompte = await sondeLecture;
     // 2 bis. ⚠️⚠️ ET LIRE N'EST PAS LE PIRE — MESURÉ LE 15 SEPTEMBRE.
     //    La clé publique peut aussi ÉCRIRE : un `POST` sur `app_data` avec elle
     //    seule répond **201**. Lire, c'est regarder ; écrire, c'est remplacer
@@ -6945,7 +6986,7 @@ function SecuriteSetting() {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify([sonde, sonde]),
+        body: JSON.stringify([sonde, sonde]), signal: delai(),
       });
       out.ecritureSansCompte = r.status === 409 ? true : ((r.status === 401 || r.status === 403) ? false : null);
     } catch (_) { out.ecritureSansCompte = null; }
@@ -6955,22 +6996,13 @@ function SecuriteSetting() {
     //    lit — mesuré, elle répond 200. Qui les a n'a pas besoin de son mot de
     //    passe : il EST lui sur Vinted. Les trois autres sondes parlaient de
     //    `app_data` uniquement.
-    try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=id&limit=1`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-      });
-      out.jetonsLisibles = r.ok ? (await r.json()).length > 0
-        : ((r.status === 401 || r.status === 403) ? false : null);
-    } catch (_) { out.jetonsLisibles = null; }
+    out.jetonsLisibles = await sondeJetons;
     // 3. Création de compte : faut-il un email de confirmation ? (le serveur de
     //    test Supabase n'en envoie que quelques-uns par heure)
-    try {
-      const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
-      if (r.ok) { const j = await r.json(); out.mailAuto = !!j.mailer_autoconfirm; }
-    } catch (_) { out.mailAuto = null; }
+    out.mailAuto = await sondeMail;
     setSt(out);
-    setExt(await vmrAuthEtat());
   })(); }, []);
+  useEffect(() => { let mort = false; Promise.resolve().then(() => vmrAuthEtat()).then((e) => { if (!mort) setExt(e); }, () => { if (!mort) setExt(null); }); return () => { mort = true; }; }, []);
   const copier = async (txt, quoi) => {
     try { await navigator.clipboard.writeText(txt); setCopie(quoi); setTimeout(()=>setCopie(''), 2200); } catch (_) {}
   };
@@ -7005,7 +7037,7 @@ function SecuriteSetting() {
         {/* Le titre du sous-écran (téléphone) le dit déjà : caché là par CSS (§7) ;
             le verdict à côté reste. Sur ordinateur, c'est le seul titre du panneau. */}
         <div className="vrm-titre-panneau" style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('rg17.sec.titre')}</div>
-        <span style={{fontSize:11,fontWeight:600,color:sondeInconnue?C.muted:proteges?C.text:C.warn,background:(sondeInconnue?C.muted:proteges?C.text:C.warn)+'18',borderRadius:12,padding:'1px 8px'}}>
+        <span data-sec-verdict="" style={{fontSize:12,fontWeight:600,color:sondeInconnue?C.muted:proteges?C.text:C.warn,background:(sondeInconnue?C.muted:proteges?C.text:C.warn)+'18',borderRadius:12,padding:'1px 8px'}}>
           {st === null ? tr('rg17.sec.verif') : sondeInconnue ? tr('rg17.sec.pasVerifie') : proteges ? tr('rg17.sec.cloisonnees') : tr('rg17.sec.partagees')}
         </span>
       </div>
@@ -7049,12 +7081,18 @@ function SecuriteSetting() {
               ? `${PAS_SU} (${pasSus.join(' · ')})`
               : ouverts.length === 0
                 ? tr('rg17.sec.fermeD')
-                : <>{tr('rg17.sec.ouvertA')}<b>{tr('rg17.sec.ouvertB')}</b>{tr('rg17.sec.ouvertC')}<b>{ouverts.join(', ')}</b>.{tr('rg17.sec.ouvertD')}{s.jetonsLisibles === true ? <>{tr('rg17.sec.ouvertE')}</> : null}</>}/>
+                : <>{tr('rg17.sec.ouvertA')}<b>{tr('rg17.sec.ouvertB')}</b>{tr('rg17.sec.ouvertC')}<b>{ouverts.join(', ')}</b>.{tr('rg17.sec.ouvertD')}{s.jetonsLisibles === true ? <>{tr('rg17.sec.ouvertE')}</> : null} {tr(proprio ? 'rp29.sec.geste' : 'rp29.sec.gesteAutre')}</>}
+            action={!inconnu && ouverts.length > 0 && proprio ? (
+              <Bouton variante="secondaire" icone={copie==='sql-rls' ? undefined : 'doc'} className="vrm-b-petit" data-copier-rls="" onClick={()=>copier(MIGRATION_SQL, 'sql-rls')} style={{marginTop:7}}>
+                {copie==='sql-rls' ? tr('rg17.sec.copie') : tr('rg17.sec.copierSql')}
+              </Bouton>) : null}/>
         );
       })()}
-      <Ligne t={tr('rg17.sec.creation')} ok={s.mailAuto == null ? null : s.mailAuto === true}
+      {/* ⚠️ (29 déc., revue-parametres #9) La confirmation d'e-mail EXIGÉE est la décision attendue (CLAUDE.md §9 : « confirmation
+          d'email obligatoire ») : c'est elle qui a la coche ; une création immédiate est l'alerte, avec le geste à faire. */}
+      <Ligne t={tr('rg17.sec.creation')} ok={s.mailAuto == null ? null : s.mailAuto === false}
         etat={s.mailAuto == null ? tr('rg17.sec.pasVerifie') : s.mailAuto ? tr('rg17.sec.immediate') : tr('rg17.sec.mailExige')}
-        d={s.mailAuto == null ? PAS_SU : s.mailAuto ? tr('rg17.sec.creationOui')
+        d={s.mailAuto == null ? PAS_SU : s.mailAuto ? tr('rp29.sec.creationAuto')
           : tr('rg17.sec.creationNon')}/>
       {/* ⚠️ LA MOITIÉ SERVEUR DU CLOISONNEMENT. Les emails, les rappels
           d'expédition et les notifications sont écrits par des routes qui

@@ -1027,7 +1027,7 @@ export default {
   "reglages.alertes.desc": "A banner for your sales and invoices, while the app is open.",
   "reglages.alertes.lib": "In-app alerts",
   "reglages.appareils.lib": "Signed-in devices",
-  "reglages.apparence.desc": "Light, dark, like the device, or dark in the evening.",
+  "reglages.apparence.desc": "Light, dark, or like the device.",
   "reglages.apparence.lib": "Appearance",
   "reglages.associe": "Your {nom} account is linked to VRM.",
   "reglages.centre-aide.desc": "Install the extension, link your inbox, numbers, URSSAF.",

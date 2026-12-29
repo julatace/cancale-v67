@@ -68,4 +68,9 @@ export default {
   "rp29.zoom.grand": "Groß",
   "rp29.zoom.titre": "Anzeigegröße",
   "rp29.zoom.appareil": "Diese Einstellung gilt nur für dieses Gerät.",
+  "rp29.sec.creationAuto": "Ein neues Konto ist ohne Bestätigung der E-Mail nutzbar. Zu tun: Supabase → Authentication → Sign In / Providers → Email, „Confirm email“ einschalten.",
+  "rp29.sec.geste": "Zu tun: Wende die Abschottungs-Migration (Schaltfläche unten) im SQL-Editor von Supabase an.",
+  "rp29.sec.gesteAutre": "Für dich nichts zu tun: Das VRM-Team kümmert sich darum.",
+  "rp29.mfa.tropFacteurs": "Zu viele Geräte für die Zwei-Schritt-Bestätigung: Entferne ein altes Gerät und versuche es erneut. Nichts wird aktiviert.",
+  "rp29.mfa.refuse": "Der Anmeldedienst hat abgelehnt: {msg} Nichts wird aktiviert.",
 };

@@ -1027,7 +1027,7 @@ export default {
   "reglages.alertes.desc": "Ein Banner für Verkäufe und Rechnungen, wenn die App offen ist.",
   "reglages.alertes.lib": "Hinweise in der App",
   "reglages.appareils.lib": "Verbundene Geräte",
-  "reglages.apparence.desc": "Hell, dunkel, wie das Gerät oder abends dunkel.",
+  "reglages.apparence.desc": "Hell, dunkel oder wie das Gerät.",
   "reglages.apparence.lib": "Design",
   "reglages.associe": "Dein {nom}-Konto ist mit VRM verknüpft.",
   "reglages.centre-aide.desc": "Erweiterung installieren, Postfach verknüpfen, Nummern, URSSAF.",

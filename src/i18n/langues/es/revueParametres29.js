@@ -68,4 +68,9 @@ export default {
   "rp29.zoom.grand": "Grande",
   "rp29.zoom.titre": "Tamaño de la pantalla",
   "rp29.zoom.appareil": "Ajuste propio de este dispositivo.",
+  "rp29.sec.creationAuto": "Una cuenta nueva se puede usar sin confirmar su correo. Qué hacer: Supabase → Authentication → Sign In / Providers → Email, activa «Confirm email».",
+  "rp29.sec.geste": "Qué hacer: aplica la migración de aislamiento (botón de abajo) en el editor SQL de Supabase.",
+  "rp29.sec.gesteAutre": "Nada que hacer por tu parte: lo resuelve el equipo de VRM.",
+  "rp29.mfa.tropFacteurs": "Demasiados dispositivos para la verificación en dos pasos: quita uno antiguo y vuelve a intentarlo. No se activa nada.",
+  "rp29.mfa.refuse": "El servicio de inicio de sesión lo rechazó: {msg} No se activa nada.",
 };
