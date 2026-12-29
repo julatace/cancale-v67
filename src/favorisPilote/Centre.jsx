@@ -243,7 +243,6 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
       {vue === 'personnes' && lignesSites.length ? (
         <Groupe titre={tr('fc.autresSites')} attrs={{ 'data-fc-autres': '' }}>
           {lignesSites.map((s) => { const v = parSite[s]; const lu = autresLus === undefined ? undefined : autresLus === null ? null : autresLus[s];
-            return <Rangee key={s} icone={<LogoSite site={s} taille={20}/>} titre={NOM_SITE[s]}
             const zero = !v && lu && chiffresLus[s] > 0;
             return <Rangee key={s} icone={<LogoSite site={s} taille={20}/>} titre={NOM_SITE[s]}
               sousTitre={lu === undefined ? tr('fc.site.lecture') : lu === false || lu === null ? tr('fc.site.pasLu') : !v && !zero ? tr('fc.site.sansChiffre') : s === 'vestiaire' ? tr('fc.qui.court.navigateur') : tr('fc.qui.court.pasFourni')}
