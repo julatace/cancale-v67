@@ -195,12 +195,13 @@ const PREUVES = {
   const tour = tour0 + (freins && /await freinsReponseVinted\(r, quoi, qui, req\)/.test(tour0) ? '\n' + freins : '');
   dit(/const p = await pauseVinted\(\);\s*\n\s*if \(p\) \{[^\n]*return \{[^\n]*pause: true/.test(tour) && /_fileRequetes = suite\.then/.test(tour) && /if \(r && freinVinted\(r\.status\)\) await poserPauseVinted/.test(tour), 'G8 une requête Vinted à la fois ; pendant une pause, rien ne part ; un 429/403 pose la pause');
   dit(/const freinVinted = \(s\) => s === 429 \|\| s === 403;/.test(bg), 'G9 « Vinted refuse » = 429 ou 403');
-  // La carte VRM porte UN champ de mot de passe : celui de VRM (« Mot de passe VRM »), dans sa
+  // La carte VRM porte UN champ de mot de passe : celui de VRM (« Mot de passe VRM », traduit depuis le 29 déc. par la clé
+  // `cx_mdp_lab` de vrm-ui.js, dont le français est ce texte), dans sa
   // shadow root fermée. Aucun autre script injecté ne cherche ni ne lit un champ de mot de passe.
   const PASSE = /type=["']?password|\[type=["']?password|input\[type="password"\]|\.type\s*===?\s*['"]password/i;
   const motsDePasse = (man ? [...new Set((man.content_scripts || []).flatMap((c) => c.js || []))] : []).filter((f) => {
     const s = sansCommentaires(lire('vinted-sync-extension/' + f));
-    if (f === CARTE) return !(carteBornee && (s.match(/type="password"/g) || []).length === 1 && /type="password"[^>]*placeholder="Mot de passe VRM"/.test(s) && !/querySelector(?:All)?\([^)]*password/i.test(s));
+    if (f === CARTE) return !(carteBornee && (s.match(/type="password"/g) || []).length === 1 && (/type="password"[^>]*placeholder="Mot de passe VRM"/.test(s) || (/type="password"[^>]*placeholder="\$\{esc\(TU\('cx_mdp_lab'\)\)\}"/.test(s) && /^\s*cx_mdp_lab: \{ fr: "Mot de passe VRM",/m.test(lire('vinted-sync-extension/vrm-ui.js')))) && !/querySelector(?:All)?\([^)]*password/i.test(s));
     return PASSE.test(s);
   });
   dit(man && !motsDePasse.length, 'G10 aucun script injecté ne touche un mot de passe de site de revente (la carte : le seul « Mot de passe VRM »)', motsDePasse);
