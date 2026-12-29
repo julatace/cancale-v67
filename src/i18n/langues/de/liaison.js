@@ -86,6 +86,8 @@ export default {
   "liaison.relieTitre": "Kauf verknüpft",
   "liaison.relieSous": "Gewinn {benef}",
   "liaison.relieSousAffiche": "Gewinn {benef} zum Angebotspreis",
+  "liaison.relieAnnonce": "Kauf verknüpft · noch nicht verkauft",
+  "liaison.relieSousAnnonce": "Der Gewinn kommt mit dem Verkauf",
   "liaison.recu": "Beleg",
   "glisser.aideCible": "Tippe den Kauf dieses Paars an.",
   "glisser.aideCible.art": "Tippe den Kauf dieses Artikels an.",

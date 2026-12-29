@@ -81,7 +81,9 @@ function juger(K) {
   const M = K.rangs(X, (z) => z.marque, 1); dit(M.L[0].k === 'Nike' && M.L.reduce((s, x) => s + x.n, 0) + M.autres.n + M.sans === 8, 'marques : chaque article une fois', M);
   dit(K.ordreTailles([{ k: '42' }, { k: '37,5' }, { k: '41' }]).map((x) => x.k).join() === '37,5,41,42' && K.ordreTailles([{ k: 'L' }, { k: 'S' }]).map((x) => x.k).join() === 'S,L', 'tailles dans l’ordre');
   // 7. La cascade.
-  const Ca = K.cascade(X); dit(Ca.k === 2 && Ca.n === 8 && Ca.vente === 10000 && Ca.achat === 3000 && Ca.frais === 100 && Ca.reste === 6900 && Ca.fraisInconnus === 1, 'cascade : seulement les prix d’achat reliés, « sur N » dit', Ca); dit(Ca.vente - Ca.achat - Ca.frais === Ca.reste && Ca.sur100 === 69, 'cascade : l’arithmétique tombe juste');
+  // (29 déc., v18-stats — Julien : « Frais −0 € / 0 % ») une vente aux frais PAS LUS sort de la cascade (la règle de `brutC`) et elle est
+  // nommée (`fraisInconnus`) : avant, elle y entrait avec 0 € de frais (k 2, reste 6 900) — un bénéfice gonflé de frais jamais lus.
+  const Ca = K.cascade(X); dit(Ca.k === 1 && Ca.n === 8 && Ca.vente === 5000 && Ca.achat === 2000 && Ca.frais === 100 && Ca.reste === 2900 && Ca.fraisInconnus === 1, 'cascade : seulement les prix d’achat reliés ET les frais lus, la vente aux frais pas lus nommée, « sur N » dit', Ca); dit(Ca.vente - Ca.achat - Ca.frais === Ca.reste && Ca.sur100 === 58, 'cascade : l’arithmétique tombe juste');
   const Hb = { valeur: 349.36, base: 760, cout: 380.5, n: 33, nCout: 14 }, Eb = K.etapesBenefice(Hb); dit(Eb.reste === 34936 && Eb.vente - Eb.achat - Eb.autres === 34936, 'Argent : le graphique du bénéfice finit sur LE montant affiché', Eb);
   dit(K.etapesBenefice({ ...Hb, valeur: null }) === null && K.etapesBenefice({ ...Hb, cout: 900 }) === null, 'Argent : pas su, ou des morceaux qui ne se recomposent pas ⇒ aucun graphique');
   // 7 bis. Ce que porte chaque vente, par identité, depuis le début.

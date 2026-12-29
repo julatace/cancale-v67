@@ -134,5 +134,10 @@ export default {
   "taches.r_vrm_muet": "VRM didn’t answer — it retries by itself",
   "taches.r_exclu": "On your exclusion list",
   "taches.r_sous_prix_mini": "Price already at minimum",
-  "taches.r_offre_garde_prix": "Price already at minimum"
+  "taches.r_offre_garde_prix": "Price already at minimum",
+  "taches.f_coffre": "Saved {h}",
+  "taches.f_brouillon": "Draft created {h}",
+  "taches.f_supprimee": "Old listing deleted {h}",
+  "taches.f_enligne": "Live {h}",
+  "taches.f_prevue": "Goes live at {h} · in {d}"
 };

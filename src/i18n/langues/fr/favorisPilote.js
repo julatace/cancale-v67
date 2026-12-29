@@ -68,6 +68,7 @@ export default {
   "fpm.ouvrir": "Messages",
   "fpm.lot.titre": "Tes messages écrits par l’IA : {n}",
   "fpm.lot.note": "Ils partent d’abord. Modifie-les dans l’extension.",
+  "fpm.lot.vrm": "Écrits par VRM, relus. Modifie-les dans l’extension.",
   "fpm.lot.var.pseudo": "pseudo",
   "fpm.lot.var.article": "article",
   "fpm.lot.var.prix_offre": "prix de l’offre",

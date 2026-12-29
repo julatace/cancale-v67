@@ -363,6 +363,17 @@ const RAC_AUTH = /*#__PURE__*/ racMots(RAC_AUTH_L);
 const RAC_COUPE = /*#__PURE__*/ racMots(RAC_COUPE_L);
 const montantCQ = (plan) => { const a = plan && plan.action; return (a && Number(a.prixC) > 0) || (plan && Number(plan.montantC) > 0); };
 const raNombres = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
+// (29 déc., Julien : « court, naturel, pas expressif ; pas de pression ») LE TON d'une réponse ÉCRITE PAR L'IA : '' (bon) ou la raison —
+//   'ton_exclamations' (plus d'un « ! »), 'ton_long' (plus de 3 phrases ou plus de 280 caractères), 'ton_pression' (« bientôt », « dépêchez-vous »,
+//   « dernière chance »… en 5 langues). Un refus ⇒ la réponse ne part pas, la raison est dite (comme les autres filtres).
+const RAC_PRESSION = /\bbient[ôo]t\b|d[ée]p[êe]ch|\bne\s+tard(?:ez|e)\s+pas|derni[èe]re\s+chance|\bpress[ée]e?s?\b|\bhurry\b|last\s+chance|before\s+it['’]?s\s+gone|don['’]?t\s+wait|date\s+prisa|[úu]ltima\s+oportunidad|sbrigat|ultima\s+occasione|beeil|letzte\s+chance/i;
+function raTonIa(texte) {
+  const t = String(texte == null ? '' : texte).trim();
+  if ((t.match(/!/g) || []).length > 1) return 'ton_exclamations';
+  if (t.length > 280 || (t.match(/[.!?…]+(?=\s|$)/g) || []).length > 3) return 'ton_long';
+  if (RAC_PRESSION.test(t)) return 'ton_pression';
+  return '';
+}
 function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {
   const t = String(texte == null ? '' : texte).trim();
   // le pseudo de l'acheteur (« lea_33 ») n'est ni un chiffre inventé ni un lien
@@ -454,4 +465,4 @@ function raResume({ raison = '', manque = '', offresC = [], dernierC = null, lan
   return out.join(' · ').slice(0, 220);
 }
 // </reponse-acheteur-regle>
-export { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TEXTE_MAX, RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raReglage, raEuros, raPlancher, raMarches, raNegocier, raLireMontant, raMontantIA, raMontantRetenu, raHautEcrit, raAccuse, raFaits, raType, raSait, raDecider, raConsigne, raPromptMontant, raConsigneAction, raPrompt, raTexteIA, raFiltre, raVariantes, raModele, raResume, raEviter, eviterDecision };
+export { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TEXTE_MAX, RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raReglage, raEuros, raPlancher, raMarches, raNegocier, raLireMontant, raMontantIA, raMontantRetenu, raHautEcrit, raAccuse, raFaits, raType, raSait, raDecider, raConsigne, raPromptMontant, raConsigneAction, raPrompt, raTexteIA, raFiltre, raTonIa, raVariantes, raModele, raResume, raEviter, eviterDecision };

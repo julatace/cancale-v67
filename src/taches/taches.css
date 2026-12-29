@@ -65,3 +65,9 @@ html[data-taches] .vrm-main.vrm-main { padding-bottom:132px !important }
   .tac .avance u { transition:none }
 }
 @keyframes tac-tourne{to{transform:rotate(360deg)}}
+
+/* 29 déc. (<frise-suit-vinted>) : les étapes prouvées de l'article, une par ligne, discrètes ; l'arrivée d'une étape glisse (transform/opacity). */
+.tac .frise { display: flex; flex-direction: column; gap: 1px; }
+.tac .frise .pas { animation: tac-pas 220ms ease-out both; }
+@keyframes tac-pas { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tac .frise .pas { animation: none; } }

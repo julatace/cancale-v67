@@ -7,7 +7,7 @@
 //     IDENTIQUE par la règle et par l'IA (raMontantRetenu).
 //   · `plancherDe()` : prix mini posé à côté du N°, sinon SA règle générale, sinon rien (aucune négociation ; 23 déc.).
 // Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
-import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
+import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raTonIa, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT } from './reponseAcheteur.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur, marquerSession } from './iaNavigateur.js';
 import { apiEnLigne, etatEnLigne, identiteArticle, nouvelleGeneration } from './iaEnLigne.js';
@@ -113,7 +113,7 @@ export async function proposerReponse(o) {
   if (r.objet) {
     const t = raTexteIA(r.objet);
     const regles = c.memoire && c.owner ? iamReglesConfirmees(c.memoire, c.owner, Date.now()) : [];
-    const f = t ? raFiltre(t, { faits, plan, question: plan.question, pseudo: c.pseudo, regles }) : { ok: false, raison: 'forme' };
+    const f0 = t ? raFiltre(t, { faits, plan, question: plan.question, pseudo: c.pseudo, regles }) : { ok: false, raison: 'forme' }, ton = f0.ok ? raTonIa(t) : '', f = ton ? { ok: false, raison: ton } : f0;   // (29 déc.) le ton de l'IA, vérifié
     if (f.ok) return { plan, texte: t, source: 'ia', moteur: r.moteur, raison: plan.raison, iaEtat };
     // Le texte de l'IA refusé par le filtre : jamais montré tel quel ; le modèle prend le relais (en manuel), rien en auto.
     if (ctx.mode === 'auto' && !plan.sansIA) return { plan, texte: null, source: null, raison: 'filtre_' + f.raison, iaEtat };

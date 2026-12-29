@@ -152,7 +152,7 @@ export function modeleStats({ s, P, site = '', main = null, ext = null, pub = nu
   const T = ventesDeStats(s); if (!T) return null;
   const V = K.ventesValides(T, site), b = K.bornesG(P, V, maintenant), L = K.dansG(V, b), A = L.map((l) => ({ ...l }));
   const ch = K.chaleur(L);
-  const Y = K.annees(V, maintenant), an = P.type === 'tout' ? Y[Y.length - 1] : P.annee, som = K.somme(L), pr = K.prixClasses(L), dl = K.delaisClasses(A), cas = K.cascade(A);
+  const Y = K.annees(V, maintenant), an = P.type === 'tout' ? Y[Y.length - 1] : P.type === 'plage' ? new Date(b.a - 1).getFullYear() : P.annee, som = K.somme(L), pr = K.prixClasses(L), dl = K.delaisClasses(A), cas = K.cascade(A);
   const TP = Array.isArray(s.top) ? s.top.filter((t) => t[0] >= b.de && t[0] < b.a && (!site || t[5] === site)) : null, D = delaisPar(L, (a) => a.marque), vues = L.map((l) => l.vues).filter((x) => x != null).sort((x, y) => x - y);
   // Les acheteurs LUS sur la transaction (un rang, jamais leur nom) : combien ont acheté plus d'une fois sur la période.
   const parAch = new Map(); for (const l of L) if (l.acheteur != null) parAch.set(l.acheteur, (parAch.get(l.acheteur) || 0) + 1);
@@ -162,7 +162,7 @@ export function modeleStats({ s, P, site = '', main = null, ext = null, pub = nu
   const benef = m && benefDe(m) && !site ? ymsP.map((ym) => { const B = beneficeDuMoisPub({ pub: benefDe(m), compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, ym, finDuMois(ym) > maintenant ? maintenant : null); return { ym, v: B ? (B.netFinal != null ? B.netFinal : B.netConnu) : null, k: B ? B.nCout : 0, n: B ? B.n : 0 }; }) : null;
   return { n: som.n, c: som.c, b, sites: s.d.site.slice(), periode: P, precedente: K.voisine(P, -1, V, maintenant), suivante: K.voisine(P, 1, V, maintenant), annees: Y, depuis: K.premiereVente(V),
     cumul: V.length ? K.cumul(V, P, maintenant) : null, colonnes: V.length ? K.colonnesPeriode(V, P, maintenant) : null, comparer: an ? K.comparerAnnees(V, an, maintenant) : null,
-    heures: ch ? { n: ch.n, sansHeure: ch.sansHeure, C: Array.from({ length: 8 }, (_, k) => ch.grille.reduce((t, l) => t + l[k], 0)) } : null, semaine: K.semaineVentes(L).jours.map((x) => x.n), prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 5), categorie: K.rangs(A, (a) => a.cat, 5), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 5),
+    heures: ch ? { n: ch.n, sansHeure: ch.sansHeure, C: Array.from({ length: 8 }, (_, k) => ch.grille.reduce((t, l) => t + l[k], 0)) } : null, semaine: K.semaineVentes(L).jours.map((x) => x.n), prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 5), fichesMarque: (K.rangs(A, (a) => a.marque, 5) || { L: [] }).L.map((g) => K.chiffresMarque(A, A, g.k)), categorie: K.rangs(A, (a) => a.cat, 5), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 5),
     comptes: K.parts(L, (l) => (l.compte ? l.plateforme + '|' + l.compte : ''), 6), cascade: cas,
     top: TP ? triTop(TP) : null, topMarge: TP ? triMarge(TP) : null, points: s.pts || null, transporteurs: s.tr || null, envoi: s.env || null,
     margeMarque: K.margeParMarque(A, 6), margeAchat: K.margeParAchat(A), delaiMarque: D ? D.groupes.filter((g) => g.k && g.mediane != null && g.nDelai >= 3).sort((x, y) => x.mediane - y.mediane).slice(0, 6) : [], favoris: favorisEtVente(L), vues: vues.length ? { n: vues.length, mediane: vues.length % 2 ? vues[(vues.length - 1) / 2] : (vues[vues.length / 2 - 1] + vues[vues.length / 2]) / 2 } : null,
@@ -176,4 +176,4 @@ export const echelle = K.gradues;
 export { cleMois } from './publication.js';
 // (28 déc.) les dessins du panneau : la courbe à points et le camembert, les mêmes que l'app (src/graphes/lignePoints.js).
 export { svgPoints, svgAnneau, sommePoints } from '../graphes/lignePoints.js';
-export { serieCases, partsDeRangs } from '../graphes/calculs.js';
+export { serieCases, partsDeRangs, plageDe, RACCOURCIS_DATES } from '../graphes/calculs.js';

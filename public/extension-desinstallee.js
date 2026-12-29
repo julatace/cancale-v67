@@ -21,6 +21,11 @@
   for (var i = 0; i < noeuds.length; i++) { var k = noeuds[i].getAttribute('data-t'); if (t[k]) noeuds[i].textContent = t[k]; }
   var version = '';
   try { var v = new URLSearchParams(location.search).get('v') || ''; if (/^\d+(?:\.\d+){0,3}$/.test(v)) version = v; } catch (_) {}
+  // 29 déc. : « Réinstaller » mène à la fiche de l'extension sur le Chrome Web Store, jamais à un zip ; pas de fiche ⇒ pas de bouton.
+  var store = '';
+  try { var sid = new URLSearchParams(location.search).get('store') || ''; if (/^[a-p]{32}$/.test(sid)) store = sid; } catch (_) {}
+  var re = document.getElementById('reinstaller');
+  if (re) { if (store) re.setAttribute('href', 'https://chromewebstore.google.com/detail/' + store); else re.hidden = true; }
   var ed = (window.VRM_EDITEUR || {});
   var email = /^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(String(ed.email || '').trim()) ? String(ed.email).trim() : '';
   var zone = document.getElementById('pourquoi');

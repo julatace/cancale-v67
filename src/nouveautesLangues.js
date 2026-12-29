@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pacco ritirato: VRM dice dove l’ha visto', 'Una notifica per ritiro, e i ritiri al giorno.'],
     de: ['Paket abgeholt: VRM sagt, wo es das sah', 'Eine Mitteilung pro Abholung, und Abholungen pro Tag.'],
   },
+  'stats-marque-choisie': {
+    en: ['Statistics: one brand’s figures', 'Tap a brand: sales, average price, profit.'],
+    es: ['Estadísticas: las cifras de una marca', 'Toca una marca: ventas, precio medio, beneficio.'],
+    it: ['Statistiche: i numeri di un marchio', 'Tocca un marchio: vendite, prezzo medio, utile.'],
+    de: ['Statistiken: die Zahlen einer Marke', 'Tippe auf eine Marke: Verkäufe, Durchschnittspreis, Gewinn.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],
@@ -23,6 +29,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ["Vendido en otro sitio: retirado de eBay también", "Vinted y eBay, con el estado real de eBay."],
     it: ["Venduto altrove: ritirato anche da eBay", "Vinted ed eBay, con lo stato reale di eBay."],
     de: ["Woanders verkauft: auch von eBay entfernt", "Vinted und eBay, mit dem echten eBay-Status."],
+  },
+  'favoris-ecrits-vrm': {
+    en: ["Favourites: thirty messages written by VRM", "Short, proofread, no AI. Editable one by one."],
+    es: ["Favoritos: treinta mensajes escritos por VRM", "Cortos, revisados, sin IA. Editables uno a uno."],
+    it: ["Preferiti: trenta messaggi scritti da VRM", "Brevi, riletti, senza IA. Modificabili uno per uno."],
+    de: ["Favoriten: dreißig Nachrichten von VRM", "Kurz, geprüft, ohne KI. Einzeln änderbar."],
   },
   'favoris-exclus-pseudo': {
     en: ["Favourites: exclude someone by username", "They no longer get messages or offers."],

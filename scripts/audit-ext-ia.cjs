@@ -61,6 +61,8 @@ async function verifier(src, { muet = false } = {}) {
   const ITEM = '7000000001';
   const fond = () => {
     const F = faireFond({ src, connecte: '111', vrm, globales: { LanguageModel } });
+    // (29 déc.) Rien choisi ⇒ les messages écrits par VRM (audit-favoris-ecrits.cjs) ; ici, le chemin de l'IA pour CET article, quand il a CHOISI une IA sans lot.
+    F.ctx.lotFavoriChoix = async () => 'chrome';
     F.ctx.dressingLu = async () => ({ items: [{ id: ITEM, title: 'Nike Air Max 90 blanche', brand_title: 'Nike', size_title: '42', status: 'Très bon état' }, { id: '7000000002', title: 'Adidas Samba', brand_title: 'Adidas', size_title: '43', status: 'Bon état' }] });
     return F;
   };

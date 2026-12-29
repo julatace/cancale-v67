@@ -76,7 +76,7 @@ function filtreOk(row, u) {
 // `lectureKO(u)` → vrai pour faire échouer une LECTURE de la base (522).
 function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }), lectureKO = () => false, ecritureKO = () => false, retardLecture = () => 0,
   connecte = '111', comptes = null, store = {}, cdn = null, onglets = [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], firefox = null, retirer = null,
-  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false, notifications = false, langue = null, scriptsDynamiques = false, manifeste = null } = {}) {
+  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false, notifications = false, langue = null, scriptsDynamiques = false, manifeste = null, installType = undefined } = {}) {
   // 21 oct. : l'extension exige une session VRM pour toute lecture/écriture (main f9d3245) ; une session de banc par défaut, sauf si l'audit la règle lui-même.
   // 20 nov. (ext. 5.410.3) : la republication par le FORMULAIRE et la séquence des favoris « comme Bleam » sont la méthode
   // par défaut ; les audits d'avant jugent la méthode DIRECTE (toujours choisissable) — sauf ceux qui demandent le défaut.
@@ -394,6 +394,8 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   j.globales = {};
   ctx.addEventListener = (type, fn) => { (j.globales[type] = j.globales[type] || []).push(fn); };
   if (globales) Object.assign(ctx, globales);
+  // 29 déc. : `chrome.management.getSelf` (le type d'installation : 'normal' = Chrome Web Store, 'development' = dossier chargé à la main).
+  if (installType !== undefined) { ctx.chrome.management = { getSelf: (cb) => { const x = { installType }; if (typeof cb === 'function') { cb(x); return undefined; } return Promise.resolve(x); } }; ctx.chrome.runtime.id = 'abcdefghijklmnopabcdefghijklmnop'; }
   // `retirer` (20 octobre) : imite un navigateur à qui il MANQUE des API
   // (Orion iPhone, Safari, Firefox pour Android) — chaque chemin pointé
   // (`alarms`, `windows.update`, `runtime.onMessageExternal`…) est SUPPRIMÉ

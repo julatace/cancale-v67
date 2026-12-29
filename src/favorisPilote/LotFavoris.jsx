@@ -5,21 +5,31 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { AUTH, SUPABASE_URL, sbAuth } from '../App.jsx';
 import { iaOuverte } from '../abonnement/porteIa.js';
+import { lotFavoriQuiSert, sourceLotFavori, styleFavoriPropre, STYLE_FAVORI_DEFAUT } from '../favorisIa.js';
 
 const euros = (n) => `${n.toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
 
-export async function lireLotFavoris({ base, headers, owner, uid, fetcher = fetch }) {
+// (29 déc., son choix « Messages écrits par VRM ») LE LOT QUI SERT, la même règle que l'extension (`lotFavoriQuiSert`) : rien choisi ⇒ les trente
+//    écrits par VRM (ou SA copie modifiée), pour SON offre et SON tu / vous ; une IA choisie ⇒ le lot qu'elle a écrit. `source` : 'ecrit' | 'chrome' | 'vrm'.
+export async function lireLotFavoris({ base, headers, owner, uid, fetcher = fetch, avecSource = false }) {
   if (!owner || !/^\d{1,20}$/.test(String(uid || ''))) return undefined;
   try {
-    const r = await fetcher(`${base}/rest/v1/app_data?id=eq.vrm_favoris_lot_${uid}&owner=eq.${encodeURIComponent(owner)}&select=t:data->lot->textes`, { headers, cache: 'no-store' });
-    const l = r.ok ? await r.json() : null;
-    return Array.isArray(l) ? (Array.isArray(l[0] && l[0].t) ? l[0].t : []).filter((x) => typeof x === 'string' && x).slice(0, 30) : undefined;
+    const o = `&owner=eq.${encodeURIComponent(owner)}`;
+    const [r, g] = await Promise.all([fetcher(`${base}/rest/v1/app_data?id=eq.vrm_favoris_lot_${uid}${o}&select=t:data->lot->textes,lo:data->lot->>offre,li:data->lot->>ia,i:data->>ia`, { headers, cache: 'no-store' }),
+      fetcher(`${base}/rest/v1/app_data?id=eq.vrm_favoris_reglages_${uid}${o}&select=s:data->style,om:data->>offreMode`, { headers, cache: 'no-store' })]);
+    const l = r.ok ? await r.json() : null, x = g.ok ? await g.json() : null;
+    if (!Array.isArray(l) || !Array.isArray(x)) return undefined;
+    const y = l[0] || {}, t = (Array.isArray(y.t) ? y.t : []).filter((v) => typeof v === 'string' && v).slice(0, 30), rg = x[0] || {};
+    const stocke = t.length ? { textes: t, offre: y.lo === 'true', ia: y.li || '' } : null, offre = ['pct', 'euros', 'prix'].includes(rg.om);
+    const servi = lotFavoriQuiSert(stocke, y.i || '', offre, styleFavoriPropre(rg.s) || STYLE_FAVORI_DEFAUT), textes = servi ? servi.textes.slice(0, 30) : [];
+    return avecSource ? { textes, source: sourceLotFavori(y.i || '') } : textes;
   } catch (_) { return undefined; }
 }
 export default function LotFavoris({ uid = '', favori = null }) {
   const [textes, setTextes] = React.useState(null);   // null : on lit · undefined : pas su · liste
+  const [source, setSource] = React.useState('');
   const ouvert = iaOuverte();
-  React.useEffect(() => { let vivant = true; setTextes(null); if (uid && ouvert) lireLotFavoris({ base: SUPABASE_URL, headers: sbAuth(), owner: AUTH.user?.id, uid }).then((l) => { if (vivant) setTextes(l); }); return () => { vivant = false; }; }, [uid, ouvert]);
+  React.useEffect(() => { let vivant = true; setTextes(null); if (uid && ouvert) lireLotFavoris({ base: SUPABASE_URL, headers: sbAuth(), owner: AUTH.user?.id, uid, avecSource: true }).then((l) => { if (vivant) { setTextes(l ? l.textes : l); setSource(l ? l.source : ''); } }); return () => { vivant = false; }; }, [uid, ouvert]);
   if (!ouvert || !uid || textes === null) return null;
   if (textes === undefined) return <section className="vfm vfl" data-vfl="pas-su"><p className="vfl-n">{tr('fpm.lot.pasSu')}</p></section>;
   if (!textes.length) return null;
@@ -37,7 +47,7 @@ export default function LotFavoris({ uid = '', favori = null }) {
   const lignes = textes.map((t) => clair(t));
   return (
     <section className="vfm vfl" data-vfl={textes.length} aria-label={tr('fpm.lot.titre', { n: textes.length })}>
-      <details><summary><b>{tr('fpm.lot.titre', { n: textes.length })}</b><small>{tr('fpm.lot.note')}</small></summary>
+      <details><summary><b>{tr('fpm.lot.titre', { n: textes.length })}</b><small data-vfl-source={source || undefined}>{source === 'ecrit' ? tr('fpm.lot.vrm') : tr('fpm.lot.note')}</small></summary>
         <ol>{textes.map((t, i) => <li key={t}><i aria-hidden="true">{i + 1}</i><p>{lignes[i]}</p></li>)}</ol>
         {repere ? <p className="vfl-n" data-vfl-exemple="">{tr('fpm.lot.repere')}</p> : null}
       </details>

@@ -249,3 +249,27 @@ html body button.vrm-stats-porte.vrm-stats-porte:focus-visible { box-shadow: non
   html body .n-dg .n-dg-tableau .n-dg-geste { width: 100% !important; }
 }
 }
+
+/* (29 déc., v18-stats) LE CHOIX DE DATES : deux mois à l'ordinateur, une feuille au téléphone ; les jetons des graphiques, aucune couleur neuve. */
+.gx.gx-dates-fond { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; gap: 0; background: color-mix(in srgb, #000 46%, transparent); container-type: normal; }
+.gx-dates { background: var(--gx-carte); border: 1px solid var(--gx-bord); border-radius: 12px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; max-height: 100dvh; overflow: auto; color: var(--gx-encre); }
+.gx-dates.is-large { width: min(720px, calc(100vw - 32px)); }
+.gx-dates.is-feuille { position: fixed; left: 0; right: 0; bottom: 0; border-radius: 14px 14px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); max-height: 92dvh; }
+.gx-dates-tete { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font: 600 17px/22px var(--n-police); }
+.gx-dates-raccourcis { display: flex; flex-wrap: wrap; gap: 8px; }
+.gx-dates-plage { margin: 0; font: 500 14px/20px var(--n-police); color: var(--gx-second); font-variant-numeric: tabular-nums; }
+.gx-dates-nav { display: flex; align-items: flex-start; gap: 4px; }
+.gx-dates-mois-l { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.gx-dates-titre { display: block; text-align: center; font: 600 14px/44px var(--n-police); text-transform: capitalize; }
+.gx-dates-grille { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); }
+.gx-dates.is-feuille .gx-dates-grille { grid-template-columns: repeat(7, minmax(40px, 1fr)); }
+.gx-dates-sem { text-align: center; font: 500 12px/24px var(--n-police); color: var(--gx-second); text-transform: uppercase; }
+html body .gx .gx-dates-jour { all: unset; box-sizing: border-box; height: 44px; display: grid; place-items: center; border-radius: 8px; font: 500 14px/20px var(--n-police); font-variant-numeric: tabular-nums; cursor: pointer; color: var(--gx-encre); }
+html body .gx .gx-dates-jour:disabled { color: var(--gx-gris); cursor: default; }
+html body .gx .gx-dates-jour.is-auj { box-shadow: inset 0 0 0 1px var(--gx-bord); }
+html body .gx .gx-dates-jour.is-dans { background: var(--vrm-vif-fond); border-radius: 0; }
+html body .gx .gx-dates-jour.is-bout { background: var(--vrm-vif); color: var(--gx-carte); font-weight: 600; border-radius: 8px; }
+html body .gx .gx-dates-jour:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 1px; }
+.gx-dates-pied { display: flex; justify-content: flex-end; gap: 8px; }
+html body .gx .gx-choix.gx-dates-ok { color: var(--gx-encre); font-weight: 600; border-color: var(--vrm-vif); background: var(--vrm-vif-fond); }
+html body .gx .gx-choix:disabled { opacity: .45; cursor: default; }

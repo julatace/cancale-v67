@@ -101,7 +101,7 @@
   if (window.top !== window || (U.telephone && U.telephone())) return;
   const vivant = () => { try { return !!chrome.runtime.id; } catch (_) { return false; } };
   const hote = document.createElement('div');
-  hote.id = 'vrm-taches'; hote.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;';
+  hote.id = 'vrm-taches'; hote.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483646;display:none;';
   const ombre = hote.attachShadow({ mode: 'closed' });
   ombre.innerHTML = `<style>${CSS}</style><div data-c></div>`;
   const c = ombre.querySelector('[data-c]');
@@ -158,7 +158,10 @@
     if (!ui.vol && !ui.menu && !ui.mot && !survole && Date.now() - montreAt >= MONTRE_MS) rangee = true;   // rangée, elle le reste sous la souris : seul SON toucher la rouvre
     const range = rangee && !ui.tenu;
     const petiteCarte = !!bv && bv.hasAttribute('data-carte') && !sur;   // la petite carte du logo est ouverte : jamais l'une sur l'autre
-    const h = petit() || petiteCarte ? '' : html(v, Object.assign({}, ui, { mince: true, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie || range || (tasse && !ui.tenu)) }));
+    // 29 déc. (photo de Julien : le bloc posé sur l'en-tête et les cases de la table, « je peux pas appuyer pour sélectionner ») : le
+    //    grand panneau ouvert dit lui-même les tâches (son pied, dans le flux) ; le bloc de la page ne se pose JAMAIS par-dessus lui.
+    const grandOuvert = !!bv && bv.hasAttribute('data-carte');
+    const h = petit() || petiteCarte || sur || grandOuvert ? '' : html(v, Object.assign({}, ui, { mince: true, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie || range || (tasse && !ui.tenu)) }));
     const change = h !== dernier;
     if (change) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);
@@ -167,6 +170,8 @@
       if (sel) { const e = c.querySelector(sel); if (e) e.focus({ preventScroll: true }); }
     }
     hote.style.display = h ? 'block' : 'none';
+    // 29 déc. (Julien : « quand le panneau est ouvert, on ne voit pas les tâches ») : le panneau, chargé à la demande (5.818), est posé
+    //    APRÈS ce bloc dans la page ; même z-index ⇒ il le couvrait. Le bloc repasse au-dessus (dernier enfant), sans être recréé.
     if (h) { const s = signePlace(); if (change || s !== placeVue || Date.now() - placeAt > 20000) { if (!sur && s !== placeVue) tasse = false; const plein = placer(); if (plein && !tasse && !ui.tenu && !c.querySelector('.mince')) { tasse = true; rendre(); return; } placeVue = signePlace(); placeAt = Date.now(); } }
     const b = document.getElementById('vrm-badge'); if (b) b.toggleAttribute('data-taches', !!h);   // la fin du panneau défile au-dessus du bloc
   }

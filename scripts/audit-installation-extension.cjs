@@ -82,17 +82,46 @@ const panneaux = (f) => (f.j.ongletsCrees || []).filter((t) => /^https:\/\/www\.
     dit(!(f.j.ongletsCrees || []).length, 'I6 · stockage illisible : aucun onglet', JSON.stringify(f.j.ongletsCrees));
   }
 
+  console.log('Aucun onglet d’un site créé ni rechargé (connexion, icône, relecture)');
+  {
+    // 29 déc. (Julien : « quand je mets l'extension, ça ouvre directement une nouvelle page Vinted… enlève ça ») : après la
+    //    connexion (aucun onglet du site, ou un onglet qui ne répond pas), à l'icône hors des sites, à la relecture Leboncoin de
+    //    6 h : aucun onglet Vinted / Leboncoin / Vestiaire n'est créé, aucun n'est rechargé.
+    const MARCHE = /^https:\/\/([\w-]+\.)*(vinted\.[a-z.]+|leboncoin\.fr|vestiairecollective\.com)(\/|$)/i;
+    const essai = async (nom, onglets, fn) => {
+      const f = faireFond({ src, onglets });
+      try { f.ctx.chrome.tabs.sendMessage = (id, m, cb) => { if (typeof cb === 'function') cb(undefined); }; } catch (_) {}
+      try { await fn(f.ctx); } catch (_) {}
+      await new Promise((r) => setTimeout(r, 30));
+      const crees = (f.j.ongletsCrees || []).map((t) => t.url).filter((u) => MARCHE.test(u));
+      const navs = (f.j.navigations || []).map((x) => String((x && (x.url || x)) || '')).filter((u) => MARCHE.test(u));
+      dit(!crees.length && !navs.length, `N · ${nom} : aucun onglet du site créé ni rechargé`, JSON.stringify({ crees, navs }));
+    };
+    await essai('connexion, aucun onglet du site', [], (c) => c.ouvrirPanneauAccueil(null));
+    await essai('connexion, un onglet vinted.fr au repos qui ne répond pas', [{ id: 5, url: 'https://www.vinted.fr/catalog', status: 'complete', active: false, windowId: 1 }], (c) => c.ouvrirPanneauAccueil(null));
+    await essai('icône hors des sites, pas connecté', [{ id: 6, url: 'https://exemple.fr/', status: 'complete', active: true, windowId: 1 }], (c) => c.ouvrirPanneauConnexion({ id: 6, url: 'https://exemple.fr/', status: 'complete', active: true, windowId: 1 }));
+    await essai('icône sur vinted.fr qui ne répond pas', [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete', active: true, windowId: 1 }], (c) => c.ouvrirPanneauConnexion({ id: 7, url: 'https://www.vinted.fr/', status: 'complete', active: true, windowId: 1 }));
+  }
   console.log('Désinstallation');
   {
-    const f = faireFond({ src, manifeste: { version: '5.800.0' } });
-    const u = (f.j.desinstallation || [])[0] || '';
-    dit(u === 'https://vrm.center/extension-desinstallee.html?v=5.800.0', 'D1 · setUninstallURL au démarrage, la version seule dans l’adresse', JSON.stringify(f.j.desinstallation));
+    // 29 déc. (Julien : « laisse tomber ça ») : un dossier chargé à la main ⇒ RIEN ne s'ouvre quand il la retire ;
+    //    une extension du Chrome Web Store ⇒ la page, qui ne mène qu'à SA fiche du Store (jamais un zip).
+    for (const t of ['development', 'sideload', 'other', '']) {
+      const f = faireFond({ src, manifeste: { version: '5.800.0' }, installType: t || undefined });
+      await new Promise((r) => setTimeout(r, 20));
+      const l = f.j.desinstallation || [];
+      dit(l.length >= 1 && l[l.length - 1] === '' && !l.some((u) => u), `D0 · installée « ${t || 'pas su'} » : adresse de désinstallation vide, rien ne s'ouvre`, JSON.stringify(l));
+    }
+    const f = faireFond({ src, manifeste: { version: '5.800.0' }, installType: 'normal' });
+    await new Promise((r) => setTimeout(r, 20));
+    const u = (f.j.desinstallation || []).slice(-1)[0] || '';
+    dit(u === 'https://vrm.center/extension-desinstallee.html?store=abcdefghijklmnopabcdefghijklmnop&v=5.800.0' && !/zip/i.test(u), 'D1 · Chrome Web Store : la page, l’identifiant de l’extension (sa fiche) et la version seuls', JSON.stringify(f.j.desinstallation));
   }
   const html = fs.readFileSync(path.join(RACINE, 'public', 'extension-desinstallee.html'), 'utf8');
   const js = fs.readFileSync(path.join(RACINE, 'public', 'extension-desinstallee.js'), 'utf8');
   const sansCommentaires = (t) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   const page = sansCommentaires(html) + '\n' + sansCommentaires(js);
-  dit(/data-t="donnees"/.test(html) && /restent dans VRM/.test(html) && /id="reinstaller"[^>]*href="\/aide\/extension"/.test(html), 'D2a · « tes données restent dans VRM » et « Réinstaller » (vers /aide/extension)');
+  dit(/data-t="donnees"/.test(html) && /restent dans VRM/.test(html) && /id="reinstaller"[^>]*hidden/.test(html) && !/zip|\/aide\/extension/i.test(sansCommentaires(html) + sansCommentaires(js)) && /chromewebstore\.google\.com\/detail\/' \+ store/.test(js), 'D2a · « tes données restent dans VRM » ; « Réinstaller » seulement vers SA fiche du Chrome Web Store, jamais un zip');
   dit(/<textarea id="pourquoi"/.test(html) && /facultatif/.test(html) && !/required/.test(html), 'D2b · « Pourquoi tu pars ? » facultatif');
   dit(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|<form\b|\.submit\s*\(|navigator\.sendBeacon|new\s+Image\s*\(/.test(page), 'D2c · aucun envoi réseau depuis la page');
   dit(/'mailto:'\s*\+\s*email/.test(js) && /VRM_EDITEUR/.test(js) && /\/legal\/editeur\.js/.test(html), 'D2d · un mailto vers l’adresse de contact de /legal/editeur.js');

@@ -35,7 +35,9 @@
 
   const hote = document.createElement('div');
   hote.id = 'vrm-action';
-  hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:none;pointer-events:none;';
+  // 29 déc. (« aucun bouton ne marche », mesuré sur 5.818.2) : même z-index que le panneau, raccroché APRÈS lui, l'écran plein couvrait
+  //    le panneau entier (le logo compris) pendant toute la série. Il passe juste SOUS le panneau (comme vrm-travail, 2147483645).
+hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;display:none;pointer-events:none;';
   const ombre = hote.attachShadow({ mode: 'closed' });
   ombre.innerHTML = `<style>
   .voile { position: fixed; inset: 0; pointer-events: auto; display: grid; place-items: center; padding: 16px;
@@ -98,7 +100,8 @@
   .carte-verif .cv-n { font: 500 14px/1.4 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
   .carte-verif .vu-btn { margin-top: 4px; }
   @keyframes vu-in { from { opacity: 0; } to { opacity: 1; } }
-  .sort { animation: vu-out .5s ease forwards; }
+  .sort { animation: vu-out .5s ease forwards; pointer-events: none !important; }   /* 29 déc. : un voile qui s'efface ne prend plus aucun clic */
+  .sort * { pointer-events: none !important; }
   @keyframes vu-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
   /* 5.408 : la chaîne de la paire en cours (coffre › brouillon › supprimée › en ligne). */
   .chaine { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur-2); font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
@@ -293,7 +296,8 @@
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');
   const poser = (html) => { const d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html'); racine.replaceChildren(...Array.from(d.body.childNodes)); };
-  const accrocher = () => { try { if (!hote.isConnected) (document.documentElement || document.body).appendChild(hote); } catch (_) {} };
+  // …et toujours AVANT le panneau dans la page (#vrm-badge) : à égalité, jamais par-dessus lui.
+  const accrocher = () => { try { if (!hote.isConnected) (document.documentElement || document.body).appendChild(hote); const b = document.getElementById('vrm-badge'); if (b && b !== hote && (hote.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING)) b.before(hote); } catch (_) {} };
   accrocher();
 
   let arretA = 0, action = null, reduit = false, pauseOuverte = '', num = '', numPour = '', minuteur = null, finA = 0, arretDemande = false, vintedParle = '';
@@ -440,6 +444,11 @@
   let filePause = '', pauseEnVol = false;
   const lireFilePause = () => { if (SUR_VC) { filePause = ''; return; } try { chrome.storage.local.get('vrmFile', (g) => { void chrome.runtime.lastError; const p = g && g.vrmFile && g.vrmFile.v === 1 ? String(g.vrmFile.pause || '') : ''; if (p !== filePause) { filePause = p; pauseEnVol = false; racine.removeAttribute('data-hb'); if (vue === 'plein') lotVu = ''; if (action) rendre(); } }); } catch (_) {} };
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmFile) lireFilePause(); }); } catch (_) {}
+  // 29 déc. (<serie-reste>) : la série de l'atelier, relue dans chrome.storage.local (le bilan ne dit « terminée » que si rien ne reste).
+  let atelier7 = null;
+  const lireAtelier7 = () => { try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; atelier7 = (g && g.vrmAtelierRepub) || null; }); } catch (_) {} };
+  lireAtelier7();
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) atelier7 = ch.vrmAtelierRepub.newValue || null; }); } catch (_) {}
   const pauseBoutonHtml = () => (filePause ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol ? ' disabled' : ''}>${esc(T('q7_pause_apres'))}</button>`);
   const pauseDitHtml = () => (filePause === 'apres' ? `<div class="dit" role="status" data-pause-dit="apres">${esc(T('q7_pause_attente'))}</div>` : filePause === 'oui' ? `<div class="dit" role="status" data-pause-dit="oui">${esc(T('q7_pause_oui'))}</div>` : '');
   // (une modification d'annonce dit la phrase dans SA frise : jamais deux fois)
@@ -448,8 +457,11 @@
   // L'après : le bilan de la série (avant | après, « Voir sur Vinted » ; ce qui s'est arrêté, en ambre, avec « Reprendre »).
   // Une modification AUTOMATIQUE (baisse par règle, cycle de vie) ne pose pas de bilan à fermer sur Vinted (le panneau et le journal le disent).
   const bilanVu = (a) => !!(M && a && a.modif && a.modif.fin && !a.modif.auto && Array.isArray(a.bilan) && a.bilan.length && !(a.actif && a.enCours));
-  let fermeDebut = 0, repriseModif = '';
-  try { fermeDebut = Number(sessionStorage.getItem('vrm_modif_ferme')) || 0; } catch (_) {}
+  let fermeDebut = '', repriseModif = '';
+  try { fermeDebut = String(sessionStorage.getItem('vrm_modif_ferme') || ''); } catch (_) {}
+  // 29 déc. (Julien : « le bouton fermer ne marche pas ») : le bilan fermé est reconnu par SA clé — le début de l'annonce, sinon
+  //    le lot (sorte, compte, début de l'action). Avant : sans `modif.debut`, la clé valait 0 et « Fermer » le rouvrait aussitôt.
+  const cleBilan = (a) => String((a && a.modif && Number(a.modif.debut)) || lotDe(a) || '');
   // 5.750 (`publierfrise`) : le DÉPÔT d'une fiche — chaque champ que VRM remplit dans le formulaire de Vinted (en cours, fait),
   //    ce qui reste pour lui (« Vérifie la catégorie »), puis « Valider » (en cours, validé, ou refusé avec SA raison et le geste).
   //    Rendu seulement de l'état posé par le service worker sur SES preuves (`poserDepotAction`) : rien n'est deviné ici.
@@ -466,6 +478,17 @@
       : d.valider === 'refus' ? `<div class="dv" data-depot-valider="refus"><span class="pu" aria-hidden="true">!</span><span><b>${esc(T('d_valider_refus'))}</b>${d.raison ? `<small>${esc(d.raison)}</small>` : ''}<small>${esc(T('d_valider_geste'))}</small></span></div>` : '';
     return `<div class="depot" data-depot="${esc(String(d.id))}" data-depot-n="${vus.length}" data-depot-reste-n="${(d.reste || []).length}"><div class="dt">${esc(T('d_titre'))}</div><ol class="dl" aria-label="${esc(T('d_titre'))}">${lignes}</ol>${reste ? `<ul class="dr">${reste}</ul>` : ''}${v}</div>`;
   };
+  // 29 déc. (<repub-dans-panneau>) : la ligne de la pastille — N°, place dans la série, étape PROUVÉE suivante, compte à rebours.
+  let agrandiRepub = false;
+  function pastilleRepubTexte(a) {
+    const it = a.item || {}, n = String(it.num || (numPour === String(it.id || '') ? num : '') || '');
+    const rp = a.repub && String(a.repub.id || it.id || '') === String(it.id || '') ? a.repub : null;
+    const fait = rp ? Math.max(0, Math.min(4, Number(rp.fait) || 0)) : 0, du = rp && Number(rp.du) > Date.now() ? Number(rp.du) : 0;
+    const k = ['coffre', 'brouillon', 'supprimee', 'enligne'][Math.min(3, fait)];
+    const etape = k === 'enligne' && du ? T('r_enligne_dans', { dans: U.duree(du - Date.now()) }) : T('m3_e_' + k);
+    return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
+  }
+  setInterval(() => { if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
   const chaineHtml = (a) => {
     if (depotDe(a)) return depotHtml(a);
     if (modifDe(a)) return modifHtml(a);
@@ -694,7 +717,7 @@
     racine.classList.toggle('anim', entree);
     if (entree) setTimeout(() => racine.classList.remove('anim'), 450);
     lotVu = lot; vue = v; poser(h); racine.setAttribute('data-hf', h);
-    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
+    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-reduire]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); else if (!b && !focus) focusSansArret(); } catch (_) {}
     minuter();
     brancher();
     racine.querySelectorAll('.fav-l[data-fav-ligne]').forEach((li) => li.addEventListener('click', () => { const id = li.getAttribute('data-fav-ligne') || ''; if (favOuverts.has(id)) { favOuverts.delete(id); li.removeAttribute('data-ouvert'); } else { favOuverts.add(id); li.setAttribute('data-ouvert', ''); } }));
@@ -751,7 +774,20 @@
     hote.removeAttribute('data-pause-note');   // 5.583 : posé seulement pendant la petite note de pause (lu par le banc)
     // 5.423 (`modifavantapres`) : l'APRÈS — le bilan de la série reste jusqu'à SON « Fermer » (ou la prochaine annonce).
     if (bilanVu(a)) {
-      if (fermeDebut && Number(a.modif.debut) === fermeDebut) { clearInterval(minuteur); minuteur = null; vue = 'ferme'; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }
+      if (fermeDebut && cleBilan(a) === fermeDebut) { clearInterval(minuteur); minuteur = null; vue = 'ferme'; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }
+      // 29 déc. (<repub-dans-panneau>) : le bilan d'une republication est dans le panneau ; sur la page, une pastille et « Fermer ».
+      if (a.sorte === 'republier' && !a.formulaire && !agrandiRepub) {
+        clearInterval(minuteur); minuteur = null; deverrouiller(); gel(false);
+        const B = (a.bilan || []).filter((x) => x && x.sorte === 'republier'), ok = B.filter((x) => x.ok).length, ko = B.length - ok;
+        const t = (ko ? T('m3_bilan', { ok, ko }) : T('m3_bilan_ok', { ok })) + (atelier7 && U.resteSerie && U.resteSerie(atelier7) && U.resteSerie(atelier7).reste > 0 ? ' · ' + T('m3_serie_reste', { f: U.resteSerie(atelier7).faites, n: U.resteSerie(atelier7).n, r: U.resteSerie(atelier7).reste }) : '');
+        if (vue === 'pastille-bilan' && racine.querySelector('.pastille .t') && racine.querySelector('.pastille .t').textContent === t) return;
+        vue = 'pastille-bilan';
+        poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-repub-bilan="${ok}:${ko}"><span class="vu-point"${ko ? ' data-k="arrete"' : ''}></span><span class="t">${esc(t)}</span><button class="vu-btn vu-sec" data-agrandir data-agrandir-repub>${esc(T('a_agrandir'))}</button><button class="vu-btn vu-sec" data-modif-fermer>${esc(T('m3_fermer'))}</button></div>`);
+        brancher();
+        const f = racine.querySelector('[data-modif-fermer]');
+        if (f) f.addEventListener('click', () => { fermeDebut = cleBilan(a); try { sessionStorage.setItem('vrm_modif_ferme', fermeDebut); } catch (_) {} rendre(); });
+        return;
+      }
       rendreBilan(a);
       return;
     }
@@ -792,6 +828,19 @@
       return;
     }
     if (favLignes(a)) { rendreFav(a, false); return; }   // 5.440 : la fenêtre des messages aux favoris
+    // 29 déc. (<repub-dans-panneau>, Julien : « ça doit être dans l'extension, pas hors ») : une republication par les requêtes de
+    //    la page (rien n'est tapé dans la page) ne couvre plus la page de Vinted : une PETITE pastille dit où elle en est
+    //    (« N°242 · Republication 2 sur 5 · en ligne dans 46 s ») ; le compte rendu entier est dans le panneau VRM.
+    //    « Agrandir » (SON toucher) rouvre l'écran plein. Le formulaire (réserve, la page est remplie) garde l'écran plein.
+    if (a.sorte === 'republier' && !a.formulaire && !agrandiRepub) {
+      deverrouiller(); gel(false);
+      const t = pastilleRepubTexte(a);
+      if (vue === 'pastille-repub' && !neuf) { const el = racine.querySelector('.pastille .t'); if (el && el.textContent !== t) el.textContent = t; return; }
+      vue = 'pastille-repub'; lotVu = lot;
+      poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-repub-pastille><span class="vu-point"></span><span class="t">${esc(t)}</span><button class="vu-btn vu-sec" data-agrandir data-agrandir-repub>${esc(T('a_agrandir'))}</button></div>`);
+      brancher();
+      return;
+    }
     verrouiller();
     if (vue === 'plein' && !neuf) { gel(true); majPlein(a); return; }
     // Le premier dessin de l'écran plein pour ce lot (ou au retour d'un bandeau / d'une pastille).
@@ -822,7 +871,9 @@
         <div class="gestes${a.formulaire ? ' seul' : pauseBoutonHtml() ? ' trois' : ''}" data-action-formulaire="${a.formulaire ? '1' : ''}" title="${esc(T(a.formulaire ? 'a_bloque_form' : 'a_bloque'))}"><button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}${a.formulaire ? '' : `<button class="vu-btn vu-sec" data-reduire>${esc(T('a_reduire'))}</button>`}</div>
       </div></div>`);
     gel(true);
-    try { const b = racine.querySelector('[data-arreter]'); if (b && !racine.contains(ombre.activeElement)) b.focus({ preventScroll: true }); } catch (_) {}
+    // 29 déc. (<geste-delibere>) : le focus va à « Réduire » (ou « Pause »), JAMAIS à « Tout arrêter » — avant, Entrée ou Espace,
+    //    n'importe quand, arrêtait tout (« j'ai rien arrêté »).
+    focusSansArret();
     minuter();
     brancher();
   }
@@ -835,9 +886,10 @@
     const encore = a.actif === true && (Number(a.total) || 0) > (Number(a.fait) || 0);
     const nom = T(NOMS[a.sorte] || 'a_republier');
     const b = a.bilan.filter((x) => x && x.sorte === a.sorte);
+    const rs = a.sorte === 'republier' && U.resteSerie ? U.resteSerie(atelier7) : null;   // 29 déc. (<serie-reste>) : la série réelle
     const h = `<div class="voile" data-action-bilan="${esc(lotDe(a))}" data-fin="${arret ? 'arret' : encore ? 'suite' : 'fini'}" role="dialog" aria-modal="true" aria-label="${esc(nom)}"><div class="boite vu-coque vu-sur-coque">
         <div class="h"><span class="vu-point"${arret ? ' data-k="arrete"' : ''}></span><span>VRM · ${esc(nom)} · ${esc(compte(a))}</span></div>
-        <div class="titre">${esc(arret ? T('a_arrete') : encore ? T('m3_suivi', { i: Number(a.fait) || 0, n: Number(a.total) || 0 }) : T(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin'))}</div>
+        <div class="titre" data-titre-bilan="${rs && (rs.reste > 0 || rs.echecs > 0) ? 'serie' : arret ? 'arret' : encore ? 'suite' : 'fini'}">${esc(rs && (rs.reste > 0 || rs.echecs > 0) ? T('m3_serie_reste', { f: rs.faites, n: rs.n, r: rs.reste }) + (rs.echecs ? ' · ' + T('m3_serie_echec', { k: rs.echecs }) : '') : arret ? T('a_arrete') : encore ? T('m3_suivi', { i: Number(a.fait) || 0, n: Number(a.total) || 0 }) : T(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin'))}</div>
         ${M.bilanHtml(b, { domaine: location.hostname })}
         ${repriseModif ? `<div class="dit" role="status" data-modif-reprise-ko>${esc(repriseModif)}</div>` : ''}
         ${encore ? pauseDitHtml() : ''}
@@ -847,7 +899,7 @@
     vue = 'bilan'; poser(h); racine.setAttribute('data-hb', h);
     brancher();
     const f = racine.querySelector('[data-modif-fermer]');
-    if (f) f.addEventListener('click', () => { fermeDebut = Number(a.modif.debut) || 0; try { sessionStorage.setItem('vrm_modif_ferme', String(fermeDebut)); } catch (_) {} repriseModif = ''; rendre(); });
+    if (f) f.addEventListener('click', () => { fermeDebut = cleBilan(a); try { sessionStorage.setItem('vrm_modif_ferme', fermeDebut); } catch (_) {} repriseModif = ''; rendre(); });
     racine.querySelectorAll('[data-modif-reprendre]').forEach((x) => x.addEventListener('click', () => {
       x.disabled = true; repriseModif = '';
       try {
@@ -891,12 +943,25 @@
     try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'reprendre', captcha: false }, (r) => { void chrome.runtime.lastError; if (r && r.ok) { verifFaite = false; lire(); } else repriseSeuleA = 0; }); } catch (_) { repriseSeuleA = 0; }
   }
   function brancherReprise() {}
+  // Le focus d'un écran neuf : un bouton sans risque, sinon l'écran lui-même (le clavier reste dans l'écran).
+  function focusSansArret() {
+    try {
+      if (racine.contains(ombre.activeElement)) return;
+      const b = racine.querySelector('[data-reduire], [data-pause-apres], [data-modif-fermer]');
+      if (b) { b.focus({ preventScroll: true }); return; }
+      if (!racine.hasAttribute('tabindex')) racine.setAttribute('tabindex', '-1');
+      racine.focus({ preventScroll: true });
+    } catch (_) {}
+  }
   function brancher() {
-    racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', () => {
+    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.armerDelibere) U.armerDelibere(b); });
+    racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', (ev) => {
       if (arretDemande) return;
+      // <geste-delibere> : SON appui sur CE bouton, à temps, jamais un clic gardé par une page gelée ni un focus posé par VRM.
+      if (!(U && U.gesteDelibere && U.gesteDelibere(b, ev))) return;
       arretDemande = true; arretA = Date.now(); b.disabled = true; b.textContent = T('c_arret_en_cours');
       try {
-        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter' }, () => {
+        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => {
           void chrome.runtime.lastError;
           arretDemande = false;
           action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } });
@@ -910,7 +975,7 @@
       try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'fileGeste', quoi: 'pause' }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) pauseEnVol = false; lireFilePause(); racine.removeAttribute('data-hb'); rendre(); }); } catch (_) { pauseEnVol = false; }
     }));
     const r = racine.querySelector('[data-reduire]'); if (r) r.addEventListener('click', () => { reduit = true; rendre(); });
-    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { reduit = false; vue = ''; pauseOuverte = g.getAttribute('data-pause-ouvrir') || pauseOuverte; rendre(); });
+    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { if (g.hasAttribute('data-agrandir-repub')) agrandiRepub = true; reduit = false; vue = ''; pauseOuverte = g.getAttribute('data-pause-ouvrir') || pauseOuverte; rendre(); });
   }
   // Le N° de l'article en cours : la règle des numéros de la page (le compte de l'onglet seul).
   function chercherNum(id) {
@@ -929,7 +994,7 @@
     if (a && a.modif && a.modif.fin && Array.isArray(a.bilan) && a.bilan.length && !(a.actif && a.enCours) && lotModif && lotDe(a) === lotModif) { action = a; finA = 0; nulA = 0; rendre(); return; }
     if (vue === 'bilan' && action && !(a && a.actif && a.enCours)) return;
     if (vue === 'favfin' && action && !(a && a.actif)) return;   // 5.440 : le bilan des favoris reste jusqu'à « Fermer »
-    if (a && a.actif && a.enCours && a.modif && fermeDebut && Number(a.modif.debut) !== fermeDebut) fermeDebut = 0;
+    if (a && a.actif && a.enCours && a.modif && fermeDebut && cleBilan(a) !== fermeDebut) fermeDebut = '';
     // « Tout arrêter » vient d'être touché : un état lu AVANT l'arrêt ne rallume pas l'écran.
     if (a && a.actif && Date.now() - arretA < 5000) return;
     if (a && a.actif) { action = a; finA = 0; nulA = 0; }
@@ -939,7 +1004,7 @@
       // « Rien » sans fin pendant une action : il faut le relire à 1,5 s pour éteindre (jamais sur une seule lecture).
       if (!nulA) { nulA = Date.now(); setTimeout(lire, 1600); return; }
       if (Date.now() - nulA < 1400) return;
-      action = null; reduit = false; nulA = 0;
+      action = null; reduit = false; nulA = 0; agrandiRepub = false;
     } else { action = null; reduit = false; }
     if (action && action.item && action.item.id) chercherNum(String(action.item.id));
     rendre();
