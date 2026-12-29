@@ -162,7 +162,7 @@
     const change = h !== dernier;
     if (change) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);
-      dernier = h; c.innerHTML = h;
+      dernier = h; poser(c, h);   // 29 déc. (revue) : les éléments de même place sont GARDÉS (barre qui glisse, vignettes, bouton sous le doigt)
       const l2 = c.querySelector('.liste'); if (l2) l2.scrollTop = y;
       if (sel) { const e = c.querySelector(sel); if (e) e.focus({ preventScroll: true }); }
     }
@@ -170,6 +170,24 @@
     if (h) { const s = signePlace(); if (change || s !== placeVue || Date.now() - placeAt > 20000) { if (!sur && s !== placeVue) tasse = false; const plein = placer(); if (plein && !tasse && !ui.tenu && !c.querySelector('.mince')) { tasse = true; rendre(); return; } placeVue = signePlace(); placeAt = Date.now(); } }
     const b = document.getElementById('vrm-badge'); if (b) b.toggleAttribute('data-taches', !!h);   // la fin du panneau défile au-dessus du bloc
   }
+  // 29 déc. (revue ext-panneau) — LE RENDU QUI GARDE, comme <rendu-garde-regle> du panneau : même place, même balise ⇒ le
+  //   même élément (attributs et textes mis à jour) ; une image d'une autre adresse, ou une autre balise, est remplacée.
+  function memeNoeud(x, y) { return x.nodeType === y.nodeType && x.nodeName === y.nodeName && !(x.nodeName === 'IMG' && x.getAttribute('src') !== y.getAttribute('src')); }
+  function accorder(a, b) {
+    const ka = Array.from(a.childNodes), kb = Array.from(b.childNodes);
+    for (let i = 0; i < kb.length; i++) {
+      const x = ka[i], y = kb[i];
+      if (x && memeNoeud(x, y)) {
+        if (x.nodeType === 1) {
+          for (const t of Array.from(x.attributes)) if (!y.hasAttribute(t.name)) x.removeAttribute(t.name);
+          for (const t of Array.from(y.attributes)) if (x.getAttribute(t.name) !== t.value) x.setAttribute(t.name, t.value);
+          accorder(x, y);
+        } else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
+      } else if (x) a.replaceChild(y, x); else a.appendChild(y);
+    }
+    while (a.childNodes.length > kb.length) a.removeChild(a.lastChild);
+  }
+  function poser(el, h) { const t = document.createElement('template'); t.innerHTML = h; accorder(el, t.content); }
   const CSS_ID = (s) => String(s).replace(/["\\]/g, '\\$&');
   async function lire() {
     if (document.hidden && v) return;
