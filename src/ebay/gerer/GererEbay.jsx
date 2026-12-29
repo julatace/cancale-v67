@@ -10,6 +10,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { appelerEbay } from '../../ebayRequetes.js';
+import { publierEbayIci } from '../espace.js';   // (29 déc., coutures) « Publier » reste dans l'onglet eBay
 import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe, Segmente } from '../../natif/index.js';
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
 import { erreurEbayClaire } from '../erreursClaires.js';
@@ -328,7 +329,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
           // ce n'est ni une vente ni un envoi.
           <Rangee key={a.itemId} titre={a.titre || a.itemId} sousTitre={[finEnchere.has(a.itemId) ? tr('ebg.enchereFin', { n: finEnchere.get(a.itemId).minutes }) : '', a.encheres != null ? tr('ebg.encheresN', { n: a.encheres }) : (a.quantite != null ? tr('ebg.quantite', { n: a.quantite }) : '')].filter(Boolean).join(' · ')}
             valeur={montant(a.prixC, a.devise)} fin="chevron" onClick={() => setOuverte(a)} attrs={{ 'data-ebg-annonce': a.itemId, 'data-ebg-enchere': finEnchere.has(a.itemId) ? a.itemId : undefined }}/>
-        )) : <><Rangee titre={tr(q ? 'ebp0.gerer.rien' : 'ebg.annonces.vide')}/>{q ? null : <Rangee titre={tr('ebf2.publier')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-ebg-vide-publier': '' }}/>}</>}</Lecture>
+        )) : <><Rangee titre={tr(q ? 'ebp0.gerer.rien' : 'ebg.annonces.vide')}/>{q ? null : <Rangee titre={tr('ebf2.publier')} fin="chevron" onClick={() => { publierEbayIci(); }} attrs={{ 'data-ebg-vide-publier': '' }}/>}</>}</Lecture>
         {trouvees.length > liste.length ? <Rangee titre={tr('ebp0.gerer.suite', { n: Math.min(PAS_GERER, trouvees.length - liste.length) })} fin="chevron" onClick={() => setMontrees((m) => m + PAS_GERER)} attrs={{ 'data-ebg-suite': String(trouvees.length - liste.length) }}/> : null}
         {(encheres || []).filter((x) => !liste.some((a) => a.itemId === x.itemId)).map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={[tr('ebg.enchereFin', { n: x.minutes }), x.encheres != null ? tr('ebg.encheresN', { n: x.encheres }) : ''].filter(Boolean).join(' · ')} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
         {annonces && annonces.ok && !annonces.complet ? <p className="ebg-note">{tr('ebg.annonces.partiel')}</p> : null}

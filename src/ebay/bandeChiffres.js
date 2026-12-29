@@ -14,27 +14,36 @@ export const CLES_BANDE_EBAY = Object.freeze(['enligne', 'expedier', 'offres', '
 
 const entier = (x) => (Number.isFinite(x) && x >= 0 ? x : null);
 
-export function ventesDuMoisEbay(commandes, garder, maintenant = Date.now()) {
+// (29 déc., coutures) LES VENTES DU MOIS elles-mêmes (la liste), par IDENTITÉ (compte + n° de commande) : la case « Ventes ce mois »
+// ouvre Ventes filtrée sur CETTE liste (src/ecrans/Ebay.jsx `EbayVentes`, `filtre: 'mois'`) — le nombre de la case est sa longueur.
+// Avant, elle ouvrait Chiffres · Le mois, dont « Ventes » compte les VERSEMENTS du mois (une autre notion : vendu ≠ reçu, §5).
+export const cleVenteEbay = (o) => (o && o.orderId != null ? String(o._compte || 'principal') + ':' + String(o.orderId) : '');
+export function ventesDuMoisEbayListe(commandes, garder, maintenant = Date.now()) {
   if (commandes === undefined) return undefined;
   if (!Array.isArray(commandes) || typeof garder !== 'function') return null;
   const m = moisParis(maintenant);
-  let n = 0;
+  const out = [], vus = new Set();
   for (const o of commandes) {
     if (!o || o.orderId == null) continue;
     const t = Date.parse(o.creationDate || '');
     if (!Number.isFinite(t) || moisParis(t) !== m) continue;
     let g = false; try { g = !!garder(o); } catch (_) { g = false; }
-    if (g) n++;
+    const k = cleVenteEbay(o);
+    if (g && !vus.has(k)) { vus.add(k); out.push(o); }
   }
-  return n;
+  return out;
+}
+export function ventesDuMoisEbay(commandes, garder, maintenant = Date.now()) {
+  const l = ventesDuMoisEbayListe(commandes, garder, maintenant);
+  return Array.isArray(l) ? l.length : l;
 }
 
 // ⇒ [{ cle, n, plus, aller: [partie, sous] }] dans l'ordre de CLES_BANDE_EBAY.
 export function chiffresBandeEbay({ enLigne, aExpedier, offres, commandes, garder, maintenant = Date.now() } = {}) {
   return [
     { cle: 'enligne', n: enLigne === undefined ? undefined : enLigne ? entier(enLigne.n) : null, plus: false, aller: ['annonces', 'enligne'] },
-    { cle: 'expedier', n: aExpedier === undefined ? undefined : entier(aExpedier), plus: false, aller: ['ventes', null] },
+    { cle: 'expedier', n: aExpedier === undefined ? undefined : entier(aExpedier), plus: false, aller: ['ventes', 'envoyer'] },
     { cle: 'offres', n: offres === undefined ? undefined : offres ? entier(offres.n) : null, plus: !!(offres && offres.auMoins && entier(offres.n) != null), aller: ['echanges', 'offres'] },
-    { cle: 'mois', n: ventesDuMoisEbay(commandes, garder, maintenant), plus: false, aller: ['chiffres', 'mois'] },
+    { cle: 'mois', n: ventesDuMoisEbay(commandes, garder, maintenant), plus: false, aller: ['ventes', 'mois'] },
   ];
 }

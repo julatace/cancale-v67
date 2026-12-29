@@ -196,6 +196,7 @@ function useChoixSession(cle, defaut, valides) {
   return [v, poser];
 }
 // Une section de l'app demandée par un écran eBay (« Tout voir », « Offres ») ⇒ la partie et sa pilule, quand une partie la porte.
+const FILTRES_VENTES = Object.freeze(['envoyer', 'mois']);
 const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ventes: ['ventes', null], commandes: ['ventes', null], offres: ['echanges', 'offres'], messages: ['echanges', 'messages'], chiffres: ['chiffres', 'mois'], argent: ['chiffres', 'commandes'] });
 
 // `sub` : la sous-section rangée par l'app ; `onSub(sub|null)` la pose. `rendre(sec, { aller, espace })` : la section eBay de
@@ -229,8 +230,11 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const refParties = React.useRef(null);
   // (11 déc. nuit) « Envoyer cette vente » ouvre CETTE vente dans Ventes (la commande, par SON n° et SON compte — une identité).
   const [venteCible, setVenteCible] = React.useState(null);
+  // (29 déc., coutures — « chaque nombre égale sa liste ») « À envoyer » et « Ventes ce mois » ouvrent Ventes filtrée sur LEUR liste
+  // (la même règle que le nombre : `colisEbay` · `ventesDuMoisEbayListe`), jamais la pilule retenue d'une autre visite.
+  const [filtreVentes, setFiltreVentes] = React.useState(null);
   const montrerPartie = React.useCallback((p, sous) => {
-    setVenteCible(null); setPartie(p); if (sous && posers[p]) posers[p](sous);
+    setVenteCible(null); setFiltreVentes(p === 'ventes' && FILTRES_VENTES.includes(sous) ? sous : null); setPartie(p); if (sous && posers[p]) posers[p](sous);
     if (onSub && sub) onSub(null);
     try { window.scrollTo({ top: 0 }); } catch (_) {}
   }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -258,8 +262,10 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     setTimeout(viser, 0);
   }, [montrerPartie]);
   const ouvrirVente = React.useCallback((c) => {
-    montrerPartie('ventes');
-    if (c && c.orderId) setVenteCible({ id: String(c.orderId), compte: c.compte || 'principal', section: 'ventes' });
+    montrerPartie('ventes', c && c.orderId ? null : 'envoyer');
+    // (29 déc., coutures) Le compte de la vente : `compte` sur un colis (`colisEbay`), `_compte` sur une commande lue (les dernières
+    // ventes) — l'un ou l'autre, jamais « principal » deviné pour la vente d'un 2e compte (elle n'était pas trouvée).
+    if (c && c.orderId) setVenteCible({ id: String(c.orderId), compte: String(c.compte || c._compte || 'principal'), section: 'ventes' });
   }, [montrerPartie]);
   const aller = React.useCallback((sec, autre) => {
     const pd = PARTIE_DE_SECTION[String(sec || '')];
@@ -357,7 +363,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       { cle: 'annonces', icone: 'etiquette', partie: ['annonces', 'enligne'], n: ob ? (ob.valeur === undefined ? undefined : ob.attrs['data-n']) : 'voir', texte: ob && ob.valeur ? ob.valeur : null,
         libelle: ob ? 'ebe.tuile.observateurs' : null, unite: ob ? 'ebe.g.u.surannonces' : 'ebe.g.u.annonces', info: ob && ob.partiel ? tr('ebe.g.obs.partiel', { n: ob.connus, total: ob.total }) : '', attrs: ob ? ob.attrs : null },
       // Chiffres : ce qu'eBay garde pour lui (« À venir », le solde LU), sinon le viré du mois (LU) ; rien de su ⇒ « Voir ».
-      { cle: 'chiffres', icone: 'stats', partie: ['chiffres', 'mois'], n: argent ? (argent.valeur === undefined ? undefined : argent.attrs['data-n']) : 'voir', texte: argent && argent.valeur ? argent.valeur : null, unite: argent ? (argent.cle === 'avenir' ? 'ebe.g.u.avenir' : 'ebe.g.u.mois') : 'ebe.g.u.chiffres', attrs: argent ? argent.attrs : null },
+      // (29 déc., coutures) « À venir » (le solde LU) et « Versé ce mois » (les versements LUS) se retrouvent dans « Par commande » (l'écran
+      // Argent : disponible · en cours · versé, la même lecture) — « Le mois » compte les ventes datées au versement, un autre nombre.
+      { cle: 'chiffres', icone: 'stats', partie: argent ? ['chiffres', 'commandes'] : ['chiffres', 'mois'], n: argent ? (argent.valeur === undefined ? undefined : argent.attrs['data-n']) : 'voir', texte: argent && argent.valeur ? argent.valeur : null, unite: argent ? (argent.cle === 'avenir' ? 'ebe.g.u.avenir' : 'ebe.g.u.mois') : 'ebe.g.u.chiffres', attrs: argent ? argent.attrs : null },
       // Automatismes (éteints par défaut, Paramètres → eBay) : leur état publié par leur écran (`vrm_ebay_auto_actif`), jamais deviné.
       { cle: 'auto', icone: 'action', rubrique: 'auto', n: 'etat', texte: tr('ebe.g.auto.' + etatAuto), unite: 'ebe.g.u.auto', etat: etatAuto },
     ];
@@ -413,7 +421,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   // (24 déc., propositions 27 et 29) Dans une partie : la MÊME bande, lue par le même tableau (src/ebay/EspaceEbay.jsx, gardé 3 min par
   // compte : changer de partie ne relit pas eBay) ; rien d'autre de l'accueil au-dessus de la partie.
   const espaceBande = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k),
-    accueil: (r) => <BandeEbay actif={partie} donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: r.offres === undefined ? undefined : r.offres && Number.isFinite(r.offres.n) ? r.offres : null, commandes: r.commandes, garder: r.garder }} onAller={montrerPartie}/> }), [mode, montrerPartie, partie]);
+    accueil: (r) => <BandeEbay actif={partie} actifSous={partie === 'annonces' ? sousAnn : partie === 'echanges' ? sousEch : partie === 'ventes' ? (venteCible ? null : filtreVentes) : null} donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: r.offres === undefined ? undefined : r.offres && Number.isFinite(r.offres.n) ? r.offres : null, commandes: r.commandes, garder: r.garder }} onAller={montrerPartie}/> }), [mode, montrerPartie, partie, sousAnn, sousEch, filtreVentes, venteCible]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
@@ -472,7 +480,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const o = { aller, sansSelecteur: true };
     const contenu = !rendre ? null
       : partie === 'annonces' ? <>{pil('a', sousAnn, setSousAnn, SOUS.annonces, 'data-ebe-annonces')}{rendre('annonces', { ...o, partie: sousAnn })}</>
-      : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o), cible: venteCible, onClearCible: () => setVenteCible(null) })
+      : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o), cible: venteCible, onClearCible: () => setVenteCible(null), filtre: venteCible ? null : filtreVentes, onClearFiltre: () => setFiltreVentes(null) })
       : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{sousEch === 'interesses' ? rendre('annonces', { ...o, partie: 'interesses' }) : rendre(sousEch, o)}</>
       : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
     // (20 déc., refonte) LA TÊTE à l'ordinateur : la marque eBay, le grand titre, le compte, le « ⋯ » ; sur l'accueil, à droite, LE plein
