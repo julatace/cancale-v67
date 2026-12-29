@@ -3129,6 +3129,7 @@
     av17_r_contacte_30j: { fr: "Déjà contacté ce mois-ci", en: "Already contacted this month", es: "Ya contactado este mes", it: "Già contattato questo mese", de: "Diesen Monat schon kontaktiert" },
     av17_r_conversation_existante: { fr: "Conversation déjà ouverte", en: "Conversation already open", es: "Conversación ya abierta", it: "Conversazione già aperta", de: "Chat bereits offen" },
     av17_r_vendu: { fr: "Article vendu ou retiré", en: "Item sold or removed", es: "Artículo vendido o retirado", it: "Articolo venduto o rimosso", de: "Artikel verkauft oder entfernt" },
+    av17_r_hors_ligne: { fr: "Annonce en pause ou plus en ligne", en: "Listing paused or no longer online", es: "Anuncio en pausa o ya no publicado", it: "Annuncio in pausa o non più online", de: "Anzeige pausiert oder nicht mehr online" },
     av17_r_expire: { fr: "Favori de plus de 3 jours", en: "Favourite over 3 days old", es: "Favorito de más de 3 días", it: "Preferito di oltre 3 giorni", de: "Favorit älter als 3 Tage" },
     av17_r_destinataire_non_prouve: { fr: "Personne pas identifiée", en: "Person not identified", es: "Persona no identificada", it: "Persona non identificata", de: "Person nicht erkannt" },
     av17_r_mini: { fr: "Sous ton prix minimum", en: "Below your minimum price", es: "Por debajo de tu precio mínimo", it: "Sotto il tuo prezzo minimo", de: "Unter deinem Mindestpreis" },
