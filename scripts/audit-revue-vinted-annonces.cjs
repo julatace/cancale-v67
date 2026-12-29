@@ -140,6 +140,7 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
   ok(/if \(enCours \|\| lance\.current \|\| !prets\.length\) return;/.test(PG) && /n\[k\]\.etat === 'attente'\) delete n\[k\]/.test(PG), '« Publier N » : garde synchrone ; arrêté, les « en attente » redeviennent prêtes');
   ok(/Date\.now\(\) - depart\.current < 700\) return; arret\.current = true;/.test(PG), '« Annuler » ne prend pas le 2e toucher de « Publier »');
   ok(/planPairesDorment\(planBase\.arts, \{ seuil,/.test(AE), '« Articles qui dorment » : le seuil de « Dorment », pas 21 j');
+  ok(/\{guide && i === ici \? <p className="pm-pq">/.test(code('src/publier/PublierMain.jsx')), '« Publier à la main » : l’aide d’une étape sous l’étape en cours seulement');
   ok(/const nRangeesParSite = React\.useMemo\(/.test(AE), 'les nombres par site de l’ordinateur sont gardés (plus 5 passages à chaque lettre)');
 
   console.log(`\n${rouges ? '❌' : '✅'} audit-revue-vinted-annonces : ${verts} verts, ${rouges} rouges.`);
