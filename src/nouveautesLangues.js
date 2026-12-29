@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Resi: a che punto è ognuno', 'Richiesto, rispedito, ricevuto, rimborsato: a colpo d’occhio.'],
     de: ['Rücksendungen: wo jede steht', 'Angefragt, zurückgeschickt, erhalten, erstattet: auf einen Blick.'],
   },
+  'stats-design-net': {
+    en: ['Statistics: sharper charts', 'Touch a curve: the exact value shows at the point.'],
+    es: ['Estadísticas: gráficos más nítidos', 'Toca una curva: el valor exacto aparece en el punto.'],
+    it: ['Statistiche: grafici più nitidi', 'Tocca una curva: il valore esatto appare sul punto.'],
+    de: ['Statistiken: klarere Diagramme', 'Tippe auf eine Kurve: der genaue Wert erscheint am Punkt.'],
+  },
   'kops-achats-suivis': {
     en: ['Kops purchases: the status follows the parcel', 'Tracked by its number, and “via Kops” on your emails.'],
     es: ['Compras Kops: el estado sigue al paquete', 'Seguido por su número, y «vía Kops» en tus correos.'],

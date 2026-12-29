@@ -32,7 +32,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       return lu('recu', { nom: nomDe('recu', x), val: R.valeur == null ? '—' : mC(Math.round(R.valeur * 100)), couv: R.partiel ? tr('gx.partielC') : R.n != null ? nV(R.n) : '', aide: [tr('gx.recu.aide'), R.couverture || ''], mini: { t: 'ligne', v: P.filter((p) => !p.futur).map((p) => p.c) },
         table: { tetes: [tr('gx.t.quand'), tr('gx.n.recu'), tr('gx.t.ventes')], lignes: P.filter((p) => p.n).reverse().map((p) => ({ k: p.cle, c: [nom(p), mC(p.c), nombre(p.n)] })) },
         // (28 déc.) une courbe à points comme « Vendu » : pas encore arrivé ⇒ un trou ; un zéro sous une lecture partielle ⇒ un trou.
-        corps: (h) => <Points h={h} aria={`${tr('gx.n.recu')} : ${R.valeur == null ? '—' : R.partiel ? tr('gx.auMoinsV', { v: mC(Math.round(R.valeur * 100)) }) : mC(Math.round(R.valeur * 100))}`} court={court} libs={P.map((p) => (jour ? String(p.j) : moisCourt(p.j - 1)))}
+        corps: (h) => <Points h={h} exact={mC} aria={`${tr('gx.n.recu')} : ${R.valeur == null ? '—' : R.partiel ? tr('gx.auMoinsV', { v: mC(Math.round(R.valeur * 100)) }) : mC(Math.round(R.valeur * 100))}`} court={court} libs={P.map((p) => (jour ? String(p.j) : moisCourt(p.j - 1)))}
           series={[{ k: 'r', nom: tr('gx.n.recu'), v: P.map((p) => (p.futur || (R.partiel && !p.c) ? null : p.c)) }]} lire={(k) => (P[k].futur || (R.partiel && !P[k].c) ? lie(nom(P[k]), '—') : lie(nom(P[k]), R.partiel ? tr('gx.auMoinsV', { v: mC(P[k].c) }) : mC(P[k].c), nV(P[k].n)))}/> });
     },
     avenir(x) {

@@ -49,6 +49,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-retours-frise', date: '2026-12-29', titre: 'Retours : où en est chacun', phrase: 'Demandé, renvoyé, reçu, remboursé : en un coup d’œil.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ru-pas]' },
   // (29 déc., lot kops-achats — Julien : « tout doit être parfait avec Kops ») L'état d'un achat Kops suit SON colis (n° de suivi lu
   // chez le transporteur, retrait prouvé ⇒ « À confirmer ») ; « Achat via Kops · <état> » sur ses e-mails ; sur Kops, le petit logo seul.
+  // (29 déc., lot v18-statsdesign — Julien : « tu peux faire mieux en design, améliore tout ») Statistiques et Argent : cartes alignées,
+  // grille discrète, bulle de valeur au survol ou au toucher, chargement en squelette ; aucun chiffre ni aucune règle changés.
+  { id: 'stats-design-net', date: '2026-12-29', titre: 'Statistiques : des graphiques plus nets', phrase: 'Touche une courbe : la valeur exacte s’affiche au point.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'kops-achats-suivis', date: '2026-12-29', titre: 'Achats Kops : l’état suit le colis', phrase: 'Suivi par son numéro, et « via Kops » sur tes e-mails.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (29 déc., lot numero-auto — Julien : « la veste en jean n'a pas eu de numéro », « une vraie animation ») Chaque nouvel article
   // reçoit son N° (une vieille fiche en attente ne retient plus les annonces), et le N° donné tout seul se grave une fois.
