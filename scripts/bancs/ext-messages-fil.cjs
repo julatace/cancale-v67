@@ -55,7 +55,8 @@ MSG[1].at = T0 - 2 * MIN;
 const L = Object.assign({}, LISTES, { messages: { lu: T0 - 5 * MIN, liste: MSG }, offres: [{ conv: CONV, prix: 52, tx: '91000000077', oid: '7777', item: '7001', titre: 'Baskets banc 42', pseudo: 'acheteur_banc' }] });
 const IA = { ok: true, reglage: { actif: true }, decisions: [{ id: 'd1', conv: CONV, pseudo: 'acheteur_banc', etat: 'fait', texte: 'Je peux envoyer des photos de la semelle si tu veux.', at: T0 - 61 * MIN, finAt: T0 - 60 * MIN, geste: 'repondre', sorte: 'reponse' },
   { id: 'd2', conv: '62003', pseudo: 'personne_3', etat: 'prevu', du: T0 + 7 * MIN, texte: 'Oui, toujours disponible.', at: T0 - MIN },
-  { id: 'd3', conv: '62005', pseudo: 'personne_5', etat: 'au_vendeur', texte: '', at: T0 - 90 * MIN, raison: 'prix' }] };
+  { id: 'd3', conv: '62005', pseudo: 'personne_5', etat: 'au_vendeur', texte: '', at: T0 - 90 * MIN, raison: 'prix' },
+  { id: 'd4', conv: '99999', etat: 'au_vendeur', texte: '', at: T0 - 95 * MIN, raison: 'prix' }] };
 // « Ce que l'IA a fait » : la forme RANGÉE (`vrm_ia_journal.l`, clés mesurées le 29 déc. : a, at, e, k, lu, m, n, r, s, t), valeurs inventées.
 const JOURNAL = [
   { s: 'favori', at: T0 - 20 * MIN, a: 'annonce:7001', k: 'banc1', m: 'vrm', r: 'ok', n: 1, e: [['message', 'Bonjour, tu as ajouté {article} à tes favoris !, Tu aimes ce modèle, c’est noté !, Merci pour ton intérêt.']] },
@@ -112,7 +113,7 @@ async function un(nav, largeur, hauteur, mobile, mode) {
     if (!mobile) dit(Li.gauche && Li.gauche.basCorps != null && Li.gauche.basCorps <= 24 && Li.gauche.haut >= 420 && Li.visibles >= 4, `${tag} : F8 la liste occupe la hauteur (jusqu'en bas, ≥ 420 px, ≥ 4 rangées entières)`, Li);
     if (!mobile) {
       const C = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('[data-ia29-liste] > li')].map((e) => e.getAttribute('data-ia29') + '|' + e.querySelector('b').textContent); });
-      dit(C.length === 3 && C[0] === 'prochaine|personne_3' && C.includes('fait|acheteur_banc'), `${tag} : I1 la carte de l'IA : la prochaine réponse (qui), puis les dernières (qui, partie ou gardée)`, C);
+      dit(C.length === 4 && C[0] === 'prochaine|personne_3' && C.includes('fait|acheteur_banc'), `${tag} : I1 la carte de l'IA : la prochaine réponse (qui), puis les dernières (qui, partie ou gardée)`, C);
     }
   }
   await clic(`[data-conv-b="${CONV}"]`); await t.pg.waitForTimeout(1200);
@@ -155,6 +156,9 @@ async function un(nav, largeur, hauteur, mobile, mode) {
       return li.map((e) => ({ s: e.getAttribute('data-ij'), qui: (e.querySelector('[data-ij-qui]') || {}).textContent || '', versions: [...e.querySelectorAll('[data-ij-version]')].map((v) => v.textContent), destin: (e.querySelector('[data-ij-destin]') || { getAttribute: () => '' }).getAttribute('data-ij-destin'), texte: e.textContent })); });
     await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-ia-journal.png`) });
     const fav = J.find((x) => x.s === 'favori'), rep = J.find((x) => x.s === 'reponse');
+    const H = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, h = r.querySelector('.ia29h'); return { etat: h && h.getAttribute('data-ia29-etat'), pro: h && h.querySelector('[data-ia29-prochaine]').getAttribute('data-ia29-prochaine'), txt: h && h.textContent, atoi: [...r.querySelectorAll('[data-ia18-atoi] [data-ia18-qui]')].map((e) => e.textContent) }; });
+    dit(H.etat === 'marche' && H.pro === 'oui' && /personne_3/.test(H.txt || ''), `${tag} : I5 en tête de L'IA : « en marche » qui bat, la prochaine action (qui, quand)`, H);
+    dit(H.atoi.includes('personne_5') && H.atoi.includes('—') && !H.atoi.some((q) => /acheteur$|buyer$/i.test(q)), `${tag} : I6 « T'attend » nomme la personne, sinon « — » (jamais « Réponse à un acheteur »)`, H.atoi);
     dit(fav && fav.versions.length === 3 && !/cet article|\{article\}|!,/.test(fav.texte), `${tag} : I2 un message de favori : ses 3 versions une par ligne, aucun « cet article » ni « {article} »`, fav);
     const favs = J.filter((x) => x.s === 'favori').map((x) => x.destin);
     dit(favs.length === 2 && favs[0] === 'favoris' && favs[1] === 'vieux', `${tag} : I4 un message préparé dit où il est (Favoris) ; un favori de plus de 3 semaines dit qu'il ne partira plus`, favs);
