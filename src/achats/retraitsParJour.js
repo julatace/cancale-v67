@@ -60,7 +60,8 @@ export function statsRetraits(liste, { maintenant = Date.now(), jours = JOURS_ST
 // « livré » seul, une étape sans date ⇒ rien.
 export function preuveVinted(nv, livraison = '') {
   if (livraison === 'domicile' || !nv || typeof nv !== 'object') return null;
-  const ms = Date.parse(String(nv.at || ''));
+  // `at` : le nombre de ms de `nouvelleVinted` (api/_lib/suivi-colis.js), ou une date ISO.
+  const ms = typeof nv.at === 'number' ? nv.at : Date.parse(String(nv.at || ''));
   if (!Number.isFinite(ms) || ms <= 0) return null;
   return finVintedDuTexte(nv.t) === 'retire' ? { ms, source: 'vinted' } : null;
 }

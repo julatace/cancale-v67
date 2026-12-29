@@ -43,6 +43,7 @@ const MUTATIONS = {
   'stats-sans-date-au-jour': ['R7', 'src/achats/retraitsParJour.js', '    const ms = Number(r.ms);', '    const ms = Number(r.ms) || maintenant;'],
   'stats-semaine-dimanche': ['R7', 'src/achats/retraitsParJour.js', '-((d.getUTCDay() + 6) % 7)', '-d.getUTCDay()'],
   'stats-heure-utc': ['R7', 'src/achats/retraitsParJour.js', '    const j = jourParis(ms);', '    const j = new Date(ms).toISOString().slice(0, 10);'],
+  'vinted-ms-ignore': ['R7', 'src/achats/retraitsParJour.js', "typeof nv.at === 'number' ? nv.at : Date.parse", 'Date.parse'],
   'stats-doublons': ['R7', 'src/achats/retraitsParJour.js', '    if (id && vus.has(id)) continue;\n', ''],
 };
 const ARG_PROUVE = process.argv.find((x) => x.startsWith('--prouve'));
@@ -408,8 +409,9 @@ const vieillir = (owner, id, h = 3) => { const k = `${owner}|${id}`; const d = b
     dit(r.jours.length === 30 && r.jours[29].jour === '2026-12-30' && r.jours[29].n === 3 && r.parSource.transporteur === 2 && r.parSource.email === 2 && r.parSource.vinted === 1 && r.parSource.clic === 1,
       'trente jours, aujourd’hui à droite ; par source : transporteur 2, e-mail 2, Vinted 1, toucher 1', JSON.stringify(r.parSource));
     const v = S.preuveVinted({ t: 'Ton colis a été récupéré', at: '2026-12-30T07:00:00Z' }, '');
-    dit(v && v.source === 'vinted' && v.ms === Date.parse('2026-12-30T07:00:00Z') && !S.preuveVinted({ t: 'Ton colis a été récupéré' }, '') && !S.preuveVinted({ t: 'Ton colis a été livré', at: '2026-12-30T07:00:00Z' }, '')
-      && !S.preuveVinted({ t: 'Ton colis a été récupéré', at: '2026-12-30T07:00:00Z' }, 'domicile'), 'la preuve Vinted : « récupéré » daté ; ni sans date, ni « livré », ni domicile');
+    const vMs = S.preuveVinted({ t: 'Ton colis a été récupéré', at: Date.parse('2026-12-30T07:00:00Z'), cap: 1 }, 'point');   // la forme de `nouvelleVinted` : des ms
+    dit(v && v.source === 'vinted' && v.ms === Date.parse('2026-12-30T07:00:00Z') && vMs && vMs.ms === v.ms && !S.preuveVinted({ t: 'Ton colis a été récupéré' }, '') && !S.preuveVinted({ t: 'Ton colis a été livré', at: '2026-12-30T07:00:00Z' }, '')
+      && !S.preuveVinted({ t: 'Ton colis a été récupéré', at: '2026-12-30T07:00:00Z' }, 'domicile'), 'la preuve Vinted : « récupéré » daté (ISO ou ms, la forme de `nouvelleVinted`) ; ni sans date, ni « livré », ni domicile');
     const regle = { ms: null, source: 'regle' }, clic = { ms: 5, source: 'clic' };
     dit(S.avecPreuveVinted(regle, v) === v && S.avecPreuveVinted(clic, v) === clic && S.avecPreuveVinted(null, null) === null && S.avecPreuveVinted(regle, null) === regle,
       'une preuve datée garde la main ; la date de Vinted remplace seulement une preuve sans date');
