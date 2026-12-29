@@ -41,7 +41,10 @@ const LIGNES0 = () => [
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 200)); } };
+// Une page TOMBÉE (la mémoire de la machine des bancs est partagée : le noyau tue un onglet) n'est pas un défaut de l'app : le
+// contrôle est rejoué (deux fois au plus) sur une page neuve ; il rapporte KO s'il retombe.
+let REPRISE = null;
+const essaie = async (nom, f) => { for (let k = 0; k < 3; k++) { try { await f(); return; } catch (e) { const m = String(e && e.message); if (k < 2 && /crash|closed|Timeout 30000ms exceeded/i.test(m) && REPRISE) { console.log('…   ' + nom + ' : page tombée, rejoué'); await REPRISE().catch(() => {}); continue; } dit(false, nom + ' — le contrôle a pu s’exécuter', m.split('\n')[0].slice(0, 200)); return; } } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -214,6 +217,7 @@ async function main() {
       const doigt = vp.width < 600;
       const { ctx, S, errs, fenetres } = await preparer(b, vp, theme);
       let pg = S.pg; const assure = async () => { pg = await S.assure(); return pg; };
+      REPRISE = async () => { S.tombee = true; await assure(); };
       const toucher = async (loc) => { await loc.scrollIntoViewIfNeeded().catch(() => {}); if (doigt) await loc.tap({ timeout: 5000 }); else await loc.click({ timeout: 5000 }); };
 
       // ── E · chaque écran de la zone monte ; Z · aucun chevron mort ─────────────────────
@@ -235,10 +239,12 @@ async function main() {
         await assure(); await ouvrirParametres(pg);
         const lireP = () => pg.evaluate(() => { const a = document.querySelector('[data-parametres] [data-auto-actives]'); return a ? a.getAttribute('data-auto-actives') : null; }).catch(() => null);
         let p = await lireP();
-        if (p == null) { await ouvrirParametres(pg, 'extension'); p = await lireP(); }
+        if (p == null) { await ouvrirParametres(pg, 'extension'); await pg.waitForSelector('[data-parametres] [data-auto-actives]', { timeout: 20000 }).catch(() => {}); p = await lireP(); }
+        if (p == null) await shot(pg, `${vp.width}-${theme}-A-parametres`);
         if (doigt) { await pg.goto(URL0('tab=menu'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '^menu$'); }
-        await pg.waitForSelector('[data-n-plus-entree="automatisations-ext"][data-auto-actives]', { timeout: 20000 }).catch(() => {});
+        await pg.waitForSelector('[data-n-plus-entree="automatisations-ext"][data-auto-actives]', { timeout: 30000 }).catch(() => {});
         const m = await pg.evaluate(() => { const a = document.querySelector('[data-n-plus-entree="automatisations-ext"][data-auto-actives]'); return a ? a.getAttribute('data-auto-actives') : null; }).catch(() => null);
+        if (m == null) await shot(pg, `${vp.width}-${theme}-A-menu`);
         dit(p === ATTENDU, `A ${T} · Paramètres → Automatisations dit ${ATTENDU} (fait à la main)`, `data-auto-actives=${p}`);
         dit(m === p && m != null, `A ${T} · le Menu dit le MÊME nombre que Paramètres`, `menu=${m} paramètres=${p}`);
       });
