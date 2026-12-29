@@ -8106,21 +8106,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // remboursé = 0, partiel = le reste. « Dépensé » (carte, case, vitrine) et les achats publiés jour par jour le lisent ; avant, ils
   // comptaient l'article seul (protection et port oubliés) pendant que le registre comptait le reçu.
   const coutAchatLu = useMemo(() => {
-    const fiches = load('vinted_annonce_numeros', {}) || {};
+    const fiches = numeros || {};
     const liees = new Map();
     for (const e of Object.values(fiches)) { if (!e || e.buyFromId == null || String(e.buyFromId).trim() === '') continue; const k = String(e.buyFromId).trim(); liees.set(k, [...(liees.get(k) || []), e]); }
     return (o) => { const tx = String((o && o.transaction_id) || ''); const r = tx && indexRecusAchat && typeof indexRecusAchat.get === 'function' ? indexRecusAchat.get(tx) : null;
       return coutAchatRetenu(o, { ventilation: (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o), liees: liees.get(tx) || [] }); };
-  }, [indexRecusAchat]);
+  }, [indexRecusAchat, numeros]);   // (29 déc., revue achats) un lien ou un prix saisi pendant la session : relu tout de suite
   // (21 déc., Julien : « l'argent dépensé, peut-être pas forcément vrai ») D'OÙ vient ce coût : le reçu, la saisie, ou l'ARTICLE SEUL
   // (le prix de l'annonce, sans la protection acheteur ni le port). Un coût « article seul » est un minimum : « Dépensé » le dit.
   const sourceCoutLu = useMemo(() => {
-    const fiches = load('vinted_annonce_numeros', {}) || {};
+    const fiches = numeros || {};
     const liees = new Map();
     for (const e of Object.values(fiches)) { if (!e || e.buyFromId == null || String(e.buyFromId).trim() === '') continue; const k = String(e.buyFromId).trim(); liees.set(k, [...(liees.get(k) || []), e]); }
     return (o) => { try { const tx = String((o && o.transaction_id) || ''); const r = tx && indexRecusAchat && typeof indexRecusAchat.get === 'function' ? indexRecusAchat.get(tx) : null;
       return montantAchat(o, { ventilation: (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o), liees: liees.get(tx) || [] }).source; } catch (_) { return ''; } };
-  }, [indexRecusAchat]);
+  }, [indexRecusAchat, numeros]);
   // (15 nov., atelier d'arrivée) L'entrée de l'atelier porte le prix PAYÉ de CET achat (par SON n° de transaction) :
   // la proposition de « Prix d'achat » (`propositionPrixAchat` : le reçu juste ⇒ « Payé sur Vinted », sinon l'article
   // seul, dit). Rien n'est écrit ici : l'atelier la montre, SON tap « Garder » l'écrit.

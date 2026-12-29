@@ -181,6 +181,10 @@ const tranche = (src, debut, fin) => { const a = src.indexOf(debut); const b = a
   const brut = (COMPTAB.match(/coutAchatNet\(o,\s*(?:montantCommandeLu|montantCommande|M)\)/g) || []);
   dit(/const depS = lu \? sommeConnue\(mois, coutAchatLu\)/.test(COMPTAB) && /sommeConnue\(vrais, coutAchatLu\)/.test(COMPTAB) && /sommeConnue\(moisV, coutAchatLu\)/.test(COMPTAB) && !brut.length,
     'A8 « Dépensé » (carte, case, vitrine) et les achats publiés jour par jour comptent le coût du registre', brut.join(' | '));
+  // (29 déc., revue achats) le coût relit les fiches de l'ÉCRAN (un lien, un prix saisi pendant la session comptent tout de suite).
+  { const i = COMPTAB.indexOf('const coutAchatLu = useMemo('), b = i >= 0 ? COMPTAB.slice(i, COMPTAB.indexOf('const entreeAvecPaye', i)) : '';
+    dit((b.match(/const fiches = numeros \|\| \{\};/g) || []).length === 2 && (b.match(/\}, \[indexRecusAchat, numeros\]\);/g) || []).length === 2 && !/load\('vinted_annonce_numeros'/.test(b),
+      'A9 le coût d’un achat suit les fiches de l’écran (pas une copie du chargement)'); }
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
