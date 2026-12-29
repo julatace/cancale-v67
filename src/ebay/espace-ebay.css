@@ -778,6 +778,13 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette.is-geste { background: var(--n-v3-encre, var(--n-encre)) !important; color: var(--n-v3-surface, var(--n-fond)) !important; box-shadow: none !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette[data-ton="teal"] { background: var(--vrm-vif-fond, var(--n-teal-fond)) !important; color: var(--vrm-vif, var(--n-teal)) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait, var(--n-teal-bord)) !important; }
 
+  /* Annonces : une rangée dans LA carte de la liste, jamais une carte dans la carte (le téléphone gardait un cadre par annonce). */
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste :is(.vrm-eb-carte, .ebe-a-ligne, .vrm-eb-tete) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; margin: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .ebe-a-ligne { padding-top: 12px !important; padding-bottom: 12px !important; padding-left: 14px !important; }
+  @media (max-width: 899px) { html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .ebe-a-ligne { padding-right: 14px !important; } }
+  /* Les sous-choix au téléphone : la partie déborde de 22 px de chaque côté (défilement bord à bord) ; le segment se recale sur la colonne. */
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie > .n-v3-pilules { margin-left: 22px !important; margin-right: 22px !important; max-width: calc(100% - 44px) !important; }
+  @media (min-width: 900px) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie > .n-v3-pilules { margin-left: 0 !important; margin-right: 0 !important; max-width: 100% !important; } }
   /* Annonces : le prix aligné sur le titre, « Relier » en touche au contour fin. */
   html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a { align-items: center !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-relier { margin-right: 14px !important; }
