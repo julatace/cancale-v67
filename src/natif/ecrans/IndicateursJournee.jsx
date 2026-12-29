@@ -107,11 +107,10 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
   const titreCase = (cle, x) => (x && x.sur ? tr('v4.ind.' + cle) + ' · ' + tr('v4ns.partielCourt') + ' · ' + x.sur.k + '/' + x.sur.n : undefined);
   // (29 déc., revue Aujourd'hui) Au téléphone, en « Semaine », le CA EST le grand chiffre du haut (« Vendu cette semaine », la même
   // source) : la case ne le redit pas (§7, le même nombre jamais deux fois), comme à l'ordinateur ; ses bâtons restent.
-  const sansCa = cote || p === 'semaine';
-  const cles = CLES.filter((cle) => !(sansCa && cle === 'ca'));
+  const cles = CLES.filter((cle) => !(cote && cle === 'ca'));
   return (
     <section className="n-v4-ind-bloc" data-v4-ind-periode={p} aria-label={tr(TITRE_IND[p])}>
-      <div className={'n-v4-ind' + (sansCa ? ' n-v4-ind-deux' : '')} data-v4-ind-sans-ca={sansCa ? '1' : undefined}>
+      <div className={'n-v4-ind' + (cote ? ' n-v4-ind-deux' : '')}>
         {cles.map((cle) => {
           const x = P[cle];
           const v = val(cle, x);
@@ -124,7 +123,7 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
               // année) ; le JOUR, Ma semaine, où sa ligne est (Argent ne connaît pas le jour) — src/aujourdhui/destinations.js.
               onClick={Tag === 'button' ? () => ouvrirBenefice(p, onNav) : undefined}
               data-v4-ind-ouvre={Tag === 'button' ? destinationBenefice(p).tab : undefined}
-              data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined} title={titreCase(cle, x)}
+              data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined} title={titreCase(cle, x) || (x === null && cle === 'benefice' && P.pourquoiBenef && P.pourquoiBenef.note ? P.pourquoiBenef.note : undefined)}
               data-v4-ind-pourquoi={x === null && cle === 'ca' && P.pourquoiCa ? (P.pourquoiCa.manque ? 'manque' : 'lecture') : x === null && cle === 'panier' && P.pourquoiPanier ? 'partiel' : x === null && cle === 'benefice' && P.pourquoiBenef && P.pourquoiBenef.note ? 'note' : undefined}
               data-v4-ind-manque={x === null && cle === 'ca' && P.pourquoiCa && Array.isArray(P.pourquoiCa.noms) ? P.pourquoiCa.noms.join(',') : undefined}
               data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={etatDe(x)}>

@@ -8,8 +8,7 @@
 //   B. données : « En ligne » partiel dit « au moins » et l'écoulement ne s'en sert pas ; l'objectif BÉNÉFICE lit la population de
 //      la case « Bénéfice · Mois » (`beneficeBrutFenetre`).
 //   C. design : 44 px au doigt sur tablette ; un plein éteint reste éteint ; un seul plein (le départ de l'étiquetage teinté sur
-//      Aujourd'hui) ; le manque du héros sur deux lignes ; « À envoyer » court, l'inconnu avant les montants ; le CA de la semaine
-//      jamais redit au téléphone.
+//      Aujourd'hui) ; le manque du héros sur deux lignes ; « À envoyer » court, l'inconnu avant les montants.
 //   D. textes : les deux nombres d'alertes ; le compte en retard nommé ; « — » avec sa raison ; le manque du CA nommé ; pluriels ;
 //      « Objectif · avril » ; ponctuation de la langue.
 //   E. sécurité : « Cacher les montants » cache aussi les livres et les dollars.
@@ -75,7 +74,6 @@ function juger(F, M) {
   t('C5 « À envoyer » court à l’œil (la phrase entière au lecteur d’écran), l’inconnu AVANT les montants',
     /<span className="n-lu-seul"><span>\{tr\('vq\.montantEnvoyer'\)\}<\/span><\/span><span aria-hidden="true">\{tr\('vq\.montantEnvoyerCourt'\)\}/.test(auj)
     && auj.indexOf('data-v4-a-envoyer-inconnus-avant') > 0 && auj.indexOf('data-v4-a-envoyer-inconnus-avant') < auj.indexOf('className="n-v4-a-envoyer-m'));
-  t('C6 au téléphone, « Semaine » ne redit pas le CA du héros', /const sansCa = cote \|\| p === 'semaine';/.test(ind) && /!\(sansCa && cle === 'ca'\)/.test(ind));
 
   // ── D · textes ──
   t('D1 des alertes ICI et des choses à régler ailleurs : les deux nombres', /tr\('alertesG\.n', \{ n \}\) \+ \(ailleurs > 0 \? ' · ' \+ tr\('tvb\.resume\.points', \{ n: ailleurs \}\)/.test(alg));
@@ -145,7 +143,6 @@ async function modules(racine) {
     ['tablette à 36 px', rem('src/natif/refonte-argent.css', '.n-v4-j-gauche > .n-v4-plein { height: 44px !important; min-height: 44px', '.n-v4-j-gauche > .n-v4-plein { height: 36px !important; min-height: 36px')],
     ['plein éteint bleu', rem('src/natif/couleur-active.css', '.n-v4-plein:not(.is-etat):not(.is-eteint) {', '.n-v4-plein:not(.is-etat) {')],
     ['deux pleins', rem('src/accueilReste/AccueilReste.jsx', "variante={surJournee ? 'secondaire' : 'primaire'}", 'variante="primaire"')],
-    ['CA redit', rem('src/natif/ecrans/IndicateursJournee.jsx', "const sansCa = cote || p === 'semaine';", 'const sansCa = cote;')],
     ['alertes sans l’Aide', rem('src/aujourdhui/AlertesGroupees.jsx', " + (ailleurs > 0 ? ' · ' + tr('tvb.resume.points', { n: ailleurs }) : '')", '')],
     ['compte pas nommé', rem('src/aujourdhui/LigneLectureAncienne.jsx', 'sousTitre={geste}', "sousTitre={tr('lectAnc.geste')}")],
     ['« — » sans raison', rem('src/natif/v4.jsx', '{l.raison ? <small className="n-v4-r-raison" data-v4-r-raison="">{l.raison}</small> : null}', '')],
