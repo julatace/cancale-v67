@@ -51,7 +51,9 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const UID = '111';
 const SAL = ['Coucou', 'Bonjour', 'Salut', 'Hello', 'Hey', 'Re', 'Yo', 'Bonsoir', 'Coucou toi', 'Salut toi'];
 const CORPS = ['merci pour ton favori sur {article}', 'ravi que {article} te plaise', '{article} est toujours dispo', 'je vois que {article} t’intéresse'];
-const FIN = [' !', ', belle journée !', ', à bientôt !'];
+// 29 déc. (Julien : « je souhaite vendre cette blouse bientôt » se lit « achète maintenant ») : un texte du lot qui dit « bientôt »
+//   est refusé (`PRESSION_FAVORI`) ; la troisième fin du banc n'est plus « à bientôt » (avant : 10 des 30 textes écartés à la lecture).
+const FIN = [' !', ', belle journée !', ', bonne soirée !'];
 // 30 textes : les pairs nomment {pseudo}, les impairs non.
 const LOT = Array.from({ length: 30 }, (_, i) => `${SAL[i % 10]}${i % 2 ? '' : ' {pseudo}'}, ${CORPS[i % 4]}${FIN[Math.floor(i / 10)]}`);
 // 30 textes : les pairs demandent {marque} (pas sue dans ce banc), les impairs non.
@@ -60,7 +62,9 @@ const LOT_OFFRE = Array.from({ length: 10 }, (_, i) => `${SAL[i]} {pseudo}, je t
 
 (async () => {
   try {
-    const monter = (lot) => { const f = faireFond({ src: BG, connecte: UID, lignes: { [`vrm_favoris_lot_${UID}`]: { v: 1, lot } } }); f.ctx.messageFavoriFinal = async () => ({ source: 'muet', raison: 'banc' }); return f.ctx; };
+    // 29 déc. (Julien, son choix : « Messages écrits par VRM ») : rien choisi ⇒ les trente écrits par VRM servent ; le lot d'une IA ne
+    //   sert que si cette IA est CHOISIE (`ia` de la ligne, `lotFavoriQuiSert`). Ce banc juge le lot d'une IA : la ligne la nomme (chrome).
+    const monter = (lot) => { const f = faireFond({ src: BG, connecte: UID, lignes: { [`vrm_favoris_lot_${UID}`]: { v: 1, lot, ia: 'chrome' } } }); f.ctx.messageFavoriFinal = async () => ({ source: 'muet', raison: 'banc' }); return f.ctx; };
     const C = monter({ at: 1, offre: false, textes: LOT });
     const lu = await C.lotFavoriLu(UID, true);
     dit(lu && lu.textes.length === 30, 'L0 le lot de 30 est lu (la vraie validation de l’extension)', lu && lu.textes.length);
