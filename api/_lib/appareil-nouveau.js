@@ -29,6 +29,7 @@ import { resumerAppareil } from './securite-compte.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { gabaritMail, SITE } from './mail-gabarit.js';
+import { consignerSecurite } from './journal-securite.js';   // (29 déc.) chaque appareil nouveau entre au journal de sécurité
 
 export const LIGNE_APPAREILS_VUS = 'vrm_appareils_vus';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -186,6 +187,7 @@ export async function verifierNouvelAppareil(deps) {
   if (calc.init) return { status: 200, body: { ok: true, init: true, nouveaux: 0 } };
   let envoyes = 0;
   for (const n of calc.nouveaux) {
+    await consignerSecurite({ base, cle, user, fetch: f, sel: deps.sel || process.env.VRM_JOURNAL_SEL || '' }, { type: 'appareil_nouveau', appareil: n.signature, ip: deps.ip });
     const t = texteAlerte(n.signature, user.langue);
     try {
       const res = deps.pousser ? await deps.pousser({ ...t, cat: 'securite', tag: `appareil-${n.id}`,

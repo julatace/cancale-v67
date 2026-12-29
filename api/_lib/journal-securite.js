@@ -34,3 +34,31 @@ export function ajouterEvenement(journal, ev, { maintenant = Date.now(), sel = '
   const avant = Array.isArray(journal) ? journal.filter(x => x && TYPES_SECURITE.includes(x.type)) : [];
   return [ligne, ...avant].sort((a, b) => b.ts - a.ts).slice(0, JOURNAL_MAX);
 }
+
+// Consigne un événement dans SA ligne (owner = l'utilisateur du JETON). Lire-fusionner-réécrire en
+// comparer-et-échanger sur data.rev ; une lecture ratée n'écrit RIEN (rend false). Ne jette jamais.
+// `deps` : { base, cle, user:{id}, fetch, sel }.
+export async function consignerSecurite(deps, ev) {
+  try {
+    const { base, cle, user, fetch: f } = deps || {};
+    if (!base || !cle || !user || !/^[0-9a-f-]{36}$/i.test(String(user.id || '')) || typeof f !== 'function') return false;
+    const H = { apikey: cle, Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json' };
+    const url = `${base}/rest/v1/app_data?owner=eq.${user.id}&id=eq.${LIGNE_JOURNAL_SECURITE}`;
+    const r = await f(`${url}&select=data&limit=1`, { headers: H });
+    if (!r || !r.ok) return false;
+    const j = await r.json();
+    if (!Array.isArray(j)) return false;
+    const avant = j[0] && j[0].data ? j[0].data : null;
+    const evenements = ajouterEvenement(avant && avant.evenements, ev, { sel: deps.sel || '' });
+    if (!evenements) return false;
+    const data = { v: 1, rev: ((avant && Number(avant.rev)) || 0) + 1, evenements };
+    const now = new Date().toISOString();
+    if (avant) {
+      const w = await f(`${url}&data->>rev=eq.${Number(avant.rev) || 0}`, { method: 'PATCH', headers: { ...H, Prefer: 'return=representation' }, body: JSON.stringify({ data, updated_at: now }) });
+      const k = w && w.ok ? await w.json().catch(() => null) : null;
+      return Array.isArray(k) && k.length === 1;
+    }
+    const w = await f(`${base}/rest/v1/app_data`, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify([{ owner: user.id, id: LIGNE_JOURNAL_SECURITE, data, updated_at: now }]) });
+    return !!(w && w.ok);
+  } catch (_) { return false; }
+}

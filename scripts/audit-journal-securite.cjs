@@ -17,3 +17,20 @@ const { pathToFileURL } = require('url');
   if (ko) { console.log(`audit-journal-securite : ${ko} échec(s)`); process.exit(1); }
   console.log('audit-journal-securite : vert');
 })();
+// Branchement : l'appareil nouveau est consigné ; une lecture ratée n'écrit rien.
+(async () => {
+  const m = await import(pathToFileURL(path.join(__dirname, '..', 'api', '_lib', 'journal-securite.js')).href);
+  const src = require('fs').readFileSync(path.join(__dirname, '..', 'api', '_lib', 'appareil-nouveau.js'), 'utf8').replace(/\/\/.*$/gm, '');
+  let ko = 0; const ok = (c, msg) => { if (!c) { ko++; console.log('✗ ' + msg); } else console.log('✓ ' + msg); };
+  ok(/consignerSecurite\(\{[^}]*\}, \{ type: 'appareil_nouveau'/.test(src), 'appareil-nouveau consigne au journal');
+  const user = { id: '11111111-1111-1111-1111-111111111111' };
+  const ecrits = [];
+  const fKo = async (u, o) => { if (o && o.method) ecrits.push(u); return { ok: false }; };
+  ok(await m.consignerSecurite({ base: 'b', cle: 'c', user, fetch: fKo }, { type: 'export_donnees' }) === false && !ecrits.length, 'lecture ratée : rien écrit');
+  const fOk = async (u, o) => { if (o && o.method) { ecrits.push({ u, o }); return { ok: true }; } return { ok: true, json: async () => [] }; };
+  ok(await m.consignerSecurite({ base: 'b', cle: 'c', user, fetch: fOk }, { type: 'export_donnees', ip: '198.51.100.7' }) === true, 'première ligne créée');
+  const corps = ecrits.length ? ecrits[0].o.body : '';
+  ok(corps.includes(user.id) && corps.includes('vrm_journal_securite') && !corps.includes('198.51.100.7'), 'SA ligne, sans IP en clair');
+  if (ko) { console.log(`audit-journal-securite (branchement) : ${ko} échec(s)`); process.exit(1); }
+  console.log('audit-journal-securite (branchement) : vert');
+})();
