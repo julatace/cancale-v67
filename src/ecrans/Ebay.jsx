@@ -3782,7 +3782,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
         const coche = choix.has(d.id);
         const sansCat = !(d.categorie && d.categorie.id);   // (29 déc.) sans catégorie : le toucher ouvre le brouillon SUR la catégorie
         return (
-          <div key={d.id} data-brouillon={d.id} data-brouillon-etat={etat} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 0', borderTop: i ? `1px solid ${E.border}` : 'none' }}>
+          <div key={d.id} data-brouillon={d.id} data-brouillon-etat={etat} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-start', padding: '10px 0', borderTop: i ? `1px solid ${E.border}` : 'none' }}>
             {/* (29 déc., Julien : « Moche ») la case de l'app (`.n-case`, comme les rangées natif) — la case du navigateur tombait en carré noir plein sur iPhone, en sombre. */}
             <label style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, margin: '2px -8px 0 -10px', flexShrink: 0, cursor: 'pointer' }}>
               <input type="checkbox" className="n-case" checked={coche} onChange={() => basculer(d.id)} data-brouillon-choix={d.id} aria-label={tr('ebm.br.choisir', { titre: d.titre || tr('ebm.br.ceBrouillon') })} />
@@ -3791,7 +3791,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
             {/* (24 déc., audit qualité) la rangée se TOUCHE pour ouvrir le brouillon (« Modifier ») ; « Publier » est la seule touche ;
                 « Supprimer » passe derrière « ⋯ » — avant, trois boutons empilés (~150 px par brouillon à 390). */}
             <button type="button" data-brouillon-modifier={d.id} onClick={() => onModifier && onModifier(d, sansCat ? 'titre' : '')} aria-label={tr('ebl.br.ouvrir', { titre: d.titre || '' })}
-              style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: '1 1 auto', minWidth: 0, minHeight: 44, padding: 0, margin: 0, border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
+              style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: '1 1 220px', minWidth: 0, minHeight: 44, padding: 0, margin: 0, border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
             <PhotoVente src={couverture(d)} size={48} />
             <div style={{ flex: '1 1 auto', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: E.text, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.numero ? <b>N°{'\u00a0'}{cleNum(d.numero)} · </b> : null}{d.titre || tr('journee.sansTitre')}</div>
@@ -3807,7 +3807,8 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
             </div>
             </button>
             {/* (28 déc., revue) « ⋯ » À GAUCHE de « Publier », sur la même ligne : la rangée ne double plus de hauteur. */}
-            <div data-brouillon-gestes="" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexShrink: 0, maxWidth: 160 }}>
+            {/* (29 déc., Julien : « Moche ») à 390, les gestes passent SOUS la rangée (à droite) : le titre et ce qui manque gardent la largeur. */}
+            <div data-brouillon-gestes="" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexShrink: 0, maxWidth: 160, marginLeft: 'auto' }}>
               <button type="button" className="sb-touche" data-brouillon-publier={d.id} disabled={busy || connected !== true || !!b.err} onClick={() => publierBrouillons([d])}
                 style={{ ...btn, order: 1, minHeight: 44, opacity: (busy || connected !== true || b.err) ? 0.5 : 1 }}>{tr('eimp.pub.un')}</button>
               <button type="button" className="sb-rond" data-brouillon-plus={d.id} aria-expanded={menuBr === d.id ? 'true' : 'false'} aria-label={tr('ebl.br.plus')} onClick={() => setMenuBr((m) => (m === d.id ? null : d.id))}
