@@ -192,7 +192,7 @@ import { stripeApi, stripePret } from './_lib/stripe.js';
 import { prefixeLike } from '../src/motifLike.js';
 import { gabaritMail } from './_lib/mail-gabarit.js';   // (23 déc.) le préavis des créateurs part dans le gabarit de VRM (audit-gabarit-email G1)
 import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
-import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
+import { requeteVentesEmailSites, ventesEmailSites, venduDe, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
 import { lireLignesLitiges, ventesAvecLitigesLues } from './_lib/litige-fil.js';   // (28 déc.) l'état relu et le litige, la règle de l'app (une pose)
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
@@ -511,7 +511,7 @@ async function lireDonneesBilan() {
     importees: mm ? (Array.isArray(mm.vrm_ventes_importees) ? mm.vrm_ventes_importees : []) : null,
     // (10 déc.) La MÊME règle que l'app (api/_lib/ventes-email-sites.js) : la capture du même n° gagne, une capture pas sue ⇒
     // rien de ce site ; `null` = e-mails illisibles (rien d'ajouté, jamais un faux zéro).
-    ...(() => { const l = ventesEmailDuBanc(ventesMailSites, lbcL, vcV, ebayL); return { ventesEmail: l, ventesEmailVendu: l ? pourVendu(l.sures) : [] }; })(),
+    ...(() => { const l = ventesEmailDuBanc(ventesMailSites, lbcL, vcV, ebayL); return { ventesEmail: l, ventesEmailVendu: l ? venduDe(l) : [] }; })(),
   };
 }
 

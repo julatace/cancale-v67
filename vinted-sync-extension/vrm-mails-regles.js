@@ -138,7 +138,7 @@ var __vrmMailsRegles = (() => {
   };
   var SITE_ACHAT = { leboncoin: "Leboncoin", ebay: "eBay", vestiaire: "Vestiaire" };
   var ANCIEN = "Classé avant le 31 oct. — détail non gardé.";
-  var ongletDuType = { suivi: "cat_bord", bordereau: "cat_bord", achat: "achats", vente: "cat_ventes", "vente-vestiaire": "cat_ventes", finalisation: "cat_ventes", offre: "cat_msg", message: "cat_msg", favori: "cat_annonces", action: "cat_msg" };
+  var ongletDuType = { suivi: "cat_bord", bordereau: "cat_bord", achat: "achats", "achat-site": "achats", "achat-a-verifier": "achats", "vente-site": "cat_ventes", vente: "cat_ventes", "vente-vestiaire": "cat_ventes", finalisation: "cat_ventes", offre: "cat_msg", message: "cat_msg", favori: "cat_annonces", action: "cat_msg" };
   var TYPES_ANCIENS = { suivi: "Suivi de colis", bordereau: "Bordereau", achat: "Reçu d’achat", vente: "Vente", "vente-vestiaire": "Vente Vestiaire", finalisation: "Versement", offre: "Offre", message: "Message", favori: "Favori", action: "Demande Vinted", "connu-sans-action": "Information", information: "Information", ignoré: "E-mail non reconnu" };
   var SUJET_ACHAT_VINTED = /^\s*(?:(?:TR|Fwd?|Re)\s*:\s*)*Commande mise [àa] jour pour\s+\S/i;
   function arriveeAchatVinted(e) {
@@ -257,6 +257,19 @@ var __vrmMailsRegles = (() => {
           lien: lien("achats")
         };
         break;
+      // (29 déc., revue e-mails #2) Vente Leboncoin / eBay / Vestiaire lue sans gabarit : relié par la commande ou l'annonce LUES.
+      case "vente-site": {
+        const site = SITE_ACHAT[r.si] || "";
+        const id = r.cmd ? F("commandeN", "commande n° {tx}", { tx: r.cmd }) : r.an ? F("annonceN", "annonce {p}", { p: r.an }) : "";
+        o = {
+          quoi: `${F("venteSite", "Vente {site}", { site })}${r.a ? ` : ${r.a}` : ""}`,
+          fait: r.pr ? F("venteAConfirmer", "Gardée « à confirmer », hors de tes totaux") : `${F("venteAjoutee", "Ajoutée à tes ventes")}${id ? " · " + id : ""}`,
+          lien: lien("cat_ventes"),
+          cible: r.cmd ? { k: "commandeVente", v: r.cmd, si: r.si } : r.an ? { k: "annonceVente", v: r.an, si: r.si } : null
+        };
+        if (r.pr) Object.assign(o, { raison: F("venteSite.raison", "Je reconnais une vente, sans être sûr de l’expéditeur ou de son n°."), geste: F("venteSite.geste", "Vérifie-la sur {site}, puis dans Ventes.", { site: site || "le site" }) });
+        break;
+      }
       case "vente": {
         if (r.av === "analyse") {
           o = {
@@ -328,8 +341,9 @@ var __vrmMailsRegles = (() => {
 
   // api/_lib/boite-email.js
   var TYPES = {
-    ventes: ["vente", "finalisation", "vente-vestiaire"],
-    achats: ["achat"],
+    // (29 déc., revue e-mails #2 #10) + les ventes et achats Leboncoin / eBay / Vestiaire lus sans gabarit : ils tombaient dans « Autres ».
+    ventes: ["vente", "finalisation", "vente-vestiaire", "vente-site"],
+    achats: ["achat", "achat-site", "achat-a-verifier"],
     colis: ["suivi", "bordereau"],
     offres: ["offre"]
   };
@@ -376,6 +390,7 @@ var __vrmMailsRegles = (() => {
     return t;
   }
   var enc = encodeURIComponent;
+  var IDENT_OBJ = /^[A-Za-z0-9_-]{1,40}$/;
   function objetRelie(e, delies = {}) {
     if (!e) return null;
     const l = lectureEmail(e, delies);
@@ -385,6 +400,12 @@ var __vrmMailsRegles = (() => {
     if (c && c.k === "suivi" && r.t === "suivi" && r.sens !== "sortant") return { k: "retrait", url: `?tab=cat_bord&cible=retrait&suivi=${enc(c.v)}`, mot: r.st === "available" ? "Voir le colis à retirer" : "Voir le colis", ident: `colis n° ${c.v}` };
     if (c && c.k === "tx" && r.t === "bordereau") return { k: "colis", url: `?tab=cat_bord&cible=colis&tx=${enc(c.v)}`, mot: "Voir le colis à envoyer", ident: `vente n° ${c.v}` };
     if (c && c.k === "tx" && r.t === "achat" && l.etat !== "delie") return { k: "achat", url: `?tab=achats&cible=achat&tx=${enc(c.v)}`, mot: "Voir l’achat", ident: `achat n° ${c.v}` };
+    if (c && c.k === "commande" && r.t === "achat-site" && IDENT_OBJ.test(String(c.v || ""))) return { k: "achat", url: `?tab=achats&cible=achat&tx=${enc(c.v)}`, mot: "Voir l’achat", ident: `commande n° ${c.v}` };
+    if (c && (c.k === "commandeVente" || c.k === "annonceVente") && r.t === "vente-site" && IDENT_OBJ.test(String(c.v || ""))) {
+      if (r.si === "vestiaire" && c.k === "annonceVente") return { k: "vcvente", url: `?tab=cat_ventes&cible=vcvente&vc=${enc(c.v)}`, mot: "Voir la vente Vestiaire", ident: `annonce n° ${c.v}` };
+      if (r.si === "leboncoin" && c.k === "commandeVente") return { k: "vente", url: `?tab=cat_ventes&cible=lbcvente&tx=${enc(c.v)}`, mot: "Voir la vente", ident: `commande n° ${c.v}` };
+      return { k: "vente", url: "?tab=cat_ventes", mot: "Ouvrir Ventes", ident: (c.k === "commandeVente" ? "commande" : "annonce") + ` n° ${c.v}` };
+    }
     if (l.num) return { k: "num", num: l.num, mot: `Voir le N°${l.num}`, ident: `N°${l.num}` };
     return null;
   }
@@ -774,7 +795,9 @@ var __vrmMailsRegles = (() => {
     "Voir l’achat": "bm.voirAchat",
     "Voir la vente": "bm.voirVente",
     "Voir la vente Vestiaire": "bm.voirVenteVestiaire",
-    "Ouvrir les offres dans Messages": "bm.ouvrirOffres"
+    "Ouvrir les offres dans Messages": "bm.ouvrirOffres",
+    "Ouvrir Ventes": "bm.ouvrirVentes"
+    // (29 déc., revue e-mails #2)
   };
   var FORMES = [
     [/^code (.+)$/, "bm.code"],
@@ -793,7 +816,10 @@ var __vrmMailsRegles = (() => {
     [/^colis n° (.+)$/, "bm.identColis"],
     [/^vente n° (.+)$/, "bm.identVente"],
     [/^achat n° (.+)$/, "bm.identAchat"],
-    [/^annonce Vestiaire n° (.+)$/, "bm.identVestiaire"]
+    [/^annonce Vestiaire n° (.+)$/, "bm.identVestiaire"],
+    [/^commande n° (.+)$/, "bm.identCommande"],
+    [/^annonce n° (.+)$/, "bm.identAnnonce"]
+    // (29 déc., revue e-mails #2 #10)
   ];
   function enClair(mot) {
     const s = String(mot == null ? "" : mot);

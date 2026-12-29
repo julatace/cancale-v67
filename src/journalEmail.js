@@ -72,7 +72,7 @@ const POURQUOI_PAS_DELIER = {
 
 const SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const ANCIEN = 'Classé avant le 31 oct. — détail non gardé.';
-const ongletDuType = { suivi: 'cat_bord', bordereau: 'cat_bord', achat: 'achats', vente: 'cat_ventes', 'vente-vestiaire': 'cat_ventes', finalisation: 'cat_ventes', offre: 'cat_msg', message: 'cat_msg', favori: 'cat_annonces', action: 'cat_msg' };
+const ongletDuType = { suivi: 'cat_bord', bordereau: 'cat_bord', achat: 'achats', 'achat-site': 'achats', 'achat-a-verifier': 'achats', 'vente-site': 'cat_ventes', vente: 'cat_ventes', 'vente-vestiaire': 'cat_ventes', finalisation: 'cat_ventes', offre: 'cat_msg', message: 'cat_msg', favori: 'cat_annonces', action: 'cat_msg' };
 const TYPES_ANCIENS = { suivi: 'Suivi de colis', bordereau: 'Bordereau', achat: 'Reçu d’achat', vente: 'Vente', 'vente-vestiaire': 'Vente Vestiaire', finalisation: 'Versement', offre: 'Offre', message: 'Message', favori: 'Favori', action: 'Demande Vinted', 'connu-sans-action': 'Information', information: 'Information', ignoré: 'E-mail non reconnu' };
 
 // (19 nov.) L'E-MAIL VINTED D'UN ACHAT ARRIVÉ (« Commande mise à jour pour {titre} » : « ton achat t'attend au point
@@ -176,6 +176,16 @@ export function lectureEmail(e, delies = {}) {
         raison: 'Je reconnais un achat, mais je n’ai pas su lire son n° de commande sans hésiter (ou l’e-mail est transféré).',
         geste: 'Regarde-le dans Achats → « À vérifier » : rien n’est relié par le titre.', lien: lien('achats') };
       break;
+    // (29 déc., revue e-mails #2) Vente Leboncoin / eBay / Vestiaire lue sans gabarit : relié par la commande ou l'annonce LUES.
+    case 'vente-site': {
+      const site = SITE_ACHAT[r.si] || '';
+      const id = r.cmd ? F('commandeN', 'commande n° {tx}', { tx: r.cmd }) : r.an ? F('annonceN', 'annonce {p}', { p: r.an }) : '';
+      o = { quoi: `${F('venteSite', 'Vente {site}', { site })}${r.a ? ` : ${r.a}` : ''}`,
+        fait: r.pr ? F('venteAConfirmer', 'Gardée « à confirmer », hors de tes totaux') : `${F('venteAjoutee', 'Ajoutée à tes ventes')}${id ? ' · ' + id : ''}`,
+        lien: lien('cat_ventes'), cible: r.cmd ? { k: 'commandeVente', v: r.cmd, si: r.si } : r.an ? { k: 'annonceVente', v: r.an, si: r.si } : null };
+      if (r.pr) Object.assign(o, { raison: F('venteSite.raison', 'Je reconnais une vente, sans être sûr de l’expéditeur ou de son n°.'), geste: F('venteSite.geste', 'Vérifie-la sur {site}, puis dans Ventes.', { site: site || 'le site' }) });
+      break;
+    }
     case 'vente': {
       if (r.av === 'analyse') {
         o = { quoi: `Vente · « ${sujet} »`, fait: F('gardeRienNote', 'Gardé entier, rien noté'),

@@ -102,7 +102,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque ap
 import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
-import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
+import { classerEmailVente, idsVenteEmail, ligneVenteParIdentite, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
 import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';
 // (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
 // identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
@@ -2933,6 +2933,19 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (lues === null) { await ko503(); return true; }
     const deja = ids.find((x) => lues.some((l) => l && l.id === x));
     if (deja) { id = deja; existe = true; }
+    // (29 déc., revue e-mails #1 #35) LA MÊME VENTE SOUS SON AUTRE IDENTITÉ : un 1er e-mail « commande + annonce » range
+    // `_c{commande}` ; un suivant (paiement, rappel, annulation) qui ne porte QUE l'annonce (ou que la commande) cherchait
+    // seulement `_a{annonce}` et créait une 2e vente. On cherche aussi par les champs RANGÉS dans la ligne (projection, §4.4) :
+    // même commande ⇒ la même vente ; sans commande lue, UNE seule ligne de la même annonce ⇒ la même ; plusieurs (une annonce
+    // à plusieurs exemplaires) ⇒ rien n'est deviné (la lecture la met « à confirmer », jamais deux fois dans un total).
+    if (!deja) {
+      const sur = (v) => (/^[\w-]{1,64}$/.test(String(v || '')) ? String(v) : '');   // un n° lu, jamais une virgule ni une parenthèse dans le filtre
+      const filtres = [sur(c.commande) ? `data->>commande.eq.${sur(c.commande)}` : '', sur(c.annonce) ? `data->>annonce.eq.${sur(c.annonce)}` : ''].filter(Boolean);
+      const autres = !filtres.length ? [] : await lireLignes(`id=like.${PREFIXE_VENTE_EMAIL}${cls.site}_*&or=(${filtres.join(',')})&select=id,commande:data->>commande,annonce:data->>annonce&limit=20`);
+      if (autres === null) { await ko503(); return true; }
+      const trouve = ligneVenteParIdentite(autres, c);
+      if (trouve) { id = trouve; existe = true; }
+    }
   }
   if (estFin) {
     // Une fin ne crée jamais une vente : sans vente connue sous la même identité, rien n'est défait et l'e-mail suit son
