@@ -159,7 +159,10 @@ function verifierPaquet(zipBuf, opts = {}) {
   try { man = JSON.parse(f['manifest.json'].toString('utf8')); } catch (_) { erreurs.push('manifest.json absent de la racine du zip (ou illisible)'); }
   const attendus = fs.readdirSync(source).filter((x) => fs.statSync(path.join(source, x)).isFile() && x !== 'README.md');
   const manquants = attendus.filter((x) => !f[x]);
-  const differents = attendus.filter((x) => f[x] && !Buffer.from(f[x]).equals(fs.readFileSync(path.join(source, x))));
+  // (29 déc., règle Spam du Web Store) background.js du paquet = la source avec SA SEULE ligne <paquet-boutique> à vrai
+  // (`boutiquer`, scripts/zip-extension.cjs ; prouvé par audit-extension-zip §8 et audit-boutique-messages B5) — rien d'autre.
+  const attenduDe = (x) => { const b = fs.readFileSync(path.join(source, x)); if (x !== 'background.js') return b; try { return Buffer.from(require('./zip-extension.cjs').boutiquer(b.toString('utf8')), 'utf8'); } catch (_) { return b; } };
+  const differents = attendus.filter((x) => f[x] && !Buffer.from(f[x]).equals(attenduDe(x)));
   const en_trop = noms.filter((x) => !attendus.includes(x) && !LOCALE.test(x));
   if (manquants.length) erreurs.push('fichiers manquants : ' + manquants.join(', '));
   if (differents.length) erreurs.push('fichiers différents de la source (zip périmé — node scripts/zip-extension.cjs) : ' + differents.join(', '));

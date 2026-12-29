@@ -2,14 +2,14 @@
 
 > Page FABRIQUÉE par `node scripts/soumettre-web-store.cjs` à partir des fiches (`fiche-fr.md` … `fiche-de.md`) et des
 > images de `images/` : ne la modifie pas à la main (`audit-web-store.cjs` rougit si elle ne correspond plus aux fiches).
-> Extension **5.818.0**. Chaque texte à coller est dans un cadre gris : copie tout le cadre, rien de plus.
+> Extension **5.820.0**. Chaque texte à coller est dans un cadre gris : copie tout le cadre, rien de plus.
 > Le détail (pourquoi chaque choix, que répondre à un refus) : `LISEZMOI.md`.
 
 ---
 
 ## 0. Avant de commencer (5 minutes)
 
-1. **Attends que la version 5.818.0 soit en ligne** (la session Claude te le dit quand sa branche est fusionnée).
+1. **Attends que la version 5.820.0 soit en ligne** (la session Claude te le dit quand sa branche est fusionnée).
 2. Ouvre **https://vrm.center/legal/extension.html** : ton nom et ton e-mail y sont écrits, aucun « à compléter ». Google lit cette page.
 3. Sur ton compte Google : **https://myaccount.google.com/security** → « Validation en deux étapes » **activée** (la console l'exige).
 4. **Le compte pour la personne de Google** : sur https://vrm.center, « Créer un compte » avec une adresse à toi réservée à ça
@@ -34,7 +34,7 @@
 ## 2. Envoyer le paquet
 
 1. En haut à droite : **+ Nouvel élément** → choisis **`VRM-extension-webstore.zip`** → **Importer**.
-2. La page de l'extension s'ouvre : elle dit **Version 5.818.0** et « VRM — outil du revendeur ». Autre chose, ou un
+2. La page de l'extension s'ouvre : elle dit **Version 5.820.0** et « VRM — outil du revendeur ». Autre chose, ou un
    message rouge : arrête-toi et copie le message mot pour mot à une session Claude.
 
 ## 3. Onglet « Fiche Play Store » (Store listing)
@@ -70,9 +70,10 @@ Ce qu'elle fait pour toi
 • Elle récupère les bordereaux d'expédition de tes ventes, prêts à imprimer avec le numéro de rangement de l'article.
 • Elle relève les codes de retrait de tes colis et leur statut chez le transporteur.
 • Sur ton clic dans VRM : republier ou modifier une annonce Vinted, baisser ou remettre un prix, masquer ou afficher une annonce, poser le mode vacances, répondre à un message, accepter, refuser ou faire une offre, générer un bordereau.
-• Seulement si tu les allumes dans VRM (éteintes par défaut) : accepter les offres Vinted au-dessus du prix minimum que tu as fixé, répondre aux offres par paliers sans jamais descendre sous ton plancher, baisser un prix selon TA règle après quelques jours sans vente, masquer sur Vinted une annonce dont la vente est prouvée sur un autre site, envoyer ton message aux personnes qui mettent ton annonce en favori.
+• Seulement si tu les allumes dans VRM (éteintes par défaut) : accepter les offres Vinted au-dessus du prix minimum que tu as fixé, répondre aux offres par paliers sans jamais descendre sous ton plancher, baisser un prix selon TA règle après quelques jours sans vente, masquer sur Vinted une annonce dont la vente est prouvée sur un autre site.
+• Aucun message ne part tout seul vers une autre personne dans cette version : un message (favoris, offre, réponse) part sur ton clic, après que tu as relu son texte et ses destinataires.
 • Pour certains gestes (republier, remplir le formulaire d'une annonce), elle clique elle-même dans la page du site, à ta demande et sous tes yeux. Pendant qu'elle agit pour toi sur le site, un écran l'indique, avec « Tout arrêter ».
-• Avec l'IA, si ton offre la comprend et que tu la demandes ou l'allumes : rédiger une annonce, proposer une réponse, écrire un message aux favoris. D'abord l'IA intégrée à Chrome, sur ton appareil ; sinon l'IA en ligne de VRM, qui envoie à Google (API Gemini) la photo, l'annonce ou la conversation concernée.
+• Avec l'IA, si ton offre la comprend et que tu la demandes ou l'allumes : rédiger une annonce, proposer une réponse ou un message aux favoris, que tu relis avant de l’envoyer. D'abord l'IA intégrée à Chrome, sur ton appareil ; sinon l'IA en ligne de VRM, qui envoie à Google (API Gemini) la photo, l'annonce ou la conversation concernée.
 
 Ses garde-fous
 • Elle n'agit qu'au nom du compte connecté dans l'onglet, jamais d'un autre.
@@ -110,9 +111,10 @@ What it does for you
 • It fetches the shipping labels of your sales, ready to print with the item's storage number.
 • It reads the pickup codes of your parcels and their carrier status.
 • On your click in VRM: repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
-• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site, send your message to people who favourite your listing.
+• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site.
+• In this version no message goes to another person on its own: a message (favourites, offer, reply) is sent on your click, after you have read its text and its recipients.
 • For some actions (reposting, filling in a listing form), it clicks in the site's page itself, on your request and in front of you. While it acts for you on the site, a screen says so, with "Stop everything".
-• With AI, if your plan includes it and you ask for it or switch it on: write a listing, suggest a reply, write a message to people who favourite. First Chrome's built-in AI, on your device; otherwise VRM's online AI, which sends Google (Gemini API) the photo, listing or conversation concerned.
+• With AI, if your plan includes it and you ask for it or switch it on: write a listing, suggest a reply or a message to people who favourite, which you read before sending. First Chrome's built-in AI, on your device; otherwise VRM's online AI, which sends Google (Gemini API) the photo, listing or conversation concerned.
 
 Its safeguards
 • It only acts for the account signed in to the tab, never another one.
@@ -313,8 +315,7 @@ Colle tout ce cadre dans la case « Justification de l'autorisation d'hôte » :
 ```text
 https://*.vinted.fr/*, https://*.vinted.com/*, https://*.vinted.it/*, https://*.vinted.de/*, https://*.vinted.be/*, https://*.vinted.nl/*, https://*.vinted.es/*, https://*.vinted.pt/*, https://*.vinted.at/*, https://*.vinted.lu/*, https://*.vinted.ie/*, https://*.vinted.fi/*, https://*.vinted.sk/*, https://*.vinted.lt/*, https://*.vinted.gr/*, https://*.vinted.hr/* — The user's Vinted accounts: read their activity, carry out their actions. Only the Vinted countries that use the euro (plus vinted.com): another currency is never read or converted.
 https://*.vinted.net/* — The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site.
-https://svc-shipping-labels.s3.amazonaws.com/*, https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*, https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/* — The Amazon S3 bucket from which Vinted serves shipping-label PDFs; the extension downloads the label of a sale to file it with that sale. No other AWS storage.
-optional (optional_host_permissions, requested together with Vestiaire Collective): https://*.amazonaws.com/* — Vestiaire Collective puts the shipping-label PDF of a sale on Amazon S3 storage (a signed address it gives); the extension only fetches that address, on an S3 bucket, as a .pdf.
+https://svc-shipping-labels.s3.amazonaws.com/*, https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*, https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/* ; optional, requested with Vestiaire : https://*.amazonaws.com/* — The exact hosts: the Amazon S3 bucket from which Vinted serves shipping-label PDFs; the extension downloads the label of a sale to file it with that sale, no other AWS storage. The optional wide access: Vestiaire Collective puts the label PDF of a sale on Amazon S3 storage (a signed address it gives); the extension only fetches that address, on an S3 bucket, as a .pdf.
 optional (optional_host_permissions): https://*.leboncoin.fr/* — The user's Leboncoin accounts. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
 optional (optional_host_permissions): https://*.ebay.fr/*, https://*.ebay.com/*, https://*.ebay.de/*, https://*.ebay.it/*, https://*.ebay.es/* — The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. eBay.de, eBay.it and eBay.es: only fetch the shipping label already paid by the buyer of a sale on that site (never a label purchase). Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
 optional (optional_host_permissions): https://i.ebayimg.com/* — Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.

@@ -11159,13 +11159,16 @@ const HOTE_TRANSP_BORD = /(^|\.)(mondialrelay\.(fr|be|com|es|nl)|chronopost\.fr|
 // Le PDF que Vinted fabrique est servi par CET hôte de stockage (mesuré, voir `recupererLabel`) : accepté si la page de départ est Vinted, ou si un
 // bordereau est attendu (`attendu`) ; aucun autre hôte de ce service.
 const HOTE_STOCKAGE_BORD = /^svc-shipping-labels\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/i;
+// (29 déc., revue boutique) Les hôtes EXACTS que le manifeste ouvre (plus `*.amazonaws.com` obligatoire) : un bordereau servi par une
+// autre région du même seau passe encore la règle ci-dessus, mais le manifeste ne l'ouvre pas — c'est noté, pour le mesurer.
+const HOTES_STOCKAGE_BORD_MANIFESTE = ['svc-shipping-labels.s3.amazonaws.com', 'svc-shipping-labels.s3.eu-central-1.amazonaws.com', 'svc-shipping-labels.s3-eu-central-1.amazonaws.com'];
 function origineTelechargementBordereau(url, ref, attendu = false) {
   let h = '', hr = '';
   try { const u = new URL(String(url || '')); if (u.protocol !== 'https:') return null; h = u.hostname; } catch (_) { return null; }
   try { hr = ref ? new URL(String(ref)).hostname : ''; } catch (_) { hr = ''; }
   if (HOTE_VINTED_BORD.test(h)) return 'vinted';
   if (hr && /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hr) && HOTE_TRANSP_BORD.test(h)) return 'transporteur';
-  if (HOTE_STOCKAGE_BORD.test(h) && (attendu || HOTE_VINTED_BORD.test(hr))) return 'stockage';
+  if (HOTE_STOCKAGE_BORD.test(h) && (attendu || HOTE_VINTED_BORD.test(hr))) { if (!HOTES_STOCKAGE_BORD_MANIFESTE.includes(String(h).toLowerCase())) noterDiag('bordereau_hote_hors_manifeste'); return 'stockage'; }
   return null;
 }
 // Un téléchargement vient de démarrer. Est-ce un bordereau Vinted ?
