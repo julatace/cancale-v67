@@ -8162,7 +8162,13 @@ const fetchVintedAccounts = async () => {
     lireComptesTiers().catch(() => null);
     garderComptesCopie(owner, list);
     return list;
-  } catch (_) { noterCausePanne(null); return comptesCopieHorsLigne(owner); }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
+  } catch (x) {
+    // (29 déc., banc pannes-balayage p429) Une lecture RETENUE par la garde de la base (src/baseDouce.js : `vrm_base_lente` après
+    // trois 429/5xx de suite, `vrm_base_occupee`) n'est pas une coupure : la cause du dernier refus LU reste (429 ⇒ « ça reprend
+    // seul à HH:MM »). Avant : elle devenait « le serveur ne répond pas » dès le troisième écran.
+    if (!(x && /^vrm_base_(lente|occupee)$/.test(String(x.message || '')))) noterCausePanne(null);
+    return comptesCopieHorsLigne(owner);
+  }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
 };
 
 // Retire un compte de l'app : supprime sa ligne dans Supabase "vinted_accounts".
