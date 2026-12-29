@@ -239,7 +239,8 @@ async function gestesEcran(pg, id, rap) {
       // des invalidations de Blink : l'attribut, la classe, le nœud), du doigt posé jusqu'au contenu.
       const TI = process.env.TRACE_INVAL && tour === 1 && String(process.env.TRACE_INVAL).split(',').includes(o);
       let evtsTI = null; const surTI = (e) => { if (evtsTI) evtsTI.push(...e.value); };
-      if (TI) { evtsTI = []; cdp.on('Tracing.dataCollected', surTI); await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline.invalidationTracking', transferMode: 'ReportEvents' }); }
+      // (diagnostic) SELECTEURS=1 avec TRACE_INVAL : le coût de chaque sélecteur dans ces recalculs (les statistiques de Blink).
+      if (TI) { evtsTI = []; cdp.on('Tracing.dataCollected', surTI); await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline.invalidationTracking' + (process.env.SELECTEURS === '1' ? ',disabled-by-default-blink.debug' : ''), transferMode: 'ReportEvents' }); }
       if (TL) { evtsTL = []; cdp.on('Tracing.dataCollected', surTL); await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,blink.user_timing', transferMode: 'ReportEvents' }); }
       let evts = null; const surDonnees = (e) => { if (evts) evts.push(...e.value); };
       if (TR) { evts = []; cdp.on('Tracing.dataCollected', surDonnees); await cdp.send('Tracing.start', { categories: 'disabled-by-default-blink.debug,blink,devtools.timeline', transferMode: 'ReportEvents' }); }
@@ -272,7 +273,13 @@ async function gestesEcran(pg, id, rap) {
             if (e.dur > 20000 || n > 1500) lignes.push(`        +${Math.round((e.ts - t0) / 1000)} style ${Math.round(e.dur / 1000)} ms · ${n} él. ← ` + [...raisons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => v + '× ' + k).join(' | ').slice(0, 700));
             raisons = new Map(); }
           if (e.name === 'Layout' && e.ph === 'X' && e.dur > 20000) lignes.push(`        +${Math.round((e.ts - t0) / 1000)} mise en page ${Math.round(e.dur / 1000)} ms`); }
-        console.log(`      invalidations ${o} :\n` + lignes.join('\n')); }
+        console.log(`      invalidations ${o} :\n` + lignes.join('\n'));
+        if (process.env.SELECTEURS === '1') { const cout = new Map(); let nStats = 0;
+          for (const e of E) { const st = e.args && (e.args.selector_stats || (e.args.data && e.args.data.selector_stats)); const L = st && (st.selector_timings || st);
+            if (!Array.isArray(L)) continue; nStats++;
+            for (const x of L) { const k = x.selector || x.style_sheet_id || '?'; const c = cout.get(k) || { us: 0, essais: 0, ok: 0 }; c.us += +(x['elapsed (us)'] || x.elapsed_us || 0); c.essais += +(x.match_attempts || 0); c.ok += +(x.match_count || 0); cout.set(k, c); } }
+          const top = [...cout.entries()].sort((a, b) => b[1].us - a[1].us).slice(0, 40);
+          console.log(`      sélecteurs ${o} (${nStats} recalculs suivis, ${Math.round([...cout.values()].reduce((s, c) => s + c.us, 0) / 1000)} ms en tout) :\n` + top.map(([k, c]) => `        ${Math.round(c.us / 1000)} ms · ${c.essais} essais · ${c.ok} · ${k.slice(0, 220)}`).join('\n')); } }
       tI = await pg.evaluate(() => { const F = window.__fu; return { allume: F.allumeT == null ? null : Math.round(F.allumeT - F.tDoigt), cadre: F.cadreT == null ? null : Math.round(F.cadreT - F.tDoigt), doigt: F.tDoigt }; }).catch(() => null);
       await calme(pg, 800, 8000);
       }, PO, 'onglet ' + o);
