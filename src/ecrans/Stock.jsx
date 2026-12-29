@@ -55,7 +55,7 @@ import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
-import { lirePreuvesVenteVinted, useVentesCoque, isCloudReady, aExpedier as aExpedierVente, demanderActionAnnonces, useProfilVendeur, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { lirePreuvesVenteVinted, numeroEcritActif, useVentesCoque, isCloudReady, aExpedier as aExpedierVente, demanderActionAnnonces, useProfilVendeur, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -433,6 +433,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const ecrireSlotsBrut = (u) => { slotsRef.current = u; setSlots(u); save('vrm_slots', u); };
   // L'état des cases le plus frais (un geste en appelle un autre avant le rendu suivant) : base de `sortirAnnulable`.
   const slotsRef = React.useRef(slots); slotsRef.current = slots;
+  const slotsVus = slots;
   // La dernière valeur de l'APPAREIL que l'écran a lue (base de la fusion par case de `relire`).
   const baseSlotsRef = React.useRef(null); if (baseSlotsRef.current === null) baseSlotsRef.current = slots;
 
@@ -533,7 +534,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // N° par une AUTRE annonce, plus ancienne que l'annonce présente, ne la retire pas (« à vérifier »).
   // (stock-sans-vendus, sur le train stock-rapide) Calculé une fois par état des lectures et des ventes : `ev` entre dans les
   // dépendances du modèle du Stock (plus bas) ; refait à chaque rendu, il le referait à chaque touche.
-  const { presentesVinted, fermeesVendues, ev } = React.useMemo(() => {
+  const { presentesVinted, actuellesVente, fermeesVendues, ev } = React.useMemo(() => {
     const presentesVinted = new Map();
     const fermeesVendues = new Set();
     for (const c of (lecture && Array.isArray(lecture.vinted) ? lecture.vinted : [])) {
@@ -548,11 +549,21 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         presentesVinted.set(k, d);
       }
     }
+    // (29 déc., revue stock) eBay et Leboncoin : leur date de mise en ligne, par N° — remis en vente là-bas après une vente Vinted ⇒ « à vérifier ».
+    const dateAutre = (v) => { if (v == null || v === '') return null; const n = Number(v); const t = Number.isFinite(n) && n > 0 ? (n < 1e12 ? n * 1000 : n) : Date.parse(String(v)); return Number.isFinite(t) && t > 0 ? t : null; };
+    const autresLus = [...(lecture && lecture.ebay && Array.isArray(lecture.ebay.liste) ? lecture.ebay.liste : []), ...(lecture && Array.isArray(lecture.lbc) ? lecture.lbc : [])];
+    const actuellesVente = new Map([...presentesVinted].map(([k, d]) => [k, { ...d }]));   // (presentesVinted reste Vinted seul : la sortie des cases le lit)
+    for (const a of autresLus) {
+      const k = a && a.numero != null ? cleNum(String(a.numero).trim()) : ''; const t = a ? dateAutre(a.depuis) : null; if (!k || t == null) continue;
+      const d = actuellesVente.get(k) || { ids: new Set(), depuis: null };
+      if (!Number.isFinite(d.depuisAutre) || t > d.depuisAutre) d.depuisAutre = t;
+      actuellesVente.set(k, d);
+    }
     const annuleeVente = (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' || String((o && o.transaction_user_status) || '') === 'failed' || /retour|non\s+r[ée]clam/i.test(String((o && o.status) || ''));
     const ev = etatsVenteStock({ preuves: preuvesStock, ventes: Array.isArray(coqueVentes.ventes) ? coqueVentes.ventes : null, numeros, publies: vendusPublies, aExpPub: aExpCles,
-      actuelles: presentesVinted, fermeesVendues, cle: cleNum,
+      actuelles: actuellesVente, fermeesVendues, cle: cleNum,
       aExpedier: (o) => aExpedierVente(o), parti: (o) => !aExpedierVente(o) && statutDitParti(o.status, o.transaction_user_status), annulee: annuleeVente });
-    return { presentesVinted, fermeesVendues, ev };
+    return { presentesVinted, actuellesVente, fermeesVendues, ev };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preuvesStock, coqueVentes.ventes, lecture, numeros, vendusPublies, aExpCles]);
   const vendus = ev.vendus;
@@ -757,6 +768,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // une case n'est vide que si AUCUNE entrée ne la désigne (paire montrée ou non). Rend { slots, descentes, phrase } ;
   // la phrase (« N°34 et N°35 sont descendus d'un cran ») est dite par l'appelant, avec son propre message.
   const ecrireSlots = (u, ms, ids = []) => {
+    const slots = slotsRef.current || slotsVus;   // (29 déc., revue stock) la base VIVANTE : une case changée pendant une question n'est jamais réécrite
     const r = tasserApres(slots, u, ms || meubles, ids); ecrireSlotsBrut(r.slots);
     const phrase = phraseDescentes(r.descentes);
     const bougent = [...r.descentes, ...(r.chutes || [])];
@@ -775,7 +787,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // Plusieurs mots : tous doivent y être (« nike 42 noir »). Un N° seul se juge
   // par IDENTITÉ (« 12 » ne montre pas la N°128) ; un mot cherche aussi le titre.
   const sansAccent = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const motsQ = sansAccent(filtre).replace(/^(numero|num|no|n°|n|#)\.?\s*(?=\w*\d)/, '').split(/\s+/).filter(Boolean);
+  // (29 déc., revue stock) « N12 » peut être un VRAI N° (série N, NO… : les modèles de numérotation le permettent) : le texte tapé
+  // est d'abord jugé tel quel ; le préfixe « n », « no », « num » n'est ôté que devant un chiffre (« n 12 », « no12 »), et seulement
+  // si aucun article ne porte le N° tapé. « n° », « # », « numero » s'ôtent toujours (ils ne sont jamais une série).
+  const brutQ = sansAccent(filtre);
+  const brutConnu = !!brutQ && !/\s/.test(brutQ) && /\d/.test(brutQ) && !!cleNum(brutQ) && fiches.some((f) => cleNum(f.numero) === cleNum(brutQ));
+  const motsQ = (brutConnu ? brutQ : brutQ.replace(/^(numero|n°|#)\.?\s*(?=\w*\d)/, '').replace(/^(num|no|n)\.?\s*(?=\d)/, '')).split(/\s+/).filter(Boolean);
   const qEstNum = motsQ.length === 1 && !!cleNum(motsQ[0]) && /\d/.test(motsQ[0]);
   const correspond = (f) => {
     if (!filtre) return true;
@@ -801,7 +818,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     if (!cleExpSortir || !isCloudReady()) return;
     const cand = cleExpSortir.split(',').map((k) => { const f = ficheParCle[k] || (fichesParCle[k] || [])[0] || null; const d = ev.etat.get(k);
       return { cle: k, num: String((f && f.numero) || k), tx: (d && d.tx) || '', titre: (f && (f.title || f.titre)) || '', statut: tr('stx.sortie.statut'), plateforme: 'Vinted', auto: true }; });
-    const r = libererCasesPartis({ slots: load('vrm_slots', {}) || {}, meubles: load('vrm_meubles', []) || [], candidats: cand, garder: load('vrm_stock_garder', {}) || {}, cle: cleNum });
+    const r = libererCasesPartis({ slots: slotsRef.current || {}, meubles: load('vrm_meubles', []) || [], candidats: cand, garder: load('vrm_stock_garder', {}) || {}, cle: cleNum });   // (29 déc.) la copie VIVANTE (une case posée il y a moins de 500 ms n'est pas encore sur l'appareil)
     if (!r.sortis.length) return;
     saveTout('vrm_slots', r.slots);
     const lim = Date.now() - 60 * 86400000; const j = {}; const ancien = load('vrm_stock_sortis', {}) || {};
@@ -816,7 +833,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const ficheDeCle = (k) => ficheParCle[k] || (fichesParCle[k] || []).map((f) => ({ ...f, title: f.title || '' }))[0] || null;
   const lignesAExpedier = ev.su || aExpCles.size ? [...ev.aExpedier].map((k) => { const f = ficheDeCle(k); if (!f) return null; const d = ev.etat.get(k);
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), etat: d ? d.etat : 'vendue' }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero)) : [];
-  const lignesAVerifier = [...[...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]), ...(coqueVentes.ventes === undefined ? [] : [...ev.envoiPasLu].filter((k) => slots[k] || !ev.partisDit.has(k))).map((k) => [k, 'envoi-pas-lu'])].map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
+  const lignesAVerifier = [...[...ev.aVerifier].filter(([k]) => actuellesVente.has(k) || slots[k]), ...(coqueVentes.ventes === undefined ? [] : [...ev.envoiPasLu].filter((k) => slots[k] || !ev.partisDit.has(k))).map((k) => [k, 'envoi-pas-lu'])].map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), raison }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero));
   const pretImage = !!(ev.su && aa && aa.su && lecture && Array.isArray(coqueVentes.ventes));
   const presentsCles = pretImage ? [...new Set([...aRanger.map(cleDeFiche), ...Object.keys(slots).filter((k) => ficheParCle[k] && !vendus.has(k)), ...aPosterCles].filter((k) => k && !vendus.has(k)))] : [];
@@ -916,7 +933,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (17 nov.) `opts.muet` : la séance « Ranger » du nouveau design dit elle-même la pose (« ✓ N°201 · … », la case FINALE) ;
   // un échange avec une occupante (`suite`) se dit toujours ici.
   const poser = async (cle, mid, i, opts = {}) => {
-    const u = { ...slots };
+    let u = { ...(slotsRef.current || slots) };
     const ancien = u[cle];
     const m = meubles.find((x) => x.id === mid); const f = ficheParCle[cle];
     const ici = (mm, ii) => { if (!mm) return 'cette case'; const p = placeDansMeubles(ii, mm); return `${mm.name} · rangée ${p.rangee}, colonne ${p.colonne}`; };
@@ -947,6 +964,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         desc: notee ? tr('etag.caseNoteeDesc', { num: String(pc.autres[0]) }) : tr('cap.pleineDesc', { num: String(f ? f.numero : cle), nums }),
         options, cancel: tr('etag.annulerRien'),
       });
+      // (29 déc., revue stock) Pendant la question, les cases ont pu bouger (sortie automatique, « Je l'ai sortie », relecture du nuage) :
+      // le choix s'applique à la copie VIVANTE, jamais à celle d'avant la question (une case libérée n'est jamais réécrite).
+      u = { ...(slotsRef.current || {}) };
       if (choix == null) { toast(fo ? tr('stock.rienChangeReste', { numero: String(fo.numero), ici: String(ici(m, i)) }) : tr('etag.rienChange')); return false; }
       const mp = /^places(\d+)$/.exec(String(choix));
       if (mp) { mPlaces = avecPlaces(meubles, mid, i, Number(mp[1])); suite = tr('cap.aCoteDe', { nums }); }
@@ -1945,10 +1965,23 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   lignesV2 = lignesV2.filter((l) => !(l.cle && (ev.expedies.has(l.cle) || (ev.envoiPasLu.has(l.cle) && ev.partisDit.has(l.cle))) && !slots[l.cle]));   // (27 déc.) + livré selon SA transaction
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
+  // (29 déc., revue stock) « sans N° » et « à confirmer » : la raison et le geste PAR SITE (les mêmes sources que la bande d'avant) ;
+  // le bouton ouvre l'écran du site qui a quelque chose à faire (eBay : le SKU ; Leboncoin : relier), jamais un écran où il n'y a rien.
+  const sansNumV2 = (() => {
+    if (!aa || nSansTout <= 0) return { geste: '', vers: null };
+    const nE = aa.sansNumero.ebay || 0, nL = aa.sansNumero.leboncoin || 0, nV = vcSansNum.length, moi = numeroEcritActif();
+    const g = [nSansNum > 0 ? tr(moi ? 'sr.etat.sansNum.vintedMoi' : 'sr.etat.sansNum.vintedVrm', { n: String(nSansNum) }) : '', nE > 0 ? tr('sr.etat.sansNum.ebay', { n: String(nE) }) : '',
+      nL > 0 ? tr('sr.etat.sansNum.lbc', { n: String(nL) }) : '', nV > 0 ? tr('sr.etat.sansNum.vc', { n: String(nV) }) : ''].filter(Boolean).join(' · ');
+    return { geste: g, vers: nE > 0 ? '?tab=ebay_annonces' : nL > 0 ? '?tab=leboncoin' : null };
+  })();
+  const gesteAConfV2 = [
+    aConfVoir.some((c) => c.plateforme === 'vinted') ? tr('sr.etat.aConfGeste.vinted', { qui: aConfVoir.filter((c) => c.plateforme === 'vinted').map((c) => c.nom).filter(Boolean).join(', ') }) : '',
+    aConfVoir.some((c) => c.plateforme === 'vestiaire') ? tr(aConfVoir.some((c) => c.plateforme === 'vestiaire' && c.vieille) ? 'sr.etat.aConfGeste.vestiaireVieille' : 'sr.etat.aConfGeste.vestiaire') : '',
+    aConfVoir.some((c) => c.plateforme === 'leboncoin') ? tr('sr.etat.aConfGeste.leboncoin') : ''].filter(Boolean).join(' · ');
   const etatsV2 = !designV2 || !(aa && aa.su) ? [] : [
-    nAConf > 0 ? { k: 'aconfirmer', ambre: true, titre: tr('sr.etat.aConf', { n: nAConf }), geste: tr('sr.etat.aConfGeste', { qui: aConfVoir.map((c) => (c.plateforme === 'vinted' ? c.nom : nomPlateforme(c.plateforme))).filter(Boolean).join(', ') }) } : null,
+    nAConf > 0 ? { k: 'aconfirmer', ambre: true, titre: tr('sr.etat.aConf', { n: nAConf }), geste: gesteAConfV2 } : null,
     aa.manque.length > 0 ? { k: 'pastoutlu', titre: tr('sr.etat.pasLu'), geste: tr('sr.etat.pasLuGeste', { liste: manqueTxt }) } : null,
-    nSansTout > 0 ? { k: 'sansnum', titre: tr('sr.etat.sansNum', { n: nSansTout }), geste: tr('sr.etat.sansNumGeste'), faire: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} } } : null,
+    nSansTout > 0 ? { k: 'sansnum', titre: tr('sr.etat.sansNum', { n: nSansTout }), geste: sansNumV2.geste, faire: sansNumV2.vers ? () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: sansNumV2.vers })); } catch (_) {} } : undefined } : null,
     nMasq > 0 ? { k: 'masquees', titre: tr('sr.etat.masquees', { n: nMasq }), geste: tr('sr.etat.masqueesGeste') } : null,
   ].filter(Boolean);
   const sV2 = designV2 ? {
@@ -2130,7 +2163,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     ouvrirPhoto: ouvrirRecherchePhoto, ouvrirInventaire: () => setInventaire(true),
     blocs: { inventaire: elInventaire, annuel: elAnnuel, horsLigne: blocHorsLigne, explication: <StockExplication sneakers={vendReel() === 'sneakers'} />,
       aFaire: sectionAFaire, liste: blocListe, importees: blocImportees, aPart: blocAPart, plus: sectionPlus, modale: Modale(),
-      ecartes: nEcartes > 0 ? <div data-stock-ecartes={nEcartes} className="sr-note">{nEcartes} {nEcartes > 1 ? motsStock.noms : motsStock.nom} d'un compte retiré ou masqué {nEcartes > 1 ? 'ne sont' : "n'est"} pas montré{motsStock.e}{nEcartes > 1 ? 's' : ''} ici.</div> : null },
+      ecartes: nEcartes > 0 ? <div data-stock-ecartes={nEcartes} className="sr-note">{tr('stock.ecartesNote', { n: nEcartes })}</div> : null },
   } : null;
   if (designV2) return <StockV2 s={sV2}/>;
   const allerA = (sel) => { setAFaireOuvert(false); setTimeout(() => { try { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.setAttribute('data-ms-vise', '1'); setTimeout(() => el.removeAttribute('data-ms-vise'), 1600); } } catch (_) {} }, 60); };
@@ -2158,7 +2191,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     {blocListe}
     {blocImportees}
     {blocAPart}
-    {nEcartes > 0 && <div data-stock-ecartes={nEcartes} style={{ fontSize: 12, color: C.muted }}>{nEcartes} {nEcartes > 1 ? motsStock.noms : motsStock.nom} d'un compte retiré ou masqué {nEcartes > 1 ? 'ne sont' : "n'est"} pas montré{motsStock.e}{nEcartes > 1 ? 's' : ''} ici.</div>}
+    {nEcartes > 0 && <div data-stock-ecartes={nEcartes} style={{ fontSize: 12, color: C.muted }}>{tr('stock.ecartesNote', { n: nEcartes })}</div>}
 
     {/* (16 nov., lot retirer-case-compact) La section ne se pose que si elle a un bloc : sans « Vendues à sortir », « À
         faire » pouvait ne compter que des cibles ailleurs (« À ranger », les cases allumées) — un titre sur du vide. */}

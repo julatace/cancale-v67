@@ -82,5 +82,18 @@ export default {
   "sr.place.modifier": "Modifica il mobile",
   "sr.place.ordre": "Cambia l’ordine",
   "sr.place.monter": "Sposta su",
-  "sr.place.descendre": "Sposta giù"
+  "sr.place.descendre": "Sposta giù",
+  "sr.etat.sansNum.vintedVrm": "Vinted ({n}): VRM li numera appena il guardaroba è letto per intero.",
+  "sr.etat.sansNum.vintedMoi": "Vinted ({n}): nessun n. letto nella descrizione.",
+  "sr.etat.sansNum.ebay": "eBay ({n}): senza SKU VRM-n.",
+  "sr.etat.sansNum.lbc": "Leboncoin ({n}): collegalo al suo articolo.",
+  "sr.etat.sansNum.vc": "Vestiaire ({n}): nessun n. letto.",
+  "sr.etat.aConfGeste.vinted": "Vinted ({qui}): letti più di 24 h fa, ripassa su quell’account.",
+  "sr.etat.aConfGeste.vestiaire": "Vestiaire: non più nella tua ultima lista, apri «I miei articoli» fino in fondo.",
+  "sr.etat.aConfGeste.vestiaireVieille": "Vestiaire: lista vecchia, apri «I miei articoli» su Vestiaire.",
+  "sr.etat.aConfGeste.leboncoin": "Leboncoin: apri «Mes annonces» su leboncoin.fr.",
+  "stock.ecartesNote": {
+    "one": "{n} articolo di un altro account non è mostrato qui.",
+    "other": "{n} articoli di altri account non sono mostrati qui."
+  }
 };

@@ -5801,7 +5801,7 @@ const sortirPartisDuStock = async (candidats) => {
     // Les cases sont dans `main` (synchronisé) : `isCloudReady()` ci-dessus ⇒
     // la copie de l'appareil est celle du nuage ; elle ne dépend pas du plan 3D.
     {
-      const r = libererCasesPartis({ slots: load('vrm_slots', {}) || {}, meubles: load('vrm_meubles', []) || [], candidats: liste, garder, cle: cleNum });
+      const r = libererCasesPartis({ slots: chargerPublie('vrm_slots', {}) || {},   /* (29 déc.) la valeur EN ATTENTE de `save` d'abord */ meubles: load('vrm_meubles', []) || [], candidats: liste, garder, cle: cleNum });
       if (r.sortis.length) {
         saveTout('vrm_slots', r.slots);
         const lim = Date.now() - STOCK_SORTIS_JOURS * 86400000;

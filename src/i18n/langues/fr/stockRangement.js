@@ -82,5 +82,18 @@ export default {
   "sr.place.modifier": "Modifier le meuble",
   "sr.place.ordre": "Changer l’ordre",
   "sr.place.monter": "Monter d’un cran",
-  "sr.place.descendre": "Descendre d’un cran"
+  "sr.place.descendre": "Descendre d’un cran",
+  "sr.etat.sansNum.vintedVrm": "Vinted ({n}) : VRM les numérote dès que le dressing est lu en entier.",
+  "sr.etat.sansNum.vintedMoi": "Vinted ({n}) : aucun N° lu dans la description.",
+  "sr.etat.sansNum.ebay": "eBay ({n}) : sans SKU VRM-N°.",
+  "sr.etat.sansNum.lbc": "Leboncoin ({n}) : à relier à son article.",
+  "sr.etat.sansNum.vc": "Vestiaire ({n}) : aucun N° lu.",
+  "sr.etat.aConfGeste.vinted": "Vinted ({qui}) : lues il y a plus de 24 h, repasse sur ce compte.",
+  "sr.etat.aConfGeste.vestiaire": "Vestiaire : plus vues dans ta dernière liste, ouvre « Mes articles » jusqu’en bas.",
+  "sr.etat.aConfGeste.vestiaireVieille": "Vestiaire : liste ancienne, ouvre « Mes articles » sur Vestiaire.",
+  "sr.etat.aConfGeste.leboncoin": "Leboncoin : ouvre « Mes annonces » sur leboncoin.fr.",
+  "stock.ecartesNote": {
+    "one": "{n} article d’un autre compte n’est pas montré ici.",
+    "other": "{n} articles d’autres comptes ne sont pas montrés ici."
+  }
 };

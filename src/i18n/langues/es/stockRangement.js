@@ -82,5 +82,18 @@ export default {
   "sr.place.modifier": "Editar el mueble",
   "sr.place.ordre": "Cambiar el orden",
   "sr.place.monter": "Subir un puesto",
-  "sr.place.descendre": "Bajar un puesto"
+  "sr.place.descendre": "Bajar un puesto",
+  "sr.etat.sansNum.vintedVrm": "Vinted ({n}): VRM los numera en cuanto el armario se lee entero.",
+  "sr.etat.sansNum.vintedMoi": "Vinted ({n}): ningún n.º leído en la descripción.",
+  "sr.etat.sansNum.ebay": "eBay ({n}): sin SKU VRM-n.º.",
+  "sr.etat.sansNum.lbc": "Leboncoin ({n}): vincúlalo a su artículo.",
+  "sr.etat.sansNum.vc": "Vestiaire ({n}): ningún n.º leído.",
+  "sr.etat.aConfGeste.vinted": "Vinted ({qui}): leídos hace más de 24 h, vuelve a esa cuenta.",
+  "sr.etat.aConfGeste.vestiaire": "Vestiaire: no aparecen en tu última lista, abre «Mis artículos» hasta abajo.",
+  "sr.etat.aConfGeste.vestiaireVieille": "Vestiaire: lista antigua, abre «Mis artículos» en Vestiaire.",
+  "sr.etat.aConfGeste.leboncoin": "Leboncoin: abre «Mes annonces» en leboncoin.fr.",
+  "stock.ecartesNote": {
+    "one": "{n} artículo de otra cuenta no se muestra aquí.",
+    "other": "{n} artículos de otras cuentas no se muestran aquí."
+  }
 };
