@@ -299,7 +299,8 @@ async function traiter(req, res) {
       const r = await modifierSubs((cur) => (cur.some((s) => s && s.endpoint === sub.endpoint) ? null : [...cur, sub].slice(-PUSH_MAX_APPAREILS)));
       if (!r.ok) { res.status(503).json(echec(r.raison)); return; }
       // (28 déc., audit 5.818) Un appareil = UN compte VRM : nouveau ici, il quitte la liste du vendeur qui s'en servait avant.
-      if (r.ecrit) await retirerAppareilAilleurs(sub.endpoint);
+      // (29 déc., revue api) À CHAQUE abonnement réussi, même déjà dans sa liste : un retrait perdu une fois se rattrape au suivant.
+      await retirerAppareilAilleurs(sub.endpoint);
       res.status(200).json({ ok: true, devices: r.subs.length });
       return;
     }
