@@ -116,6 +116,18 @@ process.on('unhandledRejection', (e) => { dit(false, 'C0 exception', e && e.stac
   { const f = monter({ annonces: { 9101: { coffre: 50, enLigne: 50 } } }); await republier(f, { prix: 40, plancher: 45 });
     dit(prixBrouillon(f) === '45', 'C1 un prix donné garde son plancher, comme avant (40 € demandé, plancher 45 € ⇒ 45 €)', prixBrouillon(f)); }
 
+  console.log('C9 · « −10 % » de l’atelier sur CHACUN des 5 articles de la série (pas seulement le premier)');
+  { const ids = ['9201', '9202', '9203', '9204', '9205'], P = { 9201: 60, 9202: 80, 9203: 45, 9204: 100, 9205: 72 };
+    const an = {}; for (const id of ids) an[id] = { coffre: P[id], enLigne: P[id] };
+    const f = monter({ annonces: an });
+    const prep = { ids, espacement: { mode: 'fixe', min: 1, max: 1 }, photo: null, options: { prix: { pct: -10 }, publier: false }, reponses: {} };
+    let r0 = null; try { r0 = await f.ctx.atelierDemarrer('111', f.ctx.optionsAtelier ? Object.assign({}, prep, { options: f.ctx.optionsAtelier(prep.options) }) : prep); } catch (e) { r0 = { erreur: String(e && e.message || e) }; }
+    const tours = [];
+    for (let k = 0; k < 200; k++) { await new Promise((r) => setTimeout(r, 30)); let a = null; try { a = (await f.ctx.chrome.storage.local.get('vrmAtelierRepub')).vrmAtelierRepub; } catch (_) {} if (!a || a.etat !== 'cours') break; a.prochain = 0; await f.ctx.chrome.storage.local.set({ vrmAtelierRepub: a }); let t = null; try { t = await f.ctx.atelierRepubTick(Date.now()); } catch (e) { t = { erreur: String(e && e.message || e) }; } if (t && t.etat !== 'en-vol') tours.push(t.etat); }
+    const prixB = f.j.vinted.filter((x) => x.methode === 'POST' && /item_upload\/drafts$/.test(x.chemin)).map((x) => { try { return String(JSON.parse(x.corps).draft.price); } catch (_) { return null; } });
+    const attendu = ids.map((id) => String(Math.round(P[id] * 0.9 * 100) / 100));
+    dit(prixB.length === 5 && attendu.every((p, i) => prixB[i] === p), 'C9 5 articles, −10 % : 5 brouillons, chacun à son prix × 0,9 (54 · 72 · 40,5 · 90 · 64,8)', JSON.stringify({ r0, tours, prixB, attendu })); }
+
   console.log('C2 · la base est l’annonce EN LIGNE, pas un coffre plus ancien');
   { const f = monter({ annonces: { 9101: { coffre: 80, enLigne: 72 } } }); const r = await republier(f);
     dit(prixBrouillon(f) === '72', 'C2 coffre à 80 €, en ligne à 72 € (baisse récente), sans option ⇒ le brouillon part à 72 €', `${prixBrouillon(f)} ${JSON.stringify(r).slice(0, 200)}`);
