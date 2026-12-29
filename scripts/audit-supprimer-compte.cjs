@@ -82,6 +82,7 @@ const intactB = () => lignes(B).length === 3 && etat.base.vinted_accounts.some((
   && etat.base.stockage.includes(`${B}/ccc-v1.jpg`) && etat.base.utilisateurs.has(B) && !etat.base.subs.sub_B.cancel_at_period_end
   && etat.base.app_data.some((l) => l.id === 'vrm_email_preuve_' + 'b'.repeat(40)) && etat.base.app_data.some((l) => l.id === 'jeton_reception_' + 'b'.repeat(64))
   && etat.base.app_data.some((l) => l.id === 'signalement_2026110910_222222222222_1') && etat.base.app_data.some((l) => l.id === 'email_quarantaine_2') && etat.base.app_data.some((l) => l.id === 'email_qpj_2_0')
+  && etat.base.essais_gratuits.some((l) => l.cle === 'email:b@exemple.test' && l.owner === B && l.abonnement_stripe === 'sub_B')
   && etat.base.app_data.some((l) => l.owner === P && l.id === 'main') && etat.base.agent.some((l) => l.owner === B);
 const rienTouche = () => etat.deletes.length === 0 && !etat.stripe.some((x) => x.m !== 'GET') && etat.base.utilisateurs.has(A) && lignes(A).length === 7;
 const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
@@ -190,6 +191,10 @@ const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
     dit(etat.deletes.indexOf('agent:' + A) >= 0 && etat.deletes.indexOf('agent:' + A) < etat.deletes.indexOf('auth:' + A), '… AVANT le compte de connexion');
     // (29 déc., RGPD art. 17) ses e-mails mis de côté (quarantaine du neutre, adressés à SON adresse prouvée) et leurs pièces.
     dit(!etat.base.app_data.some((l) => l.id === 'email_quarantaine_1' || l.id === 'email_qpj_1_0'), 'ses e-mails mis de côté (quarantaine adressée à SON adresse) et leurs pièces sont effacés');
+    // (29 déc., revue sécurité v18) le registre des essais garde l'identité (anti-abus) mais plus QUI ni quel abonnement.
+    const ess = etat.base.essais_gratuits;
+    dit(!ess.some((l) => l.owner === A || l.abonnement_stripe === 'sub_A' || l.cle === 'dessus:' + A) && ess.filter((l) => /^(email:vendeuse|vinted:11)/.test(l.cle)).every((l) => l.owner === NEUTRE),
+      'le registre des essais ne le nomme plus (propriétaire neutre, abonnement vidé, essai du dessus effacé) ; l’identité déjà servie reste (anti-abus)', JSON.stringify(ess));
     dit(intactB(), 'l’autre vendeur est INTACT (lignes, comptes, photos, compte, abonnement, preuve, adresse VRM, signalement), le propriétaire aussi');
     dit(etat.stripe.some((x) => x.m === 'POST' && /cancel_at_period_end=true/.test(x.corps)) && etat.base.subs.sub_A.cancel_at_period_end, 'l’abonnement est résilié AVANT (dès la demande : aucun nouveau prélèvement)');
     const j = etat.base.app_data.find((l) => l.owner === NEUTRE && /^vrm_suppression_[0-9a-f]{32}$/.test(l.id));

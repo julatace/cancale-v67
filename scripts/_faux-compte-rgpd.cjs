@@ -49,6 +49,9 @@ function reset() {
     ],
     vinted_accounts: [{ owner: A, vinted_user_id: '11' }, { owner: B, vinted_user_id: '22' }],
     detourage_usage: [{ owner: A, mois: '2026-10' }, { owner: B, mois: '2026-10' }],
+    // (29 déc.) le registre des essais (022) : l'identité reste (anti-abus), plus QUI ni quel abonnement.
+    essais_gratuits: [{ cle: 'email:vendeuse.a@exemple.test', owner: A, abonnement_stripe: 'sub_A' }, { cle: 'vinted:11', owner: A, abonnement_stripe: 'sub_A' },
+      { cle: 'dessus:' + A, owner: A, abonnement_stripe: 'dessus:pro' }, { cle: 'email:b@exemple.test', owner: B, abonnement_stripe: 'sub_B' }],
     abonnements: { [A]: { owner: A, statut: 'active', client_stripe: 'cus_A', abonnement_stripe: 'sub_A', mode_test: false }, [B]: { owner: B, statut: 'active', client_stripe: 'cus_B', abonnement_stripe: 'sub_B', mode_test: false } },
     stockage: [`${A}/aaa-v1.jpg`, `${B}/ccc-v1.jpg`],
     utilisateurs: new Set([A, B, P]),
@@ -87,6 +90,7 @@ function juge(qs) {
     if ((k = /^data->>([a-zA-Z_]+)=lt\.(.*)$/.exec(f))) { const [, c, v] = k; tests.push((l) => !!(l.data && l.data[c] != null && String(l.data[c]) < v)); continue; }
     if ((k = /^statut=in\.\((.*)\)$/.exec(f))) { const v = k[1].split(','); tests.push((l) => v.includes(l.statut)); continue; }
     if ((k = /^cle=eq\.(.+)$/.exec(f))) { const v = k[1]; tests.push((l) => l.cle === v); continue; }
+    if ((k = /^cle=not\.like\.(.+)$/.exec(f))) { const re = echap(k[1]); tests.push((l) => !re.test(l.cle)); continue; }
     return null;
   }
   return (l) => tests.every((t) => t(l));
@@ -176,7 +180,7 @@ async function faux(url, opts = {}) {
     return rep(r);
   }
   if (m === 'GET' && u.includes('id=like.favoris_file_*')) return etat.pannes.has('favoris') ? rep({}, 503) : rep([]);
-  const mr = /\/rest\/v1\/(app_data|vinted_accounts|detourage_usage)\?(.*)$/.exec(u);
+  const mr = /\/rest\/v1\/(app_data|vinted_accounts|detourage_usage|essais_gratuits)\?(.*)$/.exec(u);
   if (mr) {
     const [, table, qs] = mr;
     if (etat.pannes.has(table) || (etat.pannes.has('lecture-' + table) && m === 'GET')) return rep('<html>522</html>', 522);
@@ -195,6 +199,12 @@ async function faux(url, opts = {}) {
       const lim = Number((/(?:^|&)limit=(\d+)/.exec(qs) || [])[1] || 1000);
       const proj = t.slice(0, lim).map((l) => sel === 'data' ? { data: l.data } : { id: l.id, owner: l.owner, o: l.data && l.data.owner, data: l.data });
       return rep(proj, 200, { 'content-range': t.length ? `0-${Math.min(lim, t.length) - 1}/${t.length}` : '*/0' });
+    }
+    if (m === 'PATCH') {
+      if (!service) return rep({ message: 'RLS' }, 401);
+      const corps = JSON.parse(opts.body || '{}');
+      for (const l of base[table]) if (j(l)) Object.assign(l, corps);
+      return rep(null, 204);
     }
     if (m === 'DELETE') {
       etat.deletes.push(table + '?' + qs);

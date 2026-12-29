@@ -145,6 +145,23 @@ export async function effacerIban(url, service, owner) {
     return r.ok || r.status === 404 ? 0 : null;
   } catch (_) { return null; }
 }
+// (29 déc., revue sécurité v18 — RGPD) LE REGISTRE DES ESSAIS (`essais_gratuits`, 022) garde l'identité qui a déjà eu un
+// essai (anti-abus, intérêt légitime : un compte supprimé puis recréé n'en a pas un second) — mais plus QUI ni QUEL abonnement :
+// `owner` devient le propriétaire NEUTRE (jamais null : « pris par un autre compte » reste vrai pour tous les lecteurs) et
+// `abonnement_stripe` est vidé. L'essai de l'offre du dessus (`dessus:<son id>`) n'identifie que lui : effacé.
+// Table absente (404) ⇒ 0 ; refus ou panne ⇒ null (l'étape n'est pas faite, la suppression se relance).
+export async function anonymiserEssais(url, service, owner) {
+  if (!UUID.test(String(owner || '')) || owner === PROPRIETAIRE_NEUTRE || !service) return null;
+  const o = encodeURIComponent(owner);
+  try {
+    const r = await fetchAvecDelai(`${url}/rest/v1/essais_gratuits?owner=eq.${o}&cle=not.like.dessus:*`, { method: 'PATCH',
+      headers: { ...sbCle(service), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ owner: PROPRIETAIRE_NEUTRE, abonnement_stripe: null }) });
+    if (!(r.ok || r.status === 404)) return null;
+    if (r.status === 404) return 0;
+    const d = await effacer(url, service, `essais_gratuits?cle=eq.${encodeURIComponent('dessus:' + owner)}&owner=eq.${o}`);
+    return d === null ? null : 0;
+  } catch (_) { return null; }
+}
 // Ce qui porte son identifiant hors de ses lignes : la file de ses e-mails, ses N° copiés, l'historique de l'IA.
 async function effacerRestes(url, service, owner) {
   const o = encodeURIComponent(owner);
@@ -176,6 +193,7 @@ export async function effacerCompte({ url, service, owner, proprio, inv, mainten
     ['comptesVinted', () => effacer(url, service, q.comptesVinted), 'tes comptes Vinted'],
     ['compteurs', () => effacer(url, service, `detourage_usage?owner=eq.${encodeURIComponent(owner)}`), 'tes compteurs de détourage'],
     ['iban', () => effacerIban(url, service, owner), 'ton IBAN'],
+    ['essais', () => anonymiserEssais(url, service, owner), 'ton nom dans le registre des essais gratuits'],
     ['restes', () => effacerRestes(url, service, owner), 'tes e-mails en attente et l’historique de l’IA'],
     // La page de confidentialité le promet : la mesure d'usage part avec le compte (avant : seulement un compte VIDE, jamais après les 30 jours).
     ['usage', async () => ((await effacerUsage(owner)) === 'non-efface' ? null : 0), 'tes mesures d’usage'],
