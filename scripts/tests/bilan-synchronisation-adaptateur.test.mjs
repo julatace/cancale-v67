@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {leboncoinUtilise,ebayPasUtilise} from '../../src/offresGarde.js';
 import assert from 'node:assert/strict';
 import {retraitsVestiaire} from '../../api/_lib/vestiaire-regle.js';
 import {articlesVendusAilleurs} from '../../src/bilanSynchronisation.js';
@@ -23,6 +24,8 @@ const d1=sc.indexOf('const LECTURES_AILLEURS = '),d2=sc.indexOf('const lireLectu
 assert.ok(d1>=0&&d2>d1&&d3>d2,'la lecture partagée existe');
 const partage=new Function(sc.slice(d1,sc.indexOf('\n',sc.indexOf('const oublierLecturesAilleurs = ')))+'\n'+sc.slice(d2,d3)+';return {lireLecturesAilleurs,oublierLecturesAilleurs};')();
 dependances.lireLecturesAilleurs=partage.lireLecturesAilleurs;
+// (29 déc.) la garde « Leboncoin utilisé ? » (src/offresGarde.js) : la VRAIE, importée.
+dependances.leboncoinUtilise=leboncoinUtilise;dependances.ebayPasUtilise=ebayPasUtilise;
 const lire0=new Function(...Object.keys(dependances),bloc+';return chargerRetraitsMulti;')(...Object.values(dependances));
 const lire=()=>{partage.oublierLecturesAilleurs();return lire0();};
 let data=await lire();assert.equal(lectures,2);assert.ok(data.memes!==undefined,'le lecteur rend les mêmes paires (deux comptes)');assert.ok(data.ventes.some(v=>v.plateforme==='eBay'));let lignes=articlesVendusAilleurs(data).lignes;assert.equal(lignes.length,2);assert.ok(lignes.some(x=>x.plateforme==='Leboncoin'&&x.id==='900'&&x.onglet==='leboncoin'));assert.ok(lignes.some(x=>x.plateforme==='Vinted'&&x.id==='11'));
