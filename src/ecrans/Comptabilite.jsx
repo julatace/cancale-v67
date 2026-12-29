@@ -350,7 +350,7 @@ import { preuvesTransporteur, fusionnerPreuves } from "../friseTransporteur.js";
 import {dernierStatut,incoherencesVente,incoherencesAchat,estEnCours,lienPublic,nbAVerifier,statutCourt} from '../../api/_lib/suivi-commandes.js';
 import { LigneSuivi } from '../SuiviCommande.jsx';
 // ⟦← App.jsx #15⟧
-import {achatDuColis,suivisAchat,entreeIndexAchat} from '../liensColis.js';
+import {achatDuColis,suivisAchat,entreeIndexAchat,avecSuivisTiers} from '../liensColis.js';
 import { aComparer, liensParPassages } from '../colis/lienPassages.js';
 import { achatsARelier, ecritureRelierColis } from '../relierColis.js';
 import { achatDuRetrait, contenuDuColis, limiteDuColis } from '../contenuColis.js';
@@ -9385,8 +9385,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       e.suivis = [...new Set([...(e.suivis || []), m.suivi])];
     }
     for (const [cle, n] of Object.entries(liensPassages || {})) if (out[cle] && n) out[cle] = { ...out[cle], suivisP: [n] };
-    return out;
-  }, [photosTxAchats, suivisVinted, suivisManuels, liensPassages]);
+    // (29 déc., kops3c) + le n° de suivi qu'un OUTIL (Kops…) a lu pour CETTE transaction (`_suiviImporte`) : une identité de
+    // l'achat, comme la ligne Vinted (src/liensColis.js `avecSuivisTiers`). Sans lui, la ligne du transporteur « Disponible au
+    // point relais » de SON n° n'était reliée à aucun achat : l'achat restait « En livraison », la carte « Colis Mondial Relay ».
+    // (`buys.items` : `buysBase` est déclaré plus bas, §4.6 ; l'index se cherche par compte et transaction, jamais par l'objet.)
+    return avecSuivisTiers(out, buys && Array.isArray(buys.items) ? buys.items : []);
+  }, [photosTxAchats, suivisVinted, suivisManuels, liensPassages, buys]);
   // Les lectures rendent leur valeur (`null` = pas su) ; les poser se fait à part,
   // pour que Ma journée pose les deux dans le MÊME rendu (§ vitesse : chaque
   // rendu de cet écran coûte au téléphone).
@@ -9975,8 +9979,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // New Balance du même relais, à 4 s d'écart : AUCUNE identité ne les relie).
     // Seules les transactions de `txSuivisColis` servent (§11 : la même chose sur
     // Achats, qui en lit plus pour les photos, et sur Ma journée).
+    // (29 déc., kops3c) + le n° de suivi d'un achat lu sur un outil (Kops : `_suiviImporte`, SA transaction) — une identité
+    // portée par l'achat lui-même (aucune transaction à décompresser) : il entre sans la borne de `txSuivisColis`. Sans lui,
+    // la ligne du transporteur « Disponible au point relais » de SON n° n'était reliée à personne (achat resté « En chemin »).
+    const clesTiers = new Set(Object.keys(avecSuivisTiers({}, buysBase)));
     const indexColis = {};
-    for (const [cle, v] of Object.entries(indexSuivisAchats || {})) if (txSuivisColis.has(String(cle).split(':').pop())) indexColis[cle] = v;
+    for (const [cle, v] of Object.entries(indexSuivisAchats || {})) if (txSuivisColis.has(String(cle).split(':').pop()) || clesTiers.has(cle)) indexColis[cle] = v;
     const txParCode = new Map();
     for (const [tx, r] of Object.entries(colisRelais || {})) { const c = r ? normCode(r.code) : ''; if (c) txParCode.set(c, txParCode.has(c) ? null : String(tx)); }
     const achatParTx = new Map((buysBase || []).map(o => [String(o.transaction_id), o]));

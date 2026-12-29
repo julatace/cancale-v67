@@ -52,7 +52,9 @@ function baseApp() {
 }
 // (29 déc., banc sur le vrai dist) Une liste montre 30 achats puis « Voir plus » (PAR_PAGE) : on déplie TOUT avant de lire, sinon un
 // achat rangé plus bas paraît « dans aucun onglet ».
-const toutDeplier = async (pg) => { for (let i = 0; i < 40; i++) { const b = pg.locator('[data-av-plus] button:visible, button[data-av-plus]:visible, [data-av-plus]:visible').first(); if (!(await b.count())) return; await b.click().catch(() => {}); await pg.waitForTimeout(400); } };
+// (29 déc., kops3c) + chaque pile de point repliée (« 4 colis · Dérouler », src/natif/ecrans/PilePoint.jsx) : ses colis se lisent dépliés.
+const toutDeplier = async (pg) => { for (let i = 0; i < 40; i++) { const b = pg.locator('[data-av-plus] button:visible, button[data-av-plus]:visible, [data-av-plus]:visible').first(); if (!(await b.count())) break; await b.click().catch(() => {}); await pg.waitForTimeout(400); }
+  for (let i = 0; i < 20; i++) { const d = pg.locator('[data-av-derouler="derouler"]:visible').first(); if (!(await d.count())) break; await d.click().catch(() => {}); await pg.waitForTimeout(400); } };
 // L'écran écrit la taille à part (« Kops retiré Dunk · 42 ») : le séparateur ne compte pas dans la comparaison.
 const titresBruts = (pg) => pg.evaluate((t) => { const n = (x) => String(x).replace(/\s+·\s+/g, ' ').replace(/\s+/g, ' '); const s = n((document.querySelector('.vrm-main') || document.body).innerText); return t.filter((x) => s.includes(n(x))); }, AK.map((a) => a.titre));
 // « Tous » (300 achats et plus) n'est jamais déplié : aucun contrôle ne le lit (E1-E4, L38 l'écartent ; F1 se fait sur l'union des autres
@@ -81,7 +83,7 @@ const vis = '(e) => e && e.getClientRects().length';
         await pg.waitForTimeout(700);
         parOnglet[c] = await titres(pg);
         nombres[c] = await pg.evaluate((cle) => { const e = [...document.querySelectorAll(`[data-av3-tuile="${cle}"]`)].find((x) => x.getClientRects().length); const n = e && e.getAttribute('data-av-n'); return n === '' || n == null ? null : Number(n); }, c);
-        if (['confirmer', 'route', 'retours'].includes(c)) await pg.screenshot({ path: path.join(SHOTS, `onglet-${c}-${W}.png`) });
+        if (['confirmer', 'route', 'retours', 'retirer'].includes(c)) await pg.screenshot({ path: path.join(SHOTS, `onglet-${c}-${W}.png`) });
       }
       const ou = (t) => Object.keys(parOnglet).filter((c) => c !== 'tous' && parOnglet[c].includes(t));
       dit(ou(RETIRE.titre).includes('confirmer') && !ou(RETIRE.titre).includes('route'), `E1 ${W} l’achat Kops retiré (d’après SON n°) est sous « À confirmer », pas « En route »`, { ou: ou(RETIRE.titre), onglets });
@@ -96,10 +98,14 @@ const vis = '(e) => e && e.getClientRects().length';
       dit(retOk && restent, `L38 ${W} 38 achats Kops : les 6 retirés (SON n°) sous « À confirmer », les 28 sans lecture « En chemin »`, LOT.slice(0, 12).map((a) => [a.titre, ou2(a.titre)]));
       // (29 déc., relier2) P1 le transporteur dit, pour SON n°, « Disponible au point relais » (preuve d'arrivée, aucune fin prouvée) ⇒
       // « À retirer » par la règle des retraits (src/retraitPreuves.js), jamais « En chemin » — jamais par le titre.
-      // ⚠️ RAPPORTÉ, PAS ENCORE COMPTÉ (29 déc.) : la ligne synthétique du transporteur (`ligneDuTransporteur`) naît bien (« À retirer 4 » sous la
-      // source Kops) mais n'est reliée à SON achat par aucun index (le n° d'un achat Kops n'est pas dans `indexSuivisAchats`) : la tuile reste
-      // « En chemin ». `P1_COMPTE=1` le compte (rouge tant que ce n'est pas fait).
-      (process.env.P1_COMPTE ? dit : (c, m, d) => console.log(`  ${c ? '✅' : '⚠️ '} (rapporté) ${m}${c ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`))(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]));
+      // (29 déc., kops3c) COMPTÉ : la ligne synthétique du transporteur (`ligneDuTransporteur`) se relie à SON achat Kops par SON n°
+      // (`avecSuivisTiers`, src/liensColis.js) ; le code d'avant (n° Kops absent de l'index) la laisse « En chemin » : rouge.
+      // Une carte, pas deux : l'achat n'est ni sous « À retirer » deux fois, ni aussi « En chemin ».
+      dit(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, { ou: LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]), onglets, nombres });
+      // P2 UNE carte par colis : sous « À retirer », chacun des 4 titres est écrit une fois (jamais la ligne du transporteur ET l'achat).
+      await pg.locator('[data-av3-tuile="retirer"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(700); await toutDeplier(pg);
+      const fois = await pg.evaluate((t) => { const s = (document.querySelector('.vrm-main') || document.body).innerText; return t.map((x) => [x, s.split(x).length - 1]); }, LOT_AU_POINT.map((a) => a.titre));
+      dit(fois.every(([, n]) => n === 1), `P2 ${W} une carte par colis « au point » sous « À retirer »`, fois);
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900); await toutDeplier(pg);
       const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-av-ch-rangee]')].filter(v);
         const grand = [...document.querySelectorAll('[data-av3-grille-points], .av3-groupe-point, [data-av-arrivee]')].filter(v).length;
