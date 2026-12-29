@@ -101,7 +101,7 @@ export function rappelEssai(e) {
   if (sc && Number.isInteger(sc.jours) && sc.jours <= 3) {
     const quand = dansJours(sc.jours);
     return { seuil: sc.jours <= 1 ? 'j1' : 'j3', jours: sc.jours, sansCarte: true, resilie: false, finLe: sc.finLe || '', prix: '', finIso: sc.finIso || '', prixDetail: null,
-      texte: `Ton essai gratuit se termine ${quand}${sc.finLe ? ` (le ${sc.finLe})` : ''} : rien ne sera prélevé, VRM repasse ensuite en Gratuit.` };
+      texte: trOu('abo.rappel.sansCarte', 'Ton essai gratuit se termine {quand}{fin} : rien ne sera prélevé, VRM repasse ensuite en Gratuit.', { quand, fin: sc.finLe ? ` (le ${sc.finLe})` : '' }) };   // (la coque le redit dans SA langue : texteRappelEssai)
   }
   if (!e || (e.etat !== 'essai' && e.etat !== 'essai-resilie') || !Number.isInteger(e.jours) || e.jours > 3) return null;
   const seuil = e.jours <= 1 ? 'j1' : 'j3';
