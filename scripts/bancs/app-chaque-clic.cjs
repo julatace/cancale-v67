@@ -137,7 +137,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
   let ctx, pg, J, mort = false, cdp = null;
   const ext = { requetes: 0, ecritures: 0, ecrits: [], dialogues: [], fichiers: 0, telech: 0 };
   const naitre = async () => {
-    if (ctx) await ctx.close().catch(() => {});
+    if (ctx) await Promise.race([ctx.close().catch(() => {}), new Promise((ok) => setTimeout(ok, 20000))]);   // un navigateur figé ne fige pas le banc
     try { ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); } catch (_) { await relancer(); ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); }
     mort = false; cdp = null;
     pg.on('crash', () => { mort = true; });
@@ -410,7 +410,10 @@ async function parcourir(nav, relancer, ICI, vue, R) {
             L.A = L.A || 'délai dépassé'; L.robot = 'plus de 150 s : page refermée, une neuve prend la suite'; R.lignes.push(L); R.cales++; console.log(`  ⚠️ ${L.element} — délai dépassé, page neuve`);
             abandon = true; await ctx.close().catch(() => {});
             await Promise.race([p1.catch(() => {}), new Promise((ok) => setTimeout(ok, 30000))]);
-            abandon = false; mort = true; await etablir(S, true).catch(() => {});
+            abandon = false; mort = true;
+            // Le navigateur lui-même peut être figé (la page neuve ne naît jamais) : au bout de 2 min, un navigateur neuf.
+            const repris = await Promise.race([etablir(S, true).then(() => true, () => true), new Promise((ok) => setTimeout(() => ok(false), 120000))]);
+            if (!repris) { R.relances = (R.relances || 0) + 1; console.log('  ⚠️ navigateur figé : un neuf prend la suite'); ctx = null; await relancer(); mort = true; await etablir(S, true).catch(() => {}); }
           }
         } catch (err) {
           L.A = L.A || 'le banc a calé'; L.robot = String(err && err.message).slice(0, 200); R.lignes.push(L); R.cales++;
@@ -432,7 +435,7 @@ async function main() {
   const { srv, ICI } = await B.serveur();
   let navig = await B.navigateur();
   const nav = () => navig;
-  const relancer = async () => { await navig.close().catch(() => {}); navig = await B.navigateur(); };
+  const relancer = async () => { await Promise.race([navig.close().catch(() => {}), new Promise((ok) => setTimeout(ok, 20000))]); navig = await B.navigateur(); };
   const R = { vues: VUES, racines: RACINES, mutation: MUTATION, etats: [], lignes: [], defauts: [], ecrans: {}, essayes: 0, semblables: 0, pasRetrouves: 0, cales: 0, resteEtats: 0, horsDelai: 0, nonJoues: 0 };
   try { for (const vue of VUES) { try { await parcourir(nav, relancer, ICI, vue, R); } catch (e) { console.log(`⚠️ [${vue}] parcours interrompu : ${e && e.stack}`); R.cales++; } } }
   finally { await navig.close().catch(() => {}); srv.close(); }
