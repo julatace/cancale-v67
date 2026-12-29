@@ -2228,7 +2228,7 @@ export default {
   "horsligne.quoi.rappel": "Recordatorio",
   "horsligne.quoi.achat": "Compra",
   "horsligne.quoi.fiche": "Ficha",
-  "horsligne.quoi.ecrit": "Escrito",
+  "horsligne.quoi.lienvc": "Enlace de Vestiaire",
   "horsligne.quoi.photo": "Foto de compra",
   "horsligne.achat.numeroAuRetour": "N.º al volver la conexión",
   "horsligne.achat.note": "Compra guardada sin conexión · foto y N.º al volver la conexión",

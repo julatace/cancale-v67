@@ -2233,7 +2233,7 @@ export default {
   "horsligne.quoi.rappel": "Rappel",
   "horsligne.quoi.achat": "Achat",
   "horsligne.quoi.fiche": "Fiche",
-  "horsligne.quoi.ecrit": "C’est écrit",
+  "horsligne.quoi.lienvc": "Lien Vestiaire",
   "horsligne.quoi.photo": "Photo d’achat",
   "horsligne.achat.numeroAuRetour": "N° au retour du réseau",
   "horsligne.achat.note": "Achat noté hors ligne · photo et N° au retour du réseau",

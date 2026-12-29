@@ -2228,7 +2228,7 @@ export default {
   "horsligne.quoi.rappel": "Reminder",
   "horsligne.quoi.achat": "Purchase",
   "horsligne.quoi.fiche": "Item card",
-  "horsligne.quoi.ecrit": "Written",
+  "horsligne.quoi.lienvc": "Vestiaire link",
   "horsligne.quoi.photo": "Purchase photo",
   "horsligne.achat.numeroAuRetour": "No. once back online",
   "horsligne.achat.note": "Purchase saved offline · photo and No. once back online",
