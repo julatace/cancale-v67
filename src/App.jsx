@@ -25049,6 +25049,10 @@ function lireVentesVestiaire(force = false) {
   return _vcVentesLecture.p;
 }
 function useVentesVestiaire() { return ventesVcDeMemo(useVentesVestiaireBrut()); }
+// (29 déc., coutures-sites-bientot) Ce que la coque montre d'une plateforme FERMÉE à ce compte (« Bientôt ») : lue, rien à montrer —
+// la même forme que la lecture, des listes vides (AppCoeur, `lbcOuvertCoque`). Une référence stable : aucun calcul relancé à chaque rendu.
+const LBC_FERME_COQUE = { ventes: [], achats: [], inconnues: 0, inconnuesAnnulees: 0, maj: 0, inconnuesListe: [] };
+const VC_FERME_COQUE = [];
 function ventesVcDeMemo(d) { const loc = useVcLocal(); const k = JSON.stringify(loc.auto); return React.useMemo(() => ventesVcDe(avecNumerosVc(d)), [d, k]); }
 function useVentesVestiaireBrut() {
   const [d, setD] = React.useState(_vcVentesLecture.d);
@@ -34850,9 +34854,11 @@ function AppCoeur() {
   // seule, `null`/échec ⇒ rien (« rien lu » ne vaut pas « rien »). Même règle que
   // la section « Ventes Leboncoin » de l'écran Ventes (§11) ; ici c'est le seul
   // lecteur côté COQUE, pour alimenter le tableau de bord.
-  const [lbcVentes,setLbcVentes]=useState({ ventes:[], inconnues:0 });
+  // (29 déc., coutures-sites-bientot) La LECTURE brute ; ce que la coque montre et compte passe par le portillon des plateformes
+  // ouvertes (`lbcVentes` / `lbcCoqueLu`, plus bas, après `ouvertesPf`).
+  const [lbcVentesLu,setLbcVentes]=useState({ ventes:[], inconnues:0 });
   // Trois états : `undefined` pas encore lu · `null` pas su · `true` lu.
-  const [lbcCoqueLu,setLbcCoqueLu]=useState(undefined);
+  const [lbcCoqueLuBrut,setLbcCoqueLu]=useState(undefined);
   useEffect(()=>{
     const suivi=suivreReceptionLeboncoin({fenetre:window,document,relire:async(estActif)=>{
     try {
@@ -34961,6 +34967,16 @@ function AppCoeur() {
   usePlateformesOuvertes();   // (22 déc.) la réponse du serveur (`ouvertes`) arrivée ⇒ la coque se refait
   const ouvertesPf = ouvertesPour(proprioPf);
   const clePf = ouvertesPf.join('|');
+  // ⚠️ (29 déc., coutures-sites-bientot — Julien : « tu regardes absolument toutes les coutures ») UN PORTILLON, À LA SOURCE : une plateforme
+  // FERMÉE à ce compte (« Bientôt », src/plateformesOuvertesApp.js) n'entre dans AUCUNE liste ni AUCUN total de la coque — Ventes (Toutes,
+  // À expédier), les 5 dernières ventes et le vendu d'Aujourd'hui, Argent, Statistiques, Colis, les ventes connues par e-mail. Avant, un client
+  // voyait sa vente Leboncoin (case de « Dernières ventes », 47,00 €, une rangée de « Toutes ») et son vendu comptait Leboncoin et Vestiaire.
+  // Rien n'est effacé ni lu autrement : la lecture reste, et rouvrir le site (le propriétaire, ou PLATEFORMES_POUR_TOUS) la remontre telle
+  // quelle. Fermé ⇒ « lu, rien à montrer » (jamais « Leboncoin : pas lu », un site fermé ne se nomme pas).
+  const lbcOuvertCoque = ouvertesPf.includes('leboncoin');
+  const vcOuvertCoque = ouvertesPf.includes('vestiaire');
+  const lbcVentes = lbcOuvertCoque ? lbcVentesLu : LBC_FERME_COQUE;
+  const lbcCoqueLu = lbcOuvertCoque ? lbcCoqueLuBrut : true;
   const lusOuverts = sitesLus ? { ...sitesLus, leboncoin: !!sitesLus.leboncoin && ouvertesPf.includes('leboncoin'), vestiaire: !!sitesLus.vestiaire && ouvertesPf.includes('vestiaire'), ebay: !!sitesLus.ebay && ouvertesPf.includes('ebay') } : sitesLus;
   useSitesBarre({ vinted: !accountsLoaded ? undefined : baseKO ? null : vintedAccounts, lus: lusOuverts, ebay: ouvertesPf.includes('ebay') || !Array.isArray(comptesEbay) ? comptesEbay : [] });   // (19 déc.) un site ⇒ aucun onglet de site
   const profilSites = useProfilVendeur();
@@ -34991,8 +35007,8 @@ function AppCoeur() {
     if(!sansVintedProfil || profilSites.plateformes.includes('vestiaire') || !sitesLus || sitesLus.vestiaire) s.add('vestiaire');
     // (22 déc.) Une plateforme « Bientôt » (fermée à ce compte) n'est ni dans les filtres ni dans la colonne : Vinted reste.
     const o=filtrerOuvertes(s, proprioPf);
-    // (29 déc.) … SAUF Leboncoin quand il l'UTILISE (au moins une vente Leboncoin LUE par l'extension) : « Bientôt » ferme les gestes,
-    // jamais ses vraies ventes (§5) — « Toutes » les montre, comme « À expédier » (Comptabilite `voitCapte`).
+    // (29 déc.) Leboncoin OUVERT et UTILISÉ (au moins une vente Leboncoin LUE) reste parmi les sites présents, même sans autre trace.
+    // Fermé (« Bientôt »), `lbcVentes` est vide (le portillon `lbcOuvertCoque`) : aucune vente d'un site fermé ne rouvre son filtre.
     if(lbcUtiliseCoque) o.add('leboncoin');
     if(!o.size) o.add('vinted');
     return o;
@@ -36019,7 +36035,8 @@ function AppCoeur() {
   const VENDU_PAS_SU = { caJour: null, ventesJour: null, caMois: null, ventesMois: null, caParMois: null, ventesParMois: null,
     caEncaisse: null, caFinaliseParJour: null, enCours: null, soldTotal: null, joursVente: null, caParCompte: null, comptesCa: null, venduLignes: null, venduPasSu: true };
   // (1er nov., audit A2) Les ventes Vestiaire entrent dans « vendu » (montant sûr) ou sont nommées.
-  const ventesVcCoque = useVentesVestiaire();
+  const ventesVcCoqueLu = useVentesVestiaire();
+  const ventesVcCoque = vcOuvertCoque ? ventesVcCoqueLu : VC_FERME_COQUE;   // (29 déc.) le portillon des plateformes ouvertes (voir `lbcOuvertCoque`)
   // (22 nov., choix n° 1) Statistiques d'un compte neuf : un état natif à la place de l'ancien « Bienvenue » (src/statsNouveau.js).
   // (22 nov., choix 3 — « zéro saut ») Les petits blocs d'un onglet chargés À LA DEMANDE (« À régler » en tête, les cartes par
   // point d'Achats) partent DÈS que l'onglet s'ouvre, pas quand leurs données arrivent : sinon, sur un téléphone occupé à
@@ -36071,7 +36088,9 @@ function AppCoeur() {
   const txnVerCoque = useTxnItemVer();   // (4 déc.) la table transaction → annonce arrivée ⇒ « vendu » recalculé
   // (10 déc., ventes-email-plateformes) Les ventes Leboncoin / eBay / Vestiaire connues PAR E-MAIL seulement : dans VENDU (la
   // même entrée que les ventes importées, identité `plateforme:n°`), jamais dans le CA déclaré (daté au versement, §5).
-  const ventesEmailSitesCoque = useVentesEmailSites({ vc: ventesVcCoque, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null, ebay: ebayCommandes });
+  const ventesEmailSitesLues = useVentesEmailSites({ vc: ventesVcCoque, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null, ebay: ebayCommandes });
+  // (29 déc.) … et les ventes connues par e-mail d'un site fermé : la même liste, réduite aux plateformes ouvertes (`ventesEmailDuSite`).
+  const ventesEmailSitesCoque = React.useMemo(() => (ventesEmailSitesLues && ventesEmailSitesLues.pourSites && (!lbcOuvertCoque || !vcOuvertCoque) ? ventesEmailSitesLues.pourSites(ouvertesPf) : ventesEmailSitesLues), [ventesEmailSitesLues, clePf]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ventesEmailEbayCoque = React.useMemo(() => (ventesEmailSitesCoque && ventesEmailSitesCoque.pourSite ? ventesEmailSitesCoque.pourSite('ebay') : ventesEmailSitesCoque), [ventesEmailSitesCoque]);
   const venduEmailSitesCoque = (ventesEmailSitesCoque && ventesEmailSitesCoque.vendu) || [];
   const liveStatsVus = useMemo(() => {

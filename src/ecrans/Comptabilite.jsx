@@ -22912,14 +22912,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (28 déc., v18-defauts — banc ventes-email-sites C) Dans Ventes, un site FERMÉ à ce compte (« Bientôt », src/plateformesOuvertesApp.js)
   // n'a aucune vente ni sous « À expédier » ni sous « Toutes » : avant, « À expédier · 4 » (Vestiaire, Leboncoin, deux e-mails Leboncoin et
   // eBay) à côté de « Toutes · 2 » — la liste de Toutes suit les sites présents, À expédier montrait tout. Identité : le SITE de la vente.
-  // (29 déc.) … SAUF les ventes LUES d'un site qu'il UTILISE : « Bientôt » ferme les gestes et l'offre d'y publier, jamais ses vraies ventes
-  // (un colis caché est un colis perdu, §5). Leboncoin utilisé = au moins une vente Leboncoin LUE par l'extension (`lbcVentes`, lecture
-  // réussie) — « Toutes » les montre déjà (VentesToutes `voit('leboncoin') && lbcLu`) : À expédier et Toutes restent d'accord.
-  // Seules ses ventes LUES par l'extension restent (`voitCapte`) ; une vente connue par e-mail seulement d'un site fermé reste hors des listes.
-  const lbcUtiliseVentes = lbcLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
+  // (29 déc., coutures-sites-bientot) UNE règle : un site fermé n'a rien ici, captée ou non — la coque ne passe d'ailleurs plus ses ventes
+  // (`lbcOuvertCoque`, src/App.jsx). Le propriétaire, qui utilise Leboncoin, l'a ouvert : ses vraies ventes restent toutes là.
   const ferme = (s) => colisDans === 'ventes' && estBientotIci(s);
-  const voitCapte = (s) => (siteColis === 'toutes' || siteColis === s) && (!ferme(s) || (s === 'leboncoin' && lbcUtiliseVentes));
   const voitSite = (s) => (siteColis === 'toutes' || siteColis === s) && !ferme(s);
+  const voitCapte = voitSite;
   const clePlateformes = colisDans === 'ventes' ? plateformesOuvertesIci().join(',') + (lbcUtiliseVentes ? '|lbc' : '') : '';
   // (20 nov., bugs-terrain) Calculée UNE fois par rendu (comme `expeditions`) : appelée jusqu'à 4 fois dans le même rendu
   // (profil de Ventes au volume de sa base : ~1 à 2 s).
