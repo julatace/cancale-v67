@@ -170,9 +170,10 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const uidRef = React.useRef(uid);
   const enCommandeProg = React.useRef(false);
   uidRef.current = uid;
-  const relireFile = React.useCallback(async () => { if (!uid) return; const pour = uid; const v = await lireFile(pour); if (uidRef.current !== pour) return; setVue((x) => (v === null && x ? x : v)); }, [uid]);
-  const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; setApercu((x) => (a === null && x ? x : a)); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
-  React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setChoixC(new Set()); setLuLe(undefined); setRefus(null); relireFile(); relireApercu();
+  const luPour = React.useRef({ apercu: null, vue: null });   // (29 déc.) le compte dont l'aperçu et la file affichés ont été LUS
+  const relireFile = React.useCallback(async () => { if (!uid) return; const pour = uid; const v = await lireFile(pour); if (uidRef.current !== pour) return; if (v !== null) luPour.current.vue = pour; setVue((x) => (v === null && x ? x : v)); }, [uid]);
+  const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; if (a !== null) luPour.current.apercu = pour; setApercu((x) => (a === null && x ? x : a)); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
+  React.useEffect(() => { luPour.current = { apercu: null, vue: null }; setApercu(undefined); setVue(undefined); setChoix(new Set()); setChoixC(new Set()); setLuLe(undefined); setRefus(null); relireFile(); relireApercu();
     setReponses(undefined); if (uid) { const pour = uid; lireReponses(pour).then((r) => { if (uidRef.current === pour) setReponses(r); }); } }, [uid, relireFile, relireApercu]);
   React.useEffect(() => { noterUsage('fav-ouvert'); }, []);   // (18 déc., pilotage-admin) parcours des favoris : ouvert
   // (20 déc., demos-anim) la première ouverture propose sa démo une fois (src/demos/offrir.js, à la demande).
@@ -337,6 +338,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const [tourProg, setTourProg] = React.useState(0);
   React.useEffect(() => {
     if (!vueMessages || !programme || p.porte || p.lecture || p.actif || enCommandeProg.current) return;
+    // (29 déc., revue messages) Favoris et file LUS pour CE compte (jamais « pas su », jamais ceux du compte d'avant au premier rendu
+    // après un changement de pastille) : sinon le programme attend.
+    if (p.pasSu || luPour.current.apercu !== uid || luPour.current.vue !== uid) return;
     if (Date.now() - dernierEssai.current < 5 * 60000) return;
     dernierEssai.current = Date.now();
     const pour = uid; enCommandeProg.current = true;
@@ -347,7 +351,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
         const r = await passerProgramme({ programme, conversations: conv, cochables: new Set(personnes.filter((x) => x.cochable).map((x) => x.id)),
           deposer: (args) => deposer('favoris', args, true) });
         const partis = new Set(r.partis || []);
-        ecrireProgrammes((x) => { const pr = x[pour]; if (!pr) return x; if (!r.suite) { delete x[pour]; return x; } const reste = pr.cibles.filter((c) => !partis.has(c.id)); if (reste.length) x[pour] = { ...pr, cibles: reste }; else delete x[pour]; return x; });
+        ecrireProgrammes((x) => { const pr = x[pour]; if (!pr) return x; const reste = pr.cibles.filter((c) => !partis.has(c.id)); if (reste.length) x[pour] = { ...pr, cibles: reste }; else delete x[pour]; return x; });
         setIssue(r.issues);
       } finally { enCommandeProg.current = false; }
     })();

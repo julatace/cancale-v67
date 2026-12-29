@@ -52,6 +52,7 @@ export default {
   "mf.issue.pasSu": {"one": "Conversation not re-read for {n} person: nothing sent, retrying.", "other": "Conversations not re-read for {n} people: nothing sent, retrying."},
   "mf.issue.parti": {"one": "Schedule started: {n} message queued.", "other": "Schedule started: {n} messages queued."},
   "mf.issue.refus": "The extension didn't take the schedule: nothing sent.",
+  "mf.issue.indispo": {"one": "{n} person no longer needs a message: removed from the schedule.", "other": "{n} people no longer need a message: removed from the schedule."},
   "mf.issue.perime": "Schedule older than 7 days removed: nothing sent.",
   "mo.taOffre": "Your offer",
   "mo.sonOffre": "Their offer",
