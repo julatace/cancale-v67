@@ -206,7 +206,11 @@ test('quoiDe : Messages (par compte), Leboncoin, Vestiaire, e-mails ; le reste d
   assert.deepEqual(quoiDe('lbc_listings'), { quoi: 'lbc', uid: null });
   assert.deepEqual(quoiDe('vc_offres'), { quoi: 'vestiaire', uid: null });
   assert.deepEqual(quoiDe('email_reception_0123456789abcdef'), { quoi: 'emails', uid: null });
-  for (const bruit of ['lbc_a_retirer', 'lbc_recon', 'lbc_catalogue', 'vc_recon', 'vc_brut_x', 'vc_envoi', 'email_journal', 'email_reception_zz', 'harvest_42_conv_9', 'harvest_42_inbox_x']) assert.equal(quoiDe(bruit), null, bruit);
+  // (28 déc., v18) UNE conversation (son fil, n° ou uuid) est signalée à part — le fil OUVERT est relu (src/tempsReel.js `filTouche`,
+  // audit-v18-ventes-messages M4) ; aucun écran n'écoute 'conversation' pour relire la boîte. Une forme voisine reste du bruit.
+  assert.deepEqual(quoiDe('harvest_42_conv_9'), { quoi: 'conversation', uid: '42' });
+  assert.deepEqual(quoiDe('harvest_42_conv_ab-CD-12'), { quoi: 'conversation', uid: '42' });
+  for (const bruit of ['lbc_a_retirer', 'lbc_recon', 'lbc_catalogue', 'vc_recon', 'vc_brut_x', 'vc_envoi', 'email_journal', 'email_reception_zz', 'harvest_42_conv_', 'harvest_42_conv_9_x', 'harvest_x_conv_9', 'harvest_42_inbox_x']) assert.equal(quoiDe(bruit), null, bruit);
 });
 test('passerelle : une famille rejouée une fois, jamais juste après un vrai signal de l\'extension', () => {
   const t = 1e6;
