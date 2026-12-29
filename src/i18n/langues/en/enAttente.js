@@ -394,6 +394,7 @@ export default {
   "na.etape.prix": "Price",
   "na.etape.ou": "Where to list it",
   "na.etape.pret": "All set",
+  "na.frise.pasEncore": "Not yet: finish the earlier steps",
   "na.an.robotAnalyse": "Analysing the photo",
   "na.an.robotReconnu": "Item recognised",
   "na.an.robotRegarde": "I'm looking at the photo…",

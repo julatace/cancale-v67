@@ -15,6 +15,8 @@ export default {
   "v4st.crochetX": "{m} · gancho {n}",
   "v4st.caseX": "{m} · casilla {n}",
   "v4st.aRanger": "Por guardar",
+  "v4st.aRangerRien": "Nada que ordenar: cada artículo tiene su sitio",
+  "v4st.aRangerPasSu": "Aún no se sabe: la lectura no ha terminado",
   "v4st.aucunRange": "Ninguno guardado",
   "v4st.vide.titre": "Ningún mueble",
   "v4st.vide.ligne": "Crea uno para guardar tus artículos.",

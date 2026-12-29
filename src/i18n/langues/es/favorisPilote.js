@@ -36,6 +36,7 @@ export default {
   "fp.raison.toutArrete": "Todo está parado",
   "fp.raison.verification": "Verificación de Vinted",
   "fp.raison.pauseVinted": "Pausa de Vinted",
+  "fp.raison.rienEnCours": "Ningún envío en curso",
   "fp.commande.attente": "Enviando…",
   "fp.commande.pris": "Recibido",
   "fp.commande.refuse": "Rechazado",

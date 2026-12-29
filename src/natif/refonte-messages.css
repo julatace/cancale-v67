@@ -29,13 +29,16 @@
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { color: var(--ro-t3) !important; margin-left: 5px !important; }
   @media (max-width: 1759px) { .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; } }
   /* (28 déc., visuel3) Les écrans gardés vivent dans `.vrm-ecrans-gardes` : la règle visait `~ .vrm-attente` seul, « Comptes » restait sous l'état. */
-  /* (27 déc.) « Comptes » laisse sa place à l'état le plus long (« Extension pas joignable · Installer ») ; fenêtre étroite : le point et le geste seuls. */
-  .vrm-main .vrm-barre-haut[data-vrm-d114] ~ :is(.vrm-attente, .vrm-ecrans-gardes) .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 312px) !important; }
-  @media (max-width: 1199px) { .vrm-main .vrm-barre-haut[data-vrm-d114] ~ :is(.vrm-attente, .vrm-ecrans-gardes) .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 200px) !important; }
+  /* (27 déc.) « Comptes » laisse sa place à l'état le plus long (« Extension pas joignable · Installer ») ; fenêtre étroite : le point et le geste seuls.
+     (28 déc., v18-clics-app — banc app-chaque-clic, 1512) L'écran n'est plus frère de la barre (`.vrm-ecrans-gardes > .vrm-ecran-vivant >
+     .vrm-attente`) : la règle ne prenait plus, « Comptes » se posait SUR « Installer » (le point touché tombait sur « Comptes »). Tout
+     frère suivant de la barre ; et 340 px : l'état le plus long mesure 292 px, il reste 24 px entre les deux. */
+  .vrm-main .vrm-barre-haut[data-vrm-d114] ~ * .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 340px) !important; }
+  @media (max-width: 1199px) { .vrm-main .vrm-barre-haut[data-vrm-d114] ~ * .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 200px) !important; }
     .vrm-main .n-msg-statut-pastille .n-msg-statut-t { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; } }
   /* Deux volets qui défilent seuls : la page tient dans la fenêtre (ni place réservée sous elle, ni 4 px de trop). */
   html:root:root:root .vrm-main[data-ecran="messages"]::after { content: none !important; display: none !important; }
-  @media (min-width: 1760px) { .vrm-main .vrm-barre-haut[data-vrm-d114] ~ :is(.vrm-attente, .vrm-ecrans-gardes) .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 450px) !important; } }
+  @media (min-width: 1760px) { .vrm-main .vrm-barre-haut[data-vrm-d114] ~ * .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 450px) !important; } }
 
   .vrm-main .vrm-message-workspace { margin: 0 calc(-1 * var(--ro-marge)) !important; width: auto !important; max-width: none !important; height: calc(var(--vrm-msg-h, calc(100dvh - 80px)) + 16px) !important; min-height: 0 !important; max-height: none !important; display: flex !important; grid-template-columns: none !important; gap: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden !important; }
   .vrm-main .vrm-message-workspace > .vrm-inbox-column { flex: 0 0 380px !important; width: 380px !important; max-width: none !important; min-width: 0 !important; height: 100% !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-right: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }

@@ -124,6 +124,7 @@ function premierFavori(apercu) {
 
 
 export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, piedFeuille = null, vueMessages = false }) {
+  const idRaison = React.useId();   // la pilule « pourquoi » des gestes éteints (`eteint`, plus bas)
   const faits = useFaitsAgir();
   const presences = faits ? faits.presences : undefined;
   const liste = (comptes || []).filter((c) => c && /^\d{1,20}$/.test(String(c.uid)));
@@ -232,15 +233,19 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     if (r && r.ok) setChoix(new Set());
   };
   const g = p.gestes;
+  // (28 déc., v18-clics-app — banc app-chaque-clic) Un geste éteint dit POURQUOI : la raison de la porte (la pilule de l'état, une
+  // seule fois à l'écran : le bouton la désigne par `aria-describedby`, et la redit au survol) ; sans porte, rien n'est en cours.
+  const raisonEteint = p.porte ? tr('fp.raison.' + p.porte) : tr('fp.raison.rienEnCours');
+  const eteint = (permis) => (permis ? {} : { title: raisonEteint, 'data-raison': raisonEteint, ...(p.porte ? { 'aria-describedby': idRaison } : {}) });
   const actions = [
     { cle: 'envoyer', plein: g.envoyer.permis, icone: <Icon name="send" size={18}/>, libelle: g.envoyer.n ? tr('fp.envoyerN', { n: g.envoyer.n }) : tr('fp.envoyer'), indisponible: !g.envoyer.permis,
-      onClick: () => lancer(p.choisis, 'fp.confirmer.envoyer'), attrs: { 'data-fp-geste': 'envoyer', 'data-fp-permis': g.envoyer.permis ? 'oui' : 'non' } },
+      onClick: () => lancer(p.choisis, 'fp.confirmer.envoyer'), attrs: { 'data-fp-geste': 'envoyer', 'data-fp-permis': g.envoyer.permis ? 'oui' : 'non', ...eteint(g.envoyer.permis) } },
     g.reprendre.visible
-      ? { cle: 'reprendre', icone: <Icon name="play" size={18}/>, libelle: tr('fp.reprendre'), indisponible: !g.reprendre.permis, onClick: () => deposer('favorisPilote', { quoi: 'reprendre' }), attrs: { 'data-fp-geste': 'reprendre', 'data-fp-permis': g.reprendre.permis ? 'oui' : 'non' } }
-      : { cle: 'pause', icone: <IcPause/>, libelle: tr('fp.pause'), indisponible: !g.pause.permis, onClick: () => deposer('favorisPilote', { quoi: 'pause' }), attrs: { 'data-fp-geste': 'pause', 'data-fp-permis': g.pause.permis ? 'oui' : 'non' } },
-    { cle: 'arreter', icone: <IcStop/>, libelle: tr('fp.arreter'), indisponible: !g.arreter.permis, onClick: () => deposer('favorisPilote', { quoi: 'arreter' }), attrs: { 'data-fp-geste': 'arreter', 'data-fp-permis': g.arreter.permis ? 'oui' : 'non' } },
+      ? { cle: 'reprendre', icone: <Icon name="play" size={18}/>, libelle: tr('fp.reprendre'), indisponible: !g.reprendre.permis, onClick: () => deposer('favorisPilote', { quoi: 'reprendre' }), attrs: { 'data-fp-geste': 'reprendre', 'data-fp-permis': g.reprendre.permis ? 'oui' : 'non', ...eteint(g.reprendre.permis) } }
+      : { cle: 'pause', icone: <IcPause/>, libelle: tr('fp.pause'), indisponible: !g.pause.permis, onClick: () => deposer('favorisPilote', { quoi: 'pause' }), attrs: { 'data-fp-geste': 'pause', 'data-fp-permis': g.pause.permis ? 'oui' : 'non', ...eteint(g.pause.permis) } },
+    { cle: 'arreter', icone: <IcStop/>, libelle: tr('fp.arreter'), indisponible: !g.arreter.permis, onClick: () => deposer('favorisPilote', { quoi: 'arreter' }), attrs: { 'data-fp-geste': 'arreter', 'data-fp-permis': g.arreter.permis ? 'oui' : 'non', ...eteint(g.arreter.permis) } },
     g.relancer.visible ? { cle: 'relancer', icone: <Icon name="sync" size={18}/>, libelle: tr('fp.relancerN', { n: g.relancer.n }), indisponible: !g.relancer.permis,
-      onClick: () => lancer(p.relance, 'fp.confirmer.relancer'), attrs: { 'data-fp-geste': 'relancer', 'data-fp-permis': g.relancer.permis ? 'oui' : 'non' } } : null,
+      onClick: () => lancer(p.relance, 'fp.confirmer.relancer'), attrs: { 'data-fp-geste': 'relancer', 'data-fp-permis': g.relancer.permis ? 'oui' : 'non', ...eteint(g.relancer.permis) } } : null,
   ];
   const etatTexte = p.etat === 'vinted' ? <><IcPause/>{tr('fp.tete.vinted', { heure: heureCourte(p.jusqua) })}</>
     : p.etat === 'pause' ? <><IcPause/>{tr('fp.tete.pause')}</>
@@ -293,7 +298,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
       {/* (26 déc.) Rien en cours et tout est prêt : la ligne le dit, elle ne reste pas vide. */}
       {ordinateur && !p.porte && !p.total && !etatTexte && !enCommande && !suivi ? <span className="vfp-pilule" data-fp-pret="">{tr('ro.fav.pret')}</span> : null}
-      {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
+      {p.porte ? <span className="vfp-pilule vfp-raison" id={idRaison} data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
     </div>
   );
   const gestesNoeud = <Actions elements={[...actions.filter((a) => a && a.cle !== 'envoyer'), { cle: 'modeles', icone: <Icon name="chat" size={18}/>, libelle: tr('fpm.ouvrir'), onClick: () => setModelesOuverts((o) => !o),
