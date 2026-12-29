@@ -9920,7 +9920,7 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     const l = regle.ventesEmailSites({ lignes: rows, vc: vcG, lbc: lbcG, ebay: ebayG });
     // (26 déc.) `pourSite` : la part d'UN site (l'espace d'un site impose le sien, src/navigation/espaces.js `siteImpose`).
     const tout = { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
-    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site) };
+    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site), pourSites: (sites) => regle.ventesEmailDuSite(tout, Array.isArray(sites) ? sites : []) };
   }, [regle, rows, vcG, lbcG, ebayG]);
 }
 // (12 déc., lot chiffres-alignes) L'entrée `importees` de VENDU (`ventesFaites`), UNE pour Aujourd'hui, Ventes et Argent : les
@@ -29765,6 +29765,7 @@ function useATrancher(liveStats) {
 // `ventesFaites`, le porte-monnaie, les annonces), le reste = les publications.
 // L'état de « vendu » dans le `liveStats` de la coque : 'encours' (pas encore là) · 'pasSu' · 'lu'.
 const venduEtat = (liveStats) => !liveStats ? 'encours' : liveStats.venduPasSu ? 'pasSu' : Array.isArray(liveStats.venduLignes) ? 'lu' : 'encours';
+const BORNE_COQUE_MS = 12000;
 const CLES_PREPAREES = ['vrm_paires_dorment', 'vrm_colis_retirer', 'vrm_benefice_jours', 'vinted_urssaf_mois'];
 function useSourcesCarte(liveStats) {
   const [compta] = useLigneSynchro('vrm_compta', lireComptaSynchro);
@@ -29786,8 +29787,19 @@ function useSourcesCarte(liveStats) {
   // (mesuré : Argent les disait 5 à 10 s à l'ouverture, puis les chiffres arrivaient). Pas su = la coque a répondu ET
   // personne ne prépare.
   const coqueEnCours = venduEtat(liveStats) === 'encours';
+  // (28 déc., v18-defauts — banc argent-graphiques « jamais publié ») La coque qui ne revient JAMAIS (une lecture des ventes tenue sans
+  // réponse) gardait le bénéfice « en cours » pour toujours : un squelette sans fin, ni « — » ni raison. L'attente est BORNÉE : au-delà de
+  // `BORNE_COQUE_MS`, cloud prêt et personne ne préparant, une publication absente est « pas su » (« — » et sa raison) ; elle redevient
+  // « lu » dès qu'elle arrive. Rien n'est écrit, rien n'est deviné (§5 : trois états).
+  const [coqueBornee, setCoqueBornee] = useState(false);
+  useEffect(() => {
+    if (!coqueEnCours) { setCoqueBornee(false); return undefined; }
+    if (!pret) return undefined;
+    const t = setTimeout(() => setCoqueBornee(true), BORNE_COQUE_MS);
+    return () => clearTimeout(t);
+  }, [coqueEnCours, pret]);
   // (6 nov.) Jamais publié mais un écran ouvert le prépare : « lecture… » (src/preparations.js).
-  const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && !coqueEnCours ? 'passu' : 'encours');
+  const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && (!coqueEnCours || coqueBornee) ? 'passu' : 'encours');
   return React.useMemo(() => ({
     sansCompte: !!sansCompte,
     baseKO: !!baseKOCarte,
