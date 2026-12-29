@@ -125,7 +125,12 @@ function Reste({ T, montant }) {
       ...(R.charges > 0 ? [[tr('dg.t.depenses'), eur(C(R.charges)), '']] : []), [tr('q4.benefConnu'), R.sur ? eur(C(R.sur.v)) : '—', R.sur ? `${nombre(R.sur.n)}\u00a0/\u00a0${nombre(R.n)}` : '']]}/></CadreT>;
   const ca = C(R.recu), fin = C(R.reste), L = [{ k: 'recu', t: tr('dg.t.recuC'), v: ca, sous: tr('q4.nVentes', { n: R.n }), a: 0, b: ca }];
   let x = ca; const moins = (k, t, v) => { if (!(v > 0)) return; L.push({ k, t, v: -v, a: x - v, b: x }); x -= v; };
-  moins('achats', tr('dg.t.achatsVendus'), C(R.achats));   // (28 déc.) le coût des articles VENDUS (la règle du bénéfice), nommé comme tel moins('frais', tr('dg.t.frais'), C(R.frais)); moins('depenses', tr('dg.t.depenses'), C(R.charges)); if (!R.sansCotis) moins('cotis', tr('dg.t.cotis'), C(R.cotisations));
+  // (28 déc.) le coût des articles VENDUS (la règle du bénéfice), nommé comme tel. (29 déc., revue) Les trois retraits suivants étaient
+  // tombés dans ce commentaire : la cascade montrait Reçu − Achats = un Reste qui ne s'additionnait pas (banc declarer-guide, somme data-r).
+  moins('achats', tr('dg.t.achatsVendus'), C(R.achats));
+  moins('frais', tr('dg.t.frais'), C(R.frais));
+  moins('depenses', tr('dg.t.depenses'), C(R.charges));
+  if (!R.sansCotis) moins('cotis', tr('dg.t.cotis'), C(R.cotisations));
   L.push({ k: 'reste', t: tr('dg.t.resteC'), v: fin, a: Math.min(0, fin), b: Math.max(0, fin) });
   const mx = Math.max(1, ca), p = (c) => `${Math.max(0, Math.min(100, (c / mx) * 100))}%`;
   return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': String(fin), 'data-dg-recu': String(ca) }}><ul className="gx-reste">{L.map((l) => <li key={l.k} data-r={l.k}><span>{l.t}{l.sous ? <small>{l.sous}</small> : null}</span><i aria-hidden="true"><u style={{ left: p(l.a), width: p(l.b - l.a) }}/></i><b>{eur(l.v)}</b></li>)}</ul></CadreT>;
