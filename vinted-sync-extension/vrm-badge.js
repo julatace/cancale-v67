@@ -3417,6 +3417,133 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     /* le compte prend la place qui reste à côté du titre (base 0 : il ne passe jamais à la ligne), jamais plus que son contenu */
     .carte[data-grand] .vx6:not([data-sous9]) .tete6 > .pc9 { flex: 1 1 0; min-width: 0; max-width: max-content; margin-right: 48px; }
   }
+  /* ══ 29 déc. (<serie-visuel>) — LA SÉRIE « REPUBLIER » EN UNE CARTE : photo, frise qui se remplit, segments, compte à rebours,
+     file en vignettes, « Faites ». Jetons du panneau seulement (teal = en route / fait ; ambre = rien ; vert = rien) ; mouvements
+     courts en ease-out fort, transform et opacity seulement ; mouvement réduit = fondus. */
+  .carte .sr18 { --sr-e: cubic-bezier(.23, 1, .32, 1); --sr-t: var(--vrm-vif, #5EC8CF); --sr-tf: color-mix(in srgb, var(--sr-t) 14%, transparent); --sr-tx: color-mix(in srgb, var(--sr-t) 62%, var(--n-encre)); --sr-sur: #0B0B0D; display: grid; gap: 14px; max-width: 880px; }
+  .carte[data-grand] .vx6 .geste6.sr18 { margin: 16px auto 16px 16px; }
+  .carte .sr18-carte { position: relative; display: grid; gap: 18px; padding: 20px; border-radius: 18px; background: var(--n-carte); border: 1px solid var(--n-trait); box-shadow: var(--n-ombre, none); box-sizing: border-box; min-width: 0; }
+  .carte .sr18-neuf.sr18-carte { animation: sr18-entre 320ms var(--sr-e) both; }
+  @keyframes sr18-entre { from { opacity: 0; transform: translateY(8px); } }
+  .carte .sr18-haut { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .carte .sr18-haut .sr18-seg { grid-column: 1 / -1; }
+  .carte .sr18-haut .sr18-arret, .carte .sr18-haut .sr18-q { margin: -12px -6px -12px 0; }
+  .carte .sr18-haut .sr18-q { grid-column: 1 / -1; margin: 4px 0; }
+  .carte .sr18 .rq9-sur { margin: 0; font: 600 13px/18px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .carte .sr18-seg { display: flex; gap: 4px; height: 6px; }
+  .carte .sr18-seg i { position: relative; flex: 1 1 0; border-radius: 3px; background: var(--n-neutre, var(--n-trait)); overflow: hidden; }
+  .carte .sr18-seg i[data-k="fait"] { background: var(--sr-t); }
+  .carte .sr18-seg i[data-k="arret"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--n-encre-3, var(--n-encre-2)); }
+  .carte .sr18-seg i[data-k="cours"]::after, .carte .sr18-frise li[data-etat="cours"]::after { content: ''; position: absolute; inset: 0; background: var(--sr-t); transform-origin: left center; transform: scaleX(.08); animation: sr18-remplit 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
+  @keyframes sr18-remplit { 0% { transform: scaleX(.08); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+  .carte .sr18-art { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; min-width: 0; }
+  .carte .sr18-ph { position: relative; display: block; width: 112px; height: 112px; flex: none; }
+  .carte .sr18-img { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 16px; object-fit: cover; background: var(--n-carte-2); border: 1px solid var(--n-trait); box-sizing: border-box; font: 600 28px/1 var(--n-police); color: var(--n-encre-3, var(--n-encre-2)); }
+  .carte .sr18-attend .sr18-img { opacity: .72; }
+  .carte .sr18-tt { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+  .carte .sr18-tt > b { font: 600 18px/24px var(--n-police); color: var(--n-encre); overflow-wrap: anywhere; }
+  .carte .sr18-issue { margin: 0; display: flex; align-items: center; gap: 8px; font: 500 14px/20px var(--n-police); color: var(--n-encre-2); }
+  .carte .sr18-note { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .carte .sr18-pouls, .carte .sr18-coeur { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--sr-t); animation: sr18-pouls 1.8s ease-in-out infinite; }
+  .carte .sr18-coeur { animation-duration: 2.2s; }
+  @keyframes sr18-pouls { 0%, 100% { opacity: 1; transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { opacity: .55; transform: scale(1.2); } 60% { transform: scale(1); } }
+  /* la frise horizontale : 4 points reliés ; la ligne qui mène à l'étape en cours se remplit, une étape faite se coche (petit saut) */
+  .carte .sr18-frise { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .carte .sr18-frise li { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 0 4px; text-align: center; min-width: 0; }
+  .carte .sr18-frise li:not(:first-child)::before, .carte .sr18-frise li[data-etat="cours"]:not(:first-child)::after { content: ''; position: absolute; top: 13px; left: calc(-50% + 18px); right: calc(50% + 18px); height: 2px; border-radius: 1px; background: var(--n-trait); }
+  .carte .sr18-frise li[data-etat="faite"]:not(:first-child)::before { background: var(--sr-t); }
+  .carte .sr18-frise li[data-etat="cours"]:first-child::after { display: none; }
+  .carte .sr18-frise li[data-etat="cours"]:not(:first-child)::after { inset: auto; top: 13px; left: calc(-50% + 18px); right: calc(50% + 18px); height: 2px; }
+  .carte .sr18-pt { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 14px; box-sizing: border-box; border: 2px solid var(--n-gris-bord, var(--n-trait)); background: var(--n-carte); display: grid; place-items: center; color: var(--sr-sur); }
+  .carte .sr18-pt svg { width: 15px; height: 15px; }
+  .carte .sr18-frise li[data-etat="faite"] .sr18-pt { background: var(--sr-t); border-color: var(--sr-t); }
+  .carte .sr18-frise li.sr18-neuf .sr18-pt { animation: sr18-saut 360ms var(--sr-e) both; }
+  @keyframes sr18-saut { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+  .carte .sr18-frise li[data-etat="cours"] .sr18-pt { border-color: var(--sr-t); box-shadow: 0 0 0 4px var(--sr-tf); }
+  .carte .sr18-frise li[data-etat="cours"] .sr18-pt::after { content: ''; width: 8px; height: 8px; border-radius: 4px; background: var(--sr-t); animation: sr18-pouls 1.8s ease-in-out infinite; }
+  .carte .sr18-frise li b { font: 600 13px/18px var(--n-police); color: var(--n-encre); overflow-wrap: anywhere; }
+  .carte .sr18-frise li[data-etat="attente"] b { color: var(--n-encre-2); font-weight: 500; }
+  .carte .sr18-frise li small { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .carte .sr18-frise li[data-etat="cours"] small { color: var(--sr-tx); font-weight: 600; }
+  .carte .sr18-suite { margin: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte-2); font: 500 14px/20px var(--n-police); color: var(--n-encre); font-variant-numeric: tabular-nums; min-width: 0; }
+  .carte .sr18-suite span { min-width: 0; overflow-wrap: anywhere; }
+  .carte .sr18-horloge { flex: none; position: relative; width: 16px; height: 16px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--n-encre-2); }
+  .carte .sr18-horloge::after { content: ''; position: absolute; left: 7.25px; top: 3px; width: 1.5px; height: 5.5px; border-radius: 1px; background: var(--n-encre-2); transform-origin: 50% 100%; animation: sr18-tourne 6s linear infinite; }
+  @keyframes sr18-tourne { to { transform: rotate(360deg); } }
+  .carte .sr18-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .carte .sr18-pied:empty { display: none; }
+  .carte .sr18 .sr18-arret { min-height: 44px; min-width: 44px; padding: 0 6px; color: var(--n-encre-2); font: 500 14px/20px var(--n-police); }
+  .carte .sr18 .sr18-voir { color: var(--n-encre-2); border-radius: 12px; }
+  .carte .sr18 .sr18-voir svg { width: 20px; height: 20px; }
+  @media (hover: hover) { .carte .sr18 .sr18-voir:hover { background: var(--n-carte-2); color: var(--n-encre); } }
+  .carte .sr18 .sr18-voir:active { transform: scale(.96); }
+  .carte .sr18-q { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte-2); animation: sr18-fondu 200ms ease-out both; }
+  .carte .sr18-q p { margin: 0; flex: 1 1 220px; font: 500 14px/20px var(--n-police); color: var(--n-encre); }
+  .carte .sr18-qb { display: flex; gap: 8px; }
+  @keyframes sr18-fondu { from { opacity: 0; } }
+  /* la pause « Vinted vérifie » : calme — un anneau qui tourne lentement autour de la photo, un cœur qui bat doucement */
+  .carte .sr18-anneau::before { content: ''; position: absolute; inset: -6px; border-radius: 21px; padding: 2px; background: conic-gradient(from 0deg, var(--sr-t) 0 22%, transparent 22% 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: sr18-tourne 4.8s linear infinite; }
+  .carte .sr18-anneau::after { content: ''; position: absolute; inset: -6px; border-radius: 21px; box-shadow: inset 0 0 0 2px var(--sr-tf); pointer-events: none; }
+  .carte .sr18-calme .sr18-issue { color: var(--n-encre); }
+  /* arrêtée : la raison en une phrase, « Ton annonce est intacte », « Reprendre » */
+  .carte .sr18-raison { margin: -4px 0 0; font: 400 14px/20px var(--n-police); color: var(--n-encre); overflow-wrap: anywhere; }
+  .carte .sr18-sur { margin: -8px 0 0; display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--sr-tf); color: var(--sr-tx); font: 600 13px/18px var(--n-police); }
+  .carte .sr18-sur svg { width: 14px; height: 14px; }
+  .carte .sr18-sur[data-sr18-sur="cachee"] { background: var(--n-carte-2); color: var(--n-encre); padding-left: 10px; }
+  /* la file : les vignettes de la série, faite = cochée, en cours = anneau, à venir = estompée ; chacune SON N° */
+  .carte .sr18-file { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 2px; scrollbar-width: none; }
+  .carte .sr18-file::-webkit-scrollbar { display: none; }
+  .carte .sr18-fi { flex: none; display: grid; justify-items: center; gap: 4px; width: 52px; }
+  .carte .sr18-fph { position: relative; display: block; width: 44px; height: 44px; }
+  .carte .sr18-mini { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; object-fit: cover; background: var(--n-carte-2); border: 1px solid var(--n-trait); box-sizing: border-box; font: 600 15px/1 var(--n-police); color: var(--n-encre-3, var(--n-encre-2)); transition: opacity 240ms ease-out; }
+  .carte .sr18-fi[data-k="attente"] .sr18-mini { opacity: .42; }
+  .carte .sr18-fi[data-k="cours"] .sr18-fph::after { content: ''; position: absolute; inset: -3px; border-radius: 14px; box-shadow: 0 0 0 2px var(--sr-t); pointer-events: none; }
+  .carte .sr18-fi[data-k="arret"] .sr18-mini { opacity: .7; }
+  .carte .sr18-coche { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; background: var(--sr-t); color: var(--sr-sur); box-shadow: 0 0 0 2px var(--n-fond, var(--n-carte)); }
+  .carte .sr18-coche svg { width: 11px; height: 11px; }
+  .carte .sr18-coche.sr18-neuf { animation: sr18-saut 360ms var(--sr-e) both; }
+  .carte .sr18-fi small { font: 600 11px/14px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .carte .sr18-fi[data-k="cours"] small { color: var(--n-encre); }
+  /* « Faites » : chaque article fini y glisse */
+  .carte .sr18-faites { display: grid; gap: 0; padding: 4px 16px; border-radius: 16px; background: var(--n-carte); border: 1px solid var(--n-trait); }
+  .carte .sr18-h { margin: 10px 0 4px; font: 600 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .carte .sr18-f { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--n-filet, var(--n-trait)); }
+  .carte .sr18-h + .sr18-f { border-top: 0; }
+  .carte .sr18-f.sr18-neuf { animation: sr18-glisse 300ms var(--sr-e) both; animation-delay: calc(var(--i, 0) * 40ms); }
+  @keyframes sr18-glisse { from { opacity: 0; transform: translateX(-12px); } }
+  .carte .sr18-ft { display: grid; gap: 2px; min-width: 0; }
+  .carte .sr18-ft > b { font: 600 14px/20px var(--n-police); color: var(--n-encre); overflow-wrap: anywhere; }
+  .carte .sr18-ft > small { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .carte .sr18-fl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .carte .sr18-ok { font: 600 13px/18px var(--n-police); color: var(--sr-tx); }
+  .carte .sr18-ok-prevu, .carte .sr18-ok-arret { color: var(--n-encre-2); }
+  .carte .sr18-px { font: 500 13px/18px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .carte .sr18-px b { color: var(--n-encre); font-weight: 600; }
+  .carte .sr18-fg { display: flex; gap: 8px; }
+  /* finie : un bilan court — un sceau, « 6 articles republiés », la pile des vignettes, le total des prix */
+  .carte .sr18-fin { justify-items: center; text-align: center; padding: 28px 20px 20px; }
+  .carte .sr18-sceau { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 26px; background: var(--sr-t); color: var(--sr-sur); box-shadow: 0 0 0 8px var(--sr-tf); }
+  .carte .sr18-sceau svg { width: 26px; height: 26px; }
+  .carte .sr18-neuf .sr18-sceau { animation: sr18-saut 420ms var(--sr-e) 80ms both; }
+  .carte .sr18-grand { justify-content: center; font: 700 20px/26px var(--n-police); color: var(--n-encre); }
+  .carte .sr18-pile { display: flex; justify-content: center; padding-left: 12px; }
+  .carte .sr18-pile-i { display: block; margin-left: -12px; border-radius: 12px; box-shadow: 0 0 0 3px var(--n-carte); }
+  .carte .sr18-neuf .sr18-pile-i { animation: sr18-entre 320ms var(--sr-e) both; animation-delay: calc(160ms + var(--i, 0) * 50ms); }
+  .carte .sr18-plus { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; background: var(--n-carte-2); font: 600 13px/1 var(--n-police); color: var(--n-encre-2); }
+  .carte .sr18-tot { margin: 0; font: 600 14px/20px var(--n-police); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .carte .sr18-fin .sr18-pied { width: 100%; }
+  @media (max-width: 520px) {
+    .carte .sr18-carte { padding: 16px; gap: 16px; }
+    .carte .sr18-ph { width: 88px; height: 88px; }
+    .carte .sr18-tt > b { font-size: 16px; line-height: 22px; }
+    .carte .sr18-frise li b { font-size: 12px; line-height: 16px; }
+    .carte[data-grand] .vx6 .geste6.sr18 { margin: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .carte .sr18 *, .carte .sr18 *::before, .carte .sr18 *::after { animation: none !important; transition: none !important; }
+    .carte .sr18 .sr18-neuf, .carte .sr18 .sr18-neuf .sr18-pt, .carte .sr18 .sr18-neuf .sr18-sceau { animation: sr18-fondu 200ms ease-out both !important; }
+    .carte .sr18-seg i[data-k="cours"]::after, .carte .sr18-frise li[data-etat="cours"]:not(:first-child)::after { transform: scaleX(.5); opacity: 1; }
+  }
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
 <style>/* 5.818 (iaclair) L'IA : la bande partagée (vrm-ui.js), le coup d'œil, l'aperçu avant d'allumer */${(U && U.iaClair && U.iaClair.CSS) || ''}
@@ -7434,65 +7561,120 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const pr = atelierProgHtml() + repubAFinirHtml();
     if (!a || !Array.isArray(a.ids)) return pr;
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
-    // 5.423 : chaque paire de l'atelier a SA frise — la paire en cours suit l'écran (preuves en direct), les autres gardent
-    //    les preuves rangées à leur fin (`paires[id].preuves`) ; une paire arrêtée dit son étape en ambre et « Reprendre ».
     const live = (() => { const m = modifDuCompte6(); return m && m.sorte === 'republier' && m.modif ? m : null; })();
-    let premierArret = false;
-    // 29 déc. (<noms-serie>) : l'article retrouvé par SON identifiant — le dressing, sinon le nom rangé au lancement de la série ;
-    //    jamais l'identifiant brut à l'écran (« Article » et son N° si rien n'est su).
-    const l = a.ids.map((id) => { const p0 = a.paires && a.paires[id], nid = p0 && /^\d{4,15}$/.test(String(p0.nouvelId || '')) ? String(p0.nouvelId) : '';
-      // l'annonce NÉE de la republication (par SON identifiant rangé) prête son titre et son N° quand l'ancienne n'est plus lue
-      const x = fusionNom6((nid && toutes.find((y) => y.id === nid)) || {}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente'; if (!x.titre) { x.titre = TU(et === 'fait' ? 'rs_annonce_republiee' : 'ar_article'); x.sansNom = true; }
-      const fr = !U.MODIF ? '' : live && String(live.modif.id) === String(id) && !live.modif.fin && et === 'cours' ? U.MODIF.friseHtml(live.modif)
-        : p && p.preuves && (et === 'fait' || et === 'arret' || et === 'planifiee') ? U.MODIF.friseHtml({ sorte: 'republier', preuves: p.preuves, fin: 1, ...(et === 'arret' ? { erreur: p.erreur || { raison: p.raison || '' } } : {}) }) : '';
-      const voir = et === 'fait' && p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? ` <a class="vu-btn" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
-      // 5.464 (`repubsansrisque`) : l'état en clair — à faire · en cours : étape · en ligne ✓ · arrêtée après : étape (la dernière
-      //    PROUVÉE, lue dans le coffre) ; « Reprendre » est LE bouton d'une paire arrêtée (le premier, plein).
-      const etatTxt = et === 'fait' ? TU('rs_en_ligne') : et === 'planifiee' ? TU('g6_e_planifiee') : et === 'cours' ? (live && String(live.modif.id) === String(id) ? TU('rs_cours', { e: TU('rs_e_' + etapeEnCours6(live.modif.preuves)) }) : TU('g6_e_cours'))
-        : et === 'arret' ? etatArret6(p) : TU('rs_a_faire');
-      const plein = et === 'arret' && !premierArret ? (premierArret = true) : false;
-      return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span><b${x.sansNom ? ' data-rs-sans-nom' : ''}>${x.sansNom && /^https:\/\/[^\s"'<>]{1,500}$/.test(String(x.photo || '')) ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-rs-vignette style="width:28px;height:28px;border-radius:7px;object-fit:cover;vertical-align:middle;margin-right:8px">` : ''}${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
-    // 5.437 : la série en pause parce que Vinted vérifie une annonce (relue 5 → 10 → 20 → 30 min ; 24 h ⇒ SON geste).
-    const vf = a.verif && a.etat === 'cours' ? a.verif : null;
-    const vfH = vf ? `<div class="conf5${vf.aToi ? '' : ' pz8'}" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}">${vf.aToi ? '' : `<span class="pz8-anneau" aria-hidden="true"></span>`}<p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
-    const pvH = a.etat === 'cours' && Number(a.pauseJusqua) > Date.now() ? `<div class="conf5" role="status" data-atelier-pause-vinted><p>${esc(TU('rqv_reprend', { h: heureRq9(a.pauseJusqua) }))}</p></div>` : '';
-    // 5.571 (`repubrequetes`) : « Tâches » comme Vintex — N/M terminée(s), et l'étape de la paire en cours (« Envoi de la photo 3/13… »).
-    const finies = a.ids.filter((id) => { const p = a.paires && a.paires[id]; return p && (p.etape === 'fait' || p.etape === 'planifiee'); }).length;
-    const rp = live && live.repub && live.repub.photos && Number(live.repub.photos.total) > 0 ? live.repub.photos : null;
-    const etapeTache = a.etat === 'cours' && rp && Number(rp.fait) < Number(rp.total) ? `<p class="note5" data-tache-etape="photo">${esc(TU('rq_photo_n', { i: Math.min(Number(rp.total), Number(rp.fait) + 1), n: Number(rp.total) }))}</p>` : '';
-    // 5.621 (`repubclair`, Julien : « fais quelque chose de plus beau ») : l'article EN COURS montre sa frise VERTICALE (coffre →
-    //    brouillon → suppression → en ligne, ✓ et l'heure de SA preuve, le délai au hasard de l'étape suivante dit) ; la série
-    //    FINIE, un état calme (« En ligne · il y a 1 min », « Voir sur Vinted »). Les autres articles gardent leur rangée.
-    // 29 déc. (<frise-suit-vinted>) : la paire reprise (série arrêtée) et la paire PROGRAMMÉE gardent leur frise : brouillon ✓,
-    //    supprimée ✓, « En ligne · dans N min » — jamais « en cours… » figé sur une étape que Vinted a acceptée.
-    const idCours = a.ids.find((id) => a.paires && a.paires[id] && (a.paires[id].etape === 'cours' && (a.etat === 'cours' || a.paires[id].reprise))) || a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'planifiee' && Number(a.paires[id].du) > Date.now()) || null;
-    const toutFait = a.ids.length && a.ids.every((id) => a.paires && a.paires[id] && a.paires[id].etape === 'fait');
-    const heros = idCours ? suiviCoursHtml6(idCours, toutes, live, a) : toutFait && a.etat !== 'cours' ? suiviFiniHtml6(a, toutes) : '';
-    const lignes = heros && a.ids.length === 1 ? '' : l;
-    return pr + `<section class="geste6 rq9 rq9-suivi" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><p class="rq9-sur">${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</p>${etapeTache}${vfH}${pvH}${heros}${lignes}${a.etat === 'cours' ? `<div class="rq9-pied"><button type="button" class="vu-btn rq9-arret" data-atelier-arreter>${esc(TU('g6_arreter'))}</button><span></span></div>` : ''}</section>`;
+    return pr + serie18Html(a, toutes, live);
+  }
+  // ══ 29 déc. (<serie-visuel>, Julien : « la série a l'air buguée », « des identifiants », « un Arrêter tout seul », « le design
+  //    de la pause pue », « terminée » faux, des messages qui se contredisent) — LA SÉRIE EN UNE CARTE ══════════════════════════
+  //  Présentation seule : les états viennent de `listes.atelier` (le fond), rien n'est décidé ici. UNE carte héros : la photo de
+  //  l'article, son N° et son nom (jamais un identifiant), SA frise (Coffre → Brouillon → Supprimée → En ligne : l'étape en cours
+  //  se remplit, une étape faite se coche), « 3/6 » et une barre en segments, la prochaine avec SON compte à rebours ; UNE phrase
+  //  d'issue (`data-sr18-issue`) ; « Arrêter » en lien discret avec confirmation. Dessous : la file (vignettes, N°), puis
+  //  « Faites » (En ligne ✓, 60 € → 54 €, « Prix gardé : plancher »). Arrêtée : la raison, « Ton annonce est intacte » quand
+  //  l'ancienne n'a pas été supprimée, « Reprendre ». Finie : un bilan court, une fois, qu'on ferme. Mouvement réduit ⇒ fondus.
+  const sr18Vu = new Set();          // ce qui a déjà été montré (une coche ne « saute » qu'une fois, une carte n'entre qu'une fois)
+  let sr18ArretQ = false, sr18FinVue = '';
+  try { chrome.storage.local.get('vrmSerieFinVue', (g) => { void chrome.runtime.lastError; sr18FinVue = String((g && g.vrmSerieFinVue) || ''); }); } catch (_) {}
+  const sr18Neuf = (k) => { if (sr18Vu.has(k)) return ''; sr18Vu.add(k); return ' sr18-neuf'; };
+  const sr18Photo = (u) => /^https:\/\/[^\s"'<>]{1,500}$/.test(String(u || ''));
+  const sr18Compte = (t) => { const s = Math.max(0, Math.round((Number(t) - Date.now()) / 1000)); if (s <= 0) return TU('sr_maintenant'); return s < 60 ? TU('sr_dans_s', { s }) : TU('sr_dans_ms', { m: Math.floor(s / 60), s: String(s % 60).padStart(2, '0') }); };
+  setInterval(() => { try { ombre.querySelectorAll('[data-sr18-t]').forEach((el) => { const t = Number(el.getAttribute('data-sr18-t')); const f = el.getAttribute('data-sr18-f'); const d = sr18Compte(t); el.textContent = f ? f.replace('{d}', d) : d; }); } catch (_) {} }, 1000);
+  const SR18_ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
+  const SR18_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>';
+  // Le nom d'un article de la série, par IDENTITÉ seulement (l'annonce née, le nom rangé au lancement, l'ancienne lue).
+  function sr18Nom(a, id, toutes) {
+    const p = a.paires && a.paires[id], nid = p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? String(p.nouvelId) : '';
+    const x = fusionNom6((nid && toutes.find((y) => String(y.id) === nid)) || {}, (a.noms && a.noms[id]) || {}, toutes.find((y) => String(y.id) === String(id)) || {});
+    if (!x.titre) { x.titre = TU(p && p.etape === 'fait' ? 'rs_annonce_republiee' : 'ar_article'); x.sansNom = true; }
+    return x;
+  }
+  const sr18Vignette = (x, cls) => (sr18Photo(x.photo) ? `<img class="${cls}" src="${esc(x.photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-rs-vignette>` : `<span class="${cls} sr18-vide" aria-hidden="true">${esc((String(x.titre || '').trim()[0] || '·').toUpperCase())}</span>`);
+  // Le prix d'un article fait : « 60 € → 54 € » (la baisse posée), « Prix gardé : plancher » (le plancher a tenu) ; rien su ⇒ rien.
+  function sr18Prix(p) {
+    const de = Number(p && (p.prixDe != null ? p.prixDe : p.ancien)), vers = Number(p && (p.prixA != null ? p.prixA : p.nouveau));
+    if (p && p.plancher === true && !(de > 0 && vers > 0 && vers !== de)) return `<small class="sr18-px" data-sr18-plancher>${esc(TU('sr_prix_plancher'))}</small>`;
+    return de > 0 && vers > 0 && Math.round(de * 100) !== Math.round(vers * 100) ? `<small class="sr18-px" data-sr18-prix="${esc(String(de))}>${esc(String(vers))}">${esc(euroTxt(de))} → <b>${esc(euroTxt(vers))}</b></small>` : '';
+  }
+  // La frise horizontale d'UN article : faite = cochée, en cours = la ligne qui y mène se remplit, à venir = gris.
+  function sr18Frise(id, pr, enCours, sous) {
+    const cours = enCours ? SR18_ETAPES.find((k) => !(Number(pr[k]) > 0)) : null;
+    return `<ol class="sr18-frise" aria-label="${esc(TU('r_etapes'))}">${SR18_ETAPES.map((k) => { const fait = Number(pr[k]) > 0, c = k === cours;
+      const q = fait ? heureRq9(pr[k]) : c ? (sous || '') : '';
+      return `<li data-etape="${k}" data-etat="${fait ? 'faite' : c ? 'cours' : 'attente'}" class="${fait ? sr18Neuf('e:' + id + ':' + k).trim() : ''}"${c ? ' aria-current="step"' : ''}><span class="sr18-pt" aria-hidden="true">${fait ? SR18_OK : ''}</span><b>${esc(TU('m3_e_' + k))}</b>${q ? `<small>${q}</small>` : ''}</li>`; }).join('')}</ol>`;
+  }
+  function serie18Html(a, toutes, live) {
+    const P = (id) => (a.paires && a.paires[id]) || null;
+    const et = (id) => (P(id) ? P(id).etape : 'attente');
+    const finies = a.ids.filter((id) => et(id) === 'fait' || et(id) === 'planifiee').length;
+    const n = a.ids.length;
+    const enCours = a.etat === 'cours';
+    const vf = a.verif && enCours ? a.verif : null;
+    const idArret = a.ids.find((id) => et(id) === 'arret' && !(P(id) && P(id).reprise)) || null;
+    const idCours = a.ids.find((id) => et(id) === 'cours' && (enCours || P(id).reprise)) || a.ids.find((id) => et(id) === 'planifiee' && Number(P(id).du) > Date.now()) || null;
+    const toutFait = n && a.ids.every((id) => et(id) === 'fait');
+    const k = toutFait && !enCours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : enCours ? 'entre' : idArret ? 'arret' : 'stop';
+    const cle = String(a.lanceLe || a.finLe || '') + ':' + n;
+    if (k === 'fin' && sr18FinVue === cle) return '';
+    const idSuivant = a.ids.find((id) => et(id) === 'attente' && id !== idCours) || null;
+    // la barre en segments : une case par article
+    const seg = `<div class="sr18-seg" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${finies}" aria-label="${esc(TU('rq_taches', { f: finies, n }))}">${a.ids.map((id) => { const e = et(id); return `<i data-k="${e === 'fait' || e === 'planifiee' ? 'fait' : id === idCours && k === 'cours' ? 'cours' : e === 'arret' ? 'arret' : 'attente'}"></i>`; }).join('')}</div>`;
+    const arreter = enCours ? (sr18ArretQ
+      ? `<div class="sr18-q" role="alertdialog" data-sr18-arret-q><p>${esc(TU('sr_arreter_q'))}</p><span class="sr18-qb"><button type="button" class="vu-btn vu-sec" data-sr18-continuer>${esc(TU('sr_continuer'))}</button><button type="button" class="vu-btn" data-sr18-arret-oui>${esc(TU('g6_arreter'))}</button></span></div>`
+      : `<button type="button" class="rq9-lien sr18-arret" data-atelier-arreter>${esc(TU('g6_arreter'))}</button>`) : '';
+    const haut = `<div class="sr18-haut"><p class="rq9-sur">${esc(TU('rq_taches', { f: finies, n }))}</p>${k === 'verif24' ? '' : arreter}${seg}</div>`;
+    const suivantTxt = (() => { if (!idSuivant || k === 'fin') return '';
+      const x = sr18Nom(a, idSuivant, toutes), nom = (x.num ? 'N° ' + x.num + ' ' : '') + x.titre, t = Number(a.prochain) || 0;
+      if (k === 'entre' && t > Date.now()) { const f = TU('sr_prochaine', { t: nom, d: '{d}' }); return `<p class="sr18-suite" data-sr18-prochaine><i class="sr18-horloge" aria-hidden="true"></i><span data-sr18-t="${t}" data-sr18-f="${esc(f)}">${esc(f.replace('{d}', sr18Compte(t)))}</span></p>`; }
+      return k === 'cours' || k === 'entre' ? `<p class="sr18-suite" data-sr18-prochaine><i class="sr18-horloge" aria-hidden="true"></i><span>${esc(TU('sr_ensuite', { t: nom }))}</span></p>` : ''; })();
+    let carte = '';
+    if (k === 'cours') {
+      const id = idCours, x = sr18Nom(a, id, toutes), enDirect = live && String(live.modif.id) === String(id);
+      const prv = Object.assign({}, (P(id) && P(id).preuves) || {}, (enDirect && live.modif.preuves) || {});
+      const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : P(id) && Number(P(id).du) > Date.now() ? Number(P(id).du) : 0;
+      const rp = enDirect && live.repub && live.repub.photos && Number(live.repub.photos.total) > 0 ? live.repub.photos : null;
+      const sous = du ? `<span data-sr18-t="${du}">${esc(sr18Compte(du))}</span>` : rp && Number(rp.fait) < Number(rp.total) ? `<span data-tache-etape="photo">${esc(TU('rq_photo_n', { i: Math.min(Number(rp.total), Number(rp.fait) + 1), n: Number(rp.total) }))}</span>` : esc(TU('rq9_en_cours'));
+      const pause = Number(a.pauseJusqua) > Date.now() ? TU('rqv_reprend', { h: heureRq9(a.pauseJusqua) }) : '';
+      carte = `<div class="sr18-carte${sr18Neuf('c:' + cle)}" data-sr18-carte="cours" data-rq9-cours="${esc(id)}" data-atelier-etape="${esc(id)}:${esc(et(id))}">${haut}<div class="sr18-art"><span class="sr18-ph">${sr18Vignette(x, 'sr18-img')}</span><span class="sr18-tt">${x.num ? plaque(x.num) : ''}<b${x.sansNom ? ' data-rs-sans-nom' : ''}>${esc(x.titre)}</b><p class="sr18-issue" data-sr18-issue="cours"${pause ? ' data-atelier-pause-vinted' : ''}><i class="sr18-pouls" aria-hidden="true"></i>${esc(pause || TU('rq9_republication'))}</p></span></div>${sr18Frise(id, prv, true, sous)}${suivantTxt}</div>`;
+    } else if (k === 'verif' || k === 'verif24') {
+      const idV = a.ids.find((id) => P(id) && String(P(id).nouvelId || '') === String(vf.nouvelId || '')) || '';
+      const x = idV ? sr18Nom(a, idV, toutes) : { titre: vf.titre || TU('ar_article') };
+      const h = (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString(U.langue ? U.langue() : [], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })();
+      carte = `<div class="sr18-carte sr18-calme${sr18Neuf('c:' + cle + ':v')}" data-sr18-carte="verif" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}">${haut}<div class="sr18-art"><span class="sr18-ph sr18-anneau">${sr18Vignette(x, 'sr18-img')}</span><span class="sr18-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b><p class="sr18-issue" data-sr18-issue="verif"><i class="sr18-coeur" aria-hidden="true"></i>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || x.titre || '' }))}</p>${vf.aToi ? '' : `<small class="sr18-note">${esc(TU('rv_relu', { h }))}</small>`}</span></div>${vf.aToi ? `<div class="sr18-pied"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : suivantTxt}</div>`;
+    } else if (k === 'entre') {
+      const id = idSuivant, x = id ? sr18Nom(a, id, toutes) : null;
+      const pause = Number(a.pauseJusqua) > Date.now() ? TU('rqv_reprend', { h: heureRq9(a.pauseJusqua) }) : '';
+      carte = `<div class="sr18-carte${sr18Neuf('c:' + cle)}" data-sr18-carte="entre">${haut}${x ? `<div class="sr18-art sr18-attend"><span class="sr18-ph">${sr18Vignette(x, 'sr18-img')}</span><span class="sr18-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre)}</b><p class="sr18-issue" data-sr18-issue="entre"${pause ? ' data-atelier-pause-vinted' : ''}>${esc(pause || TU('sr_entre'))}</p></span></div>` : `<p class="sr18-issue" data-sr18-issue="entre">${esc(pause || TU('sr_entre'))}</p>`}${suivantTxt}</div>`;
+    } else if (k === 'arret') {
+      const id = idArret, x = sr18Nom(a, id, toutes), p = P(id) || {};
+      const raison = raisonIci(p) || p.raison || TU('rz_autre');
+      const phrase = String(raison).split(/\s+—\s+/)[0];
+      const intacte = !p.cachee && p.derniere !== 'supprimee' && p.derniere !== 'enligne';
+      carte = `<div class="sr18-carte${sr18Neuf('c:' + cle + ':a:' + id)}" data-sr18-carte="arret" data-atelier-etape="${esc(id)}:arret"${p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p.cachee ? ' data-cachee' : ''}>${haut}<div class="sr18-art"><span class="sr18-ph">${sr18Vignette(x, 'sr18-img')}</span><span class="sr18-tt">${x.num ? plaque(x.num) : ''}<b${x.sansNom ? ' data-rs-sans-nom' : ''}>${esc(x.titre)}</b><p class="sr18-issue" data-sr18-issue="arret">${esc(etatArret6(p))}</p></span></div><p class="sr18-raison">${esc(phrase)}</p><p class="sr18-sur" data-sr18-sur="${intacte ? 'intacte' : 'cachee'}">${intacte ? SR18_OK + esc(TU('sr_intacte')) : esc(TU('rs_cachee'))}</p><div class="sr18-pied"><span></span><button type="button" class="vu-btn vu-plein" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button></div></div>`;
+    } else if (k === 'stop') {
+      carte = `<div class="sr18-carte" data-sr18-carte="stop">${haut}<p class="sr18-issue" data-sr18-issue="stop">${esc(TU('sr_arretee_toi'))}</p></div>`;
+    } else {
+      // Finie : un bilan court, une fois — « 6 articles republiés », les vignettes, le total des prix s'il est su.
+      let total = 0, su = 0;
+      for (const id of a.ids) { const p = P(id) || {}, de = Number(p.prixDe != null ? p.prixDe : p.ancien), vers = Number(p.prixA != null ? p.prixA : p.nouveau); if (de > 0 && vers > 0) { total += Math.round((vers - de) * 100); su++; } }
+      const pile = a.ids.slice(0, 6).map((id, i) => `<span class="sr18-pile-i" style="--i:${i}">${sr18Vignette(sr18Nom(a, id, toutes), 'sr18-mini')}</span>`).join('') + (n > 6 ? `<span class="sr18-pile-i sr18-plus" style="--i:6">+${n - 6}</span>` : '');
+      const prixTot = su && total ? `<p class="sr18-tot" data-sr18-total="${total}">${esc(TU('sr_fin_prix', { d: (total > 0 ? '+' : '−') + euroTxt(Math.abs(total) / 100) }))}</p>` : '';
+      const last = a.ids[n - 1], pl = P(last) || {};
+      const voir = /^\d{4,15}$/.test(String(pl.nouvelId || '')) ? `<a class="vu-btn vu-sec" href="https://${domaineVinted6()}/items/${esc(pl.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(pl.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '<span></span>';
+      carte = `<div class="sr18-carte sr18-fin${sr18Neuf('c:' + cle + ':f')}" data-sr18-carte="fin" data-rq9-fini="${esc(last)}"><span class="sr18-sceau" aria-hidden="true">${SR18_OK}</span><p class="sr18-issue sr18-grand" data-sr18-issue="fin">${esc(n === 1 ? TU('sr_fin_un') : TU('rq9_n_en_ligne', { n }))}</p><div class="sr18-pile">${pile}</div>${prixTot}<div class="sr18-pied">${voir}<button type="button" class="vu-btn" data-sr18-fermer="${esc(cle)}">${esc(TU('m3_fermer'))}</button></div></div>`;
+    }
+    // La file : chaque article en vignette (faite = cochée, en cours = anneau, à venir = estompée), avec SON N°.
+    const file = k === 'fin' || n < 2 ? '' : `<div class="sr18-file" aria-label="${esc(TU('sr_file'))}">${a.ids.map((id, i) => { const e = et(id), x = sr18Nom(a, id, toutes);
+      const kk = e === 'fait' || e === 'planifiee' ? 'fait' : id === idCours || (k === 'entre' && id === idSuivant) || (k === 'arret' && id === idArret) ? 'cours' : e === 'arret' ? 'arret' : 'attente';
+      return `<span class="sr18-fi" data-sr18-file="${esc(id)}" data-k="${kk}"${e === 'attente' ? ` data-atelier-etape="${esc(id)}:attente"` : ''} title="${esc(x.titre)}"><span class="sr18-fph">${sr18Vignette(x, 'sr18-mini')}${kk === 'fait' ? `<i class="sr18-coche${sr18Neuf('fc:' + id)}">${SR18_OK}</i>` : ''}</span><small>${x.num ? 'N° ' + esc(x.num) : String(i + 1)}</small></span>`; }).join('')}</div>`;
+    // « Faites » : chaque article fini glisse ici — En ligne ✓, le prix posé, « Voir sur Vinted ».
+    const faites = a.ids.filter((id) => et(id) === 'fait' || et(id) === 'planifiee' || (et(id) === 'arret' && id !== idArret));
+    const bande = !faites.length ? '' : `<div class="sr18-faites"><p class="sr18-h">${esc(TU('sr_faites'))}</p>${faites.map((id, i) => { const p = P(id) || {}, e = p.etape, x = sr18Nom(a, id, toutes);
+      const voir = e === 'fait' && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rond6 sr18-voir" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}" aria-label="${esc(TU('m3_voir'))}" title="${esc(TU('m3_voir'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>` : '';
+      const etat = e === 'fait' ? `<span class="sr18-ok" data-sr18-ok>${esc(TU('rs_en_ligne'))}</span>` : e === 'planifiee' ? `<span class="sr18-ok sr18-ok-prevu">${esc(TU('g6_e_planifiee'))}</span>` : `<span class="sr18-ok sr18-ok-arret">${esc(etatArret6(p))}</span>`;
+      return `<div class="sr18-f${sr18Neuf('f:' + id)}" style="--i:${Math.min(i, 8)}" data-atelier-etape="${esc(id)}:${esc(e)}"${p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p.cachee ? ' data-cachee' : ''}>${sr18Vignette(x, 'sr18-mini')}<span class="sr18-ft"><b${x.sansNom ? ' data-rs-sans-nom' : ''}>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre)}</b><span class="sr18-fl">${etat}${sr18Prix(p)}</span>${e === 'arret' && p.raison ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span class="sr18-fg">${e === 'arret' ? `<button type="button" class="vu-btn" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span></div>`; }).join('')}</div>`;
+    return `<section class="geste6 rq9 rq9-suivi sr18" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${n}" data-sr18="${k}">${carte}${file}${bande}</section>`;
   }
   const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-  const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
-  function suiviCoursHtml6(id, toutes, live, a) {
-    const x = fusionNom6((a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {});
-    const enDirect = live && String(live.modif.id) === String(id);
-    const pr = Object.assign({}, (a.paires[id] && a.paires[id].preuves) || {}, (enDirect && live.modif.preuves) || {});
-    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : a.paires[id] && Number(a.paires[id].du) > Date.now() ? Number(a.paires[id].du) : 0;
-    const ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
-    const cours = ETAPES.find((k) => !(Number(pr[k]) > 0));
-    const pas = ETAPES.map((k) => { const fait = Number(pr[k]) > 0, enCours = k === cours;
-      const quand = fait ? heureRq9(pr[k]) : enCours && du ? TU('rq9_dans', { n: Math.max(1, Math.ceil((du - Date.now()) / 60000)) }) : enCours ? TU('rq9_en_cours') : '';
-      return `<li data-etape="${k}" data-etat="${fait ? 'faite' : enCours ? 'cours' : 'attente'}"><span class="rq9-pt" aria-hidden="true">${fait ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4L18 8"/></svg>' : ''}</span><span class="rq9-pl"><b>${esc(TU('m3_e_' + k))}</b>${quand ? `<small>${esc(quand)}</small>` : ''}</span></li>`; }).join('');
-    return `<div class="rq9-carte" data-rq9-cours="${esc(id)}">${teteArticle6(x, esc(TU('rq9_republication')))}<ol class="rq9-frise" aria-label="${esc(TU('r_etapes'))}">${pas}</ol></div>`;
-  }
-  function suiviFiniHtml6(a, toutes) {
-    const id = a.ids[a.ids.length - 1], x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}), p = a.paires[id] || {};
-    const t = Number(p.preuves && p.preuves.enligne) || Number(a.finLe) || 0;
-    const ilya = t ? (Date.now() - t < 90000 ? TU('rq9_il_y_a_1') : TU('rq9_il_y_a', { n: Math.round((Date.now() - t) / 60000) })) : '';
-    const voir = /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rq9-plein" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
-    const photo = /^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-fini-img" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
-    return `<div class="rq9-carte rq9-fini" data-rq9-fini="${esc(id)}">${photo}<p class="rq9-ok"><span class="rq9-point" data-k="ok" aria-hidden="true"></span>${esc(TU('rq9_en_ligne'))}${ilya ? ' · ' + esc(ilya) : ''}</p>${teteArticle6(x, '')}${a.ids.length > 1 ? `<p class="rq9-sous">${esc(TU('rq9_n_en_ligne', { n: a.ids.length }))}</p>` : ''}<div class="rq9-pied"><span></span>${voir}</div></div>`;
-  }
   // Les OFFRES en attente (Messagerie, Commandes) : accepter (vend la paire : confirmation, garde anti double-vente),
   // contre-offre (au-dessus de son offre, jamais sous ton plancher), refuser.
   const etoiles6 = (e) => { try { return new Intl.NumberFormat(U.langue ? U.langue() : 'fr', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(e)); } catch (_) { return String(e); } };
@@ -7773,7 +7955,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     R.querySelectorAll('[data-repub-laisser]').forEach((b) => b.addEventListener('click', () => { const id = String(b.getAttribute('data-repub-laisser') || ''); if (!id) return; const a8 = b.closest('.rs8-a'), seule = a8 && a8.parentElement && a8.parentElement.querySelectorAll('.rs8-a').length === 1; const el8 = seule ? b.closest('.rs8') : a8; if (el8) el8.setAttribute('data-rs8-sort', ''); repubLaisses6.add(id); repubAFinirEtat = null; setTimeout(rendre, el8 ? 160 : 0); envoyer6({ action: 'repubLaisser', id }, () => chargerListes(true)); }));
     R.querySelectorAll('[data-repub-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'repubReprendre', id: b.getAttribute('data-repub-reprendre'), confirme: true }, (r) => { repubAFinirEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('rs_repris') : String(raisonIci(r) || TU('ra_ko')) }; chargerListes(true); }); }));
     { const vr = R.querySelector('[data-atelier-verif-reprendre]'); if (vr) vr.addEventListener('click', () => envoyer6({ action: 'atelierVerifReprendre', confirme: true }, () => chargerListes(true))); }   // 5.437
-    const aa = R.querySelector('[data-atelier-arreter]'); if (aa) aa.addEventListener('click', () => envoyer6({ action: 'atelierArreter' }, () => chargerListes(true)));
+    // 29 déc. (<serie-visuel>) : « Arrêter » est un lien discret qui DEMANDE d'abord (une phrase, « Continuer » / « Arrêter ») ;
+    //    seul « Arrêter » de la confirmation envoie l'arrêt au fond, comme avant.
+    const aa = R.querySelector('[data-atelier-arreter]'); if (aa) aa.addEventListener('click', () => { sr18ArretQ = true; rendre(); const o = ombre.querySelector('[data-sr18-continuer]'); if (o) try { o.focus({ preventScroll: true }); } catch (_) {} });
+    { const c = R.querySelector('[data-sr18-continuer]'); if (c) c.addEventListener('click', () => { sr18ArretQ = false; rendre(); }); }
+    { const o = R.querySelector('[data-sr18-arret-oui]'); if (o) o.addEventListener('click', () => { sr18ArretQ = false; envoyer6({ action: 'atelierArreter' }, () => chargerListes(true)); }); }
+    { const f = R.querySelector('[data-sr18-fermer]'); if (f) f.addEventListener('click', () => { sr18FinVue = String(f.getAttribute('data-sr18-fermer') || ''); try { chrome.storage.local.set({ vrmSerieFinVue: sr18FinVue }); } catch (_) {} rendre(); }); }
     // Publier
     R.querySelectorAll('[data-publier-site]').forEach((b) => b.addEventListener('click', () => { geste6.site = b.getAttribute('data-publier-site'); geste6.questions = []; geste6.problemes = []; geste6Etat = null; rendre(); }));
     R.querySelectorAll('[data-publier-rep]').forEach((c) => c.addEventListener('change', () => { geste6.reponses[c.getAttribute('data-publier-rep')] = c.value; }));
