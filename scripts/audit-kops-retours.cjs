@@ -146,6 +146,15 @@ async function juger(ext, src) {
   const B = F.lignes[L_PDF(TX1)] || {};
   ok(B.type === 'bordretour_tiers' && B.transaction === TX1 && B.sens === 'achat' && Buffer.from(String(B.pdfB64 || ''), 'base64').toString('latin1').includes('BANC-BON'), 'P · le PDF téléchargé à l’adresse exacte n’est pas rangé sous SON n° : ' + JSON.stringify([B.type, B.transaction, (B.pdfB64 || '').length]));
   ok(B.dateLimite === '2026-12-28' && B.dateLimiteIso === '2026-12-28T22:59:00.000Z' && /mondial relay/i.test(B.transporteurPdf || '') && B.account === 'acheteur_banc_un' && B.conv === CV1, 'P · les scalaires du retour manquent sur la ligne du PDF : ' + JSON.stringify([B.dateLimite, B.dateLimiteIso, B.transporteurPdf, B.account, B.conv]));
+  // S — (29 déc., revue sécurité) un PDF FORGÉ par un script de la page, pour un n° que l'outil n'a jamais montré (pas dans
+  //     le résumé des retours) ⇒ rien n'est rangé ; et le bordereau d'un retour connu n'est pas écrasé par une autre source.
+  await F.envoyer({ from: 'vrm-tiers', action: 'retourpdf', tx: '9400000077', b64: PDF_AUTRE.toString('base64') }, SENDER);
+  ok(!F.lignes[L_PDF('9400000077')], 'S · un PDF forgé pour un n° jamais montré par l’outil est rangé comme bordereau de retour');
+  F.lignes[L_PDF(TX3)] = { type: 'bordretour_tiers', transaction: TX3, source: 'email', pdfB64: PDF_BON.toString('base64') };
+  if (F.lignes[L_RET] && F.lignes[L_RET].retours) F.lignes[L_RET].retours[TX3] = { tx: TX3, conv: CV3 };
+  await F.envoyer({ from: 'vrm-tiers', action: 'retourpdf', tx: TX3, b64: PDF_AUTRE.toString('base64') }, SENDER);
+  ok((F.lignes[L_PDF(TX3)] || {}).source === 'email' && Buffer.from(String((F.lignes[L_PDF(TX3)] || {}).pdfB64 || ''), 'base64').toString('latin1').includes('BANC-BON'), 'S · le bordereau d’une autre source écrasé par l’outil : ' + JSON.stringify((F.lignes[L_PDF(TX3)] || {}).source));
+  delete F.lignes[L_PDF(TX3)]; if (F.lignes[L_RET] && F.lignes[L_RET].retours) delete F.lignes[L_RET].retours[TX3];
   // F — relecture partielle : rien d'effacé
   REPONSES[U_D(CV1)] = DETAIL1_PARTIEL;
   await P.win.fetch(U_D(CV1)); await attendre(60);
@@ -196,6 +205,8 @@ async function juger(ext, src) {
 }
 
 const MUTATIONS = [
+  ['sécurité : un PDF gardé pour un n° jamais montré', 'ext', 'background.js', "if (!r0 || typeof r0 !== 'object') { noterDiag('tiers_bordretour_inconnu'); return { ok: false, code: 'inconnu' }; }", ''],
+  ['sécurité : le bordereau d’une autre source écrasé', 'ext', 'background.js', "if (ex[0] && ex[0].src && String(ex[0].src) !== outil.code)", 'if (false)'],
   ['forme : le détail jamais lu', 'ext', 'tiers-forme.js', 'if (!km) return null;\n    const conv', 'return null;\n    const conv'],
   ['forme : le texte d’un message sort de la page', 'ext', 'tiers-forme.js', '      nbMsg++;\n', "      nbMsg++; (r.messages = r.messages || []).push({ texte: String(e.body || '') });\n"],
   ['fond : relecture partielle baisse le nombre de messages', 'ext', 'background.js', 'if (a && a.nbMessages > (n.nbMessages || 0)) out.nbMessages = a.nbMessages;', ''],
