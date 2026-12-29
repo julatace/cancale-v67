@@ -156,7 +156,7 @@
    L'article : une carte (contour fin, rayon 12), en-tête 64 px (photo 44 arrondie EN RETRAIT de 12, titre, plaque du N°, prix,
    « N personnes ») ; ses personnes : rangées légères de 52 px (case à gauche dessinée 22 dans une cible 44, pseudo, date), une
    seconde ligne seulement quand il y a quelque chose à dire. Les règles plus anciennes sur `.vmf .vmf-rangee` ne s'y appliquent pas. */
-.vmf-arts { display: flex; flex-direction: column; gap: 10px; }
+.vmf-arts { display: flex; flex-direction: column; gap: 10px; min-width: 0; contain: inline-size; }   /* un titre long ne fait jamais élargir la page (les cadres du haut restaient coupés à 390) */
 .vmf .vmf-art { background: var(--rg-carte, var(--n-carte)); border: 1px solid var(--rg-bord, var(--n-bord)); border-radius: 12px; overflow: hidden; min-width: 0; }
 .vmf .vmf-art-tete { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; box-sizing: border-box; }
 .vmf .vmf-art-tete .n-vignette { flex: none; width: 44px !important; height: 44px !important; border-radius: 10px !important; overflow: hidden; align-self: center !important; min-height: 0 !important; }
