@@ -97,7 +97,11 @@ const MIGRES = [
   ['src/App.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux', 'titreEcran', 'SideBar',
     // (7 déc., revue textes/boutons) feuilles partagées, synchronisation, rappels, notes, corbeille, déconnexion, fraîcheur
     'AskTextSheet', 'ListeVerif', 'ConfirmHost', 'PanneauSync', 'BoutonRappel', 'HoteRappels', 'GESTES_RAPPEL', 'editerNotePaire', 'restaurerCorbeille',
-    'gesteCorbeille', 'pointAvant', 'seDeconnecter', 'authSetPassword', 'nomAppareil', 'FraicheurAnnonces', 'CAPACITES_DITES', 'quandTr', 'depuisTr']],
+    'gesteCorbeille', 'pointAvant', 'seDeconnecter', 'authSetPassword', 'nomAppareil', 'FraicheurAnnonces', 'CAPACITES_DITES', 'quandTr', 'depuisTr',
+    // (29 déc., revue coque) la coque : aperçu sans abonnement, liaison de l'extension, confirmation d'adresse, photos bloquées,
+    // inventaire hors ligne, pastilles de navigation (lecteur d'écran)
+    'ApercuSansAbonnement', 'BandeauLiaison', 'BandeauConfirmationAdresse', 'PhotosBloquees', 'BlocInventaireHorsLigne', 'BadgeNav']],
+  ['src/RapportExtension.jsx', ['BoutonRapportExtension', 'FileReseauExt']],   // (29 déc., revue coque) le rapport et les gestes en attente de réseau
   // (4 déc.) La connexion a quitté App.jsx : sans cette ligne, F1 ne la regardait plus (le --prouve réparé l'a montré).
   ['src/ecrans/Connexion.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux',
     // (7 déc., fix-premiere-connexion) l'écran du code de double vérification et les erreurs de connexion/inscription.

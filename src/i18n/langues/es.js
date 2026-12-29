@@ -192,6 +192,7 @@ import ecran_connexions_ext from './es/connexions.js';   // (24 nov.) « Connexi
 import tout_supprimer from './es/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './es/styleClarte.js';
+import ecran_coqueRevue from './es/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
 import ecran_moinsTexte from './es/moinsTexte.js';
 import ecran_revueUx from './es/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './es/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
@@ -2858,6 +2859,7 @@ export default {
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
+  ...ecran_coqueRevue,
   ...ecran_moinsTexte,
   ...ecran_revueUx,
   ...ecran_relier_retires,

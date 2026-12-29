@@ -81,7 +81,7 @@ export default {
   "tete.relire": "Relire maintenant",
   "tete.chercher": "Chercher (N°, pseudo, suivi…)",
   "tete.notifs": "Notifications",
-  "tete.notifsN": "Notifications · {n} non lues",
+  "tete.notifsN": {"one": "Notifications · {n} non lue", "other": "Notifications · {n} non lues"},
   "cn.nonLue1": "{n} non lue ici",
   "cn.nonLuesN": "{n} non lues ici",
   "cn.dejaDans": "Déjà comptées ailleurs : {liste}",
