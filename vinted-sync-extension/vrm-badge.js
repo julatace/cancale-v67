@@ -1178,7 +1178,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ag6-conf p { margin: 0 0 8px; }
   .ag6-b { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
   .ag6-l { margin: 6px 0 2px; } .ag6-l b { display: inline; }
-  .ag7-robot { margin: 4px 0 8px; } .ag7-robot b { display: block; font-weight: 600; } .ag7-robot small { display: block; margin-top: 2px; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .ag7-robot { margin: 4px 0 8px; }
+  /* 29 déc. (Julien : « c'est marqué favori automatique mais on ne sait pas si c'est vraiment activé ») : l'état RÉEL de l'agent en tête de Favoris, une diode qui bat quand il travaille. */
+  .fv8-etat { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, rgba(127,127,127,.08)); }
+  .fv8-etat .ag7 { margin: 0; padding: 0; border: 0; background: none; flex: 1; } .fv8-etat .ag7 h3 { display: none; }
+  .fv8-diode { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--n-encre-3, #8e8e93); }
+  .fv8-etat[data-fv8="marche"] .fv8-diode { background: #2fa36b; animation: fv8-bat 1.6s ease-in-out infinite; }
+  .fv8-etat[data-fv8="pause"] .fv8-diode { background: #c98a1b; }
+  @keyframes fv8-bat { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .fv8-etat .fv8-diode { animation: none !important; } } .ag7-robot b { display: block; font-weight: 600; } .ag7-robot small { display: block; margin-top: 2px; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .ag7-g { display: flex; gap: 8px; } .ag7-g:empty { display: none; } .ag7-g .vu-btn { min-height: 44px; padding: 0 18px; }
   .ag6-j summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   .ag6-j ul { margin: 0; padding-left: 18px; }
@@ -5518,7 +5526,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 5.410.8 : une file restée chez VRM (active ou en pause, son reste d'hier) que ce navigateur ne mène pas : DITE, avec
     //    « Reprendre » et « Annuler » — plus un nouvel envoi qui se fait refuser « déjà préparés ».
     const ancienne = !actif && fi && (fi.active || restes > 0) ? `<div class="fav6-file" data-fav6-file="${fi.active ? 'active' : 'pause'}" data-fav6-attente="${restes}" role="status"><span><b>${esc(TU(fi.active ? 'f6_file_active' : 'f6_file_pause', { n: restes }))}</b>${!fi.active && (fi.raison || fi.raisonCode) ? `<small data-fav6-file-raison>${esc(U.raisonFileFav(fi))}</small>` : ''}<small>${esc(TU('f6_file_note'))}</small></span>${restes ? `<button type="button" class="vu-btn vu-sec" data-fav6-continuer${favOccupe ? ' disabled' : ''}>${esc(TU('a_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-fav6-annuler${favOccupe ? ' disabled' : ''}>${esc(TU('f6_annuler_file'))}</button></div>` : '';
-    return `<div class="fav6" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${envoi ? `<div class="fav6-envoi">${envoi}${progres6(st)}</div>` : ''}${tete11(tous)}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
+    return `<div class="fav6" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${envoi ? `<div class="fav6-envoi">${envoi}${progres6(st)}</div>` : ''}${tete11(tous)}${etatAgentFavHtml8()}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
   }
   // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser, améliore ça ») ══════════
   //    L'ÉDITEUR DES MESSAGES AUX FAVORIS, compte de l'onglet : versions « 1 article » et « lot » (une au hasard à chaque
@@ -9809,6 +9817,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //  Ce que fait l'agent des favoris MAINTENANT : la même série que dit le robot de la page (`rfSerieDe` du fond, règle
   //  src/robotFavoris.js), « Pause » / « Reprendre » (la pause vit chez VRM, `agentFavoris`) ; et « Proposer un lot » : une
   //  personne qui aime plusieurs articles reçoit UN message (le lot), jamais un par article. Pas lu ⇒ « — ».
+  // 29 déc. : en tête de la page Favoris, l'état RÉEL de l'agent automatique (la même phrase que la série du fond, `rfTexte`) :
+  //    « marche » (une série en cours ou qui attend son heure), « pause » (pause, plafond, frein de Vinted), « arret », « passu ».
+  //    Rien quand l'automatique est éteint ET jamais lu (la page reste celle de l'envoi à la main).
+  function etatAgentFavHtml8() {
+    const ag = favAgent6; if (!ag || (ag.actif !== true && ag.actif !== null)) return '';
+    const s = ag.serie && ag.serie.serie ? ag.serie.serie : null, e = String((s && s.etat) || '');
+    const k = ag.actif === null ? 'passu' : ag.pause ? 'pause' : e === 'arret' ? (Number(s.jusqua) > Date.now() ? 'pause' : 'arret') : 'marche';
+    return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span>${agentRobotHtml6()}</div>`;
+  }
   function agentRobotHtml6() {
     const ag = favAgent6 || {};
     const s = ag.serie && ag.serie.serie && Array.isArray(ag.serie.phrases) ? ag.serie : null;
