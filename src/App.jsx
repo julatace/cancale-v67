@@ -68,6 +68,7 @@ import './natif/finitions.css'; // (8 nov.) style de ./BoutonExtension.jsx, gard
 import './natif/premium-ecrans.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/styles-choix-jetons.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/styles-choix.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/fluidite-listes.css'; // (28 déc., fluide2) les longues listes ne se recalculent plus au changement d'onglet
 import './natif/v3.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/v4.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/ordi-sobre.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -9920,7 +9921,7 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     const l = regle.ventesEmailSites({ lignes: rows, vc: vcG, lbc: lbcG, ebay: ebayG });
     // (26 déc.) `pourSite` : la part d'UN site (l'espace d'un site impose le sien, src/navigation/espaces.js `siteImpose`).
     const tout = { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
-    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site) };
+    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site), pourSites: (sites) => regle.ventesEmailDuSite(tout, Array.isArray(sites) ? sites : []) };
   }, [regle, rows, vcG, lbcG, ebayG]);
 }
 // (12 déc., lot chiffres-alignes) L'entrée `importees` de VENDU (`ventesFaites`), UNE pour Aujourd'hui, Ventes et Argent : les
@@ -29782,6 +29783,7 @@ function useATrancher(liveStats) {
 // `ventesFaites`, le porte-monnaie, les annonces), le reste = les publications.
 // L'état de « vendu » dans le `liveStats` de la coque : 'encours' (pas encore là) · 'pasSu' · 'lu'.
 const venduEtat = (liveStats) => !liveStats ? 'encours' : liveStats.venduPasSu ? 'pasSu' : Array.isArray(liveStats.venduLignes) ? 'lu' : 'encours';
+const BORNE_COQUE_MS = 12000;
 const CLES_PREPAREES = ['vrm_paires_dorment', 'vrm_colis_retirer', 'vrm_benefice_jours', 'vinted_urssaf_mois'];
 function useSourcesCarte(liveStats) {
   const [compta] = useLigneSynchro('vrm_compta', lireComptaSynchro);
@@ -29803,8 +29805,19 @@ function useSourcesCarte(liveStats) {
   // (mesuré : Argent les disait 5 à 10 s à l'ouverture, puis les chiffres arrivaient). Pas su = la coque a répondu ET
   // personne ne prépare.
   const coqueEnCours = venduEtat(liveStats) === 'encours';
+  // (28 déc., v18-defauts — banc argent-graphiques « jamais publié ») La coque qui ne revient JAMAIS (une lecture des ventes tenue sans
+  // réponse) gardait le bénéfice « en cours » pour toujours : un squelette sans fin, ni « — » ni raison. L'attente est BORNÉE : au-delà de
+  // `BORNE_COQUE_MS`, cloud prêt et personne ne préparant, une publication absente est « pas su » (« — » et sa raison) ; elle redevient
+  // « lu » dès qu'elle arrive. Rien n'est écrit, rien n'est deviné (§5 : trois états).
+  const [coqueBornee, setCoqueBornee] = useState(false);
+  useEffect(() => {
+    if (!coqueEnCours) { setCoqueBornee(false); return undefined; }
+    if (!pret) return undefined;
+    const t = setTimeout(() => setCoqueBornee(true), BORNE_COQUE_MS);
+    return () => clearTimeout(t);
+  }, [coqueEnCours, pret]);
   // (6 nov.) Jamais publié mais un écran ouvert le prépare : « lecture… » (src/preparations.js).
-  const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && !coqueEnCours ? 'passu' : 'encours');
+  const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && (!coqueEnCours || coqueBornee) ? 'passu' : 'encours');
   return React.useMemo(() => ({
     sansCompte: !!sansCompte,
     baseKO: !!baseKOCarte,
@@ -33331,9 +33344,13 @@ function AppCoeur() {
   // la porte le temps du changement d'onglet.
   const subVoulue=React.useRef(null);
   const sectionsPlateformes=React.useRef({});
-  const dernierePlateforme=React.useRef(tab);
   // (8 nov., écrans gardés) La section de l'écran visé est posée : il peut revenir.
   // Un écran gardé (src/ecransGardes.jsx) n'est jamais rendu avec la section de l'écran d'AVANT.
+  // (28 déc., fluide2) Essayé : la poser PENDANT le rendu (état dérivé). Refusé : une mise à jour pendant le rendu de la coque
+  // cassait le garde-fou d'un écran qui plante à son premier rendu (le rendu repris par React après l'erreur ne la refaisait pas :
+  // écran vide, plantage noté comme « page » — banc garde-ecrans P1/P3/P4). L'effet de mise en page reste : son second rendu
+  // ne montre que l'écran visé (le premier n'en montre aucun, `pret`), les effets de l'écran qui revient partent après l'image.
+  const dernierePlateforme=React.useRef(tab);
   const [subPose,setSubPose]=useState(tab);
   React.useLayoutEffect(()=>{
     const precedent=dernierePlateforme.current;

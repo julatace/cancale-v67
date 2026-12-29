@@ -46,7 +46,7 @@ import { noterSuspens } from './journalSuspens.js';
 import { espaceDe } from './design/espace.js';
 import { CLES_MEMOIRES_PARESSEUSES } from './envoiParesseux.js';
 import { estPublication } from './clesPublications.js';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 
 // ⚠️ Pas Annonces (mesuré le 8 nov., CPU ×4) : sa grille rattachée d'un bloc (style et mise
 // en page de toutes les fiches) s'affichait ~0,6 s PLUS TARD qu'un écran remonté, qui dessine
@@ -265,7 +265,7 @@ function Vivant({ tab = '', actif, hote, evincer, fiche = null, children }) {
   // L'état du gel (objet stable) : `geler()` pose la demande URGENTE (appelée depuis un effet de mise en page : React la
   // rend de façon synchrone avant la fin de la validation, seule fenêtre où `permis` est vrai).
   const [gel] = React.useState(() => {
-    const g = { repli: false, permis: false, aGeler: false, geler: null };
+    const g = { repli: false, permis: false, aGeler: false, aCacher: false, geler: null };
     g.geler = () => { g.permis = true; setN((x) => x + 1); Promise.resolve().then(() => { g.permis = false; }); };
     return g;
   });
@@ -312,14 +312,25 @@ function Attacheur({ actif, hote, conteneur, vivant, setFige, gel, dejaMontre, e
     else {
       // Démonté comme avant : sa feuille avec lui, ou un écran tombé (son garde-fou
       // `GardeEcran` affiché) — y revenir doit le relancer à neuf (banc garde-ecrans P4).
-      if (feuilleOuverte(conteneur) || conteneur.querySelector('[data-garde-ecran]')) { evincerRef.current(); return; }
+      if (feuilleOuverte(conteneur) || conteneur.querySelector('[data-garde-ecran]')) { gel.aCacher = false; evincerRef.current(); return; }
       if (conteneur.parentNode) conteneur.parentNode.removeChild(conteneur);
       vivant.quitteA = Date.now();
     }
-    // Se cacher : le gel URGENT (`permis` le temps de ce rendu synchrone). Se montrer : dégelé.
-    if (actif) setFige(false);
-    else { gel.permis = true; setFige(true); Promise.resolve().then(() => { gel.permis = false; }); }
+    gel.aCacher = !actif;
   }, [actif, hote, conteneur, vivant, setFige, gel]);
+  // Se cacher : le gel URGENT (`permis` le temps de ce rendu synchrone). Se montrer : dégelé.
+  // (28 déc., fluide2) APRÈS l'image, plus dans l'effet de mise en page : une mise à jour posée là est rendue de façon synchrone dans la
+  // même tâche, et React exécute alors d'abord tous les effets en attente — ceux de la coque et de l'écran qui revient — AVANT la première
+  // image du nouvel écran (mesuré, banc fluidite-usage, 390 ×4 : la tâche du toucher durait 0,7 à 0,9 s). L'écran quitté est déjà hors
+  // de la page (ci-dessus) ; il est gelé à l'effet suivant (rendu synchrone, `flushSync` : `permis` vaut le temps de ce rendu seulement).
+  React.useEffect(() => {
+    if (actif) { setFige(false); return; }
+    if (!gel.aCacher) return;   // démonté comme avant (sa feuille ouverte) : rien à geler
+    gel.aCacher = false;
+    gel.permis = true;
+    try { flushSync(() => setFige(true)); } catch (_) { setFige(true); }
+    Promise.resolve().then(() => { gel.permis = false; });
+  }, [actif, setFige, gel]);
   React.useEffect(() => {
     if (!actif) return;
     if (dejaMontre.current) { for (const fn of [...vivant.retours]) { try { fn(); } catch (_) {} }

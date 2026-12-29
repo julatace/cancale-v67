@@ -49,7 +49,7 @@ import { etatVenteVc } from '../etatVenteVc.js';   // (15 nov.) l'état d'une ve
 import { texteEtatVc } from '../etatVenteVcTexte.js';
 // ⟦← App.jsx #3⟧
 import { photoVentePubliee, useVersionPhotosVentes } from "../ventes/photosVentesPub.js";
-import { PLATEFORMES_BIENTOT_PUBLIC } from "../plateformesOuvertesApp.js";
+import { PLATEFORMES_BIENTOT_PUBLIC, estBientotIci } from "../plateformesOuvertesApp.js";
 import { numeroVentePublie, useVersionNumerosVentes } from "../ventes/numerosVentesPub.js";   // (15 déc., ventes-iphone) le N° de chaque vente Vinted
 // ⟦← App.jsx #4⟧
 import { transporteurDeVente, quandEnvoye, rangerEnvoyes, filtresTransporteurs, filtrerEnvoyes, nomEnvoye, INCONNU as TRANSP_INCONNU, raisonInconnu, compterRaisons, libelleTransp, transporteurDeLigne, transporteurParTx, txDeLigne, tuilesTransporteursConnus, pourquoiSansTransporteur, resumePasLus } from "../colisEnvoyes.js";
@@ -244,6 +244,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     if (ventesEmail && Array.isArray(ventesEmail.sures)) {
       for (const x of ventesEmail.sures) {
         if (!x || x.issue !== 'sure') continue;   // pas `voit` : une vente reçue par e-mail rend son site présent (eBay sans compte relié, par ex.)
+        // (28 déc., v18-defauts) … sauf un site FERMÉ à ce compte (« Bientôt ») : ni ici ni sous « À expédier » (Comptabilite `voitSite`).
+        if (estBientotIci(x.site)) continue;
         out.push({ cle: x.site + ':' + (x.commande || ('email:' + x.cle)), site: x.site, id: x.commande || x.cle, titre: x.titre || tr('vem.sansTitre', { site: ({ ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' })[x.site] || x.site }),
           t: Number.isFinite(x.t) ? x.t : null, prix: x.eur != null ? x.eur : null, devise: 'EUR',
           // Rien ne prouve l'envoi : « À envoyer » ; reçue par le site ou versée (`parti`) ⇒ « En cours » (l'étape exacte n'est pas lue).
