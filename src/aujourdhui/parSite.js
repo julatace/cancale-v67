@@ -29,3 +29,19 @@ export function ventesParSite({ cases = [], semaine, manque = null, enAttente = 
     return { site, cle, n: L.reduce((t, r) => t + r.n, 0) + sm };
   }).filter(Boolean);
 }
+
+// (29 déc., semaine-site — Julien : « quand j'appuie sur la vente eBay ça me ramène sur Vinted, en plus j'ai même pas vendu sur eBay »)
+// LES VENTES DE LA SEMAINE SANS MONTANT LU (`venduNonComptees` de `ventesFaites`, la règle de VENDU) qui comptent dans la case de
+// LEUR site : une par vente, datée dans la semaine (de ≤ ts ≤ maintenant + 1 j). Une ligne « à vérifier » (`aVerifier` : Vinted la dit
+// remboursée, date impossible…) n'est PAS une vente prouvée : elle ne compte jamais (« Vendue » se prouve, §5). `null` si pas su.
+export function sansMontantSemaine(nonComptees, de, maintenant) {
+  if (!Array.isArray(nonComptees) || !Number.isFinite(de)) return null;
+  return nonComptees.filter((x) => x && !x.aVerifier && x.ts != null && x.ts >= de && x.ts <= maintenant + 864e5).map((x) => x.plateforme);
+}
+
+// L'ÉCRAN DES VENTES D'UN SITE, touché depuis sa case : le lien que la coque sait ouvrir (`?tab=ventes&site=…`, src/liensEcrans.js
+// `vueDuSite` : eBay ⇒ l'espace eBay sur Commandes ; Leboncoin, Vestiaire ⇒ leur vue ; Vinted ⇒ les ventes Vinted). Jamais Ventes
+// de tous les sites (la case eBay ouvrait les ventes Vinted). Un site inconnu ⇒ null.
+export function lienVentesSite(cle) {
+  return Object.prototype.hasOwnProperty.call(NOM_SITE_SEMAINE, cle) ? '?tab=ventes&site=' + cle : null;
+}

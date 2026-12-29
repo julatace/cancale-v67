@@ -113,7 +113,12 @@ export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now(
     // (28 déc., mail-ebay — Julien : « Erreur ») Une « vente » SANS montant, SANS article et SANS n° de commande n'est pas une vente
     // à expédier : un e-mail d'eBay « Cet objet n'a pas encore été vendu ? » était rangé « À expédier · Vente eBay · — ». Elle
     // passe « à vérifier » (un montant lu dans une autre devise compte comme lu), HORS de tout total (ni VENDU, ni À expédier, ni le widget), avec le SUJET de son e-mail — jamais cachée.
-    if (!commande && !x.titre && !['net', 'prix', 'total'].some((k) => mm[k] && typeof mm[k] === 'object' && mm[k].valeur != null && mm[k].valeur !== '' && Number.isFinite(Number(mm[k].valeur)))) { x.issue = 'probable'; x.aVerifier = true; }
+    const montantLu = ['net', 'prix', 'total'].some((k) => mm[k] && typeof mm[k] === 'object' && mm[k].valeur != null && mm[k].valeur !== '' && Number.isFinite(Number(mm[k].valeur)));
+    if (!commande && !x.titre && !montantLu) { x.issue = 'probable'; x.aVerifier = true; }
+    // (29 déc., semaine-site — Julien : « j'ai même pas vendu sur eBay ») Sur eBay, une vente se PROUVE par son n° de commande ou par
+    // le montant de l'avis de vente : un e-mail qui ne porte ni l'un ni l'autre (un n° d'objet seul, un titre seul) n'est pas une
+    // vente sûre — « à vérifier », hors de tout total (ni « Ventes de la semaine par site », ni VENDU, ni À expédier).
+    if (site === 'ebay' && !commande && !montantLu) { x.issue = 'probable'; x.aVerifier = true; }
     x.sujet = str(l.sujet).slice(0, 160);
     (x.issue === 'sure' ? out.sures : out.aConfirmer).push(x);
   }
