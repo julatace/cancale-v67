@@ -17,7 +17,7 @@ import { Bouton, Segmente, Pourquoi } from '../natif/index.js';
 import { lignesDuReleve } from '../lignesReleve.js';
 import { datesVersementEbay } from './tableau.js';
 import { AXES_VITE_EBAY, SEUIL_COMPARER, debutsEbay, lignesEbayVendues, comparerVite, moisDuReleve, partPubliee, releveMoisEbay, csvReleveEbay, pdfReleveEbay } from './chiffres.js';
-import { clesVenteStats, dateMiseEnLigneMs, lireReleveVentes, lireExtrasRepartition, lireEbayParCompte, lireEbayTous, SEL_EBAY_ANNONCES, ventesDeclarables, commandeEbayEngagee, lireDeclarations, useExcluAutre, useLigneUrssaf, ymDeTs, ymCourant, load, telechargerFichier } from '../App.jsx';
+import { clesVenteStats, datePremiereMiseEnLigneMs, lireReleveVentes, lireExtrasRepartition, lireEbayParCompte, lireEbayTous, SEL_EBAY_ANNONCES, ventesDeclarables, commandeEbayEngagee, lireDeclarations, useExcluAutre, useLigneUrssaf, ymDeTs, ymCourant, load, telechargerFichier } from '../App.jsx';
 import './chiffres-ebay.css';
 import { BarresMois } from '../natif/v4.jsx';
 import { RangeePilules, Pilule } from '../natif/v3.jsx';
@@ -84,7 +84,8 @@ function BlocVite({ cmdTous, lectures }) {
     const r = lireReleveVentes();
     if (!r) return null;
     if (!extras || extras.items == null || extras.txn == null) return null;
-    return lignesDuReleve(r, extras, null, { clesVenteStats, dateMiseEnLigneMs });
+    // (29 déc.) le délai depuis la PREMIÈRE mise en ligne, comme Statistiques (b2189f340d) : les MÊMES lignes, une règle.
+    return lignesDuReleve(r, extras, null, { clesVenteStats, dateMiseEnLigneMs: datePremiereMiseEnLigneMs });
   }, [extras]);
   const C = React.useMemo(() => comparerVite(ebay, vinted, axe), [ebay, vinted, axe]);
   const etat = C === undefined ? 'en-cours' : C === null ? 'pas-su' : 'lu';

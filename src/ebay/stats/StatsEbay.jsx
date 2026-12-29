@@ -27,7 +27,7 @@ import { debutsEbay } from '../chiffres.js';
 import { lignesDuReleve } from '../../lignesReleve.js';
 import {
   ventesDeclarables, useExcluAutre, lireEbayParCompte, lireEbayTous, lireReleveVentes, lireExtrasRepartition,
-  clesVenteStats, dateMiseEnLigneMs, telechargerFichier, load, nomCompteEbay, voirAbonnement, SEL_EBAY_ANNONCES,
+  clesVenteStats, datePremiereMiseEnLigneMs, telechargerFichier, load, nomCompteEbay, voirAbonnement, SEL_EBAY_ANNONCES,
 } from '../../App.jsx';
 import {
   PERIODES_STATS, MIN_TAUX, bornes, lignesStats, filtrer, resume, variation, serie, parAxe, grilleHeures, delaiAvantVente,
@@ -259,7 +259,8 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
     if (extras === undefined) return undefined;
     const r = lireReleveVentes();
     if (!r || !extras || extras.items == null || extras.txn == null) return null;
-    return lignesDuReleve(r, extras, null, { clesVenteStats, dateMiseEnLigneMs });
+    // (29 déc.) le délai depuis la PREMIÈRE mise en ligne, comme Statistiques (b2189f340d) : les MÊMES lignes, une règle.
+    return lignesDuReleve(r, extras, null, { clesVenteStats, dateMiseEnLigneMs: datePremiereMiseEnLigneMs });
   }, [vue, extras, donnees]);
 
   const sites = [...new Set((Array.isArray(tout) ? tout : []).map((l) => l.site).filter(Boolean))];
