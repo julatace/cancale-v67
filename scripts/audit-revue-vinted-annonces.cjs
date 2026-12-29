@@ -96,7 +96,7 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
   ok(/valeurStockAffiche\(modele\.articles, \{ partiel: manque \}\)/.test(AE) && /manque = manqueSitesP\.length > 0/.test(AE) && /jamaisV/.test(AE), 'un compte Vinted jamais lu rend les chiffres publiés partiels');
   ok(/lectureUtile\(lu\) && vintedComplet && AUTH\.user\?\.id\) publierPriorite/.test(AE), '« À republier en priorité » n’est publié que sur une lecture Vinted complète');
   ok(/jours: regPrio\.jours \};\s*return annoncesStagnantes/.test(AE), '« Ces N stagnent » lit le seuil de « Dorment » (un réglage)');
-  ok(/prixAVerifierVus/.test(AE) && /propositions=\{baissesVues\}/.test(AE) && /res=\{froidesVues\}/.test(AE) && /parMail=\{modeleSC/.test(AE) && /vintedIci \? <BrouillonsAValider/.test(AE), 'les cartes du haut suivent les sites et comptes choisis');
+  ok(/prixAVerifierVus/.test(AE) && /propositions=\{baissesVues\}/.test(AE) && /res=\{froidesVues\}/.test(AE) && /parMail=\{modeleSC/.test(AE) && /const BrouillonsAValider = vintedIci \? BrouillonsAValiderTous : RienIci;/.test(AE), 'les cartes du haut suivent les sites et comptes choisis');
   ok(/compterArticles\(nombreChoixF\(facettes\) \? filtrerFacettesF\(articlesK/.test(AE), 'téléphone : « Tous N » et les pilules comptent les comptes cochés');
 
   // ── G7 (importants) Boutons morts ou en double ───────────────────────────────────────────────────────────

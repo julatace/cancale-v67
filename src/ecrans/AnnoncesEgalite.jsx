@@ -46,7 +46,7 @@ import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { suivreAbonnement, abonnementPublie } from '../abonnement/etatAbonnement.js';
 import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';
 import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit } from '../numeroEcrit.js';
-import { BrouillonsAValider } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
+import { BrouillonsAValider as BrouillonsAValiderTous } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
 import { prixAVerifier, marquerVu as marquerVuPrix, CLE_PRIX_VERIFIES } from '../prixAVerifier.js';   // (24 déc., proposition 113) prix à vérifier
 import PrixAVerifier from '../PrixAVerifier.jsx';
 import { CLE_PRIX_LUS } from '../historiquePrix.js';
@@ -200,6 +200,7 @@ const ventesLuesBientot = () => new Promise((ok) => {
 });
 // (29 déc., revue) Le registre des mis de côté (par SON N°, une identité) : la même lecture que Comptabilité.
 const deCoteIci = () => { const reg = load(CLE_DE_COTE, {}) || {}; return (n) => !!deCoteDuNumero(reg, n, cleNum); };
+const RienIci = () => null;   // (29 déc., revue) une carte qui n'a rien à faire sur ce site
 export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis = new Set() } = {}) {
   const horsCompte = comptesStockEcartes();
   const retirees = (() => { try { const m = load(ANNONCES_RETIREES, {}); return new Set(m && typeof m === 'object' && !Array.isArray(m) ? Object.keys(m).map(String) : []); } catch (_) { return new Set(); } })();
@@ -840,6 +841,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // CALCULÉES sur tous les articles (la notification, la publication restent entières) mais MONTRÉES pour les sites et comptes choisis.
   const vuIci = (site, compte) => (!sitesP.length || sitesP.includes(site)) && (!comptesP.length || comptesP.includes(site + ':' + String(compte || '')));
   const vintedIci = !sitesP.length || sitesP.includes('vinted');
+  // « Brouillon prêt · à valider » (des coffres Vinted) : seulement quand Vinted fait partie des sites choisis ou de l'espace.
+  const BrouillonsAValider = vintedIci ? BrouillonsAValiderTous : RienIci;
   const prixAVerifierVus = prixAVerifierListe.filter((x) => vuIci('vinted', x && x.uid));
   const baissesVues = baisses.filter((p) => vuIci('vinted', p && p.compte));
   const cartePrixAVerifier = prixAVerifierVus.length ? <PrixAVerifier liste={prixAVerifierVus} Photo={PhotoVinted} toast={dire}
@@ -1268,7 +1271,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // Un créneau à lui (pas `enAttente`, que la page v4 du téléphone ne pose que sous « À publier »).
       // (24 déc., proposition 113) « Prix à vérifier » vit dans CE créneau (posé au téléphone et à l'ordinateur, quel que soit le filtre).
       aReglerV2={<><RangeePublications/>{cartePrixAVerifier}<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/></>}
-      enAttente={<>{carteBaisses}{vintedIci ? <BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/> : null}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
+      enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
