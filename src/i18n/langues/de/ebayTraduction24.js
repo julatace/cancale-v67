@@ -1018,5 +1018,6 @@ export default {
   },
   "ebm.val.peutEtre": "vielleicht {n}",
   "ebm.val.aRelire": "neu zu lesen",
-  "ebm.val.aucune": "keine"
+  "ebm.val.aucune": "keine",
+  "ebx.annonceEbayN": "eBay-Angebot {id}"
 };

@@ -1219,6 +1219,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const [analyse, setAnalyse] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [res, setRes] = React.useState(null);          // {ok,url}|{err}
+  const [renvoiPhotos, setRenvoiPhotos] = React.useState(false);   // (29 déc.) « Renvoyer les photos » proposé ⇒ c'est LUI le plein
   const [check, setCheck] = React.useState(null);      // {ok,fees}|{err} — vérif à blanc eBay
   const [verif, setVerif] = React.useState(false);
   const [apercuAch, setApercuAch] = React.useState(null);   // (9 déc., ebay-accompagnement) { item } ou { err } : l'aperçu acheteur ouvert
@@ -2087,9 +2088,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         <div className="ebf-bloc ebf-fait">
           <span className="ebf-fait-signe" aria-hidden="true"><Icon name="check" size={24}/></span>
           <h3 className="ebf-h">{tr('ebx.annoncePublieeEbay')}{res.compte ? <span data-publie-compte={res.compte}> · {res.compte}</span> : null}</h3>
-          <p className="ebf-note">N° {res.itemId}</p>
+          <p className="ebf-note">{tr('ebx.annonceEbayN', { id: res.itemId })}</p>   {/* (29 déc.) « N° » est le carton, jamais le n° d'eBay */}
           {/* (28 déc., v18-ebay2) les photos RELUES chez eBay ; il en manque ⇒ « Renvoyer les photos manquantes » (un toucher). */}
-          {res.itemId && !res.programme ? <PhotosApresPublication itemId={res.itemId} voulues={res.photosVoulues || []} envoyees={res.photosEnvoyees} appel={appelEbay} corpsCompte={corpsCompteEbay(comptePub)} /> : null}
+          {res.itemId && !res.programme ? <PhotosApresPublication itemId={res.itemId} voulues={res.photosVoulues || []} envoyees={res.photosEnvoyees} appel={appelEbay} corpsCompte={corpsCompteEbay(comptePub)} onRenvoi={setRenvoiPhotos} /> : null}
           {/* Le lien à la paire se DIT : c'est lui qui fera apparaître « vendue
               sur Vinted → retire-la d'eBay » le jour où elle part ailleurs. */}
           <div data-publie-sku={res.sku || ''} style={{ fontSize: 12, color: C.muted, marginBottom: 14, lineHeight: 1.5 }}>{res.sku
@@ -2099,7 +2100,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {res.sponsorMsg && <div data-publie-sponsor="" style={{ fontSize: 13, color: C.text, marginBottom: 10, lineHeight: 1.5 }}>{res.sponsorMsg}</div>}
           {res.offreMsg && <div data-publie-offre={res.offreOk ? 'ok' : 'warn'} data-publie-offre-issue={res.offreIssue || ''} style={{ fontSize: 13, color: res.offreOk ? C.text : C.warn, marginBottom: 10, lineHeight: 1.5 }}>{res.offreMsg}</div>}
           {Array.isArray(res.avertissements) && res.avertissements.length > 0 && <div data-publie-avertissements={res.avertissements.length} style={{ fontSize: 12, color: C.warn, marginBottom: 12, lineHeight: 1.5 }}>{tr('ebx.ebaySignale', { v: res.avertissements.map((a) => `« ${a} »`).join(' · ') })}</div>}
-          <a href={res.url} target="_blank" rel="noreferrer" className="ebf-touche est-plein">{tr('ebx.voirAnnonceEbay')}</a>
+          <a href={res.url} target="_blank" rel="noreferrer" className={'ebf-touche' + (renvoiPhotos && !res.programme ? '' : ' est-plein')}>{tr('ebx.voirAnnonceEbay')}</a>
           <button type="button" className="ebf-touche" onClick={reset}>{tr('grp.creer.termine')}</button>
         </div>
       ) : (<>
@@ -3508,7 +3509,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
           {achat === null && <div data-regle-achat="pas-saisi" style={{ fontSize: 12, color: E.muted, marginTop: 6 }}>{tr('ebx.prixAchatSaisiVinted')}</div>}
           {et.offresFaites > 0 && <div data-regle-offres-faites={et.offresFaites} style={{ fontSize: 12, color: E.muted, marginTop: 6, lineHeight: 1.45 }}>{tr('ebx.dejaOffreAtteintMontant', { n: et.offresFaites })}</div>}
           <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-            <button type="button" data-regle-enregistrer={it.itemId} disabled={!peutEnregistrer} onClick={enregistrerRegle} style={{ ...btnE, border: 'none', background: E.accent, color: '#fff', opacity: peutEnregistrer ? 1 : 0.45, cursor: peutEnregistrer ? 'pointer' : 'default' }}>{envoiRegle === 'pose' ? tr('prixPartout.envoi') : tr('ebx.enregistrerRegle')}</button>
+            <BoutonNatif variante="plein" ajuste indisponible={!peutEnregistrer} onClick={enregistrerRegle} attrs={{ 'data-regle-enregistrer': it.itemId, disabled: !!(!peutEnregistrer) }}>{envoiRegle === 'pose' ? tr('prixPartout.envoi') : tr('ebx.enregistrerRegle')}</BoutonNatif>
             <button className="vrm-b vrm-b-discret" type="button" data-regle-annuler={it.itemId} onClick={() => { setRegleOuverte(false); setRegleSignal(''); }} style={{ ...btnE, color: E.muted }}>{tr('dec.annuler')}</button>
             {et.lu && (et.lu.accepte != null || et.lu.refuse != null) && <button type="button" data-regle-retirer={it.itemId} disabled={!!envoiRegle || enLot} onClick={retirerRegle} style={{ ...btnE, opacity: (envoiRegle || enLot) ? 0.45 : 1 }}>{envoiRegle === 'retrait' ? tr('prixPartout.envoi') : tr('protp.regle.eteindre')}</button>}
           </div>
@@ -3550,7 +3551,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <label style={{ fontSize: 12, color: E.muted }}>{tr('accueil.nav.prix')} {it.currency || it.detail?.currency || '—'}<br /><input value={champPrix} onChange={e => setPrice(e.target.value)} inputMode="decimal" data-ebay-revise-prix={it.itemId} style={inpE} /></label>
               <label style={{ fontSize: 12, color: E.muted }}>{tr('loupe.num.stock')}<br /><input value={qty} onChange={e => setQty(e.target.value)} inputMode="numeric" data-ebay-revise-stock={it.itemId} style={{ ...inpE, width: 72 }} /></label>
-              <button type="button" data-ebay-revise-enregistrer={it.itemId} onClick={enregistrer} disabled={saving} style={{ border: 'none', background: E.accent, color: '#fff', borderRadius: 12, padding: '10px 14px', fontSize: 13, fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.6 : 1 }}>{saving ? tr('prixPartout.envoi') : tr('rt.note.ok')}</button>
+              <BoutonNatif variante="plein" ajuste indisponible={saving} onClick={enregistrer} attrs={{ 'data-ebay-revise-enregistrer': it.itemId, disabled: !!(saving) }}>{saving ? tr('prixPartout.envoi') : tr('rt.note.ok')}</BoutonNatif>
               <label style={{fontSize:12,color:E.muted,flex:'1 1 100%'}}>{tr('rt.ac.f.titre')}<input aria-label={tr('td.titreAnnonceEbay')} maxLength={80} value={titreEdite} onChange={e=>setTitreEdite(e.target.value)} style={{...inpE,width:'100%',marginTop:4}}/></label>
               <label style={{fontSize:12,color:E.muted,flex:'1 1 100%'}}>{tr('rt.ac.f.description')}<ChipsModeles valeur={descEditee} surChange={setDescEditee} champ={refDescEbM} vars={{ titre:titreEdite, numero, prix:Number(it.price) }}/><textarea ref={refDescEbM} aria-label={tr('td.descriptionAnnonceEbay')} value={descEditee} onChange={e=>setDescEditee(e.target.value)} rows={4} style={{...inpE,width:'100%',marginTop:4}}/></label>
               <button type="button" onClick={enregistrerTexte} disabled={saving} style={btnE}>{tr('ebx.enregistrerTexte')}</button>
@@ -3576,7 +3577,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
           <textarea value={mot} onChange={(e) => setMot(e.target.value)} maxLength={2000} rows={2} placeholder={tr('td.messageFacultatif')} data-offre-message={it.itemId}
             style={{ ...inpE, width: '100%', marginTop: 9, resize: 'vertical', lineHeight: 1.45 }} />
           <div style={{ display: 'flex', gap: 8, marginTop: 9, flexWrap: 'wrap' }}>
-            <button type="button" data-offre-envoyer={it.itemId} disabled={!!geste || !remiseOk} onClick={envoyerOffre} style={{ ...btnE, border: 'none', background: E.accent, color: '#fff', opacity: (geste || !remiseOk) ? 0.5 : 1 }}>{geste === 'offre' ? tr('prixPartout.envoi') : tr('ebx.envoyerOffre2')}</button>
+            <BoutonNatif variante="plein" ajuste indisponible={!!geste || !remiseOk} onClick={envoyerOffre} attrs={{ 'data-offre-envoyer': it.itemId, disabled: !!(!!geste || !remiseOk) }}>{geste === 'offre' ? tr('prixPartout.envoi') : tr('ebx.envoyerOffre2')}</BoutonNatif>
             <button className="vrm-b vrm-b-discret" type="button" onClick={() => setOffreOuverte(false)} style={{ ...btnE, color: E.muted }}>{tr('dec.annuler')}</button>
           </div>
         </div>
@@ -3792,7 +3793,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
                 style={{ ...btn, order: 1, minHeight: 44, opacity: (busy || connected !== true || b.err) ? 0.5 : 1 }}>{tr('eimp.pub.un')}</button>
               <button type="button" className="sb-rond" data-brouillon-plus={d.id} aria-expanded={menuBr === d.id ? 'true' : 'false'} aria-label={tr('ebl.br.plus')} onClick={() => setMenuBr((m) => (m === d.id ? null : d.id))}
                 style={{ ...btn, order: 0, minWidth: 44, minHeight: 44, padding: 0, borderColor: 'transparent', fontSize: 18, lineHeight: 1 }}>⋯</button>
-              {menuBr === d.id ? <button type="button" data-brouillon-supprimer={d.id} onClick={() => { setMenuBr(null); supprimer(d); }} aria-label={tr('td.supprimerBrouillon')} style={{ ...btn, order: 2, minHeight: 44, borderColor: 'transparent', color: E.danger }}>{tr('ebl.br.supprimer')}</button> : null}
+              {menuBr === d.id ? <button type="button" data-brouillon-supprimer={d.id} onClick={() => { setMenuBr(null); supprimer(d); }} aria-label={tr('td.supprimerBrouillon')} style={{ ...btn, order: 2, minHeight: 44, borderColor: 'transparent', color: E.text }}>{tr('ebl.br.supprimer')}</button> : null}
             </div>
           </div>
         );
@@ -4223,10 +4224,9 @@ function EbayPlanificateur({ brouillons = [], annoncesEbay, programmees, ventes,
           </label>
         )}
         {envoi && !envoi.bilan && <div style={{ fontSize: 13, color: E.muted, marginBottom: 8 }}>{tr('ebx.envoiEbay', { en: envoi.en, total: envoi.total })}</div>}
-        <button type="button" data-planif-confirmer={pretes.length} disabled={!peutConfirmer} onClick={confirmer}
-          style={{ width: '100%', border: 'none', background: E.accent, color: '#fff', borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: peutConfirmer ? 'pointer' : 'default', fontFamily: 'inherit', opacity: peutConfirmer ? 1 : 0.45 }}>
+        <BoutonNatif variante="plein" large indisponible={!peutConfirmer} onClick={confirmer} attrs={{ 'data-planif-confirmer': pretes.length, disabled: !!(!peutConfirmer) }}>
           {pretes.length ? tr('ebx.programmerAnnonce', { n: pretes.length, v2: totalConnu ? ` — ${eurEbay(total)}` : '' }) : tr('ebx.verifieAbordFrais')}
-        </button>
+        </BoutonNatif>
       </>)}
     </div>
   );
@@ -4395,7 +4395,7 @@ function EbayProgrammees({ programmees, brouillons, onRelire, onAnnule, vue = '*
                   <div data-prog-deplacer-panneau={l.itemId} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 7, paddingLeft: 54 }}>
                     <input type="date" value={deplacer.date} onChange={(e) => setDeplacer((x) => ({ ...x, date: e.target.value }))} style={{ ...inp, width: 160 }} />
                     <input type="time" value={deplacer.heure} onChange={(e) => setDeplacer((x) => ({ ...x, heure: e.target.value }))} style={{ ...inp, width: 110 }} />
-                    <button type="button" data-prog-deplacer-valider={l.itemId} disabled={!!geste} onClick={() => validerDeplacer(l)} style={{ ...btn, border: 'none', background: E.accent, color: '#fff' }}>{geste ? tr('prixPartout.envoi') : tr('rt.ask.valider')}</button>
+                    <BoutonNatif variante="plein" ajuste indisponible={!!geste} onClick={() => validerDeplacer(l)} attrs={{ 'data-prog-deplacer-valider': l.itemId, disabled: !!(!!geste) }}>{geste ? tr('prixPartout.envoi') : tr('rt.ask.valider')}</BoutonNatif>
                     <button type="button" onClick={() => setDeplacer(null)} style={{ ...btn, color: E.muted }}>{tr('aox.fermer')}</button>
                   </div>
                 )}
@@ -5039,8 +5039,7 @@ function EbayReglesToutes({ items = [], etatDe, prixDe, regleBloquee, achats, no
           )}
           {lignes.map((l) => ligneRendu(l, issues[l.cle]))}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
-            <button type="button" data-regles-appliquer disabled={!n || trop || enCours} onClick={appliquer}
-              style={{ ...lienE, border: 'none', background: E.accent, color: '#fff', opacity: (!n || trop || enCours) ? 0.45 : 1, cursor: (!n || trop || enCours) ? 'default' : 'pointer' }}>{tr('ebx.appliquerAnnonce', { n: n })}</button>
+            <BoutonNatif variante="plein" ajuste indisponible={!n || trop || enCours} onClick={appliquer} attrs={{ 'data-regles-appliquer': '', disabled: !!(!n || trop || enCours) }}>{tr('ebx.appliquerAnnonce', { n: n })}</BoutonNatif>
             {trop && <span data-regles-trop style={{ fontSize: 12, color: E.warn }}>{tr('ebx.plusFoisDecocheChoisis', { REGLES_LOT_MAX })}</span>}
           </div>
         </div>

@@ -63,7 +63,7 @@
 .ebst-bar + .ebst-bar { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--n-filet, rgb(127 127 127 / .2)); height: 145px; }
 .ebst-bar span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
 .ebst-bar b { font: 600 12px/16px inherit; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 16px; }
-.ebst-bar i { width: 100%; max-width: 40px; border-radius: 3px 3px 0 0; background: var(--vrm-vif, #5CC8D0); }
+.ebst-bar i { width: 100%; max-width: 40px; border-radius: 3px 3px 0 0; background: var(--n-graphe-barre, #9CA3AF); }   /* (29 déc.) la teinte des graphes : l’accent reste rare */
 .ebst-bar small { font-size: 12px; color: var(--n-encre-3, #71717A); white-space: nowrap; }
 
 .ebst-criteres { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

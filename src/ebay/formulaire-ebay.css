@@ -174,8 +174,12 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-champs > .ebf-champ:nth-child(2) { border-top: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-champ { min-height: 48px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf :is(.ebf-lab, .epia-ligne-lib), html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-champ > input:not(.est-prix), html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-texte { font-size: 14px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-puce, html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-touche:not(.est-large) { min-height: 36px !important; font-size: 13.5px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-lien { min-height: 36px !important; font-size: 13.5px !important; }
+  @media (hover: hover) and (pointer: fine) {   /* (29 déc., revue eBay) 36 px à la SOURIS seulement : une tablette garde ses 44 px au doigt */
+    html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-puce, html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-touche:not(.est-large) { min-height: 36px !important; font-size: 13.5px !important; }
+  }
+  @media (hover: hover) and (pointer: fine) {   /* (29 déc., revue eBay) 36 px à la SOURIS seulement : une tablette garde ses 44 px au doigt */
+    html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-lien { min-height: 36px !important; font-size: 13.5px !important; }
+  }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .epia-ligne { grid-template-columns: 200px minmax(0, 1fr) auto !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .epia-ligne-val, html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .epia-mesures-corps, html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .epia-prix > .epia-ligne-val { grid-area: 1 / 2 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .epia-ligne > :is(.n-pourquoi, .n-bouton, .n-bouton-bloc, .sb-lien) { grid-area: 1 / 3 !important; }

@@ -23,7 +23,7 @@
   /* CARRÉ ET ENCADRÉ : les cadres et les touches (classes, et les styles en ligne des écrans d'avant). Le bouton PLEIN garde le
      rayon unique de l'app (12 px, décision de Julien du 21 déc., audit-bouton-plein) : « comme le reste de l'app ». */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] :is(
-    .ebf, .ebf-touche, .ebf-saisie, .ebf-champs, .ebf-photo, .ebf-num, .sb-touche, .vrm-b, .n-bouton:not([data-n-variante="plein"]), .n-groupe, .vrm-ebay-order, .vrm-ebay-empty,
+    .ebf, .ebf-touche:not(.est-plein), .ebf-saisie, .ebf-champs, .ebf-photo, .ebf-num, .sb-touche, .vrm-b, .n-bouton:not([data-n-variante="plein"]), .n-groupe, .vrm-ebay-order, .vrm-ebay-empty,
     .vrm-eb-gestes > *, .vrm-eb-fiche-gestes > *, .vrm-ebe-vide, [data-ebay-brouillons], [data-brouillon-publier], [data-brouillons-verifier],
     [data-brouillons-programmer], [data-brouillons-publier], [data-brouillons-variantes], [data-ebay-stock-ouvrir] button,
     .n-v3-ligne, .n-v3-pilule:not(.n-v3-grand), .n-contour, .vrm-colis-section .n-v3-liste > *,
@@ -48,16 +48,21 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] [data-brouillon-choix] { accent-color: var(--vrm-vif) !important; }
   /* le formulaire : un cadre carré, sans ombre (son plein reste à l'encre, comme le reste de l'app) */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf { border-radius: var(--ebs-r, 4px) !important; box-shadow: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf :is(.ebf-touche, .ebf-saisie, input, select, textarea) { border-radius: var(--ebs-r, 4px) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf :is(.ebf-touche:not(.est-plein), .ebf-saisie, input, select, textarea) { border-radius: var(--ebs-r, 4px) !important; }
   /* la barre du haut de la liste, vide (rien à faire, rien à résumer) : un cadre vide ne se montre pas (capture du 28 déc., 1512 px) */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .ro-ebay-barre:empty { display: none !important; }
   /* la phrase sous le titre du formulaire : elle passe à la ligne, jamais coupée au bord (capture du 28 déc., 390 px) */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-tete .ebf-note { white-space: normal !important; overflow-wrap: anywhere !important; text-overflow: clip !important; overflow: visible !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf .ebf-tete { padding-right: 16px !important; }
   /* le contrôle (src/ebay/controle-ebay.css) gagne contre les remises à zéro des boutons de l'espace */
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) :is(.ebc-touche, .ebc-rangee, .ebc-cadre, .ebc-vignette, .ebc-site, .ebc-mini) { box-shadow: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) :is(.ebc-touche, .ebc-rangee, .ebc-cadre) { border-radius: 4px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) :is(.ebc-touche, .ebc-rangee:not([data-ebc] *), .ebc-cadre, .ebc-vignette, .ebc-site, .ebc-mini) { box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) :is(.ebc-touche:not(.est-plein), .ebc-rangee:not([data-ebc] *), .ebc-cadre) { border-radius: 4px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) .ebc-touche { min-height: 44px !important; border: 1px solid var(--ro-filet-2) !important; background: transparent !important; color: var(--ro-t) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) .ebc-touche.est-plein { background: var(--ro-t) !important; border-color: var(--ro-t) !important; color: var(--ro-sur) !important; }
+  /* (29 déc., revue eBay) LES PLEINS DE L'ESPACE eBAY (« Publier les prêts », « Renvoyer les photos », « Voir l'annonce ») : le
+     rayon unique de l'app (12 px) et son encre (`--n-v3-actif`), comme « Publier un article » (audit-bouton-plein). */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) :is(.ebc-touche, .ebf-touche).est-plein.est-plein.est-plein {
+    border-radius: 12px !important; background: var(--n-v3-actif) !important; border-color: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif, #FFFFFF) !important; min-height: 44px !important;
+  }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) .ebc-touche.est-discret { border-color: transparent !important; color: var(--ro-t2) !important; }
 }
