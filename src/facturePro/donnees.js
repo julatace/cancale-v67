@@ -84,8 +84,10 @@ export function useFactures(deps) {
   React.useEffect(() => { _depsDonnees = deps; _ecoutesDonnees.add(setD); if (factures_perimees()) relireFactures(deps); else if (_donnees !== d) setD(_donnees); return () => { _ecoutesDonnees.delete(setD); }; }, [deps]); // eslint-disable-line react-hooks/exhaustive-deps
   return d;
 }
+// (29 déc., revue « ventes ») la même règle que `useFactures` : des données encore FRAÎCHES (`factures_perimees`) ne se relisent pas —
+// revenir sur Ventes ne relance plus les trois lectures paginées des factures Pro à chaque ouverture.
 export async function etatFacturePro(deps) {
-  const [d, cfg] = await Promise.all([relireFactures(deps), lireCfgPartagee(deps).catch(() => null)]);
+  const [d, cfg] = await Promise.all([factures_perimees() ? relireFactures(deps) : Promise.resolve(_donnees), lireCfgPartagee(deps).catch(() => null)]);
   if (!d) return null;
   const comptes = new Set([...d.comptesPro].filter(([, v]) => v === true).map(([u]) => String(u)));
   for (const [, ms] of d.ventesPro) for (const m of ms) if (m && m.uid) comptes.add(String(m.uid));

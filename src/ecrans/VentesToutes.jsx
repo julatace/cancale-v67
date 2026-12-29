@@ -2,7 +2,7 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { tsLigne } from '../abonnement/offresApp.js';   // (20 déc.) la date d'une vente, pour l'aperçu d'un ancien abonné (nette avant sa fin)
 import { filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from '../repriseSynchro.js';
-import { souvenir } from '../memoireEcrans.js';
+import { souvenir, retenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
 import { statutEnLitige } from '../litiges.js';   // (27 déc.) la case « Litiges »
 import React from 'react';
@@ -11,6 +11,8 @@ import { retourParTransaction } from '../retoursStock.js';
 // (29 déc., revue « ventes ») une vente dont la TRANSACTION dit le retour (440 — la règle des retours, src/retoursStock.js) est un retour,
 // même remboursée ensuite : rangée dans « Retours », jamais dans « Annulées » (src/ventesAnnulees.js `R.retourVinted`).
 const retourVintedTxn = (o) => retourParTransaction(o, etatTxn);
+// (29 déc., revue « ventes ») le dernier état des factures Pro (par vendeur) : la colonne Facture ne s'insère plus en retard à chaque visite.
+const PRO_F_DERNIER = { qui: null, v: null };
 import { formaterMontantEbay } from '../montantsEbay.js';
 import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
@@ -133,10 +135,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   }, [bordsT]);
   // (5 nov.) Le compte de CHAQUE vente, toutes plateformes (`nomCompteVente`).
   const annLbc = useAnnuaireLbc();
-  const [vc, setVc] = React.useState(undefined);   // undefined en cours · null pas su · objet
+  // (29 déc., revue « ventes ») la lecture de Vestiaire (l'objet entier des ventes) est GARDÉE 3 min par vendeur (src/memoireEcrans.js) :
+  // revenir sur Ventes remonte avec elle — plus de « Vestiaire : lecture en cours… » ni de nombres « pas sus » à chaque visite ;
+  // relue seulement quand elle est périmée ou que l'extension dit « maj vestiaire ».
+  const [vc, setVc] = React.useState(() => souvenir('vcVentesT', AUTH.user?.id));   // undefined en cours · null pas su · objet
   React.useEffect(() => {
     if (!voit('vestiaire')) return undefined;
     let vivant = true;
+    const deja = souvenir('vcVentesT', AUTH.user?.id) !== undefined;
     const lire = async () => {
       try {
         const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_listings)&select=id,ventes:data->ventes,liens:data->liens,lectures:data->lectures`, { headers: sbAuth() });
@@ -144,10 +150,12 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         const j = await r.json();
         if (!Array.isArray(j)) throw new Error('forme');
         const par = Object.fromEntries(j.map((x) => [x.id, x]));
-        if (vivant) setVc({ ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, liens: (par.vc_listings && par.vc_listings.liens) || {}, lectures: (par.vc_ventes && par.vc_ventes.lectures) || {} });
-      } catch (_) { if (vivant) setVc(null); }
+        const v = { ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, liens: (par.vc_listings && par.vc_listings.liens) || {}, lectures: (par.vc_ventes && par.vc_ventes.lectures) || {} };
+        retenir('vcVentesT', AUTH.user?.id, v);
+        if (vivant) setVc(v);
+      } catch (_) { if (vivant) setVc((x) => (x === undefined ? null : x)); }   // une relecture ratée garde la lecture d'avant (« rien lu » ≠ « rien »)
     };
-    lire();
+    if (!deja) lire();
     const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') lire(); };
     window.addEventListener('vrm:ext', f);
     return () => { vivant = false; window.removeEventListener('vrm:ext', f); };
@@ -293,9 +301,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const ordiT = Natif.useOrdinateur();
   // (29 nov., lot factures-acheteur) La colonne « Facture » : seulement chez un vendeur qui a un compte Pro (e-mail Vinted Pro,
   // profil « professionnel ») ou une fiche « Ma facture » avec SIRET ; la cellule ne paraît que sur une vente de ces comptes.
-  const [proF, setProF] = React.useState(null);
+  const [proF, setProF] = React.useState(() => (PRO_F_DERNIER.qui === (AUTH.user?.id || '') ? PRO_F_DERNIER.v : null));   // (29 déc.) remonte avec le dernier état connu
   // (24 déc., vitesse) `etatFacturePro` seul (src/facturePro/donnees.js) : plus tout FacturePro (≈ 43 Ko) à chaque ouverture de Ventes.
-  React.useEffect(() => { let vivant = true; import('../facturePro/donnees.js').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
+  React.useEffect(() => { let vivant = true; import('../facturePro/donnees.js').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (x) { PRO_F_DERNIER.qui = AUTH.user?.id || ''; PRO_F_DERNIER.v = x; } if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const factureDe = proF && (proF.siret || proF.comptes.size || proF.tx.size) ? (l, forme = 'cellule') => {
     const ok = l.site === 'vinted' ? (proF.comptes.has(String(l.compteCle || '').replace(/^vinted:/, '')) || proF.tx.has(String(l.id))) : proF.siret;
     return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : (forme === 'cellule' ? <span data-fa-vide=""/> : null);
