@@ -303,8 +303,21 @@ export async function lireLignesLitiges(lire) {
   if (!Array.isArray(rangees) || !Array.isArray(convs)) return null;
   const deja = new Set(rangees.map((r) => String((r && r.id) || '')));
   const lues = lignesLitigeDesConversations(convs).filter((l) => !deja.has(l.id));
-  const prouvees = await coteDesLitiges(lues, lire);
-  return prouvees === null ? null : rangees.concat(prouvees);
+  // (29 déc., revue « ventes ») Les lignes rangées par la capture d'une RÉCLAMATION (`complaint`, sans `cote`) : leur suffixe est le n° de
+  // la réclamation, jamais celui de la transaction — seul `complaint.transaction_id` (tx2) l'est ; leur côté se PROUVE comme celui des
+  // conversations rangées (`coteDesLitiges`), sinon « à vérifier » ; de même toute ligne rangée au côté pas dit. Sans n° de transaction
+  // lisible : jamais posées sur une vente.
+  const sansCote = [], gardees = [];
+  for (const r of rangees) {
+    if (r && String(r.cote || '') === '') {
+      const tx = String(r.tx != null && String(r.tx) !== '' ? r.tx : r.tx2 == null ? '' : r.tx2).trim();
+      if (/^\d{1,20}$/.test(tx) && uidLitigeDe(r.id, 'litige')) sansCote.push({ id: `harvest_${uidLitigeDe(r.id, 'litige')}_litige_${tx}`, tx, at: r.at2 != null ? r.at2 : r.at, cid: r.cid || '', cote: '', source: 'reclamation' });
+      continue;
+    }
+    gardees.push(r);
+  }
+  const prouvees = await coteDesLitiges(lues.concat(sansCote), lire);
+  return prouvees === null ? null : gardees.concat(prouvees);
 }
 // Les litiges au côté pas prouvé (« à vérifier ») : n° de transaction, jamais posés sur une vente.
 export const litigesAVerifier = (lignes) => (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.aVerifier).map((l) => String(l.tx));
