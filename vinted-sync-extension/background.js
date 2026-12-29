@@ -62534,6 +62534,9 @@ async function filVintedCarte(msg, sender) {
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
   const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
+  // 29 déc. (<msg-fil-regle>) une conversation nommée par son ancien n° dont VRM ne connaît pas encore l'uuid était lue par `/api/v2/conversations/{n}`
+  //   (404 sur vinted.com) : l'uuid de CETTE rangée (lu dans SA boîte par le fond) est noté, la lecture passe par la messagerie de la page (même garde).
+  { const c = String((msg && msg.conv) || ''), u = String((msg && msg.uuid) || '').toLowerCase(); if (/^[1-9]\d{0,19}$/.test(c) && RE_UUID_BOITE.test(u)) await majFils(String(uid), (x) => { const e = x[c]; if (!e || !RE_UUID_BOITE.test(String(e.u || ''))) x[c] = Object.assign(e || {}, { u }); }); }
   const dit = {}; let f = null; try { f = await filVintedFrais(String(uid), String((msg && msg.conv) || ''), dit, !!(msg && msg.frais === true)); } catch (_) { f = null; }
   if (dit.code) noterDiag('fil_clic_' + String(dit.code).replace(/[^a-z-]/g, '').slice(0, 20));
   // 5.817 : pas lue ⇒ la VRAIE raison (le panneau la dit, avec le geste) ; lue en partie seulement (le fil d'avant) ⇒ le fil, et la raison dessous.
@@ -63814,6 +63817,8 @@ async function suiteFavoriIa(nid, parti) {
   try { const m = (await chrome.storage.local.get(FAV_IA_TEXTES))[FAV_IA_TEXTES] || {}, x = m[nid]; if (!x) return; delete m[nid]; await chrome.storage.local.set({ [FAV_IA_TEXTES]: m });
     const p = String(parti || '').trim(), rempli = personnaliserMessageFavori(String(x.texte || ''), String(x.pseudo || ''), () => 0, { article: x.titre || '' });
     const texte = p && texteSansVariable(p) ? p : texteSansVariable(rempli) ? rempli : '';
+    // 29 déc. : jamais une ligne dont l'article n'est pas résolu (« {article} ») — sans titre, la ligne n'est pas écrite (dit au diagnostic).
+    if (!String(x.titre || '').trim()) { noterDiag('ia_journal_favori_sans_titre'); return; }
     iaDeposer({ sorte: 'favori', article: 'annonce:' + x.item, ...(texte ? { sortie: JSON.stringify({ message: texte.slice(0, 600) }) } : {}), issue: 'envoye', titre: x.titre || '', qui: x.pseudo || '' }); } catch (_) { /* rien */ }
 }
 async function iaJournalVue() {

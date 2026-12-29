@@ -1182,6 +1182,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* 29 déc. (Julien : « c'est marqué favori automatique mais on ne sait pas si c'est vraiment activé ») : l'état RÉEL de l'agent en tête de Favoris, une diode qui bat quand il travaille. */
   .fv8-etat { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, rgba(127,127,127,.08)); }
   .fv8-etat .ag7 { margin: 0; padding: 0; border: 0; background: none; flex: 1; } .fv8-etat .ag7 h3 { display: none; }
+  /* 29 déc. (Julien : « l'initiative est incroyable… le design pue ») : la pause « Vinted vérifie » = une carte vivante, un anneau qui tourne lentement. */
+  .conf5.pz8 { display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--n-carte-2, rgba(127,127,127,.08)); border: 1px solid rgba(201,138,27,.35); }
+  .conf5.pz8 > :not(.pz8-anneau) { grid-column: 2; margin: 0; } .conf5.pz8 > p:first-of-type { font-weight: 600; }
+  .pz8-anneau { grid-row: 1 / span 3; width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(201,138,27,.25); border-top-color: #c98a1b; animation: pz8-tourne 2.4s linear infinite; }
+  @keyframes pz8-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .pz8-anneau { animation: none !important; } }
+  .fv8-c { flex: 1; min-width: 0; } .fv8-l, .fv8-faits ul { list-style: none; margin: 4px 0 0; padding: 0; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .fv8-faits { margin-top: 8px; } .fv8-faits b { font-size: 12px; } .fv8-faits li { animation: fv8-glisse .35s ease-out both; } .fv8-faits time { font-variant-numeric: tabular-nums; } .fv8-vide { margin: 6px 0 0; font-size: 13px; color: var(--n-encre-2); }
+  @keyframes fv8-glisse { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fv8-faits li { animation: none !important; } }
   .fv8-diode { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--n-encre-3, #8e8e93); }
   .fv8-etat[data-fv8="marche"] .fv8-diode { background: #2fa36b; animation: fv8-bat 1.6s ease-in-out infinite; }
   .fv8-etat[data-fv8="pause"] .fv8-diode { background: #c98a1b; }
@@ -3320,6 +3330,49 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .msg17-j { align-self: center; margin: 8px 0 2px; font: 500 12px/16px var(--n-police, system-ui); color: var(--n-encre-2); }
   .msg17-s { align-self: center; display: grid; gap: 2px; max-width: min(84%, 460px); padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); border-radius: 10px; text-align: center; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .msg17-s b { font-weight: 600; color: var(--n-encre); }
   .msg17-ko { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 10px; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .msg17-ko .vu-btn { flex: none; width: auto; margin: 0; }
+  /* 29 déc. (<msg-fil-regle>, Julien : « je ne vois pas du tout la conversation ») — UNE MESSAGERIE : le fil a toujours sa place (l'en-tête et la
+     réponse sont fixes, tout le reste défile DANS le fil, jamais écrasé à 0) ; les filtres passent à la ligne au lieu d'être coupés ;
+     l'auteur de la dernière phrase sur la rangée ; « VRM » et l'heure sous un message envoyé par VRM ; les étapes de Vinted en petites lignes. */
+  .carte .msg8 .tc6-seg.tc6-seg, .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { flex-wrap: wrap !important; overflow-x: visible; height: auto !important; min-height: 0 !important; align-content: flex-start; gap: 0 12px !important; padding: 0 10px !important; } .carte .msg8 .tc6-seg.tc6-seg > button { font-size: 12.5px !important; }
+  .carte .msg8 .mf-de { font-weight: 600; color: var(--n-encre); }
+  .carte .msg8 .msg8-f .bulle .mf-h { display: flex; align-items: center; gap: 6px; }
+  .carte .msg8 .msg8-f .bulle.moi .mf-h { justify-content: flex-end; }
+  .carte .msg8 .mf-vrm { padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font: 700 10.5px/14px var(--n-police, system-ui); letter-spacing: .04em; }
+  .carte .msg8 .msg17-s { gap: 0; padding: 2px 8px; border: 0; font-size: 12px; line-height: 16px; } .carte .msg8 .msg17-s b { font-weight: 600; color: var(--n-encre-2); }
+  .carte .msg8 [data-fil-neuf] { animation: mf-arrive 260ms cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes mf-arrive { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+  @media (prefers-reduced-motion: reduce) { .carte .msg8 [data-fil-neuf] { animation: none; } }
+  /* 29 déc. L'IA en un coup d'œil : l'état qui bat quand elle est allumée, la prochaine et les 3 dernières réponses, compactes ; le journal en frise. */
+  .ir9[data-ir9-etat="on"] .ir9-l .ir9-p { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ir-t, #5BC6CC) 55%, transparent); animation: ia29-pouls 1.8s ease-out infinite; }
+  @keyframes ia29-pouls { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .ia29 { list-style: none; margin: 0; padding: 4px 14px 8px; display: grid; gap: 2px; border-top: 1px solid var(--ir-f, color-mix(in srgb, var(--n-encre) 12%, transparent)); }
+  .ia29 li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; }
+  .ia29 .av6 { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--n-carte-2); color: var(--n-encre-2); font: 650 12px/1 var(--n-police, system-ui); }
+  .ia29 li > span:not(.av6) { display: flex; gap: 8px; min-width: 0; align-items: baseline; } .ia29 b { flex: none; font-size: 13.5px !important; } .ia29 small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ia29 em { font: 500 12px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); white-space: nowrap; } .ia29 em[data-ir9-conv="fait"], .ia29 em[data-ir9-conv="prevu"] { color: var(--ir-t, #5BC6CC); } .ia29 li[data-ia29="prochaine"] b::before { content: '→ '; color: var(--ir-t, #5BC6CC); }
+  .ia29h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 12px; margin-bottom: 12px; animation: msg8-entre 240ms cubic-bezier(.23, 1, .32, 1) both; }
+  .ia29h > b { font: 650 17px/22px var(--n-police, system-ui); letter-spacing: -.01em; } .ia29h > span { flex: 1 1 220px; font-size: 13.5px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .ia29h-p { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--n-encre-2); } .ia29h[data-ia29-etat="marche"] { border-color: color-mix(in srgb, #5BC6CC 45%, transparent); } .ia29h[data-ia29-etat="marche"] .ia29h-p { background: #5BC6CC; border-color: #5BC6CC; animation: ia29-pouls 1.8s ease-out infinite; } .ia29h[data-ia29-etat="marche"] > span[data-ia29-prochaine="oui"] { color: var(--n-encre); }
+  [data-ia18-bloc="atoi"] li:has(> .av6) { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; } [data-ia18-bloc="atoi"] li:has(> .av6) > .iav-g { grid-column: 3; grid-row: 1; margin: 0 !important; width: auto !important; } [data-ia18-bloc="atoi"] li:has(> .av6) > .iav-g .vu-btn { width: auto !important; } [data-ia18-bloc="atoi"] li > .av6 { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--n-carte-2); color: var(--n-encre-2); font: 650 13px/1 var(--n-police, system-ui); }
+  [data-ia18="comptes"] li { display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 14px !important; min-height: 0 !important; } [data-ia18="comptes"] .iav-o { display: flex; flex-wrap: wrap; gap: 6px; } [data-ia18="comptes"] .iav-o > span { padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 6px; font-size: 12px; line-height: 18px; color: var(--n-encre-2); } [data-ia18="comptes"] .iav-o > span[data-on="true"] { color: #5BC6CC; border-color: color-mix(in srgb, #5BC6CC 45%, transparent); }
+  @media (prefers-reduced-motion: reduce) { .ia29h, .ia29h[data-ia29-etat="marche"] .ia29h-p { animation: none; } }
+  .ia29m { margin: -4px 0 12px; }
+  .ij-t > .ij-o { grid-column: 2 / -1; margin-top: 4px; font-size: 12.5px; line-height: 17px; color: var(--n-encre-2); } .ij-o[data-ij-destin="favoris"] { color: var(--ij-t, #5BC6CC); }
+  .ij-vs { display: grid; gap: 4px; margin-top: 4px; } .ij-vs > .ij-m { margin-top: 0; padding-left: 10px; border-left: 2px solid var(--ij-f); -webkit-line-clamp: 2; }
+  .ij-l > .ij-a { position: relative; animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; } .ij-j > h4 { margin: 4px 0 6px; font: 600 12.5px/18px var(--n-police, system-ui); letter-spacing: .02em; color: var(--n-encre-2); text-transform: capitalize; }
+  .ij-a[data-ij-etat="envoye"] .ij-t > time { color: var(--ij-t, #5BC6CC); }
+  @media (prefers-reduced-motion: reduce) { .ir9[data-ir9-etat="on"] .ir9-l .ir9-p, .ia29 li, .ij-l > .ij-a { animation: none; } }
+  @media (min-width: 1024px) {   /* sur Messages : l'IA tient en une bande — à gauche son état et ses gestes, à droite ce qu'elle fait */
+    .carte[data-grand] .vx6[data-page="messages"] .ir9:has(> .ia29) { display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-content: start; }
+    .carte[data-grand] .vx6[data-page="messages"] .ir9:has(> .ia29) > * { grid-column: 1; min-width: 0; } .carte[data-grand] .vx6[data-page="messages"] .ir9 > .ia29 { grid-column: 2; grid-row: 1 / span 4; align-self: stretch; align-content: center; border-top: 0; border-left: 1px solid var(--ir-f, color-mix(in srgb, var(--n-encre) 12%, transparent)); padding: 6px 14px; }
+    .carte[data-grand] .vx6[data-page="messages"] .ir9 .ir9-l, .carte[data-grand] .vx6[data-page="messages"] .ir9 .sr18 { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
+  }
+  @layer vrm-ordi { .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { gap: 0 12px !important; padding: 0 10px !important; } }   /* la couche de l'ordinateur pose 20 px : quatre filtres n'y tenaient pas */
+  @media (min-width: 1024px) {
+    .carte[data-grand] .msg8 > .volet5 .msg8-f > .msg8-m.msg8-m { min-height: 200px; }
+    .carte[data-grand] .msg8 > .volet5 > .msg8-f { position: relative; } .carte[data-grand] .msg8 > .volet5 .msg8-t { padding-right: 300px; min-height: 68px; box-sizing: border-box; }
+    .carte[data-grand] .msg8 .volet5 .rep5 .rl17.rl17 { position: absolute; top: 12px; right: 20px; display: flex; gap: 8px; }   /* « Ouvrir sur Vinted », « Mes modèles » : en haut à droite, la réponse reste courte */
+  }
   .ar17 { columns: 2; column-gap: 14px; padding: 14px 16px 10px; } .ar17 > section { break-inside: avoid; margin: 0 0 14px; min-width: 0; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 12px; overflow: hidden; }
   .ar17 header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; } .ar17 h3 { margin: 0 !important; font: 600 15.5px/22px var(--n-police, system-ui) !important; color: var(--n-encre) !important; } .ar17 header small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
   .ar17 ul { list-style: none; margin: 0; padding: 0; } .ar17 li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px 0 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 8%, transparent); } .ar17 li:hover { background: color-mix(in srgb, var(--n-encre) 4%, transparent); }
@@ -7390,7 +7443,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
     // 5.437 : la série en pause parce que Vinted vérifie une annonce (relue 5 → 10 → 20 → 30 min ; 24 h ⇒ SON geste).
     const vf = a.verif && a.etat === 'cours' ? a.verif : null;
-    const vfH = vf ? `<div class="conf5" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
+    const vfH = vf ? `<div class="conf5${vf.aToi ? '' : ' pz8'}" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}">${vf.aToi ? '' : `<span class="pz8-anneau" aria-hidden="true"></span>`}<p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
     const pvH = a.etat === 'cours' && Number(a.pauseJusqua) > Date.now() ? `<div class="conf5" role="status" data-atelier-pause-vinted><p>${esc(TU('rqv_reprend', { h: heureRq9(a.pauseJusqua) }))}</p></div>` : '';
     // 5.571 (`repubrequetes`) : « Tâches » comme Vintex — N/M terminée(s), et l'étape de la paire en cours (« Envoi de la photo 3/13… »).
     const finies = a.ids.filter((id) => { const p = a.paires && a.paires[id]; return p && (p.etape === 'fait' || p.etape === 'planifiee'); }).length;
@@ -8602,17 +8655,31 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!['repondre', 'offre', 'nonlu', 'tout'].includes(tcGroupe)) tcGroupe = 'tout';
     if (!triOn && tcGroupe === 'offre') tcGroupe = 'tout';
     const lu = !!(triOn && tcEtat && tcEtat.par), n = lu ? tcEtat.compte || {} : {};
-    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter(vrmALire).length, offre: offresConvs6() ? offresConvs6().size : lu ? Number(n.offre) || 0 : null, nonlu: m.nonlus != null ? m.nonlus : m.liste.filter(vrmALire).length, tout: Number(m.total) > m.liste.length ? Number(m.total) : m.liste.length }, plus = { tout: m.totalAuMoins === true ? '+' : '', nonlu: m.nonlusAuMoins ? '+' : '' };
+    const nb = { repondre: m.liste.filter(aRepondreMf).length, offre: offresConvs6() ? offresConvs6().size : lu ? Number(n.offre) || 0 : null, nonlu: m.nonlus != null ? m.nonlus : m.liste.filter(vrmALire).length, tout: Number(m.total) > m.liste.length ? Number(m.total) : m.liste.length }, plus = { tout: m.totalAuMoins === true ? '+' : '', nonlu: m.nonlusAuMoins ? '+' : '' };
     const b = (k, lib) => `<button type="button" data-tc-g="${k}" data-msg-f="${k}" aria-pressed="${tcGroupe === k}"><span>${esc(lib)}</span> <b data-n="${nb[k] == null ? '' : nb[k]}">${nb[k] == null ? '—' : nb[k] + (plus[k] || '')}</b></button>`;
     return `<div class="vu-seg seg6 tc6-seg" role="group" aria-label="${esc(TU('tc_groupes'))}" data-tri-conv>${b('tout', TU('tc_tout'))}${b('repondre', TU('tc_g_repondre'))}${triOn ? b('offre', TU('m17_avec_offre')) : ''}${b('nonlu', TU('m17_non_lues'))}</div>`;
+  }
+  // 29 déc. (<msg-fil-regle>) « À répondre » = le dernier message PROUVÉ de l'acheteur (le fil, sinon la boîte), ou un litige du tri ; le tri du fond ne
+  //    peut plus dire « rien à faire » d'une conversation où l'acheteur a écrit en dernier. Les conversations à répondre passent devant.
+  function aRepondreMf(x) {
+    if (etatMf(x) === 'repondre') return true;
+    const c = tcEtat && tcEtat.par ? tcEtat.par.get(String(x.conv)) : null;
+    return !!c && (c.groupe === 'litige' || (c.groupe === 'repondre' && dernierMf(x).deMoi !== true)) || (!(tcEtat && tcEtat.par) && vrmALire(x) && dernierMf(x).deMoi !== true);
+  }
+  const devantMf = (l) => l.map((x, i) => [x, i]).sort((a, b) => (aRepondreMf(b[0]) ? 1 : 0) - (aRepondreMf(a[0]) ? 1 : 0) || a[1] - b[1]).map((y) => y[0]);
+  function tcRaisonMf(x) {
+    if (aRepondreMf(x)) return `<small class="tc6-r mf-etat" data-tc-groupe="repondre">${esc(TU('tc_g_repondre'))}</small>`;
+    const c = tcEtat && tcEtat.par ? tcEtat.par.get(String(x.conv)) : null;
+    return !c || c.raison === 'rien-a-faire' || c.groupe === 'repondre' ? '' : tcRaison(x.conv);
   }
   function triFiltrer(vus) {
     if (tcGroupe === 'nonlu') return vus.filter(vrmALire).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
     if (tcGroupe === 'offre') { const oc = offresConvs6(); if (oc) return vus.filter((x) => oc.has(String(x.conv)) || (x.uuid && oc.has(x.uuid))).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)); }
     // 5.814 (Julien, 27 déc. : « ça capte mal les messages ») « Toutes » = la boîte comme sur Vinted : la plus récente d'abord. Les urgentes ne
     //    passent devant que dans « À répondre » ; ailleurs, leur raison reste écrite sur la rangée.
-    if (tcGroupe === 'tout') return vus.slice().sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
-    if (!tcEtat || !tcEtat.par) return tcGroupe === 'repondre' ? vus.filter(vrmALire) : tcGroupe === 'offre' ? [] : vus;
+    if (tcGroupe === 'tout') return devantMf(vus.slice().sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)));
+    if (tcGroupe === 'repondre') return vus.filter(aRepondreMf).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    if (!tcEtat || !tcEtat.par) return tcGroupe === 'offre' ? [] : vus;
     const l = vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && (MSG_FILTRES6[tcGroupe] || [tcGroupe]).includes(c.groupe); });
     return l.sort((a, b) => { const ca = tcEtat.par.get(String(a.conv)), cb = tcEtat.par.get(String(b.conv)); return (ca ? ca.rangTri : 1e9) - (cb ? cb.rangTri : 1e9); });
   }
@@ -8999,6 +9066,40 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (b.hasAttribute('data-rp18-remettre') && p && p.r && p.r.texte) { brouillons.set(c, String(p.r.texte)); rendre(); }
     const t = carte.querySelector(`[data-rep-texte="${CSS.escape(c)}"]`); if (t) { try { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } catch (_) {} }
   }, true);
+  // 29 déc. (Julien : « je ne vois pas du tout la conversation […] je ne vois pas les messages qui ont été envoyés ») — <msg-fil-regle>
+  //    Les mots du fil (5 langues), l'auteur de la dernière phrase (`deMoi` par identité, jamais le pseudo), celui que VRM a envoyé
+  //    (une réponse de l'IA « faite » dans CETTE conversation, au texte identique), l'état VRAI d'une rangée.
+  const MF_MOTS = {
+    mf_pas_su: { fr: '— pas su : {r}', en: '— not known: {r}', es: '— no se sabe: {r}', it: '— non si sa: {r}', de: '— unbekannt: {r}' },
+    mf_toi: { fr: 'Toi : ', en: 'You: ', es: 'Tú: ', it: 'Tu: ', de: 'Du: ' },
+    mf_vrm: { fr: 'VRM : ', en: 'VRM: ', es: 'VRM: ', it: 'VRM: ', de: 'VRM: ' },
+    mf_ij_part: { fr: 'Pas encore parti : il part depuis Favoris.', en: 'Not sent yet: it goes from Favourites.', es: 'Aún no enviado: sale desde Favoritos.', it: 'Non ancora inviato: parte da Preferiti.', de: 'Noch nicht gesendet: geht über Favoriten raus.' },
+    mf_ij_vieux: { fr: 'Ne partira plus : favori de plus de 3 semaines.', en: 'Won’t be sent: favourite older than 3 weeks.', es: 'Ya no se enviará: favorito de más de 3 semanas.', it: 'Non partirà più: preferito di oltre 3 settimane.', de: 'Wird nicht mehr gesendet: Favorit älter als 3 Wochen.' },
+    mf_ij_favoris: { fr: 'Voir dans Favoris', en: 'See in Favourites', es: 'Ver en Favoritos', it: 'Vedi in Preferiti', de: 'In Favoriten ansehen' },
+    mf_ia_marche: { fr: 'L’IA · en marche', en: 'AI · running', es: 'IA · en marcha', it: 'IA · in funzione', de: 'KI · läuft' },
+    mf_ia_arret: { fr: 'L’IA · à l’arrêt', en: 'AI · stopped', es: 'IA · detenida', it: 'IA · ferma', de: 'KI · gestoppt' },
+    mf_ia_prochaine: { fr: 'Prochaine : {q} · {h}', en: 'Next: {q} · {h}', es: 'Próxima: {q} · {h}', it: 'Prossima: {q} · {h}', de: 'Nächste: {q} · {h}' },
+    mf_ia_dans: { fr: 'dans {n} min', en: 'in {n} min', es: 'en {n} min', it: 'tra {n} min', de: 'in {n} Min.' },
+    mf_ia_rien: { fr: 'Rien de prévu pour l’instant.', en: 'Nothing planned for now.', es: 'Nada previsto por ahora.', it: 'Niente in programma per ora.', de: 'Gerade nichts geplant.' },
+    mf_vrm_aria: { fr: 'Envoyé par VRM', en: 'Sent by VRM', es: 'Enviado por VRM', it: 'Inviato da VRM', de: 'Von VRM gesendet' },
+  };
+  try { if (U.MOTS) for (const k of Object.keys(MF_MOTS)) if (!U.MOTS[k]) U.MOTS[k] = MF_MOTS[k]; } catch (_) {}
+  const pasSuMf = (code) => TU('mf_pas_su', { r: raison17(code) });
+  function vrmEnvoyeMf(conv, m) {
+    let ia = null; try { ia = iaR9; } catch (_) { return false; }
+    if (!m || m.deMoi !== true || m.offre || m.systeme || !ia || !Array.isArray(ia.decisions)) return false;
+    const c = String(conv || '').toLowerCase(), t = net17(m.texte);
+    return !!t && ia.decisions.some((d) => d && d.etat === 'fait' && !d.essai && (String(d.conv || '').toLowerCase() === c || (d.alias && d.alias === c)) && net17(d.texte) === t);
+  }
+  // La dernière phrase (message ou offre) : du fil lu, sinon ce que la boîte a prouvé (`dernierDeMoi`) ; rien de prouvé ⇒ null (« pas su »).
+  function dernierMf(x) {
+    const f = filsV[x.conv], l = f && Array.isArray(f.ms) ? f.ms.filter((m) => !m.systeme && (m.offre || String(m.texte || '').trim())) : [];
+    const d = l[l.length - 1];
+    if (d && (Number(d.at) || 0) >= (Number(x.at) || 0) - 120000) return { deMoi: d.deMoi === true ? true : d.deMoi === false ? false : null, texte: d.offre ? '' : d.texte, vrm: vrmEnvoyeMf(x.conv, d), at: d.at };
+    return { deMoi: x.dernierDeMoi === true ? true : x.dernierDeMoi === false ? false : null, texte: '', vrm: false, at: x.at };
+  }
+  const etatMf = (x) => (x.achat === true ? '' : dernierMf(x).deMoi === false ? 'repondre' : '');
+  const vuMf = {};   // le dernier message déjà montré, par conversation : les suivants arrivent animés
   function chargerFil17(x, frais) {
     const f = filsV[x.conv]; if (f && f.charge) return;
     filsV[x.conv] = { charge: true, t0: Date.now(), ms: f && f.ms, article: f && f.article, achat: f && f.achat, vuAt: Number(x.at) || 0 };
@@ -9006,7 +9107,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const fin = (r) => { const lu = !!(r && r.ok && Array.isArray(r.messages) && r.messages.length);
       filsV[x.conv] = { ms: lu ? r.messages : (f && f.ms) || null, code: r && r.ok ? r.code || (lu ? '' : 'vide') : (r && r.code) || 'erreur', vuAt: Number(x.at) || 0, achat: !!(r && r.achat), article: r && r.ok && r.article && (/^\d{1,20}$/.test(String(r.article.id || '')) || r.article.titre || r.article.photo) ? r.article : null };
       if (convChoisie === x.conv) msg17Bas = true; tcPour = -1; rendre(); };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'filVintedCarte', conv: x.conv, ...(frais ? { frais: true } : {}) }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'filVintedCarte', conv: x.conv, ...(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(x.uuid || '')) ? { uuid: String(x.uuid).toLowerCase() } : {}), ...(frais ? { frais: true } : {}) }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
   }
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-fil-relire]') : null; if (!b) return; ev.stopPropagation(); const c = b.getAttribute('data-fil-relire'), x = ((listes && listes.messages && listes.messages.liste) || []).find((y) => y.conv === c); if (x) { delete filsV[c]; chargerFil17(x); rendre(); } }, true);
   function filVintedHtml(x) {
@@ -9016,24 +9117,27 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!f || (!f.charge && Number(x.at) > Number(f.vuAt) + 1000)) { chargerFil17(x); f = filsV[x.conv]; }   // jamais lue, ou un message plus récent
     if (!Array.isArray(f.ms) || !f.ms.length) {
       if (f.charge) return `<div class="msg8-sq" data-fil-squelette role="status" aria-label="${esc(TU('m_charge'))}"${Date.now() - f.t0 < 300 ? ' style="visibility:hidden"' : ''}><i></i><i></i><i></i></div>` + phrase;   // la place est gardée tout de suite, rien ne saute
-      return phrase + trad(x.texte || '') + `<div class="msg17-ko" role="status" data-fil-raison="${esc(f.code || '')}"><span>${esc(raison17(f.code))}</span>${/vinted-404/.test(f.code || '') ? '' : `<button type="button" class="vu-btn" data-fil-relire="${esc(x.conv)}">${esc(TU('vc9_reessayer'))}</button>`}</div>`;
+      return phrase + trad(x.texte || '') + `<div class="msg17-ko" role="status" data-fil-raison="${esc(f.code || '')}"><span>${esc(pasSuMf(f.code))}</span>${/vinted-404/.test(f.code || '') ? '' : `<button type="button" class="vu-btn" data-fil-relire="${esc(x.conv)}">${esc(TU('vc9_reessayer'))}</button>`}</div>`;
     }
     const o = offreConv17(x.conv), ms = avecMiens17(x.conv, f.ms.slice());
     if (o) for (let i = ms.length - 1; i >= 0; i--) if (ms[i].offre && ms[i].deMoi !== true && Number(ms[i].prix) === Number(o.prix)) { ms.splice(i, 1); break; }   // l'offre en attente est dite UNE fois : dans sa carte, avec ses gestes
     let der = -1; ms.forEach((m, i) => { if (!m.offre && !m.systeme && m.deMoi !== true) der = i; });
     let jour = '';
+    const vu0 = vuMf[x.conv], vuMax = Math.max(0, ...ms.map((m) => Number(m.at) || 0)); vuMf[x.conv] = Math.max(Number(vu0) || 0, vuMax);
+    const neuf = (m) => vu0 != null && Number(m.at) > vu0 ? ' data-fil-neuf' : '';
     const h = ms.map((m, i) => {
       const j = m.at ? new Date(m.at).toLocaleDateString(LOC6(), { day: 'numeric', month: 'long' }) : '', sep = j && j !== jour ? `<p class="msg17-j">${esc(j)}</p>` : ''; if (j) jour = j;
-      const heure = m.at ? `<small>${esc(new Date(m.at).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }))}</small>` : '';
-      return sep + (m.systeme ? `<div class="msg17-s" data-fil-systeme><b>${esc(m.titre || m.texte || '')}</b>${m.titre && m.texte ? `<span>${esc(m.texte)}</span>` : ''}</div>`
-        : m.offre ? `<div class="msg8-of${m.deMoi === true ? ' moi' : ''}" data-fil-offre="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"><small>${esc(TU(m.deMoi === true ? 'm8_ton_offre' : 'm8_son_offre'))}</small><b>${esc(euroTxt(m.prix))}</b>${m.etat ? `<span data-fil-offre-etat>${esc(m.etat)}</span>` : ''}${heure}</div>`
-        : `<div class="bulle${m.deMoi === true ? ' moi' : ''}" data-fil-msg="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"${i === der ? ' data-conv-texte' : ''}>${esc(m.texte || '')}${m.douteux ? `<small data-fil-douteux>${esc(TU('ir9_c_incertain'))}</small>` : heure}</div>` + (i === der ? trad(m.texte || '') : '')); }).join('');
-    return `<div class="fil5 msg8-fil" data-fil-vinted="${ms.length}">${h}</div>` + (f.code ? `<div class="msg17-ko" role="status" data-fil-raison="${esc(f.code)}"><span>${esc(raison17(f.code))}</span><button type="button" class="vu-btn" data-fil-relire="${esc(x.conv)}">${esc(TU('vc9_reessayer'))}</button></div>` : '');
+      const hh = m.at ? new Date(m.at).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }) : '', vrm = vrmEnvoyeMf(x.conv, m);
+      const heure = hh || vrm ? `<small class="mf-h">${vrm ? `<b class="mf-vrm" aria-label="${esc(TU('mf_vrm_aria'))}">VRM</b>` : ''}${hh ? `<time>${esc(hh)}</time>` : ''}</small>` : '';
+      return sep + (m.systeme ? `<div class="msg17-s" data-fil-systeme${neuf(m)}><b>${esc(m.titre || m.texte || '')}</b>${m.titre && m.texte ? `<span>${esc(m.texte)}</span>` : ''}</div>`
+        : m.offre ? `<div class="msg8-of${m.deMoi === true ? ' moi' : ''}" data-fil-offre="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"${neuf(m)}><small>${esc(TU(m.deMoi === true ? 'm8_ton_offre' : 'm8_son_offre'))}</small><b>${esc(euroTxt(m.prix))}</b>${m.etat ? `<span data-fil-offre-etat>${esc(m.etat)}</span>` : ''}${heure}</div>`
+        : `<div class="bulle${m.deMoi === true ? ' moi' : ''}" data-fil-msg="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"${vrm ? ' data-fil-vrm' : ''}${neuf(m)}${i === der ? ' data-conv-texte' : ''}><span data-fil-texte>${esc(m.texte || '')}</span>${m.douteux ? `<small data-fil-douteux>${esc(TU('ir9_c_incertain'))}</small>` : heure}</div>` + (i === der ? trad(m.texte || '') : '')); }).join('');
+    return `<div class="fil5 msg8-fil" data-fil-vinted="${ms.length}">${h}</div>` + (f.code ? `<div class="msg17-ko" role="status" data-fil-raison="${esc(f.code)}"><span>${esc(pasSuMf(f.code))}</span><button type="button" class="vu-btn" data-fil-relire="${esc(x.conv)}">${esc(TU('vc9_reessayer'))}</button></div>` : '');
   }
   function convHtml(x, ici) {
     const vc = listes && listes.plateforme === 'vestiaire';
     // 21 déc. : l'en-tête d'un fil — avatar, pseudo, heure, la vignette de l'article ; le fil en bulles dessous.
-    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"${msg8Ouvre ? ' data-msg8-ouvre' : ''}><div class="conv5-t msg8-t"><button type="button" class="msg17-r" data-conv-retour aria-label="${esc(TU('au6_retour'))}">‹</button>${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span>${noteConvHtml(x)}</div>${articleFil6(x)}${vc ? '' : convIaHtml9(x)}<div class="msg8-m" data-defil="fil8">` + (enPro9() && !vc && !LISTES && x.achat !== true && !(filsV[x.conv] && filsV[x.conv].achat) ? (chargerAch9(), achHtml9((ach9 && ach9.parConv[x.conv]) || (/^\d+$/.test(String(x.acheteur || '')) ? String(x.acheteur) : ''), true)) : '')
+    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"${msg8Ouvre ? ' data-msg8-ouvre' : ''}><div class="conv5-t msg8-t"><button type="button" class="msg17-r" data-conv-retour aria-label="${esc(TU('au6_retour'))}">‹</button>${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span>${noteConvHtml(x)}</div>${vc ? '' : convIaHtml9(x)}<div class="msg8-m" data-defil="fil8">${articleFil6(x)}` + (enPro9() && !vc && !LISTES && x.achat !== true && !(filsV[x.conv] && filsV[x.conv].achat) ? (chargerAch9(), achHtml9((ach9 && ach9.parConv[x.conv]) || (/^\d+$/.test(String(x.acheteur || '')) ? String(x.acheteur) : ''), true)) : '')
       + (vc ? filVcHtml(x) : (() => {
         // 5.430 : la question de l'acheteur repérée par la règle des réponses rapides (sinon le dernier message), sa langue.
         const rr = rrParConv[x.conv] && rrParConv[x.conv].data, q = rr && rr.question ? String(rr.question) : '';
@@ -9105,7 +9209,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 5.425 : le tri des conversations (Vinted, grand panneau) — groupes, urgentes d'abord, la raison sur la rangée.
     const triOn = !LISTES && carte.hasAttribute('data-grand') && listes.plateforme === 'vinted';
     if (triOn && !tcEnVol && (!tcEtat || tcPour !== (Number(listesAt) || 0))) chargerTri();
-    if (triOn) vus = triFiltrer(vus); else if (tcGroupe === 'repondre' || tcGroupe === 'nonlu') vus = vus.filter(vrmALire);
+    if (triOn) vus = triFiltrer(vus); else if (tcGroupe === 'repondre') vus = vus.filter(aRepondreMf); else if (tcGroupe === 'nonlu') vus = vus.filter(vrmALire); else if (!LISTES) vus = devantMf(vus);
     const lu = depuis(m.lu);
     // 5.412 : sur Vestiaire, la conversation que la PAGE montre (`/chat?id=…`) est choisie d'office — c'est d'elle que part l'envoi.
     if (!convChoisie && !LISTES && listes.plateforme === 'vestiaire') { try { const q = new URLSearchParams(location.search).get('id') || ''; if (q && m.liste.some((x) => x.conv === q)) convChoisie = q; } catch (_) {} }
@@ -9118,7 +9222,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       ? `<li><a class="rang${vrmALire(x) ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
       // 21 déc. (Julien : « les messages dans l'extension… c'est horrible ») : une rangée de messagerie — avatar, pseudo et
       //    heure sur une ligne, la dernière phrase dessous, la diode des non lus, la vignette de l'article à droite.
-      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}${entree8 && i8 < 12 ? ` style="--i:${i8}"` : ''}><button type="button" class="rang msg8-r${vrmALire(x) ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${vrmALire(x) ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${x.achat && x.article ? `<small class="msg17-a">${esc(TU('m17_ton_achat'))} · ${esc(x.article)}</small>` : ''}${((ia) => ((b) => (b ? `<span class="bg17">${b}</span>` : ''))(puceOffre17(x) + ia) + (triOn && !ia ? tcRaison(x.conv) : ''))(pucesIa9(x))}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie && !carte.hasAttribute('data-grand') ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
+      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}${entree8 && i8 < 12 ? ` style="--i:${i8}"` : ''}><button type="button" class="rang msg8-r${vrmALire(x) ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}"${aRepondreMf(x) ? ' data-msg-etat="repondre"' : ''}${((d) => (d.deMoi === true ? ` data-msg-de="${d.vrm ? 'vrm' : 'moi'}"` : d.deMoi === false ? ' data-msg-de="autre"' : ''))(dernierMf(x))} aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${((d) => (d.deMoi === true ? `<b class="mf-de">${esc(TU(d.vrm ? 'mf_vrm' : 'mf_toi'))}</b>` : '') + esc(d.texte || x.texte || ''))(dernierMf(x))}</span>${vrmALire(x) ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${x.achat && x.article ? `<small class="msg17-a">${esc(TU('m17_ton_achat'))} · ${esc(x.article)}</small>` : ''}${((ia) => ((b) => (b ? `<span class="bg17">${b}</span>` : ''))(puceOffre17(x) + ia) + (aRepondreMf(x) || (triOn && !ia) ? tcRaisonMf(x) : ''))(pucesIa9(x))}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie && !carte.hasAttribute('data-grand') ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
     const tete = `<div class="lu" data-messages-nonlus="${nl}"${triOn ? ' hidden' : ''}>${esc(nl || m.nonlusAuMoins ? TU('m_nonlus', { n: m.nonlusAuMoins ? nl + '+' : nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`
       ;   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
@@ -9462,7 +9566,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     }
     // Lue avec ses ventes (Pro) : la même note, jamais « pas encore lue » à côté.
     if (!et || !['note', 'neuf'].includes(et.k)) { const a = ach9 && (ach9.gens[ach9.parConv[x.conv]] || ach9.gens[String(x.acheteur || '')]); if (a && a.note) et = { k: 'note', etoiles: a.note.e, n: a.note.n }; }
-    return et ? `<div class="conv5-note" data-conv-note>${U.noteAcheteur(et)}</div>` : '';
+    return et && ['note', 'neuf'].includes(et.k) ? `<div class="conv5-note" data-conv-note>${U.noteAcheteur(et)}</div>` : '';   // 29 déc. : une note se montre LUE, jamais « pas encore lue »
   }
   function rrHtml(x) {
     const conv = String(x.conv || '');
@@ -9824,7 +9928,18 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const ag = favAgent6; if (!ag || (ag.actif !== true && ag.actif !== null)) return '';
     const s = ag.serie && ag.serie.serie ? ag.serie.serie : null, e = String((s && s.etat) || '');
     const k = ag.actif === null ? 'passu' : ag.pause ? 'pause' : e === 'arret' ? (Number(s.jusqua) > Date.now() ? 'pause' : 'arret') : 'marche';
-    return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span>${agentRobotHtml6()}</div>`;
+    // 29 déc. (Julien : « on sait pas quand tu vas envoyer, si tu es en pause, si tu bugs ») : le DERNIER tour du moteur et sa raison
+    //    (c'est elle qui dit pourquoi rien ne part), le prochain tour, le compte du jour et les derniers envoyés — tout lu, rien deviné.
+    const R8 = { fait: 'fv8_r_fait', pret: 'fv8_r_fait', rien: 'fv8_r_rien', '': 'fv8_r_rien', eteint: 'fv8_r_eteint', onglet: 'fv8_r_onglet', session_vinted: 'fv8_r_session', occupe: 'fv8_r_occupe', garde: 'fv8_r_garde', attente_garde: 'fv8_r_garde', vrm: 'fv8_r_vrm', lecture: 'fv8_r_vrm', reseau: 'fv8_r_reseau', precieux: 'fv8_r_precieux' };
+    const h8 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+    const d = ag.dernier && Number(ag.dernier.at) > 0 ? ag.dernier : null;
+    const raison = d ? (R8[d.etat] ? TU(R8[d.etat]) : TU('fv8_r_autre', { c: d.etat })) : '';
+    const faits = (Array.isArray(ag.journal) ? ag.journal : []).filter((j) => j && j.etat === 'envoye').slice(0, 5);
+    const lignes = [d ? `<li data-fv8-dernier="${esc(d.etat)}">${esc(TU('fv8_dernier', { h: h8(d.at), r: raison }))}</li>` : '',
+      Number(ag.prochain) > Date.now() ? `<li data-fv8-prochain="${Number(ag.prochain)}">${esc(TU('fv8_prochain', { h: h8(ag.prochain) }))}</li>` : '',
+      ag.actif === true ? `<li data-fv8-auj="${Number(ag.envoyes) || 0}">${esc(TU('fv8_auj', { n: Number(ag.envoyes) || 0 }))}</li>` : ''].join('');
+    const fait = ag.actif === true ? (faits.length ? `<div class="fv8-faits" data-fv8-faits="${faits.length}"><b>${esc(TU('fv8_faits'))}</b><ul>${faits.map((j) => `<li><time>${esc(h8(j.at))}</time> <span>${esc(String(j.p || j.pseudo || TU('fl_acheteur')))}</span>${j.t ? ` <small>${esc(String(j.t).slice(0, 60))}</small>` : ''}</li>`).join('')}</ul></div>` : `<p class="fv8-vide" data-fv8-faits="0">${esc(TU('fv8_jamais'))}</p>`) : '';
+    return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span><div class="fv8-c">${agentRobotHtml6()}${lignes ? `<ul class="fv8-l">${lignes}</ul>` : ''}${fait}</div></div>`;
   }
   function agentRobotHtml6() {
     const ag = favAgent6 || {};
@@ -12379,11 +12494,18 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); const c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()) : null, hors = horsIa9(), np = R ? R.prevues.length + (sf ? 1 : 0) : hors ? (sf ? 1 : 0) : null, na = R ? R.atoi.length : hors ? 0 : null, re = iaV18 ? IC.reste(iaV18.etat) : null, gratuit = iaV18 && iaV18.chrome === 'disponible' && iaV18.porte === 'oui';
     const n = (k, v) => `<div><small>${esc(k)}</small>${v}</div>`, b = (v, a) => `<b ${a}>${v == null ? '—' : Number(v).toLocaleString(LOC6())}</b>`;
     const reste = gratuit ? `<b data-mot data-ia18-reste="gratuite">${esc(icT('v.sanslimite'))}</b>` : re && re.length ? re.map((x) => `<b data-ia18-reste="${x.quoi}" data-ia18-reste-n="${x.reste}" data-ia18-reste-t="${x.t}">${esc(icT(x.reste <= 1 ? 'v.q.resteSur1' : 'v.q.resteSur', { n: x.reste.toLocaleString(LOC6()), t: x.t.toLocaleString(LOC6()) }))} <em>${esc(icT('v.q.' + x.quoi))}</em></b>`).join('') : '<b data-ia18-reste="">—</b>';
-    const ligneP = (d) => { const q = quiDe18(d); return `<li data-ia18-prevue="${esc(d.id)}"><span><b>${esc(q.qui || TU('ij_s_reponse'))}</b>${q.titre ? `<small>${esc(q.titre)}</small>` : ''}</span><time>${esc(quandPart18(d))}</time>${d.texte ? `<q>${esc(d.texte)}</q>` : ''}${d.etat === 'prevu' ? gestesPrevue18(d, true) : `<span class="iav-g"><button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button></span>`}</li>`; };
-    const ligneA = (d) => { const q = quiDe18(d); return `<li data-ia18-atoi="${esc(d.id)}"><span><b>${esc(q.qui || TU('ij_s_reponse'))}</b><small>${esc([q.titre, icT('r.' + IC.raison(d))].filter(Boolean).join(' · '))}</small>${quoiFaire18(d)}</span><span class="iav-g" data-seul><button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button></span></li>`; };
+    const ligneP = (d) => { const q = quiDe18(d); return `<li data-ia18-prevue="${esc(d.id)}"><span><b data-ia18-qui>${esc(q.qui || '—')}</b>${q.titre ? `<small>${esc(q.titre)}</small>` : ''}</span><time>${esc(quandPart18(d))}</time>${d.texte ? `<q>${esc(d.texte)}</q>` : ''}${d.etat === 'prevu' ? gestesPrevue18(d, true) : `<span class="iav-g"><button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button></span>`}</li>`; };
+    const ligneA = (d) => { const q = quiDe18(d); return `<li data-ia18-atoi="${esc(d.id)}"><span class="av6" aria-hidden="true">${esc(String(q.qui || '?').charAt(0).toUpperCase())}</span><span><b data-ia18-qui>${esc(q.qui || '—')}</b><small>${esc([q.titre, icT('r.' + IC.raison(d))].filter(Boolean).join(' · '))}</small>${quoiFaire18(d)}</span><span class="iav-g" data-seul><button type="button" class="vu-btn" data-ia18-ouvrir="${esc(d.conv)}">${esc(TU('rc11_repondre'))}</button></span></li>`; };
     const bloc = (k, t, l, vide) => `<section class="iav-c" data-ia18-bloc="${k}"><header><h3>${esc(t)}</h3></header>${l ? (l.length ? `<ul>${l.join('')}</ul>` : `<p class="iav-vide">${esc(vide)}</p>`) : `<p class="iav-vide" role="status">${esc(TU(iaR9 === undefined ? 'ir9_lecture' : 'ir9_passu'))}</p>`}</section>`;
     const fav = sf ? `<li data-ia18-prevue="favori"><span><b>${esc(sf.nom || TU('ir9_favoris'))}</b><small>${esc([TU('ij_s_favori'), sf.titre].filter(Boolean).join(' · '))}</small></span><time>${esc(icT('v.part', { h: h17(Number(sf.at)) }))}</time><span class="iav-g"><button type="button" class="vu-btn vu-sec" data-ir9-page="favoris">${esc(icT('ouvrir'))}</button></span></li>` : '';
-    return `<div class="iav" data-ia18="coup-oeil"><div class="iav-n">${n(TU('av17_envoyes'), b(c && c.envoyesJour, 'data-ij-n="envoyes"'))}${n(icT('v.prevus'), b(np, 'data-ia18-n="prevus"'))}${n(icT('v.atoi'), b(na, 'data-ia18-n="atoi"'))}${n(icT('v.reste'), reste)}</div>${iaDit18 ? `<p class="iav-vide" role="status" data-ia18-dit>${esc(iaDit18)}</p>` : ''}
+    // 29 déc. (Julien : « pas visuel, pas en raccord avec VRM ») : en tête, l'état LU (allumée = l'un de ses réglages lus à « oui ») qui bat, et la
+    //    prochaine action lue (la plus proche des réponses prévues et du prochain favori) avec son compte à rebours. Rien n'est deviné : pas lu ⇒ « — ».
+    const fa = autoFavResume(), on = !!((fa && fa.on === true) || (iaR9 && iaR9.reglage && iaR9.reglage.actif === true) || (iaO9 && iaO9.actif === true));
+    const pro = [...(R ? R.prevues : []).filter((d) => Number(d.du) > Date.now()).map((d) => ({ q: quiDe18(d).qui || '—', at: Number(d.du) })), ...(sf ? [{ q: sf.nom || TU('ij_s_favori'), at: Number(sf.at) }] : [])].sort((a, b) => a.at - b.at)[0];
+    const heros = `<div class="ia29h" data-ia29-etat="${on ? 'marche' : 'arret'}"><i class="ia29h-p" aria-hidden="true"></i><b>${esc(TU(on ? 'mf_ia_marche' : 'mf_ia_arret'))}</b><span data-ia29-prochaine="${pro ? 'oui' : 'non'}">${esc(pro ? TU('mf_ia_prochaine', { q: pro.q, h: h17(pro.at) }) + ' · ' + TU('mf_ia_dans', { n: Math.max(1, Math.round((pro.at - Date.now()) / 60000)) }) : TU('mf_ia_rien'))}</span></div>`;
+    // Favoris automatiques allumés : l'état RÉEL du moteur (dernier tour et sa raison, prochain tour) — la carte de la page Favoris, la même.
+    const moteur = fa && fa.on === true ? ((h) => (h ? `<div class="ia29m" data-ia29-moteur>${h}</div>` : ''))((() => { try { return etatAgentFavHtml8(); } catch (_) { return ''; } })()) : '';
+    return `<div class="iav" data-ia18="coup-oeil">${heros}${moteur}<div class="iav-n">${n(TU('av17_envoyes'), b(c && c.envoyesJour, 'data-ij-n="envoyes"'))}${n(icT('v.prevus'), b(np, 'data-ia18-n="prevus"'))}${n(icT('v.atoi'), b(na, 'data-ia18-n="atoi"'))}${n(icT('v.reste'), reste)}</div>${iaDit18 ? `<p class="iav-vide" role="status" data-ia18-dit>${esc(iaDit18)}</p>` : ''}
       ${np === 0 && na === 0 ? '' : `<div class="iav-2">${bloc('atoi', icT('v.atoi'), R ? R.atoi.slice(0, 8).map(ligneA) : hors ? [] : null, icT('v.rienatoi'))}${bloc('prevus', icT('v.prevus'), R ? [...R.prevues.slice(0, 8).map(ligneP), ...(fav ? [fav] : [])] : hors ? (fav ? [fav] : []) : null, icT('v.rienprevu'))}</div>`}</div>`;
   }
   // Ses AUTRES comptes : ce qui est allumé, lu dans VRM ; ça se change sur le compte ouvert.
@@ -12438,11 +12560,22 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (on && !iaR9.enLigne && iaR9.ia !== 'disponible') return { k: 'absente', t: TU('ir9_absente'), on };
     return { k: on ? 'on' : 'off', t: TU(on ? 'ir9_on' : 'ir9_off'), on };
   }
+  // 29 déc. (Julien : « l'IA… pas ouf, pas visuel ») — sous l'état : la PROCHAINE réponse (qui, quand) et les 3 dernières (qui, l'extrait,
+  //    partie ou gardée et pourquoi — les mots de `motIa9`, les mêmes que sur la rangée). Lecture seule : aucune règle ni garde ne change.
+  function dernieresIa29(l) {
+    const r = (l || []).filter((x) => x && !x.essai && x.conv);
+    const pro = r.filter((x) => x.etat === 'prevu' || x.etat === 'attente').sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15))[0];
+    const der = r.filter((x) => ['fait', 'au_vendeur', 'refuse', 'incertain', 'saute'].includes(x.etat)).sort((a, b) => (Number(b.finAt || b.at) || 0) - (Number(a.finAt || a.at) || 0)).slice(0, 3);
+    if (!pro && !der.length) return '';
+    const ligne = (x, prochaine) => { const m = motIa9(x, 0) || { k: 'atoi', t: TU('ir9_c_atoi') };
+      return `<li data-ia29="${prochaine ? 'prochaine' : esc(m.k)}"><span class="av6" aria-hidden="true">${esc(String(x.pseudo || '?').charAt(0).toUpperCase())}</span><span><b>${esc(x.pseudo || '—')}</b><small>${esc(String(x.texte || '').replace(/\s+/g, ' ').slice(0, 90) || '—')}</small></span><em data-ir9-conv="${esc(m.k)}">${esc(m.t)}</em></li>`; };
+    return `<ul class="ia29" data-ia29-liste>${pro ? ligne(pro, true) : ''}${der.map((x) => ligne(x, false)).join('')}</ul>`;
+  }
   function iaMessagesHtml9() {
     if (LISTES || !carte.hasAttribute('data-grand') || !listes || listes.plateforme !== 'vinted') return '';
     lireIaR9(false); const e = etatIaR9(), l = (iaR9 && iaR9.decisions) || [], d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const n = (f) => l.filter(f).length, c = [['prevues', n((x) => x.etat === 'prevu')], ['faites', n((x) => x.etat === 'fait' && Number(x.finAt || x.at) >= d0.getTime())], ['atoi', n((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && Number(x.at) >= d0.getTime())]].filter((x) => x[1] > 0);
-    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${iaR9Conf ? avantAllumer18() : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
+    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${dernieresIa29(l)}${iaR9Conf ? avantAllumer18() : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
   }
   // v18 (28 déc., Julien : « un seul bouton pour tout, c'est marqué Répondre aux messages ») — SA série, au même endroit : le bouton, puis
   //    l'avancement LU dans le journal du fond (« 4 / 9 envoyées · prochaine vers 10 h 42 »), puis le résultat (ce qui n'est pas parti, et pourquoi).
@@ -12559,6 +12692,33 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const l = actionsIa(liste); return { jour: l.filter((x) => Number(x.at) >= debutJour).length, envoyes: l.filter((x) => x.i === 'envoye').length, total: l.length,
       envoyesJour: l.filter((x) => etatIa(x) === 'envoye' && quandIa(x) >= debutJour).length, preparesJour: l.filter((x) => etatIa(x) === 'prepare' && quandIa(x) >= debutJour).length };
   }
+
+  // ── (29 déc., photo de Julien : « 17 h 34 · Message à un favori · Préparé » quatre fois, les trente messages collés « ., », {pseudo} brut)
+  //    UNE GÉNÉRATION DU LOT DES FAVORIS = UNE ligne : « 30 messages préparés pour tes favoris », QUI les a écrits, et « Voir » ouvre la liste,
+  //    un message par ligne. Une génération = une demande « brouillon:favoris-… » (l'IA de VRM) ou une sortie `messages` (l'IA de Chrome, par
+  //    paquets) ; les demandes d'une même génération (moins de 15 min d'écart) sont réunies. Un vrai message parti à un favori reste sa ligne.
+  const LOT_ECART_MS = 15 * 60000;
+  const estLotFavoriIa = (x) => !!x && x.s === 'favori' && !x.i && (/^brouillon:favoris-/.test(String(x.a || '')) || (Array.isArray(x.e) && x.e.some((c) => c && c[0] === 'messages')));
+  // Les messages d'une sortie (le journal les garde joints par « , ») : coupés à la fin de chaque phrase, un dernier tronqué écarté.
+  function messagesDuLotIa(x) {
+    const c = (Array.isArray(x && x.e) ? x.e : []).filter((y) => y && y[0] === 'messages').map((y) => String(y[1] || ''));
+    return c.flatMap((t) => t.split(/(?<=[.!?…])\s*,\s+(?=[A-ZÀ-ÖØ-Þ{«"“])/)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
+  }
+  function regrouperLotsIa(l) {
+    const out = [];
+    for (const x of Array.isArray(l) ? l : []) {
+      if (!estLotFavoriIa(x)) { out.push(x); continue; }
+      const d = out[out.length - 1], m = messagesDuLotIa(x);
+      if (d && d.lot && d.m === (x.m === 'chrome' ? 'chrome' : 'ligne') && Math.abs(d.dernier - quandIa(x)) < LOT_ECART_MS) { d.messages.push(...m.filter((t) => !d.messages.includes(t))); d.dernier = quandIa(x); continue; }
+      out.push({ ...x, lot: true, m: x.m === 'chrome' ? 'chrome' : 'ligne', messages: m.slice(), dernier: quandIa(x) });
+    }
+    return out;
+  }
+  // Un message lisible : ses variables en « pastilles » ([{ t }] du texte, { v: 'pseudo' | 'article' | 'prix_offre' }), guillemets autour d'une variable retirés.
+  function morceauxMessageIa(t) {
+    return String(t || '').replace(/["«“]\s*(\{(?:pseudo|article|prix_offre)\})\s*["»”]/g, '$1').split(/(\{(?:pseudo|article|prix_offre)\})/g).filter(Boolean)
+      .map((m) => { const v = /^\{(pseudo|article|prix_offre)\}$/.exec(m); return v ? { v: v[1] } : { t: m }; });
+  }
   // </ia-journal-regle>
   let iaJ9Ko = '', iaJ9, iaJ9At = 0, iaJ9F = 'tout', iaJ9O = '', iaJ9N = 20, iaJ9Eff = false;
   function lireIaJ9(frais) {
@@ -12576,11 +12736,20 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // 28 déc. (prepares) : un message PAS encore parti se lit comme il partirait ({pseudo} = la personne lue, sinon retiré ; {article} = son titre) ;
   //    un message parti montre le texte PARTI (`x.p`). La même règle que l'app (`texteLisibleIa`, src/ia/JournalIA.jsx).
-  const texteLisibleIa9 = (x, t) => (!t || (x && x.p) ? t || '' : String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || 'cet article').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1'));
+  const texteLisibleIa9 = (x, t) => (!t || (x && x.p) ? t || '' : String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || '—').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1'));
   function ligneIaJ9(x, k) {
-    const e = etatIa(x), t = texteLisibleIa9(x, texteIa(x)), ch = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), on = iaJ9O === k, qui = x.q || x.t || (num ? 'N° ' + num[1] : '') || TU('ij_s_' + x.s), quoi = [TU('ij_s_' + x.s) === qui ? '' : TU('ij_s_' + x.s), x.q ? x.t : '', num && qui !== 'N° ' + num[1] ? 'N° ' + num[1] : ''].filter(Boolean).join(' · ');
-    return `<li class="ij-a" data-ij="${esc(x.s)}" data-ij-etat="${e}"><button type="button" class="ij-t" aria-expanded="${on}" data-ij-ouvrir="${esc(k)}"><time>${esc(h17(quandIa(x)))}</time><span class="ij-h"><b>${esc(qui)}</b>${quoi ? `<span class="ij-q">${esc(quoi)}</span>` : ''}${t && !on ? `<span class="ij-m">${esc(t)}</span>` : ''}</span><span class="ij-e" data-e="${e}">${esc(TU('ij_i_' + e))}</span></button>`
-      + (on ? `<div class="ij-d">${x.lu || x.ph ? `<section><h4>${esc(TU('ij_lu'))}</h4>${x.ph ? `<p>${esc(TU('ij_photos', { n: x.ph }))}</p>` : ''}${x.lu ? `<p>${esc(x.lu)}</p>` : ''}</section>` : ''}${ch.length ? `<section><h4>${esc(TU('ij_ecrit'))}</h4><dl>${ch.map((c) => `<div><dt>${esc(TU('ij_c_' + c.cle))}</dt><dd>${esc(c.valeur)}</dd></div>`).join('')}</dl></section>` : ''}${x.p && !ch.some((c) => c.valeur === x.p) ? `<section><h4>${esc(TU('ij_parti'))}</h4><p>${esc(x.p)}</p></section>` : ''}${suiteIaJ18(x, e)}<small>${esc(x.m === 'chrome' ? icT('moteur.chrome') || TU('ij_chrome') : icT('moteur.vrm') || TU('ij_ligne'))}</small></div>` : '') + '</li>';
+    // 29 déc. (Julien : « "cet article" », « plusieurs messages collés ») : les versions d'un message (un tableau) sont dites UNE par ligne, jamais
+    //    jointes par « , » ; une personne ou un article pas lus se disent « — » (jamais le type d'action à la place du nom).
+    //    Mesuré le 29 déc. (clés seulement) : 4 messages de favoris rangés avec leurs versions DANS une seule chaîne (« …!, Vous… ») — l'écran les sépare
+    //    (présentation seulement : le texte rangé ne change pas) ; une réponse sans pseudo prend celui de SA conversation (identité `conv:`).
+    const coupe = (v) => String(v || '').split(/(?<=[.!?…])\s*,\s+(?=[A-ZÀ-ÖØ-Ý«"“])/).map((w) => texteLisibleIa9(x, w)).filter((w) => w.trim());
+    const vers = ((c) => (!c ? null : Array.isArray(c[1]) ? c[1].flatMap(coupe) : ((l) => (l.length > 1 ? l : null))(coupe(c[1]))))(!x.p && ['favori', 'reponse'].includes(x.s) && Array.isArray(x.e) ? x.e.find((y) => ['message', 'texte', 'reponse'].includes(y[0])) : null);
+    const cv = /^conv:(.+)$/.exec(String(x.a || '')), cx = cv && !x.q ? ((listes && listes.messages && listes.messages.liste) || []).find((y) => String(y.conv).toLowerCase() === cv[1].toLowerCase() || y.uuid === cv[1].toLowerCase()) : null;
+    if (cx) x = Object.assign({}, x, { q: cx.qui || undefined, t: x.t || cx.article || undefined });
+    const favPrep = x.s === 'favori' && etatIa(x) === 'prepare', favVieux = favPrep && Date.now() - quandIa(x) > 21 * 864e5;   // où est un message préparé, et s'il partira encore
+    const e = etatIa(x), t = vers ? vers[0] || '' : texteLisibleIa9(x, texteIa(x)), ch = champsIa(Object.assign({}, x, { e: (Array.isArray(x.e) ? x.e : []).map((c) => (Array.isArray(c) && Array.isArray(c[1]) ? [c[0], c[1].map((v) => texteLisibleIa9(x, String(v || ''))).join('\n')] : c)) })), num = /^num:(.+)$/.exec(String(x.a || '')), on = iaJ9O === k, qui = x.q || x.t || (num ? 'N° ' + num[1] : '') || (['favori', 'reponse'].includes(x.s) ? '—' : TU('ij_s_' + x.s)), quoi = [TU('ij_s_' + x.s) === qui ? '' : TU('ij_s_' + x.s), x.q ? x.t : '', num && qui !== 'N° ' + num[1] ? 'N° ' + num[1] : ''].filter(Boolean).join(' · ');
+    return `<li class="ij-a" data-ij="${esc(x.s)}" data-ij-etat="${e}"><button type="button" class="ij-t" aria-expanded="${on}" data-ij-ouvrir="${esc(k)}"><time>${esc(h17(quandIa(x)))}</time><span class="ij-h"><b data-ij-qui>${esc(qui)}</b>${quoi ? `<span class="ij-q">${esc(quoi)}</span>` : ''}${!on ? (vers && vers.length > 1 ? `<span class="ij-vs" data-ij-versions="${vers.length}">${vers.map((v) => `<span class="ij-m" data-ij-version>${esc(v)}</span>`).join('')}</span>` : t ? `<span class="ij-m">${esc(t)}</span>` : '') : ''}</span><span class="ij-e" data-e="${e}">${esc(TU('ij_i_' + e))}</span>${favPrep ? `<small class="ij-o" data-ij-destin="${favVieux ? 'vieux' : 'favoris'}">${esc(TU(favVieux ? 'mf_ij_vieux' : 'mf_ij_part'))}</small>` : ''}</button>`
+      + (on ? `<div class="ij-d">${x.lu || x.ph ? `<section><h4>${esc(TU('ij_lu'))}</h4>${x.ph ? `<p>${esc(TU('ij_photos', { n: x.ph }))}</p>` : ''}${x.lu ? `<p>${esc(x.lu)}</p>` : ''}</section>` : ''}${ch.length ? `<section><h4>${esc(TU('ij_ecrit'))}</h4><dl>${ch.map((c) => `<div><dt>${esc(TU('ij_c_' + c.cle))}</dt><dd>${esc(c.valeur)}</dd></div>`).join('')}</dl></section>` : ''}${x.p && !ch.some((c) => c.valeur === x.p) ? `<section><h4>${esc(TU('ij_parti'))}</h4><p>${esc(x.p)}</p></section>` : ''}${suiteIaJ18(x, e)}${favPrep && !favVieux ? `<span class="iav-g"><button type="button" class="ij-b" data-ij-favoris>${esc(TU('mf_ij_favoris'))}</button></span>` : ''}<small>${esc(x.m === 'chrome' ? icT('moteur.chrome') || TU('ij_chrome') : icT('moteur.vrm') || TU('ij_ligne'))}</small></div>` : '') + '</li>';
   }
   function iaJournalHtml9() {
     lireIaJ9(false);
@@ -12595,6 +12764,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Un seul écouteur (délégué) : les filtres, une action dépliée, la suite, effacer (deux touchers).
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('.ij button') : null; if (!b) return; ev.stopPropagation();
+    if (b.hasAttribute('data-ij-favoris')) return aller9('favoris');
     if (b.hasAttribute('data-ij-filtre')) { iaJ9F = b.getAttribute('data-ij-filtre'); iaJ9N = 20; } else if (b.hasAttribute('data-ij-ouvrir')) { const k = b.getAttribute('data-ij-ouvrir'); iaJ9O = iaJ9O === k ? '' : k; } else if (b.hasAttribute('data-ij-plus')) iaJ9N += 20;
     else if (b.hasAttribute('data-ij-effacer')) { if (!iaJ9Eff) { iaJ9Eff = true; setTimeout(() => { iaJ9Eff = false; }, 6000); } else { iaJ9Eff = false; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournalEffacer', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) { iaJ9 = { l: [], depuis: new Date().toISOString() }; iaJ9Ko = ''; } else iaJ9Ko = raisonIci(r) || TU('ra_ko'); rendre(); }); } catch (_) {} return; } }
     rendre();
