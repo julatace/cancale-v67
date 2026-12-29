@@ -44,7 +44,7 @@ const LOT30 = mots.slice(0, 6).flatMap((m) => ['je reste disponible', 'je répon
     dit(/je reste disponible/.test(b.t || '') && b.vus.length === 0, 'O2 pas de Chrome : un message du lot, aucun coût', b);
     dit(/expédie rapidement/.test(e.t || '') && !e.vus.includes('ligne'), 'O2b pas de lot, Chrome là : son IA écrit, gratuitement', e);
     dit(/me fait plaisir/.test(d.t || '') && d.vus.join() === 'chrome,ligne', 'O3 ni l’un ni l’autre : l’IA en ligne, en dernier', d);
-    dit(/décider vite/.test(F.ligneStyleFavori(VOUS)) && !/décider vite/.test(F.ligneStyleFavori({ ...VOUS, elan: false })) && F.styleFavoriPropre({ elan: false }).elan === false, 'O4 « donner envie de se décider » : oui par défaut, « Non » est tenu'); }
+    dit(/expédier rapidement/.test(F.ligneStyleFavori(VOUS)) && /aucune pression/.test(F.ligneStyleFavori(VOUS)) && !/expédier rapidement/.test(F.ligneStyleFavori({ ...VOUS, elan: false })) && F.styleFavoriPropre({ elan: false }).elan === false, 'O4 (29 déc. : sans pression) « j’expédie rapidement » : oui par défaut, « Non » est tenu'); }
   // ── 27 déc. (`favorislot30`) : 30 messages, l'IA au CHOIX, un seul refait, la main, l'avancée ──
   const LIGNE = `vrm_favoris_lot_${UID}`, avecLot = (plus) => ({ [LIGNE]: Object.assign({ v: 1, lot: { at: 1, offre: false, style: VOUS, textes: LOT30 } }, plus || {}) });
   { const f = monter(); f.reponses = [LOT30.slice(0, 22), LOT30.slice(20)]; const r = await f.ctx.favorisLotCarte({ quoi: 'generer' }, S), c = f.corps;
