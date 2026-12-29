@@ -5022,7 +5022,13 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
           attrs: { 'data-dg-adater': String(n), 'data-dg-adater-site': site } });
       }
     }
-    const nc = ligne && ligne.nonComptees ? groupesNonComptees({ par: ligne.nonComptees.par, parC: ligne.nonComptees.parC }) : [];
+    // (29 déc., revue) Seules les ventes non comptées des mois du montant (et celles sans date) : plus une vente eBay de mars 2025 sous
+    // le montant de décembre 2026. Une ligne publiée avant (sans `mois`) : toutes, comme avant.
+    const ncSrc = (() => { const N = ligne && ligne.nonComptees; if (!N) return null; const M = N.mois && typeof N.mois === 'object' ? N.mois : null; if (!M) return { par: N.par, parC: N.parC };
+      const par = {}, parC = {}; for (const ym of Object.keys(M)) { if (!(ym === '' || moisMontant.includes(ym))) continue; const g = M[ym] || {};
+        for (const [k, v] of Object.entries(g.par || {})) { par[k] = (par[k] || 0) + (Number(v) || 0); const c = g.parC ? g.parC[k] : null; parC[k] = parC[k] === null || c == null ? null : (parC[k] || 0) + c; } }
+      return { par, parC }; })();
+    const nc = ncSrc ? groupesNonComptees(ncSrc) : [];
     for (const g of nc) {
       const code = g.code === 'deux-prix-releve' ? 'deux-prix' : g.code === 'montant-pas-lu' ? 'montant-pas-sur' : g.code;
       const cle = ['devise', 'frais-ebay', 'deux-prix', 'pro-pas-lu', 'prix-pas-lu', 'montant-pas-sur', 'pas-datee'].includes(code) ? code : 'autre';

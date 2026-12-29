@@ -92,7 +92,12 @@ export const montantPeriodeUrssaf = (due, ligne, taux) => {
   // (`sources.X === 'pasSu'` : Leboncoin, eBay, Vestiaire) : ses ventes manquent aux
   // mois ⇒ un minimum, comme le widget (api/widget.js) le dit déjà (§5).
   const sourcePasSu = !!(ligne.sources && typeof ligne.sources === 'object' && Object.values(ligne.sources).some((e) => e === 'pasSu'));
-  const partiel = !!(ligne.aDater && Number(ligne.aDater.n) > 0) || !!(ligne.nonComptees && Number(ligne.nonComptees.n) > 0) || sourcePasSu || !(atPub >= finPeriode);
+  // (29 déc., revue argent-declarer) Les ventes non comptées publiées PAR MOIS (`nonComptees.mois`, '' = sans date) : seules celles des mois
+  // de la période (et celles sans date, qu'on ne sait placer) rendent le montant partiel. Une ligne d'avant (sans `mois`) : toutes, comme avant.
+  const ncMois = ligne.nonComptees && ligne.nonComptees.mois && typeof ligne.nonComptees.mois === 'object' ? ligne.nonComptees.mois : null;
+  const ncIci = ncMois ? Object.keys(ncMois).reduce((t, ym) => t + ((ym === '' || yms.includes(ym)) ? Object.values((ncMois[ym] && ncMois[ym].par) || {}).reduce((a, b) => a + (Number(b) || 0), 0) : 0), 0)
+    : Number(ligne.nonComptees && ligne.nonComptees.n) || 0;
+  const partiel = !!(ligne.aDater && Number(ligne.aDater.n) > 0) || ncIci > 0 || sourcePasSu || !(atPub >= finPeriode);
   // (22 oct., revue) Une ligne publiée AVANT le début de la période ne dit rien
   // d'elle ; une ligne qui n'en porte AUCUN mois et dont le total n'est qu'un
   // minimum (publiée avant la fin, date illisible, ventes sans date de

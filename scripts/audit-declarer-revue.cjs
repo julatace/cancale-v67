@@ -19,6 +19,7 @@
 //   O · « Ce qui part vite » : la couverture k datées sur n ventes du modèle (plus « k/k »).
 //   P · montant partiel ⇒ cotisations marquées partielles, leur « Pourquoi ? » le dit ; précompte « à vérifier » seul ⇒ pas « une partie pas encore récupérée ».
 //   R · factures : ajout et suppression repartent de la liste COURANTE après l'attente (jamais celle d'avant l'await).
+//   S · une vente non comptée d'une AUTRE période ne rend pas partiel le montant de celle-ci (et n'est pas listée à l'étape 2).
 //   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -135,6 +136,18 @@ async function controleVestiaire(mut) {
   ctx.lire(false); const apresNonForce = appels;   // reprise de la lecture réussie (< 1 min)
   return { ok: meme && pendant === 1 && apresNonForce === 1, pendant, apresNonForce };
 }
+async function controleNonComptees(mut) {
+  const U = await charger('api/_lib/urssaf-regle.js', mut && /urssaf-regle/.test(String(mut.fichier)) ? mut : null);
+  const due = U.nextUrssafDeadline('mensuel', new Date(2027, 0, 10, 12));
+  const base = { at: Date.parse('2027-01-05T10:00:00Z'), mois: [{ ym: '2026-12', n: 3, ca: 300 }] };
+  const ailleurs = U.montantPeriodeUrssaf(due, { ...base, nonComptees: { n: 1, par: { 'eBay|x': 1 }, mois: { '2025-03': { par: { 'eBay|x': 1 }, parC: { 'eBay|x': null } } } } }, 12.4);
+  const ici = U.montantPeriodeUrssaf(due, { ...base, nonComptees: { n: 1, par: { 'eBay|x': 1 }, mois: { '2026-12': { par: { 'eBay|x': 1 }, parC: {} } } } }, 12.4);
+  const sansDate = U.montantPeriodeUrssaf(due, { ...base, nonComptees: { n: 1, par: { 'eBay|x': 1 }, mois: { '': { par: { 'eBay|x': 1 }, parC: {} } } } }, 12.4);
+  const ancienne = U.montantPeriodeUrssaf(due, { ...base, nonComptees: { n: 1, par: { 'eBay|x': 1 } } }, 12.4);
+  const co = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/ecrans/Compta.jsx'), 'utf8')), pub = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/ecrans/Comptabilite.jsx'), 'utf8'));
+  const guide = /if \(!\(ym === '' \|\| moisMontant\.includes\(ym\)\)\) continue;/.test(co) && /const nc = ncSrc \? groupesNonComptees\(ncSrc\) : \[\];/.test(co) && /const nonComptees = \{ n: recuNonComptees\.length, par: ncP, parC: ncC, mois: ncM,/.test(pub);
+  return { ok: ailleurs.ca === 300 && ailleurs.partiel === false && ici.partiel === true && sansDate.partiel === true && ancienne.partiel === true && guide, ailleurs, ici, sansDate, ancienne, guide };
+}
 async function controleCascade(mut) {
   const { cascadeDe } = await charger('src/argent/reste.js', mut);
   const B = (n, nCout) => ({ n, nCout, ca: 1000, caCouvert: 1000, cout: 400, net: 500, netConnu: 500, charges: 0, cotis: 124, sansCotis: false });
@@ -145,6 +158,7 @@ async function controleCascade(mut) {
   return { ok: k4 && k4.reste === null && k4.raison === 'ventes' && k1 && k1.reste === null && !k1.complet && k1.manque === 2 && k2 && k2.complet && k2.reste === 376 && k3 && k3.reste === null && k3.manque === 2, k1, k2, k3 };
 }
 const MUTATIONS = [
+  { nom: 'S · toutes les non comptées, toutes périodes', fichier: /urssaf-regle\.js$/, re: /\(ym === '' \|\| yms\.includes\(ym\)\) \?/, par: 'true ?', ctl: controleNonComptees },
   { nom: 'O · k/k', fichier: /StatsQuestions\.jsx$/, re: /tr\('stq\.datees', \{ k: g\.nDelai, n: g\.n \}\)/, par: "tr('stq.datees', { k: g.nDelai, n: g.nDelai })", ctl: (m) => ({ ok: controlesEcrans(m).O }) },
   { nom: 'P · Pourquoi complet sur un partiel', fichier: /Compta\.jsx$/, re: /tr\(P\.partiel \? 'dg\.e3\.pqPartiel' : 'dg\.e3\.pq'/, par: "tr('dg.e3.pq'", ctl: (m) => ({ ok: controlesEcrans(m).P }) },
   { nom: 'R · ajout depuis la liste d’avant l’await', fichier: /Compta\.jsx$/, re: /setInvoices\(\(prev\)=>\{ const u=\[newInvoice,\.\.\.\(Array\.isArray\(prev\)\?prev:\[\]\)\]; save\('vinted_invoices',u\); return u; \}\);/, par: "const u=[newInvoice,...invoices]; setInvoices(u); save('vinted_invoices',u);", ctl: (m) => ({ ok: controlesEcrans(m).R }) },
@@ -177,6 +191,7 @@ const MUTATIONS = [
     dit(A.ok, 'A · « Ce qu’il te reste » : Reçu, Achats, Frais, Dépenses, Cotisations, Reste — les rangées s’additionnent au Reste (828 €)', A);
     const I = await controlePhrases(null); dit(I.ok, 'I · étape sans bouton (5 « Déclarable à partir du … », 1 en cours) : sa phrase reste visible dans le cadre', I);
     const N = await controleVestiaire(null); dit(N.ok, 'N · dix lecteurs forcés au même instant ⇒ une seule lecture de vc_ventes', N);
+    const S2 = await controleNonComptees(null); dit(S2.ok, 'S · une vente non comptée de mars 2025 ne rend pas partiel décembre 2026 ; celle du mois ou sans date, si', S2);
     const H = await controleCascade(null); dit(H.ok, 'H · « Ce qu’il te reste » : au centime seulement sur les mêmes ventes, aucun prix d’achat manquant (12 au bénéfice dont 10 connus ⇒ pas calculable)', H);
     const R = controlesGuide(null); for (const k of Object.keys(QUOI)) dit(R[k], QUOI[k]);
     const R2 = controlesEcrans(null); for (const k of Object.keys(QUOI2)) dit(R2[k], QUOI2[k]);
