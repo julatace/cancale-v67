@@ -782,7 +782,7 @@ const COULEUR_PLATEFORME = { vinted: '#007782', leboncoin: '#EC5A13', ebay: '#16
 // remboursés ou annulés n'y sont jamais, mais la feuille dit combien sont masqués et pourquoi. Rien n'est relié sans SON
 // toucher (`onRelier`, l'achat de la LIGNE, par son n°).
 const PAS_LISTE = 60;
-function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, prixDe, receptionDe = null, receptionEtat = 'lu', onFiltres = null, onRelier, C, autre = false, actuel = null, onDelier = null, dejaRelie = null,
+function RelierAchatCorps({ cible, achats: achatsBruts, liens, refus = undefined, curTx, compteDe, prixDe, receptionDe = null, receptionEtat = 'lu', onFiltres = null, onRelier, C, autre = false, actuel = null, onDelier = null, dejaRelie = null,
   details = undefined, marqueDe = null, couleursDe = null, declares = null, nArticlesTx = null, chezMoiDe = null, chezMoiCle = null, onRetire = null }) {
   // (21 nov., lot relier-retires) Seuls les achats CHEZ LUI se relient (src/achatChezMoi.js) ; au point relais pas retiré ⇒
   // « Pas encore retirés · N », replié, « Je l'ai retiré » (SON toucher) le rend reliable.
@@ -817,9 +817,10 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
     for (const [tx, d] of Object.entries(details || {})) if (d && d.nb != null) nbTx[tx] = d.nb;
     return achatsBruts.map((a) => { const n = nombreLot(a, { nArticlesTx: nbTx, declares }); return n && n > 1 && Number(a && a._nbArticles) !== n ? { ...a, _nbArticles: n } : a; });
   }, [achatsBruts, details, declares, nArticlesTx]);
-  const regles = { marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe };
-  const sugg = useMemo(() => (Array.isArray(achats) ? propositionsArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const pistes = useMemo(() => (Array.isArray(achats) ? pistesArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (29 déc., revue vinted-achats n° 20) les « Ce n'est pas lui » (`refus`) passent aussi : un couple refusé ne revient jamais en tête.
+  const regles = { marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe, ...(refus !== undefined ? { refus } : {}) };
+  const sugg = useMemo(() => (Array.isArray(achats) ? propositionsArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, refus, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pistes = useMemo(() => (Array.isArray(achats) ? pistesArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, refus, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [pistesOuvertes, setPistesOuvertes] = useState(false);
   // La taille LUE chez Vinted et le vendeur (détail de la transaction, par SON n°) servent aussi à la recherche.
   const tailleDe = (a) => { const d = details && a ? details[String(a.transaction_id || '')] : null; return d && d.tailles && d.tailles[0] ? d.tailles[0] : ''; };

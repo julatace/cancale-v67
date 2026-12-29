@@ -19874,10 +19874,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     const p = propositionPrixAchat({ identite: { achat: a, par: 'choix' }, ventilationDe: ventilationDeTx });
     if (p) return ecritureProposition(p, { accNom, photoDe: orderPhoto });
-    // Aucun montant proposé (prix illisible, autre devise) : l'écriture de `choosePick`, telle qu'avant.
-    const price = a.price?.amount!=null ? Number(a.price.amount) : null;
-    return { buyPrice: price!=null?String(price):'', buyFromId: a.transaction_id?String(a.transaction_id):null,
-      buyFrom: { title: a.title||'', date: a.date||'', photo: orderPhoto(a)||'', price, devise: a.price?.currency_code||'EUR', seller: a.seller||a.user_login||'', status: a.status||'', account: accNom } };
+    // Aucun montant proposé (prix illisible, autre devise) : (29 déc., revue vinted-achats n° 0) l'article est relié SANS prix — jamais
+    // le montant brut recopié (25 GBP n'est pas 25 € : §3 International, une autre devise est écartée et DITE) ; le coût reste « à saisir ».
+    const devise = String(a.price?.currency_code || 'EUR').toUpperCase();
+    toast(devise !== 'EUR' ? tr('rv2a.relier.autreDevise', { devise }) : tr('rv2a.relier.prixIllisible'));
+    return { buyPrice: '', buyFromId: a.transaction_id?String(a.transaction_id):null,
+      buyFrom: { title: a.title||'', date: a.date||'', photo: orderPhoto(a)||'', price: null, aSaisir: true, devise, seller: a.seller||a.user_login||'', status: a.status||'', account: accNom } };
   };
   // (11 nov., lot DJ5) « Déplacer ici » : un achat déjà relié ailleurs est DÉLIÉ de ses autres
   // détenteurs (src/relierAutreAchat.js) après SA confirmation, puis relié ici — un achat simple ne
@@ -20193,7 +20195,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const r = affecterPropositions({ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel,
           receptionDe: (a) => dateReception(a, { infosTx: infosReception, recuClic: pickupDone }), couleurPhotoDe: (u) => (couleursLiaison && couleursLiaison.get(u)) || null });
         r.photosCibles = new Map(cibles.map((c) => [c.key, c.photo || '']));
-        publierAffectation(r, cibles.map((c) => c.key));
+        publierAffectation(r, cibles.map((c) => c.key), { liens: liensAchats, refus: liaisonRefus });   // (29 déc., revue vinted-achats n° 2) les liens et refus qui l'ont produite
         setLiaison(r);
       } catch (_) { publierAffectation(null); setLiaison(null); }
       // (20 nov., bugs-terrain) Recalculée quand les données se sont POSÉES (0,9 s sans changement), pas à chaque arrivée :
@@ -20311,10 +20313,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, autreSiteDepuis ? [relierDepuis, true, lbcVentes, vcEtat, vcBrut, ebayAchats] : [relierDepuis, false, null, null, null, null]);
   const achatDepuis = useMemo(() => (relierDepuis ? (buys.items || []).find((o) => String(o.transaction_id) === String(relierDepuis.tx)) || autreAchatDepuis || null : null), [relierDepuis, buys.items, autreAchatDepuis]);
+  // (29 déc., revue vinted-achats n° 4) L'achat ouvert n'est pas dans SA liste LUE (annulé, remboursé, disparu) : la feuille le DIT
+  // (« achat introuvable »), jamais « chargement » sans fin ; une liste pas encore lue reste « en lecture ».
+  const achatDepuisIntrouvable = !!relierDepuis && !achatDepuis && (() => { const tx = String(relierDepuis.tx);
+    if (/^lbc:/.test(tx)) return !!(lbcVentes && Array.isArray(lbcVentes.achats));
+    if (/^vc:/.test(tx)) return !!((vcEtat || vcBrut) && (vcEtat || vcBrut).achats);
+    if (/^ebay:/.test(tx)) return Array.isArray(ebayAchats);
+    return Array.isArray(buys.items); })();
+  // Les articles des AUTRES sites sans achat (porteur = son annonce, `vrm_articles_sites`) : undefined en lecture, [] sinon.
+  const [articlesSitesGlisser, setArticlesSitesGlisser] = useState(undefined);
+  // Les annonces reliées dans CET écran (la vue du geste, avant que l'écriture ne soit relue) : `apres` la pose, « Annuler » la retire.
+  const [reliesSitesIci, setReliesSitesIci] = useState(() => new Map());   // cle de l'annonce → n° de l'achat
+  // (29 déc., revue vinted-achats n° 6 — §2.11 : chaque site, les mêmes gestes) Depuis un ACHAT, la feuille liste aussi les articles des
+  // AUTRES sites sans achat (la source de « Relier en glissant » : `construireArticles`, porteur = son annonce) ; le lien s'écrit sur
+  // SON annonce (`relierGlisseSite`). Pas encore lus ⇒ la feuille attend (jamais une liste Vinted seule présentée comme complète).
   const articlesDepuis = useMemo(() => {
     if (!relierDepuis) return null;
     const vend = vendusSansAchat(-Infinity);
-    if (!Array.isArray(vend) || !Array.isArray(fileAchat)) return undefined;
+    if (!Array.isArray(vend) || !Array.isArray(fileAchat) || articlesSitesGlisser === undefined) return undefined;
     const tA = achatDepuis ? Date.parse(achatDepuis.date || '') : NaN;
     const apres = (t) => !Number.isFinite(tA) || !Number.isFinite(t) || t >= tA;   // vendue (ou mise en ligne) avant d'être achetée : pas elle
     const out = [];
@@ -20327,9 +20343,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       out.push({ key: cleArticleAnnonce(x.id), genre: 'annonce', titre: it.title || '', photo: it.photo || '', prix: it.price != null ? Number(typeof it.price === 'object' ? it.price.amount : it.price) : null, t,
         marque: it.brand || it.brand_title || '', taille: it.size || it.size_title || '', couleur: it.color1 || it.couleur || '',
         num: f.numero ? String(f.numero) : '', site: accounts.length > 1 && it._acc ? accNameOf(it._acc) || '' : '', item: it }); }
+    for (const a of (articlesSitesGlisser || [])) {
+      if (!a || !a.porteur || reliesSitesIci.has(a.porteur.cle)) continue;
+      const an = (a.annonces || []).find((x) => x.site === a.porteur.site && String(x.id) === String(a.porteur.id)) || (a.annonces || [])[0] || {};
+      const t = Date.parse(an.depuis || a.depuis || '') || NaN;
+      if (!apres(t)) continue;
+      out.push({ key: 's:' + a.porteur.cle, genre: 'site', vendue: a.etat === 'vendue', titre: a.titre || '', photo: a.photo || '', prix: a.prix != null && Number.isFinite(Number(a.prix)) ? Number(a.prix) : null, t,
+        marque: String(an.marque || ''), taille: a.taille || '', couleur: '', num: a.numero ? String(a.numero) : '', site: NOM_SITE_ACHAT[a.porteur.site] || a.porteur.site || '', article: a }); }
     return out.sort((a, b) => (Number.isFinite(b.t) ? b.t : -Infinity) - (Number.isFinite(a.t) ? a.t : -Infinity));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [relierDepuis, achatDepuis, sales.items, numeros, saleOv, fileAchat, accounts.length]);
+  }, [relierDepuis, achatDepuis, sales.items, numeros, saleOv, fileAchat, accounts.length, articlesSitesGlisser, reliesSitesIci]);
   const propsDepuis = useMemo(() => {
     if (!relierDepuis || !Array.isArray(articlesDepuis) || !liaison) return null;
     const cles = new Set(articlesDepuis.map((x) => x.key));
@@ -20347,7 +20370,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const relierDepuisArticle = async (x) => {
     const a = achatDepuis; if (!a || !x) return false;
     const avant = etatLot(a, liensAchats);
-    const ok = x.genre === 'vente' ? await relierAchatVente(x.l, a) : await relierAchatAnnonce(x.item, a);
+    const ok = x.genre === 'site' ? await relierGlisseSite(a, { article: x.article, num: x.num, titre: x.titre }) : x.genre === 'vente' ? await relierAchatVente(x.l, a) : await relierAchatAnnonce(x.item, a);
     if (!ok) return false;
     // Un lot pas encore complet : la feuille reste ouverte pour l'article suivant (le prix de chacun est demandé, jamais divisé).
     if (avant && (avant.n == null || avant.relies + 1 < avant.n)) return true;
@@ -20368,10 +20391,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const pa = achatDepuis ? prixPayeAchat(achatDepuis) : null;
     const conv = (m) => (m && m.p ? { cle: m.key, morceaux: raisonsProposition(m.p, { prixVente: (parCle.get(m.key) || {}).prix, prixAchat: pa }) } : null);
     return { certains, elements: articlesDepuis.map((x) => ({ cle: x.key, titre: x.titre, photo: x.photo, prix: Number.isFinite(x.prix) ? x.prix : null, t: x.t, num: x.num,
-      marque: x.marque || '', taille: x.taille || '', couleur: x.couleur || '', quand: x.genre === 'vente' ? 'vendu' : 'enLigne', tFrais: x.t,
+      marque: x.marque || '', taille: x.taille || '', couleur: x.couleur || '', quand: x.genre === 'vente' || x.vendue ? 'vendu' : 'enLigne', tFrais: x.t,
       // (22 déc., lot achats-ia) la mise en ligne LUE (une annonce : sa date ; une vente : celle de SA fiche, jamais la date de vente).
-      enLigneMs: x.genre === 'annonce' ? (Number.isFinite(x.t) ? x.t : null) : (x.l && x.l.cible && x.l.cible.dateRefSource !== 'vente' && Number.isFinite(Date.parse(x.l.cible.dateRef || '')) ? Date.parse(x.l.cible.dateRef) : null),
-      site: [tr(x.genre === 'vente' ? 'rsf.vente' : 'rsf.annonce'), x.site].filter(Boolean).join(' · '), x })),
+      enLigneMs: x.genre === 'annonce' || x.genre === 'site' ? (Number.isFinite(x.t) ? x.t : null) : (x.l && x.l.cible && x.l.cible.dateRefSource !== 'vente' && Number.isFinite(Date.parse(x.l.cible.dateRef || '')) ? Date.parse(x.l.cible.dateRef) : null),
+      site: [tr(x.genre === 'vente' || x.vendue ? 'rsf.vente' : 'rsf.annonce'), x.site].filter(Boolean).join(' · '), x })),
       propositions: propsDepuis ? { meilleure: (() => { const m = conv(propsDepuis.meilleure); return m && propsDepuis.meilleure.p && propsDepuis.meilleure.p.niveau === 'tres-probable' ? { ...m, sur: true } : m; })(), autres: (propsDepuis.autres || []).map(conv).filter(Boolean), egalite: !!propsDepuis.egalite } : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relierDepuis, articlesDepuis, propsDepuis, numeros, saleOv, sales.items, achatDepuis]);
@@ -20421,8 +20444,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const S2 = { ...S, i }; serieAchRef.current = S2; setSerieAch(S2);
     setRelierDepuis({ tx: S.liste[i], serie: true });
   };
-  const lancerSerieAchats = () => {
-    const liste = listeSerieAchats();
+  // (29 déc., revue vinted-achats n° 5) `seulement` : les n° que la vitrine a COMPTÉS (« N à relier ») — la série n'en ouvre aucun autre.
+  const lancerSerieAchats = (seulement = null) => {
+    const garde = Array.isArray(seulement) ? new Set(seulement.map(String)) : null;
+    const liste = garde ? listeSerieAchats().filter((tx) => garde.has(tx)) : listeSerieAchats();
     if (!liste.length) { toast(tr('la.serie.rien')); return; }
     ouvrirSerieAchat({ liste, i: 0, faits: 0, passes: 0 }, 0);
   };
@@ -20522,8 +20547,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     numeros, prixAchat: (e) => { const a = prixAchatDe(e, buyByNum); return a != null && !isNaN(a) ? a : null; }, maintenant: Date.now() }) : []),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [glisserOuvert, masqueesSurEtagere, listings.aConfirmer, numeros, buyByNum]);
-  // Les articles des AUTRES sites sans achat (porteur = son annonce, `vrm_articles_sites`) : undefined en lecture, [] sinon.
-  const [articlesSitesGlisser, setArticlesSitesGlisser] = useState(undefined);
   // (2 déc., lot relier-attente) La règle « pas encore en ligne » (src/relierAttente.js → src/etagereStatut.js), chargée avec
   // l'écran Relier, jamais au démarrage : undefined en lecture, null si le morceau n'a pas pu se charger (aucune ligne alors).
   const [regleEA, setRegleEA] = useState(undefined);
@@ -20532,9 +20555,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => { vivant = false; }; }, [glisserOuvert]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [faitsSitesTic, setFaitsSitesTic] = useState(0);
   // Les annonces reliées dans CET écran (la vue du geste, avant que l'écriture ne soit relue) : `apres` la pose, « Annuler » la retire.
-  const [reliesSitesIci, setReliesSitesIci] = useState(() => new Map());   // cle de l'annonce → n° de l'achat
+  const besoinSitesRelier = glisserOuvert || !!relierDepuis;   // (29 déc., revue vinted-achats n° 6) la feuille depuis un achat les lit aussi
   useEffect(() => {
-    if (!glisserOuvert) return undefined;
+    if (!besoinSitesRelier) return undefined;
     let vivant = true;
     Promise.all([import('./AnnoncesEgalite.jsx'), import('../articles/modele.js')]).then(async ([E, M]) => {
       const lu = await E.lireAnnoncesEgalite(accounts);
@@ -20546,7 +20569,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }).catch(() => { if (vivant) setArticlesSitesGlisser([]); });
     return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, faitsSitesTic]);
+  }, [besoinSitesRelier, faitsSitesTic]);
   // (1er déc.) Les fiches « En attente » relues après un geste (relier / annuler) ou une écriture d'un autre appareil.
   const [eaGlisserTic, setEaGlisserTic] = useState(0);
   useEffect(() => { if (!glisserOuvert) return undefined; const off = onCleRelue(CLE_FICHES_EA, () => setEaGlisserTic((t) => t + 1)); return () => { try { off && off(); } catch (_) {} }; }, [glisserOuvert]);
@@ -31563,7 +31586,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const lectureV = { complet: luV && !buys.loading && koV === 0, enCours: !!buys.loading, nLus: luV ? buysBase.length : 0, comptesKo: koV };
               return <><MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsVitrine owner={String((AUTH.user && AUTH.user.id) || '')} lecture={lectureV} retoursLitiges={baseKO ? null : retoursLitigesAchats} mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} liens={liensAchats} onRelierAchat={(id) => setRelierDepuis({ tx: String(id) })} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
                 onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
-                onRelier={() => ouvrirGlisser()} onRetirePret={(l) => { if (!l || !l.o) return; poserDureeProchainGeste(6000); sansAtelier.current = true; try { markPickupDone(l.o); } finally { sansAtelier.current = false; } }}
+                onRelier={(txs) => lancerSerieAchats(Array.isArray(txs) ? txs : null)} onRetirePret={(l) => { if (!l || !l.o) return; poserDureeProchainGeste(6000); sansAtelier.current = true; try { markPickupDone(l.o); } finally { sansAtelier.current = false; } }}
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
@@ -35920,7 +35943,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {/* (21 nov., ventes-lisibles) Depuis une vente (cellule « Achat » de Ventes) : la grille façon Bleam, tant que la vente n'a
                   pas d'achat relié ; « Plus de choix » rend la feuille d'avant (suggestions, déjà reliés, lots, tous les filtres). */}
               {/* (12 déc., relier-simple) la grille « façon Bleam » est remplacée par la feuille unique (au-dessus) ; ici, la feuille complète. */}
-              <RelierAchatCorps C={CV} cible={cibleRelier} achats={purchasesPick.loading ? null : achatsPick.achats} liens={liensAchats}
+              <RelierAchatCorps C={CV} cible={cibleRelier} achats={purchasesPick.loading ? null : achatsPick.achats} liens={liensAchats} refus={liaisonRefus}
                 curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [NOM_SITE_ACHAT[st] || 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
                 autre={!!pickerFor._autre} actuel={achatRelie(entreePicker(pickerFor))} onDelier={delierAchatPicker}
                 dejaRelie={(a)=>detenteursAchat(a && a.transaction_id, { numeros, saleOv, registre: registreLiens })}
@@ -35937,7 +35960,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           <div className="vrm-relier-feuille-boite" role="dialog" aria-modal="true" aria-label={tr('rsf.titreArticle')} data-la-inverse="" data-relier-achat={achatDepuis ? String(achatDepuis.transaction_id) : undefined} onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:560,height:'min(86dvh, 760px)',borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden'}}>
             <FeuilleRelier key={String(relierDepuis.tx)} sens="article" titre={tr('rsf.titreArticle')} onFermer={()=>setRelierDepuis(null)}
               cible={achatDepuis ? { titre: achatDepuis.title || '', photo: orderPhoto(achatDepuis) || '', sous: [tr('la.inv.achete'), siteDeAchat(achatDepuis) !== 'vinted' ? [NOM_SITE_ACHAT[siteDeAchat(achatDepuis)] || '', achatDepuis.compteSite || ''].filter(Boolean).join(' · ') : accounts.length > 1 && achatDepuis._acc ? accNameOf(achatDepuis._acc) : ''].filter(Boolean).join(' · '), prix: prixPayeAchat(achatDepuis) } : null}
-              elements={relierOuvert ? (achatDepuis ? feuilleDepuis.elements : null) : []} certains={feuilleDepuis.certains} propositions={relierOuvert ? feuilleDepuis.propositions : null}
+              elements={relierOuvert ? (achatDepuis ? feuilleDepuis.elements : achatDepuisIntrouvable ? [] : null) : []} certains={feuilleDepuis.certains} propositions={relierOuvert ? feuilleDepuis.propositions : null}
+              note={achatDepuisIntrouvable ? { cle: 'achat-introuvable', texte: tr('rv2a.relier.introuvable') } : null}
               onRelier={(el)=>relierDepuisArticle(el.x)} onDelier={delierDepuisGeste} couleurDe={motCouleur} cibleLue={cibleDepuisLue} lecture={lectureRelier} departageur={departageurRelier} onEcarter={(el)=>refuserLiaison(el.cle, String(relierDepuis.tx))}
               serie={serieAch && relierDepuis.serie ? { i: serieAch.i, n: serieAch.liste.length, onPasser: passerSerieAchat } : null} serieAuto={!!(serieAch && serieAch.auto)}
               dernier={dernierLien} beneficeDe={(el)=>(achatDepuis && !lotDe(achatDepuis).lot && !estLotApp(achatDepuis) ? gainRelier(el.prix, el.x && el.x.genre === 'vente' ? effEntry(el.x.l && el.x.l.o) : numeros[String(el.x && el.x.item && el.x.item.id)], prixPayeAchat(achatDepuis), !!(el.x && el.x.genre !== 'vente')) : null)}

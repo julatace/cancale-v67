@@ -467,6 +467,7 @@ import ecran_arret_visible from './en/arretVisible.js';   // (23 déc., ext. 5.7
 import ecran_train_app7 from './en/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './en/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
 import ecran_revue_achats29 from './en/revueAchats29.js';   // (29 déc.) revue des achats : textes passés par tr()
+import ecran_revue_vinted_achats29 from './en/revueVintedAchats29.js';   // (29 déc.) revue vinted-achats : textes des corrections
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3122,4 +3123,5 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM is slow to respond",
   ...ecran_revue_achats29,
+  ...ecran_revue_vinted_achats29,
 };

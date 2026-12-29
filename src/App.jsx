@@ -517,6 +517,7 @@ import './styles-achats-outils.css';
 import './styles-relier-tout.css';
 // ⟦→ ecrans/GestesDifferes.js #4⟧
 import { lotDeLArticle } from "./lotsAchetes.js";   // (17 déc., lot lots-achetes) « Fait partie du lot … » dans la fiche
+import { estLot as estLotSourcing } from "./achatsSourcing.js";   // (29 déc., revue vinted-achats n° 1) la règle du lot de l'écran Achats, dans la fiche
 // ⟦→ ecrans/Comptabilite.jsx #32⟧
 // ⟦→ ecrans/Stats.jsx #4⟧
 import { requeteDeLaVoix, ficheDeLaVoix, ventesDuMois } from "./rechercheVocale.js";
@@ -18084,6 +18085,17 @@ async function lireAchatsFiche() {
     return l;
   } catch (_) { return null; }
 }
+// (29 déc., revue vinted-achats n° 1) Le nombre d'articles LU dans la transaction de CET achat (la lecture de l'écran Achats :
+// `items_count`, côté acheteur), en carte `{ tx: nb }` pour `estLot` ; pas de ligne ⇒ `{}` (le titre et les déclarés jugent) ;
+// lecture ratée ⇒ null (« pas su »).
+async function nombreArticlesTxFiche(a) {
+  const tx = String((a && a.transaction_id) || ''), uid = String((a && (a._uid || (a._acc && a._acc.vinted_user_id))) || '');
+  if (!/^\d+$/.test(tx) || !/^\d+$/.test(uid)) return {};
+  const rows = await lireDetailsTxn('txn_achats', [`harvest_${uid}_txn_${tx}`], 'id,side:data->payload->transaction->>user_side,nb:data->payload->transaction->>items_count').catch(() => null);
+  if (!Array.isArray(rows)) return null;
+  const r = rows.find((x) => x && x.side === 'buyer' && x.nb != null);
+  return r && Number.isFinite(Number(r.nb)) ? { [tx]: Number(r.nb) } : {};
+}
 // Le reçu de CET achat (`email_achat_*`, par SON n° de transaction, scalaires + texte borné) : la ventilation que
 // la règle de prix (`propositionPrixAchat`) sait lire — sinon `null` (le prix de l'article seul, dit comme tel).
 async function ventilationRecuFiche(tx) {
@@ -34310,8 +34322,15 @@ function AppCoeur() {
       const pr=l[0];
       if(!pr||!pr.achat||lotDe(pr.achat).lot||pr.achat.lot===true||(base.annonce&&pr.niveau!=='tres-probable')){ setPropFiche({ ...base, prop:null }); return; }
       const tx=String(pr.achat.transaction_id);
+      // (29 déc., revue vinted-achats n° 1) LA règle du lot de l'écran Achats (src/achatsSourcing.js `estLot`) : le nombre d'articles LU
+      // dans SA transaction et les lots qu'il a déclarés — jamais le seul titre (2 articles dans la transaction, titre sans « Lot » :
+      // le prix entier n'est pas posé sur un seul). Lecture ratée ⇒ « pas su » : aucune proposition.
+      const nbTx=await nombreArticlesTxFiche(pr.achat); if(!vivant) return;
+      if(nbTx===null){ setPropFiche({ ...base, prop:null }); return; }
+      const estLotFiche=(a)=>lotDe(a).lot||!!(a&&a.lot===true)||estLotSourcing(a, { nArticlesTx: nbTx, declares: load('vrm_lots_declares',{})||{} });
+      if(estLotFiche(pr.achat)){ setPropFiche({ ...base, prop:null }); return; }
       const ventil=await ventilationRecuFiche(tx); if(!vivant) return;
-      const prix=propositionPrixAchat({ identite:{ achat:pr.achat, par:'suggestion' }, ventilationDe:ventil?()=>ventil:null, estLot:(a)=>lotDe(a).lot||!!(a&&a.lot===true) });
+      const prix=propositionPrixAchat({ identite:{ achat:pr.achat, par:'suggestion' }, ventilationDe:ventil?()=>ventil:null, estLot:estLotFiche });
       setPropFiche({ ...base, prop:{ tx, achat:{ title:pr.achat.title||'', photo:orderPhoto(pr.achat)||'', date:pr.achat.date||'' }, brut:pr.achat, titre:pr.achat.title||'', niveau:pr.niveau,
         recuMs:pr.recu?pr.recu.ms:null, recuSource:pr.recu?pr.recu.source:null, centimes:prix?prix.centimes:null, texte:prix&&Number.isSafeInteger(prix.centimes)?`${(prix.centimes/100).toFixed(prix.centimes%100?2:0).replace('.',',')}\u00a0€`:null, proposition:prix } });
     })();
