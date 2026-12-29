@@ -12,6 +12,7 @@ import React from 'react';
 import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
+import { useFrappe } from '../frappeNumero.js';   // (29 déc.) le N° donné tout seul se grave une fois
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
 import { cx, mouvementReduit } from '../outils.js';
@@ -108,9 +109,10 @@ export const idCarteAnnonce = (a) => { const v = a && Array.isArray(a.annonces) 
 // En sélection (Actions) ou sans action : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
 export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, onSaisie }) {
   const vide = !a.numero;
+  const frappe = useFrappe(a.numero && !a.doublon ? a.numero : '', 'r');   // (29 déc.) avant tout retour : un crochet
   // (27 déc.) Pas de N° et rien en attente : rien d'écrit (« N° — » n'apprenait rien et serrait le titre). Le poser reste dans la fiche.
   if (vide && !a.filigrane && !enSaisie) return null;
-  const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>)
+  const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className={'n-v3-n n-ar-etiq' + (frappe ? ' n-frappe' : '')} data-inv-n={a.numero} data-n-frappe={frappe ? '1' : undefined}>{a.numero}</span>)
     : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" {...(a.filigrane ? { 'data-ar-num-attend': a.filigrane.etat, title: tr('natif.plaque.compare') } : {})} aria-hidden={a.filigrane ? undefined : 'true'}>{a.filigrane ? tr('natif.plaque.bientot') : <>{tr('natif.plaque.prefixe')} —</>}</span>;
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
   return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;

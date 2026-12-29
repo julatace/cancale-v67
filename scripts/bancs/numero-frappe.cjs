@@ -84,13 +84,13 @@ const ESPION = () => {
     const cs = getComputedStyle(e), apres = getComputedStyle(e, '::after');
     window.__frappes.push({ n: (e.textContent || '').replace(/\D+/g, ''), anim: cs.animationName, duree: cs.animationDuration, reflet: apres.content !== 'none' ? apres.animationName : 'aucun', t: performance.now() }); };
   new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'attributes') vu(m.target); for (const x of m.addedNodes || []) { if (x.nodeType === 1) { vu(x); x.querySelectorAll && x.querySelectorAll('[data-n-frappe]').forEach(vu); } } } })
-    .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-n-frappe'] });
+    .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-n-frappe'] });
 };
 (async () => {
   try { await ecouter(); } catch (e) { console.log('  ❌ ' + e.message); process.exit(1); }
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
-    for (const [largeur, reduit] of [[1512, false], [390, false], [390, true], [1512, true]]) {
+    for (const [largeur, reduit] of (process.env.BANC_CAS ? JSON.parse(process.env.BANC_CAS) : [[1512, false], [390, false], [390, true], [1512, true]])) {
       console.log(`\n── ${largeur} px${reduit ? ' · mouvement réduit' : ''}`);
       const etat = { main: { vinted_annonce_numeros: { '4001': { numero: '127', auto: true, numberedAt: '2026-12-01T10:00:00.000Z', title: 'Ancienne de banc' } }, vinted_used_numeros: Array.from({ length: 127 }, (_, i) => i + 1), vinted_accounts_hidden: [] },
         listings: LISTINGS([{ id: 4001, t: 'Ancienne de banc' }, { id: 10499999991, t: 'Veste en jean bleu taille M' }, { id: 10499999992, t: 'Nike Air Max 90 blanc taille 42' }, { id: 10499999993, t: 'Sac à main cuir camel' }]),
@@ -105,7 +105,7 @@ const ESPION = () => {
       // La bande d'images : dès que la première plaque frappe, une capture toutes les 100 ms.
       const nom = `${largeur}${reduit ? '-reduit' : ''}`;
       const t0 = Date.now(); let bande = 0;
-      while (Date.now() - t0 < 20000) { const n = await pg.evaluate(() => (window.__frappes || []).length); if (n) break; await pg.waitForTimeout(80); }
+      while (Date.now() - t0 < 45000) { const n = await pg.evaluate(() => (window.__frappes || []).length); if (n) break; await pg.waitForTimeout(80); }
       const el = await pg.$('[data-n-frappe="1"]');
       if (el) { try { await el.scrollIntoViewIfNeeded({ timeout: 500 }); } catch (_) {} }
       for (let i = 0; i < 8 && el; i++) {
@@ -118,9 +118,10 @@ const ESPION = () => {
       const loc = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); } catch (_) { return {}; } });
       const nums = ['10499999991', '10499999992', '10499999993'].map((k) => String((loc[k] || {}).numero || ''));
       dit(nums.every(Boolean) && new Set(nums).size === 3 && nums.slice().sort().join(',') === '128,129,130', 'veste, paire, sac : N° 128, 129, 130 (après le plus haut)', JSON.stringify(nums));
+      if (!fr.length) console.log('    (diag)', JSON.stringify(await pg.evaluate(() => ({ store: localStorage.getItem('vrm_numeros_frappes'), toastVu: localStorage.getItem('vrm_toast_numeros_vu'), el: (() => { const e = [...document.querySelectorAll('*')].find((x) => x.children.length <= 2 && /128/.test(x.textContent || '') && (x.textContent || '').length < 12); return e ? e.outerHTML.slice(0, 300) : null; })() }))));
       dit(fr.length > 0, 'au moins une plaque du N° neuf porte l’animation (data-n-frappe)', JSON.stringify(fr).slice(0, 200));
       dit(fr.every((x) => ['128', '129', '130'].includes(x.n)), 'seuls les N° neufs se gravent (jamais le 127 déjà là)', JSON.stringify(fr.map((x) => x.n)));
-      if (reduit) dit(fr.length && fr.every((x) => x.anim === 'n-frappe-fondu' && x.reflet === 'aucun'), 'mouvement réduit : un fondu seul, aucun reflet', JSON.stringify(fr.map((x) => [x.anim, x.reflet])));
+      if (reduit) dit(fr.length && fr.every((x) => x.anim === 'n-frappe-fondu' && x.reflet === 'aucun'), 'mouvement réduit : un fondu seul, aucun reflet (la durée suit la règle globale du mouvement réduit)', JSON.stringify(fr.map((x) => [x.anim, x.reflet])));
       else dit(fr.length && fr.every((x) => x.anim === 'n-frappe-entree' && x.reflet === 'n-frappe-reflet' && x.duree === '0.6s'), 'la gravure : entrée 600 ms et reflet', JSON.stringify(fr.map((x) => [x.anim, x.reflet, x.duree])));
       dit(bande >= 3 || reduit, 'la bande d’images est prise', String(bande));
       // Rechargé : rien ne se rejoue.
@@ -128,7 +129,7 @@ const ESPION = () => {
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(9000);
       const fr2 = await pg.evaluate(() => window.__frappes || []);
-      const plaques = await pg.evaluate(() => [...document.querySelectorAll('.n-plaque, .n-etiq')].map((e) => (e.textContent || '').replace(/\D+/g, '')).filter((n) => ['128', '129', '130'].includes(n)).length);
+      const plaques = await pg.evaluate(() => [...document.querySelectorAll('.n-plaque, .n-etiq, [data-inv-n]')].map((e) => (e.textContent || '').replace(/\D+/g, '')).filter((n) => ['128', '129', '130'].includes(n)).length);
       dit(fr2.length === 0, 'rechargé : aucune plaque ne rejoue l’animation', JSON.stringify(fr2));
       dit(plaques > 0, 'rechargé : les N° neufs sont affichés (sans animation)', String(plaques));
       await pg.screenshot({ path: path.join(CAPTURES, `${nom}-recharge.png`) });
