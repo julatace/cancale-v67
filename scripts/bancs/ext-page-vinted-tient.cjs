@@ -1,0 +1,137 @@
+// ═════════════════════════════════════════════════════════════════════════════
+//  BANC « LA PAGE VINTED TIENT AVEC L'EXTENSION » (29 déc.)
+//
+//  Julien (29 déc., extension 5.818.0) : « quand j'ajoute l'extension, la page crache totalement, ça ne marche plus du tout ;
+//  sans l'extension, Vinted marche parfaitement ». Ce banc charge la VRAIE extension (`--load-extension`) dans un vrai Chromium,
+//  sur des pages vinted.fr INVENTÉES qui se comportent comme l'application de Vinted (rendu par le script de la page, squelette
+//  puis grille relue par fetch /api/v2/…, rendus continus, navigation par history.pushState). Rien ne sort : `--host-resolver-rules`
+//  et `route` (toute autre adresse est refusée). Pour chaque page :
+//    V1 la page ne plante pas (`crash`) ;
+//    V2 aucune erreur non rattrapée venue d'un script de l'extension (page et monde isolé : `pageerror`, `weberror`, console) ;
+//    V3 le fil principal n'est jamais bloqué plus de 500 ms une fois la page posée (battement toutes les 50 ms dans la page) ;
+//    V4 l'extension ne touche pas sans fin l'arbre de la page (mutations DANS l'application, hors des nœuds de la page, ≤ 20/s) ;
+//    V5 la page reste visible (html, body, #__next, main) et rien de l'extension ne la recouvre (point au centre = la page) ;
+//    (Le panneau ouvert par SON toucher recouvre la page par dessein : le banc survole le logo, il ne l'ouvre pas.)
+//    V6 l'application de la page vit toujours : son rendu a lieu, un lien touché navigue (pushState) et la page se redessine.
+//  §6.1 : `BANC_EXT=<dossier>` mesure un autre paquet (par exemple un zip d'avant décompressé).
+//  Usage : node scripts/bancs/ext-page-vinted-tient.cjs [--json sortie.json]
+// ═════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_garde-reseau.cjs');
+const fs = require('fs'), path = require('path'), os = require('os');
+const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
+const pw = chargerPw();
+const RACINE = path.join(__dirname, '..', '..');
+const CHROME = process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium';
+const EXT = path.resolve(process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension'));
+const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const borne = (p, ms = 30000) => Promise.race([Promise.resolve(p).catch(() => null), attendre(ms).then(() => null)]);
+let ko = 0, ok = 0;
+const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${det ? ' — ' + String(det).slice(0, 400) : ''}`); } };
+
+const BLOQUE_MAX = 500, MUTATIONS_MAX = 20, POSE_MS = 3500, MESURE_MS = 9000;
+const PAGES = { accueil: '/', notifications: '/member/notifications', catalogue: '/catalog?search_text=baskets', article: '/items/4242424242-baskets-banc', dressing: '/member/424242-banc' };
+
+// La page inventée : l'application (#__next) est dessinée par SON script, comme celle de Vinted.
+const HTML = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Vinted (banc)</title>
+<style>.sk{height:14px;background:#eee;margin:10px}.grille{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}main{min-height:600px}</style></head>
+<body><div id="__next"><header><a data-testid="header-notification-button" href="/member/notifications" aria-label="2 nouvelles notifications">Notifications</a>
+<a data-testid="header-conversations-button" href="/inbox" aria-label="1 nouveaux messages">Messages</a> <span id="compteur">0</span></header>
+<main id="main"><div class="sk"></div><div class="sk"></div></main></div>
+<script>
+(() => {
+  const f = window.__banc = { battements: 0, bloqueMax: 0, dernier: performance.now(), rendus: 0, mutExt: 0, longues: [] };
+  setInterval(() => { const n = performance.now(), g = n - f.dernier; if (f.pose && g > f.bloqueMax) f.bloqueMax = g; f.dernier = n; f.battements++; }, 50);
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) f.longues.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
+  const app = document.getElementById('__next');
+  let parLaPage = false;   // les mutations faites par le script de la page ne comptent pas
+  new MutationObserver((rs) => { if (parLaPage) return; for (const r of rs) if (app.contains(r.target)) f.mutExt++; }).observe(app, { childList: true, subtree: true, attributes: true, characterData: true });
+  const page = (fn) => { parLaPage = true; try { fn(); } finally { Promise.resolve().then(() => { parLaPage = false; }); } };
+  async function rendre() {
+    const m = document.getElementById('main');
+    page(() => { m.innerHTML = '<div class="sk"></div><div class="sk"></div>'; });
+    const r = await fetch('/api/v2/catalog/items?page=1'); const j = await r.json();
+    page(() => {
+      const g = document.createElement('div'); g.className = 'grille';
+      for (const it of j.items) { const d = document.createElement('div'); d.className = 'feed-grid__item'; d.innerHTML = '<a href="/items/' + it.id + '-banc" data-testid="product-item-id-' + it.id + '"><p>' + it.title + '</p><p>' + it.price + ' €</p></a>'; g.appendChild(d); }
+      m.replaceChildren(g); f.rendus++;
+    });
+  }
+  rendre();
+  let k = 0;
+  setInterval(() => page(() => { document.getElementById('compteur').textContent = String(++k); }), 100);   // les rendus continus de la page
+  document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a'); if (!a || !app.contains(a)) return; const h = a.getAttribute('href') || ''; if (!h.startsWith('/')) return; e.preventDefault(); history.pushState({}, '', h); rendre(); });
+  window.addEventListener('popstate', rendre);
+  setTimeout(() => { f.pose = true; f.dernier = performance.now(); }, ${POSE_MS});
+})();
+</script></body></html>`;
+const API = JSON.stringify({ items: Array.from({ length: 24 }, (_, i) => ({ id: 1000 + i, title: 'Article ' + i, price: '10.00' })), pagination: { total_pages: 1 }, code: 0 });
+
+(async () => {
+  if (!pw) { console.log('❌ playwright introuvable'); process.exit(1); }
+  if (!fs.existsSync(path.join(EXT, 'manifest.json'))) { console.log('❌ pas de manifest.json dans ' + EXT); process.exit(1); }
+  const version = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version;
+  console.log(`Extension mesurée : ${path.relative(RACINE, EXT) || EXT} · ${version}`);
+  const udd = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-page-tient-'));
+  const ctx = await pw.chromium.launchPersistentContext(udd, { executablePath: CHROME, headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport: { width: 1512, height: 950 },
+    args: ['--no-sandbox', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND', '--use-angle=swiftshader', '--disable-gpu', '--disable-dev-shm-usage', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+  const res = { ext: version, pages: {} };
+  const errExt = [];
+  ctx.on('weberror', (e) => { const m = String((e.error() && (e.error().stack || e.error().message)) || ''); if (/chrome-extension:\/\//.test(m)) errExt.push('weberror ' + m.split('\n')[0]); });
+  try {
+    await ctx.route('**/*', (r) => {
+      const u = new URL(r.request().url());
+      if (!/(^|\.)vinted\.(fr|com)$/.test(u.hostname)) return r.abort();
+      if (u.pathname.startsWith('/api/')) return r.fulfill({ status: 200, contentType: 'application/json', body: API });
+      if (r.request().resourceType() === 'document') return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: HTML });
+      return r.abort();
+    });
+    await attendre(2500);   // le fond réveillé
+    for (const [nom, chemin] of Object.entries(PAGES)) {
+      console.log(`— ${nom} (${chemin}) —`);
+      const p = await borne(ctx.newPage()); if (!p) { dit(false, `${nom} : une page s'ouvre`); continue; }
+      let plante = false; const erreurs = [];
+      p.on('crash', () => { plante = true; });
+      p.on('pageerror', (e) => { const m = String(e.stack || e.message || ''); if (/chrome-extension:\/\//.test(m)) erreurs.push('pageerror ' + m.split('\n')[0]); });
+      p.on('console', (m) => { if (m.type() !== 'error') return; const l = m.location() || {}; if (/^Failed to load resource/.test(m.text())) return; if (/^chrome-extension:\/\//.test(String(l.url || ''))) erreurs.push('console ' + m.text().slice(0, 200)); });
+      await borne(p.goto('https://www.vinted.fr' + chemin, { waitUntil: 'load', timeout: 30000 }), 35000);
+      await attendre(POSE_MS);
+      const m0 = await borne(p.evaluate(() => ({ mut: window.__banc.mutExt, t: performance.now() })), 5000);
+      // le logo SURVOLÉ (5.818 : les fichiers du panneau sont chargés à ce moment), puis la souris repart sur la page
+      const logo = await borne(p.evaluate(() => { const h = document.getElementById('vrm-badge'); if (!h) return null; const b = h.getBoundingClientRect(); return b.width ? { x: b.right - 22, y: b.bottom - 22 } : null; }), 5000);
+      if (logo) { await borne(p.mouse.move(logo.x, logo.y)); await attendre(2500); await borne(p.mouse.move(400, 400)); }
+      await attendre(MESURE_MS - (logo ? 2500 : 0));
+      const rendus0 = await borne(p.evaluate(() => window.__banc.rendus), 5000);
+      await borne(p.click('[data-testid="header-conversations-button"]', { timeout: 4000, force: true }), 6000);
+      await attendre(1500);
+      const m1 = await borne(p.evaluate(() => {
+        const f = window.__banc, vis = (el) => { if (!el) return false; const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; };
+        const app = document.getElementById('__next'), main = document.getElementById('main');
+        const quoi = (e) => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ([...e.attributes].filter((a) => /^data-/.test(a.name)).map((a) => '[' + a.name + ']').join('')) : 'rien';
+        const recouvre = [];
+        const points = [[0.3, 0.4], [0.5, 0.5], [0.4, 0.3]].map(([x, y]) => { const e = document.elementFromPoint(innerWidth * x, innerHeight * y); const bon = !!e && app.contains(e); if (!bon) recouvre.push(quoi(e)); return bon; });
+        return { mut: f.mutExt, t: performance.now(), bloqueMax: Math.round(f.bloqueMax), longues: f.longues.slice(-20), rendus: f.rendus, chemin: location.pathname,
+          visible: vis(document.documentElement) && vis(document.body) && vis(app) && vis(main), couvert: points.filter((x) => !x).length, recouvre, grille: !!document.querySelector('.grille') };
+      }), 8000);
+      const r = { plante, erreurs: erreurs.slice(0, 5) };
+      if (!m1 || !m0) { dit(false, `${nom} : la page répond au banc`, plante ? 'page plantée' : 'muette'); res.pages[nom] = r; await borne(p.close(), 10000); continue; }
+      const parS = (m1.mut - m0.mut) / ((m1.t - m0.t) / 1000);
+      Object.assign(r, { bloqueMax: m1.bloqueMax, mutationsParS: Math.round(parS * 10) / 10, visible: m1.visible, couvert: m1.couvert, rendus: m1.rendus, navigue: m1.chemin === '/inbox' && m1.rendus > rendus0 });
+      res.pages[nom] = r;
+      console.log(`  fil bloqué au plus ${m1.bloqueMax} ms · ${r.mutationsParS} mutations/s par l'extension · rendus ${m1.rendus} · tâches longues ${JSON.stringify(m1.longues)}`);
+      dit(!plante, `V1 ${nom} : la page ne plante pas`);
+      dit(erreurs.length === 0, `V2 ${nom} : aucune erreur de l'extension`, erreurs.join(' | '));
+      dit(m1.bloqueMax <= BLOQUE_MAX, `V3 ${nom} : fil principal jamais bloqué plus de ${BLOQUE_MAX} ms`, m1.bloqueMax + ' ms');
+      dit(parS <= MUTATIONS_MAX, `V4 ${nom} : l'extension ne réécrit pas la page sans fin (≤ ${MUTATIONS_MAX}/s)`, r.mutationsParS + '/s');
+      dit(m1.visible && m1.couvert === 0, `V5 ${nom} : la page est visible et rien ne la recouvre`, `visible=${m1.visible} points couverts=${m1.couvert}/3 par ${(m1.recouvre || []).join(', ')}`);
+      dit(m1.grille && r.navigue, `V6 ${nom} : l'application de la page vit (rendu, lien touché ⇒ navigation)`, `grille=${m1.grille} chemin=${m1.chemin} rendus ${rendus0}→${m1.rendus}`);
+      await borne(p.close(), 10000);
+    }
+    dit(errExt.length === 0, 'V2 aucune erreur de l’extension hors des pages (fond, cadres)', errExt.slice(0, 5).join(' | '));
+  } catch (e) { dit(false, 'le banc va au bout', e && e.message); }
+  finally { await borne(ctx.close(), 15000); try { fs.rmSync(udd, { recursive: true, force: true, maxRetries: 5 }); } catch (_) {} }
+  const j = arg('--json'); if (j) fs.writeFileSync(j, JSON.stringify(res, null, 2));
+  console.log(`\n${ok} ✅ · ${ko} ❌`);
+  process.exit(ko ? 1 : 0);
+})();
