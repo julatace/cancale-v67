@@ -360,7 +360,7 @@
   .vrm-main .vrm-ebay-offer-card :is(.vrm-ebay-offer-heading > div > div, p, label) { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .vrm-ebay-offer-card b.vrm-display { font: 600 16px/22px var(--n-police) !important; font-variant-numeric: tabular-nums; }
   .vrm-main .vrm-ebay-offer-actions > button { width: auto !important; min-width: 96px !important; justify-content: center !important; }
-  .vrm-main .vrm-ebay-offer-actions > button:first-child { background: var(--ro-t) !important; color: var(--ro-sur) !important; border-color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main .vrm-ebay-offer-actions > button:first-child { background: var(--ro-2) !important; color: var(--ro-t) !important; border-color: var(--ro-filet-2) !important; font-weight: 600 !important; }   /* (29 déc., Julien : « en raccord avec VRM ») un seul plein par écran : « Accepter » de chaque offre est une touche appuyée, plus un plein noir par ligne */
   .vrm-main .vrm-ebay-counteroffer > summary { display: inline-flex !important; align-items: center !important; height: 36px !important; min-height: 36px !important; padding: 0 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; text-decoration: none !important; list-style: none !important; white-space: nowrap !important; }
   .vrm-main .vrm-ebay-counteroffer > summary::after, .vrm-main .vrm-ebay-counteroffer > summary::marker { content: none !important; }
   .vrm-main .vrm-ebay-counteroffer > summary:hover { background: var(--ro-2) !important; }
@@ -510,7 +510,7 @@
   .vrm-main.vrm-main.vrm-main :is(.n-auto-volet-corps, .vrm-ebay-panneau, .eauto) .n-segmente-choix .n-segmente-libelle { font: inherit !important; color: inherit !important; padding: 0 !important; height: auto !important; line-height: 18px !important; }
   .vrm-main.vrm-main.vrm-main :is(.n-auto-volet-corps, .vrm-ebay-panneau, .eauto) :is(.n-segmente, .n-segmente-choix)::before, .vrm-main.vrm-main.vrm-main :is(.n-auto-volet-corps, .vrm-ebay-panneau, .eauto) :is(.n-segmente, .n-segmente-choix)::after { display: none !important; }
   .vrm-main.vrm-main.vrm-main :is(.n-auto-volet-corps, .vrm-ebay-panneau, .eauto) .n-segmente-choix:is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"]) { background: var(--ro-3) !important; color: var(--ro-t) !important; }
-  .vrm-main.vrm-main.vrm-main .vrm-ebay-offer-actions > button:first-child:not(:disabled) { background: var(--ro-t) !important; color: var(--ro-sur) !important; border-color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-offer-actions > button:first-child:not(:disabled) { background: var(--ro-2) !important; color: var(--ro-t) !important; border-color: var(--ro-filet-2) !important; font-weight: 600 !important; }   /* (29 déc., Julien : « en raccord avec VRM ») un seul plein par écran : « Accepter » de chaque offre est une touche appuyée, plus un plein noir par ligne */
   .vrm-main.vrm-main.vrm-main .vrm-ebay-offer-card > .vrm-ebay-counteroffer:not([open]) { border: 0 !important; padding: 0 !important; margin: 0 !important; height: 36px !important; }
   .vrm-main.vrm-main.vrm-main .vrm-ebay-counteroffer > summary { margin: 0 !important; }
 

@@ -58,4 +58,5 @@ export default {
   "etel.eva.aucune": "Aucune évaluation à laisser pour l’instant.",
   "etel.eva.aria": "Commentaire pour {nom}",
   "etel.eva.geste": "Évaluer (positive)",
+  "etel.suite.titre": "Brouillons et suivi",
 };
