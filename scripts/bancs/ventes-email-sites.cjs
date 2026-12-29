@@ -16,6 +16,7 @@
 //   (28 déc., v18-defauts) Le vendeur est le PROPRIÉTAIRE (les quatre sites ouverts) : depuis le 22 déc., un client a Leboncoin et
 //   Vestiaire « Bientôt » (la règle : api/_lib/plateformes-ouvertes.js) — ses ventes n'y sont pas des ventes montrées. CC (client) : aucune vente d'un site fermé, ni sous « À expédier » ni
 //   sous « Toutes », et le nombre d'une case n'est jamais au-dessus de « Toutes » (avant : À expédier 4, Toutes 2).
+//   (29 déc.) … SAUF ses ventes Leboncoin LUES par l'extension (il utilise Leboncoin) : elles restent, sous À expédier comme dans « Toutes ».
 //   T  « trop d'écriture » (10 déc.) : aucun texte visible de plus de 12 mots (groupe, guide iCloud et Gmail), la phrase sous le groupe ≤ 8 mots.
 //  390 px tactile et 1512 px, sombre et clair (`THEMES`, `LARGEURS`), captures dans `SHOTS`. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -216,10 +217,15 @@ async function client(nav, { W, theme }) {
   const PO = await import(path.join(__dirname, '..', '..', 'api', '_lib', 'plateformes-ouvertes.js'));
   const bientot = PO.plateformesBientot({ proprietaire: false });
   const PREF = { leboncoin: 'l', vestiaire: 'vc', ebay: 'e' };
-  const fermes = e.rangs.filter((k) => bientot.some((s) => String(k).startsWith(PREF[s] + ':')));
+  // (29 déc.) « Bientôt » ne cache jamais une vraie vente d'un site qu'il UTILISE (un colis caché est un colis perdu, §5) : les ventes
+  // Leboncoin LUES par l'extension (`lbc_ventes`) restent sous À expédier, comme dans « Toutes » ; seules celles connues par e-mail se taisent.
+  const ligneLbc = LIGNES(false).find((r) => r.id === 'lbc_ventes');
+  const captesLbc = new Set(Object.keys((ligneLbc && ligneLbc.data && ligneLbc.data.ventes) || {}).map((t) => 'l:' + t));
+  const fermes = e.rangs.filter((k) => bientot.some((s) => String(k).startsWith(PREF[s] + ':')) && !captesLbc.has(String(k)));
   const groupeFerme = e.groupeSites.filter((s) => bientot.includes(s));
   dit(!!V && Number.isFinite(e.cases.envoyer) && Object.entries(e.cases).every(([, n]) => !Number.isFinite(n) || n <= V.toutes), `CC ${T} · aucune case au-dessus de « Toutes »`, JSON.stringify({ toutes: V && V.toutes, cases: e.cases }));
   dit(bientot.length > 0 && !fermes.length && !groupeFerme.length, `CC ${T} · aucune vente d'un site fermé (« Bientôt » : ${bientot.join(', ')}) sous À expédier ni dans « Reçues par e-mail »`, JSON.stringify({ bientot, fermes, groupe: e.groupeSites }));
+  dit(!bientot.includes('leboncoin') || [...captesLbc].every((k) => e.rangs.includes(k)), `CC ${T} · la vente Leboncoin LUE par l'extension reste sous À expédier (jamais cachée par « Bientôt »)`, JSON.stringify({ captes: [...captesLbc], rangs: e.rangs }));
   dit(!o.journal.erreurs.length, `CC ${T} · aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   if (SHOTS) await capture(pg, `${W}-${theme}-client`);
   await o.ctx.close();
