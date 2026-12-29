@@ -151,6 +151,9 @@ const lire = (pg, sel) => pg.evaluate((s) => { const r = document.getElementById
         if (msg.quoi === 'regenerer') { const l = JSON.parse(JSON.stringify(window.__lot || lot)), i = l.textes.indexOf(msg.texte); window.__regen = (window.__regen || []).concat([msg.texte]); if (i >= 0) l.textes[i] = 'Bonjour {pseudo}, merci pour le favori. Belle journée à vous.'; window.__lot = l; return r({ ok: true, lot: l }); }
         if (msg.quoi === 'generer') { window.__genCb = () => { const l = JSON.parse(JSON.stringify(window.__lot || lot)); cb && cb({ ok: true, lot: l }); }; return true; }
         if (msg.quoi === 'suivi') { const n = window.__n || 0, base = (window.__lot || lot).textes; return r({ ok: true, cours: { quoi: 'generer', n, total: 30, textes: base.slice(0, n), ia: 'chrome' } }); } if (msg.quoi === 'etat') return r({ ok: true, chrome: { etat: 'prete' }, vrm: { etat: 'prete', reste: 200, total: 300 }, ia: window.__ia || 'ecrit', choisie: true }); if (msg.quoi === 'choisir') { window.__ia = msg.ia; return r({ ok: true, ia: msg.ia }); } return r({ ok: true, lot }); }
+      if (msg.action === 'favorisMembres') { const M = [{ id: '501', pseudo: 'marie75', n: 2, at: 2 }, { id: '502', pseudo: 'Marco_sneak', n: 1, at: 1 }, { id: '503', pseudo: 'jules', n: 1, at: 0 }]; const q = String(msg.q || '').toLowerCase(); return r({ ok: true, l: M.filter((m) => !q || m.pseudo.toLowerCase().includes(q)), total: 3 }); }   // 29 déc. : « Exclure un membre »
+      if (msg.action === 'membresExclus') { window.__exclus = window.__exclus || []; return r({ ok: true, l: JSON.parse(JSON.stringify(window.__exclus)) }); }
+      if (msg.action === 'exclureMembre' && msg.source === 'membre') { (window.__exclus = window.__exclus || []).push({ site: 'vinted', id: String(msg.membre) }); return r({ ok: true, membre: String(msg.membre), portee: 'tous' }); }
       if (msg.action === 'carteListes') return r(window.__L);   // le fond relit SES réglages chez VRM (`autoFavNet`) : ce qui vient d'être écrit
       if (msg.action === 'favorisAuto') { if (msg.reglages && typeof msg.reglages.ia === 'boolean') window.__L.automatisations.favoris.auto.ia = msg.reglages.ia; } if (msg.action === 'favorisAuto') return r({ ok: true, actif: true, auto: Object.assign({ actif: true, parHeure: 15 }, msg.reglages || {}) });
       return false; }; }, { lot: LOT, e: E, L });
@@ -189,6 +192,24 @@ const lire = (pg, sel) => pg.evaluate((s) => { const r = document.getElementById
       const h = await lire(t.pg, '[data-fa11-reglages]');
       dit(h.mode.includes('moi:on:true') && /textarea/.test(await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa11-reglages]') || {}).innerHTML || '')), `${T} M1 — « Mon message » est alors enfoncé et son champ s’ouvre`, JSON.stringify(h.mode));
       await cap(t.pg, N('4-mon-message'));
+      await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa11-fenetre]'); if (z) z.scrollIntoView({ block: 'center' }); }); await t.pg.waitForTimeout(150);
+      const fe = await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa11-fenetre]'); return z ? { e: z.getAttribute('data-fa11-fenetre'), b: Array.from(z.querySelectorAll('[data-fa11-anciens]')).map((b) => b.getAttribute('data-fa11-anciens') + ':' + b.getAttribute('aria-pressed') + ':' + Math.round(b.getBoundingClientRect().height)) } : null; });
+      dit(fe && fe.e === '21j' && /^0:true:/.test(fe.b[0]) && fe.b.every((x) => Number(x.split(':')[2]) >= 40), `${T} W1 — « Âge des favoris » : 3 semaines par défaut (29 déc.)`, JSON.stringify(fe));
+      await clic(t.pg, '[data-fa11-anciens="1"]'); await t.pg.waitForTimeout(400);
+      const envA = (await t.pg.evaluate(() => window.__envoyes)).filter((m) => m.action === 'favorisAuto' && m.reglages && 'anciens' in m.reglages);
+      dit(envA.length === 1 && envA[0].reglages.anciens === true, `${T} W2 — « Plus anciens aussi » ⇒ UN réglage { anciens: true }`, JSON.stringify(envA));
+      await cap(t.pg, N('5-fenetre'));
+      await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = r.querySelector('[data-ch12-ouvrir]'); if (b) b.click(); }); await t.pg.waitForTimeout(300);
+      await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const i = r.querySelector('[data-ch12-q]'); if (i) { i.value = 'exclus'; i.dispatchEvent(new Event('input', { bubbles: true })); } }); await t.pg.waitForTimeout(300);
+      await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = r.querySelector('[data-ch12-va="par:exclus"]'); if (b) b.click(); }); await t.pg.waitForTimeout(600);
+      await t.pg.evaluate(() => { const i = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ex6-q]'); if (i) { i.focus(); i.value = 'mar'; i.dispatchEvent(new Event('input', { bubbles: true })); } }); await t.pg.waitForTimeout(800);
+      const res = await t.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ex6-choix]')).map((b) => b.getAttribute('data-ex6-choix') + ':' + Math.round(b.getBoundingClientRect().height)));
+      dit(res.length === 2 && res.every((x) => Number(x.split(':')[1]) >= 44), `${T} EX1 — « mar » : les 2 membres qui ont mis un favori, 44 px au doigt (29 déc.)`, JSON.stringify(res));
+      await cap(t.pg, N('6-exclure-recherche'));
+      await clic(t.pg, '[data-ex6-choix="501"]'); await t.pg.waitForTimeout(800);
+      const ap2 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { etat: (r.querySelector('[data-ex6-res-etat]') || {}).textContent || '', liste: Array.from(r.querySelectorAll('[data-ex6-membre]')).map((x) => x.getAttribute('data-ex6-membre')) }; });
+      dit(ap2.liste.some((x) => /^501:/.test(x)) && /marie75/.test(ap2.etat), `${T} EX2 — toucher marie75 ⇒ exclue, dans la liste avec « Réintégrer »`, JSON.stringify(ap2));
+      await cap(t.pg, N('7-exclure-fait'));
       dit(!t.erreurs.length, `${T} — aucune erreur de page`, t.erreurs.join(' | '));
     });
     await t.ctx.close();

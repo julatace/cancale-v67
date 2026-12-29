@@ -5513,7 +5513,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const details14 = `<details class="p17-d" data-p17-details${details17 === true ? ' open' : ''}><summary><b>${esc(TU('m17_style'))}</b><span>${esc(resume17(st, pct, avecIa))}</span></summary>${style14}${offre14}</details>`;
     // 29 déc. (Julien, 28 déc. : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres ») : SA fenêtre.
     const anc = fa.anciens === true, nAv = favAgent6 && Number.isSafeInteger(Number(favAgent6.avenir)) ? Number(favAgent6.avenir) : null;
-    const fenetre14 = `<div class="fa14-r" data-fa11-fenetre="${anc ? 'tous' : '21j'}"><span>${esc(TU('fa11_fen'))}<small>${esc(nAv == null ? TU('fa11_fen_n0') : TU('fa11_fen_n', { n: nAv }))}</small></span><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU('fa11_fen'))}">`
+    const fenetre14 = `<div class="fa14-r" data-fa11-fenetre="${anc ? 'tous' : '21j'}"><span>${esc(TU('fa11_fen_t'))}<small>${esc(TU('fa11_fen') + (nAv == null ? '' : ' · ' + TU('fa11_fen_n', { n: nAv })))}</small></span><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU('fa11_fen'))}">`
       + [['0', 'fa11_fen_3s'], ['1', 'fa11_fen_tous']].map(([v, t]) => `<button type="button" data-fa11-anciens="${v}" aria-pressed="${anc === (v === '1')}"${fa11Vol || typeof r.on !== 'boolean' ? ' disabled' : ''}>${esc(TU(t))}</button>`).join('') + `</div></div>`;
     const reglages14 = `<div class="fa14" data-fa14>${fenetre14}${heure17Html(r)}${pause17Html()}${avecIa ? lotHtml16(!!(((listes.automatisations || {}).favoris || {}).offre), r.style, details14, r.parHeure, 'choix') : details14}${fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
     return `<section class="fa11 fa11-reg" data-fa11 data-fa11-reglages>${choix}${reglages14}</section>`;
@@ -6606,26 +6606,29 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const nomDe = (c) => { const l = (listes && Array.isArray(listes.comptes) ? listes.comptes : []); const x = l.find((y) => y && String(y.id) === String(c)); return (x && x.nom) || (listes && listes.compte && String(listes.compte.id) === String(c) ? listes.compte.nom : '') || String(c); };
     const corps = exclusP6 === null ? `<p class="note5" data-ex6-pas-su>${esc(TU('ex_pas_su'))}</p>`
       : !exclusP6.length ? `<p class="note5" data-ex6-vide>${esc(TU('ex_vide'))}</p>`
-      : exclusP6.map((x) => `<div class="rg6" data-ex6-membre="${esc(x.id)}:${esc(x.compte || 'tous')}"><span><b>${esc(TU('ex_membre', { id: x.id }))}</b><small>${esc(x.compte ? TU('ex_portee_compte', { nom: nomDe(x.compte) }) : TU('ex_portee_tous'))}</small></span>`
+      : exclusP6.map((x) => `<div class="rg6" data-ex6-membre="${esc(x.id)}:${esc(x.compte || 'tous')}"><span><b>${esc(pseudos6[String(x.id)] ? '@' + pseudos6[String(x.id)] : TU('ex_membre', { id: x.id }))}</b><small>${esc(x.compte ? TU('ex_portee_compte', { nom: nomDe(x.compte) }) : TU('ex_portee_tous'))}</small></span>`
         + `<button type="button" class="vu-btn vu-sec" data-ex6-reintegrer="${esc(x.id)}" data-ex6-reintegrer-portee="${esc(x.compte || '')}"${exclusP6EnVol ? ' disabled' : ''}>${esc(TU('ex_reintegrer'))}</button></div>`).join('');
     // 29 déc. (Julien : « une barre de recherche, on tape le nom du membre et ça recherche les utilisateurs qui ont déjà mis en
     //    favori nos articles ») : « Exclure un membre » — la recherche parmi SES favoris ; toucher un membre l'exclut (tous tes comptes).
-    const cherche = `<div class="ex6-q" data-ex6-cherche><label class="pq6-l" for="ex6q">${esc(TU('ex_cherche_t'))}</label>`
+    const cherche = `<div class="ex6-q" data-ex6-cherche style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"><label for="ex6q"><b>${esc(TU('ex_cherche_t'))}</b><small style="display:block;opacity:.7">${esc(TU('ex_cherche_aide'))}</small></label>`
       + `<input id="ex6q" type="search" autocomplete="off" data-ex6-q placeholder="${esc(TU('ex_cherche_ph'))}" value="${esc(exQ6)}" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:10px;padding:0 12px;font:inherit">`
       + `<div data-ex6-res role="listbox" aria-label="${esc(TU('ex_cherche_t'))}">${exRes6Html()}</div></div>`;
     return `<section class="grp5" data-ex6-liste="${exclusP6 === null ? 'pas-su' : exclusP6.length}"><h3>${esc(TU('ex_titre'))}</h3>${cherche}${corps}<details class="pq6"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('ex_pq'))}</p></div></details></section>`;
   }
   // La recherche « Exclure un membre » : l'état (`exQ6` tapé, `exRes6` lu au fond : undefined pas demandé · null pas su · [] rien).
-  let exQ6 = '', exRes6, exRes6Vol = 0, exRes6Etat = null;
+  let exQ6 = '', exRes6, exRes6Vol = 0, exRes6Etat = null; const pseudos6 = {};   // pseudos lus dans la recherche (la liste des exclus ne porte que le numéro)
   function exRes6Html() {
     if (exRes6Etat) return `<p class="note5${exRes6Etat.ok ? '' : ' err6'}" role="status" data-ex6-res-etat="${exRes6Etat.ok ? 'ok' : 'ko'}">${esc(exRes6Etat.texte)}</p>`;
     if (exRes6 === undefined) return '';
     if (exRes6 === null) return `<p class="note5" data-ex6-res-pas-su>${esc(TU('ex_cherche_pas_su'))}</p>`;
     if (!exRes6.length) return `<p class="note5" data-ex6-res-vide>${esc(TU('ex_cherche_rien'))}</p>`;
     const deja = new Set((exclusP6 || []).map((x) => String(x.id)));
-    return exRes6.map((m) => `<button type="button" class="rg6" role="option" data-ex6-choix="${esc(m.id)}"${deja.has(String(m.id)) ? ' disabled aria-disabled="true"' : ''} style="width:100%;min-height:44px;text-align:left">`
-      + `<span><b>${esc(m.pseudo ? '@' + m.pseudo : TU('ex_membre', { id: m.id }))}</b><small>${esc(TU('ex_cherche_n', { n: m.n }))}</small></span>`
-      + `<span class="v6">${esc(deja.has(String(m.id)) ? TU('ex_cherche_exclu') : TU('ex_exclure'))}</span></button>`).join('');
+    for (const m of exRes6) if (m.pseudo) pseudos6[String(m.id)] = m.pseudo;
+    const st = 'display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 4px;background:transparent;color:inherit;border:0;border-bottom:1px solid rgba(127,127,127,.22);text-align:left;font:inherit;cursor:pointer';
+    return exRes6.map((m) => `<button type="button" class="ex6-r" role="option" data-ex6-choix="${esc(m.id)}"${deja.has(String(m.id)) ? ' disabled aria-disabled="true"' : ''} style="${st}">`
+      + `<span aria-hidden="true" style="flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);font-weight:600">${esc(String(m.pseudo || '?').slice(0, 1).toUpperCase())}</span>`
+      + `<span style="flex:1;min-width:0;display:flex;flex-direction:column"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.pseudo ? '@' + m.pseudo : TU('ex_membre', { id: m.id }))}</b><small style="opacity:.7">${esc(TU('ex_cherche_n', { n: m.n }))}</small></span>`
+      + `<span class="vu-btn vu-sec" style="flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 12px">${esc(deja.has(String(m.id)) ? TU('ex_cherche_exclu') : TU('ex_exclure'))}</span></button>`).join('');
   }
   function majRes6(R) { const c = R && R.querySelector('[data-ex6-res]'); if (c) { c.innerHTML = exRes6Html(); brancherChoix6(R); } }
   function chercher6(R, q) {
