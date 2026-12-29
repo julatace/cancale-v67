@@ -35,7 +35,8 @@ function base() {
   ];
   // Le 3e compte vend sur vinted.it et ses ventes n'ont pas été relues depuis 3 h (ses annonces, si) : « 1 compte pas à jour ».
   const a3 = b.accounts[2]; a3.domain = 'www.vinted.it';
-  const vendues3 = b.rows.find((r) => r.id === `harvest_${a3.vinted_user_id}_orders_sold`); vendues3.data.capturedAt = iso(3 / 24);
+  const vendues3 = b.rows.find((r) => r.id === `harvest_${a3.vinted_user_id}_orders_sold`); const ann3 = b.rows.find((r) => r.id === `harvest_${a3.vinted_user_id}_listings`);
+  vendues3.data.capturedAt = new Date(Date.parse(ann3.data.capturedAt) - 3 * 3600e3).toISOString();   // l'horloge du banc (celle des annonces), jamais Date.now()
   b.rows.push({ id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'boutique_de_banc', principal: true, deconnecteLe: null }] } });
   b.rows.push({ id: 'ebay_orders', data: { rev: 1, orders: ebay, total: ebay.length, complet: true, capturedAt: iso(0.001) } });
   b.rows.push({ id: 'lbc_ventes', data: { capturedAt: iso(0.001), ventes: {
