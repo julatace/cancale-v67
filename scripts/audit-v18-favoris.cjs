@@ -77,11 +77,12 @@ const rendre = (F, d, o) => { const J = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; 
   await essai('1', async () => {
     const w = await monde({ offre: { mode: 'pct', valeur: 10, arrondi: false }, lancer: ['n0', 'n1'], mini: { 1: 40 } });
     await tours(w, 5); const r0 = w.sv.rendus[0] || {};
-    dit(r0.resultat === 'ignore' && r0.raison === 'offre_sans_plancher' && r0.ecrits === 0, '1a une offre réglée, ni prix mini ni règle ⇒ aucune offre, AUCUNE conversation ouverte', r0);
-    dit(!ecrits(w, /conversations$/).some((v) => /9000/.test(v.corps || '')) && textes(w).length === 1, '1b l’article qui a un prix mini part, lui (offre et message)', { textes: textes(w), rendus: w.sv.rendus });
+    // (29 déc., Julien : « pourquoi il y a un prix minimum dans favoris ? c’est débile ») : un favori n'exige JAMAIS de prix mini ; sans plancher, le message ET l'offre à SA réduction partent (remplace le 23 déc.).
+    const off = ecrits(w, /offers$/).map((v) => { try { return Number(JSON.parse(v.corps).offer.price); } catch (_) { return NaN; } }).sort((a, b) => a - b);
+    dit(r0.resultat === 'envoye' && textes(w).length === 2, '1a ni prix mini ni règle ⇒ le message part quand même (29 déc., Julien : « pourquoi il y a un prix minimum dans favoris ? c’est débile »)', { r0, t: textes(w) });
+    dit(off.length === 2 && off.every((x) => x === 45), '1b l’offre : 45 € (−10 % de 50 €), avec ou sans prix mini (40 €, pas franchi)', off);
     const E = await imp('src/favorisEcran.js'), job = w.sv.d().groupes[OWNER].jobs.find((x) => x.notificationId === 'n0'), e = E.etatFavori({ job });
-    dit(e.code === 'a_envoyer' && /sans_plancher/.test(String(e.dernier)), '1c ce favori n’est PAS « contacté » : à envoyer, sa vraie raison dite', e);
-    let relance = true; try { w.sv.F.lancerFile(w.sv.d(), { owner: OWNER, targets: [cible(0)], message: 'Bonjour', intervalleMinutes: 0, maintenant: Date.now(), lot: 'x' }); } catch (_) { relance = false; } dit(relance, '1d le prix mini posé, il repart');
+    dit(e.code === 'envoye', '1c ce favori est dit envoyé', e);
     const U = lire('vinted-sync-extension/vrm-badge.js'), V = lire('vinted-sync-extension/vrm-ui.js');
     dit(/offre_sans_plancher' \? 'e9_sans_mini'/.test(U) && /data-sm17-sans/.test(U) && /e9_sans_mini: \{ fr: "[^"]*prix mini/.test(V), '1e la confirmation dit « Pas de prix mini », avec « Envoyer sans offre »');
     const w2 = await monde({ offre: { mode: 'pct', valeur: 10, arrondi: false } }); w2.sv.message = 'Bonjour {pseudo}, je te fais une offre !'; const l = await lancer(w2, ['n0'], { sansOffre: true }); await tours(w2, 3);
@@ -181,7 +182,7 @@ const rendre = (F, d, o) => { const J = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; 
     const d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'v18-fav-')); for (const q of ['src', 'api', 'vinted-sync-extension', 'package.json']) fs.cpSync(path.join(R0, q), path.join(d, q), { recursive: true });
     if (fs.existsSync(path.join(R0, 'node_modules'))) fs.symlinkSync(fs.realpathSync(path.join(R0, 'node_modules')), path.join(d, 'node_modules'));
     const B = 'vinted-sync-extension/background.js', U = 'vinted-sync-extension/vrm-badge.js', S = 'api/_lib/favoris-file.js', X = 'api/_lib/favoris-auto.js', G = 'src/favorisProgression.js', V = 'src/favorisAvance.js', C = 'src/favorisAuto.js';
-    const M = [[B, "if(offre&&!moitieT){const sp=await sansPlancherPose", "if(false){const sp=await sansPlancherPose", '1'], [B, "if (!sansOffre || x.offre) return choixMessageFavori(x);", 'return choixMessageFavori(x);', '1f', true], [U, 'favEnv.remplacer ? { remplacer: true } : {}', '{}', '2'], [B, "&& msg.remplacer !== true;", ';', '2'],
+    const M = [[B, "if (!sansOffre || x.offre) return choixMessageFavori(x);", 'return choixMessageFavori(x);', '1f', true], [U, 'favEnv.remplacer ? { remplacer: true } : {}', '{}', '2'], [B, "&& msg.remplacer !== true;", ';', '2'],
       [C, "'historique_non_verifie', 'pause_vinted', 'vinted_frein', 'tout_arrete', 'exclusion_pas_sue', 'vrm_muet'];", '];', '3'], [X, 'j.ecrits===0&&AUTO_SAUTS_PASSAGERS', 'AUTO_SAUTS_PASSAGERS', '3b'], [S, "['refuse','ignore'].includes(resultat)&&j.ecrits===0", "resultat==='refuse'&&j.ecrits===0", '4'], [V, "sorte: 'heure', ", '', '5'], [V, "offre: 'offre', vacances", 'vacances', '6'],
       [B, "p.quoi === 'offre' ? (p.raison === 'pas-su' ? 'permis-pas-su' : 'offre') : p.code", 'p.code', '6'], [B, "...(avant && avant.uid === o.uid ? { ...(typeof avant.texteEnvoi", "...(false ? { ...(typeof avant.texteEnvoi", '7'], [S, "resultat==='refuse'&&offreFaite===true&&ATTENTES_FILE", 'false&&ATTENTES_FILE', '8'], [S, '(Number(j.reessais)||0)<3', 'true', '8b'],
       [G, "j.etat==='ignore'&&sautRelancable(j.raison)", 'false', '9'], [B, "...(offreLot ? { offre: offreLot } : {}), ", '', '10'], [S, "else if(j.auto&&!['envoye','ignore'].includes(resultat)", 'else if(false', '11'], [S, 'x.auto&&(!!g.auto?.pauseAgent||', 'x.auto&&(', '11c'], [G, "const CODES_REFUS=['pas-su','hors-ligne',", 'const CODES_REFUS=[', '12'], [S, "['attente','reserve'].includes(j.etat)))lot=g.lot;", 'false))lot=g.lot;', '13'],

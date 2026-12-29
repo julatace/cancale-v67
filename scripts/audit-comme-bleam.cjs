@@ -215,7 +215,7 @@ async function auditerFavoris() {
     const o6 = corpsDe(f, /offers$/)[0];
     // (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle » ; ni prix mini ni règle générale ⇒ aucun
     //    geste automatique sur le prix) — remplace le 5.410.8 « l'offre part quand même » : ni offre ni message, dit.
-    dit(r.json.resultat === 'ignore' && r.json.raison === 'offre_sans_plancher' && !/[MO]/.test(seqFav(f)) && !o6, 'F6 — (23 déc.) ni prix mini ni règle générale ⇒ AUCUNE offre (ni message), « pas de plancher » dit', `${seqFav(f)} ${JSON.stringify(r.json)}`); }
+    dit(r.json.resultat === 'envoye' && seqFav(f) === 'COM' && o6 && Number(o6.offer.price) === 45, 'F6 — (29 déc., Julien : « pourquoi il y a un prix minimum dans favoris ? c’est débile ») ni prix mini ni règle générale ⇒ le message ET l’offre à SA réduction (45 €) partent', `${seqFav(f)} ${JSON.stringify(r.json)}`); }
   { const f = monterFav({ fiche: { numero: '41', min: '48' } }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const o7 = corpsDe(f, /offers$/)[0];
     dit(seqFav(f) === 'COM' && o7 && Number(o7.offer.price) === 48, 'F7 — l’offre de sa règle (45 €) sous le prix mini (48 €) ⇒ REMONTÉE à 48 €, jamais dessous', `${seqFav(f)} ${JSON.stringify(o7)}`); }
@@ -233,8 +233,8 @@ async function auditerFavoris() {
     const f3 = monterFav({ fiche: { numero: '41' }, achat: '30', regle: { v: 1, pct: 77 }, prixRefs: { 'vinted:101': 6000 } }); await f3.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const f4 = monterFav({ fiche: { numero: '41' }, achat: '42' }); const r4 = await f4.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const o8 = corpsDe(f, /offers$/)[0], o8b = corpsDe(f2, /offers$/)[0], o8c = corpsDe(f3, /offers$/)[0];
-    dit(o8 && o8.offer.price === '45' && o8b && o8b.offer.price === '47' && o8c && o8c.offer.price === '47' && !corpsDe(f4, /offers$/)[0] && r4.json.raison === 'offre_sans_plancher',
-      'F8 — (23 déc.) sans prix mini, SA règle générale : 66 % (33 €) ⇒ offre à 45 € ; 93 % (46,50 ⇒ 47 €) ⇒ remontée à 47 € ; sur le PRIX DE RÉFÉRENCE (60 € × 77 % ⇒ 47 €) ⇒ 47 € ; le prix d’achat seul ⇒ aucune offre',
+    dit(o8 && o8.offer.price === '45' && o8b && o8b.offer.price === '47' && o8c && o8c.offer.price === '47' && Number((corpsDe(f4, /offers$/)[0] || { offer: {} }).offer.price) === 45 && r4.json.resultat === 'envoye',
+      'F8 — (23 déc.) sans prix mini, SA règle générale : 66 % (33 €) ⇒ offre à 45 € ; 93 % (46,50 ⇒ 47 €) ⇒ remontée à 47 € ; sur le PRIX DE RÉFÉRENCE (60 € × 77 % ⇒ 47 €) ⇒ 47 € ; le prix d’achat seul n’est jamais un plancher ⇒ SA réduction (45 €, (29 déc., Julien : « pourquoi il y a un prix minimum dans favoris ? c’est débile »))',
       `${JSON.stringify(o8)} / ${JSON.stringify(o8b)} / ${JSON.stringify(o8c)} / ${JSON.stringify(r4.json)}`); }
   { const f = monterFav({ message: 'Je vous propose {prix} !' }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     dit(seqFav(f) === 'COM', 'F9 — un message qui annonce le prix de l’offre ({prix}) garde l’ordre d’avant : offre puis message (jamais un prix annoncé pour une offre pas faite)', seqFav(f)); }

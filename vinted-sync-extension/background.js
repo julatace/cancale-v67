@@ -36188,7 +36188,13 @@ async function offreFavoriDetail(itemId, prixAnnonce, offre) {
   if (!p0) return { raison: 'offre_prix_inconnu' };
   const pl = await plancherFavori(itemId, prixAnnonce);
   const base = Math.round(Number(p0) * 100);
-  if (!pl || !Number.isInteger(pl.c)) return { raison: 'offre_sans_plancher', base: base / 100, de: null };
+  // 29 déc. (Julien : « pourquoi il y a un prix minimum dans favoris ? ») : pas de plancher ⇒ l'offre à SA réduction ; base pas lue ⇒ pas su.
+  if (!pl || !Number.isInteger(pl.c)) {
+    const sp = await sansPlancherPose(itemId);
+    if (sp !== true) return { raison: 'vrm_muet', base: base / 100, de: null };
+    if (base >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_sous_plancher', base: base / 100, de: null };
+    return { prix: (base / 100).toFixed(2), base: base / 100, remontee: false, de: null };
+  }
   let c = base;
   if (c < pl.c) c = pl.c;
   if (c >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_sous_plancher', base: base / 100, de: pl ? pl.de : null };
@@ -37112,7 +37118,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // L'offre native de Vinted, si une réduction est choisie.
   // 5.281 : `offre` {mode:'pct'|'euros'|'prix', valeur, arrondi} ; sinon l'ancien `pourcentage`.
   const pct=Number(body.pourcentage);
-  let offre=body.offre&&typeof body.offre==='object'?body.offre:Number.isInteger(pct)&&pct>=1&&pct<=99?{mode:'pct',valeur:pct,arrondi:false}:null;
+  const offre=body.offre&&typeof body.offre==='object'?body.offre:Number.isInteger(pct)&&pct>=1&&pct<=99?{mode:'pct',valeur:pct,arrondi:false}:null;
   // ⚠️⚠️ 1er nov. (audit X3) — UN FAVORI, C'EST 2 OU 3 ÉCRITURES CHEZ VINTED
   // (conversation, offre, message), et elles sont TOUTES comptées, RÉSERVÉES d'un
   // coup AVANT la première, sous la réserve des gestes sur clic (`RESERVE_GESTES` :
@@ -37142,11 +37148,10 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    pas su ⇒ rien n'est conclu ici (la transaction de la demande tranchera, plancher compris).
   // 27 déc. (audit, bloquant) : une offre réglée, ni prix mini ni règle générale ⇒ aucune offre n'est faite (décision du 23 déc.) — jugé ICI, avant
   //    d'ouvrir la conversation (avant : une conversation vide chez chaque personne). Le favori reste à contacter dès que le prix mini est posé.
-  // 29 déc. (v18-favauto, photo de Julien : 117 favoris automatiques, 0 envoyé, « Pas de prix mini : rien n'est parti ») : en mode AUTO,
-  //    un article sans plancher (ni prix mini ni SA règle générale) ne reçoit AUCUNE offre (décision du 23 déc., tenue) mais le MESSAGE part,
-  //    seul, avec une version qui n'annonce pas d'offre (`choixMessageSansOffre`, la règle d'« Envoyer sans offre ») — avant, chaque favori
-  //    était rendu (`ignore`) et la série entière ne partait jamais. Aucun prix inventé ; à la main, la confirmation garde son choix.
-  if(offre&&!moitieT){const sp=await sansPlancherPose(body.itemId);if(sp===null)return rep('refuse',0,'vrm_muet','garde:base');if(sp){noterDiag('favori_offre_sans_plancher');if(body&&body.auto===true){offre=null;opts=Object.assign({},opts,{sansOffre:true});noterDiag('favori_auto_message_sans_offre');}else return rep('ignore',0,'offre_sans_plancher');}}
+  // 29 déc. (Julien, 20 h 33 : « pourquoi il y a un prix minimum dans favoris ? c'est débile… clair, net, précis ») : un message à un
+  //    favori n'exige JAMAIS de prix mini. Sans plancher, l'offre part à SA réduction, sur le prix de l'annonce (`offreFavoriDetail`) ; un prix
+  //    mini posé n'est jamais franchi. Seule une base PAS LUE (on ne sait pas s'il y a un plancher) retient le favori (« pas su », il revient).
+  if(offre&&!moitieT){const sp=await sansPlancherPose(body.itemId);if(sp===null)return rep('refuse',0,'vrm_muet','garde:base');}
   if(body&&body.auto===true&&offre&&!moitieT){const pl=await plancherFavori(body.itemId).catch(()=>null);const pv=pl?await prixFavoriVivant(acc,uid,body.itemId,null).catch(()=>null):null;const px=pv&&!pv.frein&&pv.devise==='EUR'?pv.montant:null;if(pl&&Number(px)>0&&pl.c>=Math.round(Number(px)*100)){noterDiag('favori_auto_sous_prix_mini');return rep('ignore',0,'sous_prix_mini');}}
   const nA=offre?3:2;
   // 5.779 (`exclumembre`) : la file serveur retire déjà les membres exclus à la réservation ; AU GESTE aussi (exclu entre-temps,
@@ -38632,7 +38637,10 @@ function pqEntree(x) {
   return o;
 }
 function rpFile(r, err) { return err || !r ? '' : (r.rienParti || r.rien || r.sansPage) && !r.parti ? 'non' : (r.parti === true || /^\d{4,15}$/.test(String(r.draftId || ''))) ? 'oui' : ''; }
-const issueFile = (r, err) => (err ? 'erreur' : !r ? 'incertaine' : (r.ok === true || r.accepte === true) && !(r.etape && ['echec', 'incertain'].includes(r.etape)) ? 'faite' : r.rienParti || r.rien || r.sansPage ? 'pas-partie' : r.incertain ? 'incertaine' : 'refusee');
+// 29 déc. (v18-favauto, photo de Julien : « Message à un favori · Faite » alors que 0 envoyé) : un favori RENDU sans rien écrire
+//    (`resultat: 'ignore'`, `ecrits: 0` — vendu, exclu, déjà contacté…) n'est pas « faite » : rien n'est parti.
+function favoriRienEcrit(r) { const j = r && (r.json || (r.data && (r.data.json || r.data))); return !!(j && typeof j === 'object' && j.resultat === 'ignore' && !(Number(j.ecrits) > 0)); }
+const issueFile = (r, err) => (err ? 'erreur' : !r ? 'incertaine' : favoriRienEcrit(r) ? 'pas-partie' : (r.ok === true || r.accepte === true) && !(r.etape && ['echec', 'incertain'].includes(r.etape)) ? 'faite' : r.rienParti || r.rien || r.sansPage ? 'pas-partie' : r.incertain ? 'incertaine' : 'refusee');
 // La raison d'une action faite : celle posée au dépôt ; un message aux favoris (ou un lot) dit s'il l'a lancé ou si c'est son envoi
 //   automatique (la file le sait : `manuel`). Rien d'autre n'est deviné.
 function pqFait(e) {
@@ -38683,6 +38691,9 @@ async function finirEntreeFile(id, e0, r, err) {
   await modifierFile((f) => {
     const e = f.entrees.find((x) => x.id === id) || e0;
     f.entrees = f.entrees.filter((x) => x.id !== id);
+    // 29 déc. (Julien : « la file… fait que s'afficher, ça veut pas s'arrêter ») : un favori rendu SANS RIEN ÉCRIRE ne laisse aucune ligne
+    //    dans « Dernières actions » (seules les vraies écritures y vont) ; sa raison reste sur SA rangée des favoris.
+    if (e && (e.sorte === 'favori' || e.sorte === 'lot') && favoriRienEcrit(r)) { if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); } return; }
     f.faites.push(Object.assign(resumeEntree(e), { fin: Date.now(), issue: issueFile(r, err), raison: String((r && (r.raison || r.error)) || '').slice(0, 200), ...(e.essai ? { essai: e.essai } : {}) }));
     // 5.670 (`robotjournal`) : l'issue de CETTE action, telle que la file l'a jugée, et le CODE de sa raison (jamais son texte).
     const iss = issueFile(r, err), code = r && typeof r.rjCode === 'string' ? r.rjCode : r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
