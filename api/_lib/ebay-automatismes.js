@@ -67,6 +67,11 @@ export const ID_AUTO = 'ebay_tokens_automatismes';
 export const JOURNAL_OFFRES = 'ebay_offres_envoyees';
 export const GESTES_PASSAGE = 12;                 // tous moteurs confondus, par compte et par passage
 export const GESTES_MOTEUR = { baisse: 6, offres: 6, paliers: 8, seuil: 8, vinted: 3, ia: 6 };
+export function tourner(liste, pas, t) {   // (29 déc.) pur : l'heure décale le départ d'un « pas » (un plafond de moteur)
+  const n = Array.isArray(liste) ? liste.length : 0; if (n < 2) return Array.isArray(liste) ? liste : [];
+  const d = (Math.floor(Number(t) / 3600000) * Math.max(1, Number(pas) || 1)) % n; return [...liste.slice(d), ...liste.slice(0, d)];
+}
+const LECTURES_RELANCE = 8;   // (29 déc.) au plus 8 annonces invendues relues (GetItem + frais) par passage
 export const IA_FENETRE_MS = 2 * 864e5;           // (22 déc.) les questions des 2 derniers jours, sans réponse
 export const TEMPS_COMPTE_MS = 45000;
 const DELAI_LECTURE_MS = 10000, DELAI_ECRITURE_MS = 25000;
@@ -289,6 +294,10 @@ export async function passageCompte(k) {
   const fin = async (moteur, id, num, etat, raison, plus) => { if (etat === 'incertain') bilan.incertains++; if (etat === 'refuse') bilan.refus++; if (etat === 'fait') { bilan[moteur]++; } bilan.gestes++; };
   const peut = (moteur) => !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE && (GESTES_MOTEUR[moteur] == null || bilan[moteur] + (bilan['_' + moteur] || 0) < GESTES_MOTEUR[moteur]);
   const tente = (moteur) => { bilan['_' + moteur] = (bilan['_' + moteur] || 0) + 1; };
+  // (29 déc., revue eBay) LE TOUR : chaque passage commence plus loin dans la liste (d'un plafond de moteur par heure), pour que
+  // les mêmes premières annonces sautées (règle à lui, mini au prix, sous le plancher, frais…) ne prennent plus TOUT le
+  // plafond à chaque passage — toutes finissent par être relues. L'ordre change, aucune garde ne change.
+  const tour = (liste, pas) => tourner(liste, pas, t);
 
   // 1. LA LISTE DE SES ANNONCES (en ligne, et les invendues si la remise en vente est allumée).
   const pag = '<Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination>';
@@ -351,7 +360,7 @@ export async function passageCompte(k) {
       }
       enOffre = complet ? ids : null;
     }
-    for (const a of actives) {
+    for (const a of tour(actives, GESTES_MOTEUR.baisse)) {
       if (!peut('baisse')) break;
       const num = identite(a);
       if (!num) { await saute('baisse', a.itemId, '', 'sans-identite'); continue; }
@@ -417,7 +426,7 @@ export async function passageCompte(k) {
     for (const id of ids) if (!(Number(vus[id]) > 0)) { vus[id] = t; change = true; }
     if (complet) for (const id of Object.keys(vus)) if (!ids.includes(id)) { delete vus[id]; change = true; }
     if (change && !(await noter((c) => { c.vusEligibles = vus; }))) return bilan;
-    for (const id of ids) {
+    for (const id of tour(ids, GESTES_MOTEUR.offres)) {
       if (!peut('offres')) break;
       if (t - Number(vus[id]) < R.offres.heures * 3600000) continue;
       const der = obj(k.etat.offres[id]);
@@ -541,8 +550,8 @@ export async function passageCompte(k) {
     const jour = Object.values(k.etat.relances).filter((x) => obj(x) && t - Number(x.at) < 864e5).length;
     let reste = R.relance.parJour - jour;
     const enLigne = new Set(actives.map((a) => identite(a)).filter(Boolean));
-    let presEbay = null, ventesSrv = null;
-    for (const a of invendues) {
+    let presEbay = null, ventesSrv = null, lecturesRelance = 0;
+    for (const a of tour(invendues, R.relance.parJour)) {
       if (reste <= 0 || arret || tropTard() || bilan.gestes >= GESTES_PASSAGE) break;
       if (obj(k.etat.relances[a.itemId]) || a.relanceeEn) continue;
       const num = identite(a);
@@ -560,7 +569,8 @@ export async function passageCompte(k) {
       if (presEbay === null) presEbay = typeof k.presenceEbay === 'function' ? await k.presenceEbay() : undefined;
       if (!(presEbay instanceof Set)) { await saute('relance', a.itemId, num, 'presence-ebay-pas-sue'); continue; }
       if (presEbay.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
-      reste--;
+      if (lecturesRelance >= LECTURES_RELANCE) break;   // (29 déc.) les lectures bornées à part : un saut ne mange plus le quota du jour
+      lecturesRelance++;
       const g = await k.client.trading('GetItem', `<ItemID>${a.itemId}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
       const lu = g.ok ? lireItemRelance(g.xml) : null;
       const j = jugerRelance(lu, { itemId: a.itemId, numero: num, prixVu: a.prix }, { mk: k.mk, devise });
@@ -571,6 +581,7 @@ export async function passageCompte(k) {
         if (frais == null) { await saute('relance', a.itemId, num, 'frais-pas-sus'); continue; }
         if (frais > 0) { await saute('relance', a.itemId, num, 'frais'); continue; }
       }
+      reste--;
       if (!(await noter((c) => { c.relances[a.itemId] = { at: t, etat: 'en-cours' }; }))) break;
       const w = await k.client.trading('RelistFixedPriceItem', xmlRelance(a.itemId), true);
       const neuf = w.ok ? balise(w.xml, 'ItemID') : '';
@@ -605,7 +616,7 @@ export async function passageCompte(k) {
       if (Number.isNaN(accepteC) || Number.isNaN(refuseC)) return null;
       return { ...it, prixC: centimes(it.prix), accepteC, refuseC, offresActives: /<BestOfferEnabled>\s*true\s*<\/BestOfferEnabled>/i.test(item) };
     };
-    for (const a of actives) {
+    for (const a of tour(actives, GESTES_MOTEUR.seuil)) {
       if (!peut('seuil')) break;
       vus.add(a.itemId);
       const notre = obj(seuilsAvant[a.itemId]);

@@ -71,6 +71,7 @@ if (MUT) {
   if (MUT === 'offreattente') remplace(L, "if (enOffre.has(String(a.itemId))) { await saute('baisse', a.itemId, num, 'offre-en-attente'); continue; }", '');
   if (MUT === 'offrespassu') remplace(L, 'enOffre = complet ? ids : null;', 'enOffre = ids;');
   if (MUT === 'npt') remplace(L, "{ const pr = protege(a.itemId, num); if (pr) { await saute('baisse', a.itemId, num, pr); continue; } }\n      if (enOffre === null)", 'if (enOffre === null)');
+  if (MUT === 'tour') remplace(L, 'const d = (Math.floor(Number(t) / 3600000) * Math.max(1, Number(pas) || 1)) % n;', 'const d = 0;');
   RACINE = tmp;
 }
 
@@ -472,6 +473,19 @@ const tousLesCorps = [];
     dit(r.code === 200 && r.j.bilan && r.j.bilan.baisse === 2, '« Lancer maintenant » passe les moteurs allumés de CE compte', JSON.stringify(r.j.bilan));
     const l = await app({ action: 'autolire' });
     dit(l.j.journal.some((e) => e.moteur === 'baisse' && e.etat === 'fait') && l.j.dernier && l.j.dernier.gestes === 2, 'la page relit le journal et le dernier passage', JSON.stringify(l.j.dernier));
+  });
+  // (29 déc., revue eBay) LE TOUR : les mêmes premières annonces sautées ne prennent plus tout le plafond à chaque passage.
+  await essaie('R. le tour des moteurs (aucune annonce affamée)', async () => {
+    const liste = Array.from({ length: 20 }, (_, i) => 'A' + i);
+    const vus = new Set(); for (let h = 0; h < 3; h++) for (const x of mod.tourner(liste, 8, h * 3600000 + 60000).slice(0, 8)) vus.add(x);
+    const uneHeure = mod.tourner(liste, 8, 5 * 3600000);
+    dit(vus.size === 20 && uneHeure.length === 20 && new Set(uneHeure).size === 20, 'R1 trois passages d’heure en heure, 8 gestes chacun : les 20 annonces relues (rien perdu, rien en double)', String(vus.size));
+    const src = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'ebay-automatismes.js'), 'utf8').replace(/\/\/.*$/gm, '');
+    dit(/const tour = \(liste, pas\) => tourner\(liste, pas, t\);/.test(src) && ['tour(actives, GESTES_MOTEUR.baisse)', 'tour(ids, GESTES_MOTEUR.offres)', 'tour(invendues, R.relance.parJour)', 'tour(actives, GESTES_MOTEUR.seuil)'].every((x) => src.includes('for (const ' + (x.startsWith('tour(ids') ? 'id' : 'a') + ' of ' + x + ')')),
+      'R2 baisse, offres, remise en vente et seuil parcourent la liste par le tour', '');
+    const rel = (src.split('if (R.relance.actif && Array.isArray(invendues)')[1] || '').split('// 6. E7')[0] || (src.split('if (R.relance.actif && Array.isArray(invendues)')[1] || '');
+    dit(rel.indexOf('reste--;') > rel.indexOf("'frais'") && rel.indexOf('reste--;') < rel.indexOf("trading('RelistFixedPriceItem'") && /lecturesRelance >= LECTURES_RELANCE/.test(rel),
+      'R3 remise en vente : le quota du jour ne baisse qu’avant le vrai Relist ; les lectures (GetItem, frais) ont leur borne à part', '');
   });
   await essaie('K. E7 seuil natif = prix mini (F1)', async () => {
     remettreBase(); remettreEbay();
