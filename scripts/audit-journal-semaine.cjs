@@ -87,6 +87,11 @@ const charger = async (texte, nom) => {
     // finalisées) : le bénéfice brut est « — · pas calculé », jamais 0 € (ni une baisse « −228 € » contre la semaine d'avant).
     const J5 = M.journalSemaine({ maintenant: MAINT, vendu: { lignes, manque: [], nonComptees: [] }, joursBenef: { jours: { [ctx.jourClef(new Date(T(10, 2)))]: jours[ctx.jourClef(new Date(T(10, 2)))] } }, colisFaits: { vinted: ship, lbc, vc }, R: RG });
     dit(J5.ventes.valeur === 3 && J5.brut.valeur == null && J5.brut.raison === 'publication', '3 ventes, aucune comptée par la publication ⇒ bénéfice brut « — » (publication), jamais 0 €', JSON.stringify(J5.brut));
+    // (29 déc., revue Aujourd'hui) 3 ventes, UNE seule comptée par la publication : le brut est une partie (« 1 sur 3 »), jamais
+    // présenté complet, et aucune flèche contre la semaine d'avant (partiel ⇒ pas d'écart).
+    const kUn = ctx.jourClef(new Date(T(9, 26)));
+    const J5b = M.journalSemaine({ maintenant: MAINT, vendu: { lignes, manque: [], nonComptees: [] }, joursBenef: { jours: { [kUn]: jours[kUn] } }, colisFaits: { vinted: ship, lbc, vc }, R: RG });
+    dit(J5b.brut.valeur === 40 && J5b.brut.partiel && J5b.brut.couverture === '1 sur 3', '3 ventes, une seule comptée ⇒ bénéfice brut partiel « 1 sur 3 », jamais présenté complet', JSON.stringify(J5b.brut));
     const J6 = M.journalSemaine({ maintenant: MAINT, vendu: { lignes: [], manque: [], nonComptees: [] }, joursBenef: { jours: {} }, colisFaits: { vinted: {}, lbc: {}, vc: {} }, R: RG });
     dit(J6.ventes.valeur === 0 && J6.brut.valeur === 0, 'aucune vente dans la semaine ⇒ le bénéfice brut vaut vraiment 0 €', JSON.stringify(J6.brut));
     const J4 = M.journalSemaine({ maintenant: MAINT, vendu: null, joursBenef: { jours: {} }, colisFaits: { vinted: {}, lbc: {}, vc: {} }, R: RG });
