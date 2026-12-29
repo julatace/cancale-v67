@@ -95,5 +95,14 @@ export default {
   "stock.ecartesNote": {
     "one": "{n} Artikel eines anderen Kontos wird hier nicht gezeigt.",
     "other": "{n} Artikel anderer Konten werden hier nicht gezeigt."
-  }
+  },
+  "stock.manque.vc.pasLu": "Vestiaire (Lesen fehlgeschlagen)",
+  "stock.manque.vc.jamaisLu": "Vestiaire (nie gelesen: öffne „Meine Artikel“ auf vestiairecollective.com)",
+  "stock.manque.vc.enPartie": "Vestiaire (Liste teilweise gelesen: öffne „Meine Artikel“ bis ganz unten)",
+  "stock.manque.surEbay": "{nom} auf eBay",
+  "stock.manque.surVinted": "{noms} auf Vinted",
+  "stock.aConf.vcListe": "Vestiaire, nicht mehr in deiner letzten Liste",
+  "stock.aConf.geste.vinted": "über 24 h: öffne Vinted erneut mit diesem Konto",
+  "stock.aConf.geste.vestiaire": "öffne „Meine Artikel“ auf Vestiaire",
+  "stock.aConf.geste.leboncoin": "öffne „Mes annonces“ auf leboncoin.fr",
 };

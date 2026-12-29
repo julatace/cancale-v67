@@ -1401,16 +1401,16 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // ⇒ « — » et la raison, jamais « aucune annonce ».
   // Les lectures qui manquent, NOMMÉES : « compte_beta sur Vinted, Leboncoin ».
   // (5 nov.) Vestiaire : la raison est dite (« jamais lu », « lue en partie »), avec le geste.
-  const MOT_MANQUE_VC = { 'pas lu': 'Vestiaire (lecture ratée)', 'jamais lu': 'Vestiaire (jamais lu : ouvre « Mes articles » sur vestiairecollective.com)', 'lue en partie': 'Vestiaire (liste lue en partie : ouvre « Mes articles » jusqu’en bas)' };
-  const manqueTxt = aa ? (() => { const v = aa.manque.filter((x) => x.plateforme === 'vinted').map((x) => x.nom); const e = aa.manque.filter((x) => x.plateforme === 'ebay').map((x) => (x.nom === 'eBay' ? 'eBay' : `${x.nom} sur eBay`)); const l = aa.manque.some((x) => x.plateforme === 'leboncoin') ? ['Leboncoin'] : [];
+  const MOT_MANQUE_VC = { 'pas lu': tr('stock.manque.vc.pasLu'), 'jamais lu': tr('stock.manque.vc.jamaisLu'), 'lue en partie': tr('stock.manque.vc.enPartie') };   // (29 déc.) traduit
+  const manqueTxt = aa ? (() => { const v = aa.manque.filter((x) => x.plateforme === 'vinted').map((x) => x.nom); const e = aa.manque.filter((x) => x.plateforme === 'ebay').map((x) => (x.nom === 'eBay' ? 'eBay' : tr('stock.manque.surEbay', { nom: x.nom }))); const l = aa.manque.some((x) => x.plateforme === 'leboncoin') ? ['Leboncoin'] : [];
     const vc = aa.manque.filter((x) => x.plateforme === 'vestiaire').map((x) => MOT_MANQUE_VC[x.raison] || 'Vestiaire');
-    return [...(v.length ? [`${v.join(', ')} sur Vinted`] : []), ...e, ...l, ...vc].join(', '); })() : '';
+    return [...(v.length ? [tr('stock.manque.surVinted', { noms: v.join(', ') })] : []), ...e, ...l, ...vc].join(', '); })() : '';
   const sansNumAutres = aa ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin) : 0;
   const vcSansNum = aa ? (aa.vcSansNumero || []) : [];
   const vcNonDites = aa ? (aa.vcNonJugees || []) : [];
   const aConfVoir = aa ? aa.aConfirmerComptes.filter((c) => (!sitesSC.length || sitesSC.includes(c.plateforme)) && (!comptesSC.length || (c.plateforme === 'vinted' && comptesSC.includes('vinted:' + c.uid)))) : [];
-  const aConfTxt = aConfVoir.map((c) => (c.plateforme === 'vestiaire' ? (c.vieille ? `Vestiaire, ${depuisQuand(c.lu)}` : 'Vestiaire, plus vues dans ta dernière liste') : c.plateforme === 'leboncoin' ? `Leboncoin, ${quandLectureLbc(c.lu)}` : `${c.nom}, ${depuisQuand(c.lu)}`)).join(' ; ');
-  const aConfGeste = [aConfVoir.some((c) => c.plateforme === 'vinted') ? 'plus de 24 h : repasse sur Vinted avec ce compte' : '', aConfVoir.some((c) => c.plateforme === 'vestiaire') ? 'ouvre « Mes articles » sur Vestiaire' : '', aConfVoir.some((c) => c.plateforme === 'leboncoin') ? 'ouvre « Mes annonces » sur leboncoin.fr' : ''].filter(Boolean).join(' ; ');
+  const aConfTxt = aConfVoir.map((c) => (c.plateforme === 'vestiaire' ? (c.vieille ? `Vestiaire, ${depuisQuand(c.lu)}` : tr('stock.aConf.vcListe')) : c.plateforme === 'leboncoin' ? `Leboncoin, ${quandLectureLbc(c.lu)}` : `${c.nom}, ${depuisQuand(c.lu)}`)).join(' ; ');
+  const aConfGeste = [aConfVoir.some((c) => c.plateforme === 'vinted') ? tr('stock.aConf.geste.vinted') : '', aConfVoir.some((c) => c.plateforme === 'vestiaire') ? tr('stock.aConf.geste.vestiaire') : '', aConfVoir.some((c) => c.plateforme === 'leboncoin') ? tr('stock.aConf.geste.leboncoin') : ''].filter(Boolean).join(' ; ');
   // (13 nov., point 45) LA LIGNE DU DERNIER ÉTAT, sans réseau : « Hors connexion — dernier état du
   // 13 nov. à 14:02 » (le jour toujours), une fois ; plus d'un jour ⇒ une ligne ambre. Ce qui ne peut
   // pas attendre (changer un N°, publier) est DIT ici, une fois (`data-hl-refuse`) — jamais grisé en silence.

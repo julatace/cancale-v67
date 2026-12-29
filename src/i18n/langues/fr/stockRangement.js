@@ -95,5 +95,14 @@ export default {
   "stock.ecartesNote": {
     "one": "{n} article d’un autre compte n’est pas montré ici.",
     "other": "{n} articles d’autres comptes ne sont pas montrés ici."
-  }
+  },
+  "stock.manque.vc.pasLu": "Vestiaire (lecture ratée)",
+  "stock.manque.vc.jamaisLu": "Vestiaire (jamais lu : ouvre « Mes articles » sur vestiairecollective.com)",
+  "stock.manque.vc.enPartie": "Vestiaire (liste lue en partie : ouvre « Mes articles » jusqu’en bas)",
+  "stock.manque.surEbay": "{nom} sur eBay",
+  "stock.manque.surVinted": "{noms} sur Vinted",
+  "stock.aConf.vcListe": "Vestiaire, plus vues dans ta dernière liste",
+  "stock.aConf.geste.vinted": "plus de 24 h : repasse sur Vinted avec ce compte",
+  "stock.aConf.geste.vestiaire": "ouvre « Mes articles » sur Vestiaire",
+  "stock.aConf.geste.leboncoin": "ouvre « Mes annonces » sur leboncoin.fr",
 };
