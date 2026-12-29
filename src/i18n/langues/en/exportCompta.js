@@ -15,6 +15,8 @@ export default {
   "cexp.l.limite": "Declare before",
   "cexp.l.ligne": "Line to fill in",
   "cexp.l.montant": "Turnover",
+  "cexp.l.couvert": "Already declared by the platform",
+  "cexp.l.averifier": "To check",
   "cexp.l.taux": "Rate",
   "cexp.l.cotisation": "Estimated contribution",
   "cexp.ventesDerriere": "Sales behind this figure: {n}",

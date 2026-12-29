@@ -38,7 +38,7 @@ import { indexRecusParTransaction } from '../../api/_lib/recu-achat.js';
 import { prendreDemande } from '../rechercheEcran.js';
 import { recuPublieEntre } from '../design/carteChiffres.js';
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, chiffreBenefice, chiffreBrut } from '../beneficeNoms.js';
-import { livreDesRecettes, registreDesAchats } from '../registres.js';
+import { livreDesRecettes, registreDesAchats, moisDePeriode } from '../registres.js';
 // (11 nov., lot livre-registre) Les registres CONFORMES : mentions obligatoires, sources, exports horodatés.
 import { completerRecettes, completerAchats, facturesParVente, SELECT_FACTURES_REGISTRE, idsTxLignes, lirePseudosTx, csvConforme, pdfConforme, feuillesConformes, nomFichierConforme } from '../registresConformes.js';
 import RegistresVue from '../RegistresVue.jsx';
@@ -2559,6 +2559,7 @@ function ExportUrssafCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
   const ventesVcER = useVentesVestiaire();
   const ligne = useLigneUrssaf();
   const regime = useRegimeFiscal();
+  const PC = usePrecompte();   // (29 déc., revue argent n° 6) le reste après précompte, comme le guide et la prévision
   const [rythme] = useLigneSynchro('vinted_urssaf_freq', lireRythmeUrssaf);
   const choix = React.useMemo(() => periodesExportUrssaf(rythme), [rythme]);
   const [periodeBrute, setPeriode] = React.useState('');
@@ -2568,8 +2569,9 @@ function ExportUrssafCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     const recettes = calc.etat === 'lu' ? recettesDe({ calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER }) : null;
     const D = donneesExportComptable({ periode, recettes, achats: null, ligne, regime, taux: tauxUrssaf(), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime });
     const an = Number(periode.slice(0, 4));
-    return donneesExportUrssaf(D, { rythme, caAn: caAnneeLigne(ligne, an), seuils: seuilsDe(an), dac7: dac7ParPlateforme({ ligne, annee: an }) });
-  }, [calc, regime, ligne, rythme, periode, versements, lbcVentes, ebayCommandes, ventesVcER]);
+    const precompte = precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve })(moisDePeriode(periode));
+    return donneesExportUrssaf(D, { rythme, caAn: caAnneeLigne(ligne, an), seuils: seuilsDe(an), dac7: dac7ParPlateforme({ ligne, annee: an }), precompte, aPayer: aPayerUrssaf });
+  }, [calc, regime, ligne, rythme, periode, versements, lbcVentes, ebayCommandes, ventesVcER, PC]);
   const [enCours, setEnCours] = React.useState('');
   const telecharger = async (forme) => {
     if (!U || enCours) return;

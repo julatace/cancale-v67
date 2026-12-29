@@ -15,6 +15,8 @@ export default {
   "cexp.l.limite": "Melden bis",
   "cexp.l.ligne": "Auszufüllende Zeile",
   "cexp.l.montant": "Umsatz",
+  "cexp.l.couvert": "Bereits von der Plattform gemeldet",
+  "cexp.l.averifier": "Zu prüfen",
   "cexp.l.taux": "Satz",
   "cexp.l.cotisation": "Geschätzter Beitrag",
   "cexp.ventesDerriere": "Verkäufe hinter dieser Zahl: {n}",

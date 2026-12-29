@@ -15,6 +15,8 @@ export default {
   "cexp.l.limite": "Da dichiarare entro il",
   "cexp.l.ligne": "Riga da compilare",
   "cexp.l.montant": "Fatturato",
+  "cexp.l.couvert": "Già dichiarato dalla piattaforma",
+  "cexp.l.averifier": "Da verificare",
   "cexp.l.taux": "Aliquota",
   "cexp.l.cotisation": "Contributo stimato",
   "cexp.ventesDerriere": "Vendite dietro questa cifra: {n}",

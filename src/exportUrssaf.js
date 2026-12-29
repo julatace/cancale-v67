@@ -54,20 +54,34 @@ export function limiteDeclaration(rythme, periode) {
 //   rythme   `vinted_urssaf_freq` lu (null = pas choisi)
 //   caAn     `caAnnee(ligne, annee)` ({ ca, partiel, raisons } | null) ; seuils `seuilsDe(annee)` (| null)
 //   dac7     `dac7ParPlateforme({ ligne, annee })` (| null)
-export function donneesExportUrssaf(D, { rythme = null, caAn = null, seuils = null, dac7 = null, maintenant = Date.now() } = {}) {
+export function donneesExportUrssaf(D, { rythme = null, caAn = null, seuils = null, dac7 = null, maintenant = Date.now(), precompte = null, aPayer = null } = {}) {
   if (!D) return null;
   const r = rythmeChoisi(rythme);
   const annee = String(D.periode).slice(0, 4);
   const micro = D.regime === 'micro';
   const limite = limiteDeclaration(r, D.periode);
   const etat = D.regime == null ? 'regime' : !micro ? 'pas-micro' : !r ? 'rythme' : 'pret';
+  // (29 déc., revue argent n° 6) LE PRÉCOMPTE (src/urssafPrecompte.js, `resteDePeriode` des mois de la période) : le CA déjà déclaré
+  // par la plateforme (compte PRO) n'est pas à recopier — la règle de la prévision (src/previsionUrssaf.js), au centime : le RESTE,
+  // « au moins » s'il reste de l'« à vérifier », la cotisation recalculée sur ce reste. Précompte en lecture ou incohérent ⇒ « — ».
+  const pc = precompte && precompte.concerne ? precompte : null;
+  let montant = D.caDeclare, partiel = D.partielCa, cotisation = micro ? D.urssaf : null, couvert = null, aVerifier = null;
+  if (pc && montant != null) {
+    if (pc.etat === 'encours' || pc.etat === 'incoherent' || typeof aPayer !== 'function') { montant = null; cotisation = null; partiel = false; }
+    else {
+      montant = Math.max(0, Math.round(montant * 100) - pc.couvertC - pc.aVerifierC) / 100;
+      cotisation = micro && D.taux != null ? aPayer(montant, D.taux) : null;
+      partiel = partiel || pc.aVerifierC > 0;
+      couvert = pc.couvertC / 100; aVerifier = pc.aVerifierC > 0 ? pc.aVerifierC / 100 : null;
+    }
+  }
   return {
     periode: D.periode, libelle: D.libelle, etabliLe: D.etabliLe || jourFr(maintenant), entreprise: D.entreprise || null,
     rythme: r, etat, limite: limite ? jourFr(limite.getTime()) : '',
     regime: D.regime, regimeTexte: D.regimeTexte, raisonUrssaf: D.raisonUrssaf,
     ligneUrssaf: LIGNE_URSSAF,
-    montant: D.caDeclare, partiel: D.partielCa,
-    taux: micro ? D.taux : null, cotisation: micro ? D.urssaf : null,
+    montant, partiel, couvert, aVerifier,
+    taux: micro ? D.taux : null, cotisation,
     mois: D.caParMois, ventes: D.ventes, totalVentes: D.totalVentes, ventesCompletes: D.ventesCompletes, nVentes: D.nVentes,
     aDater: D.aDater, nADater: D.nADater, horsEuro: D.horsEuro, nHorsEuro: D.nHorsEuro,
     declares: (D.caParMois || []).filter((m) => m.declare).map((m) => m.mois),
@@ -86,6 +100,8 @@ export function lignesARecopier(U) {
   L.push(['À déclarer avant le', U.limite || '—', 'limite']);
   L.push(['Ligne à remplir', U.ligneUrssaf, 'ligne']);
   L.push(['Chiffre d’affaires à déclarer', auMoins(U.partiel, U.montant), 'montant']);
+  if (U.couvert != null) L.push(['Déjà déclaré par la plateforme (pas à recopier)', eurosTexte(U.couvert), 'couvert']);
+  if (U.aVerifier != null) L.push(['À vérifier (compte pro ou particulier ?)', eurosTexte(U.aVerifier), 'averifier']);
   L.push(['Taux', U.taux == null ? (U.regime == null ? 'régime à choisir' : 'non calculé') : `${String(U.taux).replace('.', ',')} %`, 'taux']);
   L.push(['Cotisation estimée', U.cotisation == null ? '—' : auMoins(U.partiel, U.cotisation), 'cotisation']);
   return L;
@@ -93,7 +109,7 @@ export function lignesARecopier(U) {
 // Ce que le document doit dire à côté (registre, à dater, seuils, DAC7).
 export function notesUrssaf(U) {
   const L = [];
-  if (U.etat === 'regime') L.push('Régime à choisir (en haut de Comptabilité) : aucune cotisation estimée.');
+  if (U.etat === 'regime') L.push('Statut à choisir (Argent → Déclarer → Mon statut) : aucune cotisation estimée.');   // (29 déc., revue argent n° 17) l'écran s'appelle Argent
   else if (U.etat === 'pas-micro') L.push(U.raisonUrssaf);
   if (!U.rythme) L.push('Rythme de déclaration à choisir (par mois ou par trimestre).');
   if (U.declares.length) L.push(`Déjà noté « déclaré » dans VRM : ${U.declares.join(', ')}.`);
