@@ -343,13 +343,16 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
           dit(VE && dE.length === 0, 'C3 côté eBay · aucun montant écrit deux fois', dE.join(', '));
           if (CAP) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-cote-ebay.png`));
           // C5 : le choix est retenu sur l'appareil (préférence d'affichage) — rechargé, l'écran rouvre sur eBay.
+          // (28 déc., v18-defauts) Rechargé, l'écran s'ouvre DIRECTEMENT sur le côté retenu : chaque image depuis la navigation est relevée
+          // (`__bancCote`, posé avant tout script de la page) ; dès que l'écran Argent paraît (vrai ou sa copie ; jamais l'écran vrai encore caché derrière le squelette, `.vrm-attente-cache`), il est sur eBay — jamais « Les deux »
+          // (`tous`, ou l'écran sans le choix), même 0,4 s (avant : 0,4 à 1,8 s sur « Les deux », puis le saut).
+          await pg.addInitScript(() => { if (!/[?&]tab=compta/.test(location.search)) return; const vus = window.__bancCote = []; const t0 = performance.now(); const releve = () => { const r = [...document.querySelectorAll('[data-arg-v4-vue]')].find((x) => !x.closest('.vrm-attente-cache')); if (r) { const l = [...document.querySelectorAll('[data-arg-cote]')].filter((x) => !x.closest('.vrm-attente-cache')); const e = l[0]; const v = e ? e.getAttribute('data-arg-cote') + (e.closest('.vrm-ce') ? ' (copie)' : '') : 'sans-choix'; const d = vus[vus.length - 1]; if (!d || d.v !== v) vus.push({ v, t: Math.round(performance.now() - t0) }); } if (vus.length < 50 && performance.now() - t0 < 20000) requestAnimationFrame(releve); }; requestAnimationFrame(releve); });
           await aller(pg, 'compta'); await pg.waitForSelector('[data-arg-cote]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
-          // (28 déc., bancs v18) Rechargé, l'écran se dessine d'abord sur « Les deux » puis se pose sur le côté retenu (mesuré : quelques secondes) ;
-          // le banc attend qu'il se pose (15 s au plus) et DIT combien de temps « Les deux » est resté.
-          const t0C5 = Date.now(); await pg.waitForFunction(() => { const e = document.querySelector('[data-arg-cote]'); return e && e.getAttribute('data-arg-cote') === 'ebay'; }, null, { timeout: 15000 }).catch(() => {});
-          console.log(`   C5 : le côté retenu s'est posé en ${Date.now() - t0C5} ms après le premier rendu`);
-          const ret = await pg.evaluate(() => ({ v: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), ls: localStorage.getItem('vrm_argent_cote') }));
-          dit(ret.v === 'ebay' && /ebay/.test(ret.ls || ''), 'C5 côté · le choix est retenu sur cet appareil', JSON.stringify(ret));
+          await pg.waitForFunction(() => { const e = document.querySelector('[data-arg-cote]'); return e && e.getAttribute('data-arg-cote') === 'ebay'; }, null, { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(2500);
+          const ret = await pg.evaluate(() => ({ v: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), ls: localStorage.getItem('vrm_argent_cote'), vus: window.__bancCote || null }));
+          dit(ret.v === 'ebay' && /ebay/.test(ret.ls || ''), 'C5 côté · le choix est retenu sur cet appareil', JSON.stringify({ v: ret.v, ls: ret.ls }));
+          dit(Array.isArray(ret.vus) && ret.vus.length > 0 && ret.vus.every((x) => /^ebay( \(copie\))?$/.test(x.v)), 'C5b côté · rechargé, l\'écran s\'ouvre directement sur le côté retenu (jamais « Les deux » avant)', JSON.stringify(ret.vus));
           await lireCote('tous');
         }
         // ── ANNÉE ──

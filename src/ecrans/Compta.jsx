@@ -4694,7 +4694,10 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const [ymSel, setYmSel] = React.useState(ymNow);
   // (28 déc., Julien : « fais un côté Vinted, un côté eBay, un côté les deux ») Le côté choisi, retenu sur CET appareil (un choix d'affichage).
   const [coteArg, setCoteArg] = React.useState(() => coteValide(lireLocal(CLE_COTE, 'tous')));
-  const choisirCote = (c) => { const x = coteValide(c); setCoteArg(x); ecrireLocal(CLE_COTE, x); };
+  // (28 déc., v18-defauts — banc argent-graphiques C5b) Un autre côté choisi : la COPIE de l'écran (src/CopieEcran.jsx), prise sur l'ancien,
+  // rouvrirait sur lui 1 à 3 s (« Les deux », puis le saut). Elle est périmée (src/EtatLecture.jsx, même signal) : la prochaine ouverture part
+  // du squelette et s'ouvre directement sur le côté retenu ; la visite suivante reprend une copie juste.
+  const choisirCote = (c) => { const x = coteValide(c); if (x !== coteArg) { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: 'compta' })); } catch (_) {} } setCoteArg(x); ecrireLocal(CLE_COTE, x); };
   const vues = (() => {
     const auj = jourVente(Date.now());
     const d0 = new Date(), yNow = d0.getFullYear();
@@ -4812,7 +4815,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         // deux côtés (eBay pas su, plus de vente eBay) ⇒ « Les deux », comme avant ; rien n'est inventé (« rien lu » ne vaut pas « rien »).
         const coteAttend = !ch0 && coteArg !== 'tous' && (S.vendu === undefined || !!(S.vendu && S.vendu.enAttente));
         const ch = ch0 || (coteAttend ? { autres: false } : null), cote = ch ? coteArg : 'tous';
-        const vendu = coteAttend ? null : duCote(venduT, cote), recu = coteAttend ? null : duCote(recuT, cote), unCote = cote !== 'tous';
+        const vendu = duCote(venduT, cote), recu = duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
         const vV = coteAttend ? undefined : unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
         const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
@@ -4838,8 +4841,8 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         // (28 déc., bancs v18) « — · 36 ventes » : le nombre de ventes sous un montant « pas su » ne vient pas de la même source que lui
         // (§5 « la phrase qui explique un chiffre vient de la même source que lui ») ; il ne s'écrit que sous un montant lu.
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote) : null } : null;
         if (coteAttend) V.jours = null;
