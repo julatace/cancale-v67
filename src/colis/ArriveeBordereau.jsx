@@ -68,10 +68,10 @@ export default function ArriveeBordereau({ nouveaux = [] }) {
   React.useEffect(() => {
     const lot = aJouer(nouveaux, lireJoues());
     if (!lot.length) return undefined;
-    for (const x of lot) _jouesPage.add(String(x.id));
-    ecrireJoues(lot.map((x) => String(x.id)));
     const phrase = lot.length === 1 ? (lot[0].num ? tr('ab.capteN', { n: lot[0].num }) : tr('ab.capte')) : tr('ab.captesN', { n: lot.length });
-    const t = setTimeout(() => setScene({ lot, phrase }), 350);   // la liste se pose d'abord
+    // (29 déc., revue colis) Le lot n'est noté « joué » qu'au DÉPART de la scène : une liste qui change dans les 350 ms annule le
+    // minuteur, et la course suivante reprend ces bordereaux avec les nouveaux (avant : notés joués, jamais montrés).
+    const t = setTimeout(() => { for (const x of lot) _jouesPage.add(String(x.id)); ecrireJoues(lot.map((x) => String(x.id))); setScene({ lot, phrase }); }, 350);   // la liste se pose d'abord
     return () => clearTimeout(t);
   }, [cle]);   // eslint-disable-line react-hooks/exhaustive-deps
 

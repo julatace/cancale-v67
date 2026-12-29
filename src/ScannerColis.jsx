@@ -25,6 +25,9 @@ import { tr } from './i18n/index.js';
 // (17 nov.) Les formats IMPRIMÉS sur les étiquettes (+ EAN-13 : la boîte, « pas un n° de suivi », dit) : chaque format en plus coûte.
 const FORMATS = ['code_128', 'data_matrix', 'qr_code', 'ean_13', 'code_39', 'itf'];
 export const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js';
+// (29 déc., revue colis) L'EMPREINTE du fichier 0.20.0 publié sur npm (`umd/index.min.js` du paquet, celui que le CDN sert tel
+// quel) : un fichier changé chez le CDN ne s'exécute pas sur vrm.center (la session Supabase est dans la page).
+export const ZXING_SRI = 'sha384-DOP3OlIzNeWpufSZMxZihUYSqCAZFirsVmSAVg8ItvU9ac1FcQF6ZHjQ9CbCznNS';
 
 let chargementZx = null;
 const chargerZxing = () => {
@@ -32,7 +35,7 @@ const chargerZxing = () => {
   if (chargementZx) return chargementZx;
   chargementZx = new Promise((ok, ko) => {
     const s = document.createElement('script');
-    s.src = ZXING_URL; s.async = true; s.crossOrigin = 'anonymous';
+    s.src = ZXING_URL; s.async = true; s.crossOrigin = 'anonymous'; s.integrity = ZXING_SRI;
     s.onload = () => (window.ZXing ? ok(window.ZXing) : ko(new Error('absent')));
     s.onerror = () => { chargementZx = null; ko(new Error('chargement')); };
     document.head.appendChild(s);
