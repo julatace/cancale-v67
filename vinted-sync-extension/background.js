@@ -344,7 +344,9 @@ function majIcone(connecte) {
 //    ouvrait, connecté, la fenêtre d'avant dans un petit onglet). On se connecte DANS le panneau (icône, logo). Reste
 //    « État de l'extension » : pas connecté ⇒ le panneau aussi (jamais le formulaire dans un onglet) ; connecté ⇒ l'état.
 //    `removeAll` (poserMenuIcone) efface l'ancienne entrée à la mise à jour. Ne pas la remettre.
-const MENU_ICONE = [['vrm-etat', 'État de l’extension']];
+// 29 déc. (revue ext-panneau) : le libellé dans la langue du navigateur (le menu est posé à l'installation, avant toute langue VRM).
+const MENU_ICONE_T = { fr: 'État de l’extension', en: 'Extension status', es: 'Estado de la extensión', it: 'Stato dell’estensione', de: 'Status der Erweiterung' };
+const MENU_ICONE = [['vrm-etat', MENU_ICONE_T[(() => { try { return String(chrome.i18n.getUILanguage() || 'fr').slice(0, 2).toLowerCase(); } catch (_) { return 'fr'; } })()] || MENU_ICONE_T.fr]];
 function poserMenuIcone() {
   if (sansMenuIcone()) return false;
   try {
@@ -68442,10 +68444,11 @@ ${lettre[1]}`;
   function lotAppliqueTitre(base, op) {
     let t = String(base == null ? "" : base);
     const v2 = String(op.valeur == null ? "" : op.valeur);
+    const vt = v2.trim();
     if (op.mode === "prefixe") {
-      if (v2 && !t.startsWith(v2)) t = v2 + t;
+      if (vt && !t.trimStart().startsWith(vt)) t = vt + (t.trim() ? " " : "") + t.trimStart();
     } else if (op.mode === "suffixe") {
-      if (v2 && !t.endsWith(v2)) t = t + v2;
+      if (vt && !t.trimEnd().endsWith(vt)) t = t.trimEnd() + (t.trim() ? " " : "") + vt;
     } else if (op.mode === "remplacer") {
       const c = String(op.chercher == null ? "" : op.chercher);
       if (c) t = t.split(c).join(v2);
@@ -75277,10 +75280,10 @@ ${[...new Set(reste)].join("\n")}`;
   var PLAFOND_MAX = 50;
   var str14 = (v2) => v2 == null ? "" : String(v2).trim();
   var arr5 = (a) => Array.isArray(a) ? a : [];
-  function annoncesStagnantes(articles, { reglage = null, maintenant = Date.now(), comptesExclus = null, plafond = PLAFOND_UN_COUP } = {}) {
+  function annoncesStagnantes(articles, { reglage = null, maintenant = Date.now(), comptesExclus = null, plafond = PLAFOND_UN_COUP, deCote = null } = {}) {
     if (!Array.isArray(articles)) return null;
     const exclus = comptesExclus instanceof Set ? comptesExclus : new Set(arr5(comptesExclus).map(String));
-    const exclues = { vendue: 0, reservee: 0, verification: 0, compte: 0 };
+    const exclues = { vendue: 0, reservee: 0, verification: 0, compte: 0, decote: 0 };
     const base = [];
     for (const art of articles) {
       if (!art) continue;
@@ -75289,6 +75292,10 @@ ${[...new Set(reste)].join("\n")}`;
       if (!enLigne.length) continue;
       if (ann.some((x) => x && x.etat === "vendue")) {
         exclues.vendue += enLigne.length;
+        continue;
+      }
+      if (typeof deCote === "function" && str14(art.numero) && deCote(art.numero)) {
+        exclues.decote += enLigne.length;
         continue;
       }
       for (const x of enLigne) {
@@ -75750,7 +75757,7 @@ ${[...new Set(reste)].join("\n")}`;
       return auTitre(sku2 && sku2.raison === "ambigu" ? "numero-ambigu" : description === void 0 ? "annonce-pas-lue" : "numero-pas-trouve");
     }
     const sku = etiquetageDe(r, c, { titre, description });
-    if (!sku || sku.etat !== "lu") return auTitre("annonce-pas-lue");
+    if (!sku || sku.etat !== "lu") return auTitre(sku && sku.raison === "ambigu" ? "numero-ambigu" : annonce ? "numero-pas-trouve" : "annonce-pas-lue");
     return { choix, grand: sku.sku, petit: "", repli: choix === "mots_titre" && !annonce ? "annonce-pas-lue" : "" };
   }
   function texteRetour({ num: num3 = "", titre = "", vrmPermis = false, offreLue = true, numeroEcrit = "" } = {}, t = null) {
@@ -89953,7 +89960,9 @@ async function tiersCompteRendu() {
   let achats = 0, comptes = 0, sans = 0;
   // 5.785 (<bots-tout-lire>) : un achat lu dans deux bots (même identité) n'est compté qu'UNE fois.
   const vus = new Set();
-  for (const [k, o] of Object.entries(tout)) { if (k === 'owner' || !o || typeof o !== 'object') continue; for (const r of Object.values(o.achats || {})) { const ids = tiersIds(r); if (!ids.some((x) => vus.has(x))) achats++; for (const x of ids) vus.add(x); } comptes += Object.keys(o.comptes || {}).length; sans = Math.max(sans, (o.ecartes && o.ecartes['sans-identite']) || 0); }
+  // 29 déc. (revue ext-panneau) : un compte d'achat vu par deux bots (Kops t1 et t3, V-tools t2) n'est compté qu'UNE fois (par identifiant ou pseudo).
+  const comptesVus = new Set();
+  for (const [k, o] of Object.entries(tout)) { if (k === 'owner' || !o || typeof o !== 'object') continue; for (const r of Object.values(o.achats || {})) { const ids = tiersIds(r); if (!ids.some((x) => vus.has(x))) achats++; for (const x of ids) vus.add(x); } for (const c of Object.values(o.comptes || {})) { const ids = [c && c.id ? 'id:' + String(c.id) : '', c && c.pseudo ? 'p:' + String(c.pseudo).toLowerCase() : ''].filter(Boolean); if (!ids.length || !ids.some((x) => comptesVus.has(x))) comptes++; for (const x of ids) comptesVus.add(x); } sans = Math.max(sans, (o.ecartes && o.ecartes['sans-identite']) || 0); }
   return { achats, comptes, sansIdentite: sans };
 }
 // ══ 5.577 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════

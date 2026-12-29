@@ -72,7 +72,8 @@ export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '
     return auTitre(sku && sku.raison === 'ambigu' ? 'numero-ambigu' : description === undefined ? 'annonce-pas-lue' : 'numero-pas-trouve');
   }
   const sku = etiquetageDe(r, c, { titre, description });
-  if (!sku || sku.etat !== 'lu') return auTitre('annonce-pas-lue');
+  // (29 déc., revue colis) Annonce LUE mais rien trouvé (description vide ou trop courte) : « n° pas trouvé », pas « pas lue ».
+  if (!sku || sku.etat !== 'lu') return auTitre(sku && sku.raison === 'ambigu' ? 'numero-ambigu' : (annonce ? 'numero-pas-trouve' : 'annonce-pas-lue'));
   return { choix, grand: sku.sku, petit: '', repli: choix === 'mots_titre' && !annonce ? 'annonce-pas-lue' : '' };
 }
 
