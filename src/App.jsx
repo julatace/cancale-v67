@@ -2524,7 +2524,7 @@ import { BoutonV2, SegmentV2, BoutonIconeV2, RangeeTouchable as RangeeTouchableV
 import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/argent-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/messages-v2.css';
+import './designV2/messages-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
 // ⟦→ ecrans/EcransRares.jsx #4⟧
 // ⟦→ ecrans/Comptabilite.jsx #112⟧
 import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
