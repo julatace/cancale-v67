@@ -35,7 +35,8 @@ function donnees() {
   const at = iso(T0);
   Object.assign(b.main[0].data, { vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at: '2026-11-01T10:00:00.000Z' }, vrm_bilan_annee_vu: { at: '2026-12-20T10:00:00.000Z' } });
   delete b.main[0].data.vrm_barres; delete b.main[0].data.vrm_onglets_barre;
-  const item = (i) => ({ itemId: '23000000000' + i, legacyItemId: '23000000000' + i, sku: 'VRM-' + (700 + i), title: 'Article eBay ' + i, quantity: 1, quantityAvailable: 1,
+  // Trois articles Vinted (N° 1, 2, 3) sont AUSSI en annonce sur eBay (SKU `VRM-{n°}`, une identité, §5).
+  const item = (i) => ({ itemId: '23000000000' + i, legacyItemId: '23000000000' + i, sku: 'VRM-' + (1 + i), title: 'Article eBay ' + i, quantity: 1, quantityAvailable: 1,
     price: { value: String(80 + i), currency: 'EUR' }, listingStatus: 'ACTIVE', startTime: iso(T0 - (3 + i) * 864e5), image: { imageUrl: '' } });
   b.rows.push({ id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'boutique_essai', type: 'particulier', site: 'FR' }] } },
     { id: 'ebay_listings', data: { capturedAt: at, items: [0, 1, 2].map(item) } },
@@ -83,8 +84,15 @@ const capt = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.jo
 
 async function largeur(nav, W, erreurs) {
   const tel = W < 700, t = `[${W}]`;
-  const o = await ouvrir(nav, { W, sombre: tel, b: donnees(), url: '/?tab=journee' });
-  const pg = o.pg; pg.setDefaultTimeout(120000); await pret(pg);
+  // La machine des bancs est partagée : un onglet qui tombe au chargement (mémoire) est rouvert, jusqu'à trois fois.
+  let o = null;
+  for (let essai = 0; essai < 3 && !o; essai++) {
+    const x = await ouvrir(nav, { W, sombre: tel, b: donnees(), url: '/?tab=journee' });
+    x.pg.setDefaultTimeout(120000);
+    try { await pret(x.pg); await x.pg.evaluate(() => 1); o = x; } catch (e) { console.log(`  ℹ️ ${t} onglet tombé au chargement (${String(e.message).slice(0, 60)}), rouvert`); await x.ctx.close().catch(() => {}); }
+  }
+  if (!o) throw new Error('onglet tombé trois fois au chargement');
+  const pg = o.pg;
   const aller = async (site, onglet) => {
     for (let essai = 0; essai < 4; essai++) {
       if (tel) {
@@ -92,7 +100,7 @@ async function largeur(nav, W, erreurs) {
         if (ici.esp !== site) { if (await clic(pg, '[data-esp-retour]')) await pg.waitForTimeout(1500); await clic(pg, `[data-n-onglets] [data-n-onglet="${site}"]`); await pg.waitForTimeout(2500); }
         if (!(await clic(pg, `[data-n-onglets] [data-n-onglet="${onglet}"]`))) {
           // Un onglet hors de SA barre : le « Plus » de l'espace.
-          await clic(pg, '.vrm-esp-plus'); await pg.waitForTimeout(1200); await clic(pg, `[data-esp-plus-entree="${onglet}"]`);
+          await clic(pg, '.vrm-esp-plus'); await pg.waitForTimeout(1200); await pg.locator(`[data-esp-plus-entree="${onglet}"]`).first().click({ timeout: 8000 }).catch(() => {});
         }
       } else {
         const but = `nav.n-laterale [data-espace-site="${site}"][data-espace-onglet="${onglet}"]`;
@@ -107,19 +115,23 @@ async function largeur(nav, W, erreurs) {
   await pg.waitForSelector('[data-tt-ligne], [data-eg-article], [data-ad-carte]', { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(1500);
   // La liste est fenêtrée (GrilleInventaire) : on la déroule jusqu'au bout en relevant l'IDENTITÉ de chaque article vu.
-  const vus = new Set();
-  for (let i = 0, calme = 0; i < 40 && calme < 3; i++) {
-    const r = await pg.evaluate(() => {
-      const l = [...document.querySelectorAll('[data-ad-carte], [data-eg-article], [data-tt-ligne]')].filter((x) => x.getClientRects().length);
-      const cles = l.map((x) => x.getAttribute('data-ad-carte') || x.getAttribute('data-eg-article') || x.getAttribute('data-tt-ligne') || '').filter(Boolean);
-      const sc = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .n-page, [data-defile]')].filter((x) => x && x.scrollHeight > x.clientHeight + 4);
-      for (const x of sc) x.scrollTop += 500;
-      return cles;
-    });
-    const avant = vus.size; r.forEach((c) => vus.add(c)); calme = vus.size === avant ? calme + 1 : 0;
-    await pg.waitForTimeout(350);
-  }
-  await pg.evaluate(() => { [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .n-page, [data-defile]')].forEach((x) => { if (x) x.scrollTop = 0; }); }); await pg.waitForTimeout(800);
+  const deroule = async () => {
+    const vus = new Set();
+    for (let i = 0, calme = 0; i < 40 && calme < 3; i++) {
+      const r = await pg.evaluate(() => {
+        const l = [...document.querySelectorAll('[data-ad-carte], [data-eg-article], [data-tt-ligne]')].filter((x) => x.getClientRects().length && !x.closest('[inert], [hidden]'));
+        const cles = l.map((x) => x.getAttribute('data-eg-article') || x.getAttribute('data-tt-ligne') || x.getAttribute('data-carte-annonce') || '').filter(Boolean);
+        const sc = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .n-page, [data-defile]')].filter((x) => x && x.scrollHeight > x.clientHeight + 4);
+        for (const x of sc) x.scrollTop += 500;
+        return cles;
+      });
+      const avant = vus.size; r.forEach((c) => vus.add(c)); calme = vus.size === avant ? calme + 1 : 0;
+      await pg.waitForTimeout(300);
+    }
+    await pg.evaluate(() => { [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .n-page, [data-defile]')].forEach((x) => { if (x) x.scrollTop = 0; }); }); await pg.waitForTimeout(600);
+    return vus.size;
+  };
+  const vus = { size: await deroule() };
   const o1 = await ou(pg), l1 = await liste(pg); l1.vus = vus.size;
   await capt(pg, `${W}-annonces`);
   console.log(`  ℹ️ ${t} ${JSON.stringify(o1)}`);
@@ -143,6 +155,25 @@ async function largeur(nav, W, erreurs) {
     await fermer(pg);
   }
   dit(!l1.fsc || l1.fsc.sites.every((s) => s === 'vinted'), `E2 ${t} la rangée Plateformes ne propose aucun autre site que Vinted`, l1.fsc);
+  // ── E7 « Seulement sur Vinted · Aussi sur eBay » : les deux nombres se partagent la liste, et chacun ouvre CE nombre d'articles ──
+  {
+    const ouvrirF = async () => { if (tel) { await clic(pg, '.n-af-filtrer') || await pg.evaluate(() => window.dispatchEvent(new Event('vrm:ad-v4-filtres'))); await pg.waitForTimeout(1500); } };
+    await ouvrirF();
+    const rel = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-af-relie-choix]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-af-relie-choix'), x.getAttribute('data-af-relie-n')])));
+    console.log(`  ℹ️ ${t} relié ${JSON.stringify(rel)}`);
+    if (rel.seul != null && rel.deux != null) {
+      dit(Number(rel.seul) + Number(rel.deux) === nListe, `E7 ${t} « Seulement sur Vinted » + « Aussi sur eBay » = la liste (${nListe})`, rel);
+      dit(Number(rel.deux) === 3, `E7 ${t} « Aussi sur eBay » compte les 3 articles aussi en annonce sur eBay`, rel);
+      for (const ch of ['deux', 'seul']) {
+        await clic(pg, `[data-af-relie-choix="${ch}"]`); await pg.waitForTimeout(1200);
+        if (tel) { await clic(pg, '[data-ad-v4-voir]'); await pg.waitForTimeout(1200); }
+        const n = await deroule(); await capt(pg, `${W}-relie-${ch}`);
+        dit(n === Number(rel[ch]), `E7 ${t} « ${ch} » = ${rel[ch]} ⇒ la liste a ${rel[ch]} articles`, { annonce: rel[ch], liste: n });
+        await ouvrirF(); await clic(pg, `[data-af-relie-choix="${ch}"]`); await pg.waitForTimeout(800);   // le choix retiré
+      }
+    } else dit(false, `E7 ${t} le filtre « Seulement sur Vinted · Aussi sur eBay » est là (eBay prouvé)`, rel);
+    await fermer(pg);
+  }
   // ── E3 le « ⋯ » d'Annonces : chaque entrée qui mène ailleurs est touchée ──
   const ouvrirPlus = async () => {
     if (tel) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'annonces' }, cancelable: true })));
@@ -163,6 +194,36 @@ async function largeur(nav, W, erreurs) {
     await aller('vinted', 'annonces');
   }
   await fermer(pg);
+  // ── E3 bis : CHAQUE entrée du « ⋯ » est touchée. On reste dans l'espace Vinted, sur Annonces ou dans une feuille ; une entrée
+  // qui porte un nombre (« Retirées 60 », « Sans N° 4 », « À confirmer 2 ») ouvre une liste qui a CE nombre d'articles.
+  const NOMBRE = { 'data-ad-v4-retirees': 'retirees', 'data-ad-puce-n': 'puce' };
+  const cles = e3.map((x) => x['data-ad-v4-plus'] || '').filter(Boolean).filter((k) => !/^site-/.test(k));
+  for (const k of cles) {
+    await aller('vinted', 'annonces'); await clic(pg, '[data-eg-segment="enligne"]'); await pg.waitForTimeout(800);
+    await ouvrirPlus();
+    const ent = ((await entrees(pg)) || []).find((x) => x['data-ad-v4-plus'] === k);
+    if (!ent) { console.log(`  ℹ️ ${t} « ⋯ » ${k} absent à la réouverture`); await fermer(pg); continue; }
+    const desactive = await pg.evaluate((kk) => { const b = [...document.querySelectorAll(`[data-ad-v4-plus="${kk}"]`)].find((x) => x.getClientRects().length); return !b ? null : b.disabled || b.getAttribute('aria-disabled') === 'true'; }, k);
+    if (desactive) { console.log(`  ℹ️ ${t} « ⋯ » ${k} désactivé (rien à faire)`); await fermer(pg); continue; }
+    await clic(pg, `[data-ad-v4-plus="${k}"]`); await pg.waitForTimeout(2500);
+    const r = await ou(pg); await capt(pg, `${W}-plus-touche-${k}`);
+    dit(r.esp === 'vinted' && !(r.tacheSite && r.tacheSite !== 'vinted'), `E3 ${t} « ⋯ » ${k} reste dans l'espace Vinted`, r);
+    // « Prix d'achat 36 », « Prix mini 36 » : la série Compléter qui s'ouvre (sa file, `data-cp-file`) a CE nombre d'articles.
+    const nCpl = ent['data-eg-manque-n'] != null && ent['data-eg-manque'] === 'achat' ? ent['data-eg-manque-n'] : ent['data-eg-prixmini'];
+    if (nCpl != null && Number.isFinite(Number(nCpl))) {
+      await pg.waitForSelector('[data-cp-file]', { timeout: 8000 }).catch(() => {});
+      const f = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-cp-file]')].find((x) => x.getClientRects().length); const ar = [...document.querySelectorAll('[data-cp-article]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-cp-genre')); return { file: e ? e.getAttribute('data-cp-file') : null, genres: [...new Set(ar)], ouvert: document.body.getAttribute('data-completer-ouvert') }; });
+      await capt(pg, `${W}-plus-cpl-${k}`);
+      dit(f.file != null && Number(f.file) === Number(nCpl), `E4 ${t} « ⋯ » ${k} = ${nCpl} ⇒ la série Compléter ouverte a ${nCpl} articles`, { annonce: nCpl, ...f });
+    }
+    const attr = Object.keys(NOMBRE).find((a) => a in ent);
+    if (attr && Number.isFinite(Number(ent[attr]))) {
+      await fermer(pg);
+      const n = await deroule(); const l = await liste(pg);
+      dit(n === Number(ent[attr]) && l.sites.every((ss) => ss.every((x) => x === 'vinted')), `E4 ${t} « ⋯ » ${k} = ${ent[attr]} ⇒ la liste ouverte a ${ent[attr]} articles Vinted`, { annonce: ent[attr], liste: n, seg: l.seg });
+    }
+    await fermer(pg);
+  }
   // ── E5 la barre de l'espace : chaque onglet mène à SON écran, dans l'espace Vinted ──
   const ATTENDU = { annonces: 'annonces', ventes: 'ventes', achats: 'achats', messages: 'messages', favoris: 'messages' };
   for (const onglet of Object.keys(ATTENDU)) {
@@ -180,11 +241,40 @@ async function largeur(nav, W, erreurs) {
       dit(sitesMsg.every((s) => !s || s === 'vinted'), `E5 ${t} Messages ne montre que Vinted`, [...new Set(sitesMsg)]);
     }
   }
+  // ── E6 Favoris et offres, Messages : CHAQUE élément touchable de l'écran (data-* seulement, ni la barre ni la tête) est touché ;
+  // on doit rester dans l'espace Vinted (une feuille, une conversation, le panneau de l'extension), jamais l'espace d'un autre site.
+  for (const onglet of ['favoris', 'messages']) {
+    await aller('vinted', onglet);
+    const cibles = await pg.evaluate(() => {
+      const v = (x) => x && x.getClientRects().length && !x.closest('[inert], [hidden], nav, [data-n-onglets], .vrm-esp-bandeau, header');
+      const m = document.querySelector('.vrm-main'); if (!m) return [];
+      const out = [];
+      for (const b of m.querySelectorAll('button, [role="button"], a[href]')) {
+        if (!v(b) || b.disabled || b.getAttribute('aria-disabled') === 'true') continue;
+        const a = [...b.attributes].find((x) => /^data-/.test(x.name) && !/^data-(bulle|n-|vrm-anim|ux-)/.test(x.name));
+        if (!a) continue;
+        const sel = `[${a.name}${a.value ? `="${a.value.replace(/"/g, '\\"')}"` : ''}]`;
+        if (!out.includes(sel) && !/href/.test(sel) && !(b.getAttribute('href') || '').startsWith('http')) out.push(sel);
+      }
+      return out.slice(0, 18);
+    });
+    console.log(`  ℹ️ ${t} ${onglet} : ${cibles.length} éléments touchés — ${cibles.join(' ').slice(0, 600)}`);
+    for (const sel of cibles) {
+      await aller('vinted', onglet);
+      const la = await clic(pg, sel); if (!la) continue;
+      await pg.waitForTimeout(1800);
+      const r = await ou(pg);
+      const ok = r.esp === 'vinted' || (r.esp === '' && r.ecran === 'messages');   // une feuille ouverte rend la tête inerte
+      dit(ok && !(r.tacheSite && !['vinted', 'toutes', ''].includes(r.tacheSite)), `E6 ${t} ${onglet} · ${sel} reste dans l'espace Vinted`, r);
+      if (!ok) await capt(pg, `${W}-e6-${onglet}-${sel.replace(/\W+/g, '')}`);
+      await fermer(pg);
+    }
+  }
   // Le « Plus » de l'espace : Comptes, Réglages Vinted — l'espace Vinted reste (page collante).
   for (const id of ['comptes', 'reglages']) {
     await aller('vinted', 'annonces');
-    if (tel) { await clic(pg, '.vrm-esp-plus'); await pg.waitForTimeout(1500); await clic(pg, `[data-esp-plus-entree="${id}"]`); }
-    else if (!(await clic(pg, `nav.n-laterale [data-espace-site="vinted"][data-espace-onglet="${id}"]`))) { await clic(pg, '.vrm-esp-plus, [data-esp-plus]'); await pg.waitForTimeout(1500); await clic(pg, `[data-esp-plus-entree="${id}"]`); }
+    if (tel) { await clic(pg, '.vrm-esp-plus'); await pg.waitForTimeout(1500); await pg.locator(`[data-esp-plus-entree="${id}"]`).first().click({ timeout: 8000 }).catch(() => {}); }
+    else if (!(await clic(pg, `nav.n-laterale [data-espace-site="vinted"][data-espace-onglet="${id}"]`))) { await clic(pg, '.vrm-esp-plus, [data-esp-plus]'); await pg.waitForTimeout(1500); await pg.locator(`[data-esp-plus-entree="${id}"]`).first().click({ timeout: 8000 }).catch(() => {}); }
     await pg.waitForTimeout(4000); const r = await ou(pg); await capt(pg, `${W}-plus-${id}`);
     dit(r.esp === 'vinted' && r.ecran === (id === 'comptes' ? 'vintedaccounts' : 'settings'), `E5 ${t} « Plus » ${id} ⇒ son écran, espace Vinted`, r);
   }

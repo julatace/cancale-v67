@@ -110,8 +110,8 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
       </Section> : null}
       {relie ? <Section titre={tr('esp.f.relie')} cle="relie" n={relie.choix ? 1 : 0}>
         <div className="n-af-puces" data-af-relie={relie.choix || 'tous'}>
-          <Puce libelle={tr('esp.f.seul', { site: NOMS_SITE[relie.site] || relie.site })} n={relie.n.seul} on={relie.choix === 'seul'} onClick={() => relie.onChoix(relie.choix === 'seul' ? '' : 'seul')} attrs={{ 'data-af-relie-choix': 'seul' }}/>
-          <Puce libelle={relie.autres.length === 1 ? tr('esp.f.deux', { site: NOMS_SITE[relie.autres[0]] || relie.autres[0] }) : tr('esp.f.ailleurs')} n={relie.n.deux} on={relie.choix === 'deux'} onClick={() => relie.onChoix(relie.choix === 'deux' ? '' : 'deux')} attrs={{ 'data-af-relie-choix': 'deux' }}/>
+          <Puce libelle={tr('esp.f.seul', { site: NOMS_SITE[relie.site] || relie.site })} n={relie.n.seul} on={relie.choix === 'seul'} onClick={() => relie.onChoix(relie.choix === 'seul' ? '' : 'seul')} attrs={{ 'data-af-relie-choix': 'seul', 'data-af-relie-n': String(relie.n.seul) }}/>
+          <Puce libelle={relie.autres.length === 1 ? tr('esp.f.deux', { site: NOMS_SITE[relie.autres[0]] || relie.autres[0] }) : tr('esp.f.ailleurs')} n={relie.n.deux} on={relie.choix === 'deux'} onClick={() => relie.onChoix(relie.choix === 'deux' ? '' : 'deux')} attrs={{ 'data-af-relie-choix': 'deux', 'data-af-relie-n': String(relie.n.deux) }}/>
         </div>
       </Section> : null}
       {facetteUtile(opt.marque, nSel('marque')) ? <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>

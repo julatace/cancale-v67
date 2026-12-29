@@ -5,7 +5,9 @@
 // article sans `sites` lisible n'est rangé dans aucun des deux choix (« pas su » ne vaut ni « seul » ni « les deux »).
 export const CHOIX_RELIE = Object.freeze(['seul', 'deux']);
 
-const sitesDe = (a) => (a && Array.isArray(a.sites) ? a.sites : null);
+// (29 déc., coutures) `sitesTous` d'abord : dans l'espace d'un site, l'écran restreint les annonces de l'article à CE site (`sites` ne
+// garde que lui) ; « Aussi sur eBay » se juge sur TOUS les sites où l'article est en annonce (src/ecrans/AnnoncesEgalite.jsx `modeleSC`).
+const sitesDe = (a) => (a && Array.isArray(a.sitesTous) ? a.sitesTous : a && Array.isArray(a.sites) ? a.sites : null);
 // `site` : l'espace ; `autres` : les autres sites PROUVÉS du vendeur.
 export function estRelie(a, choix, site, autres) {
   const s = sitesDe(a); if (!s || !s.includes(site)) return false;

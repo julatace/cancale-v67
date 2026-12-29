@@ -584,7 +584,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const S = new Set(sitesP), K = new Set(comptesP);
     const garde = (x) => (!S.size || S.has(x.site)) && (!K.size || K.has(x.site + ':' + String(x.compte || '')));
     const articles = [];
-    for (const a of modele.articles) { const ann = a.annonces.filter(garde); if (!ann.length) continue; articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))] }); }
+    // (29 déc., coutures) `sitesTous` : les sites où l'article est VRAIMENT en annonce, avant la restriction — le filtre « Seulement sur
+    // Vinted / Aussi sur eBay » de l'espace (src/navigation/relie.js) le lit : restreint à Vinted, « Aussi sur eBay » valait toujours 0.
+    for (const a of modele.articles) { const ann = a.annonces.filter(garde); if (!ann.length) continue; articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))], sitesTous: a.sites }); }
     return { ...modele, articles };
   }, [modele, filtreSC, sitesP.join(','), comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // ── (17 déc., annonces-filtres — Julien : « filtrer par marque […] les marques qui figurent sur les annonces ; les tailles, les
