@@ -96,6 +96,7 @@ async function tourner(mutation) {
   dit(/:not\(\.vrm-menu-voile\):not\(\.vrm-filter-recap\) \{ display: none !important; \}/.test(src.fusion) && /<div className="vrm-filter-recap" data-ventes-filtres-actifs=""/.test(c) && !/vrm-filter-recap/.test((c.match(/<div className="vrm-sales-search-group"[^]*?<\/div>/) || [''])[0]), 'T15 (n° 15) « Filtres actifs · Effacer les filtres » visible dans l’espace Vinted');
   dit(/@media \(min-width: 1024px\) and \(pointer: coarse\) \{[^}]*vrm-rangee-bord :is\(button, a\) \{ height: 44px !important; min-height: 44px !important; \}/.test(src.verre), 'T16 (n° 16) au doigt dès 1024 px : 44 px');
   dit(/typeof children === 'function' \? children\(\) : children/.test(src.fiche) && /seulementFiche>\s*(\{\/\*[^]*?\*\/\}\s*)?\{\(\) => \(recap \?/.test(src.pieces), 'T17 (n° 31) le récapitulatif n’est calculé que fiche ouverte');
+  dit(/sous=\{o\.date\?dateFr\(o\.date, \{day:'numeric',month:'short',timeZone:'Europe\/Paris'\}\):''\} etat=\{motEtatVente\(venteStage\(o\)\.label\)\}/.test(c) && /o\.date \? dateExportParis\(o\.date\) : ''/.test(c), 'T18 (n° 34) la date d’une ligne et de l’export de série : le jour de Paris');
   return ko;
 }
 (async () => {
