@@ -38614,15 +38614,21 @@ function construireTaches(s) {
     const miennes = entrees.concat(faites).filter((e) => cleP(e.uid, e.itemId) === cleP(uid, id) && ['republier', 'publier', 'supprimer'].includes(e.sorte) && !e.modif && Number(e.depot) >= Number(at.lanceLe || 0));
     miennes.forEach((e) => pris.add(e.id));
     const vive = miennes.find((e) => e.vive);
-    const base = { id: `atelier:${Number(at.lanceLe) || 0}:${id}`, type: 'republier', uid, itemId: String(id), src: 'atelier', num: (miennes.find((e) => e.num) || {}).num || '' };
+    const nm = (at.noms && at.noms[id]) || {};   // 29 déc. (<noms-serie>) : le nom rangé au lancement, par identité
+    const base = { id: `atelier:${Number(at.lanceLe) || 0}:${id}`, type: 'republier', uid, itemId: String(id), src: 'atelier', num: (miennes.find((e) => e.num) || {}).num || nm.num || '', titre: (miennes.find((e) => e.titre) || {}).titre || nm.titre || '', photo: nm.photo || '' };
     if (p && p.etape === 'cours') {
       if (vive && vive.etat === 'attente') return pousser(Object.assign(base, { statut: 'attente', ronds: rondsRepub('attente', false), etape: attenteFile(vive) }));
       const c = etapeRepubCours(uid, id);
       return pousser(Object.assign(base, { statut: 'cours', ronds: rondsRepub('cours', c.brouillon), etape: c.etape }));
     }
+    // 29 déc. (<frise-suit-vinted>) : le compte rendu de CET article — chaque étape que Vinted a acceptée, datée (preuves rangées
+    //    sur la paire), et l'heure prévue de la mise en ligne ; rien d'autre (jamais deviné).
+    if (p && p.preuves && typeof p.preuves === 'object') { const fr = {}; for (const k of ['coffre', 'brouillon', 'supprimee', 'enligne']) if (Number(p.preuves[k]) > 0) fr[k] = Number(p.preuves[k]); if (Number(p.du) > 0) fr.du = Number(p.du); if (Object.keys(fr).length) base.frise = fr; }
     if (p && p.etape === 'planifiee') {
       if (vive && vive.etat === 'cours') return pousser(Object.assign(base, { statut: 'cours', ronds: rondsRepub('cours', true), etape: { c: 'mel_cours' }, gardee: true }));
-      return pousser(Object.assign(base, { statut: 'attente', ronds: rondsRepub('attente', true), etape: enPause ? { c: 'file_pause' } : etapeJob(uid, id), gardee: true }));
+      let ej = enPause ? { c: 'file_pause' } : etapeJob(uid, id);
+      if (ej.c === 'mel_sans_heure' && Number(p.du) > 0) ej = Number(p.du) > t0 + 20000 ? { c: 'mel_a', h: Number(p.du) } : { c: 'mel_imminente' };   // l'heure rangée sur la paire
+      return pousser(Object.assign(base, { statut: 'attente', ronds: rondsRepub('attente', true), etape: ej, gardee: true }));
     }
     if (p && p.etape === 'fait') return pousser(Object.assign(base, { statut: 'fait', ronds: rondsRepub('fait'), etape: { c: 'fait' }, fin: Number(p.at) || 0 }));
     if (p && p.etape === 'arret') {
@@ -39562,9 +39568,25 @@ function titreAtelier(base, op) {
   return t.replace(/\s{2,}/g, ' ').trim();
 }
 // La file de l'atelier, posée comme « Lancer » la pose (déroulée par `atelierRepubTick`, mêmes gardes).
+// 29 déc. (<noms-serie>, Julien : des tâches nommées « 10775884200 ») : le NOM de chaque article (titre, photo, N°) est rangé
+//    dans la série AU LANCEMENT, par SON identifiant (dressing rangé, N° de la fiche) — l'ancienne annonce supprimée ne se
+//    retrouve plus dans le dressing ensuite. Jamais deviné : pas su ⇒ rien (l'écran écrit « Article »).
+async function nomsSerie(uid, ids) {
+  const out = {};
+  let fiches = {}; try { const m = await lireMain(['vinted_annonce_numeros']); fiches = (m && m.vinted_annonce_numeros) || {}; } catch (_) { fiches = {}; }
+  for (const id of (ids || []).slice(0, 60)) {
+    let ap = null; try { ap = await apercuModif(uid, id); } catch (_) { ap = null; }
+    const n = String((fiches[id] || {}).numero || '');
+    const o = { titre: String((ap && ap.titre) || (fiches[id] || {}).title || '').slice(0, 120), photo: ap && /^https:\/\//.test(String(ap.photo || '')) ? String(ap.photo) : '', num: /^[A-Za-z0-9-]{1,12}$/.test(n) ? n : '' };
+    if (o.titre || o.photo || o.num) out[id] = o;
+  }
+  return out;
+}
 async function atelierDemarrer(uid, prep, extra = null) {
   const now = Date.now();
+  let noms = {}; try { noms = await avecDelai(nomsSerie(String(uid), prep.ids), 4000, {}) || {}; } catch (_) { noms = {}; }
   const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice(), i: 0, espacement: Object.assign({}, prep.espacement), photo: prep.photo, options: optionsAtelier(prep.options), reponses: Object.assign({}, prep.reponses || {}), ...(prep.textes ? { textes: prep.textes } : {}), etat: 'cours', prochain: now, lanceLe: now, paires: {} }, extra || {});
+  if (Object.keys(noms).length) a.noms = noms;
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   try { Promise.resolve(atelierRepubTick()).catch(() => {}); } catch (_) {}
   return { ok: true, atelier: a };

@@ -474,6 +474,17 @@
       : d.valider === 'refus' ? `<div class="dv" data-depot-valider="refus"><span class="pu" aria-hidden="true">!</span><span><b>${esc(T('d_valider_refus'))}</b>${d.raison ? `<small>${esc(d.raison)}</small>` : ''}<small>${esc(T('d_valider_geste'))}</small></span></div>` : '';
     return `<div class="depot" data-depot="${esc(String(d.id))}" data-depot-n="${vus.length}" data-depot-reste-n="${(d.reste || []).length}"><div class="dt">${esc(T('d_titre'))}</div><ol class="dl" aria-label="${esc(T('d_titre'))}">${lignes}</ol>${reste ? `<ul class="dr">${reste}</ul>` : ''}${v}</div>`;
   };
+  // 29 déc. (<repub-dans-panneau>) : la ligne de la pastille — N°, place dans la série, étape PROUVÉE suivante, compte à rebours.
+  let agrandiRepub = false;
+  function pastilleRepubTexte(a) {
+    const it = a.item || {}, n = String(it.num || (numPour === String(it.id || '') ? num : '') || '');
+    const rp = a.repub && String(a.repub.id || it.id || '') === String(it.id || '') ? a.repub : null;
+    const fait = rp ? Math.max(0, Math.min(4, Number(rp.fait) || 0)) : 0, du = rp && Number(rp.du) > Date.now() ? Number(rp.du) : 0;
+    const k = ['coffre', 'brouillon', 'supprimee', 'enligne'][Math.min(3, fait)];
+    const etape = k === 'enligne' && du ? T('r_enligne_dans', { dans: U.duree(du - Date.now()) }) : T('m3_e_' + k);
+    return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
+  }
+  setInterval(() => { if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
   const chaineHtml = (a) => {
     if (depotDe(a)) return depotHtml(a);
     if (modifDe(a)) return modifHtml(a);
@@ -760,6 +771,19 @@
     // 5.423 (`modifavantapres`) : l'APRÈS — le bilan de la série reste jusqu'à SON « Fermer » (ou la prochaine annonce).
     if (bilanVu(a)) {
       if (fermeDebut && cleBilan(a) === fermeDebut) { clearInterval(minuteur); minuteur = null; vue = 'ferme'; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }
+      // 29 déc. (<repub-dans-panneau>) : le bilan d'une republication est dans le panneau ; sur la page, une pastille et « Fermer ».
+      if (a.sorte === 'republier' && !a.formulaire && !agrandiRepub) {
+        clearInterval(minuteur); minuteur = null; deverrouiller(); gel(false);
+        const B = (a.bilan || []).filter((x) => x && x.sorte === 'republier'), ok = B.filter((x) => x.ok).length, ko = B.length - ok;
+        const t = (ko ? T('m3_bilan', { ok, ko }) : T('m3_bilan_ok', { ok })) + (atelier7 && U.resteSerie && U.resteSerie(atelier7) && U.resteSerie(atelier7).reste > 0 ? ' · ' + T('m3_serie_reste', { f: U.resteSerie(atelier7).faites, n: U.resteSerie(atelier7).n, r: U.resteSerie(atelier7).reste }) : '');
+        if (vue === 'pastille-bilan' && racine.querySelector('.pastille .t') && racine.querySelector('.pastille .t').textContent === t) return;
+        vue = 'pastille-bilan';
+        poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-repub-bilan="${ok}:${ko}"><span class="vu-point"${ko ? ' data-k="arrete"' : ''}></span><span class="t">${esc(t)}</span><button class="vu-btn vu-sec" data-agrandir data-agrandir-repub>${esc(T('a_agrandir'))}</button><button class="vu-btn vu-sec" data-modif-fermer>${esc(T('m3_fermer'))}</button></div>`);
+        brancher();
+        const f = racine.querySelector('[data-modif-fermer]');
+        if (f) f.addEventListener('click', () => { fermeDebut = cleBilan(a); try { sessionStorage.setItem('vrm_modif_ferme', fermeDebut); } catch (_) {} rendre(); });
+        return;
+      }
       rendreBilan(a);
       return;
     }
@@ -800,6 +824,19 @@
       return;
     }
     if (favLignes(a)) { rendreFav(a, false); return; }   // 5.440 : la fenêtre des messages aux favoris
+    // 29 déc. (<repub-dans-panneau>, Julien : « ça doit être dans l'extension, pas hors ») : une republication par les requêtes de
+    //    la page (rien n'est tapé dans la page) ne couvre plus la page de Vinted : une PETITE pastille dit où elle en est
+    //    (« N°242 · Republication 2 sur 5 · en ligne dans 46 s ») ; le compte rendu entier est dans le panneau VRM.
+    //    « Agrandir » (SON toucher) rouvre l'écran plein. Le formulaire (réserve, la page est remplie) garde l'écran plein.
+    if (a.sorte === 'republier' && !a.formulaire && !agrandiRepub) {
+      deverrouiller(); gel(false);
+      const t = pastilleRepubTexte(a);
+      if (vue === 'pastille-repub' && !neuf) { const el = racine.querySelector('.pastille .t'); if (el && el.textContent !== t) el.textContent = t; return; }
+      vue = 'pastille-repub'; lotVu = lot;
+      poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-repub-pastille><span class="vu-point"></span><span class="t">${esc(t)}</span><button class="vu-btn vu-sec" data-agrandir data-agrandir-repub>${esc(T('a_agrandir'))}</button></div>`);
+      brancher();
+      return;
+    }
     verrouiller();
     if (vue === 'plein' && !neuf) { gel(true); majPlein(a); return; }
     // Le premier dessin de l'écran plein pour ce lot (ou au retour d'un bandeau / d'une pastille).
@@ -934,7 +971,7 @@
       try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'fileGeste', quoi: 'pause' }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) pauseEnVol = false; lireFilePause(); racine.removeAttribute('data-hb'); rendre(); }); } catch (_) { pauseEnVol = false; }
     }));
     const r = racine.querySelector('[data-reduire]'); if (r) r.addEventListener('click', () => { reduit = true; rendre(); });
-    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { reduit = false; vue = ''; pauseOuverte = g.getAttribute('data-pause-ouvrir') || pauseOuverte; rendre(); });
+    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { if (g.hasAttribute('data-agrandir-repub')) agrandiRepub = true; reduit = false; vue = ''; pauseOuverte = g.getAttribute('data-pause-ouvrir') || pauseOuverte; rendre(); });
   }
   // Le N° de l'article en cours : la règle des numéros de la page (le compte de l'onglet seul).
   function chercherNum(id) {
@@ -963,7 +1000,7 @@
       // « Rien » sans fin pendant une action : il faut le relire à 1,5 s pour éteindre (jamais sur une seule lecture).
       if (!nulA) { nulA = Date.now(); setTimeout(lire, 1600); return; }
       if (Date.now() - nulA < 1400) return;
-      action = null; reduit = false; nulA = 0;
+      action = null; reduit = false; nulA = 0; agrandiRepub = false;
     } else { action = null; reduit = false; }
     if (action && action.item && action.item.id) chercherNum(String(action.item.id));
     rendre();

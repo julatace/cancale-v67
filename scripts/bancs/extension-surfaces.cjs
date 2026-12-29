@@ -312,7 +312,11 @@ const CIBLES = ({ hoteId, sel }) => {
       // Tout arrêter ⇒ dit, puis la fin.
       // Le captcha parti, l'écran plein revient sur SON minuteur : on attend qu'il soit là (jamais un délai fixe).
       await pg.waitForFunction(() => { const r = document.getElementById('vrm-action'); return !!(r && r.shadowRoot && r.shadowRoot.querySelector('[data-arreter]')); }, null, { timeout: 8000 }).catch(() => {});
-      await pg.evaluate(() => { const b = document.getElementById('vrm-action').shadowRoot.querySelector('[data-arreter]'); if (b) b.click(); else window.__arretAbsent = 1; });
+      // 29 déc. (<geste-delibere>) : « Tout arrêter » ne part que sur SON geste voulu (un vrai appui sur le bouton visible) — un
+      //    clic fabriqué n'arrête rien. Le banc appuie donc vraiment, le bouton affiché depuis plus de 400 ms.
+      await pg.waitForTimeout(600);
+      const pa = await pg.evaluate(() => { const b = document.getElementById('vrm-action').shadowRoot.querySelector('[data-arreter]'); if (!b) { window.__arretAbsent = 1; return null; } const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+      if (pa) { if (mobile) await pg.touchscreen.tap(pa.x, pa.y); else await pg.mouse.click(pa.x, pa.y); }
       await pg.waitForTimeout(250);
       await cap(pg, `action-arrete-${tag}`);
       const ar = await pg.evaluate(() => ({ n: window.__arrete || 0, fin: !!document.getElementById('vrm-action').shadowRoot.querySelector('[data-action-fin="arret"]') }));
@@ -324,12 +328,23 @@ const CIBLES = ({ hoteId, sel }) => {
       console.log('\nÉcran « action en cours » · réduire les animations');
       const { ctx, pg } = await page(nav, { reduit: true });
       await pg.evaluate(OUVRIR_OMBRES);
-      await monter(pg, { etat: null, action: { v: 1, actif: true, sorte: 'republier', uid: '424242', fait: 2, total: 0, enCours: true, maj: Date.now(), item: { id: '9001', num: '87' } }, fichiers: ['ui', 'action'] });
+      // 29 déc. (<repub-dans-panneau>) : l'écran plein ne reste que pour le FORMULAIRE (la page est remplie) ; par les requêtes, une pastille.
+      await monter(pg, { etat: null, action: { v: 1, actif: true, sorte: 'republier', uid: '424242', fait: 2, total: 0, enCours: true, formulaire: true, maj: Date.now(), item: { id: '9001', num: '87' } }, fichiers: ['ui', 'action'] });
       await pg.waitForTimeout(300);
       await cap(pg, 'action-republier-1512-clair');
       const anim = await pg.evaluate(() => { const v = document.getElementById('vrm-action').shadowRoot.querySelector('.voile'); return v ? getComputedStyle(v).animationName : 'absent'; });
       dit(anim === 'none', 'O · réduire les animations : aucune animation', anim);
       await ctx.close();
+      {
+        const { ctx: c2, pg: p2 } = await page(nav, { reduit: true });
+        await p2.evaluate(OUVRIR_OMBRES);
+        await monter(p2, { etat: null, action: { v: 1, actif: true, sorte: 'republier', uid: '424242', fait: 2, total: 5, enCours: true, maj: Date.now(), item: { id: '9001', num: '242' }, repub: { id: '9001', fait: 3, du: Date.now() + 46000 } }, fichiers: ['ui', 'action'] });
+        await p2.waitForTimeout(400);
+        await cap(p2, 'action-republier-pastille-1512-clair');
+        const v = await p2.evaluate(() => { const o = document.getElementById('vrm-action').shadowRoot; const p = o.querySelector('[data-action-repub-pastille]'); const q = p && p.getBoundingClientRect(); return { voile: !!o.querySelector('.voile'), t: p ? p.textContent : '', h: q ? Math.round(q.height) : 0, w: q ? Math.round(q.width) : 0, gel: document.documentElement.style.overflow }; });
+        dit(!v.voile && /N° 242/.test(v.t) && /2 sur 5/.test(v.t) && /En ligne dans/.test(v.t) && v.h > 0 && v.h < 90 && v.gel !== 'hidden', 'P · republier par les requêtes : la page de Vinted reste à lui, une pastille « N° 242 · … 2 sur 5 · En ligne dans … »', JSON.stringify(v));
+        await c2.close();
+      }
     }
     // ── 5. La fenêtre de l'icône (popup.html), connectée ──────────────────────
     if (fait('popup')) for (const nuit of [false, true]) {
