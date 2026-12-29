@@ -41,6 +41,9 @@ const VERIFIEES = new Set([
   // (24 déc., train 7) vérifiée à la main : « {n} sur {total} programmée(s) » (src/ecrans/Ebay.jsx, { n, total }) — le participe
   // s'accorde aux {n} programmées, comme l13.np.nSur.
   'ebl.prog.bilan',
+  // (29 déc., v18 — graphiques et Déclarer) vérifiées à la main : { n: X, v: nombre(X) } du MÊME X (src/natif/ecrans/DeclarerGuide.jsx:104
+  // et :120, src/ecrans/Compta.jsx:5050 avec nombreLoc) — `v` est le MÊME nombre, écrit groupé à la locale.
+  'dg.t.nAchats', 'dg.t.enLecture', 'dg.e1.enLecture',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');
