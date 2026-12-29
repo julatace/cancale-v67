@@ -47,9 +47,10 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
   console.log('\n── C. Le centre et le pilote : les gestes et les chiffres disent vrai');
   await essaie('C', async () => {
     const M = await import(pathToFileURL(path.join(R, 'src/messages/favorisMessages.js')));
-    const prog = { at: Date.now() - 1000, cibles: [{ id: 'f1' }, { id: 'f2' }], texte: null };
-    const r = await M.passerProgramme({ programme: prog, conversations: [], cochables: new Set(['f1', 'f2']), deposer: async () => ({ ok: false, raison: 'deja', id: 'cmd1' }) });
-    dit(r.suite && r.suite.cibles.length === 2 && !(r.issues || []).some((x) => x.cle === 'parti'), 'C1 programme : `deja` (un envoi aux mêmes personnes attend) n’est pas « parti », les personnes restent', r);
+    const prog = { at: Date.now() - 1000, cibles: [{ id: 'f1', personne: 'p1' }, { id: 'f2', personne: 'p2' }], texte: null };
+    let deposes = 0;
+    const r = await M.passerProgramme({ programme: prog, conversations: { liste: [], lueA: Date.now() }, cochables: new Set(['f1', 'f2']), deposer: async () => { deposes++; return { ok: false, raison: 'deja', id: 'cmd1' }; } });
+    dit(deposes > 0 && r.suite && r.suite.cibles.length === 2 && !(r.issues || []).some((x) => x.cle === 'parti'), 'C1 programme : `deja` (un envoi aux mêmes personnes attend) n’est pas « parti », les personnes restent', r);
     const PF = sansCommentaires(lire('src/favorisPilote/PiloteFavoris.jsx'));
     dit(!/r\.raison === 'deja' && r\.id\)\)\s*\{\s*poserChoixC/.test(PF) && /raison: 'deja_attente'/.test(PF), 'C2 « Écrire » : `deja` dit comme un refus (la sélection gardée), jamais une réussite');
     dit(/'&section=annonces'/.test(PF), 'C3 « Ouvrir Leboncoin / eBay » mène aux ANNONCES du site');
