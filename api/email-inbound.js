@@ -1211,7 +1211,22 @@ const objetJson = (v) => {
   if (v == null) return null;
   return typeof v === 'object' && !Array.isArray(v) ? v : undefined;
 };
-export async function lireAnnoncesAilleurs() {
+// (29 déc., revue api) UNE lecture par e-mail : le retrait eBay du serveur, la notification « vendu, retire-le » et la
+// double vente d'un même e-mail lisaient 2 à 3 fois les 12 familles (≈ 24 à 36 allers-retours). Gardée dans le magasin de
+// CETTE requête (`contexteVendeur`, un e-mail), par vendeur ; le journal du retrait eBay, lui, est RELU après un retrait
+// (`relireRetraitsEbay`). Sans magasin (un banc, un appel isolé) : lu comme avant.
+export function lireAnnoncesAilleurs() {
+  const st = contexteVendeur.getStore();
+  if (!st) return lireAnnoncesAilleursBrut();
+  const cle = String(proprietaireCourant() || '');
+  if (!st.annoncesAilleurs || st.annoncesAilleurs.cle !== cle) st.annoncesAilleurs = { cle, p: lireAnnoncesAilleursBrut() };
+  return st.annoncesAilleurs.p;
+}
+async function relireRetraitsEbay() {
+  const retL = await lirePagine('id=eq.ebay_retraits_auto&select=items:data->items');
+  return retL ? { items: retL[0] && Array.isArray(retL[0].items) ? retL[0].items : [] } : null;
+}
+async function lireAnnoncesAilleursBrut() {
   const cl = await baseCloisonnee();
   if (cl === null || (cl && !proprietaireCourant())) return { ebay: null, lbc: null, vc: null, vinted: null, retraitsEbay: null };
   const [mainL, reg, ebayL, lbcL, ventesL, comptesLbc, vcL, vcV, vL, vP, vS, retL] = await Promise.all([
@@ -1307,8 +1322,12 @@ export async function lireAnnoncesAilleurs() {
 // `v` : { site: 'vinted' | 'vestiaire', numeroLu, tx, uid, venteMs }. Toute panne se tait (l'app reprend à l'ouverture).
 async function lireTxnVinted(uid, tx) {
   if (!/^\d{1,15}$/.test(String(uid || '')) || !/^\d{3,20}$/.test(String(tx || ''))) return null;
+  // (29 déc., revue api) une fois par e-mail (retrait eBay puis notification) ; une lecture ratée n'est pas gardée.
+  const st = contexteVendeur.getStore(), cle = String(proprietaireCourant() || '') + ':' + uid + ':' + tx;
+  if (st && st.txnVinted && st.txnVinted.has(cle)) return st.txnVinted.get(cle);
   const rows = await lirePagine(`id=eq.harvest_${uid}_txn_${tx}&select=it:meta->>item_id,ti:meta->>status_title`);
   if (rows === null) return undefined;
+  if (st) { if (!st.txnVinted) st.txnVinted = new Map(); st.txnVinted.set(cle, rows[0] || null); }
   return rows[0] || null;
 }
 export async function retirerDEbayServeur(v, deps = {}) {
@@ -1367,7 +1386,9 @@ async function notifierVenduRetirer(v) {
     if (!owner || owner === PROPRIETAIRE_NEUTRE) return null;   // quarantaine : jamais au nom de personne
     let numeros = numerosDeVente(v.numeroLu);
     if (!numeros.length) return null;
-    const lu = await lireAnnoncesAilleurs();
+    // Le journal du retrait eBay est RELU (le retrait du serveur vient peut-être d'y écrire) ; le reste, lu une fois par e-mail.
+    const lu0 = await lireAnnoncesAilleurs();
+    const lu = { ...lu0, retraitsEbay: lu0.retraitsEbay === null && lu0.ebay === null && lu0.vinted === null ? null : await relireRetraitsEbay() };
     const venduSur = ['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(v.venduSur) ? v.venduSur : 'vinted';
     let prouve = venduSur !== 'vinted' && v.prouve === true;
     if (venduSur === 'vinted' && lu.fiches !== undefined) {
@@ -3253,6 +3274,7 @@ export async function traiterEmail(req, res) {
         type: 'retour-demande', sens: lu.sens, subject: court(subject, 300), article: lu.article, limiteJour: lu.limiteJour, limiteIso: lu.limiteIso,
         conv: lu.conv || '', account: acc.login || '', uid: acc.uid || '', receivedAt: now } }]);
       if (ok) try { await pushOnce({ title: '↩️ Retour à renvoyer', body: `${lu.article ? court(lu.article, 50) + ' · ' : ''}avant le ${lu.limiteJour.split('-').reverse().slice(0, 2).join('/')} — le bordereau arrive par e-mail`,
+        redaction: { sorte: 'retourARenvoyer', article: lu.article || '', limite: lu.limiteJour || '' },   // (29 déc.) dans sa langue
         tag: `retourdemande-${id}`, url: DESTINATIONS.achat({}) }, 'colis'); } catch (_) {}
       await logEmail({ type: 'retour-demande', subject, from: mail.from, article: lu.article });
       await repondre(res, 200, { ok: true, type: 'retour-demande', id, sens: lu.sens, limiteJour: lu.limiteJour });
@@ -3446,7 +3468,7 @@ export async function traiterEmail(req, res) {
         const ligne = ligneAnnulation(an, { tx: v.tx, uid: v.uid || uid, emailAt, recuLe: now, messageId: mail.messageId, account: acc.login || '' });
         const ecrit = await modifierCas(rowId, (cur) => (cur && String(cur.tx) === v.tx ? undefined : ligne));
         if (ecrit === null) { await ko503(); return; }
-        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
+        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", redaction: { sorte: 'venteAnnulee', article: an.titre || '' }, tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
         await logEmail({ type: 'vente-annulee', subject, from: mail.from, transaction: v.tx, account: acc.login || '' });
         await repondre(res, 200, { ok: true, type: 'vente-annulee', transaction: v.tx, conv: c, ligne: rowId, deja: ecrit === false });
         return;
@@ -3765,7 +3787,7 @@ export async function traiterEmail(req, res) {
         // remboursé — « Ta vente revient », le geste et l'écran de la VENTE, jamais Achats ni « le remboursement ».
         : (track.status === 'retour' ? (sensLigne === 'sortant'
           ? { title: '↩️ Ta vente revient', body: bodyNotifColis({ ...track, sens: 'sortant' }, carrier), redaction: { sorte: 'venteRevient', article: track.artTitle || '' } }
-          : { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier) }) : null);
+          : { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier), redaction: { sorte: 'colisReparti', article: artLie || track.artTitle || '' } }) : null);
       // (7 déc.) L'arrivée se refait dans la langue du vendeur (lieu et code déjà courts et propres).
       const redColis = notifColis && notifColis.redaction ? notifColis.redaction
         : arriveeIci ? { sorte: 'arrivee', article: artLie || track.artTitle || '', transporteur: nomTransporteur(carrier), lieu: lieuCourtNotif(track.lieu), code: codeAffichable(codeNotif(track.code)), code2: codeAffichable(codeNotif(track.code2)), limite: track.limite || '' } : null;
@@ -3783,7 +3805,7 @@ export async function traiterEmail(req, res) {
       if (colisPerdu(subject)) try {
         const art = (String(subject).split(/\s[—–-]\s/).slice(1).join(' — ') || '').trim();
         const conv = conversationVinted(mail);
-        await pushOnce({ title: `⚠️ Colis peut-être perdu${art ? ` · ${court(art, 50)}` : ''}`, body: 'Vinted te demande une action : ouvre la conversation.',
+        await pushOnce({ title: `⚠️ Colis peut-être perdu${art ? ` · ${court(art, 50)}` : ''}`, body: 'Vinted te demande une action : ouvre la conversation.', redaction: { sorte: 'colisPerdu', article: art || '' },
           tag: `perdu-${conv || shortHash(subject)}`, url: DESTINATIONS.message({ conv }) }, 'action');
       } catch (_) {}
       // (15 nov., lot retours-suivi) « Retour déposé · <article> » au premier fait (sauf s'il a touché « Déposé »

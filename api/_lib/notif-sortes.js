@@ -239,6 +239,9 @@ const T2 = {
     retire: (sites, n, m) => `${sites} : retire-${n > 1 ? 'les' : (m.la || 'le')}, risque de double vente.`,
     test: 'VRM — test réussi !', testCorps: 'Les notifications push fonctionnent sur tes appareils.',
     bilanVendu: (site, e) => `Vendu${e} sur ${site}`, bilanRetire: (sites, e) => `retiré${e} sur ${sites}`, bilanReste: (sites) => `reste à faire : ${sites}`, bilanPartout: (e) => `Retiré${e} partout`,
+    restreint: (n) => `Compte ${n} restreint`, restreintJusqua: (d) => `Jusqu’au ${d} : plus rien d’automatique dessus.`, restreintCorps: 'Plus rien d’automatique dessus jusqu’à la levée.', suspendu: (n) => `Compte ${n} suspendu`, suspenduCorps: 'VRM ne fait plus rien d’automatique dessus.', leve: (n) => `${n} : restriction levée`, leveCorps: 'L’automatique reprend selon tes réglages.',
+    annulee: 'Vente annulée', annuleeCorps: 'L’acheteur est remboursé : l’article reste chez toi.', perdu: 'Colis peut-être perdu', perduCorps: 'Vinted te demande une action : ouvre la conversation.', aRenvoyer: 'Retour à renvoyer', aRenvoyerCorps: (d) => `${d ? `avant le ${d} — ` : ''}le bordereau arrive par e-mail`, reparti: 'Colis reparti', repartiCorps: 'Le transporteur le renvoie à l’expéditeur. Vérifie l’achat.',
+    retourArrive: 'Retour arrivé · Remettre en ligne ?', retourArriveCorps: (nom, e) => `${nom || 'Ton article'} est revenu${e} chez toi. Il repart en stock sous son N°.`, enLigne: (n, site) => `N° ${n} en ligne sur ${site}`, enLigneCorps: 'Vue en ligne. Touche pour ouvrir l’annonce.', repub1: 'Republication programmée pas partie', repubN: (n) => `${n} republications programmées pas parties`, repubCorps1: (h, c) => `Ouvre VRM pour la reprogrammer : prévue à ${h}${c ? ` sur ${c}` : ''}, aucun appareil ouvert.`, repubCorpsN: 'Aucun appareil ouvert à l’heure, rien envoyé. Ouvre VRM pour les reprogrammer.',
     revient: 'Ta vente revient', revientCorps: 'Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted.',
   },
   en: {
@@ -256,6 +259,9 @@ const T2 = {
     retire: (sites, n) => `${sites}: remove ${n > 1 ? 'them' : 'it'}, risk of double sale.`,
     test: 'VRM — test passed!', testCorps: 'Push notifications work on your devices.',
     bilanVendu: (site) => `Sold on ${site}`, bilanRetire: (sites) => `removed from ${sites}`, bilanReste: (sites) => `still to do: ${sites}`, bilanPartout: () => 'Removed everywhere',
+    restreint: (n) => `Account ${n} restricted`, restreintJusqua: (d) => `Until ${d}: nothing automatic on it.`, restreintCorps: 'Nothing automatic on it until the restriction ends.', suspendu: (n) => `Account ${n} suspended`, suspenduCorps: 'VRM no longer does anything automatic on it.', leve: (n) => `${n}: restriction lifted`, leveCorps: 'Automatic actions resume as you set them.',
+    annulee: 'Sale cancelled', annuleeCorps: 'The buyer is refunded: the item stays with you.', perdu: 'Parcel may be lost', perduCorps: 'Vinted asks you to act: open the conversation.', aRenvoyer: 'Return to send back', aRenvoyerCorps: (d) => `${d ? `before ${d} — ` : ''}the label comes by e-mail`, reparti: 'Parcel going back', repartiCorps: 'The carrier is returning it to the sender. Check the purchase.',
+    retourArrive: 'Return arrived · List it again?', retourArriveCorps: (nom) => `${nom || 'Your item'} is back with you. It goes back to stock under its N°.`, enLigne: (n, site) => `N° ${n} live on ${site}`, enLigneCorps: 'Seen online. Tap to open the listing.', repub1: 'Scheduled relisting not sent', repubN: (n) => `${n} scheduled relistings not sent`, repubCorps1: (h, c) => `Open VRM to schedule it again: planned at ${h}${c ? ` on ${c}` : ''}, no device open.`, repubCorpsN: 'No device open at the time, nothing sent. Open VRM to schedule them again.',
     revient: 'Your sale is coming back', revientCorps: 'The carrier is sending the parcel back to you. Check the sale on Vinted.',
   },
   es: {
@@ -273,6 +279,9 @@ const T2 = {
     retire: (sites, n) => `${sites}: retíra${n > 1 ? 'los' : 'lo'}, riesgo de doble venta.`,
     test: 'VRM — ¡prueba superada!', testCorps: 'Las notificaciones push funcionan en tus dispositivos.',
     bilanVendu: (site) => `Vendido en ${site}`, bilanRetire: (sites) => `retirado de ${sites}`, bilanReste: (sites) => `queda por hacer: ${sites}`, bilanPartout: () => 'Retirado en todas partes',
+    restreint: (n) => `Cuenta ${n} restringida`, restreintJusqua: (d) => `Hasta el ${d}: nada automático en ella.`, restreintCorps: 'Nada automático en ella hasta que se levante.', suspendu: (n) => `Cuenta ${n} suspendida`, suspenduCorps: 'VRM ya no hace nada automático en ella.', leve: (n) => `${n}: restricción levantada`, leveCorps: 'Lo automático vuelve según tus ajustes.',
+    annulee: 'Venta cancelada', annuleeCorps: 'Al comprador se le reembolsa: el artículo se queda contigo.', perdu: 'Paquete quizá perdido', perduCorps: 'Vinted te pide una acción: abre la conversación.', aRenvoyer: 'Devolución por enviar', aRenvoyerCorps: (d) => `${d ? `antes del ${d} — ` : ''}la etiqueta llega por e-mail`, reparti: 'Paquete devuelto', repartiCorps: 'El transportista lo devuelve al remitente. Revisa la compra.',
+    retourArrive: 'Devolución recibida · ¿Volver a publicar?', retourArriveCorps: (nom) => `${nom || 'Tu artículo'} ha vuelto a ti. Vuelve al stock con su N°.`, enLigne: (n, site) => `N° ${n} en línea en ${site}`, enLigneCorps: 'Visto en línea. Toca para abrir el anuncio.', repub1: 'Republicación programada no enviada', repubN: (n) => `${n} republicaciones programadas no enviadas`, repubCorps1: (h, c) => `Reprográmala en VRM: prevista a las ${h}${c ? ` en ${c}` : ''}, ningún dispositivo abierto.`, repubCorpsN: 'Ningún dispositivo abierto a la hora, nada enviado. Abre VRM para reprogramarlas.',
     revient: 'Tu venta vuelve', revientCorps: 'El transportista te devuelve el paquete. Revisa la venta en Vinted.',
   },
   it: {
@@ -290,6 +299,9 @@ const T2 = {
     retire: (sites, n) => `${sites}: rimuovil${n > 1 ? 'i' : 'o'}, rischio di doppia vendita.`,
     test: 'VRM — test riuscito!', testCorps: 'Le notifiche push funzionano sui tuoi dispositivi.',
     bilanVendu: (site) => `Venduto su ${site}`, bilanRetire: (sites) => `rimosso da ${sites}`, bilanReste: (sites) => `da fare: ${sites}`, bilanPartout: () => 'Rimosso ovunque',
+    restreint: (n) => `Account ${n} limitato`, restreintJusqua: (d) => `Fino al ${d}: niente di automatico.`, restreintCorps: 'Niente di automatico fino alla revoca.', suspendu: (n) => `Account ${n} sospeso`, suspenduCorps: 'VRM non fa più nulla di automatico.', leve: (n) => `${n}: limitazione revocata`, leveCorps: 'Le azioni automatiche riprendono secondo le tue impostazioni.',
+    annulee: 'Vendita annullata', annuleeCorps: 'L’acquirente è rimborsato: l’articolo resta a te.', perdu: 'Pacco forse perso', perduCorps: 'Vinted ti chiede un’azione: apri la conversazione.', aRenvoyer: 'Reso da rispedire', aRenvoyerCorps: (d) => `${d ? `entro il ${d} — ` : ''}l’etichetta arriva per e-mail`, reparti: 'Pacco in ritorno', repartiCorps: 'Il corriere lo rimanda al mittente. Controlla l’acquisto.',
+    retourArrive: 'Reso arrivato · Rimetterlo online?', retourArriveCorps: (nom) => `${nom || 'Il tuo articolo'} è tornato da te. Torna in stock con il suo N°.`, enLigne: (n, site) => `N° ${n} online su ${site}`, enLigneCorps: 'Visto online. Tocca per aprire l’annuncio.', repub1: 'Ripubblicazione programmata non partita', repubN: (n) => `${n} ripubblicazioni programmate non partite`, repubCorps1: (h, c) => `Riprogrammala in VRM: prevista alle ${h}${c ? ` su ${c}` : ''}, nessun dispositivo aperto.`, repubCorpsN: 'Nessun dispositivo aperto all’ora, niente inviato. Apri VRM per riprogrammarle.',
     revient: 'La tua vendita torna indietro', revientCorps: 'Il corriere ti rimanda il pacco. Controlla la vendita su Vinted.',
   },
   de: {
@@ -307,6 +319,9 @@ const T2 = {
     retire: (sites, n) => `${sites}: entferne ${n > 1 ? 'sie' : 'ihn'}, Gefahr eines Doppelverkaufs.`,
     test: 'VRM — Test erfolgreich!', testCorps: 'Push-Benachrichtigungen funktionieren auf deinen Geräten.',
     bilanVendu: (site) => `Verkauft auf ${site}`, bilanRetire: (sites) => `entfernt von ${sites}`, bilanReste: (sites) => `noch zu tun: ${sites}`, bilanPartout: () => 'Überall entfernt',
+    restreint: (n) => `Konto ${n} eingeschränkt`, restreintJusqua: (d) => `Bis ${d}: nichts Automatisches mehr.`, restreintCorps: 'Nichts Automatisches mehr, bis die Einschränkung endet.', suspendu: (n) => `Konto ${n} gesperrt`, suspenduCorps: 'VRM macht dort nichts Automatisches mehr.', leve: (n) => `${n}: Einschränkung aufgehoben`, leveCorps: 'Die Automatik läuft wieder nach deinen Einstellungen.',
+    annulee: 'Verkauf storniert', annuleeCorps: 'Der Käufer bekommt sein Geld zurück: der Artikel bleibt bei dir.', perdu: 'Paket vielleicht verloren', perduCorps: 'Vinted bittet dich um eine Aktion: öffne die Unterhaltung.', aRenvoyer: 'Rücksendung zu verschicken', aRenvoyerCorps: (d) => `${d ? `vor dem ${d} — ` : ''}das Etikett kommt per E-Mail`, reparti: 'Paket geht zurück', repartiCorps: 'Der Versanddienst schickt es an den Absender zurück. Prüfe den Kauf.',
+    retourArrive: 'Rücksendung da · Wieder einstellen?', retourArriveCorps: (nom) => `${nom || 'Dein Artikel'} ist zurück bei dir. Er geht unter seiner N° zurück ins Lager.`, enLigne: (n, site) => `N° ${n} online auf ${site}`, enLigneCorps: 'Online gesehen. Tippe, um die Anzeige zu öffnen.', repub1: 'Geplante Neueinstellung nicht gesendet', repubN: (n) => `${n} geplante Neueinstellungen nicht gesendet`, repubCorps1: (h, c) => `Öffne VRM zum Neuplanen: geplant um ${h}${c ? ` auf ${c}` : ''}, kein Gerät offen.`, repubCorpsN: 'Zur Zeit kein Gerät offen, nichts gesendet. Öffne VRM zum Neuplanen.',
     revient: 'Dein Verkauf kommt zurück', revientCorps: 'Der Versanddienst schickt das Paket an dich zurück. Prüfe den Verkauf auf Vinted.',
   },
 };
@@ -414,6 +429,51 @@ const SORTE_retraitBilan = (d, T, ctx) => {
   const corps = joindre(faits ? W.bilanRetire(faits, e) : '', reste ? W.bilanReste(reste) : '');
   return { title: d.fini ? `✅ ${tete}` : tete, body: d.fini ? joindre(W.bilanPartout(e), corps) : corps, ligne: num(d.num) };
 };
+// (29 déc., revue api) Un compte Vinted restreint, suspendu ou levé (api/_lib/compte-bloque-notif.js) : l'alerte que le
+// vendeur doit comprendre dans SA langue ; la date de fin au format de la langue (jamais l'heure : le jour seul).
+const SORTE_compteRestriction = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const n = espaces(d.nom).slice(0, 24) || (/^\d{1,15}$/.test(str(d.uid)) ? 'n° ' + str(d.uid) : '—');
+  if (d.quoi === 'suspendu') return { title: `⛔ ${W.suspendu(n)}`, body: W.suspenduCorps, ligne: n };
+  if (d.quoi === 'leve') return { title: `✅ ${W.leve(n)}`, body: W.leveCorps, ligne: n };
+  const jour = d.jusqua ? dateClaire(String(d.jusqua).slice(0, 10), { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false }) : null;
+  return { title: `⚠ ${W.restreint(n)}`, body: jour && jour.texte ? W.restreintJusqua(jour.texte) : W.restreintCorps, ligne: n };
+};
+// (29 déc., revue api) Vente annulée, colis peut-être perdu, retour à renvoyer, colis reparti (api/email-inbound.js) : dans
+// la langue du vendeur, le titre de l'article dans le titre s'il tient (sinon dans le corps), comme `venteRevient`.
+const sorteAvecArticle = (cle, corps, emoji) => (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const a = nomCourt(d.article);
+  const { title, reste } = titreAvecObjet(W[cle], a, d.article);
+  return { title: `${emoji} ${title}`, body: joindre(reste, typeof W[corps] === 'function' ? W[corps](d.limite ? (dateClaire(String(d.limite).slice(0, 10), { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false }) || {}).texte || '' : '') : W[corps]), ligne: a };
+};
+const SORTE_venteAnnulee = sorteAvecArticle('annulee', 'annuleeCorps', '↩️');
+const SORTE_colisPerdu = sorteAvecArticle('perdu', 'perduCorps', '⚠️');
+const SORTE_retourARenvoyer = sorteAvecArticle('aRenvoyer', 'aRenvoyerCorps', '↩️');
+const SORTE_colisReparti = sorteAvecArticle('reparti', 'repartiCorps', '↩️');
+// (29 déc., revue api) Le retour arrivé chez lui (retour-vente-notif.js), l'annonce vue en ligne (enligne-notif.js) et la
+// republication programmée pas partie (repub-programme-notif.js) : dans la langue du vendeur, les mêmes faits.
+const SORTE_retourArrive = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const nom = nomCourt(d.article) || espaces(d.article).slice(0, 30);
+  const e = d.mots && typeof d.mots.e === 'string' ? d.mots.e : '';
+  return { title: W.retourArrive, body: W.retourArriveCorps(nom, e), ligne: nom };
+};
+const SORTE_enLigne = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const n = espaces(d.numero).slice(0, 12), site = espaces(d.site).slice(0, 20);
+  return { title: W.enLigne(n, site), body: W.enLigneCorps, ligne: n };
+};
+const SORTE_repubManque = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const n = Number.isInteger(d.n) && d.n > 0 ? d.n : 1;
+  if (n > 1) return { title: W.repubN(n), body: W.repubCorpsN, ligne: '' };
+  let h = '';
+  // L'heure à la minute (« 18 h 00 », « 18:00 ») : c'est l'heure qu'il avait choisie.
+  try { const t = Date.parse(String(d.at || '')); if (Number.isFinite(t)) { const p = partsParis(t); if (p) h = ctx.langue === 'fr' ? `${p.h} h ${String(p.mi).padStart(2, '0')}` : `${p.h}:${String(p.mi).padStart(2, '0')}`; } } catch (_) { h = ''; }
+  const c = espaces(d.compte).slice(0, 20);
+  return { title: W.repub1, body: W.repubCorps1(h || '—', c), ligne: c };
+};
 const SORTE_test = (d, T, ctx) => ({ title: `🔔 ${T2[ctx.langue].test}`, body: T2[ctx.langue].testCorps, ligne: '' });
 // (7 déc.) Le colis d'une VENTE que le transporteur renvoie chez le vendeur : jamais « vérifie le
 // remboursement » (c'est l'acheteur qui est remboursé), le geste est de suivre la vente.
@@ -430,7 +490,7 @@ const SORTES_SUIVI = new Set(['retrait']);
 // (24 déc., allègement du démarrage) Les sortes sont réunies ici en UN objet, jamais complétées après coup
 // (`SORTES.x = …`) : une affectation après coup est un effet que le bundler ne sait pas retirer — l'app,
 // qui n'appelle pas `rediger`, embarquait alors au démarrage toutes les sortes et leurs textes (~70 Ko).
-const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, test: SORTE_test, venteRevient: SORTE_venteRevient };
+const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, compteRestriction: SORTE_compteRestriction, venteAnnulee: SORTE_venteAnnulee, colisPerdu: SORTE_colisPerdu, retourARenvoyer: SORTE_retourARenvoyer, colisReparti: SORTE_colisReparti, retourArrive: SORTE_retourArrive, enLigne: SORTE_enLigne, repubManque: SORTE_repubManque, test: SORTE_test, venteRevient: SORTE_venteRevient };
 
 export const SORTES_NOTIF = Object.keys(SORTES);
 
