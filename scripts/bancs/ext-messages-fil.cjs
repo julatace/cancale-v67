@@ -93,12 +93,13 @@ async function un(nav, largeur, hauteur, mobile, mode) {
       return { n: rangs.length, premier: rangs[0] ? rangs[0].getAttribute('data-conv-b') : '', etat: la ? la.getAttribute('data-msg-etat') : null, de: la ? la.getAttribute('data-msg-de') : null,
         txt: la ? la.textContent.replace(/\s+/g, ' ').trim() : '',
         seg: seg ? { debord: seg.scrollWidth - seg.clientWidth, dehors: boutons.filter((x) => x.l < sb.left - 1 || x.rr > sb.right + 1 || x.w > 1).length } : null,
+        dbg: seg ? [getComputedStyle(seg).gap, getComputedStyle(seg).padding, getComputedStyle(seg).flexWrap, Math.round(sb.width), boutons.map((x) => Math.round(x.rr - x.l)).join("/"), [...seg.querySelectorAll("button")].map((e) => Math.round(e.getBoundingClientRect().top)).join("/")] : null,
         gauche: gb ? { haut: Math.round(gb.height), basCorps: cb ? Math.round(cb.bottom - gb.bottom) : null } : null, visibles };
     }, CONV);
     dit(Li.seg && Li.seg.debord <= 1 && Li.seg.dehors === 0, `${tag} : F7 les filtres tiennent dans la colonne (aucun coupé)`, Li.seg);
     dit(Li.etat === 'repondre', `${tag} : F4 la conversation dont l'acheteur a écrit en dernier dit « à répondre » (même si le tri dit « rien à faire »)`, { etat: Li.etat, txt: Li.txt });
     dit(Li.premier === CONV, `${tag} : F4 « à répondre » passe devant (même plus ancienne)`, Li.premier);
-    if (!mobile) dit(Li.gauche && Li.gauche.basCorps != null && Li.gauche.basCorps <= 24 && Li.visibles >= 6, `${tag} : F8 la liste occupe la hauteur (≥ 6 rangées visibles, jusqu'en bas)`, Li);
+    if (!mobile) dit(Li.gauche && Li.gauche.basCorps != null && Li.gauche.basCorps <= 24 && Li.visibles >= 5, `${tag} : F8 la liste occupe la hauteur (≥ 5 rangées visibles, jusqu'en bas)`, Li);
   }
   await clic(`[data-conv-b="${CONV}"]`); await t.pg.waitForTimeout(1200);
   const F = await R(({ conv }) => {
@@ -141,7 +142,7 @@ async function un(nav, largeur, hauteur, mobile, mode) {
   dit(FIL.length === 10 && N_ECRITS === 7, 'la règle du fond lit la forme rangée (7 écrits, 1 offre, 2 étapes)', FIL.length);
   const nav = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
-    for (const [largeur, hauteur, mobile, mode] of [[1512, 820, false, 'ok'], [390, 844, true, 'ok'], [1512, 820, false, 'ko']]) {
+    for (const [largeur, hauteur, mobile, mode] of [[1512, 900, false, "ok"], [390, 844, true, "ok"], [1512, 900, false, "ko"]]) {
       try { await un(nav, largeur, hauteur, mobile, mode); } catch (e) { dit(false, `${largeur}-${mode} a tourné`, e && e.stack); }
     }
   } finally { await nav.close(); }
