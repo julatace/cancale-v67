@@ -11,6 +11,7 @@
 //  B3. « Allumer » l'envoi automatique des favoris est refusé (code `boutique`) avant toute écriture ; l'éteindre reste permis ;
 //  B4. le moteur d'offres ne joint aucun texte (ni modèle ni IA) : `textesAuto` coupe le message de l'acceptation, du refus
 //      et de la contre-offre, et l'IA n'est pas demandée ;
+//  B6. un message AUTOMATIQUE aux favoris venu de la file serveur est refusé (« boutique ») avant toute requête ;
 //  B5. `boutiquer` ne change QUE la ligne <paquet-boutique> (une ligne, et une seule).
 // `--src chemin` : une autre copie de background.js (preuve sur le code d'avant, §6.1). Données inventées (dépôt public).
 'use strict';
@@ -45,6 +46,8 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
     const { f } = await lancer(F_BG);
     const permis = typeof f.ctx.messageAutoPermis === 'function' ? f.ctx.messageAutoPermis('essai') : null;
     dit(permis === true, 'B1 la source (zip servi) garde les automatismes : messageAutoPermis = oui', String(permis));
+    let r = null; try { r = await f.ctx.executerMessageFavori('111', null, { jeton: '11111111-2222-3333-4444-555555555555', auto: true, itemId: '123456', recipientId: '999' }); } catch (e) { r = { erreur: String(e && e.message) }; }
+    dit(!(r && r.json && r.json.raison === 'boutique'), 'B1 la source : un favori automatique n’est pas refusé « boutique »', JSON.stringify(r && r.json || r));
   }
   if (!BOUT) { fini(); return; }
   // B2 — la boutique : chaque moteur s'arrête avant de rien lire ni écrire.
@@ -70,6 +73,12 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
       // pour une autre raison (réglage éteint au banc) ne passe pas pour gardé.
       const m = new RegExp('\\n(?:async )?function ' + nom + '\\([^\\n]*?\\) \\{\\s*if \\(!messageAutoPermis\\(').exec(BOUT);
       dit(bon(r) && !!m, 'B2 ' + nom + ' ne part pas dans le paquet de la boutique (refus en première instruction)', JSON.stringify(r) + (m ? '' : ' · refus pas en tête'));
+    }
+    // B6 — un message AUTOMATIQUE aux favoris venu de la file serveur (`body.auto`) : refusé avant toute lecture (même un jeton valide).
+    {
+      const n0 = j.vinted; let r = null;
+      try { r = await C.executerMessageFavori('111', null, { jeton: '11111111-2222-3333-4444-555555555555', auto: true, itemId: '123456', recipientId: '999' }); } catch (e) { r = { erreur: String(e && e.message) }; }
+      dit(r && r.json && r.json.resultat === 'refuse' && r.json.raison === 'boutique' && j.vinted === n0, 'B6 un favori AUTOMATIQUE de la file ne part pas dans le paquet de la boutique (refusé « boutique », aucune requête)', JSON.stringify(r && r.json || r));
     }
     dit(j.vinted === 0, 'B2 aucune requête Vinted', j.vinted + ' requêtes');
     dit(JSON.stringify(f.lignes || {}) === sbAvant, 'B2 aucune écriture en base');

@@ -36827,6 +36827,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   let dit=null;
   const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?raisonRefusFavori(status):'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{}),...(resultat==='envoye'&&dit?{dit}:{}),...(resultat==='refuse'&&offreFaiteRep?{offreFaite:true}:{})}});
   if(typeof body?.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(body.jeton))return rep('refuse',400);
+  // (29 déc., règle Spam du Chrome Web Store) Dans le paquet de la boutique, un message AUTOMATIQUE aux favoris (destinataire choisi par la file,
+  //    jamais vu ni confirmé) ne part pas : seul l'envoi sur SON clic, la liste et le texte sous les yeux. Avant toute lecture ou écriture chez Vinted.
+  if(body&&body.auto===true&&!messageAutoPermis('favori_auto_envoi'))return rep('refuse',0,'boutique');
   const jeton=body.jeton;
   const session=await authToken();if(!session?.access_token)return rep('refuse',401,'session_extension');
   // Single-use server authorization. Two extensions or devices cannot consume
