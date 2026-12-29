@@ -86,10 +86,30 @@ const ESPION = () => {
   new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'attributes') vu(m.target); for (const x of m.addedNodes || []) { if (x.nodeType === 1) { vu(x); x.querySelectorAll && x.querySelectorAll('[data-n-frappe]').forEach(vu); } } } })
     .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-n-frappe'] });
 };
+
+// La bande d'images de la gravure elle-même : la VRAIE feuille de style servie (dist), une plaque « N° 128 », l'animation arrêtée
+// à 0, 60, 120… 600 ms (Web Animations : currentTime), une capture par instant — la capture d'écran est trop lente pour 600 ms.
+async function bandeGravure(nav, largeur, sombre) {
+  const ctx = await nav.newContext({ viewport: { width: 360, height: 120 }, deviceScaleFactor: 2 });
+  const pg = await ctx.newPage();
+  await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
+  const css = await pg.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href));
+  await pg.setContent(`<!doctype html><html ${sombre ? 'data-vrm-dark="1" class="dark"' : ''}><head>${css.map((h) => `<link rel="stylesheet" href="${h}">`).join('')}</head><body style="margin:0;display:flex;gap:24px;align-items:center;justify-content:center;height:120px;background:var(--n-page)"><span class="n-plaque n-frappe" role="img"><span class="n-plaque-prefixe">N°</span><span class="n-plaque-numero">128</span></span><span class="n-plaque n-plaque-grand n-frappe" role="img"><span class="n-plaque-prefixe">N°</span><span class="n-plaque-numero">128</span></span></body></html>`, { waitUntil: 'load' });
+  const n = await pg.evaluate(() => { const a = document.getAnimations({ subtree: true }); a.forEach((x) => x.pause()); return a.length; });
+  const fichiers = [];
+  for (const t of [0, 60, 120, 200, 300, 400, 500, 600, 780]) {
+    await pg.evaluate((t) => document.getAnimations().forEach((x) => { x.currentTime = t; }), t);
+    const f = path.join(CAPTURES, `gravure-${sombre ? 'sombre' : 'clair'}-${String(t).padStart(3, '0')}ms.png`);
+    await pg.screenshot({ path: f }); fichiers.push(f);
+  }
+  await ctx.close();
+  return { n, fichiers };
+}
 (async () => {
   try { await ecouter(); } catch (e) { console.log('  ❌ ' + e.message); process.exit(1); }
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
+    if (!process.env.BANC_CAS) { const g = await bandeGravure(nav, 360, true); dit(g.n >= 4, 'la gravure se décompose (entrée + reflet sur les deux plaques)', String(g.n)); }
     for (const [largeur, reduit] of (process.env.BANC_CAS ? JSON.parse(process.env.BANC_CAS) : [[1512, false], [390, false], [390, true], [1512, true]])) {
       console.log(`\n── ${largeur} px${reduit ? ' · mouvement réduit' : ''}`);
       const etat = { main: { vinted_annonce_numeros: { '4001': { numero: '127', auto: true, numberedAt: '2026-12-01T10:00:00.000Z', title: 'Ancienne de banc' } }, vinted_used_numeros: Array.from({ length: 127 }, (_, i) => i + 1), vinted_accounts_hidden: [] },
