@@ -111,6 +111,9 @@ const sansDates = (b) => { const d = Buffer.from(b), out = []; let i = 0;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-app-')), refApp = path.join(tmp, 'app.js');
   const g = spawnSync(process.execPath, [path.join(__dirname, 'recopier-moteur-bordereaux.cjs'), '--sortie', refApp], { encoding: 'utf8' });
   if (g.status) { console.log('❌ la référence de l’app ne se fabrique pas : ' + g.stdout + g.stderr); process.exit(1); }
+  // La copie de l'extension EST celle que le script fabrique aujourd'hui depuis l'app (une app changée sans recopie rougit ici, en CI).
+  if (!process.argv.includes('--src')) { const v = spawnSync(process.execPath, [path.join(__dirname, 'recopier-moteur-bordereaux.cjs'), '--verifie'], { encoding: 'utf8' });
+    dit(v.status === 0, 'vrm-bordereaux-app.js = le moteur de l’app recopié aujourd’hui (recopier-moteur-bordereaux --verifie)', (v.stdout + v.stderr).slice(-300)); }
   const { chromium } = require(path.join(NM, 'playwright'));
   const CHROME = process.env.VRM_CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
   const nav = await chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--no-sandbox'] });
