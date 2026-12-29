@@ -23,6 +23,7 @@ const MUT = {
   'hors-onglet': ['bg', "  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { refus: { ok: false, accepte: false, code: 'origine', raison: 'Modifier part", "  if (false) return { refus: { ok: false, accepte: false, code: 'origine', raison: 'Modifier part"],
   'photo-mal-alignee': ['app', '&& p.length === idsPhotos.length ? idsPhotos.map(String) : [];', '? idsPhotos.map(String) : [];'],
   'couleurs-ordre': ['app', "v.slice().sort().join() !== cl(i.couleurs).sort().join()", 'v.join() !== cl(i.couleurs).join()'],
+  'ajout-sur-pas-lu': ['app', "if (champ !== 'prix' && action !== 'remplacer' && !propre(v && v[champ]).trim()) { out[k] = v; continue; }", ''],
   'marque-en-case': ['tiroir', '<Lu quoi="marque">{a.marque}</Lu>', '<input value={a.marque}/>'],
 };
 if (process.argv.includes('--prouve')) {
@@ -69,6 +70,10 @@ const app = async () => { const m = path.join(TMP, 'm.mjs'); fs.writeFileSync(m,
   const u = (n) => `https://images1.vinted.net/${n}.jpg`, a3 = M.photosEtCouleurs([u(1), u(2)], [11, 12], [1]), b3 = M.photosEtCouleurs([u(1), u(2), u(3)], [11, 12], null), c3 = M.photosEtCouleurs([u(1), 'https://ailleurs.test/x.jpg', u(3)], [11, 12, 13], null);
   dit(a3.photos[1].id === '12' && b3.photos.every((p) => p.id === null) && c3.photos.every((p) => p.id === null) && b3.couleurs === null, 'A3 une photo n’a d’identifiant que si la fiche en porte autant que de photos', JSON.stringify({ a3, b3, c3 }));
   const panneau = S.badge.slice(S.badge.indexOf('function tiroirMo6Html('), S.badge.indexOf('function brancherTiroirMo6('));
+  { // A5 (29 déc., revue) « Appliquer à tout » Préfixe/Suffixe sur une description PAS LUE (null) ne la remplace jamais par le seul ajout.
+    const v = { a: { titre: 'Nike', description: null }, b: { titre: 'Air', description: 'Belle' } };
+    const r = M.appliquerATout(v, 'description', 'suffixe', 'Envoi rapide'), r2 = M.appliquerATout(v, 'description', 'prefixe', 'Envoi rapide');
+    dit(r.a.description == null && M.changementsDe(v.a, r.a).args === null && r2.a.description == null && r.b.description === 'Belle Envoi rapide', 'A5 Préfixe/Suffixe sur une description pas lue : rien ne part (jamais le seul ajout)', JSON.stringify({ r, r2 })); }
   dit(['categorie', 'marque', 'etat'].every((k) => new RegExp(`<Lu quoi="${k}">`).test(S.tiroir)), 'A4 dans l’app (elle ne sait pas les écrire) : catégorie, marque, état sont du texte, jamais une case', '');
   // (26 déc., Julien : « le même rendu, avec les catégories et tout ça, quand on modifie une annonce ») Le panneau les modifie, avec le formulaire
   // de création. Une case n'y est permise que parce que l'extension sait l'écrire ET refuse ce que la liste de Vinted ne contient pas : on l'EXÉCUTE.

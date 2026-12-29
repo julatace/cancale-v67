@@ -38,7 +38,7 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
   const [feuilles, setFeuilles] = React.useState(null);
   const initial = React.useMemo(() => {
     const o = {};
-    for (const a of l) { const f = fiches && fiches[String(a.id)]; o[cleA(a)] = { titre: a.titre || '', description: (f && f.description) || '', prix: a.prix != null ? String(a.prix).replace('.', ',') : '', taille: (f && f.taille) || '', couleurs: (plus && plus[String(a.id)] && plus[String(a.id)].couleurs) || null, retirer: null }; }
+    for (const a of l) { const f = fiches && fiches[String(a.id)]; o[cleA(a)] = { titre: a.titre || '', description: f && typeof f.description === 'string' ? f.description : null, prix: a.prix != null ? String(a.prix).replace('.', ',') : '', taille: (f && f.taille) || '', couleurs: (plus && plus[String(a.id)] && plus[String(a.id)].couleurs) || null, retirer: null }; }
     return o;
   }, [fiches, plus, l.map(cleA).join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [valeurs, setValeurs] = React.useState({});
@@ -147,14 +147,14 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
           </select></label>
         <label style={{ minWidth: 0, flex: '1 1 140px' }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.texte')}</span>
           <input value={texte} onChange={(e) => setTexte(e.target.value)} inputMode={champ === 'prix' ? 'decimal' : 'text'} style={champStyle} data-modif-texte="" aria-label={tr('modif.texte')}/></label>
-        <Bouton variante="teinte" onClick={toutAppliquer} indisponible={!texte.trim()} attrs={{ 'data-modif-appliquer': '' }}>{tr('modif.appliquer')}</Bouton>
+        <Bouton variante="teinte" onClick={toutAppliquer} indisponible={!texte.trim() || (champ === 'description' && action !== 'remplacer' && !fiches)} raison={champ === 'description' && action !== 'remplacer' && !fiches ? tr('modif.fichesPasSu') : undefined} attrs={{ 'data-modif-appliquer': '' }}>{tr('modif.appliquer')}</Bouton>
       </div>}
       {fiches === null ? <p className="vrm-agir-feuille-p" role="status" data-modif-fiches="pas-su">{tr('modif.fichesPasSu')}</p> : null}
       {sansPrix ? <p className="vrm-agir-feuille-p" data-modif-sans-prix={sansPrix}>{tr('modif.sansPrix', { n: sansPrix })}</p> : null}
       {ordinateur ? <div className="vmo-articles">{lignes.map((x) => { const { a, k, grille, ini, cur, v, ch } = x; const d = issue && issue.parArticle ? issue.parArticle.find((y) => y.cle === k) : null;
         return <article key={x.k} className="vmo-article vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'}>
           <header className="vmo-qui">{!seul && a.photo ? <img src={a.photo} alt="" width={36} height={36}/> : null}<span className="vmo-qui-t">{a.numero ? <b className="vmo-num">N°{a.numero}</b> : null}<span>{a.compte || ''}</span></span>{!v.ok ? <span className="vmo-lecture" data-modif-lecture="">{texteRaison(v)}</span> : null}</header>
-          <ArticleTiroir a={a} ini={ini} cur={cur} grille={grille} plus={plus && plus[String(a.id)]} couleurs={couleurs} chemin={x.chemin} fige={!v.ok || !!issue} retraitSu={ordinateur && agirMaintenant('vinted', a.uid, 'retirerPhoto', 'file').ok} descInconnue={!!(fiches && !ini.description)} poser={(q, val) => poser(k, q, val)}
+          <ArticleTiroir a={a} ini={ini} cur={cur} grille={grille} plus={plus && plus[String(a.id)]} couleurs={couleurs} chemin={x.chemin} fige={!v.ok || !!issue} retraitSu={ordinateur && agirMaintenant('vinted', a.uid, 'retirerPhoto', 'file').ok} descInconnue={fiches !== undefined && !ini.description} poser={(q, val) => poser(k, q, val)}
             enfants={<>{apresNoeud(x)}{ch.erreur ? <div role="alert" className="vmo-faute" data-modif-faute={ch.erreur}>{tr('modif.faute.' + ch.erreur)}</div> : null}{d ? <div data-rh-article={k}><IssueOuSuivi issue={d} onVue={(vu) => setVues((o) => (o[k] === vu ? o : { ...o, [k]: vu }))}/></div> : null}</>}/>
         </article>; })}</div> : null}
       {ordinateur ? null : <div style={{ display: 'grid', gap: 12, margin: '0 var(--n-marge, 16px) 16px' }}>
@@ -165,7 +165,7 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
               <div style={{ minWidth: 0, fontSize: 13, color: 'var(--n-encre-2, #6e6e73)' }}>{[a.numero ? 'N°' + a.numero : '', a.compte || ''].filter(Boolean).join(' · ')}{!v.ok ? <div data-modif-lecture="">{texteRaison(v)}</div> : null}</div>
             </div>
             <input value={cur.titre || ''} maxLength={TITRE_MAX} disabled={!v.ok || !!issue} onChange={(e) => poser(k, 'titre', e.target.value)} style={champStyle} aria-label={tr('modif.champ.titre')} data-modif-titre={a.id}/>
-            <textarea value={cur.description || ''} maxLength={DESCRIPTION_MAX} rows={3} disabled={!v.ok || !!issue} placeholder={fiches && !ini.description ? tr('modif.descInconnue') : ''} onChange={(e) => poser(k, 'description', e.target.value)} style={{ ...champStyle, resize: 'vertical' }} aria-label={tr('modif.champ.description')} data-modif-description={a.id}/>
+            <textarea value={cur.description || ''} maxLength={DESCRIPTION_MAX} rows={3} disabled={!v.ok || !!issue} placeholder={fiches !== undefined && !ini.description ? tr('modif.descInconnue') : ''} onChange={(e) => poser(k, 'description', e.target.value)} style={{ ...champStyle, resize: 'vertical' }} aria-label={tr('modif.champ.description')} data-modif-description={a.id}/>
             <div style={{ display: 'flex', gap: 8 }}>
               <input value={cur.prix || ''} inputMode="decimal" disabled={!v.ok || !!issue || !(Number(a.prix) > 0)} onChange={(e) => poser(k, 'prix', e.target.value.replace(/[^\d,.]/g, '').slice(0, 9))} style={{ ...champStyle, flex: 1 }} aria-label={tr('modif.champ.prix')} data-modif-prix={a.id}/>
               {grille && grille.length ? (
