@@ -7,6 +7,7 @@
 // s'affiche en TEXTE (React l'échappe) : aucun HTML actif.
 import React, { useEffect, useState } from 'react';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
+import { tr } from './i18n/index.js';   // (29 déc., revue colis) les textes en 5 langues
 
 export const ID_EMAIL_RECU = /^email_reception_[0-9a-f]{16,64}$/;
 
@@ -25,9 +26,9 @@ function TexteEmailColis({ id, headers }) {
     })();
     return () => { vivant = false; };
   }, [id, headers, tentative]);
-  if (t === undefined) return <p className="vrm-journal-texte-etat" role="status" data-colis-email-texte="en-cours">Lecture de l’e-mail…</p>;
-  if (t === null) return <p className="vrm-journal-texte-etat" role="alert" data-colis-email-texte="pas-su">L’e-mail n’a pas pu être chargé. <button type="button" className="vrm-lien-action" style={LIEN} onClick={() => setTentative((n) => n + 1)}>Réessayer</button></p>;
-  if (!t.texte) return <p className="vrm-journal-texte-etat" data-colis-email-texte="absent">Texte non gardé. L’original reste dans ta messagerie.</p>;
+  if (t === undefined) return <p className="vrm-journal-texte-etat" role="status" data-colis-email-texte="en-cours">{tr('vce.lecture')}</p>;
+  if (t === null) return <p className="vrm-journal-texte-etat" role="alert" data-colis-email-texte="pas-su">{tr('vce.pasCharge')} <button type="button" className="vrm-lien-action" style={LIEN} onClick={() => setTentative((n) => n + 1)}>{tr('vce.reessayer')}</button></p>;
+  if (!t.texte) return <p className="vrm-journal-texte-etat" data-colis-email-texte="absent">{tr('vce.absent')}</p>;
   return <pre className="vrm-journal-texte" data-colis-email-texte="lu">{t.texte}</pre>;
 }
 
@@ -39,7 +40,7 @@ export default function VoirEmailColis({ id, headers }) {
   if (!ID_EMAIL_RECU.test(String(id || ''))) return null;
   return (
     <span className="vrm-colis-email" data-colis-email={id} style={{ display: 'block' }}>
-      <button type="button" className="vrm-lien-action" aria-expanded={ouvert} data-colis-email-voir="" style={LIEN} onClick={() => setOuvert((v) => !v)}>{ouvert ? 'Masquer l’e-mail' : 'Voir l’e-mail'}</button>
+      <button type="button" className="vrm-lien-action" aria-expanded={ouvert} data-colis-email-voir="" style={LIEN} onClick={() => setOuvert((v) => !v)}>{ouvert ? tr('vce.masquer') : tr('vce.voir')}</button>
       {ouvert ? <TexteEmailColis id={id} headers={headers}/> : null}
     </span>
   );

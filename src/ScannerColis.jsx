@@ -14,7 +14,7 @@
 //  Le clavier reste toujours là (saisir le n°) ; sans caméra, il prend la main.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { motsVendeur } from './profilVendeur.js';
+// (29 déc., revue colis) `motsVendeur` n’est plus lu ici : les mots passent par tr() (« le bon article »).
 import { createPortal } from 'react-dom';
 import { filtreRepetition } from './scanColis.js';
 import { venteDuColis } from './photoCarton.js';
@@ -329,9 +329,9 @@ export const poserZoom = async (t, x) => { const z = zoomDe(t); if (!z) return n
 // La phrase quand la caméra manque : un refus dit OÙ l'autoriser (iPhone : Réglages › Safari › Caméra).
 export const phraseSansCamera = (defaut) => {
   const r = raisonCamera();
-  if (r === 'refus') return 'Caméra refusée. iPhone : Réglages › Safari › Caméra › Autoriser, puis rouvre. Ou tape le n°.';
-  if (r === 'occupee') return 'Caméra prise par une autre app : ferme-la, puis rouvre. Ou tape le n°.';
-  if (r === 'lecteur') return 'Lecteur de codes pas chargé (réseau ?). Rouvre, ou tape le n°.';
+  if (r === 'refus') return tr('sco.camera.refus');
+  if (r === 'occupee') return tr('sco.camera.occupee');
+  if (r === 'lecteur') return tr('sco.camera.lecteur');
   return defaut;
 };
 export const vibrer = (motif) => { try { if (navigator.vibrate) navigator.vibrate(motif); } catch (_) {} };
@@ -352,22 +352,16 @@ export const creerBip = () => {
 };
 
 // Les mots de chaque mode : le colis qu'il ENVOIE (bordereau), l'achat qu'il RETIRE.
-const MOTS = {
-  envoi: {
-    titre: 'Scanner un bordereau', saisie: 'N° de suivi du bordereau', tete: 'Dans ce colis',
-    get geste() { return `C’est ${motsVendeur().bonne} · Colis fait`; }, fait: 'Colis fait', deja: 'Déjà noté colis fait',
-    inconnu: 'Ce n° n’est relié à aucune vente', ambigu: (n) => `${n} ventes portent ce n° : vérifie`,
-    sansVente: 'Ce bordereau n’est relié à aucune vente', personne: 'acheteur',
-    sansCamera: 'Pas de caméra ici : tape le n° imprimé sur le bordereau.',
-  },
-  retrait: {
-    titre: 'Scanner un colis à retirer', saisie: 'N° de suivi ou code de retrait', tete: 'Ton achat',
-    geste: 'C’est mon colis · Retiré', fait: 'Retiré', deja: 'Déjà noté retiré',
-    inconnu: 'Aucun achat à retirer ne porte ce code', ambigu: (n) => `${n} achats portent ce code : vérifie`,
-    sansVente: 'Ce colis n’est relié à aucun achat', personne: 'vendeur',
-    sansCamera: 'Pas de caméra ici : tape le n° de suivi ou le code de retrait.',
-  },
-};
+// (29 déc., revue colis) Par `tr()` (5 langues), lus au moment du rendu (getters) : la langue choisie s'applique.
+const motsDe = (m) => ({
+  get titre() { return tr(`sco.${m}.titre`); }, get saisie() { return tr(`sco.${m}.saisie`); }, get tete() { return tr(`sco.${m}.tete`); },
+  get geste() { return tr(`sco.${m}.geste`); },
+  get fait() { return tr(`sco.${m}.fait`); }, get deja() { return tr(`sco.${m}.deja`); },
+  get inconnu() { return tr(`sco.${m}.inconnu`); }, ambigu: (n) => tr(`sco.${m}.ambigu`, { n }),
+  get sansVente() { return tr(`sco.${m}.sansVente`); }, personne: m === 'envoi' ? 'acheteur' : 'vendeur',
+  get sansCamera() { return tr(`sco.${m}.sansCamera`); },
+});
+const MOTS = { envoi: motsDe('envoi'), retrait: motsDe('retrait') };
 const euros = (v) => (Number.isFinite(v) ? v.toFixed(2).replace('.', ',') + ' €' : '');
 
 // (9 nov., lot AD) `attendu` : la clé du colis que « Préparer mes colis » montre. Le scan dit alors
@@ -458,10 +452,10 @@ export default function ScannerColis({ Photo = null, mode = 'envoi', trouver, on
           <div className="vrm-scan-paire" data-scan-paire={String(c.cle)} data-scan-paire-num={c.num || ''}>
             <div className="vrm-scan-photo">{c.photo && Photo ? <Photo src={c.photo} alt="" data-vrm-vignette="" decoding="async"/> : <span aria-hidden="true"/>}</div>
             <div className="vrm-scan-infos">
-              <span className={'vrm-scan-kicker is-' + res.etat} data-scan-bon={attendu ? '1' : undefined}>{res.etat === 'deja' ? M.deja : res.etat === 'fait' ? M.fait + ' ✓' : attendu ? 'C’est le bon bordereau' : M.tete}</span>
-              <span className="vrm-scan-ligne1">{c.num ? <b className="vrm-scan-num" data-scan-num={c.num}>N°{c.num}</b> : verif ? <b className="vrm-scan-num is-sans" data-scan-num="">Sans N°</b> : null}<span className="vrm-scan-titre" data-scan-titre="">{c.titre}</span></span>
+              <span className={'vrm-scan-kicker is-' + res.etat} data-scan-bon={attendu ? '1' : undefined}>{res.etat === 'deja' ? M.deja : res.etat === 'fait' ? M.fait + ' ✓' : attendu ? tr('sco.bonBordereau') : M.tete}</span>
+              <span className="vrm-scan-ligne1">{c.num ? <b className="vrm-scan-num" data-scan-num={c.num}>N°{c.num}</b> : verif ? <b className="vrm-scan-num is-sans" data-scan-num="">{tr('sco.sansNum')}</b> : null}<span className="vrm-scan-titre" data-scan-titre="">{c.titre}</span></span>
               <span className="vrm-scan-sous">
-                {c.taille ? <span data-scan-taille={c.taille}>{/^\d/.test(String(c.taille)) ? `Taille ${c.taille}` : c.taille}</span> : null}
+                {c.taille ? <span data-scan-taille={c.taille}>{/^\d/.test(String(c.taille)) ? tr('sco.taille', { t: c.taille }) : c.taille}</span> : null}
                 {c.compte ? <span className="vrm-sensible" data-stream-type="compte" data-scan-compte="">{c.compte}</span> : null}
                 {c.personne ? <span className="vrm-sensible" data-stream-type="acheteur" data-scan-personne={M.personne}>{c.personne}</span> : null}
                 {Number.isFinite(c.prix) ? <span data-montant="" data-scan-prix={String(c.prix)}>{euros(c.prix)}</span> : null}
@@ -473,25 +467,25 @@ export default function ScannerColis({ Photo = null, mode = 'envoi', trouver, on
         ) : res ? (
           <div className="vrm-scan-msg">
             <span className={'vrm-scan-etat is-' + res.etat} data-scan-message="">{message}</span>
-            <span className="vrm-scan-quoi is-n">{res.lu} · rien n’est coché</span>
+            <span className="vrm-scan-quoi is-n">{tr('sco.rienCoche', { lu: res.lu })}</span>
           </div>
-        ) : <span className="vrm-scan-attente">{camera === 'sans' ? '' : 'Vise le code-barres.'}</span>}
+        ) : <span className="vrm-scan-attente">{camera === 'sans' ? '' : tr('sco.viser')}</span>}
         {/* (20 nov., chasse-bugs-2 — décision « 4 oui ») Sans geste confié (envoi : le dépôt est constaté par le suivi), le scanner montre le colis, sans bouton. */}
         {montrePaire && res.etat === 'trouve' && (onConfirmer || onDeposer)
           ? <button type="button" className="vrm-scan-geste" data-scan-confirmer={String(c.cle)} onClick={confirmer}>{M.geste}</button> : null}
         {vente ? <BoutonPhotoCarton vente={{ ...vente, num: c.num || '' }} ton="sombre"/> : null}
         {montrePaire && res.etat === 'fait' && enAttente && onAnnuler
-          ? <button type="button" className="vrm-scan-annuler" data-depose-annuler={attente.cle} onClick={annuler}>Annuler</button> : null}
-        {verif ? <button type="button" className="vrm-scan-suivant" data-scan-suivant="" onClick={suivant}>{res.etat === 'trouve' ? 'Scanner un autre' : 'Scanner le suivant'}</button> : null}
+          ? <button type="button" className="vrm-scan-annuler" data-depose-annuler={attente.cle} onClick={annuler}>{tr('achats.annuler')}</button> : null}
+        {verif ? <button type="button" className="vrm-scan-suivant" data-scan-suivant="" onClick={suivant}>{res.etat === 'trouve' ? tr('sco.autre') : tr('sco.suivant')}</button> : null}
       </div>
       {scannes.length ? (
         <details className="vrm-scan-serie" data-scan-serie={scannes.length}>
-          <summary>Scannés · {scannes.length}</summary>
+          <summary>{tr('sco.scannes', { n: scannes.length })}</summary>
           <ol>
             {scannes.map((x) => (
               <li key={x.n + ':' + x.cle} data-scan-serie-cle={x.cle} data-scan-serie-etat={x.fait ? 'fait' : x.etat}>
-                {x.num ? <b>N°{x.num}</b> : null}<span>{x.titre || (x.etat === 'ambigu' ? 'Plusieurs colis' : 'Pas trouvé')}</span>
-                <em className={x.fait ? 'is-fait' : (x.etat === 'trouve' ? 'is-attente' : 'is-non')}>{x.fait ? (x.etat === 'deja' ? 'déjà' : '✓') : x.etat === 'trouve' ? 'pas coché' : '—'}</em>
+                {x.num ? <b>N°{x.num}</b> : null}<span>{x.titre || (x.etat === 'ambigu' ? tr('sco.plusieurs') : tr('sco.pasTrouve'))}</span>
+                <em className={x.fait ? 'is-fait' : (x.etat === 'trouve' ? 'is-attente' : 'is-non')}>{x.fait ? (x.etat === 'deja' ? tr('sco.deja') : '✓') : x.etat === 'trouve' ? tr('sco.pasCoche') : '—'}</em>
               </li>
             ))}
           </ol>

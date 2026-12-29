@@ -22,7 +22,7 @@
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
 import { carrierLuDeLigne, carrierNonLu, nomTransporteur } from '../api/_lib/transporteurs.js';
 import { finDeLigne, suiviDeLigne, colisInternational, nomTransporteurSuivi } from '../api/_lib/suivi-colis.js';
-import { localeCourante } from './i18n/index.js';
+import { localeCourante, trOu } from './i18n/index.js';   // (29 déc.) trOu : le français reste dit hors de l'app (audits en Node)
 
 // Combien de jours un colis sorti reste dit sous « À retirer ».
 export const SORTIS_JOURS = 3;
@@ -108,21 +108,22 @@ export function sortiRecent(f, { arriveeMs = null, maintenant = Date.now() } = {
 //   'expire'             le transporteur ne garde plus ce suivi.
 export function pourquoiPasLu({ suivi = '', carrier = '', t = null } = {}) {
   const k = normaliserSuivi(suivi);
-  if (!k) return { code: 'sans-numero', texte: 'Pas de n° de suivi : VRM ne peut pas demander au transporteur où il en est', geste: 'Coche « J’ai retiré » quand tu l’as.' };
+  if (!k) return { code: 'sans-numero', texte: trOu('rsu.sansNum.t', "Pas de n° de suivi : VRM ne peut pas demander au transporteur où il en est"), geste: trOu('rsu.sansNum.g', "Coche « J’ai retiré » quand tu l’as.") };
   if (t && t.etat && t.lu) return null;
   const c = (t && t.carrier) || carrierLuDeLigne(carrier, k);
   const nom = c ? nomTransporteur(c) : '';
-  if (t && t.essaiRes === 'expire') return { code: 'expire', texte: `${nom} ne garde plus ce suivi : VRM ne le relit plus`, geste: 'Regarde sur le site du transporteur.' };
-  if (t && t.fini && t.essaiRes === 'introuvable') return { code: 'abandonne', texte: `${nom} ne trouve pas ce n° (${Number(t.essais) || 3} essais) : VRM ne le relit plus`, geste: 'Regarde sur le site du transporteur.' };
+  if (t && t.essaiRes === 'expire') return { code: 'expire', texte: trOu('rsu.expire.t', "{nom} ne garde plus ce suivi : VRM ne le relit plus", { nom }), geste: trOu('rsu.site.g', "Regarde sur le site du transporteur.") };
+  if (t && t.fini && t.essaiRes === 'introuvable') return { code: 'abandonne', texte: trOu('rsu.abandonne.t', "{nom} ne trouve pas ce n° ({n} essais) : VRM ne le relit plus", { nom, n: Number(t.essais) || 3 }), geste: trOu('rsu.site.g', "Regarde sur le site du transporteur.") };
   if (t) return null;   // un essai est en cours de vie (pas su, refusé, code postal) : la ligne du transporteur le dit
   if (!c) {
     const intl = colisInternational(k);
-    if (intl) return { code: 'international', texte: `${intl} : VRM ne lit pas ce suivi`, geste: 'Cherche le n° sur le site de la poste du pays.' };
+    if (intl) return { code: 'international', texte: trOu('rsu.intl.t', "{pays} : VRM ne lit pas ce suivi", { pays: intl }), geste: trOu('rsu.intl.g', "Cherche le n° sur le site de la poste du pays.") };
     const nl = carrierNonLu(carrier);
     // Colissimo, UPS, DPD, GLS, Relais Colis : jamais lus chez le transporteur (16 nov., décision de Julien :
     // aucun suivi par clé) — le suivi Vinted et les e-mails (et SMS) disent où en est le colis, dit tel quel.
-    if (nl) return { code: 'non-lu', texte: `${nl} : suivi lu par Vinted et les e-mails`, geste: `Regarde ses e-mails ou le site de ${nl}.` };
-    return { code: 'inconnu', texte: 'Transporteur pas reconnu : VRM ne peut pas lire ce suivi', geste: 'Cherche le n° sur le site du transporteur.' };
+    // (29 déc., revue colis) « tes e-mails » (les SIENS), plus « ses » qui ne disait pas lesquels.
+    if (nl) return { code: 'non-lu', texte: trOu('rsu.nonlu.t', "{nom} : suivi lu par Vinted et les e-mails", { nom: nl }), geste: trOu('rsu.nonlu.g', "Regarde tes e-mails ou le site de {nom}.", { nom: nl }) };
+    return { code: 'inconnu', texte: trOu('rsu.inconnu.t', "Transporteur pas reconnu : VRM ne peut pas lire ce suivi"), geste: trOu('rsu.inconnu.g', "Cherche le n° sur le site du transporteur.") };
   }
-  return { code: 'jamais', texte: `${nom} : pas encore lu — VRM le lit tant que l’app est ouverte`, geste: '' };
+  return { code: 'jamais', texte: trOu('rsu.jamais.t', "{nom} : pas encore lu — VRM le lit tant que l’app est ouverte", { nom }), geste: '' };
 }

@@ -477,7 +477,7 @@ function LigneRetraitF({ x, Photo, gestes, detail, echeance, statut, retirer, C 
   // transporteur : son code arrive dans l'e-mail du transporteur. La phrase entière est dans le dépli.
   const tSrc = (x.src && x.src.t) || null;
   const codeSurVinted = !tSrc || tSrc.source === 'vinted-commande';
-  const sansCodeCourt = codeSurVinted ? 'Code sur Vinted' : x.horsCompte ? 'Code pas lu' : 'Code pas encore reçu';
+  const sansCodeCourt = codeSurVinted ? tr('crl.codeSurVinted') : x.horsCompte ? tr('crl.codePasLu') : tr('crl.codePasRecu');
   // (12 nov., finitions) Le serveur vérifie CE colis chez son transporteur (« retiré » puis « changé de plan »,
   // `aVerifierTransporteur`, api/_lib/suivi-colis.js) : rien à faire pour le vendeur ⇒ une mention NEUTRE à la
   // place du délai (jamais une question, jamais ambre), même place, même hauteur.
@@ -561,7 +561,7 @@ function LigneRetraitF({ x, Photo, gestes, detail, echeance, statut, retirer, C 
         {ouvrirQr ? <button type="button" className="vrm-rpf-code vrm-rpf-qr" data-rp-qr-ligne="" data-rp-afficher-qr={x.cle} aria-label={trVA('achats.qr.afficherAria')} onClick={(ev) => { ev.stopPropagation(); ouvrirQr(); }}><IcoCode/><span className="vrm-rpf-qr-t"><span className="vrm-rpf-qr-long">{trVA('achats.qr.afficher')}</span><span className="vrm-rpf-qr-court" aria-hidden="true">{trVA('achats.qr.court')}</span></span></button>
           // (22 déc.) Sans QR, le MÊME geste à la même place (« Afficher le code ») : une seule forme de ligne, reliée à un article ou non.
           : x.code && !desaccord ? <button type="button" className="vrm-rpf-code vrm-rpf-qr vrm-rpf-code-grand" data-va-code-grand={x.code} aria-label={trVA('va.code.grand')} onClick={(ev) => { ev.stopPropagation(); setComptoir(true); }}><IcoAgrandir/><span className="vrm-rpf-qr-t"><span className="vrm-rpf-qr-long">{tr('r21.afficherCode')}</span><span className="vrm-rpf-qr-court" aria-hidden="true">{tr('r21.codeCourt')}</span></span></button> : null}
-        {retirer ? <button type="button" className="vrm-rpf-retire" data-colis-retire="" aria-label={tr('achats.aiRetireColis')} onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>J’ai retiré</button> : null}
+        {retirer ? <button type="button" className="vrm-rpf-retire" data-colis-retire="" aria-label={tr('achats.aiRetireColis')} onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>{tr('achats.aiRetire')}</button> : null}
       </div>
       {mc && mc.sorte === 'contredit' ? <div className="vrm-rpf-relier vrm-rpf-contredit" data-rp-lien-contredit={x.cle} role="note">
         <span className="vrm-rpf-relier-t">{trVA('achats.memeColis.contredit')}</span>
@@ -577,7 +577,7 @@ function LigneRetraitF({ x, Photo, gestes, detail, echeance, statut, retirer, C 
       {/* La barre hors du bouton de la ligne (un bouton rend ses enfants muets pour un lecteur d'écran). */}
       {fl['data-fiche-ligne'] || ouvert ? <DansFiche cle={fl['data-fiche-ligne']} place="contexte" seulementFiche={!ouvert}><div className="vrm-rpf-detail" id={detailId} data-rp-detail="">
         {desaccord ? <div className="vrm-rpf-desaccord" data-rp-desaccord="" role="note">
-          <span className="vrm-rpf-desaccord-t">Deux codes différents — vérifie sur place</span>
+          <span className="vrm-rpf-desaccord-t">{tr('crl.deuxCodes')}</span>
           {desaccord.map((d) => <span key={d.source + d.code} className="vrm-rpf-desaccord-v" data-rp-desaccord-valeur={d.code} data-rp-desaccord-source={d.source}><b className="vrm-sensible" data-stream-type="code">{d.code}</b> · {NOMS_SOURCES[d.source] || d.source}</span>)}
         </div> : null}
         {detail ? <div className="vrm-rpf-detail-txt">{detail(x)}</div> : null}
@@ -588,7 +588,7 @@ function LigneRetraitF({ x, Photo, gestes, detail, echeance, statut, retirer, C 
         {gestes ? <div className="vrm-rp-gestes">{gestes(x)}</div> : null}
       </div></DansFiche> : null}
       {/* (14 nov., proposition 62) « J'ai retiré », le geste de la ligne, dans « Actions » de la fiche (le même appel). */}
-      {retirer && fl['data-fiche-ligne'] ? <DansFiche cle={fl['data-fiche-ligne']} seulementFiche><button type="button" className="vrm-rpf-retire vrm-b-primaire" data-colis-retire="" data-fiche-retire="" onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>J’ai retiré</button></DansFiche> : null}
+      {retirer && fl['data-fiche-ligne'] ? <DansFiche cle={fl['data-fiche-ligne']} seulementFiche><button type="button" className="vrm-rpf-retire vrm-b-primaire" data-colis-retire="" data-fiche-retire="" onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>{tr('achats.aiRetire')}</button></DansFiche> : null}
       {tiroirG}
     </div>
     )}</LigneGlissable>
@@ -756,11 +756,11 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
       <section key={cleSec + ':' + p.cle} className={'vrm-rpf-point' + (choisi === p.cle ? ' is-choisi' : '')} {...attrs}>
         <header className="vrm-rpf-tete">
           <span className="vrm-rpf-ident">
-            <b className="vrm-rpf-nom" data-relais-nom="">{nomEnseigne(p.nom) || p.adresseCourte || 'Point relais'}</b>
+            <b className="vrm-rpf-nom" data-relais-nom="">{nomEnseigne(p.nom) || p.adresseCourte || tr('achats.pointRelais')}</b>
             {/* (11 nov.) Plus de carte (Julien : « ça sert à rien ») : l'itinéraire vers l'adresse LUE, d'un geste, au bout de l'adresse. */}
             {/* (20 déc., décision de Julien du 19 déc. : « pas un lien vers l'itinéraire ») l'adresse LUE seule, aucun trajet. */}
             {p.nom && (p.adresse || p.adresseCourte) ? <span className="vrm-rpf-adr" data-relais-adresse="">{p.adresse || p.adresseCourte}</span> : null}
-            {p.adressePasLue ? <span className="vrm-rpf-adr" data-relais-adresse-pas-lue="">Adresse pas lue</span> : null}
+            {p.adressePasLue ? <span className="vrm-rpf-adr" data-relais-adresse-pas-lue="">{tr('crl.adressePasLue')}</span> : null}
             {/* (13 nov.) Les HORAIRES du point, lus dans l'e-mail de retrait (api/_lib/horaires-relais.js), et s'il est
                 ouvert à l'heure de Paris. Neutres, jamais ambre. Pas sus ⇒ rien. (13 nov., lot 11) Mondial Relay : lus chez
                 le transporteur par le serveur (`horairesDuTransporteur`), datés de leur lecture. */}
@@ -773,8 +773,8 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
             {/* (12 nov., finitions) Le logo du transporteur est sur CHAQUE ligne, au coin de la vignette : plus ici.
                 Le compte : « N colis · K codes à venir » dès K > 0 (la même règle sur chaque point) ; « sans n° de
                 suivi » une fois ici quand AUCUN colis du point n'en a (plus répété sur chaque ligne). */}
-            <span className="vrm-rpf-n" data-relais-compte={rows.length} data-relais-transporteur={tCommun ? (tCommun.cle || '') : undefined}>{plur(rows.length, 'colis', 'colis')}{(() => { const n = rows.filter((c) => !c.horsCompte && !(c.code || c.qr || c.code2)).length; return n ? <span data-relais-sans-code={n}> · {plur(n, 'code à venir', 'codes à venir')}</span> : null; })()}{suiviDe && rows.length && rows.every((c) => !String(suiviDe(c) || '')) ? <span data-relais-sans-suivi=""> · sans n° de suivi</span> : null}
-              {!p.inconnu && !pressant(p) ? <> · <button type="button" className="vrm-rpf-masquer" data-relais-masquer={p.cle} aria-label={`Masquer ${p.nom || 'ce point'}`} onClick={() => { const m = new Set(masques); m.add(p.cle); setMasques(m); }}>Masquer</button></> : null}</span>
+            <span className="vrm-rpf-n" data-relais-compte={rows.length} data-relais-transporteur={tCommun ? (tCommun.cle || '') : undefined}>{tr('crl.nColis', { n: rows.length })}{(() => { const n = rows.filter((c) => !c.horsCompte && !(c.code || c.qr || c.code2)).length; return n ? <span data-relais-sans-code={n}> · {tr('crl.codesAVenir', { n })}</span> : null; })()}{suiviDe && rows.length && rows.every((c) => !String(suiviDe(c) || '')) ? <span data-relais-sans-suivi=""> · {tr('crl.sansSuivi')}</span> : null}
+              {!p.inconnu && !pressant(p) ? <> · <button type="button" className="vrm-rpf-masquer" data-relais-masquer={p.cle} aria-label={tr('crl.masquerPoint', { nom: p.nom || tr('crl.cePoint') })} onClick={() => { const m = new Set(masques); m.add(p.cle); setMasques(m); }}>{tr('commun.masquer')}</button></> : null}</span>
           </span>
         </header>
         <div className="vrm-rpf-liste">{rows.map((x) => ligne(x, false, false))}</div>
@@ -782,12 +782,14 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
     );
   };
   const parPoint = (items) => { const m = new Map(); for (const it of items) { const k = it.p.cle; if (!m.has(k)) m.set(k, { p: it.p, items: [] }); m.get(k).items.push(it); } return [...m.values()]; };
-  const titre = (t, n, id) => <h3 className="vrm-rpf-section-titre" data-rp-section-titre={id}>{t}<span className="vrm-rpf-section-n">{n}</span></h3>;
-  const section = (id, t, items, { ambre = false } = {}) => items.length ? (
+  const titre = (t, n, id) => <h3 className="vrm-rpf-section-titre" data-rp-section-titre={id}>{t}{n != null ? <span className="vrm-rpf-section-n">{n}</span> : null}</h3>;
+  // (29 déc., revue colis) Le même nombre ne s'écrit pas deux fois : une section d'UN seul point ne met pas de nombre à son
+  // titre (l'en-tête du point dit déjà « N colis »).
+  const section = (id, t, items, { ambre = false } = {}) => { if (!items.length) return null; const pts = parPoint(items); return (
     <section className={'vrm-rpf-section' + (ambre ? ' is-ambre' : '')} data-rp-section={id} data-rp-section-n={items.length}>
-      {titre(t, items.length, id)}
-      <div className="vrm-rpf-section-corps">{parPoint(items).map(({ p, items: its }) => cartePoint(p, its, id))}</div>
-    </section>) : null;
+      {titre(t, pts.length > 1 ? items.length : null, id)}
+      <div className="vrm-rpf-section-corps">{pts.map(({ p, items: its }) => cartePoint(p, its, id))}</div>
+    </section>); };
   return (
     <div className="vrm-rp vrm-rpf" ref={racine} data-retirer-ville={vChoisie ? vChoisie.cle : ''} data-retirer-sans-ville={sansVille.size} data-retirer-par-point={connus.length} data-retirer-comptes={vue ? vue.nComptes : 0} data-retirer-hors={vue ? vue.nHors : 0} data-retirer-sur-carte={surCarte.length} data-retirer-carte={avecCarte ? '1' : '0'} data-retirer-carte-etat={avecCarte && surCarte.length ? etatFond : undefined}>
       {/* (8 nov.) UNE place, toujours la même, pour la carte : un fond indisponible la cache sans la démonter
@@ -797,23 +799,23 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
         <FondRelais points={surCarte} selection={choisi} onChoisir={choisir} C={C} hauteur={hauteurCarte} onEtat={setEtatFond} muet cooperatif={!ordi || auDoigt()}/>
         {/* Obligation de licence : l'attribution reste, en tout petit, DANS la carte. */}
         <span className="vrm-rpf-attrib" data-relais-note="">© OpenFreeMap · OpenMapTiles · OpenStreetMap</span>
-        {etatFond === 'pret' ? <button type="button" className="vrm-rpf-agrandir" data-retirer-agrandir={grande ? '1' : '0'} aria-pressed={grande} onClick={() => setGrande((g) => !g)}>{grande ? 'Réduire' : 'Agrandir'}</button> : null}
+        {etatFond === 'pret' ? <button type="button" className="vrm-rpf-agrandir" data-retirer-agrandir={grande ? '1' : '0'} aria-pressed={grande} onClick={() => setGrande((g) => !g)}>{grande ? tr('crl.reduire') : tr('crl.agrandir')}</button> : null}
       </div> : null}
       {villes.length ? <div className="vrm-rpf-villes vrm-seg" role="group" aria-label={tr('td.choisirVille')} data-retirer-villes={villes.length}>
-        <button type="button" className="vrm-seg-btn" aria-pressed={!vChoisie} data-ville="" onClick={() => onVille && onVille('')}>Toutes</button>
-        {villes.map((v) => <button key={v.cle} type="button" className="vrm-seg-btn" aria-pressed={!!vChoisie && vChoisie.cle === v.cle} data-ville={v.cle} data-ville-n={v.n} data-ville-urgence={v.urgence} onClick={() => onVille && onVille(v.cle)}>{v.nom} <span className="vrm-seg-n">{v.n}</span></button>)}
+        <button type="button" className="vrm-seg-btn" aria-pressed={!vChoisie} data-ville="" onClick={() => onVille && onVille('')}>{tr('crl.toutes')}</button>
+        {villes.map((v) => <button key={v.cle} type="button" className="vrm-seg-btn" aria-pressed={!!vChoisie && vChoisie.cle === v.cle} data-ville={v.cle} data-ville-n={v.n} data-ville-urgence={v.urgence} onClick={() => onVille && onVille(v.cle)}>{v.nom}{villes.length > 1 ? <> <span className="vrm-seg-n">{v.n}</span></> : null}</button>)}
       </div> : null}
       {points.filter((p) => !p.inconnu).length > 1 ? <div className="vrm-rpf-ordre vrm-seg" role="group" aria-label={tr('td.ordrePoints')} data-retirer-ordre={ordre}>
-        <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'recent'} data-ordre="recent" onClick={() => setOrdre('recent')}>Récents</button>
-        <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'limite'} data-ordre="limite" onClick={() => setOrdre('limite')}>Date limite</button>
+        <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'recent'} data-ordre="recent" onClick={() => setOrdre('recent')}>{tr('crl.recents')}</button>
+        <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'limite'} data-ordre="limite" onClick={() => setOrdre('limite')}>{tr('crl.dateLimite')}</button>
       </div> : null}
-      {section('aujourdhui', 'À retirer aujourd’hui', parSection.aujourdhui, { ambre: true })}
+      {section('aujourdhui', tr('crl.sec.aujourdhui'), parSection.aujourdhui, { ambre: true })}
       {/* (5 nov.) Un point y est entier : s'il porte un colis au code à venir, la section dit « À retirer ». */}
-      {section('prets', 'À retirer', parSection.prets)}
-      {section('avenir', 'Code à venir', parSection.avenir)}
+      {section('prets', tr('crl.sec.prets'), parSection.prets)}
+      {section('avenir', tr('crl.sec.avenir'), parSection.avenir)}
       {parSection.lieu.length ? (
         <section className="vrm-rpf-section" data-rp-section="lieu" data-rp-section-n={parSection.lieu.length}>
-          {titre('Lieu à confirmer', parSection.lieu.length, 'lieu')}
+          {titre(tr('crl.sec.lieu'), parSection.lieu.length, 'lieu')}
           <div className="vrm-rpf-section-corps">
             {parPoint(parSection.lieu.filter((i) => !i.p.inconnu)).map(({ p, items: its }) => cartePoint(p, its, 'lieu'))}
             {parSection.lieu.some((i) => i.p.inconnu) ? <section className="vrm-rpf-point is-inconnu" data-relais-point={parSection.lieu.find((i) => i.p.inconnu).p.cle} data-relais-point-comptes={parSection.lieu.filter((i) => i.p.inconnu).length}>
@@ -823,7 +825,7 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
         </section>) : null}
       {parSection.verifier.length ? (
         <details open className="vrm-rpf-section is-repli vrm-rpf-verifier" data-rp-section="verifier" data-rp-section-n={parSection.verifier.length} data-retirer-a-verifier={parSection.verifier.length}>
-          <summary className="vrm-rpf-section-titre is-repli"><span>À vérifier<span className="vrm-rpf-section-n">{parSection.verifier.length}</span></span><span className="vrm-rpf-chevron" aria-hidden="true">›</span></summary>
+          <summary className="vrm-rpf-section-titre is-repli"><span>{tr('crl.sec.verifier')}<span className="vrm-rpf-section-n">{parSection.verifier.length}</span></span><span className="vrm-rpf-chevron" aria-hidden="true">›</span></summary>
           <div className="vrm-rpf-section-corps"><section className="vrm-rpf-point"><div className="vrm-rpf-liste"><ParPaquets items={parSection.verifier} rendre={({ x }) => ligne(x)}/></div></section></div>
         </details>) : null}
       {parSection.double.length ? (
@@ -832,15 +834,15 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
               chaque moitié Vinted a UN état, sur SA ligne — « Compté avec le n°…1234 » (le colis du transporteur
               arrivé au même point, compté une fois). Un témoin = un carton : une moitié sans témoin libre est à
               retirer, comptée ; une moitié dont le témoin est fini est dans les sortis (api/_lib/achat-arrive-relais.js). */}
-          <summary className="vrm-rpf-section-titre is-repli"><span>Comptés avec un autre colis<span className="vrm-rpf-section-n">{parSection.double.length}</span></span><span className="vrm-rpf-chevron" aria-hidden="true">›</span></summary>
+          <summary className="vrm-rpf-section-titre is-repli"><span>{tr('crl.sec.double')}<span className="vrm-rpf-section-n">{parSection.double.length}</span></span><span className="vrm-rpf-chevron" aria-hidden="true">›</span></summary>
           <div className="vrm-rpf-section-corps"><section className="vrm-rpf-point"><div className="vrm-rpf-liste"><ParPaquets items={parSection.double} rendre={({ x }) => ligne(x)}/></div></section></div>
         </details>) : null}
       {masquesIci.length ? <button type="button" className="vrm-rpf-masques" data-relais-masques={masquesIci.length} data-relais-masques-colis={masquesIci.reduce((t, p) => t + p.nComptes, 0)}
         onClick={() => { const m = new Set(masques); for (const p of masquesIci) m.delete(p.cle); setMasques(m); }}>
-        {masquesIci.length === 1 ? '1 point masqué' : `${masquesIci.length} points masqués`} · Afficher</button> : null}
+        {tr('crl.pointsMasques', { n: masquesIci.length })}</button> : null}
       {nRoute ? (
         <details className="vrm-rpf-section is-repli vrm-rpf-route" data-rp-section="route" data-rp-section-n={nRoute} data-retirer-en-route-sans={routeSans.length}>
-          <summary className="vrm-rpf-section-titre is-repli"><span>En route<span className="vrm-rpf-section-n">{nRoute}</span></span><span className="vrm-rpf-chevron" aria-hidden="true">›</span></summary>
+          <summary className="vrm-rpf-section-titre is-repli"><span>{tr('achats.route')}<span className="vrm-rpf-section-n">{nRoute}</span></span><span className="vrm-rpf-chevron" aria-hidden="true">›</span></summary>
           <div className="vrm-rpf-section-corps">
             {pointsRedir.map((p) => (
               <section key={'rd:' + p.cle} className="vrm-rpf-point is-redirige" data-relais-redirige-point={p.inconnu ? 'pas-lu' : p.cle} data-relais-redirige-n={p.arrives.length}>
@@ -929,7 +931,7 @@ export function ColonneRetirer({ vue, C, Photo, gestes = null, detail = null, no
                 {tCommun && (tCommun.cle || tCommun.nom || !comptes.some((c) => c.trInconnu))
                   ? <span className="vrm-rp-transp" data-relais-transporteur={trCode || tCommun.cle || ''}><PastilleTransporteur t={tCommun} C={C} seul taille={18}/></span>
                   : (trNom && !tParCarte ? <span className="vrm-rp-transp" data-relais-transporteur={trCode}><PastilleTransporteur t={{ cle: cleTransporteur(trCode), nom: trNom }} C={C} seul taille={18}/></span> : null)}
-                {(() => { const n = comptes.filter((c) => c.trInconnu).length; return n ? <span className="vrm-rp-adresse" data-transp="transporteur-inconnu" data-transp-n={n}>Transporteur pas encore connu{n > 1 ? ` pour ${n} colis` : ''} : le suivi Vinted ne le nomme pas</span> : null; })()}
+                {(() => { const n = comptes.filter((c) => c.trInconnu).length; return n ? <span className="vrm-rp-adresse" data-transp="transporteur-inconnu" data-transp-n={n}>{n > 1 ? tr('crl.transpInconnuN', { n }) : tr('crl.transpInconnu1')}</span> : null; })()}
                 <span className="vrm-rp-resume">
                   {morceaux.map((m, i) => <span key={i} data-relais-compte={i === 0 && p.nComptes ? p.nComptes : undefined}>{i ? ' · ' : ''}{m}</span>)}
                   {lim && p.nComptes ? <span className={p.urgent ? 'is-ambre' : ''} data-relais-limite={p.prochaineLimite}> · {lim}</span> : null}
@@ -953,7 +955,7 @@ export function ColonneRetirer({ vue, C, Photo, gestes = null, detail = null, no
           <header className="vrm-rp-tete">
             <span className="vrm-rp-ident">
               <b className="vrm-rp-nom">Point pas encore connu</b>
-              {(() => { const n = inconnusComptes.filter((c) => c.trInconnu).length; return n ? <span className="vrm-rp-adresse" data-transp="transporteur-inconnu" data-transp-n={n}>Transporteur pas encore connu{n > 1 ? ` pour ${n} colis` : ''} : le suivi Vinted ne le nomme pas</span> : null; })()}
+              {(() => { const n = inconnusComptes.filter((c) => c.trInconnu).length; return n ? <span className="vrm-rp-adresse" data-transp="transporteur-inconnu" data-transp-n={n}>{n > 1 ? tr('crl.transpInconnuN', { n }) : tr('crl.transpInconnu1')}</span> : null; })()}
               <span className="vrm-rp-resume">{plur(inconnu.nComptes, 'colis', 'colis')} — le message reçu ne dit pas encore où {inconnu.nComptes > 1 ? 'ils sont' : 'il est'}</span>
             </span>
           </header>
@@ -968,7 +970,7 @@ export function ColonneRetirer({ vue, C, Photo, gestes = null, detail = null, no
           <header className="vrm-rp-tete">
             <div className="vrm-rp-ident">
               <b className="vrm-rp-nom">À vérifier · {aVerifier.length}</b>
-              {(() => { const n = aVerifier.filter((c) => c.trInconnu).length; return n ? <div className="vrm-rp-adresse" data-transp="transporteur-inconnu" data-transp-n={n}>Transporteur pas encore connu{n > 1 ? ` pour ${n} colis` : ''} : le suivi Vinted ne le nomme pas</div> : null; })()}
+              {(() => { const n = aVerifier.filter((c) => c.trInconnu).length; return n ? <div className="vrm-rp-adresse" data-transp="transporteur-inconnu" data-transp-n={n}>{n > 1 ? tr('crl.transpInconnuN', { n }) : tr('crl.transpInconnu1')}</div> : null; })()}
               {(() => { const n = aVerifier.filter((c) => String(c.cle || '').startsWith('r:c:')).length; return n ? <div className="vrm-rp-resume" data-en-verification={n}>{n > 1 ? `${n} achats en cours de vérification` : '1 achat en cours de vérification'} : au relais selon Vinted, peut-être un colis ci-dessus. Hors du compte.</div> : null; })()}
               <div className="vrm-rp-resume">{raisonCommune ? `${raisonCommune[0].toUpperCase()}${raisonCommune.slice(1)}. ` : ''}Hors du compte « à retirer » : regarde le suivi. Retiré ? Touche « J’ai retiré ».{(() => { const n = aVerifier.filter((c) => c.encoreCode || c.code || c.qr).length; return n ? ` ${n > 1 ? `${n} ont encore leur code ou leur QR` : '1 a encore son code ou son QR'} : peut-être encore au relais.` : ''; })()}</div>
             </div>
