@@ -227,7 +227,19 @@ export function attendLecture({ cible = {}, ouvertes = [], lecture, maintenant =
   if (republiables instanceof Set && republiables.size && (ouvertes || []).some((f) => f && republiables.has(String(f.id)) && f.marquees && !f.retireeAt)) return true;
   return (ouvertes || []).some((f) => estEnAttente(f) && f.marquees && !f.retireeAt && !(f.lien && str(f.lien.itemId))
     && (!f.site || f.site === 'vinted') && (!f.compte || !cible.uid || String(f.compte) === String(cible.uid))
-    && (ms(f.creeAt) == null || t >= ms(f.creeAt) - AVANCE_POSTE_MS));
+    && (ms(f.creeAt) == null || t >= ms(f.creeAt) - AVANCE_POSTE_MS)
+    && dansFenetreFiche(f, t));
+}
+// (29 déc., lot numero-auto-tout-article — Julien : « les autres vestes ont eu un numéro, pas la veste en jean ») UN ARTICLE EN
+// ATTENTE NE RETIENT QUE LES ANNONCES DE SA FENÊTRE. Mesuré (lecture seule) : deux fiches « en attente » filigranées du 17 et du
+// 18 déc., jamais postées, sans compte, faisaient attendre la lecture de la couverture de TOUTE nouvelle annonce de TOUS les comptes ;
+// une couverture « pas su » (lecture ratée, photo qui ressemble) ⇒ 24 h sans N°. La fenêtre est celle de la proposition
+// (`FENETRE_POSTE_MS`, 3 jours après « J'ai posté », sinon après la création de la fiche) : au-delà, la nouvelle annonce reçoit
+// son N° neuf ; si sa marque est lue ensuite, le filet <reprise-par-marque> (src/reconnu/regle.js) relie comme avant.
+export function dansFenetreFiche(f, t) {
+  const ref = ms(f && f.posteAt) ?? ms(f && f.creeAt);
+  if (ref == null || t == null) return true;   // date inconnue : rien n'est écarté (la règle d'avant)
+  return t - ref <= FENETRE_POSTE_MS;
 }
 export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes = [], porteAilleurs = () => false, cle = cleDefaut, lire = false } = {}) {
   void candidats;
