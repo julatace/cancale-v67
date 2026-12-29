@@ -127,11 +127,12 @@ export function rfPhrases(serie, maintenant) {
   }
   // fini
   const l = [];
-  if (!s.messages) l.push({ cle: 'fini_rien', v: { s: s.sautes || s.total } });
+  // 29 déc. (revue favoris) un seul laissé : la phrase au singulier (« 1 laissé », jamais « 1 laissés »).
+  if (!s.messages) { const k = s.sautes || s.total; l.push({ cle: k === 1 ? 'fini_rien_1' : 'fini_rien', v: { s: k } }); }
   else if (s.lots === 1 && s.lotPour) l.push({ cle: s.messages === 1 ? 'fini_lot_seul' : 'fini_lot', v: { m: s.messages, p: s.lotPour } });
   else if (s.lots > 0) l.push({ cle: 'fini_lots', v: { m: s.messages, l: s.lots } });
   else l.push({ cle: s.messages === 1 ? 'fini_1' : 'fini', v: { m: s.messages } });
-  if (s.messages && s.sautes) l.push({ cle: 'sautes', v: { s: s.sautes } });
+  if (s.messages && s.sautes) l.push({ cle: s.sautes === 1 ? 'sautes_1' : 'sautes', v: { s: s.sautes } });
   return l;
 }
 // Les minutes jusqu'à `d` (ms), dites « dans N min » : au moins 1 (un message imminent ne part pas « dans 0 min »).

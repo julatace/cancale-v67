@@ -67021,7 +67021,9 @@ ${desc}`);
         "robotfav.fini_lot_seul": "Done: 1 bundle offered to @{p}.",
         "robotfav.fini_lots": "Done: {m} messages, including {l} bundles.",
         "robotfav.fini_rien": "Nothing sent: {s} already contacted or no longer for sale.",
+        "robotfav.fini_rien_1": "Nothing sent: 1 already contacted or no longer for sale.",
         "robotfav.sautes": "{s} skipped: already contacted or no longer for sale.",
+        "robotfav.sautes_1": "1 skipped: already contacted or no longer for sale.",
         "robotfav.arret_vinted": "Safety pause until {h}: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
         "robotfav.arret_vinted_0": "Safety pause: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
         "robotfav.arret_captcha": "Waiting: Vinted asks for a check. Open vinted.fr, open a listing and answer it: VRM resumes on its own.",
@@ -67078,7 +67080,9 @@ ${desc}`);
         "robotfav.fini_lot_seul": "Hecho: 1 lote propuesto a @{p}.",
         "robotfav.fini_lots": "Hecho: {m} mensajes, incluidos {l} lotes.",
         "robotfav.fini_rien": "Nada enviado: {s} ya contactados o ya no en venta.",
+        "robotfav.fini_rien_1": "Nada enviado: 1 ya contactado o ya no en venta.",
         "robotfav.sautes": "{s} omitidos: ya contactados o ya no en venta.",
+        "robotfav.sautes_1": "1 omitido: ya contactado o ya no en venta.",
         "robotfav.arret_vinted": "Pausa de prudencia hasta las {h}: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
         "robotfav.arret_vinted_0": "Pausa de prudencia: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
         "robotfav.arret_captcha": "En espera: Vinted pide una verificación. Abre vinted.fr, abre un anuncio y respóndela: VRM retoma solo.",
@@ -67135,7 +67139,9 @@ ${desc}`);
         "robotfav.fini_lot_seul": "Fatto: 1 lotto proposto a @{p}.",
         "robotfav.fini_lots": "Fatto: {m} messaggi, di cui {l} lotti.",
         "robotfav.fini_rien": "Niente inviato: {s} già contattati o non più in vendita.",
+        "robotfav.fini_rien_1": "Niente inviato: 1 già contattato o non più in vendita.",
         "robotfav.sautes": "{s} saltati: già contattati o non più in vendita.",
+        "robotfav.sautes_1": "1 saltato: già contattato o non più in vendita.",
         "robotfav.arret_vinted": "Pausa di prudenza fino alle {h}: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
         "robotfav.arret_vinted_0": "Pausa di prudenza: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
         "robotfav.arret_captcha": "In attesa: Vinted chiede una verifica. Apri vinted.fr, apri un annuncio e rispondi: VRM riprende da solo.",
@@ -67192,7 +67198,9 @@ ${desc}`);
         "robotfav.fini_lot_seul": "Erledigt: 1 Paket an @{p} angeboten.",
         "robotfav.fini_lots": "Erledigt: {m} Nachrichten, davon {l} Pakete.",
         "robotfav.fini_rien": "Nichts gesendet: {s} schon kontaktiert oder nicht mehr im Verkauf.",
+        "robotfav.fini_rien_1": "Nichts gesendet: 1 schon kontaktiert oder nicht mehr im Verkauf.",
         "robotfav.sautes": "{s} übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
+        "robotfav.sautes_1": "1 übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
         "robotfav.arret_vinted": "Vorsichtspause bis {h}: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
         "robotfav.arret_vinted_0": "Vorsichtspause: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
         "robotfav.arret_captcha": "Wartet: Vinted möchte eine Prüfung. Öffne vinted.fr, öffne eine Anzeige und beantworte sie: VRM macht selbst weiter.",
@@ -70637,11 +70645,13 @@ ${[...new Set(reste)].join("\n")}`;
       return [tete, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
     }
     const l = [];
-    if (!s3.messages) l.push({ cle: "fini_rien", v: { s: s3.sautes || s3.total } });
-    else if (s3.lots === 1 && s3.lotPour) l.push({ cle: s3.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s3.messages, p: s3.lotPour } });
+    if (!s3.messages) {
+      const k = s3.sautes || s3.total;
+      l.push({ cle: k === 1 ? "fini_rien_1" : "fini_rien", v: { s: k } });
+    } else if (s3.lots === 1 && s3.lotPour) l.push({ cle: s3.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s3.messages, p: s3.lotPour } });
     else if (s3.lots > 0) l.push({ cle: "fini_lots", v: { m: s3.messages, l: s3.lots } });
     else l.push({ cle: s3.messages === 1 ? "fini_1" : "fini", v: { m: s3.messages } });
-    if (s3.messages && s3.sautes) l.push({ cle: "sautes", v: { s: s3.sautes } });
+    if (s3.messages && s3.sautes) l.push({ cle: s3.sautes === 1 ? "sautes_1" : "sautes", v: { s: s3.sautes } });
     return l;
   }
   function rfDans(d, maintenant) {
@@ -72016,7 +72026,9 @@ ${[...new Set(reste)].join("\n")}`;
     "robotfav.fini_lot_seul": "Fait : 1 lot proposé à @{p}.",
     "robotfav.fini_lots": "Fait : {m} messages, dont {l} lots.",
     "robotfav.fini_rien": "Rien envoyé : {s} déjà contactés ou plus en vente.",
+    "robotfav.fini_rien_1": "Rien envoyé : 1 déjà contacté ou plus en vente.",
     "robotfav.sautes": "{s} laissés : déjà contactés ou plus en vente.",
+    "robotfav.sautes_1": "1 laissé : déjà contacté ou plus en vente.",
     "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
     "robotfav.arret_vinted_0": "Pause de prudence : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
     "robotfav.arret_captcha": "En attente : Vinted demande une vérification. Ouvre vinted.fr, ouvre une annonce et réponds à la vérification : VRM reprend seul.",

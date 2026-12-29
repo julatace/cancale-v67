@@ -130,6 +130,8 @@ export default {
   "fc.e.parPersonne": "Offre par personne",
   "fc.e.nePartPas": "Ne part pas",
   "fc.e.remontee": "remontée au {de}",
+  "fc.e.remontee.mini": "remontée au prix mini",
+  "fc.e.remontee.regle": "remontée à ta règle générale",
   "fc.e.de.mini": "prix mini",
   "fc.e.de.achat": "ta règle générale",
   "fc.e.surPrix": "sur {prix}",

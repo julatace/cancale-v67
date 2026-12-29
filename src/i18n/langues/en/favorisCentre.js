@@ -130,6 +130,8 @@ export default {
   "fc.e.parPersonne": "Offer per person",
   "fc.e.nePartPas": "Won’t be sent",
   "fc.e.remontee": "raised to {de}",
+  "fc.e.remontee.mini": "raised to minimum price",
+  "fc.e.remontee.regle": "raised to your general rule",
   "fc.e.de.mini": "minimum price",
   "fc.e.de.achat": "your general rule",
   "fc.e.surPrix": "from {prix}",

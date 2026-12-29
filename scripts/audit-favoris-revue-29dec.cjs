@@ -102,6 +102,31 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
     dit(/"mf\.envoyes": "Déjà contactés"/.test(fr), 'E10 la section qui mêle envoyés, déjà en conversation et à vérifier ne s’appelle plus « Message envoyé »');
   });
 
+  console.log('\n── F. Les textes : justes, accordés, avec leur geste');
+  await essaie('F', async () => {
+    const P = await import(pathToFileURL(path.join(R, 'src/favorisPilote/pilote.js')));
+    const m = ['nav-muette', 'nav-autre-vrm', 'passu'].map((r) => P.raisonPorte({ ok: false, raison: r }));
+    dit(m[0] === 'muette' && m[1] === 'autreVrm' && m[2] === 'passu', 'F1 porte : une extension muette n’est pas « pas connectée », un autre VRM est dit', m);
+    const fr = await import(pathToFileURL(path.join(R, 'src/i18n/langues/fr/favorisPilote.js')));
+    dit(!/pas sue/.test(fr.default['fp.raison.passu'] || '') && /recharge/i.test(fr.default['fp.raison.muette'] || ''), 'F2 « Extension pas sue » (jargon) remplacé par une phrase avec le geste');
+    const RB = await import(pathToFileURL(path.join(R, 'src/robotFavoris.js')));
+    const src = sansCommentaires(lire('src/robotFavoris.js'));
+    dit(/'fini_rien_1'/.test(src) && /'sautes_1'/.test(src), 'F3 robot : « 1 laissé », jamais « 1 laissés »');
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+      const d = (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/robotFavoris15dec.js`)))).default;
+      dit(d['robotfav.fini_rien_1'] && d['robotfav.sautes_1'], 'F3 ' + l + ' : les deux phrases au singulier existent');
+      const c = (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/favorisCentre.js`)))).default;
+      dit(c['fc.e.remontee.mini'] && c['fc.e.remontee.regle'] && !/\b(au|al) (ta|tu|la tua) /.test(c['fc.e.remontee.regle']), 'F4 ' + l + ' : « remontée à ta règle générale » (jamais « au ta règle »)', c['fc.e.remontee.regle']);
+    }
+    void RB;
+    dit(/tr\('fc\.e\.remontee\.' \+/.test(lire('src/favorisPilote/FeuilleEcrire.jsx')), 'F4 la feuille Écrire prend la phrase entière');
+    // F5 (§4.4) les captures de la cloche lues PROJETÉES, jamais `select=owner,data` (l'archive porte creations et lecturesLiees).
+    const FV = await import(pathToFileURL(path.join(R, 'src/favorisVinted.js')));
+    const urls = [];
+    await FV.lireFavorisVinted({ uid: '123', owner: 'o', ownerActuel: () => 'o', base: 'https://x', headers: {}, fetcher: async (u) => { urls.push(u); return { ok: true, json: async () => [] }; } });
+    dit(urls.length === 2 && urls.every((u) => !/select=[^&]*\bdata\b(?!->)/.test(u) && !/creations|lecturesLiees/.test(u)), 'F5 cloche et archive : lecture projetée, jamais select=data', urls);
+  });
+
   console.log(`\n${ko ? '❌' : '✅'} audit-favoris-revue-29dec : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

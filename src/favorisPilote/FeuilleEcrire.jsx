@@ -90,7 +90,7 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
           <Groupe titre={tr('fc.e.parPersonne')} attrs={{ 'data-fc-e-offres': '' }}>
             {choisis.map((x, i) => { const l = c.lignes[i] || {};
               return <Rangee key={x.cle} titre={x.pseudo ? '@' + x.pseudo : '—'} sousTitre={x.titre || ''}
-                valeur={l.part ? euros(l.offre) : tr('fc.e.nePartPas')} detailValeur={l.part ? (l.remontee ? tr('fc.e.remontee', { de: tr('fc.e.de.' + (l.de || 'mini')) }) : tr('fc.e.surPrix', { prix: euros(x.prix) })) : tr('fc.e.raison.' + (l.raison || 'offre_sous_plancher'))}
+                valeur={l.part ? euros(l.offre) : tr('fc.e.nePartPas')} detailValeur={l.part ? (l.remontee ? tr('fc.e.remontee.' + (!l.de || l.de === 'mini' ? 'mini' : 'regle')) : tr('fc.e.surPrix', { prix: euros(x.prix) })) : tr('fc.e.raison.' + (l.raison || 'offre_sous_plancher'))}
                 attrs={{ 'data-fc-e-ligne': x.cle, 'data-fc-e-part': l.part ? 'oui' : 'non', 'data-fc-e-offre': l.offre != null ? String(l.offre) : '', 'data-fc-e-remontee': l.remontee ? 'oui' : 'non' }}/>; })}
           </Groupe>
         ) : null}
