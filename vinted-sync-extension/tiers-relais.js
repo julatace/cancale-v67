@@ -91,8 +91,34 @@
   let na = 0;
   // 5.817 (Julien : « que la capture parte quelle que soit la page ») : les adresses apprises sont gardées par le FOND (`tiersAdresses`, qui revérifie) et rendues
   // ici à l'ouverture d'une page de l'outil ; tiers-forme.js les revérifie et ne les redemande que si la page ne l'a pas fait.
-  try { chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresses' }, (r) => { try { void chrome.runtime.lastError; if (r && Array.isArray(r.adresses) && r.adresses.length) window.postMessage({ __vrmTiersAdresses1: 1, adresses: r.adresses.slice(0, 5) }, location.origin); } catch (_) {} }); } catch (_) {}
+  // ⚠️⚠️ 29 déc. (revue sécurité) — LE CANAL PRIVÉ (voir tiers-forme.js). On ne croit que le PREMIER port remis par
+  //    tiers-forme.js (même fenêtre, même origine) ; un message posé sur `window` par un script de la page, même avec
+  //    nos étiquettes, n'est plus relayé au fond. Pas de port après 1,5 s : une demande (`__vrmTiersPret1`) pour qu'un
+  //    nouveau soit remis. Sans `MessageChannel` (bancs en vm seulement) : `window`, comme avant.
+  const SANS_CANAL = typeof MessageChannel !== 'function';
+  let canal = null, enAttenteForme = null;
+  const routes = [];
+  const versForme = (m) => {
+    try { if (canal) canal.postMessage(m); else if (SANS_CANAL) window.postMessage(m, location.origin); else enAttenteForme = m; } catch (_) {}
+  };
+  const router = (d) => { for (let i = 0; i < routes.length; i++) { try { routes[i]({ source: window, data: d }); } catch (_) {} } };
   window.addEventListener('message', (ev) => {
+    try {
+      if (ev.source !== window) return;
+      const d = ev.data;
+      if (!canal && !SANS_CANAL && d && d.__vrmTiersCanal1 === 1 && ev.ports && ev.ports[0] && ev.origin === location.origin) {
+        canal = ev.ports[0];
+        canal.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object' || Array.isArray(m)) return; router(m); };
+        try { canal.postMessage({ __vrmTiersRecu1: 1 }); } catch (_) {}
+        if (enAttenteForme) { const m = enAttenteForme; enAttenteForme = null; versForme(m); }
+        return;
+      }
+      if (SANS_CANAL) router(d);
+    } catch (_) {}
+  });
+  if (!SANS_CANAL) { try { const t = setTimeout(() => { try { if (!canal) window.postMessage({ __vrmTiersPret1: 1 }, location.origin); } catch (_) {} }, 1500); void t; } catch (_) {} }
+  try { chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresses' }, (r) => { try { void chrome.runtime.lastError; if (r && Array.isArray(r.adresses) && r.adresses.length) versForme({ __vrmTiersAdresses1: 1, adresses: r.adresses.slice(0, 5) }, location.origin); } catch (_) {} }); } catch (_) {}
+  routes.push((ev) => {
     try {
       if (ev.source !== window || !ev.data || ev.data[ETIQ_A] !== 1 || na >= 2000 || !vivant()) return;   // 5.700 : 2000 (la lecture par requêtes lit toutes les pages)
       const d = ev.data;
@@ -135,7 +161,7 @@
       chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, ecartesIds, inconnue, listes }, () => { try { void chrome.runtime.lastError; } catch (_) {} });
     } catch (_) {}
   });
-  window.addEventListener('message', (ev) => {
+  routes.push((ev) => {
     try {
       if (ev.source !== window || !ev.data || ev.data[ETIQ] !== 1 || n >= 60 || !vivant()) return;
       const d = ev.data;

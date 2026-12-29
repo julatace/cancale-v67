@@ -28,6 +28,43 @@
   if (window.__vrmTiersForme) return;
   try { Object.defineProperty(window, '__vrmTiersForme', { value: true }); } catch (_) { return; }
   const ETIQ = '__vrmTiersForme1';
+  // ⚠️⚠️ 29 déc. (revue sécurité, comme inject.js 5.356 et 17 déc.) — UN CANAL PRIVÉ AVEC tiers-relais.js.
+  //    Avant : tout passait par `window.postMessage`, qu'un script de la page de l'outil (mesure d'audience, publicité,
+  //    dépendance compromise) pouvait imiter avec l'étiquette publique : un faux achat (montant posé seul, §2.5), un
+  //    faux bordereau de retour. Désormais un `MessageChannel` créé ici, son second port remis UNE fois au relais
+  //    (`__vrmTiersCanal1`) ; le relais n'écoute plus que ce port. Les références natives (`Reflect.apply`, la
+  //    méthode `postMessage` des ports, le getter `data`) sont copiées au chargement : une méthode remplacée par la
+  //    page ne voit jamais le port. Si le relais n'a pas encore écouté (ordre des scripts), il redemande une fois
+  //    (`__vrmTiersPret1`) et un NOUVEAU canal lui est remis. Sans `MessageChannel` (bancs en vm), `window.postMessage`.
+  const RA = Reflect.apply;
+  let PM = null, LIRE_DATA = null;
+  try { PM = MessagePort.prototype.postMessage; } catch (_) { PM = null; }
+  try { const ds = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); LIRE_DATA = ds && typeof ds.get === 'function' ? ds.get : null; } catch (_) { LIRE_DATA = null; }
+  const POSTER_FENETRE = window.postMessage;
+  let canal = null, canalRecu = false, offres = 0;
+  const ecoutesCanal = [];
+  const lireEv = (e) => (LIRE_DATA ? RA(LIRE_DATA, e, []) : (e && e.data));
+  function offrirCanal() {
+    if (offres >= 3) return;
+    try {
+      if (typeof MessageChannel !== 'function') return;
+      const mc = new MessageChannel();
+      if (typeof PM !== 'function') PM = Object.getPrototypeOf(mc.port1).postMessage;
+      canal = mc.port1; canalRecu = false; offres++;
+      canal.onmessage = (e) => {
+        let d = null; try { d = lireEv(e); } catch (_) { return; }
+        if (!d || typeof d !== 'object') return;
+        if (d.__vrmTiersRecu1 === 1) { canalRecu = true; return; }
+        for (let i = 0; i < ecoutesCanal.length; i++) { try { ecoutesCanal[i](d); } catch (_) {} }
+      };
+      RA(POSTER_FENETRE, window, [{ __vrmTiersCanal1: 1 }, location.origin, [mc.port2]]);
+    } catch (_) { canal = null; }
+  }
+  offrirCanal();
+  try { window.addEventListener('message', (ev) => { try { if (ev.source === window && ev.data && ev.data.__vrmTiersPret1 === 1 && canal && !canalRecu) offrirCanal(); } catch (_) {} }); } catch (_) {}
+  const versRelais = (m) => {
+    try { if (canal) RA(PM, canal, [m]); else if (typeof MessageChannel !== 'function') RA(POSTER_FENETRE, window, [m, location.origin]); } catch (_) {}
+  };
   const MAX_ENVOIS = 60;          // par page chargée
   const MAX_FORME = 200;          // lignes de forme par réponse (5.700 : 200, un ENREGISTREMENT de liste peut porter 55 champs)
   const MAX_OCTETS = 3e6;         // une réponse plus grosse n'est pas lue
@@ -156,7 +193,7 @@
       const sig = `${m} ${c.hote}${c.chemin} ${op} ${f.join('|')}`;
       if (vus.has(sig)) return;
       vus.add(sig); envois++;
-      window.postMessage({ [ETIQ]: 1, hote: c.hote, chemin: c.chemin, methode: m, statut: Number(statut) || 0, op, forme: f }, location.origin);
+      versRelais({ [ETIQ]: 1, hote: c.hote, chemin: c.chemin, methode: m, statut: Number(statut) || 0, op, forme: f }, location.origin);
     } catch (_) { /* une forme ratée ne touche jamais la page */ }
   }
 
@@ -840,14 +877,14 @@
       // La réponse parle d'achats ou de comptes, mais rien de SÛR n'en sort : son chemin réduit, une fois.
       if (!inconnuesVues.has(cheminApi) && inconnuesVues.size < 20) { inconnuesVues.add(cheminApi); inconnue = cheminApi; }
     }
-    if (discussions.length) for (let i = 0; i < discussions.length; i += 100) window.postMessage({ [ETIQ_A]: 1, discussions: discussions.slice(i, i + 100) }, location.origin);
-    if (details.length) window.postMessage({ [ETIQ_A]: 1, details: details.slice(0, 20) }, location.origin);
+    if (discussions.length) for (let i = 0; i < discussions.length; i += 100) versRelais({ [ETIQ_A]: 1, discussions: discussions.slice(i, i + 100) }, location.origin);
+    if (details.length) versRelais({ [ETIQ_A]: 1, details: details.slice(0, 20) }, location.origin);
     if (!recs.length && !comptes.length && !convs.length && !Object.keys(ecartes).length && !inconnue) return;
     for (const r of recs) { if (r.tx) connus.set(r.tx, r.cle); if (r.suivi) connus.set(r.suivi, r.cle); }
     for (const c of comptes) if (c.pseudo && comptesConnus.size < 500) comptesConnus.add(c.pseudo);
     const complements = convs;
     for (let i = 0; i < Math.max(1, recs.length); i += 100) {
-      window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), listes: i === 0 ? listesEtat() : [], comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, ecartesIds: i === 0 ? ecartesIds : [], inconnue: i === 0 ? inconnue : '' }, location.origin);
+      versRelais({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), listes: i === 0 ? listesEtat() : [], comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, ecartesIds: i === 0 ? ecartesIds : [], inconnue: i === 0 ? inconnue : '' }, location.origin);
     }
     if (recs.length) planifierEcran();
   }
@@ -1044,7 +1081,7 @@
       // ont déjà donné ses achats (par identité), une rangée affichée sans lien n'est pas « écartée » — c'est la MÊME commande,
       // déjà lue par sa réponse (mesuré : 68 achats rangés par identité, 26 rangées d'écran comptées en trop).
       if (achats.length || complements.length || comptes.length || (sansIdentite && !achatsApi)) {
-        window.postMessage({ [ETIQ_A]: 1, achats: achats.slice(0, 100), comptes: comptes.slice(0, 500), complements: complements.slice(0, 200), ecartes: sansIdentite && !achatsApi ? { 'sans-identite': sansIdentite } : {}, inconnue: '' }, location.origin);
+        versRelais({ [ETIQ_A]: 1, achats: achats.slice(0, 100), comptes: comptes.slice(0, 500), complements: complements.slice(0, 200), ecartes: sansIdentite && !achatsApi ? { 'sans-identite': sansIdentite } : {}, inconnue: '' }, location.origin);
       }
     } catch (_) {}
   }
@@ -1062,7 +1099,7 @@
     try {
       const h = new URL(String(url), location.href).hostname.toLowerCase();
       if (!h || memeOutil(h) || ailleursVus.has(h) || ailleursVus.size >= 15 || !/^[a-z0-9.-]{3,80}$/.test(h)) return;
-      ailleursVus.add(h); window.postMessage({ [ETIQ_A]: 1, ailleurs: h }, location.origin);
+      ailleursVus.add(h); versRelais({ [ETIQ_A]: 1, ailleurs: h }, location.origin);
     } catch (_) {}
   }
   // 5.577 — WebSocket : un écouteur « message » en plus sur les sockets que la PAGE ouvre ; rien d'envoyé, la socket
@@ -1162,7 +1199,7 @@
       for (const k of [...u.searchParams.keys()]) if (/^(?:cursor|after|page_?token|next)$/i.test(k) || k === curseurAppris.get(cleRoute(u))) u.searchParams.delete(k);
       for (const k of ['page', 'offset', 'skip']) if (Number(u.searchParams.get(k)) > 1) return;   // une page du milieu n'est pas le début de la liste
       if (u.href.length > 500 || /@/.test(u.href) || apprises.has(u.href) || apprises.size >= 5) return;
-      apprises.add(u.href); window.postMessage({ [ETIQ_A]: 1, adresse: { u: u.href, s: v.s, c: v.c } }, location.origin);
+      apprises.add(u.href); versRelais({ [ETIQ_A]: 1, adresse: { u: u.href, s: v.s, c: v.c } }, location.origin);
     } catch (_) {}
   }
   function redemander(a) {
@@ -1174,13 +1211,15 @@
     } catch (_) {}
   }
   let f0Page = null, adressesRecues = false;
-  try { window.addEventListener('message', (ev) => {
-    if (adressesRecues || ev.source !== window || !ev.data || ev.data.__vrmTiersAdresses1 !== 1 || !Array.isArray(ev.data.adresses)) return;
+  const surAdresses = (dA) => {
+    if (adressesRecues || !dA || dA.__vrmTiersAdresses1 !== 1 || !Array.isArray(dA.adresses)) return;
     adressesRecues = true;
-    const l = ev.data.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c }));
+    const l = dA.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c }));
     if (!l.length || LM) return;
     const t = setTimeout(() => { for (const a of l) redemander(a); }, 6000 + Math.floor(Math.random() * 6000)); if (t && typeof t.unref === 'function') t.unref();
-  }); } catch (_) {}
+  };
+  ecoutesCanal[ecoutesCanal.length] = surAdresses;   // le canal privé
+  if (typeof MessageChannel !== 'function') { try { window.addEventListener('message', (ev) => { if (ev.source === window) surAdresses(ev.data); }); } catch (_) {} }   // bancs sans canal
   function noterRoute(f0, entree, init, url) {
     try {
       const u = new URL(String(url), location.href);
@@ -1292,7 +1331,7 @@
   function finir(s, etat, raison = '') { const ch = s.etat !== etat || s.raison !== raison; s.etat = etat; s.raison = raison; s.connue = true; return ch; }
   // L'état des listes, pour le fond (jamais une valeur : un chemin réduit, un nombre de pages, un mot).
   function listesEtat() { return [...series.values()].filter((s) => s.connue).slice(-20).map((s) => ({ chemin: s.chemin, pages: s.pages, etat: s.etat, ...(s.raison ? { raison: s.raison } : {}) })); }
-  function direListes() { try { window.postMessage({ [ETIQ_A]: 1, listes: listesEtat() }, location.origin); } catch (_) {} }
+  function direListes() { try { versRelais({ [ETIQ_A]: 1, listes: listesEtat() }, location.origin); } catch (_) {} }
   function suivre(url, d, suite = false) {
     try {
       const u = new URL(String(url), location.href);
@@ -1371,12 +1410,12 @@
         let rep = null;
         try { rep = await r.faire(t.adr); } catch (_) { arreter('reseau'); break; }
         if (t.doux && rep && (rep.status === 400 || rep.status === 404 || rep.status === 422)) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && s.etat === 'en-cours' && finir(s, 'partielle', 'onglet-inconnu')) direListes(); continue; }   // un onglet que l'outil ne connaît pas : il se tait, le reste continue
-        if (r.essai && rep && (rep.status === 401 || rep.status === 403)) { routes.delete(t.cle); window.postMessage({ [ETIQ_A]: 1, adresse: { u: r.essai, s: 'xhr', c: 'same-origin', refus: true } }, location.origin); continue; }   // 5.817 : pas la session du navigateur
+        if (r.essai && rep && (rep.status === 401 || rep.status === 403)) { routes.delete(t.cle); versRelais({ [ETIQ_A]: 1, adresse: { u: r.essai, s: 'xhr', c: 'same-origin', refus: true } }, location.origin); continue; }   // 5.817 : pas la session du navigateur
         if (!rep || !rep.ok) { arreter('refus-' + (rep ? rep.status : 0), rep); break; }
         lecture.palier = 0;
         let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
         relever(t.adr, 'GET', rep.status, texte, '', t.suite);
-        try { window.postMessage({ [ETIQ_A]: 1, lecture: { rejouees: lecture.rejouees, reste: lecture.file.length, arret: lecture.arret } }, location.origin); } catch (_) {}
+        try { versRelais({ [ETIQ_A]: 1, lecture: { rejouees: lecture.rejouees, reste: lecture.file.length, arret: lecture.arret } }, location.origin); } catch (_) {}
       }
     } finally { lecture.enCours = false; }
   }
@@ -1436,7 +1475,7 @@
           const u8 = new Uint8Array(buf);
           if (!(u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46)) return;   // « %PDF »
           let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-          window.postMessage({ [ETIQ_A]: 1, retourPdf: { tx: cle.tx, conv: cle.conv, b64: btoa(bin) } }, location.origin);
+          versRelais({ [ETIQ_A]: 1, retourPdf: { tx: cle.tx, conv: cle.conv, b64: btoa(bin) } }, location.origin);
         } catch (_) {}
       }, () => {});
     } catch (_) {}

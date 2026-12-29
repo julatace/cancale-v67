@@ -88709,8 +88709,9 @@ async function tiersInjecterOuverts() {
   for (const t of Array.isArray(onglets) ? onglets : []) {
     if (!t || !Number.isInteger(t.id)) continue;
     try {
-      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-forme.js'], world: 'MAIN' });
+      // (29 déc.) le relais D'ABORD : il écoute avant que tiers-forme.js ne remette son canal privé (une seule remise).
       await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-relais.js', 'vrm-bilan.js', 'vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js'] });
+      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-forme.js'], world: 'MAIN' });
       n++;
     } catch (_) {}
     tiersBadge(t.id, false);
@@ -88825,8 +88826,8 @@ async function tiersEnregistrer() {
   const TIERS_MOTIFS = await tiersMotifsLus();
   if (!TIERS_MOTIFS.length) return;
   await chrome.scripting.registerContentScripts([
+    { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },   // (29 déc.) avant tiers-forme.js : il écoute le canal privé
     { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
-    { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
     // 5.700 (18 déc., `kopsrequetes`) : le parcours « Tout lire » (tiers-parcours.js, qui cliquait dans l'outil) n'est PLUS
     // enregistré — Julien : « ça prend le contrôle de l'ordi […] je préférais que ça fasse des requêtes ». La lecture se fait
     // par les réponses de la page et la même requête rejouée (tiers-forme.js) ; son id reste dans TIERS_SCRIPTS pour être

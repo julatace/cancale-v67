@@ -13,7 +13,9 @@
 //  E6. Leboncoin : aucun morceau du corps d'une réponse n'est rangé (la forme seule, l'adresse sans requête) ;
 //  E7. relevé des adresses vues : un lot sans rien de neuf ne fait AUCUNE requête (signature locale) ;
 //  E8. les scripts de page espacent leurs essais après un refus du fond (5 s, 30 s, 2 min) ;
-//  E9. `cheminNormalise` : le titre qui suit un identifiant part avec lui.
+//  E9. `cheminNormalise` : le titre qui suit un identifiant part avec lui ;
+//  E10. outils d'achat (Kops, V-Tools, Souk) : tiers-forme.js -> tiers-relais.js par un canal PRIVÉ (vrai MessageChannel de Node) ;
+//      un message posé sur `window` par la page, avec l'étiquette publique, n'atteint plus le fond ; un second canal est ignoré.
 // `--ext dossier` : un autre dossier d'extension (preuve sur le code d'avant, §6.1). Données inventées (dépôt public).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -142,6 +144,43 @@ const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])
     let cn = null; try { cn = vm.runInContext('(() => { const m = ' + JSON.stringify(lire('inject.js')) + '.match(/function cheminNormalise\\(p\\) \\{[\\s\\S]*?\\n  \\}/); return m ? (0, eval)("(" + m[0] + ")") : null; })()', vm.createContext({})); } catch (_) { cn = null; }
     dit(typeof cn === 'function' && cn('/items/1234567-nike-air-max-90') === '/items/{id}' && cn('/api/v2/users/123456/items') === '/api/v2/users/{id}/items', 'E9 inject.js : « /1234567-nike-air-max » devient « /{id} » (le titre ne part pas)', cn ? cn('/items/1234567-nike-air-max-90') : null);
     void f;
+  }
+  // ── E10
+  {
+    const SF = lire('tiers-forme.js'), SR = lire('tiers-relais.js');
+    const ecoutes = []; const envois = [];
+    const win = { location: new URL('https://kops.gg/purchases'), fetch: async (u) => { const corps = JSON.stringify({ items: [{ id: 1, status: 'x' }], total: 1 }); const r = { ok: true, status: 200, url: String(u), headers: { get: (k) => (/type/i.test(k) ? 'application/json' : /length/i.test(k) ? String(corps.length) : null) }, clone() { return r; }, text: async () => corps, json: async () => JSON.parse(corps) }; return r; }, XMLHttpRequest: function () {},
+      addEventListener: (t, f) => { if (t === 'message') ecoutes.push(f); } };
+    win.postMessage = (d, origine, ports) => { const ev = { source: win, origin: 'https://kops.gg', data: d, ports: ports || [] }; for (const f of ecoutes.slice()) { try { f(ev); } catch (_) {} } };
+    win.window = win; win.self = win;
+    const base = { URL, JSON, Object, Array, Set, Map, Math, Number, String, Promise, RegExp, Date, setTimeout, clearTimeout, console: { log() {} }, MessageChannel, MessagePort, MessageEvent: typeof MessageEvent === 'function' ? MessageEvent : function () {}, Reflect };
+    const iso = Object.assign({}, base, { window: win, location: win.location, chrome: { runtime: { id: 'x', lastError: null, sendMessage: (m, cb) => { envois.push(m); if (cb) cb({ ok: true }); } } } });
+    let erreur = null;
+    try {
+      vm.runInContext(SR, vm.createContext(iso), { filename: 'tiers-relais.js' });
+      vm.runInContext(SF, vm.createContext(Object.assign(win, base)), { filename: 'tiers-forme.js' });
+    } catch (e) { erreur = String(e && e.message || e); }
+    const faux = { __vrmTiersAchats1: 1, achats: [{ cle: 'tx:123456789', tx: '123456789', items: ['4455667788'], compte: 'faux', prixC: 100, totalC: 100, devise: 'EUR', source: 'banc' }] };
+    win.postMessage(faux, 'https://kops.gg');
+    win.postMessage({ __vrmTiersForme1: 1, hote: 'api.kops.gg', chemin: '/v1/purchases', methode: 'GET', statut: 200, forme: ['items:liste[1]'] }, 'https://kops.gg');
+    const mc2 = new MessageChannel(); win.postMessage({ __vrmTiersCanal1: 1 }, 'https://kops.gg', [mc2.port2]); mc2.port1.postMessage(faux);
+    await new Promise((r) => setTimeout(r, 80));
+    const relayes = envois.filter((m) => m && (m.action === 'achats' || m.action === 'forme'));
+    // Le vrai chemin : la page charge une réponse, tiers-forme.js la relève et la passe par le port privé.
+    const avantVrai = envois.length;
+    try { await win.fetch('https://api.kops.gg/v1/purchases?page=1'); } catch (_) {}
+    await new Promise((r) => setTimeout(r, 120));
+    const vrais = envois.slice(avantVrai).filter((m) => m && m.action === 'forme');
+    dit(!erreur && relayes.length === 0, 'E10 un faux achat posé sur window par la page (étiquette publique), ou par un second canal, n’atteint pas le fond', { erreur, relayes: relayes.map((m) => m.action) });
+    // Le vrai canal, lui, marche : une forme relevée par tiers-forme.js arrive au fond.
+    let okVrai = false;
+    try { const cnl = vm.runInContext('typeof versRelais', vm.createContext({})); void cnl; } catch (_) {}
+    const iP = SF.indexOf('const versRelais'); okVrai = iP > 0 && /RA\(PM, canal, \[m\]\)/.test(SF) && /__vrmTiersCanal1: 1 \}, location\.origin, \[mc\.port2\]/.test(SF);
+    dit(vrais.length >= 1, 'E10 une forme relevée par tiers-forme.js arrive bien au fond par le port privé', { envois: envois.map((m) => m && m.action) });
+    dit(okVrai && !/window\.postMessage\(\{ \[ETIQ/.test(SF), 'E10 tiers-forme.js n’envoie plus rien par window.postMessage : le port privé, méthode figée au chargement');
+    const bgI = BG.indexOf('async function tiersInjecterOuverts');
+    const corpsI = BG.slice(bgI, BG.indexOf('\n}\n', bgI));
+    dit(corpsI.indexOf("'tiers-relais.js'") > 0 && corpsI.indexOf("'tiers-relais.js'") < corpsI.indexOf("files: ['tiers-forme.js']"), 'E10 onglet déjà ouvert : le relais est posé avant tiers-forme.js (il écoute la remise du canal)');
   }
   console.log((ko ? '❌' : '✅') + ` audit-ext-revue-29dec : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
