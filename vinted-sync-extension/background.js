@@ -24101,8 +24101,8 @@ async function grilleParPage(uid, acc, cat) {
     { const p = await pauseVinted(); if (p) return { raison: raisonPauseVinted(p) }; }
     const ot = await ongletTravailVinted(acc, String(uid), { chemin: '/items/new' });
     if (ot.refus) return { raison: raisonSansPage({ sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' }) || RAISON_ONGLET_VINTED };
-    const domaine = (acc && acc.domain) || 'www.vinted.fr';
-    let chemin = ''; try { chemin = new URL(String((await chrome.tabs.get(ot.tabId)).url || '')).pathname; } catch (_) { chemin = ''; }
+    let domaine = (acc && acc.domain) || 'www.vinted.fr';
+    let chemin = ''; try { const u0 = new URL(String((await chrome.tabs.get(ot.tabId)).url || '')); chemin = u0.pathname; if (VINTED_DOMAINS.includes(u0.host)) domaine = u0.host; } catch (_) { chemin = ''; }   // 29 déc. : le pays de SON onglet
     if (!/^\/items\/new\/?$/.test(chemin) && !(await naviguerTravail(ot.tabId, `https://${domaine}/items/new`, /\/items\/new/))) return { raison: RAISON_ONGLET_VINTED };
     const fp = await etapeFormulaire(acc, ot.tabId, 'formulairePret');
     if (!fp.ok) return { raison: fp.code === 'captcha' ? PHRASE_CAPTCHA : PHRASE_SELECTEUR(fp.manque || fp.code) };
@@ -28531,8 +28531,11 @@ async function verifierRepub(msg) {
     const tailleDe = (x) => JSON.stringify((Array.isArray(x.item_attributes) ? x.item_attributes : []).find((a) => a && a.code === 'size') || null);
     const t0 = tailleDe(it);
     const rep = reponses[id] && typeof reponses[id] === 'object' ? reponses[id] : null;
-    const rg = await reglerAvant(uid, acc, it, [id], rep, { id, lirePage: true });
-    const g = Number(it.catalog_id) > 0 ? await grilleTailles(uid, acc, it.catalog_id, {}) : null;
+    // 29 déc. (Julien : « j'ai appuyé sur Republier pour aller faire les réglages, ça m'a ouvert un onglet ») : le CONTRÔLE AVANT
+    //    ne touche à AUCUNE page — ni onglet de travail, ni « Vendre » ouvert pour lire la grille des tailles. Ce qui manque au
+    //    cache est vérifié au départ, par SON « Lancer » (rien ne part si l'annonce est incomplète).
+    const rg = await reglerAvant(uid, acc, it, [id], rep, { id, lirePage: false });
+    const g = Number(it.catalog_id) > 0 ? await grilleTailles(uid, acc, it.catalog_id, { cacheSeul: true }) : null;
     const corrections = [];
     if (tailleDe(it) !== t0 && !(rep && rep.size)) corrections.push({ champ: 'size', nom: 'la taille', raison: "sa taille n'est plus dans la grille de Vinted pour cette catégorie : la même taille (même libellé) de la grille d'aujourd'hui est posée" });
     for (const c of rg.completes) corrections.push({ champ: c, nom: NOM_QUESTION[c] || c, raison: 'repris de cette même annonce' });
@@ -29151,7 +29154,10 @@ async function adopterOngletTravail(acc, uid, opts = {}) {
   // Tous les onglets, filtrés par `choisirOngletAdopte` (Vinted, domaine du compte) : l'adresse d'un onglet vinted.fr est lue
   //    grâce à la permission d'hôte de l'extension.
   let tabs = []; try { tabs = await chrome.tabs.query({}); } catch (_) { tabs = []; }
-  const t = choisirOngletAdopte(tabs, domaine, { exclure: opts.exclure != null ? opts.exclure : null, depuis: opts.depuis != null ? opts.depuis : null, navigue: !!opts.chemin });
+  let t = choisirOngletAdopte(tabs, domaine, { exclure: opts.exclure != null ? opts.exclure : null, depuis: opts.depuis != null ? opts.depuis : null, navigue: !!opts.chemin });
+  // 29 déc. (<onglet-de-lui>, mesuré : son onglet vinted.fr, l'onglet de travail ouvert sur vinted.COM) : le pays « du compte »
+  //    n'a pas d'onglet ⇒ SON onglet d'un autre pays de Vinted où le cookie nomme CE compte est pris (jamais un autre compte).
+  if (!t && uid) { try { for (const o of await ongletsDuCompte(String(uid), domaine, tabs)) { if (o && o.t && o.t.id !== opts.exclure && !o.perimee) { t = choisirOngletAdopte([o.t], o.h, { exclure: opts.exclure != null ? opts.exclure : null, depuis: opts.depuis != null ? opts.depuis : null, navigue: !!opts.chemin }); if (t) break; } } } catch (_) { t = null; } }
   if (!t) return null;
   const rouvert = opts.rouvrir === true;
   await majOngletTravail((m) => ({ tabId: t.id, fenetre: null, uid: String(uid), depuis: Date.now(), maj: Date.now(), occupe: Date.now(), adopte: true,
@@ -29179,6 +29185,10 @@ async function ouvrirOngletTravail(acc, uid, opts = {}) {
   if (!ici && pg.tabId != null) { try { ici = await chrome.tabs.get(pg.tabId); } catch (_) { ici = null; } }
   const fen = ici && ici.windowId != null ? ici.windowId : undefined;
   const url = `https://${domaine}${opts.chemin && /^\/[\w\-/]*$/.test(opts.chemin) ? opts.chemin : '/inbox'}`;   // 5.410.8 : comme Bleam, l'onglet de travail s'ouvre sur la messagerie
+  // 29 déc. (<onglet-de-lui>, Julien : « ça m'a ouvert sur un onglet », « ça réouvre en boucle des pages Vinted ») : VRM n'OUVRE
+  //    plus d'onglet de travail (ni épinglé, ni petite fenêtre) : il travaille dans SON onglet Vinted de ce compte (adopté
+  //    ci-dessus) ; aucun ⇒ « Ouvre vinted.fr » (refus `onglet`), rien ne part, il le dit.
+  if (opts.creer !== true) { noterDiag('travail_pas_ouvert'); return { refus: 'onglet' }; }
   let t = null, fenetre = null;
   try { t = await chrome.tabs.create({ url, active: false, pinned: true, ...(fen != null ? { windowId: fen } : {}), ...(ici && Number.isInteger(ici.index) ? { index: ici.index + 1 } : {}) }); } catch (_) { t = null; }
   if (!t || t.id == null) { try { if (chrome.windows && typeof chrome.windows.create === 'function') { const w = await chrome.windows.create({ url, type: 'popup', focused: false, ...TRAVAIL_FENETRE }); t = w && Array.isArray(w.tabs) && w.tabs[0] ? w.tabs[0] : null; fenetre = w && w.id != null ? w.id : null; } } catch (_) { t = null; } }
@@ -31455,7 +31465,8 @@ async function creerVintedFiche(msg, suivi) {
     if (!ph.photos) return { accepte: true, etape: 'echec', raison: `${ph.erreur} — rien n’a été créé sur Vinted` };
     const ot = await ongletTravailVinted(acc, uid);
     if (ot.refus) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage({ sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' }) };
-    const tab = ot.tabId, domaine = acc.domain || 'www.vinted.fr';
+    const tab = ot.tabId; let domaine = acc.domain || 'www.vinted.fr';
+    try { const h0 = new URL(String((await chrome.tabs.get(tab)).url || '')).host; if (VINTED_DOMAINS.includes(h0)) domaine = h0; } catch (_) {}   // 29 déc. : le pays de SON onglet
     if (!(await naviguerTravail(tab, `https://${domaine}/items/new`, /\/items\/new/))) return { accepte: false, code: 'onglet-vinted', raison: RAISON_ONGLET_VINTED };
     const echecF = (o) => (o.code === 'captcha' ? { accepte: false, code: 'verification', raison: `${PHRASE_CAPTCHA} Rien n’a été créé sur Vinted.` } : o.code === 'selecteur' ? { accepte: true, etape: 'echec', code: 'selecteur', manque: o.manque, raison: `${PHRASE_SELECTEUR(o.manque)} — rien n’a été créé sur Vinted.` } : { accepte: true, etape: 'echec', raison: `le formulaire de Vinted n'a pas répondu (${o.code || 'onglet'}) — rien n’a été créé sur Vinted.` });
     let o = await etapeFormulaire(acc, tab, 'formulairePret'); if (!o.ok) return echecF(o);
