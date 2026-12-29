@@ -4924,3 +4924,9 @@ Une ligne par chantier.
 
 - **28 déc. · Exclus par pseudo** : Messages → Favoris, un pseudo tapé n'a plus rien (main, auto, lot, file) ; « Exclu », hors « à envoyer » ; numéro posé dès vu · `historique-favoris-messages.md` · geste : aucun.
 - **28 déc. · Panneau qui s'ouvre sans bouger** : blocs de l'Accueil à leur place dès l'ouverture (« — ») ; croix du robot fermée 24 h · `extension-stable` · geste : aucun.
+
+- **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
+
+- **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
+
+- **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.

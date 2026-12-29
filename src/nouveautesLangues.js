@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras Kops: el estado sigue al paquete', 'Seguido por su número, y «vía Kops» en tus correos.'],
     it: ['Acquisti Kops: lo stato segue il pacco', 'Seguito dal suo numero, e «via Kops» sulle tue e-mail.'],
     de: ['Kops-Käufe: der Status folgt dem Paket', 'Über seine Nummer verfolgt, und „über Kops“ in deinen E-Mails.'],
+  },
   'numero-auto-frappe': {
     en: ['Every new item gets its number', 'The number VRM gives is engraved before your eyes.'],
     es: ['Cada artículo nuevo recibe su número', 'El número que da VRM se graba ante tus ojos.'],
@@ -22,6 +23,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
     it: ['Pacco ritirato: VRM dice dove l’ha visto', 'Una notifica per ritiro, e i ritiri al giorno.'],
     de: ['Paket abgeholt: VRM sagt, wo es das sah', 'Eine Mitteilung pro Abholung, und Abholungen pro Tag.'],
+  },
   'stats-dates': {
     en: ['Statistics: pick your dates', 'Shortcuts or from … to …, every card follows.'],
     es: ['Estadísticas: elige tus fechas', 'Atajos o del … al …, cada tarjeta sigue.'],
@@ -33,6 +35,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estadísticas: las cifras de una marca', 'Toca una marca: ventas, precio medio, beneficio.'],
     it: ['Statistiche: i numeri di un marchio', 'Tocca un marchio: vendite, prezzo medio, utile.'],
     de: ['Statistiken: die Zahlen einer Marke', 'Tippe auf eine Marke: Verkäufe, Durchschnittspreis, Gewinn.'],
+  },
   'ebay-que-ebay': {
     en: ['eBay now shows only eBay', 'Messages, listings and sales: eBay only.'],
     es: ['eBay ya solo muestra eBay', 'Mensajes, anuncios y ventas: solo eBay.'],
