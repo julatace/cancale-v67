@@ -28,6 +28,8 @@ import {
 import { montrerIle, majIle, fermerIle } from '../natif/ile.js';
 import { DUREE_APRES, DUREE_ECHEC_ACC } from '../accompagnement.js';
 import './accompagne.css';
+// (29 déc., robot-anim) le kit du mouvement des actions : le compte qui roule, la bande de l'étape, la coche qui se dessine.
+import { Roule, Coche } from '../natif/Mouvement.jsx';
 
 // Le chemin d'un lien : dans l'app (`?tab=…`, la route des notifications) ou dehors.
 export function allerVers(lien) {
@@ -62,10 +64,10 @@ export function AccPendant({ geste, fait = 0, total = 0, onArreter = null, arret
   return (
     <div className="vrm-acc vrm-acc-pendant" data-acc-pendant={geste} data-acc-n={`${n}/${m}`} role="status" aria-live="polite">
       <div className="vrm-acc-ligne">
-        <span className="vrm-acc-texte">{titre}{m ? <b className="vrm-acc-compte" data-acc-compte=""> · {tr('acc.nSurM', { n, m })}</b> : null}</span>
+        <span className="vrm-acc-texte">{titre}{m ? <b className="vrm-acc-compte" data-acc-compte=""> · <Roule valeur={n}/> {tr('mv.sur', { m })}</b> : null}</span>
         {onArreter ? <button type="button" className="vrm-acc-lien" data-acc-arreter="" disabled={arretDemande} onClick={onArreter}>{arretDemande ? tr('acc.arretDemande') : tr('acc.toutArreter')}</button> : null}
       </div>
-      {m ? <div className="vrm-acc-barre" role="progressbar" aria-valuemin={0} aria-valuemax={m} aria-valuenow={Math.min(n, m)} aria-label={tr('acc.nSurM', { n, m })}><i style={{ width: `${pct}%` }}/></div> : <div className="vrm-acc-barre is-indetermine" aria-hidden="true"><i/></div>}
+      {m ? <div className="vrm-acc-barre" role="progressbar" aria-valuemin={0} aria-valuemax={m} aria-valuenow={Math.min(n, m)} aria-label={tr('acc.nSurM', { n, m })}><i style={{ width: '100%', transformOrigin: '0 50%', transform: `scaleX(${(pct / 100).toFixed(3)})` }}/></div> : <div className="vrm-acc-barre is-indetermine" aria-hidden="true"><i/></div>}
     </div>
   );
 }
@@ -80,7 +82,7 @@ export function AccApres({ geste, vars = {}, onEnsuite = null, onFermer = null, 
   const libSuite = suite ? t2(`acc.${geste}.ensuite`, vars) : '';
   return (
     <div className="vrm-acc vrm-acc-apres" data-acc-apres={geste} role="status">
-      <span className="vrm-acc-icone" aria-hidden="true">✓</span>
+      <span className="vrm-acc-icone" aria-hidden="true"><Coche taille={18}/></span>
       <span className="vrm-acc-texte">{res}</span>
       {suite && libSuite ? <button type="button" className="vrm-acc-lien" data-acc-ensuite={suite.lien || ''} onClick={() => { if (onEnsuite) onEnsuite(suite); else allerVers(suite.lien); if (onFermer) onFermer(); }}>{tr('acc.ensuite', { geste: libSuite })}</button> : null}
       {onFermer ? <button type="button" className="vrm-acc-x" aria-label={tr('acc.fermer')} data-acc-fermer="" onClick={onFermer}>×</button> : null}
@@ -123,7 +125,8 @@ export function entreeIle(g) {
   if (g.phase === 'pendant') {
     const n = Math.max(0, Number(g.fait) || 0), m = Math.max(0, Number(g.total) || 0);
     const titre = g.texte || t2(`acc.${g.geste}.pendant`, { n, m }) || tr('acc.pendant');
-    return { t1: titre, t0: m ? tr('acc.nSurM', { n, m }) : '', icone: 'sync', sorte: 'acc', garder: true, enPlace: true, compact: !m,
+    // (29 déc.) le compte « 3 sur 15 » roule dans l'île (`compteur`) ; l'étape en cours (`etape`, donnée par l'écran) en 2e ligne.
+    return { t1: titre, t0: m ? `${n} ${tr('mv.sur', { m })}` : '', compteur: m ? { n, m } : null, t2: g.etape ? String(g.etape) : '', icone: 'sync', sorte: 'acc', garder: true, enPlace: true, compact: !m && !g.etape,
       progres: m ? Math.min(n, m) / m : true,
       actions: g.arretable && typeof g.arreter === 'function' ? [{ libelle: tr('acc.toutArreter'), faire: g.arreter, attrs: { 'data-acc-arreter': '' } }] : [],
       attrs: { 'data-acc-pendant': g.geste, 'data-acc-n': `${n}/${m}` } };
@@ -133,7 +136,8 @@ export function entreeIle(g) {
     const def = gesteAcc(g.geste);
     const suite = (def && def.ensuite) || null;
     const libSuite = suite ? t2(`acc.${g.geste}.ensuite`, vars) : '';
-    return { t1: g.texte || t2(`acc.${g.geste}.apres`, vars) || tr('acc.fait'), icone: 'check', sorte: 'acc', enPlace: true, duree: DUREE_APRES,
+    // (29 déc.) « Ce que je viens de faire » : le résumé du VRAI résultat (les nombres que l'écran a donnés), la coche qui se dessine.
+    return { t0: tr('mv.vientDeFaire'), t1: g.texte || t2(`acc.${g.geste}.apres`, vars) || tr('acc.fait'), icone: 'check', coche: true, compteur: null, t2: '', sorte: 'acc', enPlace: true, duree: DUREE_APRES,
       actions: suite && libSuite ? [{ libelle: tr('acc.ensuite', { geste: libSuite }), faire: () => allerVers(suite.lien), attrs: { 'data-acc-ensuite': suite.lien || '' } }] : [],
       attrs: { 'data-acc-apres': g.geste } };
   }
@@ -143,7 +147,7 @@ export function entreeIle(g) {
   const actions = reparer.reessayer && typeof g.reessayer === 'function'
     ? [{ libelle: tr('acc.reessayer'), faire: g.reessayer, attrs: { 'data-acc-reparer': 'reessayer' } }]
     : reparer.lien ? [{ libelle: tr(`acc.geste.${code}`), faire: () => allerVers(reparer.lien), attrs: { 'data-acc-reparer': reparer.lien } }] : [];
-  return { t1: tr('acc.pasFait', { raison }), icone: 'alert', sorte: 'acc', enPlace: true, duree: DUREE_ECHEC_ACC, actions,
+  return { t1: tr('acc.pasFait', { raison }), icone: 'alert', coche: false, compteur: null, t2: '', sorte: 'acc', enPlace: true, duree: DUREE_ECHEC_ACC, actions,
     attrs: { 'data-acc-echec': g.geste, 'data-acc-raison': code } };
 }
 export function AccHote() {

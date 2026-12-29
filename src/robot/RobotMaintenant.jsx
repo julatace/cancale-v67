@@ -17,7 +17,10 @@ import { relireSiVisible } from '../rythmeLectures.js';
 import { signalFrais } from '../aDistance.js';
 import { rjPresenceLue, rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
 import { crListe, crPhrases } from '../extSolide.js';
-import { heureLue, phraseHeure, copieLue } from './resteHeure.js';   // (23 déc., ext. 5.775) ce qu'il reste pour l'heure, deux copies
+import { heureLue, phraseHeure, copieLue } from './resteHeure.js';
+// (29 déc., robot-anim — Julien : « on est un peu dans le vide ») un travail EN COURS se voit avancer (le fil), ce qui vient de
+//   changer se pose à sa place (src/natif/mouvement.css) ; mouvement réduit : la même phrase, immobile.
+import { FilTravail } from '../natif/Mouvement.jsx';   // (23 déc., ext. 5.775) ce qu'il reste pour l'heure, deux copies
 
 // Le plus urgent d'abord : un geste à faire, puis une attente, puis un travail, puis « pas su », puis le repos.
 const RANG = { geste: 0, attente: 1, travail: 2, passu: 3, repos: 4 };
@@ -78,6 +81,7 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null,
     <>
       <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} lignes={2} sousTitre={nom ? `${tr('rj.ui.maintenant')} · ${nom}` : tr('rj.ui.maintenant')} sousLignes={1} ton={ton === 'geste' ? 'ambre' : 'neutre'}
         attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'data-rj-app-compte': nom, 'aria-label': [tr('rj.ui.maintenant'), nom, titre].filter(Boolean).join(' · ') }}/>
+      {ton === 'travail' ? <FilTravail attrs={{ 'data-rj-app-fil': '' }}/> : null}
       {/* (23 déc., ext. 5.775) Ce qu'il reste pour l'heure — les chiffres du compteur de l'extension, « — » quand ils manquent. */}
       {a && a.heure ? a.heure.map((h) => {
         const nomH = (a.lignes.find((l) => l.id.endsWith(':' + h.compte)) || {}).nom || '';
@@ -86,7 +90,7 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null,
           attrs={{ 'data-extp-heure': h.compte, 'data-extp-reste': h.reste == null ? '' : String(h.reste), 'data-extp-file': h.file == null ? '' : String(h.file), 'aria-label': ph }}/> : null;
       }) : null}
       {a && a.copie ? <Rangee icone={Icon ? <Icon name="alert" size={22}/> : null} titre={tr('extp.copie.retrait')} lignes={2} sousTitre={tr('extp.copie.geste')} sousLignes={2} ton="ambre" attrs={{ 'data-extp-copie': 'retrait' }}/> : null}
-      {changes.map((c) => <Rangee key={c.id} icone={Icon ? <Icon name="bell2" size={22}/> : null} titre={c.texte} lignes={2} sousTitre={[tr('rj.ui.change', { h: c.heure }), c.site].filter(Boolean).join(' · ')} sousLignes={1}
+      {changes.map((c) => <Rangee key={c.id} className="mv-arrive" icone={Icon ? <Icon name="bell2" size={22}/> : null} titre={c.texte} lignes={2} sousTitre={[tr('rj.ui.change', { h: c.heure }), c.site].filter(Boolean).join(' · ')} sousLignes={1}
         attrs={{ 'data-rj-app-change': '', 'aria-label': [c.texte, c.site].filter(Boolean).join(' · ') }}/>)}
       {sante && sante.texte ? <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={sante.texte} lignes={3} ton="ambre"
         attrs={{ 'data-rj-app-sante': sante.k, 'aria-label': sante.texte }}/> : null}

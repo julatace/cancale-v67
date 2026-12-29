@@ -26,6 +26,9 @@ import JaugeActions from '../JaugeActions.jsx';
 import { tr, date } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import './suivi-travail.css';
+// (29 déc., robot-anim — Julien : « plus d'animation pour qu'on comprenne à toutes les actions ») : le compte qui roule, la part
+//   faite en scaleX, chaque étape faite qui se coche, l'article traité qui se pose (src/natif/mouvement.css).
+import { Roule, Coche } from '../natif/Mouvement.jsx';
 // (14 nov., lot accompagnement) La feuille porte les moments du geste qu'elle suit (src/accompagnement.js §9).
 import { gesteDeSorte } from '../accompagnement.js';
 import { AccApres, AccEchec } from '../ui/Accompagne.jsx';
@@ -127,7 +130,7 @@ function Recap({ s, jobs }) {
   ) : null);
   return (
     <section className="vrm-st-recap" aria-label={tr('suivi.recap.titre')}>
-      {bloc('reussies', r.reussies, (a) => <span>{nom(a)}</span>)}
+      {bloc('reussies', r.reussies, (a) => <span className="mv-resume"><Coche taille={16}/>{nom(a)}</span>)}
       {bloc('aLaMain', r.aLaMain, (a) => <><span>{nom(a)}</span>{a.raison ? <small>{a.raison}</small> : null}{a.lien ? <a href={a.lien} target="_blank" rel="noopener noreferrer" className="vrm-st-lien">{tr('suivi.ouvrir')} ↗</a> : null}</>)}
       {bloc('refusees', r.refusees, (a) => <><span>{nom(a)}</span>{a.raison ? <small>{a.raison}</small> : null}{a.geste ? <small className="vrm-st-geste">{a.geste}</small> : null}{a.lien ? <a href={a.lien} target="_blank" rel="noopener noreferrer" className="vrm-st-lien">{tr('suivi.ouvrir')} ↗</a> : null}</>)}
       {bloc('pasCommencees', r.pasCommencees, (a) => {
@@ -171,11 +174,11 @@ export function SuiviTravailFeuille({ s, jobs = null }) {
 
         <div className="vrm-st-avancee">
           <div className="vrm-st-compte">
-            <b data-suivi-compte="">{tr('suivi.nSurM', { n: p.nFinis, m: p.total })}</b>
+            <b data-suivi-compte="" aria-label={tr('suivi.nSurM', { n: p.nFinis, m: p.total })}><Roule valeur={p.nFinis}/> {tr('mv.sur', { m: p.total })}</b>
             <span>{[p.nOk ? tr('suivi.nReussies', { n: p.nOk }) : '', p.nMain ? tr('suivi.nMain', { n: p.nMain }) : '', p.nRefus ? tr('suivi.nRefus', { n: p.nRefus }) : ''].filter(Boolean).join(' · ')}</span>
           </div>
           <div className="vrm-st-barre" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.nFinis} aria-valuetext={tr('suivi.nSurM', { n: p.nFinis, m: p.total })} data-suivi-part={pct}>
-            <i style={{ width: `${pct}%` }}/>
+            <i style={{ width: '100%', transformOrigin: '0 50%', transform: `scaleX(${(pct / 100).toFixed(3)})` }}/>
           </div>
           <dl className="vrm-st-temps">
             <div><dt>{tr('suivi.temps.ecoule')}</dt><dd data-suivi-ecoule={Math.round(p.ecoule)}>{duree(p.ecoule)}</dd></div>
@@ -186,13 +189,13 @@ export function SuiviTravailFeuille({ s, jobs = null }) {
         </div>
 
         {a && !fini ? (
-          <section className="vrm-st-article" data-suivi-en-cours={a.id} data-suivi-etape={a.etape || ''}>
+          <section key={a.id} className="vrm-st-article mv-arrive" data-suivi-en-cours={a.id} data-suivi-etape={a.etape || ''}>
             <p className="vrm-st-article-nom"><span>{tr('suivi.annonceRang', { n: p.rang, m: p.total })}</span><b>{a.num ? `N°${a.num} · ` : ''}{a.titre || tr('suivi.sansTitre')}</b></p>
             {s.etapes.length ? (
               <ol className="vrm-st-etapes">
                 {s.etapes.map(([k, lib], i) => {
                   const e = i < p.iEtape ? 'fait' : i === p.iEtape ? 'ici' : 'apres';
-                  return <li key={k} data-suivi-etape-cle={k} data-etat={e} aria-current={e === 'ici' ? 'step' : undefined}><span aria-hidden="true">{e === 'fait' ? '✓' : i + 1}</span>{lib}</li>;
+                  return <li key={k} data-suivi-etape-cle={k} data-etat={e} aria-current={e === 'ici' ? 'step' : undefined}><span aria-hidden="true">{e === 'fait' ? <Coche taille={16}/> : i + 1}</span>{lib}</li>;
                 })}
               </ol>
             ) : null}

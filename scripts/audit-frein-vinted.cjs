@@ -135,10 +135,10 @@ function pageInject({ repondre, avantChargement } = {}) {
     await F.ctx.capterRetraits(UID);
     dit(F.j.vinted.length === avant, 'pendant la pause, rien ne part : photos, moisson, visite, versements, codes', `${F.j.vinted.length - avant} requête(s)`);
     const rep = await F.envoyer({ from: 'vmr-bridge', action: 'exec', uid: UID, method: 'POST', endpoint: '/api/v2/conversations/123/replies', body: { reply: { body: 'Bonjour' } } }, APP);
-    dit(!!rep && rep.ok === false && rep.code === 'vinted-pause' && /Vinted demande de ralentir — réessaie dans 1[45] min/.test(rep.error || ''),
+    dit(!!rep && rep.ok === false && rep.code === 'vinted-pause' && /Vinted a demandé de ralentir\) — rien n'est parti, je reprends dans 1[45] min/.test(rep.error || ''),
       'un clic « répondre » de l’app est refusé POLIMENT, avec la raison et le délai', JSON.stringify(rep));
     const bord = await F.envoyer({ from: 'vmr-bridge', action: 'cmd', cmd: 'bordereau', uid: UID, tx: '5001' }, APP);
-    dit(!!bord && bord.accepte === false && bord.code === 'vinted-pause' && /Vinted demande de ralentir/.test(bord.raison || ''),
+    dit(!!bord && bord.accepte === false && bord.code === 'vinted-pause' && /Vinted a demandé de ralentir\) — rien n'est parti, je reprends dans/.test(bord.raison || ''),
       'un clic « Générer le bordereau » aussi', JSON.stringify(bord));
     const ventes = await F.envoyer({ from: 'vmr-bridge', action: 'cmd', cmd: 'ventes' }, APP);
     dit(!!ventes && ventes.accepte === false && ventes.code === 'vinted-pause', 'et « relis mes ventes »', JSON.stringify(ventes));

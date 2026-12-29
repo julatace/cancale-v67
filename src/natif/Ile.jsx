@@ -38,6 +38,9 @@ import { annoncerDansModale } from './annonce.js';
 import { MQ_ORDINATEUR } from '../coque.js';
 // (14 déc., filigrane-dossiers) Le petit robot, SEULEMENT pour « Reconnu par VRM » (`robot: ['lit', 'relie']`, src/reconnu/annoncer.js).
 import Robot from '../robot/Robot.jsx';
+// (29 déc., robot-anim — Julien : « plus d'animation pour qu'on comprenne à toutes les actions ») le kit du mouvement des actions :
+//   `compteur: { n, m }` ⇒ « 3 sur 15 » qui ROULE ; `coche` ⇒ la coche du succès se dessine dans le rond (src/natif/mouvement.css).
+import { Roule, Coche } from './Mouvement.jsx';
 const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 import './ile.css';
 
@@ -87,7 +90,7 @@ function RondImage({ e }) {
   return (
     <span className="n-ile-rond" data-n-ile-rond={photo && !rate ? 'photo' : ini ? 'initiale' : 'icone'} aria-hidden="true">
       {photo && !rate ? <img src={photo} alt="" width="40" height="40" decoding="async" draggable="false" referrerPolicy="no-referrer" onError={() => setRate(true)}/>
-        : ini ? <span className="n-ile-ini">{ini}</span> : <Glyphe nom={e.icone || 'bell2'} taille={20}/>}
+        : ini ? <span className="n-ile-ini">{ini}</span> : e.coche ? <Coche taille={24}/> : <Glyphe nom={e.icone || 'bell2'} taille={20}/>}
     </span>
   );
 }
@@ -155,7 +158,7 @@ function Textes({ x, montrerT3, tete }) {
   return (
     <span className="n-ile-col">
       {tete ? <span className="n-ile-tete" data-n-ile-tete=""><span className="n-ile-nom-app">{tr('pop.app')}</span>{' '}<span className="n-ile-quand">{tr('pop.maintenant')}</span></span> : null}{' '}
-      <span className={(x.t0 ? 'n-ile-t0' : 'n-ile-t1') + ' n-ile-titre'} data-n-ile-titre="">{titre}</span>{' '}
+      <span className={(x.t0 ? 'n-ile-t0' : 'n-ile-t1') + ' n-ile-titre'} data-n-ile-titre="">{x.compteur && x.t0 ? <><Roule valeur={x.compteur.n}/>{' '}{tr('mv.sur', { m: x.compteur.m })}</> : titre}</span>{' '}
       {corps ? <span className={(x.t0 ? 'n-ile-t1' : 'n-ile-t2') + ' n-ile-corps'} data-n-ile-corps="">{String(corps)}</span> : null}{' '}
       {encore ? <span className="n-ile-t2">{String(encore)}</span> : null}{' '}
       {x.t3 && montrerT3 ? <span className="n-ile-t2" data-n-ile-t3="">{String(x.t3)}</span> : null}
