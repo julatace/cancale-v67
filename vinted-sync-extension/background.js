@@ -5723,7 +5723,7 @@ function vigiePage(sourceUrl, httpStatus, corps) {
 // </solide-porte-regle>
 const SOLIDE_DITS = 'vrmSolideDits';
 const COUPEES_STORE = 'vrmCoupees';
-const COUPEES_MS = 2 * 3600000;
+const COUPEES_MS = 5 * 60000;   // (29 déc., interrupteur) relue toutes les 5 min au plus (était 2 h)
 // Les événements de la vigie, avec la famille de leur point. `null` = stockage illisible (pas su : rien n'est arrêté).
 async function vigieEvenements() {
   let st; try { st = (await chrome.storage.local.get(VIGIE_STORE))[VIGIE_STORE] || {}; } catch (_) { return null; }
@@ -5758,7 +5758,14 @@ const phraseSolide = (f, r) => { try { return rjEnTexte({ cle: 'e_coupee_' + r, 
 // La liste des fonctions coupées en vigueur (vérifiée au rangement, relue ici : périmée ⇒ rien). null = rien de coupé / pas su.
 async function coupeesEnVigueur() {
   let g = null; try { g = (await chrome.storage.local.get(COUPEES_STORE))[COUPEES_STORE] || null; } catch (_) { return null; }
-  return g && g.o ? GARDES_APP.coupeesLues(g.o, Date.now()) : null;
+  if (!g || !g.o) return null;
+  const lu = GARDES_APP.coupeesLues(g.o, Date.now());
+  if (lu) return lu;
+  // (29 déc., interrupteur d'urgence) Une liste DÉJÀ VÉRIFIÉE (rangée par `rafraichirCoupees` après sa signature) qui a passé ses
+  //   72 h parce que VRM n'a plus répondu : ce qui était coupé RESTE coupé (« pas su » ne vaut jamais « permis »). Seule une
+  //   lecture neuve et valide de VRM (absente ⇒ o: null, ou une nouvelle liste) rouvre une fonction.
+  const vu = GARDES_APP.coupeesLues(g.o, Number(g.o.emise) || 0);
+  return vu && vu.f.length ? { f: vu.f, jusqua: vu.jusqua, perimee: true } : null;
 }
 // LA PORTE : `sorte` (une série) ou `secuSorte` (son clic) ⇒ sa fonction ; coupée à distance, ou forme de Vinted inconnue ⇒ refus,
 //   rien n'est parti. Aucune fonction reconnue (une lecture, un geste sans sorte) ⇒ rien ne change.
