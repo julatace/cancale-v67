@@ -247,7 +247,8 @@ export function FeuillePlacer({ meuble, place, aRanger, rangesAilleurs, rendrePh
   const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // (29 déc., revue Stock n° 33) « n12 », « no 12 », « n°12 » : le préfixe tapé n'est pas une série quand AUCUN article ne porte ce N° tel quel
   // (« N12 » reste un vrai N° s'il existe) ; puis le N° se cherche au début de la clé (la saisie au fil des touches).
-  const qBrut = q.trim().replace(/\s+/g, '');
+  // (29 déc., contre-revue) Seuls les espaces APRÈS un préfixe de N° s'ôtent (« n° 12 » ⇒ « n°12 ») : « af1 42 » reste deux mots du titre, jamais le N° AF142.
+  const qBrut = q.trim().replace(/^(numero|num|no|n)?\s*(°)?\s*(#)?\s*(?=\d)/i, (m0, p1, p2, p3) => (p1 || '') + (p2 || '') + (p3 || ''));
   const toutes = [...aRanger, ...rangesAilleurs];
   const qNum = !/^[a-z]{0,3}°?#?\d+$/i.test(qBrut) ? '' : (/^[a-z]{0,3}\d+$/i.test(qBrut) && toutes.some((f) => cleNum(f.numero) === cleNum(qBrut))) ? cleNum(qBrut) : cleNum(qBrut.replace(/^(numero|num|no|n)?°?#?(?=\d)/i, ''));
   const garde = (f) => !mots.length || (qNum ? String(cleNum(f.numero)).startsWith(qNum) : mots.every((m) => String(f.title || '').toLowerCase().includes(m)));
@@ -1511,7 +1512,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
                nSansNum + sansNumAutres + vcSansNum.length > 0 ? { texte: tr('stock.sans', { x: String(nSansNum + sansNumAutres + vcSansNum.length) }) } : null,
                { texte: tr('natif.pourquoi') }].filter(Boolean).slice(0, 3)
             : [{ texte: tr('stock.aucuneAnnonceLue') }, pucePasLu, puceLu].filter(Boolean).slice(0, 3)}
-          phrase={aa.manque.length > 0 ? tr('stock.phraseLectureManque') : nAConf > 0 ? tr('stock.phraseAConfirmer') : nARanger > 0 ? tr('stock.phraseRange') : tr('stock.phraseToutRange')}>
+          phrase={aa.manque.length > 0 ? tr('stock.phraseLectureManque') : nAConf > 0 ? tr('stock.phraseAConfirmer') : nARanger == null || nARanger > 0 ? tr('stock.phraseRange') : tr('stock.phraseToutRange')}>
         <div data-stock-resume-detail="">
           {nAffiche > 0 ? <><b>{nRangees}</b> {tr('stock.rangeeN', { n: nRangees })} · <b data-stock-resume-a-ranger={nARanger == null ? 'passu' : String(nARanger)}>{nARangerTxt}</b> {tr('stock.encoreRangeeN', { n: nARanger == null ? 2 : nARanger })}</> : tr('stock.aucuneAnnonceLigne')}
           {nAConf > 0 && <span data-stock-a-confirmer-noms=""> {tr('stock.part')} <b>{nAConf}</b> {tr('stock.confirmer2', { n: nAConf })}{aConfTxt} — {aConfGeste})</span>}
