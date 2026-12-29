@@ -174,14 +174,14 @@ async function barres(nav, b0, erreursTout) {
   dit(ids.includes('vinted') && ids.includes('ebay'), `B0 la barre du niveau 1 : ${ids.join(' · ')}`, ids);
   const ATT = { journee: 'journee', garage: 'garage', compta: 'compta' };
   for (const id of ids) {
-    await pg.click(`[data-n-onglets] [data-n-onglet="${id}"]`, { timeout: 4000 }).catch(() => {});
-    const s = await pose(pg);
+    { const av = (await etat(pg)).ecran; await pg.click(`[data-n-onglets] [data-n-onglet="${id}"]`, { timeout: 4000 }).catch(() => {}); var dep = av; }
+    const s = await pose(pg, dep);
     if (id === 'vinted' || id === 'ebay') {
       dit(s.barreEsp === id && s.bandeau === id, `B1 [${id}] ouvre l'espace de ${id}`, s);
       const ong = await pg.evaluate(() => [...document.querySelectorAll('[data-n-onglets] .n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')));
       for (const o of ong) {
-        await pg.click(`[data-n-onglets] [data-n-onglet="${o}"]`, { timeout: 4000 }).catch(() => {});
-        const t = await pose(pg);
+        { const av = (await etat(pg)).ecran; await pg.click(`[data-n-onglets] [data-n-onglet="${o}"]`, { timeout: 4000 }).catch(() => {}); var dep = av; }
+        const t = await pose(pg, dep);
         dit(t.barreEsp === id && t.barreAct === o && t.bandeau === id, `B2 [${id}·${o}] la barre de ${id} reste, ${o} allumé`, t);
         await pg.screenshot({ path: path.join(SHOTS, `esp-${id}-${o}-390-sombre.png`) });
       }
@@ -191,13 +191,13 @@ async function barres(nav, b0, erreursTout) {
       dit(plus.length >= 1, `B3 [${id}] le « ⋯ » porte ${plus.length} entrées`, plus);
       for (const p of plus) {
         if (!(await pg.evaluate(() => [...document.querySelectorAll('[data-esp-plus-entree]')].some((x) => x.getClientRects().length)))) { await pg.click('[data-esp-plus]', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(700); }
-        await pg.click(`[data-esp-plus-entree="${p}"]`, { timeout: 4000 }).catch(() => {});
-        const t = await pose(pg);
+        { const av = (await etat(pg)).ecran; await pg.click(`[data-esp-plus-entree="${p}"]`, { timeout: 4000 }).catch(() => {}); var dep = av; }
+        const t = await pose(pg, dep);
         dit(t.barreEsp === id, `B4 [${id}·⋯·${p}] la barre de ${id} est gardée`, t);
         if (p === 'reglages') dit(t.ecran === 'settings' && t.catReglages === 'site-' + id, `B5 [${id}·⋯·réglages] Paramètres de ${id}`, t);
       }
-      await pg.click('[data-esp-retour]', { timeout: 4000 }).catch(() => {});
-      const r = await pose(pg);
+      { const av = (await etat(pg)).ecran; await pg.click('[data-esp-retour]', { timeout: 4000 }).catch(() => {}); var dep = av; }
+      const r = await pose(pg, dep);
       dit(!r.barreEsp && !r.bandeau, `B6 [${id}] « ‹ » ramène au niveau 1`, r);
     } else {
       dit(!s.barreEsp && !s.bandeau && s.ecran === (ATT[id] || id), `B7 [${id}] ouvre ${ATT[id] || id}, au niveau 1`, s);
@@ -205,8 +205,8 @@ async function barres(nav, b0, erreursTout) {
   }
   // H : le retour du navigateur.
   await pg.click('[data-n-onglets] [data-n-onglet="journee"]', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500);
-  await pg.click('[data-n-onglets] [data-n-onglet="ebay"]', { timeout: 4000 }).catch(() => {});
-  const h0 = await pose(pg);
+  { const av = (await etat(pg)).ecran; await pg.click('[data-n-onglets] [data-n-onglet="ebay"]', { timeout: 4000 }).catch(() => {}); var dep = av; }
+  const h0 = await pose(pg, dep);
   const premier = h0.barreAct;
   const autre = await pg.evaluate((a) => [...document.querySelectorAll('[data-n-onglets] .n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')).find((x) => x !== a), premier);
   await pg.click(`[data-n-onglets] [data-n-onglet="${autre}"]`, { timeout: 4000 }).catch(() => {});
@@ -305,17 +305,18 @@ async function notifs(nav, b0, erreursTout) {
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const b0 = base();
-  const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
+  const lancer = () => chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
+  let nav = await lancer();
   const erreursTout = [];
   try {
     // Une page tuée par la machine (mémoire du conteneur, « Page crashed ») n'est pas un verdict : la partie est rejouée UNE fois.
     for (const [k, f] of [['L', colonne], ['B', barres], ['D', liens], ['N', notifs]]) {
       if (!veut(k)) continue;
-      for (let essai = 1; essai <= 2; essai++) {
+      for (let essai = 1; essai <= 3; essai++) {
         const o0 = ok, k0 = ko, e0 = erreursTout.length;
         try { await f(nav, b0, erreursTout); break; } catch (e) {
           const tuee = /crashed|Target (page, context or browser )?closed|has been closed/i.test(String(e && e.message || e));
-          if (tuee && essai === 1) { console.log(`  ↻ partie ${k} rejouée (page tuée par la machine)`); ok = o0; ko = k0; erreursTout.length = e0; continue; }
+          if (tuee && essai < 3) { console.log(`  ↻ partie ${k} rejouée (page tuée par la machine)`); ok = o0; ko = k0; erreursTout.length = e0; await nav.close().catch(() => {}); nav = await lancer(); continue; }
           dit(false, `la partie ${k} a planté`, String(e && e.stack || e)); break;
         }
       }
