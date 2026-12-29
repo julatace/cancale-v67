@@ -4430,7 +4430,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const sansVintedArg = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted') && !(Array.isArray(accounts) && accounts.length);
   // (20 nov. soir) Plus de sélecteur de plateforme : Argent porte sur tous les sites (la sélection « toutes » de la carte).
   const sel = { site: 'toutes', compte: null, periode: null };
-  const v = (id) => zeroSansCompte(sansCompteSur(valeurChiffre(id, { id, p: 'mois' }, S, sel, REGLES_CARTE), S), S);   // (17 déc., #2176) aucun compte relié : un 0 pas su ⇒ « — » (audit F6)
+  // (29 déc., revue argent n° 13) Une notion lue UNE fois par rendu (le bénéfice, les ventes… étaient recalculés à chaque appel).
+  const cacheV = new Map();
+  const v = (id) => { if (!cacheV.has(id)) cacheV.set(id, zeroSansCompte(sansCompteSur(valeurChiffre(id, { id, p: 'mois' }, S, sel, REGLES_CARTE), S), S)); return cacheV.get(id); };   // (17 déc., #2176) aucun compte relié : un 0 pas su ⇒ « — » (audit F6)
   const mois = new Date().toLocaleDateString(localeCourante(), { month: 'short' });
   const moisLong = new Date().toLocaleDateString(localeCourante(), { month: 'long' });
   const vVendu = v('vendu'), vRecu = v('recu'), vBenef = v('benefice');
