@@ -17,7 +17,7 @@ const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { r
 
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
-export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null,
+export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null, nGeste = null,
   montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, bornes = null, courbe = null }) {
   const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
   const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
@@ -42,8 +42,9 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
   const ligne = (cle, icone, cleTexte, v, onClick) => ({ cle, libelle: <>{ic(icone)}{tr(cleTexte)}</>, valeur: v == null ? null : nombre(v), onClick: onClick || undefined, attrs: { 'data-v4-info': cle, 'data-v4-info-icone': icone, 'data-v4-info-n': v == null ? '' : String(v) } });
   // une rangée dont la valeur SUE est 0 se tait (sauf En ligne) ; pas su ⇒ « — ».
+  // (29 déc., revue) Le bouton blanc dit déjà « N commandes à envoyer » (eBay seul, le même N) : la rangée ne le redit pas.
   const infos = !pret ? [] : [
-    n == null || n > 0 ? ligne('expedier', 'box', 'v4.aj.expedier', n, onColis) : null,
+    n == null || (n > 0 && n !== nGeste) ? ligne('expedier', 'box', 'v4.aj.expedier', n, onColis) : null,
     nRet == null || nRet > 0 ? ligne('retirer', 'pin', 'v4.aj.retirer', nRet, onRetraits) : null,
     offresSR && offresSR.n > 0 ? ligne('offres', 'tag', 'v4.aj.offres', offresSR.n, offresSR.ouvrir) : null,
     ligne('enligne', 'vitrine', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
