@@ -623,7 +623,7 @@
     // (28 déc., v18-boutons) <double-envoi-regle> un double clic sur le robot = UN geste (il ouvrait sa fiche puis la refermait aussitôt).
     if (ev && ev.isTrusted && ev.detail >= 2) return;
     const parPointeur = !!(ev && ev.detail > 0);
-    if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
+    if (coin.hasAttribute('data-parle')) { coupe = true; survol = false; taire(); return; }   // 29 déc. : comme la ×, la file ne reste jamais bloquée
     if (!ficheRj.hidden) { fermerFicheRj(); return; }
     if (!(ici && ici.site)) return;
     const r = await envoyer('capteLien');
@@ -1184,7 +1184,7 @@
     });
     chrome.storage.onChanged.addListener((ch, zone) => {
       if (zone !== 'local') return;
-      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') taire(); }
+      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') { coupe = true; taire(); } }
       if (ch.vrmRobotLus) setTimeout(() => lireLus(ch.vrmRobotLus.newValue), 250);
       if (ch.vrmDerniersLus) setTimeout(lireBords, 2600);   // 5.655 : après le direct (1,2 s), la trace ne redit rien de déjà dit
       if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
@@ -1319,7 +1319,8 @@
     ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));
     if (ITEMS.length) { rendreR(); return; }
     clearInterval(minuteR); minuteR = null;
-    const fin = () => { coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
+    const fin = () => { if (ITEMS.length) return;   // 29 déc. : une carte arrivée pendant la fermeture n'est jamais effacée
+      coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
     if (reduit()) { fin(); return; }
     coinR.setAttribute('data-part', ''); setTimeout(fin, 220);
   }
