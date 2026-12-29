@@ -33,3 +33,5 @@
 .n-v3-ligne:has(> .vrm-lot-deplie) { flex-wrap: wrap; }
 .n-v3-ligne > .vrm-lot-deplie { flex: 1 0 100%; padding: 0 0 8px 62px; box-sizing: border-box; }
 @media (max-width: 700px) { .n-v3-ligne > .vrm-lot-deplie { padding-left: 8px; } }
+.n-tt-article-texte > .vrm-lot-deplie { padding: 2px 0 0; }
+.n-tt-nums-lot { display: inline-flex; flex-wrap: wrap; gap: 4px; }

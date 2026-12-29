@@ -654,10 +654,12 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                 {cases ? <td className="n-tt-td n-tt-td-case" onClick={(e) => e.stopPropagation()}>{l.sansCase ? null : <label className="n-tt-cible-case"><input type="checkbox" className="n-tt-coche" checked={coche} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={() => {}} onClick={(e) => basculer(l, e)}/></label>}</td> : null}
                 <td className="n-tt-td n-tt-td-article" data-tt-col="article">
                   <span className="n-tt-article">
-                    {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
+                    {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : l.vignetteNoeud ? l.vignetteNoeud : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
                     <span className="n-tt-article-texte">
                       <span className="n-tt-article-titre" title={l.titre || ''}>{l.avantTitre || null}{l.titre || tr('tableau.sansTitre')}</span>
                       {metaArticle(l)}
+                      {/* (29 déc., vente-lot) facultatif : ce qui se déplie SOUS l'article (les articles d'un lot, src/natif/ArticlesLot.jsx) */}
+                      {l.dessous || null}
                     </span>
                   </span>
                 </td>

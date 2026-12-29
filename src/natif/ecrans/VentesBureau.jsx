@@ -17,6 +17,7 @@ const ebayIci = (m) => m.site === 'ebay' || !!(lireEspacePage().espace && lireEs
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau, comme au téléphone
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
+import { PileLot, ArticlesLotLigne } from '../ArticlesLot.jsx';   // (29 déc., vente-lot)
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
@@ -99,6 +100,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       // (18 déc., rangees-articles) `compteArticle` : le compte sous le titre, comme Kops (plusieurs comptes seulement).
       sous: joint(marqueTaille(r), sous, surEnvoyer && r.annulEmail ? tr('lan.indice') : '', surEnvoyer ? texteAlerteEnvoi(r, true) || '' : ''), compteArticle: r.compte || '', statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
+      // (29 déc., vente-lot) une vente en LOT : ses photos empilées, ses N° (par identité), dépliée en ses articles sous le titre.
+      ...(r.lot ? { vignetteNoeud: <PileLot lot={r.lot} PhotoVinted={Photo} taille={48}/>, dessous: <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Numero={({ n }) => <Plaque numero={n}/>}/> } : {}),
       avantTitre: marqueVente(r, !surEnvoyer),   // (21 déc.) « Nouveau » : le bordereau arrivé (« expedier »), sinon la vente
       attrs: surEnvoyer
         ? { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-envoi-jumelles': surEnvoyer && Array.isArray(r.jumelles) && r.jumelles.length ? r.jumelles.join(',') : undefined, 'data-envoi-meme-acheteur': surEnvoyer && r.memeAcheteur > 1 ? String(r.memeAcheteur) : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
@@ -114,7 +117,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
-    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
+    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.r && l.r.lot && l.r.lot.nums && l.r.lot.nums.length > 1 ? <span className="n-tt-nums-lot" data-vn-lot-nums={l.r.lot.nums.join(',')}>{l.r.lot.nums.map((n) => <Plaque key={n} numero={n}/>)}</span> : l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
     // (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la colonne « Où dans le stock », lue du Stock par le N° (la MÊME
     // source que le volet, `textePlace(r.place)`) ; vide sur toutes les lignes montrées ⇒ repliée.
     ...(surEnvoyer ? [{ cle: 'ou', libelle: tr('vv.col.ou'), titreCourt: tr('vv.col.ouCourt'), replieVide: true, tri: (l) => textePlace(l.r.place) || null,
