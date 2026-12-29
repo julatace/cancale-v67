@@ -4,6 +4,7 @@
 //  (`BANC_DIST`), 390 tactile clair et sombre.
 //   C  une vente Vinted cette semaine + un e-mail eBay rangé « vente » sans n° de commande ni montant (la forme mesurée) + une
 //      commande eBay du mois d'avant ⇒ la case eBay ne dit jamais « 1 » (0 ou absente) ;
+//   C2 le même e-mail avec un titre seul (toujours ni commande ni montant) : pareil ;
 //   T1 une vraie vente eBay cette semaine (commande payée) ⇒ eBay 1 ; toucher la case eBay ouvre Ventes · eBay (jamais Vinted) ;
 //   T2 toucher la case Vinted ouvre Ventes · Vinted.
 //  BANC_DIST=<dist d'avant> : rouge. BANC_CAPTURE=<dossier> : les captures.
@@ -22,7 +23,7 @@ let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.l
 const money = (v) => ({ value: v.toFixed(2), currency: 'EUR' });
 const ilYa = (h) => new Date(Date.now() - h * 3600e3);   // aujourd'hui : toujours dans la semaine en cours
 
-function base(vraieEbay) {
+function base(vraieEbay, titre = null) {
   const rows = B.lignes('complet').filter((r) => r.id !== 'ebay_orders');
   // une vente Vinted de cette semaine (compte 111)
   const sold = rows.find((r) => r.id === 'harvest_111_orders_sold');
@@ -34,7 +35,7 @@ function base(vraieEbay) {
   if (vraieEbay) EBAY.push(cmd('27-50002-60002', ilYa(3), 120, '36'));
   rows.push({ id: 'ebay_orders', data: { rev: 1, orders: EBAY, total: EBAY.length, complet: true, capturedAt: B.iso(new Date(Date.now() - 60000)) } });
   // l'e-mail eBay rangé « vente » sans commande, sans titre, sans montant : un n° d'objet seul (la forme mesurée le 29 déc.)
-  rows.push({ id: 'vente_email_ebay_a100000000001', data: { site: 'ebay', vente: true, issue: 'sure', venduLe: B.iso(ilYa(4)), annonce: '100000000001', commande: null, titre: null, sujet: null,
+  rows.push({ id: 'vente_email_ebay_a100000000001', data: { site: 'ebay', vente: true, issue: 'sure', venduLe: B.iso(ilYa(4)), annonce: '100000000001', commande: null, titre, sujet: null,
     montant: { net: null, prix: null, total: null }, evenements: { vente: B.iso(ilYa(4)) } } });
   return rows;
 }
@@ -63,6 +64,10 @@ async function ouvrir(b, T, rows) {
         const ne = nCase(s, 'ebay');
         dit(ne == null || ne === '0', 'C l’e-mail eBay sans commande ni montant ne fait pas « eBay 1 »', 'cases = ' + JSON.stringify(s));
         if (CAP) await p.pg.screenshot({ path: path.join(CAP, `semaine-site-C-${T.nom.replace(/ /g, '-')}.png`) }).catch(() => {});
+        await p.ctx.close(); }
+      { const p = await ouvrir(b, T, base(false, 'Paire inventée eBay 99'));   // un titre seul : toujours ni commande ni montant
+        const ne = nCase(await lireCases(p.pg), 'ebay');
+        dit(ne == null || ne === '0', 'C2 le même e-mail avec un titre seul ne fait pas « eBay 1 » non plus', 'eBay = ' + ne);
         await p.ctx.close(); }
       for (const site of ['ebay', 'vinted']) {
         const p = await ouvrir(b, T, base(true));
