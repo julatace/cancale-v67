@@ -131,7 +131,10 @@ async function main() {
   const api = await import(pathToFileURL(path.join(RACINE, 'api/ebay.js')).href);
   let TR = null; try { TR = await import(pathToFileURL(path.join(RACINE, 'api/_lib/ebay-temps-reel.js')).href); } catch (_) {}
   const envoyer = async (corps, opt = {}) => {
-    const ts = opt.ts || new Date().toISOString();
+    // (29 déc.) une notification d'eBay = un horodatage à la milliseconde : deux envois du banc dans la même milliseconde
+    // porteraient la même signature (et la route refuse maintenant un autre corps sous une signature déjà vue).
+    const ts = opt.ts || new Date(Math.max(Date.now(), (envoyer.dernier || 0) + 1)).toISOString();
+    if (!opt.ts) envoyer.dernier = Date.parse(ts);
     const res = fauxRes();
     await api.default({ method: 'POST', query: { mode: 'direct' }, headers: { 'content-type': 'text/xml; charset=utf-8', soapaction: '"' + 'x' + '"' }, body: enveloppe(corps, { ts, signature: opt.signature }) }, res);
     return res;
@@ -165,6 +168,14 @@ async function main() {
   const vieux = new Date(Date.now() - 20 * 60000).toISOString();
   r = await envoyer(vente({ order: '12-00000-00003' }), { ts: vieux, signature: sig(vieux) });
   dit(r.code === 412 && empreinte() === avant, 'C. signature juste mais horodatage de 20 min ⇒ 412 (pas de rejeu)', String(r.code));
+  // (29 déc., revue sécurité v18) la signature ne couvre que l'horodatage : un AUTRE corps sous une signature déjà vue ⇒ 412.
+  { const ts1 = new Date().toISOString();
+    const r1 = await envoyer(vente({ order: '12-00000-00009' }), { ts: ts1, signature: sig(ts1) });
+    const apres1 = empreinte();
+    const r2 = await envoyer(vente({ order: '12-66666-00009' }), { ts: ts1, signature: sig(ts1) });
+    const r3 = await envoyer(vente({ order: '12-00000-00009' }), { ts: ts1, signature: sig(ts1) });
+    dit(r1.code === 200 && r2.code === 412 && r2.corps && r2.corps.detail === 'rejeu' && r3.code === 200 && empreinte() === apres1, 'C. une signature déjà vue portant un AUTRE corps ⇒ 412 « rejeu » ; le MÊME corps renvoyé passe (doublon)', `${r1.code}/${r2.code}/${r3.code}`);
+    avant = empreinte(); }
   const res0 = fauxRes(); await api.default({ method: 'POST', query: { mode: 'direct' }, headers: {}, body: '' }, res0);
   dit(res0.code === 412 && empreinte() === avant, 'C. corps vide ⇒ 412', String(res0.code));
 
