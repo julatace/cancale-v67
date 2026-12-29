@@ -22,13 +22,19 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..');
-const MOD = 'src/prixAchatRecu.js', GA = 'src/gesteAnnulable.js', APP = 'src/App.jsx';
+const MOD = 'src/prixAchatRecu.js', GA = 'src/gesteAnnulable.js', APP = 'src/App.jsx', ECRAN = 'src/ecrans/Comptabilite.jsx';
 
 const MUTS = {
-  'saisie-ecrasee': [MOD, "    if (!vide(e.buyPrice)) continue;                                  // sa saisie : jamais touchée\n", ''],
+  'saisie-ecrasee': [MOD, "    if (!vide(e.buyPrice)) return true;\n", ''],
   'lot-divise': [MOD, "  if (!tx || lot !== false) return null;", "  if (!tx || lot === true) return null;"],
   'lot-titre-oublie': [MOD, "    if (plusieurs(tx)) continue;                                      // un achat, plusieurs paires : un lot\n", ''],
-  'a-saisir-oublie': [MOD, "    if (e.buyFrom && e.buyFrom.aSaisir) continue;                     // un article de lot : à saisir\n", ''],
+  'a-saisir-oublie': [MOD, "    if (e.buyFrom && (e.buyFrom.aSaisir || e.buyFrom.lot === true)) continue;   // un article de lot : à saisir\n", ''],
+  'lot-marque-oublie': [MOD, "(e.buyFrom.aSaisir || e.buyFrom.lot === true)", "e.buyFrom.aSaisir"],
+  'saisie-par-num-oubliee': [MOD, "    if (!vide(prixAchatParNum(buyByNum, e.numero))) return true;\n", ''],
+  'saisie-fiche-vente-oubliee': [MOD, "    return x.ou === 'vente' && !!cleNum(e.numero) && parCle.has(cleNum(e.numero));", "    return false;"],
+  'autres-cartes-oubliees': [MOD, "  autres.forEach((carte, i) => {", "  [].forEach((carte, i) => {"],
+  'app-lot-pas-su-devient-non': [APP, "return nb === 1 ? false : null; }", "return false; }"],
+  'app-saisie-num-pas-passee': [APP, "      buyByNum: buyByNum || {}, autres: [eaFiches, faitsSites],\n", ''],
   'autre-achat': [MOD, "    if (!a || txDe(a.transaction_id) !== tx) continue;", "    if (!a) continue;"],
   'recu-faux': [MOD, "v.somme !== 'juste' || ", ''],
   'article-seul': [MOD, "  if (!v || !v.trouve || v.somme !== 'juste' || !Number.isSafeInteger(v.paye) || v.paye <= 0) return null;",
@@ -59,7 +65,11 @@ if (MUT) {
   if (!MUTS[MUT]) { console.log('mutation inconnue : ' + MUT); process.exit(2); }
   TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-prix-recu-'));
   for (const rel of [MOD, GA, APP, 'src/prixAchatPropose.js']) { fs.mkdirSync(path.dirname(path.join(TMP, rel)), { recursive: true }); fs.copyFileSync(path.join(R, rel), path.join(TMP, rel)); }
-  const [f, de, vers] = MUTS[MUT]; const p = path.join(TMP, f); const s = fs.readFileSync(p, 'utf8');
+  // (29 déc.) Les modules seulement LUS par la règle : liés (leurs propres imports se résolvent dans le dépôt).
+  for (const rel of ['src/fichePaire.js', 'api/_lib/numerotation.js']) { fs.mkdirSync(path.dirname(path.join(TMP, rel)), { recursive: true }); fs.symlinkSync(path.join(R, rel), path.join(TMP, rel)); }
+  // (29 déc.) L'effet vit dans src/ecrans/Comptabilite.jsx (découpe du 22 nov.) : les écrans copiés, recollés par _source-app.
+  fs.cpSync(path.join(R, 'src/ecrans'), path.join(TMP, 'src/ecrans'), { recursive: true });
+  const [f0, de, vers] = MUTS[MUT]; const f = f0 === APP ? ECRAN : f0; const p = path.join(TMP, f); const s = fs.readFileSync(p, 'utf8');
   if (!s.includes(de)) { console.log(`mutation « ${MUT} » : le texte visé n'est plus dans ${f}`); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(3); }
   fs.writeFileSync(p, s.replace(de, vers));
   BASE = TMP;
@@ -118,9 +128,17 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(!par['fiche:f10'] && !par['fiche:f11'], 'L2 un achat qui porte deux N° : un lot, même non déclaré');
   dit(!par['fiche:f12'], 'L3 lot « pas su » (estLot = null) : rien');
   dit(!par['fiche:f13'], 'L4 un article de lot marqué « à saisir » : rien');
+  // (29 déc., revue achats) un article marqué lot (`buyFrom.lot`), un second article du même achat dans une AUTRE carte.
+  const lu2 = M.prixAPoser({ fiches: { g1: { numero: '40', buyFromId: '9100017', buyPrice: '', buyFrom: { lot: true } }, g2: { numero: '41', buyFromId: '9100018', buyPrice: '' } }, ventes: {}, achatDe, ventilationDe, estLot,
+    autres: [{ ea1: { numero: '42', buyFromId: '9100018' } }] });
+  dit(!lu2.length, 'L5 un article marqué lot, ou un achat qui porte aussi une fiche « En attente » / un article d’un autre site : rien', lu2);
+  dit(!M.prixAPoser({ fiches: { g2: { numero: '41', buyFromId: '9100018', buyPrice: '' } }, ventes: {}, achatDe, ventilationDe, estLot, autres: [null] }).length, 'L6 une autre carte pas lue : rien');
 
   console.log('\n── S. une saisie n’est jamais écrasée');
   dit(!par['fiche:f2'] && !par['fiche:f3'], 'S1 « 52 » et « 0 » saisis : intacts');
+  // (29 déc., revue achats) la saisie par N° (`vinted_buyprice_by_num`) et celle de la fiche derrière une vente.
+  const lu3 = M.prixAPoser({ fiches: { h1: { numero: '012', buyFromId: '9100017', buyPrice: '' }, h2: { numero: '50', buyPrice: '35' } }, ventes: { 6300009: { buyFromId: '9100030', numero: '50' } }, achatDe, ventilationDe, estLot, buyByNum: { 12: '35' } });
+  dit(!lu3.length, 'S2 une saisie par N° (« 012 » = « 12 ») ou sur la fiche du N° d’une vente : intacte', lu3);
 
   console.log('\n── P. pas su ⇒ rien');
   dit(!par['fiche:f6'] && !par['fiche:f7'] && !par['fiche:f8'] && !par['fiche:f9'] && !par['fiche:f14'], 'P1 autre devise, remboursé, reçu faux, sans reçu (l’article seul n’est pas ce qu’il a payé), achat pas lu : rien');
@@ -151,9 +169,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
   console.log('\n── B. le branchement');
   const app = sansCommentaires(fs.readFileSync(path.join(BASE, APP), 'utf8'));
-  const i = app.indexOf('const prixRecuEnCours'), bloc = i >= 0 ? app.slice(i, i + 2600) : '';
+  const i = app.indexOf('const prixRecuEnCours'), bloc = i >= 0 ? app.slice(i, i + 4000) : '';
   dit(/!isCloudReady\(\)/.test(bloc) && /!Array\.isArray\(achatsIdentite\)/.test(bloc) && /!Array\.isArray\(recusAchat\)/.test(bloc) && /infosAchatsLues === undefined/.test(bloc), 'B1 l’app n’écrit qu’après le nuage, sur des achats, des reçus et des lots LUS');
   dit(/ecrireOps\(\{ ops, sens: 'apres', lire: _ecrivainVrm\.lire, ecrire: _ecrivainVrm\.ecrire \}\)/.test(bloc) && /opsPrixRecu\(aPoser\)/.test(bloc), 'B2 par le chemin d’écriture des gestes (relire, puis écrire), les écritures de la règle');
+  dit(/estLot: \(a\) => \{ if \(estLotPropose\(a\)\) return true; const nb = Number\(nArticlesTx\[/.test(bloc) && /return nb === 1 \? false : null; \}/.test(bloc) && !/!!estLotPropose/.test(bloc), 'B5 « pas un lot » seulement sur le nombre d’articles LU (sinon pas su ⇒ rien)');
+  dit(/buyByNum: buyByNum \|\| \{\}, autres: \[eaFiches, faitsSites\]/.test(bloc), 'B6 la saisie par N° et les autres cartes passées à la règle');
   dit(/toast\(tr\('cpl\.fait\.recu'/.test(bloc), 'B3 dit une fois, discrètement (« Prix d’achat repris du reçu »)');
   const ecran = sansCommentaires(fs.readFileSync(path.join(R, 'src/completer/Completer.jsx'), 'utf8'));
   dit(!/prixCertains|opsPrixCertains/.test(ecran), 'B4 l’atelier « Compléter » n’en écrit pas de copie (un seul propriétaire)');

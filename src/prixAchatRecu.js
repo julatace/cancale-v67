@@ -24,6 +24,8 @@
 // Une lecture ratée (fiches, ventes, achats, reçus, lots : `undefined` / `null`) ⇒ rien.
 // ─────────────────────────────────────────────────────────────────────────────
 import { ACHAT_SANS_COUT, texteCentimes } from './prixAchatPropose.js';
+import { prixAchatParNum } from './fichePaire.js';
+import { cleNum } from '../api/_lib/numerotation.js';
 
 export const SOURCE_RECU = 'recu';
 const txDe = (v) => { const t = String(v == null ? '' : v).trim(); return /^\d{6,}$/.test(t) ? t : ''; };
@@ -44,8 +46,13 @@ export function prixDuRecu({ achat = null, ventilation = null, lot = null } = {}
 
 // Les prix à poser. fiches / ventes : les objets LUS (sinon rien) ; achatDe(tx) → l'achat lu
 // ou null ; ventilationDe(tx) → la ventilation de SON reçu ou null ; estLot(achat) → true / false / null.
-export function prixAPoser({ fiches, ventes, achatDe, ventilationDe, estLot } = {}) {
+// (29 déc., revue achats) buyByNum : `vinted_buyprice_by_num` LU — une saisie par N° (ou sur la fiche derrière une
+// vente) est une saisie : jamais écrasée. autres : les autres cartes LUES qui portent un `buyFromId` (fiches « En
+// attente », articles des autres sites) — un article relié là compte comme un second article du même achat (un lot).
+// Une de ces cartes pas lue (null) ⇒ rien.
+export function prixAPoser({ fiches, ventes, achatDe, ventilationDe, estLot, buyByNum = {}, autres = [] } = {}) {
   if (!estObjet(fiches) || !estObjet(ventes)) return [];
+  if (!estObjet(buyByNum) || !Array.isArray(autres) || autres.some((c) => !estObjet(c))) return [];
   if (typeof achatDe !== 'function' || typeof ventilationDe !== 'function' || typeof estLot !== 'function') return [];
   const lignes = [
     ...Object.entries(fiches).map(([cle, e]) => ({ ou: 'fiche', cle, e })),
@@ -58,12 +65,29 @@ export function prixAPoser({ fiches, ventes, achatDe, ventilationDe, estLot } = 
     if (!parTx.has(tx)) parTx.set(tx, []);
     parTx.get(tx).push(n || '∅' + x.ou + ':' + x.cle);
   }
+  autres.forEach((carte, i) => {
+    for (const [cle, e] of Object.entries(carte)) {
+      if (!estObjet(e) || !txDe(e.buyFromId) || e.retireeAt) continue;
+      const tx = txDe(e.buyFromId), n = String(e.numero == null ? '' : e.numero).trim();
+      if (!parTx.has(tx)) parTx.set(tx, []);
+      parTx.get(tx).push(n || '∅autre' + i + ':' + cle);
+    }
+  });
+  // Le prix SAISI de cet article : sur la ligne, par son N°, ou (une vente) sur la fiche du même N°.
+  const parCle = new Map();
+  for (const f of Object.values(fiches)) if (estObjet(f) && !vide(f.buyPrice) && cleNum(f.numero)) parCle.set(cleNum(f.numero), true);
+  const saisi = (x) => {
+    const e = x.e;
+    if (!vide(e.buyPrice)) return true;
+    if (!vide(prixAchatParNum(buyByNum, e.numero))) return true;
+    return x.ou === 'vente' && !!cleNum(e.numero) && parCle.has(cleNum(e.numero));
+  };
   const plusieurs = (tx) => new Set(parTx.get(tx) || []).size > 1;
   const out = [];
   for (const x of lignes) {
     const e = x.e, tx = txDe(e.buyFromId);
-    if (!vide(e.buyPrice)) continue;                                  // sa saisie : jamais touchée
-    if (e.buyFrom && e.buyFrom.aSaisir) continue;                     // un article de lot : à saisir
+    if (saisi(x)) continue;                                           // sa saisie (ligne, N°, fiche) : jamais touchée
+    if (e.buyFrom && (e.buyFrom.aSaisir || e.buyFrom.lot === true)) continue;   // un article de lot : à saisir
     if (plusieurs(tx)) continue;                                      // un achat, plusieurs paires : un lot
     const a = achatDe(tx);
     if (!a || txDe(a.transaction_id) !== tx) continue;                // l'achat pas lu (ou un autre) : rien

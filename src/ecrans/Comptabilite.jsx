@@ -19529,8 +19529,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const fiches = _ecrivainVrm.lire('vinted_annonce_numeros'), ventes = _ecrivainVrm.lire('vinted_sale_overrides');
     if (fiches === undefined || ventes === undefined) return;      // pas su : rien
     const parTx = new Map(achatsIdentite.filter((a) => a && a.transaction_id != null).map((a) => [String(a.transaction_id), a]));
+    // (29 déc., revue achats) « Lot ? » en TROIS états : oui (titre, déclaré, plusieurs articles lus) ; non SEULEMENT quand le
+    // nombre d'articles de SA transaction a été LU et vaut 1 ; sinon pas su (null) ⇒ rien (hors Achats, `INFOS_ACHATS_AUCUNE`
+    // ne dit rien des lots : jamais « pas un lot »). Une saisie par N° (`vinted_buyprice_by_num`) est une saisie ; les fiches
+    // « En attente » et les articles des autres sites reliés au même achat en font un lot.
+    const buyByNum = _ecrivainVrm.lire('vinted_buyprice_by_num'), eaFiches = load(CLE_FICHES_EA, {}), faitsSites = load('vrm_articles_sites', {});
+    if (buyByNum === undefined) return;
     const aPoser = prixAPoser({ fiches: fiches || {}, ventes: ventes || {}, achatDe: (tx) => parTx.get(String(tx)) || null, ventilationDe: ventilationDeTx,
-      estLot: (a) => !!estLotPropose(a) });
+      buyByNum: buyByNum || {}, autres: [eaFiches, faitsSites],
+      estLot: (a) => { if (estLotPropose(a)) return true; const nb = Number(nArticlesTx[String(a && a.transaction_id)]); return nb === 1 ? false : null; } });
     const ops = opsPrixRecu(aPoser);
     if (!ops.length) return;
     prixRecuEnCours.current = true;
