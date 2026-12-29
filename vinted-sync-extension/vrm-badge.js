@@ -7327,7 +7327,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 5.621 (`repubclair`, Julien : « fais quelque chose de plus beau ») : l'article EN COURS montre sa frise VERTICALE (coffre →
     //    brouillon → suppression → en ligne, ✓ et l'heure de SA preuve, le délai au hasard de l'étape suivante dit) ; la série
     //    FINIE, un état calme (« En ligne · il y a 1 min », « Voir sur Vinted »). Les autres articles gardent leur rangée.
-    const idCours = a.etat === 'cours' ? a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'cours') : null;
+    // 29 déc. (<frise-suit-vinted>) : la paire reprise (série arrêtée) et la paire PROGRAMMÉE gardent leur frise : brouillon ✓,
+    //    supprimée ✓, « En ligne · dans N min » — jamais « en cours… » figé sur une étape que Vinted a acceptée.
+    const idCours = a.ids.find((id) => a.paires && a.paires[id] && (a.paires[id].etape === 'cours' && (a.etat === 'cours' || a.paires[id].reprise))) || a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'planifiee' && Number(a.paires[id].du) > Date.now()) || null;
     const toutFait = a.ids.length && a.ids.every((id) => a.paires && a.paires[id] && a.paires[id].etape === 'fait');
     const heros = idCours ? suiviCoursHtml6(idCours, toutes, live, a) : toutFait && a.etat !== 'cours' ? suiviFiniHtml6(a, toutes) : '';
     const lignes = heros && a.ids.length === 1 ? '' : l;
@@ -7338,8 +7340,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function suiviCoursHtml6(id, toutes, live, a) {
     const x = toutes.find((y) => y.id === id) || {};
     const enDirect = live && String(live.modif.id) === String(id);
-    const pr = (enDirect ? live.modif.preuves : a.paires[id] && a.paires[id].preuves) || {};
-    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : 0;
+    const pr = Object.assign({}, (a.paires[id] && a.paires[id].preuves) || {}, (enDirect && live.modif.preuves) || {});
+    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : a.paires[id] && Number(a.paires[id].du) > Date.now() ? Number(a.paires[id].du) : 0;
     const ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
     const cours = ETAPES.find((k) => !(Number(pr[k]) > 0));
     const pas = ETAPES.map((k) => { const fait = Number(pr[k]) > 0, enCours = k === cours;

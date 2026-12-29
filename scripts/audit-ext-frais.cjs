@@ -30,10 +30,12 @@ let actionSrc = path.resolve(arg('--action') || path.join(path.dirname(src), 'vr
 const ecrire = (nom, t) => { const p = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'frais-')), nom); fs.writeFileSync(p, t); return p; };
 if (MUT === 'relecture') { const t = fs.readFileSync(src, 'utf8'); const m = t.replace("    if (await sansSessionPourEcrire()) { for (const s of ['vinted', 'vestiaire', 'leboncoin'])", "    try { if ((await toutArreteDepuis(null)) > 0) return { saute: 'arret' }; } catch (_) {}\n    if (await sansSessionPourEcrire()) { for (const s of ['vinted', 'vestiaire', 'leboncoin'])"); if (m === t) { console.error('mutation introuvable'); process.exit(2); } src = ecrire('background.js', m); }
 if (MUT === 'delibere') { const t = fs.readFileSync(src, 'utf8'); const m = t.replace("if (msg.on === true && msg.delibere !== true)", "if (false)"); if (m === t) { console.error('mutation introuvable'); process.exit(2); } src = ecrire('background.js', m); }
+if (MUT === 'frise') { const t = fs.readFileSync(src, 'utf8'); const m = t.replace("if (FRISES_MODIF.republier.includes(cle)) { try {", "if (false) { try {"); if (m === t) { console.error('mutation introuvable'); process.exit(2); } src = ecrire('background.js', m); }
 if (MUT === 'focus') { const t = fs.readFileSync(actionSrc, 'utf8'); const m = t.replace("const b = racine.querySelector('[data-reduire], [data-pause-apres], [data-modif-fermer]');", "const b = racine.querySelector('[data-arreter]');"); if (m === t) { console.error('mutation introuvable'); process.exit(2); } actionSrc = ecrire('vrm-action.js', m); }
 
 let ko = 0;
 const dit = (ok, quoi, detail) => { console.log((ok ? '  ✅ ' : '  ❌ ') + quoi + (ok || detail === undefined ? '' : '  — ' + detail)); if (!ok) ko++; };
+const vmCle = (ctx) => { try { return require('vm').runInContext('ATELIER_CLE', ctx); } catch (_) { return null; } };
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 'complete' }, frameId: 0, url: 'https://www.vinted.fr/member/111' };
 
@@ -64,6 +66,22 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     let b = null; try { b = typeof ctx.relireDepuisPanneau === 'function' ? await ctx.relireDepuisPanneau(SENDER, '111') : 'absente'; } catch (e) { b = 'erreur ' + e.message; }
     await attendre(20);
     dit(b === false && un.length === 1, 'L4 · relecture essayée il y a 30 s : rien de plus', JSON.stringify({ b, n: un.length }));
+  }
+  console.log('La frise de l’atelier suit les réponses de Vinted');
+  {
+    const f = faireFond({ src });
+    const { ctx } = f;
+    const ATELIER = { v: 1, uid: '111', ids: ['5551'], i: 0, etat: 'arretee', lanceLe: 1, espacement: { min: 1, max: 2 }, paires: { '5551': { etape: 'cours', at: Date.now(), reprise: true, preuves: { coffre: Date.now() - 60000 } } } };
+    try { await ctx.chrome.storage.local.set({ [ctx.ATELIER_CLE || 'vrmAtelierRepub']: ATELIER }); } catch (_) {}
+    let cle = null; try { cle = vmCle(ctx); } catch (_) {}
+    if (cle) await ctx.chrome.storage.local.set({ [cle]: ATELIER });
+    try { await ctx.preuveModif('5551', 'brouillon', { draftId: '7777' }); await ctx.preuveModif('5551', 'supprimee'); } catch (_) {}
+    await attendre(50);
+    let e = null; try { e = await ctx.atelierEtat(); } catch (_) {}
+    const p = e && e.paires && e.paires['5551'];
+    dit(!!(p && p.preuves && p.preuves.brouillon > 0 && p.preuves.supprimee > 0 && p.preuves.coffre > 0), 'A1 · sans écran d’action ouvert : brouillon et suppression acceptés ⇒ datés sur la paire', JSON.stringify(p));
+    let b = null; try { b = await ctx.preuvesDuBilan('5551', p); } catch (_) {}
+    dit(!!(b && b.preuves && b.preuves.brouillon > 0 && b.preuves.supprimee > 0), 'A2 · la fin de la paire garde les preuves déjà rangées', JSON.stringify(b));
   }
   console.log('« Tout arrêter » : seulement SON geste voulu');
   {
