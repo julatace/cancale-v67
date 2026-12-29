@@ -46,6 +46,46 @@ const fonctionApp = (texte, debut) => { const i = texte.indexOf(debut); if (i < 
     dit(/horsCompte\(f\) && !declaree\(f\.id\)/.test(corps), '`nEcartes` : le test bon marché (`horsCompte`) d\'abord');
   }
 
+  // ── n° 2 : la lecture des preuves RATÉE (`null`) est « pas su » pour « À ranger », jamais « lu » ─────────────────────
+  {
+    const m = /const preuvesLues = ([^;]+);/.exec(st);
+    // eslint-disable-next-line no-new-func
+    const juge = m ? new Function('preuvesStock', 'return ' + m[1]) : null;
+    dit(!!juge && juge(undefined) === false && juge(null) === false && juge({}) === true, '`preuvesLues` : en cours ⇒ non, ratée (null) ⇒ non (pas su), lue ⇒ oui', m && m[1]);
+    dit(/attente: lecture === undefined \|\| \(preuvesEnCours && /.test(st), '« À ranger » attend seulement pendant la lecture ; ratée ⇒ « — » (pas une attente sans fin)');
+  }
+  // ── n° 3 : les doublons de N° ne valent « vérifiés » que d'une publication FRAÎCHE ───────────────────────────────────
+  {
+    const { doublonsPublicationFraiche } = await importer('src/stockDeclarees.js');
+    const t = 1_800_000_000_000;
+    dit(doublonsPublicationFraiche(null, t) === false && doublonsPublicationFraiche({}, t) === false, 'publication absente ⇒ doublons PAS vérifiés (jamais « aucun »)');
+    dit(doublonsPublicationFraiche({ nums: [], at: t - 30 * 86400000 }, t) === false, 'publication d\'il y a 30 jours ⇒ pas vérifiés');
+    dit(doublonsPublicationFraiche({ nums: [], at: t - 30 * 86400000, lu: t - 3600000 }, t) === true, 'relue il y a 1 h (même inchangée) ⇒ vérifiés');
+    dit(/const doublonsVerifies = doublonsPublicationFraiche\(dblSigStock\)/.test(st) && /<DoublonsPasVerifies s=\{s\}\/>/.test(lire('src/stockV2/StockV2.jsx')) && /<DoublonsPasVerifies s=\{s\}\/>/.test(lire('src/stockV2/StockV4.jsx')), 'le Stock DIT « doublons pas vérifiés » au téléphone et à l\'ordinateur');
+    dit(/save\('vrm_num_doublons', \{ nums: liste, at: [^}]*lu: Date\.now\(\) \}\)/.test(lire('src/ecrans/Comptabilite.jsx')), 'Annonces date sa relecture (`lu`) même quand la liste n\'a pas changé');
+  }
+  // ── n° 4 et 5 : « à ranger » = `regleAR.n` partout (bande ET pop-up), « — » quand pas su, « + » quand une lecture manque ──
+  {
+    dit(!/regleAR\.n == null \? 0/.test(st), '« pas su » n\'est plus écrit 0 dans la bande');
+    dit(/n: nARanger == null \? null : nARangerTxt/.test(st) && /regleAR\.auMoins \? tr\('ru\.stock\.auMoins'/.test(st), 'la bande : « — » pas su, « N+ » au moins');
+    dit(!/nAffiche - nRangees - nSansNum/.test(st), 'la pop-up ne recalcule plus « pas encore rangées » par une autre règle (une notion, une règle)');
+  }
+  // ── n° 6 : « Tout sur le N° » — une annonce d'un compte masqué compte dans le double et le compte écarté est dit ────────
+  {
+    const N = await importer('src/rechercheNumero.js');
+    const conflits = (m) => Object.entries(m).filter(([, l]) => l.length > 1).map(([k]) => ({ numero: k }));
+    const fiches = { 100: { numero: '45', accountId: '2', title: 'A' }, 200: { numero: '45', accountId: '1', title: 'B' } };
+    const ventes = [{ transaction_id: 9, title: 'B' }];
+    const rn = N.toutSurLeNumero('45', { fiches, ventes, txnItem: { 9: '200' }, bordereaux: [], enLigne: new Set(['100']), comptesOk: new Set(['1']), pool: [], plan: {}, lbcVentes: [], ebayCommandes: [], ebayAnnonces: [] },
+      { cleNum, conflits, ouStock: () => null, aPoster: () => true, expediee: () => false, revenue: () => false }, ['', 'B']);
+    dit(rn.double === true && rn.porteurs.length === 2, 'N°45 en ligne sur un compte masqué + vendu à poster sur un autre ⇒ en double (le carton est physique)', { double: rn.double, porteurs: rn.porteurs.length });
+    dit(rn.annonces.every((a) => a.id !== '100') && rn.manques.includes('un compte masqué'), 'l\'annonce du compte masqué n\'est pas montrée, et le compte écarté est NOMMÉ', rn.manques);
+  }
+  // ── n° 7 : une rangée par N° (un article vendu ailleurs, son annonce Vinted pas retirée, n'est pas montré deux fois) ─────
+  {
+    dit(/const clesDejaV2 = new Set\(articlesTries\.map\(\(a\) => a\.cle\)/.test(st) && /!f\.doublure && !clesDejaV2\.has\(cleDeFiche\(f\)\)/.test(st), 'les fiches « vendues » ajoutées aux rangées écartent les N° déjà montrés');
+  }
+
   console.log(`\n${verts} verts, ${rouges} rouge(s).`);
   process.exit(rouges ? 1 : 0);
 })().catch((e) => { console.log('❌ exception : ' + (e && e.stack || e)); process.exit(1); });

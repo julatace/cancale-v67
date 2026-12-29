@@ -286,4 +286,6 @@ export default {
   "stock.raison.casePrise": "il suo spazio è occupato",
   "stock.raison.caseHors": "il suo spazio è fuori servizio",
   "stock.raison.pasAuto": "non è un’uscita automatica",
+  "stock.dblPasVerifies": "Numeri doppi non verificati",
+  "stock.dblVerifier": "Verifica",
 };

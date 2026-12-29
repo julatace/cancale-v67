@@ -286,4 +286,6 @@ export default {
   "stock.raison.casePrise": "its space is taken",
   "stock.raison.caseHors": "its space is out of service",
   "stock.raison.pasAuto": "not an automatic exit",
+  "stock.dblPasVerifies": "Duplicate numbers not checked",
+  "stock.dblVerifier": "Check",
 };

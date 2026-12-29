@@ -286,4 +286,6 @@ export default {
   "stock.raison.casePrise": "sein Fach ist belegt",
   "stock.raison.caseHors": "sein Fach ist außer Betrieb",
   "stock.raison.pasAuto": "keine automatische Entnahme",
+  "stock.dblPasVerifies": "Doppelte Nummern nicht geprüft",
+  "stock.dblVerifier": "Prüfen",
 };

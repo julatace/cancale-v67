@@ -60,7 +60,7 @@ import { useSelectionSerie, BarreSerie } from '../composants/SelectionSerie.jsx'
 import { trierSerie, portee as porteeSerie, resumeSerie } from '../selectionSerie.js';
 import { gestesStock } from './serieStock.js';
 import { TableauStock, PlaceTableauStock } from './TableauStock.jsx';   // (26 déc.) les chiffres du stock : trois cadres, qui filtrent et ouvrent
-import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
+import { AExpedierStock, AVerifierStock, DepuisVisite, DoublonsPasVerifies, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 // (7 déc., lot stock-portants) Le compte d'un meuble : un portant se compte en ARTICLES PENDUS sur ses places (3 pulls et une paire
 // dans une case = 4), les autres meubles en cases prises — la même règle que le dessin (`comptePortant`).
 const pleinDe = (s, m, c) => { if (m && m.type === 'portant') { const p = comptePortant(m, (i) => s.caseInfo(m.id, i)); return tr('port.compte', { n: p.n, t: nombre(p.t) }); } return tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) }); };
@@ -1077,7 +1077,7 @@ export default function StockV2({ s: sRecu }) {
     meubles={s.meubles.map((m) => { if (m.type === 'portant') { const q = comptePortant(m, (i) => s.caseInfo(m.id, i)); return { id: String(m.id), nom: m.name, n: q.n, t: q.t }; } return { id: String(m.id), nom: m.name, ...placesMeuble(s, m) }; })}
     ouvrirMeuble={(id) => { s.setQ(''); setVue('meubles'); setZoom(id); setVise(null); }} tailles={groupesP} taille={vueVue === 'articles' ? pointureVue : ''} setTaille={(t) => { if (t) { s.setQ(''); setVue('articles'); } setPointure(t); }}/>;
   const file = (<>
-        <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
+        <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/><DoublonsPasVerifies s={s}/>
         <ArriveesStock cles={s.arrivants}/>
         <AExpedierStock ordi={ordinateur} lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
         <ArrivesARanger Icon={s.Icon} vendus={s.achatsVendus}/>

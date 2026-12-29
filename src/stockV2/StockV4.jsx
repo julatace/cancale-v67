@@ -30,7 +30,7 @@ import { TableauStock } from './TableauStock.jsx';
 import { plancheSous } from './meubleVue.js';
 import { ReglesMeuble } from './ReglesMeuble.jsx';
 import { EtagerePhotos, nomMeuble, CartonMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
-import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
+import { AExpedierStock, AVerifierStock, DepuisVisite, DoublonsPasVerifies, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 import { compterStatuts } from '../etagereStatut.js';
 
 const RES_PAR_PAGE = 30;
@@ -460,7 +460,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         meubles={lit ? [] : s.meubles.map((m) => ({ id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), ...placesMeuble(s, m) }))}
         ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} setTaille={ouvrirTaille}/>
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
-      <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
+      <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/><DoublonsPasVerifies s={s}/>
       <ArriveesStock cles={s.arrivants}/>
       {s.meubles.length ? <EtagerePhotos s={s} lettres={lettres} ouvrirMeuble={(m, i) => setVue(i == null ? { m } : { m, choisie: i })} ouvrirFiche={ouvrirFiche} Forme={Silhouette} regler={regler}/> : null}
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les cadres (ni phrase ni geste). L'état vide v4 et SON geste. */}

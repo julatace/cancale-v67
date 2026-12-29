@@ -23,3 +23,12 @@ export function indexDeclarees(fiches, perdues, cle) {
     return (parNum.get(n) || 0) <= (F[moi] ? 1 : 0);
   };
 }
+
+// (29 déc., revue Stock n° 3) La publication des doublons de N° (`vrm_num_doublons`, écrite par Annonces : `{ nums, at, lu }`) ne vaut
+// « vérifié » que FRAÎCHE : relue (`lu`, sinon `at`) il y a moins de 24 h. Absente, illisible ou vieille ⇒ false (« pas vérifiés »).
+export const DOUBLONS_FRAIS_MS = 24 * 3600 * 1000;
+export function doublonsPublicationFraiche(sig, maintenant = Date.now()) {
+  if (!sig || typeof sig !== 'object' || !Array.isArray(sig.nums)) return false;
+  const t = Number.isFinite(sig.lu) ? sig.lu : Number.isFinite(sig.at) ? sig.at : null;
+  return t != null && t <= maintenant + 60000 && maintenant - t < DOUBLONS_FRAIS_MS;
+}

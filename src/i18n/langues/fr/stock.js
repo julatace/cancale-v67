@@ -286,4 +286,6 @@ export default {
   "stock.raison.casePrise": "sa case est prise",
   "stock.raison.caseHors": "sa case est hors service",
   "stock.raison.pasAuto": "pas une sortie automatique",
+  "stock.dblPasVerifies": "Doublons de N° pas vérifiés",
+  "stock.dblVerifier": "Vérifier",
 };

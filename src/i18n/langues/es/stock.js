@@ -286,4 +286,6 @@ export default {
   "stock.raison.casePrise": "su hueco está ocupado",
   "stock.raison.caseHors": "su hueco está fuera de servicio",
   "stock.raison.pasAuto": "no es una salida automática",
+  "stock.dblPasVerifies": "Números duplicados sin verificar",
+  "stock.dblVerifier": "Verificar",
 };
