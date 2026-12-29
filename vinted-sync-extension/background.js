@@ -76517,6 +76517,8 @@ GARDES_APP.poserSourceVend(() => (motsExt() === MOTS_ARTICLE.autre ? 'autre' : '
 //   · la version est lue AVANT la ligne : une écriture entre les deux se verra au tic suivant ;
 //   · une projection de plus de 2 Mo n’est pas rangée (elle est relue, comme avant).
 const LIGNES_TRAVAIL = Object.freeze(['main', 'vrm_repub_programme', 'vrm_reglages_auto']);
+const CACHE_LIGNES_IDX = 'vrmCacheLignesIdx';
+let _cacheLignesAncienneOtee = false;
 const CACHE_LIGNES = 'vrmCacheLignesTravail', CACHE_LIGNES_MS = 10 * 60000, CACHE_LIGNES_MAX = 2 * 1024 * 1024, VERSIONS_MEMO_MS = 3000;
 let _versionsMemo = null;   // { at, p } — seulement pour les tâches d'UN réveil (3 s), jamais un tampon
 // <recul-relecture-regle> (24 déc., prop. 40 « charge » — accord de Julien : « balance les 50 »)
@@ -76652,21 +76654,32 @@ async function avecVersionLigne(id, cle, lire) {
   // bloqué posé dans `main`) dans le même réveil ne doit jamais être masquée par « absente » (audit-compte-bloque E4).
   const ver = v && typeof v[id] === 'string' && v[id] !== 'absente' ? v[id] : null;
   const k = id + '|' + String(cle || '').slice(0, 400);
-  let tout = null; try { tout = (await chrome.storage.local.get(CACHE_LIGNES))[CACHE_LIGNES] || null; } catch (_) { tout = null; }
-  const c = tout && tout.owner === moi && tout.l ? tout.l[k] : null;
+  // (29 déc., revue vitesse) UNE CLÉ PAR ENTRÉE (`vrmCacheLignesTravail:<k>`) : avant, toutes les projections (jusqu'à 2 Mo chacune)
+  //    vivaient dans UNE clé relue en entier à chaque appel et réécrite en entier à chaque lecture — et chaque écriture était
+  //    diffusée (`storage.onChanged`, ancienne et nouvelle valeur) à chaque onglet ouvert. Un succès du cache n'écrit plus rien
+  //    (plus de `noterDiag` sur ce chemin). Mêmes règles : même compte VRM, même version, 10 min.
+  const kc = CACHE_LIGNES + ':' + k;
+  let c = null; try { c = (await chrome.storage.local.get(kc))[kc] || null; } catch (_) { c = null; }
+  if (c && c.owner !== moi) c = null;
   const t = Date.now();
-  if (moi && ver && c && c.ver === ver && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS) { noterDiag('ligne_travail_cache'); return c.val; }
+  if (moi && ver && c && c.ver === ver && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS) return c.val;
   const absente = !!(v && v[id] === 'absente');
-  if (moi && absente && c && c.ver === 'absente' && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS && versionsLuesA(v) > Number(c.lu)) { noterDiag('ligne_absente_cache'); return []; }
+  if (moi && absente && c && c.ver === 'absente' && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS && versionsLuesA(v) > Number(c.lu)) return [];
   const val = await lire();
   if (val === null) return null;
   try {
     const verRangee = ver || (absente && Array.isArray(val) && val.length === 0 ? 'absente' : null);
     if (moi && verRangee && JSON.stringify(val).length <= CACHE_LIGNES_MAX) {
-      const n = tout && tout.owner === moi && tout.l ? tout.l : {};
-      n[k] = { ver: verRangee, lu: Date.now(), val };
-      for (const x of Object.keys(n)) if (Date.now() - Number(n[x].lu) >= CACHE_LIGNES_MS) delete n[x];
-      await chrome.storage.local.set({ [CACHE_LIGNES]: { owner: moi, l: n } });
+      const lu = Date.now();
+      await chrome.storage.local.set({ [kc]: { owner: moi, ver: verRangee, lu, val } });
+      // L'index (petit : clé → heure) retire les entrées de plus de 10 min ; l'ancienne clé unique est effacée une fois.
+      let idx = {}; try { idx = (await chrome.storage.local.get(CACHE_LIGNES_IDX))[CACHE_LIGNES_IDX] || {}; } catch (_) { idx = {}; }
+      idx[kc] = lu;
+      const perimees = Object.keys(idx).filter((x) => !(lu - Number(idx[x]) < CACHE_LIGNES_MS));
+      for (const x of perimees) delete idx[x];
+      if (perimees.length) await chrome.storage.local.remove(perimees);
+      await chrome.storage.local.set({ [CACHE_LIGNES_IDX]: idx });
+      if (!_cacheLignesAncienneOtee) { _cacheLignesAncienneOtee = true; try { await chrome.storage.local.remove(CACHE_LIGNES); } catch (_) {} }
     }
   } catch (_) {}
   return val;

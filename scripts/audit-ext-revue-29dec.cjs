@@ -16,7 +16,8 @@
 //  E9. `cheminNormalise` : le titre qui suit un identifiant part avec lui ;
 //  E10. outils d'achat (Kops, V-Tools, Souk) : tiers-forme.js -> tiers-relais.js par un canal PRIVÉ (vrai MessageChannel de Node) ;
 //      un message posé sur `window` par la page, avec l'étiquette publique, n'atteint plus le fond ; un second canal est ignoré ;
-//  E11. le bandeau de remplissage eBay : chaque texte par une clé `eb29_*` (5 langues dans vrm-ui.js), ni orange ni couleur fixe.
+//  E11. le bandeau de remplissage eBay : chaque texte par une clé `eb29_*` (5 langues dans vrm-ui.js), ni orange ni couleur fixe ;
+//  E12. le cache des lignes de travail : une clé par entrée, un succès du cache n'écrit RIEN dans le stockage (rien diffusé aux onglets).
 // `--ext dossier` : un autre dossier d'extension (preuve sur le code d'avant, §6.1). Données inventées (dépôt public).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -210,6 +211,23 @@ const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])
       rendu = ctx.RENDU || '';
     } catch (e) { rendu = 'ERREUR ' + (e && e.message); }
     dit(/5 fields filled/.test(rendu) && /3 photos attached/.test(rendu) && /Fill again/.test(rendu) && !/Re-remplir|Pourquoi/.test(rendu), 'E11 bandeau eBay rendu en anglais quand l’écran est en anglais', rendu.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
+  }
+  // ── E12
+  {
+    const ligneR = { v: 1, at: 1700000000000, rev: 3, par: 'app', cles: { vinted_cadence: { actionsH: 50 }, vrm_prix_mini: {} } };
+    const f = fond({ lignes: { main: { rev: 7, vinted_cadence: { actionsH: 1 }, vinted_annonce_numeros: { a: 'x'.repeat(2000) } }, vrm_reglages_auto: ligneR } });
+    vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; })();', f.ctx);
+    const ecrits = [], lus = []; const loc = f.ctx.chrome.storage.local; const set0 = loc.set.bind(loc), get0 = loc.get.bind(loc);
+    loc.set = (o, cb) => { for (const k of Object.keys(o || {})) ecrits.push(k); return set0(o, cb); };
+    loc.get = (k, cb) => { for (const x of [].concat(k == null ? ['*'] : typeof k === 'object' && !Array.isArray(k) ? Object.keys(k) : k)) lus.push(String(x)); return get0(k, cb); };
+    const lire = async () => { f.ctx.__decalage = (f.ctx.__decalage || 0) + 4000; return f.ctx.lireMain(['vinted_cadence', 'vinted_annonce_numeros']); };
+    await lire();
+    const premiers = ecrits.filter((k) => /^vrmCacheLignes/.test(k));
+    ecrits.length = 0; lus.length = 0;
+    const r2 = await lire();
+    const lusCache = lus.filter((k) => /^vrmCacheLignes/.test(k));
+    dit(premiers.some((k) => /^vrmCacheLignesTravail:main\|/.test(k)) && !premiers.includes('vrmCacheLignesTravail'), 'E12 la projection de main est rangée sous SA clé (plus une clé unique de toutes les projections)', premiers);
+    dit(r2 && r2.vinted_cadence && lusCache.length >= 1 && lusCache.every((k) => k !== 'vrmCacheLignesTravail') && !ecrits.some((k) => /^vrmCacheLignes/.test(k)), 'E12 servi par le cache : seule SON entrée est relue, rien n’est réécrit (avant : toutes les projections relues à chaque appel)', { lusCache, ecrits });
   }
   console.log((ko ? '❌' : '✅') + ` audit-ext-revue-29dec : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
