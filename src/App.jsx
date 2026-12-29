@@ -25030,13 +25030,19 @@ const dateCourteVc = (iso) => { const t = tempsVc(iso || ''); return t > 0 ? new
 // liste, avec son N° par IDENTITÉ (`ventesVcDe`). Trois états : `undefined` en
 // cours · `null` pas su (le total le NOMME) · liste ([] = aucune vente lue).
 // Relue quand l'extension dit qu'elle a rangé du Vestiaire.
-const _vcVentesLecture = { p: null, at: 0, d: undefined, ok: false };
+const _vcVentesLecture = { p: null, at: 0, d: undefined, ok: false, forceAt: 0, enVol: false };
 function lireVentesVestiaire(force = false) {
   // (27 nov., vitesse-webkit) Un écran qui se MONTE plus tard (Argent, ~10 s après l'ouverture) reprend la dernière
   // lecture RÉUSSIE de moins d'une minute au lieu de relire (banc budget-vitesse : lue 2 fois à l'ouverture d'Argent).
   // Une lecture ratée ne pose rien (`d` reste tel quel) : la suivante relit. `force` (l'extension a rangé) relit toujours.
   if (!force && _vcVentesLecture.p && Date.now() - _vcVentesLecture.at < (_vcVentesLecture.ok ? 60000 : 5000)) return _vcVentesLecture.p;
-  _vcVentesLecture.at = Date.now(); _vcVentesLecture.ok = false;
+  // (29 déc., revue argent-declarer) Argent monte une dizaine de lecteurs (useDeclarablesCompta, DAC7, export…) : un seul événement
+  // « l'extension a rangé du Vestiaire » faisait DIX lectures forcées de `vc_ventes` en même temps. Les lectures forcées d'un même
+  // instant (une en vol, ou partie il y a moins de 2 s) partagent la même promesse ; une lecture NON forcée ne compte pas (elle a pu
+  // partir avant l'écriture que l'événement annonce).
+  if (force && _vcVentesLecture.p && _vcVentesLecture.forceAt && (_vcVentesLecture.enVol || Date.now() - _vcVentesLecture.forceAt < 2000) && _vcVentesLecture.forceAt >= _vcVentesLecture.at) return _vcVentesLecture.p;
+  _vcVentesLecture.at = Date.now(); _vcVentesLecture.ok = false; _vcVentesLecture.forceAt = force ? _vcVentesLecture.at : 0; _vcVentesLecture.enVol = true;
+  const jeton = {}; _vcVentesLecture.jeton = jeton;
   _vcVentesLecture.p = (async () => {
     try {
       const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_listings)&select=id,ventes:data->ventes,liens:data->liens`);
@@ -25045,7 +25051,7 @@ function lireVentesVestiaire(force = false) {
       const d = { ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, liens: (par.vc_listings && par.vc_listings.liens) || {} };
       _vcVentesLecture.d = d; _vcVentesLecture.ok = true;
       return d;
-    } catch (_) { return null; }
+    } catch (_) { return null; } finally { if (_vcVentesLecture.jeton === jeton) _vcVentesLecture.enVol = false; }
   })();
   return _vcVentesLecture.p;
 }

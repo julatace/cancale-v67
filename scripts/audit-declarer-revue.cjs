@@ -15,6 +15,7 @@
 //   K · DAC7 : jamais « au moins » devant zéro (« — », le manque nommé dessous).
 //   L · Ma journée : le rythme URSSAF n'est jamais deviné ; rappels URSSAF et DAC7 par tr(), la plateforme nommée.
 //   M · « Nouvelle facture » et « Réglages des factures » s'ouvrent par un portail AU-DESSUS des feuilles (19000).
+//   N · un événement « Vestiaire rangé » : dix lecteurs forcés en même temps ⇒ UNE lecture de vc_ventes (pas dix).
 //   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -112,6 +113,19 @@ async function controlePhrases(mut) {
   const regle = (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]*\.is-declarer \.n-dg-phrase[^{]*\{[^}]*display: none[^}]*\}/g) || []);
   return { ok: garde('declarer') && garde('montant') && /1 février|dg\.e5\.pasEncore/.test(etape("declarer")) && regle.length === 1 && /\.n-dg-phrase:not\(\.is-garde\)/.test(regle[0]), regle, e5: etape('declarer').slice(0, 300) };
 }
+async function controleVestiaire(mut) {
+  let app = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');
+  if (mut && mut.fichier.test('App.jsx')) { if (!mut.re.test(app)) throw new Error('mutation sans prise'); app = app.replace(mut.re, mut.par); }
+  const i = app.indexOf('const _vcVentesLecture = '), j = app.indexOf('function useVentesVestiaire()', i);
+  let appels = 0; const attente = [];
+  const ctx = { SUPABASE_URL: 'https://x', lireBaseRelue: () => { appels++; return new Promise((ok) => attente.push(() => ok([{ id: 'vc_ventes', ventes: [] }]))); }, Date, Object };
+  require('vm').runInNewContext(app.slice(i, j) + '\nthis.lire = lireVentesVestiaire;', ctx);
+  const P = Array.from({ length: 10 }, () => ctx.lire(true));
+  const meme = P.every((p) => p === P[0]), pendant = appels;
+  attente.splice(0).forEach((f) => f()); await Promise.all(P);
+  ctx.lire(false); const apresNonForce = appels;   // reprise de la lecture réussie (< 1 min)
+  return { ok: meme && pendant === 1 && apresNonForce === 1, pendant, apresNonForce };
+}
 async function controleCascade(mut) {
   const { cascadeDe } = await charger('src/argent/reste.js', mut);
   const B = (n, nCout) => ({ n, nCout, ca: 1000, caCouvert: 1000, cout: 400, net: 500, netConnu: 500, charges: 0, cotis: 124, sansCotis: false });
@@ -122,6 +136,7 @@ async function controleCascade(mut) {
   return { ok: k4 && k4.reste === null && k4.raison === 'ventes' && k1 && k1.reste === null && !k1.complet && k1.manque === 2 && k2 && k2.complet && k2.reste === 376 && k3 && k3.reste === null && k3.manque === 2, k1, k2, k3 };
 }
 const MUTATIONS = [
+  { nom: 'N · chaque lecteur forcé relit', fichier: /App\.jsx$/, re: /  if \(force && _vcVentesLecture\.p && _vcVentesLecture\.forceAt[^\n]*\n/, par: '', ctl: controleVestiaire },
   { nom: 'M · la fiche facture sous la feuille (zIndex 999)', fichier: /Compta\.jsx$/, re: /zIndex:Z_REGISTRES/, par: 'zIndex:999', ctl: (m) => ({ ok: controlesEcrans(m).M }) },
   { nom: 'J · Abonnement redevient une option du segmenté', fichier: /ArgentV4\.jsx$/, re: /\{F && F\.abonnement \? <LigneListe[^\n]*\n/, par: "<Segmente options={[{ cle: 'abonnement' }]}/>\n", ctl: (m) => ({ ok: controlesEcrans(m).J }) },
   { nom: 'K · au moins 0 / 30', fichier: /Dac7Comptes\.jsx$/, re: /<b data-dac7-ventes="">\{ventesTxt\}<\/b>/, par: '<b data-dac7-ventes="">{lu ? `${am}${k.n} / ${DAC7.ventes}` : \'—\'}</b>', ctl: (m) => ({ ok: controlesEcrans(m).K }) },
@@ -149,6 +164,7 @@ const MUTATIONS = [
     const A = await controleReste(null);
     dit(A.ok, 'A · « Ce qu’il te reste » : Reçu, Achats, Frais, Dépenses, Cotisations, Reste — les rangées s’additionnent au Reste (828 €)', A);
     const I = await controlePhrases(null); dit(I.ok, 'I · étape sans bouton (5 « Déclarable à partir du … », 1 en cours) : sa phrase reste visible dans le cadre', I);
+    const N = await controleVestiaire(null); dit(N.ok, 'N · dix lecteurs forcés au même instant ⇒ une seule lecture de vc_ventes', N);
     const H = await controleCascade(null); dit(H.ok, 'H · « Ce qu’il te reste » : au centime seulement sur les mêmes ventes, aucun prix d’achat manquant (12 au bénéfice dont 10 connus ⇒ pas calculable)', H);
     const R = controlesGuide(null); for (const k of Object.keys(QUOI)) dit(R[k], QUOI[k]);
     const R2 = controlesEcrans(null); for (const k of Object.keys(QUOI2)) dit(R2[k], QUOI2[k]);
