@@ -2928,7 +2928,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
           const libEtat = etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? tr('ebe.etape.envoyee') : etat.label;
           const pf = preuvesFriseEbay(o);
           const etapes = [['vendue', true], ['envoyee', !!(pf && pf.deposee && pf.deposee.lu)], ['payee', !!(pf && pf.argent && pf.argent.lu)]];
-          const num = numEbayLu(li.sku, li.legacyItemId || li.itemId, null, null) || '';
+          const num = numLigneEbay(o, li) || '';   // (29 déc., revue) LA règle du N° d'une commande : datée à la commande (un SKU d'avant la coupure 013 ⇒ B…)
           const r = montantRecuEbay(o);
           const img = photoCommande(o, annonces.filter((a) => (a._compte || 'principal') === (o._compte || 'principal')));
           const quand = o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '';

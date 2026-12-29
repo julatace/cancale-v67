@@ -38,6 +38,8 @@ export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = 
   const [, setTic] = React.useState(0);
   React.useEffect(() => { if (!pause) return undefined; const iv = setInterval(() => setTic((t) => t + 1), 1000); return () => clearInterval(iv); }, [pause]);
   const arret = React.useRef(false);
+  // (29 déc., revue) La feuille démontée (onglet changé, parent fermé) ARRÊTE la série : plus rien ne part sans « Tout arrêter » visible.
+  React.useEffect(() => () => { arret.current = true; }, []);
   const remise = lireRemise(remiseTxt);
   const remiseOk = remiseValide(remise);
   const choisies = pretes.filter((l) => coches.has(l.cle) && !(issues[l.cle] && issues[l.cle].etat === 'fait'));
@@ -101,6 +103,8 @@ export function FeuilleRelanceEbay({ lignes = [], onFermer, appel, corpsCompte =
   const [issues, setIssues] = React.useState({});
   const [enCours, setEnCours] = React.useState(false);
   const arret = React.useRef(false);
+  // (29 déc., revue) La feuille démontée (onglet changé, parent fermé) ARRÊTE la série : plus rien ne part sans « Tout arrêter » visible.
+  React.useEffect(() => () => { arret.current = true; }, []);
   const corps = (l) => ({ itemId: l.itemId, numero: l.numero, prixVu: String(l.prixVu), ...corpsCompte(l.compte) });
   React.useEffect(() => {
     let stop = false;
