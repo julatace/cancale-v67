@@ -13,6 +13,7 @@
 // ≠ « rien »). Règle PURE, exécutée par scripts/audit-copie-annonces.cjs.
 
 import { fichierPhotoAnnonce } from './photosAnnonce.js';
+import { inerte } from './exportDonnees.js';
 
 export const slugCompte = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'compte';
 const jourIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -72,7 +73,7 @@ export function annoncesDuCompte(dressing, fiches = {}) {
   return out;
 }
 
-const cellule = (v) => { const s = v == null ? '' : String(v); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const cellule = (v) => { const s = inerte(v == null ? '' : String(v)); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const prixTexte = (p) => (p == null ? '' : p.toFixed(2).replace('.', ','));
 export const nomPhoto = (a, i) => `${a.numero ? 'N' + slugCompte(a.numero) : a.id}-${i + 1}.jpg`;
 

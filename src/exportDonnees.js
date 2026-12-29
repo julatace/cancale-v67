@@ -69,7 +69,11 @@ export function feuillesExport({ releve = null, urssaf = null, aPayer = null, de
 }
 
 // ── CSV ─────────────────────────────────────────────────────────────────────
-const cellule = (v) => { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+// Un texte qui commence par = + - @ (ou tabulation, retour) serait une FORMULE dans Excel, LibreOffice ou Sheets : un titre
+// choisi par un autre vendeur ne doit jamais s'exécuter chez lui. Une apostrophe devant le rend inerte. Un nombre écrit par
+// `nb` (« -12,50 ») reste un nombre.
+export const inerte = (s) => (/^[=+@\t\r]/.test(s) || (/^-/.test(s) && !/^-\d+(?:[.,]\d+)?$/.test(s)) ? "'" + s : s);
+const cellule = (v) => { const s = inerte(String(v == null ? '' : v)); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const csvDe = (lignes) => '﻿' + lignes.map((l) => l.map(cellule).join(';')).join('\r\n') + '\r\n';
 // Relire un CSV écrit par `csvDe` (pour l'audit : l'export dit-il les mêmes chiffres ?).
 export function lireCsv(texte) {
@@ -88,7 +92,7 @@ export function lireCsv(texte) {
 // la MÊME feuille que l'export (aucun calcul ici, §5), réécrite au format qu'il lit sans question — séparateur « , », montant
 // « 12,50 » ⇒ « 12.50 » (seulement une cellule qui EST un montant écrit par `nb`, jamais un texte), « — » gardé tel quel.
 const MONTANT_FR = /^-?\d+,\d{2}$/;
-const celluleSheets = (v) => { let s = String(v == null ? '' : v); if (MONTANT_FR.test(s)) s = s.replace(',', '.'); return /[,"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const celluleSheets = (v) => { let s = String(v == null ? '' : v); if (MONTANT_FR.test(s)) s = s.replace(',', '.'); s = inerte(s); return /[,"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const csvSheets = (lignes) => '\uFEFF' + (Array.isArray(lignes) ? lignes : []).map((l) => l.map(celluleSheets).join(',')).join('\r\n') + '\r\n';
 export const FEUILLES_SHEETS = ['ventes', 'stock', 'achats', 'depenses'];
 export const nomSheets = (nom, quand = new Date()) => `VRM-${nom}-${jourParis(quand)}.csv`;
