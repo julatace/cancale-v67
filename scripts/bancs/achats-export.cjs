@@ -80,6 +80,10 @@ for(const a of accounts){
 // Le reçu Vinted de l'achat 7100001 (par SON n° de transaction) : 80 + 3,40 + 2,00 = 85,40.
 rows.push({ id:'email_achat_banc1', data:{ subject:'Ton reçu pour la commande « Nike Dunk inventée A »', article:'Nike Dunk inventée A', prix:'85,40 €', transaction:'7100001', account:'atelier_sneak', receivedAt:iso(ceMois(1,10)),
   texte:'Merci pour ton achat\nMontant payé 85,40 €\nArticle 80,00 €\nFrais de port 3,40 €\nFrais Vinted 2,00 €\nMode de paiement Carte\nN° de transaction 7100001' } });
+// (29 déc.) Le DÉTAIL de la transaction d'achat 7100001, tel que l'extension le range (la forme de achats-lot : `user_side`,
+// `items_count`) : depuis la revue achats (df7a9f93e2) « pas un lot » se PROUVE par le nombre d'articles LU (1) — un lot « pas su »
+// ne reçoit rien (audit-prix-achat-recu). Sans cette ligne, le banc mesurait un achat au détail jamais lu. Garantie inchangée.
+rows.push({ id:'harvest_111_txn_7100001', data:{ capturedAt:iso(maintenant), payload:{ transaction:{ id:7100001, user_side:'buyer', items_count:1, status:450, status_title:'Commande finalisée', seller:{ login:'vendeur_banc' } } } } });
 // Les fiches : deux reliées par SON clic (prix vidé), dix au MÊME titre sans lien, une avec son prix.
 const snap=(tx)=>{ const a=ACHATS.find(x=>x[1]===tx); return { title:a[5], date:iso(a[4]), photo:'', price:a[2], devise:'EUR', seller:'', status:a[3], account:'atelier_sneak' }; };
 const FICHES={
