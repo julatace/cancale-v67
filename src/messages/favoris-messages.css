@@ -149,7 +149,7 @@
   /* (29 déc., revue favoris) la limite atteinte ou refusée (16e case) et l'indice « Choisis… » se DISENT au téléphone aussi :
      sur leur propre ligne, au-dessus des boutons. */
   .vmf-barre { flex-wrap: wrap; }
-  .vmf-barre[data-vmf-n="0"] .vmf-barre-sel, .vmf-barre-sel[data-vmf-plein] { display: block; flex: 1 0 100%; white-space: normal; }
+  .vmf-barre[data-vmf-n="0"] .vmf-barre-sel:not(:empty), .vmf-barre-sel[data-vmf-plein] { display: block; flex: 1 0 100%; white-space: normal; }
   .vmf-barre { justify-content: flex-end; }
   .vmf-barre .n-bouton { font-size: 15px; padding-inline: 16px; }
   .vmf-barre .vmf-envoyer { flex: 1 1 auto; min-width: 0; }

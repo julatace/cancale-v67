@@ -91,7 +91,7 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
     const PF = sansCommentaires(lire('src/favorisPilote/PiloteFavoris.jsx'));
     dit(/avantSeul\.current = choixC/.test(PF) && /poserChoixC\(a\)/.test(PF), 'E4 « À cette personne seule » : la sélection d’avant rétablie si la feuille se ferme sans envoi');
     const CSS = lire('src/messages/favoris-messages.css');
-    dit(/\.vmf-barre\[data-vmf-n="0"\] \.vmf-barre-sel, \.vmf-barre-sel\[data-vmf-plein\] \{ display: block/.test(CSS) && /barreEtat \|\| !n \? null : <Bouton variante="teinte"/.test(FM), 'E5 au téléphone : la limite et « Choisis… » se disent, plus de « Programmer » éteint sans raison');
+    dit(/\.vmf-barre\[data-vmf-n="0"\] \.vmf-barre-sel:not\(:empty\), \.vmf-barre-sel\[data-vmf-plein\] \{ display: block/.test(CSS) && /barreEtat \|\| !n \? null : <Bouton variante="teinte"/.test(FM), 'E5 au téléphone : la limite et « Choisis… » se disent, plus de « Programmer » éteint sans raison');
     const RO = lire('src/natif/refonte-onglets.css');
     dit(/nJours=\{ordinateur \? 14 : 7\}/.test(FM) && /\.ro-fav\.ro-ts \.ro-cols\.is-petit\.is-choix \.ro-col \{ min-width: 44px; \}/.test(RO), 'E6 « Par jour » au téléphone : 7 jours sur toute la largeur, ≥ 44 px au doigt');
     const RM = lire('src/natif/refonte-modifier.css');
