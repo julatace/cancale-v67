@@ -108,7 +108,7 @@ export const RAISONS_ECRAN={
   fermee:{texte:'annonce plus en ligne'},
   annonce_absente:{texte:'annonce absente de ton dressing vu par VRM'},
   destinataire:{texte:'VRM ne sait pas encore à qui écrire',geste:'Touche « Ouvrir » sur la ligne : VRM apprend à qui écrire.',ouvrir:true},
-  expire:{texte:'favori de plus de 3 jours, laissé de côté'},
+  expire:{texte:'favori de plus de 3 semaines, laissé de côté'},   // 29 déc. : la fenêtre est de 3 semaines (sa décision)
   essais_epuises:{texte:'pas pu partir après deux essais'},
   offre_refusee:{texte:'Vinted a refusé l’offre de prix'},
   offre_prix_inconnu:{texte:'prix de l’annonce illisible'},

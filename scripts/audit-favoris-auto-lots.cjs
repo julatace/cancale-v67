@@ -280,7 +280,8 @@ async function robot() {
   dit(phr(s)[0] === 'Fait : 3 messages, dont 1 lot pour @camille_banc.', 'R7 la fin : « Fait : 3 messages, dont 1 lot pour @camille_banc. »', phr(s));
   dit(R.rfSuivante(s, { quoi: 'tour', aVenir: 0 }, T0 + 2 * H) === null, 'R8 une série finie s’efface d’elle-même au bout de 30 min');
   let s2 = R.rfSuivante(null, { quoi: 'tour', aVenir: 3 }, T0); s2 = R.rfSuivante(s2, { quoi: 'envoye', couverts: 1 }, T0 + MIN); s2 = R.rfSuivante(s2, { quoi: 'tour', aVenir: 0 }, T0 + 2 * MIN);
-  dit(phr(s2).join(' | ') === 'Fait : 1 message envoyé. | 2 laissés : déjà contactés ou plus en vente.', 'R9 la fin dit aussi ceux qu’il a laissés, et pourquoi', phr(s2));
+  // 29 déc. (revue des contresens #5) : la fin ne prête plus une cause unique (« déjà contactés ou plus en vente ») à tous : la raison est sur chaque ligne.
+  dit(phr(s2).join(' | ') === 'Fait : 1 message envoyé. | 2 non envoyés : la raison est sur chaque ligne, dans Favoris.', 'R9 la fin dit aussi combien n’ont pas été envoyés, sans inventer la cause', phr(s2));
   // Les clés : chaque phrase possible existe dans les 5 langues de l'app ET de l'extension, avec le même texte français.
   const cles = new Set(['annonce_1', 'annonce', 'cours', 'fini', 'fini_1', 'fini_lot', 'fini_lot_seul', 'fini_lots', 'fini_rien', 'sautes']);
   // 28 déc. (robot-limites) : une limite dont le nombre est su a sa phrase `_n` (actions, prudence, compte récent, cadence ralentie :

@@ -158,6 +158,62 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
     dit(oui === 1 && apres === true, 'N1 10 tours en 5 min : 1 seul rechargement permis ; le suivant après 10 min', { oui, apres });
     dit(/if\(pg\.refus==='onglet'&&\(body\.auto!==true\|\|await rechargeAutoPermise\(\)\)&&await rechargerPageFavori\(acc\)\)/.test(lire('vinted-sync-extension/background.js')), 'N2 le rechargement d’un favori AUTOMATIQUE passe par cette porte');
   });
+  await essai('J', async () => {
+    // J : 29 déc. (Julien, carte de question : « Pas de limite du jour ») — 40 messages en 24 h n'arrêtent rien ; 15 par heure reste.
+    const FA = await imp('api/_lib/favoris-auto.js'), F = await imp('src/favorisAuto.js');
+    const g = { auto: { actif: true, reglages: F.validerAutoFavoris({ actif: true }) } };
+    const t0 = T + 12 * 3600000, env = [...Array(40)].map((_, i) => t0 - 23 * 3600000 + i * 20 * MIN);   // 40 en 24 h, 2 la dernière heure
+    const d = { version: 1, tentatives: [], enCours: null, groupes: { [OWNER]: Object.assign({ jobs: [] }, g) }, autoEnvois: env };
+    const e = FA.etatAuto ? FA.etatAuto(d, OWNER, t0) : null;
+    dit(e && e.etat !== 'quota_jour', 'J1 40 messages automatiques en 24 h : plus d’arrêt « limite du jour »', e);
+    const envH = [...Array(15)].map((_, i) => t0 - 50 * MIN + i * 3 * MIN);
+    const eH = FA.etatAuto ? FA.etatAuto({ version: 1, tentatives: [], enCours: null, groupes: { [OWNER]: Object.assign({ jobs: [] }, g) }, autoEnvois: envH }, OWNER, t0) : null;
+    dit(eH && eH.etat === 'quota_heure' && eH.limite === 15, 'J2 15 dans l’heure : la limite de l’heure tient', eH);
+  });
+  await essai('K', async () => {
+    // K : 29 déc. (« Sauter si déjà contacté pour CET article ») — la même personne, déjà contactée pour l'article A, reçoit le message de B.
+    const FA = await imp('api/_lib/favoris-auto.js'), F = await imp('src/favorisAuto.js');
+    const t0 = T + 3600000, reg = F.validerAutoFavoris({ actif: true });
+    const d = { version: 1, tentatives: [], enCours: null, groupes: { [OWNER]: { auto: { actif: true, reglages: reg }, jobs: [{ id: '9001:7001', itemId: '9001', recipientId: '7001', etat: 'envoye', auto: true, ecrits: 2, envoyeLe: t0 - 2 * 3600000, traiteLe: t0 - 2 * 3600000 }] } } };
+    const l = [{ id: 'nB', date: new Date(t0 - 10 * MIN).toISOString() }, { id: 'nA', date: new Date(t0 - 3 * 3600000).toISOString() }];
+    const res = { nB: { itemId: '9002', recipientId: '7001' }, nA: { itemId: '9001', recipientId: '7001' } };
+    const r = FA.trierFavorisAuto({ lignes: l, d, owner: OWNER, maintenant: t0, resoudre: (id) => res[id] });
+    const prets = (r.prets || []).map((x) => x.cible.itemId);
+    dit(prets.includes('9002') && !prets.includes('9001'), 'K1 déjà contactée pour l’article A : le favori de l’article B part, celui de A non', { prets, sauts: (r.sauts || []).map((x) => x.raison) });
+    const src = lire('api/_lib/favoris.js');
+    dit(/transaction->>item_id=eq\.\$\{it\}/.test(src) && !/inbox_archive&data->conversations=cs/.test(src.split('tourAuto')[1] || src), 'K2 le serveur cherche la conversation de CET article (le fil relu), plus la boîte entière', null);
+    // Un LOT proposé à cette personne couvre ses autres articles (aucun 2ᵉ message).
+    const dl = { version: 1, tentatives: [], enCours: null, groupes: { [OWNER]: { auto: { actif: true, reglages: reg }, jobs: [{ id: '9001:7001', itemId: '9001', recipientId: '7001', etat: 'envoye', lot: true, auto: true, ecrits: 2, envoyeLe: t0 - MIN, traiteLe: t0 - MIN }] } } };
+    const rl = FA.trierFavorisAuto({ lignes: l, d: dl, owner: OWNER, maintenant: t0, resoudre: (id) => res[id] });
+    dit(!(rl.prets || []).length, 'K3 un lot proposé couvre l’autre article de la personne : aucun 2ᵉ message', (rl.prets || []).map((x) => x.cible.itemId));
+  });
+  await essai('Q', async () => {
+    // Q : le robot annonce UNE fois. 5 tours (même lot, retours d'attente, limites qui reprennent seules) ⇒ 1 annonce ; un envoi ⇒ dit.
+    const RF = await imp('src/robotFavoris.js'); let s = null, dits = 0, n = -1; const t0 = T;
+    const tour = (k, ev) => { const x = RF.rfSuivante(s, ev, t0 + k * MIN); if (x && x.n !== n) { dits++; n = x.n; } s = x; };
+    tour(0, { quoi: 'tour', aVenir: 173, premierA: t0 + 30000, parHeure: 15 });
+    for (let k = 1; k <= 4; k++) { tour(k, { quoi: 'arret', code: 'quota', jusqua: t0 + 60 * MIN, max: 15 }); tour(k, { quoi: 'tour', aVenir: 173, premierA: t0 + (k + 1) * MIN, parHeure: 15 }); tour(k, { quoi: 'saute' }); }
+    dit(dits === 1, 'Q1 5 tours (limites, retours, favoris laissés) : le robot annonce 1 fois', dits);
+    const ph = RF.rfPhrases(s, t0);
+    dit(ph && ph[0] && ph[0].cle === 'annonce_heure' && ph[0].v.h === 15, 'Q2 173 favoris pour 15 par heure : il dit « 15 par heure », pas « un toutes les 1 à 2 min » ni « maintenant »', ph);
+    const avant = dits; tour(6, { quoi: 'envoye', couverts: 1 });
+    dit(dits === avant + 1, 'Q3 un message parti : dit', dits - avant);
+    tour(7, { quoi: 'arret', code: 'captcha' });
+    dit(dits === avant + 2, 'Q4 un arrêt qui demande SON geste (vérification) : dit', dits - avant);
+    const pm = RF.rfPhrases(RF.rfSuivante(null, { quoi: 'tour', aVenir: 3, premierA: t0 - 30 * MIN }, t0), t0);
+    dit(pm && !/maintenant/.test(pm[0].cle), 'Q5 l’heure prévue passée depuis 30 min : jamais « maintenant »', pm);
+    const fr = (await imp('src/i18n/langues/fr/robotFavoris15dec.js')).default;
+    dit(!/déjà contactés ou plus en vente/.test(fr['robotfav.fini_rien'] + fr['robotfav.sautes']), 'Q6 la fin ne prête plus « déjà contactés ou plus en vente » à tous', [fr['robotfav.fini_rien'], fr['robotfav.sautes']]);
+  });
+  await essai('L', async () => {
+    // L : le lot d'un favori = somme − SON taux, sans plancher (Julien, 20 h 44) ; un refus inconnu du lot n'est plus « quota ».
+    const w = await monde(); const C = w.f.ctx;
+    const o = C.lrOffreLot([{ itemId: '1', prix: 50 }, { itemId: '2', prix: 30 }], 5, true);
+    dit(o && o.ok === true && o.prix === 7600, 'L1 deux articles à 50 € et 30 €, sans prix mini : le lot est proposé à 76,00 €', o);
+    const src = lire('vinted-sync-extension/background.js');
+    dit(/lrOffreLot\(g\.items, R\.taux, true\)/.test(src), 'L2 les lots des favoris passent par cette règle');
+    dit(!/LOT_REFUS_ATTENTE\[String\(r && r\.code\)\] \|\| 'quota_extension'/.test(src), 'L3 un refus inconnu du lot n’est plus dit « quota » (le message seul part)');
+  });
   console.log(`\n${ko ? '❌' : '✅'} audit-v18-favauto : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

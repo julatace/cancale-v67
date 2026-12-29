@@ -43369,7 +43369,12 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const envoye = !!(x && x.ok && res.resultat !== 'ignore');
     // 5.459.1 : une ATTENTE de l'extension (plafond, discrétion, onglet…), rien d'écrit : le favori repart plus tard (le serveur
     //    le remet en file) — ni « sauté » au bilan ni au journal ; le prochain tour demande aux gardes le vrai temps.
-    if (!envoye && ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'].includes(raison)) { st.prochain = maintenant + 5000; planifierPilote(5000); return fin('attente_garde', { uid, raison }); }
+    // 29 déc. (revue des contresens #6) : la liste des ATTENTES est celle du serveur (`AUTO_ATTENTES`, recopiée de l'app) — avant, 7 seulement :
+    //    `lot_pas_su`, `vrm_muet`, `pause_vinted`… étaient comptés « laissés » alors que le serveur les remet en file.
+    let attentesAuto = null; try { attentesAuto = GARDES_APP.AUTO_ATTENTES; } catch (_) { attentesAuto = null; }
+    if (!Array.isArray(attentesAuto)) attentesAuto = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'];
+    if (!envoye && attentesAuto.includes(raison)) { const dAtt = ['lot_pas_su', 'vrm_muet', 'historique_non_verifie', 'exclusion_pas_sue'].includes(raison) ? 60000 : 5000; st.prochain = maintenant + dAtt; planifierPilote(dAtt);   // 29 déc. : une lecture ratée attend 1 min, jamais une boucle de 5 s
+    return fin('attente_garde', { uid, raison }); }
     st.bilan = bilanPiloteFavoris(st.bilan, uid, envoye ? 'envoye' : 'saute', raison, maintenant);
     { const a = st.auto && st.auto[uid]; if (a) st.auto = Object.assign({}, st.auto, { [uid]: Object.assign({}, a, { suivant: null, aVenir: a.aVenir > 0 ? a.aVenir - 1 : a.aVenir }) }); }   // celui-ci est traité : le prochain tour (3 s) dit le suivant
     // 15 déc. (`robotfavoris`) : « envoyé » seulement quand l'extension l'a relu (`resultat: 'envoye'`) ; un lot couvre ses articles.
@@ -60974,7 +60979,9 @@ function lrReglageRelance(o) { const x = o && typeof o === 'object' ? o : {}; re
 // Rend { ok: true, n, somme, plancher, prix, remontee, base } (centimes) ou { ok: false, raison, items? }.
 //   prix = somme × (1 − taux), arrondi à l'euro INFÉRIEUR ; sous la somme des planchers ⇒ REMONTÉ à cette somme ;
 //   une remontée qui atteint la somme des prix ⇒ pas d'offre (une offre lot doit être SOUS la somme).
-function lrOffreLot(articles, taux) {
+// ⚠️ 29 déc. (Julien, 20 h 44 : « pas de question de prix minimum… c'est 5 par rapport au prix auquel s'affichait ») : `favori`
+//   (le lot d'un FAVORI) — prix = somme × (1 − taux), au centime, AUCUN plancher (ni prix mini ni règle, jamais remonté).
+function lrOffreLot(articles, taux, favori) {
   const vus = new Set(), l = [];
   for (const a of Array.isArray(articles) ? articles : []) {
     const id = String(a && a.itemId != null ? a.itemId : '');
@@ -60992,6 +60999,7 @@ function lrOffreLot(articles, taux) {
     if (!pl) sansPlancher.push(String(a.itemId)); else plancher += pl.c;
   }
   if (sansPrix.length) return { ok: false, raison: 'prix_inconnu', items: sansPrix };
+  if (favori === true) { const px = Math.round(somme * (100 - t) / 100); return px > 0 && px < somme ? { ok: true, n: l.length, somme, plancher: 0, prix: px, base: px, remontee: false, taux: t } : { ok: false, raison: 'prix_inconnu' }; }
   if (sansPlancher.length) return { ok: false, raison: 'plancher_inconnu', items: sansPlancher };
   const base = Math.floor(somme * (100 - t) / 100 / 100) * 100;
   let prix = base, remontee = false;
@@ -62794,7 +62802,7 @@ async function lotsFavorisDe(uid) {
   const favsOk = favs.filter((v) => !exclus.has(v.receiver));
   const deja = (await chrome.storage.local.get(LOT_ENVOYE).catch(() => ({})))[LOT_ENVOYE] || {};
   const lots = lrGroupesLot(favsOk).map((g) => {
-    const o = lrOffreLot(g.items, R.taux);
+    const o = lrOffreLot(g.items, R.taux, true);   // 29 déc. : le lot d'un favori = somme − SON taux, sans plancher (sa décision de 20 h 44)
     const t = deja[String(uid)] && deja[String(uid)][g.receiver];
     return Object.assign({}, g, { offre: o, deja: Number(t) > 0 && Date.now() - Number(t) < 30 * 864e5 ? Number(t) : null, liens: favs.filter((v) => v.receiver === g.receiver).map((v) => [v.itemId, v.lien]) });
   });
@@ -62893,7 +62901,13 @@ async function lotAuLieuDuFavori(uid, acc, body) {
     if (r && r.code === 'deja') return { resultat: 'ignore', raison: 'lot_deja', ecrits: 0 };
     // Le texte du lot ne peut pas partir (pseudo pas lu, mot interdit) : le message de CET article part, comme avant.
     if (r && ['variable', 'texte_interdit', 'plus', 'change'].includes(String(r.code))) return null;
-    return { resultat: 'refuse', raison: LOT_REFUS_ATTENTE[String(r && r.code)] || 'quota_extension', ecrits: 0 };
+    // 29 déc. (revue des contresens #17) : un refus INCONNU du lot n'est plus dit « quota » (et repris toutes les 5 s) — une lecture
+    //    ratée attend (`lot_pas_su`, repris plus tard), un envoi déjà en cours attend sa fin ; tout le reste : le message de CET article part.
+    const cLot = String(r && r.code);
+    if (LOT_REFUS_ATTENTE[cLot]) return { resultat: 'refuse', raison: LOT_REFUS_ATTENTE[cLot], ecrits: 0 };
+    if (cLot === 'lecture' || cLot === 'stockage' || cLot === 'exclusion') return { resultat: 'refuse', raison: 'lot_pas_su', ecrits: 0 };
+    if (['en-cours', 'quota', 'rythme', 'discretion', 'secu', 'plafond', 'sorte', 'heure', 'jour', 'prudence', 'attente'].includes(cLot)) return { resultat: 'refuse', raison: 'quota_extension', ecrits: 0 };   // un plafond : le favori attend
+    return null;
   }
   if (r && r.code === 'incertain') return { resultat: 'incertain', raison: 'reponse_inconnue', ecrits };
   return { resultat: 'refuse', raison: 'vinted_refus', ecrits };
@@ -65869,17 +65883,17 @@ var __gardesApp = (() => {
     const f = fiche || {};
     const v2 = f.vintedIds && typeof f.vintedIds === "object" ? f.vintedIds : null;
     if (!v2 || !v2.libelles || !idNum(v2.catalog_id) || String(v2.catalog_id) !== String(f.catalogId || "") || String(v2.libelles.catalogId) !== String(f.catalogId || "")) return null;
-    const L4 = v2.libelles;
+    const L5 = v2.libelles;
     const n = (a, b) => normVinted(a) === normVinted(b);
     const coul = (Array.isArray(f.couleurs) ? f.couleurs : []).map(texte).filter(Boolean).slice(0, 2).join("|");
     const out = { catalog_id: idNum(v2.catalog_id) };
-    if (idNum(v2.brand_id) && n(L4.marque, f.marque)) {
+    if (idNum(v2.brand_id) && n(L5.marque, f.marque)) {
       out.brand_id = idNum(v2.brand_id);
       out.brand = texte(v2.brand);
     }
-    if (idNum(v2.size_id) && n(L4.taille, f.taille)) out.size_id = idNum(v2.size_id);
-    if (idNum(v2.status_id) && n(L4.etat, f.etat)) out.status_id = idNum(v2.status_id);
-    if (Array.isArray(v2.color_ids) && v2.color_ids.length && n(L4.couleurs, coul)) out.color_ids = v2.color_ids.map(idNum).filter(Boolean).slice(0, 2);
+    if (idNum(v2.size_id) && n(L5.taille, f.taille)) out.size_id = idNum(v2.size_id);
+    if (idNum(v2.status_id) && n(L5.etat, f.etat)) out.status_id = idNum(v2.status_id);
+    if (Array.isArray(v2.color_ids) && v2.color_ids.length && n(L5.couleurs, coul)) out.color_ids = v2.color_ids.map(idNum).filter(Boolean).slice(0, 2);
     if (v2.mesures && typeof v2.mesures === "object") {
       const m = {};
       for (const k of ["longueur", "largeur"]) {
@@ -65892,7 +65906,7 @@ var __gardesApp = (() => {
       const a = {};
       for (const [k, ids] of Object.entries(v2.attributs)) {
         if (!/^[a-z][a-z0-9_]{1,39}$/.test(k) || !Array.isArray(ids)) continue;
-        if (k === "material" && !n(L4.matieres, (Array.isArray(f.matieres) ? f.matieres : []).map(texte).join("|"))) continue;
+        if (k === "material" && !n(L5.matieres, (Array.isArray(f.matieres) ? f.matieres : []).map(texte).join("|"))) continue;
         const l = ids.map(idNum).filter(Boolean).slice(0, 10);
         if (l.length) a[k] = l;
       }
@@ -67455,6 +67469,7 @@ ${desc}`);
         "robotfav.annonce": "You have {n} new favourites. The first goes in {d} min, then one every {a} to {b} min.",
         "robotfav.annonce_0": "You have {n} new favourites. First send time: —. Then one every {a} to {b} min.",
         "robotfav.annonce_maintenant": "You have {n} new favourites. I’m sending the first now, then one every {a} to {b} min.",
+        "robotfav.annonce_heure": "You have {n} new favourites. They go out at {h} per hour, one every 20 to 60 s at the fastest.",
         "robotfav.annonce_1_maintenant": "You have 1 new favourite. I’m sending it now.",
         "robotfav.cours": "{f}/{n} sent",
         "robotfav.fini": "Done: {m} messages sent.",
@@ -67462,8 +67477,8 @@ ${desc}`);
         "robotfav.fini_lot": "Done: {m} messages, including 1 bundle for @{p}.",
         "robotfav.fini_lot_seul": "Done: 1 bundle offered to @{p}.",
         "robotfav.fini_lots": "Done: {m} messages, including {l} bundles.",
-        "robotfav.fini_rien": "Nothing sent: {s} already contacted or no longer for sale.",
-        "robotfav.sautes": "{s} skipped: already contacted or no longer for sale.",
+        "robotfav.fini_rien": "Nothing sent: {s} favourites not sent. The reason is on each row, in Favourites.",
+        "robotfav.sautes": "{s} not sent: the reason is on each row, in Favourites.",
         "robotfav.arret_vinted": "Safety pause until {h}: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
         "robotfav.arret_vinted_0": "Safety pause: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
         "robotfav.arret_captcha": "Waiting: Vinted asks for a check. Open vinted.fr, open a listing and answer it: VRM resumes on its own.",
@@ -67512,6 +67527,7 @@ ${desc}`);
         "robotfav.annonce": "Tienes {n} favoritos nuevos. El primero sale en {d} min, luego uno cada {a} a {b} min.",
         "robotfav.annonce_0": "Tienes {n} favoritos nuevos. Hora del primer envío: —. Luego uno cada {a} a {b} min.",
         "robotfav.annonce_maintenant": "Tienes {n} favoritos nuevos. Envío el primero ahora, luego uno cada {a} a {b} min.",
+        "robotfav.annonce_heure": "Tienes {n} favoritos nuevos. Salen a razón de {h} por hora, uno cada 20 a 60 s como mucho.",
         "robotfav.annonce_1_maintenant": "Tienes 1 favorito nuevo. Lo envío ahora.",
         "robotfav.cours": "{f}/{n} enviados",
         "robotfav.fini": "Hecho: {m} mensajes enviados.",
@@ -67519,8 +67535,8 @@ ${desc}`);
         "robotfav.fini_lot": "Hecho: {m} mensajes, incluido 1 lote para @{p}.",
         "robotfav.fini_lot_seul": "Hecho: 1 lote propuesto a @{p}.",
         "robotfav.fini_lots": "Hecho: {m} mensajes, incluidos {l} lotes.",
-        "robotfav.fini_rien": "Nada enviado: {s} ya contactados o ya no en venta.",
-        "robotfav.sautes": "{s} omitidos: ya contactados o ya no en venta.",
+        "robotfav.fini_rien": "Nada enviado: {s} favoritos sin enviar. El motivo está en cada línea, en Favoritos.",
+        "robotfav.sautes": "{s} sin enviar: el motivo está en cada línea, en Favoritos.",
         "robotfav.arret_vinted": "Pausa de prudencia hasta las {h}: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
         "robotfav.arret_vinted_0": "Pausa de prudencia: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
         "robotfav.arret_captcha": "En espera: Vinted pide una verificación. Abre vinted.fr, abre un anuncio y respóndela: VRM retoma solo.",
@@ -67569,6 +67585,7 @@ ${desc}`);
         "robotfav.annonce": "Hai {n} nuovi preferiti. Il primo parte tra {d} min, poi uno ogni {a}–{b} min.",
         "robotfav.annonce_0": "Hai {n} nuovi preferiti. Ora del primo invio: —. Poi uno ogni {a}–{b} min.",
         "robotfav.annonce_maintenant": "Hai {n} nuovi preferiti. Invio il primo adesso, poi uno ogni {a}–{b} min.",
+        "robotfav.annonce_heure": "Hai {n} nuovi preferiti. Partono al ritmo di {h} all’ora, uno ogni 20–60 s al massimo.",
         "robotfav.annonce_1_maintenant": "Hai 1 nuovo preferito. Lo invio adesso.",
         "robotfav.cours": "{f}/{n} inviati",
         "robotfav.fini": "Fatto: {m} messaggi inviati.",
@@ -67576,8 +67593,8 @@ ${desc}`);
         "robotfav.fini_lot": "Fatto: {m} messaggi, di cui 1 lotto per @{p}.",
         "robotfav.fini_lot_seul": "Fatto: 1 lotto proposto a @{p}.",
         "robotfav.fini_lots": "Fatto: {m} messaggi, di cui {l} lotti.",
-        "robotfav.fini_rien": "Niente inviato: {s} già contattati o non più in vendita.",
-        "robotfav.sautes": "{s} saltati: già contattati o non più in vendita.",
+        "robotfav.fini_rien": "Niente inviato: {s} preferiti non inviati. Il motivo è su ogni riga, in Preferiti.",
+        "robotfav.sautes": "{s} non inviati: il motivo è su ogni riga, in Preferiti.",
         "robotfav.arret_vinted": "Pausa di prudenza fino alle {h}: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
         "robotfav.arret_vinted_0": "Pausa di prudenza: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
         "robotfav.arret_captcha": "In attesa: Vinted chiede una verifica. Apri vinted.fr, apri un annuncio e rispondi: VRM riprende da solo.",
@@ -67626,6 +67643,7 @@ ${desc}`);
         "robotfav.annonce": "Du hast {n} neue Favoriten. Der erste geht in {d} Min. raus, dann einer alle {a} bis {b} Min.",
         "robotfav.annonce_0": "Du hast {n} neue Favoriten. Zeit des ersten Versands: —. Dann einer alle {a} bis {b} Min.",
         "robotfav.annonce_maintenant": "Du hast {n} neue Favoriten. Ich sende den ersten jetzt, dann einen alle {a} bis {b} Min.",
+        "robotfav.annonce_heure": "Du hast {n} neue Favoriten. Sie gehen mit {h} pro Stunde raus, höchstens einer alle 20 bis 60 s.",
         "robotfav.annonce_1_maintenant": "Du hast 1 neuen Favoriten. Ich sende ihn jetzt.",
         "robotfav.cours": "{f}/{n} gesendet",
         "robotfav.fini": "Erledigt: {m} Nachrichten gesendet.",
@@ -67633,8 +67651,8 @@ ${desc}`);
         "robotfav.fini_lot": "Erledigt: {m} Nachrichten, davon 1 Paket für @{p}.",
         "robotfav.fini_lot_seul": "Erledigt: 1 Paket an @{p} angeboten.",
         "robotfav.fini_lots": "Erledigt: {m} Nachrichten, davon {l} Pakete.",
-        "robotfav.fini_rien": "Nichts gesendet: {s} schon kontaktiert oder nicht mehr im Verkauf.",
-        "robotfav.sautes": "{s} übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
+        "robotfav.fini_rien": "Nichts gesendet: {s} Favoriten nicht gesendet. Der Grund steht in jeder Zeile, unter Favoriten.",
+        "robotfav.sautes": "{s} nicht gesendet: der Grund steht in jeder Zeile, unter Favoriten.",
         "robotfav.arret_vinted": "Vorsichtspause bis {h}: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
         "robotfav.arret_vinted_0": "Vorsichtspause: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
         "robotfav.arret_captcha": "Wartet: Vinted möchte eine Prüfung. Öffne vinted.fr, öffne eine Anzeige und beantworte sie: VRM macht selbst weiter.",
@@ -67696,6 +67714,7 @@ ${desc}`);
   var stdin_exports = {};
   __export(stdin_exports, {
     ACTIONS_QUOTA: () => ACTIONS_QUOTA,
+    AUTO_ATTENTES: () => AUTO_ATTENTES,
     AVANCE_FRAIS_MS: () => AVANCE_FRAIS_MS,
     CHOIX_ETIQUETTE: () => CHOIX_ETIQUETTE,
     COTE_QUALITE: () => COTE_QUALITE,
@@ -68777,7 +68796,7 @@ ${lettre[1]}`;
   function reechantillonnerNet(src, w, h, r) {
     const g = geometriePhoto(r, w, h);
     if (!g) return null;
-    const L4 = lutLanczos();
+    const L5 = lutLanczos();
     const out = new Uint8ClampedArray(w * h * 4);
     const a = -g.rot * Math.PI / 180, ca = Math.cos(a) / g.zoom, sa = Math.sin(a) / g.zoom;
     const cx = w / 2, cy = h / 2;
@@ -68791,9 +68810,9 @@ ${lettre[1]}`;
         let sx_ = 0, sy_ = 0;
         for (let k = 0; k < 6; k++) {
           const ex = Math.abs(fx - (k - 2)), ey = Math.abs(fy - (k - 2));
-          wx[k] = ex >= 3 ? 0 : L4[Math.round(ex * LUT_PAS)];
+          wx[k] = ex >= 3 ? 0 : L5[Math.round(ex * LUT_PAS)];
           sx_ += wx[k];
-          wy[k] = ey >= 3 ? 0 : L4[Math.round(ey * LUT_PAS)];
+          wy[k] = ey >= 3 ? 0 : L5[Math.round(ey * LUT_PAS)];
           sy_ += wy[k];
         }
         let R = 0, G = 0, B = 0, A2 = 0;
@@ -69022,7 +69041,7 @@ ${lettre[1]}`;
         out[o + 3] = src[p + 3];
       }
     } else {
-      const L4 = lut();
+      const L5 = lut();
       const ca = Math.cos(g.a) / g.S, sa = Math.sin(g.a) / g.S;
       const wx = new Float32Array(6), wy = new Float32Array(6);
       for (let j = 0; j < oh; j++) {
@@ -69035,9 +69054,9 @@ ${lettre[1]}`;
           let tx = 0, ty = 0;
           for (let k = 0; k < 6; k++) {
             const ex = Math.abs(fx - (k - 2)), ey = Math.abs(fy - (k - 2));
-            wx[k] = ex >= 3 ? 0 : L4[Math.round(ex * LUT_PAS2)];
+            wx[k] = ex >= 3 ? 0 : L5[Math.round(ex * LUT_PAS2)];
             tx += wx[k];
-            wy[k] = ey >= 3 ? 0 : L4[Math.round(ey * LUT_PAS2)];
+            wy[k] = ey >= 3 ? 0 : L5[Math.round(ey * LUT_PAS2)];
             ty += wy[k];
           }
           let R = 0, G = 0, B = 0, Aa = 0;
@@ -69252,8 +69271,8 @@ ${lettre[1]}`;
   var ANNONCE_OFFRE = /\{prix\}|\{prix_offre\}|\boffr|\boffer|\boferta|\bangebot|\br[ée]duc|\bremise\b|\bdiscount\b|\bsconto\b|\brabatt|\bdescuento\b/i;
   var PARTS_SANS = ["salut", "entree", "corps", "avant", "fin", "ponct"];
   function defautsFavorisSansOffre(idCompteVrm, langue2 = "fr", n = 3) {
-    const L4 = BANQUE[langue2] ? langue2 : "fr", b = BANQUE[L4], pl2 = PLUS[L4];
-    let g = graineFavoris(String(idCompteVrm) + ":sans-offre" + (L4 !== "fr" ? ":" + L4 : ""));
+    const L5 = BANQUE[langue2] ? langue2 : "fr", b = BANQUE[L5], pl2 = PLUS[L5];
+    let g = graineFavoris(String(idCompteVrm) + ":sans-offre" + (L5 !== "fr" ? ":" + L5 : ""));
     const tirer = (t0) => {
       const t = BigInt(t0);
       const r = Number(g % t);
@@ -69267,9 +69286,9 @@ ${lettre[1]}`;
       const [s3, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
       let iP = tirer(pl2.length);
       for (let k = 0; vus.has(iP) && k < pl2.length; k++) iP = (iP + 1) % pl2.length;
-      const fr = L4 === "fr", p = !fr && p0 === " !" ? "!" : p0;
+      const fr = L5 === "fr", p = !fr && p0 === " !" ? "!" : p0;
       const tete = p0 === "." ? `${maj2(s3)}, ${e}` : `${maj2(s3)}${fr ? " !" : "!"} ${maj2(e)}`;
-      const plus = L4 === "de" || /^I /.test(pl2[iP]) ? pl2[iP] : pl2[iP].replace(/^./, (x) => x.toLowerCase());
+      const plus = L5 === "de" || /^I /.test(pl2[iP]) ? pl2[iP] : pl2[iP].replace(/^./, (x) => x.toLowerCase());
       const t = `${tete}. ${maj2(c)}. ${maj2(a)}${fr ? " :" : ":"} ${plus}. ${maj2(f)}${p}`.replace(/\s+/g, " ").trim();
       if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
       vus.add(iP);
@@ -69317,6 +69336,136 @@ ${lettre[1]}`;
   var FAVORI_LOT = Object.freeze({ n: 30, max: 30, min: 5, donneesMax: 2800, sortieJetons: 4096, paquet: 8, essais: 7 });
   var schemaFavoriLot = (n) => ({ type: "object", properties: { messages: { type: "array", maxItems: Math.max(1, Math.min(FAVORI_LOT.max + 2, Math.round(Number(n) || FAVORI_LOT.n))), items: { type: "string", maxLength: 280 } } }, required: ["messages"], additionalProperties: false });
   var SCHEMA_FAVORI_LOT = schemaFavoriLot(FAVORI_LOT.n);
+  var FAVORI_ECRITS = Object.freeze({
+    vous: Object.freeze([
+      "Bonjour {pseudo}, merci d’avoir ajouté mon article en favori. Je peux l’expédier rapidement. Bonne journée.",
+      "Bonjour {pseudo}, merci pour votre favori sur « {article} ». Je reste disponible si vous avez une question.",
+      "Bonjour {pseudo}, merci pour le favori. L’article est toujours disponible.",
+      "Bonjour {pseudo}, « {article} » est toujours disponible. Je réponds volontiers à vos questions.",
+      "Merci pour votre favori, {pseudo}. Si vous voulez des photos en plus, demandez-moi.",
+      "Bonjour {pseudo}, merci de votre intérêt pour « {article} ». Je l’envoie rapidement après l’achat.",
+      "Bonjour {pseudo}, merci pour le favori. Je soigne l’emballage de chaque envoi.",
+      "Bonjour {pseudo}, une question sur « {article} » ? Je vous réponds avec plaisir.",
+      "Merci {pseudo} pour le favori. J’expédie rapidement après l’achat. Bonne journée.",
+      "Bonjour {pseudo}, merci d’avoir mis « {article} » en favori. Il est toujours disponible.",
+      "Bonjour {pseudo}, merci d’avoir remarqué cet article. Je suis disponible pour toute question.",
+      "Bonjour {pseudo}, merci pour votre favori. Dites-moi si je peux vous aider.",
+      "Bonjour {pseudo}, merci pour le favori sur « {article} ». Bonne journée.",
+      "Merci pour le favori, {pseudo}. L’article est disponible et je l’envoie avec soin.",
+      "Bonjour {pseudo}, merci pour votre favori. Si « {article} » vous intéresse, je l’expédie rapidement.",
+      "Bonjour {pseudo}, merci pour votre intérêt. Une mesure ou une photo en plus vous aiderait ?",
+      "Bonjour {pseudo}, j’ai vu votre favori sur « {article} ». Je reste disponible.",
+      "Bonjour {pseudo}, merci pour le favori. L’article est disponible, je peux l’envoyer rapidement.",
+      "Merci {pseudo} d’avoir ajouté « {article} » à vos favoris. Je suis là si vous avez une question.",
+      "Bonjour {pseudo}, l’article est toujours disponible. Je vous souhaite une bonne journée.",
+      "Bonjour {pseudo}, merci pour votre favori sur « {article} ». Je l’emballe avec soin.",
+      "Bonjour {pseudo}, merci pour le favori. Au moindre doute sur un détail, demandez-moi.",
+      "Bonjour {pseudo}, merci de suivre « {article} ». Je réponds ici à toutes vos questions.",
+      "Merci pour votre favori, {pseudo}. N’hésitez pas à m’écrire si besoin.",
+      "Bonjour {pseudo}, merci pour le favori. Je suis disponible pour vous renseigner sur « {article} ».",
+      "Bonjour {pseudo}, merci d’avoir ajouté cet article à vos favoris. Il peut partir rapidement.",
+      "Bonjour {pseudo}, merci pour votre favori. « {article} » est prêt à être envoyé.",
+      "Bonjour {pseudo}, merci pour votre favori. Je vous souhaite une bonne journée.",
+      "Bonjour {pseudo}, merci pour le favori. Écrivez-moi si vous avez besoin de quoi que ce soit.",
+      "Merci {pseudo} pour votre favori. L’article est disponible, je reste à votre disposition."
+    ]),
+    tu: Object.freeze([
+      "Salut {pseudo}, merci d’avoir ajouté mon article en favori. Je peux l’expédier rapidement. Bonne journée.",
+      "Salut {pseudo}, merci pour ton favori sur « {article} ». Je reste dispo si tu as une question.",
+      "Salut {pseudo}, merci pour le favori. L’article est toujours disponible.",
+      "Salut {pseudo}, « {article} » est toujours disponible. Je réponds volontiers à tes questions.",
+      "Merci pour ton favori, {pseudo}. Si tu veux des photos en plus, demande-moi.",
+      "Salut {pseudo}, merci de ton intérêt pour « {article} ». Je l’envoie rapidement après l’achat.",
+      "Salut {pseudo}, merci pour le favori. Je soigne l’emballage de chaque envoi.",
+      "Salut {pseudo}, une question sur « {article} » ? Je te réponds avec plaisir.",
+      "Merci {pseudo} pour le favori. J’expédie rapidement après l’achat. Bonne journée.",
+      "Salut {pseudo}, merci d’avoir mis « {article} » en favori. Il est toujours disponible.",
+      "Salut {pseudo}, merci d’avoir remarqué cet article. Je suis dispo pour toute question.",
+      "Salut {pseudo}, merci pour ton favori. Dis-moi si je peux t’aider.",
+      "Salut {pseudo}, merci pour le favori sur « {article} ». Bonne journée.",
+      "Merci pour le favori, {pseudo}. L’article est disponible et je l’envoie avec soin.",
+      "Salut {pseudo}, merci pour ton favori. Si « {article} » t’intéresse, je l’expédie rapidement.",
+      "Salut {pseudo}, merci pour ton intérêt. Une mesure ou une photo en plus t’aiderait ?",
+      "Salut {pseudo}, j’ai vu ton favori sur « {article} ». Je reste dispo.",
+      "Salut {pseudo}, merci pour le favori. L’article est disponible, je peux l’envoyer rapidement.",
+      "Merci {pseudo} d’avoir ajouté « {article} » à tes favoris. Je suis là si tu as une question.",
+      "Salut {pseudo}, l’article est toujours disponible. Je te souhaite une bonne journée.",
+      "Salut {pseudo}, merci pour ton favori sur « {article} ». Je l’emballe avec soin.",
+      "Salut {pseudo}, merci pour le favori. Au moindre doute sur un détail, demande-moi.",
+      "Salut {pseudo}, merci de suivre « {article} ». Je réponds ici à toutes tes questions.",
+      "Merci pour ton favori, {pseudo}. N’hésite pas à m’écrire si besoin.",
+      "Salut {pseudo}, merci pour le favori. Je suis dispo pour te renseigner sur « {article} ».",
+      "Salut {pseudo}, merci d’avoir ajouté cet article à tes favoris. Il peut partir rapidement.",
+      "Salut {pseudo}, merci pour ton favori. « {article} » est prêt à être envoyé.",
+      "Salut {pseudo}, merci pour ton favori. Je te souhaite une bonne journée.",
+      "Salut {pseudo}, merci pour le favori. Écris-moi si tu as besoin de quoi que ce soit.",
+      "Merci {pseudo} pour ton favori. L’article est disponible, je reste à ta disposition."
+    ]),
+    vousOffre: Object.freeze([
+      "Bonjour {pseudo}, merci pour votre favori. Je vous propose « {article} » à {prix_offre}.",
+      "Bonjour {pseudo}, merci pour le favori. Je vous ai fait une offre à {prix_offre}.",
+      "Bonjour {pseudo}, merci d’avoir ajouté mon article en favori. Je vous le laisse à {prix_offre}. Bonne journée.",
+      "Bonjour {pseudo}, je vous envoie une offre à {prix_offre} pour « {article} ». Je reste disponible.",
+      "Merci pour votre favori, {pseudo}. Je peux vous laisser l’article à {prix_offre}.",
+      "Bonjour {pseudo}, « {article} » est à {prix_offre} pour vous. Je l’expédie rapidement.",
+      "Bonjour {pseudo}, merci pour votre favori. Je vous propose l’article à {prix_offre}, envoi soigné.",
+      "Bonjour {pseudo}, si « {article} » vous intéresse, je vous le laisse à {prix_offre}.",
+      "Merci {pseudo} pour le favori. Une offre à {prix_offre} vous attend sur l’article.",
+      "Bonjour {pseudo}, merci pour le favori. « {article} » à {prix_offre} pour vous.",
+      "Bonjour {pseudo}, merci de votre intérêt pour l’article. Je vous le propose à {prix_offre}.",
+      "Bonjour {pseudo}, « {article} » peut être à vous pour {prix_offre}. L’offre est dans la conversation.",
+      "Bonjour {pseudo}, merci pour votre favori. Je vous fais une offre à {prix_offre}.",
+      "Merci pour votre favori, {pseudo}. Offre à {prix_offre}, et j’envoie rapidement après l’achat.",
+      "Bonjour {pseudo}, merci pour le favori sur « {article} ». Je vous le propose à {prix_offre}.",
+      "Bonjour {pseudo}, je vous laisse l’article à {prix_offre}. Dites-moi si vous voulez une photo en plus.",
+      "Bonjour {pseudo}, pour votre favori, « {article} » passe à {prix_offre}.",
+      "Bonjour {pseudo}, merci pour le favori. L’article est à {prix_offre} pour vous, prêt à partir.",
+      "Merci {pseudo} d’avoir mis « {article} » en favori. Je vous fais une offre à {prix_offre}.",
+      "Bonjour {pseudo}, je vous propose {prix_offre} pour l’article. Bonne journée.",
+      "Bonjour {pseudo}, « {article} » est à {prix_offre} pour vous. Je l’emballe avec soin.",
+      "Bonjour {pseudo}, merci pour le favori. Une offre à {prix_offre} est partie pour vous.",
+      "Bonjour {pseudo}, merci pour votre favori. Je vous laisse « {article} » à {prix_offre}.",
+      "Merci pour votre favori, {pseudo}. L’article est à {prix_offre} pour vous, je l’envoie rapidement.",
+      "Bonjour {pseudo}, je peux vous proposer « {article} » à {prix_offre}. Je reste disponible.",
+      "Bonjour {pseudo}, merci d’avoir remarqué cet article. Je vous le propose à {prix_offre}.",
+      "Bonjour {pseudo}, merci pour le favori. Je vous fais une offre à {prix_offre} sur « {article} ».",
+      "Bonjour {pseudo}, l’offre à {prix_offre} est pour vous. Je reste disponible pour toute question.",
+      "Bonjour {pseudo}, « {article} » à {prix_offre}, si cela vous convient. Je l’expédie rapidement.",
+      "Merci {pseudo} pour votre favori. Je vous propose l’article à {prix_offre}. Bonne journée."
+    ]),
+    tuOffre: Object.freeze([
+      "Salut {pseudo}, merci pour ton favori. Je te propose « {article} » à {prix_offre}.",
+      "Salut {pseudo}, merci pour le favori. Je t’ai fait une offre à {prix_offre}.",
+      "Salut {pseudo}, merci d’avoir ajouté mon article en favori. Je te le laisse à {prix_offre}. Bonne journée.",
+      "Salut {pseudo}, je t’envoie une offre à {prix_offre} pour « {article} ». Je reste dispo.",
+      "Merci pour ton favori, {pseudo}. Je peux te laisser l’article à {prix_offre}.",
+      "Salut {pseudo}, « {article} » est à {prix_offre} pour toi. Je l’expédie rapidement.",
+      "Salut {pseudo}, merci pour ton favori. Je te propose l’article à {prix_offre}, envoi soigné.",
+      "Salut {pseudo}, si « {article} » t’intéresse, je te le laisse à {prix_offre}.",
+      "Merci {pseudo} pour le favori. Une offre à {prix_offre} t’attend sur l’article.",
+      "Salut {pseudo}, merci pour le favori. « {article} » à {prix_offre} pour toi.",
+      "Salut {pseudo}, merci de ton intérêt pour l’article. Je te le propose à {prix_offre}.",
+      "Salut {pseudo}, « {article} » peut être à toi pour {prix_offre}. L’offre est dans la conversation.",
+      "Salut {pseudo}, merci pour ton favori. Je te fais une offre à {prix_offre}.",
+      "Merci pour ton favori, {pseudo}. Offre à {prix_offre}, et j’envoie rapidement après l’achat.",
+      "Salut {pseudo}, merci pour le favori sur « {article} ». Je te le propose à {prix_offre}.",
+      "Salut {pseudo}, je te laisse l’article à {prix_offre}. Dis-moi si tu veux une photo en plus.",
+      "Salut {pseudo}, pour ton favori, « {article} » passe à {prix_offre}.",
+      "Salut {pseudo}, merci pour le favori. L’article est à {prix_offre} pour toi, prêt à partir.",
+      "Merci {pseudo} d’avoir mis « {article} » en favori. Je te fais une offre à {prix_offre}.",
+      "Salut {pseudo}, je te propose {prix_offre} pour l’article. Bonne journée.",
+      "Salut {pseudo}, « {article} » est à {prix_offre} pour toi. Je l’emballe avec soin.",
+      "Salut {pseudo}, merci pour le favori. Une offre à {prix_offre} est partie pour toi.",
+      "Salut {pseudo}, merci pour ton favori. Je te laisse « {article} » à {prix_offre}.",
+      "Merci pour ton favori, {pseudo}. L’article est à {prix_offre} pour toi, je l’envoie rapidement.",
+      "Salut {pseudo}, je peux te proposer « {article} » à {prix_offre}. Je reste dispo.",
+      "Salut {pseudo}, merci d’avoir remarqué cet article. Je te le propose à {prix_offre}.",
+      "Salut {pseudo}, merci pour le favori. Je te fais une offre à {prix_offre} sur « {article} ».",
+      "Salut {pseudo}, l’offre à {prix_offre} est pour toi. Je reste dispo pour toute question.",
+      "Salut {pseudo}, « {article} » à {prix_offre}, si ça te va. Je l’expédie rapidement.",
+      "Merci {pseudo} pour ton favori. Je te propose l’article à {prix_offre}. Bonne journée."
+    ])
+  });
 
   // src/reglagesFavoris.js
   var RYTHMES_REGLAGE = Object.freeze(["normal", "prudent", "perso"]);
@@ -69379,10 +69528,28 @@ ${lettre[1]}`;
   var AUTO_JOUR_MS = 24 * 3600 * 1e3;
   var AUTO_HEURE_MS = 3600 * 1e3;
   var AUTO_PAUSE_MS = 24 * 3600 * 1e3;
-  var AUTO_FAVORI_MAX_MS = 72 * 3600 * 1e3;
+  var AUTO_FAVORI_MAX_MS = 21 * 24 * 3600 * 1e3;
   var AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1e3;
   var AUTO_ECART_MS = [6e4, 12e4];
   var AUTO_PREMIER_MS = [2e4, 6e4];
+  var AUTO_ATTENTES = [
+    "onglet_vinted",
+    "compte_vinted_absent",
+    "compte_vinted_different",
+    "quota_extension",
+    "extension_indisponible",
+    "session_extension",
+    "autorisation_expiree",
+    "lot_pas_su",
+    "vrm_attend",
+    // (27 déc., audit) les autres empêchements PASSAGERS, rien d'écrit : la base muette, la pause de Vinted, « Tout arrêter ».
+    "historique_non_verifie",
+    "pause_vinted",
+    "vinted_frein",
+    "tout_arrete",
+    "exclusion_pas_sue",
+    "vrm_muet"
+  ];
   var AUTO_SAUT_PASSAGER_MS = 45 * 6e4;
   var AUTO_CAPTURE_MAX_MS = 2 * 36e5;
   var entier = (v2, min, max, msg) => {
@@ -69405,7 +69572,7 @@ ${lettre[1]}`;
     const lu = entier(v2.parHeure, 1, 15, "Messages par heure : entre 1 et 15 (la limite de Vinted).");
     const parHeure = a.parHeure == null ? Math.min(lu, parJour) : parHeureAuto({ parHeure: lu, parJour, heureChoisie: v2.heureChoisie });
     if (parHeure > parJour) throw Error("Le nombre par heure ne peut pas dépasser le nombre par 24 h.");
-    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...v2.heureChoisie === true ? { heureChoisie: true } : {}, lot: v2.lot !== false, ...v2.ia === false ? { ia: false } : {} };
+    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...v2.heureChoisie === true ? { heureChoisie: true } : {}, lot: v2.lot !== false, ...v2.ia === false ? { ia: false } : {}, ...v2.anciens === true ? { anciens: true } : {} };
   }
   var FMT_PARIS = (() => {
     try {
@@ -69888,13 +70055,13 @@ ${lettre[1]}`;
     const a = obj(article) || {};
     const mem = lireMemoireAgent(memoire);
     const rep = mem.articles[cleArt(a.cle)] || {};
-    const L4 = { vinted: obj(lectures.vinted) || {}, ebay: obj(lectures.ebay) || {}, leboncoin: obj(lectures.leboncoin) || {} };
+    const L5 = { vinted: obj(lectures.vinted) || {}, ebay: obj(lectures.ebay) || {}, leboncoin: obj(lectures.leboncoin) || {} };
     const ann = arr(a.annonces).slice().sort((x, y) => ORDRE_SITES.indexOf(x.site) - ORDRE_SITES.indexOf(y.site));
     const lu = { categorie: [], partielle: [], marque: [], pointure: [], taille: [], etat: [], couleurs: [], matieres: [], titre: [], description: [], photos: [] };
     const inconnues = [];
     for (const x of ann) {
       const s3 = x.site;
-      const d = s3 === "vinted" ? obj(L4.vinted[String(x.id)]) : s3 === "ebay" ? obj(L4.ebay[String(x.id)]) : s3 === "leboncoin" ? obj(L4.leboncoin[String(x.id)]) : null;
+      const d = s3 === "vinted" ? obj(L5.vinted[String(x.id)]) : s3 === "ebay" ? obj(L5.ebay[String(x.id)]) : s3 === "leboncoin" ? obj(L5.leboncoin[String(x.id)]) : null;
       if (s3 === "vinted") {
         const codes = d && obj(d.codes);
         const r = codes ? depuisVinted(codes.catalog_id) : null;
@@ -70633,19 +70800,19 @@ ${lettre[1]}`;
   var refDans = (t, n) => new RegExp("VRM-" + n + "(?!\\d)", "i").test(str6(t));
   function dejaAussi(numero, lectures = {}) {
     const n = cleNumero3(numero);
-    const L4 = obj2(lectures) || {};
+    const L5 = obj2(lectures) || {};
     const out = {};
     const fait = (site) => {
-      const x = obj2(L4.faits) && L4.faits[site + ":" + n];
+      const x = obj2(L5.faits) && L5.faits[site + ":" + n];
       return x ? { id: str6(x.id), lien: str6(x.lien), vu: true } : null;
     };
     {
       const f = fait("leboncoin");
       if (f) out.leboncoin = f;
-      else if (L4.lbcPubliees == null || L4.lbcItems == null) out.leboncoin = null;
+      else if (L5.lbcPubliees == null || L5.lbcItems == null) out.leboncoin = null;
       else {
-        const p = Object.entries(L4.lbcPubliees).find(([, e]) => e && cleNumero3(e.numero) === n);
-        const it = !p ? Object.entries(L4.lbcItems).find(([, ad]) => ad && (refDans(ad.ref, n) || refDans(ad.customRef, n) || refDans(ad.body, n))) : null;
+        const p = Object.entries(L5.lbcPubliees).find(([, e]) => e && cleNumero3(e.numero) === n);
+        const it = !p ? Object.entries(L5.lbcItems).find(([, ad]) => ad && (refDans(ad.ref, n) || refDans(ad.customRef, n) || refDans(ad.body, n))) : null;
         const id = p ? p[0] : it ? it[0] : "";
         out.leboncoin = id ? { id, lien: lienAnnonce("leboncoin", id) } : false;
       }
@@ -70653,10 +70820,10 @@ ${lettre[1]}`;
     {
       const f = fait("vestiaire");
       if (f) out.vestiaire = f;
-      else if (L4.vcLiens == null || L4.vcPubliees == null) out.vestiaire = null;
+      else if (L5.vcLiens == null || L5.vcPubliees == null) out.vestiaire = null;
       else {
-        const l = Object.entries(L4.vcLiens).find(([, num3]) => cleNumero3(num3) === n);
-        const p = !l ? arr2(L4.vcPubliees).find((x) => x && cleNumero3(x.numero) === n) : null;
+        const l = Object.entries(L5.vcLiens).find(([, num3]) => cleNumero3(num3) === n);
+        const p = !l ? arr2(L5.vcPubliees).find((x) => x && cleNumero3(x.numero) === n) : null;
         out.vestiaire = l ? { id: l[0], lien: lienAnnonce("vestiaire", l[0]) } : p ? { id: str6(p.productId), lien: str6(p.productId) ? lienAnnonce("vestiaire", p.productId) : "" } : false;
       }
     }
@@ -70974,6 +71141,7 @@ ${[...new Set(reste)].join("\n")}`;
     "rodage",
     "attente"
   ];
+  var RF_ARRETS_SEULS = ["quota", "jour", "reduite", "actions", "prudence", "rodage", "attente", "vinted", "horaires"];
   var RF_ATTENTES = { ouverture: "ouverture", "autre-compte": "autre", serie: "serie" };
   var RF_AVEC_N = ["quota", "jour", "reduite", "actions", "prudence", "rodage"];
   var RF_FINI_GARDE_MS = 30 * 6e4;
@@ -71002,6 +71170,8 @@ ${[...new Set(reste)].join("\n")}`;
       ...s3.etat === "arret" && rfEnt(s3.max) ? { max: rfEnt(s3.max) } : {},
       ...s3.etat === "arret" && s3.code === "attente" ? { w: Object.values(RF_ATTENTES).includes(s3.w) ? s3.w : "pause" } : {},
       premier: rfEnt(s3.premier),
+      ...rfEnt(s3.ph) ? { ph: rfEnt(s3.ph) } : {},
+      ...rfEnt(s3.av) ? { av: rfEnt(s3.av) } : {},
       n: rfEnt(s3.n),
       at: rfEnt(s3.at)
     };
@@ -71011,19 +71181,21 @@ ${[...new Set(reste)].join("\n")}`;
     let s3 = rfLue(avant);
     if (s3 && (s3.etat === "fini" && t - s3.at > RF_FINI_GARDE_MS || t - s3.at > RF_VIE_MS)) s3 = null;
     const pose = (x) => Object.assign({}, x, { n: (x.n || 0) + 1, at: t });
+    const tais = (x) => Object.assign({}, x, { at: t });
     const neuve = (total, premier) => ({ v: 1, id: "s" + t.toString(36), debut: t, total, faits: 0, messages: 0, lots: 0, lotPour: "", sautes: 0, etat: "annonce", code: "", jusqua: 0, premier: rfEnt(premier), n: 0, at: t });
     const q = ev && ev.quoi;
     if (q === "tour") {
       if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s3 === null && avant ? null : avant;
       const a = Number(ev.aVenir);
-      const p0 = rfEnt(ev.premierA);
+      const p0 = rfEnt(ev.premierA), ph = rfEnt(ev.parHeure);
       if (a > 0) {
-        if (!rfActive(s3)) return pose(neuve(a, p0));
+        if (!rfActive(s3)) return pose(Object.assign(neuve(a, p0), ph ? { ph } : {}, { av: a }));
         const total = Math.max(s3.total, s3.faits + s3.sautes + a);
         const etat = s3.etat === "arret" ? s3.faits ? "cours" : "annonce" : s3.etat;
-        const premier = !s3.faits && !s3.premier && p0 ? p0 : s3.premier;
-        if (total === s3.total && etat === s3.etat && premier === s3.premier) return avant;
-        return pose(Object.assign({}, s3, { total, etat, premier, code: etat === "arret" ? s3.code : "", jusqua: etat === "arret" ? s3.jusqua : 0 }));
+        const premier = !s3.faits && p0 ? p0 : s3.premier;
+        if (total === s3.total && etat === s3.etat && premier === s3.premier && (!ph || ph === s3.ph) && a === s3.av) return avant;
+        const x = Object.assign({}, s3, { total, etat, premier, av: a, ...ph ? { ph } : {}, code: etat === "arret" ? s3.code : "", jusqua: etat === "arret" ? s3.jusqua : 0 });
+        return a > (s3.av || 0) && total > s3.total && !s3.faits ? pose(x) : tais(x);
       }
       if (!rfActive(s3)) return s3 === null && avant ? null : avant;
       return pose(Object.assign({}, s3, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s3.sautes, s3.total - s3.faits) }));
@@ -71046,7 +71218,7 @@ ${[...new Set(reste)].join("\n")}`;
     }
     if (q === "saute") {
       if (!rfActive(s3)) return avant;
-      return pose(Object.assign({}, s3, { sautes: Math.min(s3.sautes + 1, Math.max(0, s3.total - s3.faits)), etat: s3.faits ? "cours" : s3.etat === "arret" ? "annonce" : s3.etat, code: "", jusqua: 0 }));
+      return tais(Object.assign({}, s3, { sautes: Math.min(s3.sautes + 1, Math.max(0, s3.total - s3.faits)), etat: s3.faits ? "cours" : s3.etat === "arret" ? "annonce" : s3.etat, code: "", jusqua: 0 }));
     }
     if (q === "arret") {
       if (!rfActive(s3) || !RF_CODES_ARRET.includes(ev.code)) return avant;
@@ -71055,7 +71227,8 @@ ${[...new Set(reste)].join("\n")}`;
       const sansVieux = Object.assign({}, s3);
       delete sansVieux.max;
       delete sansVieux.w;
-      return pose(Object.assign(sansVieux, { etat: "arret", code: ev.code, jusqua, ...max ? { max } : {}, ...w ? { w } : {} }));
+      const x = Object.assign(sansVieux, { etat: "arret", code: ev.code, jusqua, ...max ? { max } : {}, ...w ? { w } : {} });
+      return RF_ARRETS_SEULS.includes(ev.code) ? tais(x) : pose(x);
     }
     if (q === "eteint") return rfActive(s3) ? pose(Object.assign({}, s3, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
@@ -71065,7 +71238,8 @@ ${[...new Set(reste)].join("\n")}`;
     if (!s3) return null;
     if (s3.etat === "annonce") {
       const d = s3.premier ? { d: s3.premier } : null;
-      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s3.premier - t <= RF_MAINTENANT_MS;
+      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s3.premier - t <= RF_MAINTENANT_MS && t - s3.premier <= RF_MAINTENANT_MS;
+      if (s3.total > 1 && s3.ph && s3.total > s3.ph) return [{ cle: "annonce_heure", v: { n: s3.total, h: s3.ph } }];
       const v2 = Object.assign({ n: s3.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
       if (s3.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
       return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s3.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
@@ -72450,6 +72624,7 @@ ${[...new Set(reste)].join("\n")}`;
     "robotfav.annonce": "Tu as {n} nouveaux favoris. Le premier part dans {d} min, puis un toutes les {a} à {b} min.",
     "robotfav.annonce_0": "Tu as {n} nouveaux favoris. Heure du premier envoi : —. Puis un toutes les {a} à {b} min.",
     "robotfav.annonce_maintenant": "Tu as {n} nouveaux favoris. J’envoie le premier maintenant, puis un toutes les {a} à {b} min.",
+    "robotfav.annonce_heure": "Tu as {n} nouveaux favoris. Ils partent au rythme de {h} par heure, un toutes les 20 à 60 s au plus vite.",
     "robotfav.annonce_1_maintenant": "Tu as 1 nouveau favori. Je l’envoie maintenant.",
     "robotfav.cours": "{f}/{n} envoyés",
     "robotfav.fini": "Fait : {m} messages envoyés.",
@@ -72457,8 +72632,8 @@ ${[...new Set(reste)].join("\n")}`;
     "robotfav.fini_lot": "Fait : {m} messages, dont 1 lot pour @{p}.",
     "robotfav.fini_lot_seul": "Fait : 1 lot proposé à @{p}.",
     "robotfav.fini_lots": "Fait : {m} messages, dont {l} lots.",
-    "robotfav.fini_rien": "Rien envoyé : {s} déjà contactés ou plus en vente.",
-    "robotfav.sautes": "{s} laissés : déjà contactés ou plus en vente.",
+    "robotfav.fini_rien": "Rien envoyé : {s} favoris non envoyés. La raison est sur chaque ligne, dans Favoris.",
+    "robotfav.sautes": "{s} non envoyés : la raison est sur chaque ligne, dans Favoris.",
     "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
     "robotfav.arret_vinted_0": "Pause de prudence : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
     "robotfav.arret_captcha": "En attente : Vinted demande une vérification. Ouvre vinted.fr, ouvre une annonce et réponds à la vérification : VRM reprend seul.",
@@ -72799,13 +72974,13 @@ ${[...new Set(reste)].join("\n")}`;
     });
   }
   function bilanExport(lignes) {
-    const L4 = arr4(lignes);
+    const L5 = arr4(lignes);
     return {
-      annonces: L4.length,
-      photos: L4.reduce((s3, l) => s3 + (Number(l.photos) || 0) - (Number(l.photos_manquantes) || 0), 0),
-      photosManquantes: L4.reduce((s3, l) => s3 + (Number(l.photos_manquantes) || 0), 0),
-      sansDescription: L4.filter((l) => l.description == null).length,
-      sansPhoto: L4.filter((l) => !(Number(l.photos) > 0)).length
+      annonces: L5.length,
+      photos: L5.reduce((s3, l) => s3 + (Number(l.photos) || 0) - (Number(l.photos_manquantes) || 0), 0),
+      photosManquantes: L5.reduce((s3, l) => s3 + (Number(l.photos_manquantes) || 0), 0),
+      sansDescription: L5.filter((l) => l.description == null).length,
+      sansPhoto: L5.filter((l) => !(Number(l.photos) > 0)).length
     };
   }
   var cellule = (v2) => {
@@ -72988,10 +73163,10 @@ ${[...new Set(reste)].join("\n")}`;
       const cy = Math.min(NC - 1, Math.floor(y * NC / h));
       for (let x = 1; x < w - 1; x++) {
         const i = y * w + x;
-        const L4 = k * (g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i]);
+        const L5 = k * (g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i]);
         const c = (cy * NC + Math.min(NC - 1, Math.floor(x * NC / w))) * 3;
-        cases[c] += L4;
-        cases[c + 1] += L4 * L4;
+        cases[c] += L5;
+        cases[c + 1] += L5 * L5;
         cases[c + 2] += 1;
       }
     }
@@ -73266,8 +73441,8 @@ ${[...new Set(reste)].join("\n")}`;
     }
     return out;
   };
-  function redigerBilanMois(d, { langue: lg4 = "fr", max = 90 } = {}) {
-    const l = langue(lg4), t = T2[l];
+  function redigerBilanMois(d, { langue: lg5 = "fr", max = 90 } = {}) {
+    const l = langue(lg5), t = T2[l];
     const m = /^(\d{4})-(\d{2})$/.exec(String(d && d.ym || ""));
     if (!m) return null;
     const nom = `${MOIS[l][Number(m[2]) - 1]}${l === "de" || l === "en" ? ` ${m[1]}` : ""}`;
@@ -73282,8 +73457,8 @@ ${[...new Set(reste)].join("\n")}`;
     if (!corps) return null;
     return { title: t.titre(nom), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: assembler(parts.slice(0, 2), max - 20) };
   }
-  function redigerSeuil(d, { langue: lg4 = "fr" } = {}) {
-    const x = texteSeuil(d, langue(lg4));
+  function redigerSeuil(d, { langue: lg5 = "fr" } = {}) {
+    const x = texteSeuil(d, langue(lg5));
     if (!x) return null;
     return { title: x.titre, body: x.court, ligne: x.ou };
   }
@@ -73352,8 +73527,8 @@ ${[...new Set(reste)].join("\n")}`;
       return ymd;
     }
   };
-  function redigerBilanSemaine(d, { langue: lg4 = "fr", max = 90 } = {}) {
-    const l = langue(lg4), t = T2[l], s3 = TS[l];
+  function redigerBilanSemaine(d, { langue: lg5 = "fr", max = 90 } = {}) {
+    const l = langue(lg5), t = T2[l], s3 = TS[l];
     if (!d || typeof d !== "object") return null;
     const a = jourCourtNotif(d.lundi, l), b = jourCourtNotif(d.dimanche, l);
     if (!a || !b) return null;
@@ -73400,11 +73575,11 @@ ${[...new Set(reste)].join("\n")}`;
   };
   var pl = (n, un, plusieurs) => n > 1 ? plusieurs : un;
   function heureLangue(hhmm, l = "fr") {
-    const L4 = lg(l);
-    if (L4 === "fr") return heureCourte(hhmm);
+    const L5 = lg(l);
+    if (L5 === "fr") return heureCourte(hhmm);
     const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ""));
     if (!m) return "";
-    if (L4 === "de") return `${+m[1]}${m[2] === "00" ? "" : ":" + m[2]} Uhr`;
+    if (L5 === "de") return `${+m[1]}${m[2] === "00" ? "" : ":" + m[2]} Uhr`;
     return `${+m[1]}:${m[2]}`;
   }
   var MATIN = {
@@ -74144,6 +74319,44 @@ ${[...new Set(reste)].join("\n")}`;
     return { title, body: parts.join(", "), ligne: parts.join(", ") };
   }
 
+  // api/_lib/retrait-notif-textes.js
+  var SOURCES_RETRAIT = Object.freeze(["transporteur", "vinted", "email"]);
+  var L4 = ["fr", "en", "es", "it", "de"];
+  var lg4 = (l) => L4.includes(l) ? l : "fr";
+  var MOTS2 = {
+    fr: { retire: "Colis retiré", livre: "Colis livré", site: (t) => `Vu sur le site de ${t}`, siteSans: "Vu sur le site du transporteur", vinted: "Vu sur Vinted", mail: (t) => `Vu dans l’e-mail de ${t}`, mailSans: "Vu dans l’e-mail du transporteur" },
+    en: { retire: "Parcel picked up", livre: "Parcel delivered", site: (t) => `Seen on the ${t} website`, siteSans: "Seen on the carrier’s website", vinted: "Seen on Vinted", mail: (t) => `Seen in the ${t} email`, mailSans: "Seen in the carrier’s email" },
+    es: { retire: "Paquete recogido", livre: "Paquete entregado", site: (t) => `Visto en la web de ${t}`, siteSans: "Visto en la web del transportista", vinted: "Visto en Vinted", mail: (t) => `Visto en el e-mail de ${t}`, mailSans: "Visto en el e-mail del transportista" },
+    it: { retire: "Pacco ritirato", livre: "Pacco consegnato", site: (t) => `Visto sul sito di ${t}`, siteSans: "Visto sul sito del corriere", vinted: "Visto su Vinted", mail: (t) => `Visto nell’e-mail di ${t}`, mailSans: "Visto nell’e-mail del corriere" },
+    de: { retire: "Paket abgeholt", livre: "Paket zugestellt", site: (t) => `Gesehen auf der Website von ${t}`, siteSans: "Gesehen auf der Website des Versanddienstes", vinted: "Gesehen auf Vinted", mail: (t) => `Gesehen in der E-Mail von ${t}`, mailSans: "Gesehen in der E-Mail des Versanddienstes" }
+  };
+  function phraseSource(source, transporteur = "", langue2 = "fr") {
+    const W3 = MOTS2[lg4(langue2)];
+    const t = espaces(transporteur).slice(0, 24);
+    if (source === "transporteur") return t ? W3.site(t) : W3.siteSans;
+    if (source === "vinted") return W3.vinted;
+    if (source === "email") return t ? W3.mail(t) : W3.mailSans;
+    return "";
+  }
+  function redigerRetire(d, langue2 = "fr") {
+    const x = d && typeof d === "object" ? d : {};
+    const l = lg4(langue2);
+    const W3 = MOTS2[l];
+    const src = phraseSource(x.source, x.transporteur, l);
+    if (!src) return null;
+    const fait = x.fin === "livre" ? W3.livre : W3.retire;
+    const a = nomCourt(x.article || "");
+    const lieu = espaces(x.lieu).slice(0, 40);
+    const compte = espaces(x.compte).slice(0, 24);
+    const avec = a ? `${fait} · ${a}` : fait;
+    const dansTitre = a && avec.length <= TITRE_MAX4;
+    const morceaux = [src, !dansTitre && a ? a : "", lieu, compte].filter(Boolean);
+    let body = morceaux.join(" · ");
+    if (body.length > CORPS_MAX) body = [src, !dansTitre && a ? a : "", lieu].filter(Boolean).join(" · ");
+    if (body.length > CORPS_MAX) body = couperMot(body, CORPS_MAX);
+    return { title: dansTitre ? avec : fait, body, ligne: a || lieu };
+  }
+
   // api/_lib/notif-sortes.js
   function titreAvecObjet(fait, objet3, brut = "") {
     const place = TITRE_MAX4 - fait.length - 3;
@@ -74795,7 +75008,7 @@ ${[...new Set(reste)].join("\n")}`;
     const { title, reste } = titreAvecObjet(W3.revient, a, d.article);
     return { title: `↩️ ${title}`, body: joindre(reste, W3.revientCorps), ligne: a };
   };
-  var SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, compteRestriction: SORTE_compteRestriction, venteAnnulee: SORTE_venteAnnulee, colisPerdu: SORTE_colisPerdu, retourARenvoyer: SORTE_retourARenvoyer, retourArrive: SORTE_retourArrive, enLigne: SORTE_enLigne, repubManque: SORTE_repubManque, test: SORTE_test, venteRevient: SORTE_venteRevient };
+  var SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, compteRestriction: SORTE_compteRestriction, venteAnnulee: SORTE_venteAnnulee, colisPerdu: SORTE_colisPerdu, retourARenvoyer: SORTE_retourARenvoyer, retourArrive: SORTE_retourArrive, enLigne: SORTE_enLigne, repubManque: SORTE_repubManque, test: SORTE_test, venteRevient: SORTE_venteRevient, retire: (d, T3, ctx) => redigerRetire(d, ctx.langue) };
   var SORTES_NOTIF = Object.keys(SORTES);
 
   // api/_lib/notif-redaction.js
@@ -76544,12 +76757,12 @@ ${[...new Set(reste)].join("\n")}`;
     return { monter: i > 0, descendre: i >= 0 && i < l.length - 1 };
   };
   function pbGeste(jobs, geste, cles, params, maintenant) {
-    const L4 = { ...jobs && typeof jobs === "object" ? jobs : {} };
+    const L5 = { ...jobs && typeof jobs === "object" ? jobs : {} };
     const t = Number(maintenant) || 0, p = params && typeof params === "object" ? params : {};
     if (!PB_GESTES.includes(geste) || !(t > 0)) return { ok: false, code: "geste" };
-    const vues = [...new Set((Array.isArray(cles) ? cles : []).map(s))].filter((k) => L4[k]);
+    const vues = [...new Set((Array.isArray(cles) ? cles : []).map(s))].filter((k) => L5[k]);
     if (!vues.length) return { ok: false, code: "rien" };
-    const l = vues.filter((k) => pbLibre(L4[k]));
+    const l = vues.filter((k) => pbLibre(L5[k]));
     if (!l.length) return { ok: false, code: "trop-tard" };
     const sans = (j, ...ks) => {
       const o = { ...j };
@@ -76558,74 +76771,74 @@ ${[...new Set(reste)].join("\n")}`;
     };
     const revive = (j) => j.etat === "arrete" || j.etat === "a-choisir" ? { ...sans(j, "code", "questions"), etat: "attente", raison: "" } : j;
     if (geste === "monter" || geste === "descendre") {
-      const k = l[0], v2 = pbVoisines(L4, k), i = v2.indexOf(k), m = v2[i + (geste === "monter" ? -1 : 1)];
+      const k = l[0], v2 = pbVoisines(L5, k), i = v2.indexOf(k), m = v2[i + (geste === "monter" ? -1 : 1)];
       if (i < 0 || !m) return { ok: false, code: "bout" };
-      if (L4[k].prog) {
-        const a = L4[k].prog, b = L4[m].prog;
-        L4[k] = { ...L4[k], prog: b, maj: t };
-        L4[m] = { ...L4[m], prog: a, maj: t };
+      if (L5[k].prog) {
+        const a = L5[k].prog, b = L5[m].prog;
+        L5[k] = { ...L5[k], prog: b, maj: t };
+        L5[m] = { ...L5[m], prog: a, maj: t };
       } else {
         const o = v2.slice();
         o[i] = m;
         o[i + (geste === "monter" ? -1 : 1)] = k;
-        const rangs = v2.map((x) => pbQuand(L4[x])).sort((a, b) => a - b);
+        const rangs = v2.map((x) => pbQuand(L5[x])).sort((a, b) => a - b);
         for (let n = 1; n < rangs.length; n++) if (rangs[n] <= rangs[n - 1]) rangs[n] = rangs[n - 1] + 1;
         o.forEach((x, n) => {
-          L4[x] = { ...L4[x], rang: rangs[n], maj: x === k || x === m ? t : L4[x].maj };
+          L5[x] = { ...L5[x], rang: rangs[n], maj: x === k || x === m ? t : L5[x].maj };
         });
       }
-      return { ok: true, jobs: L4, n: 1, refuses: 0 };
+      return { ok: true, jobs: L5, n: 1, refuses: 0 };
     }
     if (geste === "compte") {
       const c = faCompte(p.compte);
       if (!/^[\w.@:-]{1,64}$/.test(c)) return { ok: false, code: "compte" };
       for (const k of l) {
-        const j = L4[k].etat === "a-choisir" ? L4[k] : revive(L4[k]);
-        if (faMemeCompte(j.compte, c) && L4[k].etat !== "arrete") {
-          L4[k] = { ...j, maj: t };
+        const j = L5[k].etat === "a-choisir" ? L5[k] : revive(L5[k]);
+        if (faMemeCompte(j.compte, c) && L5[k].etat !== "arrete") {
+          L5[k] = { ...j, maj: t };
           continue;
         }
-        L4[k] = { ...sans(j, "confirme", "confirmePar"), compte: c, attendre: true, raison: "", maj: t };
+        L5[k] = { ...sans(j, "confirme", "confirmePar"), compte: c, attendre: true, raison: "", maj: t };
       }
-      return { ok: true, jobs: L4, n: l.length, refuses: vues.length - l.length };
+      return { ok: true, jobs: L5, n: l.length, refuses: vues.length - l.length };
     }
     if (geste === "retirer") {
-      for (const k of l) L4[k] = { ...L4[k], etat: "annule", code: "lui", raison: "", maj: t };
-      return { ok: true, jobs: L4, n: l.length, refuses: vues.length - l.length };
+      for (const k of l) L5[k] = { ...L5[k], etat: "annule", code: "lui", raison: "", maj: t };
+      return { ok: true, jobs: L5, n: l.length, refuses: vues.length - l.length };
     }
     if (geste === "pause") {
-      const q = l.filter((k) => L4[k].etat === "attente");
+      const q = l.filter((k) => L5[k].etat === "attente");
       if (!q.length) return { ok: false, code: "rien" };
       for (const k of q) {
-        const j = L4[k];
+        const j = L5[k];
         if (j.pause === true) continue;
-        L4[k] = { ...sans(j, "confirme", "confirmePar", "prog"), ...j.prog ? { progGarde: j.prog } : {}, pause: true, attendre: true, maj: t };
+        L5[k] = { ...sans(j, "confirme", "confirmePar", "prog"), ...j.prog ? { progGarde: j.prog } : {}, pause: true, attendre: true, maj: t };
       }
-      return { ok: true, jobs: L4, n: q.length, refuses: vues.length - q.length };
+      return { ok: true, jobs: L5, n: q.length, refuses: vues.length - q.length };
     }
     if (geste === "reprendre") {
-      const q = l.filter((k) => L4[k].pause === true);
+      const q = l.filter((k) => L5[k].pause === true);
       if (!q.length) return { ok: false, code: "rien" };
       for (const k of q) {
-        const j = L4[k], g = j.progGarde;
-        L4[k] = { ...sans(j, "pause", "progGarde"), attendre: true, ...g && Number(g.a) > t ? { prog: g } : {}, maj: t };
+        const j = L5[k], g = j.progGarde;
+        L5[k] = { ...sans(j, "pause", "progGarde"), attendre: true, ...g && Number(g.a) > t ? { prog: g } : {}, maj: t };
       }
-      return { ok: true, jobs: L4, n: q.length, refuses: vues.length - q.length };
+      return { ok: true, jobs: L5, n: q.length, refuses: vues.length - q.length };
     }
     if (geste === "ouverture") {
-      for (const k of l) L4[k] = { ...sans(revive(L4[k]), "prog", "progGarde", "pause", "confirme", "confirmePar"), attendre: true, maj: t };
-      return { ok: true, jobs: L4, n: l.length, refuses: vues.length - l.length };
+      for (const k of l) L5[k] = { ...sans(revive(L5[k]), "prog", "progGarde", "pause", "confirme", "confirmePar"), attendre: true, maj: t };
+      return { ok: true, jobs: L5, n: l.length, refuses: vues.length - l.length };
     }
-    if (l.some((k) => !faCompte(L4[k].compte))) return { ok: false, code: "compte" };
+    if (l.some((k) => !faCompte(L5[k].compte))) return { ok: false, code: "compte" };
     const H = Array.isArray(p.heures) ? p.heures.map(Number) : [], E2 = Array.isArray(p.ecarts) ? p.ecarts.map(Number) : [];
     const id = s(p.id).slice(0, 40) || "pb" + t.toString(36);
     if (geste === "heure" && (H.length < l.length || H.slice(0, l.length).some((h) => !(h >= t + PB_AVANCE_MIN - 5e3 && h <= t + PB_AVANCE_MAX + 864e5)))) return { ok: false, code: "heure" };
     l.forEach((k, i) => {
       const e = i === 0 ? 0 : Math.max(6e4, Number.isFinite(E2[i]) ? E2[i] : 9e4);
-      const a = geste === "heure" ? H[i] : i === 0 ? t : Number(L4[l[i - 1]].prog.a) + e;
-      L4[k] = { ...sans(revive(L4[k]), "pause", "progGarde", "confirme", "confirmePar"), attendre: true, prog: { a: Math.round(a), e: Math.round(e), j: 0, id }, maj: t };
+      const a = geste === "heure" ? H[i] : i === 0 ? t : Number(L5[l[i - 1]].prog.a) + e;
+      L5[k] = { ...sans(revive(L5[k]), "pause", "progGarde", "confirme", "confirmePar"), attendre: true, prog: { a: Math.round(a), e: Math.round(e), j: 0, id }, maj: t };
     });
-    return { ok: true, jobs: L4, n: l.length, refuses: vues.length - l.length };
+    return { ok: true, jobs: L5, n: l.length, refuses: vues.length - l.length };
   }
 
   // <stdin>
@@ -76685,15 +76898,15 @@ ${[...new Set(reste)].join("\n")}`;
     if (!ks.length) return { ok: false, code: "vide" };
     const t = Number(maintenant) || 0;
     if (!(t > 0)) return { ok: false, code: "heure" };
-    const L4 = prLigne(ligne);
-    const e = Object.assign({}, L4.fiches[s2(ficheId)] || {});
+    const L5 = prLigne(ligne);
+    const e = Object.assign({}, L5.fiches[s2(ficheId)] || {});
     for (const k of ks) {
       const x = prValeur(k, c[k]);
       if (!x) return { ok: false, code: "champ", champ: k };
       e[k] = { v: x.v, t };
     }
-    L4.fiches[s2(ficheId)] = e;
-    return { ok: true, ligne: L4 };
+    L5.fiches[s2(ficheId)] = e;
+    return { ok: true, ligne: L5 };
   }
   var heureChamp = (f, k) => {
     const m = f && f.majChamps && typeof f.majChamps === "object" ? Number(f.majChamps[k]) : 0;
@@ -76724,9 +76937,9 @@ ${[...new Set(reste)].join("\n")}`;
   }
   function prEffectives(fiches, ligne) {
     const t = fiches && typeof fiches === "object" ? fiches : {};
-    const L4 = prLigne(ligne);
+    const L5 = prLigne(ligne);
     const out = {};
-    for (const [id, f] of Object.entries(t)) out[id] = prFicheEffective(f, L4.fiches[id]);
+    for (const [id, f] of Object.entries(t)) out[id] = prFicheEffective(f, L5.fiches[id]);
     return out;
   }
   var prAttend = (j) => !!(j && j.etat === "attente" && j.attendre === true && j.pause !== true && !j.prog && !(Number(j.confirme) > 0));

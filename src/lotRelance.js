@@ -49,7 +49,9 @@ function lrReglageRelance(o) { const x = o && typeof o === 'object' ? o : {}; re
 // Rend { ok: true, n, somme, plancher, prix, remontee, base } (centimes) ou { ok: false, raison, items? }.
 //   prix = somme × (1 − taux), arrondi à l'euro INFÉRIEUR ; sous la somme des planchers ⇒ REMONTÉ à cette somme ;
 //   une remontée qui atteint la somme des prix ⇒ pas d'offre (une offre lot doit être SOUS la somme).
-function lrOffreLot(articles, taux) {
+// ⚠️ 29 déc. (Julien, 20 h 44 : « pas de question de prix minimum… c'est 5 par rapport au prix auquel s'affichait ») : `favori`
+//   (le lot d'un FAVORI) — prix = somme × (1 − taux), au centime, AUCUN plancher (ni prix mini ni règle, jamais remonté).
+function lrOffreLot(articles, taux, favori) {
   const vus = new Set(), l = [];
   for (const a of Array.isArray(articles) ? articles : []) {
     const id = String(a && a.itemId != null ? a.itemId : '');
@@ -67,6 +69,7 @@ function lrOffreLot(articles, taux) {
     if (!pl) sansPlancher.push(String(a.itemId)); else plancher += pl.c;
   }
   if (sansPrix.length) return { ok: false, raison: 'prix_inconnu', items: sansPrix };
+  if (favori === true) { const px = Math.round(somme * (100 - t) / 100); return px > 0 && px < somme ? { ok: true, n: l.length, somme, plancher: 0, prix: px, base: px, remontee: false, taux: t } : { ok: false, raison: 'prix_inconnu' }; }
   if (sansPlancher.length) return { ok: false, raison: 'plancher_inconnu', items: sansPlancher };
   const base = Math.floor(somme * (100 - t) / 100 / 100) * 100;
   let prix = base, remontee = false;
