@@ -26,6 +26,7 @@ import { createPortal } from 'react-dom';
 import { sujetsArgent } from './argentPlus.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import * as K from './calculs.js';
+import ChoixDates, { nomPlage } from './ChoixDates.jsx';
 import { Cadre, Mini, useLargeur, Courbe, Colonnes, Points, Anneau, Barres, Cascade, Entonnoir, Piles } from './pieces.jsx';
 import './graphes.css';
 
@@ -78,6 +79,7 @@ const BLOCS = {
     const reperes = (c, w) => {
       const n = c.nPas, L = [];
       if (c.b.type === 'mois') { for (const k of [0, 7, 14, 21, 28]) if (k < n) L.push({ k, t: String(k + 1) }); return L; }
+      if (c.b.type === 'plage' && c.b.a - c.b.de <= 62 * 864e5) { const pas = n <= 10 ? 2 : 7; for (let k = 0; k < n; k += pas) L.push({ k, t: dateLoc(c.b.de + k * 864e5, { day: 'numeric', month: 'short' }).replace('.', '') }); return L; }
       if (c.b.type === 'annee') { for (let m = 0; m < 12; m += w < 480 ? 3 : 1) L.push({ k: Math.round((new Date(x.P.annee, m, 1) - c.b.de) / 864e5), t: moisCourt(m) }); return L; }
       const mois = Math.round((c.b.a - c.b.de) / 2629800000), saut = Math.max(1, Math.ceil(mois / (w < 480 ? 4 : 9)));
       for (let k = 0; k < mois; k += saut) { const d = new Date(new Date(c.b.de).getFullYear(), new Date(c.b.de).getMonth() + k, 1); L.push({ k: Math.round((d - c.b.de) / 864e5 / c.pas), t: dateLoc(d, { month: 'short', year: '2-digit' }).replace('.', '') }); }
@@ -307,6 +309,8 @@ const AVEC_COLIS = new Set(['transporteurs', 'points']);
 // couverture (« Depuis le début », « 2026 », « Décembre 2026 ») : un nombre ne se compare qu'à un nombre de la même période. Les colis
 // (4 mois), l'à-venir, le stock, la fin du mois et les années ont la leur, déjà écrite.
 const SANS_PERIODE = new Set(['transporteurs', 'points', 'avenir', 'stock', 'finMois', 'annees', 'comparer']);
+export const ICONE_DATES = <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+const avecDates = (k, d, p, ouvrir) => { const q = avecPeriode(k, d, p); return q && !SANS_PERIODE.has(k) && ouvrir ? { ...q, dates: ouvrir } : q; };
 const avecPeriode = (k, d, p) => (!d || d.etat !== 'lu' || SANS_PERIODE.has(k) || !p || String(d.couv || '').includes(p) ? d : { ...d, couv: [d.couv, p].filter(Boolean).join(' · ') });
 // L'ORDRE ET LES NOMS DES SUJETS sont ceux de la page Statistiques de l'extension (vrm-gestion.js), dans le même ordre ; ce que l'app sait en plus suit.
 export const GROUPES_STATS = [['ventes', ['cumul', 'colonnes', 'comparer', 'semaine', 'chaleur', 'annees']], ['articles', ['marque', 'categorie', 'prix', 'delai', 'taille', 'entonnoir', 'cascade']], ['ou', ['pays', 'points', 'transporteurs', 'compte', 'site']]];
@@ -358,7 +362,9 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   React.useEffect(() => { if (!avecCat) return undefined; let vivant = true; lireTableFamilles().then((t) => { if (vivant) setFamilles(t || null); }, () => { if (vivant) setFamilles(null); }); return () => { vivant = false; }; }, [avecCat]);
   const objectif = React.useMemo(() => { try { const b = load(CLE_OBJECTIF, null); return objectifDuMoisYm(b, ymDe(now)) || lireObjectif(b); } catch (_) { return null; } }, [now]);
   const pub = usePubColis(owner, blocs.some((k) => AVEC_COLIS.has(k)));
-  const P = periode || (type === 'tout' ? { type } : type === 'annee' ? { type, annee: quand.annee } : { type, ...quand });
+  // (29 déc., v18-stats) une plage choisie (« du … au … » ou un raccourci) passe devant la période de l'écran, jusqu'au choix suivant.
+  const [plageP, setPlageP] = React.useState(null), [dates, setDates] = React.useState(false);
+  const P = plageP || periode || (type === 'tout' ? { type } : type === 'annee' ? { type, annee: quand.annee } : { type, ...quand });
   React.useEffect(() => { setAnC(0); }, [P.type, P.annee]);
   const sites = React.useMemo(() => { const s = new Set((V || []).map((l) => l && l.plateforme).filter(Boolean)); return SITES.filter((x) => s.has(x)); }, [V]);
   const cleBenef = benefice ? [benefice.valeur, benefice.base, benefice.cout, benefice.n, benefice.nCout, benefice.notion].join('|') : String(benefice);
@@ -371,25 +377,28 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   const x = React.useMemo(() => {
     if (!Array.isArray(V)) return null;
     const Vs = K.ventesValides(V, site), As = Array.isArray(A) ? (site ? A.filter((a) => a.plateforme === site) : A) : A, b = K.bornesG(P, Vs, now), Es = extras === undefined || A === undefined ? undefined : K.articlesDuVendu(Vs, As, extras, datePremiereMiseEnLigneMs);
-    const nomP = P.type === 'tout' ? tr('gx.depuisDebut') : P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime()));
+    const nomP = P.type === 'plage' ? nomPlage(P) : P.type === 'tout' ? tr('gx.depuisDebut') : P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime()));
     return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats: onAchatsS, onPrix: onPrixS, site, benefice };
-  }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchatsS, onPrixS, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [V, A, extras, P.type, P.annee, P.mois, P.de, P.a, site, now, partiel, ecarte, owner, onAchatsS, onPrixS, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
   const vus = blocs.filter((k) => BLOCS[k] && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
-  const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => avecPeriode(k, BLOCS[k]({ ...x, pub, anC, setAnC, mq, setMq, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }), x.periode))),
+  const ouvrirDates = React.useCallback(() => setDates(true), []);
+  const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => avecDates(k, BLOCS[k]({ ...x, pub, anC, setAnC, mq, setMq, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }), x.periode, ouvrirDates))),
     [x, V, pub, anC, mq, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const choisir = (t) => { setType(t); try { localStorage.setItem(CLE_P, t); } catch (_) { /* une commodité */ } };
+  const choisirDates = (q) => { setDates(false); if (!q) return; if (q.type === 'plage') { setPlageP(q); return; } setPlageP(null); if (!periode) choisir(q.type); };
+  const choisir = (t) => { setPlageP(null); setType(t); try { localStorage.setItem(CLE_P, t); } catch (_) { /* une commodité */ } };
   const aller = (s) => { const n = K.voisine(P, s, V, now); if (n) setQuand((q) => ({ ...q, annee: n.annee, ...(n.mois != null ? { mois: n.mois } : {}) })); };
   const fleche = (s) => { const n = Array.isArray(V) ? K.voisine(P, s, V, now) : null; return <button type="button" className="gx-fleche" disabled={!n} onClick={() => aller(s)} aria-label={tr(s < 0 ? 'gx.avant' : 'gx.apres')} data-gx-aller={s}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={s < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></button>; };
   return (
     <div className="gx" data-gx-mur="" data-gx-periode={P.type} data-gx-total={x ? String(K.somme(x.Vp).c) : ''} data-gx-n={x ? String(K.somme(x.Vp).n) : ''} data-gx-site={site}>
       {periode ? null : <div className="gx-tete" ref={tete}>
-        <div className="gx-seg" role="radiogroup" aria-label={tr('gx.periode')}>{K.VUES_G.map((t) => <button key={t} type="button" role="radio" aria-checked={t === type ? 'true' : 'false'} className="gx-choix" onClick={() => choisir(t)} data-gx-p={t}>{tr('gx.p.' + t)}</button>)}</div>
-        <div className={P.type === 'tout' ? 'gx-quand is-vide' : 'gx-quand'}>{P.type === 'tout' ? null : <>{fleche(-1)}<b>{x ? x.periode : ''}</b>{fleche(1)}</>}</div>
+        <div className="gx-seg" role="radiogroup" aria-label={tr('gx.periode')}>{K.VUES_G.map((t) => <button key={t} type="button" role="radio" aria-checked={!plageP && t === type ? 'true' : 'false'} className="gx-choix" onClick={() => choisir(t)} data-gx-p={t}>{tr('gx.p.' + t)}</button>)}<button type="button" role="radio" aria-checked={plageP ? 'true' : 'false'} aria-haspopup="dialog" className="gx-choix" onClick={() => setDates(true)} data-gx-p="plage">{ICONE_DATES}<span>{tr('gx.dates.bouton')}</span></button></div>
+        <div className={P.type === 'tout' ? 'gx-quand is-vide' : 'gx-quand'}>{P.type === 'tout' ? null : P.type === 'plage' ? <b data-gx-plage="">{x ? x.periode : ''}</b> : <>{fleche(-1)}<b>{x ? x.periode : ''}</b>{fleche(1)}</>}</div>
         {sites.length > 1 ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
       </div>}
       {avant}
+      {dates ? <ChoixDates P={P} now={now} large={!!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 760px)').matches)} onChoisir={choisirDates} onFermer={() => setDates(false)}/> : null}
       <Poste D={D} choisi={choisi} setChoisi={setChoisi} groupes={blocs === BLOCS_STATS ? GROUPES_STATS : groupes} suite={suite}/>
     </div>
   );

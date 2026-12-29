@@ -152,7 +152,7 @@ export function modeleStats({ s, P, site = '', main = null, ext = null, pub = nu
   const T = ventesDeStats(s); if (!T) return null;
   const V = K.ventesValides(T, site), b = K.bornesG(P, V, maintenant), L = K.dansG(V, b), A = L.map((l) => ({ ...l }));
   const ch = K.chaleur(L);
-  const Y = K.annees(V, maintenant), an = P.type === 'tout' ? Y[Y.length - 1] : P.annee, som = K.somme(L), pr = K.prixClasses(L), dl = K.delaisClasses(A), cas = K.cascade(A);
+  const Y = K.annees(V, maintenant), an = P.type === 'tout' ? Y[Y.length - 1] : P.type === 'plage' ? new Date(b.a - 1).getFullYear() : P.annee, som = K.somme(L), pr = K.prixClasses(L), dl = K.delaisClasses(A), cas = K.cascade(A);
   const TP = Array.isArray(s.top) ? s.top.filter((t) => t[0] >= b.de && t[0] < b.a && (!site || t[5] === site)) : null, D = delaisPar(L, (a) => a.marque), vues = L.map((l) => l.vues).filter((x) => x != null).sort((x, y) => x - y);
   // Les acheteurs LUS sur la transaction (un rang, jamais leur nom) : combien ont acheté plus d'une fois sur la période.
   const parAch = new Map(); for (const l of L) if (l.acheteur != null) parAch.set(l.acheteur, (parAch.get(l.acheteur) || 0) + 1);
@@ -176,4 +176,4 @@ export const echelle = K.gradues;
 export { cleMois } from './publication.js';
 // (28 déc.) les dessins du panneau : la courbe à points et le camembert, les mêmes que l'app (src/graphes/lignePoints.js).
 export { svgPoints, svgAnneau, sommePoints } from '../graphes/lignePoints.js';
-export { serieCases, partsDeRangs } from '../graphes/calculs.js';
+export { serieCases, partsDeRangs, plageDe, RACCOURCIS_DATES } from '../graphes/calculs.js';
