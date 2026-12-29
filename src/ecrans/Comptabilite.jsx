@@ -7152,17 +7152,28 @@ function demanderRelier(onNav) { DEMANDE_GLISSER.at = Date.now(); if (onNav) onN
 // reste) ; UNE écoute au niveau du module donne la demande à la mieux placée, à elle seule. Personne d'inscrit ⇒ la demande attend
 // 15 s la première instance qui s'inscrit (un toucher pendant un montage n'est plus perdu).
 const RELIER_ACHAT = { hotes: [], attente: null, ecoute: false, n: 0 };
-function relierAchatDonner(tx) {
-  const h = RELIER_ACHAT.hotes.slice().sort((x, y) => (y.rang - x.rang) || (y.n - x.n))[0];
-  if (!h) { RELIER_ACHAT.attente = { tx, at: Date.now() }; return; }
+// La mieux placée qui ne MONTRE pas la feuille (une instance dont le rendu ne la peint pas, mesuré à 390) la referme et passe la
+// main à la suivante : toujours une feuille, jamais deux.
+const feuilleRelierVue = (tx) => { try { return !!document.querySelector(`[data-relier-depuis="${tx}"]`); } catch (_) { return true; } };
+function relierAchatDonner(tx, essayes = []) {
+  const h = RELIER_ACHAT.hotes.filter((x) => !essayes.includes(x)).sort((x, y) => (y.rang - x.rang) || (y.n - x.n))[0];
+  if (!h) { if (!essayes.length) RELIER_ACHAT.attente = { tx, at: Date.now() }; return; }
   RELIER_ACHAT.attente = null; h.ouvrir(tx);
+  const t0 = Date.now();
+  const verifier = () => {
+    if (feuilleRelierVue(tx)) return;
+    if (Date.now() - t0 < 1500) { setTimeout(verifier, 100); return; }
+    if (h.fermer) h.fermer(tx);
+    relierAchatDonner(tx, [...essayes, h]);
+  };
+  setTimeout(verifier, 100);
 }
-function relierAchatInscrire(rang, ouvrir) {
+function relierAchatInscrire(rang, ouvrir, fermer = null) {
   if (!RELIER_ACHAT.ecoute && typeof window !== 'undefined') {
     RELIER_ACHAT.ecoute = true;
     window.addEventListener('vrm:relier-achat', (e) => { const tx = String((e && e.detail && e.detail.tx) || ''); if (/^\d{5,20}$/.test(tx)) relierAchatDonner(tx); });
   }
-  const h = { rang, ouvrir, n: ++RELIER_ACHAT.n };
+  const h = { rang, ouvrir, fermer, n: ++RELIER_ACHAT.n };
   RELIER_ACHAT.hotes.push(h);
   const a = RELIER_ACHAT.attente;
   if (a && Date.now() - a.at < 15000) setTimeout(() => { if (RELIER_ACHAT.attente === a) relierAchatDonner(a.tx); }, 0);
@@ -20200,7 +20211,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // une annonce » (la fiche d'un achat sans article) : LA feuille de CET achat, par SON n° de transaction ; SON clic relie.
   // (29 déc., relier2) UNE seule instance ouvre la feuille (`relierAchatInscrire`, plus haut) : la liste principale d'Achats d'abord.
   const rangRelierAchat = instancePrincipale && only === 'achats' ? 5 : instancePrincipale && !['calculs', 'saisieserie', 'completer'].includes(only) ? 4 : retraitsOutils ? 3 : colisDans ? 2 : 1;
-  useEffect(() => relierAchatInscrire(rangRelierAchat, (tx) => setRelierDepuis({ tx })), [rangRelierAchat]);
+  useEffect(() => relierAchatInscrire(rangRelierAchat, (tx) => setRelierDepuis({ tx }), (tx) => setRelierDepuis((r) => (r && String(r.tx) === String(tx) ? null : r))), [rangRelierAchat]);
   const vueLiaison = !retraitsOutils && ((curSub === 'annonces' && annSort === 'sansachat') || (curSub === 'achats' && (!vitrineAchats || !!relierDepuis)) || glisserOuvert || only === 'completer');
   // (27 déc., Julien : « beaucoup trop longue à charger ») La VITRINE d'Achats ne montre aucune proposition : l'affectation (0,9 s, ~4 s au
   // téléphone) et la lecture de la couleur de 240 photos (1,2 s, ~5 s) partaient pourtant à chaque ouverture, refaites deux fois. Elles se

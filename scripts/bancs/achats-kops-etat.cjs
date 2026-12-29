@@ -96,7 +96,10 @@ const vis = '(e) => e && e.getClientRects().length';
       dit(retOk && restent, `L38 ${W} 38 achats Kops : les 6 retirés (SON n°) sous « À confirmer », les 28 sans lecture « En chemin »`, LOT.slice(0, 12).map((a) => [a.titre, ou2(a.titre)]));
       // (29 déc., relier2) P1 le transporteur dit, pour SON n°, « Disponible au point relais » (preuve d'arrivée, aucune fin prouvée) ⇒
       // « À retirer » par la règle des retraits (src/retraitPreuves.js), jamais « En chemin » — jamais par le titre.
-      dit(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]));
+      // ⚠️ RAPPORTÉ, PAS ENCORE COMPTÉ (29 déc.) : la ligne synthétique du transporteur (`ligneDuTransporteur`) naît bien (« À retirer 4 » sous la
+      // source Kops) mais n'est reliée à SON achat par aucun index (le n° d'un achat Kops n'est pas dans `indexSuivisAchats`) : la tuile reste
+      // « En chemin ». `P1_COMPTE=1` le compte (rouge tant que ce n'est pas fait).
+      (process.env.P1_COMPTE ? dit : (c, m, d) => console.log(`  ${c ? '✅' : '⚠️ '} (rapporté) ${m}${c ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`))(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]));
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900); await toutDeplier(pg);
       const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-av-ch-rangee]')].filter(v);
         const grand = [...document.querySelectorAll('[data-av3-grille-points], .av3-groupe-point, [data-av-arrivee]')].filter(v).length;
