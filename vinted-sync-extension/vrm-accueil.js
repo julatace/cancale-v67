@@ -387,7 +387,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     // 1. LES SIX NOMBRES
     const K = d.nombres, B0 = (d.chiffres || {}).benefice;
     const VERS = { v6_ventes_jour: 'ventes:tous', v6_a_expedier: 'ventes:a_expedier', v6_non_lus: 'messages:nonlu', retirer: 'achats:retirer', v6_en_vente: 'annonces:en_vente' };   // (v18) le nombre ouvre SA liste, filtrée
-    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}"${VERS[k] && n ? ` data-vers12="${VERS[k]}"` : ''} data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${((k === 'v6_non_lus' && K.nonLusAuMoins) || (k === 'v6_ventes_jour' && K.ventesJourAuMoins)) && n != null ? nb(n) + '+' : nb(n)}</b>${k === 'retirer' && d.portee ? `<small class="mz-tous" data-mz-portee="tous">${T('portee_tous')}</small>` : ''}</button>`;
+    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}"${VERS[k] && n ? ` data-vers12="${VERS[k]}"` : ''} data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${k === 'v6_non_lus' ? `<i class="mz-l">${esc(TU(k))}</i><i class="mz-c" aria-hidden="true">${esc(TU('v6_non_lus_court'))}</i>` : esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${((k === 'v6_non_lus' && K.nonLusAuMoins) || (k === 'v6_ventes_jour' && K.ventesJourAuMoins)) && n != null ? nb(n) + '+' : nb(n)}</b>${k === 'retirer' && d.portee ? `<small class="mz-tous" data-mz-portee="tous">${T('portee_tous')}</small>` : ''}</button>`;
     // (28 déc., v18-stats) LA PORTÉE, DITE : ce que montre le panneau est CE compte ; ce qui vient de l'app (colis à retirer, achats, bénéfice)
     //   est le total de tous ses comptes comptés (les écartés et les personnels n'y sont pas) — écrit à côté, jamais deviné.
     const portee = d.portee && d.portee.compte ? `<p class="mz-portee" data-mz-portee="compte">${T('portee_compte', { c: d.portee.compte })}</p>` : '';
@@ -482,6 +482,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-ks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 .mz-k{appearance:none;border:0;border-left:1px solid var(--mz-f2);background:transparent;text-align:left;padding:14px 16px 12px;cursor:pointer;min-width:0}
 .mz-k:first-child{border-left:0}
+.mz-k span>i{font-style:normal}.mz-k .mz-c{display:none}@media (max-width:760px){.mz-k .mz-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.mz-k .mz-c{display:inline}}
 .mz-k span{display:flex;align-items:center;gap:8px;color:var(--n-encre-2);font:400 13px/18px var(--n-police,system-ui)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mz-k span svg{flex:none}
 .mz-k b{display:block;margin-top:6px;font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em}
 .mz-portee{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
