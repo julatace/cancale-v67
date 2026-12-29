@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'serie-republier-carte': {
+    en: ['Relist: the series on one card', 'The photo, each step, the next one and its countdown.'],
+    es: ['Republicar: la serie en una tarjeta', 'La foto, cada paso, el siguiente y su cuenta atrás.'],
+    it: ['Ripubblica: la serie in una scheda', 'La foto, ogni passo, il prossimo e il suo conto alla rovescia.'],
+    de: ['Neu einstellen: die Serie auf einer Karte', 'Das Foto, jeder Schritt, der nächste und sein Countdown.'],
+  },
   'kops-achats-suivis': {
     en: ['Kops purchases: the status follows the parcel', 'Tracked by its number, and “via Kops” on your emails.'],
     es: ['Compras Kops: el estado sigue al paquete', 'Seguido por su número, y «vía Kops» en tus correos.'],
