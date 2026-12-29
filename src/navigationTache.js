@@ -92,6 +92,11 @@ export const sectionDeTache = (tab, sub) => {
   return l.some(([id]) => id === x) ? x : l[0][0];
 };
 export const subDeTache = (site, section) => (section ? site + '.' + section : site);
+// (29 déc., coutures Stock · Argent — Julien : « la vente eBay qui renvoyait sur Vinted ») LES VENTES D'UN SITE : l'onglet qu'un chiffre
+// PAR SITE (ou par compte d'un site) ouvre — l'espace de CE site, jamais celui d'un autre. Accepte l'identifiant (`ebay`) ou le nom
+// (`eBay`) ; un site inconnu ⇒ Ventes de tous les sites (`ventes`), jamais Vinted par défaut.
+const VENTES_DU_SITE = Object.freeze({ vinted: 'cat_ventes', ebay: 'ebay_ventes', leboncoin: 'plat_leboncoin', vestiaire: 'vestiaire_ventes' });
+export const ongletVentesSite = (site) => VENTES_DU_SITE[String(site || '').toLowerCase()] || 'ventes';
 
 // L'onglet d'un site d'hier ⇄ le site.
 export const ONGLET_DE_SITE = { vinted: 'plat_vinted', leboncoin: 'plat_leboncoin', ebay: 'plat_ebay', vestiaire: 'plat_vestiaire' };

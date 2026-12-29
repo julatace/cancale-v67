@@ -17052,7 +17052,9 @@ const DEMANDE_DECLARATION = { ym: null, at: 0, rapport: false };
 const demanderDeclaration = (ym, onNav, { rapport = false } = {}) => {
   if (!/^\d{4}-\d{2}$/.test(String(ym || ''))) return;
   DEMANDE_DECLARATION.ym = ym; DEMANDE_DECLARATION.at = Date.now(); DEMANDE_DECLARATION.rapport = !!rapport;
-  if (onNav) onNav('cat_ventes');
+  // (29 déc., coutures) La déclaration porte sur TOUS les sites : Ventes de tous les sites (l'instance « Colis dans Ventes » ouvre le
+  // rapport), jamais `cat_ventes`, redirigé vers l'espace Vinted.
+  if (onNav) onNav('ventes');
 };
 // ── RATTRAPAGE EN SÉRIE (29 octobre) ── Julien a beaucoup de mois « Pas
 // notée » (rien n'était noté avant le 22 oct.). « Noter mes N mois à la
