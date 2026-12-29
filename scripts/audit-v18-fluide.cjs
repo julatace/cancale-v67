@@ -134,7 +134,11 @@ window.pret = true;
   dit(/if \(enGeste\(\)\) \{ for \(let i = 0; i < _vague\.length;\) \{ if \(_vague\[i\]\[0\] === set\)/.test(vague), 'S5 un geste applique d’abord ce qui attend pour SON état, pas la vague entière');
   dit(/const \[v, set\] = useEtatEgal\(init\);/.test(vague) && /return useEtatEgal\(init\);/.test(A), 'S6 les états du moteur et de la coque passent par `useEtatEgal`');
   const mc = A.slice(A.indexOf('function MoteurCache'), A.indexOf('function RepliRetirerAchats('));
-  dit(/const reste = REPOS_DOIGT_MS - \(Date\.now\(\) - _dernierDoigt\); if \(reste > 0\)/.test(mc), 'S7 un moteur caché ne se monte pas pendant qu’on touche, tape ou défile');
+  // (29 déc.) Le repos se mesure sur l'horloge MONOTONE (`instantMono`) : `Date.now()` figé ou reculé gardait un doigt « à l'instant » pour toujours.
+  dit(/const reste = REPOS_DOIGT_MS - \(instantMono\(\) - _dernierDoigt\); if \(reste > 0\)/.test(mc), 'S7 un moteur caché ne se monte pas pendant qu’on touche, tape ou défile');
+  { const ecoute = A.slice(A.indexOf('let _dernierDoigt'), A.indexOf('function MoteurCache'));
+    dit(/const instantMono = \(\) => \{[^\n]*performance\.now\(\)/.test(A) && /window\.addEventListener\(ev, \(\) => \{ const t = instantMono\(\);/.test(ecoute) && /const t = instantMono\(\);/.test(vague) && !/Date\.now\(\)/.test(ecoute + mc),
+      'S7b le doigt, le moteur caché et la vague lisent la MÊME horloge monotone (jamais Date.now)'); }
   dit(/changementParesseux\(k, avantTxt, r\.v\)\) ev\.detail\.leger = true;/.test(A), 'S8 une publication seulement redatée est annoncée « légère »');
   // Les barres : jamais d'écran calculé DANS le toucher, et chaque toucher dit « simple changement d'onglet ».
   const de = A.slice(A.indexOf('function demanderEcran('), A.indexOf('function ouvrirEntree('));
