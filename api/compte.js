@@ -397,16 +397,19 @@ function prixDeLAbonnement(sub) {
 // (29 déc., revue abonnement) LE MONTANT QUI SERA PRÉLEVÉ au prochain paiement (`dateIso` : la fin de la période en cours) :
 // le prix de son abonnement MOINS ses remises encore valables à cette date (la règle de la reprise, `montantReprise` — coupon de
 // lancement à vie compris). Avant : le prix de LISTE (« Abonné · 19,99 € / mois » pour quelqu'un qui paie 13,99 €). Une remise
-// illisible (pas développée, autre devise…) ⇒ `null` : la carte écrit « Abonné » sans montant, jamais le prix de liste.
+// illisible (pas développée, autre devise…) ⇒ montant et texte `null` (le rythme gardé) : la carte écrit « Abonné » sans montant, jamais le prix de liste.
 export function prixPreleveDe(sub, dateIso) {
   const base = prixDeLAbonnement(sub);
   if (!base) return null;
   const liste = Array.isArray(sub.discounts) ? sub.discounts : (sub.discount ? [sub.discount] : []);
   if (!liste.length) return base;
-  // Pendant un essai, une remise « once » portera sur le PREMIER paiement (la règle de la reprise la saute) : pas su ⇒ null.
-  if (sub.status === 'trialing' && liste.some((d) => { const c = d && typeof d === 'object' && (d.coupon || (d.source && d.source.coupon)); return !c || c.duration === 'once'; })) return null;
+  // Montant pas su ⇒ AUCUN montant ni texte, mais le RYTHME reste (au mois / à l'année : la rangée « Formule » et « passer à
+  // l'année » en dépendent, ils ne disent aucun prix de lui).
+  const pasSu = { montant: null, devise: base.devise, intervalle: base.intervalle, nIntervalles: base.nIntervalles, texte: null };
+  // Pendant un essai, une remise « once » portera sur le PREMIER paiement (la règle de la reprise la saute) : pas su.
+  if (sub.status === 'trialing' && liste.some((d) => { const c = d && typeof d === 'object' && (d.coupon || (d.source && d.source.coupon)); return !c || c.duration === 'once'; })) return pasSu;
   const m = montantReprise(sub, dateIso);
-  if (!m || String(m.devise) !== String(base.devise || '').toLowerCase()) return null;
+  if (!m || String(m.devise) !== String(base.devise || '').toLowerCase()) return pasSu;
   const lu = { montant: m.centimes / 100, centimes: m.centimes, devise: base.devise, intervalle: base.intervalle, nIntervalles: base.nIntervalles };
   return { montant: lu.montant, devise: lu.devise, intervalle: lu.intervalle, nIntervalles: lu.nIntervalles, texte: prixTexte(lu), ...(m.remise ? { remise: m.remise } : {}) };
 }

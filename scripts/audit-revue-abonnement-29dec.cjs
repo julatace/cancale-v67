@@ -97,8 +97,8 @@ async function verifier(R, { silencieux = false } = {}) {
     const vie = f && f(sub([{ coupon: { id: 'vrm_premiers_vie', percent_off: 30, duration: 'forever' } }]), '2027-02-01T00:00:00Z');
     const brut = f && f(sub(['di_pas_developpe']), '2027-02-01T00:00:00Z');
     const sans = f && f(sub([]), '2027-02-01T00:00:00Z');
-    dit(typeof f === 'function' && vie && vie.montant === 13.99 && /13,99/.test(vie.texte) && brut === null && sans && sans.montant === 19.99,
-      'P2 « Abonné · … » : le montant prélevé (19,99 − 30 % = 13,99), remise illisible ⇒ aucun montant, sans remise ⇒ le prix', { vie, brut, sans });
+    dit(typeof f === 'function' && vie && vie.montant === 13.99 && /13,99/.test(vie.texte) && brut && brut.montant === null && brut.texte === null && brut.intervalle === 'month' && sans && sans.montant === 19.99,
+      'P2 « Abonné · … » : le montant prélevé (19,99 − 30 % = 13,99), remise illisible ⇒ aucun montant (le rythme gardé), sans remise ⇒ le prix', { vie, brut, sans });
     const src = lire(R, 'api/compte.js');
     dit(/const prixAbo = prixPreleveDe\(sub, /.test(src), 'P3 la route `abonnement` rend ce montant prélevé (pas le prix de liste)');
   } catch (err) { dit(false, 'P2 api/compte.js importable', String(err && err.message)); }
