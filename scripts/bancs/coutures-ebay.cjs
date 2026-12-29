@@ -7,8 +7,9 @@
 //   I. une vente touchée ouvre CETTE vente (son n° ET son compte — l'identité, jamais le titre).
 // 390 tactile sombre + 1512 clair ; captures dans BANC_CAPTURES (sinon scripts/bancs/captures/coutures-ebay-*.png) — à REGARDER.
 //   NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/coutures-ebay.cjs
-// Les données : 6 commandes au 9 déc. (Paris). A (3 déc., payée, à poster) · B (3 déc., livrée) · C (20 nov., payée, À POSTER : à envoyer
-// mais pas « ce mois ») · D (25 nov., livrée) · E (2 déc., annulée) · F (5 déc., remboursée en partie). À envoyer = A, C (2) ; Ventes
+// Les données : 7 commandes au 9 déc. (Paris). A (3 déc., payée, à poster) · B (3 déc., livrée) · C (20 nov., payée, À POSTER : à envoyer
+// mais pas « ce mois ») · D (25 nov., livrée) · E (2 déc., annulée) · F (5 déc., remboursée en partie) · G0 (6 déc., paiement en attente :
+// « En cours » mais ni à poster ni vente — « À envoyer » ne peut donc pas tomber juste par hasard sur la pilule En cours). À envoyer = A, C (2) ; Ventes
 // ce mois = A, B (2 : F remboursée n'est pas engagée) ; un 2e compte eBay (vendeur_deux) a SA vente G (4 déc., à poster).
 process.env.BANC_CONSEILS = '1';   // (12 déc.) ce banc juge les conseils : _porte-banc.cjs ne les tait pas
 // (24 déc., audit I1) au téléphone, le lien « ‹ eBay » est caché : le rond de la coque est LE retour.
@@ -68,6 +69,7 @@ const remettre = (deux = false) => {
       DATEE(CMD('07-34343-43434', 'Asics Gel-1130', 'VRM-17', 'FULFILLED', null, 'p2'), 14),
       { ...DATEE(CMD('07-77777-88888', 'Asics Gel-Kayano 14', 'VRM-14', null, null, 'p5'), 7), cancelStatus: { cancelState: 'CANCELED' } },
       { ...DATEE(CMD('07-99999-00000', 'Salomon XT-6', 'VRM-15', 'FULFILLED', null, 'p6'), 4), orderPaymentStatus: 'PARTIALLY_REFUNDED' },
+      { ...DATEE(CMD('07-56565-65656', 'Vans Old Skool', 'VRM-18', null, null, 'p2'), 3), orderPaymentStatus: 'PENDING' },   // G0 : paiement pas encore reçu (En cours, ni à poster ni vente du mois)
     ], capturedAt: MAINTENANT } },
     { id: 'ebay_orders_' + CLE2, data: { orders: [DATEE(CMD('08-55555-66666', 'Puma Suede', '', null, null, 'p6'), 5)], capturedAt: MAINTENANT } },
     { id: 'ebay_messages', data: { nonLus: 3, complet: true, capturedAt: MAINTENANT } },
@@ -215,8 +217,7 @@ const ou = (pg) => pg.evaluate(() => {
   const q = (s, a) => { const x = document.querySelector(s); return x ? x.getAttribute(a) : null; };
   return { ebay: e ? e.getAttribute('data-espace-ebay') : null, partie: p ? p.getAttribute('data-ebe-partie') : null,
     annonces: q('[data-ebe-annonces]', 'data-ebe-annonces'), echanges: q('[data-ebe-echanges]', 'data-ebe-echanges'), chiffres: q('[data-ebe-chiffres]', 'data-ebe-chiffres'),
-    etat: q('[data-ebe-ventes-etats]', 'data-ebe-ventes-etats'), filtre: q('[data-ebe-ventes-filtre]', 'data-ebe-ventes-filtre'), filtreN: q('[data-ebe-ventes-filtre]', 'data-n'),
-    autre: [...document.querySelectorAll('[data-espace-site], [data-lbc-espace], [data-vc-espace], [data-vinted-espace]')].map((x) => x.getAttribute('data-espace-site') || 'autre').join(',') };
+    etat: q('[data-ebe-ventes-etats]', 'data-ebe-ventes-etats'), filtre: q('[data-ebe-ventes-filtre]', 'data-ebe-ventes-filtre'), filtreN: q('[data-ebe-ventes-filtre]', 'data-n') };
 });
 const lignesVentes = (pg) => pg.$$eval('[data-ebe-ventes-liste] [data-ebay-vente]', (l) => l.map((x) => x.getAttribute('data-ebay-compte') + ':' + x.getAttribute('data-ebay-vente')).sort()).catch(() => []);
 const ID = { A: 'principal:07-11111-22222', B: 'principal:07-33333-44444', C: 'principal:07-12121-21212', D: 'principal:07-34343-43434', E: 'principal:07-77777-88888', F: 'principal:07-99999-00000' };
@@ -228,7 +229,7 @@ async function parcours(b, vp, sombre, nom) {
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' accueil', async () => {
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-espace-ebay="jour"] .vrm-ebe-grille').catch(async (e) => { await capt(pg, nom + '-accueil-rate'); throw e; });
+    await attendre(pg, '[data-espace-ebay="jour"] .vrm-ebe-grille').catch(async (e) => { const etat = await pg.evaluate(() => ({ ebay: [...document.querySelectorAll('[data-espace-ebay]')].map((x) => x.getAttribute('data-espace-ebay')), parties: [...document.querySelectorAll('[data-ebe-parties]')].map((x) => x.getAttribute('data-ebe-parties')), texte: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) })).catch(() => null); console.log('    état : ' + JSON.stringify(etat)); await capt(pg, nom + '-accueil-rate'); throw e; });
     await pg.waitForFunction(() => { const l = [...document.querySelectorAll('[data-ebe-bande] [data-ebe-bande-case]')]; return l.length === 4 && l.every((x) => x.getAttribute('data-n') !== 'en-cours'); }, null, { timeout: 20000 });
     await capt(pg, nom + '-accueil');
     const bd = await bandeN(pg);
@@ -257,7 +258,7 @@ async function parcours(b, vp, sombre, nom) {
       const r = await lignesVentes(pg); somme += Number(n);
       if (r.length !== Number(n)) ecarts.push(k + ' ' + n + '≠' + r.length);
     }
-    dit(pil.length === 4 && !ecarts.length && somme === 6, `N2 ${nom} : En cours · Terminées · Annulées · Retours — chaque nombre = sa liste, 6 commandes en tout`, JSON.stringify({ pil, ecarts, somme }));
+    dit(pil.length === 4 && !ecarts.length && somme === 7, `N2 ${nom} : En cours · Terminées · Annulées · Retours — chaque nombre = sa liste, 7 commandes en tout`, JSON.stringify({ pil, ecarts, somme }));
 
     // ── N3 « Ventes ce mois » : Ventes filtrée sur les ventes CRÉÉES ce mois (Paris), payées et engagées — le même nombre.
     await accueil(pg);
@@ -384,10 +385,10 @@ async function deuxComptes(b, vp, sombre, nom) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
-    await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
-    await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
-    await deuxComptes(b, { width: 390, height: 844 }, true, '390-sombre');
-    await deuxComptes(b, { width: 1512, height: 982 }, false, '1512-clair');
+    const seul = process.env.BANC_SEUL || '';   // '390' · '1512' · 'deux' : un morceau (CI, débogage)
+    if (!seul || seul === '390') await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
+    if (!seul || seul === '1512') await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
+    if (!seul || seul === 'deux') { await deuxComptes(b, { width: 390, height: 844 }, true, '390-sombre'); await deuxComptes(b, { width: 1512, height: 982 }, false, '1512-clair'); }
   } finally { await b.close(); srv.close(); console.log(`\n${ko ? 'KO' : 'OK'}  coutures-ebay : ${okc} verts, ${ko} rouges`); }
   process.exit(ko ? 1 : 0);
 })();
