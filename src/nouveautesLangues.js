@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Accesso con QR: un codice in più', 'L’iPhone mostra da dove arriva la richiesta.'],
     de: ['QR-Anmeldung: ein Code mehr', 'Das iPhone zeigt, woher die Anfrage kommt.'],
   },
+  'photos-nettes-partout': {
+    en: ['Sharp photos of your items everywhere', 'Stock, listings, item sheets: the right size for each box.'],
+    es: ['Fotos de tus artículos nítidas en todas partes', 'Stock, anuncios, fichas: el tamaño justo para cada casilla.'],
+    it: ['Foto dei tuoi articoli nitide ovunque', 'Magazzino, annunci, schede: la misura giusta per ogni riquadro.'],
+    de: ['Scharfe Fotos deiner Artikel überall', 'Lager, Anzeigen, Artikelblätter: die passende Größe für jedes Feld.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],
