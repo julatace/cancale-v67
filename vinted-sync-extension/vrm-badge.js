@@ -5836,7 +5836,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 29 déc. (<fv29>, Julien : « les 30 messages » doivent se replier) : SES messages dans un repli ; il s'ouvre seul pendant qu'ils s'écrivent.
     const nL29 = lot16 && Array.isArray(lot16.textes) ? lot16.textes.length : 0;
     if (lot16Vol === 'generer') pli29.messages = true;
-    const liste11 = liste11a ? pli29Html('messages', IC29.messages, nL29 ? TU('fv29_messages', { n: nL29 }) : TU('fa11_t'), TU(ia18 && ia18.ia && ia18.ia !== 'ecrit' ? 'fa11_ia' : 'fa11_vrm'), liste11a) : '';
+    const liste11 = liste11a ? pli29Html('messages', IC29.messages, nL29 ? TU('fv29_messages', { n: nL29 }) : TU('fa11_t'), '', liste11a) : '';
     const jr = (Array.isArray(ag.journal) ? ag.journal : []).slice(0, 6);
     const ligne = (j) => { const fv = l.find((y) => y.id === j.n) || null, ok = j.etat === 'envoye';
       return `<li data-ag-j="${esc(j.etat)}"><time>${esc(heure6(j.at))}</time><span><b>${esc((fv && fv.pseudo) || TU('fl_acheteur'))}</b> ${esc((fv && fv.titre) || '#' + j.item)}${ok && j.t ? `<p>${esc(j.t)}</p>` : !ok ? `<p>${esc((raison6(j.r || '') || '').replace(/^./, (c) => c.toUpperCase()))}</p>` : ''}</span><i${ok ? ' data-ok' : ''}>${esc(TU(ok ? (j.ia ? 'fa11_envoye_ia' : 'ij_i_envoye') : 'fa11_pas'))}</i></li>`; };
