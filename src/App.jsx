@@ -20621,6 +20621,7 @@ function texteRappelEssai(r) {
   const t = Date.parse(r.finIso || '');
   const date = Number.isFinite(t) ? dateLangueCR(t, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
   const fin = date ? tr('abo.rappel.le', { date }) : '';
+  if (r.sansCarte) return tr('abo.rappel.sansCarte', { quand, fin });
   const prix = prixRappelTexte(r);
   return prix ? tr('abo.rappel.prix', { quand, fin, prix }) : tr('abo.rappel.sansPrix', { quand, fin });
 }

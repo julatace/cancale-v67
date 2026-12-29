@@ -29,7 +29,16 @@ export const SECONDES_PAR = Object.freeze({ bordereau: geste('bordereaux').sans 
 
 // La période d'essai lue, ou null (pas en essai, pas su).
 export function periodeEssai(abo, maintenant = Date.now()) {
-  if (!abo || typeof abo !== 'object' || abo.statut !== 'trialing') return null;
+  if (!abo || typeof abo !== 'object') return null;
+  // (29 déc., revue compte) L'ESSAI SANS CARTE (le seul depuis le 20 déc.) : le serveur le rend dans `essaiServeur`
+  // ({ debut, fin }, les deux rangés par lui) sans statut Stripe. Début et fin lus ⇒ sûrs ; fini ou illisible ⇒ rien.
+  const es = !abo.statut && abo.essaiServeur && typeof abo.essaiServeur === 'object' ? abo.essaiServeur : null;
+  if (es) {
+    const f = Date.parse(es.fin || ''), d = Date.parse(es.debut || '');
+    if (!Number.isFinite(f) || !Number.isFinite(d) || d >= f || f <= maintenant) return null;
+    return { debut: d, fin: f, restants: Math.max(0, Math.ceil((f - maintenant) / JOUR_MS)), duree: dureeEssaiLue(d, f), debutSur: true };
+  }
+  if (abo.statut !== 'trialing') return null;
   const fin = Date.parse(abo.finEssai || '');
   if (!Number.isFinite(fin)) return null;
   const lu = Date.parse(abo.debutEssai || '');

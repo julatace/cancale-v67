@@ -178,6 +178,10 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(expire.etat === 'expire' && expire.lectureSeule === true && impayeLong.etat === 'expire' && impayeLong.impaye === true && impayeLong.lectureSeule, 'expiré (essai fini, abonnement arrêté, impayé > 14 j) : lecture seule quand la base laisse lire', JSON.stringify({ expire, impayeLong }));
     dit(expireSans027.lectureSeule === false, '  sans la 027 (la base ferme aussi la lecture) : PAS de lecture seule promise', JSON.stringify(expireSans027));
     dit(E.rappelEssai(actif) === null && E.rappelEssai(expire) === null, '  hors essai : aucune ligne de rappel');
+    // (29 déc., revue compte) L'essai SANS CARTE (`essaiServeur`, aucun statut Stripe) : le rappel J-3 / J-1 promis par les CGV.
+    const sc = (j, extra = {}) => ({ ok: true, configure: true, proprietaire: false, statut: '', plan: 'pro', acces: true, essaiServeur: { plan: 'pro', debut: new Date(T0 - 864e5).toISOString(), fin: new Date(T0 + j * 864e5 - 3600e3).toISOString() }, ...extra });
+    const rs1 = E.rappelEssai(E.etatAbonnement(sc(1), T0)), rs5 = E.rappelEssai(E.etatAbonnement(sc(5), T0)), rsFini = E.rappelEssai(E.etatAbonnement(sc(-1), T0));
+    dit(rs1 && rs1.sansCarte === true && rs1.seuil === 'j1' && /rien ne sera prélevé/.test(rs1.texte) && !/résilies/.test(rs1.texte) && rs5 === null && rsFini === null, 'essai sans carte, J-1 : la ligne le dit (rien prélevé, jamais « résilie ») ; J-5 et fini : rien', JSON.stringify({ rs1, rs5, rsFini }));
     dit(E.etatAbonnement(undefined).etat === 'chargement' && E.etatAbonnement(null).etat === 'pas-su', '  trois états : en cours · pas su');
   });
 

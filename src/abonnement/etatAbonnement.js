@@ -63,6 +63,10 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   const base = { lectureSeule, acces: x.acces, prixAbonnement: prixAbo, prixDetail, finPeriode: x.finPeriode || null, pause,
     pausePossible: pp ? { ok: pp.ok === true, raison: typeof pp.raison === 'string' ? pp.raison : null, prochaine: typeof pp.prochaine === 'string' ? pp.prochaine : null,
       propositions: Array.isArray(pp.propositions) ? pp.propositions.map((q) => pauseLue(q)).filter(Boolean) : [] } : null };
+  // (29 déc., revue compte) L'ESSAI SANS CARTE en cours (`essaiServeur`, sans statut Stripe) : l'état d'écran ne change pas
+  // (rien à résilier, rien ne sera prélevé), mais ses jours sont portés pour le rappel J-3 / J-1 promis par les CGV (art. 3).
+  const es = !x.statut && x.essaiServeur && typeof x.essaiServeur === 'object' && Date.parse(x.essaiServeur.fin || '') > maintenant ? x.essaiServeur : null;
+  if (es) base.essaiSansCarte = { jours: joursAvant(es.fin, maintenant), finLe: dateCourte(es.fin), finIso: es.fin };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
   const statut = String(x.statut || '');
   if (statut === 'trialing') {
@@ -92,6 +96,13 @@ export function etatAbonnement(x, maintenant = Date.now()) {
 // dernier jour). `null` en dehors : rien à dire. `seuil` sert à la fermer
 // pour la journée sans la cacher au seuil suivant.
 export function rappelEssai(e) {
+  // L'essai sans carte : rien ne sera prélevé, VRM repasse en Gratuit à la fin (`sansCarte`, la coque le dit dans SA langue).
+  const sc = e && e.etat !== 'proprietaire' && e.essaiSansCarte;
+  if (sc && Number.isInteger(sc.jours) && sc.jours <= 3) {
+    const quand = dansJours(sc.jours);
+    return { seuil: sc.jours <= 1 ? 'j1' : 'j3', jours: sc.jours, sansCarte: true, resilie: false, finLe: sc.finLe || '', prix: '', finIso: sc.finIso || '', prixDetail: null,
+      texte: `Ton essai gratuit se termine ${quand}${sc.finLe ? ` (le ${sc.finLe})` : ''} : rien ne sera prélevé, VRM repasse ensuite en Gratuit.` };
+  }
   if (!e || (e.etat !== 'essai' && e.etat !== 'essai-resilie') || !Number.isInteger(e.jours) || e.jours > 3) return null;
   const seuil = e.jours <= 1 ? 'j1' : 'j3';
   const quand = dansJours(e.jours);
