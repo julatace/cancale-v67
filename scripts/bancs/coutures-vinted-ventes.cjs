@@ -167,7 +167,9 @@ async function ventes(pg, ICI, vue) {
   } else J.dit(vue, 'C4 · « Coût d’achat » présent sous À expédier', false, 'absent');
 
   // C4 · Scanner : la feuille du scanner.
-  const sc = await cliquer(pg, '[data-scc-groupe="envoyer"], [data-vn-outil="scanner"]');
+  // À l'ordinateur, « Scanner » est dans « … » (les outils) : on ouvre « … » d'abord quand rien n'est à toucher.
+  let sc = await cliquer(pg, '[data-scc-groupe="envoyer"], [data-vn-outil="scanner"]');
+  if (!sc && await cliquer(pg, '[data-vn-plus]')) { await attendreOuvert(pg); await pg.waitForTimeout(500); sc = await cliquer(pg, '[data-vn-outil="scanner"]'); if (sc) await pg.waitForTimeout(800); }
   if (sc) await attendreOuvert(pg); await pg.waitForTimeout(400);
   const esc = await etat(pg);
   J.dit(vue, 'C4 · « Scanner » ouvre le scanner, dans Ventes', !!sc && esc.feuille && esc.ecran === 'ventes', JSON.stringify({ trouve: !!sc, feuille: esc.feuille, ecran: esc.ecran }));
