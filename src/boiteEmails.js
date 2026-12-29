@@ -11,6 +11,7 @@
 //    5 nov.) ⇒ `null` et la phrase le dit ; `[]` seulement si on a lu « aucune ».
 import { lectureEmail, expediteurLisible, codeLisible, arriveeAchatVinted } from './journalEmail.js';
 import { tr, localeCourante, langueCourante } from './i18n/index.js';
+import FR_MAILS from './i18n/langues/fr/emailsMail.js';   // (29 déc.) « Achat via Kops · <état> » : le français de SA clé
 import { rubriqueEmail } from '../api/_lib/boite-email.js';
 
 export { expediteurLisible };
@@ -73,6 +74,8 @@ export function poidsLisible(o) {
 }
 
 const enc = encodeURIComponent;
+// L'adresse d'UN achat dans l'écran Achats, par SON n° de transaction (« Voir l’achat » et « Achat via Kops » l'ouvrent pareil).
+const urlAchat = (tx) => `?tab=achats&cible=achat&tx=${enc(tx)}`;
 // L'objet relié dans VRM, PAR IDENTITÉ — ou `null`. Rend `{ k, url, mot }` :
 // `url` est un chemin `?tab=…&cible=…` (src/cibleNotif.js), `k === 'num'` ouvre
 // « Tout sur le N° ».
@@ -84,7 +87,7 @@ export function objetRelie(e, delies = {}) {
   const c = l.cible;
   if (c && c.k === 'suivi' && r.t === 'suivi' && r.sens !== 'sortant') return { k: 'retrait', url: `?tab=cat_bord&cible=retrait&suivi=${enc(c.v)}`, mot: r.st === 'available' ? 'Voir le colis à retirer' : 'Voir le colis', ident: `colis n° ${c.v}` };
   if (c && c.k === 'tx' && r.t === 'bordereau') return { k: 'colis', url: `?tab=cat_bord&cible=colis&tx=${enc(c.v)}`, mot: 'Voir le colis à envoyer', ident: `vente n° ${c.v}` };
-  if (c && c.k === 'tx' && r.t === 'achat' && l.etat !== 'delie') return { k: 'achat', url: `?tab=achats&cible=achat&tx=${enc(c.v)}`, mot: 'Voir l’achat', ident: `achat n° ${c.v}` };
+  if (c && c.k === 'tx' && r.t === 'achat' && l.etat !== 'delie') return { k: 'achat', url: urlAchat(c.v), mot: 'Voir l’achat', ident: `achat n° ${c.v}` };
   if (l.num) return { k: 'num', num: l.num, mot: `Voir le N°${l.num}`, ident: `N°${l.num}` };
   return null;
 }
@@ -398,11 +401,10 @@ export function carteHeros(e, delies = {}, maintenant = Date.now()) {
 // d'ouvrir le filtre « Offres » de Messages, dit comme tel (jamais « Voir l'offre »).
 const IDENT = /^[A-Za-z0-9_-]{1,40}$/;
 // (29 déc.) L'état de l'achat Kops, tel que l'écran Achats le dit (codes de api/_lib/kops-emails.js `ETATS_ACHAT_EMAIL`).
-export const MOT_ACHAT_KOPS = {
-  paye: 'Achat via Kops · payé', encours: 'Achat via Kops · en cours', route: 'Achat via Kops · en route', retirer: 'Achat via Kops · à retirer',
-  arrive: 'Achat via Kops · arrivé', valide: 'Achat via Kops · validé', annule: 'Achat via Kops · annulé', rembourse: 'Achat via Kops · remboursé',
-  retour: 'Achat via Kops · à renvoyer', litige: 'Achat via Kops · litige', suspendue: 'Achat via Kops · suspendu', averifier: 'Achat via Kops · à vérifier',
-};
+// Le français vient de SA clé (src/i18n/langues/fr/emailsMail.js `bm.kops.*`, traduite en 5 langues) : une source, aucun texte recopié ici.
+// Les codes d'état sont ceux de api/_lib/kops-emails.js `ETATS_ACHAT_EMAIL` (paye, encours, route, retirer, arrive, valide, annule, rembourse, retour, litige, suspendue, averifier).
+export const MOT_ACHAT_KOPS = Object.freeze(Object.fromEntries(Object.entries(FR_MAILS).filter(([k, v]) => k.startsWith('bm.kops.') && typeof v === 'string' && v).map(([k, v]) => [k.slice(8), v])));
+const identAchatKops = (tx) => String(FR_MAILS['bm.identAchatKops'] || '').replace('{x}', tx);
 export function gestesEmail(e, delies = {}) {
   const r = e && e.resume && typeof e.resume === 'object' ? e.resume : null;
   const o = objetRelie(e, delies);
@@ -416,7 +418,7 @@ export function gestesEmail(e, delies = {}) {
   // remplace « Voir l’achat » du même e-mail (un geste, une fois) ; un colis garde « Voir le colis ». Jamais par le titre.
   const ak = e && e.achatOutil && e.achatOutil.via === 'kops' && /^\d{5,20}$/.test(String(e.achatOutil.tx || '')) && MOT_ACHAT_KOPS[e.achatOutil.etat] ? e.achatOutil : null;
   if (ak) {
-    const g = { k: 'achatkops', tx: String(ak.tx), etat: ak.etat, url: `?tab=achats&cible=achat&tx=${encodeURIComponent(ak.tx)}`, mot: MOT_ACHAT_KOPS[ak.etat], ident: `achat Kops n° ${ak.tx}` };
+    const g = { k: 'achatkops', tx: String(ak.tx), etat: ak.etat, url: urlAchat(ak.tx), mot: MOT_ACHAT_KOPS[ak.etat], ident: identAchatKops(String(ak.tx)) };
     const i = l.findIndex((x) => x.k === 'achat');
     if (i >= 0) l[i] = { ...g, principal: l[i].principal }; else l.push(g);
   }
