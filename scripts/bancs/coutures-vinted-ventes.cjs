@@ -204,16 +204,28 @@ async function achats(pg, ICI, vue) {
   J.dit(vue, 'C1 · Achats s’ouvre dans l’espace Vinted', e0.ecran === 'achats' && e0.espaceVinted && !e0.ebayEcran, JSON.stringify({ ecran: e0.ecran, vinted: e0.espaceVinted, ebay: e0.ebayEcran }));
   await photo(pg, vue + '-achats');
   const cases = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-av-pastille]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-pastille')))]);
+  const NA = {};
   for (const k of cases) {
     const n = await pg.evaluate((k) => { const e = [...document.querySelectorAll(`[data-av-pastille="${k}"]`)].find((x) => x.getClientRects().length); if (!e) return null; e.scrollIntoView({ block: 'center' }); e.click(); return e.getAttribute('data-av-n'); }, k);
     await pg.waitForFunction((k) => (document.querySelector('[data-av3]') || { getAttribute() {} }).getAttribute('data-av3') === k, k, { timeout: 8000 }).catch(() => {});
     await pg.waitForTimeout(1500);
     const d = await pg.evaluate(() => { const vis = (e) => e.getClientRects().length > 0 && !e.closest('[hidden],[inert]');
-      const listes = [...document.querySelectorAll('[data-av3-liste]')].filter(vis).filter((e) => !e.parentElement.closest('[data-av3-liste]'));
+      const listes = [...document.querySelectorAll('[data-av3-liste][data-av-grille]')].filter(vis).filter((e) => !e.parentElement.closest('[data-av3-liste]'));
       const grille = listes.reduce((s, e) => s + (Number(e.getAttribute('data-av-grille')) || 0), 0);
-      return { vue: (document.querySelector('[data-av3]') || { getAttribute() {} }).getAttribute('data-av3'), grille, listes: listes.map((e) => e.getAttribute('data-av3-liste') + ':' + e.getAttribute('data-av-grille')), ecran: document.querySelector('#vrm-contenu')?.dataset.ecran || '' }; });
-    const nn = n === '' || n == null ? null : Number(n);
-    J.dit(vue, `C2 · Achats « ${k} » : le nombre de la case = sa liste`, d.vue === k && d.ecran === 'achats' && (nn == null ? true : (nn === d.grille || (nn === 0 && !d.listes.length))), `case ${n} · liste ${d.grille} (${d.listes.join(', ') || 'aucune'}) · vue ${d.vue}`);
+      return { vue: (document.querySelector('[data-av3]') || { getAttribute() {} }).getAttribute('data-av3'), grille, retours: [...document.querySelectorAll('[data-ru]')].filter(vis).length,
+        listes: listes.map((e) => e.getAttribute('data-av3-liste') + ':' + e.getAttribute('data-av-grille')), ecran: document.querySelector('#vrm-contenu')?.dataset.ecran || '', vinted: [...document.querySelectorAll('[data-espace-onglet][data-espace-site="vinted"]')].some(vis) }; });
+    const nn = n === '' || n == null ? null : Number(n); NA[k] = nn;
+    J.dit(vue, `C1 · Achats « ${k} » reste dans l’espace Vinted`, d.vue === k && d.ecran === 'achats' && d.vinted, JSON.stringify({ vue: d.vue, ecran: d.ecran, vinted: d.vinted }));
+    // La liste de la case : ses grilles (data-av-grille) ; « Retours » : ses cartes ; « À retirer » (des points, des colis empilés) et « Tous »
+    // (la somme des cases, jugée plus bas) ne se comptent pas ici.
+    if (k === 'retirer' || k === 'tous') continue;
+    const liste = k === 'retours' ? d.retours : d.grille;
+    J.dit(vue, `C2 · Achats « ${k} » : le nombre de la case = sa liste`, nn != null && nn === liste, `case ${n} · liste ${liste} (${d.listes.join(', ') || 'aucune grille'}, retours ${d.retours})`);
+  }
+  const ks = ['retirer', 'route', 'confirmer', 'retires', 'termines', 'annules', 'retours'];
+  if (ks.every((k) => k in NA) && 'tous' in NA) {
+    const somme = ks.reduce((s, k) => (s == null || NA[k] == null ? null : s + NA[k]), 0);
+    J.dit(vue, 'C2 · Achats : la somme des cases = Tous', somme != null && somme === NA.tous, `somme ${somme} · Tous ${NA.tous}`);
   }
 }
 
