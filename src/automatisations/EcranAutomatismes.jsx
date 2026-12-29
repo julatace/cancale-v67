@@ -72,9 +72,16 @@ function resumeGeste(e, numeroDeItem) {
 }
 // (#2066) La ligne de trace d'UN automatisme : arrêté (plus récent que son dernier geste) · dernier geste · rien fait encore ; `null`
 // en lecture ou pas lu (rien n'est écrit plutôt qu'un faux « rien »).
+// (29 déc., revue automatisations n° 26) Un arrêt dit LE GESTE qui le relance (`autoRaison.<code>.geste`), pour les raisons qui en
+// ont un ; les autres (plafond atteint, pause) repartent seules et ne disent rien de plus.
+export const RAISONS_AVEC_GESTE = Object.freeze(['captcha', 'prudence', 'pause_403', 'compte_restreint', 'compte_suspendu', 'abonnement', 'onglet_absent', 'extension_ancienne', 'sans_plancher', 'jeton', 'scope', 'tout_arrete', 'compte_bloque']);
+export function gesteArret(r) {
+  const c = r && r.arret && r.arret.raison;
+  return c && RAISONS_AVEC_GESTE.includes(c) ? tr('autoRaison.' + c + '.geste') : '';
+}
 function ligneTrace(r, numeroDeItem) {
   if (!r) return null;
-  if (r.arret) return tr('autoT.arret', { raison: tr('autoRaison.' + (r.arret.raison || 'autre')) });
+  if (r.arret) { const g = gesteArret(r); return tr('autoT.arret', { raison: tr('autoRaison.' + (r.arret.raison || 'autre')) }) + (g ? ' · ' + g : ''); }
   if (r.dernier === false) return tr('autoT.rien');
   if (r.dernier && typeof r.dernier === 'object') return tr('autoT.dernier', { quand: quand(r.dernier.at) }) + ' · ' + resumeGeste(r.dernier, numeroDeItem);
   return null;

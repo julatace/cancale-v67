@@ -14,6 +14,7 @@
 //      exemples et questions par tr() (n° 24) ; chaque refus dit SA raison (n° 25) ; nombres par `nombre` (n° 40) ;
 //      pluriels par la langue (n° 38, 39).
 //   R7 `apiAvecRepli` EXÉCUTÉ : un abandon de l'appelant ne part jamais à l'IA en ligne (n° 29).
+//   R8 un arrêt dit le geste qui le relance (n° 26) ; R9 la phrase permanente d’'un automatisme tient en 8 mots (n° 19).
 // Usage : node scripts/audit-revue-automatisations.cjs [--mutation]
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 const fs = require('fs');
@@ -69,6 +70,16 @@ async function controler(F) {
   dit(!/replace\('\.', ','\)/.test(rp), 'R6 notes et seuils par nombre()');
   const plur = (l, f, k) => { const m = F['src/i18n/langues/' + l + '/' + f].match(new RegExp('"' + k.replace(/\./g, '\\.') + '": (\\{[^\\n]*\\}),')); return !!(m && /"one"/.test(m[1]) && /"other"/.test(m[1])); };
   dit(langues.every((l) => plur(l, 'reponsesIA.js', 'rac.mem.autres') && plur(l, 'iaClair.js', 'iaC.v.q.resteSur')) && !/resteSur1/.test(F['src/ia/JournalIA.jsx']), 'R6 pluriels par la langue (rac.mem.autres, iaC.v.q.resteSur)');
+  // R8 un arrêt dit le geste qui le relance (n° 26)
+  const ea = sansCommentaires(F['src/automatisations/EcranAutomatismes.jsx']);
+  const rag = ((ea.match(/RAISONS_AVEC_GESTE = Object\.freeze\(\[([^\]]*)\]\)/) || [])[1] || '').match(/'[a-z_0-9]+'/g) || [];
+  const manqueG = rag.map((x) => x.slice(1, -1)).filter((c) => langues.some((l) => !F['src/i18n/langues/' + l + '/automatismesClairs.js'].includes('"autoRaison.' + c + '.geste":')));
+  dit(rag.length >= 8 && ['captcha', 'abonnement', 'compte_restreint', 'pause_403'].every((c) => rag.includes("'" + c + "'")) && !manqueG.length
+    && /if \(r\.arret\) \{ const g = gesteArret\(r\); return tr\('autoT\.arret'[^\n]*\+ \(g \? ' · ' \+ g : ''\); \}/.test(ea), 'R8 un arrêt dit son geste (autoRaison.<code>.geste, 5 langues)' + (manqueG.length ? ' — manque ' + manqueG.join(', ') : ''));
+  // R9 la phrase permanente d'un automatisme : 8 mots au plus, dans les 5 langues (n° 19)
+  const longues = [];
+  for (const l of langues) for (const m of F['src/i18n/langues/' + l + '/automatismesClairs.js'].matchAll(/  "(ac\.a\.[A-Za-z]+\.fait)": "([^"]*)"/g)) if (m[2].trim().split(/\s+/).length > 8) longues.push(l + ':' + m[1]);
+  dit(!longues.length, 'R9 chaque `ac.a.*.fait` tient en 8 mots' + (longues.length ? ' — ' + longues.slice(0, 4).join(', ') : ''));
   // R7 exécuté
   try {
     const esbuild = require(path.join(NM, 'esbuild'));
@@ -113,6 +124,8 @@ const MUTATIONS = {
   ton_efface: ['src/automatisations/ReglagesReponses.jsx', 'if (n && n.ton) { save(IAM_CLE, n)', 'if (n && (n.ton || M.ton)) { save(IAM_CLE, n)'],
   refus_forme: ['src/automatisations/ReglagesReponses.jsx', "setRefus(tr('ac.refus.lecture')); return false;", "setRefus(tr('ac.refus.forme')); return false;"],
   question_fr: ['src/automatisations/ReglagesReponses.jsx', "question: tr('rac.ex.q.dispo')", "question: 'Toujours dispo ?'"],
+  arret_sans_geste: ['src/automatisations/EcranAutomatismes.jsx', " + (g ? ' · ' + g : ''); }", '; }'],
+  fait_long: ['src/i18n/langues/de/automatismesClairs.js', '"ac.a.retirerEbay.fait": "', '"ac.a.retirerEbay.fait": "Ein woanders verkaufter Artikel wird von eBay entfernt: '],
   repli_abandon: ['src/iaNavigateur.js', 'if (!repliOk || estAbandon(e, o)) throw e;', 'if (!repliOk) throw e;'],
   repli_abandon2: ['src/iaNavigateur.js', "if (estAbandon(null, o)) { const e = new Error('abandon'); e.name = 'AbortError'; throw e; }", ''],
 };
