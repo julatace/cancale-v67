@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-brouillons-gardes': {
+    en: ['eBay: a sold item is never sent again', 'Drafts and scheduling check your sales before sending.'],
+    es: ['eBay: un artículo vendido ya no vuelve a salir', 'Borradores y programación comprueban tus ventas antes de enviar.'],
+    it: ['eBay: un articolo venduto non riparte più', 'Bozze e programmazione controllano le vendite prima di inviare.'],
+    de: ['eBay: Verkaufte Artikel gehen nicht mehr raus', 'Entwürfe und Planung prüfen deine Verkäufe vor dem Senden.'],
+  },
   'notif-retraits': {
     en: ['Parcel picked up: VRM says where it saw it', 'One notification per pickup, and pickups per day.'],
     es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
