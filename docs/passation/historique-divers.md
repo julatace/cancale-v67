@@ -4917,3 +4917,7 @@ Une ligne par chantier.
 - **28 déc. · Vente du jour en direct** : prise Realtime muette (battement sans réponse 10 s) ⇒ rouverte aussitôt · `2026-12-28-vente-du-jour.md` · geste : aucun.
 - **28 déc. · Favoris auto continus** : carte en attente ≠ agent bloqué ; arrêt dit (`auto_arret`) ; « N envoyés · M en file » · `historique-favoris-messages.md` · geste : aucun.
 - **28 déc. · Onglets (fluide2)** : écran quitté gelé après l'image ; plus de recalcul complet par Messages ; reste : le restylage de l'écran rattaché · `2026-12-28-fluidite-usage.md` · geste : aucun.
+
+
+## Déplacé de CLAUDE.md §9 le 29 déc. (v18-stats), tel quel
+- **28 déc. · Favoris au téléphone** : un seul nombre sur les barres (le jour touché), cadres qui tiennent, comptes qui glissent montrés, envoi en file dit (« En attente de l'ordinateur ») · `historique-favoris-messages.md` · geste : aucun.
