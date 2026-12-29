@@ -53,6 +53,10 @@ function monter({ items = {}, grille = () => ({ status: 200, body: GRILLE([[791,
       return { status: 404, body: {} };
     } });
 }
+// ⚠️ 29 déc. (Julien : « j'ai appuyé sur Republier pour aller faire les réglages, ça m'a ouvert un onglet ») : le contrôle avant ne
+//   touche à AUCUNE page ; la grille des tailles n'y vient que du CACHE, appris quand la page de Vinted la demande elle-même
+//   (`rangerGrilleTailles`). `apprendre` range la grille que la page aurait reçue — sans elle, rien n'est jugé avant le départ.
+const apprendre = async (f, cat, rep) => { if (rep && rep.status === 200) await f.ctx.rangerGrilleTailles(cat, rep.body); };
 const verifier = (f, ids, extra = {}) => f.ctx.verifierRepub({ cmd: 'verifierRepub', uid: '111', ids, ...extra }).catch((e) => ({ erreur: String(e && e.message) }));
 const paire = (r, id) => (r && Array.isArray(r.paires) ? r.paires.find((p) => p.id === id) : null) || {};
 const gestes = (f) => f.j.vinted.filter((x) => x.methode !== 'GET' && GESTE.test(x.chemin));
@@ -67,7 +71,7 @@ async function auditer() {
     dit(r.accepte && paire(r, '9101').etat === 'ok' && !gestes(f).length, 'V1 — annonce complète : « ok », et AUCUN geste chez Vinted (que des lectures)', JSON.stringify(r).slice(0, 300) + ' gestes=' + gestes(f).length); }
   // V2
   { const it = ITEM(9102, { item_attributes: [{ code: 'size', ids: [790] }, { code: 'condition', ids: [2] }] });
-    const f = monter({ items: { '9102': it } }); const r = await verifier(f, ['9102']); const p = paire(r, '9102');
+    const f = monter({ items: { '9102': it } }); await apprendre(f, 2050, { status: 200, body: GRILLE([[791, '42'], [792, '43']]) }); const r = await verifier(f, ['9102']); const p = paire(r, '9102');
     dit(p.etat === 'corrige' && (p.corrections || []).some((c) => c.champ === 'size') && !gestes(f).length, 'V2 — la taille n’est plus dans la grille, le même libellé (42) y est : « corrigée seule », dite, rien envoyé', JSON.stringify(p));
     const r2 = await f.ctx.recreerVinted({ cmd: 'recreerVinted', uid: '111', id: '9102', prix: 60, titre: 'Basket test', viaBrouillon: true, differer: true, confirme: true }).catch((e) => ({ erreur: String(e) }));
     const b = f.j.vinted.filter((x) => /drafts\/?$/.test(x.chemin)).map((x) => { try { return JSON.parse(x.corps).draft; } catch (_) { return null; } })[0];
@@ -76,6 +80,7 @@ async function auditer() {
   // V3
   { const it = ITEM(9103, { item_attributes: [{ code: 'size', ids: [790] }, { code: 'condition', ids: [2] }] });
     const f = monter({ items: { '9103': it }, grille: () => ({ status: 200, body: GRILLE([[801, '44'], [802, '45']]) }) });
+    await apprendre(f, 2050, { status: 200, body: GRILLE([[801, '44'], [802, '45']]) });
     const r = await verifier(f, ['9103']); const p = paire(r, '9103');
     const opts = p.question && Array.isArray(p.question.options) ? p.question.options.map((o) => String(o[0])) : [];
     dit(p.etat === 'a-corriger' && p.question && p.question.champ === 'size' && opts.includes('801') && opts.includes('802'), 'V3 — taille introuvable dans la grille : « à corriger », UNE question aux valeurs de Vinted (44, 45)', JSON.stringify(p));
