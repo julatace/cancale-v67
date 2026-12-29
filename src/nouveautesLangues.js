@@ -28,6 +28,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estadísticas: las cifras de una marca', 'Toca una marca: ventas, precio medio, beneficio.'],
     it: ['Statistiche: i numeri di un marchio', 'Tocca un marchio: vendite, prezzo medio, utile.'],
     de: ['Statistiken: die Zahlen einer Marke', 'Tippe auf eine Marke: Verkäufe, Durchschnittspreis, Gewinn.'],
+  'ebay-que-ebay': {
+    en: ['eBay now shows only eBay', 'Messages, listings and sales: eBay only.'],
+    es: ['eBay ya solo muestra eBay', 'Mensajes, anuncios y ventas: solo eBay.'],
+    it: ['eBay ora mostra solo eBay', 'Messaggi, annunci e vendite: solo eBay.'],
+    de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
   },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],

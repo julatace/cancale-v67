@@ -4923,3 +4923,4 @@ Une ligne par chantier.
 - **28 déc. · Favoris au téléphone** : un seul nombre sur les barres (le jour touché), cadres qui tiennent, comptes qui glissent montrés, envoi en file dit (« En attente de l'ordinateur ») · `historique-favoris-messages.md` · geste : aucun.
 
 - **28 déc. · Exclus par pseudo** : Messages → Favoris, un pseudo tapé n'a plus rien (main, auto, lot, file) ; « Exclu », hors « à envoyer » ; numéro posé dès vu · `historique-favoris-messages.md` · geste : aucun.
+- **28 déc. · Panneau qui s'ouvre sans bouger** : blocs de l'Accueil à leur place dès l'ouverture (« — ») ; croix du robot fermée 24 h · `extension-stable` · geste : aucun.

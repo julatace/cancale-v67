@@ -578,6 +578,8 @@ export default {
   "ebm.sync.annonces": "Anuncios de eBay",
   "ebm.sync.commandes": "Pedidos de eBay",
   "ebm.ventes.aucune": "Ninguna venta de eBay",
+  "ebm.ventes.aucunePourLInstant": "Aún no hay ventas en eBay",
+  "ebm.ventes.voirAnnoncesEbay": "Ver mis anuncios de eBay",
   "ebm.ventes.aucuneRelie": "Ninguna venta de eBay · vincula tu cuenta en «Cuenta»",
   "ebm.ventes.perimetre": "eBay · pedidos pagados",
   "ebm.relier.article": "artículo N°{num}",

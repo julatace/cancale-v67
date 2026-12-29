@@ -692,3 +692,19 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 .ecomp-colis { border-top: 1px solid var(--n-bord-controle); }
 /* (27 déc.) la carte « eBay ne se lit plus » : « Pourquoi ? » laissait 45 px vides sous lui. */
 :root:root:root body [data-ebay-connexion] .n-pourquoi { margin: 0 !important; padding: 0 !important; }
+
+/* ── (29 déc., v18-ebay-seul — Julien : « il faut vraiment que ça soit beaucoup mieux ») L'ARRIVÉE d'un écran eBay ─────────────────
+   Chaque partie de l'onglet eBay et chaque liste de l'espace eBay (Annonces, Commandes, Messages, Offres, Retours) entre d'un même
+   geste court : fondu + 6 px vers le haut, la courbe d'entrée du contrat (--n-courbe-entree, --n-anim-entree) ; les cases de l'accueil
+   arrivent l'une après l'autre (--n-anim-decalage). Rien ne bouge en `prefers-reduced-motion` : fondu supprimé aussi (l'écran est là). */
+@keyframes ebe-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.vrm-ebe-partie, .vrm-ebe [data-ebe-corps], .vrm-tache[data-tache-site="ebay"] > :not(header) {
+  animation: ebe-arrive var(--n-anim-entree, 220ms) var(--n-courbe-entree, cubic-bezier(.2, .8, .2, 1)) both; }
+.vrm-ebe-grille > * { animation: ebe-arrive var(--n-anim-entree, 220ms) var(--n-courbe-entree, cubic-bezier(.2, .8, .2, 1)) both; }
+.vrm-ebe-grille > :nth-child(2) { animation-delay: calc(var(--n-anim-decalage, 30ms) * 1); }
+.vrm-ebe-grille > :nth-child(3) { animation-delay: calc(var(--n-anim-decalage, 30ms) * 2); }
+.vrm-ebe-grille > :nth-child(4) { animation-delay: calc(var(--n-anim-decalage, 30ms) * 3); }
+.vrm-ebe-grille > :nth-child(n+5) { animation-delay: calc(var(--n-anim-decalage, 30ms) * 4); }
+@media (prefers-reduced-motion: reduce) {
+  .vrm-ebe-partie, .vrm-ebe [data-ebe-corps], .vrm-tache[data-tache-site="ebay"] > :not(header), .vrm-ebe-grille > * { animation: none; }
+}
