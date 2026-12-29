@@ -76,6 +76,9 @@ const BG = path.join(R, 'vinted-sync-extension', 'background.js');
     dit(posts(f, RS) === 3, 'C2 un chemin NEUF part tout de suite', String(posts(f, RS)));
     const id = Object.keys(lignes).find((k) => RS.test(k));
     lignes[id].capturedAt = new Date(Date.now() - 31 * 60000).toISOString();
+    // (29 déc.) Le fond garde aussi la signature du dernier lot sur l'appareil (`vrmSeenSig`, ni lecture ni écriture sous
+    // 30 min) : les 31 minutes passent pour les DEUX horloges, la règle jugée reste « après 30 min, ça repart ».
+    for (const k of Object.keys(store.vrmSeenSig || {})) store.vrmSeenSig[k].at -= 31 * 60000;
     await f.ctx.storeSeenUrls('www.vinted.fr', ['/api/v2/neuf'], { 'GET /api/v2/neuf': { st: 200, n: 2, at: new Date(Date.now() + 10).toISOString() } }, null);
     dit(posts(f, RS) === 4 && (lignes[id].reponses['GET /api/v2/neuf'] || {}).n === 2, 'C2 après 30 min, les compteurs à jour repartent', String(posts(f, RS)));
     // le relevé d'une CONVERSATION reste strict : un passage qui n'en change que le compteur est rangé tout de suite
