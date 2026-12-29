@@ -538,7 +538,7 @@ html:root:root body .av3-ch-liste .av3-ch-rangee { display: grid !important; gri
    Retour demandé → Renvoyé → Reçu par le vendeur → Remboursé, dans l'esprit des rangées « En chemin » ; le pas atteint au teal (en
    route), le remboursement fini au teal plein (le vert reste aux hausses). Dessous, une ligne : le transporteur (logo), SON n° de suivi, le montant LU. */
 .apt-retour .ru-frise { list-style: none; margin: 0; padding: 12px 14px 2px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--apt-filet, var(--n-trait)); }
-.apt-retour .ru-pas { display: grid; gap: 6px; justify-items: start; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+.apt-retour .ru-pas { display: grid; gap: 6px; justify-items: start; align-content: start; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
 .apt-retour .ru-pas span { max-width: 100%; padding-right: 6px; overflow-wrap: anywhere; line-height: 15px; }
 .apt-retour .ru-pas i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--n-trait); }
 .apt-retour .ru-pas + .ru-pas i { margin-left: 3px; width: calc(100% - 3px); }
@@ -579,3 +579,5 @@ html:root:root body .av3-ch-liste .av3-ch-rangee { display: grid !important; gri
   .apt-liste[data-av3-liste="retours"] > .apt-retour:nth-child(n+3):nth-child(-n+12) { animation-delay: 60ms; }
 }
 @keyframes ru-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Le titre d'une carte de retour : 15/600 sur une ligne (la règle des lignes v3 est en couche, d'où la première couche nommée). */
+@layer vrm-ordi { html:root:root:root:root:root:root:root body .apt-liste[data-av3-liste="retours"] .apt-retour .apt-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; display: block !important; } }
