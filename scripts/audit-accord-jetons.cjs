@@ -161,7 +161,12 @@ async function cas(src) {
   // (27 déc., v18) les textes passent par vrm-ui.js : la question, les deux réponses et ce qui part, dans les CINQ langues.
   const ui = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
   const cinq = (k, fr) => { const m = new RegExp('\\n\\s+' + k + ': \\{ fr: "([^"]+)", en: "([^"]+)", es: "([^"]+)", it: "([^"]+)", de: "([^"]+)" \\}').exec(ui); return !!m && (!fr || m[1] === fr) && new Set(m.slice(1)).size === 5; };
-  dit(/data-jetons="oui">\$\{esc\(TU\('jt_oui'\)\)\}</.test(badge) && /data-jetons="non">\$\{esc\(TU\('jt_non'\)\)\}</.test(badge) && cinq('jt_oui', 'Autoriser') && cinq('jt_non', 'Refuser') && cinq('jt_titre') && cinq('jt_quoi'), 'carte du logo : « Autoriser » et « Refuser », la question et ce qui part, en 5 langues');
+  // (29 déc.) d7f27c5803 : chaque geste part une fois avec « En cours… » — les deux boutons passent par `boutonRepVol`,
+  // qui pose `data-jetons="oui|non"` et le mot (esc) ; le mot affiché hors vol reste « Autoriser » / « Refuser ».
+  const repVol = /const boutonRepVol = \(attr, val, vol, mot\) => `data-\$\{attr\}="\$\{val\}"[^`\n]*\$\{esc\(vol === val \? TU\('vc9_d_cours'\) : mot\)\}`;/.test(badge);
+  const bouton = (v, k) => new RegExp('data-jetons="' + v + '">\\$\\{esc\\(TU\\(\'' + k + '\'\\)\\)\\}<').test(badge)
+    || (repVol && new RegExp('<button class="b[^"]*" \\$\\{boutonRepVol\\(\'jetons\', \'' + v + '\', accordEnVol, TU\\(\'' + k + '\'\\)\\)\\}</button>').test(badge));
+  dit(bouton('oui', 'jt_oui') && bouton('non', 'jt_non') && cinq('jt_oui', 'Autoriser') && cinq('jt_non', 'Refuser') && cinq('jt_titre') && cinq('jt_quoi'), 'carte du logo : « Autoriser » et « Refuser », la question et ce qui part, en 5 langues');
   dit(/action: 'accordJetons'/.test(badge) && /montrerAccordJetons\(\)/.test(popup), 'carte et fenêtre envoient `accordJetons`');
   return fautes;
 }
