@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-categorie-un-toucher': {
+    en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
+    es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],
+    it: ['eBay: la categoria in un tocco', 'Vendi su eBay apre subito l’elenco.'],
+    de: ['eBay: die Kategorie mit einem Tipp', 'Auf eBay verkaufen öffnet direkt die Liste.'],
+  },
   'retiree-partout-ebay': {
     en: ["Sold elsewhere: removed from eBay too", "Vinted and eBay, with eBay’s real state."],
     es: ["Vendido en otro sitio: retirado de eBay también", "Vinted y eBay, con el estado real de eBay."],

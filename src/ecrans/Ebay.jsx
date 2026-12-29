@@ -3780,22 +3780,26 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
         const v = v0 && (v0.etat !== 'ok' || v0.cle === cle) ? v0 : null;
         const etat = b.err ? 'incomplet' : v ? (v.etat === 'en-cours' ? 'verif-en-cours' : v.etat === 'ok' ? 'verifie' : 'refuse') : 'a-verifier';
         const coche = choix.has(d.id);
+        const sansCat = !(d.categorie && d.categorie.id);   // (29 déc.) sans catégorie : le toucher ouvre le brouillon SUR la catégorie
         return (
-          <div key={d.id} data-brouillon={d.id} data-brouillon-etat={etat} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 0', borderTop: i ? `1px solid ${E.border}` : 'none' }}>
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, margin: '2px -8px 0 -10px', flexShrink: 0, cursor: 'pointer' }}>
-              <input type="checkbox" checked={coche} onChange={() => basculer(d.id)} data-brouillon-choix={d.id} aria-label={tr('ebm.br.choisir', { titre: d.titre || tr('ebm.br.ceBrouillon') })} style={{ width: 22, height: 22, margin: 0, accentColor: E.accent }} />
+          <div key={d.id} data-brouillon={d.id} data-brouillon-etat={etat} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-start', padding: '10px 0', borderTop: i ? `1px solid ${E.border}` : 'none' }}>
+            {/* (29 déc., Julien : « Moche ») la case de l'app (`.n-case`, comme les rangées natif) — la case du navigateur tombait en carré noir plein sur iPhone, en sombre. */}
+            <label style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, margin: '2px -8px 0 -10px', flexShrink: 0, cursor: 'pointer' }}>
+              <input type="checkbox" className="n-case" checked={coche} onChange={() => basculer(d.id)} data-brouillon-choix={d.id} aria-label={tr('ebm.br.choisir', { titre: d.titre || tr('ebm.br.ceBrouillon') })} />
+              <span className="n-case-dessin" aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 6 }}><Natif.Glyphe nom="check" taille={14}/></span>
             </label>
             {/* (24 déc., audit qualité) la rangée se TOUCHE pour ouvrir le brouillon (« Modifier ») ; « Publier » est la seule touche ;
                 « Supprimer » passe derrière « ⋯ » — avant, trois boutons empilés (~150 px par brouillon à 390). */}
-            <button type="button" data-brouillon-modifier={d.id} onClick={() => onModifier && onModifier(d)} aria-label={tr('ebl.br.ouvrir', { titre: d.titre || '' })}
-              style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: '1 1 auto', minWidth: 0, minHeight: 44, padding: 0, margin: 0, border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
+            <button type="button" data-brouillon-modifier={d.id} onClick={() => onModifier && onModifier(d, sansCat ? 'titre' : '')} aria-label={tr('ebl.br.ouvrir', { titre: d.titre || '' })}
+              style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: '1 1 220px', minWidth: 0, minHeight: 44, padding: 0, margin: 0, border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
             <PhotoVente src={couverture(d)} size={48} />
             <div style={{ flex: '1 1 auto', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: E.text, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.numero ? <b>N°{'\u00a0'}{cleNum(d.numero)} · </b> : null}{d.titre || tr('journee.sansTitre')}</div>
               <div style={{ fontSize: 12, color: E.muted, marginTop: 2 }}>{d.prix ? eurEbay(Number(String(d.prix).replace(',', '.')) || 0) : tr('vcp.prixTiret')}{d.categorie && d.categorie.nom ? ` · ${String(d.categorie.nom).split(':').pop()}` : ''}{plusieurs && vue === '*' && d.compte ? <span data-brouillon-compte={d.compte}>{` · ${nomCompteEbay(comptesPub.find((c) => c.ref === d.compte) || { principal: d.compte === 'principal' })}`}</span> : null}{!d.numero ? <span style={{ color: E.warn }}> {tr('ebx.texte4')}</span> : null}{(() => { const a = montantSaisi(d.offreAccepte); return Number.isFinite(a) && a > 0 ? <span data-brouillon-offre={a.toFixed(2)}>{' ' + tr('ebx.offres2', { v: eurEbay(a) })}</span> : null; })()}</div>
               {(() => { const c = completudeBrouillon(d); return <CompletudeBrouillon c={c} court={!!b.err && c.manque.length <= 1} />; })()}
               {d.envoi && d.envoi.ok === false && <div data-brouillon-echec={d.id} style={{ fontSize: 12, color: E.warn, marginTop: 3, lineHeight: 1.45 }}>{tr('ebx.echecProgrammation', { err: d.envoi.err })}</div>}
-              {b.err ? <div style={{ fontSize: 12, color: E.warn, marginTop: 3, lineHeight: 1.45 }}>{b.err}</div>
+              {b.err && sansCat ? <span data-brouillon-categorie={d.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%', fontSize: 13, fontWeight: 600, color: E.text, marginTop: 4, lineHeight: 1.35 }}><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{b.err}</span><Natif.Glyphe nom="chevron" taille={13}/></span>
+                : b.err ? <div style={{ fontSize: 12, color: E.warn, marginTop: 3, lineHeight: 1.45 }}>{b.err}</div>
                 : etat === 'verif-en-cours' ? <div style={{ fontSize: 12, color: E.muted, marginTop: 3 }}>{tr('eba.verif')}</div>
                 : etat === 'verifie' ? <div data-brouillon-frais={v.fees == null ? 'pas-su' : String(v.fees)} style={{ fontSize: 12, color: E.text, marginTop: 3, lineHeight: 1.45 }}>{tr('ebx.ebayAccepterait')} {lignesFraisEbay(v.frais, false).map((l) => `${l.nom} ${l.montant == null ? '—' : eurEbay(l.montant)}`).join(' · ')} {tr('ebx.total2')} {v.fees == null ? tr('ebx.annonce') : eurEbay(v.fees)}</div>
                 : etat === 'refuse' ? <div data-brouillon-refus={d.id} style={{ fontSize: 12, color: E.warn, marginTop: 3, lineHeight: 1.45 }}>⚠️ {v.err}</div>
@@ -3803,7 +3807,8 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
             </div>
             </button>
             {/* (28 déc., revue) « ⋯ » À GAUCHE de « Publier », sur la même ligne : la rangée ne double plus de hauteur. */}
-            <div data-brouillon-gestes="" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexShrink: 0, maxWidth: 160 }}>
+            {/* (29 déc., Julien : « Moche ») à 390, les gestes passent SOUS la rangée (à droite) : le titre et ce qui manque gardent la largeur. */}
+            <div data-brouillon-gestes="" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexShrink: 0, maxWidth: 160, marginLeft: 'auto' }}>
               <button type="button" className="sb-touche" data-brouillon-publier={d.id} disabled={busy || connected !== true || !!b.err} onClick={() => publierBrouillons([d])}
                 style={{ ...btn, order: 1, minHeight: 44, opacity: (busy || connected !== true || b.err) ? 0.5 : 1 }}>{tr('eimp.pub.un')}</button>
               <button type="button" className="sb-rond" data-brouillon-plus={d.id} aria-expanded={menuBr === d.id ? 'true' : 'false'} aria-label={tr('ebl.br.plus')} onClick={() => setMenuBr((m) => (m === d.id ? null : d.id))}
@@ -5733,7 +5738,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     <BlocStockEbay annonces={Array.isArray(items) ? items : null} />
     <EbayBrouillons brouillons={brouillons} connected={connected} paires={paires} vue={vueSeule ? vue : '*'} comptesPub={comptesPub}
       planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()} onImporter={() => setImportOuvert(true)}
-      onModifier={(d) => setOuvrirBrouillon({ ...d })}
+      onModifier={(d, ancre) => { setOuvrirBrouillon({ ...d }); if (ancre) setTimeout(() => { try { const n = document.querySelector(`[data-ebay-bloc="${ancre}"]`); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 350); }}
       onPlanifier={(ids) => setPlanif(ids)}
       onBrouillons={(b) => setBrouillons(b)} />
     {planif && brouillonsChoisis.length > 0 && (

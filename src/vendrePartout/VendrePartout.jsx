@@ -8,6 +8,9 @@
 //   · eBay ⇒ un brouillon `VRM-{N°}` (livraison gérée par eBay, jamais « livraison gratuite », aucune étiquette achetée).
 // Un site déjà porteur de l'article (par identité) est dit « Déjà en ligne » et ne repart jamais ; « pas su » ne part pas.
 import React from 'react';
+import { createPortal } from 'react-dom';
+import { portailNatif } from '../natif/outils.js';
+import './vendre-partout.css';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette } from '../natif/index.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
@@ -146,7 +149,9 @@ export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = nul
       ) : null}
       {/* « Site par site » : une rangée qui OUVRE l'ancien parcours (chevron), pas un titre sans rien dessous. */}
       {onUneAUne && !issue ? <Groupe><Rangee titre={tr('vp.uneAUne')} fin="chevron" onClick={onUneAUne} attrs={{ 'data-vp-une': '' }}/></Groupe> : null}
-      {ouvert && fiche ? <FeuilleSite M={M} article={{ titre: fiche.titre, marque: fiche.marque, modele: fiche.modele, description: fiche.description, taille: fiche.taille, etat: fiche.etat, photo: (fiche.photosOrigine && fiche.photosOrigine[0]) || '' }} site={ouvert} s={(fiche.sites && fiche.sites[ouvert]) || null} onChanger={(p) => changerSite(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
+      {/* (29 déc., Julien : « Moche et pas pratique ») La feuille du site s'ouvre AU-DESSUS de celle-ci, dans sa propre couche (elle était
+          posée DANS la feuille, à plat, collée au bord) ; sans catégorie, le toucher ouvre directement la liste des catégories. */}
+      {ouvert && fiche && portailNatif() ? createPortal(<div className="vp-hote-site" data-vp-hote={ouvert}><FeuilleSite direct M={M} article={{ titre: fiche.titre, marque: fiche.marque, modele: fiche.modele, description: fiche.description, taille: fiche.taille, etat: fiche.etat, photo: (fiche.photosOrigine && fiche.photosOrigine[0]) || '' }} site={ouvert} s={(fiche.sites && fiche.sites[ouvert]) || null} onChanger={(p) => changerSite(ouvert, p)} onFermer={() => setOuvert('')}/></div>, portailNatif()) : null}
     </Feuille>
   );
 }

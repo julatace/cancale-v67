@@ -21,6 +21,9 @@ import { FeuilleArbre, FeuilleValeurs } from './ChoixArbre.jsx';
 import { PropositionCategorie, usePropositionCategorie, AttributsProposes, useAttributsProposes } from './PropositionCategorie.jsx';
 
 import { parmiProposes } from '../plateformesOuvertesApp.js';
+// (29 déc., Julien : « Moche et pas pratique ») Les styles de la feuille VIENNENT AVEC ELLE : ouverte hors de l'atelier (« Vendre sur
+// eBay » d'Annonces), le fichier de l'atelier n'était pas chargé ⇒ la feuille tombait à plat, collée au bord, sans marge.
+import '../atelier/atelier-vente.css';
 export const SITES_FICHE = Object.freeze(['leboncoin', 'vestiaire', 'ebay']);
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 
@@ -104,11 +107,14 @@ export function SectionSites({ M, article = null, sites, onSites, vinted, onVint
 // LA FEUILLE D'UN SITE : sa catégorie, puis ses champs pour cette catégorie, et son état.
 // (22 déc., ia-categories) `article` (titre, description, marque, taille, état, photo) : la catégorie complète et la marque, la
 // taille, l'état dans les valeurs du site sont PROPOSÉS (src/publier/PropositionCategorie.jsx) — un toucher pour les prendre.
-export function FeuilleSite({ M, article = null, site, s, onChanger, onFermer }) {
-  const [vue, setVue] = React.useState('');   // '' · 'arbre' · 'champ:<cle>'
+// (29 déc., Julien : « pas pratique ») `direct` : sans catégorie, le toucher sur le site ouvre AUSSITÔT la liste des catégories (un
+// toucher, pas deux) ; fermée sans choix, on revient à la feuille d'avant ; une catégorie choisie ⇒ la fiche du site, avec SES champs.
+export function FeuilleSite({ M, article = null, site, s, onChanger, onFermer, direct = false }) {
+  const cat = s && s.categorie ? s.categorie : null;
+  const [vue, setVue] = React.useState(() => (direct && !cat ? 'arbre' : ''));   // '' · 'arbre' · 'champ:<cle>'
+  const seulArbre = direct && !cat;
   const [arbreEtat, relireArbre, poserArbre] = useArbreSite(site, M, true);
   const [charge, setCharge] = React.useState(false);
-  const cat = s && s.categorie ? s.categorie : null;
   const [champs, relireChamps] = useChampsSite(site, cat && cat.id, M);
   const attrs = (s && s.attributs) || {};
   const valide = arbreEtat && arbreEtat.arbre ? choixValide(arbreEtat.arbre, cat) : null;
@@ -132,7 +138,7 @@ export function FeuilleSite({ M, article = null, site, s, onChanger, onFermer })
   const liste = Array.isArray(champs) ? [...champs.filter((c) => c.requis), ...champs.filter((c) => !c.requis && (site !== 'ebay' || c.recommande))] : [];
   return (
     <>
-      <div className="atv-feuille-couche fs-couche" data-fs-feuille={'site:' + site}>
+      {seulArbre ? null : <div className="atv-feuille-couche fs-couche" data-fs-feuille={'site:' + site}>
         <div className="atv-voile" onClick={onFermer} aria-hidden="true"/>
         <div className="atv-feuille fs-feuille" role="dialog" aria-modal="true" aria-label={tr('fs.ficheDe', { site: NOMS[site] })}>
           <span className="atv-poignee" aria-hidden="true"/>
@@ -156,8 +162,8 @@ export function FeuilleSite({ M, article = null, site, s, onChanger, onFermer })
           {cat ? <AttributsProposes site={site} champs={champs} proposition={propAttr} onValider={validerAttributs}/> : null}
           {site === 'vestiaire' ? <p className="atv-note atv-note-gauche fs-note">{tr('fs.vcFiche')}</p> : null}
         </div>
-      </div>
-      {vue === 'arbre' ? <FeuilleArbre site={site} etat={arbreEtat} choisi={cat} onChoisir={choisirCat} onFermer={() => setVue('')} onReessayer={relireArbre} onCharger={site === 'ebay' ? charger : null} charge={charge}/> : null}
+      </div>}
+      {vue === 'arbre' ? <FeuilleArbre site={site} etat={arbreEtat} choisi={cat} onChoisir={choisirCat} onFermer={() => (seulArbre ? onFermer() : setVue(''))} onReessayer={relireArbre} onCharger={site === 'ebay' ? charger : null} charge={charge}/> : null}
       {champVu ? <FeuilleValeurs quoi={site + ':' + champVu.cle} titre={champVu.nom} sous={NOMS[site] + (champVu.requis ? ' · ' + tr('fs.obligatoire') : '')} valeurs={champVu.valeurs} choisie={attrs[champVu.cle] || ''}
         libre={champVu.mode === 'FREE_TEXT'} facultatif={!champVu.requis}
         onChoisir={(x) => { const a = { ...attrs }; if (x) a[champVu.cle] = x; else delete a[champVu.cle]; onChanger({ categorie: cat, attributs: a }); setVue(''); }} onFermer={() => setVue('')}/> : null}

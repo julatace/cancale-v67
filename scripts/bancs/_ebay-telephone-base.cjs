@@ -38,13 +38,13 @@ const projette = (row, sel) => { if (!sel || sel === '*') return row; const out 
   return out; };
 const PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4" fill="#8a949c"/><path d="M1 3l1-2h1l.5 2z" fill="#3c4650"/></svg>';
 // etat : 'charge' · 'vide' · 'attente' (eBay ne répond pas encore : requêtes TENUES, `lacher()` les rend) · 'panne' (refus à dire).
-async function ouvrir(nav, { W = 390, H = 844, etat = 'charge', section = 'agent', clair = false } = {}) {
+async function ouvrir(nav, { W = 390, H = 844, etat = 'charge', section = 'agent', clair = false, lignes = [] } = {}) {   // `lignes` : des lignes de app_data en plus (ex. ebay_brouillons)
   const ctx = await nav.newContext({ viewport: { width: W, height: H }, locale: 'fr-FR', deviceScaleFactor: Number(process.env.DSF) || 1, serviceWorkers: 'block', ...(W < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage(); const erreurs = [], recus = [], tenues = []; pg.on('pageerror', (e) => erreurs.push(e.message)); let tenir = etat === 'attente';
   await pg.addInitScript((c) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', c ? 'false' : 'true'); } catch (_) {} }, clair);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (/i\.ebayimg\.com/.test(r.request().url()) ? r.fulfill({ contentType: 'image/svg+xml', body: PHOTO }) : r.abort()));
   const vide = etat === 'vide';
-  const rows = [{ id: 'main', data: { vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at: h(900) } } }, ...b.rows.map((r) => (vide && r.id === 'ebay_orders' ? { ...r, data: { ...r.data, orders: [] } } : vide && r.id === 'ebay_listings' ? { ...r, data: { ...r.data, items: [] } } : r))];
+  const rows = [{ id: 'main', data: { vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at: h(900) } } }, ...b.rows.map((r) => (vide && r.id === 'ebay_orders' ? { ...r, data: { ...r.data, orders: [] } } : vide && r.id === 'ebay_listings' ? { ...r, data: { ...r.data, items: [] } } : r)), ...lignes];
   const tenue = (rep) => (tenir ? new Promise((ok) => tenues.push(() => ok(rep()))) : rep());
   await pg.route('**/rest/v1/**', (route) => { const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) }).catch(() => {});

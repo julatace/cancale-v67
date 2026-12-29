@@ -192,9 +192,8 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     dit(rv.vide != null && rv.vide < 160, `${nom} V1 la feuille épouse son contenu (aucun grand vide avant le bouton)`, rv.vide);
     // V2 · Vestiaire
     await toucher(page, tactile, '[data-vp-site="vestiaire"] .n-rangee-corps, [data-vp-site="vestiaire"]');
-    x = await attendre(page, (e) => e.haut === 'site:vestiaire');
-    await dans('site:vestiaire', '[data-fs-champ="categorie"]');
-    await attendre(page, (e) => e.haut === 'arbre:vestiaire' && e.noeuds.length);
+    // (29 déc., « pas pratique ») sans catégorie, le toucher sur le site ouvre DIRECTEMENT la liste des catégories (un toucher).
+    x = await attendre(page, (e) => e.haut === 'arbre:vestiaire' && e.noeuds.length);
     await dans('arbre:vestiaire', '[data-fs-noeud="2"]'); await attendre(page, (e) => e.fil === '2');
     await dans('arbre:vestiaire', '[data-fs-noeud="7"]'); await attendre(page, (e) => e.fil === '2/7');
     await dans('arbre:vestiaire', '[data-fs-noeud="70"]');
@@ -205,8 +204,6 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     dit(x.publier && !x.publier.off && x.publier.sites === 'vestiaire', `${nom} V2 « Publier sur 1 site » s'allume pour le seul site prêt`, x.publier);
     // V2 · Leboncoin
     await toucher(page, tactile, '[data-vp-site="leboncoin"]');
-    await attendre(page, (e) => e.haut === 'site:leboncoin');
-    await dans('site:leboncoin', '[data-fs-champ="categorie"]');
     await attendre(page, (e) => e.haut === 'arbre:leboncoin' && e.noeuds.length);
     await dans('arbre:leboncoin', '[data-fs-noeud="8"]'); await attendre(page, (e) => e.fil === '8');
     await dans('arbre:leboncoin', '[data-fs-noeud="53"]');
@@ -227,8 +224,6 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     dit(x.sites.leboncoin.etat === 'pret', `${nom} V2 Univers et Pointure touchés ⇒ Leboncoin « Prête »`, x.sites.leboncoin);
     // V2 · eBay
     await toucher(page, tactile, '[data-vp-site="ebay"]');
-    await attendre(page, (e) => e.haut === 'site:ebay');
-    await dans('site:ebay', '[data-fs-champ="categorie"]');
     await attendre(page, (e) => e.haut === 'arbre:ebay' && e.noeuds.length);
     await dans('arbre:ebay', '[data-fs-noeud="11450"]'); await attendre(page, (e) => e.fil === '11450');
     await dans('arbre:ebay', '[data-fs-noeud="93427"]'); await attendre(page, (e) => e.fil === '11450/93427');
@@ -327,10 +322,17 @@ async function passeJour(nav, faitsBase, { largeur, hauteur, tactile, theme }) {
     if (!PROUVE) { await page.waitForTimeout(450); await page.screenshot({ path: path.join(SHOTS, `vp-J-ouverture-${largeur}-${theme}.png`) }); }
     const c = await lire(page, CIBLES), d = await lire(page, DEBORD), k = await lire(page, COUPES);
     dit(!c.length && d <= 1 && !k.length, `${nom} cibles ≥ 44, aucun débordement, rien de coupé`, { c, d, k });
-    await toucher(page, tactile, '[data-vp-site="ebay"]'); await attendre(page, (e) => e.haut === 'site:ebay');
-    await dans('site:ebay', '[data-fs-champ="categorie"]'); await attendre(page, (e) => e.haut === 'arbre:ebay' && e.noeuds.length);
+    // (29 déc., Julien : « Moche et pas pratique », capture de SON iPhone) UN toucher ⇒ la liste des catégories, dans SA couche
+    // (plein écran, au-dessus de la feuille), avec ses marges — avant, la feuille du site tombait À PLAT dans la feuille, collée au bord.
+    await toucher(page, tactile, '[data-vp-site="ebay"]'); await attendre(page, (e) => e.haut === 'arbre:ebay' && e.noeuds.length);
+    await page.waitForTimeout(500);   // la montée de la feuille (atv-monte) finie
+    { const g = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-fs-feuille]')].pop(); const f = c && c.querySelector('.fs-feuille'); const st = c && getComputedStyle(c); const fs = f && getComputedStyle(f); const r = f && f.getBoundingClientRect();
+        return { pos: st && st.position, couvre: c ? Math.round(c.getBoundingClientRect().height) >= innerHeight - 2 : false, pad: fs ? parseFloat(fs.paddingLeft) : 0, fond: fs ? fs.backgroundColor : '', rayon: fs ? parseFloat(fs.borderTopLeftRadius) : 0, dedans: !!(c && c.closest('[data-vp-feuille]')), bas: r ? Math.round(r.bottom) : 0, h: innerHeight }; });
+      dit(/absolute|fixed/.test(g.pos) && g.couvre && g.pad >= 12 && g.rayon >= 8 && !/rgba\(0, 0, 0, 0\)|transparent/.test(g.fond) && !g.dedans && Math.abs(g.bas - g.h) <= 2, `${nom} un toucher ⇒ la liste des catégories, feuille posée (couche plein écran, marges, fond, coins)`, g);
+      if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `vp-J-categories-${largeur}-${theme}.png`) }); }
     for (const [n, fil] of [['11450', '11450'], ['93427', '11450/93427']]) { await dans('arbre:ebay', `[data-fs-noeud="${n}"]`); await attendre(page, (e) => e.fil === fil); }
     await dans('arbre:ebay', '[data-fs-noeud="15709"]'); await attendre(page, (e) => e.haut === 'site:ebay' && e.champs.length >= 3);
+    if (!PROUVE) { await page.waitForTimeout(400); await page.screenshot({ path: path.join(SHOTS, `vp-J-fiche-ebay-${largeur}-${theme}.png`) }); }
     for (const [ch, v] of [['Marque', 'Marque A'], ['Pointure EU', '42']]) { await dans('site:ebay', `[data-fs-champ="${ch}"]`); await attendre(page, (e) => e.haut === 'valeurs:ebay:' + ch); await dans('valeurs:ebay:' + ch, `[data-fs-valeur="${v}"]`); await attendre(page, (e) => e.haut === 'site:ebay'); }
     await attendre(page, (e) => e.etatSite && e.etatSite.pret === '1'); await dans('site:ebay', '[data-fs-fermer]');
     x = await attendre(page, (e) => !e.haut && e.sites.ebay.etat === 'pret');
