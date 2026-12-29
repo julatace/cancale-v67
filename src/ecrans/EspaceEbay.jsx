@@ -421,7 +421,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   // (24 déc., propositions 27 et 29) Dans une partie : la MÊME bande, lue par le même tableau (src/ebay/EspaceEbay.jsx, gardé 3 min par
   // compte : changer de partie ne relit pas eBay) ; rien d'autre de l'accueil au-dessus de la partie.
   const espaceBande = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k),
-    accueil: (r) => <BandeEbay actif={partie} donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: r.offres === undefined ? undefined : r.offres && Number.isFinite(r.offres.n) ? r.offres : null, commandes: r.commandes, garder: r.garder }} onAller={montrerPartie}/> }), [mode, montrerPartie, partie]);
+    accueil: (r) => <BandeEbay actif={partie} actifSous={partie === 'annonces' ? sousAnn : partie === 'echanges' ? sousEch : partie === 'ventes' ? (venteCible ? null : filtreVentes) : null} donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: r.offres === undefined ? undefined : r.offres && Number.isFinite(r.offres.n) ? r.offres : null, commandes: r.commandes, garder: r.garder }} onAller={montrerPartie}/> }), [mode, montrerPartie, partie, sousAnn, sousEch, filtreVentes, venteCible]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
