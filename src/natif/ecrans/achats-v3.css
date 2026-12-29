@@ -559,3 +559,22 @@ html:root:root body .av3-ch-liste .av3-ch-rangee { display: grid !important; gri
 .apt-retour .ru-montant { margin-left: auto; font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: var(--n-chiffres); }
 .apt-retour .ru-bas + .apt-retour-gestes { padding-top: 2px; }
 @media (prefers-reduced-motion: reduce) { .apt-retour .ru-pas[data-actif] i { animation: none; background-position: 70% 0; } }
+/* La tête d'une carte de retour, comme une rangée « En chemin » : vignette 56, titre 15/600 sur une ligne, prix et compte dessous. */
+.apt-liste[data-av3-liste="retours"] .apt-retour > .apt-tete { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 12px 14px; align-items: center; }
+.apt-liste[data-av3-liste="retours"] .apt-retour .apt-photo { width: 56px; height: 56px; border-radius: var(--n-r-vignette, 10px); }
+.apt-liste[data-av3-liste="retours"] .apt-retour .apt-textes { min-height: 56px; gap: 2px; justify-content: center; }
+.apt-liste[data-av3-liste="retours"] .apt-retour .apt-titre { font: 600 15px/20px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apt-liste[data-av3-liste="retours"] .apt-retour .apt-prix > b { font: 600 14px/19px var(--n-police) !important; }
+.apt-liste[data-av3-liste="retours"] .apt-retour .apt-meta { margin-top: 0; font: var(--n-t-legende); }
+.apt-liste[data-av3-liste="retours"] { display: grid; gap: 10px; }
+@media (min-width: 900px) {
+  .apt-liste[data-av3-liste="retours"] .apt-retour > .apt-tete { grid-template-columns: 64px minmax(0, 1fr); padding: 14px 18px; }
+  .apt-liste[data-av3-liste="retours"] .apt-retour .apt-photo { width: 64px; height: 64px; }
+  .apt-retour .ru-frise, .apt-retour .ru-bas, .apt-retour .ru-frise + .apt-retour-etape { padding-left: 18px; padding-right: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .apt-liste[data-av3-liste="retours"] > .apt-retour:nth-child(-n+12) { animation: ru-entre .3s cubic-bezier(.2, .8, .2, 1) both; }
+  .apt-liste[data-av3-liste="retours"] > .apt-retour:nth-child(2) { animation-delay: 30ms; }
+  .apt-liste[data-av3-liste="retours"] > .apt-retour:nth-child(n+3):nth-child(-n+12) { animation-delay: 60ms; }
+}
+@keyframes ru-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
