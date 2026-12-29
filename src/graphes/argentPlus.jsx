@@ -26,7 +26,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
   return {
     recu(x) {
       const R = x.recu; if (!R || R.valeur === undefined) return lecture('recu', x);
-      const P = Array.isArray(R.points) ? R.points : [], jour = x.P.type === 'mois', nom = (p) => (jour ? dateLoc(new Date(p.cle + 'T12:00'), { weekday: 'short', day: 'numeric', month: 'short' }) : maj(dateLoc(new Date(p.cle + '-15T12:00'), { month: 'long' })));
+      const P = Array.isArray(R.points) ? R.points : [], jour = x.P.type === 'mois' || (x.P.type === 'plage' && x.P.a - x.P.de <= 62 * 864e5), nom = (p) => (jour ? dateLoc(new Date(p.cle + 'T12:00'), { weekday: 'short', day: 'numeric', month: 'short' }) : maj(dateLoc(new Date(p.cle + '-15T12:00'), { month: 'long' })));
       if (!P.some((p) => p.c) && !R.valeur) return passu('recu', x);   // rien reçu dans la période : « — », jamais un graphique de zéros
       const mx = Math.max(0, ...P.map((p) => p.c)), i = mx > 0 ? P.findIndex((p) => p.c === mx) : -1;
       return lu('recu', { nom: nomDe('recu', x), val: R.valeur == null ? '—' : mC(Math.round(R.valeur * 100)), couv: R.partiel ? tr('gx.partielC') : R.n != null ? nV(R.n) : '', aide: [tr('gx.recu.aide'), R.couverture || ''], mini: { t: 'ligne', v: P.filter((p) => !p.futur).map((p) => p.c) },
