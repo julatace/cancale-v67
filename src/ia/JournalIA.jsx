@@ -197,7 +197,7 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
               (même nombre) ou rien n'est pas montré — un nombre, une fois. Celui qu'il a choisi reste. */}
           {Object.keys(FILTRES_IA).map((k) => [k, actionsIa(tous, k).length]).filter(([k, n]) => k === 'tout' || k === f || (n > 0 && n < tous.filter((x) => x && Number(x.at) > 0).length)).map(([k, n]) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.total' : 'iaJ.f.' + k)}{j ? <i>{n}</i> : null}</button>)}
         </div>
-        {lotVrm ? <p className="ij-v" data-ij-lot-vrm="">{tr('iaJ.lot.vrmEcrit')}</p> : null}
+        {lotVrm ? <p className="ij-note" data-ij-lot-vrm="">{tr('iaJ.lot.vrmEcrit')}</p> : null}
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
         {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}

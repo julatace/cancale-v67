@@ -21,3 +21,4 @@
 .ij-lot li > i { font-style: normal; color: var(--n-gris); font-size: 12.5px; line-height: 20px; text-align: right; }
 .ij-lot p { margin: 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .ij-var { display: inline-block; padding: 0 6px; margin: 0 1px; border: 1px solid var(--ij-f); border-radius: 6px; font-size: 12.5px; line-height: 18px; color: var(--n-encre-2, var(--n-gris)); }
+.ij-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, var(--n-gris)); }
