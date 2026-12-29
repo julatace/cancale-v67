@@ -44,6 +44,26 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
     dit(!/(fermee|en_pause|annonce_absente): 'vendu'/.test(sansCommentaires(A)), 'B2 favorisAvance : ni en_pause, ni fermée, ni absente rangées sous « vendu »');
   });
 
+  console.log('\n── C. Le centre et le pilote : les gestes et les chiffres disent vrai');
+  await essaie('C', async () => {
+    const M = await import(pathToFileURL(path.join(R, 'src/messages/favorisMessages.js')));
+    const prog = { at: Date.now() - 1000, cibles: [{ id: 'f1' }, { id: 'f2' }], texte: null };
+    const r = await M.passerProgramme({ programme: prog, conversations: [], cochables: new Set(['f1', 'f2']), deposer: async () => ({ ok: false, raison: 'deja', id: 'cmd1' }) });
+    dit(r.suite && r.suite.cibles.length === 2 && !(r.issues || []).some((x) => x.cle === 'parti'), 'C1 programme : `deja` (un envoi aux mêmes personnes attend) n’est pas « parti », les personnes restent', r);
+    const PF = sansCommentaires(lire('src/favorisPilote/PiloteFavoris.jsx'));
+    dit(!/r\.raison === 'deja' && r\.id\)\)\s*\{\s*poserChoixC/.test(PF) && /raison: 'deja_attente'/.test(PF), 'C2 « Écrire » : `deja` dit comme un refus (la sélection gardée), jamais une réussite');
+    dit(/'&section=annonces'/.test(PF), 'C3 « Ouvrir Leboncoin / eBay » mène aux ANNONCES du site');
+    dit(/n !== seqFile\.current/.test(PF) && /n !== seqApercu\.current/.test(PF), 'C4 file et aperçu : une réponse plus ancienne qu’une autre est jetée (jeton de lecture)');
+    dit(/p\.lecture \|\| p\.pasSu \|\|/.test(PF) && /dernierUidLu\.pour === String\(uidInitial/.test(PF), 'C5 lecture ratée ≠ « aucun favori » : pas de bascule de compte ; le compte retenu ne vaut que pour le même onglet');
+    dit(/if \(ecrire && choisisC\.length === 0\) setEcrire\(false\)/.test(PF), 'C6 sélection vidée feuille ouverte : « Écrire » remis à faux');
+    dit(/p\.porte && !\(vueMessages && !toutVoir\) \? <span className="vfp-pilule vfp-raison"/.test(PF), 'C7 Messages → Favoris : la raison de la porte une seule fois (le bandeau)');
+    const C = sansCommentaires(lire('src/favorisPilote/Centre.jsx'));
+    dit(/if \(ouvert && !ouvertP && !ouvertA && !lecture\) setOuvert\(''\)/.test(C), 'C8 centre : une rangée ouverte disparue remet `ouvert` à zéro');
+    dit(!/vfc-barre-texte">\{tr\('fc\.sel\.plein'/.test(C) && /nChoisis >= FC_MAX && !avis \? tr\('fc\.sel\.plein'/.test(C), 'C9 « 15 au plus par envoi » dit une fois, seulement quand la limite est atteinte');
+    dit(/filtrerArticles\(tousArticles\.filter\(\(a\) => a\.site !== 'vinted'\), \{ \.\.\.f, site: 'tous', article: '' \}\)/.test(C) && /poser\(\{ site: s, article: '' \}\)/.test(C), 'C10 « Autres sites » : le nombre compte ce que la liste ouverte contiendra');
+    dit(/const zero = !v && lu && chiffresLus\[s\] > 0/.test(C) && !/: lu \? '0' : '—'/.test(C), 'C11 « 0 » seulement si des nombres ont été lus ; aucun nombre lu ⇒ « — »');
+  });
+
   console.log(`\n${ko ? '❌' : '✅'} audit-favoris-revue-29dec : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

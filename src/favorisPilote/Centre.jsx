@@ -179,13 +179,23 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
   // La rangée ouverte, retrouvée dans les données à jour (jamais une copie figée).
   const ouvertP = ouvert ? personnes.find((x) => x.cle === ouvert) : null;
   const ouvertA = ouvert && !ouvertP ? tousArticles.find((a) => a.cle === ouvert) : null;
+  // 29 déc. (revue favoris) la personne ou l'article ouvert a disparu de la liste relue : la feuille se ferme ET `ouvert` est remis
+  // à zéro (sinon elle se rouvrait seule au retour de la même clé).
+  React.useEffect(() => { if (ouvert && !ouvertP && !ouvertA && !lecture) setOuvert(''); }, [ouvert, ouvertP, ouvertA, lecture]);
   const detail = ouvertP ? <DetailPersonne x={ouvertP} maintenant={maintenant} Icon={Icon} coche={choix.has(ouvertP.cle)} onCoche={coche} porte={porte}/>
     : ouvertA ? <DetailArticle a={ouvertA} maintenant={maintenant} Icon={Icon} choix={choix} onCoche={coche} onChoisirArticle={prendreArticle} ouvrirSite={ouvrirSite} porte={porte}/> : null;
 
   // Les autres sites en une ligne chacun (vue Personnes) : le nombre lu, « qui » pas fourni.
-  const parSite = {};
-  for (const a of tousArticles) if (a.site !== 'vinted') { const s = parSite[a.site] || (parSite[a.site] = { favoris: 0, articles: 0 }); s.favoris += a.favoris; s.articles += 1; }
-  const lignesSites = ['vestiaire', 'leboncoin', 'ebay'].filter((s) => f.site === 'tous' || f.site === s);
+  // 29 déc. (revue favoris) le nombre d'une ligne = ce que la liste ouverte contiendra : compté sur les articles QUI PASSENT les
+  // filtres (prix, recherche, « déjà écrit », « depuis ») ; un site que les filtres excluent entièrement n'a pas de ligne.
+  const parSite = {}, parSiteTous = {};
+  const articlesFiltresSites = filtrerArticles(tousArticles.filter((a) => a.site !== 'vinted'), { ...f, site: 'tous', article: '' });
+  for (const a of articlesFiltresSites) { const s = parSite[a.site] || (parSite[a.site] = { favoris: 0, articles: 0 }); s.favoris += a.favoris; s.articles += 1; }
+  for (const a of tousArticles) if (a.site !== 'vinted') parSiteTous[a.site] = true;
+  // « 0 » seulement si des nombres ont été LUS et valent tous 0 ; aucun nombre lu (Leboncoin ne le donne pas dans « Mes annonces ») ⇒ « — ».
+  const chiffresLus = {};
+  for (const o of autres || []) if (o && o.site && o.favoris != null && o.favoris !== '' && Number.isFinite(Number(o.favoris))) chiffresLus[o.site] = (chiffresLus[o.site] || 0) + 1;
+  const lignesSites = ['vestiaire', 'leboncoin', 'ebay'].filter((s) => (f.site === 'tous' || f.site === s) && !(parSiteTous[s] && !parSite[s]));
 
   const ligneP = (x) => {
     const m = etatMessage(x, maintenant); const c = choix.has(x.cle);
@@ -215,7 +225,7 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
           pas rien », §5) — la phrase du vide dit déjà « Favoris pas lus ». */}
       {vue === 'personnes' && !((pasSu || lecture) && !visibles.length && !nChoisis) ? (
         <div className="vfc-compte-sel" role="status" aria-live="polite" data-fc-compte={`${nChoisis}/${cochablesVisibles}/${visibles.length}`}>
-          <span className="vfc-compte-texte">{nChoisis ? tr('fc.sel.n', { n: nChoisis, max: FC_MAX }) : tr('fc.l.resume', { n: visibles.length, k: cochablesVisibles })}</span>
+          <span className="vfc-compte-texte" data-fc-limite={nChoisis >= FC_MAX ? 'oui' : 'non'}>{nChoisis ? (nChoisis >= FC_MAX && !avis ? tr('fc.sel.plein', { n: FC_MAX }) : '') : tr('fc.l.resume', { n: visibles.length, k: cochablesVisibles })}</span>
           {cochablesVisibles || nChoisis ? <button type="button" className="sb-lien vfc-lien" data-fc-tout="" disabled={!!porte && !nChoisis} onClick={toutPrendre}>{nChoisis ? tr('fc.sel.aucun') : tr('fc.sel.tout')}</button> : null}
         </div>
       ) : null}
@@ -234,9 +244,11 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
         <Groupe titre={tr('fc.autresSites')} attrs={{ 'data-fc-autres': '' }}>
           {lignesSites.map((s) => { const v = parSite[s]; const lu = autresLus === undefined ? undefined : autresLus === null ? null : autresLus[s];
             return <Rangee key={s} icone={<LogoSite site={s} taille={20}/>} titre={NOM_SITE[s]}
-              sousTitre={lu === undefined ? tr('fc.site.lecture') : lu === false || lu === null ? tr('fc.site.pasLu') : s === 'vestiaire' ? tr('fc.qui.court.navigateur') : tr('fc.qui.court.pasFourni')}
-              valeur={v ? tr('fc.l.favoris', { n: v.favoris }) : lu ? '0' : '—'} detailValeur={v ? tr('fc.l.annonces', { n: v.articles }) : ''} fin={v ? 'chevron' : null}
-              onClick={v ? () => { setVue('articles'); poser({ site: s }); } : null} attrs={{ 'data-fc-autre-site': s, 'data-fc-autre-n': v ? String(v.favoris) : (lu ? '0' : 'passu') }}/>; })}
+            const zero = !v && lu && chiffresLus[s] > 0;
+            return <Rangee key={s} icone={<LogoSite site={s} taille={20}/>} titre={NOM_SITE[s]}
+              sousTitre={lu === undefined ? tr('fc.site.lecture') : lu === false || lu === null ? tr('fc.site.pasLu') : !v && !zero ? tr('fc.site.sansChiffre') : s === 'vestiaire' ? tr('fc.qui.court.navigateur') : tr('fc.qui.court.pasFourni')}
+              valeur={v ? tr('fc.l.favoris', { n: v.favoris }) : zero ? '0' : '—'} detailValeur={v ? tr('fc.l.annonces', { n: v.articles }) : ''} fin={v ? 'chevron' : null}
+              onClick={v ? () => { setVue('articles'); poser({ site: s, article: '' }); } : null} attrs={{ 'data-fc-autre-site': s, 'data-fc-autre-n': v ? String(v.favoris) : (zero ? '0' : 'passu') }}/>; })}
         </Groupe>
       ) : null}
     </div>
@@ -244,7 +256,8 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
   const filtresNoeud = <Filtres f={f} poser={poser} comptesNoeud={comptesNoeud} compte={compte} articles={tousArticles.filter((a) => a.site === 'vinted')} Icon={Icon}/>;
   const barreSel = nChoisis ? (
     <div className="vfc-barre-sel" data-fc-barre-sel={String(nChoisis)}>
-      <span className="vfc-barre-texte">{tr('fc.sel.plein', { n: FC_MAX })}</span>{/* (29 déc., revue messages) le nombre choisi : dans « Écrire à N », une fois */}
+      {/* (29 déc., revue favoris) le nombre choisi : dans « Écrire à N », une fois ; la limite (« 15 au plus ») : une fois, en haut,
+          seulement quand elle est atteinte — jamais en permanence (elle se lisait comme un refus avec 1 choix). */}
       <Bouton variante="plein" ajuste icone={<Icon name="send" size={18}/>} indisponible={!!porte} raison={porte ? tr('fp.raison.' + porte) : ''} onClick={onEcrire} attrs={{ 'data-fc-ecrire': String(nChoisis), 'data-fp-geste': 'envoyer', 'data-fp-permis': porte ? 'non' : 'oui' }}>
         {tr('fc.ecrireN', { n: nChoisis })}
       </Bouton>

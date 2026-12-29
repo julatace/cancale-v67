@@ -113,7 +113,9 @@ export async function passerProgramme({ programme, conversations, cochables, dep
   let envoyes = 0, refuses = 0;
   for (const lot of lotsParTexte(programme, ids)) {
     const r = await deposer({ ids: lot.ids, ...(lot.texte ? { texte: lot.texte } : {}) });
-    if (r && (r.ok || (r.raison === 'deja' && r.id))) { envoyes += lot.ids.length; for (const id of lot.ids) partis.add(id); } else refuses += lot.ids.length;
+    // 29 déc. (revue favoris) `deja` = un envoi aux MÊMES personnes attend déjà (sans CE texte) : pas « parti », la personne reste
+    //    au programme (repris au tour suivant, retirée quand l'envoi en attente l'aura servie).
+    if (r && r.ok) { envoyes += lot.ids.length; for (const id of lot.ids) partis.add(id); } else refuses += lot.ids.length;
   }
   const reste = programme.cibles.filter((c) => !partis.has(c.id));
   return { suite: reste.length ? { ...programme, cibles: reste } : null, partis: [...partis],

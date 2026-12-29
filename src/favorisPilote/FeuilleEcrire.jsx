@@ -59,7 +59,7 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
         <Bouton variante="plein" large icone={<Icon name="send" size={18}/>} indisponible={!peut} chargement={envoi === 'envoi'} raison={porte ? tr('fp.raison.' + porte) : !n ? tr('fc.e.personne') : fauteTexte ? (fauteTexte === 'risque' ? risqueDit(texte) : tr('fc.e.faute.' + fauteTexte)) : ''}
           onClick={envoyer} attrs={{ 'data-fc-envoyer': String(n), 'data-fp-permis': peut ? 'oui' : 'non' }}>{tr('fc.e.envoyerN', { n })}</Bouton>
         {/* (29 déc., revue messages) la VRAIE raison du refus (la porte relue au geste) ; « Réessaie » seulement quand c'est la base */}
-        {envoi && envoi.refus ? <p className="vfc-e-refus" role="alert" data-fc-refus={envoi.refus}>{envoi.verdict ? tr('fc.e.refusPorte', { r: tr('fp.raison.' + raisonPorte(envoi.verdict)) }) : tr('fc.e.refus')}</p> : null}
+        {envoi && envoi.refus ? <p className="vfc-e-refus" role="alert" data-fc-refus={envoi.refus}>{envoi.verdict ? tr('fc.e.refusPorte', { r: tr('fp.raison.' + raisonPorte(envoi.verdict)) }) : envoi.refus === 'deja_attente' ? tr('fc.e.refusDeja') : tr('fc.e.refus')}</p> : null}
       </div>}>
       <div className="vfc-e" data-fc-e-corps="">
         <Groupe titre={tr('fc.e.a')}>

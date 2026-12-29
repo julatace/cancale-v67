@@ -177,7 +177,7 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfc-plus { display: flex; justify-content: center; padding: 4px 0 12px; }
 .vfc-plus .sb-touche, .vfc-e-var { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--n-bord, rgba(127,127,127,.3)); background: var(--n-carte, transparent);
   color: var(--n-encre, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.vfc-barre-sel { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 12px; border-radius: 14px;
+.vfc-barre-sel { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 60px; padding: 8px 12px; border-radius: 14px;
   background: var(--n-carte, #fff); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(0 0 0 / .10); }
 .vfc-barre-texte { font-size: 14px; font-weight: 600; color: var(--n-encre, inherit); font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vfc-barre-sel .n-bouton-bloc { flex: none; }
