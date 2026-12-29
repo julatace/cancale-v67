@@ -96,7 +96,8 @@ const ARetirerAilleursDiff = lazySur(() => import('./ARetirerAilleurs.jsx'));
 const ARetirerAilleurs = (p) => <Suspense fallback={null}><ARetirerAilleursDiff {...p}/></Suspense>;
 import { listeARetirer, fusionPlan, veutOnglet, aReprendre, alerteCouverte } from './aRetirerAilleurs.js';
 // ⟦→ ecrans/Feuilles.jsx #1⟧
-import { automatisationsActives, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
+import { automatismesAllumes, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';
+import { appareilSansExtension } from './appareilExtension.js';   // (29 déc.) la tuile « Automatisations » du Menu sur un téléphone   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
 import { REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, ligneAvecReglage, bleamDe } from './reglagesAutoLigne.js';
 import { lireAttente, noterAttente, leverAttente, decisionLigne } from './reglagesAutoAttente.js';   // (7 déc.) réglage pas encore recopié dans sa ligne
 import { PM_CLE, pmAbsorber, pmNormalise } from './prixMiniPose.js';
@@ -20032,7 +20033,10 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
       libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '', actif: actif(id), nouveaux: <NouveauEcranOuDiode ecran={id} cle={id} dejaN={typeof v === 'number' ? v : null} point={v === true}/>,   // (21 déc.) les nouveautés captées
       // (9 déc.) À l'ordinateur, l'onglet principal déjà ouvert retouché dans la barre latérale : remonter (même geste que la barre du bas).
       onChoisir: () => { if (ordi && actif(id) && ONGLETS_RETOUCHE.has(id)) { retoucherOnglet(id); return; } revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': id, 'data-n-plus-entree': id }, ...extra }; };
-  const n = automatisationsActives(load);
+  // ⚠️ (29 déc., coutures-compte-parametres) « Automatismes · N actives » du Menu = LA règle de Paramètres → Automatisations et de
+  // l'écran « Automatismes » (`automatismesAllumes` : les quatre groupes du panneau, « pas su » ⇒ null, jamais « 0 »). Le Menu comptait
+  // avec l'ancienne règle (trois réglages) : favoris par lot allumés seuls ⇒ « 1 active » dans Paramètres, rien au Menu.
+  const n = automatismesAllumes(load, bleamDe);
   // (21 nov., « garde les onglets ») À l'ordinateur, la tête de la barre latérale = les cinq onglets de la barre du bas ; au
   // téléphone ils sont dans la barre, et Messages est la bulle en haut : le Menu ne les répète pas.
   // (30 nov., marque-lue — Julien : « un onglet où je prépare mes photos ») Téléphone : en tête de Gestion du Menu (le « + » de la barre aussi) ;
@@ -20118,10 +20122,11 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     const hors = ordi ? [] : horsBarreNiveau1(idsN1, contexteOnglets().sites).filter((id) => !horsOffre.has(id));
     return hors.length ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: hors.map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
   };
-  // (29 déc., coutures-aujourdhui — Julien : « ça marche pas quand je clique sur les boutons ») Sans extension qui répond ICI
-  // (téléphone, ou ordinateur sans elle), le panneau était refusé par la porte : l'entrée du Menu n'ouvrait rien. Elle ouvre alors
-  // l'écran des automatisations de l'app (`?tab=automatisations`), comme la rangée de Réglages ; le panneau quand l'extension répond.
-  const ouvrirAutomatismes = () => (vmrExtPresent() ? ouvrirPanneau({ site: 'vinted', page: 'automatisations' }) : setTab('automatisations'));
+  // (29 déc., coutures-aujourdhui + coutures-compte-parametres — Julien : « ça marche pas quand je clique sur les boutons ») Sans
+  // extension qui répond ICI (téléphone, ou ordinateur sans elle), le panneau était refusé par la porte : l'entrée du Menu n'ouvrait
+  // rien. Elle ouvre alors l'écran des automatisations de l'app (`?tab=automatisations`), comme la rangée de Réglages ; le panneau
+  // quand l'extension répond.
+  const ouvrirAutomatismes = () => { if (!vmrExtPresent()) { revenirSurOnglet(); if (setTab) setTab('automatisations'); return; } ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); };
   // (20 déc., scanner-filigrane) « Scanner une photo » : le filigrane lu dans le navigateur (src/scanner/), dans « Outils » au téléphone
   // ET à l'ordinateur — Julien le cherche là où sont les outils photo.
   const scannerFiligrane = { cle: 'scanner-filigrane', sansPage: true, libelle: tr('fgs.menu'), icone: <Icon name="scan" size={taille}/>, onChoisir: ouvrirScannerFiligrane, attrs: { 'data-n-plus-entree': 'scanner-filigrane', 'data-fgs-menu': '' } };
@@ -20146,7 +20151,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
     const v4 = [
       { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, publications, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
-        { cle: 'automatisations-ext', sansPage: true, libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa,
+        { cle: 'automatisations-ext', sansPage: true, libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': n == null ? 'pas-su' : String(n) } }, journalIa,
         ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
         { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); setTab('messites'); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } },
@@ -20170,7 +20175,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // État des actions) — « Dans l'extension » (UNE entrée) disparaît. Mes comptes, Brancher VRM, Paramètres, Communauté,
   // Parrainage et Aide passent dans le MENU de la carte du compte, au pied (`MenuCompteLateral`), avec les outils d'hier
   // (Scanner, Montants, Présentation, Stream), nommés : chaque destination reste à deux clics. Le Menu du téléphone ne change pas.
-  const automatismes = { cle: 'automatisations-ext', sansPage: true, libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } };
+  const automatismes = { cle: 'automatisations-ext', sansPage: true, libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': n == null ? 'pas-su' : String(n) } };
   // « État des actions » (MULTI_USER) : son panneau (EtatActions, monté muet dans la coque) ; un point ambre quand un geste est à faire.
   const etatActions = MULTI_USER ? { cle: 'etat-actions', sansPage: true, libelle: tr('menu.etat'), icone: <Icon name="shield" size={taille}/>, point: ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton === 'ambre' ? true : undefined,
     onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
@@ -22054,7 +22059,9 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   // (29 oct.) Une ligne : le geste, sans la liste de ce qu'il débloque (le titre
   // « Lecture seule » et la ligne « Extension » le disent déjà, §7).
   else if (code === 'telephone') geste = <span data-etat-geste="telephone">{mobileIci() === 'ios' && boutiqueOrion() ? 'Pour agir, ouvre VRM sur ton ordinateur ou dans Orion (l’extension y vit).' : 'Pour agir, ouvre VRM sur ton ordinateur.'}{rl.niveau === 'absent' ? <>{' '}<PourquoiFeuille label={tr('td.ici')}>Avec l’extension à jour sur ton ordinateur, tes demandes partiront aussi d’ici : elle les exécute pour toi.</PourquoiFeuille></> : null}</span>;
-  else if (code === 'absente' || code === 'retard') geste = <Bouton variante="primaire" data-etat-geste="maj"  onClick={() => { setOuvert(false); onNav && onNav('settings'); }}>{code === 'absente' ? tr('etat.installer') : tr('etat.mettreAJour', { v: EXT_ATTENDUE })}</Bouton>;
+  // ⚠️ (29 déc., coutures-compte-parametres) « Installer l'extension » / « Mettre à jour » mène à « Brancher VRM » (l'écran qui
+  // l'installe, comme la ligne « Extension » de ce panneau) — il ouvrait Paramètres à la racine, où rien n'installe l'extension.
+  else if (code === 'absente' || code === 'retard') geste = <Bouton variante="primaire" data-etat-geste="maj" data-etat-geste-vers="extension" onClick={() => { setOuvert(false); if (onNav) onNav('extension'); else ouvrirPageExtension(); }}>{code === 'absente' ? tr('etat.installer') : tr('etat.mettreAJour', { v: EXT_ATTENDUE })}</Bouton>;
   else if (code === 'muette') geste = <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>;
   // Code périmé : le geste se fait DANS CHROME (une page web ne peut pas ouvrir
   // chrome://extensions) — on le dit tel quel, puis on recharge la page.

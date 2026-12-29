@@ -181,7 +181,7 @@ import HistoriqueVinted from '../ImportDepart.jsx';
 import HistoriqueSites from '../HistoriqueSites.jsx';   // (11 nov., lot import-historique-sites) Leboncoin, Vestiaire, eBay : la même carte (ext. 5.365)   // (11 nov., lot import-depart) l'historique Vinted, compte par compte (ext. 5.344)
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import { lienPanneau, ouvrirPanneau } from '../ouvrirPanneau.js';
-import { automatisationsActives, automatismesAllumes } from '../automatisationsEtat.js';
+import { automatismesAllumes } from '../automatisationsEtat.js';
 import { bleamDe as bleamDeReglages } from '../reglagesAutoLigne.js';   // (15 déc., revue C) le compte des automatismes = celui de l'écran « Automatismes »   // (20 nov., décision de Julien) le mode vacances : dans l'extension
 import SecuriteComptes from '../SecuriteComptes.jsx';   // (11 nov., lot securite-vinted) la sécurité des comptes Vinted et Vestiaire (ext. 5.366)
 import CopieAnnonces from '../CopieAnnonces.jsx';   // (12 nov., sécurité des comptes) un zip d'annonces par compte
@@ -3113,8 +3113,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // qui répond ICI (téléphone, ou ordinateur sans elle : le panneau aurait été refusé), la rangée OUVRE l'écran des automatisations de l'app (`?tab=automatisations` : l'état de chaque automatisme,
       // ses interrupteurs, recopiés dans la ligne que l'extension lit) ; le nombre d'automatisations actives passe SOUS le nom.
       ((r) => (!vmrExtPresent()
-        ? { ...r, lib:tr('actionsExt.autoRangeeIci'), onClick:()=>setTab('automatisations'), data:{ 'data-auto-actives': String(automatisationsActives(load)), 'data-auto-ici': 'ecran', 'data-auto-ecran-ouvrir': '' } }
-        : r))({ id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:((n) => <span data-auto-nombre={n === null ? '' : String(n)}>{n === null ? tr('pmc.d.automatismes-ecran') : tr('actionsExt.autoActives', { n })}</span>)(automatismesAllumes(load, bleamDeReglages)), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } }),
+        ? { ...r, lib:tr('actionsExt.autoRangeeIci'), onClick:()=>setTab('automatisations'), data:{ 'data-auto-actives': ((n) => (n == null ? 'pas-su' : String(n)))(automatismesAllumes(load, bleamDeReglages)), 'data-auto-ici': 'ecran', 'data-auto-ecran-ouvrir': '' } }
+        : r))({ id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:((n) => <span data-auto-nombre={n === null ? '' : String(n)}>{n === null ? tr('pmc.d.automatismes-ecran') : tr('actionsExt.autoActives', { n })}</span>)(automatismesAllumes(load, bleamDeReglages)), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': ((n) => (n == null ? 'pas-su' : String(n)))(automatismesAllumes(load, bleamDeReglages)) } }),
       ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       // (9 déc., lot ebay-reglages-vente) Retours, acheteurs à risque, enchères, vente à l'étranger : src/ebay/ReglagesVenteEbay.jsx.
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
