@@ -180,30 +180,43 @@ async function parcourirLargeur(nav, W, R) {
       if (e.grise) { r0.grises++; if (!e.raison) r0.morts.push({ cause: 'K4 grisé muet', lib: x.lib, detail: 'désactivé sans raison dite', capture: await capture(tab + '-' + x.lib) }); continue; }
       r0.teste++;
       if (e.recouvert) { r0.morts.push({ cause: 'K1 recouvert', lib: x.lib, detail: 'au centre : ' + e.par, capture: await capture(tab + '-' + x.lib) }); continue; }
-      net.ecoute = true; await E(() => window.__cb.silence(400, 2500)); net.ecoute = false;
-      await E(() => window.__cb.armer());
-      const avant = await E(INSTANT);
-      const n0 = net.n, s0 = JSON.stringify(sorties), nErr = errs.length;
-      await toucher(e.x, e.y);
-      let apres = null, effet = '';
-      for (let t = 0; t < 1800; t += 150) {
-        await pg.waitForTimeout(150);
-        apres = await E(INSTANT);
-        if (!apres) { effet = 'navigation (page rechargée)'; break; }
-        if (apres.url !== avant.url) { effet = 'navigation ' + apres.url.replace(/^https?:\/\/[^/]+/, ''); break; }
-        if (cleTexte(apres.cle) !== cleTexte(avant.cle)) { effet = 'écran/feuille → ' + cleTexte(apres.cle).slice(0, 80); break; }
-        if (apres.evts > avant.evts) { effet = 'sortie (fenêtre, impression, copie, partage, lien)'; break; }
-        if (JSON.stringify(sorties) !== s0) { effet = 'sortie ' + JSON.stringify(sorties); break; }
-        if (apres.n > 0) { effet = 'DOM ' + apres.detail.join(' ; '); break; }
-        if (apres.foc !== avant.foc && /INPUT|TEXTAREA|SELECT/.test(apres.foc)) { effet = 'focus ' + apres.foc; break; }
-        if (apres.defile !== avant.defile) { effet = 'défilement'; break; }
-        if (net.n > n0) { effet = 'requête ' + (net.ecrits.slice(-1)[0] || 'lecture'); break; }
+      // Toucher et regarder : `null` si l'écran n'est plus celui de départ au moment du geste (rien n'est jugé).
+      const mesurer = async (e) => {
+        net.ecoute = true; await E(() => window.__cb.silence(400, 2500)); net.ecoute = false;
+        await E(() => window.__cb.armer());
+        const avant = await E(INSTANT);
+        if (!avant || cleTexte(avant.cle) !== k0) { net.ecoute = true; return null; }
+        const n0 = net.n, s0 = JSON.stringify(sorties), nErr = errs.length;
+        await toucher(e.x, e.y);
+        let apres = null, effet = '';
+        for (let t = 0; t < 1800; t += 150) {
+          await pg.waitForTimeout(150);
+          apres = await E(INSTANT);
+          if (!apres) { effet = 'navigation (page rechargée)'; break; }
+          if (apres.url !== avant.url) { effet = 'navigation ' + apres.url.replace(/^https?:\/\/[^/]+/, ''); break; }
+          if (cleTexte(apres.cle) !== cleTexte(avant.cle)) { effet = 'écran/feuille → ' + cleTexte(apres.cle).slice(0, 80); break; }
+          if (apres.evts > avant.evts) { effet = 'sortie (fenêtre, impression, copie, partage, lien)'; break; }
+          if (JSON.stringify(sorties) !== s0) { effet = 'sortie ' + JSON.stringify(sorties); break; }
+          if (apres.n > 0) { effet = 'DOM ' + apres.detail.join(' ; '); break; }
+          if (apres.foc !== avant.foc && /INPUT|TEXTAREA|SELECT/.test(apres.foc)) { effet = 'focus ' + apres.foc; break; }
+          if (apres.defile !== avant.defile) { effet = 'défilement'; break; }
+          if (net.n > n0) { effet = 'requête ' + (net.ecrits.slice(-1)[0] || 'lecture'); break; }
+        }
+        if (!effet && apres && apres.foc !== avant.foc) effet = 'focus ' + apres.foc;
+        // Un segment, un onglet ou un interrupteur DÉJÀ choisi : le toucher ne change rien, c'est voulu.
+        if (!effet && e.attrs && ['aria-checked', 'aria-selected', 'aria-pressed', 'aria-current'].some((a) => /^(true|page)$/.test(String(e.attrs[a])))) effet = 'déjà choisi';
+        return { effet, nouvelles: errs.slice(nErr) };
+      };
+      let m = await mesurer(e);
+      // Rien vu, ou l'écran n'était plus le bon : CONFIRMÉ sur l'écran rechargé propre avant d'être dit mort (un retour d'écran
+      // encore en route pendant le geste d'avant ne fait pas un faux mort).
+      if (!m || !m.effet) {
+        await ouvrirEcran(tab);
+        if (await E((s) => window.__cb.trouver(s), x.sig)) { const e2 = await E((t) => window.__cb.examiner(t), tactile); if (e2 && !e2.horsEcran && !e2.recouvert && !e2.grise) { e = e2; const m2 = await mesurer(e); if (m2) m = m2; } }
+        if (!m) { r0.hors++; r0.teste--; continue; }
       }
-      if (!effet && apres && apres.foc !== avant.foc) effet = 'focus ' + apres.foc;
-      // Un segment, un onglet ou un interrupteur DÉJÀ choisi : le toucher ne change rien, c'est voulu.
-      if (!effet && e.attrs && ['aria-checked', 'aria-selected', 'aria-pressed', 'aria-current'].some((a) => /^(true|page)$/.test(String(e.attrs[a])))) effet = 'déjà choisi';
+      const { effet, nouvelles } = m;
       net.ecoute = true;
-      const nouvelles = errs.slice(nErr);
       if (nouvelles.length) r0.morts.push({ cause: 'K3 erreur', lib: x.lib, detail: nouvelles.slice(0, 2).join(' | '), capture: await capture(tab + '-err-' + x.lib) });
       if (!effet && (mort || pg.isClosed())) throw new Error('page tuée pendant un geste');
       if (!effet) r0.morts.push({ cause: 'K2 mort', lib: x.lib, detail: `${x.tag}${x.role ? '[' + x.role + ']' : ''} ${e.l}×${e.h} à (${Math.round(e.x)},${Math.round(e.y)}) — rien d'observable en 1,8 s`, capture: await capture(tab + '-mort-' + x.lib) });
