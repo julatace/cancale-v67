@@ -1,6 +1,6 @@
 // ── BANC : LES COUTURES DE « COMPTE ET PARAMÈTRES » (29 déc. 2026, lot coutures-compte-parametres) ─────────────
 //        npx vite build && node scripts/bancs/coutures-compte-parametres.cjs [dist]
-//        SHOTS=dossier  BANC_PORT=4517  LARGEUR=390|1512  ECRANS=settings,vintedaccounts…
+//        SHOTS=dossier  BANC_PORT=4517  LARGEUR=390|1512  ECRANS=settings,vintedaccounts…  SEUL=E,A,M,C,T
 // Julien (29 déc.) : « tu regardes absolument toutes les coutures, tout doit être irréprochable » — après une tuile eBay
 // qui comptait une fausse vente et ouvrait Vinted. Une COUTURE : un endroit où un écran en passe un autre.
 // Données INVENTÉES (dépôt public). Jugé sur les data-* et l'écran monté, jamais un libellé. On TOUCHE réellement :
@@ -12,6 +12,9 @@
 //  Z  Aucun chevron mort : aucun chevron dessiné dans une rangée qui ne se touche pas (Paramètres et chaque écran de la zone).
 //  T  Chaque interrupteur de Paramètres touché change d'état ET le garde au rechargement (écrit, relu).
 //  E  Chaque écran de la zone ouvert par `?tab=` monte (data-ecran) sans erreur de page.
+//  A  « Automatismes · N actives » : le Menu (tuile du téléphone, entrée de la colonne) dit le MÊME nombre que Paramètres →
+//     Automatisations (data-auto-actives), celui de la règle de l'écran « Automatismes » — fait à la main : offres auto ET paliers
+//     allumés = UN groupe (« Offres ») ⇒ 1 (l'ancienne règle du Menu comptait 2).
 require('./_porte-banc.cjs');
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -65,9 +68,9 @@ const projette = (row, sel) => {
 async function preparer(b, vp, theme) {
   const ctx = await b.newContext({ viewport: vp, colorScheme: theme, reducedMotion: 'reduce', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const BASE = new Map(LIGNES0().map((r) => [r.id, r]));
-  BASE.set('main', { id: 'main', data: { vinted_dark: theme === 'dark' } });
+  BASE.set('main', { id: 'main', data: { vinted_dark: theme === 'dark', vinted_offres_auto: true, vinted_offres_paliers: { actif: true } } });
   const errs = [];
-  await ctx.addInitScript((sombre) => { try { if (!sessionStorage.getItem('banc_init')) { sessionStorage.setItem('banc_init', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); localStorage.setItem('vinted_dark', JSON.stringify(sombre)); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); } } catch (_) {} }, theme === 'dark');
+  await ctx.addInitScript((sombre) => { try { if (!sessionStorage.getItem('banc_init')) { sessionStorage.setItem('banc_init', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); localStorage.setItem('vinted_dark', JSON.stringify(sombre)); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); localStorage.setItem('vinted_offres_auto', 'true'); localStorage.setItem('vinted_offres_paliers', JSON.stringify({ actif: true })); } } catch (_) {} }, theme === 'dark');
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await ctx.route('**/rest/v1/**', async (route) => {
     const req = route.request();
@@ -100,19 +103,21 @@ async function preparer(b, vp, theme) {
   const fenetres = [];
   // Une page qui tombe (mémoire de la machine partagée) est remplacée : le contrôle suivant repart d'une page neuve.
   const S = { pg: null, crash: 0 };
-  const neuve = async () => { try { if (S.pg && !S.pg.isClosed()) await S.pg.close(); } catch (_) {} S.pg = await ctx.newPage(); S.pg.on('pageerror', (e) => errs.push(e.message)); S.pg.on('crash', () => { S.crash++; S.tombee = true; }); S.tombee = false; return S.pg; };
+  const neuve = async () => { try { if (S.pg && !S.pg.isClosed()) S.pg.close().catch(() => {}); } catch (_) {} S.pg = await ctx.newPage(); S.pg.on('pageerror', (e) => errs.push(e.message)); S.pg.on('crash', () => { S.crash++; S.tombee = true; }); S.tombee = false; return S.pg; };
   ctx.on('page', (p) => { if (p === S.pg || S.ouvre) return; fenetres.push(p.url()); p.close().catch(() => {}); });
   S.ouvre = true; await neuve(); S.ouvre = false;
   S.assure = async () => { if (S.tombee || S.pg.isClosed()) { S.ouvre = true; await neuve(); S.ouvre = false; } return S.pg; };
   return { ctx, S, errs, fenetres };
 }
 const URL0 = (q) => `http://localhost:${PORT}/${q ? '?' + q : ''}`;
-const shot = (pg, nom) => pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {});
-const attendreEcran = (pg, re) => pg.waitForFunction((s) => { const m = document.querySelector('.vrm-main'); const d = m && m.getAttribute('data-ecran'); return d && new RegExp(s).test(d) ? d : null; }, re, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+const shot = (pg, nom) => pg.screenshot({ path: path.join(SHOTS, nom + '.png'), timeout: 20000 }).catch(() => {});
+const attendreEcran = (pg, re) => pg.waitForFunction((s) => { const m = document.querySelector('.vrm-main'); const d = m && m.getAttribute('data-ecran'); return d && new RegExp(s).test(d) ? d : null; }, re, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// Une page figée ne fige pas le banc : chaque lecture a son délai (la machine des bancs est partagée).
+const delai = (p, ms, quoi) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('délai dépassé : ' + quoi)), ms))]);
 
 // L'empreinte de ce que montre la page : l'écran, l'adresse, la catégorie et la sous-page de Paramètres, les feuilles ouvertes.
-const empreinte = (pg) => pg.evaluate(() => {
+const empreinte = (pg) => delai(pg.evaluate(() => {
   const vis = (el) => !!(el && el.getClientRects().length);
   const m = document.querySelector('.vrm-main');
   const p = document.querySelector('[data-parametres]');
@@ -128,11 +133,11 @@ const empreinte = (pg) => pg.evaluate(() => {
     espace: (document.querySelector('.vrm-main[data-espace-site]') || {}).getAttribute ? document.querySelector('.vrm-main').getAttribute('data-espace-site') : null,
     h: (document.querySelector('[data-tete-native] h1, h1') || {}).textContent || '',
   };
-});
+}), 20000, 'empreinte');
 const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Les chevrons MORTS : un chevron dessiné dont aucun ancêtre ne se touche.
-const chevronsMorts = (pg) => pg.evaluate(() => {
+const chevronsMorts = (pg) => delai(pg.evaluate(() => {
   const vis = (el) => !!(el && el.getClientRects().length);
   const out = [];
   for (const c of document.querySelectorAll('.n-rangee-chevron, .vrm-set-chev, .n-groupe-fleche')) {
@@ -147,10 +152,10 @@ const chevronsMorts = (pg) => pg.evaluate(() => {
     }
   }
   return out;
-});
+}), 20000, 'chevrons');
 
 // Les rangées à chevron de la page de Paramètres ouverte : un sélecteur stable pour chacune.
-const rangeesAChevron = (pg) => pg.evaluate(() => {
+const rangeesAChevron = (pg) => delai(pg.evaluate(() => {
   const vis = (el) => !!(el && el.getClientRects().length);
   const racine = document.querySelector('[data-parametres]') || document;
   const out = [];
@@ -168,7 +173,7 @@ const rangeesAChevron = (pg) => pg.evaluate(() => {
     out.push({ sel, id: id || sel });
   }
   return out;
-});
+}), 20000, 'rangées');
 
 // Ce qu'on ne touche pas : ce qui quitte la session (le banc garderait l'écran de connexion) ou efface (une confirmation).
 const NE_PAS_TOUCHER = /deconnexion|fermer\b|fermer"|tout-supprimer|corbeille-vider|seDeconnecter/;
@@ -196,10 +201,11 @@ const ENTREES_MENU = {
   adistance: { ecran: '^adistance$' }, parrainage: { ecran: '^settings$' },
   'automatisations-ext': { feuille: true }, 'etat-actions': { feuille: true }, 'scanner-filigrane': { feuille: true }, 'scanner-colis': { feuille: true }, question: { feuille: true },
 };
+const SEUL = process.env.SEUL ? process.env.SEUL.split(',') : null; const fait = (x) => !SEUL || SEUL.includes(x);   // SEUL=A,M : ces parties seules
 const ECRANS = (process.env.ECRANS ? process.env.ECRANS.split(',') : ['settings', 'vintedaccounts', 'extension', 'messites', 'premierspas', 'communaute', 'ia', 'automatisations', 'emails', 'adistance', 'connexions']);
 
 async function main() {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     for (const [vp, theme] of [[{ width: 390, height: 844 }, 'dark'], [{ width: 1512, height: 950 }, 'light']].filter(([v]) => !process.env.LARGEUR || String(v.width) === process.env.LARGEUR)) {
       const T = `${vp.width}px ${theme === 'dark' ? 'sombre' : 'clair'}`;
@@ -209,7 +215,7 @@ async function main() {
       const toucher = async (loc) => { await loc.scrollIntoViewIfNeeded().catch(() => {}); if (doigt) await loc.tap({ timeout: 5000 }); else await loc.click({ timeout: 5000 }); };
 
       // ── E · chaque écran de la zone monte ; Z · aucun chevron mort ─────────────────────
-      for (const e of ECRANS) await essaie(`E ${T} ${e}`, async () => {
+      for (const e of (fait('E') ? ECRANS : [])) await essaie(`E ${T} ${e}`, async () => {
         const n0 = errs.length;
         await assure(); await pg.goto(URL0('tab=' + e), { waitUntil: 'domcontentloaded' });
         const d = (await attendreEcran(pg, '^' + e + '$')) || (await attendreEcran(pg, '.'));
@@ -221,12 +227,26 @@ async function main() {
         await shot(pg, `${vp.width}-${theme}-ecran-${e}`);
       });
 
+      // ── A · « Automatismes · N actives » : une règle, le même nombre au Menu et dans Paramètres ───────────────
+      if (fait('A')) await essaie(`A ${T}`, async () => {
+        const ATTENDU = '1';   // offres auto + paliers = le groupe « Offres » allumé (les autres groupes : favoris pas su, baisse et après-vente éteints/pas lus)
+        await assure(); await ouvrirParametres(pg);
+        const lireP = () => pg.evaluate(() => { const a = document.querySelector('[data-parametres] [data-auto-actives]'); return a ? a.getAttribute('data-auto-actives') : null; }).catch(() => null);
+        let p = await lireP();
+        if (p == null) { await ouvrirParametres(pg, 'extension'); p = await lireP(); }
+        if (doigt) { await pg.goto(URL0('tab=menu'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '^menu$'); }
+        await pg.waitForSelector('[data-n-plus-entree="automatisations-ext"][data-auto-actives]', { timeout: 20000 }).catch(() => {});
+        const m = await pg.evaluate(() => { const a = document.querySelector('[data-n-plus-entree="automatisations-ext"][data-auto-actives]'); return a ? a.getAttribute('data-auto-actives') : null; }).catch(() => null);
+        dit(p === ATTENDU, `A ${T} · Paramètres → Automatisations dit ${ATTENDU} (fait à la main)`, `data-auto-actives=${p}`);
+        dit(m === p && m != null, `A ${T} · le Menu dit le MÊME nombre que Paramètres`, `menu=${m} paramètres=${p}`);
+      });
+
       // ── M · le menu ────────────────────────────────────────────────────────────────
-      await essaie(`M ${T}`, async () => {
+      if (fait('M')) await essaie(`M ${T}`, async () => {
         const ouvrirMenu = async () => {
           await assure();
           if (doigt) { await pg.goto(URL0('tab=menu'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '^menu$'); await pause(700); }
-          else { await pg.goto(URL0('tab=journee'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '.'); await pg.waitForSelector('[data-n-plus-entree="ia"]:visible', { timeout: 20000 }).catch(() => {}); await pause(500); }
+          else { await pg.goto(URL0('tab=communaute'), { waitUntil: 'domcontentloaded' }); await attendreEcran(pg, '.'); await pg.waitForSelector('[data-n-plus-entree="ia"]:visible', { timeout: 20000 }).catch(() => {}); await pause(500); }
         };
         await ouvrirMenu();
         if (!doigt) { await pg.click('[data-nav-compte]', { timeout: 8000 }).catch(() => {}); await pg.waitForSelector('#vrm-menu-compte', { timeout: 5000 }).catch(() => {}); await pause(300); }
@@ -260,20 +280,27 @@ async function main() {
       });
 
       // ── C · Paramètres : chaque catégorie, chaque rangée à chevron ─────────────────────────
-      await essaie(`C ${T}`, async () => {
+      if (fait('C')) await essaie(`C ${T}`, async () => {
         await assure(); await ouvrirParametres(pg);
         await shot(pg, `${vp.width}-${theme}-parametres`);
         const cats = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-categorie-ouvrir]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-categorie-ouvrir')))]);
         dit(cats.length >= 6, `C ${T} · Paramètres montre ses catégories`, cats.join(','));
+        const testees = new Set();   // à l'ordinateur, le volet de droite montre plusieurs catégories : une rangée se touche une fois
         for (const c of cats) await essaie(`C ${T} ${c}`, async () => {
           await assure(); await ouvrirParametres(pg, c);
           const e = await empreinte(pg);
           dit(e.cat === c, `C ${T} · la catégorie « ${c} » s'ouvre`, `ouverte=${e.cat}`);
           const morts = await chevronsMorts(pg);
           dit(!morts.length, `Z ${T} · catégorie ${c} : aucun chevron mort`, morts.join(' ; '));
-          const rangees = (await rangeesAChevron(pg)).filter((r) => !NE_PAS_TOUCHER.test(r.sel));
+          const rangees = (await rangeesAChevron(pg)).filter((r) => !NE_PAS_TOUCHER.test(r.sel) && !testees.has(r.sel)); rangees.forEach((r) => testees.add(r.sel));
+          let base = await empreinte(pg);
           for (const r of rangees) await essaie(`C ${T} ${c} › ${r.id}`, async () => {
-            await assure(); await ouvrirParametres(pg, c);
+            // Revenir à la catégorie sans recharger quand c'est possible (retour, Échap) ; sinon, recharger.
+            if (S.tombee || pg.isClosed() || !pareil(await empreinte(pg).catch(() => null), base)) {
+              await pg.keyboard.press('Escape').catch(() => {}); await pause(300);
+              for (const ret of ['[data-sous-retour]:visible', '[data-v3-retour]:visible']) { if (!pareil(await empreinte(pg).catch(() => null), base) && (await pg.locator(ret).count().catch(() => 0))) { await pg.locator(ret).first().click({ timeout: 3000 }).catch(() => {}); await pause(400); } }
+              if (S.tombee || pg.isClosed() || !pareil(await empreinte(pg).catch(() => null), base)) { await assure(); await ouvrirParametres(pg, c); base = await empreinte(pg); }
+            }
             const loc = pg.locator(`[data-parametres] ${r.sel}`).first();
             if (!(await loc.count())) { dit(false, `C ${T} · ${c} › ${r.id} retrouvée`, r.sel); return; }
             const av = await empreinte(pg); const nf = fenetres.length;
@@ -291,7 +318,7 @@ async function main() {
       });
 
       // ── T · les interrupteurs de Paramètres gardent leur état ──────────────────────────
-      await essaie(`T ${T}`, async () => {
+      if (fait('T')) await essaie(`T ${T}`, async () => {
         await assure(); await ouvrirParametres(pg);
         const cats = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-categorie-ouvrir]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-categorie-ouvrir')))]);
         let n = 0;
