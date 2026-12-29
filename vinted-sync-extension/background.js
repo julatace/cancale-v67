@@ -24016,7 +24016,7 @@ function viderFiches({ force = false } = {}) {
 // Ce que Vinted reproche, en clair : « Erreurs trouvées » seul ne dit rien. Sa
 // réponse porte `errors: [{field, value}]` : on nomme les champs (traduits quand
 // on les connaît), jamais plus de 3, et on garde son message.
-const CHAMPS_VINTED_FR = { color_ids: 'la couleur', colors: 'la couleur', color1_id: 'la couleur', catalog_id: 'la catégorie', brand_id: 'la marque', brand: 'la marque', size_id: 'la taille', item_attributes: 'la taille ou l’état', status_id: 'l’état', package_size_id: 'la taille du colis', title: 'le titre', description: 'la description', price: 'le prix', assigned_photos: 'les photos', photos: 'les photos', isbn: 'l’ISBN' };
+const CHAMPS_VINTED_FR = { color_ids: 'la couleur', colors: 'la couleur', color1_id: 'la couleur', catalog_id: 'la catégorie', category: 'la catégorie', brand_id: 'la marque', brand: 'la marque', size_id: 'la taille', item_attributes: 'la taille ou l’état', status_id: 'l’état', package_size_id: 'la taille du colis', title: 'le titre', description: 'la description', price: 'le prix', assigned_photos: 'les photos', photos: 'les photos', isbn: 'l’ISBN' };
 function raisonRefusVinted(rc) {
   const j = rc && rc.json && typeof rc.json === 'object' ? rc.json : null;
   if (!j) return '';
@@ -24049,7 +24049,10 @@ function tailleRefusee(rc) {
 }
 const texteTailleRefusee = () => ` Vinted ne reconnaît plus la taille enregistrée pour cette catégorie : ouvre le brouillon sur Vinted (Mes brouillons → Modifier), choisis la taille, puis « Publier ». VRM ne pose une taille que si Vinted en propose une au libellé exact de ${motsExt().ta}.`;
 const TEXTE_PHOTOS_REFUSEES = " Vinted refuse les photos de ce brouillon : ouvre-le sur Vinted (Mes brouillons → Modifier), rajoute les photos, puis « Publier ». VRM ne les renvoie pas tout seul (jamais d'essais en rafale).";
+// 29 déc. : un refus qui nomme la catégorie dit SON geste (VRM ne choisit jamais une catégorie à sa place).
+const TEXTE_CATEGORIE_REFUSEE = " Vinted refuse cette catégorie pour cette annonce : sur Vinted → « Modifier » → choisis une autre catégorie → « Enregistrer », puis relance depuis VRM.";
 function gesteRefus(rc, corps) {
+  if (!tailleRefusee(rc) && codesDuRefus(rc).includes('catalog_id')) return TEXTE_CATEGORIE_REFUSEE;
   if (!tailleRefusee(rc)) return (typeof photosRefusees === 'function' && photosRefusees(rc)) ? TEXTE_PHOTOS_REFUSEES : '';
   const pourquoi = rc && rc.tailleRaison ? ` VRM a cherché la bonne taille : ${rc.tailleRaison}.` : '';
   if (pourquoi) return pourquoi + texteTailleRefusee();
@@ -24337,7 +24340,7 @@ function optionsCodeDe(j, codesVoulus) {
 function codeChampRefus(e) {
   const f = String((e && (e.field || e.name)) || '').toLowerCase().split('.')[0];
   const v = String((e && (e.value || e.message)) || '');
-  if (f === 'catalog_id' || /cat[ée]gorie/i.test(v)) return 'catalog_id';
+  if (f === 'catalog_id' || f === 'category' || f === 'catalog' || /cat[ée]gorie/i.test(v)) return 'catalog_id';   // 29 déc. : les trois noms que la grille reconnaît déjà
   if (f === 'size' || f === 'size_id' || /champ taille/i.test(v)) return 'size';
   if (f === 'status_id' || f === 'status' || f === 'condition' || /[ée]tat/i.test(v)) return 'condition';
   if (f === 'color_ids' || f === 'colors' || f === 'color1_id' || /couleur/i.test(v)) return 'color';
@@ -24481,9 +24484,20 @@ async function retenirRefus(cle, d, rc) {
   try {
     const m = (await chrome.storage.local.get(REFUS_REPUB))[REFUS_REPUB] || {};
     for (const k of Object.keys(m)) if (!(Date.now() - Number(m[k] && m[k].at) < REFUS_REPUB_MS)) delete m[k];
-    m[cle] = { sig: signatureCorps(d), champs: codesDuRefus(rc), status: Number(rc && rc.status) || 0, raison: String(raisonRefusVinted(rc) || '').slice(0, 200), at: Date.now() };
+    m[cle] = { sig: signatureCorps(d), champs: codesDuRefus(rc), status: Number(rc && rc.status) || 0, cat: Number(d && d.catalog_id) || 0, raison: String(raisonRefusVinted(rc) || '').slice(0, 200), at: Date.now() };
     await chrome.storage.local.set({ [REFUS_REPUB]: m });
   } catch (_) {}
+}
+// <categorie-refusee-regle> 29 déc. (Julien : « ça ouvre une nouvelle page… enlève ça ») : le contrôle avant n'ouvre plus aucune page,
+//    la catégorie refusée n'y vient donc plus d'une lecture : elle vient d'un refus DÉJÀ rendu par Vinted (`retenirRefus`, 7 j)
+//    qui NOMME la catégorie, pour CETTE catégorie (la même annonce, ou une autre de la même catégorie). Rien de lu ⇒ rien de dit.
+async function categorieDejaRefusee(catalogId) {
+  const cat = Number(catalogId) || 0;
+  if (!(cat > 0)) return false;
+  try {
+    const m = (await chrome.storage.local.get(REFUS_REPUB))[REFUS_REPUB] || {};
+    return Object.values(m).some((e) => e && Number(e.cat) === cat && Array.isArray(e.champs) && e.champs.includes('catalog_id') && Date.now() - Number(e.at) < REFUS_REPUB_MS);
+  } catch (_) { return false; }
 }
 // Les sources d'IDENTITÉ d'une paire : pour chaque identifiant (l'ancienne annonce,
 // le brouillon), son coffre (corps du brouillon enregistré), sa recette acceptée
@@ -28646,7 +28660,8 @@ async function verifierRepub(msg) {
     if (tailleDe(it) !== t0 && !(rep && rep.size)) corrections.push({ champ: 'size', nom: 'la taille', raison: "sa taille n'est plus dans la grille de Vinted pour cette catégorie : la même taille (même libellé) de la grille d'aujourd'hui est posée" });
     for (const c of rg.completes) corrections.push({ champ: c, nom: NOM_QUESTION[c] || c, raison: 'repris de cette même annonce' });
     const manque = rg.manque.slice(); let question = rg.question;
-    if (g && g.categorieRefusee && !(rep && rep.catalog_id)) { manque.unshift('la catégorie (Vinted ne la propose plus)'); question = await questionRepub(uid, it, ['catalog_id'], { id }); }
+    const catRefusee = (g && g.categorieRefusee) || await categorieDejaRefusee(it.catalog_id);
+    if (catRefusee && !(rep && rep.catalog_id)) { manque.unshift('la catégorie (Vinted ne la propose plus)'); question = await questionRepub(uid, it, ['catalog_id'], { id }); }
     // 28 déc. (<lu-tel-quel-regle>) : aucune photo dans le coffre ⇒ celles que Vinted vient de rendre pour CETTE annonce (rangées
     //    dans sa fiche par la lecture) suffisent ; Vinted n'en a aucune ⇒ c'est dit tel quel, jamais « passe sur Vinted une fois ».
     if (nPh === 0 && !(Array.isArray(appris.photos) && appris.photos.length)) manque.push("les photos (Vinted n'en a rendu aucune pour cette annonce)");
