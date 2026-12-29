@@ -143,7 +143,10 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const g = monde({ onglets: [{ id: 9, url: 'https://www.google.com/', status: 'complete' }] });
     await g.ctx.surClicIcone({ id: 9, url: 'https://www.google.com/', status: 'complete', windowId: 1 });
     const c2 = (g.j.ongletsCrees || []).map((x) => x.url);
-    dit(c2.length === 1 && /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(c2[0]) && !c2.some((u) => /vrm\.center/.test(u)), 'I1 hors d’un site ⇒ UN onglet vinted.fr sur le panneau, jamais vrm.center', JSON.stringify(c2));
+    // ⚠️ 29 déc. (Julien : « quand je mets l'extension, ça ouvre directement une nouvelle page Vinted… enlève ça ») : remplace la
+    //   règle du 27 nov. — hors d'un site, l'icône pas connectée ouvre UNE page de connexion de VRM, jamais un onglet Vinted,
+    //   Leboncoin ou Vestiaire créé par l'extension seule (audit-installation-extension le tient aussi).
+    dit(c2.length === 1 && /^https:\/\/vrm\.center\//.test(c2[0]) && !c2.some((u) => /vinted\.|leboncoin\.|vestiairecollective\./.test(u)), 'I1 hors d’un site ⇒ UNE page de connexion VRM, jamais un onglet Vinted créé (29 déc.)', JSON.stringify(c2));
   });
 
   console.log('\n── la page de vérification');
