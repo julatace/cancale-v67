@@ -7,6 +7,7 @@
 //  M  Le menu (390 : l'écran Menu ; 1512 : le menu de la carte du compte) : chaque entrée de la zone (Mes comptes, Brancher
 //     VRM, Mes sites, Premiers pas, Paramètres, Communauté, Automatismes, L'IA, État des actions, Scanner photo, Une question,
 //     E-mails) mène à SON écran (data-ecran) ou ouvre SA feuille — jamais un autre écran, jamais l'espace d'un site.
+//     Au téléphone (aucune extension possible), « Automatisations » ouvre l'écran Automatismes : il ne faisait rien (ni feuille, ni toast).
 //  C  Paramètres : chaque catégorie s'ouvre (data-categorie-ouverte = son id) ; dans chacune, CHAQUE rangée à chevron fait
 //     quelque chose (écran, catégorie, sous-page, feuille, fenêtre) ; « Réglages <site> » ouvre la catégorie de CE site.
 //  Z  Aucun chevron mort : aucun chevron dessiné dans une rangée qui ne se touche pas (Paramètres et chaque écran de la zone).
@@ -298,7 +299,9 @@ async function main() {
           await pause(1100);
           const ap = await empreinte(pg);
           const att = ENTREES_MENU[k];
-          if (att.ecran) dit(new RegExp(att.ecran).test(ap.ecran || '') && !ap.espace, `M ${T} · « ${k} » mène à SON écran`, `data-ecran=${ap.ecran} espace=${ap.espace || '—'}`);
+          // Le téléphone ne reçoit pas d'extension : « Automatisations » y ouvre l'écran Automatismes de VRM (il ne faisait RIEN).
+          if (k === 'automatisations-ext' && doigt) dit(ap.ecran === 'automatisations', `M ${T} · « automatisations-ext » ouvre l'écran Automatismes (téléphone, sans extension)`, `data-ecran=${ap.ecran}`);
+          else if (att.ecran) dit(new RegExp(att.ecran).test(ap.ecran || '') && !ap.espace, `M ${T} · « ${k} » mène à SON écran`, `data-ecran=${ap.ecran} espace=${ap.espace || '—'}`);
           else dit(ap.feuilles > av.feuilles || ap.toasts > av.toasts || fenetres.length > nf || !pareil(av, ap), `M ${T} · « ${k} » ouvre sa feuille (ou dit pourquoi)`, `avant=${JSON.stringify(av)} après=${JSON.stringify(ap)}`);
         }
       });

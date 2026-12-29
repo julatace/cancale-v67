@@ -96,7 +96,8 @@ const ARetirerAilleursDiff = lazySur(() => import('./ARetirerAilleurs.jsx'));
 const ARetirerAilleurs = (p) => <Suspense fallback={null}><ARetirerAilleursDiff {...p}/></Suspense>;
 import { listeARetirer, fusionPlan, veutOnglet, aReprendre, alerteCouverte } from './aRetirerAilleurs.js';
 // ⟦→ ecrans/Feuilles.jsx #1⟧
-import { automatismesAllumes, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
+import { automatismesAllumes, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';
+import { appareilSansExtension } from './appareilExtension.js';   // (29 déc.) la tuile « Automatisations » du Menu sur un téléphone   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
 import { REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, ligneAvecReglage, bleamDe } from './reglagesAutoLigne.js';
 import { lireAttente, noterAttente, leverAttente, decisionLigne } from './reglagesAutoAttente.js';   // (7 déc.) réglage pas encore recopié dans sa ligne
 import { PM_CLE, pmAbsorber, pmNormalise } from './prixMiniPose.js';
@@ -20090,7 +20091,11 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     const hors = ordi ? [] : horsBarreNiveau1(idsN1, contexteOnglets().sites).filter((id) => !horsOffre.has(id));
     return hors.length ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: hors.map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
   };
-  const ouvrirAutomatismes = () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' });
+  // ⚠️ (29 déc., coutures-compte-parametres) Sur un appareil SANS extension possible (iPhone, Android, iPad) et sans extension vue,
+  // le panneau ne s'ouvre pas et rien n'était dit : la tuile « Automatisations » du Menu était un toucher mort (banc
+  // coutures-compte-parametres, partie M). Là, elle ouvre l'écran « Automatismes » de VRM (ce qui est allumé, ce qu'il a fait) —
+  // la règle de Paramètres, qui y fait de cette rangée une information « sur ton ordinateur ».
+  const ouvrirAutomatismes = () => { if (!vmrExtPresent() && appareilSansExtension()) { revenirSurOnglet(); if (setTab) setTab('automatisations'); return; } ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); };
   // (20 déc., scanner-filigrane) « Scanner une photo » : le filigrane lu dans le navigateur (src/scanner/), dans « Outils » au téléphone
   // ET à l'ordinateur — Julien le cherche là où sont les outils photo.
   const scannerFiligrane = { cle: 'scanner-filigrane', libelle: tr('fgs.menu'), icone: <Icon name="scan" size={taille}/>, onChoisir: ouvrirScannerFiligrane, attrs: { 'data-n-plus-entree': 'scanner-filigrane', 'data-fgs-menu': '' } };
