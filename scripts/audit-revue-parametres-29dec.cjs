@@ -109,6 +109,21 @@ const APP = sansCommentaires(lire('src/App.jsx'));
   dit(!/k === 'prudence' \? cadenceV4\(\)/.test(REG), 'E13 « Prudence » ne dit plus une cadence absente de sa page');
   dit(/data-sec-verdict="" style=\{\{fontSize:12/.test(REG), 'E14 verdict de Sécurité des données à 12 px (échelle)');
 
+  // ── F ── Mineurs : journal, MFA, apparence, textes
+  { const J = lire('src/journalVrmPlus.js');
+    dit(/export const debutJourParis/.test(J) && /debutJourParis\(jourParis\(maintenant - 6 \* 86400000\)\)/.test(J) && /data-journal-emails-limite/.test(REG), 'F1 journal : les e-mails lus depuis minuit (Paris) ; « Tout » nomme la limite des 7 jours'); }
+  dit(!/dateJourFr\(new Date\(e\.at\)\)/.test(REG) && /timeZone: 'Europe\/Paris' \}\); \} catch \(_\) \{ return ''; \} \};\nconst surIphone/.test(REG) && /month: 'long', timeZone: 'Europe\/Paris'/.test(REG), 'F2 journal, appareils, état lu : au jour et à l’heure de Paris');
+  dit(!/label=\{tr\('parrain\.etapes\.titre'\)\}>\{tr\('mfa2\.offPhrase'\)/.test(REG) && !/data-mfa-liste="" style=\{\{marginTop:10,border/.test(REG), 'F3 MFA : le « Pourquoi ? » a sa clé, la liste n’est plus une boîte dans la carte');
+  dit(/surIphone\(\) \? 'mfa2\.etape1' : 'rp29\.mfa\.etape1Neutre'/.test(REG), 'F4 MFA : une consigne neutre hors iPhone');
+  dit(/data-mfa-portee=""/.test(REG), 'F5 MFA : la portée dite (la connexion à l’app, pas encore la base)');
+  dit((REG.match(/ORDRE_APPARENCE\.concat/g) || []).length === 2 && /titre=\{nomApparence\(m\)\}/.test(REG), 'F6 Apparence : un ordre et un nom, pilules et panneau');
+  dit(/d\.status !== 404/.test(REG) && /r\.introuvable\) \{ setCours\(null\)/.test(REG), 'F7 MFA : un facteur en attente expiré ferme l’étape du QR');
+  dit(/<DoubleVerification onEtat=\{surMfa\}\/>/.test(REG), 'F8 la rangée « Double vérification » suit l’état lu par son panneau');
+  dit(!/padding:'10px 12px', fontSize:17, letterSpacing:4/.test(REG), 'F9 champ du code à 6 chiffres : 44 px');
+  { const durs = ["'Actualiser'", "Relier la boîte de ${login}", "est déjà relié à un autre compte VRM", "réglages n'ont pas pu être lus", "Base muette pour", "paid: 'Payée'", "Stripe n'a pas répondu", "'Pas de connexion. Réessaie", "je ne sais pas si ton offre a changé", ": 'En cours'"].filter((t) => REG.includes(t));
+    dit(!durs.length, 'F10 textes restants par tr() (Mes comptes, réglages pas lus, factures, abonnement, journal)', durs.join(' | ')); }
+  dit(!/k === 'prudence' \? cadenceV4/.test(REG), 'F11 (rappel E13)');
+
   console.log(ko ? `\n❌ revue Paramètres : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ revue Paramètres : ${ok} verts`);
   process.exit(ko ? 1 : 0);
 })();

@@ -84,7 +84,17 @@ export function filtrerPeriode(evts, periode = 'tout', maintenant = Date.now()) 
 }
 
 // Le seuil de lecture des e-mails (7 jours) : un ISO à passer au filtre `data->>at=gte.`.
-export const depuisSeptJours = (maintenant = Date.now()) => new Date(maintenant - 7 * 86400000).toISOString();
+// (29 déc., revue-parametres #35) La borne part de MINUIT (heure de Paris) du plus ancien jour de « 7 jours » (aujourd'hui + les 6 d'avant,
+// la fenêtre de `filtrerPeriode`) : jamais un jour compté à moitié. « Tout » ne lit pas plus loin : l'écran nomme la limite.
+export const debutJourParis = (j) => {
+  const g = Date.parse(String(j || '') + 'T00:00:00Z'); if (!Number.isFinite(g)) return null;
+  for (const h of [2, 1, 0]) { const c = g - h * 3600e3; if (jourParis(c) === j && jourParis(c - 1) !== j) return c; }
+  return null;
+};
+export const depuisSeptJours = (maintenant = Date.now()) => {
+  const t = debutJourParis(jourParis(maintenant - 6 * 86400000));
+  return new Date(t == null ? maintenant - 7 * 86400000 : t).toISOString();
+};
 
 // ── (11 déc., lot decisions-expliquees) DEUX DÉCISIONS DE PLUS, LUES DANS LEUR SOURCE (aucun second registre) ────────────
 // · Les colis PARTIS : la règle unique du départ (`partisVinted`, publiée par Colis), src/colisPartis/regle.js — un événement

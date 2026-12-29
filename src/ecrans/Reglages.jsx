@@ -346,8 +346,15 @@ import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc.
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 import { IDS_DEMOS as IDS_DEMOS_R } from '../demos/regle.js';   // (20 déc., demos-anim) Réglages → Aide : les démos
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
+// (29 déc., revue-parametres #36) Le journal se regroupe et s'affiche au jour et à l'heure de PARIS (la règle de `jourParis`, qui filtre).
+const jourJournal = (at) => { try { const d = new Date(at); const f = (o) => d.toLocaleDateString(localeCourante(), { ...o, timeZone: 'Europe/Paris' }); const n = Number(f({ day: 'numeric' }).replace(/\D/g, '')); return `${f({ weekday: 'long' })} ${n === 1 && langueCourante() === 'fr' ? '1er' : n} ${f({ month: 'long' })}`; } catch (_) { return ''; } };
+const heureJournal = (at) => { try { return new Date(at).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
+// (29 déc., revue-parametres #40) UN ordre et UN nom pour l'Apparence, dans les pilules de la page et dans le panneau : « Auto » nommé
+// pareil partout (le panneau dit en sous-titre ce qu'il suit, `phraseApparence`).
+const ORDRE_APPARENCE = ['sombre', 'clair', 'auto'];
+const nomApparence = (m) => (m === 'auto' ? tr('v4.pm.auto') : libelleApparence(m));
 const phraseApparence = (m) => tr('uxr.apparence.' + m + '.phrase');
 
 // ⟦← App.jsx #10⟧
@@ -1076,7 +1083,7 @@ function LigneEmailsCompte({ ligne, uid, login }) {
     <div className="vrm-cl-emails" data-compte-emails={ligne.etat} data-compte-emails-jours={ligne.jours != null ? String(ligne.jours) : undefined}>
       <span className="vrm-cl-emails-lib">{L.emails}</span>
       <span className={'vrm-cl-emails-txt' + (ligne.geste ? ' is-geste' : '')}>{ligne.texte}</span>
-      {ligne.geste && <button type="button" className="vrm-lien-action vrm-cl-emails-geste" data-compte-emails-relier={uid || ''} onClick={relier}>{login ? `Relier la boîte de ${login}` : L.relierBoite.replace(/\bma\b/, 'sa')}</button>}
+      {ligne.geste && <button type="button" className="vrm-lien-action vrm-cl-emails-geste" data-compte-emails-relier={uid || ''} onClick={relier}>{login ? tr('rp29.relierBoite', { login }) : L.relierBoite.replace(/\bma\b/, 'sa')}</button>}
     </div>
   );
 }
@@ -1343,7 +1350,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     const uid = String(acc.vinted_user_id);
     const ev = etatExt && etatExt[uid];
     const evLu = ev && (ev.etat === 'banni' || ev.etat === 'actif') ? ev : null;
-    const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return ''; } })() : '';
+    const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } })() : '';
     // ⚠️⚠️ UN CHOIX N'EST PAS UNE PANNE. Vu en capture le 9 septembre :
     // l'en-tête annonçait « 2 en panne » en ROUGE, et l'un des deux était
     // `vendeurx_p` — le compte que Julien a lui-même EXCLU de l'application
@@ -1718,7 +1725,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
       {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
       <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
-      {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
+      {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{tr('rp29.vintedPris', { nom: vintedPris.login || tr('rp29.ceCompteVinted') })}</div>}
       {bandeauExclus}
       {lastCap === null && <div className="vrm-cl-alerte" data-captures-pas-su=""><span>{tr('rp29.capturesPasSu')}</span><Bouton variante="discret" data-captures-relire="" onClick={lireCaps}>{tr('commun.reessayer')}</Bouton></div>}
   </>);
@@ -1740,11 +1747,11 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     <div className="vrm-cl-ecran vrm-fu-ecran" data-comptes-lies="">
       {onRetour && <Bouton variante="discret" className="vrm-settings-back" onClick={onRetour}>‹ {tr('menu.parametres')}</Bouton>}
       <ScreenHead icon="link" title={tr('td.comptesLies')}
-        right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(true); relireAutres(); }}>{loading ? '…' : 'Actualiser'}</Bouton>}/>
+        right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(true); relireAutres(); }}>{loading ? '…' : tr('rp29.actualiser')}</Bouton>}/>
       <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
       {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
       <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
-      {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
+      {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{tr('rp29.vintedPris', { nom: vintedPris.login || tr('rp29.ceCompteVinted') })}</div>}
       {bandeauExclus}
       {lastCap === null && <div className="vrm-cl-alerte" data-captures-pas-su=""><span>{tr('rp29.capturesPasSu')}</span><Bouton variante="discret" data-captures-relire="" onClick={lireCaps}>{tr('commun.reessayer')}</Bouton></div>}
       <GroupeComptes plateforme="vinted" n={accounts.length || null} attrs={{ 'data-comptes-actifs': nbActifs, 'data-comptes-bannis': nbBannis }}
@@ -2742,6 +2749,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const [suggReglage, setSuggReglage] = React.useState(() => load(SUGG_CLE, null));
   const [sitesReglages, setSitesReglages] = React.useState(() => contexteOnglets().sites);
   React.useEffect(() => { const f = () => setSitesReglages(contexteOnglets().sites); window.addEventListener('vrm:onglets-contexte', f); return () => window.removeEventListener('vrm:onglets-contexte', f); }, []);
+  // (29 déc., revue-parametres #48) L'état de la double vérification LU par son panneau (activée, retirée, un appareil de plus) :
+  // la valeur de la rangée le suit tout de suite, plus la session du montage.
+  const [mfaLu, setMfaLu] = React.useState(null);
+  const surMfa = React.useCallback((etat, n) => setMfaLu((p) => (p && p.etat === etat && p.n === n ? p : { etat, n })), []);
   const [surligne, setSurligne] = React.useState(null);   // (17 nov., nouveau design) la rangée trouvée par la recherche, surlignée 2,4 s
   React.useEffect(() => {
     if (!surligne) return undefined;
@@ -3425,7 +3436,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Double vérification (TOTP) — facultative, sur SON clic (16 octobre).
       // (4 nov.) Les appareils où VRM est ouvert, et « Se déconnecter partout ».
       AUTH.user && { id:'appareils', type:'panneau', paresseux:true, ic:'ecrans', lib:tr('reglages.appareils.lib'), el:<AppareilsConnectes/> },
-      AUTH.user && { id:'double', type:'panneau', nu:true, paresseux:true, ic:'lock', lib:tr('reglages.double.lib'), val: Array.isArray(AUTH.session && AUTH.session.totp) ? (AUTH.session.totp.length > 1 ? tr('reglages.double.activeN', { n: AUTH.session.totp.length }) : AUTH.session.totp.length ? tr('reglages.double.active') : tr('reglages.double.inactive')) : '', el:<DoubleVerification/> },
+      AUTH.user && { id:'double', type:'panneau', nu:true, paresseux:true, ic:'lock', lib:tr('reglages.double.lib'), val: mfaLu && (mfaLu.etat === 'active' || mfaLu.etat === 'inactive') ? (mfaLu.etat === 'inactive' ? tr('reglages.double.inactive') : mfaLu.n > 1 ? tr('reglages.double.activeN', { n: mfaLu.n }) : tr('reglages.double.active'))
+        : Array.isArray(AUTH.session && AUTH.session.totp) ? (AUTH.session.totp.length > 1 ? tr('reglages.double.activeN', { n: AUTH.session.totp.length }) : AUTH.session.totp.length ? tr('reglages.double.active') : tr('reglages.double.inactive')) : '', el:<DoubleVerification onEtat={surMfa}/> },
     ]},
     AUTH.user && { id:'sortir', titre:null, items:[
       { id:'deconnexion', type:'action', ic:'door', lib:tr('reglages.deconnexion.lib'), danger:true, onClick:()=>{ setAcct({ mode:'out', val:'', err:'', busy:false }); } },
@@ -3735,10 +3747,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   ));
   const piluleTheme = () => {
     if (!onApparence) return null;
-    const choix = ['sombre', 'clair', 'auto'].concat(apparence === 'soir' ? ['soir'] : []).filter((m) => APPARENCES.includes(m));
+    const choix = ORDRE_APPARENCE.concat(apparence === 'soir' ? ['soir'] : []).filter((m) => APPARENCES.includes(m));
     return (
       <div className="vrm-pm4-theme" role="radiogroup" aria-label={tr('reglages.apparence.lib')} data-reglage-id="apparence" data-reglage-apparence={apparence || ''} data-apparence-choix={apparence || ''}>
-        {choix.map((m) => <BoutonNatif key={m} variante="texte" className={'vrm-pm4-pilule' + (apparence === m ? ' is-actif' : '')} onClick={() => onApparence(m)} attrs={{ role: 'radio', 'aria-checked': apparence === m, 'data-apparence': m, 'data-apparence-coche': apparence === m ? '1' : '0', 'data-reglage-sombre': m === 'sombre' ? (dark ? 'on' : 'off') : undefined }}>{m === 'auto' ? tr('v4.pm.auto') : libelleApparence(m)}</BoutonNatif>)}
+        {choix.map((m) => <BoutonNatif key={m} variante="texte" className={'vrm-pm4-pilule' + (apparence === m ? ' is-actif' : '')} onClick={() => onApparence(m)} attrs={{ role: 'radio', 'aria-checked': apparence === m, 'data-apparence': m, 'data-apparence-coche': apparence === m ? '1' : '0', 'data-reglage-sombre': m === 'sombre' ? (dark ? 'on' : 'off') : undefined }}>{nomApparence(m)}</BoutonNatif>)}
       </div>
     );
   };
@@ -4040,8 +4052,8 @@ async function choisirResiliation(reprendre) {
     const r = await fetch(`/api/compte?mode=${reprendre ? 'reprendre' : 'resilier'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: '{}' });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j && j.ok) return { ok: true, annuleFinPeriode: !!j.annuleFinPeriode, finPeriode: j.finPeriode || null };
-    return { ok: false, message: (j && j.message) || "Stripe n'a pas répondu. Réessaie dans un instant." };
-  } catch (_) { return { ok: false, message: 'Pas de connexion. Réessaie dans un instant.' }; }
+    return { ok: false, message: (j && j.message) || tr('rp29.stripeMuet') };
+  } catch (_) { return { ok: false, message: tr('rp29.pasConnexion') }; }
 }
 // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : la demander (1, 2 ou 3 mois) ou la retirer (« Reprendre maintenant »,
 // « Annuler la pause »). Le serveur décide tout (api/_lib/pause-abonnement.js) ; ici, la réponse seulement.
@@ -4064,7 +4076,8 @@ const montantLisible = (n, devise) => {
   try { return Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); }
   catch (_) { return `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`; }
 };
-const STATUT_FACTURE = { paid: 'Payée', open: 'À payer', void: 'Annulée', uncollectible: 'Impayée' };
+// (29 déc., revue-parametres #44) Lus au rendu dans la langue (`rp29.facture.<statut>`).
+const STATUT_FACTURE = { get paid() { return tr('rp29.facture.paid'); }, get open() { return tr('rp29.facture.open'); }, get void() { return tr('rp29.facture.void'); }, get uncollectible() { return tr('rp29.facture.uncollectible'); } };
 // Seuls les liens de Stripe s'ouvrent depuis la liste (le serveur filtre déjà ;
 // on ne fait pas confiance à une seula moitié).
 const lienFacture = (u) => (typeof u === 'string' && /^https:\/\/(pay|invoice|files|invoicedata)\.stripe\.com\//.test(u) ? u : null);
@@ -4107,7 +4120,7 @@ function DoubleVerification({ onEtat } = {}) {
   const actif = verifies.length ? verifies[0] : null;
   const seul = verifies.length === 1;
   const relire = () => setEssai((n) => n + 1);
-  const champ = { width:150, boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'10px 12px', fontSize:17, letterSpacing:4, textAlign:'center', background:C.bg, color:C.text, outline:'none', fontFamily:'inherit', fontVariantNumeric:'tabular-nums' };
+  const champ = { width:150, boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'10px 12px', fontSize:17, minHeight:44, lineHeight:'24px', letterSpacing:4,   /* (29 déc., revue-parametres #38) 44 px affichés */ textAlign:'center', background:C.bg, color:C.text, outline:'none', fontFamily:'inherit', fontVariantNumeric:'tabular-nums' };
   const champNom = { width:'100%', maxWidth:260, boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'10px 12px', fontSize:17, background:C.bg, color:C.text, outline:'none', fontFamily:'inherit', minHeight:44 };
   const txt = { fontSize:13, color:C.muted, lineHeight:1.55 };
   const PASSU = tr('mfa2.passu');
@@ -4152,7 +4165,8 @@ function DoubleVerification({ onEtat } = {}) {
     if (busy || !cours?.id) return;
     setBusy(true); setMsg(null);
     const d = await mfaAppel('DELETE', `factors/${encodeURIComponent(cours.id)}`);
-    if (!d.ok) { setBusy(false); setMsg({t:tr('mfa2.recommencerKo'),ton:'err'}); return; }
+    // (29 déc., revue-parametres #47) 404 : le facteur en attente est DÉJÀ parti (expiré, purgé, retiré ailleurs) ⇒ on repart.
+    if (!d.ok && d.status !== 404) { setBusy(false); setMsg({t:tr('mfa2.recommencerKo'),ton:'err'}); return; }
     setCours(null); setCode(''); setBusy(false);
     await creer();   // même nom : le champ le garde pendant l'étape du QR
   };
@@ -4164,6 +4178,8 @@ function DoubleVerification({ onEtat } = {}) {
     setBusy(false);
     const rien = ' ' + (ajout ? tr('mfa2.rienAjout') : tr('mfa2.rienActive'));
     if (r.passu) { setMsg({ t: tr('mfa2.pasVerifie') + rien + ' ' + tr('mfa2.reessaie'), ton: 'passu' }); return; }
+    // (29 déc., revue-parametres #47) Le facteur en attente n'existe plus : l'étape du QR se ferme (elle ne mènerait à rien) et c'est dit.
+    if (!r.ok && r.introuvable) { setCours(null); setCode(''); setMsg({ t: tr('rp29.mfa.expire') + rien, ton: 'err' }); relire(); return; }
     if (!r.ok) { setMsg({ t: (r.message || tr('mfa2.codeRefuse')) + rien, ton: 'err' }); setCode(''); return; }
     setCours(null); setCode(''); setNom('');
     setMsg({ t: ajout
@@ -4224,13 +4240,11 @@ function DoubleVerification({ onEtat } = {}) {
   const ouvrirRetrait = (x) => { setCours({ etape: 'off', id: String(x.id), nom: nomAppareil(x) }); setCode(''); setMsg(null); };
 
   const bandeau = msg && (
-    <div data-mfa-message={msg.ton} style={{fontSize:13,lineHeight:1.5,marginTop:10,borderRadius:12,padding:'9px 11px',
-      color: msg.ton === 'err' ? C.danger : C.text,
-      background: msg.ton === 'err' ? `${C.danger}0f` : `${C.text}0a`,
-      border: `1px solid ${msg.ton === 'err' ? C.danger + '33' : C.border}`}}>{msg.t}</div>
+    <div data-mfa-message={msg.ton} role="status" style={{fontSize:13,lineHeight:1.5,marginTop:10,
+      color: msg.ton === 'err' ? C.danger : C.text}}>{msg.t}</div>
   );
   const etatDit = f === undefined ? 'lecture' : f === null ? 'passu' : (actif ? 'active' : 'inactive');
-  React.useEffect(() => { if (onEtat) onEtat(etatDit); }, [etatDit]);
+  React.useEffect(() => { if (onEtat) onEtat(etatDit, verifies.length); }, [etatDit, verifies.length]);   // (29 déc., revue-parametres #48) + le nombre d'appareils
   const champDuNom = (
     <label style={{display:'block',marginTop:10}}>
       <span style={{...txt,display:'block',marginBottom:4}}>{tr('mfa2.nomAppareil')}</span>
@@ -4247,14 +4261,14 @@ function DoubleVerification({ onEtat } = {}) {
       {f && !actif && !cours && (<>
         <div style={txt}>
           <b style={{color:C.text}}>{tr('mfa2.etatOff')}</b>{' '}
-          <Pourquoi label={tr('parrain.etapes.titre')}>{tr('mfa2.offPhrase')} {tr('mfa2.pourquoi')}</Pourquoi>
+          <Pourquoi label={tr('rp29.mfa.pourquoiLib')}>{tr('mfa2.offPhrase')} {tr('mfa2.pourquoi')} {tr('rp29.mfa.portee')}</Pourquoi>
         </div>
         {champDuNom}
         <Bouton variante="primaire" data-mfa-activer="" disabled={busy} onClick={creer}  style={{marginTop:10}}>{busy ? tr('mfa2.preparation') : tr('mfa2.activer')}</Bouton>
       </>)}
       {cours && cours.etape === 'qr' && (<>
         {cours.ajout && <div data-mfa-ajout-consigne="" style={{...txt,marginBottom:6}}>{tr('mfa2.ajoutConsigne', { nom: cours.nom })}</div>}
-        <div style={txt}><b style={{color:C.text}}>1.</b> {tr(cours.ajout ? 'mfa2.etape1Ajout' : 'mfa2.etape1')}</div>
+        <div style={txt}><b style={{color:C.text}}>1.</b> {tr(cours.ajout ? 'mfa2.etape1Ajout' : surIphone() ? 'mfa2.etape1' : 'rp29.mfa.etape1Neutre')}</div>
         {cours.qr
           ? <img data-mfa-qr="" src={cours.qr} alt={tr('td.codeQrScannerApp')} width={180} height={180} style={{display:'block',margin:'10px 0',background:'#fff',borderRadius:12,padding:6}}/>
           : <div style={{...txt,margin:'8px 0'}}>{tr('mfa2.qrKo')}</div>}
@@ -4280,14 +4294,14 @@ function DoubleVerification({ onEtat } = {}) {
       </>)}
       {actif && !cours && (<>
         <div style={txt}>
-          <b style={{color:C.text}}>{tr('mfa2.etatOn')}</b> {tr(seul ? 'mfa2.onSeul' : 'mfa2.onPlusieurs')}
+          <b style={{color:C.text}}>{tr('mfa2.etatOn')}</b> {tr(seul ? 'mfa2.onSeul' : 'mfa2.onPlusieurs')} <span data-mfa-portee="">{tr('rp29.mfa.portee')}</span>
         </div>
-        <div data-mfa-liste="" style={{marginTop:10,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden'}}>
+        <div data-mfa-liste="" style={{marginTop:10}}>   {/* (29 déc., revue-parametres #39) dans la carte : des rangées séparées, pas une boîte de plus */}
           {verifies.map((x, i) => (
-            <div key={x.id} data-mfa-appareil={String(x.id)} style={{display:'flex',alignItems:'center',gap:10,justifyContent:'space-between',flexWrap:'wrap',padding:'8px 12px',borderTop: i ? `1px solid ${C.border}` : 'none'}}>
+            <div key={x.id} data-mfa-appareil={String(x.id)} style={{display:'flex',alignItems:'center',gap:10,justifyContent:'space-between',flexWrap:'wrap',padding:'8px 0',borderTop: i ? `1px solid ${C.border}` : 'none'}}>
               <div style={{minWidth:0}}>
                 <div style={{fontSize:13,fontWeight:600,color:C.text,overflowWrap:'anywhere'}}>{nomAppareil(x)}</div>
-                {x.created_at && <div style={{fontSize:12,color:C.muted}}>{tr('mfa2.ajouteLe', { date: new Date(x.created_at).toLocaleDateString(localeCourante()) })}</div>}
+                {x.created_at && <div style={{fontSize:12,color:C.muted}}>{tr('mfa2.ajouteLe', { date: (() => { try { return new Date(x.created_at).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris' }); } catch (_) { return ''; } })() })}</div>}
               </div>
               {seul
                 ? <Bouton variante="secondaire" data-mfa-desactiver="" onClick={() => ouvrirRetrait(x)}>{tr('mfa2.desactiverPts')}</Bouton>
@@ -4524,7 +4538,7 @@ export function JournalVrm({ auto = null } = {}) {
   const pasLuPlus = ['factures', 'numeros', 'emails', 'colis', 'retraits'].filter((k) => plus[k] === null);
   const jours = [];
   for (const e of vus.slice(0, n)) {
-    const j = e.at ? dateJourFr(new Date(e.at)) : 'En cours';
+    const j = e.at ? jourJournal(e.at) : tr('rp29.journal.enCours');   // (29 déc., revue-parametres #36) le jour de PARIS, comme le filtre
     if (!jours.length || jours[jours.length - 1].j !== j) jours.push({ j, l: [] });
     jours[jours.length - 1].l.push(e);
   }
@@ -4553,7 +4567,7 @@ export function JournalVrm({ auto = null } = {}) {
               <div key={i} className="vrm-sec-ligne" data-journal-ligne={e.type} data-journal-resultat={e.resultat}>
                 <div className="vrm-sec-corps">
                   <span className="vrm-sec-titre">{titreJ(e, L)}{L.article ? <> · {L.article}</> : null}{L.montant ? <> · {L.montant}</> : null}</span>
-                  <span className="vrm-sec-sous">{e.at ? new Date(e.at).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''}{L.compte ? ` · ${L.compte}` : ''}{e.via === 'telephone' ? ' · depuis ton téléphone' : ''}</span>
+                  <span className="vrm-sec-sous">{e.at ? heureJournal(e.at) : ''}{L.compte ? ` · ${L.compte}` : ''}{e.via === 'telephone' ? ' · depuis ton téléphone' : ''}</span>
                   {/* (8 nov., confiance) La PREUVE de la ligne : ce qui, dans sa base, note ce geste. */}
                   <span className="vrm-sec-sous vrm-sec-preuve" data-journal-preuve={L.preuve ? 'oui' : 'pas-su'}>{L.preuve || 'D’où vient cette ligne : pas su'}</span>
                 </div>
@@ -4566,6 +4580,7 @@ export function JournalVrm({ auto = null } = {}) {
       {vus.length > n && <div style={{ marginTop: 12 }}><Bouton variante="secondaire" onClick={() => setN((x) => x + 100)} style={{ width: '100%' }}>Voir plus</Bouton></div>}
       <div className="vrm-sec-trous" data-journal-trous="">
         {(etat.pasLu || []).length ? <p data-journal-pas-lu={etat.pasLu.join(',')}>Pas pu lire : {etat.pasLu.map((x) => ({ favoris: 'favoris', ebayAgent: 'actions eBay', ebayRetraits: 'retraits eBay', brouillons: 'republications', bordereaux: 'bordereaux', relais: 'commandes du téléphone', extension: 'gestes de l’extension', moderation: 'ce que Vinted a masqué ou limité', ebayAuto: tr('autoJ.pasLu.ebayAuto'), vestiaire: tr('autoJ.pasLu.vestiaire') }[x] || x)).join(', ')}.</p> : null}
+        {periodeJ === 'tout' && !auto && plus.emails !== null ? <p data-journal-emails-limite="7">{tr('rp29.journal.emails7')}</p> : null}
         {pasLuPlus.length ? <p data-journal-pas-lu-plus={pasLuPlus.join(',')}>{tr('journalPlus.pasLu', { liste: pasLuPlus.map((k) => tr(k === 'retraits' ? 'dec.journal.filtreRetraits' : k === 'colis' ? 'dec.journal.filtreColis' : 'journalPlus.filtre.' + k)).join(', ') })}</p> : null}
         {auto ? null : (etat.nonJournalise || []).map((x) => <p key={x.id} data-journal-non={x.id}>{x.texte}</p>)}
       </div>
@@ -5128,7 +5143,7 @@ function MonAbonnement() {
     else if (r.raison === 'inchange') setMsg(tr('lc.abo.pasChange'));
     else if (r.raison === 'banque') setMsg(tr(r.j.descenteRemise ? 'prorata.banqueRemise' : r.j.descenteAnnulee ? 'prorata.banqueAnnulee' : 'prorata.banque'));
     else if (r.raison === 'reseau') setMsg(tr('prorata.horsLigne'));
-    else if (r.raison === 'inconnu') setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.');
+    else if (r.raison === 'inconnu') setMsg(tr('rp29.offrePasSu'));
     else setMsg(['apercu', 'illisible'].includes(r.raison) ? tr('prorata.illisible') : (r.message || tr('lc.abo.pasChange')));
     setOccupe('');
   };
@@ -6498,11 +6513,11 @@ function ApparenceSetting({ valeur, onChoisir }) {
   // (21 nov., ux-reglages — Julien : « UN seul réglage du mode sombre ») « Apparence › Clair / Sombre / Comme l'iPhone »
   // (l'interrupteur « Mode sombre » n'est plus montré nulle part). « Le soir » n'est plus proposé ; un appareil qui l'a
   // choisi le garde et le voit coché (rien ne change tout seul). Une liste groupée native, une coche sur le choisi.
-  const choix = ['clair', 'sombre', 'auto'].concat(valeur === 'soir' ? ['soir'] : []).filter((m) => APPARENCES.includes(m));
+  const choix = ORDRE_APPARENCE.concat(valeur === 'soir' ? ['soir'] : []).filter((m) => APPARENCES.includes(m));
   return (<>
     <GroupeNatif attrs={{ 'data-apparence-choix': valeur || '' }}>
       {choix.map((m) => (
-        <RangeeNatif key={m} titre={libelleApparence(m)} sousTitre={phraseApparence(m)} fin={valeur === m ? 'coche' : undefined}
+        <RangeeNatif key={m} titre={nomApparence(m)} sousTitre={phraseApparence(m)} fin={valeur === m ? 'coche' : undefined}
           attrs={{ 'data-apparence': m, 'data-apparence-coche': valeur === m ? '1' : '0' }} onClick={() => onChoisir && onChoisir(m)}/>
       ))}
     </GroupeNatif>
@@ -6622,15 +6637,15 @@ function ReglagesPasLus() {
   const baseKO = useBaseKO();
   const noms = [..._reglagesRates.values()];
   if (baseKO || !noms.length) return null;
-  const liste = noms.length === 1 ? noms[0]
-    : noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
+  // (29 déc., revue-parametres #42) Les phrases par tr() (pluriel), la liste jointe dans la langue (Intl.ListFormat).
+  const liste = (() => { try { return new Intl.ListFormat(localeCourante(), { style: 'long', type: 'conjunction' }).format(noms); } catch (_) { return noms.join(', '); } })();
   return (
     <div style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'11px 13px',marginBottom:14}}>
       <div style={{fontSize:13,fontWeight:600,color:C.text}}>
-        {noms.length > 1 ? `${noms.length} réglages n'ont pas pu être lus` : "Un réglage n'a pas pu être lu"}
+        {tr('rp29.pasLus.titre', { n: noms.length })}
       </div>
       <div style={{fontSize:12,color:C.muted,marginTop:3,lineHeight:1.45}}>
-        Base muette pour {liste}. <b>Rien n'est perdu</b>, rien ne sera écrit par-dessus. Rouvre plus tard.
+        {tr('rp29.pasLus.avant', { liste })}<b>{tr('rp29.pasLus.gras')}</b>{tr('rp29.pasLus.apres')}
       </div>
     </div>
   );
