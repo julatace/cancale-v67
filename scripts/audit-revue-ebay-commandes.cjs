@@ -161,7 +161,7 @@ const { pathToFileURL } = require('url');
     dit(/seuilMiniEbay\(\{parNum\},rp\.num,majPct\)/.test(g) && /majorations: \(\) => load\('vrm_ebay_majoration'/.test(app), 'H. Offres : le repère « mini » est le PLANCHER eBay (mini + SA majoration), la règle des automatismes');
     // Le journal de Gérer : exécuté.
     const ge = lire('src/ebay/gerer/GererEbay.jsx');
-    const fr = {}; for (const f of ['ebayGerer.js', 'revueEbayCommandes.js']) { try { Object.assign(fr, require(path.join(RACINE, 'src/i18n/langues/fr', f)).default || {}); } catch (_) { const t = lire('src/i18n/langues/fr/' + f); Object.assign(fr, new Function(t.replace(/^[\s\S]*?export default/, 'return'))()); } }
+    const fr = {}; for (const f of ['ebayGerer.js', 'revueEbayCommandes.js']) { try { Object.assign(fr, require(path.join(RACINE, 'src/i18n/langues/fr', f)).default || {}); } catch (_) { try { const t = lire('src/i18n/langues/fr/' + f); Object.assign(fr, new Function(t.replace(/^[\s\S]*?export default/, 'return'))()); } catch (_) { /* absent : les clés manquent, rouge plus bas */ } } }
     const tr = (k) => (k in fr ? fr[k] : k);
     const src = ge.slice(ge.indexOf('const ACTIONS_LIBELLEES'), ge.indexOf('const avecCompte'));
     let nomA = null, etatJ = null;
