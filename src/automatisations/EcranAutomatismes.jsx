@@ -110,7 +110,7 @@ const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto
 
 const premierVolet = () => { for (const g of GROUPES) { const a = automatismesMontres().find((x) => x.groupe === g && x.sorte !== 'lien'); if (a) return a.cle; } return null; };
 
-export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireBaisses = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
+export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireBaisses = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, comptesEbay = undefined, Icon = null }) {
   const [, relu] = React.useState(0);
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
@@ -215,7 +215,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
         {GROUPES.map((g) => (
           <section key={g} className="n-auto-section" aria-labelledby={'n-auto-t-' + g} data-auto-groupe={g} {...(PANNEAU[g] ? { 'data-auto-type': PANNEAU[g], 'data-auto-etat': etatPanneau(g) || 'passu' } : {})}>
             <h2 id={'n-auto-t-' + g} className="n-auto-section-titre">{tr(TITRES[g])}</h2>
-            {automatismesMontres().filter((a) => a.groupe === g).map((a) => {   /* (28 déc.) les sites ouverts seulement : Vinted et eBay */
+            {automatismesMontres(comptesEbay).filter((a) => a.groupe === g).map((a) => {   /* (28 déc.) les sites ouverts seulement : Vinted et eBay */
               const e = etats[a.cle];
               const t = traceDe(a);
               const fo = fermeParOffre(a.cle, a.sorte, abo);

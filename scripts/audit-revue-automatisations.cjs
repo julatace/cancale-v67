@@ -14,7 +14,8 @@
 //      exemples et questions par tr() (n° 24) ; chaque refus dit SA raison (n° 25) ; nombres par `nombre` (n° 40) ;
 //      pluriels par la langue (n° 38, 39).
 //   R7 `apiAvecRepli` EXÉCUTÉ : un abandon de l'appelant ne part jamais à l'IA en ligne (n° 29).
-//   R8 un arrêt dit le geste qui le relance (n° 26) ; R9 la phrase permanente d’'un automatisme tient en 8 mots (n° 19).
+//   R10 suivi : état inconnu = « pas su » (n° 31) ; R11 eBay sans compte (n° 32) ; R12 journal pas lu sans version (n° 42).
+//   R8 un arrêt dit le geste qui le relance (n° 26) ; R9 la phrase permanente d’un automatisme tient en 8 mots (n° 19).
 // Usage : node scripts/audit-revue-automatisations.cjs [--mutation]
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 const fs = require('fs');
@@ -80,6 +81,18 @@ async function controler(F) {
   const longues = [];
   for (const l of langues) for (const m of F['src/i18n/langues/' + l + '/automatismesClairs.js'].matchAll(/  "(ac\.a\.[A-Za-z]+\.fait)": "([^"]*)"/g)) if (m[2].trim().split(/\s+/).length > 8) longues.push(l + ':' + m[1]);
   dit(!longues.length, 'R9 chaque `ac.a.*.fait` tient en 8 mots' + (longues.length ? ' — ' + longues.slice(0, 4).join(', ') : ''));
+  // R10 suivi d'une commande : un état inconnu est « pas su », jamais « refusé » (n° 31) — EXÉCUTÉ
+  try {
+    const m = { exports: {} };
+    new Function('module', 'exports', F['src/agir/suivi.js'].replace(/^export (function|const) /gm, '$1 ') + ';module.exports={phraseSuivi};')(m, m.exports);
+    const ps = m.exports.phraseSuivi;
+    dit(ps({ etat: 'envol' }).etat === 'passu' && ps({}).etat === 'passu' && ps({ etat: 'refuse', raison: 'x' }).etat === 'refuse' && ps({ etat: 'fait' }).etat === 'fait', 'R10 état inconnu ⇒ « pas su » ; « refuse » reste refusé');
+  } catch (e) { dit(false, 'R10 phraseSuivi s’exécute : ' + (e && e.message)); }
+  // R11 eBay sans compte : ses rangées se taisent (liste LUE et vide), « pas su » les garde (n° 32)
+  dit(/export const automatismesMontres = \(comptesEbay\) => [^\n]*!\(estEbay\(a\) && Array\.isArray\(comptesEbay\) && comptesEbay\.length === 0\)/.test(F['src/automatisations/regle.js'])
+    && /automatismesMontres\(comptesEbay\)\.filter/.test(ea) && /<EcranAutomatismes load=\{load\} save=\{save\} comptesEbay=\{comptesEbay\}/.test(F['src/App.jsx']), 'R11 rangées eBay tues sans compte eBay lu');
+  // R12 journal pas lu : aucun numéro de version figé, un geste (n° 42)
+  dit(langues.every((l) => { const m = F['src/i18n/langues/' + l + '/automatismesClairs.js'].match(/"ac\.journal\.passuSous": "([^"]*)"/); return m && !/\d\.\d{3}/.test(m[1]); }), 'R12 « journal pas lu » sans numéro de version');
   // R7 exécuté
   try {
     const esbuild = require(path.join(NM, 'esbuild'));
@@ -108,7 +121,7 @@ async function controler(F) {
   return res;
 }
 
-const FICHIERS = ['src/App.jsx', 'src/ecrans/EcransRares.jsx', 'src/ecrans/EspaceSite.jsx', 'src/automatisations/EcranAutomatismes.jsx', 'src/ecrans/Reglages.jsx',
+const FICHIERS = ['src/App.jsx', 'src/agir/suivi.js', 'src/automatisations/regle.js', 'src/ecrans/EcransRares.jsx', 'src/ecrans/EspaceSite.jsx', 'src/automatisations/EcranAutomatismes.jsx', 'src/ecrans/Reglages.jsx',
   'src/automatisations/ReglagesRegle.jsx', 'src/automatisations/ReglagesReponses.jsx', 'src/ia/JournalIA.jsx', 'src/iaNavigateur.js',
   ...['fr', 'en', 'es', 'it', 'de'].flatMap((l) => ['automatismesClairs.js', 'reponsesIA.js', 'iaClair.js'].map((f) => 'src/i18n/langues/' + l + '/' + f))];
 const MUTATIONS = {
@@ -126,6 +139,9 @@ const MUTATIONS = {
   question_fr: ['src/automatisations/ReglagesReponses.jsx', "question: tr('rac.ex.q.dispo')", "question: 'Toujours dispo ?'"],
   arret_sans_geste: ['src/automatisations/EcranAutomatismes.jsx', " + (g ? ' · ' + g : ''); }", '; }'],
   fait_long: ['src/i18n/langues/de/automatismesClairs.js', '"ac.a.retirerEbay.fait": "', '"ac.a.retirerEbay.fait": "Ein woanders verkaufter Artikel wird von eBay entfernt: '],
+  suivi_refuse: ['src/agir/suivi.js', "default: return { etat: 'passu', cle: 'agir.suivi.passu', vars: {} };", "default: return { etat: 'refuse', cle: 'agir.suivi.refuseSans', vars: {} };"],
+  ebay_toujours: ['src/automatisations/regle.js', ' && !(estEbay(a) && Array.isArray(comptesEbay) && comptesEbay.length === 0)', ''],
+  journal_version: ['src/i18n/langues/fr/automatismesClairs.js', '"ac.journal.passuSous": "', '"ac.journal.passuSous": "L’extension 5.670 ou plus le publie. '],
   repli_abandon: ['src/iaNavigateur.js', 'if (!repliOk || estAbandon(e, o)) throw e;', 'if (!repliOk) throw e;'],
   repli_abandon2: ['src/iaNavigateur.js', "if (estAbandon(null, o)) { const e = new Error('abandon'); e.name = 'AbortError'; throw e; }", ''],
 };

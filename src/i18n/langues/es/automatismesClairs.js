@@ -18,7 +18,7 @@ export default {
   "ac.refus.autre": "Nada cambió: inténtalo de nuevo.",
   "ac.journal": "Lo que han hecho",
   "ac.journal.passu": "Registro aún no leído",
-  "ac.journal.passuSous": "La extensión 5.670 o superior lo publica.",
+  "ac.journal.passuSous": "Vuelve a abrir esta pantalla en un momento; si no, actualiza la extensión.",
   "ac.journal.vide": "Nada en las últimas 48 h",
   "ac.pq.1": "Cada automatización está apagada por defecto. Activar pide tu confirmación; apagar es inmediato.",
   "ac.pq.2": "La extensión actúa, en nombre de la cuenta abierta en la pestaña, dentro de sus límites (pausa ante un rechazo de Vinted, una petición a la vez). El precio nunca baja de tu suelo: precio mínimo, si no tu regla general.",

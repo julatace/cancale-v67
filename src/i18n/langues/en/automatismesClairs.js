@@ -18,7 +18,7 @@ export default {
   "ac.refus.autre": "Nothing changed: try again.",
   "ac.journal": "What they did",
   "ac.journal.passu": "Log not read yet",
-  "ac.journal.passuSous": "Extension 5.670 or later publishes it.",
+  "ac.journal.passuSous": "Reopen this screen in a moment; otherwise, update the extension.",
   "ac.journal.vide": "Nothing in the last 48 h",
   "ac.pq.1": "Every automation is off by default. Turning on asks you to confirm; turning off is immediate.",
   "ac.pq.2": "The extension does the work, as the account open in the tab, within its limits (pause on a Vinted refusal, one request at a time). The price never goes below your floor: minimum price, otherwise your general rule.",

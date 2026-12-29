@@ -72,7 +72,10 @@ export const automatisme = (cle) => AUTOMATISMES.find((a) => a.cle === cle) || n
 // (28 déc., Julien : « Enlève Le Bon Coin et Vestiaire Collective ») CE QUE L'ÉCRAN MONTRE : un automatisme d'un site n'apparaît que si
 // ce site est OUVERT (api/_lib/plateformes-ouvertes.js, la seule liste : Vinted et eBay aujourd'hui). Leboncoin et Vestiaire reviennent
 // seuls quand ils rouvrent ; leurs réglages et leurs moteurs ne changent pas (rien n'est effacé).
-export const automatismesMontres = () => AUTOMATISMES.filter((a) => a.sorte !== 'site' || estPropose(a.site));
+// (29 déc., revue automatisations n° 32) Les rangées eBay (le retrait, le lien vers ses automatismes) se taisent quand la liste
+// de SES comptes eBay est LUE et VIDE ; « pas su » (undefined, null) les garde (jamais un « non » sur une lecture ratée).
+const estEbay = (a) => a.site === 'ebay' || a.cle === 'ebay';
+export const automatismesMontres = (comptesEbay) => AUTOMATISMES.filter((a) => (a.sorte !== 'site' || estPropose(a.site)) && !(estEbay(a) && Array.isArray(comptesEbay) && comptesEbay.length === 0));
 // (17 déc., fusion avec #2066) LA TRACE : chaque automatisme d'ici et SA clé dans la liste fermée (src/automatisations/cles.js),
 // celle que portent les gestes du journal tracé par le serveur (`cleAuto`). `null` : aucune clé de la liste ne le désigne seul
 // (« Refuser » vit dans la clé des offres ; Vestiaire, eBay ont leur propre écran) — jamais une clé voisine prêtée.
