@@ -196,6 +196,35 @@ async function p16() {
   dit(bg.saute === 'jour' && bg.jour === 12 && bg.max === 12, '16e 12 faites ces 24 h : le bilan dit « limite du jour » avec 12 sur 12');
 }
 
+// `--mutations` : chaque règle réaffaiblie dans une copie de background.js ⇒ cet audit doit devenir ROUGE (CLAUDE.md §6.1).
+const MUTATIONS = {
+  favoris_bloquent: ["const passagers = manques.filter((m) => (m.cle === 'occupe' && !arretGestes) ||", "const passagers = manques.filter((m) => (m.cle === 'occupe' && false) ||"],
+  jour_tout_ou_rien: ["|| m.cle === 'plafond' || m.cle === 'jour');", "|| m.cle === 'plafond');"],
+  reprise_ignore_favoris: ["if (occ) { e.reprise = Object.assign", "if (false) { e.reprise = Object.assign"],
+  sans_reponse_refus: ["const sansReponseVinted = (r) => !r || !(", "const sansReponseVinted = (r) => false && !("],
+  frein_sans_geste: ["cs29('frein_' + (FREIN_SORTES.includes(f.sorte) ? f.sorte : 'miseEnLigne'), { h })", "cs29('frein_miseEnLigne', { h })"],
+  gel_muet: ["noterDiag('offre_auto_frein'); await direFreinOffres(uid, fr); return 0;", "noterDiag('offre_auto_frein'); return 0;"],
+  garde_ouvre_vrm: ["if (raison !== 'garde-incomplete') return cs29('garde_perimee');", "return cs29('garde_perimee');"],
+  bilan_saut_muet: ["{ await bilanRegleSaute(uid, 'dressing', t); return { saute: 'dressing' }; }", "return { saute: 'dressing' };"],
+};
+if (process.argv.includes('--mutations')) {
+  const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'background.js'), 'utf8');
+  let rouges = 0;
+  for (const [nom, [de, vers]] of Object.entries(MUTATIONS)) {
+    if (src.split(de).length !== 2) { console.log(`  ❌ mutation ${nom} : motif introuvable (ou en double)`); rouges = -999; continue; }
+    const f = path.join(os.tmpdir(), `contresens-mut-${nom}-${process.pid}.js`);
+    fs.writeFileSync(f, src.replace(de, vers));
+    const r = spawnSync(process.execPath, [__filename, '--src', f], { encoding: 'utf8', timeout: 240000 });
+    fs.unlinkSync(f);
+    const rouge = r.status !== 0;
+    if (rouge) rouges++;
+    console.log(`  ${rouge ? '✅' : '❌'} mutation ${nom} ⇒ ${rouge ? 'ROUGE' : 'reste vert'}`);
+  }
+  const n = Object.keys(MUTATIONS).length;
+  console.log(`\n${rouges === n ? '✅' : '❌'} mutations : ${Math.max(0, rouges)}/${n} rouges`);
+  process.exit(rouges === n ? 0 : 1);
+}
 (async () => {
   for (const f of [p11, p12, p13, p14, p15, p16]) { try { await f(); } catch (e) { ko++; console.log('  ❌ ' + f.name + ' a planté : ' + (e && e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); } }
   console.log(`\n${ko ? '❌' : '✅'} audit-contresens-29dec : ${ok} ok, ${ko} en échec`);
