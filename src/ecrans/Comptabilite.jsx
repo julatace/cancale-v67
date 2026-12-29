@@ -647,7 +647,7 @@ const ModeDepot = (props) => <Suspense fallback={null}><ModeDepotParesseux {...p
 // plateforme : tout est mélangé, chaque rangée porte le logo de son site. `vrm_site_courant` n'est plus lu (sa valeur reste rangée).
 import { carteJournee as carteJourneeCloture, CLE_CLOTURE, CLE_CLOTURE_VUE, DEMANDE_CLOTURE } from "../clotureAnnee.js";
 // ⟦← App.jsx #89⟧
-import { prixAPoser, opsPrixRecu, texteRepris } from "../prixAchatRecu.js";
+import { prixAPoser, opsPrixRecu, texteRepris, recuDeVinted } from "../prixAchatRecu.js";
 // ⟦→ ecrans/Compta.jsx #7⟧
 import { livreDesRecettes, registreDesAchats, csvRegistre, pdfRegistre, nomFichierRegistre, achatAnnule } from "../registres.js";
 import { achatsHorsRelier, publierHorsRelier, achatHorsRelier } from "../achatsHorsRelier.js";
@@ -19535,7 +19535,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // « En attente » et les articles des autres sites reliés au même achat en font un lot.
     const buyByNum = _ecrivainVrm.lire('vinted_buyprice_by_num'), eaFiches = load(CLE_FICHES_EA, {}), faitsSites = load('vrm_articles_sites', {});
     if (buyByNum === undefined) return;
-    const aPoser = prixAPoser({ fiches: fiches || {}, ventes: ventes || {}, achatDe: (tx) => parTx.get(String(tx)) || null, ventilationDe: ventilationDeTx,
+    const ventilationSure = (tx) => { const r = indexRecusAchat.get(String(tx)); return r && !recuDeVinted(r) ? null : ventilationDeTx(tx); };   // un reçu pas venu de Vinted : jamais seul
+    const aPoser = prixAPoser({ fiches: fiches || {}, ventes: ventes || {}, achatDe: (tx) => parTx.get(String(tx)) || null, ventilationDe: ventilationSure,
       buyByNum: buyByNum || {}, autres: [eaFiches, faitsSites],
       estLot: (a) => { if (estLotPropose(a)) return true; const nb = Number(nArticlesTx[String(a && a.transaction_id)]); return nb === 1 ? false : null; } });
     const ops = opsPrixRecu(aPoser);

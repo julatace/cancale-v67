@@ -44,6 +44,11 @@ export function prixDuRecu({ achat = null, ventilation = null, lot = null } = {}
   return { tx, centimes: v.paye, valeur: (v.paye / 100).toFixed(2).replace('.', ','), texte: texteCentimes(v.paye), source: SOURCE_RECU };
 }
 
+// (29 déc., revue achats) Un reçu peut-il, à lui seul, poser un prix ? Seulement s'il vient de Vinted : l'authenticité rangée
+// par le serveur (api/email-inbound.js) n'est ni « imité », ni « autre site », ni « aucun domaine Vinted ». Une ligne
+// d'avant (champ absent) : comme avant. Sinon le reçu reste montré et proposé — jamais écrit sans son clic.
+export const recuDeVinted = (r) => !!r && !['imite', 'autre-site', 'inconnu'].includes(String(r.expediteur == null ? '' : r.expediteur));
+
 // Les prix à poser. fiches / ventes : les objets LUS (sinon rien) ; achatDe(tx) → l'achat lu
 // ou null ; ventilationDe(tx) → la ventilation de SON reçu ou null ; estLot(achat) → true / false / null.
 // (29 déc., revue achats) buyByNum : `vinted_buyprice_by_num` LU — une saisie par N° (ou sur la fiche derrière une

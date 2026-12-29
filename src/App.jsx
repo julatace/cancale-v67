@@ -10325,7 +10325,7 @@ const fetchProInvoices = async ({metadata=false}={}) => {
 // ne partent qu'au clic (`lirePdfLigne`, la feuille du reçu).
 const SELECT_RECUS_ACHAT = 'id,subject:meta->>subject,article:meta->>article,prix:meta->>prix,transaction:meta->>transaction,'
   + 'account:meta->>account,uid:meta->>uid,receivedAt:meta->>receivedAt,filename:meta->>filename,type:meta->>type,'
-  + 'texte:data->>texte,pdf:meta->>_pdf';
+  + 'texte:data->>texte,pdf:meta->>_pdf,expediteur:data->>expediteur';
 // (26 nov., vitesse-webkit) Achats, Ventes, la feuille du reçu… : chaque écran monté relisait les reçus à l'ouverture (banc
 // budget-vitesse, Achats : ×2). Une réponse RÉUSSIE sert 20 s aux voisins (src/memoCourt.js : jamais un « pas su », jamais un
 // autre vendeur, oubliée à toute écriture et à tout signal de l'extension) ; chaque appelant reçoit SES lignes (copiées).

@@ -3968,8 +3968,13 @@ export async function traiterEmail(req, res) {
         (lu) => String(lu.s || '') === String(subject || '') && String(lu.tx || '') === String(transaction || ''));
       if (idAchat === undefined) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable' }); return; }
       const key = idAchat.slice('email_achat_'.length);
+      // (29 déc., revue achats) L'AUTHENTICITÉ du reçu, comme pour une vente : 'authentifie' / 'relais' / 'domaine' (domaine
+      // Vinted), 'imite', 'autre-site', 'inconnu' (aucun domaine Vinted). Le prix d'achat ne se pose SEUL que depuis un reçu
+      // venu de Vinted (src/prixAchatRecu.js `recuDeVinted`) ; un autre reste montré et proposé, jamais écrit sans son clic.
+      let expediteurAchat = 'inconnu';
+      try { const v = verdictExpediteurSite(mail.from, enteteAuthentification(corpsBrut), { sujet: subject, texte: corpsTexte }); expediteurAchat = v.site === 'vinted' ? String(v.verdict || 'inconnu') : (v.site ? 'autre-site' : 'inconnu'); } catch (_) { expediteurAchat = 'inconnu'; }
       await supabaseUpsert([{ id: `email_achat_${key}`, data: {
-        type: 'achat', subject, article, prix, transaction,
+        type: 'achat', subject, article, prix, transaction, expediteur: expediteurAchat,
         account: acc.login || '', uid: acc.uid || '',
         texte: corpsTexte.slice(0, 4000),
         pdfB64: pdfA ? pdfA.contentB64 : null, filename: pdfA ? pdfA.filename : null,
