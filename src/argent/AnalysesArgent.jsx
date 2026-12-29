@@ -144,7 +144,9 @@ const nomCompte = (k) => { const c = compteDeCle(k); return c.compte || tr('arga
 const ventesN = (n) => tr('argan.ventes', { n });
 
 // ── LES CARTES ──────────────────────────────────────────────────────────────
+// (29 déc., revue argent n° 26) En lecture, LA MÊME carte dit son attente : le contenu lu la remplace en place (plus d'entrée jouée deux fois).
 function CartePanier({ A }) {
+  if (A.etat === 'encours') return <Carte id="panier" question={tr('argan.panier.q')} attente/>;
   const P = A.panier;
   const pts = P.mois.map((m) => ({ cle: String(m.de), l: lettreMois(m.de), long: moisLong(m.de), v: m.valeur }));
   const sites = P.sites.length >= 2 ? P.sites.map((g) => ({ cle: g.k, nom: g.k, site: SITE_LOGO[g.k] || '', v: g.panier, texte: g.panier == null ? tr('argan.peuCourt') : eur(g.panier) })) : [];
@@ -163,6 +165,7 @@ function CartePanier({ A }) {
 }
 
 function CarteBenefice({ A }) {
+  if (A.etat === 'encours') return <Carte id="benefice" question={tr('argan.benef.q')} attente/>;
   const B = A.benefice;
   const marques = B.marques.slice(0, 5).map((g) => ({ cle: g.k, nom: g.k, v: g.brut, texte: eur(g.brut) }));
   const parVente = B.parVente != null ? B.parVente : null;
@@ -320,11 +323,12 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
         </>
       ) : (
         <div className="argan-grille">
-          {A.etat === 'encours' ? ['panier', 'benefice', 'rotation'].map((id) => <Carte key={id} id={id} question={tr('argan.' + (id === 'benefice' ? 'benef' : id === 'rotation' ? 'rot' : id) + '.q')} attente/>) : <>
+          <>
             <CartePanier A={A}/>
             <CarteBenefice A={A}/>
-          </>}
+          </>
           <CarteStock S={A.stock} onNav={onNav}/>
+          {A.etat === 'encours' ? <Carte id="rotation" question={tr('argan.rot.q')} attente/> : null}
           {A.etat === 'lu' ? <>
             <CarteRotation A={A} axe={axe} setAxe={setAxe}/>
             <CarteOffres A={A} refCarte={refOffres}/>
