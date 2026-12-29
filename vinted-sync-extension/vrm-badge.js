@@ -10966,10 +10966,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const l = lues9(listes);
     const site = (e && e.site) || {};
     const v = e && e.vrm;
-    const auj = new Date(); auj.setHours(0, 0, 0, 0);
+    // 29 déc. (revue) : le JOUR de Paris (comme le fond et l'app), jamais le fuseau de l'ordinateur.
+    const jourP = (t) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); } catch (_) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.toDateString(); } };
+    const aujP = jourP(Date.now());
     // (28 déc., v18-stats) VENDU du jour = la règle de l'app (`vf`, <vendu-compte-regle> du fond) sur CE compte ; une vente du jour sans argent
     //   lisible (`vf` null) ⇒ « 3+ » (au moins), jamais tue ; sur Vinted, une ligne sans `vf` (règle pas jouée) ⇒ « — ».
-    const vjL = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) >= auj.getTime()) : null;
+    const vjL = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) > 0 && jourP(Number(x.date)) === aujP) : null;
     const vjSu = !!vjL && !(l.plateforme === 'vinted' && vjL.some((x) => x.vf === undefined));
     const ventesJour = vjSu ? vjL.filter((x) => (x.vf !== undefined ? x.vf === true : x.etat !== 'annulee' && x.vendue !== false)).length : null;
     const ventesJourAuMoins = vjSu && vjL.some((x) => x.vf === null);
@@ -12164,7 +12166,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const enPlus = gs.some((g) => Number(g.total) > (g.achats || []).length) ? '+' : '';   // tous ses achats ne sont pas lus ici : « 12+ », jamais un total qui n'en est pas un
     // UN achat, UNE case (`caseDAchat`) : « Tous » est la seule vue qui les montre tous.
     const nb = { tous: total, retirer: colis.filter((c) => !c.peutEtre).length, relier: aRelier.length, ...Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.length])) };
-    const tab = (k) => `<button type="button" data-ac9-onglet="${k}" aria-pressed="${on === k ? 'true' : 'false'}"><span>${esc(TU('ac9_o_' + k))}</span><b>${su || k === 'relier' ? sansPlus(nb[k]) + (['retires', 'annules', 'termines'].includes(k) && nb[k] ? enPlus : '') : '—'}</b></button>`;
+    const tab = (k) => `<button type="button" data-ac9-onglet="${k}" aria-pressed="${on === k ? 'true' : 'false'}"><span>${esc(TU('ac9_o_' + k))}</span><b>${su || k === 'relier' ? sansPlus(nb[k]) + (['retires', 'annules', 'termines'].includes(k) && nb[k] ? enPlus : k === 'tous' && gs.some((g) => !lectureLue9(g)) ? '+' : '') : '—'}</b></button>`;   // 29 déc. : un compte d'achat pas lu ⇒ « 12+ », jamais un total complet
     // 5.818 : « Rien » seulement si une lecture (ou la liste de l'app) a répondu ; sinon « pas su », avec la raison.
     const rien = (k) => (su || (k === 'ac9_rien_retirer' && v.retraits && Array.isArray(v.retraits.liste)) ? `<p class="aa9-v">${esc(TU(k))}</p>` : !gs.length ? '' : `<p class="aa9-v" data-achats-pas-su>${esc(lectureAc9(gs.map((g) => g.lecture).find((l) => l && l.etat === 'pas-su') || gs[0].lecture).t)}</p>`);
     const liste = (k, vide) => gs.map((g) => groupeAc9(g, kopsOk, (a) => caseAc11(a) === k)).join('') || rien(vide);

@@ -295,10 +295,21 @@ function rendre(e) {
   // Le formulaire n'est jamais redessiné par une relecture du même état (le texte tapé serait
   // perdu) : seule la phrase change.
   if ((etat === 'deconnecte' || etat === 'expiree') && box.getAttribute('data-rendu') === etat && document.getElementById('mdpForm')) {
-    const ph = box.querySelector('[data-etat-phrase]'); if (ph) ph.textContent = phraseDeconnecte(e);
+    // 29 déc. (revue) : la MÊME ligne que le rendu complet (texte, `fort`, `data-cx-etat3`), jamais une autre phrase pour le même état.
+    const ph = box.querySelector('[data-etat-phrase]');
+    if (ph) { const echec = !!e.attenteExpiree && !e.voulue && etat === 'deconnecte'; ph.textContent = echec ? T('cx_echec') : etat === 'expiree' ? phraseDeconnecte(e) : T('cx6_pas_connecte'); ph.classList.toggle('fort', etat === 'expiree' || echec); ph.setAttribute('data-cx-etat3', etat === 'expiree' ? 'expiree' : 'pas-connecte'); }
     clearTimeout(minuterie);
     return;
   }
+  // 29 déc. (revue) : connectée sans session Vinted, la relecture des 4 s ne redessine RIEN si rien n'a changé (le bouton
+  //    « Autoriser VRM à lire le suivi… » et sa réponse restent, aucun message en plus au fond) ; elle continue de guetter.
+  const sigRendu = etat === 'connecte' ? JSON.stringify([e.email || '', e.vinted || null, e.message || '', reussi]) : '';
+  if (sigRendu && box.getAttribute('data-rendu') === 'connecte' && box.__sigRendu === sigRendu) {
+    clearTimeout(minuterie);
+    if (!PETITE && !(e.vinted && e.vinted.login)) minuterie = setTimeout(() => charger(), 4000);
+    return;
+  }
+  box.__sigRendu = sigRendu;
   box.setAttribute('data-rendu', etat);
   const compte = (e.email ? rangee(T('cx6_connecte'), e.email, 'data-compte-vrm') : '') + (PETITE ? '' : rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted'));
   let html = '';
