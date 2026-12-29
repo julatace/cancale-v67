@@ -780,7 +780,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   sans le dire ; `data-msg-groupe-montres` = rangées posées, `data-msg-groupe-n` = toutes). */}
               {filsMontresParCompte(groupesFils, plusDe).map(({ g, vus, restent }) => {
                 return (
-                  <section key={g.cle} className="vg-ms-groupe" data-msg-groupe={g.cle} data-msg-groupe-onglet={g.onglet ? '1' : undefined} data-msg-groupe-n={g.fils.length} data-msg-groupe-montres={vus.length}>
+                  <section key={g.cle} className="vg-ms-groupe" style={{ '--vg-groupe-h': (vus.length * 71 + 56) + 'px' }} data-msg-groupe={g.cle} data-msg-groupe-onglet={g.onglet ? '1' : undefined} data-msg-groupe-n={g.fils.length} data-msg-groupe-montres={vus.length}>
                     <h3 className="vg-ms-groupe-h">
                       {g.plateforme ? <span className="vg-ms-logo" aria-hidden="true"><LogoSite site={g.plateforme}/></span> : null}
                       {telV4 && g.compte ? <CompteV4 compte={{ uid: String(g.compte).replace(/^lbc-account:/, ''), login: g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans'), site: g.plateforme }} taille={22}/>

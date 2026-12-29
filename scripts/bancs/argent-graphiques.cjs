@@ -343,13 +343,16 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
           dit(VE && dE.length === 0, 'C3 côté eBay · aucun montant écrit deux fois', dE.join(', '));
           if (CAP) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-cote-ebay.png`));
           // C5 : le choix est retenu sur l'appareil (préférence d'affichage) — rechargé, l'écran rouvre sur eBay.
+          // (28 déc., v18-defauts) Rechargé, l'écran s'ouvre DIRECTEMENT sur le côté retenu : chaque image depuis la navigation est relevée
+          // (`__bancCote`, posé avant tout script de la page) ; dès que l'écran Argent paraît (vrai ou sa copie ; jamais l'écran vrai encore caché derrière le squelette, `.vrm-attente-cache`), il est sur eBay — jamais « Les deux »
+          // (`tous`, ou l'écran sans le choix), même 0,4 s (avant : 0,4 à 1,8 s sur « Les deux », puis le saut).
+          await pg.addInitScript(() => { if (!/[?&]tab=compta/.test(location.search)) return; const vus = window.__bancCote = []; const t0 = performance.now(); const releve = () => { const r = [...document.querySelectorAll('[data-arg-v4-vue]')].find((x) => !x.closest('.vrm-attente-cache')); if (r) { const l = [...document.querySelectorAll('[data-arg-cote]')].filter((x) => !x.closest('.vrm-attente-cache')); const e = l[0]; const v = e ? e.getAttribute('data-arg-cote') + (e.closest('.vrm-ce') ? ' (copie)' : '') : 'sans-choix'; const d = vus[vus.length - 1]; if (!d || d.v !== v) vus.push({ v, t: Math.round(performance.now() - t0) }); } if (vus.length < 50 && performance.now() - t0 < 20000) requestAnimationFrame(releve); }; requestAnimationFrame(releve); });
           await aller(pg, 'compta'); await pg.waitForSelector('[data-arg-cote]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
-          // (28 déc., bancs v18) Rechargé, l'écran se dessine d'abord sur « Les deux » puis se pose sur le côté retenu (mesuré : quelques secondes) ;
-          // le banc attend qu'il se pose (15 s au plus) et DIT combien de temps « Les deux » est resté.
-          const t0C5 = Date.now(); await pg.waitForFunction(() => { const e = document.querySelector('[data-arg-cote]'); return e && e.getAttribute('data-arg-cote') === 'ebay'; }, null, { timeout: 15000 }).catch(() => {});
-          console.log(`   C5 : le côté retenu s'est posé en ${Date.now() - t0C5} ms après le premier rendu`);
-          const ret = await pg.evaluate(() => ({ v: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), ls: localStorage.getItem('vrm_argent_cote') }));
-          dit(ret.v === 'ebay' && /ebay/.test(ret.ls || ''), 'C5 côté · le choix est retenu sur cet appareil', JSON.stringify(ret));
+          await pg.waitForFunction(() => { const e = document.querySelector('[data-arg-cote]'); return e && e.getAttribute('data-arg-cote') === 'ebay'; }, null, { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(2500);
+          const ret = await pg.evaluate(() => ({ v: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), ls: localStorage.getItem('vrm_argent_cote'), vus: window.__bancCote || null }));
+          dit(ret.v === 'ebay' && /ebay/.test(ret.ls || ''), 'C5 côté · le choix est retenu sur cet appareil', JSON.stringify({ v: ret.v, ls: ret.ls }));
+          dit(Array.isArray(ret.vus) && ret.vus.length > 0 && ret.vus.every((x) => /^ebay( \(copie\))?$/.test(x.v)), 'C5b côté · rechargé, l\'écran s\'ouvre directement sur le côté retenu (jamais « Les deux » avant)', JSON.stringify(ret.vus));
           await lireCote('tous');
         }
         // ── ANNÉE ──
@@ -409,6 +412,11 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const { ctx, pg, errs } = await page(b, T, o);
         await publier(pg);
         // « jamais publié » : l'appareil a pris le design (Ventes ouvert une fois), puis la publication est EFFACÉE (appareil et nuage).
+        // (28 déc., v18-defauts) L'écran de calcul d'Argent (`only="calculs"`) publie lui-même : effacer la ligne ne suffisait plus, elle revenait
+        // 1,5 s plus tard et le banc lisait la PRÉPARATION (un état « lecture » légitime). « Jamais publié » est maintenant VRAI : la publication
+        // n'atteint ni l'appareil ni le nuage. `tenue` : en plus, la lecture des ventes de la coque ne répond JAMAIS (requête tenue).
+        if (sansVentes) await pg.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/vrm_benefice_jours/.test(String(k))) return undefined; return o.call(this, k, v); }; });
+        if (sansVentes === 'tenue') await pg.route(/orders_sold|_txn_/, (r) => (r.request().method() === 'GET' ? new Promise(() => {}) : r.fallback()));
         if (sansVentes) { await pg.evaluate(() => { try { localStorage.removeItem('vrm_benefice_jours'); } catch (_) {} }); if (o.main) delete o.main.vrm_benefice_jours; await pg.route('**/rest/v1/**', (r) => (r.request().method() !== 'GET' && /vrm_benefice_jours/.test(r.request().postData() || '') ? r.fulfill({ status: 201, body: '[]' }) : r.fallback())); }
         await aller(pg, 'compta');
         await pg.waitForSelector(RACINE + ' [data-q4-cle="vendu"]', { timeout: 30000 }).catch(() => {});
@@ -456,20 +464,28 @@ const q4Vendu = (V) => { const Q = V && V.q4; if (!Q || !Q.vendu) return null; c
       dit(V && V.q4 && V.q4.vendu && /200 ventes/.test(V.q4.vendu.s), '200 ventes : le nombre est écrit sous le carré Vendu', V && V.q4 && V.q4.vendu && V.q4.vendu.s);
     };
     // Jamais publié (Ventes jamais ouvert sur cet appareil) : « — » et le geste qui le calcule, jamais un squelette sans fin.
-    await casExtreme('jamais publie', MAIN0, () => {}, async (V) => {
+    // Le héros « jamais publié » doit FINIR : « — » et sa raison, en un temps borné (avant : un squelette sans fin, titre seul).
+    const BORNE_HEROS_MS = 20000;
+    const herosFini = async (pg) => { const t0 = Date.now(); const ok = await pg.waitForFunction((R) => { const h = document.querySelector(R + ' [data-arg-heros]'); return !!h && h.getAttribute('aria-busy') !== 'true' && (h.hasAttribute('data-arg-heros-inconnu') || (h.getAttribute('data-arg-heros-cents') || '') !== '') && !!h.querySelector('[data-arg-raison]'); }, RACINE, { timeout: BORNE_HEROS_MS, polling: 250 }).then(() => true).catch(() => false);
+      return { ok, ms: Date.now() - t0, V: await lireVue(pg) }; };
+    const jugerJamais = (etiquette) => async (V0, pg) => {
+      const F = await herosFini(pg); const V = F.V;
+      dit(F.ok && V && V.heros && V.heros.cents === '' && V.heros.raison.length > 0, `${etiquette} : le héros finit en « — » AVEC sa raison en moins de ${BORNE_HEROS_MS / 1000} s (jamais un squelette sans fin)`, JSON.stringify({ ms: F.ms, texte: V && V.heros && V.heros.texte }));
+      const nOuvre = V ? (V.tout.match(/ouvre ventes une fois/gi) || []).length : -1;
+      const raisonB = V && V.heros ? V.heros.raison.replace(/›/g, '').trim() : '';
+      dit(nOuvre <= 1 && raisonB.length > 0 && V.tout.split(raisonB).length - 1 === 1, `${etiquette} : le « — » du bénéfice dit sa raison, une fois, et « Ouvre Ventes une fois » n’est jamais répété`, JSON.stringify({ nOuvre, raisonB }));
+      return V;
+    };
+    await casExtreme('jamais publie coque tenue', MAIN0, () => {}, jugerJamais('jamais publié, ventes de la coque sans réponse'), 0, 'tenue');
+    await casExtreme('jamais publie', MAIN0, () => {}, async (V0, pg) => {
+      const V = await jugerJamais('jamais publié')(V0, pg);
       // (28 déc.) Les carrés lisent les LIGNES de ventes (pas la publication de Ventes) : Vendu est su sans elle, aucune barre inventée
       // au-delà des ventes lues ; seul le bénéfice (publié par Ventes) reste « — ».
       const z = q4Vendu(V);
       dit(z && z.c === '52480' && z.s === 52480 && z.pleines === z.dessinees, 'jamais publié : le carré Vendu vient des ventes lues (524,80 €), une barre seulement où une vente a eu lieu', JSON.stringify(z));
       dit(V && V.heros && V.heros.cents === '', 'jamais publié : le bénéfice « — »', V && V.heros && V.heros.texte);
-      // (14 déc., décision du coordinateur) UNE seule phrase « Ouvre Ventes une fois » à l'écran (celle du graphique ; la raison du
-      // bénéfice est sous « Pourquoi ? », repliée)
-      // (28 déc., bancs v18) Depuis le 21 déc. la raison du bénéfice pas calculé est ÉCRITE sous son « — » et ouvre Ma journée (`data-arg-raison`),
-      // et depuis le 28 déc. le graphique est dessiné des ventes lues (plus de « Ouvre Ventes une fois » sur lui) : le « — » dit toujours
-      // pourquoi, UNE phrase, et le geste n'est jamais répété.
-      const nOuvre = V ? (V.tout.match(/ouvre ventes une fois/gi) || []).length : -1;
-      const raisonB = V && V.heros ? V.heros.raison.replace(/›/g, '').trim() : '';
-      dit(nOuvre <= 1 && raisonB.length > 0 && V.tout.split(raisonB).length - 1 === 1, 'jamais publié : le « — » du bénéfice dit sa raison, une fois, et « Ouvre Ventes une fois » n’est jamais répété', JSON.stringify({ nOuvre, raisonB }));
+      // (14 déc.) UNE seule phrase « Ouvre Ventes une fois » à l'écran ; (28 déc., bancs v18) la raison du bénéfice pas calculé est ÉCRITE
+      // sous son « — » et ouvre Ma journée (`data-arg-raison`) — jugé dans `jugerJamais`, après que le héros a FINI.
     }, 0, true);
     // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
     // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.
