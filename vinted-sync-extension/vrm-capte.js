@@ -973,7 +973,7 @@
   //  réponse ne revient qu'après 20 min ou quand la liste change (jamais harcelé). Le réglage « Non » laisse passer CETTE
   //  question (c'est son travail préparé qui attend), rien d'autre.
   const PUB_DEMANDE = 'vrmRobotPubDemande', PUB_FIN = 'vrmRobotPubFin';
-  let pubEnVol = false, pubMinute = null, pubSerieVue = null;
+  let pubEnVol = false, pubMinute = null, pubSerieVue = null, pubRates = 0;
   const pubDits = new Set();
   const surTelephone = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
   const ouvrirVrmPub = () => { try { window.open('https://vrm.center/?tab=annonces', '_blank', 'noopener'); } catch (_) {} };
@@ -1127,15 +1127,20 @@
       for (const x of s.enLigne) pubDits.add(s.id + ':ok:' + x.numero);
       if (retour) dire([{ texte: T('pub_reprend', { k: s.enLigne.length, n: s.n }), humeur: 'content', ms: 2400, force: true }]);
     }
+    // 29 déc. (revue) : une série arrêtée ou finie ne se suit plus (plus de message au fond toutes les 4 s pour rien).
+    if (s.arrete || s.fini) { clearInterval(pubMinute); pubMinute = null; coin.setAttribute('data-pub', s.arrete ? 'arrete' : 'fini'); return; }
     coin.setAttribute('data-pub', 'serie');
     if (!pubMinute) pubMinute = setInterval(() => suivreUnPas(), 4000);
   }
   async function suivreUnPas() {
     if (document.visibilityState !== 'visible') return;
     const r = await envoyer('publierSuivre');
-    if (!r || !r.ok || !r.serie) { if (r && r.ok && !r.serie) { clearInterval(pubMinute); pubMinute = null; } return; }
+    // 29 déc. (revue) : 5 réponses ratées de suite ⇒ on cesse de demander (la page suivante reprend si la série vit encore).
+    if (!r || !r.ok) { pubRates += 1; if (pubRates >= 5) { clearInterval(pubMinute); pubMinute = null; pubRates = 0; } return; }
+    pubRates = 0;
+    if (!r.serie) { clearInterval(pubMinute); pubMinute = null; return; }
     direSerie(r.serie);
-    if (r.serie.fini) { clearInterval(pubMinute); pubMinute = null; }
+    if (r.serie.fini || r.serie.arrete) { clearInterval(pubMinute); pubMinute = null; }
   }
   // Chaque fait de la série est dit UNE fois (par N° et par sorte), dans l'ordre : en cours, en ligne, arrêt, la suivante, la fin.
   function direSerie(s) {
@@ -1146,7 +1151,7 @@
     for (const x of s.enBrouillon || []) if (x.id) direBrouillon({ cle: 'vinted:' + x.numero, numero: x.numero, lien: x.lien });
     for (const x of s.arretes) une(s.id + ':arret:' + x.numero, { texte: T('pub_arret', { num: x.numero, r: raisonDite(x.raison, 90) || T('pub_arret_court') }), humeur: 'souci', actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)], ms: 5200, force: true });
     for (const x of s.attente) if (x.raison) une(s.id + ':attend:' + x.numero + ':' + x.raison, { texte: raisonDite(x.raison, 90) ? T('pub_attend', { num: x.numero, r: raisonDite(x.raison, 90) }) : T('pub_attend_court', { num: x.numero }), humeur: 'doute', ms: 3600, force: true });
-    if (s.arrete) { coin.setAttribute('data-pub', 'arrete'); if (et.length) dire(et); return; }
+    if (s.arrete) { clearInterval(pubMinute); pubMinute = null; coin.setAttribute('data-pub', 'arrete'); if (et.length) dire(et); return; }
     if (s.pause && !s.fini) { if (!pubDits.has('pause')) { pubDits.add('pause'); et.push({ texte: T('pub_en_pause', { k: s.enLigne.length, n: s.n }), humeur: 'content', actes: gestesSerie(true), ms: 30000, force: true }); } coin.setAttribute('data-pub', 'pause'); }
     else if (!s.fini && !s.enCours.length && s.attente.length && Number(s.prochain) > Date.now()) une(s.id + ':suite:' + s.prochain, { texte: T('pub_suivante', { k: s.enLigne.length, n: s.n, m: Math.max(1, Math.round((Number(s.prochain) - Date.now()) / 60000)) }), humeur: 'content', actes: gestesSerie(false), ms: 5200, force: true });
     if (s.fini) une(s.id + ':fini', { texte: s.arretes.length ? T('pub_fini_revoir', { k: s.enLigne.length, n: s.n, a: s.arretes.length }) : T('pub_fini', { k: s.enLigne.length, n: s.n }), coche: !s.arretes.length, humeur: s.arretes.length ? 'doute' : 'content', ...(s.arretes.length ? { actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)] } : {}), ms: s.arretes.length ? 5200 : 3000, force: true });

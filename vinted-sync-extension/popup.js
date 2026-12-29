@@ -536,20 +536,22 @@ async function rendreBilans() {
   poserHtml(b, `<div class="groupe"><div class="rangee"><span class="lab fort">${esc(T('bl_titre'))}</span></div>${lignes}</div>`);
 }
 let kopsMinut = null;
+// 29 déc. (revue) <rendu-garde-regle> : la carte Kops se relit toutes les 5 s par le rendu qui garde les boutons (poserHtml),
+//    après le relâché (quandRelache) ; les clics passent par la carte (un seul gestionnaire, jamais un bouton remplacé sous le doigt).
+const rendreKopsTic = () => rendreKops();
 async function rendreKops(quoi, extra) {
   const b = document.getElementById('kopsBox'); if (!b) return;
   const r = quoi === 'lancer' ? (await demander('tiersParcours', { quoi: 'lancer' }, 8000), await demander('tiers', { quoi: 'etat' }, 6000)) : await demander('tiers', Object.assign({ quoi: quoi || 'etat' }, extra || {}), 6000);
-  clearTimeout(kopsMinut); kopsMinut = setTimeout(() => rendreKops(), 5000);
-  if (!r || !r.ok) { b.innerHTML = `<div class="groupe">${phrase(T('kp_pas_su'), 'geste')}</div>`; return; }
+  clearTimeout(kopsMinut); kopsMinut = setTimeout(() => quandRelache(rendreKopsTic), 5000);
+  if (!b.onclick) b.onclick = (ev) => { const x = ev.target && ev.target.closest ? ev.target.closest('[data-kops-mode], [data-kops-tout]') : null; if (!x || x.disabled) return; if (x.hasAttribute('data-kops-tout')) { x.disabled = true; rendreKops('lancer'); } else rendreKops('mode', { mode: x.getAttribute('data-kops-mode') }); };
+  if (!r || !r.ok) { poserHtml(b, `<div class="groupe">${phrase(T('kp_pas_su'), 'geste')}</div>`); return; }
   const lit = r.lecteur === 'moi' ? phrase(T('kp_moi'), 'ok') : r.lecteur === 'autre' ? phrase(T('kp_autre'), '') : phrase(T('kp_personne'), 'geste');
   const pc = r.parcours && r.parcours.etat === 'marche' ? rangee(T('kp_titre'), T('kp_lecture', { l: r.parcours.lus || 0 }), 'data-kops-lecture') : '';
   const n = rangee(T('kp_titre'), T('kp_n', { a: Number(r.achats) || 0, c: Number(r.comptes) || 0 }), 'data-kops-n');
   const mode = ['auto', 'ouverture', 'eteint'].map((m) => `<button class="lien${r.mode === m ? ' fort' : ''}" type="button" data-kops-mode="${m}" aria-pressed="${r.mode === m ? 'true' : 'false'}">${esc(T('kp_' + m))}</button>`).join('');
-  b.innerHTML = `<div class="groupe" data-kops-lecteur="${esc(r.lecteur || '')}">${lit}${r.deco ? phrase(T('kp_deco'), 'geste') : ''}${pc || n}</div>
+  poserHtml(b, `<div class="groupe" data-kops-lecteur="${esc(r.lecteur || '')}">${lit}${r.deco ? phrase(T('kp_deco'), 'geste') : ''}${pc || n}</div>
     ${r.lecteur === 'moi' && r.mode !== 'eteint' && !(r.parcours && r.parcours.etat === 'marche') ? `<button class="plein" type="button" data-kops-tout>${esc(T('kp_tout'))}</button>` : ''}
-    <div class="actions">${mode}</div>`;
-  b.querySelectorAll('[data-kops-mode]').forEach((x) => x.addEventListener('click', () => rendreKops('mode', { mode: x.getAttribute('data-kops-mode') })));
-  const t = b.querySelector('[data-kops-tout]'); if (t) t.addEventListener('click', () => { t.disabled = true; rendreKops('lancer'); });
+    <div class="actions">${mode}</div>`);
 }
 async function ouvrirPanneauPuisFermer() {
   const t = await ongletDeDepart().catch(() => null);
