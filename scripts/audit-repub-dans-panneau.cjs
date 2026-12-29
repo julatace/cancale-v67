@@ -46,11 +46,16 @@ function monter(onglets) {
     const { ctx, j } = f;
     const travail = [];
     const otv0 = ctx.ongletTravailVinted; ctx.ongletTravailVinted = async (...a) => { travail.push(a[2] || {}); return otv0 ? otv0(...a) : { refus: 'onglet' }; };
-    ctx.apprendreRecetteVinted = async () => ({ recette: { catalog_id: 1231, brand_id: 1, status_id: 2, size_id: 0, package_size_id: 1, color_ids: [1] }, codes: [], description: 'banc', status: 200 });
+    let lus = 0;
+    ctx.apprendreRecetteVinted = async () => (lus++, { recette: { catalog_id: 1231, brand_id: 1, status_id: 2, size_id: 0, package_size_id: 1, color_ids: [1] }, codes: [], description: 'banc', status: 200 });
     ctx.itemPourRecreer = () => ({ item: { catalog_id: 1231, item_attributes: [], brand_id: 1, status_id: 2, package_size_id: 1, color_ids: [1] } });
     let r = null; try { r = await ctx.atelierVerifier({ ids: ['12345'], tous: ['12345'] }, { tab: SON_ONGLET()[0], frameId: 0, url: SON_ONGLET()[0].url }); } catch (e) { r = { erreur: e.message }; }
     const crees = (j.ongletsCrees || []).map((t) => t.url), navs = (j.navigations || []).map((x) => x.url);
     dit(!crees.length && !navs.length && !travail.length, 'R1 · le contrôle avant n’ouvre, ne fait naviguer, ne prend aucun onglet', JSON.stringify({ crees, navs, travail, r: r && (r.erreur || r.ok) }));
+    // 29 déc. (Julien : « il faut que ça attende que je marque vraiment republier, ça fait des requêtes en moins ») : AUCUNE lecture
+    //    de Vinted à l'ouverture de l'atelier ; chaque article dit « Vérifié au moment de republier » et le bouton s'ouvre.
+    const P = r && r.paires ? Object.values(r.paires) : [];
+    dit(lus === 0 && r && r.ok && P.length === 1 && P[0].etat === 'pas-verifie' && /moment de republier/.test(P[0].raison) && !(r.lancer && r.lancer.ok === false), 'R1b · l’atelier ouvert ne demande rien à Vinted (0 lecture), « Vérifié au moment de republier », Republier ouvert', JSON.stringify({ lus, r }));
   }
   console.log('Au départ : SON onglet, jamais un onglet ouvert par VRM');
   {

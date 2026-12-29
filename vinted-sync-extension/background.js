@@ -28527,12 +28527,16 @@ async function verifierRepub(msg) {
   let permis = ids.length;
   // 5.621 (`repubclair`) : les paires jugées sont rangées AU FIL de la vérification (`msg.recu`) — l'atelier garde celles
   //    qui sont faites quand l'échéance (`msg.fin`) tombe ; après l'échéance, AUCUNE nouvelle lecture ne part.
-  const paires = Array.isArray(msg.recu) ? msg.recu : []; let arret = '';
+  const paires = Array.isArray(msg.recu) ? msg.recu : [];
+  // 29 déc. (Julien : « quand j'appuie sur Republier mais que je ne republie pas encore… il faut que ça attende que je marque vraiment
+  //    republier, ça fait des requêtes en moins ») : l'atelier OUVERT ne demande RIEN à Vinted ; chaque article est vérifié à SON
+  //    « Republier » (rien ne part s'il est incomplète). Seule une commande explicite de l'app lit encore avant.
+  let arret = msg.sansVinted === true ? 'au-depart' : '';
   const fin = Number(msg.fin) > 0 ? Number(msg.fin) : 0;
   for (const id of ids) {
     if (!arret && fin && Date.now() >= fin) arret = RAISON_VERIF_DELAI;
     if (!arret && permis <= 0) arret = 'budget';
-    if (arret) { paires.push({ id, etat: 'pas-verifie', raison: arret === 'budget' ? 'pas vérifiée maintenant : VRM garde ses lectures de Vinted pour la republication elle-même — elle sera vérifiée à son départ (rien ne part si elle est incomplète)' : arret }); continue; }
+    if (arret) { paires.push({ id, etat: 'pas-verifie', raison: arret === 'au-depart' ? 'Vérifié au moment de republier.' : arret === 'budget' ? 'pas vérifiée maintenant : VRM garde ses lectures de Vinted pour la republication elle-même — elle sera vérifiée à son départ (rien ne part si elle est incomplète)' : arret }); continue; }
     let coffre; try { coffre = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=p:data->photos,pr:data->>price`); } catch (_) { coffre = null; }
     // 5.423 : le prix que la recréation posera (celui du coffre — l'atelier ne le change pas), pour l'avant / après.
     const prixCoffre = Array.isArray(coffre) && coffre[0] && Number(coffre[0].pr) > 0 && Number(coffre[0].pr) < 100000 ? Math.round(Number(coffre[0].pr) * 100) / 100 : null;
@@ -39726,7 +39730,7 @@ async function atelierVerifier(msg, sender) {
   const recu = [], fin = Date.now() + ATELIER_VERIF_DELAI.ms;
   let minuteur = null;
   const delai = new Promise((ok) => { minuteur = setTimeout(() => ok({ accepte: true, etape: 'delai', paires: recu.slice(), delai: true }), ATELIER_VERIF_DELAI.ms); });
-  let r = await Promise.race([Promise.resolve().then(() => verifierRepub({ uid: String(uid), ids, reponses: reps, total: tous.length, recu, fin })).catch(() => null), delai]);
+  let r = await Promise.race([Promise.resolve().then(() => verifierRepub({ uid: String(uid), ids, reponses: reps, total: tous.length, recu, fin, sansVinted: true })).catch(() => null), delai]);
   try { clearTimeout(minuteur); } catch (_) {}
   if (r && r.delai) {
     noterDiag('repub_verif_delai');
