@@ -103,7 +103,7 @@ export function validerAutoFavoris(a = {}) {
   const lu = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');
   const parHeure = a.parHeure == null ? Math.min(lu, parJour) : parHeureAuto({ parHeure: lu, parJour, heureChoisie: v.heureChoisie });
   if (parHeure > parJour) throw Error('Le nombre par heure ne peut pas dépasser le nombre par 24 h.');
-  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...(v.heureChoisie === true ? { heureChoisie: true } : {}), lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
+  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...(v.heureChoisie === true ? { heureChoisie: true } : {}), lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}), ...(v.anciens === true ? { anciens: true } : {}) };   // 29 déc. : `anciens` ⇒ SON accord pour écrire aussi aux favoris de plus de 3 semaines (src/favorisAge.js)   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
 }
 
 // L'heure et le jour (1 = lundi … 7 = dimanche) à Paris, été comme hiver.

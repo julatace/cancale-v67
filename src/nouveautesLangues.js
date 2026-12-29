@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Oggi: ogni sito apre il suo elenco', 'Una vendita o «Online» apre l’elenco del suo sito.'],
     de: ['Heute: jede Seite öffnet ihre Liste', 'Ein Verkauf oder „Online“ öffnet die Liste seiner Seite.'],
   },
+  'favoris-par-article-3-semaines': {
+    en: ['Favourites: grouped by item', 'Over 3 weeks old: never an automatic message.'],
+    es: ['Favoritos: agrupados por artículo', 'Más de 3 semanas: nunca un envío automático.'],
+    it: ['Preferiti: raggruppati per articolo', 'Oltre 3 settimane: mai un invio automatico.'],
+    de: ['Favoriten: nach Artikel gruppiert', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],

@@ -83,4 +83,10 @@ export default {
   "mf.run.pq.vinted": "Vinted asked for a pause",
   "mf.run.pq.verification": "Vinted is asking for a check",
   "mf.run.pq.rythme": "One message at a time, at random",
+  "mf.ancien": "Over 3 weeks",
+  "mf.aConfirmer": "Online? To confirm",
+  "mf.aConfirmerTous": "Listings read over 24 h ago: online to confirm.",
+  "mf.pers1": "1 person",
+  "mf.persN": "{n} people",
+  "mf.ancienPq": "Not ticked by default: the extension only writes on its own to favourites under 3 weeks old.",
 };

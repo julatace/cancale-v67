@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.818.0';
+const CODE_VERSION = '5.819.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -31842,7 +31842,7 @@ async function lotFavorisAuto(uid) {
     if (await garde(uid, acc, { compter: false, sorte: 'favori', rythme: true })) return 0;
     if (await lireFreinRepub(uid)) { noterDiag('lot_auto_frein'); return 0; }
     let faits; try { faits = ((await chrome.storage.local.get(LOTS_AUTO_FAITS))[LOTS_AUTO_FAITS] || {})[String(uid)] || {}; } catch (_) { return 0; }   // mémoire illisible : jamais deux ⇒ rien
-    const L = await lotsFavorisDe(uid);
+    const L = await lotsFavorisDe(uid, { auto: true });   // 5.819 (`favoris3sem`) : jamais un favori de plus de 3 semaines (sauf SON accord)
     if (!L.ok) return 0;
     const prets = L.lots.filter((g) => g.offre && g.offre.ok && !g.deja && !faits[lrCleLot(g.receiver, g.items)]);
     if (!prets.length) return 0;
@@ -47700,7 +47700,7 @@ async function masquerCoeur(dom, ids, voulu, opts = null) {
 //   propriétaire NEUTRE : lue en direct dans la base elle rend toujours RIEN (RLS), et l'interrupteur restait « éteint » alors qu'il était
 //   allumé. Il se lit donc par la route du serveur (la même que l'écriture), au plus une fois par minute ; pas lu ⇒ null (« pas su »).
 const _autoFavMemo = new Map();
-const autoFavNet = (a) => { const n = (v) => Number(v) || null, h = (v) => (Number.isFinite(Number(v)) && v != null ? Number(v) : null); return { actif: !!a && a.actif === true, attenteMin: n(a && a.attenteMin), attenteMax: n(a && a.attenteMax), parJour: n(a && a.parJour), parHeure: n(a && a.parHeure), heureDebut: h(a && a.heureDebut), heureFin: h(a && a.heureFin), lot: !a || a.lot !== false, ia: !a || a.ia !== false }; };
+const autoFavNet = (a) => { const n = (v) => Number(v) || null, h = (v) => (Number.isFinite(Number(v)) && v != null ? Number(v) : null); return { actif: !!a && a.actif === true, attenteMin: n(a && a.attenteMin), attenteMax: n(a && a.attenteMax), parJour: n(a && a.parJour), parHeure: n(a && a.parHeure), heureDebut: h(a && a.heureDebut), heureFin: h(a && a.heureFin), lot: !a || a.lot !== false, ia: !a || a.ia !== false, anciens: !!a && a.anciens === true }; };   // 5.819 : `anciens` — SON accord pour les favoris de plus de 3 semaines
 async function autoFavorisLu(u) {
   const k = String(u), m = _autoFavMemo.get(k); if (m && Date.now() - m.at < 60000) return m.v;
   const g = await apiFavorisCarte(k, null).catch(() => null);
@@ -62307,7 +62307,9 @@ async function liensFavorisNotif(uid) {
 }
 // LES LOTS du compte de l'onglet : l'aperçu des favoris (articles ENCORE en vente, vérifiés par VRM), la personne par
 // identité (receiver_id du lien natif), les planchers (prix mini, sinon ta règle générale), SON taux (`lotFavoris`).
-async function lotsFavorisDe(uid) {
+// 5.819 (`favoris3sem`) : un favori peut-il recevoir un message AUTOMATIQUE ? Moins de 21 jours de Paris (ou SON accord), date lue.
+function favoriAutoAgeOk(x, anciensOk) { return !!x && GARDES_APP.favoriAutoPermis(x.date, Date.now(), anciensOk === true); }
+async function lotsFavorisDe(uid, opts = {}) {
   const refsLf = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
   const f = await apercuCarteFrais(uid);
   if (!f.ok) return { ok: false, code: 'serveur', raison: f.raison };
@@ -62318,9 +62320,15 @@ async function lotsFavorisDe(uid) {
   if (!reg) return { ok: false, code: 'lecture', raison: 'Tes prix mini n’ont pas pu être relus : aucun lot proposé.' };
   const B = await bleamCompte(uid).catch(() => null);
   const R = lrReglageLot(B && B.lotFavoris);
+  // 5.819 (29 déc., Julien : « je veux pas que l'extension envoie elle-même des messages aux favoris si ces derniers ont plus de 3 semaines »,
+  //    « sauf si la personne veut bien dans les paramètres de la programmation ») : un lot AUTOMATIQUE ne compte que les favoris de moins de
+  //    21 jours de Paris (`GARDES_APP.favoriAutoPermis`, la règle de l'app) ; date pas lue ⇒ écarté. SON réglage `anciens` (lu chez VRM,
+  //    réglages du mode automatique) lève la seule limite d'âge ; pas lu ⇒ éteint. Un lot qu'IL propose à la main : inchangé.
+  const anciensOk = opts && opts.auto === true ? await autoFavorisLu(uid).then((a) => !!(a && a.anciens === true)).catch(() => false) : true;
   const favs = [];
   for (const x of tous) {
     if (!x || !x.itemId) continue;
+    if (opts && opts.auto === true && !favoriAutoAgeOk(x, anciensOk)) continue;
     const lien = liens.get(String(x.id));
     // 5.563 : le lien d'APPLICATION des notifications (23 nov., `lienFavoriProfond`) porte les deux identités ; l'article doit être
     //    CELUI du favori. La page cherche alors la ligne par ces deux identités (aucun lien à suivre), comme le chemin principal.
@@ -62426,7 +62434,7 @@ async function lotAuLieuDuFavori(uid, acc, body) {
   if (!(body && body.auto === true && body.lotAuto === true)) return null;
   const qui = String(body.recipientId || ''), item = String(body.itemId || '');
   if (!/^\d{1,20}$/.test(qui) || !/^\d{1,20}$/.test(item)) return null;
-  let L = null; try { L = await lotsFavorisDe(String(uid)); } catch (_) { L = null; }
+  let L = null; try { L = await lotsFavorisDe(String(uid), { auto: true }); } catch (_) { L = null; }   // 5.819 : favoris de moins de 3 semaines seulement
   // « Pas su » ne vaut pas « non » : sans la liste, jamais un message seul à quelqu'un qui en aime peut-être plusieurs.
   if (!L || !L.ok || !Array.isArray(L.lots)) { noterDiag('favori_lot_pas_su'); return { resultat: 'refuse', raison: 'lot_pas_su', ecrits: 0 }; }
   const g = L.lots.find((x) => x && x.receiver === qui && Array.isArray(x.items) && x.items.some((i) => i && String(i.itemId) === item));
@@ -67249,6 +67257,7 @@ ${desc}`);
     COTE_QUALITE: () => COTE_QUALITE,
     COUPABLES: () => COUPABLES,
     FAMILLES_GARDE: () => FAMILLES_GARDE,
+    FAVORI_AUTO_JOURS_MAX: () => FAVORI_AUTO_JOURS_MAX,
     FORME_DEPENDANCES: () => FORME_DEPENDANCES,
     FROIDE: () => FROIDE,
     GESTES_PAR_REPUB: () => GESTES_PAR_REPUB,
@@ -67332,6 +67341,8 @@ ${desc}`);
     deuxFoisDuCompte: () => deuxFoisDuCompte,
     dossierReconnu: () => dossierReconnu,
     envoiPour: () => envoiPour,
+    favoriAutoPermis: () => favoriAutoPermis,
+    favoriTropAncien: () => favoriTropAncien,
     favorisAvance: () => favorisAvance,
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
@@ -68953,7 +68964,7 @@ ${lettre[1]}`;
     const lu = entier(v2.parHeure, 1, 15, "Messages par heure : entre 1 et 15 (la limite de Vinted).");
     const parHeure = a.parHeure == null ? Math.min(lu, parJour) : parHeureAuto({ parHeure: lu, parJour, heureChoisie: v2.heureChoisie });
     if (parHeure > parJour) throw Error("Le nombre par heure ne peut pas dépasser le nombre par 24 h.");
-    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...v2.heureChoisie === true ? { heureChoisie: true } : {}, lot: v2.lot !== false, ...v2.ia === false ? { ia: false } : {} };
+    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...v2.heureChoisie === true ? { heureChoisie: true } : {}, lot: v2.lot !== false, ...v2.ia === false ? { ia: false } : {}, ...v2.anciens === true ? { anciens: true } : {} };
   }
   var FMT_PARIS = (() => {
     try {
@@ -68963,6 +68974,43 @@ ${lettre[1]}`;
     }
   })();
   var AUTO_DRESSING_MAX_MS = 24 * 3600 * 1e3;
+
+  // src/favorisAge.js
+  var FAVORI_AUTO_JOURS_MAX = 21;
+  var FMT_JOUR_PARIS = (() => {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+    } catch (_) {
+      return null;
+    }
+  })();
+  function jourParisNum(ms2) {
+    const t = Number(ms2);
+    if (!Number.isFinite(t) || t <= 0) return null;
+    if (!FMT_JOUR_PARIS) return Math.floor(t / 864e5);
+    const p = FMT_JOUR_PARIS.formatToParts(new Date(t));
+    const v2 = (k) => Number((p.find((x) => x.type === k) || {}).value);
+    const a = v2("year"), m = v2("month"), j = v2("day");
+    return Number.isInteger(a) && Number.isInteger(m) && Number.isInteger(j) ? Math.round(Date.UTC(a, m - 1, j) / 864e5) : null;
+  }
+  function instantFavori(v2) {
+    if (v2 == null || v2 === "") return null;
+    const t = typeof v2 === "number" ? v2 : Date.parse(String(v2));
+    return Number.isFinite(t) && t > 0 ? t : null;
+  }
+  function ageFavoriJours(v2, maintenant) {
+    const a = jourParisNum(instantFavori(v2)), b = jourParisNum(maintenant);
+    return a == null || b == null ? null : b - a;
+  }
+  function favoriTropAncien(v2, maintenant) {
+    const n = ageFavoriJours(v2, maintenant);
+    return n == null ? null : n > FAVORI_AUTO_JOURS_MAX;
+  }
+  function favoriAutoPermis(v2, maintenant, anciens = false) {
+    const vieux = favoriTropAncien(v2, maintenant);
+    if (vieux === null) return false;
+    return vieux === false || anciens === true;
+  }
 
   // src/dateParis.js
   var _fmt = null;

@@ -83,4 +83,10 @@ export default {
   "mf.run.pq.vinted": "Vinted ha chiesto una pausa",
   "mf.run.pq.verification": "Vinted chiede una verifica",
   "mf.run.pq.rythme": "Un messaggio alla volta, a caso",
+  "mf.ancien": "Oltre 3 settimane",
+  "mf.aConfirmer": "Online? Da confermare",
+  "mf.aConfirmerTous": "Annunci letti oltre 24 h fa: online da confermare.",
+  "mf.pers1": "1 persona",
+  "mf.persN": "{n} persone",
+  "mf.ancienPq": "Non spuntato di default: l’estensione scrive da sola solo ai preferiti di meno di 3 settimane.",
 };

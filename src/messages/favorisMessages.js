@@ -33,12 +33,30 @@ const str = (v) => String(v == null ? '' : v);
 const t = (x) => (Number.isFinite(Number(x)) && x != null ? Number(x) : -Infinity);
 
 export function sectionsFavoris(lignes) {
+  // 29 déc. : les rangées arrivent marquées `ancien` / `dateInconnue` par `marquerAge` (src/favorisAge.js) — ce module reste une règle pure.
   const L = (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.id);
   const ordre = (a, b) => (t(b.recu) - t(a.recu)) || (t(b.heure) - t(a.heure));
   const nouveaux = L.filter((l) => ETATS_NOUVEAUX.includes(l.etat)).sort(ordre);
   const envoyes = L.filter((l) => ETATS_ENVOYES.includes(l.etat)).sort((a, b) => (t(b.heure) - t(a.heure)) || ordre(a, b));
   const indispo = L.filter((l) => !ETATS_NOUVEAUX.includes(l.etat) && !ETATS_ENVOYES.includes(l.etat)).length;
   return { nouveaux, envoyes, indispo, cochables: nouveaux.filter((l) => l.cochable === true).length };
+}
+
+// 29 déc. (capture de Julien : le même article répété rangée après rangée) — les favoris rangés PAR ARTICLE (identité : le compte +
+// l'annonce), l'article au favori le plus récent d'abord, ses personnes du plus récent au plus ancien. Une rangée sans annonce lue
+// reste seule (jamais regroupée par titre).
+export function groupesParArticle(lignes) {
+  const m = new Map(), out = [];
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    const k = l && l.itemId ? `${str(l.uid)}:${str(l.itemId)}` : `seul:${str(l && l.cle)}`;
+    let g = m.get(k);
+    if (!g) { g = { cle: k, itemId: str(l.itemId), titre: l.titre || '', photo: l.photo || '', prix: l.prix, num: l.num || '', personnes: [], dernier: -Infinity }; m.set(k, g); out.push(g); }
+    g.personnes.push(l);
+    if (!g.titre && l.titre) g.titre = l.titre; if (!g.photo && l.photo) g.photo = l.photo; if (!g.num && l.num) g.num = l.num; if (g.prix == null && l.prix != null) g.prix = l.prix;
+    if (t(l.recu) > g.dernier) g.dernier = t(l.recu);
+  }
+  for (const g of out) g.personnes.sort((a, b) => t(b.recu) - t(a.recu));
+  return out.sort((a, b) => b.dernier - a.dernier);
 }
 
 // La programmation : SON clic, ses personnes (au plus 15, cochables seulement), SON texte (vide ⇒ ses modèles, tirés au hasard

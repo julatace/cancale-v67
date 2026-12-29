@@ -13,6 +13,7 @@
 //   · l'agent de publication (src/publier/agent.js : ficheArticle, planSite, envoiPour, retenirReponses) ;
 //   · les brouillons préparés (src/depot/regles.js : manquesDepot, photosDepot, payloadDepot, ordreRelu — 5.429) ;
 //   · « Publier aussi sur… » (5.424, src/publier/aussi.js : feuilleAussi, relireFormulaire, dejaAussi, friseAussi…) ;
+//   · favoriAutoPermis (src/favorisAge.js, 29 déc.) — pas de message automatique à un favori de plus de 3 semaines ;
 //   · validerReglagesFavoris (src/reglagesFavoris.js) et validerAutoFavoris (src/favorisAuto.js) — les réglages des
 //     messages aux favoris écrits depuis le panneau passent par la règle de l'app (le serveur la reprend à l'envoi) ;
 //   · poserSourceVend (src/profilVendeur.js, 5.455.2) — la copie dit « article » hors Sneakers, comme l'extension ;
@@ -43,6 +44,7 @@ export { rendreRetouche, appliquerPlanPhotos, bornerRetouche } from './src/repub
 export { apercuRepub, photoNeutre, reechantillonnerNet } from './src/republierReglages.js';   // (16 déc.) + la rotation et le zoom nets (Lanczos)   // (1er déc.) la « lettre au hasard » est RETIRÉE
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris } from './src/favorisAuto.js';
+export { favoriAutoPermis, favoriTropAncien, FAVORI_AUTO_JOURS_MAX } from './src/favorisAge.js';   // (29 déc., 5.819 favoris3sem) aucun message automatique à un favori de plus de 3 semaines
 export { favorisAvance, avanceJour, avanceDerniers, AVANCE_FRAIS_MS } from './src/favorisAvance.js';   // (27 déc.) la barre des favoris automatiques
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';
 export { feuilleAussi, relireFormulaire, relireEnLigneAussi, annonceEnLigneAussi, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
