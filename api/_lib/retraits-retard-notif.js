@@ -97,7 +97,7 @@ export const BILANS_ID = 'vrm_retraits_bilans';
 const BILAN_GARDE_MS = 14 * 24 * 3600000;
 
 // Les ventes à dire MAINTENANT (règle pure, servie par l'audit). `dits` : { [num]: at } déjà dits.
-export function bilansADire({ guide, registre, dits, maintenant = Date.now() }) {
+export function bilansADire({ guide, registre, dits, maintenant = Date.now(), mots }) {
   if (!Array.isArray(guide)) return [];
   const d = dits && typeof dits === 'object' ? dits : {};
   const out = [];
@@ -105,7 +105,7 @@ export function bilansADire({ guide, registre, dits, maintenant = Date.now() }) 
     if (!v || !v.num || d[v.num]) continue;
     const depuis = Math.min(...v.lignes.map((l) => Number(registre && registre[l.site + ':' + l.id] && registre[l.site + ':' + l.id].depuis) || Infinity));
     if (!bilanPret(v, { depuis: Number.isFinite(depuis) ? depuis : null, maintenant })) continue;
-    const t = texteBilan(v);
+    const t = texteBilan(v, mots);
     if (t) out.push({ num: v.num, fini: v.fini, ...t });
   }
   return out;
@@ -141,7 +141,11 @@ export async function notifierRetraitsBilan({ maintenant = Date.now() } = {}) {
     marques: M.mk || {}, reglage: M.rg || {}, ebayAuto: !(ea === false || ea === 'false'), sites: sitesGuideMontres() });   // (28 déc.) les sites ouverts seulement
   if (!guide) return { status: 200, envoye: false, n: 0, dits: [], raison: 'aucune liste publiée' };
   const avant = (bi[0] && bi[0].items) || {};
-  const l = bilansADire({ guide, registre, dits: avant, maintenant });
+  // (29 déc., revue api) Le mot du vendeur (« article ») et sa langue (la rédaction), comme `texteRetraits`.
+  const jv = await lire(`app_data?id=eq.main&select=jv:data->>${MAIN_MOTS}`);
+  let reglageMots = null;
+  try { reglageMots = jv && jv[0] && jv[0].jv ? JSON.parse(jv[0].jv) : null; } catch (_) { reglageMots = null; }
+  const l = bilansADire({ guide, registre, dits: avant, maintenant, mots: motsServeur(reglageMots, proprietaireCourant()) });
   const dejaDits = guide.filter((v) => avant[v.num]).map((v) => v.num);
   if (!l.length) return { status: 200, envoye: false, n: 0, dits: dejaDits, raison: 'rien à dire' };
   const items = {};
@@ -150,7 +154,7 @@ export async function notifierRetraitsBilan({ maintenant = Date.now() } = {}) {
   if (!(await ecrireBilans(items))) return { status: 503, envoye: false, raison: 'écriture ratée — rien envoyé' };
   let envoye = false;
   for (const x of l.slice(0, 5)) {
-    const envoi = await sendPushToAll({ cat: 'capture', urgent: !x.fini, title: x.title, body: x.body, tag: ('vrm-retrait-bilan-' + x.num).replace(/[^\w-]/g, '').slice(0, 80), url: lienNotif('journee', { cible: 'retirerpartout', num: x.num }) });
+    const envoi = await sendPushToAll({ cat: 'capture', urgent: !x.fini, title: x.title, body: x.body, ...(x.redaction ? { redaction: x.redaction } : {}), tag: ('vrm-retrait-bilan-' + x.num).replace(/[^\w-]/g, '').slice(0, 80), url: lienNotif('journee', { cible: 'retirerpartout', num: x.num }) });
     envoye = envoye || !!(envoi && envoi.sent);
   }
   return { status: 200, envoye, n: l.length, dits: dejaDits.concat(l.map((x) => x.num)) };
