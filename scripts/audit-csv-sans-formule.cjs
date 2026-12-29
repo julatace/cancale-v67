@@ -11,7 +11,9 @@
 const path = require('path'), fs = require('fs'), os = require('os');
 const RACINE = path.join(__dirname, '..');
 let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
-const FICHIERS = ['src/exportComptable.js', 'src/exportUrssaf.js', 'src/registresConformes.js', 'src/dac7Comptes.js', 'src/recapMois.js', 'src/livrePolice.js', 'src/facturationElectronique.js', 'src/ecrans/Compta.jsx'];
+const FICHIERS = ['src/exportComptable.js', 'src/exportUrssaf.js', 'src/registresConformes.js', 'src/dac7Comptes.js', 'src/recapMois.js', 'src/livrePolice.js', 'src/facturationElectronique.js', 'src/ecrans/Compta.jsx',
+  // (29 déc., revue Ventes n° 25-28) l'export « Exporter en tableur » de Ventes, le rapport et le bilan, la série, le registre Pro
+  'src/ecrans/Comptabilite.jsx', 'src/selectionSerie.js', 'src/facturePro/registre.js'];
 const sansCommentaires = (t) => t.split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l)).join('\n');
 
 async function tourner(mutation) {
@@ -22,6 +24,8 @@ async function tourner(mutation) {
   const lus = Object.fromEntries(FICHIERS.map((f) => [f, fs.readFileSync(path.join(RACINE, f), 'utf8')]));
   if (mutation === 'fabricant') lus['src/recapMois.js'] = lus['src/recapMois.js'].replace('const s = sansFormule(v);', "const s = String(v == null ? '' : v);");
   if (mutation === 'facture') lus['src/ecrans/Compta.jsx'] = lus['src/ecrans/Compta.jsx'].replace("r.map(c=>`\"${sansFormule(c).replace(", "r.map(c=>`\"${String(c).replace(");
+  if (mutation === 'ventes') lus['src/ecrans/Comptabilite.jsx'] = lus['src/ecrans/Comptabilite.jsx'].replace("r.map(c=>`\"${sansFormule(c).replace(", "r.map(c=>`\"${String(c).replace(");
+  if (mutation === 'serie') lus['src/selectionSerie.js'] = lus['src/selectionSerie.js'].replace('const t = sansFormule(S(v));', 'const t = S(v);');
   // C1
   fs.writeFileSync(path.join(dossier, 'celluleCsv.mjs'), cel);
   const { sansFormule } = await import('file://' + path.join(dossier, 'celluleCsv.mjs'));
@@ -45,12 +49,18 @@ async function tourner(mutation) {
   const { recapCsv } = await import('file://' + path.join(dossier, 'fe.mjs'));
   const csv = recapCsv({ ym: '2026-12', partiel: false, manques: [], lignes: [{ ts: Date.parse('2026-12-03T10:00:00Z'), plateforme: 'Vinted', eur: 12.5, id: '1', titre: '=HYPERLINK("https://x.example","Nike")' }], centimes: 1250, n: 1 }, null);
   dit(csv.includes(`"'=HYPERLINK(""https://x.example"",""Nike"")"`) && !/;"=HYPERLINK/.test(csv), 'C3 recapCsv : le titre piégé sort neutralisé', csv.split('\n').slice(-3, -2).join(''));
+  // C4 (29 déc., revue Ventes n° 26) ligneCsv (toutes les actions « Exporter » en série) EXÉCUTÉE : un titre piégé sort neutralisé, un montant reste un nombre
+  await esbuild.build({ stdin: { contents: lus['src/selectionSerie.js'], resolveDir: path.join(RACINE, 'src'), sourcefile: 'selectionSerie.js', loader: 'js' }, bundle: true, format: 'esm', platform: 'node',
+    outfile: path.join(dossier, 'serie.mjs'), logLevel: 'silent' });
+  const { ligneCsv } = await import('file://' + path.join(dossier, 'serie.mjs'));
+  const l = ligneCsv(['=HYPERLINK("https://x.example")', '-12,50', '@SUM(A1)']);
+  dit(l === `"'=HYPERLINK(""https://x.example"")";-12,50;'@SUM(A1)`, 'C4 ligneCsv : formule neutralisée, montant intact', l);
   return ko;
 }
 (async () => {
   if (process.argv.includes('--mutation')) {
     let tous = true;
-    for (const m of ['prefixe', 'fabricant', 'facture']) { console.log(`── mutation ${m}`); const k = await tourner(m); console.log(k ? `  → rouge (${k}) : attendu` : '  → VERT : la mutation n’est pas vue'); if (!k) tous = false; }
+    for (const m of ['prefixe', 'fabricant', 'facture', 'ventes', 'serie']) { console.log(`── mutation ${m}`); const k = await tourner(m); console.log(k ? `  → rouge (${k}) : attendu` : '  → VERT : la mutation n’est pas vue'); if (!k) tous = false; }
     console.log(tous ? '\n✅ chaque mutation rend l’audit rouge' : '\n❌ une mutation passe'); process.exit(tous ? 0 : 1);
   }
   const k = await tourner(null);

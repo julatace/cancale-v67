@@ -27,6 +27,7 @@
 export const PLAFOND_APP_HEURE = 45;   // 50 actions/h/compte − RESERVE_GESTES (5)
 export const APPUI_LONG_MS = 450;      // au doigt : le temps d'un appui long
 
+import { sansFormule } from './celluleCsv.js';   // (29 déc., revue Ventes n° 26) une cellule d'export n'est jamais une formule
 const S = (x) => String(x == null ? '' : x);
 
 // Coche ou décoche UNE ligne (la sélection est un tableau de clés, ordre gardé).
@@ -161,8 +162,8 @@ export const gestesUnitaires = (n, parLigne = 2) => Math.max(0, n) * parLigne;
 // Une ligne de CSV (point-virgule, Excel français), guillemets doublés.
 export function ligneCsv(valeurs) {
   return (Array.isArray(valeurs) ? valeurs : []).map((v) => {
-    const t = S(v);
-    return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    // (29 déc., revue Ventes n° 26) titre, compte, adresse écrits par d'autres : une cellule n'est jamais une formule (src/celluleCsv.js)
+    const t = sansFormule(S(v)); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   }).join(';');
 }
 export function csvDe(entetes, lignes) {
