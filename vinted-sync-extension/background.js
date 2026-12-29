@@ -48202,7 +48202,7 @@ async function automatisationsCarte(u, owner) {
     gardePrix: await (async () => { try { const b = (await chrome.storage.local.get(GARDE_BLOQUEES))[GARDE_BLOQUEES]; return { seuil: await seuilGardePrix(), bloquees: (Array.isArray(b) ? b : []).slice(-10).reverse() }; } catch (_) { return null; } })(),
     sauvegarde: await (async () => { try { return ((await chrome.storage.local.get(SAUVE_ETAT))[SAUVE_ETAT] || {})[String(u)] || null; } catch (_) { return null; } })(),
     // 5.409 (règle de prix-sans-manuel) : la baisse par règle de CE compte, lue (`vinted_baisse_regle.comptes[uid]`).
-    baisse: await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[String(u)]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], u); let bl = null; if (r) { try { bl = ((await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {})[String(u)] || null; } catch (_) { bl = null; } } return r ? { actif: true, pct: r.pct, jours: r.jours, ...(bl ? { bilan: { at: Number(bl.at) || 0, dues: Number(bl.dues) || 0, sansPlancher: Number((bl.raisons || {})['sans-plancher']) || 0 } } : {}) } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null }; })(),
+    baisse: await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[String(u)]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], u); let bl = null; if (r) { try { bl = ((await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {})[String(u)] || null; } catch (_) { bl = null; } } return r ? { actif: true, pct: r.pct, jours: r.jours, ...(bl ? { bilan: { at: Number(bl.at) || 0, dues: bl.dues == null ? null : Number(bl.dues) || 0, sansPlancher: Number((bl.raisons || {})['sans-plancher']) || 0, ...(bl.saute ? { saute: String(bl.saute) } : {}), jour: Number.isInteger(bl.jour) ? bl.jour : null } } : {}), parJour: REGLE_PAR_JOUR } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null }; })(),
   };
 }
 async function notificationsCarte(u) {
@@ -54881,7 +54881,19 @@ function idsVenduesAilleurs(liste, uid, t) {
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
-const REGLE_BILAN = 'vrmRegleBaisseBilan';     // { [uid]: { at, dues, raisons } } — le dernier passage de la règle Vinted
+const REGLE_BILAN = 'vrmRegleBaisseBilan';     // { [uid]: { at, dues, raisons, jour, max, saute? } } — le dernier passage de la règle Vinted
+// (29 déc., contresens #16) Un passage SAUTÉ (prudence, vérification, Tout arrêter, dressing pas relu depuis 24 h, 12 du jour faites)
+//    est rangé tel quel : `dues` devient null (pas compté, jamais le chiffre d'avant), `jour` (faites ces 24 h) gardé s'il est su.
+//    ⚠️ Les 12 par jour (`REGLE_PAR_JOUR`) ne sont PAS une décision de Julien (question ouverte, dossier-nuit-5818 §7) : inchangées,
+//    seulement DITES dans le panneau (« 12 par jour au plus · N faites aujourd'hui »).
+async function bilanRegleSaute(uid, saute, t, jour = null) {
+  try {
+    const b = (await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {}, avant = b[uid] || {};
+    const j = Number.isInteger(jour) ? jour : (Number.isInteger(avant.jour) && t - Number(avant.at) < 864e5 ? avant.jour : null);
+    b[uid] = { at: t, dues: null, raisons: {}, saute: String(saute).slice(0, 20), jour: j, max: REGLE_PAR_JOUR };
+    await chrome.storage.local.set({ [REGLE_BILAN]: b });
+  } catch (_) {}
+}
 // (4 déc.) Les commandes `cmd_prix_*` d'UN site qui comptent pour la règle de baisse : toutes celles demandées depuis
 // `jours` jours (+ 1 j pour le compte « 12 par jour »), plus toutes celles encore en attente / prises, quel que soit leur
 // âge. Avant : les 400 plus récentes de TOUS les sites et comptes (jamais purgées) — une baisse sortie de cette fenêtre
@@ -54941,8 +54953,9 @@ async function regleBaisseTickUn() {
   if (m0 === null) return { lu: false };
   const regle = regleBaisseDe(m0[REGLE_BAISSE_CLE], uid);
   if (!regle) return { saute: 'eteinte' };                       // ÉTEINTE par défaut : rien
-  if (await prudenceDe(uid)) return { saute: 'prudence' };
-  { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
+  // (29 déc., contresens #16) CHAQUE saut est rangé au bilan (`saute`) : le panneau ne montre plus un compte d'avant comme s'il était à jour.
+  if (await prudenceDe(uid)) { await bilanRegleSaute(uid, 'prudence', t); return { saute: 'prudence' }; }
+  { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) { await bilanRegleSaute(uid, arret.code, t); return { saute: arret.code }; } }
   if (!(await poserProchain(REGLE_PROCHAIN, uid, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
   const m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE, MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
@@ -54952,7 +54965,7 @@ async function regleBaisseTickUn() {
   const dr = await dressingLu(uid);
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
-  if (!Array.isArray(dr.items) || !Number.isFinite(cap) || t - cap > DRESSING_AGE_MAX_MS) return { saute: 'dressing' };
+  if (!Array.isArray(dr.items) || !Number.isFinite(cap) || t - cap > DRESSING_AGE_MAX_MS) { await bilanRegleSaute(uid, 'dressing', t); return { saute: 'dressing' }; }
   // (14 déc.) Le format appris ne sert qu'au chemin par le FORMULAIRE (`vrmModifChemin: 'interface'`, la réserve) : par défaut
   //    (5.569, les requêtes de la page) `baisserPrixVinted` relit l'annonce et n'en a pas besoin — l'exiger ici sautait, sans
   //    rien dire, toute annonce jamais modifiée à la main. Lu seulement pour les annonces DUES, projeté (jamais `select=data`).
@@ -54960,7 +54973,7 @@ async function regleBaisseTickUn() {
   const cmds = await cmdsPrixRegle('vinted', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   const jour = cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === uid && t - Number(c.demandeLe || 0) < 864e5).length;
-  if (jour >= REGLE_PAR_JOUR) return { saute: 'jour' };
+  if (jour >= REGLE_PAR_JOUR) { await bilanRegleSaute(uid, 'jour', t, jour); return { saute: 'jour' }; }
   const dues = [], dues0 = [];
   const raisons = {}, vusPrix = await prixVusLire();
   for (const it of dr.items) {
@@ -54994,7 +55007,7 @@ async function regleBaisseTickUn() {
   } else dues.push(...dues0);
   await refs.fermer(); await prixVusEcrire(vusPrix);
   // Ce qui a été sauté et pourquoi, par compte (le panneau et l'app le lisent : jamais une règle muette).
-  try { const b = (await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {}; b[uid] = { at: t, dues: dues.length, raisons }; await chrome.storage.local.set({ [REGLE_BILAN]: b }); } catch (_) {}
+  try { const b = (await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {}; b[uid] = { at: t, dues: dues.length, raisons, jour, max: REGLE_PAR_JOUR }; await chrome.storage.local.set({ [REGLE_BILAN]: b }); } catch (_) {}
   if (!dues.length) return { lu: true, n: 0, raisons };
   const x = dues[tirerEntre(0, dues.length - 1)];
   const alea = Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[tirerEntre(0, 35)]).join('');
