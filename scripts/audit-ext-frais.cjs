@@ -114,6 +114,13 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     let r3 = null; try { r3 = typeof ctx.comptesPanneauVite === 'function' ? await ctx.comptesPanneauVite() : 'absente'; } catch (_) {}
     dit(r3 && r3.ok && !(r3.comptes || []).some((c) => c.id === '999'), 'K3 · la liste d’un AUTRE compte VRM n’est jamais montrée', JSON.stringify(r3));
   }
+  console.log('Le bilan garde l’« avant » lu au départ (l’ancienne annonce supprimée n’est plus dans le dressing)');
+  {
+    const f = faireFond({ src });
+    let fm = null; try { fm = f.ctx.finModif('republier', { modif: { id: '5551', preuves: { coffre: 1, brouillon: 2, supprimee: 3, enligne: 4 }, avant: { prix: 78, depuis: 1700000000000, statut: 'en_vente' } } }, { id: '5551', titre: 'Veste' }, { accepte: true, etape: 'fait', nouvelId: '7777', nouveau: 78 }, null, null); } catch (e) { fm = 'erreur ' + e.message; }
+    const l = fm && fm.bilan && fm.bilan[fm.bilan.length - 1];
+    dit(l && l.avant && l.avant.prix === 78 && l.avant.depuis === 1700000000000 && l.avant.statut === 'en_vente', 'V1 · mise en ligne programmée finie : Avant = 78 €, sa date et son état lus au départ (plus « — »)', JSON.stringify(l && l.avant));
+  }
   console.log('« Tout arrêter » : seulement SON geste voulu');
   {
     const f = faireFond({ src });

@@ -32121,7 +32121,7 @@ async function finAttentePublication(job, r) {
   const a = await lireActionEnCours();
   if (!a || a.sorte !== 'republier' || a.attente !== 'publication' || String(a.pubDe || '') !== String(job.id) || String(a.uid) !== String(job.uid)) return;
   const item = Object.assign({ id: String(job.id), num: String(job.num || '') }, a.item || {});
-  const fm = finModif('republier', a, item, r, null, null);
+  const fm = finModif('republier', a, item, r, await coffreAvant(job.uid, job.id), null);
   const fini = a.pubFin === true;
   const ok = !!(r && (r.etape === 'fait' || (r.etape === 'verification' && r.accepte === true)));   // 18 déc. : acceptée, Vinted vérifie
   await poserAction(Object.assign({}, a, fm, { attente: '', prochain: null, pubDe: null, actif: !fini, enCours: false, fait: Number(a.fait || 0) + (ok ? 1 : 0), ...(fini ? { fin: { at: Date.now(), raison: 'fini' } } : {}) }));
@@ -39340,7 +39340,7 @@ async function avecActionPleinBrut(sorte, msg, fn) {
   // 5.750 (`publierfrise`) : « Valider » du MÊME dépôt (même fiche, même compte, juste après) garde la liste des champs remplis.
   const depot0 = sorte === 'deposer' && a0 && a0.sorte === sorte && a0.uid === uid && a0.depot && String(a0.depot.id || '') === item.id && Date.now() - Number(a0.maj || 0) < ACTION_FRAIS_MS ? a0.depot : null;
   await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, nFini, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}), ...(depot0 ? { depot: depot0 } : {}),
-    ...(modifiable ? { modif: { id: item.id, sorte, debut: Date.now(), estimeMs: ESTIME_MODIF_MS[sorte], preuves: {}, ...(msg && (msg.auto === true || msg.modifAuto === true) ? { auto: true } : {}) }, bilan: bilan0 } : bilan0.length ? { bilan: bilan0 } : {}) });
+    ...(modifiable ? { modif: { id: item.id, sorte, debut: Date.now(), estimeMs: ESTIME_MODIF_MS[sorte], preuves: {}, ...(ap ? { avant: { prix: ap.prix, depuis: ap.depuis, statut: ap.statut } } : {}), ...(msg && (msg.auto === true || msg.modifAuto === true) ? { auto: true } : {}) }, bilan: bilan0 } : bilan0.length ? { bilan: bilan0 } : {}) });
   let r;
   try { r = await fn(); }
   finally {
@@ -39415,6 +39415,15 @@ function preuveModif(id, cle, extra) {
 }
 // L'aperçu d'une annonce pour l'écran (titre, photo, prix, mise en ligne, statut) : le dressing RANGÉ de CE compte (aucune
 // requête Vinted ; la lecture de la base est gardée 2 min). Absente ⇒ null (l'écran écrit « — »).
+// 29 déc. : l'« avant » d'une annonce déjà supprimée, lu dans SON coffre (copie prise avant la suppression) : prix, état, date de
+//    mise en ligne si le coffre les porte ; rien de lu ⇒ null (« — »).
+async function coffreAvant(uid, id) {
+  if (!/^\d{1,20}$/.test(String(uid || '')) || !/^\d{4,15}$/.test(String(id || ''))) return null;
+  let r; try { r = await avecDelai(sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=p:data->price,c:data->>created_at_ts,s:data->>status`), 6000, null); } catch (_) { r = null; }
+  const l = Array.isArray(r) && r[0] ? r[0] : null; if (!l) return null;
+  const prix = l.p != null ? prixCarte(l.p) : null, c = Number(l.c) || Date.parse(String(l.c || '')) || 0;
+  return { prix: Number(prix) > 0 ? prix : null, depuis: c > 0 ? (c < 1e12 ? c * 1000 : c) : null, statut: null };
+}
 async function apercuModif(uid, id) {
   const d = await donneesInfosPage(String(uid));
   const it = d && d.parId ? d.parId[String(id)] : null;
@@ -39428,6 +39437,11 @@ async function apercuModif(uid, id) {
 function finModif(sorte, a, item, r, ap, msg) {
   const m0 = a && a.modif && String(a.modif.id || '') === item.id ? a.modif : { id: item.id, sorte, preuves: {} };
   const pr = m0.preuves || {};
+  // 29 déc. (capture de Julien : Avant « — » pour le prix, l'état, « en ligne depuis ») : la mise en ligne programmée finit APRÈS la
+  //    suppression — l'ancienne annonce n'est plus dans le dressing. L'« avant » est celui LU au départ (rangé sur l'action), sinon
+  //    le coffre (`coffreAvant`, posé par l'appelant) ; jamais deviné.
+  if (!ap && m0.avant && typeof m0.avant === 'object') ap = m0.avant;
+  else if (ap && m0.avant && typeof m0.avant === 'object') ap = { prix: ap.prix != null ? ap.prix : m0.avant.prix, depuis: ap.depuis != null ? ap.depuis : m0.avant.depuis, statut: ap.statut != null ? ap.statut : m0.avant.statut };
   // 18 déc. : republier, mise en ligne ACCEPTÉE (identifiant rendu), Vinted la vérifie ⇒ comptée faite, dite « Vinted vérifie ».
   const verif = sorte === 'republier' && !!(r && r.accepte === true && r.etape === 'verification' && /^\d{4,15}$/.test(String(r.nouvelId || '')));
   const reussi = verif || (sorte === 'republier' ? !!(r && r.accepte === true && r.etape === 'fait' && Number(pr.enligne) > 0)
