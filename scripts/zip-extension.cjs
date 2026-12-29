@@ -237,6 +237,10 @@ function paquetWebStore(source, sortieZip) {
 // ne se fabrique que lorsque CE script est lancé.
 module.exports = { manifesteDeclare, messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
 if (require.main === module) {
+// 29 déc. (revue ext-panneau) : une copie de travail (`.orig`, `.rej`, `.bak`, `~`) dans le dossier ne part jamais chez les
+//   vendeurs ni à la boutique (vrm-badge.js.orig, 1,9 Mo, partait dans chaque paquet) : le zip s'arrête et le nomme.
+{ const restes = []; const voir = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) voir(f); else if (/\.(orig|rej|bak)$|~$/.test(e.name)) restes.push(path.relative(src, f)); } }; voir(src);
+  if (restes.length) { console.error('✗ copies de travail dans ' + path.relative(racine, src) + ' : ' + restes.join(', ') + ' — à retirer avant le zip'); process.exit(1); } }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-zip-'));
 try {
   const dossier = path.join(tmp, 'VRM-extension');
