@@ -107,6 +107,20 @@ const GROUPES = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];   // 
     dit(conf === 'msgRelais', 'R4 · la confirmation « Oui, allumer » est montrée pour CETTE section', conf);
     dit(JSON.stringify(compte().msgRelais) === avantR4 && compte().msgRelais.actif === false, 'R4 · rien n’est écrit avant « Oui »', compte().msgRelais);
     await R(() => { const o = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-bm-oui]'); if (o) o.click(); });
+    // (27 déc., Julien : « elle accepte bien de prendre les risques ») <risques-panneau> : le premier « Oui, allumer » montre
+    //    d'abord la feuille du risque ; rien n'est allumé avant SA case et SON « J'accepte », puis SON second « Oui, allumer »
+    //    (la confirmation est restée dessous ; jamais un clic rejoué par le code).
+    await t.pg.waitForTimeout(700);
+    const feuille = await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-risques-feuille]'));
+    dit(feuille, 'R4 · le premier « Oui » montre d’abord la feuille du risque');
+    dit(compte().msgRelais.actif === false, 'R4 · rien n’est allumé avant que le risque soit accepté', compte().msgRelais);
+    await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-risques-feuille] [data-ri-case]'); if (c && !c.checked) c.click(); });
+    await t.pg.waitForTimeout(300);
+    await R(() => { const o = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-risques-feuille] [data-ri-oui]'); if (o) o.click(); });
+    await t.pg.waitForTimeout(1200);
+    dit(await R(() => !document.getElementById('vrm-badge').shadowRoot.querySelector('[data-risques-feuille]')), 'R4 · accepté : la feuille du risque se ferme');
+    dit(compte().msgRelais.actif === false, 'R4 · accepter le risque n’allume rien tout seul', compte().msgRelais);
+    await R(() => { const o = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-bm-oui]'); if (o) o.click(); });
     let allume = false; for (let i = 0; i < 30 && !allume; i++) { allume = compte().msgRelais && compte().msgRelais.actif === true; if (!allume) await attendre(150); }
     dit(allume, 'R4 · après « Oui », la section est allumée');
     dit(compte().msgRelais && compte().msgRelais.heures === 12 && JSON.stringify(compte().msgRelais.textes) === JSON.stringify(BLEAM.msgRelais.textes), 'R4 · ses textes et son délai sont gardés', compte().msgRelais);

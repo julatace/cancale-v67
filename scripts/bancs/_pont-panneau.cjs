@@ -68,6 +68,17 @@ async function serveurVrm(base, T0) {
   const apercu = () => { const v = F.vueFile(F.initialiserFile(d), OWNER); return C.apercuCarte({ prefs, capture: { payload: { notifications: base.notifs }, domain: 'www.vinted.fr' }, vue: { jobs: v.jobs || [], active: !!v.active }, dressing: { cap: iso(T0 - H / 2), pg: { total_entries: base.items.length }, items: base.items }, prouve: () => true, maintenant: Date.now() }); };
   s.vrm = async (req) => {
     s.appels.push({ mode: req.mode, methode: req.methode, action: req.corps && req.corps.action });
+    // (29 déc.) Le risque des plateformes (`mode=risques`, api/_lib/risques.js) : les mêmes réponses que le vrai serveur — rien
+    //    d'accepté au départ ; un POST sans SA case (`accepte !== true`) ⇒ 400, une autre version ⇒ 409, sinon rangé.
+    if (req.mode === 'risques') {
+      const c = req.corps || {}, VERSION = '2026-12-27.1';
+      if (req.methode === 'POST') {
+        if (c.accepte !== true) return { status: 400, body: { erreur: 'risques', message: 'Coche la case pour continuer.' } };
+        if (c.version !== VERSION) return { status: 409, body: { erreur: 'version', version: VERSION } };
+        s.risques = (s.risques || []).concat([{ version: c.version, ou: c.ou, at: Date.now() }]);
+      }
+      return { status: 200, body: { ok: true, version: VERSION, accepte: !!(s.risques && s.risques.length), le: null } };
+    }
     if (req.mode !== 'favoris') return null;
     const now = Date.now(), c = req.corps || {};
     const carte = (v) => ({ total: v.jobs.length, envoyes: v.jobs.filter((j) => j.etat === 'envoye').length, active: v.active });

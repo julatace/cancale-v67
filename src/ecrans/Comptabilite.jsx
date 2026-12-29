@@ -15784,14 +15784,27 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const e of Object.values(ovNext)) if (e && e.enAttente && e.enAttente.fiche) eaPrisesV.add(String(e.enAttente.fiche));
     const eaLecture = (id) => { if (!id) return undefined; const v = listings.vendus && listings.vendus[id]; if (v) return v.numEcritDesc;
       const it = [...(listings.items || []), ...(listings.masquees || [])].find((x) => x && String(x.id) === id); return it ? it.numEcritDesc : undefined; };
+    const cleMemoEA = new Map(), cleEA = (n) => { const x = n == null ? n : String(n); if (cleMemoEA.has(x)) return cleMemoEA.get(x); const c = cleNum(n); cleMemoEA.set(x, c); return c; };
+    let enLigneEA = null;
+    const enLigneParCleEA = () => {
+      if (enLigneEA) return enLigneEA;
+      enLigneEA = new Map();
+      for (const [id, e] of Object.entries(numeros || {})) { if (!e || !onlineAnnonceIds.has(id)) continue; const c = cleEA(e.numero); const l = enLigneEA.get(c); if (l) l.push(id); else enLigneEA.set(c, [id]); }
+      return enLigneEA;
+    };
     const decisionVenteEA = (o, ov, tid) => {
       if (!eaOuvertesV.length) return { action: 'aucune' };
       const itemId = txnItem[tid] != null ? String(txnItem[tid]) : '';
       const uid = String(o._acc?.vinted_user_id ?? '');
       // Ce N° déjà porté par une AUTRE vente, ou par une annonce encore en ligne qui n'est pas celle de cette vente.
       // (29 nov., en-attente-3) L'annonce d'origine d'une reprise (restée sur le compte bloqué) ne compte pas pour SON N°.
-      const porte = (k) => Object.entries(ov).some(([t, e]) => t !== tid && e && cleNum(e.numero) === k)
-        || Object.entries(numeros || {}).some(([id, e]) => id !== itemId && onlineAnnonceIds.has(id) && e && cleNum(e.numero) === k && eaOriginesV[id] !== k);
+      // (29 déc.) La même règle, en TABLES : les ventes par N° (relues à chaque décision : la passe en numérote) et les annonces en
+      //    ligne par N° (une fois par passe). Avant, chaque fiche en attente relisait toutes les ventes et toutes les fiches
+      //    (5 000 articles : plusieurs secondes de calcul pendant que la loupe attendait).
+      const ovParCle = new Map();
+      for (const [t, e] of Object.entries(ov)) { if (!e) continue; const c = cleEA(e.numero); const l = ovParCle.get(c); if (l) l.push(t); else ovParCle.set(c, [t]); }
+      const porte = (k) => (ovParCle.get(k) || []).some((t) => t !== tid)
+        || (enLigneParCleEA().get(k) || []).some((id) => id !== itemId && eaOriginesV[id] !== k);
       const identite = identiteEnAttente({ itemId, lecture: eaLecture(itemId), codePhoto: (eaMarques && itemId && eaMarques[itemId]) || '', ouvertes: eaOuvertesV, porteAilleurs: porte, cle: cleNum });
       const libres = eaOuvertesV.filter((f) => !eaPrisesV.has(String(f.id)) && !porte(cleNum(f.numero)));
       const emp = (() => { try { const e = empreintesVinted && empreintesVinted[`vinted:${uid}`]; return itemId && e && e[itemId] ? empreintesDe(e[itemId]) : []; } catch (_) { return []; } })();
@@ -15911,7 +15924,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // de retrait (§5). Avant, ils n'étaient protégés que tant que la vente les portait.
       if (nouveauxVente.length) {
         const pool = (chargerPublie('vinted_used_numeros', []) || []).slice();   // la valeur en attente d'abord
-        for (const x of nouveauxVente) { const ep = entreePool(x); if (ep != null && !pool.some((y) => cleNum(y) === cleNum(ep))) pool.push(ep); }
+        const dansPool = new Set(pool.map((y) => cleNum(y)));   // (29 déc.) une table : plus tout le pool relu pour chaque N° neuf
+        for (const x of nouveauxVente) { const ep = entreePool(x); if (ep != null && !dansPool.has(cleNum(ep))) { pool.push(ep); dansPool.add(cleNum(ep)); } }
         save('vinted_used_numeros', pool.sort(triPool)); emettreClesRelues(['vinted_used_numeros']);
       }
     }
