@@ -110,7 +110,7 @@ const mesurer = (pg) => pg.evaluate((r) => {
   const ile = ra.querySelector('.ile7'), ban = ra.querySelector('[data-fv29-ban]'), panneau = ra.querySelector('.vx6') || ra.querySelector('.carte');
   const pb = panneau ? panneau.getBoundingClientRect() : { top: 0, right: innerWidth, left: 0 };
   const lignes = Array.from(ra.querySelectorAll('[data-fav-liste] > li[data-fav-qui]'));
-  const puces = {}; lignes.forEach((li) => { const p = li.querySelector('[data-fv29-chip]'); puces[li.getAttribute('data-fav-qui')] = p ? p.getAttribute('data-fv29-chip') : null; });
+  const puces = {}; lignes.forEach((li) => { const p = Array.from(li.querySelectorAll('[data-fv29-chip]')).find(vis) || null; puces[li.getAttribute('data-fav-qui')] = p ? p.getAttribute('data-fv29-chip') : null; });
   const cours = ban && ban.querySelector('[data-fv29-cours]');
   const plis = Array.from(ra.querySelectorAll('[data-fv29-pli]')).map((d) => d.getAttribute('data-fv29-pli') + ':' + (d.open ? 'ouvert' : 'ferme'));
   // 44 px : chaque cible de la nouvelle page (bannière, résumé, replis) ; les étiquettes ne sont pas des boutons.
@@ -201,8 +201,8 @@ const toucherPli = (pg, k) => pg.evaluate(([r, k]) => { const s = eval(r).queryS
       await t.pg.evaluate(() => { const e = window.__etat; e.site.favoris.file.jobs = e.site.favoris.file.jobs.map((j) => (j[0] === 'f1' ? ['f1', 'envoye'] : j[0] === 'f0' ? ['f0', 'envoye'] : j[0] === 'f2' ? ['f2', 'reserve'] : j)); e.site.favoris.file.cours = 'f2'; e.site.favoris.file.file.envoyes = 3; e.site.favoris.faits.f1 = { m: 1, o: 1 }; e.site.favoris.faits.f0 = { m: 1, o: 1 };
         (window.__ecoutes || []).forEach((f) => { try { f({ vrmFavorisCarte: { newValue: { at: Date.now() } } }, 'local'); } catch (_) {} }); });   // le fond écrit `vrmFavorisCarte` : le panneau relit
       let pop = null;
-      for (let i = 0; i < 24 && !pop; i++) { await t.pg.waitForTimeout(250); pop = await t.pg.evaluate((r) => { const li = eval(r).querySelector('li[data-fav-qui="f1"][data-fv29-pop]'); return li ? { chip: li.querySelector('[data-fv29-chip]').getAttribute('data-fv29-chip'), anim: getComputedStyle(li.querySelector('[data-fv29-chip]')).animationName } : null; }, R); }
-      if (!pop) { await clic(t.pg, '[data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400); pop = await t.pg.evaluate((r) => { const li = eval(r).querySelector('li[data-fav-qui="f1"][data-fv29-pop]'); return li ? { chip: li.querySelector('[data-fv29-chip]').getAttribute('data-fv29-chip'), anim: getComputedStyle(li.querySelector('[data-fv29-chip]')).animationName } : null; }, R); }
+      for (let i = 0; i < 24 && !pop; i++) { await t.pg.waitForTimeout(250); pop = await t.pg.evaluate((r) => { const li = eval(r).querySelector('li[data-fav-qui="f1"][data-fv29-pop]'); const c = li && Array.from(li.querySelectorAll('[data-fv29-chip]')).find((x) => x.getBoundingClientRect().width > 0); return c ? { chip: c.getAttribute('data-fv29-chip'), anim: getComputedStyle(c).animationName } : null; }, R); }
+      if (!pop) { await clic(t.pg, '[data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400); pop = await t.pg.evaluate((r) => { const li = eval(r).querySelector('li[data-fav-qui="f1"][data-fv29-pop]'); const c = li && Array.from(li.querySelectorAll('[data-fv29-chip]')).find((x) => x.getBoundingClientRect().width > 0); return c ? { chip: c.getAttribute('data-fv29-chip'), anim: getComputedStyle(c).animationName } : null; }, R); }
       dit(pop && pop.chip === 'envoye' && pop.anim === (o.reduit ? 'fv29-fondu' : 'fv29-saute'), `${T} T1 — la rangée devient « Envoyé ✓ » : la coche ${o.reduit ? 'apparaît en fondu' : 'saute une fois'}`, JSON.stringify(pop));
       await t.pg.waitForTimeout(1100);
       await t.pg.evaluate(() => (window.__ecoutes || []).forEach((f) => { try { f({ vrmFavorisCarte: { newValue: { at: Date.now() } } }, 'local'); } catch (_) {} })); await t.pg.waitForTimeout(900);   // un rendu de plus : la coche ne ressaute pas
@@ -210,6 +210,8 @@ const toucherPli = (pg, k) => pg.evaluate(([r, k]) => { const s = eval(r).queryS
       const m3 = await mesurer(t.pg);
       dit(!plus && /@acheteur_2/.test(m3.coursTexte), `${T} T1 — une fois seulement ; la bannière passe au suivant (@acheteur_2)`, JSON.stringify({ plus, cours: m3.coursTexte }));
       await cap(t.pg, N('4-suivant'));
+      await t.pg.evaluate((r) => { const z = eval(r).querySelector('[data-fv29-entete]'); if (z) z.scrollIntoView({ block: 'start' }); }, R); await t.pg.waitForTimeout(250);
+      await cap(t.pg, N('5-liste'));
       dit(!t.erreurs.length, `${T} — aucune erreur de page`, t.erreurs.join(' | '));
     });
     await t.ctx.close();

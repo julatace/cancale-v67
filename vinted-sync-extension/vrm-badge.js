@@ -3366,7 +3366,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
      Le teal du panneau (--vrm-vif) ; jamais d'orange ni de violet ; mouvement réduit = un fondu de 200 ms. */
   .fv29 { --fv-t: var(--vrm-vif, #5EC8CF); --fv-f: color-mix(in srgb, var(--n-encre) 11%, transparent); --fv-s: color-mix(in srgb, var(--n-encre) 4%, transparent); interpolate-size: allow-keywords; }
   :host([data-theme="clair"]) .fv29 { --fv-t: #0B7A80; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .fv29 { --fv-t: #0B7A80; } }
-  .fv29-haut { position: sticky; top: 0; z-index: 6; display: grid; gap: 8px; margin: 0 0 12px; padding: 8px 0 0; background: linear-gradient(var(--n-fond, var(--n-carte, #fff)) 70%, transparent); }
+  .fv29-haut { position: relative; z-index: 6; display: grid; gap: 8px; margin: 0 0 12px; padding: 8px 0 0; background: linear-gradient(var(--n-fond, var(--n-carte, #fff)) 70%, transparent); }
   .fv29-ban { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; container-type: inline-size; padding: 10px 12px;  border: 1px solid color-mix(in srgb, var(--fv-t) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fv-t) 7%, var(--n-carte, #fff)); box-shadow: 0 6px 22px -14px color-mix(in srgb, var(--fv-t) 70%, transparent); overflow: hidden; animation: fv29-entre 320ms cubic-bezier(.23, 1, .32, 1) both; }
   .fv29-ban[data-fv29-sortie] { animation: fv29-sort 240ms cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
   @keyframes fv29-entre { from { opacity: 0; transform: translateY(-14px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -3412,10 +3412,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .fv29-ile > * { border: 0 !important; background: transparent !important; } .fv29-ile .champ6.ot6 { padding: 0 0 0 2px; font-size: 13px; color: var(--n-encre-2); }
   .fv29-ban:not([data-fv29-ban="ile"]) > .fv29-ile { margin-top: -2px; padding-top: 6px; border-top: 1px solid var(--fv-f); }
   .fa11 > header > .fv29-ht { flex: 1; display: flex; align-items: center; gap: 12px; } .fa11 > header > .fv29-ht > span { display: grid; gap: 2px; min-width: 0; }
+  @media (min-width: 761px) { .fv29-haut { position: sticky; top: 0; } }   /* au téléphone, la bannière reste en tête sans couvrir la liste */
   .fv29-gh { margin: 4px 16px 8px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
   .fv29 .fa11-b:empty { display: none; }
   .vx6:not([data-tel10]) .fav6-table .ph6 { display: flex !important; align-items: center; gap: 0 8px; } .fav6-table .ph6 > b { flex: none; } .fav6-table .ph6 > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fav6-table .ph6 > .fv29-p { flex: none; margin: 0; }
+  .fav6-table .ph6 > .fv29-p { flex: none; margin: 0 2px; }   /* à l'ordinateur l'étiquette suit le pseudo dans la phrase ; au téléphone, dans la cellule de l'acheteur (l'autre est cachée) */
   .fv29-res { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 16px 12px; padding: 0; }
   .fv29-r { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 100%; padding: 0 10px; border: 1px solid var(--fv-f); border-radius: 999px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); box-sizing: border-box; }
   .fv29-r > i { display: grid; place-items: center; font-style: normal; color: var(--fv-t); } .fv29-r > span { min-width: 0; overflow-wrap: anywhere; } .fv29-r b { color: var(--n-encre); font-weight: 600; }
@@ -5242,7 +5243,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     }
     // (23 déc., train ext 17) « Exclure » (5.781, `exclumembre`) se pose à côté de l'ACHETEUR qu'il vise, pas dans la colonne
     // d'action de la rangée : UNE action par rangée (panneau simple, 12 déc.).
-    if (c === 'acheteur') return '<span class="ps6">' + esc(x.pseudo || TU('fl_acheteur')) + '</span>' + exclureBouton6('favori', x.id, x.pseudo || TU('fl_acheteur'));
+    if (c === 'acheteur') return '<span class="ps6">' + esc(x.pseudo || TU('fl_acheteur')) + '</span>' + puce29(et) + exclureBouton6('favori', x.id, x.pseudo || TU('fl_acheteur'));
     if (c === 'date') return x.date ? `<span title="${esc(dateCourte5(Date.parse(x.date)))}">${esc(dateCourte5(Date.parse(x.date)).replace(/^(\d\d\/\d\d)\/\d{4}/, '$1 ·'))}</span>` : '<span class="gris6">—</span>';
     // 5.453.2 (Julien, 26 nov. : file bloquée sur « Vérifie les envois incertains », sans geste) : un envoi À VÉRIFIER se tranche
     //    sur SA ligne — il regarde la conversation sur Vinted, puis « C'est parti » ou « Pas parti ». Jamais renvoyé seul.
