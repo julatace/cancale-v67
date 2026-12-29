@@ -147,5 +147,21 @@ export default {
   "ebg.action.auto-annulation": "Cancellation accepted (automatic)",
   "ebg.action.auto-enchereFixe": "Auction to fixed price (automatic)",
   "ebg.action.autre": "eBay action",
-  "ebg.journal.ref": "eBay ref. {ref}"
+  "ebg.journal.ref": "eBay ref. {ref}",
+  "ebben.titre": "Item profit",
+  "ebben.titrePrev": "Expected profit",
+  "ebben.aCompleter": "to complete",
+  "ebben.estime": "estimated",
+  "ebben.article": "Item: {m}",
+  "ebben.commissionLue": "eBay fee read: {m}",
+  "ebben.commissionAbsente": "eBay fee not provided: enter it if you know it.",
+  "ebben.achatFiche": "Purchase price from the number’s record: {m}",
+  "ebben.prixAchat": "Purchase price",
+  "ebben.montantInvalide": "Enter a valid amount in euros.",
+  "ebben.raison.remboursement": "This order has a refund: check the result against the refunds.",
+  "ebben.raison.annulation": "Cancellation in progress or not confirmed: the profit still needs checking.",
+  "ebben.raison.annulee": "Order cancelled or fully refunded: check the result against the refunds.",
+  "ebben.raison.unArticle": "Profit per item needs an order with a single item, quantity 1.",
+  "ebben.raison.prixEuros": "Item price in euros not provided by eBay.",
+  "ebben.raison.achat": "Purchase price to enter."
 };

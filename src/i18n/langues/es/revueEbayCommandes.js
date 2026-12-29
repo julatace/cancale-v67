@@ -147,5 +147,21 @@ export default {
   "ebg.action.auto-annulation": "Cancelación aceptada (automática)",
   "ebg.action.auto-enchereFixe": "Subasta a precio fijo (automática)",
   "ebg.action.autre": "Acción de eBay",
-  "ebg.journal.ref": "Ref. eBay {ref}"
+  "ebg.journal.ref": "Ref. eBay {ref}",
+  "ebben.titre": "Beneficio del artículo",
+  "ebben.titrePrev": "Beneficio previsto",
+  "ebben.aCompleter": "por completar",
+  "ebben.estime": "estimado",
+  "ebben.article": "Artículo: {m}",
+  "ebben.commissionLue": "Comisión de eBay leída: {m}",
+  "ebben.commissionAbsente": "Comisión de eBay no facilitada: indícala si la conoces.",
+  "ebben.achatFiche": "Precio de compra de la ficha del N.º: {m}",
+  "ebben.prixAchat": "Precio de compra",
+  "ebben.montantInvalide": "Indica un importe válido en euros.",
+  "ebben.raison.remboursement": "Este pedido tiene un reembolso: comprueba el resultado con los reembolsos.",
+  "ebben.raison.annulation": "Cancelación en curso o sin confirmar: el beneficio queda por comprobar.",
+  "ebben.raison.annulee": "Pedido cancelado o reembolsado por completo: comprueba el resultado con los reembolsos.",
+  "ebben.raison.unArticle": "El beneficio por artículo necesita un pedido de un solo artículo, cantidad 1.",
+  "ebben.raison.prixEuros": "eBay no facilita el precio del artículo en euros.",
+  "ebben.raison.achat": "Precio de compra por indicar."
 };

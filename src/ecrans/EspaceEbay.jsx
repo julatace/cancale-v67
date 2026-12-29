@@ -45,7 +45,9 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
   const ligne = (r) => (
     <LigneListe key={r.cle} icone={icone(r)} titre={tr('ebe.r.' + r.cle)} fin="chevron" onClick={() => onOuvrir(r.cle)} attrsCorps={{ 'data-ebe-rubrique': r.cle }}/>
   );
-  const vues = rubriquesVisibles(RUBRIQUES, mode).filter((r) => !sauf || !sauf.includes(r.cle));
+  // ⚠️ (29 déc., revue) `sauf` = la feuille « Tous les outils eBay » : TOUS les outils hors des quatre parties, quel que soit le mode.
+  // Avant, le mode simple (le défaut) ne gardait que Commandes · Offres · Messages · Argent — tous dans les parties : feuille vide.
+  const vues = (sauf ? RUBRIQUES.slice() : rubriquesVisibles(RUBRIQUES, mode)).filter((r) => !sauf || !sauf.includes(r.cle));
   return (
     <>
       {onPublier ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'publier' }}>
@@ -171,7 +173,7 @@ export function dernieresVentesEbay(commandes, garder, recuDe, max = 4) {
   return commandes.filter((o) => o && o.orderId && garder(o)).sort((a, b) => t(b) - t(a)).slice(0, max).map((o) => {
     const l0 = (Array.isArray(o.lineItems) && o.lineItems[0]) || {};
     let r = null; try { r = typeof recuDe === 'function' ? recuDe(o) : null; } catch (_) { r = null; }
-    return { cle: String(o.orderId), o, site: 'ebay', titre: l0.title || '', photo: photoCommande(o) || '', prix: r && Number.isFinite(r.eur) ? monnaie(r.eur) : '—' };
+    return { cle: String(o.orderId), o, site: 'ebay', titre: l0.title || '', photo: photoCommande(o) || '', prix: r && Number.isFinite(r.eur) ? monnaie(r.eur, r.devise || 'EUR') : '—' };   // (29 déc., revue) dans la devise du compte
   });
 }
 

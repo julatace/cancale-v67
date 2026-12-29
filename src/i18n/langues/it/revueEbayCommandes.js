@@ -147,5 +147,21 @@ export default {
   "ebg.action.auto-annulation": "Annullamento accettato (automatico)",
   "ebg.action.auto-enchereFixe": "Asta a prezzo fisso (automatico)",
   "ebg.action.autre": "Azione eBay",
-  "ebg.journal.ref": "Rif. eBay {ref}"
+  "ebg.journal.ref": "Rif. eBay {ref}",
+  "ebben.titre": "Guadagno dell’articolo",
+  "ebben.titrePrev": "Guadagno previsto",
+  "ebben.aCompleter": "da completare",
+  "ebben.estime": "stimato",
+  "ebben.article": "Articolo: {m}",
+  "ebben.commissionLue": "Commissione eBay letta: {m}",
+  "ebben.commissionAbsente": "Commissione eBay non fornita: inseriscila se la conosci.",
+  "ebben.achatFiche": "Prezzo d’acquisto della scheda del N.: {m}",
+  "ebben.prixAchat": "Prezzo d’acquisto",
+  "ebben.montantInvalide": "Indica un importo valido in euro.",
+  "ebben.raison.remboursement": "Questo ordine ha un rimborso: verifica il risultato con i rimborsi.",
+  "ebben.raison.annulation": "Annullamento in corso o non confermato: il guadagno resta da verificare.",
+  "ebben.raison.annulee": "Ordine annullato o rimborsato per intero: verifica il risultato con i rimborsi.",
+  "ebben.raison.unArticle": "Il guadagno per articolo richiede un ordine con un solo articolo, quantità 1.",
+  "ebben.raison.prixEuros": "Prezzo dell’articolo in euro non fornito da eBay.",
+  "ebben.raison.achat": "Prezzo d’acquisto da inserire."
 };

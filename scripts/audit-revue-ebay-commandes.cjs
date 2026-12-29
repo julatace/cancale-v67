@@ -183,6 +183,30 @@ const { pathToFileURL } = require('url');
     dit(/@media \(hover: none\), \(pointer: coarse\)/.test(fin) && /\.eauto\) \.n-segmente-choix \{ height: auto !important; min-height: 44px !important; \}/.test(fin) && /\.ebg-q-btn \{ height: auto !important; min-height: 44px !important; \}/.test(fin), 'H. au doigt (tablette), les choix compacts et les gestes d\'une question eBay reprennent 44 px');
   }
 
+
+  // ── I. une règle par notion (reçu, prix d'achat), lectures, rendu ──
+  {
+    const app = sansCom(lire('src/App.jsx'));
+    const eb = sansCom(lire('src/ecrans/Ebay.jsx'));
+    dit(/recuDe: recuEbayDuCompte\(ref\)\.de \}/.test(app) && !/recuDe: RECU_EBAY\.de/.test(app) && /devise: dev \}; \}, garder: RECU_EBAY\.garder, devise: dev \}/.test(app), 'I. accueil de l\'onglet : le reçu dans la devise du compte (la règle d\'Argent), plus montantRecuEbay réservé à l\'euro');
+    dit(/monnaie\(r\.eur, r\.devise \|\| 'EUR'\)/.test(sansCom(lire('src/ecrans/EspaceEbay.jsx'))), 'I. dernières ventes : le montant écrit dans SA devise');
+    const nMontantEur = (eb.match(/montantRecuEbay\(o\)/g) || []).length;
+    dit(/const recuLigneEbay = \(o\) => \{ const R = recuEbayDuCompte\(/.test(eb) && (eb.match(/recuLigneEbay\(o\)/g) || []).length >= 2 && nMontantEur <= 1, 'I. Ventes eBay : chaque ligne dit le reçu dans la devise de SON compte', 'montantRecuEbay(o) restant : ' + nMontantEur);
+    // Le prix d'achat par identité : exécuté.
+    const g = lire('src/ebayGestion.jsx');
+    const m = /export const coutsAvecAchatLu=([^\n]+);\n/.exec(g);
+    let f = null; try { const { centimes } = require(path.join(RACINE, 'src/beneficePaire.js')); f = new Function('centimes', 'return ' + m[1])(centimes); } catch (_) { try { f = new Function('centimes', 'return ' + m[1])((v) => (Number.isFinite(Number(String(v).replace(',', '.'))) ? Math.round(Number(String(v).replace(',', '.')) * 100) : null)); } catch (_) { f = null; } }
+    const r1 = f ? f({ buyPrice: '45' }, 40) : null, r2 = f ? f({ buyPrice: '45' }, null) : null;
+    dit(!!f && r1.buyPrice === 40 && r1.achatParIdentite === true && r2.buyPrice === '45' && !r2.achatParIdentite, 'I. bénéfice d\'une commande : le prix d\'achat de LA fiche du N° passe avant la saisie libre');
+    dit(/achatLu=\{num \? achatDuNumeroLu\(num\) : null\}/.test(eb) && /achatLu=\{\(\(\)=>\{ const n=numLigneEbay\(o,/.test(eb) && /<EbayBenefice order=\{data\.order\} costs=\{costs\} achatLu=\{achatLu\}/.test(g), 'I. les deux listes des Ventes passent le prix d\'achat par identité (N° daté de la commande)');
+    const bp = lire('src/ebayParcours.js');
+    dit((bp.match(/cle:'[a-zA-Z]+',raison:/g) || []).length >= 5 && /trOuEbt\('ebben\.raison\.'\+b\.cle,b\.raison\)/.test(g) && !/'Bénéfice de l’article'/.test(g), 'I. bénéfice d\'une commande : raisons et libellés traduits');
+    dit(/\}, \[connected, cleComptesVue\]\);/.test(eb) && /const cleComptesVue = Array\.isArray\(comptesEbay\) \? comptesVue\.map/.test(eb), 'I. une synchro ne relit pas deux fois annonces + commandes (effet de montage sur le CONTENU des comptes)');
+    dit(!/annonces\.filter\(\(?a\)? ?=> ?\(a\._compte/.test(eb) && /\{visibles\.slice\(0, voirN\)\.map\(\(o, i\) => \{/.test(eb) && /data-ebe-voir-plus="liste"/.test(eb), 'I. Ventes eBay : annonces rangées une fois par compte, liste paginée (60 + « Voir plus »)');
+    const es = sansCom(lire('src/ecrans/EspaceEbay.jsx'));
+    dit(/const vues = \(sauf \? RUBRIQUES\.slice\(\) : rubriquesVisibles\(RUBRIQUES, mode\)\)/.test(es), 'I. « Tous les outils eBay » montre les outils hors des parties, même en mode simple (plus une feuille vide)');
+  }
+
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

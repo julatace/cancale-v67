@@ -147,5 +147,21 @@ export default {
   "ebg.action.auto-annulation": "Stornierung angenommen (automatisch)",
   "ebg.action.auto-enchereFixe": "Auktion zu Festpreis (automatisch)",
   "ebg.action.autre": "eBay-Aktion",
-  "ebg.journal.ref": "eBay-Ref. {ref}"
+  "ebg.journal.ref": "eBay-Ref. {ref}",
+  "ebben.titre": "Gewinn des Artikels",
+  "ebben.titrePrev": "Erwarteter Gewinn",
+  "ebben.aCompleter": "zu ergänzen",
+  "ebben.estime": "geschätzt",
+  "ebben.article": "Artikel: {m}",
+  "ebben.commissionLue": "eBay-Gebühr gelesen: {m}",
+  "ebben.commissionAbsente": "eBay-Gebühr nicht geliefert: trag sie ein, wenn du sie kennst.",
+  "ebben.achatFiche": "Einkaufspreis aus dem Datensatz der Nr.: {m}",
+  "ebben.prixAchat": "Einkaufspreis",
+  "ebben.montantInvalide": "Gib einen gültigen Betrag in Euro an.",
+  "ebben.raison.remboursement": "Diese Bestellung hat eine Erstattung: prüfe das Ergebnis anhand der Erstattungen.",
+  "ebben.raison.annulation": "Stornierung läuft oder ist unbestätigt: der Gewinn muss noch geprüft werden.",
+  "ebben.raison.annulee": "Bestellung storniert oder voll erstattet: prüfe das Ergebnis anhand der Erstattungen.",
+  "ebben.raison.unArticle": "Der Gewinn pro Artikel braucht eine Bestellung mit einem Artikel, Menge 1.",
+  "ebben.raison.prixEuros": "Artikelpreis in Euro von eBay nicht geliefert.",
+  "ebben.raison.achat": "Einkaufspreis eintragen."
 };
