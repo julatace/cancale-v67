@@ -277,5 +277,5 @@ export default {
   "ebfo.titre": "Materiale di spedizione",
   "ebfo.lien": "Scatole e buste su eBay",
   "ebfo.detail": "Si apre su eBay. VRM non compra nulla.",
-  "ebt.argent.versementPasSu": "pagamento: —"
+  "ebt.argent.versementPasSu": "bonifico: —"
 };
