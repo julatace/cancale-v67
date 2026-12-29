@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-dates': {
+    en: ['Statistics: pick your dates', 'Shortcuts or from … to …, every card follows.'],
+    es: ['Estadísticas: elige tus fechas', 'Atajos o del … al …, cada tarjeta sigue.'],
+    it: ['Statistiche: scegli le tue date', 'Scorciatoie o dal … al …, ogni scheda segue.'],
+    de: ['Statistiken: wähle deine Daten', 'Schnellwahl oder vom … bis …, jede Karte folgt.'],
+  },
   'stats-marque-choisie': {
     en: ['Statistics: one brand’s figures', 'Tap a brand: sales, average price, profit.'],
     es: ['Estadísticas: las cifras de una marca', 'Toca una marca: ventas, precio medio, beneficio.'],
