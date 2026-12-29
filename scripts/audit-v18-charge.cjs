@@ -59,7 +59,7 @@ const lignesDe = (L) => L.filter((x) => /id=eq\.vrm_reglages_auto&select=cles/.t
       [`harvest_${UID}_listings`]: { capturedAt: iso(2), nItems: 2, payload: { items: [{ id: 600001, title: 'A', price: { amount: '20.0' } }, { id: 600002, title: 'B', price: { amount: '20.0' } }] } },
       [`harvest_${UID}_supprimees`]: { ids: {} }, vinted_masquees_vrm: { items: {} }, vrm_retraits_partout: { items: {} },
       [`coffre_${UID}_600001`]: { versBrouillon: { etat: 'brouillon', at: Date.now() } } }), C = F.ctx;
-    const fam = { coffre: /id=like\.coffre.*versBrouillon->>etat=not\.is\.null/, supprimees: /_supprimees&select=ids/, masquees: /vinted_masquees_vrm&select=items/, retraits: /vrm_retraits_partout&select=items/ };
+    const fam = { coffre: /id=like\.coffre.*versBrouillon->>etat=in\./, supprimees: /_supprimees&select=ids/, masquees: /vinted_masquees_vrm&select=items/, retraits: /vrm_retraits_partout&select=items/ };
     const compte = () => Object.fromEntries(Object.entries(fam).map(([k, re]) => [k, F.vues.filter((x) => x.m === 'GET' && re.test(x.url)).length]));
     await F.envoyer({ from: 'vrm-badge', action: 'carteListes' }, TAB); const c1 = compte();
     for (let i = 0; i < 3; i++) { C.__decalage += 15000; await F.envoyer({ from: 'vrm-badge', action: 'carteListes' }, TAB); }

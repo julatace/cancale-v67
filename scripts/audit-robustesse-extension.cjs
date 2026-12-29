@@ -320,7 +320,7 @@ const MUTATIONS = {
   sans_delai: { f: 'bg', m: (s) => s.replace("headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`}, signal: signalDelai(SB_DELAI_LECTURE_MS) });", "headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`} });"), attendu: 'F1' },
   ecriture_sans_delai: { f: 'bg', m: (s) => s.replace("      signal: signalDelai(SB_DELAI_ECRITURE_MS),\n", ''), attendu: 'F2' },
   compte_lu_au_debut: { f: 'bg', m: (s) => s.replace("{ const encore = await activeAccountId(domain); if (!encore || String(encore) !== String(uid)) { noterDiag('moisson_compte_change'); return; } }", ''), attendu: 'G1' },
-  garde_credule: { f: 'bg', m: (s) => s.replace(`  if (!actif) return { ok: false, code: 'vinted-absent', error: "aucun compte Vinted lisible dans ce Chrome — VRM n'agit pas tout seul sans savoir quel compte est connecté" };\n`, ''), attendu: 'J1' },
+  garde_credule: { f: 'bg', m: (s) => s.replace(/  if \(!actif\) return \{ ok: false, code: 'vinted-absent', error: `aucun compte Vinted lisible dans ce Chrome — VRM n'agit pas tout seul sans savoir quel compte est connecté[^\n]*\n/, ''), attendu: 'J1' },
   lecture_hors_budget: { f: 'bg', m: (s) => s.replace("    const gl = await gardeLecture(msg.uid, acc, 'clic');\n    if (gl) return gl;\n", ''), attendu: 'J2' },
   reponse_rangee: { f: 'bg', m: (s) => s.replace('|\\/replies\\b|phone|verification|\\/users\\/\\d+\\/?$/i;', '/i;'), attendu: 'J3' },
   rechargement_aveugle: { f: 'popup', m: (s) => s.replace("  if (typeof code !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(code)) return 'pas-su';\n", ''), attendu: 'J4' },
