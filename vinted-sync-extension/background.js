@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.818.0';
+const CODE_VERSION = '5.819.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -62307,6 +62307,8 @@ async function liensFavorisNotif(uid) {
 }
 // LES LOTS du compte de l'onglet : l'aperçu des favoris (articles ENCORE en vente, vérifiés par VRM), la personne par
 // identité (receiver_id du lien natif), les planchers (prix mini, sinon ta règle générale), SON taux (`lotFavoris`).
+// 5.819 (`favoris3sem`) : un favori peut-il recevoir un message AUTOMATIQUE ? Moins de 21 jours de Paris (ou SON accord), date lue.
+function favoriAutoAgeOk(x, anciensOk) { return !!x && GARDES_APP.favoriAutoPermis(x.date, Date.now(), anciensOk === true); }
 async function lotsFavorisDe(uid, opts = {}) {
   const refsLf = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
   const f = await apercuCarteFrais(uid);
@@ -62326,7 +62328,7 @@ async function lotsFavorisDe(uid, opts = {}) {
   const favs = [];
   for (const x of tous) {
     if (!x || !x.itemId) continue;
-    if (opts && opts.auto === true && !GARDES_APP.favoriAutoPermis(x.date, Date.now(), anciensOk)) continue;
+    if (opts && opts.auto === true && !favoriAutoAgeOk(x, anciensOk)) continue;
     const lien = liens.get(String(x.id));
     // 5.563 : le lien d'APPLICATION des notifications (23 nov., `lienFavoriProfond`) porte les deux identités ; l'article doit être
     //    CELUI du favori. La page cherche alors la ligne par ces deux identités (aucun lien à suivre), comme le chemin principal.

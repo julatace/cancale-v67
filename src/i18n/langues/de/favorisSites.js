@@ -84,4 +84,5 @@ export default {
   "aimesVc.confirmeOui": "Senden",
   "aimesVc.confirmeNon": "Abbrechen",
   "aimesVc.ecrireCourt": "Eine Nachricht an jede Person, auf Tipp.",
+  "fav.bilan.r.favori_plus_3_semaines": "Favorit älter als 3 Wochen (keine automatische Nachricht)",
 };

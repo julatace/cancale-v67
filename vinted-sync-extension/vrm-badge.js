@@ -5002,7 +5002,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!f) return null;
     const fa = f.auto || null;
     const taux = f.offre && f.offre.mode === 'pct' && Number(f.offre.pct) > 0 ? Number(f.offre.pct) : null;
-    return { on: fa ? fa.actif === true : null, ia: !(fa && fa.ia === false), taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi), style: f.style || null };
+    return { on: fa ? fa.actif === true : null, ia: !(fa && fa.ia === false), taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, anciens: fa && typeof fa.actif === 'boolean' ? fa.anciens === true : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi), style: f.style || null };
   }
   // ══ 5.459.1 (Julien, 28 nov. : « je veux un vrai agent autonome qui envoie des messages aux favoris ») — L'AGENT ═══════════
   //  UN interrupteur par compte, éteint tant qu'IL ne l'allume pas (son « Allumer » est l'autorisation) : il dit le message, le
@@ -5367,6 +5367,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const h = r.parHeure; if (!h) return '';
     return `<div class="fa14-r" data-h17="${h}"><span>${esc(TU('av17_par_heure'))}<small>${esc(TU('av17_par_heure_n'))}</small></span><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU('av17_par_heure'))}">${[...new Set([...HEURES17, h])].sort((a, b) => a - b).map((n) => `<button type="button" data-h17-choix="${n}" aria-pressed="${n === h}"${fa11Vol ? ' disabled' : ''}>${n}</button>`).join('')}</div></div>`;
   }
+  // 5.819 (29 déc., Julien : « je veux pas que l'extension envoie elle-même des messages aux favoris s'ils ont plus de 3 semaines »,
+  //    « sauf si la personne veut bien dans les paramètres de la programmation ») : SON accord, éteint par défaut, rangé chez VRM avec
+  //    les réglages du mode automatique (le serveur le relit sur SA ligne avant chaque message automatique). Une date pas lue : jamais.
+  function anciens17Html(r) {
+    if (r.anciens !== true && r.anciens !== false) return '';
+    return `<div class="fa14-r" data-an17="${r.anciens ? 'oui' : 'non'}"><span>${esc(TU('an17_t'))}<small>${esc(TU(r.anciens ? 'an17_oui' : 'an17_non'))}</small></span><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU('an17_t'))}">${[[false, 'fa14_non'], [true, 'fa14_oui']].map(([v, k]) => `<button type="button" data-an17-choix="${v ? 1 : 0}" aria-pressed="${r.anciens === v}"${fa11Vol ? ' disabled' : ''}>${esc(TU(k))}</button>`).join('')}</div></div>`;
+  }
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-an17-choix]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
+    const v = b.getAttribute('data-an17-choix') === '1', f = listes && listes.automatisations && listes.automatisations.favoris; if (!f || !f.auto || typeof f.auto.actif !== 'boolean' || (f.auto.anciens === true) === v) return;
+    envoyer11({ action: 'favorisAuto', reglages: { anciens: v } }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto, r.auto || {}, { anciens: v }); else fa11Dit = r.raison || TU('ra_ko'); }); }, true);
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-h17-choix]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
     const n = Number(b.getAttribute('data-h17-choix')), f = listes && listes.automatisations && listes.automatisations.favoris; if (!f || !f.auto || Number(f.auto.parHeure) === n) return;
     envoyer11({ action: 'favorisAuto', reglages: { parHeure: n, heureChoisie: true } }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto, r.auto || {}, { parHeure: n }); else fa11Dit = r.raison || TU('ra_ko'); }); }, true);
@@ -5390,7 +5400,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const style14 = avecIa ? seg14('adresse', 'fa14_adresse', [['tu', 'fa14_tu'], ['vous', 'fa14_vous'], ['libre', 'fa14_libre']]) + seg14('ton', 'fa14_ton', [['chaleureux', 'fa14_chaleureux'], ['simple', 'fa14_simple'], ['direct', 'fa14_direct'], ['libre', 'fa14_libre']]) + seg14('longueur', 'fa14_longueur', [['court', 'fa14_court'], ['normal', 'fa14_normal'], ['libre', 'fa14_libre']]) + seg14('emoji', 'fa14_emoji', [['0', 'fa14_e_sans'], ['1', 'fa14_e_un']]) + seg14('elan', 'fa14_elan', [['1', 'fa14_oui'], ['0', 'fa14_non']])
       + `<div class="fa14-r"><span>${esc(TU('fa14_plus'))}<small id="p17-plus-r">${esc(TU('fa11_m_rien'))}</small></span><div class="fa14-p"><input type="text" maxlength="120" data-fa14-plus value="${esc(plus14)}" placeholder="${esc(TU('fa14_plus_ph'))}" aria-label="${esc(TU('fa14_plus'))}"><button type="button" class="vu-btn" data-fa14-plus-ok aria-describedby="p17-plus-r"${fa11Vol || plus14.trim() === String(st.plus || '') ? ` disabled title="${esc(TU('fa11_m_rien'))}"` : ''}>${esc(TU('fa11_m_sauver'))}</button></div></div>` : '';
     const details14 = `<details class="p17-d" data-p17-details${details17 === true ? ' open' : ''}><summary><b>${esc(TU('m17_style'))}</b><span>${esc(resume17(st, pct, avecIa))}</span></summary>${style14}${offre14}</details>`;
-    const reglages14 = `<div class="fa14" data-fa14>${heure17Html(r)}${pause17Html()}${avecIa ? lotHtml16(!!(((listes.automatisations || {}).favoris || {}).offre), r.style, details14, r.parHeure) : details14}${avecIa && fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
+    const reglages14 = `<div class="fa14" data-fa14>${heure17Html(r)}${anciens17Html(r)}${pause17Html()}${avecIa ? lotHtml16(!!(((listes.automatisations || {}).favoris || {}).offre), r.style, details14, r.parHeure) : details14}${avecIa && fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
     const jr = (Array.isArray(ag.journal) ? ag.journal : []).slice(0, 6);
     const ligne = (j) => { const fv = l.find((y) => y.id === j.n) || null, ok = j.etat === 'envoye';
       return `<li data-ag-j="${esc(j.etat)}"><time>${esc(heure6(j.at))}</time><span><b>${esc((fv && fv.pseudo) || TU('fl_acheteur'))}</b> ${esc((fv && fv.titre) || '#' + j.item)}${ok && j.t ? `<p>${esc(j.t)}</p>` : !ok ? `<p>${esc((raison6(j.r || '') || '').replace(/^./, (c) => c.toUpperCase()))}</p>` : ''}</span><i${ok ? ' data-ok' : ''}>${esc(TU(ok ? (j.ia ? 'fa11_envoye_ia' : 'ij_i_envoye') : 'fa11_pas'))}</i></li>`; };

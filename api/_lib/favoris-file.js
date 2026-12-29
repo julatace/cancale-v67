@@ -254,10 +254,10 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   if(exclusAnnules&&!g.jobs.some(x=>x.etat==='attente')){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
   // 29 déc. (Julien : « je veux pas que l'extension envoie elle-même des messages aux favoris s'ils ont plus de 3 semaines ») : un message
   //    AUTOMATIQUE (`auto`) vers un favori de plus de 21 jours de Paris (`le`, l'heure du favori), ou dont l'heure n'est pas sue, n'est
-  //    jamais réservé — annulé « favori_trop_ancien », rien n'est parti. Lu ICI, sur SA ligne (réglage `anciens` du mode automatique,
+  //    jamais réservé — annulé « favori_plus_3_semaines », rien n'est parti. Lu ICI, sur SA ligne (réglage `anciens` du mode automatique,
   //    jamais un champ envoyé avec la demande) : une extension plus ancienne ne peut pas l'envoyer. Ses favoris choisis à la main : inchangés.
   let vieuxAnnules=0;const anciensOk=g.auto?.reglages?.anciens===true;
-  for(const x of g.jobs)if(x.etat==='attente'&&x.auto===true&&!favoriAutoPermis(x.le,maintenant,anciensOk)){x.etat='annule';x.raison='favori_trop_ancien';x.traiteLe=maintenant;vieuxAnnules++;}
+  for(const x of g.jobs)if(x.etat==='attente'&&x.auto===true&&!favoriAutoPermis(x.le,maintenant,anciensOk)){x.etat='annule';x.raison='favori_plus_3_semaines';x.traiteLe=maintenant;vieuxAnnules++;}
   if(vieuxAnnules&&!g.jobs.some(x=>x.etat==='attente')){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
   // 5.459.1 : un envoi « à vérifier » n'arrête plus toute la file (il bloquait chaque favori suivant, sans fin) : il reste écarté
   //    pour SON favori seulement (jamais renvoyé, `connus` au lancement), les autres partent.

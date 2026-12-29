@@ -6,7 +6,7 @@
 //  Cet audit EXÉCUTE la vraie file du serveur (api/_lib/favoris-file.js `reserverFile`) — c'est elle qui protège aussi une
 //  extension plus ancienne — le vrai validateur des réglages (src/favorisAuto.js), la règle de l'app (Messages → Favoris : jamais
 //  coché d'office) et la copie de l'extension (background.js, exécutée dans une VM).
-//   · défaut : un favori automatique de 22 jours est REFUSÉ (« favori_trop_ancien »), un de 20 jours part ;
+//   · défaut : un favori automatique de 22 jours est REFUSÉ (« favori_plus_3_semaines »), un de 20 jours part ;
 //   · heure du favori inconnue : refusé, réglage éteint OU allumé ;
 //   · réglage `anciens` allumé : 22 jours part ; le réglage survit au validateur, éteint par défaut ;
 //   · un favori choisi À LA MAIN (pas `auto`) n'est pas touché.
@@ -36,14 +36,14 @@ function etat({ le, auto = true, anciens = false }) {
     return { part: !!(r.valeur && r.valeur.travail), raison: j ? j.raison || '' : '', etat: j ? j.etat : 'attente' };
   };
   // 1. Le serveur, défaut (réglage éteint).
-  { const r = reserver({ le: T0 - 22 * J }); dit(!r.part && r.raison === 'favori_trop_ancien', 'défaut : favori automatique de 22 jours REFUSÉ (« favori_trop_ancien »)', JSON.stringify(r)); }
+  { const r = reserver({ le: T0 - 22 * J }); dit(!r.part && r.raison === 'favori_plus_3_semaines', 'défaut : favori automatique de 22 jours REFUSÉ (« favori_plus_3_semaines »)', JSON.stringify(r)); }
   { const r = reserver({ le: T0 - 20 * J }); dit(r.part, 'défaut : favori automatique de 20 jours réservé (il part)', JSON.stringify(r)); }
   { const r = reserver({ le: T0 - 21 * J }); dit(r.part, 'défaut : 21 jours pile (jours de Paris) part encore', JSON.stringify(r)); }
-  { const r = reserver({}); dit(!r.part && r.raison === 'favori_trop_ancien', 'défaut : heure du favori inconnue ⇒ refusé (pas su ≠ oui)', JSON.stringify(r)); }
+  { const r = reserver({}); dit(!r.part && r.raison === 'favori_plus_3_semaines', 'défaut : heure du favori inconnue ⇒ refusé (pas su ≠ oui)', JSON.stringify(r)); }
   // 2. Le réglage allumé (lu sur SA ligne).
   { const r = reserver({ le: T0 - 22 * J, anciens: true }); dit(r.part, 'réglage « anciens » allumé : 22 jours part', JSON.stringify(r)); }
   { const r = reserver({ le: T0 - 200 * J, anciens: true }); dit(r.part, 'réglage allumé : 200 jours part aussi (seule la limite d’âge est levée)', JSON.stringify(r)); }
-  { const r = reserver({ anciens: true }); dit(!r.part && r.raison === 'favori_trop_ancien', 'réglage allumé : heure inconnue reste refusée', JSON.stringify(r)); }
+  { const r = reserver({ anciens: true }); dit(!r.part && r.raison === 'favori_plus_3_semaines', 'réglage allumé : heure inconnue reste refusée', JSON.stringify(r)); }
   // 3. Un favori choisi à la main n'est pas touché.
   { const r = reserver({ le: T0 - 40 * J, auto: false }); dit(r.part, 'favori choisi À LA MAIN (40 jours) : inchangé, il part', JSON.stringify(r)); }
   // 4. Le validateur garde le réglage, éteint par défaut.
@@ -78,7 +78,7 @@ function etat({ le, auto = true, anciens = false }) {
     const f = G && G.favoriAutoPermis;
     dit(typeof f === 'function' && f(T0 - 22 * J, T0, false) === false && f(T0 - 20 * J, T0, false) === true && f(null, T0, true) === false && f(T0 - 22 * J, T0, true) === true, 'extension : la règle recopiée (GARDES_APP.favoriAutoPermis) donne les mêmes réponses');
     dit(!!G && G.validerAutoFavoris && G.validerAutoFavoris({ anciens: true }).anciens === true, 'extension : le validateur recopié garde le réglage « anciens »');
-    dit(/lotsFavorisDe\(uid,\s*\{\s*auto:\s*true/.test(src) && /lotsFavorisDe\(String\(uid\),\s*\{\s*auto:\s*true/.test(src) && /GARDES_APP\.favoriAutoPermis\(/.test(src), 'extension : les deux lots AUTOMATIQUES lisent les favoris avec la limite d’âge (lot proposé seul, lot du favori auto)');
+    dit(/lotsFavorisDe\(uid,\s*\{\s*auto:\s*true/.test(src) && /lotsFavorisDe\(String\(uid\),\s*\{\s*auto:\s*true/.test(src) && /GARDES_APP\.favoriAutoPermis\(/.test(src) && /favoriAutoAgeOk\(x, anciensOk\)/.test(src), 'extension : les deux lots AUTOMATIQUES lisent les favoris avec la limite d’âge (lot proposé seul, lot du favori auto)');
     let verif = false; if (!process.env.FAV3_RACINE) { try { cp.execFileSync(process.execPath, [path.join(__dirname, 'recopier-gardes-extension.cjs'), '--verifie'], { stdio: 'pipe' }); verif = true; } catch (_) {} } else verif = true;
     dit(verif, 'extension : la copie est celle de l’app (recopier-gardes-extension --verifie)'); }
   console.log(`\n${ok} ✅ · ${ko} ❌`);
