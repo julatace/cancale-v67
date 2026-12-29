@@ -63817,6 +63817,8 @@ async function suiteFavoriIa(nid, parti) {
   try { const m = (await chrome.storage.local.get(FAV_IA_TEXTES))[FAV_IA_TEXTES] || {}, x = m[nid]; if (!x) return; delete m[nid]; await chrome.storage.local.set({ [FAV_IA_TEXTES]: m });
     const p = String(parti || '').trim(), rempli = personnaliserMessageFavori(String(x.texte || ''), String(x.pseudo || ''), () => 0, { article: x.titre || '' });
     const texte = p && texteSansVariable(p) ? p : texteSansVariable(rempli) ? rempli : '';
+    // 29 déc. : jamais une ligne dont l'article n'est pas résolu (« {article} ») — sans titre, la ligne n'est pas écrite (dit au diagnostic).
+    if (!String(x.titre || '').trim()) { noterDiag('ia_journal_favori_sans_titre'); return; }
     iaDeposer({ sorte: 'favori', article: 'annonce:' + x.item, ...(texte ? { sortie: JSON.stringify({ message: texte.slice(0, 600) }) } : {}), issue: 'envoye', titre: x.titre || '', qui: x.pseudo || '' }); } catch (_) { /* rien */ }
 }
 async function iaJournalVue() {
