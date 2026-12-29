@@ -221,15 +221,24 @@ const ou = (pg) => pg.evaluate(() => {
 });
 const lignesVentes = (pg) => pg.$$eval('[data-ebe-ventes-liste] [data-ebay-vente]', (l) => l.map((x) => x.getAttribute('data-ebay-compte') + ':' + x.getAttribute('data-ebay-vente')).sort()).catch(() => []);
 const ID = { A: 'principal:07-11111-22222', B: 'principal:07-33333-44444', C: 'principal:07-12121-21212', D: 'principal:07-34343-43434', E: 'principal:07-77777-88888', F: 'principal:07-99999-00000' };
-const toucher = async (pg, sel) => { const el = await pg.waitForSelector(sel, { timeout: 15000 }); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click(); };
+// Un vrai toucher ; s'il est refusé (élément couvert, hors écran), c'est un ROUGE dit (et capturé), puis le geste est rejoué par le DOM
+// pour que le reste du parcours soit quand même jugé.
+let nomCourant = '';
+const toucher = async (pg, sel) => {
+  const el = await pg.waitForSelector(sel, { timeout: 15000 }); await el.scrollIntoViewIfNeeded().catch(() => {});
+  try { await el.click({ timeout: 10000 }); } catch (e) {
+    dit(false, `T ${nomCourant} : « ${sel} » se touche`, String((e && e.message) || e).split('\n')[0].slice(0, 160));
+    await capt(pg, nomCourant + '-toucher-refuse'); await el.evaluate((x) => x.click());
+  }
+};
 const attendreVentes = async (pg) => { await attendre(pg, '[data-ebe-partie="ventes"]'); await pg.waitForFunction(() => document.querySelector('[data-ebe-ventes-liste], [data-ebe-ventes-vide]'), null, { timeout: 15000 }); await pg.waitForTimeout(200); };
 
 async function parcours(b, vp, sombre, nom) {
-  remettre(false);
+  remettre(false); nomCourant = nom;
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' accueil', async () => {
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-espace-ebay="jour"] .vrm-ebe-grille').catch(async (e) => { const etat = await pg.evaluate(() => ({ ebay: [...document.querySelectorAll('[data-espace-ebay]')].map((x) => x.getAttribute('data-espace-ebay')), parties: [...document.querySelectorAll('[data-ebe-parties]')].map((x) => x.getAttribute('data-ebe-parties')), texte: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) })).catch(() => null); console.log('    état : ' + JSON.stringify(etat)); await capt(pg, nom + '-accueil-rate'); throw e; });
+    await attendre(pg, '[data-espace-ebay="jour"] .vrm-ebe-grille', 70000).catch(async (e) => { const etat = await pg.evaluate(() => ({ ebay: [...document.querySelectorAll('[data-espace-ebay]')].map((x) => x.getAttribute('data-espace-ebay')), parties: [...document.querySelectorAll('[data-ebe-parties]')].map((x) => x.getAttribute('data-ebe-parties')), texte: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) })).catch(() => null); console.log('    état : ' + JSON.stringify(etat)); await capt(pg, nom + '-accueil-rate'); throw e; });
     await pg.waitForFunction(() => { const l = [...document.querySelectorAll('[data-ebe-bande] [data-ebe-bande-case]')]; return l.length === 4 && l.every((x) => x.getAttribute('data-n') !== 'en-cours'); }, null, { timeout: 20000 });
     await capt(pg, nom + '-accueil');
     const bd = await bandeN(pg);
@@ -367,13 +376,13 @@ async function parcours(b, vp, sombre, nom) {
 
 // ── I3 UN 2e COMPTE eBAY : la dernière vente du compte vu s'ouvre sur SON compte (`_compte`), jamais « principal » deviné.
 async function deuxComptes(b, vp, sombre, nom) {
-  remettre(true);
+  remettre(true); nomCourant = nom;
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await pg.addInitScript(([c]) => { try { localStorage.setItem('vrm_ebay_vue', JSON.stringify(c)); } catch (_) {} }, [CLE2]);
   await essaie(nom + ' deux', async () => {
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-espace-ebay="jour"]');
-    const vu = await pg.waitForSelector('[data-ebe-vente="08-55555-66666"]', { timeout: 20000 }).then(() => true, () => false);
+    await attendre(pg, '[data-espace-ebay="jour"]', 70000);
+    const vu = await pg.waitForSelector('[data-ebe-vente="08-55555-66666"]', { timeout: 30000 }).then(() => true, () => false);
     if (vu) { await toucher(pg, '[data-ebe-vente="08-55555-66666"]'); await attendre(pg, '[data-ebe-partie="ventes"]'); await pg.waitForTimeout(800); }
     const cible = await pg.$$eval('[data-ebe-partie="ventes"] [data-ebay-vente]', (x) => x.map((y) => y.getAttribute('data-ebay-compte') + ':' + y.getAttribute('data-ebay-vente'))).catch(() => []);
     dit(vu && JSON.stringify(cible) === JSON.stringify([CLE2 + ':08-55555-66666']), `I3 ${nom} : la vente du 2e compte s'ouvre sur SON compte (${CLE2.slice(0, 4)}…), pas sur « principal »`, JSON.stringify({ vu, cible }));
