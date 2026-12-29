@@ -59,6 +59,21 @@ function useRegle() {
   return r;
 }
 
+// (29 déc., revue api) Le refus du serveur dit DANS LA LANGUE choisie, par son code stable (`erreur`) — jamais sa phrase
+// française ; la date du prochain changement au format de la langue. Code inconnu ⇒ la phrase du serveur, puis le texte générique.
+const ERREURS_PLATEFORME = { aucun: 'plansErr.aucun', 'base-injoignable': 'plansErr.base', stripe: 'plansErr.stripe', extension: 'plansErr.extension',
+  confirmation: 'plansErr.confirmation', pro: 'plansErr.tout', 'pro-illimite': 'plansErr.tout', proprietaire: 'plansErr.tout', plan: 'plansErr.tout', plateforme: 'plansErr.plateforme' };
+export function messageRefusPlateforme(j) {
+  const code = j && typeof j.erreur === 'string' ? j.erreur : '';
+  if (code === 'trop-tot' && j.prochainChangement && Number.isFinite(Date.parse(j.prochainChangement))) {
+    let date = '';
+    try { date = new Date(j.prochainChangement).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { date = ''; }
+    if (date) return tr('plansErr.tropTot', { date });
+  }
+  if (ERREURS_PLATEFORME[code]) return tr(ERREURS_PLATEFORME[code]);
+  return (j && j.message) || tr('plans20.erreur');
+}
+
 // Envoie le choix au serveur (qui vérifie tout) ; rend { ok, message }.
 // (22 déc., grille) `confirme` : SON toucher confirmé (exigé par le serveur pour les offres à 10 € et 20 €).
 export async function choisirPlateforme(plateforme, enTete, { confirme = false } = {}) {
@@ -70,7 +85,7 @@ export async function choisirPlateforme(plateforme, enTete, { confirme = false }
       if (x && typeof x === 'object') publierAbonnement({ ...x, plateformeSolo: j.plateformeSolo });
       return { ok: true };
     }
-    return { ok: false, message: (j && j.message) || tr('plans20.erreur') };
+    return { ok: false, message: messageRefusPlateforme(j) };
   } catch (_) { return { ok: false, message: tr('plans20.horsLigne') }; }
 }
 
