@@ -147,6 +147,7 @@ async function parcourirLargeur(nav, W, R) {
     errs.length = 0;
     net.ecoute = true;
     let c0 = await ouvrirEcran(tab);
+    if ((!c0 || !c0.ecran) && (mort || pg.isClosed())) throw new Error('page tuée au chargement');   // la machine, pas l'écran
     if (!c0 || !c0.ecran) {
       const gf = await E(() => document.body.innerText.slice(0, 120).replace(/\s+/g, ' '));
       r0.monte = false; r0.morts.push({ cause: 'K5 écran', lib: '(écran)', detail: 'pas de #vrm-contenu — « ' + (gf || '') + ' »', capture: await capture(tab + '-ecran') });
