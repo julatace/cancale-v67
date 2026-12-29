@@ -43,6 +43,7 @@ function donnees() {
     { id: 'ebay_orders', data: { capturedAt: at, orders: [] } });
   return b;
 }
+const ECRAN_ONGLET = { annonces: 'annonces', ventes: 'ventes', achats: 'achats', messages: 'messages', favoris: 'messages' };
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 120000 }).catch(() => {}); await pg.waitForSelector('.vrm-attente-coque', { state: 'detached', timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(4000); };
 const clic = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && !x.closest('[inert]')); if (!e) return false; e.click(); return true; }, sel);
 // Où l'on est : l'écran monté, l'espace (le bandeau du téléphone, l'entrée allumée de la colonne), l'adresse.
@@ -123,7 +124,8 @@ async function largeur(_nav, W, erreurs) {
         if (!(await clic(pg, but))) { await clic(pg, `nav.n-laterale [data-lat-pli="${site}"]`); await pg.waitForTimeout(1500); await clic(pg, but); }
       }
       await pg.waitForTimeout(4000);
-      if ((await ou(pg)).esp === site) return;
+      const r = await ou(pg);
+      if (r.esp === site && (!ECRAN_ONGLET[onglet] || r.ecran === ECRAN_ONGLET[onglet])) return;
     }
   };
   // La liste est fenêtrée (GrilleInventaire) : on la déroule jusqu'au bout en relevant l'IDENTITÉ de chaque article vu.
@@ -237,7 +239,7 @@ async function largeur(_nav, W, erreurs) {
     if (desactive) { console.log(`  ℹ️ ${t} « ⋯ » ${k} désactivé (rien à faire)`); await fermer(pg); continue; }
     await clic(pg, `[data-ad-v4-plus="${k}"]`); await pg.waitForTimeout(2500);
     const r = await ou(pg); await capt(pg, `${W}-plus-touche-${k}`);
-    dit(r.esp === 'vinted' && !(r.tacheSite && r.tacheSite !== 'vinted'), `E3 ${t} « ⋯ » ${k} reste dans l'espace Vinted`, r);
+    dit(['vinted', ''].includes(r.esp) && !(r.tacheSite && r.tacheSite !== 'vinted'), `E3 ${t} « ⋯ » ${k} ne mène dans l'espace d'aucun autre site`, r);
     // « Prix d'achat 36 », « Prix mini 36 » : la série Compléter qui s'ouvre (sa file, `data-cp-file`) a CE nombre d'articles.
     const nCpl = ent['data-eg-manque-n'] != null && ent['data-eg-manque'] === 'achat' ? ent['data-eg-manque-n'] : ent['data-eg-prixmini'];
     if (nCpl != null && Number.isFinite(Number(nCpl))) {
@@ -298,8 +300,9 @@ async function largeur(_nav, W, erreurs) {
       const la = await clic(pg, sel); if (!la) continue;
       await pg.waitForTimeout(1800);
       const r = await ou(pg);
-      const ok = r.esp === 'vinted' || (r.esp === '' && r.ecran === 'messages');   // une feuille ouverte rend la tête inerte
-      dit(ok && !(r.tacheSite && !['vinted', 'toutes', ''].includes(r.tacheSite)), `E6 ${t} ${onglet} · ${sel} reste dans l'espace Vinted`, r);
+      // Jamais l'espace d'un AUTRE site (une page commune — Paramètres, le panneau de l'extension — est permise).
+      const ok = ['vinted', ''].includes(r.esp) && !(r.tacheSite && !['vinted', 'toutes', ''].includes(r.tacheSite));
+      dit(ok, `E6 ${t} ${onglet} · ${sel} ne mène dans l'espace d'aucun autre site`, r);
       if (!ok) await capt(pg, `${W}-e6-${onglet}-${sel.replace(/\W+/g, '')}`);
       await fermer(pg);
     }
