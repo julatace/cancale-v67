@@ -4831,17 +4831,21 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
           : pctDe(comparaisonVendu({ mode: modeC, cur: vV == null ? null : { valeur: vV, partiel: !!(V.vendu && V.vendu.partiel) }, lire: (de, a) => entre(tousV, de, a), lignes: tousV }));
         const ecartR = !enCoursC ? null : !unCote ? (V.recu.vs || { texte: '', raison: 'pasSu' })
           : pctDe(comparaisonMemePoint({ mode: modeC, cur: vR == null ? null : { valeur: vR, partiel: !!V.recu.partiel },
-            recuEntre: (de, a) => { const L = recuAvant(de); return L && !L.some((l) => l.sansDate) ? entre(L, de, a + 1) : { valeur: null }; },
+            recuEntre: (de, a) => { const L = recuAvant(de); return L && !L.some((l) => l.sansDate || l.ts == null) ? entre(L, de, a + 1) : { valeur: null }; },   // (29 déc., revue argent n° 31) une ligne sans date ⇒ pas de comparaison (jamais une population plus petite)
             aDaterEntre: () => (adN == null ? null : adN || (recu && recu.some((l) => l.sansDate) ? 1 : 0)), couvert: (de) => !!tousV && tousV.some((l) => l.ts < de) }));
         // (28 déc., bancs v18) « — · 36 ventes » : le nombre de ventes sous un montant « pas su » ne vient pas de la même source que lui
         // (§5 « la phrase qui explique un chiffre vient de la même source que lui ») ; il ne s'écrit que sous un montant lu.
+        // (29 déc., revue argent n° 30) Les petites courbes AVANT les carrés qui les demandent (`mini`) : avant, `V.jours` était posé après.
+        if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
+        else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
+        // (29 déc., revue argent n° 19) Un MOIS PASSÉ n'a pas `V.vendu` : la couverture de SA période (`venduEntre`, la règle de la carte),
+        // jamais « complet » faute de l'avoir lue (un compte pas lu ⇒ « au moins », comme le mois en cours et l'année).
+        const partielV = V.vendu ? !!V.vendu.partiel : (() => { const x = venduEntre(de, a); return !!(x && x.partiel); })();
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
           { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, benefice: unCote ? beneficeDuCote(V.R, cote) : null } : null;
-        if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
-        else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
         V.joursAttente = !V.jours && S.vendu === undefined;   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
