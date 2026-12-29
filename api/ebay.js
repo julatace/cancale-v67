@@ -2139,7 +2139,13 @@ async function handleSync(ctx) {
     // (23 déc., ebay-bases) Plus de 1 000 annonces : la liste tronquée de la synchro ne remplace plus la liste COMPLÈTE de l'import
     // (§4.2) — elle met à jour ce qu'elle a lu (`fusionListePartielle`). Lecture de la ligne ratée ⇒ rien n'est écrit.
     annoncesRange=liste.complet
-      ? await storeData(ligneDe('ebay_listings', ctx), { items: lst, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 }, ctx.owner)===true
+      // (29 déc., revue eBay) Liste complète : les annonces que les 20 GetItem n'ont pas relues GARDENT leur détail et leur photo
+      // d'avant (fusion par n°, comme `handleRelire`) ; lecture de la ligne ratée ⇒ rien n'est écrit.
+      ? await modifierDonnee(ligneDe('ebay_listings', ctx), ctx.owner, (cur) => {
+        const ancien = new Map(((cur && Array.isArray(cur.items)) ? cur.items : []).filter((x) => x && x.itemId).map((x) => [String(x.itemId), x]));
+        const items = lst.map((it) => { const a = ancien.get(String(it.itemId)); if (!a) return it; return { ...it, ...(a.detail && !it.detail ? { detail: a.detail } : {}), ...(!it.photo && a.photo ? { photo: a.photo } : {}) }; });
+        return { items, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 };
+      })===true
       : await modifierDonnee(ligneDe('ebay_listings', ctx), ctx.owner, (cur) => fusionListePartielle(cur, lst, { ack: liste.ack, status: liste.status, complet: false, at: at2 }))===true;
     if (annoncesRange) await rangerMarquesEbay(ctx, lst);   // (17 déc., stats-tous-sites) la marque LUE, gardée après la vente
     programmeesRange=await storeData(ligneDe('ebay_programmees', ctx), { items: liste.programmees.map(resumeProgrammee), enLigne: lst.map((x) => ({ itemId: x.itemId, sku: x.sku })), complet: liste.complet, capturedAt: at2 }, ctx.owner)===true;

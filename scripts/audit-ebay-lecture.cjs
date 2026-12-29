@@ -233,6 +233,10 @@ async function sectionFGH() {
   dit(/LIGNE_CONNEXION/.test(st) && /lecture,/.test(st), 'H3 `status` rend, par compte, l\'état de la dernière lecture (relié ≠ lu)');
   const sync = (/async function handleSync[\s\S]*?\n\}/.exec(route) || [''])[0];
   dit(/relireCommandesCompte\(/.test(sync) && !/order\?limit=50/.test(sync), 'H4 la synchro complète lit les commandes par la MÊME lecture (toutes les pages)');
+  // (29 déc., revue eBay) la liste complète de la synchro ne fait plus perdre le détail des annonces que les 20 GetItem n'ont pas relues.
+  const syncCode = sync.replace(/\/\/.*$/gm, '');
+  dit(/\? await modifierDonnee\(ligneDe\('ebay_listings', ctx\)[\s\S]{0,400}?a\.detail && !it\.detail \? \{ detail: a\.detail \}/.test(syncCode) && !/\? await storeData\(ligneDe\('ebay_listings'/.test(syncCode),
+    'H5 synchro, liste complète : le détail et la photo d’avant gardés par n° d’annonce (comparer-et-échanger, lecture ratée ⇒ rien écrit)');
 }
 
 // ── MUTATIONS ────────────────────────────────────────────────────────────────
