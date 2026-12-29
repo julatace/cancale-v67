@@ -24569,21 +24569,36 @@ function rangerCouleursVinted(domain, liste) {
   _couleursChaine = run.catch(() => {});
   return run;
 }
-async function couleursConnues(uid, acc) {
+// `etat` (facultatif, rempli) : POURQUOI la liste manque — { quoi: 'recent', essaiAt } (lue sans succès il y a moins de 24 h),
+//    { quoi: 'garde', raison } (lecture pas permise maintenant), { quoi: 'refus', status, sansPage } (Vinted ne l'a pas rendue).
+async function couleursConnues(uid, acc, etat) {
   let st = null; try { st = (await chrome.storage.local.get(COULEURS_VU))[COULEURS_VU] || null; } catch (_) {}
   let liste = st && st.liste && typeof st.liste === 'object' ? st.liste : null;
   const essaiRecent = st && Number(st.essaiAt) > Date.now() - 24 * 3600000;
+  const dire = (x) => { if (etat && typeof etat === 'object') Object.assign(etat, x); };
+  if ((!liste || !Object.keys(liste).length) && acc && essaiRecent) dire({ quoi: 'recent', essaiAt: Number(st.essaiAt) });
   if ((!liste || !Object.keys(liste).length) && acc && !essaiRecent) {
     try { await chrome.storage.local.set({ [COULEURS_VU]: { ...(st || {}), essaiAt: Date.now() } }); } catch (_) {}
     const g = await gardeLecture(uid, acc, 'clic');
+    if (g) dire({ quoi: 'garde', raison: String(g.error || '') });
     if (!g) {
       const r = await vintedPage(acc, 'GET', '/api/v2/item_upload/colors', null, { timeoutMs: 20000 });
       const n = r && r.ok ? nettoyerCouleurs(r.json) : null;
       if (n) { liste = n; try { await chrome.storage.local.set({ [COULEURS_VU]: { liste: n, at: Date.now() } }); } catch (_) {} try { noterDiag('couleurs_lues'); } catch (_) {} }
-      else { try { noterDiag('couleurs_lecture_ratee_' + (r ? r.status : 0)); } catch (_) {} }
+      else { try { noterDiag('couleurs_lecture_ratee_' + (r ? r.status : 0)); } catch (_) {} dire({ quoi: 'refus', status: (r && Number(r.status)) || 0, sansPage: !!(r && r.sansPage), ...(r && r.sansPage ? { raison: raisonSansPage(r) } : {}) }); }
     }
   }
   return { ...(liste || {}), ...COULEURS_VINTED_SURES };
+}
+// 28 déc. : l'ÉTAT RÉEL quand la liste des couleurs manque (plus de l'ancienne phrase « réessaie demain » + « ouvre Vendre »).
+function raisonCouleursPasLues(e) {
+  const x = e && typeof e === 'object' ? e : {};
+  const hh = (t) => { const d = new Date(t); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
+  if (x.quoi === 'recent' && Number(x.essaiAt) > 0) return `Vinted n'a pas rendu sa liste des couleurs à ${hh(x.essaiAt)} : VRM la redemande à la prochaine demande, à partir de ${hh(Number(x.essaiAt) + 24 * 3600000)} demain (une lecture par jour au plus).`;
+  if (x.quoi === 'garde') return `la liste des couleurs de Vinted n'est pas lue maintenant : ${x.raison || 'lecture pas permise pour l’instant'}`;
+  if (x.quoi === 'refus' && x.sansPage) return x.raison || RAISON_ONGLET_VINTED;
+  if (x.quoi === 'refus') return x.status === 401 ? "Session Vinted expirée : la liste des couleurs n'a pas pu être lue. Recharge l'onglet vinted.fr, puis relance." : `Vinted n'a pas rendu sa liste des couleurs (${x.status || 'pas de réponse'}) : VRM la redemande à la prochaine demande, dans 24 h au plus tôt.`;
+  return "la liste des couleurs de Vinted n'est pas encore lue";
 }
 async function listesVintedPourApp() {
   const uid = await compteConnecte('www.vinted.fr');
@@ -24591,9 +24606,10 @@ async function listesVintedPourApp() {
   const accts = await getStoredAccounts();
   const acc = (accts || []).find((a) => String(a.vinted_user_id) === String(uid));
   if (!acc) return { accepte: false, code: 'absente', raison: 'compte introuvable' };
-  const c = await couleursConnues(uid, acc);
+  const etatC = {};
+  const c = await couleursConnues(uid, acc, etatC);
   const couleurs = {}; for (const [id, t] of Object.entries(c || {})) if (/^\d{1,6}$/.test(id) && typeof t === 'string') couleurs[id] = t;
-  if (Object.keys(couleurs).length < 3) return { accepte: false, code: 'pas-lu', raison: 'la liste des couleurs de Vinted n’a pas pu être lue (réessaie demain, ou ouvre « Vendre » sur vinted.fr)' };
+  if (Object.keys(couleurs).length < 3) return { accepte: false, code: 'pas-lu', raison: raisonCouleursPasLues(etatC) };
   const ok = await supabaseUpsert('app_data', [{ id: 'vinted_listes', data: { couleurs, at: new Date().toISOString() } }], 'id');
   return ok === false ? { accepte: false, code: 'ecriture', raison: 'la base VRM n’a pas pris la liste' } : { accepte: true, etape: 'fait', n: Object.keys(couleurs).length };
 }
@@ -28283,14 +28299,30 @@ async function apprendreRecetteVinted(acc, uid, id) {
   const j = r.json && typeof r.json === 'object' ? r.json : null;
   const f = j ? ficheDeCorpsVinted(j.item && typeof j.item === 'object' ? j : { item: j }, id) : null;
   const c = f && f.codes;
+  // <lu-tel-quel-regle> 28 déc. (Julien : « des erreurs comme ça, on ne peut pas en avoir d'autres ») : les PHOTOS de l'annonce que
+  //    Vinted rend dans CETTE réponse (adresses d'images de Vinted seulement), gardées dans tous les cas — la republication et eBay
+  //    n'ont plus à demander « passe sur Vinted une fois ». Une réponse « incomplète » (catégorie, taille/état ou colis absents) n'est
+  //    plus jetée : sa description, ses photos, sa couleur et chacun de ses codes LUS restent (`incomplet`), rangés dans la fiche ;
+  //    seul ce que Vinted n'a pas manque — et l'arrêt le dit (`raisonVintedSansChamp`).
+  const itLu = j && (j.item && typeof j.item === 'object' ? j.item : j);
+  //    Seulement la liste `photos` de L'ANNONCE (jamais un balayage de la réponse : l'avatar ou une autre image n'y entre pas).
+  const photosLues = f && !f.contredit && itLu && Array.isArray(itLu.photos)
+    ? [...new Set(itLu.photos.map((p) => (p && typeof p === 'object' ? (p.full_size_url || p.url) : '')).filter(urlImageVinted))].slice(0, 20) : [];
+  const ranger = async (fx) => { try { await enfilerFiches([{ id: String(id), src: 'modif', at: new Date().toISOString(), f: { ...fx, ...(photosLues.length ? { photos: photosLues } : {}) } }]); await viderFiches({ force: true }); } catch (_) {} };
   const complet = c && Number(c.catalog_id) > 0 && Array.isArray(c.item_attributes) && c.item_attributes.length && Number(c.package_size_id) > 0;
   if (!complet) {
-    const it = j && (j.item && typeof j.item === 'object' ? j.item : j);
+    const it = itLu;
     const cles = it ? Object.keys(it).slice(0, 40).map((k) => k.replace(/[^a-z0-9_]/gi, '')).join('_').slice(0, 180) : 'vide';
     noterDiag('recette_forme_' + cles);
     // La description LUE reste (« ce que Vinted rend fait foi ») : une forme inconnue ailleurs ne la perd plus.
     const dLue = it && typeof it.description === 'string' ? it.description.trim().slice(0, 5000) : '';
-    return { raison: 'sa réponse ne contient pas ces informations sous une forme que VRM connaît (c’est noté pour la prochaine version)', vu: true, status: 200, ...(dLue ? { description: dLue } : {}) };   // l'annonce a répondu (200) : elle existe
+    const fOk = f && !f.contredit ? f : null;
+    if (fOk && (fOk.description || fOk.codes || photosLues.length)) { noterDiag('recette_incomplete_gardee'); await ranger({ ...(fOk.description ? { description: fOk.description } : {}), ...(fOk.codes ? { codes: fOk.codes } : {}) }); }
+    const rf0 = fOk && it ? recetteFidele(it) : null;
+    // Rien de lisible (réponse vide, ou une AUTRE annonce que celle demandée) : ce n'est pas « Vinted n'a pas », c'est « pas lu ».
+    if (!fOk) return { raison: f && f.contredit ? "Vinted a rendu une autre annonce que celle demandée : VRM n'en garde rien" : 'sa réponse ne contient pas ces informations sous une forme que VRM connaît (c’est noté pour la prochaine version)', code: 'forme-annonce', vu: true, status: 200, ...(dLue && !(f && f.contredit) ? { description: dLue } : {}) };
+    return { raison: 'sa réponse ne contient pas ces informations sous une forme que VRM connaît (c’est noté pour la prochaine version)', vu: true, status: 200, incomplet: true,
+      ...(dLue ? { description: dLue } : {}), ...(fOk && fOk.codes ? { codes: fOk.codes } : {}), ...(rf0 ? { recette: rf0 } : {}), ...(photosLues.length ? { photos: photosLues } : {}) };   // l'annonce a répondu (200) : elle existe
   }
   if (!(c.color_ids && c.color_ids.length)) {
     const it = j && (j.item && typeof j.item === 'object' ? j.item : j);
@@ -28298,13 +28330,55 @@ async function apprendreRecetteVinted(acc, uid, id) {
     noterDiag('recette_sans_couleur_' + (cles || 'aucune'));
   }
   noterDiag('recette_lue');
-  try { await enfilerFiches([{ id: String(id), src: 'modif', at: new Date().toISOString(), f }]); await viderFiches({ force: true }); } catch (_) {}
+  await ranger(f);
   // 5.410 (`repubfidele`) Le formulaire ENTIER de l'annonce en ligne (jamais rangé en base : il ne sert qu'à CE corps).
-  const it = j && (j.item && typeof j.item === 'object' ? j.item : j);
+  const it = itLu;
   const rf = recetteFidele(it);
   if (rf && rf.ecartes.length) noterDiag('recette_champs_inconnus');
-  return rf ? { ...f, recette: rf, status: 200 } : { ...f, status: 200 };
+  const ph = photosLues.length ? { photos: photosLues } : {};
+  return rf ? { ...f, ...ph, recette: rf, status: 200 } : { ...f, ...ph, status: 200 };
 }
+// Ce que Vinted lui-même n'a pas pour CETTE annonce (la relecture a abouti) : dit tel quel, avec SON geste dans VRM.
+function raisonVintedSansChamp(manque) {
+  const l = (Array.isArray(manque) ? manque : [manque]).map((x) => String(x || '').trim()).filter(Boolean);
+  const quoi = l.length ? l.join(', ') : 'une information obligatoire';
+  return `Sur Vinted, cette annonce n'a pas ${quoi} : Vinted refuserait la nouvelle annonce. Complète-la dans « Modifier les articles » de VRM, puis relance. Rien n'a été touché.`;
+}
+// </lu-tel-quel-regle>
+// <lire-annonce-regle> 5.818 (`lireannonce`, 28 déc. — Julien : « des erreurs comme ça, on ne peut pas en avoir d'autres ») : la
+//    commande « lireAnnonce » de l'app. Quand eBay (ou Republier) attend la description ou les photos d'UNE annonce, l'app la
+//    demande à l'extension connectée au lieu d'écrire « ouvre-la sur Vinted ». UNE lecture de SA propre annonce par la page
+//    vinted.fr (`apprendreRecetteVinted` : `GET item_upload/items/{id}`, budget de LECTURE, compte de l'onglet), dans la file Vinted
+//    (une requête à la fois) ; la description, les photos et les codes lus sont rangés dans SA fiche (`vinted_item_details`, la
+//    ligne que le serveur eBay lit). Aucune écriture chez Vinted. « Fait » seulement quand la fiche est RANGÉE ; sinon SA raison.
+//    Une annonce absente du dressing de CE compte (ni dans ses fiches) n'est pas lue (§5 : par identité, jamais un autre vendeur).
+async function lireAnnonceVinted(msg) {
+  const id = String((msg && msg.id) || '');
+  if (!/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce incomplète' };
+  const connecte = await compteConnecte('www.vinted.fr');
+  if (!connecte) return { accepte: false, code: 'vinted-absent', raison: 'aucun compte Vinted connecté dans ce Chrome : ouvre un onglet vinted.fr sur ce compte' };
+  const uid = msg && msg.uid != null && String(msg.uid) !== '' ? String(msg.uid) : String(connecte);
+  if (!/^\d+$/.test(uid)) return { accepte: false, code: 'invalide', raison: 'compte inconnu' };
+  if (String(connecte) !== uid) return { accepte: false, code: 'autre-compte', raison: "cette annonce est sur un autre compte Vinted que celui ouvert dans l'onglet vinted.fr de ce Chrome" };
+  const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === uid);
+  if (!acc) return { accepte: false, code: 'absente', raison: 'compte introuvable' };
+  const d = await donneesInfosPage(uid);
+  if (!d) return { accepte: false, code: 'pas-su', raison: "la base VRM n'a pas répondu : VRM n'a pas pu vérifier que cette annonce est la tienne. Rien n'a été lu." };
+  const f0 = d.fiches && Object.prototype.hasOwnProperty.call(d.fiches, id) && d.fiches[id] && typeof d.fiches[id] === 'object' ? d.fiches[id] : null;
+  if (!d.parId[id] && !(f0 && String(f0.accountId || '') === uid)) return { accepte: false, code: 'pas-a-soi', raison: "cette annonce n'est pas dans le dressing lu de ce compte Vinted. Rien n'a été lu." };
+  const pause = await pauseVinted();
+  if (pause) return { accepte: false, code: 'vinted-pause', raison: raisonPauseVinted(pause) };
+  const a = await avecVinted(() => apprendreRecetteVinted(acc, uid, id));
+  if (a && (a.status === 404 || a.status === 410)) { noterDiag('lire_annonce_absente'); return { accepte: true, etape: 'absente', raison: "Vinted dit que cette annonce n'existe plus (vendue ou supprimée)" }; }
+  if (!(a && a.status === 200) || a.code) { noterDiag('lire_annonce_ratee_' + String((a && (a.code || a.status)) || 'x').replace(/[^a-z0-9]/gi, '').slice(0, 20)); return { accepte: false, code: (a && a.code) || 'lecture-annonce', raison: String((a && a.raison) || "Vinted n'a pas rendu l'annonce").replace(/[\s.]+$/, ''), ...(a && Number(a.jusqua) > Date.now() ? { jusqua: Number(a.jusqua) } : {}) }; }
+  const nPh = Array.isArray(a.photos) ? a.photos.length : 0;
+  const desc = String(a.description || '').trim();
+  let range = false; try { range = await viderFiches({ force: true }); } catch (_) { range = false; }
+  if (range !== true) { noterDiag('lire_annonce_pas_rangee'); return { accepte: true, etape: 'echec', code: 'ecriture', raison: "lue sur Vinted, mais la base VRM ne l'a pas encore prise : VRM la range dès qu'elle répond", photos: nPh, description: desc.length >= DESCRIPTION_MIN }; }
+  noterDiag('lire_annonce_rangee');
+  return { accepte: true, etape: 'fait', photos: nPh, description: desc.length >= DESCRIPTION_MIN, incomplet: a.incomplet === true };
+}
+// </lire-annonce-regle>
 // L'arrêt quand la relecture de l'annonce n'a PAS rendu de quoi republier : SA raison et SON code, jamais « la description » à tort.
 //    `appris` : la réponse d'`apprendreRecetteVinted` ; null = la lecture a rendu l'annonce (seule sa description manque, chez Vinted).
 function arretRelectureAnnonce(appris) {
@@ -28384,7 +28458,9 @@ async function verifierRepub(msg) {
     for (const c of rg.completes) corrections.push({ champ: c, nom: NOM_QUESTION[c] || c, raison: 'repris de cette même annonce' });
     const manque = rg.manque.slice(); let question = rg.question;
     if (g && g.categorieRefusee && !(rep && rep.catalog_id)) { manque.unshift('la catégorie (Vinted ne la propose plus)'); question = await questionRepub(uid, it, ['catalog_id'], { id }); }
-    if (nPh === 0) manque.push("les photos (aucune n'est sauvegardée : passe sur l'annonce dans Vinted une fois)");
+    // 28 déc. (<lu-tel-quel-regle>) : aucune photo dans le coffre ⇒ celles que Vinted vient de rendre pour CETTE annonce (rangées
+    //    dans sa fiche par la lecture) suffisent ; Vinted n'en a aucune ⇒ c'est dit tel quel, jamais « passe sur Vinted une fois ».
+    if (nPh === 0 && !(Array.isArray(appris.photos) && appris.photos.length)) manque.push("les photos (Vinted n'en a rendu aucune pour cette annonce)");
     const etat = manque.length ? 'a-corriger' : corrections.length ? 'corrige' : 'ok';
     noterDiag('repub_verif_' + etat.replace('-', '_'));
     // 5.423 (`modifavantapres`) : la liste des champs recopiés, pour l'avant / après de l'atelier — chacun LU dans le formulaire
@@ -28472,9 +28548,22 @@ async function recreerVinted(msg) {
   const photosC = (sauve && Array.isArray(sauve.photos)) ? sauve.photos.filter((u) => typeof u === 'string') : [];
   const photosD = Array.isArray(details.photos) ? details.photos.filter((u) => typeof u === 'string') : [];
   const okUrl = (u) => /^https:\/\/images\d*\.vinted\.net\//i.test(u);
-  const uniques = photosUniques([photosD, photosC], 20);
-  const urls0 = uniques.urls.filter(okUrl);
-  if (!urls0.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo de cette annonce n'est sauvegardée — passe sur Vinted une fois pour la capturer, puis réessaie (rien n'a été touché)" };
+  let uniques = photosUniques([photosD, photosC], 20);
+  let urls0 = uniques.urls.filter(okUrl);
+  // 28 déc. (<lu-tel-quel-regle>) : aucune photo rangée ⇒ l'extension la LIT chez Vinted (la même lecture que plus bas, gardée pour
+  //    la suite) — plus jamais « passe sur Vinted une fois ». Lecture ratée ⇒ SA raison ; Vinted n'a aucune photo ⇒ dit tel quel.
+  let appris = null;
+  if (!urls0.length) {
+    appris = await apprendreRecetteVinted(acc, uid, id);
+    const phV = Array.isArray(appris && appris.photos) ? appris.photos.filter(okUrl) : [];
+    if (phV.length) { uniques = photosUniques([phV, photosD, photosC], 20); urls0 = uniques.urls.filter(okUrl); noterDiag('recreer_photos_lues'); }
+    if (!urls0.length) {
+      const ar = arretRelectureAnnonce(appris);
+      if (ar) { noterDiag('recreer_photos_relecture_ratee'); return ar; }
+      noterDiag('recreer_sans_photo_vinted');
+      return { accepte: false, code: 'photos-absentes', raison: "Vinted n'a rendu aucune photo de cette annonce en la relisant : VRM ne recrée pas une annonce sans photo. Rien n'a été touché." };
+    }
+  }
   // 5.740 (`repubretouches`) : SON plan des photos (vues, gardées, SON ordre, SES retouches), posé sur CETTE liste par la règle
   //    de l'app. Une photo qu'il n'a pas vue, ou une photo gardée qui n'est plus là ⇒ RIEN ne part, c'est dit.
   const planP = GARDES_APP.appliquerPlanPhotos(urls0, uniques.autres, msg.photos || null);
@@ -28493,9 +28582,8 @@ async function recreerVinted(msg) {
   // description fait moins de 5 caractères — et c'était APRÈS la suppression. Sans
   // description connue, on la LIT chez Vinted (l'annonce est encore en ligne) ;
   // toujours rien ⇒ on s'arrête AVANT de toucher à quoi que ce soit.
-  let appris = null;
   if (descBase.length < DESCRIPTION_MIN) {
-    appris = await apprendreRecetteVinted(acc, uid, id);
+    if (!(appris && appris.status === 200)) appris = await apprendreRecetteVinted(acc, uid, id);
     const d2 = motPourMot(appris && appris.description);
     if (d2.length >= DESCRIPTION_MIN) { descBase = d2; description = descBase; if (appris.codes) details.codes = { ...(details.codes || {}), ...appris.codes }; }
     else {
@@ -28600,8 +28688,11 @@ async function recreerVinted(msg) {
     if (appris && appris.codes) {
       details.codes = { ...(details.codes || {}), ...appris.codes };
       essai = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x' });
-    } else if (appris && appris.raison) {
-      return { accepte: false, code: 'recette-absente', raison: `VRM a demandé à Vinted la catégorie, la taille, l’état et le colis de CETTE annonce, mais ${appris.raison}. Rien n'a été touché.` };
+    } else {
+      // 28 déc. (<lu-tel-quel-regle>) : la relecture n'a pas abouti ⇒ SA raison (session, onglet, pause, budget) ; elle a abouti
+      //    (réponse 200, même incomplète) ⇒ on continue avec ce que Vinted a rendu, et l'arrêt plus bas nomme ce qui manque CHEZ Vinted.
+      const ar = arretRelectureAnnonce(appris);
+      if (ar) { noterDiag('recreer_recette_relecture_ratee'); return ar; }
     }
   }
   // (2 nov., 5.310) Une recette incomplète n'arrête plus d'emblée : le corps PARTIEL
@@ -28625,17 +28716,23 @@ async function recreerVinted(msg) {
     const rg = await reglerAvant(uid, acc, it0, [id], msg.reponses, { id, num: msg.num });
     if (rg.manque.length) {
       noterDiag('recreer_avant_bloque');
-      const q = rg.question ? { ...rg.question, num: msg.num ? String(msg.num) : '' } : null;
-      if (manqueRecette && manqueRecette.length === 1 && manqueRecette[0] === 'la couleur' && rg.manque.length === 1 && /couleur/.test(rg.manque[0])) return { accepte: false, code: 'couleur-absente', question: q, raison: "VRM ne connaît pas la couleur de CETTE annonce, et Vinted refuse de mettre en ligne une annonce sans couleur. Ouvre-la sur Vinted → « Modifier » → vérifie la couleur → « Enregistrer » une fois : l'extension l'apprend. Rien n'a été touché." };
-      if (manqueRecette) return { accepte: false, code: 'recette-absente', question: q, raison: `VRM ne connaît pas encore ${rg.manque.join(', ')} exact${rg.manque.length > 1 ? 's' : ''} de CETTE annonce${q && q.options ? ' : choisis dans VRM, la republication reprend sur ta réponse' : ". Ouvre-la sur Vinted → « Modifier » → « Enregistrer » (sans rien changer) une fois : l'extension l'apprend"}. Rien n'a été touché.` };
-      return { accepte: false, code: 'incomplet', question: q, raison: `Vinted refuserait cette annonce : il manque ${rg.manque.join(', ')}. Rien n'a été touché : ton annonce est toujours en ligne. ${q && q.options ? 'Choisis dans VRM, la republication reprend sur ta réponse.' : 'Sur Vinted → « Modifier » → complète → « Enregistrer », puis relance.'}` };
+      // (28 déc.) Sans choix à proposer, le geste de la question est celui de VRM (« Modifier les articles »), jamais « Sur Vinted → Modifier ».
+      const q = rg.question ? { ...rg.question, num: msg.num ? String(msg.num) : '', ...(rg.question.options ? {} : { geste: raisonVintedSansChamp(rg.manque) }) } : null;
+      // 28 déc. (<lu-tel-quel-regle>) : la couleur et le reste viennent de la relecture FRAÎCHE de l'annonce (juste au-dessus). Ils
+      //    manquent encore ⇒ ou la relecture n'a pas abouti (SA raison), ou Vinted lui-même ne les a pas (dit, avec le geste dans
+      //    « Modifier les articles »). Jamais « ouvre-la sur Vinted et enregistre une fois » : l'extension est connectée, elle a lu.
+      const arL = manqueRecette ? arretRelectureAnnonce(appris) : null;
+      if (arL) { noterDiag('recreer_avant_relecture_ratee'); return { ...arL, question: q }; }
+      if (manqueRecette && manqueRecette.length === 1 && manqueRecette[0] === 'la couleur' && rg.manque.length === 1 && /couleur/.test(rg.manque[0])) return { accepte: false, code: 'couleur-absente', question: q, raison: q && q.options ? "Sur Vinted, cette annonce n'a pas de couleur, et Vinted refuse une annonce sans couleur : choisis-la dans VRM, la republication reprend sur ta réponse. Rien n'a été touché." : raisonVintedSansChamp('de couleur') };
+      if (manqueRecette) return { accepte: false, code: 'recette-absente', question: q, raison: q && q.options ? `Sur Vinted, cette annonce n'a pas ${rg.manque.join(', ')} : choisis dans VRM, la republication reprend sur ta réponse. Rien n'a été touché.` : raisonVintedSansChamp(rg.manque) };
+      return { accepte: false, code: 'incomplet', question: q, raison: `Vinted refuserait cette annonce : il manque ${rg.manque.join(', ')}. Rien n'a été touché : ton annonce est toujours en ligne. ${q && q.options ? 'Choisis dans VRM, la republication reprend sur ta réponse.' : 'Complète-la dans « Modifier les articles » de VRM, puis relance.'}` };
     }
     // Le même corps a déjà été REFUSÉ par Vinted : jamais renvoyé (aucune requête).
     const dv = await refusDejaVu('r' + id, it0);
     if (dv) {
       noterDiag('recreer_refus_deja_vu');
       const q = await questionRepub(uid, it0, dv.champs, { id, num: msg.num });
-      return { accepte: false, code: 'refus-deja-vu', question: q ? { ...q, num: msg.num ? String(msg.num) : '' } : null, raison: `Vinted a déjà refusé exactement cette annonce${dv.raison ? ` (${dv.raison})` : ''} — VRM ne la renvoie pas telle quelle. ${q && q.options ? `Choisis ${q.nom} dans VRM, la republication reprend.` : 'Corrige-la sur Vinted (« Modifier » → « Enregistrer »), puis relance.'} Rien n'a été touché.` };
+      return { accepte: false, code: 'refus-deja-vu', question: q ? { ...q, num: msg.num ? String(msg.num) : '' } : null, raison: `Vinted a déjà refusé exactement cette annonce${dv.raison ? ` (${dv.raison})` : ''} — VRM ne la renvoie pas telle quelle. ${q && q.options ? `Choisis ${q.nom} dans VRM, la republication reprend.` : 'Corrige-la dans « Modifier les articles » de VRM, puis relance.'} Rien n'a été touché.` };
     }
     corrige = { catalog_id: it0.catalog_id, item_attributes: it0.item_attributes, color_ids: it0.color_ids, package_size_id: it0.package_size_id, brand_id: it0.brand_id, brand: it0.brand };
     if (rg.completes.length || rg.reponses.length) etapeRepub(id, 'complete', { champs: [...rg.completes, ...rg.reponses] });
@@ -51422,6 +51519,8 @@ async function executerCommande(msg) {
     try { ok = await avecVinted(() => completerPhotos(uid, id)); } catch (_) { ok = false; }
     return ok ? { accepte: true, etape: 'fait' } : { accepte: true, etape: 'echec', raison: "Vinted n'a pas rendu ses photos pour l'instant" };
   }
+  // 5.818 (`lireannonce`) : la description et les photos d'UNE de ses annonces, lues par la page vinted.fr (voir `lireAnnonceVinted`).
+  if (msg && msg.cmd === 'lireAnnonce') return await lireAnnonceVinted(msg);
   // 22 oct. : mettre UNE annonce Leboncoin en pause, sur son clic (voir `pauseLbcDepuisApp`).
   // (10 nov., 5.337) Chaque issue « fait » entre au journal « ce que VRM a fait » (`journalCommande`).
   // 5.344 : « Tout récupérer » depuis l'app — l'historique du compte ouvert dans l'onglet.
