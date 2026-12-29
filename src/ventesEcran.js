@@ -5,16 +5,49 @@
 // rendent (`etapeVente` dans App.jsx, `argentAVenir`, `annulationsParCompte`).
 // Exécuté par scripts/audit-ventes-e2.cjs (avec ses mutations).
 import { L } from './libelles.js';
+import { trOu } from './i18n/index.js';
 
 // ── LES MOTS DE L'ÉTAT D'UNE VENTE ──────────────────────────────────────────
 // `etapeVente` (App.jsx) garde ses étiquettes historiques : `audit-statuts` et
 // d'autres écrans (Colis, recherche) les lisent telles quelles. L'écran Ventes,
 // lui, écrit le vocabulaire retenu le 5 nov. (`src/libelles.js`) : un colis à
 // faire partir est « À envoyer », un colis en chemin « En route ».
-const MOTS = { 'À expédier': L.aEnvoyer, 'À poster': L.aEnvoyer, 'En transit': L.enRoute };
+// (29 déc., revue Ventes · Vinted n° 0) Les mots sont lus À CHAQUE APPEL (`L.aEnvoyer` est un accesseur : la langue changée
+// sans recharger suit), et les autres étiquettes de `etapeVente` passent par tr() — l'étiquette française reste la donnée de la
+// règle (audit-statuts, Colis, la recherche la comparent) ; seul le MOT écrit change de langue.
+const MOTS = { 'À expédier': () => L.aEnvoyer, 'À poster': () => L.aEnvoyer, 'En transit': () => L.enRoute };
+const ETATS = {
+  'Annulée': 'rv29.etat.annulee', 'Remboursée': 'rv29.etat.remboursee', 'Vendue': 'rv29.etat.vendue', 'Posté': 'rv29.etat.poste',
+  'Envoyée': 'rv29.etat.envoyee', 'Au relais': 'rv29.etat.auRelais', 'Livrée': 'rv29.etat.livree', 'Retournée': 'rv29.etat.retournee',
+  'Retour en cours': 'rv29.etat.retourEnCours', 'Suspendue': 'rv29.etat.suspendue', 'Vue par e-mail': 'rv29.etat.vueEmail', 'En cours': 'rv29.etat.enCours',
+};
 export const motEtatVente = (label) => {
   const t = String(label == null ? '' : label).trim();
-  return MOTS[t] || t;
+  if (MOTS[t]) return MOTS[t]();
+  return ETATS[t] ? trOu(ETATS[t], t) : t;
+};
+// Le mot écrit (dans n'importe quelle langue) ramené à l'étiquette française de la règle : `categorieVente` range ainsi une
+// ligne écrite en anglais comme la même en français (« Cancelled » ⇒ « Annulée » ⇒ annulée).
+const etiquetteDe = (mot) => {
+  for (const [fr, cle] of Object.entries(ETATS)) if (mot === fr || mot === trOu(cle, fr)) return fr;
+  return mot;
+};
+// L'explication d'un état (`etapeVente(o).aide`) dans la langue de l'app : les phrases fixes de la règle ont leur clé ;
+// une phrase composée ailleurs (départ prouvé, à vérifier) est déjà rendue par son auteur.
+const AIDES = {
+  "L'acheteur n'a pas retiré le colis : il te revient. Vérifie qu'il arrive bien — Vinted règle souvent le remboursement tout seul.": 'rv29.aide.retournee',
+  "L'acheteur a ouvert un retour : l'article doit te revenir avant le remboursement.": 'rv29.aide.retourOuvert',
+  "Commande annulée avant l'envoi — l'article n'est jamais parti. Son bordereau ne sert plus.": 'rv29.aide.annuleeTxn',
+  "Commande annulée avant l'envoi — l'article n'est jamais parti.": 'rv29.aide.annulee',
+  "L'acheteur a ouvert un retour (litige) : rien à expédier. L'article doit te revenir — marque-le reçu sur Vinted quand il arrive.": 'rv29.aide.litige',
+  "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé.": 'rv29.aide.suspendue',
+  "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi.": 'rv29.aide.remboursee',
+  "Tu l'as marqué posté : Vinted confirmera l'envoi au premier passage chez le transporteur.": 'rv29.aide.poste',
+  'Vendue — vue par e-mail, pas encore relue sur Vinted.': 'rv29.aide.vueEmail',
+};
+export const aideEtatVente = (aide) => {
+  const t = String(aide == null ? '' : aide);
+  return AIDES[t] ? trOu(AIDES[t], t) : t;
 };
 
 // ── L'ARGENT À VENIR : UN MONTANT, UNE FOIS (revue 2.12) ─────────────────────
@@ -94,7 +127,7 @@ export const pctFr = (t) => (t == null ? '—' : `${String(t).replace('.', ',')}
 // l'étiquette déjà calculée, jamais une nouvelle règle : À envoyer · En route · Terminée · Annulée · Litige · En cours.
 export const CATEGORIES_VENTE = ['envoyer', 'route', 'terminee', 'annulee', 'litige', 'encours'];
 export const categorieVente = (label) => {
-  const t = String(label == null ? '' : label).trim();
+  const t = etiquetteDe(String(label == null ? '' : label).trim());
   if (!t) return 'encours';
   if (t === L.aEnvoyer || /^(à|a) (expédier|poster|envoyer)$/i.test(t)) return 'envoyer';
   if (/annul|rembours/i.test(t)) return 'annulee';

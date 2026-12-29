@@ -854,8 +854,9 @@ function LigneVenteCompacte({ photo, photoNoeud = null, titre: titreNom, numTitr
     {/* « Retour » (geste du téléphone, ← du navigateur) ferme d'abord le tiroir. */}
     {ouvert && <FermeAuRetour fermer={close}/>}
     {cleFl ? <DansFiche cle={cleFl} place="contexte" seulementFiche>
-      {recap ? <div className="vrm-recap vrm-recap-fiche" data-recap-vente="">{recap({ titreId: panneau+'-titre', fermerRef: fermer, fermer: fermerLigne })}</div>
-        : <div className="vrm-ventes-liste"><div className={props.className} data-ligne-ouverte="true"><div className="vrm-ledger-sale-content">{children}</div></div></div>}
+      {/* (29 déc., revue Ventes n° 31) une fonction : le récapitulatif n'est calculé que fiche ouverte */}
+      {() => (recap ? <div className="vrm-recap vrm-recap-fiche" data-recap-vente="">{recap({ titreId: panneau+'-titre', fermerRef: fermer, fermer: fermerLigne })}</div>
+        : <div className="vrm-ventes-liste"><div className={props.className} data-ligne-ouverte="true"><div className="vrm-ledger-sale-content">{children}</div></div></div>)}
     </DansFiche> : null}
     {dejaOuvert.current && createPortal(<div className="vrm-app-shell vrm-ledger-drawer-host" hidden={!ouvert}>
       <section className={recap?'vrm-ledger-drawer vrm-recap':'vrm-ledger-drawer'} role="dialog" aria-modal="false" aria-labelledby={panneau+'-titre'} id={panneau} data-recap-vente={recap?'':undefined} onKeyDown={e=>{if(e.target.matches('input,textarea,select,[contenteditable=true]'))return;if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();close();}}}>

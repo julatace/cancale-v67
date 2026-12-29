@@ -9618,9 +9618,8 @@ const lirePdfLigne = async (rowId, avec = '', entetes) => {
 };
 // ⟦→ ecrans/Comptabilite.jsx #140⟧
 // Ce qu'on dit quand il n'y a pas d'octets : deux causes, deux phrases.
-const messagePdfManquant = (r) => r === null
-  ? "La base n'a pas répondu — réessaie dans un instant."
-  : "Ce bordereau n'a plus son PDF — retélécharge-le depuis la vente sur Vinted.";
+// (29 déc., revue Ventes n° 19) dans la langue de l'app
+const messagePdfManquant = (r) => r === null ? tr('rv29.pdf.base') : tr('rv29.pdf.perdu');
 // Suivi colis reçu par EMAIL (Mondial Relay / Chronopost) : lignes email_track_*
 // = { carrier, suivi, status, statusLabel, subject, receivedAt }.
 // Un email de CONFIRMATION de retrait/livraison ⟹ le colis n'est plus « à
