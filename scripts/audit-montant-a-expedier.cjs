@@ -60,6 +60,9 @@ async function jugerRegle(source) {
   ok(R.lireMontantPublie({ centimes: 61200, connus: 17, inconnus: 1 }).centimes === 61200, 'A8 la publication relue');
   ok(R.lireMontantPublie({ centimes: 'x', connus: 2, inconnus: 0 }) === null && R.lireMontantPublie(null) === null, 'A8 une publication mal formée ⇒ null (pas su)');
   ok(R.lireMontantPublie({ centimes: null, connus: 0, inconnus: 3 }).centimes === null, 'A8 aucun connu publié ⇒ « — »');
+  // (29 déc., revue « ventes ») les ventes dans une autre devise passent dans la publication (Aujourd'hui = Ventes : « 90 € + 40 £ »)
+  { const p = R.lireMontantPublie({ centimes: 9000, connus: 3, inconnus: 0, autresDevises: [{ devise: 'GBP', montant: 40 }, { devise: 'EUR', montant: 5 }, { devise: 'x', montant: 3 }] });
+    ok(p && Array.isArray(p.autres) && p.autres.length === 1 && p.autres[0].devise === 'GBP' && p.autres[0].montant === 40 && p.inconnus === 0, 'A8b une vente eBay en livres publiée dans SA devise (jamais « montant inconnu »), le reste écarté'); }
   fs.rmSync(d, { recursive: true, force: true });
   return fautes;
 }
@@ -79,6 +82,7 @@ function jugerCablage({ regle, compta, ventes, journee, modele }) {
   ok(/montantAExpedier\(\[/.test(bloc), 'B3 la publication passe par `montantAExpedier`');
   ok(/\.\.\.toShip\.map\(/.test(bloc) && !/sales\.items/.test(bloc), 'B3 la publication somme `toShip` (la liste de `aExpedier`), jamais toutes les ventes');
   ok(/\.\.\.eb\.map\(/.test(bloc) && /\.\.\.lb\.map\(/.test(bloc) && /\.\.\.vc\.map\(/.test(bloc), 'B3 et les listes par site déjà publiées (eBay, Leboncoin, Vestiaire)');
+  ok(/autreDevise:\s*ebDevise\(/.test(bloc) && /autresDevises:\s*autresDevisesEnv\(/.test(C.slice(iPub, iPub + 400)), 'B3c (29 déc.) eBay en £ / $ : `autreDevise` posé sur la rangée et publié par devise (la règle de Ventes)');
   ok(/eurEbay\(montantRecuEbay\(/.test(bloc), 'B3b (27 déc.) eBay : le montant de la rangée (reçu), pas le sous-total — le total est la somme des rangées');
   ok(/horsTotaux:\s*!!\(t\.o && horsTotauxOf\(t\.o\)\)/.test(bloc), 'B4 comptes sélectionnés : `horsTotauxOf` posé sur chaque vente Vinted');
   ok(/if \(!eb \|\| !lb \|\| !vc\) v\.montant = null;/.test(bloc), 'B5 un site pas lu ⇒ pas de montant (jamais une somme incomplète présentée comme complète)');

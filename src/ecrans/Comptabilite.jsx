@@ -144,7 +144,7 @@ import { useAttenteDepassee, useLectureBornee } from '../attenteBornee.js';   //
 import { lazySur } from '../chargementSur.js';
 import { createPortal } from 'react-dom';
 import { formaterMontantEbay } from '../montantsEbay.js';
-import { montantAExpedier, eurVinted, eurEbay, eurLeboncoin, eurVestiaire, lireMontantPublie } from '../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
+import { montantAExpedier, eurVinted, eurEbay, eurLeboncoin, eurVestiaire, lireMontantPublie, autresDevises as autresDevisesEnv } from '../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
 import { montant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from '../format.js';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
 import { PhotoVide } from '../composants/PhotoVide.jsx';
@@ -19068,13 +19068,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (!eb || !lb || !vc) v.montant = null;
         else {
           const lbcTx = new Map(((lbcVentes && lbcVentes.ventes) || []).map((o) => [String(o && o.txId != null ? o.txId : ''), o]));
-          const m = montantAExpedier([
+          // (29 déc., revue « ventes ») une vente eBay d'un compte en £ ou $ : dite dans SA devise (`autreDevise`, la règle de la rangée
+          // de Ventes, `argentEbayColis`) — jamais comptée « montant inconnu » ici quand Ventes la montre « 40 £ ».
+          const ebDevise = (o) => { const dv = String((marcheEbayDeRef(o && o._compte) || {}).devise || 'EUR').toUpperCase(); if (dv === 'EUR' || !o) return null; const a = argentVenteEbayLigne(o, { recu: montantRecuEbay, devise: dv }); return a && a.prix != null ? { v: a.prix, devise: dv } : null; };
+          const entreesEnv = [
             ...toShip.map((t) => ({ eur: eurVinted(t.o), horsTotaux: !!(t.o && horsTotauxOf(t.o)) })),
-            ...eb.map((x) => ({ eur: eurEbay(montantRecuEbay(x && x.ordre)) })),
+            ...eb.map((x) => ({ eur: eurEbay(montantRecuEbay(x && x.ordre)), autreDevise: ebDevise(x && x.ordre) })),
             ...lb.map((x) => ({ eur: eurLeboncoin(lbcTx.get(String(x && x.txId)) || null) })),
             ...vc.map((x) => ({ eur: eurVestiaire((() => { try { return montantRecuVc(x); } catch (_) { return null; } })()) })),
-          ]);
-          v.montant = m ? { centimes: m.centimes, connus: m.connus, inconnus: m.inconnus } : null;
+          ];
+          const m = montantAExpedier([...entreesEnv]);
+          v.montant = m ? { centimes: m.centimes, connus: m.connus, inconnus: m.inconnus, autresDevises: autresDevisesEnv(entreesEnv) } : null;
         }
       } catch (_) { v.montant = null; }
       // (22 nov., à distance) Combien par compte Vinted (par IDENTITÉ : le compte de la vente) — « Mes comptes » le montre.

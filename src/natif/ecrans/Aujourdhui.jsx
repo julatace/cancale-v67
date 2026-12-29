@@ -56,7 +56,8 @@ const ZoneRobot = lazySur(() => import('../../robot/assistant/ZoneRobot.jsx'), {
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 const AchatsJournee = lazySur(() => import('./AchatsJournee.jsx'), { raison: 'fond' });   // (15 déc. soir) la section « Achats » (coefficient, coût moyen, marques)
-import { lireMontantPublie, texteMontant } from '../../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
+import { lireMontantPublie, texteMontant } from '../../ventes/montantAExpedier.js';
+import { formaterMontantEbay } from '../../montantsEbay.js';   // (29 déc., revue) une vente eBay en £ / $ dite dans SA devise, comme Ventes   // (17 déc.) le chiffre d'affaires à expédier
 import { publicationColisFraiche } from '../../design/carteChiffres.js';
 import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
 // Le morceau ne se charge que si la question PEUT se poser (aucun N° au pool, aucune réponse rangée) : un vendeur qui numérote déjà ne le charge jamais.
@@ -512,7 +513,7 @@ export function LigneAEnvoyer({ pub }) {
     <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''}
       aria-hidden={dit ? undefined : 'true'}>
       {dit ? <p className="n-v4-a-envoyer-l">
-        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{texteMontant(m)}</b>
+        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{[m.connus > 0 || !(m.autres || []).length ? texteMontant(m) : '', ...(m.autres || []).map((a) => formaterMontantEbay(a.montant.toFixed(2), a.devise))].filter(Boolean).join(' + ')}</b>
         {m.inconnus > 0 ? <><span aria-hidden="true">{' · '}</span><span className="n-v4-a-envoyer-i">{tr('vq.montantsInconnus', { n: m.inconnus })}</span></> : null}
       </p> : null}
     </div>
