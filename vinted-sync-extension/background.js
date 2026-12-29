@@ -6040,12 +6040,12 @@ function suivreFavoriAffiche(cible,activer=false){
  if(exacts.length){
   if(liens.length!==1)return {trouve:false,inspection};
   // 5.356 : aucun clic synthétique (§3, isTrusted:false) — le lien est MONTRÉ, c'est SON clic qui l'ouvre.
-  if(activer){liens[0].a.scrollIntoView({block:'center'});liens[0].a.style.outline='3px solid #F5A623';liens[0].a.style.outlineOffset='2px';}
+  if(activer){liens[0].a.scrollIntoView({block:'center'});liens[0].a.style.outline='3px solid #0F6B4C';liens[0].a.style.outlineOffset='2px';}
   return {trouve:true,inspection};
  }
  // Exactly one visible candidate; two (even same href) is refused, as above.
  if(candidatsVisibles.length!==1)return {trouve:false,inspection};
- if(activer){candidatsVisibles[0].a.scrollIntoView({block:'center'});candidatsVisibles[0].a.style.outline='3px solid #F5A623';candidatsVisibles[0].a.style.outlineOffset='2px';}
+ if(activer){candidatsVisibles[0].a.scrollIntoView({block:'center'});candidatsVisibles[0].a.style.outline='3px solid #0F6B4C';candidatsVisibles[0].a.style.outlineOffset='2px';}
  return {trouve:true,inspection,natif:candidatsVisibles[0].n};
 }
 // Semantic native controls only. No guessed CSS class, router or API call.
@@ -6072,7 +6072,7 @@ function clocheFavorisNative(activer=false,origine){
  const b=boutons[0];if(b.disabled||b.getAttribute('aria-disabled')==='true')return {etat:'indisponible'};
  const ouverte=b.getAttribute('aria-expanded')==='true';
  // 5.356 : jamais de clic synthétique sur la cloche (§3) — elle est entourée, c'est SON clic qui l'ouvre.
- if(activer&&!ouverte){b.scrollIntoView({block:'center'});b.style.outline='3px solid #F5A623';b.style.outlineOffset='2px';}
+ if(activer&&!ouverte){b.scrollIntoView({block:'center'});b.style.outline='3px solid #0F6B4C';b.style.outlineOffset='2px';}
  return {etat:ouverte?'deja_ouverte':'disponible'};
 }
 // Closed navigation protocol: no arbitrary code and no message/offer endpoint.
@@ -20578,21 +20578,28 @@ async function reinjecterPont() {
     }
   } catch (_) {}
 }
-function afficherRappelLbc(version){
+// (29 déc., revue) Le bandeau Leboncoin a la carte, les boutons (44 px, UN plein) et la langue de son jumeau Vinted.
+const RAPPEL_LBC = {
+  fr: ['VRM · Mise à jour', 'Recharge cet onglet Leboncoin pour activer le nouveau capteur.', 'Recharger Leboncoin', 'Plus tard'], en: ['VRM · Update', 'Reload this Leboncoin tab to turn on the new reader.', 'Reload Leboncoin', 'Later'],
+  es: ['VRM · Actualización', 'Recarga esta pestaña de Leboncoin para activar el nuevo lector.', 'Recargar Leboncoin', 'Más tarde'], it: ['VRM · Aggiornamento', 'Ricarica questa scheda Leboncoin per attivare il nuovo lettore.', 'Ricarica Leboncoin', 'Più tardi'],
+  de: ['VRM · Update', 'Lade diesen Leboncoin-Tab neu, um den neuen Leser zu aktivieren.', 'Leboncoin neu laden', 'Später'],
+};
+function afficherRappelLbc(version, m){
   if(document.querySelector('[data-vrm-maj-lbc]'))return;
+  m=Array.isArray(m)&&m.length===4?m:['VRM · Mise à jour','Recharge cet onglet Leboncoin pour activer le nouveau capteur.','Recharger Leboncoin','Plus tard'];
   const bloc=document.createElement('aside');bloc.setAttribute('data-vrm-maj-lbc',version);bloc.setAttribute('role','status');
-  Object.assign(bloc.style,{position:'fixed',left:'16px',bottom:'76px',zIndex:'2147483647',maxWidth:'calc(100vw - 32px)',width:'320px',boxSizing:'border-box',padding:'14px',background:'#203d47',color:'#fff',borderRadius:'12px',boxShadow:'0 6px 24px #0004',font:'13px/1.5 system-ui,sans-serif'});
-  const titre=document.createElement('b');titre.textContent='VRM · Mise à jour '+version;
-  const texte=document.createElement('p');texte.textContent='Recharge cet onglet Leboncoin pour activer le nouveau capteur.';texte.style.margin='6px 0 10px';
-  const actions=document.createElement('div');Object.assign(actions.style,{display:'flex',gap:'8px'});
-  for(const [lib,agir]of [['Recharger Leboncoin',()=>location.reload()],['Plus tard',()=>bloc.remove()]]){
-    const b=document.createElement('button');b.type='button';b.textContent=lib;Object.assign(b.style,{minHeight:'40px',padding:'7px 10px',border:'1px solid #ffffff66',borderRadius:'8px',background:'transparent',color:'#fff',font:'600 12px system-ui,sans-serif',cursor:'pointer'});b.onclick=agir;actions.appendChild(b);
+  bloc.style.cssText='all:initial;position:fixed;left:16px;bottom:76px;z-index:2147483647;box-sizing:border-box;width:min(320px,calc(100vw - 32px));padding:14px 16px;border-radius:12px;background:#17171A;color:#fff;border:1px solid #ffffff24;box-shadow:0 12px 32px #0006;font:400 14px/20px system-ui,sans-serif';
+  const titre=document.createElement('b');titre.textContent=m[0]+' '+version;titre.style.cssText='display:block;font-weight:600';
+  const texte=document.createElement('span');texte.textContent=m[1];
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:10px';
+  for(const [lib,agir,plein]of [[m[2],()=>location.reload(),true],[m[3],()=>bloc.remove(),false]]){
+    const b=document.createElement('button');b.type='button';b.textContent=lib;b.style.cssText='min-height:44px;padding:0 16px;border-radius:8px;cursor:pointer;font:600 14px system-ui,sans-serif;border:1px solid #ffffff40;background:'+(plein?'#fff;color:#111114':'transparent;color:#fff');b.onclick=agir;actions.appendChild(b);
   }
   bloc.append(titre,texte,actions);(document.body||document.documentElement)?.appendChild(bloc);
 }
 async function rappelerMiseAJourLbc(){
   if((await siteAutorise('leboncoin'))!==true)return;   // 5.793 : rien sur Leboncoin sans SON accès
-  try{const tabs=await chrome.tabs.query({url:['https://*.leboncoin.fr/*']});for(const t of tabs||[])try{await chrome.scripting.executeScript({target:{tabId:t.id},func:afficherRappelLbc,args:[CODE_VERSION]});}catch(_){}}catch(_){}
+  try{const tabs=await chrome.tabs.query({url:['https://*.leboncoin.fr/*']});for(const t of tabs||[])try{await chrome.scripting.executeScript({target:{tabId:t.id},func:afficherRappelLbc,args:[CODE_VERSION,RAPPEL_LBC[langueFond()]||RAPPEL_LBC.fr]});}catch(_){}}catch(_){}
 }
 // (27 déc., audit panneau) Après une mise à jour, le logo VRM disparaissait des onglets Vinted ouverts, sans un mot (leurs scripts sont ceux
 // d'avant, morts). Un petit bandeau dit le geste ; la page n'est JAMAIS rechargée d'office (une annonce peut être à moitié remplie).
@@ -23681,6 +23688,9 @@ const LISTING_DATES_MAX = 3000;
 async function saveListingDate(id, ts, text) {
   const key = String(id);
   if (!/^\d{1,20}$/.test(key) || !Number.isFinite(Number(ts))) return;
+  // (29 déc., revue §4.4) Date déjà connue (lue en scalaire) ⇒ la ligne entière n'est ni relue ni réécrite.
+  //    Lecture ratée ⇒ le chemin d'avant (comparer-et-échanger), qui sait ne rien écrire.
+  try { const d0 = await sbGet(`app_data?id=eq.vinted_listing_dates&select=t:data->"${key}"->>ts`); if (d0 && d0[0] && d0[0].t != null && d0[0].t !== '') return; } catch (_) {}
   // ⚠️ LECTURE RATÉE ≠ LIGNE VIDE : `modifierLigneCas` n'écrit rien sur une lecture ratée.
   await modifierLigneCas('vinted_listing_dates', (d) => {
     const cur = Object.assign({}, d || {}); delete cur.rev;
@@ -23740,6 +23750,24 @@ async function detailEstASoi(sender, id) {
 }
 const placePourFiche = (cur, id) => Object.prototype.hasOwnProperty.call(cur, String(id)) || Object.keys(cur).length < ITEM_DETAILS_MAX;
 async function saveItemDetailMaintenant(id, detail) {
+  // (29 déc., revue §4.4) La fiche de CETTE annonce d'abord, par projection : déjà rangée telle quelle (même texte, mêmes
+  //    photos, même couleur) ⇒ ni la ligne entière relue, ni réécrite. Projection ratée ⇒ le chemin d'avant (relu, fusionné).
+  try {
+    const k0 = String(id);
+    if (/^\d{1,15}$/.test(k0)) {
+      const d0 = await sbGet(`app_data?id=eq.vinted_item_details&select=f:data->"${k0}"`);
+      const f0 = d0 && d0[0] && d0[0].f;
+      if (f0 && typeof f0 === 'object') {
+        const desc0 = String(detail.description || '').trim();
+        const ph0 = Array.isArray(detail.photos) ? detail.photos.filter(Boolean).slice(0, 20) : [];
+        const coul0 = String(detail.couleur || '').trim().slice(0, 60);
+        const memes = (!desc0 || desc0 === String(f0.description || ''))
+          && (!ph0.length || JSON.stringify(ph0) === JSON.stringify(Array.isArray(f0.photos) ? f0.photos : []))
+          && (!coul0 || coul0 === String(f0.couleur || ''));
+        if (memes) { noterDiag('fiche_identique_sautee'); return; }
+      }
+    }
+  } catch (_) {}
   const rows = await sbGet('app_data?id=eq.vinted_item_details&select=data');
   // ⚠️ LECTURE RATÉE ≠ LIGNE VIDE. `sbGet` rend `null` quand la base n'a pas
   //    répondu ; repartir de `{}` et réécrire la ligne ENTIÈRE efface tout le
@@ -27842,7 +27870,16 @@ async function repubLaisser(msg, sender) {
 async function repubsAFinir(uid, lire = sbGet) {   // `lire` : `lireAffiche` pour le panneau (affichage seulement)
   if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
   const sel = 'id,e:data->versBrouillon->>etat,d:data->versBrouillon->>draftId,s:data->versBrouillon->>supprime,p:data->versBrouillon->>publier,n:data->versBrouillon->>nouvelId,v:data->versBrouillon->>envoi,i:data->versBrouillon->>intacte,su:data->versBrouillon->>suivi,du:data->versBrouillon->>dupliquee,c:data->versBrouillon->>cause,t:data->versBrouillon->>titre,num:data->versBrouillon->>num,at:data->versBrouillon->>at,maj:data->versBrouillon->>majAt,ph:data->photos->>0';
-  let rows; try { rows = await lire(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>etat=not.is.null&select=${sel}&limit=200`); } catch (_) { rows = null; }
+  // (29 déc., revue) Le filtre se fait EN BASE : un « fait » relié à sa nouvelle annonce (jamais « arrêtée ») ne prend plus la
+  //    place des vraies arrêtées dans les 200 lignes. Deux lectures (états en cours · « fait » sans nouvelle), les plus récentes
+  //    d'abord ; l'une ratée ⇒ pas su (null).
+  const enCours = [...REPUB_A_FINIR_ETATS].filter((e) => e !== 'fait').join(',');
+  const base = `app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&select=${sel}&order=data->versBrouillon->>majAt.desc.nullslast&limit=200`;
+  let rows; try {
+    const r1 = await lire(`${base}&data->versBrouillon->>etat=in.(${enCours})`);
+    const r2 = r1 === null ? null : await lire(`${base}&data->versBrouillon->>etat=eq.fait&data->versBrouillon->>nouvelId=is.null`);
+    if (r1 === null || r2 === null) rows = null; else { const vus = new Set(); rows = [].concat(Array.isArray(r1) ? r1 : [], Array.isArray(r2) ? r2 : []).filter((x) => { const k = String((x && x.id) || ''); if (vus.has(k)) return false; vus.add(k); return true; }); }
+  } catch (_) { rows = null; }
   if (rows === null) return null;
   const out = [];
   for (const x of Array.isArray(rows) ? rows : []) {
@@ -28866,7 +28903,7 @@ async function marquerOngletTravail(tabId, raison) {
         h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;display:block;';   // 5.579 (`panneaulibre`) : SOUS le panneau VRM (2147483646) et l'écran d'action (2147483647), au-dessus de Vinted
         const o = h.attachShadow({ mode: 'open' });
         o.innerHTML = '<style>:host{all:initial}.v{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgb(12 16 22/.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:400 15px/1.4 -apple-system,system-ui,sans-serif;color:#fff;cursor:default;user-select:none}'
-          + '.b{max-width:440px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center}.b h1{margin:0 0 8px;font:700 19px/1.3 -apple-system,system-ui,sans-serif}.b p{margin:0 0 8px;color:#c9ced6}.b p[data-raison]{color:#ffd28a}.b p[data-raison=""]{display:none}'
+          + '.b{max-width:440px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center}.b h1{margin:0 0 8px;font:700 19px/1.3 -apple-system,system-ui,sans-serif}.b p{margin:0 0 8px;color:#c9ced6}.b p[data-raison]{color:#fff;font-weight:600}.b p[data-raison=""]{display:none}'
           + 'button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:0 20px;border-radius:12px;background:#fff;color:#111;font:600 15px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #0F6B4C;outline-offset:2px}</style>'
           + '<div class="v" data-voile-travail><div class="b" role="dialog" aria-modal="true"><h1 data-titre></h1><p data-note></p><p data-raison=""></p><button type="button" data-arreter></button></div></div>';
         (document.documentElement || document.body).appendChild(h);
@@ -28884,11 +28921,11 @@ async function marquerOngletTravail(tabId, raison) {
         setInterval(() => { if (!h.isConnected) return; let v = false; try { v = typeof vrmVerifVisible === 'function' && !!vrmVerifVisible(SEL); } catch (_) { v = false; } if (h.getAttribute('data-apprendre') === '1') v = true;   /* 5.433 : VRM apprend un bouton de SON clic */ if (h.hidden !== v) { h.hidden = v; h.style.display = v ? 'none' : 'block'; try { document.documentElement.style.setProperty('overflow', v ? '' : 'hidden', v ? '' : 'important'); } catch (_) {} } }, 800);
       }
       const o = h.shadowRoot;
-      o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'Cet onglet exécute vos tâches');
-      o.querySelector('[data-note]').textContent = T('f6_travail_note', 'Page verrouillée jusqu’à la fin de la tâche. Ne ferme pas l’onglet.');
+      o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'Cet onglet exécute tes tâches');
+      o.querySelector('[data-note]').textContent = T('f6_travail_note', 'Ne ferme pas cet onglet.');
       { const b = o.querySelector('[data-arreter]'); b.disabled = false; b.textContent = T('c_tout_arreter', 'Tout arrêter'); }   // reposé par un nouvel envoi : le bouton revient
       const r = o.querySelector('[data-raison]'); r.textContent = pourquoi || ''; r.setAttribute('data-raison', pourquoi ? '1' : '');
-      try { const base = String(document.title || '').replace(/^VRM · onglet de travail( · )?/, ''); document.title = 'VRM · onglet de travail' + (base ? ' · ' + base : ''); } catch (_) {}
+      try { const pre = 'VRM · ' + T('f6_travail_titre', 'onglet de travail'); const vieux = h.getAttribute('data-titre-pose') || pre; let base = String(document.title || ''); if (base.startsWith(vieux)) base = base.slice(vieux.length).replace(/^ · /, ''); document.title = pre + (base ? ' · ' + base : ''); h.setAttribute('data-titre-pose', pre); } catch (_) {}
     } });
   } catch (_) {}
 }
@@ -55684,10 +55721,21 @@ async function archiverLotMaintenant(uid, items, tous) {
   //    silence). ET LECTURE RATÉE ≠ COFFRE VIDE (§5.53) : `null` (pas su) ne
   //    doit pas faire réécrire par-dessus des fiches riches — ce lot tourne à
   //    CHAQUE visite Vinted (lignes 849, 2348), c'est le chemin le plus fréquent.
-  const rows = await sbGetTout(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&select=id,data`);
+  // (29 déc., revue §4.4) Les coffres se lisent par PROJECTION : seuls les champs que la comparaison et la complétion lisent
+  //    (pas `versBrouillon.corps`, ni le reste). Les seules lignes qui vont VRAIMENT changer sont ensuite relues entières
+  //    (`id=in.(…)`), et le calcul refait sur elles : ce qui est écrit garde tout (`garderClesVrm`). Lecture ratée ⇒ rien.
+  const CHAMPS_COFFRE = 'id,d:data->id,title:data->title,price:data->price,desc:data->desc,photos:data->photos,nPhotos:data->nPhotos,brand:data->brand,size:data->size,etat:data->etat,catalogId:data->catalogId,firstSavedAt:data->firstSavedAt,savedAt:data->savedAt';
+  const rows = await sbGetTout(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&select=${CHAMPS_COFFRE}`);
   if (rows === null) return false;
-  const anciens = {};
-  for (const r of rows) { const d = r && r.data; if (d && d.id) anciens[String(d.id)] = d; }
+  const legers = {}, lignesLues = new Set(), dejaEntieres = new Set();
+  for (const r of rows) {
+    if (r && r.id) lignesLues.add(String(r.id));
+    if (r && r.data && typeof r.data === 'object') { if (r.data.id) { legers[String(r.data.id)] = r.data; dejaEntieres.add(String(r.id)); } continue; }   // ligne servie entière
+    if (!r || r.d == null || r.d === '') continue;
+    const d = {};
+    for (const k of ['title', 'price', 'desc', 'photos', 'nPhotos', 'brand', 'size', 'etat', 'catalogId', 'firstSavedAt', 'savedAt']) if (r[k] !== null && r[k] !== undefined) d[k] = r[k];
+    d.id = r.d; legers[String(r.d)] = d;
+  }
   // ⚠️ LE COFFRE IGNORAIT LE SEUL ENDROIT OÙ LE TEXTE EXISTE VRAIMENT.
   // Mesuré le 15 août : coffre = 25 annonces, **0 avec description** ; en face,
   // `vinted_item_details` (les fiches lues sur la PAGE de l'annonce, écrites
@@ -55711,68 +55759,87 @@ async function archiverLotMaintenant(uid, items, tous) {
   // On ajoute donc les articles fermés **dont la page a été lue** : la preuve
   // qu'il s'y est intéressé, et l'identité vient de l'id d'annonce Vinted
   // (jamais du titre, §5.34). Borné aux fiches existantes → pas d'inflation.
-  const enLigne = new Set(items.map(it => String(it && it.id)));
-  const extras = [];
-  for (const it of (tous || [])) {
-    const id = String(it && it.id || '');
-    if (!id || enLigne.has(id) || !pages[id]) continue;
-    extras.push(it);
-  }
-
-  const out = [];
-  for (const it of items.slice(0, 300).concat(extras.slice(0, 200))) {
-    const rec = coffreRecord(uid, it, null);
-    if (!rec.id) continue;
-    // Ce que la page de l'annonce a livré : le vrai texte du vendeur + les
-    // photos en grand. On complète, on n'écrase jamais une source plus riche.
-    const p = pages[String(rec.id)];
-    if (p) {
-      const t = String(p.description || '').trim();
-      if (!rec.desc && t.length > 15 && !PUB.test(t)) rec.desc = t;
-      for (const u of (p.photos || [])) ajouterPhotoCoffre(rec.photos, u);
+  const calculer = (anciens) => {
+    const enLigne = new Set(items.map(it => String(it && it.id)));
+    const extras = [];
+    for (const it of (tous || [])) {
+      const id = String(it && it.id || '');
+      if (!id || enLigne.has(id) || !pages[id]) continue;
+      extras.push(it);
     }
-    const anc = anciens[rec.id];
-    if (anc) {
-      if (!rec.desc && anc.desc) rec.desc = anc.desc;
-      if (!rec.brand && anc.brand) rec.brand = anc.brand;
-      if (!rec.size && anc.size) rec.size = anc.size;
-      if (!rec.etat && anc.etat) rec.etat = anc.etat;
-      if (rec.catalogId == null && anc.catalogId != null) rec.catalogId = anc.catalogId;
-      for (const p of (anc.photos || [])) ajouterPhotoCoffre(rec.photos, p);
-      rec.nPhotos = Math.max(Number(rec.nPhotos) || 0, Number(anc.nPhotos) || 0, rec.photos.length);
-      rec.firstSavedAt = anc.firstSavedAt || anc.savedAt;
-      garderClesVrm(rec, anc);
-      // Rien de nouveau ? on ne réécrit pas cette ligne (égress inutile).
-      if (anc.title === rec.title && String(anc.price) === String(rec.price)
-          && memesFichiersCoffre(anc.photos, rec.photos) && anc.desc === rec.desc
-          && Number(anc.nPhotos) === Number(rec.nPhotos)) continue;
-    } else rec.firstSavedAt = rec.savedAt;
-    out.push({ id: `coffre_${uid}_${rec.id}`, data: rec });
-  }
-  // ⚠️ LES FICHES DÉJÀ AU COFFRE N'ÉTAIENT JAMAIS COMPLÉTÉES (mesuré le 23 août :
-  // 89 annonces au coffre, **8 seulement avec leur texte**, alors que 40 fiches
-  // lues sur la page en portaient un). La boucle ci-dessus ne voit que les
-  // articles du dressing EN COURS d'archivage : une annonce plus en ligne, ou
-  // d'un autre compte, ne récupérait jamais son texte — et « Republier »
-  // annonçait « texte à capter » pour une paire dont le texte est en base.
-  // On repasse donc sur les lignes DÉJÀ enregistrées à qui il manque la
-  // description, en n'écrivant que celles qui changent vraiment.
-  const dejaEcrites = new Set(out.map(o => o.id));
-  for (const id in anciens) {
-    const anc = anciens[id];
-    const cle = `coffre_${uid}_${id}`;
-    if (!anc || dejaEcrites.has(cle)) continue;
-    const p = pages[String(id)];
-    if (!p) continue;
-    const t = String(p.description || '').trim();
-    const photos = Array.isArray(anc.photos) ? anc.photos.slice() : [];
-    let change = false;
-    if (!anc.desc && t.length > 15 && !PUB.test(t)) { anc.desc = t; change = true; }
-    for (const u of (p.photos || [])) if (ajouterPhotoCoffre(photos, u)) change = true;
-    if (!change) continue;
-    anc.photos = photos;
-    anc.nPhotos = Math.max(Number(anc.nPhotos) || 0, photos.length);
-    out.push({ id: cle, data: anc });
+
+    const out = [];
+    for (const it of items.slice(0, 300).concat(extras.slice(0, 200))) {
+      const rec = coffreRecord(uid, it, null);
+      if (!rec.id) continue;
+      // Ce que la page de l'annonce a livré : le vrai texte du vendeur + les
+      // photos en grand. On complète, on n'écrase jamais une source plus riche.
+      const p = pages[String(rec.id)];
+      if (p) {
+        const t = String(p.description || '').trim();
+        if (!rec.desc && t.length > 15 && !PUB.test(t)) rec.desc = t;
+        for (const u of (p.photos || [])) ajouterPhotoCoffre(rec.photos, u);
+      }
+      const anc = anciens[rec.id];
+      if (anc) {
+        if (!rec.desc && anc.desc) rec.desc = anc.desc;
+        if (!rec.brand && anc.brand) rec.brand = anc.brand;
+        if (!rec.size && anc.size) rec.size = anc.size;
+        if (!rec.etat && anc.etat) rec.etat = anc.etat;
+        if (rec.catalogId == null && anc.catalogId != null) rec.catalogId = anc.catalogId;
+        for (const p of (anc.photos || [])) ajouterPhotoCoffre(rec.photos, p);
+        rec.nPhotos = Math.max(Number(rec.nPhotos) || 0, Number(anc.nPhotos) || 0, rec.photos.length);
+        rec.firstSavedAt = anc.firstSavedAt || anc.savedAt;
+        garderClesVrm(rec, anc);
+        // Rien de nouveau ? on ne réécrit pas cette ligne (égress inutile).
+        if (anc.title === rec.title && String(anc.price) === String(rec.price)
+            && memesFichiersCoffre(anc.photos, rec.photos) && anc.desc === rec.desc
+            && Number(anc.nPhotos) === Number(rec.nPhotos)) continue;
+      } else rec.firstSavedAt = rec.savedAt;
+      out.push({ id: `coffre_${uid}_${rec.id}`, data: rec });
+    }
+    // ⚠️ LES FICHES DÉJÀ AU COFFRE N'ÉTAIENT JAMAIS COMPLÉTÉES (mesuré le 23 août :
+    // 89 annonces au coffre, **8 seulement avec leur texte**, alors que 40 fiches
+    // lues sur la page en portaient un). La boucle ci-dessus ne voit que les
+    // articles du dressing EN COURS d'archivage : une annonce plus en ligne, ou
+    // d'un autre compte, ne récupérait jamais son texte — et « Republier »
+    // annonçait « texte à capter » pour une paire dont le texte est en base.
+    // On repasse donc sur les lignes DÉJÀ enregistrées à qui il manque la
+    // description, en n'écrivant que celles qui changent vraiment.
+    const dejaEcrites = new Set(out.map(o => o.id));
+    for (const id in anciens) {
+      const anc = anciens[id];
+      const cle = `coffre_${uid}_${id}`;
+      if (!anc || dejaEcrites.has(cle)) continue;
+      const p = pages[String(id)];
+      if (!p) continue;
+      const t = String(p.description || '').trim();
+      const photos = Array.isArray(anc.photos) ? anc.photos.slice() : [];
+      let change = false;
+      if (!anc.desc && t.length > 15 && !PUB.test(t)) { anc.desc = t; change = true; }
+      for (const u of (p.photos || [])) if (ajouterPhotoCoffre(photos, u)) change = true;
+      if (!change) continue;
+      anc.photos = photos;
+      anc.nPhotos = Math.max(Number(anc.nPhotos) || 0, photos.length);
+      out.push({ id: cle, data: anc });
+    }
+    return out;
+  };
+  let out = calculer(JSON.parse(JSON.stringify(legers)));
+  if (!out.length) return true;
+  // Les lignes qui changent, relues ENTIÈRES (par paquets) ; le calcul refait sur elles seules — le même résultat, avec tout.
+  //    Une ligne qui EXISTE en base (même sans `id` lisible en projection) n'est jamais réécrite sans avoir été relue entière.
+  const aRelire = out.map((o) => o.id).filter((cle) => lignesLues.has(cle) && !dejaEntieres.has(cle));
+  if (aRelire.length) {
+    const complets = JSON.parse(JSON.stringify(legers));
+    for (let i = 0; i < aRelire.length; i += 50) {
+      const lot = aRelire.slice(i, i + 50);
+      const rr = await sbGet(`app_data?id=in.(${lot.map((c) => encodeURIComponent(c)).join(',')})&select=id,data`);
+      if (rr === null) return false;
+      for (const r of rr) { const d = r && r.data; if (d && d.id) complets[String(d.id)] = d; }
+      if (rr.length !== lot.length) return false;   // une ligne attendue absente : pas su, rien n'est écrit
+    }
+    out = calculer(complets);
   }
   if (!out.length) return true;
   return await supabaseUpsert('app_data', out, 'id');
