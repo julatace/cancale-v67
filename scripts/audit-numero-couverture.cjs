@@ -28,7 +28,11 @@ async function charge(entree, m) {
   const hex = (c) => c.repeat(96), now = Date.now(), H = 3600e3;
   const A = { id: 'f1', numero: '389', origine: 'en-attente', marquees: true, marqueId: 777, creeAt: new Date(now - 9 * 24 * H).toISOString(), empreintes: [hex('0')] };
   const V = (marque, h, fiches = [A]) => M.verdictCouverture({ marque, hex: h, fiches }).etat;
-  dit(M.attendLecture({ cible: { creeMs: now - H, uid: '1' }, ouvertes: [A], maintenant: now }) === true, 'le cas mesuré : un article filigrané « En attente » fait attendre une nouvelle annonce');
+  // (29 déc., lot numero-auto-tout-article — src/enAttente.js `dansFenetreFiche`) La veste en jean de Julien restait sans N° : cette
+  // fiche de 9 jours la retenait encore. Un article en attente ne retient que les annonces des 3 jours après sa création (ou « J'ai
+  // posté ») ; au-delà, le N° neuf part et le filet <reprise-par-marque> relie si la marque est lue ensuite.
+  dit(M.attendLecture({ cible: { creeMs: now - H, uid: '1' }, ouvertes: [{ ...A, creeAt: new Date(now - 2 * H).toISOString() }], maintenant: now }) === true, 'le cas mesuré : un article filigrané « En attente » (créé il y a 2 h) fait attendre une nouvelle annonce');
+  dit(M.attendLecture({ cible: { creeMs: now - H, uid: '1' }, ouvertes: [A], maintenant: now }) === false, '29 déc. : un article « En attente » de 9 jours ne retient plus une nouvelle annonce (veste en jean)');
   dit(V({ etat: 'rien' }, hex('f')) === 'autre', 'aucune marque ET photo différente ⇒ un autre article (N° tout de suite)');
   dit(M.attendLecture({ cible: { creeMs: now - H, uid: '1' }, ouvertes: [A], lecture: 'sans', maintenant: now }) === false, '… et la règle existante n’attend plus');
   dit(V({ etat: 'rien' }, hex('0')) === 'pas-su', 'aucune marque mais la MÊME photo ⇒ on attend (jamais un N° neuf sur un carton déjà étiqueté)');
