@@ -35596,7 +35596,18 @@ function unDuLotFavori(t0, offre, style) {
   if (typeof t0 !== 'string') return null;
   const t = validerMessageFavoriIa(t0.replace(/\{article\}/g, '\u0002article\u0002'), { offre: offre === true }, style); if (!t) return null;
   const x = t.replace(/\u0002article\u0002/g, '{article}');
+  if (!sensFavori(x)) return null;
   return (offre === true) === x.includes('{prix_offre}') ? x : null;
+}
+// (29 déc., photo de Julien : « Vous aimeriez le vendre bientôt… », « "Robe noire\ ») UNE PHRASE QUI A DU SENS : guillemets
+//   appariés, aucune barre oblique inverse, et jamais « vendre » dit à l'ACHETEUR (c'est lui qui achète) — en 5 langues.
+function sensFavori(x) {
+  const t = String(x || '');
+  if (/\\/.test(t)) return false;
+  if (((t.match(/"/g) || []).length % 2) || ((t.match(/«/g) || []).length !== (t.match(/»/g) || []).length) || ((t.match(/“/g) || []).length !== (t.match(/”/g) || []).length)) return false;
+  if (/\bvendre\b|\bvendu|\bsell(?:ing)?\b|\bvender(?:lo|la)?\b|\bvenderlo\b|\bvenderla\b|\bverkaufen\b/i.test(t)) return false;
+  if (/^[^A-Za-zÀ-ÿ{¡¿"«“]/.test(t)) return false;
+  return true;
 }
 // Les textes VÉRIFIÉS du lot (chacun une fois) ; `offre` : tous l'annoncent, ou aucun ; `deja` : ceux qu'il a déjà (jamais un doublon).
 function validerLotFavoris(brut, offre, style, deja) {
