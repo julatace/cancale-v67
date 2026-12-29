@@ -34925,6 +34925,7 @@ function AppCoeur() {
   // quand on SAIT qu'il n'y a aucun compte et qu'un autre site est relié) sans Vinted : ni Vinted ni Vestiaire ne
   // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
   const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
+  const lbcUtiliseCoque = lbcCoqueLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
@@ -34947,9 +34948,12 @@ function AppCoeur() {
     if(!sansVintedProfil || profilSites.plateformes.includes('vestiaire') || !sitesLus || sitesLus.vestiaire) s.add('vestiaire');
     // (22 déc.) Une plateforme « Bientôt » (fermée à ce compte) n'est ni dans les filtres ni dans la colonne : Vinted reste.
     const o=filtrerOuvertes(s, proprioPf);
+    // (29 déc.) … SAUF Leboncoin quand il l'UTILISE (au moins une vente Leboncoin LUE par l'extension) : « Bientôt » ferme les gestes,
+    // jamais ses vraies ventes (§5) — « Toutes » les montre, comme « À expédier » (Comptabilite `voitCapte`).
+    if(lbcUtiliseCoque) o.add('leboncoin');
     if(!o.size) o.add('vinted');
     return o;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.

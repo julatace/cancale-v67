@@ -235,6 +235,33 @@ async function partieB(nav, viewport, tactile, sombre) {
           };
           const attendrePret = (ms) => pg.waitForFunction(({ src, s }) => (new Function('return ' + src)())(s).pret, { src: ETAT.toString(), s: SEL }, { timeout: ms }).then(() => true).catch(() => false);
           // Achats montre sa rangée au plus tard 20 s après l'ouverture : 30 s couvrent la règle de l'app sans deviner un délai.
+          // (29 déc.) Annonces au téléphone DANS L'ESPACE d'un site (27 déc., capture de Julien : la puce « Vinted ⌄ » poussait « Toutes » hors
+          // de l'écran ⇒ elle se tait, src/natif/ecrans/Annonces.jsx `dansEspace`) : les comptes sont les puces de la section « Compte » de
+          // la feuille Filtres (`data-af-comptes`, src/natif/ecrans/AnnoncesFacettes.jsx). Même garantie, jugée sur elles : montrées et
+          // touchables, chaque compte une fois, aucun titre en adresse e-mail, et le toucher CHOISIT le compte (aria-pressed).
+          if (ecran === 'annonces' && w < 600) {
+            const PUCES = '[data-af-comptes] button.n-af-puce';
+            const lireP = () => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length && getComputedStyle(x).visibility === 'visible' && !x.closest('[inert], [hidden]'))
+              .map((x) => ({ t: ((x.querySelector('.n-af-puce-t') || x).childNodes[0] || {}).textContent || '', on: x.getAttribute('aria-pressed') })), PUCES);
+            const attP = (ms) => pg.waitForFunction((s) => [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length).length >= 2, PUCES, { timeout: ms }).then(() => true).catch(() => false);
+            let vuesP = await attP(8000);
+            // Le rond touché pendant le chargement (1,5 s) peut n'avoir rien ouvert : feuille fermée ⇒ on le retouche une fois, l'écran prêt.
+            if (!vuesP) { const r = pg.locator('[data-ad-v4-rond-filtres]:visible').first(); if (await r.count()) { await r.click().catch(() => {}); vuesP = await attP(20000); } }
+            const aSel = await pg.evaluate(() => !![...document.querySelectorAll('[data-cc-bouton], [data-tt-ouvre="filtre:compte"], [data-fsc-ouvrir="comptes"]')].find((x) => x.getClientRects().length));
+            if (vuesP && !aSel) {
+              const P0 = await lireP();
+              dit(P0.length >= 2 && P0.every((x) => x.on === 'false'), `${nom} : un filtre de compte visible et touchable (Filtres · Compte, aucun choisi d'office)`, JSON.stringify(P0));
+              dit(new Set(P0.map((x) => x.t.trim())).size === P0.length, `${nom} : chaque compte une fois`, JSON.stringify(P0.map((x) => x.t)));
+              dit(P0.every((x) => x.t.trim() && !/@/.test(x.t)), `${nom} : aucun titre en adresse e-mail`, JSON.stringify(P0.map((x) => x.t)));
+              await pg.locator(PUCES).first().click();
+              await pg.waitForTimeout(300);
+              const P1 = await lireP();
+              dit(P1.length === P0.length && P1[0].on === 'true' && P1.slice(1).every((x) => x.on === 'false'), `${nom} : toucher un compte le choisit, lui seul`, JSON.stringify(P1));
+              await pg.screenshot({ path: path.join(CAPT, `${ecran}-${w}-${sombre ? 'sombre' : 'clair'}.png`) });
+              dit(!erreurs.length, `${nom} : aucune erreur JavaScript`, erreurs.slice(0, 2).join(' | '));
+              return;
+            }
+          }
           let trouve = await attendrePret(ecran === 'achats' && w < 600 ? 8000 : 30000);
           if (!trouve && ecran === 'achats' && w < 600) {
             // Le « ⋯ » de la tête (v4 : `data-n-coque-plus`, qui ouvre la feuille d'Achats ; ancien : `data-v4-plus`).
