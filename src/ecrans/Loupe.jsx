@@ -36,8 +36,9 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
     </button>
   );
   const groupe = (cle, lab, lignes) => { const l = lignes.filter(Boolean); return l.length ? <div key={cle} className="v4l-bloc" data-v4l-groupe={cle}>{lab ? <p className="n-v4a-lab">{lab}</p> : null}<div className="n-v4a-g">{l}</div></div> : null; };
-  const ETAT_ANN = { 'en-ligne': 'En ligne sur Vinted', 'a-confirmer': 'À confirmer (dernière lecture ancienne)', masquee: 'Masquée par Vinted, toujours chez toi', 'plus-en-ligne': 'Plus en ligne', passu: 'Annonces pas encore lues' };
-  const ETAT_BORD = { pret: 'Prêt à imprimer', imprime: 'Imprimé', poste: 'Posté', attente: 'En attente du PDF' };
+  // (29 déc., revue stock) Les mots de l'écran passent par tr() (loupe.num.*), comme le reste.
+  const ETAT_ANN = Object.fromEntries(['en-ligne', 'a-confirmer', 'masquee', 'plus-en-ligne', 'passu'].map((e) => [e, tr('loupe.num.etat.' + e)]));
+  const ETAT_BORD = Object.fromEntries(['pret', 'imprime', 'poste', 'attente'].map((e) => [e, tr('loupe.num.bord.' + e)]));
   const { vinted, lbc, ebay } = rn.ventes;
   // (4 déc., lot parite-app — §2.11) Vestiaire et les annonces Leboncoin / Vestiaire, comme Vinted et eBay (par identité).
   const vc = rn.ventes.vc || [], annLbc = rn.annoncesLbc || [], annVc = rn.annoncesVc || [];
@@ -67,16 +68,16 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
   const compteDe = (uid) => { const c = (comptes || []).find((x) => x && String(x.vinted_user_id) === String(uid)); return uid != null ? <CompteV4 compte={{ uid: String(uid), login: (c && c.login) || '#' + uid, site: 'vinted' }} taille={28}/> : 'Vinted'; };
   const lignesAnnonce = [
     ...(a0 && !annoncesListe.length ? [ligne('a' + a0.id, { 'data-tout-annonce': a0.id, 'data-tout-annonce-etat': a0.etat }, compteDe(a0.accountId), ETAT_ANN[a0.etat], () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces')), null, prixA(a0.price), a0.accountId != null ? '' : 'vinted')] : []),
-    ...annoncesListe.map((a) => ligne('a' + a.id, { 'data-tout-annonce': a.id, 'data-tout-annonce-etat': a.etat }, a.title || '(sans titre)', ETAT_ANN[a.etat], () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces')), null, prixA(a.price), 'vinted')),
+    ...annoncesListe.map((a) => ligne('a' + a.id, { 'data-tout-annonce': a.id, 'data-tout-annonce-etat': a.etat }, a.title || tr('loupe.num.sansTitre'), ETAT_ANN[a.etat], () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces')), null, prixA(a.price), 'vinted')),
     ...annLbc.map((a) => ligneSite('al' + a.id, { 'data-tout-annonce-lbc': a.id, 'data-tout-annonce-etat': a.etat || 'inconnu' }, a.title, tr('pa.loupe.annonceLbc'), tr('pa.loupe.etatLbc.' + (ETATS_LBC.includes(a.etat) ? a.etat : 'inconnu')), () => onNav('plat_leboncoin'))),
     ...annVc.map((a) => ligneSite('av' + a.id, { 'data-tout-annonce-vc': a.id, 'data-tout-annonce-etat': a.etat || 'pas-dit' }, a.title, tr('pa.loupe.annonceVc'), tr('pa.loupe.etatVc.' + (ETATS_VC.includes(a.etat) ? a.etat : 'pas-dit')), () => onNav('plat_vestiaire'))),
-    ...rn.annoncesEbay.map((a) => ligne('ea' + a.itemId, { 'data-tout-annonce-ebay': String(a.itemId) }, a.title || 'Annonce eBay', 'En vente sur eBay', () => onNav('ebay_annonces'), null, null, 'ebay')),
+    ...rn.annoncesEbay.map((a) => ligne('ea' + a.itemId, { 'data-tout-annonce-ebay': String(a.itemId) }, a.title || tr('loupe.num.annonceEbay'), tr('loupe.num.enVenteEbay'), () => onNav('ebay_annonces'), null, null, 'ebay')),
   ];
   const lignesVente = [
     ...vinted.map((o) => { const etape = `${motEtatVente(etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).label)}${o.date ? ' · ' + jour(o.date) : ''}`; const meme = !!o.title && o.title === tete.titre;
-      return ligne('v' + o._tx, { 'data-tout-vente': 'vinted', 'data-tout-tx': o._tx }, meme ? 'Vente Vinted' : (o.title || '(sans titre)'), meme ? etape : `Vente Vinted · ${etape}`, () => onNav('cat_ventes', { type: 'vente', tx: String(o._tx) }), meme ? 'bag' : null); }),
-    ...lbc.map((v) => ligne('l' + v._id, { 'data-tout-vente': 'leboncoin' }, v.title || '(sans titre)', `Vente Leboncoin · ${lbcAnnulee(v) ? 'annulée' : lbcFinalisee(v) ? 'finalisée' : 'en cours'}${v.price != null ? ' · ' + lbcEuro(v.price) : ''}`, () => onNav('plat_leboncoin'))),
-    ...ebay.map((c) => ligne('e' + c.orderId, { 'data-tout-vente': 'ebay' }, ((c.lineItems || [])[0] || {}).title || 'Commande eBay', `Vente eBay · ${commandeEbayEngagee(c) ? 'payée' : 'annulée ou remboursée'}${c.creationDate ? ' · ' + jour(c.creationDate) : ''}`, () => onNav('ebay_ventes'))),
+      return ligne('v' + o._tx, { 'data-tout-vente': 'vinted', 'data-tout-tx': o._tx }, meme ? tr('loupe.num.venteVinted') : (o.title || tr('loupe.num.sansTitre')), meme ? etape : `${tr('loupe.num.venteVinted')} · ${etape}`, () => onNav('cat_ventes', { type: 'vente', tx: String(o._tx) }), meme ? 'bag' : null); }),
+    ...lbc.map((v) => ligne('l' + v._id, { 'data-tout-vente': 'leboncoin' }, v.title || tr('loupe.num.sansTitre'), `${tr('loupe.num.venteLbc')} · ${tr(lbcAnnulee(v) ? 'loupe.num.lbc.annulee' : lbcFinalisee(v) ? 'loupe.num.lbc.finalisee' : 'loupe.num.lbc.enCours')}${v.price != null ? ' · ' + lbcEuro(v.price) : ''}`, () => onNav('plat_leboncoin'))),
+    ...ebay.map((c) => ligne('e' + c.orderId, { 'data-tout-vente': 'ebay' }, ((c.lineItems || [])[0] || {}).title || tr('loupe.num.commandeEbay'), `${tr('loupe.num.venteEbay')} · ${tr(commandeEbayEngagee(c) ? 'loupe.num.ebay.payee' : 'loupe.num.ebay.annulee')}${c.creationDate ? ' · ' + jour(c.creationDate) : ''}`, () => onNav('ebay_ventes'))),
     ...vc.map((v) => { const e = v.aExpedier === true ? 'a-expedier' : (etapeMotVc(v) || 'pas-dit');
       return ligneSite('vc' + v.id, { 'data-tout-vente': 'vestiaire', 'data-tout-vc': String(v.id), 'data-tout-vc-etape': e }, String(v.titre || ''), tr('pa.loupe.venteVc'), `${tr('pa.loupe.etapeVc.' + e)}${v.date ? ' · ' + jour(v.date) : ''}`, () => onNav('plat_vestiaire'), 'bag'); }),
   ];
@@ -87,20 +88,20 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
     ligne('achat', { 'data-tout-achat': achatLie.tx }, achatLie.date && jour(achatLie.date) ? tr('v4a.acheteLe', { date: jour(achatLie.date) }) : tr('v4a.achete'), null, onFiche ? () => onFiche(k) : null, null, achatLie.prix != null ? prixCourt(String(achatLie.prix)) : null),
     achatLie.recu ? ligne('recu', { 'data-tout-recu': achatLie.tx }, tr('v4a.recuAchat'), null, achatLie.onRecu, null) : null,
   ] : [];
-  const lignesColis = rn.bordereaux.map((b) => ligne('b' + b.tx, { 'data-tout-bord': b.tx, 'data-tout-bord-etat': b.etat }, ETAT_BORD[b.etat], 'Colis de la vente Vinted', () => onNav('cat_bord', b.etat === 'poste' ? null : { type: 'colis', tx: String(b.tx) })));
+  const lignesColis = rn.bordereaux.map((b) => ligne('b' + b.tx, { 'data-tout-bord': b.tx, 'data-tout-bord-etat': b.etat }, ETAT_BORD[b.etat], tr('loupe.num.colisVinted'), () => onNav('cat_bord', b.etat === 'poste' ? null : { type: 'colis', tx: String(b.tx) })));
   const lignesReste = [
     onFiche && rn.etat === 'trouve' ? ligne('parcours', { 'data-tout-parcours': k }, tr('loupe.num.histoire'), null, () => onFiche(k), 'clock') : null,
     rn.importe ? ligne('imp', { 'data-tout-importe': rn.importe.numero }, rn.importe.titre || tr('er.loupe.importeeSansTitre'),
       [tr('er.loupe.importee'), rn.importe.emplacement ? tr('er.loupe.emplacement', { lieu: rn.importe.emplacement }) : '', rn.importe.prix != null ? tr('er.loupe.achat', { prix: prixCourt(String(rn.importe.prix).replace(',', '.')) }) : ''].filter(Boolean).join(' · '),
       () => (onFiche ? onFiche(k) : onStock(k))) : null,
     rn.stock
-      ? ligne('s', { 'data-tout-stock': rn.stock.itemName || 'range' }, `Rangé : ${rn.stock.itemName || 'un meuble'}`, [rn.stock.roomName, rn.stock.nom].filter(Boolean).join(' · '), () => onStock(k), 'grid')
+      ? ligne('s', { 'data-tout-stock': rn.stock.itemName || 'range' }, tr('loupe.num.range', { lieu: rn.stock.itemName || tr('loupe.num.unMeuble') }), [rn.stock.roomName, rn.stock.nom].filter(Boolean).join(' · '), () => onStock(k), 'grid')
       : rn.annonces.length > 0 && !rn.importe ? ligne('s0', { 'data-tout-stock': '' }, tr('loupe.num.stock'), rn.manques.includes('ton Stock') ? tr('loupe.num.stockPasLu') : tr('loupe.num.pasRange'), () => onStock(k), 'grid') : null,
     rn.ancien ? ligne('ancien', { 'data-tout-ancien': rn.ancien }, tr('loupe.num.ancien', { n: String(rn.ancien) }), tr('loupe.num.ancienSous'), () => onChercher(rn.ancien), 'restore') : null,
   ];
   return (
     <div data-tout-num={k} data-tout-etat={lecture && rn.etat !== 'trouve' ? 'lecture' : rn.etat} data-tout-lecture={lecture ? '1' : '0'} className="vrm-tout-num v4l">
-      <h2 className="vrm-tout-num-sr">{`Tout sur le N°${k}`}</h2>
+      <h2 className="vrm-tout-num-sr">{tr('loupe.num.toutSur', { k: String(k) })}</h2>
       <div className="vrm-tout-num-tete v4l-tete" data-tout-tete={k}>
         <div className="v4l-tete-t">
           <p className="v4l-titre">{tete.titre ? titreTaille(tete.titre, a0 && a0.taille) : (rien ? `N°${k}` : tr('loupe.num.sansTitre'))}</p>
@@ -108,7 +109,7 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
         </div>
         <span className="v4l-plaque"><Plaque numero={k} doublon={!!rn.double} grand/></span>
       </div>
-      {rn.ancienNumero && <p className="v4l-note">Un ancien numéro (d'avant la remise à zéro) : il ne désigne que l'histoire.</p>}
+      {rn.ancienNumero && <p className="v4l-note">{tr('loupe.num.ancienNumero')}</p>}
       {rn.double && (
         <div data-tout-double="1" role="alert" className="v4l-double" style={{ color: C.doublon }}>
           Deux {motsVendeur().noms} présent{motsVendeur().e}s portent le N°{k}. Vérifie là où {motsVendeur().elle}s sont rangé{motsVendeur().e}s avant d'imprimer un bordereau.
@@ -129,11 +130,11 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
       {groupe('colis', tr('loupe.num.colis'), lignesColis)}
       {groupe('reste', '', lignesReste)}
       {rn.etat === 'trouve' && rienDautre && rn.servi &&
-        <p data-tout-servi="1" className="v4l-note">Ce numéro a déjà servi, mais aucune fiche ne le porte aujourd'hui.</p>}
-      {rien && <p data-tout-rien="1" className="v4l-note">Le N°{k} n'a jamais servi.</p>}
+        <p data-tout-servi="1" className="v4l-note">{tr('loupe.num.servi')}</p>}
+      {rien && <p data-tout-rien="1" className="v4l-note">{tr('loupe.num.jamaisServi', { k: String(k) })}</p>}
       {!rien && rn.manques.length > 0 && (
         <p data-tout-manques={rn.manques.length} className="v4l-note">
-          {lecture ? 'Lecture en cours…' : `Pas pu lire : ${rn.manques.join(', ')}.`}{rn.etat === 'passu' && !lecture ? ' Rien trouvé dans le reste — réessaie dans un instant.' : ''}
+          {lecture ? tr('loupe.num.lecture') : tr('loupe.num.pasPuLire', { liste: rn.manques.join(', ') })}{rn.etat === 'passu' && !lecture ? tr('loupe.num.rienReste') : ''}
         </p>
       )}
     </div>
