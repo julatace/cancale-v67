@@ -1,6 +1,6 @@
 /* ── src/natif/frappe.css — le N° « frappé » (29 déc.) : la plaque se grave, une fois ───────────────────────────────────────
    Entrée : de plus grand et flou à net, posée d'un petit rebond (scale 1.5 ⇒ .96 ⇒ 1, blur 6px ⇒ 0), puis un reflet traverse la
-   plaque (le métal qu'on vient de graver). 600 ms, transform + opacity + filter seulement : rien ne bouge autour (la plaque garde
+   plaque (le métal qu'on vient de graver). 600 ms, transform + filter seulement, lisible dès la 1re image (règle du 26 nov. : aucune opacité de départ) : rien ne bouge autour (la plaque garde
    sa place, aucune mise en page). Réduction des mouvements : un fondu, rien d'autre. Couleur : le teal (« en route ») seul. */
 @layer vrm-natif {
   .n-frappe { position: relative; overflow: hidden; isolation: isolate; animation: n-frappe-entree 600ms var(--n-courbe-entree) both; }
@@ -11,14 +11,14 @@
   }
   .n-frappe { box-shadow: inset 0 0 0 1px var(--n-teal-bord); }
   @keyframes n-frappe-entree {
-    0%   { opacity: 0; transform: scale(1.5); filter: blur(6px); }
-    55%  { opacity: 1; transform: scale(.96); filter: blur(0); }
-    100% { opacity: 1; transform: scale(1); filter: blur(0); }
+    0%   { transform: scale(1.5); filter: blur(6px); }
+    55%  { transform: scale(.96); filter: blur(0); }
+    100% { transform: scale(1); filter: blur(0); }
   }
   @keyframes n-frappe-reflet { to { transform: translateX(120%); } }
   @media (prefers-reduced-motion: reduce) {
     .n-frappe { animation: n-frappe-fondu 300ms ease-out both; }
     .n-frappe::after { content: none; animation: none; }
-    @keyframes n-frappe-fondu { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes n-frappe-fondu { from { opacity: .3; } to { opacity: 1; } }
   }
 }
