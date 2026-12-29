@@ -2,7 +2,8 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { chargerCssMenuV4, cssMenuV4Pret } from '../natif/cssArgentV4.js';
-import { automatisationsActives, AUTOMATISATIONS_COMPTEES } from '../automatisationsEtat.js';
+import { automatismesAllumes, GROUPES_AUTOMATISMES } from '../automatisationsEtat.js';
+import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';   // (29 déc., revue automatisations n° 12) la règle UNIQUE des automatismes allumés
 import { vcFloute } from '../flouCompte.js';
 import { PastilleProfil, useNomCoque } from '../profil/MenuProfil.jsx';
 import { revenirSurOnglet } from '../defilementNavigation.js';
@@ -175,12 +176,14 @@ function StatsPilotageApp({ liveStats, onNav, comptes = null, panelOff = null })
   const valeurSel = React.useCallback((id, p, sel) => sansCompteSur(valeurChiffre(id, { id, p }, S, sel, REGLES_CARTE, Date.now()), S), [S]);
   const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
   // Les automatisations actives : LA règle de la rangée de Paramètres (src/automatisationsEtat.js), lue, jamais devinée.
-  let auto = null; try { auto = { n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }; } catch (_) { auto = null; }
+  // (29 déc., revue automatisations n° 11, 12) LA règle de l'écran Automatismes, de Paramètres et du Menu (`automatismesAllumes` : les
+  //    groupes du panneau ; « pas su » ⇒ null, la rangée se tait, jamais « 0 ») ; la rangée ouvre l'écran Automatismes de VRM.
+  let auto = null; try { const nA = automatismesAllumes(load, bleamDeAuto); auto = nA == null ? null : { n: nA, sur: GROUPES_AUTOMATISMES.length }; } catch (_) { auto = null; }
   const large = useArgentLarge();
   const comptesLien = large && onNav ? <BoutonComptesArgent comptes={comptes} panelOff={panelOff} className="n-arg-comptes n-ps-comptes" onClick={() => onNav('vintedaccounts')}/> : null;
   return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto} comptesLien={comptesLien}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
-    onAutomatisations={() => { try { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); } catch (_) { if (onNav) onNav('settings'); } }}
+    onAutomatisations={() => { if (onNav) onNav('automatisations'); }}
     onDorment={() => { demanderVue('dorment'); if (onNav) onNav('cat_annonces'); }}/>;
 }
 // ⟦← App.jsx #11⟧

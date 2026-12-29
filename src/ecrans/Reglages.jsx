@@ -1,3 +1,4 @@
+import { ouvrirCompleter as ouvrirCompleterMini } from '../completer/porte.js';   // (29 déc., revue automatisations n° 16) « Articles sans prix mini »
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { useBaseKO } from '../baseJoignable.js';   // (25 déc., etats-erreur) sous la panne globale, le bloc « N réglages n'ont pas pu être lus » se tait (la carte le dit déjà, §7 une fois)
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
@@ -3183,7 +3184,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (3 nov.) Les textes types insérés en un tap dans une description.
     { id:'annonces-reglages', titre:tr('reglages.groupe.annonces-reglages'), items:[
       ProtegerPrixR && { id:'proteger-prix', type:'panneau', nu:true, ic:'prixGarde', lib:tr('pmc.l.protegerPrix'), desc:tr('pmc.d.protegerPrix'), data:{ 'data-reglage-proteger-prix':'' },
-        el:<React.Suspense fallback={null}><ProtegerPrixR load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }}/></React.Suspense> },
+        el:<React.Suspense fallback={null}><ProtegerPrixR load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} onPoserMini={() => ouvrirCompleterMini({ sujet: 'mini' })}/></React.Suspense> },
       // (4 déc., chantier F1) « Offres acceptées seules » : UN écran, un interrupteur par site et par compte, éteints par défaut.
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}

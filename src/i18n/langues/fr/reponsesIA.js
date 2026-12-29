@@ -86,7 +86,7 @@ export default {
   "rac.mem.ajouter": "Ajouter",
   "rac.mem.regleEx": "Ex. : pas d’échange",
   "rac.mem.refus": "refusée",
-  "rac.mem.autres": "+ {n} autres exemples",
+  "rac.mem.autres": {"one": "+ {nb} autre exemple", "other": "+ {nb} autres exemples"},
   "rac.mem.effacer": "Effacer la mémoire de l’IA",
   "rac.mem.effacerOui": "Tout effacer pour de bon",
   "rac.prop.titre": "Réponse proposée",

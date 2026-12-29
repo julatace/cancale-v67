@@ -45,7 +45,7 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
         <div><small>{tr('favav.envoyes')}</small><b data-ij-n="envoyes">{nombre(envoyes)}</b></div>
         <div><small>{tr('iaC.v.prevus')}</small><b data-ia18-n="prevus">{nombre(R && R.prevues.length)}</b></div>
         <div><small>{tr('iaC.v.atoi')}</small><b data-ia18-n="atoi">{nombre(R && R.atoi.length)}</b></div>
-        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr(x.reste <= 1 ? 'iaC.v.q.resteSur1' : 'iaC.v.q.resteSur', { n: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
+        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr('iaC.v.q.resteSur', { n: Number(x.reste) || 0, nb: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
       </div>
     </div>
   );

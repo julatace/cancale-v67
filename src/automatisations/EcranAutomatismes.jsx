@@ -16,6 +16,7 @@
 // (17 déc., fusion avec #2066 « automatismes-clairs-13dec ») Gardé de #2066 : la TRACE serveur (`lireTrace` = la route du journal,
 // règles pures ./tableau.js sur la liste fermée ./cles.js) — « Aujourd'hui : … » en tête (gestes FAITS aujourd'hui, par SA clé),
 // le dernier geste ou l'arrêt de chaque automatisme dans sa feuille, et LE journal filtré (`JournalVrm` de Réglages, prop `auto`).
+import { ouvrirCompleter } from '../completer/porte.js';   // (29 déc., revue automatisations n° 16) « Articles sans prix mini » ouvre la saisie en série
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { Page, Groupe, Rangee, Bouton, Feuille, useOrdinateur } from '../natif/index.js';
@@ -198,7 +199,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
         <ResumeJour jour={jour} ouvrir={(k) => setOuvert({ cle: k, jour: true })}/>
         {ProtegerPrix && typeof save === 'function' ? (
           <div className="n-auto-protection" data-auto-protection="">
-            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save}/></React.Suspense>
+            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save} onPoserMini={() => ouvrirCompleter({ sujet: 'mini' })}/></React.Suspense>
           </div>
         ) : <div hidden data-auto-protection="absent"/>}
         {/* (23 déc., parametres-coherence — Julien : « visuellement on doit tout comprendre ») UNE CARTE PAR AUTOMATISME, au gabarit de
