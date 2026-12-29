@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.
 - **29 déc. · Statistiques, chaque bouton au premier appui** : ‹ Statistiques réparé, marque choisie, délai depuis la 1ʳᵉ mise en ligne (`src/premiereMiseEnLigne.js`), couvertures · bancs `stats-boutons`, `stats-boutons-app` · geste : aucun.
 - **28 déc. · Chaque clic, une fois** : double clic arrêté, clic perdu au redessin refait par signature (`src/clicsSurs.js`) ; rien ne couvre un bouton · `app-chaque-clic`, `audit-clics-surs` · `2026-12-28-app-chaque-clic.md` · geste : aucun.
 - **28 déc. · Panneau qui s'ouvre sans bouger** : blocs de l'Accueil à leur place dès l'ouverture (« — ») ; croix du robot fermée 24 h · `extension-stable` · geste : aucun.
@@ -475,13 +476,12 @@ sans la fonction.
 - **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
 - **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
 - **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
-- **28 déc. · Exclus par pseudo** : Messages → Favoris, un pseudo tapé n'a plus rien (main, auto, lot, file) ; « Exclu », hors « à envoyer » ; numéro posé dès vu · `historique-favoris-messages.md` · geste : aucun.
 - **29 déc. · budget-vitesse (lot)** : −2 à −47 Ko par écran, captures identiques ; reste rouge de 2–5 %, aucun plafond monté ; passer au vert = découper App.jsx/App.css · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.817.0** (27 déc. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.818.4** (29 déc. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien

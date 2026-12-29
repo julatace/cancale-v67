@@ -4921,3 +4921,5 @@ Une ligne par chantier.
 
 ## Déplacé de CLAUDE.md §9 le 29 déc. (v18-stats), tel quel
 - **28 déc. · Favoris au téléphone** : un seul nombre sur les barres (le jour touché), cadres qui tiennent, comptes qui glissent montrés, envoi en file dit (« En attente de l'ordinateur ») · `historique-favoris-messages.md` · geste : aucun.
+
+- **28 déc. · Exclus par pseudo** : Messages → Favoris, un pseudo tapé n'a plus rien (main, auto, lot, file) ; « Exclu », hors « à envoyer » ; numéro posé dès vu · `historique-favoris-messages.md` · geste : aucun.
