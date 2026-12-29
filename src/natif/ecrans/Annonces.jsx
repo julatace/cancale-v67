@@ -35,6 +35,7 @@ import { Pourquoi } from '../Actions.jsx';   // (8 déc.) « Pourquoi › » des
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { tr, nombre as nombreI18n, localeCourante } from '../../i18n/index.js';
+import { beneficeTexte } from '../../articles/beneficeTexte.js';   // (29 déc., revue) « avant frais eBay »
 import { ouvrirLigne, cleLigne } from '../../ficheLigne.js';
 import DansFiche from '../../DansFiche.jsx';   // (18 déc.) la fiche d'une vente vue par e-mail : sa date, son compte, « Ouvrir sur Vinted »   // (18 déc.) la vente vue par e-mail ouvre SA fiche (identité : n° de transaction, photo)
 import { Page, PagePoussee, ChampRecherche } from '../Page.jsx';
@@ -198,7 +199,7 @@ function FicheArticle({ a, ouverte, onRetour, euros, depuisTexte, nomSite, onSai
             <Fait libelle={tr('egalite.col.prix')} valeur={a.prix != null ? euros(a.prix) : null} onModifier={onPrix && a.numero ? () => onPrix(a) : undefined}/>
             <Fait libelle={tr('egalite.col.prixMini')} valeur={a.prixMini != null ? euros(a.prixMini) : null} onModifier={() => onSaisir(a, 'min')}/>
             <Fait libelle={tr('egalite.col.achat')} valeur={a.achat != null ? euros(a.achat) : null} detail={a.achatRelie ? tr('egalite.achatRelie') : ''} onModifier={() => onSaisir(a, 'buyPrice')}/>
-            <Fait libelle={tr('egalite.col.benefice')} valeur={a.benefice != null ? euros(a.benefice) : null}/>
+            <Fait libelle={tr('egalite.col.benefice')} valeur={beneficeTexte(a, euros)}/>
             {/* (24 déc., etiquetage-design) le N° se tape EN PLACE (src/etiquetage/NumeroEnPlace.jsx) : plus de feuille. */}
             {onNumero ? <div role="listitem" className="n-fait-case n-fait" data-fait-numero=""><span className="n-fait-libelle">{tr('egalite.col.numero')}</span>
               <NumeroEnPlace a={a} action={onNumero} variante="fait" repos={<span className="n-fait-valeur" data-n-vide={a.numero ? undefined : '1'}>{a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : '—'}</span>}/></div>
@@ -535,7 +536,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
                 {cellule(a, 'prix', a.prix != null ? euros(a.prix) : null, onPrix && a.numero ? () => onPrix(a) : null)}
                 {cellule(a, 'prixMini', a.prixMini != null ? euros(a.prixMini) : null, () => saisir(a, 'min'))}
                 {cellule(a, 'achat', a.achat != null ? euros(a.achat) : null, () => saisir(a, 'buyPrice'))}
-                {cellule(a, 'benefice', a.benefice != null ? euros(a.benefice) : null, null)}
+                {cellule(a, 'benefice', beneficeTexte(a, euros), null)}
                 {cellule(a, 'depuis', a.depuis != null ? depuisTexte(a.depuis) : null, null)}
               </tr>
             );

@@ -2547,7 +2547,7 @@ function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir, 
       </ol>
       {!filK.ok ? <LigneFiligraneOffre raison={filK.raison}/> : null}
       {sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate" data-kit-sans-marque={p.id}>{tr('rgm.sansMarque')}</div> : null}
-      {ph && !ph.encours && ph.rate && !sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate">{ph.rate} photo{ph.rate > 1 ? 's' : ''} pas lue{ph.rate > 1 ? 's' : ''} : réessaie.</div> : null}
+      {ph && !ph.encours && ph.rate && !sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate">{tr('kit.photosRatees', { n: ph.rate })}</div> : null}
     </li>
   );
 }

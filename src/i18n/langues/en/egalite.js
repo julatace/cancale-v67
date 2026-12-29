@@ -24,6 +24,7 @@ export default {
   "egalite.placeCase": "slot {i}",
   "egalite.touteLaFiche": "Full item sheet",
   "egalite.pasSu": "VRM couldn't read your listings — nothing is lost, the reading failed.",
+  "egalite.benefice.avantFrais": "{m} before {site} fees",
   "egalite.pasLu.sites": "Not read: {sites}",
   "egalite.pasSu.court": "Couldn't read your listings",
   "egalite.pasSu.rienPerdu": "Nothing is lost: read again in a moment.",

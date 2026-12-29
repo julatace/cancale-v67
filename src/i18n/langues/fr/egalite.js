@@ -24,6 +24,7 @@ export default {
   "egalite.placeCase": "case {i}",
   "egalite.touteLaFiche": "Toute la fiche",
   "egalite.pasSu": "VRM n'a pas pu lire tes annonces — rien n'est perdu, c'est la lecture qui a échoué.",
+  "egalite.benefice.avantFrais": "{m} avant frais {site}",
   "egalite.pasLu.sites": "Pas lu : {sites}",
   "egalite.pasSu.court": "Lecture de tes annonces ratée",
   "egalite.pasSu.rienPerdu": "Rien n'est perdu : relis dans un instant.",

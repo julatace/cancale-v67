@@ -38,7 +38,10 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     const eb = M.construireArticles({ annonces: [{ site: 'ebay', id: 'e1', compte: 'c', etat: 'enligne', prix: 100, numero: '' }],
       faits: { 'eBay:e1': { buyPrice: '40' } }, aVinted: false });
     const a = eb.articles[0];
-    ok(a && a.achat === 40 && a.benefice == null && a.beneficeRaison === 'frais', 'eBay seule (aucune fiche) : bénéfice « — · frais », jamais 60 € sans la commission');
+    ok(a && a.achat === 40 && a.benefice === 60 && a.beneficeAvantFrais === 'ebay', 'eBay seule (aucune fiche) : 60 € DIT « avant frais eBay », jamais un montant sûr sans la commission');
+    const lb = M.construireArticles({ annonces: [{ site: 'leboncoin', id: 'l1', compte: 'c', etat: 'enligne', prix: 100, numero: '' }], faits: { 'Leboncoin:l1': { buyPrice: '40' } }, aVinted: false });
+    ok(lb.articles[0] && lb.articles[0].benefice === 60 && !lb.articles[0].beneficeAvantFrais, 'Leboncoin (aucune commission au vendeur) : 60 €, sans réserve');
+    ok(/beneficeTexte\(a, euros\)/.test(code('src/natif/ecrans/Annonces.jsx')) && /beneficeTexte\(l\.a, euros\)/.test(code('src/natif/ecrans/AnnoncesTableau.jsx')), 'la fiche, la carte et le tableau écrivent « avant frais »');
     const rep = M.construireArticles({ annonces: [
       { site: 'vinted', id: '1', compte: 'c', etat: 'retiree', prix: 50, numero: '12', favoris: 9, vues: 300 },
       { site: 'vinted', id: '2', compte: 'c', etat: 'enligne', prix: 50, numero: '12', favoris: 2, vues: 40 }],
@@ -116,6 +119,28 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
   ok(/height: 44px/.test(haut('.vrm-rq-puce')) && !/999px/.test(haut('.vrm-rq-puce')), 'cadres : 44 px, plus de capsule');
   ok(!/\.vrm-rq-puce\[aria-checked="true"\] \{ background: #f4f4f5/.test(RQ), 'le choix n’est plus une capsule pleine blanche');
   ok(/data-n-variante="plein"\] \{[^}]*min-height: 44px/.test(RQ), 'le plein de la barre : 44 px');
+
+  // ── G10 (importants / mineurs) Textes : tr(), constat sans invitation, un geste qui débloque ─────────────────
+  console.log('G10 · textes');
+  const PA = code('src/PublierAilleurs.jsx');
+  ok(!/>(Rien ne manque|Ce qui part|Description|En ligne|Voir l’annonce ↗)</.test(PA) && !/`(Étapes sur|Reprendre sur|Voir dans) \$\{nom\}`/.test(PA) && !/de trop, pas envoyées/.test(PA) && !/'Aucune'/.test(PA), '« Publier ailleurs » : aucun texte français en dur');
+  ok(/tr\('pa\.etat\.' \+ etat\)/.test(PA) && /tr\('pa\.etape\.' \+ e\.cle\)/.test(PA) && /tr\('pa\.manque\.' \+ m\.code\)/.test(PA), '« Publier ailleurs » : états, étapes et manques traduits par leur code');
+  const frImp = lire('src/i18n/langues/fr/importAutreOutil.js');
+  ok(!/"imps\.neufsToast1?": "[^"]*(à noter|note)/i.test(frImp), 'le toast de l’import dit un constat, jamais « à noter sur ton article »');
+  const frRg = lire('src/i18n/langues/fr/republierGuide.js');
+  ok(/"rgm\.sansMarque": "[^"]*(rouvre|réessaie)/.test(frRg), '« Marque d’identification » dit le geste qui débloque');
+  const RJ = code('src/ecrans/Republier.jsx');
+  ok(!/photo\{ph\.rate > 1 \? 's' : ''\} pas lue/.test(RJ) && /tr\('kit\.photosRatees', \{ n: ph\.rate \}\)/.test(RJ), 'kit : « N photos pas lues » par tr() (un / plusieurs)');
+  const IS = code('src/composants/ImportStock.jsx');
+  ok(/tr\('imps\.venteA', \{ p: euroLocal\(r\.vente\) \}\)/.test(IS) && !/"imps\.venteA": "[^"]*€/.test(lire('src/i18n/langues/fr/concurrents.js')), 'import : le prix de vente au format de la langue');
+
+  // ── G11 (important / mineurs) Publier sur… ; Articles qui dorment ; nombres mémorisés ─────────────────────
+  console.log('G11 · publier, dorment, vitesse');
+  const PG = code('src/ecrans/PublierAgent.jsx');
+  ok(/if \(enCours \|\| lance\.current \|\| !prets\.length\) return;/.test(PG) && /n\[k\]\.etat === 'attente'\) delete n\[k\]/.test(PG), '« Publier N » : garde synchrone ; arrêté, les « en attente » redeviennent prêtes');
+  ok(/Date\.now\(\) - depart\.current < 700\) return; arret\.current = true;/.test(PG), '« Annuler » ne prend pas le 2e toucher de « Publier »');
+  ok(/planPairesDorment\(planBase\.arts, \{ seuil,/.test(AE), '« Articles qui dorment » : le seuil de « Dorment », pas 21 j');
+  ok(/const nRangeesParSite = React\.useMemo\(/.test(AE), 'les nombres par site de l’ordinateur sont gardés (plus 5 passages à chaque lettre)');
 
   console.log(`\n${rouges ? '❌' : '✅'} audit-revue-vinted-annonces : ${verts} verts, ${rouges} rouges.`);
   process.exit(rouges ? 1 : 0);

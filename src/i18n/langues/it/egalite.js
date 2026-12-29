@@ -24,6 +24,7 @@ export default {
   "egalite.placeCase": "casella {i}",
   "egalite.touteLaFiche": "Tutta la scheda",
   "egalite.pasSu": "VRM non è riuscito a leggere i tuoi annunci — non si è perso nulla, è la lettura che non è riuscita.",
+  "egalite.benefice.avantFrais": "{m} prima delle commissioni {site}",
   "egalite.pasLu.sites": "Non letto: {sites}",
   "egalite.pasSu.court": "Lettura dei tuoi annunci non riuscita",
   "egalite.pasSu.rienPerdu": "Non si è perso nulla: rileggi tra un attimo.",

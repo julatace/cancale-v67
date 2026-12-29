@@ -657,7 +657,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (15 déc., annonces-vc-parfait) Le nombre d'un site = les rangées que le tableau MONTRE quand on le choisit : les STATUTS cochés
   // (« Statut · 5 » : en ligne, masquée, en pause, à confirmer, bloquée par défaut) et les comptes cochés compris. Avant, « Vinted 246 »
   // comptait tous les statuts (vendues, brouillons…) et la liste ouverte en montrait 82 : un nombre qui ne disait pas sa liste.
-  const nRangeesSite = (s) => {
+  const nRangeesSiteCalc = (s) => {
     if (!modele) return null;
     const K = new Set(comptesP);
     const arts0 = !K.size ? modele.articles : modele.articles.map((a) => { const ann = a.annonces.filter((x) => K.has(x.site + ':' + String(x.compte || ''))); return !ann.length ? null : ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))] }; }).filter(Boolean);
@@ -671,6 +671,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     }
     return n;
   };
+  // (29 déc., revue vinted-annonces) Gardés tant que les articles, les comptes, les statuts, l'ancienneté et le seuil sont les
+  // mêmes : chaque lettre de la recherche refaisait 5 passages complets (un par site, puis « tous »). Calculés à l'ordinateur seul.
+  const nRangeesParSite = React.useMemo(() => {
+    if (!modele || !ordiAE) return null;
+    const m = {}; for (const s of ['tous', ...SITES]) m[s] = nRangeesSiteCalc(s); return m;
+  }, [modele, ordiAE, comptesP.join('|'), statutsT.join(','), filtreT0.dort, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nRangeesSite = (s) => (nRangeesParSite && Object.prototype.hasOwnProperty.call(nRangeesParSite, s) ? nRangeesParSite[s] : nRangeesSiteCalc(s));
   const sitesBarre = optionsSitesA.map((o) => (o.pasLu ? o : { ...o, n: (ordiAE ? nRangeesSite(o.cle) : nSeg(comptesTous && comptesTous[o.cle])) ?? o.n }));
   const optionsComptesA = React.useMemo(() => {
     if (!modele) return [];
@@ -1144,7 +1151,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const arts = modeleSC.articles;   // (5 déc.) les annonces des sites et comptes cochés (la rangée du haut) ; (17 déc.) pas les filtres Marque · Taille · Couleur
     return { arts, exclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) };
   }, [modeleSC]);
-  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined, regleGenerale: regleGeneraleApp(), prixRefs, sitesOfferts: sitesProposes() }) : planBase), [planBase, courbesPlan, prixRefs]);
+  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { seuil, comptesExclus: planBase.exclus, courbes: courbesPlan || undefined, regleGenerale: regleGeneraleApp(), prixRefs, sitesOfferts: sitesProposes() }) : planBase), [planBase, courbesPlan, prixRefs, seuil]);   // (29 déc., revue) le seuil de « Dorment », pas 21 j
   const sigCourbes = plan ? plan.lignes.filter((l) => l.site === 'vinted').map((l) => l.id).join(',') : '';
   React.useEffect(() => {
     // Les courbes ne se lisent qu'à l'OUVERTURE du plan (une requête projetée, jamais la ligne entière).

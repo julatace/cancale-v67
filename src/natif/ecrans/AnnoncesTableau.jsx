@@ -11,6 +11,7 @@ import { lireEspacePage } from '../../navigation/espaces.js';
 import { BadgeLectureSeule } from '../../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) « Lecture seule » par compte
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
+import { beneficeTexte } from '../../articles/beneficeTexte.js';   // (29 déc., revue) « avant frais eBay »
 import { TableauTravail } from '../TableauTravail.jsx';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site
@@ -89,7 +90,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.a.prix, rendu: (l) => modifiable(l, 'prix', l.a.prix != null ? euros(l.a.prix) : null, onPrix && l.a.numero ? () => onPrix(l.a) : null) },
     { cle: 'prixMini', libelle: tr('egalite.col.prixMini'), num: true, replieVide: true, priorite: 3, tri: (l) => l.a.prixMini, rendu: (l) => modifiable(l, 'prixMini', l.a.prixMini != null ? euros(l.a.prixMini) : null, () => saisir(l.a, 'min')) },
     { cle: 'achat', libelle: tr('egalite.col.achat'), num: true, replieVide: true, priorite: 2, tri: (l) => l.a.achat, rendu: (l) => modifiable(l, 'achat', l.a.achat != null ? euros(l.a.achat) : null, () => saisir(l.a, 'buyPrice')) },
-    { cle: 'benefice', libelle: tr('egalite.col.benefice'), num: true, defaut: false, replieVide: true, priorite: 2.5, tri: (l) => l.a.benefice, rendu: (l) => (l.a.benefice != null ? euros(l.a.benefice) : null) },
+    { cle: 'benefice', libelle: tr('egalite.col.benefice'), num: true, defaut: false, replieVide: true, priorite: 2.5, tri: (l) => l.a.benefice, rendu: (l) => beneficeTexte(l.a, euros) },
     // (22 nov.) Une annonce VENDUE dit la date de SA vente (lue) ; les autres, leur mise en ligne.
     { cle: 'date', libelle: tr('tableau.col.date'), num: true, priorite: 6, tri: (l) => (l.statut === 'vendue' && l.a.venduLe != null ? l.a.venduLe : l.a.depuis),
       rendu: (l) => (l.statut === 'vendue' && l.a.venduLe != null ? <span data-eg-vendu-le=""><span>{dateCourte(l.a.venduLe)}</span><span className="n-tt-cellule-sous">{tr('tableau.venduLe')}</span></span>

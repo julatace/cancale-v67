@@ -24,6 +24,7 @@ export default {
   "egalite.placeCase": "Fach {i}",
   "egalite.touteLaFiche": "Ganzes Datenblatt",
   "egalite.pasSu": "VRM konnte deine Anzeigen nicht lesen — nichts ist verloren, nur das Lesen ist fehlgeschlagen.",
+  "egalite.benefice.avantFrais": "{m} vor {site}-Gebühren",
   "egalite.pasLu.sites": "Nicht gelesen: {sites}",
   "egalite.pasSu.court": "Anzeigen konnten nicht gelesen werden",
   "egalite.pasSu.rienPerdu": "Nichts ist verloren: lies gleich noch einmal.",

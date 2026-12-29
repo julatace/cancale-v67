@@ -167,10 +167,11 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
     const enVente = g.filter((a) => !['vendue', 'retiree', 'brouillon'].includes(a.etat));
     const ref = enVente[0] || t;
     const prix = montantLu(ref.prix);
-    // (29 déc., revue vinted-annonces) Sans fiche Vinted, les frais de la plateforme du prix de référence ne sont pas connus
-    // (commission eBay, Vestiaire, option Leboncoin) : un bénéfice « sûr » sans eux serait faux ⇒ « — · frais » (jamais 0 € de frais
-    // inventés). Une annonce Vinted sans fiche : Vinted ne prend rien au vendeur, les frais restent 0 comme avant.
-    const frais = fiche ? coutsVente(fiche) : ref.site === 'vinted' ? { valid: true, cents: 0 } : { valid: false, cents: 0 };
+    // (29 déc., revue vinted-annonces) Sans fiche Vinted, la commission de la plateforme du prix de référence n'est pas connue (eBay,
+    // Vestiaire prennent une part au vendeur ; Vinted et Leboncoin rien). Le bénéfice reste « prix − achat » (la parité des sites,
+    // audit-parite-sites) mais il est DIT « avant frais » (`beneficeAvantFrais` : le site) — jamais présenté comme un montant sûr.
+    const frais = fiche ? coutsVente(fiche) : { valid: true, cents: 0 };
+    const avantFrais = !fiche && ref && (ref.site === 'ebay' || ref.site === 'vestiaire') ? ref.site : '';
     const benefice = prix != null && achat != null && frais.valid ? Math.round((prix * 100 - achat * 100 - frais.cents)) / 100 : null;
     // (29 déc., revue vinted-annonces) Les vues, favoris et messages d'un article : ceux de ses annonces qui ne sont ni vendues ni retirées — l'ancienne annonce
     // d'une republication (retirée, réunie par le N°) ne s'ajoute plus à la nouvelle. Seulement des vendues ou retirées ⇒ toutes, comme avant.
@@ -201,7 +202,7 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
       prix, prixAnnonce: { site: ref.site, id: String(ref.id) },
       prixMini: montantLu(mn.v), refuse: montantLu(rf.v),
       achat, achatDe, achatRelie: rempli(rel.v) ? str(rel.v) : '',
-      benefice, beneficeRaison: benefice != null ? '' : prix == null ? 'prix' : achat == null ? 'achat' : 'frais',
+      benefice, beneficeAvantFrais: benefice != null ? avantFrais : '', beneficeRaison: benefice != null ? '' : prix == null ? 'prix' : achat == null ? 'achat' : 'frais',
       depuis: dates.length ? Math.min(...dates) : null,
       // (22 nov.) la vente la plus récente LUE de ses annonces vendues (Annonces · « Vendue » : la date de vente) ; null = pas lue.
       venteMail: g.some((a) => a.etat === 'vendue' && !!a.venteMail) && !g.some((a) => a.etat === 'vendue' && !a.venteMail),   // (24 nov.)

@@ -24,6 +24,7 @@ export default {
   "egalite.placeCase": "casilla {i}",
   "egalite.touteLaFiche": "Toda la ficha",
   "egalite.pasSu": "VRM no ha podido leer tus anuncios — no se ha perdido nada, ha fallado la lectura.",
+  "egalite.benefice.avantFrais": "{m} antes de comisiones de {site}",
   "egalite.pasLu.sites": "Sin leer: {sites}",
   "egalite.pasSu.court": "No se han podido leer tus anuncios",
   "egalite.pasSu.rienPerdu": "No se ha perdido nada: vuelve a leer en un momento.",
