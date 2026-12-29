@@ -11,4 +11,12 @@ export default {
   "sessExt.emailNonConfirme": "Confirma tu dirección de e-mail (enlace recibido por e-mail) y recarga esta página.",
   "sessExt.mfa": "Introduce el código de tu aplicación de autenticación en VRM y recarga esta página.",
   "sessExt.sansEmail": "Tu cuenta VRM no tiene dirección de e-mail: conecta la extensión desde su ventana.",
+  "offreErr.base": "No pude leer tu suscripción. No ha cambiado nada; inténtalo de nuevo en un momento.",
+  "offreErr.stripe": "Stripe no registró nada: no ha cambiado nada. Inténtalo de nuevo en un momento.",
+  "offreErr.aucun": "No encuentro tu suscripción en Stripe: no ha cambiado nada.",
+  "offreErr.pause": "Tu suscripción tiene una pausa prevista o en curso: reanúdala primero. No ha cambiado nada.",
+  "offreErr.cgv": "Marca «Acepto las condiciones generales de venta» antes de cambiar de plan.",
+  "offreErr.fermee": "Este plan aún no está abierto: no ha cambiado nada, no se ha cargado nada.",
+  "offreErr.proprietaire": "Tu cuenta ya lo tiene todo: nada que cambiar.",
+  "offreErr.inconnue": "Plan desconocido: no ha cambiado nada.",
 };

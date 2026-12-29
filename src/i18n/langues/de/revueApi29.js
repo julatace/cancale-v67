@@ -11,4 +11,12 @@ export default {
   "sessExt.emailNonConfirme": "Bestätige deine E-Mail-Adresse (Link per E-Mail), dann lade diese Seite neu.",
   "sessExt.mfa": "Gib in VRM den Code deiner Authentifizierungs-App ein, dann lade diese Seite neu.",
   "sessExt.sansEmail": "Dein VRM-Konto hat keine E-Mail-Adresse: verbinde die Erweiterung über ihr Fenster.",
+  "offreErr.base": "Ich konnte dein Abo nicht lesen. Nichts hat sich geändert; versuch es gleich noch einmal.",
+  "offreErr.stripe": "Stripe hat nichts gespeichert: nichts hat sich geändert. Versuch es gleich noch einmal.",
+  "offreErr.aucun": "Ich finde dein Abo bei Stripe nicht: nichts hat sich geändert.",
+  "offreErr.pause": "Dein Abo hat eine geplante oder laufende Pause: setze es zuerst fort. Nichts hat sich geändert.",
+  "offreErr.cgv": "Hake „Ich akzeptiere die AGB“ an, bevor du den Tarif wechselst.",
+  "offreErr.fermee": "Dieser Tarif ist noch nicht offen: nichts hat sich geändert, nichts wurde abgebucht.",
+  "offreErr.proprietaire": "Dein Konto hat schon alles: nichts zu ändern.",
+  "offreErr.inconnue": "Unbekannter Tarif: nichts hat sich geändert.",
 };

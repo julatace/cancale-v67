@@ -11,4 +11,12 @@ export default {
   "sessExt.emailNonConfirme": "Confirm your e-mail address (link sent by e-mail), then reload this page.",
   "sessExt.mfa": "Enter the code from your authenticator app in VRM, then reload this page.",
   "sessExt.sansEmail": "Your VRM account has no e-mail address: connect the extension from its window.",
+  "offreErr.base": "I couldn’t read your subscription. Nothing changed; try again in a moment.",
+  "offreErr.stripe": "Stripe recorded nothing: nothing changed. Try again in a moment.",
+  "offreErr.aucun": "I can’t find your subscription at Stripe: nothing changed.",
+  "offreErr.pause": "Your subscription has a pause planned or running: resume it first. Nothing changed.",
+  "offreErr.cgv": "Tick “I accept the terms of sale” before changing plan.",
+  "offreErr.fermee": "This plan isn’t open yet: nothing changed, nothing was charged.",
+  "offreErr.proprietaire": "Your account already has everything: nothing to change.",
+  "offreErr.inconnue": "Unknown plan: nothing changed.",
 };

@@ -11,4 +11,12 @@ export default {
   "sessExt.emailNonConfirme": "Conferma il tuo indirizzo e-mail (link ricevuto per e-mail), poi ricarica questa pagina.",
   "sessExt.mfa": "Inserisci in VRM il codice della tua app di autenticazione, poi ricarica questa pagina.",
   "sessExt.sansEmail": "Il tuo account VRM non ha un indirizzo e-mail: collega l’estensione dalla sua finestra.",
+  "offreErr.base": "Non sono riuscito a leggere il tuo abbonamento. Non è cambiato nulla; riprova tra un attimo.",
+  "offreErr.stripe": "Stripe non ha registrato nulla: non è cambiato nulla. Riprova tra un attimo.",
+  "offreErr.aucun": "Non trovo il tuo abbonamento su Stripe: non è cambiato nulla.",
+  "offreErr.pause": "Il tuo abbonamento ha una pausa prevista o in corso: riprendilo prima. Non è cambiato nulla.",
+  "offreErr.cgv": "Spunta «Accetto le condizioni generali di vendita» prima di cambiare piano.",
+  "offreErr.fermee": "Questo piano non è ancora aperto: non è cambiato nulla, nessun addebito.",
+  "offreErr.proprietaire": "Il tuo account ha già tutto: niente da cambiare.",
+  "offreErr.inconnue": "Piano sconosciuto: non è cambiato nulla.",
 };

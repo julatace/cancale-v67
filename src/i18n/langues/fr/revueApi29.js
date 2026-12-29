@@ -11,4 +11,12 @@ export default {
   "sessExt.emailNonConfirme": "Confirme ton adresse e-mail (lien reçu par e-mail), puis recharge cette page.",
   "sessExt.mfa": "Entre le code de ton application d’authentification dans VRM, puis recharge cette page.",
   "sessExt.sansEmail": "Ton compte VRM n’a pas d’adresse e-mail : connecte l’extension depuis sa fenêtre.",
+  "offreErr.base": "Je n’ai pas pu lire ton abonnement. Rien n’a changé ; réessaie dans un instant.",
+  "offreErr.stripe": "Stripe n’a rien enregistré : rien n’a changé. Réessaie dans un instant.",
+  "offreErr.aucun": "Je ne trouve pas ton abonnement chez Stripe : rien n’a changé.",
+  "offreErr.pause": "Ton abonnement a une pause prévue ou en cours : reprends-le d’abord. Rien n’a changé.",
+  "offreErr.cgv": "Coche « J’accepte les conditions générales de vente » avant de changer d’offre.",
+  "offreErr.fermee": "Cette offre n’est pas encore ouverte : rien n’a changé, rien n’a été prélevé.",
+  "offreErr.proprietaire": "Ton compte a déjà tout : rien à changer.",
+  "offreErr.inconnue": "Offre inconnue : rien n’a changé.",
 };
