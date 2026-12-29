@@ -245,6 +245,8 @@ async function parcours(b, vp, sombre, nom) {
     let o = await ou(pg), l = await lignesVentes(pg);
     dit(o.ebay === 'jour' && o.partie === 'ventes' && JSON.stringify(l) === JSON.stringify([ID.C, ID.A].sort()) && l.length === Number(bd.expedier),
       `N1 ${nom} : « À envoyer ${bd.expedier} » ouvre Ventes sur SES ${bd.expedier} commandes à poster (A, C), pas la pilule retenue « Terminées »`, JSON.stringify({ o, l }));
+    const cour = await pg.$$eval('[data-ebe-bande] [aria-current="page"]', (x) => x.map((y) => y.getAttribute('data-ebe-bande-case'))).catch(() => []);
+    dit(cour.join() === 'expedier', `N1c ${nom} : dans la liste « À envoyer », seule la case « À envoyer » de la bande est « la page »`, cour.join());
     await capt(pg, nom + '-a-envoyer');
     if (await pg.$('[data-ebe-filtre-toutes]')) { await pg.click('[data-ebe-filtre-toutes]'); await attendre(pg, '[data-ebe-ventes-etats]'); }
     o = await ou(pg);
