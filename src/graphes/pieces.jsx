@@ -36,11 +36,23 @@ function useChoix(n, indexDe, dernier = n - 1) {
 export const LectureCtx = React.createContext(null);
 export function Lecture({ texte }) { const dire = React.useContext(LectureCtx); React.useEffect(() => { if (dire) dire(texte || ''); }, [texte, dire]); return null; }
 export const Legende = ({ L }) => <ul className="gx-legende">{L.map((x) => <li key={x.k}><i className={cx('gx-carre', x.tirets && 'is-tirets')} style={{ '--gx-c': x.couleur }} aria-hidden="true"/><span>{x.nom}</span></li>)}</ul>;
+// (29 déc., v18-statsdesign) LA BULLE : la valeur EXACTE posée au point touché (ou survolé), à côté du viseur. Elle redit la ligne de lecture
+// de l'en-tête (la même valeur, la même source), sans rien pousser : posée en absolu dans la zone, jamais hors d'elle, invisible aux lecteurs
+// d'écran (l'en-tête `aria-live` le dit déjà).
+function Bulle({ x, y, w, h, L }) {
+  if (!L || !L.length || !w) return null;
+  const bas = y < 56, gauche = Math.max(8, Math.min(w - 8, x));
+  const cote = x < 72 ? 'is-g' : x > w - 72 ? 'is-d' : '';
+  return <div className={cx('gx-bulle', bas && 'is-bas', cote)} aria-hidden="true" data-gx-bulle="" style={{ left: gauche, top: Math.max(4, Math.min(h - 4, y)) }}>{L.map((l) => <span key={l.k} className={cx('gx-bulle-l', l.avant && 'is-avant')}><i style={{ '--gx-c': l.couleur || 'var(--vrm-vif)' }}/>{l.t}</span>)}</div>;
+}
 const Zone = React.forwardRef(function Zone({ h, children }, ref) { return <div className="gx-zone" ref={ref} style={{ height: h }}>{children}</div>; });
 // Un rectangle au bout arrondi (en haut, ou à droite), posé sur la ligne de base.
 const barreV = (x, y, w, h, r = 3) => { const q = Math.min(r, w / 2, h); return h <= 0 ? '' : `M${x},${y + h}V${y + q}Q${x},${y} ${x + q},${y}H${x + w - q}Q${x + w},${y} ${x + w},${y + q}V${y + h}Z`; };
 
-function AxeY({ G, y, x0, x1, court }) {
+// (29 déc., v18-statsdesign) Une grille clairsemée : au-delà de 4 graduations, une sur deux quand le pas reste régulier (la base et le haut
+// toujours) ; les montants ne changent pas.
+function AxeY({ G: G0, y, x0, x1, court }) {
+  const G = G0.length > 4 && (G0.length - 1) % 2 === 0 ? G0.filter((g, k) => k % 2 === 0) : G0;
   return <g aria-hidden="true">{G.map((g) => <g key={g}><line x1={x0} x2={x1} y1={y(g)} y2={y(g)} className={cx('gx-trait', g === 0 && 'is-base')}/><text x={x0 - 8} y={y(g) + 4} textAnchor="end" className="gx-axe">{court(g)}</text></g>)}</g>;
 }
 
@@ -61,7 +73,7 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
       <Lecture texte={p ? `${dateDe(p.t - 1)} · ${montant(p.c)} · ${tr('gx.nVentes', { n: p.n })}${Q[i] ? ` · ${nomAvant} ${montant(Q[i].c)}` : ''}` : ''}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={`${nomSerie} : ${montant(C.total.c)}`} {...attrs} data-gx-courbe={P.length ? String(P[fin].c) : ''}>
-          <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--vrm-vif)" stopOpacity=".34"/><stop offset="1" stopColor="var(--vrm-vif)" stopOpacity="0"/></linearGradient></defs>
+          <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--vrm-vif)" stopOpacity=".24"/><stop offset="1" stopColor="var(--vrm-vif)" stopOpacity="0"/></linearGradient></defs>
           <AxeY G={G} y={Y} x0={g.g} x1={w - g.d} court={court}/>
           {rep.map((r) => <text key={r.k} x={Math.max(g.g, Math.min(w - g.d, X(r.k)))} y={h - 7} textAnchor={r.k === 0 ? 'start' : r.k >= N - 1 ? 'end' : 'middle'} className="gx-axe" aria-hidden="true">{r.t}</text>)}
           {P.length ? <path d={`${ligne(P)}L${X(fin)},${Y(0)}L${X(0)},${Y(0)}Z`} fill={`url(#${id})`}/> : null}
@@ -69,7 +81,8 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
           {P.length ? <path d={ligne(P)} className="gx-ligne"/> : null}
           {P.length ? <circle cx={X(fin)} cy={Y(P[fin].c / 100)} r="5" className="gx-point"/> : null}
           {p ? <g><line x1={X(i)} x2={X(i)} y1={g.h} y2={h - g.b} className="gx-viseur"/><circle cx={X(i)} cy={Y(p.c / 100)} r="5" className="gx-point"/></g> : null}
-        </svg>) : null}</Zone>
+        </svg>) : null}
+        {p ? <Bulle x={X(i)} y={Y(p.c / 100)} w={w} h={h} L={[{ k: 'c', t: montant(p.c) }, ...(Q[i] ? [{ k: 'a', t: montant(Q[i].c), avant: true, couleur: 'var(--gx-avant)' }] : [])]}/> : null}</Zone>
       {Q.length ? <Legende L={[{ k: 'c', nom: nomSerie, couleur: 'var(--vrm-vif)' }, { k: 'a', nom: nomAvant, couleur: 'var(--gx-avant)', tirets: true }]}/> : null}
     </div>
   );
@@ -78,7 +91,7 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
 // ── LA COURBE À POINTS (28 déc., Julien : « des graphiques en points reliés ») : le vendu (le reçu) par jour ou par mois, un point par pas,
 // reliés ; `null` = pas su ⇒ un TROU, jamais un zéro. La géométrie est src/graphes/lignePoints.js, la même que le panneau de l'extension.
 // series : [{ k, nom, v: [centimes | null], avant (gris, tirets) }] · libs : [texte du bas] · lire(i) : la phrase du point touché.
-export function Points({ series, libs, lire, court, aria, h = 230, legende = null, attrs: extra = null }) {
+export function Points({ series, libs, lire, court, aria, h = 230, legende = null, attrs: extra = null, exact = null }) {
   const [ref, w] = useLargeur();
   const n = libs.length, m = { g: 52, d: 14, h: 14, b: 26 };
   const geo = geometrie({ n, series, l: Math.max(1, w), h, m }), { X, Y, G } = geo;
@@ -97,7 +110,9 @@ export function Points({ series, libs, lire, court, aria, h = 230, legende = nul
           {series.map((s) => morceaux(s.v).map((idx) => (idx.length > 1 ? <path key={s.k + idx[0]} d={chemin(idx, s.v, X, Y)} className={s.avant ? 'gx-ligne-avant' : 'gx-ligne'}/> : null)))}
           {series.map((s) => morceaux(s.v).map((idx) => idx.filter((k, j) => vis || j === idx.length - 1).map((k) => <circle key={s.k + k} cx={X(k)} cy={Y(s.v[k])} r={s.avant ? 2.5 : 3.5} className={s.avant ? 'gx-point-avant' : 'gx-point'} data-gx-pt={s.k}/>)))}
           {i != null ? series.map((s) => (s.v[i] == null ? null : <circle key={'c' + s.k} cx={X(i)} cy={Y(s.v[i])} r="5.5" className={s.avant ? 'gx-point-avant is-choisi' : 'gx-point is-choisi'}/>)) : null}
-        </svg>) : null}</Zone>
+        </svg>) : null}
+        {i != null && exact ? (() => { const L = series.filter((s) => s.v[i] != null), haut = L.length ? Math.min(...L.map((s) => Y(s.v[i]))) : null;
+          return haut == null ? null : <Bulle x={X(i)} y={haut} w={w} h={h} L={L.map((s) => ({ k: s.k, t: exact(s.v[i]), avant: !!s.avant, couleur: s.avant ? 'var(--gx-avant)' : s.couleur }))}/>; })() : null}</Zone>
       {legende ? <Legende L={legende}/> : null}
     </div>
   );
@@ -309,6 +324,13 @@ export const Tableau = ({ table, remplit = false }) => <div className={cx('gx-ta
 
 // ── LE CADRE D'UN GRAPHIQUE : son nom, SA valeur (et sa couverture en chiffres), le dessin. Rien d'autre : la phrase et les précisions sont
 // derrière « ? », le tableau derrière sa grille (ou sous le dessin, à l'ordinateur, dans le grand cadre). ──
+// (29 déc., v18-statsdesign) La couverture, puis SA période en étiquette : le même texte (« 391 ventes · 2026 »), la période posée à part
+// pour qu'on la voie d'un coup d'œil ; le séparateur reste dans le texte (lu tel quel), seulement effacé à l'œil.
+function Couv({ couv, periode }) {
+  const c = String(couv), fin = periode && c.endsWith(periode) ? c.slice(0, c.length - periode.length).replace(/ · $/, '') : null;
+  if (fin == null) return <span className="gx-couv">{c}</span>;
+  return <span className="gx-couv">{fin}{fin ? <span className="gx-sep"> · </span> : null}<span className="gx-periode" data-gx-periode-tag="">{periode}</span></span>;
+}
 export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null, sansVal = false }) {
   const [plus, setPlus] = React.useState(''), [lu, setLu] = React.useState('');
   React.useEffect(() => { setPlus(''); setLu(''); }, [d.id]);
@@ -325,7 +347,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = 
           {table && !sous ? <button type="button" className="gx-outil" aria-expanded={plus === 'table' ? 'true' : 'false'} aria-label={tr('gx.voirChiffres')} onClick={() => bascule('table')} data-gx-table=""><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg></button> : null}
         </span>
       </header>
-      <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <>{sansVal ? null : <b className={String(d.val || '').length > 13 ? 'is-long' : undefined}>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>}{d.couv && !sansVal ? <span className="gx-couv">{d.couv}</span> : null}</>}</p>
+      <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <>{sansVal ? null : <b className={String(d.val || '').length > 13 ? 'is-long' : undefined}>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>}{d.couv && !sansVal ? <Couv couv={d.couv} periode={d.periode}/> : null}</>}</p>
       {plus === 'aide' ? <div className="gx-aide" data-gx-aide-texte="">{aide.map((t) => <p key={t}>{t}</p>)}</div> : null}
       {d.choix || null}
       <LectureCtx.Provider value={setLu}>

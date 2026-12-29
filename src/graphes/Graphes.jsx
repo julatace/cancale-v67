@@ -101,7 +101,7 @@ const BLOCS = {
       mini: { t: 'ligne', v: D.cur.filter((m) => !m.futur).map((m) => m.c) },
       choix: Y.length > 1 && x.setAnC ? <div className="gx-annee-choix" role="group" aria-label={tr('gx.t.annee')}>{Y.slice(-6).map((a) => <button key={a} type="button" className="gx-choix" aria-pressed={a === an ? 'true' : 'false'} data-gx-annee={a} onClick={() => x.setAnC(a)}>{a}</button>)}</div> : null,
       table: { tetes: [tr('gx.t.mois'), sAn, sAv], lignes: D.cur.map((m, i) => ({ k: i, c: [maj(moisCourt(i)), m.futur ? '—' : mC(m.c), D.prev[i].avant && !D.prev[i].n ? '—' : mC(D.prev[i].c)] })) },
-      corps: (h) => <Points h={h} aria={phrase} court={court} libs={D.cur.map((m, i) => moisCourt(i))} attrs={{ 'data-gx-comparer': D.cur.map((m) => m.c).join(','), 'data-gx-comparer-avant': D.prev.map((m) => m.c).join(',') }}
+      corps: (h) => <Points h={h} exact={mC} aria={phrase} court={court} libs={D.cur.map((m, i) => moisCourt(i))} attrs={{ 'data-gx-comparer': D.cur.map((m) => m.c).join(','), 'data-gx-comparer-avant': D.prev.map((m) => m.c).join(',') }}
         series={[...(D.sansAvant ? [] : [{ k: 'p', nom: sAv, avant: true, v: D.prev.map((m) => (m.avant && !m.n ? null : m.c)) }]), { k: 'c', nom: sAn, v: D.cur.map((m) => (m.futur ? null : m.c)) }]}
         lire={(i) => lie(maj(moisCourt(i)), D.sansAvant ? '' : `${av} ${D.prev[i].avant && !D.prev[i].n ? '—' : mC(D.prev[i].c)}`, `${an} ${D.cur[i].futur ? '—' : mC(D.cur[i].c)}`)}
         legende={D.sansAvant ? null : [{ k: 'p', nom: sAv, couleur: AVANT, tirets: true }, { k: 'c', nom: sAn, couleur: VIF }]}/> });
@@ -121,7 +121,7 @@ const BLOCS = {
     return lu('colonnes', { nom: nomDe('colonnes', x), val: x.partiel && !tot ? '—' : auM(mC(tot)), couv: nV(nTot), aide: [f ? tr(jour ? 'gx.colonnes.jour' : 'gx.colonnes.mois', { q: jour ? dateLoc(f.de, { weekday: 'long', day: 'numeric' }) : nomMois(f.de), m: mC(f.c) }) : '', x.partiel ? tr('gx.partiel') : ''],
       mini: { t: 'ligne', v: v.filter((q) => q != null) },
       table: { tetes: [tr('gx.t.quand'), ...(tous.length > 1 ? tous.map(nomSite) : []), tr('gx.t.total')], lignes: T.C.filter((c) => c.n).reverse().map((c) => ({ k: c.de, c: [nomC(c), ...(tous.length > 1 ? tous.map((s) => (c.sites[s] ? mC(c.sites[s]) : '—')) : []), mC(c.c)] })) },
-      corps: (h) => <Points h={h} aria={`${tr('gx.colonnes.titre')} : ${auM(mC(T.C.reduce((t, c) => t + c.c, 0)))}`} court={court} libs={T.C.map(lib)} attrs={{ 'data-gx-colonnes': T.C.map((c) => c.c).join(',') }}
+      corps: (h) => <Points h={h} exact={mC} aria={`${tr('gx.colonnes.titre')} : ${auM(mC(T.C.reduce((t, c) => t + c.c, 0)))}`} court={court} libs={T.C.map(lib)} attrs={{ 'data-gx-colonnes': T.C.map((c) => c.c).join(',') }}
         series={[{ k: 'v', nom: tr('gx.t.vendu'), v }]} lire={(k) => dire(T.C[k], k)}/> });
   },
   annees(x) {
@@ -310,7 +310,7 @@ const AVEC_COLIS = new Set(['transporteurs', 'points']);
 const SANS_PERIODE = new Set(['transporteurs', 'points', 'avenir', 'stock', 'finMois', 'annees', 'comparer']);
 export const ICONE_DATES = <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 const avecDates = (k, d, p, ouvrir) => { const q = avecPeriode(k, d, p); return q && !SANS_PERIODE.has(k) && ouvrir ? { ...q, dates: ouvrir } : q; };
-const avecPeriode = (k, d, p) => (!d || d.etat !== 'lu' || SANS_PERIODE.has(k) || !p || String(d.couv || '').includes(p) ? d : { ...d, couv: [d.couv, p].filter(Boolean).join(' · ') });
+const avecPeriode = (k, d, p) => (!d || d.etat !== 'lu' || SANS_PERIODE.has(k) || !p || String(d.couv || '').includes(p) ? d : { ...d, couv: [d.couv, p].filter(Boolean).join(' · '), periode: p });
 // L'ORDRE ET LES NOMS DES SUJETS sont ceux de la page Statistiques de l'extension (vrm-gestion.js), dans le même ordre ; ce que l'app sait en plus suit.
 export const GROUPES_STATS = [['ventes', ['cumul', 'colonnes', 'comparer', 'semaine', 'chaleur', 'annees']], ['articles', ['marque', 'categorie', 'prix', 'delai', 'taille', 'entonnoir', 'cascade']], ['ou', ['pays', 'points', 'transporteurs', 'compte', 'site']]];
 export const BLOCS_STATS = GROUPES_STATS.flatMap(([, L]) => L);
