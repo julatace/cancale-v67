@@ -149,7 +149,7 @@ async function parcourirLargeur(nav, W, R) {
     }
     r0.ecran = c0.ecran;
     if (vusEcran.has(c0.ecran + '|' + c0.titre)) { console.log(`↪ [${vue}] ${tab} → ${c0.ecran} (déjà joué)`); return null; }
-    vusEcran.add(c0.ecran + '|' + c0.titre);
+    const cleEcran = c0.ecran + '|' + c0.titre;
     if (errs.length) r0.morts.push({ cause: 'K3 écran', lib: '(chargement)', detail: errs.slice(0, 2).join(' | ') });
     const k0 = cleTexte(c0);
     let liste = [], emp = '';
@@ -164,12 +164,19 @@ async function parcourirLargeur(nav, W, R) {
     for (const x of aFaire) {
       if (mort || pg.isClosed()) throw new Error('page tuée pendant l’écran');
       // Revenir à l'écran de départ (feuille refermée ; sinon l'écran rechargé).
-      if (!(await fermerTout(k0))) { c0 = await ouvrirEcran(tab); }
+      if (!(await fermerTout(k0))) {
+        // D'abord le chemin de l'app (`vrm:aller`, comme un lien interne), sinon l'écran rechargé.
+        await E((t) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + t })); } catch (_) {} }, tab);
+        await pg.waitForTimeout(700); await E(() => window.__cb && window.__cb.silence(400, 2500));
+        if (!(await fermerTout(k0))) c0 = await ouvrirEcran(tab);
+      }
       if (!(await E((s) => window.__cb.trouver(s), x.sig))) { await ouvrirEcran(tab); if (!(await E((s) => window.__cb.trouver(s), x.sig))) { r0.hors++; continue; } }
       let e = await E((t) => window.__cb.examiner(t), tactile);
       // Recouvert : peut-être un reste du geste d'avant (un panneau, un menu sans rôle). L'écran rechargé propre, on regarde encore.
       if (e && e.recouvert) { await ouvrirEcran(tab); if (await E((s) => window.__cb.trouver(s), x.sig)) e = await E((t) => window.__cb.examiner(t), tactile); }
       if (!e || e.horsEcran) { r0.hors++; continue; }
+      // Un bouton réservé au CLAVIER (masqué à l'œil, 1 × 1 px rogné, il apparaît au focus) n'est pas un contrôle visible au doigt.
+      if (e.l <= 2 && e.h <= 2) { r0.clavier = (r0.clavier || 0) + 1; continue; }
       if (e.grise) { r0.grises++; if (!e.raison) r0.morts.push({ cause: 'K4 grisé muet', lib: x.lib, detail: 'désactivé sans raison dite', capture: await capture(tab + '-' + x.lib) }); continue; }
       r0.teste++;
       if (e.recouvert) { r0.morts.push({ cause: 'K1 recouvert', lib: x.lib, detail: 'au centre : ' + e.par, capture: await capture(tab + '-' + x.lib) }); continue; }
@@ -204,6 +211,7 @@ async function parcourirLargeur(nav, W, R) {
     }
     console.log(`${r0.morts.length ? '❌' : '✅'} [${vue}] ${tab} (${r0.ecran}) : ${r0.teste} touchés, ${r0.grises} grisés, ${r0.hors} hors d'atteinte, ${r0.sautes} sautés — ${r0.morts.length} mort(s)`);
     for (const m of r0.morts) console.log(`     ${m.cause} « ${String(m.lib).slice(0, 50)} » — ${m.detail}${m.capture ? ' [' + m.capture + ']' : ''}`);
+    vusEcran.add(cleEcran);   // joué JUSQU'AU BOUT (une page tuée en route le fait rejouer)
     return r0;
   }
   await o.ctx.close().catch(() => {});
