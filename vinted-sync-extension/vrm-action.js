@@ -503,12 +503,19 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
       : d.valider === 'refus' ? `<div class="dv" data-depot-valider="refus"><span class="pu" aria-hidden="true">!</span><span><b>${esc(T('d_valider_refus'))}</b>${d.raison ? `<small>${esc(d.raison)}</small>` : ''}<small>${esc(T('d_valider_geste'))}</small></span></div>` : '';
     return `<div class="depot" data-depot="${esc(String(d.id))}" data-depot-n="${vus.length}" data-depot-reste-n="${(d.reste || []).length}"><div class="dt">${esc(T('d_titre'))}</div><ol class="dl" aria-label="${esc(T('d_titre'))}">${lignes}</ol>${reste ? `<ul class="dr">${reste}</ul>` : ''}${v}</div>`;
   };
+  // <etape-repub-une> : l'étape en cours par la règle commune (vrm-ui.js `etapeRepub`) — les preuves de la paire de l'atelier et
+  //    de la frise d'abord, sinon l'étape annoncée ; la carte du panneau et la boîte Tâches lisent la même.
+  const etapeUne = (a, rp) => { const it = (a && a.item) || {}, id = String(it.id || '');
+    const pa = atelier7 && atelier7.paires && atelier7.paires[id] && atelier7.paires[id].preuves ? atelier7.paires[id].preuves : {};
+    const mo = a && a.modif && String(a.modif.id || '') === id ? a.modif : null;
+    const pr = Object.assign({}, pa, (mo && mo.preuves) || {});
+    return U.etapeRepub ? U.etapeRepub({ preuves: pr, modif: !!mo, repub: rp, id }).i : Math.max(0, Math.min(4, Number(rp && rp.fait) || 0)); };
   // 29 déc. (<repub-dans-panneau>) : la ligne de la pastille — N°, place dans la série, étape PROUVÉE suivante, compte à rebours.
   let agrandiRepub = false;
   function pastilleRepubTexte(a) {
     const it = a.item || {}, n = String(it.num || (numPour === String(it.id || '') ? num : '') || '');
     const rp = a.repub && String(a.repub.id || it.id || '') === String(it.id || '') ? a.repub : null;
-    const fait = rp ? Math.max(0, Math.min(4, Number(rp.fait) || 0)) : 0, du = rp && Number(rp.du) > Date.now() ? Number(rp.du) : 0;
+    const fait = etapeUne(a, rp), du = rp && Number(rp.du) > Date.now() ? Number(rp.du) : 0;
     const k = ['coffre', 'brouillon', 'supprimee', 'enligne'][Math.min(3, fait)];
     const etape = k === 'enligne' && du ? T('r_enligne_dans', { dans: U.duree(du - Date.now()) }) : T('m3_e_' + k);
     return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
@@ -520,7 +527,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     const it = a.item || {};
     const rp = a.sorte === 'republier' && a.repub && String(a.repub.id || '') === String(it.id || '') ? a.repub : null;
     if (!rp) return '';
-    const fait = Math.max(0, Math.min(4, Number(rp.fait) || 0)); const du = Number(rp.du) > Date.now() ? Number(rp.du) : 0;
+    const fait = etapeUne(a, rp); const du = Number(rp.du) > Date.now() ? Number(rp.du) : 0;
     return `<ol class="chaine" aria-label="${esc(T('r_etapes'))}" data-action-chaine="${fait}">${['coffre', 'brouillon', 'supprimee', 'enligne'].map((k, i) => {
       const etat = i < fait ? 'faite' : i === fait ? 'encours' : 'attente';
       const nom = k === 'enligne' && du ? T('r_enligne_dans', { dans: U.duree(du - Date.now()) }) : k === 'coffre' && i === fait && rp.photos && rp.photos.total > 0 ? `${T('r_coffre')} · ${T('r_photos', { fait: Math.min(rp.photos.fait + 1, rp.photos.total), total: rp.photos.total })}` : T('r_' + k);
