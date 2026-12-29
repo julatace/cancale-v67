@@ -82,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. Der Satz kommt aus deinem Profil: Sozialbeiträge und Berufsbildung, dazu die pauschale Einkommensteuer oder ACRE, wenn du sie angegeben hast. Die URSSAF zeigt den genauen Betrag.",
   "dg.e3.pqSans": "Eingestellter Satz: {taux} %. Die Beiträge werden berechnet, sobald der Betrag bekannt ist.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, auf die bereits gezählten Verkäufe (ein Teil ist noch nicht enthalten). Die URSSAF zeigt den genauen Betrag.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "An- und Verkauf",
   "dg.activite.services": "Dienstleistungen",

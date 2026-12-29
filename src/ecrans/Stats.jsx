@@ -2369,7 +2369,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     const delai4 = !releve ? null : extras === undefined ? undefined : datesPasSu ? null : !Dl ? null : { mediane: Dl.nDelai > 0 ? Dl.mediane : null, k: Dl.nDelai, n: Dl.n };
     const C4 = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 5) : null;
     const C4tout = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 200) : null;
-    const versRapide = (g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane, nDelai: g.nDelai });
+    const versRapide = (g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane, nDelai: g.nDelai, n: Number.isFinite(g.n) ? g.n : null });   // (29 déc., revue) n = les ventes du modèle (la couverture)
     const rapides4 = C4 ? (C4.classes || []).map(versRapide) : !lignes ? (releve ? undefined : null) : extras === undefined ? undefined : null;
     const comptes4 = vendu === undefined ? undefined : !Array.isArray(comptes) ? null
       : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };

@@ -82,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. The rate comes from your profile: social contributions and vocational training, plus the flat-rate income tax or ACRE if you entered them. URSSAF shows the exact amount to pay.",
   "dg.e3.pqSans": "Rate set: {taux} %. Contributions are calculated once the amount is known.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, on the sales already counted (some are not in yet). URSSAF shows the exact amount to pay.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "buying and reselling",
   "dg.activite.services": "services",

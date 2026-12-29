@@ -239,6 +239,9 @@ export default function DeclarerGuide({ D, montant }) {
           <span className="n-dg-moyen">{D.cotis == null ? '—' : montant(D.cotis)}</span>
           <span className="n-dg-taux-bloc"><span className="n-dg-taux" data-dg-taux="">{tr('dg.e3.taux', { taux: D.taux })}</span><span className="n-dg-regime" data-dg-regime="">{D.regimeNom}</span></span>
         </div>
+        {/* (29 déc., revue) Montant partiel ⇒ les cotisations aussi, marquées partielles (sans « ≥ » ; le manque est NOMMÉ sous le montant,
+            une fois — le même nombre ne s'écrit pas deux fois). */}
+        {D.partiel && D.cotis != null ? <p className="n-dg-couv" data-dg-cotis-couv="">{tr('gx.partielC')}</p> : null}
       </Etape>
 
       {/* 4 · OÙ DÉCLARER */}

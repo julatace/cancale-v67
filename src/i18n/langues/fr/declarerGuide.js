@@ -82,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. Le taux vient de ton profil : cotisations sociales et formation professionnelle, plus l’impôt libératoire ou l’ACRE si tu les as indiqués. L’URSSAF affiche le montant exact à payer.",
   "dg.e3.pqSans": "Taux réglé : {taux} %. Les cotisations se calculent dès que le montant est connu.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, sur les ventes déjà comptées (une partie n’est pas encore dedans). L’URSSAF affiche le montant exact à payer.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "achat-revente",
   "dg.activite.services": "prestations de services",

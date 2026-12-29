@@ -1041,8 +1041,9 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
     if(!await askConfirm(msg)) return;
     // Son numéro reste PRIS : la suivante ne le reprendra jamais (un avoir corrige une facture).
     if(inv&&inv.number) save('vrm_factures_pris', noterNumeroPris(load('vrm_factures_pris', {}), inv.number, inv.entrepriseId||firstEntId));
-    const u=invoices.filter(i=>i.id!==id);
-    setInvoices(u); save('vinted_invoices',u);
+    // (29 déc., revue argent-declarer) Après l'attente de la confirmation, la liste COURANTE (le nuage a pu poser une facture d'un autre
+    // appareil pendant ce temps) — jamais celle capturée avant l'`await`.
+    setInvoices((prev)=>{ const u=(Array.isArray(prev)?prev:[]).filter(i=>i.id!==id); save('vinted_invoices',u); return u; });
   };
   
   // (12 nov., revue fin) Le numéro est RÉSERVÉ en base (comparer-et-échanger, src/factureNumeroCas.js) :
@@ -1067,8 +1068,8 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       createdAt:new Date().toISOString(),
     };
     save('vrm_factures_pris', noterNumeroPris(load('vrm_factures_pris', {}), newInvoice.number, newInvoice.entrepriseId));
-    const u=[newInvoice,...invoices];
-    setInvoices(u); save('vinted_invoices',u);
+    // (29 déc., revue) Repartir de la liste COURANTE après la réservation (aller-retour réseau), pas de celle d'avant l'`await`.
+    setInvoices((prev)=>{ const u=[newInvoice,...(Array.isArray(prev)?prev:[])]; save('vinted_invoices',u); return u; });
     setShowForm(false);
   };
   
@@ -5049,7 +5050,9 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     // pas « rien » (§5) — les ventes Vinted à dater restent NOMMÉES en lecture (toutes, comme avant le 28 déc.), jamais tues.
     const adVinted = ad ? (ad.par && typeof ad.par === 'object' ? Number(ad.par.Vinted && ad.par.Vinted.n) || 0 : Number(ad.n) || 0) : 0;
     const enLectureV = ad && est && Number(est.n) > 0 ? Number(est.n) : ad && !est && adVinted > 0 ? adVinted : 0;
-    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : enLectureV ? '' : tr('v4ns.partiel'))
+    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : enLectureV ? ''
+      // (29 déc., revue) Seules les ventes PRO « à vérifier » rendent le montant partiel : la ligne du précompte, juste dessous, nomme le geste.
+      : P.precompte && P.precompte.aVerifierC > 0 && P.partielVentes === false ? '' : tr('v4ns.partiel'))
       : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];
@@ -5088,7 +5091,8 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
         : { ym: aNoter[0], libelle: tr('dg.e5.bouton', { mois: nomMois(aNoter[0]) }), onClick: () => demanderDeclaration(aNoter[0], onNav) }) : null,
       confirme, historique,
       pqMontant: tr(P.enCours ? 'dg.e1.pqEnCours' : 'dg.e1.pq', { periode: periodeTitre }),
-      pqCotis: ca != null && P.apayer != null ? tr('dg.e3.pq', { ca: montant(ca), taux: tauxTxt, cotis: montant(P.apayer) }) : tr('dg.e3.pqSans', { taux: tauxTxt }),
+      // (29 déc., revue) Montant partiel : les cotisations portent la même couverture (le manque nommé sous elles) et leur « Pourquoi ? » le dit.
+      pqCotis: ca != null && P.apayer != null ? tr(P.partiel ? 'dg.e3.pqPartiel' : 'dg.e3.pq', { ca: montant(ca), taux: tauxTxt, cotis: montant(P.apayer) }) : tr('dg.e3.pqSans', { taux: tauxTxt }),
       pqOu: tr(trimestre ? 'dg.e4.pqTrimestre' : 'dg.e4.pqMois'),
       plus,
     };

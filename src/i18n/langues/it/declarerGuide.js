@@ -82,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. L’aliquota viene dal tuo profilo: contributi sociali e formazione professionale, più l’imposta liberatoria o l’ACRE se li hai indicati. L’URSSAF mostra l’importo esatto da pagare.",
   "dg.e3.pqSans": "Aliquota impostata: {taux} %. I contributi si calcolano appena l’importo è noto.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, sulle vendite già contate (una parte non è ancora inclusa). L’URSSAF mostra l’importo esatto da pagare.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "compravendita",
   "dg.activite.services": "prestazione di servizi",

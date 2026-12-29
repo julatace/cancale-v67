@@ -82,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. El tipo viene de tu perfil: cotizaciones sociales y formación profesional, más el impuesto liberatorio o la ACRE si los indicaste. La URSSAF muestra el importe exacto a pagar.",
   "dg.e3.pqSans": "Tipo fijado: {taux} %. Las cotizaciones se calculan en cuanto se conoce el importe.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, sobre las ventas ya contadas (una parte aún no está incluida). La URSSAF muestra el importe exacto a pagar.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "compraventa",
   "dg.activite.services": "prestación de servicios",

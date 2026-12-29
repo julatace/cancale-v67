@@ -16,6 +16,9 @@
 //   L · Ma journée : le rythme URSSAF n'est jamais deviné ; rappels URSSAF et DAC7 par tr(), la plateforme nommée.
 //   M · « Nouvelle facture » et « Réglages des factures » s'ouvrent par un portail AU-DESSUS des feuilles (19000).
 //   N · un événement « Vestiaire rangé » : dix lecteurs forcés en même temps ⇒ UNE lecture de vc_ventes (pas dix).
+//   O · « Ce qui part vite » : la couverture k datées sur n ventes du modèle (plus « k/k »).
+//   P · montant partiel ⇒ cotisations marquées partielles, leur « Pourquoi ? » le dit ; précompte « à vérifier » seul ⇒ pas « une partie pas encore récupérée ».
+//   R · factures : ajout et suppression repartent de la liste COURANTE après l'attente (jamais celle d'avant l'await).
 //   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -97,9 +100,15 @@ function controlesEcrans(mut) {
   const co = lit('src/ecrans/Compta.jsx'), fn = (nom) => { const i = co.indexOf(`function ${nom}(`); return i < 0 ? '' : co.slice(i, co.indexOf('\nfunction ', i + 10)); };
   const z = Number((co.match(/const Z_REGISTRES = (\d+);/) || [])[1]);
   r.M = z > 19000 && ['InvoiceForm', 'InvoiceSettings'].every((n) => { const f = fn(n); return /return createPortal\(\(\s*<div ref=\{refModale\} role="dialog"[^\n]*zIndex:Z_REGISTRES/.test(f) && /\), document\.body\);/.test(f); });
+  const sq = lit('src/natif/ecrans/StatsQuestions.jsx'), st = lit('src/ecrans/Stats.jsx'), dg = lit('src/natif/ecrans/DeclarerGuide.jsx'), pu = lit('src/previsionUrssaf.js');
+  r.O = !/tr\('stq\.datees', \{ k: g\.nDelai, n: g\.nDelai \}\)/.test(sq) && /tr\('stq\.datees', \{ k: g\.nDelai, n: g\.n \}\)/.test(sq) && /const versRapide = \(g\) => \(\{[^\n]*n: Number\.isFinite\(g\.n\)/.test(st);
+  r.P = /tr\(P\.partiel \? 'dg\.e3\.pqPartiel' : 'dg\.e3\.pq'/.test(co) && /D\.partiel && D\.cotis != null \? <p className="n-dg-couv" data-dg-cotis-couv/.test(dg)
+    && /const partielVentes = !!partiel;/.test(pu) && /partiel, partielVentes,/.test(pu) && /P\.precompte && P\.precompte\.aVerifierC > 0 && P\.partielVentes === false \? '' : tr\('v4ns\.partiel'\)/.test(co);
+  const fac = (nom) => (co.match(new RegExp(`const ${nom}=async[\\s\\S]*?\\n  \\};`)) || [''])[0];
+  r.R = ['addInvoice', 'deleteInvoice'].every((n) => { const f = fac(n); return /setInvoices\(\(prev\)=>/.test(f) && !/const u=\[newInvoice,\.\.\.invoices\]|const u=invoices\.filter/.test(f); });
   return r;
 }
-const QUOI2 = { M: 'M · Nouvelle facture / Réglages : portail au-dessus des feuilles (z > 19000)', J: 'J · Factures : une rangée de pilules (les rangs), « Abonnement » en rangée à chevron', K: 'K · DAC7 : « — » quand rien n’est compté, jamais « au moins 0 »', L: 'L · Ma journée : rythme jamais deviné, rappels URSSAF/DAC7 par tr(), plateforme nommée, sans « au moins »' };
+const QUOI2 = { O: 'O · « Ce qui part vite » : k datées sur n ventes du modèle', P: 'P · cotisations partielles marquées, « Pourquoi ? » partiel ; précompte seul sans « une partie pas encore récupérée »', R: 'R · factures : la liste courante après l’attente (ajout, suppression)', M: 'M · Nouvelle facture / Réglages : portail au-dessus des feuilles (z > 19000)', J: 'J · Factures : une rangée de pilules (les rangs), « Abonnement » en rangée à chevron', K: 'K · DAC7 : « — » quand rien n’est compté, jamais « au moins 0 »', L: 'L · Ma journée : rythme jamais deviné, rappels URSSAF/DAC7 par tr(), plateforme nommée, sans « au moins »' };
 const QUOI = { B: 'B · « J’ai déclaré T4 » ouvre la série des trois mois ; un mois nommé ouvre ce mois', C: 'C · chaque « Ouvrir » mène aux ventes de SON site, jamais Ventes · Vinted par défaut ; Leboncoin à dater sans bouton mort',
   D: 'D · détail par site, « à vérifier », estimation : les mois du montant (notés retirés)', E: 'E · le taux écrit est celui de la période (P.taux), aux deux endroits', F: 'F · l’historique dit le montant DÉCLARÉ (montantAComparer)', G: 'G · plafond : la fraction porte le seuil du pourcentage (prorata)' };
 
@@ -136,6 +145,9 @@ async function controleCascade(mut) {
   return { ok: k4 && k4.reste === null && k4.raison === 'ventes' && k1 && k1.reste === null && !k1.complet && k1.manque === 2 && k2 && k2.complet && k2.reste === 376 && k3 && k3.reste === null && k3.manque === 2, k1, k2, k3 };
 }
 const MUTATIONS = [
+  { nom: 'O · k/k', fichier: /StatsQuestions\.jsx$/, re: /tr\('stq\.datees', \{ k: g\.nDelai, n: g\.n \}\)/, par: "tr('stq.datees', { k: g.nDelai, n: g.nDelai })", ctl: (m) => ({ ok: controlesEcrans(m).O }) },
+  { nom: 'P · Pourquoi complet sur un partiel', fichier: /Compta\.jsx$/, re: /tr\(P\.partiel \? 'dg\.e3\.pqPartiel' : 'dg\.e3\.pq'/, par: "tr('dg.e3.pq'", ctl: (m) => ({ ok: controlesEcrans(m).P }) },
+  { nom: 'R · ajout depuis la liste d’avant l’await', fichier: /Compta\.jsx$/, re: /setInvoices\(\(prev\)=>\{ const u=\[newInvoice,\.\.\.\(Array\.isArray\(prev\)\?prev:\[\]\)\]; save\('vinted_invoices',u\); return u; \}\);/, par: "const u=[newInvoice,...invoices]; setInvoices(u); save('vinted_invoices',u);", ctl: (m) => ({ ok: controlesEcrans(m).R }) },
   { nom: 'N · chaque lecteur forcé relit', fichier: /App\.jsx$/, re: /  if \(force && _vcVentesLecture\.p && _vcVentesLecture\.forceAt[^\n]*\n/, par: '', ctl: controleVestiaire },
   { nom: 'M · la fiche facture sous la feuille (zIndex 999)', fichier: /Compta\.jsx$/, re: /zIndex:Z_REGISTRES/, par: 'zIndex:999', ctl: (m) => ({ ok: controlesEcrans(m).M }) },
   { nom: 'J · Abonnement redevient une option du segmenté', fichier: /ArgentV4\.jsx$/, re: /\{F && F\.abonnement \? <LigneListe[^\n]*\n/, par: "<Segmente options={[{ cle: 'abonnement' }]}/>\n", ctl: (m) => ({ ok: controlesEcrans(m).J }) },
