@@ -672,6 +672,9 @@
     } finally { _pubEnCours = false; bandeau(faits, ad); }
   }
   function bandeau(n, ad) {
+    // 29 déc. (revue ext-panneau) : dans la langue de l'écran (VRM_UI.T, clés `vd29_*`) ; en français, le texte d'origine.
+    const UIv = globalThis.VRM_UI, FRv = !UIv || typeof UIv.langue !== 'function' || UIv.langue() === 'fr';
+    const TV = (k, fr, v) => (FRv || !(UIv.MOTS && UIv.MOTS[k]) ? fr : UIv.T(k, v));
     let el = document.getElementById('vrm-vc-b');
     if (!el) {
       el = document.createElement('div'); el.id = 'vrm-vc-b';
@@ -683,52 +686,53 @@
     //    information utile — et la seule honnête quand c'est le cas.
     const photos = photosEtat
       ? (photosEtat.n > 0
-          ? `<b>${photosEtat.n} photo${photosEtat.n > 1 ? 's' : ''} attachée${photosEtat.n > 1 ? 's' : ''}</b>${photosEtat.origine ? ' (sans détourage, ton choix)' : (photosEtat.n > 1 ? ' détourées' : ' détourée')}${photosEtat.rates ? ` (${photosEtat.rates} illisible${photosEtat.rates > 1 ? 's' : ''})` : ''}${photosEtat.pasDetourees ? ` · ${photosEtat.pasDetourees} pas détourée${photosEtat.pasDetourees > 1 ? 's' : ''} (${esc(photosEtat.raisonDetourage)}), laissée${photosEtat.pasDetourees > 1 ? 's' : ''} de côté` : ''}.`
-          : `aucune photo attachée — ${esc(photosEtat.raison || 'raison inconnue')}.`)
-      : `j'attache les photos dès que l'étape photo s'affiche.`;
+          ? (FRv ? `<b>${photosEtat.n} photo${photosEtat.n > 1 ? 's' : ''} attachée${photosEtat.n > 1 ? 's' : ''}</b>${photosEtat.origine ? ' (sans détourage, ton choix)' : (photosEtat.n > 1 ? ' détourées' : ' détourée')}${photosEtat.rates ? ` (${photosEtat.rates} illisible${photosEtat.rates > 1 ? 's' : ''})` : ''}${photosEtat.pasDetourees ? ` · ${photosEtat.pasDetourees} pas détourée${photosEtat.pasDetourees > 1 ? 's' : ''} (${esc(photosEtat.raisonDetourage)}), laissée${photosEtat.pasDetourees > 1 ? 's' : ''} de côté` : ''}.`
+            : `<b>${esc(TV('vd29_ph_n', '', { n: photosEtat.n }))}</b>${esc(photosEtat.origine ? TV('vd29_ph_sans', '') : TV('vd29_ph_det', ''))}${photosEtat.rates ? esc(TV('vd29_ph_rates', '', { n: photosEtat.rates })) : ''}${photosEtat.pasDetourees ? esc(TV('vd29_ph_pasdet', '', { n: photosEtat.pasDetourees, r: photosEtat.raisonDetourage })) : ''}.`)
+          : esc(TV('vd29_ph_aucune', `aucune photo attachée — ${photosEtat.raison || 'raison inconnue'}.`, { r: photosEtat.raison || TV('vd29_raison_inconnue', 'raison inconnue') })))
+      : esc(TV('vd29_ph_attente', `j'attache les photos dès que l'étape photo s'affiche.`));
     // ⚠️ L'ARRÊT AU BOUT DE 90 s SE DISAIT EN SILENCE. La mise en vente eBay se
     //    fait en étapes : passé ce délai, le remplissage attendait des champs
     //    qu'il ne surveillait plus, et rien ne le disait. Même défaut mesuré et
     //    corrigé sur Leboncoin — « Re-remplir » RELANCE la surveillance, sans
     //    quoi il ne servirait qu'une fois.
     const fini = arrete
-      ? `<div style="font-weight:600;margin-top:6px">Je ne remplis plus tout seul (c'est fini après 10 min). Le dépôt se fait peut-être en plusieurs étapes : à chaque nouvelle étape, clique <b>Re-remplir</b>.</div>`
+      ? `<div style="font-weight:600;margin-top:6px">${FRv ? `Je ne remplis plus tout seul (c'est fini après 10 min). Le dépôt se fait peut-être en plusieurs étapes : à chaque nouvelle étape, clique <b>Re-remplir</b>.` : esc(TV('vd29_fini', ''))}</div>`
       : '';
     const pub = ad.publier !== true ? ''
-      : publication.etat === 'publiee' ? `<div data-vc-pub="publiee" style="margin-top:6px"><b>Publiée sans booster.</b> ${publication.raison ? esc(publication.raison) : 'VRM l\'a notée publiée.'}</div>`
-      : publication.etat === 'clic' ? `<div data-vc-pub="clic" style="margin-top:6px">J'ai cliqué « ${esc(publication.bouton)} » (sans booster) — j'attends la confirmation de Vestiaire…</div>`
+      : publication.etat === 'publiee' ? `<div data-vc-pub="publiee" style="margin-top:6px"><b>${esc(TV('vd29_publiee', 'Publiée sans booster.'))}</b> ${publication.raison ? esc(publication.raison) : esc(TV('vd29_notee', 'VRM l\'a notée publiée.'))}</div>`
+      : publication.etat === 'clic' ? `<div data-vc-pub="clic" style="margin-top:6px">${esc(TV('vd29_clic', `J'ai cliqué « ${publication.bouton} » (sans booster) — j'attends la confirmation de Vestiaire…`, { b: publication.bouton }))}</div>`
       : publication.raison ? `<div data-vc-pub="${esc(publication.etat || 'attente')}" style="font-weight:600;margin-top:6px">${esc(publication.raison)}</div>`
-      : `<div data-vc-pub="attente" style="margin-top:6px">Je publie tout seul, sans booster, dès que tout est rempli.</div>`;
+      : `<div data-vc-pub="attente" style="margin-top:6px">${esc(TV('vd29_auto', 'Je publie tout seul, sans booster, dès que tout est rempli.'))}</div>`;
     const vcCat = ad.vcCategorie || null;
     const cheminCat = vcCat ? [vcCat.univers, vcCat.categorie, vcCat.sous].filter(Boolean).join(' › ') : '';
     const manqueCat = vcCat && Array.isArray(vcCat.manque) ? vcCat.manque : [];
     const ligneCat = !vcCat ? ''
-      : `<div data-vc-categorie="${catChoisis ? 'choisie' : (cheminCat ? 'attente' : 'inconnue')}" style="margin-top:6px">${cheminCat ? `Catégorie (d'après Vinted) : <b>${esc(cheminCat)}</b>${catChoisis ? ` — ${catChoisis} niveau${catChoisis > 1 ? 'x' : ''} choisi${catChoisis > 1 ? 's' : ''}.` : ' — je la choisis dès qu\'elle s\'affiche.'}` : 'Catégorie : je n\'ai pas pu la déduire de Vinted.'}${manqueCat.length ? ` <span style="font-weight:600">À choisir toi-même : ${esc(manqueCat.join(', '))}.</span>` : ''}</div>`;
+      : `<div data-vc-categorie="${catChoisis ? 'choisie' : (cheminCat ? 'attente' : 'inconnue')}" style="margin-top:6px">${cheminCat ? `${esc(TV('vd29_cat', 'Catégorie (d\'après Vinted) :'))} <b>${esc(cheminCat)}</b>${catChoisis ? (FRv ? ` — ${catChoisis} niveau${catChoisis > 1 ? 'x' : ''} choisi${catChoisis > 1 ? 's' : ''}.` : esc(TV('vd29_cat_n', '', { n: catChoisis }))) : esc(TV('vd29_cat_attente', ' — je la choisis dès qu\'elle s\'affiche.'))}` : esc(TV('vd29_cat_inconnue', 'Catégorie : je n\'ai pas pu la déduire de Vinted.'))}${manqueCat.length ? ` <span style="font-weight:600">${esc(TV('vd29_a_choisir', `À choisir toi-même : ${manqueCat.join(', ')}.`, { l: manqueCat.join(', ') }))}</span>` : ''}</div>`;
     const fl = Object.entries(fiches).filter(([, v]) => v);
-    const ligneFiches = !fl.length ? '' : `<div data-vc-fiches style="margin-top:6px">${fl.map(([c, v]) => v === 'fait' || v === 'deja' ? `${FICHE_NOMS[c]} ✓` : `<span style="font-weight:600">${FICHE_NOMS[c]} : à choisir toi-même${v === 'pas-trouve' ? ' (pas d\'option identique à Vinted)' : ''}</span>`).join(' · ')}</div>`;
-    const ligneEtiq = ad.etiquette === 'placee' ? `<div data-vc-etiq="placee" style="margin-top:6px">Photo de l'étiquette mise en 2ᵉ (case « Étiquette »).</div>`
-      : ad.etiquette === 'pas-choisie' ? `<div data-vc-etiq="pas-choisie" style="margin-top:6px;font-weight:600">Photo de l'étiquette pas choisie dans VRM : glisse-la sur la case « Étiquette » (ou choisis-la dans VRM → Vestiaire).</div>`
-      : ad.etiquette === 'introuvable' ? `<div data-vc-etiq="introuvable" style="margin-top:6px;font-weight:600">La photo d'étiquette choisie dans VRM n'est plus dans l'annonce : choisis-en une autre.</div>` : '';
+    const ligneFiches = !fl.length ? '' : `<div data-vc-fiches style="margin-top:6px">${fl.map(([c, v]) => { const nom = TV('vd29_f_' + c, FICHE_NOMS[c]); return v === 'fait' || v === 'deja' ? `${esc(nom)} ✓` : `<span style="font-weight:600">${esc(v === 'pas-trouve' ? TV('vd29_f_choisir_pt', `${nom} : à choisir toi-même (pas d'option identique à Vinted)`, { f: nom }) : TV('vd29_f_choisir', `${nom} : à choisir toi-même`, { f: nom }))}</span>`; }).join(' · ')}</div>`;
+    const ligneEtiq = ad.etiquette === 'placee' ? `<div data-vc-etiq="placee" style="margin-top:6px">${esc(TV('vd29_etiq_ok', 'Photo de l\'étiquette mise en 2ᵉ (case « Étiquette »).'))}</div>`
+      : ad.etiquette === 'pas-choisie' ? `<div data-vc-etiq="pas-choisie" style="margin-top:6px;font-weight:600">${esc(TV('vd29_etiq_pas', 'Photo de l\'étiquette pas choisie dans VRM : glisse-la sur la case « Étiquette » (ou choisis-la dans VRM → Vestiaire).'))}</div>`
+      : ad.etiquette === 'introuvable' ? `<div data-vc-etiq="introuvable" style="margin-top:6px;font-weight:600">${esc(TV('vd29_etiq_perdue', 'La photo d\'étiquette choisie dans VRM n\'est plus dans l\'annonce : choisis-en une autre.'))}</div>` : '';
     poserHtml(el, (n > 0
-      ? `<b>N°${esc(ad.numero)}</b> — ${n} champ${n > 1 ? 's' : ''} rempli${n > 1 ? 's' : ''}. ${photos}${ad.publier === true ? '' : ' Relis tout, vérifie la catégorie et choisis le modèle, puis publie.'}`
+      ? `<b>N°${esc(ad.numero)}</b> — ${FRv ? `${n} champ${n > 1 ? 's' : ''} rempli${n > 1 ? 's' : ''}.` : esc(TV(n > 1 ? 'vd29_champs_n' : 'vd29_champs_1', '', { n }))} ${photos}${ad.publier === true ? '' : esc(TV('vd29_relis', ' Relis tout, vérifie la catégorie et choisis le modèle, puis publie.'))}`
       : (formulaireVisible()
-        ? `<b>N°${esc(ad.numero)}</b> — je n'ai reconnu aucun champ sur cette page. ${photos} Copie la description ci-dessous et colle-la.`
+        ? `<b>N°${esc(ad.numero)}</b> — ${esc(TV('vd29_aucun_champ', 'je n\'ai reconnu aucun champ sur cette page.'))} ${photos} ${esc(TV('vd29_copie', 'Copie la description ci-dessous et colle-la.'))}`
         : (/smart-listing/i.test(location.pathname)
-          ? `<b>N°${esc(ad.numero)}</b> — j'attends l'étape des photos du dépôt Vestiaire. Si tu vois une page de connexion, connecte-toi : je reprends ensuite.`
-          : `<b>N°${esc(ad.numero)}</b> — clique <b>« Vendre un article »</b> sur Vestiaire : je remplis dès que le formulaire s'affiche.`)))
+          ? `<b>N°${esc(ad.numero)}</b> — ${esc(TV('vd29_attends', 'j\'attends l\'étape des photos du dépôt Vestiaire. Si tu vois une page de connexion, connecte-toi : je reprends ensuite.'))}`
+          : `<b>N°${esc(ad.numero)}</b> — ${FRv ? `clique <b>« Vendre un article »</b> sur Vestiaire : je remplis dès que le formulaire s'affiche.` : esc(TV('vd29_vendre', ''))}`)))
       + ligneCat + ligneFiches + ligneEtiq + pub + fini
       + (photosEtat && photosEtat.n === 0 && photosEtat.pasDetourees > 0
-        ? `<button id="vrm-vc-orig" data-vc-photos-origine style="display:block;width:100%;min-height:54px;margin-top:9px;border:0;background:#F5F5F7;color:#000;border-radius:27px;padding:8px 16px;font:600 14px system-ui,sans-serif;cursor:pointer">Attacher mes photos sans détourage</button>`
+        ? `<button id="vrm-vc-orig" data-vc-photos-origine style="display:block;width:100%;min-height:54px;margin-top:9px;border:0;background:#F5F5F7;color:#000;border-radius:27px;padding:8px 16px;font:600 14px system-ui,sans-serif;cursor:pointer">${esc(TV('vd29_orig', 'Attacher mes photos sans détourage'))}</button>`
         : '')
       + `<div style="display:flex;gap:6px;margin-top:9px">
-           <button id="vrm-vc-refill" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font:600 11.5px system-ui,sans-serif;cursor:pointer">Re-remplir</button>
-           <button id="vrm-vc-cdesc" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font:600 11.5px system-ui,sans-serif;cursor:pointer">Copier la description</button>
-           <button id="vrm-vc-close" title="Fermer" style="border:1px solid #1E2530;background:transparent;color:#8A93A3;border-radius:9px;padding:7px 9px;font:11.5px system-ui,sans-serif;cursor:pointer">✕</button>
+           <button id="vrm-vc-refill" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font:600 11.5px system-ui,sans-serif;cursor:pointer">${esc(TV('vd29_refill', 'Re-remplir'))}</button>
+           <button id="vrm-vc-cdesc" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font:600 11.5px system-ui,sans-serif;cursor:pointer">${esc(TV('vd29_cdesc', 'Copier la description'))}</button>
+           <button id="vrm-vc-close" title="${esc(TV('vd29_fermer', 'Fermer'))}" aria-label="${esc(TV('vd29_fermer', 'Fermer'))}" style="border:1px solid #1E2530;background:transparent;color:#8A93A3;border-radius:9px;padding:7px 9px;font:11.5px system-ui,sans-serif;cursor:pointer">✕</button>
          </div>
-         <div style="color:#8A93A3;font-size:10px;margin-top:7px">${ad.publier === true ? 'VRM ne coche jamais d\'option payante (boost, mise en avant) et ne clique jamais un bouton qui porte un prix. La catégorie suit celle de Vinted ; le modèle, VRM ne le devine pas.' : 'VRM ne publie pas à ta place ici : relis et clique toi-même. Une fois publiée, note-la « Déjà publiée » dans VRM.'}</div>`);
+         <div style="color:#8A93A3;font-size:10px;margin-top:7px">${esc(ad.publier === true ? TV('vd29_pied_auto', 'VRM ne coche jamais d\'option payante (boost, mise en avant) et ne clique jamais un bouton qui porte un prix. La catégorie suit celle de Vinted ; le modèle, VRM ne le devine pas.') : TV('vd29_pied', 'VRM ne publie pas à ta place ici : relis et clique toi-même. Une fois publiée, note-la « Déjà publiée » dans VRM.'))}</div>`);
     el.querySelector('#vrm-vc-refill').onclick = () => { relancer(ad); };
     const orig = el.querySelector('#vrm-vc-orig');
-    if (orig) orig.onclick = () => { orig.disabled = true; orig.textContent = 'J\'attache les photos…'; attacherPhotos(ad, { origine: true }).then((r2) => { photosEtat = r2; bandeau(faits, ad); }); };
+    if (orig) orig.onclick = () => { orig.disabled = true; orig.textContent = TV('vd29_attache', 'J\'attache les photos…'); attacherPhotos(ad, { origine: true }).then((r2) => { photosEtat = r2; bandeau(faits, ad); }); };
     el.querySelector('#vrm-vc-cdesc').onclick = () => { copyDire(ad.description || '', 'Description'); };
     el.querySelector('#vrm-vc-close').onclick = () => { clearInterval(minuteur); el.remove(); send({ action: 'fini' }); };
   }
