@@ -26,7 +26,8 @@ export function usePhotoNette(src, taille = 0, { reduire = false } = {}) {   // 
   const vus = React.useRef({ de: null, set: new Set(), px: 0 });
   if (vus.current.de !== s) vus.current = { de: s, set: new Set(), px: 0 };
   const deja = CHARGEES.get(s);
-  const plus = mieux && mieux.de === s ? mieux.url : (deja && (largeurReelle(deja) || 0) > (largeurReelle(depart) || 0) ? deja : null);
+  // (29 déc.) une petite case ne reprend pas une grande déjà chargée ailleurs (une liste de 3 000 vignettes la décoderait en grand)
+  const plus = mieux && mieux.de === s ? mieux.url : (!petite && deja && (largeurReelle(deja) || 0) > (largeurReelle(depart) || 0) ? deja : null);
   const courant = plus || depart;
   const essayer = React.useRef(null);
   essayer.current = () => {

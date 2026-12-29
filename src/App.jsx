@@ -14039,10 +14039,11 @@ function PhotoVinted({ mieux, ...props }) {
   // même plus petite que celle reçue (mesuré : la pleine taille de 1 200 px dans une vignette de 68 pt). La mesure au chargement
   // reprend une plus grande si la case l'est (jamais floue).
   const depart = besoinStyle > 0 ? (wStyle <= 96 && hStyle <= 96 ? photoAssez(photoPour(src0, besoinStyle), besoinStyle) : photoPour(src0, besoinStyle)) : src0;
-  const [monte, setMonte] = React.useState(() => ({ de: src0, url: MIEUX_CHARGEE.get(src0) || null }));
+  const [monte, setMonte] = React.useState(() => ({ de: src0, url: (!(besoinStyle > 0 && wStyle <= 96 && hStyle <= 96) && MIEUX_CHARGEE.get(src0)) || null }));
   const essai = React.useRef({ de: null, vus: new Set() });
   if (essai.current.de !== src0) essai.current = { de: src0, vus: new Set() };
-  const plus = monte.de === src0 && monte.url ? monte.url : (MIEUX_CHARGEE.get(src0) || null);
+  const petiteCase = besoinStyle > 0 && wStyle <= 96 && hStyle <= 96;   // (29 déc.) elle ne reprend pas une grande déjà chargée ailleurs
+  const plus = monte.de === src0 && monte.url ? monte.url : (!petiteCase && MIEUX_CHARGEE.get(src0)) || null;
   const courant = plus || depart;
   const precharger = React.useCallback((url) => {
     if (!url || url === courant || essai.current.vus.has(url) || typeof Image === 'undefined') return;
