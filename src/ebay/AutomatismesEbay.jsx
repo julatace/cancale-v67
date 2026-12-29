@@ -27,6 +27,7 @@ import './automatismes.css';
 import { symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) la devise du compte, jamais « € » en dur
 import MessageApresVente from './MessageApresVente.jsx';
 import SourcesEbay from './SourcesEbay.jsx';   // (22 déc. soir) les comptes sources : « Mettre ses articles sur eBay »
+import { useLectureVinted, texteLecture, RAISONS_A_LIRE } from './useLectureVinted.js';   // (28 déc., ext. 5.818 `lireannonce`) l'extension lit l'annonce
 import { aCompleterEbay } from './recapPublier.js';   // (11 déc., lot ebay-publier) « À compléter pour eBay · N »   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
 const PCT = '\u202f%';
 
@@ -52,7 +53,7 @@ function nomsVinted(load) {
   return o;
 }
 
-export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons, onCompleter = null }) {
+export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons, onCompleter = null, lectureVinted = null }) {
   const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
   const [etat, setEtat] = useState(undefined);       // undefined en cours · { ko } pas su · la lecture
   const [reglages, setReglages] = useState(null);
@@ -64,6 +65,8 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   const [resultat, setResultat] = useState(null);
 
   const [apercuUid, setApercuUid] = useState('');
+  // (28 déc.) Les annonces qui attendent leur description ou leurs photos de Vinted : VRM les fait lire par l'extension.
+  const lecturesV = useLectureVinted(etat && etat.ok ? aCompleterEbay(etat.journal) : [], lectureVinted);
   const lire = useCallback(async (apercu) => {
     let r;
     const ap = typeof apercu === 'string' ? apercu : '';
@@ -189,6 +192,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         <Groupe titre={tr('epubl.completer.titre', { n: String(l.length) })} pied={tr('epubl.completer.pied')} attrs={{ 'data-eauto-groupe': 'completer', 'data-eauto-completer': String(l.length) }}>
           {l.slice(0, 20).map((x) => (
             <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison) })} lignes={2} ton="ambre"
+              sousTitre={RAISONS_A_LIRE.includes(x.raison) ? texteLecture(lecturesV[x.vinted], tr) : undefined} sousLignes={2}
               fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
           ))}
         </Groupe>) : null; })()}

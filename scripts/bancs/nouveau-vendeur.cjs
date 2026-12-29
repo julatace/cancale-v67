@@ -86,7 +86,9 @@ const JEU_COMPTES = [
 // ── LE SERVEUR (dist/) ──────────────────────────────────────────────────────
 // (27 déc.) L'offre LUE, à la vraie forme : sans elle (« pas su »), l'app ferme les sommes, la compta et « Bravo, compte pro » (Julien, 23 déc. :
 // src/abonnement/calculsOffre.js) — `{}` faisait juger des écrans fermés. Le reste de /api/ comme avant.
-const repondreApi = (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true,"plan":"illimite","droits":{"calculs":true}}' : '{}' });
+// (28 déc., v18-defauts) `proprio` : le propriétaire de l'installation (les quatre plateformes ouvertes, `proprietaire: true` lu du serveur) ;
+// sans lui, un client (Leboncoin et Vestiaire « Bientôt »).
+const repondreApi = (r, proprio = false) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? (proprio ? '{"ok":true,"acces":true,"proprietaire":true,"statut":"active","configure":true,"plan":"illimite","droits":{"calculs":true}}' : '{"ok":true,"acces":true,"statut":"active","configure":true,"plan":"illimite","droits":{"calculs":true}}') : '{}' });
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f); if (!p.startsWith(DIST) || !fs.existsSync(p) || !fs.statSync(p).isFile()) { r.writeHead(404); return r.end(); }
@@ -108,7 +110,7 @@ const projette = (row, sel) => {
 };
 
 // Une page du vendeur : `base.lignes` (sa base), `base.comptes` (ses comptes Vinted).
-async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false, avant = null }) {
+async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false, avant = null, proprio = false }) {
   const SESS = nouveau ? SESSION_NOUVEAU() : SESSION;
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
@@ -165,7 +167,7 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true,
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return json(base.lignes.filter((r) => re.test(r.id) && garde(r)).map(forme)); }
     return json([]);
   });
-  await pg.route('**/api/**', repondreApi);
+  await pg.route('**/api/**', (r) => repondreApi(r, proprio));
   // (22 déc.) `avant(pg)` : des routes posées APRÈS celles de la base (Playwright prend la dernière d'abord) — une lecture lente, une écriture refusée.
   if (typeof avant === 'function') await avant(pg);
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
