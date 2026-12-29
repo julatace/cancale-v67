@@ -28,7 +28,10 @@ export function lireFormeVue(tab) {
   // Le haut du contenu : 4 px sous la tête de l'écran (une ligne ; Messages : le bloc qui porte son titre).
   const haut = (tete.closest('.n-v3-bloc') || tete).getBoundingClientRect().bottom / k + 4;
   if (tab === 'achats') { const b = main.querySelector('.apt-barre'), y = b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().top / k - haut) : -1; return y >= 0 && y < 500 ? { o: y } : null; }
-  const vus = (s) => [...main.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 4 && r.top < innerHeight - 40);
+  // (28 déc., v18-defauts — banc reperes-fixes, Ventes « retour ») Les rangées qui commencent JUSTE sous le bas de l'écran sont notées aussi :
+  // la forme d'attente en dessine jusqu'à ~760 px du haut, et une rangée devinée au pas des précédentes tombait 35 px trop haut quand un
+  // en-tête de groupe (« En route ») la précédait. Des nombres de pixels seulement, comme avant.
+  const vus = (s) => [...main.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 4 && r.top < innerHeight + 200);
   const r = vus(sel).slice(0, 7).map((b) => [Math.round(b.top / k - haut), Math.round(b.height / k)]).filter(([y, h]) => y >= 0 && h > 20 && h < 600);
   if (!r.length) return null;
   const l = vus('.n-v4-lab').map((b) => Math.round(b.top / k - haut)).filter((y) => y >= 0).slice(0, 3);

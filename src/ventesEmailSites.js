@@ -3,9 +3,11 @@
 export * from '../api/_lib/ventes-email-sites.js';
 import { pourVendu, aMontrer } from '../api/_lib/ventes-email-sites.js';
 // (26 déc.) La part d'UN site (l'espace d'un site ne montre que le sien) ; '' = tous. Aucune règle : la même liste, filtrée.
+// (28 déc.) `site` peut être une LISTE de sites (les plateformes ouvertes à ce compte) : la même liste, filtrée par SITE.
 export function ventesEmailDuSite(etat, site) {
   if (!site || !etat) return etat;
-  const f = (l) => (Array.isArray(l) ? l.filter((x) => x && x.site === site) : l);
+  const garde = Array.isArray(site) ? new Set(site) : null;
+  const f = (l) => (Array.isArray(l) ? l.filter((x) => x && (garde ? garde.has(x.site) : x.site === site)) : l);
   const r = { ...etat, sures: f(etat.sures), aConfirmer: f(etat.aConfirmer) };
   return { ...r, vendu: pourVendu(r.sures), nMontrer: aMontrer(r).length };
 }
