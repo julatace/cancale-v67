@@ -203,6 +203,10 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .fav-fin-t { font: 700 20px/1.25 var(--vu-police); letter-spacing: -.01em; color: var(--vu-sur); }
   @media (max-width: 560px) { .fav .boite, .boite.fav { width: 100%; min-height: 100%; border-radius: 0; align-content: start; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); } .fav .gestes { grid-template-columns: 1fr; } .fav-liste { max-height: none; } }
   @media (prefers-reduced-motion: reduce) { .fav-etape .pu { animation: none; } }
+  .fav-l[data-pop] .fav-e { animation: fav-pop 520ms cubic-bezier(.34, 1.4, .64, 1) both; }
+  @keyframes fav-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+  @keyframes fav-fondu { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .fav-l[data-pop] .fav-e { animation: fav-fondu 200ms ease both; } }
   /* ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause […] améliore encore le design ») — les couleurs de l'app (neutres, aucun
      vert ni orange), la pause dite en clair (une phrase, l'heure, le compte à rebours, « Pourquoi ? »), des pastilles d'état
      lisibles sans couleur (✓ Envoyé · En cours à l'encre · En attente au contour · En pause en pointillé · Pas envoyé en gras),
@@ -660,12 +664,17 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     return out;
   }
   const favOuverts = new Set();   // 5.583 : les lignes touchées (la raison montrée), gardées d'un rendu à l'autre
+  // 29 déc. (<fv29>) : la ligne qui devient « envoyé » fait sauter sa pastille UNE fois (mouvement réduit : un fondu de 200 ms).
+  const favEtatsVus = new Map(), favPop = new Map();
   function favLigneHtml(g) {
-    const x = g.x, e = g.e;
+    const x = g.x, e = g.e, idL = String(x.id || ''), avant = favEtatsVus.get(idL);
+    if (avant && avant !== 'envoye' && e === 'envoye') favPop.set(idL, Date.now() + 900);
+    favEtatsVus.set(idL, e);
+    const pop = Number(favPop.get(idL)) > Date.now();
     const raison = e === 'deja' ? T('fa_l_deja') : x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
     const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
     const lab = T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e);
-    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}"${favOuverts.has(String(x.id || '')) ? ' data-ouvert' : ''}>${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
+    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}"${favOuverts.has(String(x.id || '')) ? ' data-ouvert' : ''}${pop ? ' data-pop' : ''}>${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
       + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
       + `<span class="fav-e" data-e="${e}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img">${e === 'envoye' && Number(x.at) > 0 ? `<span class="h" aria-hidden="true">${esc(hm(Number(x.at)))}</span>` : ''}<span class="lab">${esc(lab)}</span></span></li>`;
   }
