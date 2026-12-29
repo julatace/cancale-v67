@@ -20,4 +20,9 @@ export default {
   "rea.publie.relie": "Linked to item {sku}.",
   "rea.var.pasRange": "VRM couldn't save the sending: nothing was sent. Try again.",
   "rea.var.publieeNonRangee": "Live on eBay ({id}), but VRM couldn't update your drafts: don't publish them again, reload eBay.",
+  "rea.lot.deja": "already {montant}",
+  "rea.aPrix": "at {prix}",
+  "rea.jourA": "{jour} at {heure}",
+  "rea.pub.pasRange": "Live on eBay ({id}), but VRM couldn't update the draft: don't publish it again.",
+  "rea.annul.pasRange": "Cancelled on eBay; VRM couldn't restore the draft. Reload your drafts.",
 };

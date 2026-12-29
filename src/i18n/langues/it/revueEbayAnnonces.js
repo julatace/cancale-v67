@@ -20,4 +20,9 @@ export default {
   "rea.publie.relie": "Collegato all'articolo {sku}.",
   "rea.var.pasRange": "VRM non ha potuto salvare l'invio: non è partito nulla. Riprova.",
   "rea.var.publieeNonRangee": "Online su eBay ({id}), ma VRM non ha potuto aggiornare le bozze: non ripubblicarle, rileggi eBay.",
+  "rea.lot.deja": "già {montant}",
+  "rea.aPrix": "a {prix}",
+  "rea.jourA": "{jour} alle {heure}",
+  "rea.pub.pasRange": "Online su eBay ({id}), ma VRM non ha potuto aggiornare la bozza: non ripubblicarla.",
+  "rea.annul.pasRange": "Annullata su eBay; VRM non ha potuto ripristinare la bozza. Rileggi le bozze.",
 };

@@ -20,4 +20,9 @@ export default {
   "rea.publie.relie": "Reliée à l’article {sku}.",
   "rea.var.pasRange": "VRM n’a pas pu ranger l’envoi : rien n’est parti. Réessaie.",
   "rea.var.publieeNonRangee": "En ligne sur eBay ({id}), mais VRM n’a pas pu ranger tes brouillons : ne les republie pas, relis eBay.",
+  "rea.lot.deja": "déjà {montant}",
+  "rea.aPrix": "à {prix}",
+  "rea.jourA": "{jour} à {heure}",
+  "rea.pub.pasRange": "En ligne sur eBay ({id}), mais VRM n’a pas pu ranger le brouillon : ne le republie pas.",
+  "rea.annul.pasRange": "Annulée chez eBay ; VRM n’a pas pu remettre le brouillon. Relis tes brouillons.",
 };

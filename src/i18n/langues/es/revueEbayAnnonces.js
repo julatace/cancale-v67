@@ -20,4 +20,9 @@ export default {
   "rea.publie.relie": "Vinculado al artículo {sku}.",
   "rea.var.pasRange": "VRM no pudo guardar el envío: no se envió nada. Vuelve a intentarlo.",
   "rea.var.publieeNonRangee": "Publicado en eBay ({id}), pero VRM no pudo actualizar tus borradores: no los vuelvas a publicar, vuelve a leer eBay.",
+  "rea.lot.deja": "ya {montant}",
+  "rea.aPrix": "a {prix}",
+  "rea.jourA": "{jour} a las {heure}",
+  "rea.pub.pasRange": "Publicado en eBay ({id}), pero VRM no pudo actualizar el borrador: no lo vuelvas a publicar.",
+  "rea.annul.pasRange": "Cancelada en eBay; VRM no pudo restaurar el borrador. Vuelve a leer tus borradores.",
 };

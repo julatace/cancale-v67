@@ -151,6 +151,49 @@ function fichiers(dir, out = []) {
   const VA = sansComm(lire('src/ebay/VariationsEbay.jsx'));
   dit(/const w = await rangerUuid\(/.test(VA) && /if \(!w \|\| !w\.ok \|\| !w\.uuid\) \{ setIssue\(\{ etat: 'refus'/.test(VA) && /rangerUuid=\{async \(ids, neuf\)/.test(E), 'I4 annonce à variantes : identifiant d’envoi rangé AVANT l’envoi, pas rangé ⇒ rien ne part');
 
+  // ── J (mineurs)
+  const ina = bloc(E, 'function EbayInactives(', '\nfunction ');
+  dit(/const url = lienItemEbay\(l\.itemId, l\._compte\)/.test(E) && !/URL_ITEM_EBAY\(l\.itemId\)/.test(E), 'J1 « Voir sur eBay » d’une terminée : le site du compte (eBay.co.uk), plus ebay.fr d’office');
+  try {
+    const P = await imp('src/atelier/publier.js');
+    const uk = P.lienAnnonce('ebay', { ebay: { itemId: '1234567890' }, marcheEbay: { domaine: 'www.ebay.co.uk' } });
+    dit(uk === 'https://www.ebay.co.uk/itm/1234567890' && P.lienAnnonce('ebay', { ebay: { itemId: '1234567890' } }) === 'https://www.ebay.fr/itm/1234567890', 'J2 « Publier sur deux sites » : le lien eBay suit le marché du compte (exécuté)', uk);
+  } catch (e) { dit(false, 'J2 publier.js a levé', e.message); }
+  dit(/lienAnnonce\(site, \{ tache: tacheDe\(\), ebay, fiche, marcheEbay:/.test(sansComm(lire('src/publier/PublierDeuxSites.jsx'))), 'J3 le suivi de « Publier sur deux sites » passe le marché du compte');
+  dit(/className="sb-rond" data-planif-fermer=""[^>]*width: 44, height: 44/.test(pl) && /pastille\(!!rythme\.jours\[k\]\), minWidth: 44, minHeight: 44/.test(pl), 'J4 planificateur : « × » et jours à 44 px au doigt');
+  dit(/role="menu" data-brouillon-menu=\{d\.id\}[^>]*\n?[^]*?position: 'absolute'/.test(lb) && /role="menuitem"/.test(lb), 'J5 « ⋯ » d’un brouillon ouvre un MENU posé, la rangée ne grandit plus');
+  dit(!/'à relire'/.test(E) && !/note: `déjà \$\{/.test(E) && !/` à \$\{/.test(E) && !/'dimanche', 'lundi'/.test(E) && !/\$\{p\.heure\}`/.test(bloc(E, 'const quandParisTexte', '\n')), 'J6 « à relire », « déjà », « à », les jours : dans la langue de l’app');
+  const plurs = ['fr', 'en', 'es', 'it', 'de'].every((L) => /"ecx\.don\.plusLues": \{ one:/.test(lire(`src/i18n/langues/${L}/ebayConnexion.js`)) && /"ea\.photosSorties": \{ one:/.test(lire(`src/i18n/langues/${L}/enAttente.js`)));
+  dit(plurs, 'J7 « 1 commande lue », « 1 photo prête » au singulier (5 langues)');
+  try {
+    const CH = await imp('src/ebay/chiffres.js');
+    const R = { ym: '2026-12', n: 1, partiel: false, cRecu: 100, cFrais: -1250, nPub: 0, aPart: [], lignes: [{ ts: 0, tsVente: 0, orderId: '1', titre: '+boîte Nike', cFrais: -1250, cPub: null, cRecu: 100, dateeAu: 'x' }] };
+    const c = CH.csvReleveEbay(R, (k) => k);
+    dit(c.includes(";'+boîte Nike;") && c.includes(';-12,50;'), 'J8 relevé eBay (CSV, exécuté) : un titre « +… » n’est pas une formule, « -12,50 » reste un nombre');
+    const ST = await imp('src/ebay/stats/regles.js');
+    const cs = ST.csvStats([{ ts: Date.UTC(2026, 11, 1), id: '9', compte: 'a', articles: [{ titre: '=HYPERLINK("x")' }], pays: 'FR', ca: 10, recu: 9, frais: -1, pub: 0, achat: 5, benefice: -2, rembourse: false }], 0, Date.UTC(2027, 0, 1));
+    dit(/;"'=HYPERLINK\(""x""\)";/.test(cs) || /;'=HYPERLINK/.test(cs), 'J9 stats eBay (CSV, exécuté) : « =HYPERLINK » neutralisé', cs.split('\n')[1]);
+    const AF = await imp('api/_lib/ebay-impayes-frais.js');
+    const cf = AF.csvFrais({ comptees: [], aPart: [{ date: null, orderId: '1', ecart: '@SUM(A1)' }], totaux: {}, n: 0, sur: 1 }, { entetes: ['a'], sansTotal: true });
+    dit(cf.includes("'@SUM(A1)"), 'J10 frais eBay (CSV serveur, exécuté) : « @SUM » neutralisé');
+  } catch (e) { dit(false, 'J8 export CSV a levé', e.message); }
+  dit(/toLocaleDateString\(localeCourante\(\), \{ timeZone: 'Europe\/Paris', day: 'numeric', month: 'short' \}\)/.test(E) && !/new Date\(inc\.at\)\.toLocaleDateString\(localeCourante\(\)\)/.test(E) && !/new Date\(x\.at\)\.toLocaleDateString\(localeCourante\(\)\)/.test(E), 'J11 retraits automatiques datés à l’heure de Paris');
+  try {
+    const VR = await imp('src/vendrePartout/regle.js');
+    const f = { numero: '12', sites: {} };
+    const a = VR.etatsVendre({ fiche: f, sur: { leboncoin: false, vestiaire: false, ebay: false }, taches: undefined, cle });
+    const b = VR.etatsVendre({ fiche: f, sur: { leboncoin: false, vestiaire: false, ebay: false }, taches: {}, ebayBrouillon: null, cle });
+    const c2 = VR.etatsVendre({ fiche: f, sur: { leboncoin: false, vestiaire: false, ebay: false }, taches: {}, ebayBrouillon: 'lecture', cle });
+    dit(a.leboncoin.etat === 'lecture' && a.vestiaire.etat === 'lecture', 'J12 « Vendre partout » : file en lecture ⇒ « en lecture », jamais « Prête »', JSON.stringify(a.leboncoin));
+    dit(b.ebay.etat === 'pas-su' && c2.ebay.etat === 'lecture', 'J13 « Vendre partout » : brouillons eBay pas lus ⇒ « pas su » / « en lecture »', JSON.stringify(b.ebay));
+  } catch (e) { dit(false, 'J12 vendrePartout a levé', e.message); }
+  dit(/taches: FA\.taches, ebayBrouillon/.test(sansComm(lire('src/vendrePartout/VendrePartout.jsx'))) && /React\.useState\('lecture'\)/.test(sansComm(lire('src/ecrans/Feuilles2.jsx'))), 'J14 la feuille passe la file telle quelle ; l’hôte part « en lecture »');
+  const pbm = bloc(E, 'async function publierBrouillonEbayMaintenant(', '\nasync function ');
+  dit(/if \(!j\.ok && r\.code === 409 && \/\^deja-\/\.test/.test(pbm) && /const wRange = await modifierBrouillonsEbay/.test(pbm) && /pasRange/.test(pbm), 'J15 publié mais brouillon pas rangé : dit ; un 409 « déjà » avec ItemID = preuve, même au 1er essai');
+  dit((E.match(/tr\('rea\.pub\.pasRange'/g) || []).length >= 4 && /bilan\.pasRanges/.test(pl), 'J16 liste, formulaire, planificateur, prévues : « en ligne, brouillon pas rangé » dit');
+  dit(/setAnnuleesIci\(\(x\) => new Set\(\[\.\.\.x, String\(itemId\)\]\)\); toast\(tr\('rea\.annul\.pasRange'\)/.test(E) && /\.filter\(\(p\) => !annuleesIci\.has\(String\(p\.itemId\)\)\)/.test(E), 'J17 annulée chez eBay, brouillon pas remis : elle ne revient pas, et c’est dit');
+  dit(/const itemsListe = React\.useMemo\(\(\) => new Map\(liste\.map/.test(lb) && /pairesParId\.get\(d\.pairId\)/.test(lb) && !/paires\.find\(\(p\) => p\.id === d\.pairId\)/.test(lb), 'J18 brouillons : couvertures et items rangés une fois (plus 300 × 5 000 par rendu)');
+
   // ── --mutation
   if (process.argv.includes('--mutation') && iSrc < 0) {
     const MUT = [
@@ -160,6 +203,10 @@ function fichiers(dir, out = []) {
       ['src/ebay/gardeVente.js', "if (n == null || dev !== String(devise || 'EUR').toUpperCase()) { ecartees++; continue; }", 'if (n == null) continue;'],
       ['src/ebay/brouillonPublie.js', "etatBrouillon: programmee ? 'programmee' : 'en-ligne'", "etatBrouillon: programmee ? 'programme' : 'en-ligne'"],
       ['src/ebay/versVinted.js', "return oui.has(k) ? 'oui' : 'non';", "return 'non';"],
+      ['src/atelier/publier.js', "? str(marcheEbay.domaine) : 'www.ebay.fr'", "? 'www.ebay.fr' : 'www.ebay.fr'"],
+      ['src/ebay/chiffres.js', "const e = (v) => { const s = sansFormule(v);", "const e = (v) => { const s = String(v == null ? '' : v);"],
+      ['src/vendrePartout/regle.js', "      if (taches === undefined) { out[site] = { etat: 'lecture', manque: [] }; continue; }\n", ''],
+      ['src/vendrePartout/regle.js', "    else if (ebayBrouillon === null) { out[site] = { etat: 'pas-su', manque: [{ cle: 'file', nom: '' }] }; continue; }\n", ''],
     ];
     // Sur place, une à la fois, le fichier TOUJOURS remis (finally) : ni copie de l'arbre ni disque.
     for (const [f, de, vers] of MUT) {

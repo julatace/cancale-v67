@@ -20,4 +20,9 @@ export default {
   "rea.publie.relie": "Mit Artikel {sku} verknüpft.",
   "rea.var.pasRange": "VRM konnte den Versand nicht speichern: Es wurde nichts gesendet. Versuche es erneut.",
   "rea.var.publieeNonRangee": "Auf eBay online ({id}), aber VRM konnte deine Entwürfe nicht aktualisieren: Veröffentliche sie nicht erneut, lade eBay neu.",
+  "rea.lot.deja": "bereits {montant}",
+  "rea.aPrix": "zu {prix}",
+  "rea.jourA": "{jour} um {heure}",
+  "rea.pub.pasRange": "Auf eBay online ({id}), aber VRM konnte den Entwurf nicht aktualisieren: Veröffentliche ihn nicht erneut.",
+  "rea.annul.pasRange": "Bei eBay storniert; VRM konnte den Entwurf nicht wiederherstellen. Lade deine Entwürfe neu.",
 };

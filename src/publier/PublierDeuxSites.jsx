@@ -415,7 +415,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const plA = lance ? { quoi: lance } : plans[site];
     const e = site === 'ebay' ? etatSite('ebay', { enLigne: !!vu.ebay, ebay }) : etatSite('vinted', { enLigne: !!vu.vinted, tache: tacheDe(), plusTard: !verdict('vinted').ok });
     const mot = (site === 'vinted' && p.vintedErr && !tacheDe()) ? 'refus' : motCote(plA, e);
-    const lien = mot === 'enligne' ? lienAnnonce(site, { tache: tacheDe(), ebay, fiche }) : '';
+    const lien = mot === 'enligne' ? lienAnnonce(site, { tache: tacheDe(), ebay, fiche, marcheEbay: (typeof M.marcheEbayDeRef === 'function' && M.marcheEbayDeRef(uid.ebay)) || null }) : '';
     const motif = site === 'ebay' && ebay && ebay.err ? String(ebay.err).slice(0, 160) : site === 'vinted' && tacheDe() && tacheDe().code ? tr('p2.motif.' + (['vendue', 'brouillon-arret'].includes(tacheDe().code) ? tacheDe().code : 'arrete')) : site === 'vinted' && p.vintedErr ? tr('p2.motif.ecriture') : '';
     if (site === 'ebay' && ebay && (ebay.etat === 'programmee' || ebay.etat === 'prevue')) return <React.Fragment key={site}>{SuiviHeureEbay()}</React.Fragment>;
     return (

@@ -102,7 +102,7 @@ export default {
   "ecx.don.manque": "{quoi} pas relues",
   "ecx.don.rate": "eBay n'a pas répondu · rien n'est perdu",
   "ecx.don.plus": "Lire plus de commandes",
-  "ecx.don.plusLues": "{n} commandes lues sur {total}",
+  "ecx.don.plusLues": { one: "{n} commande lue sur {total}", other: "{n} commandes lues sur {total}" },   // (29 déc., revue) « 1 … » au singulier
   "ecx.don.annonces": "annonces",
   "ecx.don.commandes": "commandes",
   "ecx.don.premiere": "Première lecture eBay…",
