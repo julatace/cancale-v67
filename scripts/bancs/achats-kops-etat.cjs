@@ -50,7 +50,15 @@ function baseApp() {
   for (const a of LOT_AU_POINT) b.rows.push({ id: `transp_mondialrelay_${a.suivi}`, data: { v: 1, lu: iso(-H), etat: 'disponible', fini: false, suivi: a.suivi, etatAt: iso(-3 * H), source: 'serveur', carrier: 'mondialrelay', libelle: 'Disponible au point relais', evenements: [], limiteSure: false } });
   return b;
 }
-const titres = (pg) => pg.evaluate((t) => { const s = (document.querySelector('.vrm-main') || document.body).innerText; return t.filter((x) => s.includes(x)); }, AK.map((a) => a.titre));
+// (29 déc., banc sur le vrai dist) Une liste montre 30 achats puis « Voir plus » (PAR_PAGE) : on déplie TOUT avant de lire, sinon un
+// achat rangé plus bas paraît « dans aucun onglet ».
+const toutDeplier = async (pg) => { for (let i = 0; i < 40; i++) { const b = pg.locator('[data-av-plus] button:visible, button[data-av-plus]:visible, [data-av-plus]:visible').first(); if (!(await b.count())) return; await b.click().catch(() => {}); await pg.waitForTimeout(400); } };
+// L'écran écrit la taille à part (« Kops retiré Dunk · 42 ») : le séparateur ne compte pas dans la comparaison.
+const titresBruts = (pg) => pg.evaluate((t) => { const n = (x) => String(x).replace(/\s+·\s+/g, ' ').replace(/\s+/g, ' '); const s = n((document.querySelector('.vrm-main') || document.body).innerText); return t.filter((x) => s.includes(n(x))); }, AK.map((a) => a.titre));
+// « Tous » (300 achats et plus) n'est jamais déplié : aucun contrôle ne le lit (E1-E4, L38 l'écartent ; F1 se fait sur l'union des autres
+// onglets), et le déplier en entier fait tomber la page du navigateur du banc.
+const ongletActif = (pg) => pg.evaluate(() => { const e = [...document.querySelectorAll('[data-av3-tuile][aria-checked="true"]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-av3-tuile') : ''; });
+const titres = async (pg) => { if ((await ongletActif(pg)) !== 'tous') await toutDeplier(pg); return titresBruts(pg); };
 const vis = '(e) => e && e.getClientRects().length';
 
 (async () => {
@@ -59,7 +67,7 @@ const vis = '(e) => e && e.getClientRects().length';
   try {
     for (const W of LARG) {
       console.log(`\n── Achats Kops · état et filtres · ${W}`);
-      const o = await ouvrir(nav, { W, sombre: true, b: baseApp(), url: '/?tab=achats', dsf: W < 600 ? 2 : 1 });
+      const o = await ouvrir(nav, { W, sombre: true, b: baseApp(), url: '/?tab=achats', dsf: W < 600 ? 2 : 1, ls: { vrm_design_v2: '1' } });
       const { ctx, pg, erreurs } = o;
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_filtres_achats'); localStorage.removeItem('vrm_achats_onglet'); } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
@@ -86,7 +94,7 @@ const vis = '(e) => e && e.getClientRects().length';
       const retOk = LOT_RETIRES.every((a) => ou2(a.titre).includes('confirmer') && !ou2(a.titre).includes('route'));
       const restent = LOT.slice(10).every((a) => ou2(a.titre).includes('route'));
       dit(retOk && restent, `L38 ${W} 38 achats Kops : les 6 retirés (SON n°) sous « À confirmer », les 28 sans lecture « En chemin »`, LOT.slice(0, 12).map((a) => [a.titre, ou2(a.titre)]));
-      await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900);
+      await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900); await toutDeplier(pg);
       const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-av-ch-rangee]')].filter(v);
         const grand = [...document.querySelectorAll('[data-av3-grille-points], .av3-groupe-point, [data-av-arrivee]')].filter(v).length;
         const etapes = r.map((x) => (x.querySelector('[data-av-ch-etape]') || {}).getAttribute && x.querySelector('[data-av-ch-etape]').getAttribute('data-av-ch-etape'));
