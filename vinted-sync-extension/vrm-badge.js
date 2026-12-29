@@ -7602,7 +7602,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Le prix d'un article fait : « 60 € → 54 € » (la baisse posée), « Prix gardé : plancher » (le plancher a tenu) ; rien su ⇒ rien.
   function sr18Prix(p) {
     const de = Number(p && (p.prixDe != null ? p.prixDe : p.ancien)), vers = Number(p && (p.prixA != null ? p.prixA : p.nouveau));
-    if (p && p.plancher === true && !(de > 0 && vers > 0 && vers !== de)) return `<small class="sr18-px" data-sr18-plancher>${esc(TU('sr_prix_plancher'))}</small>`;
+    if (p && p.plancher != null && p.plancher !== false && !(de > 0 && vers > 0 && vers !== de)) return `<small class="sr18-px" data-sr18-plancher>${esc(TU('sr_prix_plancher'))}</small>`;
     return de > 0 && vers > 0 && Math.round(de * 100) !== Math.round(vers * 100) ? `<small class="sr18-px" data-sr18-prix="${esc(String(de))}>${esc(String(vers))}">${esc(euroTxt(de))} → <b>${esc(euroTxt(vers))}</b></small>` : '';
   }
   // La frise horizontale d'UN article : faite = cochée, en cours = la ligne qui y mène se remplit, à venir = gris.
