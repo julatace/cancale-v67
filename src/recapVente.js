@@ -70,6 +70,7 @@ export function friseVente(preuves = {}) {
 // (29 déc., revue Ventes · Vinted n° 0) Les phrases dans la langue de l'app : le crochet `__vrmTrOu` posé par src/i18n/index.js
 // (ce module reste PUR : un audit qui le charge seul garde le français). `etat` reste l'étiquette française de la règle (comparée
 // ici) ; `mot` (facultatif) est son mot à l'écran (`motEtatVente`), `aide` déjà dans la langue (`aideEtatVente`).
+// francais-differe: repli dit   (le français est écrit ici : ses clés n'ont rien à faire au démarrage)
 const dit = (cle, fr) => { try { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr) : fr; } catch (_) { return fr; } };
 export function phraseVente({ etat = '', aide = '', etapes = [], aExpedier = false, posteMain = false, verification = false, mot = null } = {}) {
   const motEtat = (repli) => (typeof mot === 'function' ? mot(etat || repli) : etat || repli);
