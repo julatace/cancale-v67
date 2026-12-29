@@ -10788,11 +10788,22 @@ const lireLitigesTxn = () => {
   if (_litigesTxn && _litigesTxn.qui === qui && Date.now() - _litigesTxn.at < ROW_TTL_MS) return _litigesTxn.p;
   // (28 déc., réunion) les lignes rangées par l'extension ET les conversations déjà rangées qui le disent (côté prouvé par
   // identité, src/litigeFil.js `lireLignesLitiges`) : le manteau est juste dès cette version de l'app, avant la 5.818.
-  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).catch(() => null))
+  // (29 déc., revue « ventes ») La passe des conversations rangées est LOURDE (un filtre sur `data` de chaque conversation) :
+  // une lecture ratée (délai de la base) reprend la DERNIÈRE réponse complète de CETTE requête (6 h au plus, même compte) — les
+  // conversations rangées avant la 5.818 ne changent plus — au lieu de rendre toute la famille des transactions « pas su » ;
+  // sans réponse connue, « pas su » (null) comme avant. Et un échec n'est relancé qu'après 30 s (jamais à chaque écran).
+  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).then((r) => litigeLuOuDernier(qui, q, r), () => litigeLuOuDernier(qui, q, null)))
     .then((r) => (Array.isArray(r) ? litigesParTransaction(r) : null)).catch(() => null);
   const e = { qui, at: Date.now(), p }; _litigesTxn = e;
-  p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) _litigesTxn = null; });
+  p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) e.at = Date.now() - ROW_TTL_MS + 30 * 1000; });
   return p;
+};
+const _litigesDerniers = new Map();
+const litigeLuOuDernier = (qui, q, r) => {
+  const k = qui + '|' + q;
+  if (Array.isArray(r)) { _litigesDerniers.set(k, { at: Date.now(), r }); return r; }
+  const d = _litigesDerniers.get(k);
+  return d && Date.now() - d.at < 6 * 3600 * 1000 ? d.r : null;
 };
 // Les ventes d'une liste lue, avec leur litige ET l'état relu de leur transaction (src/litigeFil.js `ventesEtatRelu`, 28 déc.,
 // matrice des états : une liste figée « Bordereau envoyé au vendeur » dont la transaction relue dit 440 n'est ni « à expédier »
