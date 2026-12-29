@@ -94,7 +94,7 @@ import { nCachees as nCartesCachees } from '../JourneePerso.jsx';
 import { siteMontre, motsArticle, champsFacultatifs, motsVendeur, motArticle } from '../profilVendeur.js';
 import { motTaille } from '../vocabulaireVendeur.js';
 import { CONVERSATIONS_RETIREES, cleConversation, conversationRetiree, retirerConversation, remettreConversations, majAuGeste, phraseRetour } from '../conversationsRetirees.js';
-import { conversationNonLue, conversationNonLueAncienne, conversationALire, dernierDeMoiProuve } from '../messagesNonLus.js';
+import { conversationNonLue, conversationNonLueAncienne, conversationALire, dernierDeMoiProuve, publierDernierDeMoi, cleDeMoi } from '../messagesNonLus.js';
 import { attendVinted } from '../messages/aRepondre.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
 import { noterGesteFait } from '../suiviTravail.js';
@@ -17928,6 +17928,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // auteur lu par identité) : notre message ou notre offre ⇒ rien à lire. Une règle (src/messagesNonLus.js), Messages et chaque compteur.
   const extraitDe = (c) => { const p = paireDeConv(String((c && c._acc && c._acc.vinted_user_id) || ''), c && c.id, null); return extraitConversation(c, p && p.r, p && p.titre, normTitle); };
   const aLireConv = (c) => conversationALire(c, extraitDe(c));
+  // (29 déc., revue messages) le point de l'onglet Messages (coque) : les conversations au dernier message PROUVÉ le nôtre, publiées.
+  useEffect(() => { if (!Array.isArray(convs.items) || !(resumesConv instanceof Map)) return;
+    publierDernierDeMoi(convs.items.filter((c) => c && c.unread && dernierDeMoiProuve(extraitDe(c))).map((c) => cleDeMoi((c._acc && c._acc.vinted_user_id) || '', c.id, c.updated_at)));
+  }, [convs.items, resumesConv]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Qui a écrit le dernier message — seulement si le résumé capté porte BIEN le
   // dernier message de la boîte (même instant, à une seconde près) : un résumé plus
   // ancien dirait l'auteur d'un AUTRE message. Sinon `null` (rien n'est écrit).

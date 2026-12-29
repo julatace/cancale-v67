@@ -132,7 +132,7 @@ import { annonceAMontrer, lireFermees as lireAnnoncesFermees, noterFermee as not
 // « 105 € » (un montant entier sans « ,00 »), « 44,50 € » sinon — la contre-offre en un tap.
 const eurCourt = (v) => (Number.isInteger(Number(v)) ? `${Number(v)}\u00a0€` : `${Number(v).toFixed(2).replace('.', ',')}\u00a0€`);
 import {CONVERSATIONS_RETIREES,cleConversation,conversationRetiree,retirerConversation,remettreConversations,majAuGeste,phraseRetour} from './conversationsRetirees.js';
-import {conversationNonLue,conversationNonLueAncienne,messageRecent} from './messagesNonLus.js';
+import {conversationNonLue,conversationNonLueAncienne,messageRecent,dernierDeMoiPublie} from './messagesNonLus.js';
 // ⟦→ ecrans/Plateformes.jsx #1⟧
 // ⟦→ ecrans/Reglages.jsx #1⟧
 import { creerBrouillonsReglages, dateImportValide } from './brouillonsReglages.js';
@@ -34643,13 +34643,16 @@ function AppCoeur() {
   // calcul de `liveStats`) : même règle que la liste (`conversationRetiree`, §11),
   // relue à chaque écriture de la clé (`vrm:save`) et à l'arrivée du nuage.
   const [retireesTick,setRetireesTick]=useState(0);
+  const [deMoiTick,setDeMoiTick]=useState(0);
+  useEffect(()=>{ const f=()=>setDeMoiTick(t=>t+1); window.addEventListener('vrm:conv-de-moi',f); return ()=>window.removeEventListener('vrm:conv-de-moi',f); },[]);
   useEffect(()=>{ const f=(e)=>{ if(e&&e.detail&&e.detail.k===CONVERSATIONS_RETIREES) setRetireesTick(t=>t+1); }; window.addEventListener('vrm:save',f); const stop=onCloudReady(()=>setRetireesTick(t=>t+1)); return ()=>{ window.removeEventListener('vrm:save',f); if(typeof stop==='function') stop(); }; },[]);
   const msgNonLus=useMemo(()=>{
     if(!liveStats) return 0;
     if(!Array.isArray(liveStats.unreadConvs)) return liveStats.unread||0;
     const ret=load(CONVERSATIONS_RETIREES,{});
-    return liveStats.unreadConvs.filter(x=>!conversationRetiree(ret,x.uid,x) && messageRecent(x.updated_at)).length;
-  },[liveStats,retireesTick]);
+    // (29 déc., revue messages) la règle de Messages (`conversationALire`) : le dernier message PROUVÉ le nôtre ne compte pas.
+    return liveStats.unreadConvs.filter(x=>!conversationRetiree(ret,x.uid,x) && messageRecent(x.updated_at) && !dernierDeMoiPublie(x.uid,x.id,x.updated_at)).length;
+  },[liveStats,retireesTick,deMoiTick]);
   // Les ventes Vinted de TOUS les comptes liés, telles que l'écran Ventes les lit
   // (`_acc` posé) : `undefined` pas encore lu · `null` aucune lecture n'a abouti.
   const [ventesCoque,setVentesCoque]=useState(undefined);

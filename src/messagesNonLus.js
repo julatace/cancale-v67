@@ -36,3 +36,16 @@ export function dernierDeMoiProuve(ex) {
 export function conversationALire(c, ex, now = Date.now()) {
   return conversationNonLue(c, now) && !dernierDeMoiProuve(ex);
 }
+
+// (29 déc., revue messages) LE POINT DE L'ONGLET MESSAGES suit la même règle que la liste : l'écran Messages (qui lit les fils captés)
+// PUBLIE les conversations dont le dernier message est PROUVÉ le nôtre, avec l'instant de la boîte ; la coque les écarte de son compte.
+// Un nouveau message (instant changé) n'est plus dans la liste publiée ⇒ compté. Rien de publié ⇒ « pas su », rien n'est caché.
+const DE_MOI = { cles: new Set() };
+export const cleDeMoi = (uid, id, quand) => String(uid || '') + '_' + String(id || '') + '_' + String(quand || '');
+export function publierDernierDeMoi(cles) {
+  const n = new Set(cles || []);
+  if (n.size === DE_MOI.cles.size && [...n].every((k) => DE_MOI.cles.has(k))) return;
+  DE_MOI.cles = n;
+  try { window.dispatchEvent(new CustomEvent('vrm:conv-de-moi')); } catch (_) {}
+}
+export const dernierDeMoiPublie = (uid, id, quand) => DE_MOI.cles.has(cleDeMoi(uid, id, quand));
