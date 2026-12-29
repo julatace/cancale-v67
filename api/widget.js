@@ -106,11 +106,15 @@ function scoped(path) {
 // (revue du 17 octobre, `audit-routes-revue.cjs` D) : toutes les lectures
 // partaient SANS filtre de vendeur, avec la clé de service — le défaut corrigé
 // le 4 octobre dans push.js et ship-reminders, resté ici.
+// (29 déc., revue api) La réponse SÛRE (oui / non) est gardée pour la vie de l'instance — la sonde partait à CHAQUE
+// rafraîchissement, en série devant tout le reste ; une sonde ratée (`null` ⇒ 503) n'est jamais gardée.
+let _cloisonneeSure = null;
 async function cloisonnee() {
+  if (_cloisonneeSure !== null) return _cloisonneeSure;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?select=owner&limit=1`, { headers: HEADERS });
-    if (r.ok) return true;
-    if (r.status === 400) return false;
+    if (r.ok) return (_cloisonneeSure = true);
+    if (r.status === 400) return (_cloisonneeSure = false);
     return null;
   } catch (_) { return null; }
 }
@@ -950,12 +954,18 @@ export default async function handler(req, res) {
       ventesEmails(), main(), snapshot(), colisEbayDuVendeur(), lireDeparts(),
       regleDuVendeur(owner).catch(() => null),
     ]);
-    const txSold = txSold0 ? await txSoldAJour(txSold0) : txSold0;   // (28 déc.) relu après le résumé : la règle de l'app
-    const sold = txSold0 ? [] : await harvestOrders('sold', vivants);
-    const autres = m ? await colisAutresSites(m.vrm_lbc_colis_done, m, departs) : { leboncoin: null, vestiaire: null };
+    // (29 déc., revue api) Les lectures qui ne dépendent pas l'une de l'autre partent ENSEMBLE (le temps de réponse était la
+    // SOMME d'une douzaine d'allers-retours) ; les preuves de départ, qui ne dépendent de rien, partent dès maintenant.
+    const preuvesP = lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
+    preuvesP.catch(() => {});   // attendue plus bas (une erreur y remonte comme avant)
+    const [txSold, sold, autres, purchased] = await Promise.all([
+      txSold0 ? txSoldAJour(txSold0) : txSold0,   // (28 déc.) relu après le résumé : la règle de l'app
+      txSold0 ? [] : harvestOrders('sold', vivants),
+      m ? colisAutresSites(m.vrm_lbc_colis_done, m, departs) : { leboncoin: null, vestiaire: null },
+      txBuy ? [] : harvestOrders('purchased', vivants),
+    ]);
     const lbcC = autres.leboncoin, vcC = autres.vestiaire;
     const emailC = m ? await colisEmailDuVendeur(autres) : null;
-    const purchased = txBuy ? [] : await harvestOrders('purchased', vivants);
 
     // ⚠️ AVANT TOUT LE RESTE : a-t-on seulement pu LIRE ? Un chiffre absent est
     //    honnête, un zéro inventé ne l'est pas — et c'est lui qu'il regarde le
@@ -1006,7 +1016,7 @@ export default async function handler(req, res) {
     // vide (« pas su » ne cache rien de plus qu'avant).
     const regleRepli = txSold ? null : reglesColis({ etats: await etatsTxnRepli(sold), listesLues: Object.fromEntries(Object.entries(sold.lueParUid || {}).map(([u, t]) => [`${u}_orders_sold`, t])) });
     const txsVinted = (txSold ? txSold : sold.filter(o => regleRepli.aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t) && pasAnnuleeLui(t));
-    const preuves = await lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
+    const preuves = await preuvesP;
     const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null,
       // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » : relié par transaction, conversation, ou pseudo unique.
       recuesLignes: preuves.recues || null, acheteurs: preuves.acheteurs || null,
