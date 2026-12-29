@@ -59,6 +59,7 @@ const IA = { ok: true, reglage: { actif: true }, decisions: [{ id: 'd1', conv: C
 // « Ce que l'IA a fait » : la forme RANGÉE (`vrm_ia_journal.l`, clés mesurées le 29 déc. : a, at, e, k, lu, m, n, r, s, t), valeurs inventées.
 const JOURNAL = [
   { s: 'favori', at: T0 - 20 * MIN, a: 'annonce:7001', k: 'banc1', m: 'vrm', r: 'ok', n: 1, e: [['message', 'Bonjour, tu as ajouté {article} à tes favoris !, Tu aimes ce modèle, c’est noté !, Merci pour ton intérêt.']] },
+  { s: 'favori', at: T0 - 25 * 1440 * MIN, a: 'annonce:7002', k: 'banc2', m: 'vrm', r: 'ok', n: 1, t: 'Article banc ancien', e: [['message', 'Bonjour, une offre pour toi.']] },
   { s: 'reponse', at: T0 - 40 * MIN, a: 'conv:' + CONV, k: '', m: 'vrm', r: 'ok', n: 1, e: [['reponse', 'Oui, toujours disponible.']] },
 ];
 
@@ -151,10 +152,12 @@ async function un(nav, largeur, hauteur, mobile, mode) {
   if (!mobile && mode !== 'ko') {
     await clic('[data-onglet-b="activite"]'); await t.pg.waitForTimeout(900);
     const J = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const li = [...r.querySelectorAll('.ij-a')];
-      return li.map((e) => ({ s: e.getAttribute('data-ij'), qui: (e.querySelector('[data-ij-qui]') || {}).textContent || '', versions: [...e.querySelectorAll('[data-ij-version]')].map((v) => v.textContent), texte: e.textContent })); });
+      return li.map((e) => ({ s: e.getAttribute('data-ij'), qui: (e.querySelector('[data-ij-qui]') || {}).textContent || '', versions: [...e.querySelectorAll('[data-ij-version]')].map((v) => v.textContent), destin: (e.querySelector('[data-ij-destin]') || { getAttribute: () => '' }).getAttribute('data-ij-destin'), texte: e.textContent })); });
     await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-ia-journal.png`) });
     const fav = J.find((x) => x.s === 'favori'), rep = J.find((x) => x.s === 'reponse');
     dit(fav && fav.versions.length === 3 && !/cet article|\{article\}|!,/.test(fav.texte), `${tag} : I2 un message de favori : ses 3 versions une par ligne, aucun « cet article » ni « {article} »`, fav);
+    const favs = J.filter((x) => x.s === 'favori').map((x) => x.destin);
+    dit(favs.length === 2 && favs[0] === 'favoris' && favs[1] === 'vieux', `${tag} : I4 un message préparé dit où il est (Favoris) ; un favori de plus de 3 semaines dit qu'il ne partira plus`, favs);
     dit(rep && rep.qui === 'acheteur_banc', `${tag} : I3 une réponse dit À QUI (le pseudo de SA conversation)`, rep && rep.qui);
   }
   dit(!t.erreurs.length, `${tag} : aucune erreur de page`, t.erreurs);
