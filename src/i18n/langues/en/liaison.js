@@ -86,6 +86,8 @@ export default {
   "liaison.relieTitre": "Purchase linked",
   "liaison.relieSous": "Profit {benef}",
   "liaison.relieSousAffiche": "Profit {benef} at the listed price",
+  "liaison.relieAnnonce": "Purchase linked · not sold yet",
+  "liaison.relieSousAnnonce": "Profit will come with the sale",
   "liaison.recu": "Receipt",
   "glisser.aideCible": "Tap the purchase of this pair.",
   "glisser.aideCible.art": "Tap the purchase of this item.",

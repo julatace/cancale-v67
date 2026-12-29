@@ -86,6 +86,8 @@ export default {
   "liaison.relieTitre": "Achat relié",
   "liaison.relieSous": "Bénéfice {benef}",
   "liaison.relieSousAffiche": "Bénéfice {benef} au prix affiché",
+  "liaison.relieAnnonce": "Achat relié · pas encore vendu",
+  "liaison.relieSousAnnonce": "Le bénéfice viendra avec la vente",
   "liaison.recu": "Reçu",
   "glisser.aideCible": "Touche l’achat de cette paire.",
   "glisser.aideCible.art": "Touche l’achat de cet article.",

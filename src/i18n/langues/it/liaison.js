@@ -86,6 +86,8 @@ export default {
   "liaison.relieTitre": "Acquisto collegato",
   "liaison.relieSous": "Utile {benef}",
   "liaison.relieSousAffiche": "Utile {benef} al prezzo indicato",
+  "liaison.relieAnnonce": "Acquisto collegato · non ancora venduto",
+  "liaison.relieSousAnnonce": "L’utile arriverà con la vendita",
   "liaison.recu": "Ricevuta",
   "glisser.aideCible": "Tocca l’acquisto di questo paio.",
   "glisser.aideCible.art": "Tocca l’acquisto di questo articolo.",
