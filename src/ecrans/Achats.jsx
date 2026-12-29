@@ -12,13 +12,13 @@ import { sansTailleLue } from '../faitsAchat.js';
 import { texteDejaRelieTr } from '../relierAutreAchat.js';
 import { metaDistincte } from '../achatDistinct.js';   // (23 nov., revue UX #10) n° court + date et heure : deux achats ne se ressemblent jamais   // (17 nov., lot relier-tout-achat)
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr, localeCourante, monnaie } from '../i18n/index.js';
 import { createPortal } from 'react-dom';
 import { pairesDuModele } from '../dejaEnStock.js';
 import { cleFacture, verifierFichier } from '../factureAchat.js';
 import { lireTicketAchat, lireTexteTicket, texteMontantSaisie } from '../depensesTicket.js';
 import { ticketVersBrouillon, prixEncoreLu, champEncoreLu, resumeTicket, lotFormulaireDuTicket } from '../achatTicket.js';
-import { PastilleFacture } from '../FactureAchat.jsx';
+import { PastilleFacture, messageFichier } from '../FactureAchat.jsx';
 import { BlocGrosLot, LOT0, repartitionDuLot, casesDuLot } from '../GrosLot.jsx';
 import { nombreArticles, centimesTapes, listeRangs } from '../grosLot.js';
 import { SegmenteBase } from '../composants/Bouton.jsx';
@@ -57,17 +57,17 @@ const modePaiementRecu = (texte, paye) => {
 // La phrase qui accompagne le détail — venue de la même source que les lignes.
 const phraseSommeRecu = (v) => {
   if (!v || v.somme === 'juste') return '';
-  if (v.somme === 'ecart') return `Ces lignes font ${texteCentimesRecu(v.total)}, pas le montant payé (${texteCentimesRecu(v.paye)}) — regarde l'email de Vinted.`;
-  if (v.raison === 'sans-detail') return 'Le détail (article, port, frais) n\'est pas dans cet e-mail — regarde l\'email de Vinted.';
-  if (v.raison === 'montant-illisible') return 'Le montant payé n\'a pas pu être lu — regarde l\'email de Vinted.';
-  return 'Le détail n\'a pas pu être lu en entier : ces lignes ne sont peut-être pas toutes là — regarde l\'email de Vinted.';
+  if (v.somme === 'ecart') return tr('ra29.recu.ecart', { total: texteCentimesRecu(v.total), paye: texteCentimesRecu(v.paye) });
+  if (v.raison === 'sans-detail') return tr('ra29.recu.sansDetail');
+  if (v.raison === 'montant-illisible') return tr('ra29.recu.montantIllisible');
+  return tr('ra29.recu.partiel');
 };
 // Les champs d'un reçu pour la feuille de l'app ET la fenêtre imprimable.
 const champsRecuAchat = (a) => {
   const L = lignesRecu(a && a.texte);
   const val = (re) => { for (const l of L) { const m = l.match(re); if (m && m[1].trim()) return m[1].trim(); } return ''; };
   const v = ventilationRecuAchat(a && a.texte);
-  const article = String((a && a.article) || '').trim() || (String((a && a.subject) || '').match(/commande\s*[«"“]\s*([^»"”]+?)\s*[»"”]/i) || [])[1] || 'Article';
+  const article = String((a && a.article) || '').trim() || (String((a && a.subject) || '').match(/commande\s*[«"“]\s*([^»"”]+?)\s*[»"”]/i) || [])[1] || tr('ra29.recu.article');
   const vendeur = val(/^vendeur\s*:?\s*(.+)$/i);
   const mode = modePaiementRecu(a && a.texte, v.paye);
   const recuLe = a && a.receivedAt && Number.isFinite(Date.parse(a.receivedAt)) ? new Date(a.receivedAt).toLocaleString(localeCourante()) : '';
@@ -106,23 +106,23 @@ const openReceipt = (a) => {
   const paid = texteCentimesRecu(r.paye);
   const line = (label, val, strong) => val ? `<tr><td style="padding:9px 0;color:#667;font-size:15px">${esc(label)}</td><td style="padding:9px 0;text-align:right;font-size:15px;${strong ? 'font-weight:800;color:#111' : 'color:#111'}">${esc(val)}</td></tr>` : '';
   const breakdown = r.lignes.map((l) => `<tr data-recu-ligne="${esc(l.libelle)}" data-recu-centimes="${l.centimes == null ? '' : l.centimes}"><td style="padding:9px 0;color:#667;font-size:15px">${esc(l.libelle)}</td><td style="padding:9px 0;text-align:right;font-size:15px;color:#111;white-space:nowrap">${l.centimes == null ? '—' : esc(texteCentimesRecu(l.centimes))}</td></tr>`).join('');
-  const meta = [line('Vendeur', vendeur), line(tr('achats.modePaiement'), mode), line(tr('achats.datePaiement'), datePaie), line(tr('achats.transaction'), trans), line('Compte', compte)].join('');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reçu — ${esc(article)}</title></head>
+  const meta = [line(tr('achats.vendeur2'), vendeur), line(tr('achats.modePaiement'), mode), line(tr('achats.datePaiement'), datePaie), line(tr('achats.transaction'), trans), line(tr('ventes.compte4'), compte)].join('');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(tr('ra29.recu.titre', { article }))}</title></head>
   <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;margin:0;background:#F2F2F7;color:#111;-webkit-print-color-adjust:exact">
     <div class="topbar" style="position:sticky;top:0;z-index:10;background:#F2F2F7;padding:12px 16px 8px;display:flex;align-items:center;gap:10px">
-      <button id="vrm-recu-fermer" type="button" style="border:none;border-radius:12px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:11px 18px;font-size:15px;font-weight:800;cursor:pointer;color:#111">‹ Fermer</button>
-      <span style="font-size:12px;color:#99a">Retour à VRM</span>
+      <button id="vrm-recu-fermer" type="button" style="border:none;border-radius:12px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:11px 18px;font-size:15px;font-weight:800;cursor:pointer;color:#111">${esc(tr('ra29.recu.fermer'))}</button>
+      <span style="font-size:12px;color:#99a">${esc(tr('ra29.recu.retour'))}</span>
     </div>
     <div style="max-width:520px;margin:0 auto;padding:4px 16px 40px">
       <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.07)">
         <div style="background:${COULEUR_PLATEFORME.vinted};color:#fff;padding:18px 20px">
-          <div style="font-size:12px;opacity:.85;font-weight:700;text-transform:none">Reçu d'achat Vinted</div>
+          <div style="font-size:12px;opacity:.85;font-weight:700;text-transform:none">${esc(tr('achats.recuAchatVinted'))}</div>
           <div style="font-size:20px;font-weight:800;margin-top:3px">${esc(article)}</div>
         </div>
         ${hasStructured ? `
         <div style="padding:18px 20px">
           ${paid ? `<div data-recu-total="${r.paye}" style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:14px;border-bottom:1px solid #F2F2F7;margin-bottom:6px">
-            <span style="font-size:15px;color:#667;font-weight:700">Montant payé</span>
+            <span style="font-size:15px;color:#667;font-weight:700">${esc(tr('achats.montantPaye'))}</span>
             <span style="font-size:28px;font-weight:800;color:#111">${esc(paid)}</span></div>` : ''}
           ${breakdown ? `<table data-recu-lignes="" style="width:100%;border-collapse:collapse">${breakdown}</table>` : ''}
           <div data-recu-somme="${r.somme}"${r.phrase ? ' style="font-size:13px;color:#556;line-height:1.5;padding:8px 0 2px"' : ' hidden'}>${esc(r.phrase)}</div>
@@ -130,8 +130,8 @@ const openReceipt = (a) => {
         </div>` : `
         <div style="padding:18px 20px;white-space:pre-wrap;line-height:1.6;font-size:15px;color:#333">${esc(cleaned)}</div>`}
       </div>
-      <button id="vrm-recu-imprimer" type="button" style="display:block;width:100%;margin-top:16px;padding:13px;border:none;border-radius:12px;background:#111;color:#fff;font-size:15px;font-weight:800;cursor:pointer">🖨 Imprimer / Enregistrer en PDF</button>
-      <div style="text-align:center;color:#99a;font-size:11px;margin-top:12px">Reçu reconstruit depuis l'e-mail Vinted — à conserver pour ta comptabilité.</div>
+      <button id="vrm-recu-imprimer" type="button" style="display:block;width:100%;margin-top:16px;padding:13px;border:none;border-radius:12px;background:#111;color:#fff;font-size:15px;font-weight:800;cursor:pointer">${esc(tr('ra29.recu.imprimer'))}</button>
+      <div style="text-align:center;color:#99a;font-size:11px;margin-top:12px">${esc(tr('achats.recuReconstruitDepuis'))}</div>
     </div>
     <script src="/recu-boutons.js"></script>
   </body></html>`);
@@ -302,6 +302,9 @@ function FeuilleRecuAchat({ recu, fermer, z = 1400 }) {   // (16 nov.) `z` : ouv
 //    l'écriture a RÉUSSI ; sinon on le dit et l'achat est gardé sans photo.
 // (10 nov., lot BG) + « Magasin » : la source se SAISIT ici (liste courte + libre), lue par Statistiques (src/sourceAchats.js).
 const SOURCES_ACHAT_HORS = ['Brocante', 'Vide-grenier', 'Magasin', 'Fournisseur', 'Leboncoin (main propre)', 'Particulier'];
+// (29 déc., revue achats) La source RANGÉE reste ce mot (Statistiques la lit, src/sourceAchats.js) ; l'écran la montre dans SA langue.
+const SOURCES_TRADUITES = new Set([...SOURCES_ACHAT_HORS, 'Autre']);
+const texteSourceAchat = (s) => (SOURCES_TRADUITES.has(String(s || '').trim()) ? tr('ra29.src.' + String(s).trim()) : s);
 // ⟦← App.jsx #4⟧
 const idPhotoAchatHors = (id) => 'achat_hors_photo_' + String(id).replace(/[^\w-]/g, '');
 // Écrit la photo dans sa ligne. Rend true seulement si la base l'a acceptée.
@@ -532,7 +535,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
     <label style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}><span style={lab}>{label}</span>{enfant}</label>
   );
   const sousTitre = liste.length
-    ? `${liste.length} achat${liste.length > 1 ? 's' : ''} · ${total.toFixed(2).replace('.', ',')}\u00a0€ payés`
+    ? tr('ra29.hors.resume', { n: liste.length, montant: monnaie(total) })
     : '';   // (8 déc., moins-de-phrases) vide ⇒ le titre seul (avant : « Brocante, fournisseur, main propre… »)
   const photoForm = form ? (form.photo || (form.photoAvant && photos ? photos[idPhotoAchatHors(editId)] : null)) : null;
   // Ses derniers lieux d'abord (les achats saisis, du plus récent), puis la liste courte.
@@ -614,7 +617,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
               {lieux.map(({ l: s, recent }) => {
                 const actif = form.source.trim().toLowerCase() === s.toLowerCase();
                 return <button key={s} type="button" className="vrm-ahp-puce" data-source={s} data-source-recent={recent ? '1' : undefined} onClick={() => setForm(d => ({ ...d, source: s }))} aria-pressed={actif}
-                  style={{ flexShrink: 0, minHeight: 44, padding: '0 15px', borderRadius: 999, border: `1px solid ${actif ? C.text : C.border}`, background: actif ? C.text : C.card, color: actif ? C.card : C.text, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{recent ? <Icon name="clock" size={14} /> : null}{s}</button>;
+                  style={{ flexShrink: 0, minHeight: 44, padding: '0 15px', borderRadius: 999, border: `1px solid ${actif ? C.text : C.border}`, background: actif ? C.text : C.card, color: actif ? C.card : C.text, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{recent ? <Icon name="clock" size={14} /> : null}{texteSourceAchat(s)}</button>;
               })}
             </div>
           </div>
@@ -669,7 +672,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
                 </Bouton>
                 {form.facture && <Bouton variante="discret" data-achat-hors-facture-retirer="" onClick={() => setForm(d => ({ ...d, facture: null, factureDuTicket: false }))}>{tr('achats.retirer')}</Bouton>}
                 <input data-achat-hors-facture-input ref={factureRef} type="file" accept="application/pdf,image/*" style={{ display: 'none' }}
-                  onChange={(e) => { const fi = e.target.files && e.target.files[0]; e.target.value = ''; if (!fi) return; const v = verifierFichier({ type: fi.type, taille: fi.size, nom: fi.name }); if (!v.ok) { setErreur(v.message); return; } setErreur(''); setForm(d => d && ({ ...d, facture: fi, factureDuTicket: false })); }} />
+                  onChange={(e) => { const fi = e.target.files && e.target.files[0]; e.target.value = ''; if (!fi) return; const v = verifierFichier({ type: fi.type, taille: fi.size, nom: fi.name }); if (!v.ok) { setErreur(messageFichier(v)); return; } setErreur(''); setForm(d => d && ({ ...d, facture: fi, factureDuTicket: false })); }} />
               </div>
             );
           })() : null}
@@ -717,7 +720,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
             const src = b.photo && photos ? photos[idPhotoAchatHors(b.id)] : null;
             const p = prixAchatHorsNombre(b);
             const d = b.date ? new Date(String(b.date).length === 10 ? b.date + 'T12:00:00' : b.date) : null;
-            const meta = [libelleSourceAchat(b.source), d && !isNaN(d) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
+            const meta = [texteSourceAchat(libelleSourceAchat(b.source)), d && !isNaN(d) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
             return (
               <button key={b.id} type="button" data-achat-hors-id={b.id} onClick={() => ouvrirEdition(b)} title={tr('achats.modifierSupprimer')}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', minHeight: 64, border: 'none', borderTop: i > 0 ? `1px solid ${C.border}` : 'none', borderRadius: 0, background: editId === b.id ? (C.card2 || C.bg) : 'transparent', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', color: C.text }}>

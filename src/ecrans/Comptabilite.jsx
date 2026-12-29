@@ -4122,9 +4122,9 @@ function AchatsARelier({ file, vendus = null, liaison, achats, propositionDe, on
           const idPlus = `vrm-aar-plus-${String(l.key).replace(/[^a-z0-9]/gi, '')}`;
           const sousArt = [tailleArt ? tr('liaison.taille', { taille: tailleArt }) : '', couleursArt.slice(0, 2).join(' / '), prix != null ? montant(prix) : '',
             l.genre === 'vente' ? (l.o && l.o.date ? tr('liaison.venduLe', { date: jour(l.o.date) }) : '') : (l.ts ? tr('liaison.enLigneLe', { date: jour(l.ts) }) : ''),
-            l.reporteLe ? `reportée le ${jour(l.reporteLe)}${l.plusTard && l.revientLe ? ` · revient le ${jour(l.revientLe)}` : ''}` : ''].filter(Boolean).join(' · ');
+            l.reporteLe ? tr('ra29.li.reportee', { date: jour(l.reporteLe) }) + (l.plusTard && l.revientLe ? ' · ' + tr('ra29.li.revient', { date: jour(l.revientLe) }) : '') : ''].filter(Boolean).join(' · ');
           const recu = p && p.recu ? tr(p.recu.source === 'clic' ? 'liaison.recu.retrait' : 'liaison.recu.livraison', { date: jour(p.recu.ms) }) : (a && a.date ? tr('liaison.commandeLe', { date: jour(a.date) }) : '');
-          const payeTxt = t ? (t.lot ? 'lot : le prix de cet article te sera demandé' : t.proposition ? tr('liaison.paye', { prix: montant(t.proposition.centimes / 100) }) : (t.prixLu != null ? tr('liaison.paye', { prix: montant(t.prixLu) }) : '')) : '';
+          const payeTxt = t ? (t.lot ? tr('ra29.li.lot') : t.proposition ? tr('liaison.paye', { prix: montant(t.proposition.centimes / 100) }) : (t.prixLu != null ? tr('liaison.paye', { prix: montant(t.prixLu) }) : '')) : '';
           const sousAchat = lu ? [lu.taille ? tr('liaison.taille', { taille: lu.taille.replace('.', ',') }) : '', lu.couleurs.map(motCouleur).filter(Boolean).slice(0, 2).join(' / '), recu, payeTxt, compteDe(a)].filter(Boolean).join(' · ') : '';
           return (
             <li key={l.key} className={p ? 'vrm-aar-carte' : 'vrm-aar-carte vrm-aar-carte-seule'} data-ar-ligne={l.genre === 'vente' ? l.key : l.id} data-ar-genre={l.genre} data-ar-plus-tard={l.plusTard ? '1' : undefined} data-ar-reportee={l.reporteLe ? String(l.reporteLe).slice(0, 10) : undefined}
@@ -5308,10 +5308,10 @@ function SuivisManuels({ liste, tracking, achats, accName, relire, etapeDe, tran
   return (
     <div className="vrm-achats-bloc" data-suivis-manuels={Array.isArray(liste) ? liste.length : (liste === null ? 'pas-su' : 'en-cours')} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 14px', marginBottom: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 180px', fontSize: 15, fontWeight: 700, color: C.text }}>{Array.isArray(liste) && liste.length ? `N° de suivi ajoutés · ${liste.length}` : 'Suivre un colis par son n°'}</div>
-        <Bouton variante={ouvert ? 'discret' : 'secondaire'} data-suivi-ajouter="" onClick={() => { setOuvert(o => !o); setMsg(''); }} style={{ minHeight: 44 }}>{ouvert ? 'Fermer' : '+ Ajouter un n° de suivi'}</Bouton>
+        <div style={{ flex: '1 1 180px', fontSize: 15, fontWeight: 700, color: C.text }}>{Array.isArray(liste) && liste.length ? trTexte('ra29.sv.titreN', { n: liste.length }) : trTexte('ra29.sv.titre')}</div>
+        <Bouton variante={ouvert ? 'discret' : 'secondaire'} data-suivi-ajouter="" onClick={() => { setOuvert(o => !o); setMsg(''); }} style={{ minHeight: 44 }}>{ouvert ? trTexte('ra29.sv.fermer') : trTexte('ra29.sv.ajouter')}</Bouton>
       </div>
-      {liste === null && <div data-suivis-manuels-pas-su="" style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>Les n° ajoutés n'ont pas pu être lus — la base n'a pas répondu. Rien n'est perdu. <Bouton variante="discret" onClick={relire}>Réessayer</Bouton></div>}
+      {liste === null && <div data-suivis-manuels-pas-su="" style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>{trTexte('ra29.sv.pasLus')} <Bouton variante="discret" onClick={relire}>{trTexte('ra29.sv.reessayer')}</Bouton></div>}
       {ouvert && (
         <div data-suivi-form="" style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <input aria-label={trTexte('scan.r.saisie')} data-suivi-saisie="" value={n} onChange={e => { setN(e.target.value); setTr(''); setMsg(''); }} placeholder={trTexte('td.nSuiviEx8')} autoCapitalize="characters" autoComplete="off" style={champ}/>
@@ -5322,9 +5322,9 @@ function SuivisManuels({ liste, tracking, achats, accName, relire, etapeDe, tran
                   disait. Reconnu (choisi ou non) · un autre choisi · ambigu. */}
               {deForme
                 ? (!tr || tr === deForme
-                  ? <>Transporteur reconnu à la forme du n° : <b style={{ color: C.text }}>{NOMS_SAISIE[deForme]}</b>.</>
-                  : <>Tu as choisi <b style={{ color: C.text }}>{NOMS_SAISIE[tr]}</b> (la forme du n° faisait penser à {NOMS_SAISIE[deForme]}).</>)
-                : (tr ? <>Tu as choisi <b style={{ color: C.text }}>{NOMS_SAISIE[tr]}</b>.</> : <>Quel transporteur ? La forme de ce n° ne le dit pas.</>)}
+                  ? <>{trTexte('ra29.sv.reconnu')} <b style={{ color: C.text }}>{NOMS_SAISIE[deForme]}</b>.</>
+                  : <>{trTexte('ra29.sv.choisi')} <b style={{ color: C.text }}>{NOMS_SAISIE[tr]}</b> {trTexte('ra29.sv.penser', { nom: NOMS_SAISIE[deForme] })}</>)
+                : (tr ? <>{trTexte('ra29.sv.choisi')} <b style={{ color: C.text }}>{NOMS_SAISIE[tr]}</b>.</> : <>{trTexte('ra29.sv.quel')}</>)}
               {/* (revue du 24 oct.) LA FORME COMMUNE D'UN CHOIX (§7) : `Segmente` —
                   le segment actif à la règle commune (jamais un bouton blanc plein
                   en sombre). */}
@@ -5334,8 +5334,8 @@ function SuivisManuels({ liste, tracking, achats, accName, relire, etapeDe, tran
           )}
           {choisi === 'mondialrelay' && <input aria-label={trTexte('td.codePostalFacultatif')} data-suivi-cp="" value={cp} onChange={e => setCp(e.target.value)} inputMode="numeric" placeholder={trTexte('td.codePostalPointRelais')} style={champ}/>}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Bouton variante="primaire" data-suivi-enregistrer="" disabled={envoi} onClick={enregistrer} style={{ minHeight: 44, opacity: envoi ? .5 : 1 }}>{envoi ? 'Enregistrement…' : 'Enregistrer ce suivi'}</Bouton>
-            <span className="vrm-aide" data-suivi-promesse="" style={{ fontSize: 12, color: C.muted }}>« À retirer » dès que le transporteur le dit {LECTURE_SERVEUR_TRANSP.mondialrelay ? '(Mondial Relay : code postal du point relais).' : '(Mondial Relay : depuis ton ordinateur).'}</span>
+            <Bouton variante="primaire" data-suivi-enregistrer="" disabled={envoi} onClick={enregistrer} style={{ minHeight: 44, opacity: envoi ? .5 : 1 }}>{envoi ? trTexte('ra29.sv.enreg') : trTexte('ra29.sv.enregistrer')}</Bouton>
+            <span className="vrm-aide" data-suivi-promesse="" style={{ fontSize: 12, color: C.muted }}>{LECTURE_SERVEUR_TRANSP.mondialrelay ? trTexte('ra29.sv.promesseMr') : trTexte('ra29.sv.promesseOrdi')}</span>
           </div>
           {msg && <div data-suivi-msg="" style={{ fontSize: 13, color: C.warn }}>{msg}</div>}
         </div>
@@ -5348,26 +5348,26 @@ function SuivisManuels({ liste, tracking, achats, accName, relire, etapeDe, tran
             const lie = m.tx ? (Array.isArray(achats) ? achats.find(o => String(o.transaction_id) === m.tx && (!m.uid || String((o._acc && o._acc.vinted_user_id) || '') === m.uid)) : null) : null;
             return (
               <div key={m.id} data-suivi-manuel={m.suivi} data-suivi-etape={etape ? 'nouvelle' : 'attente'} data-suivi-ou={et ? et.ou : ''} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 8 }}>
-                <div style={{ fontSize: 13, color: C.text, fontWeight: 600, overflowWrap: 'anywhere' }}>{NOMS_SAISIE[m.transporteur] || 'Transporteur'} · n° <span style={{ fontFamily: 'ui-monospace,monospace' }}>{m.suivi}</span></div>
-                <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{etape ? (et.ou === 'email' ? `Dernière nouvelle par e-mail : ${etape}` : `Ce colis : ${etape}`) : 'Suivi ajouté — en attente d’une nouvelle'}</div>
+                <div style={{ fontSize: 13, color: C.text, fontWeight: 600, overflowWrap: 'anywhere' }}>{NOMS_SAISIE[m.transporteur] || trTexte('ra29.sv.transporteur')} · n° <span style={{ fontFamily: 'ui-monospace,monospace' }}>{m.suivi}</span></div>
+                <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{etape ? (et.ou === 'email' ? trTexte('ra29.sv.email', { etape }) : trTexte('ra29.sv.colis', { etape })) : trTexte('ra29.sv.attente')}</div>
                 <LigneTransporteur transp={transp} suivi={m.suivi} carrier={m.transporteur}/>
-                {m.tx && <div data-suivi-lie={m.tx} style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Relié à : {lie ? `${lie.title || 'Achat'}${lie._acc ? ` (${accName(lie._acc)})` : ''}` : `l'achat ${m.tx}`}</div>}
+                {m.tx && <div data-suivi-lie={m.tx} style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{trTexte('ra29.sv.relieA', { quoi: lie ? `${lie.title || trTexte('ra29.sv.achat')}${lie._acc ? ` (${accName(lie._acc)})` : ''}` : trTexte('ra29.sv.lachat', { tx: m.tx }) })}</div>}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4, alignItems: 'center' }}>
                   <BoutonSuivreColis transporteur={m.transporteur} suivi={m.suivi} codePostal={m.cp} enLigne/>
                   {/* (19 nov., Julien : « c'est à toi de le faire avec le code de retrait ») Plus de « Relier à un achat » à la main :
                       un lien ancien reste lu (« Relié à », « Délier ») ; aucun nouveau ne se pose ici. */}
-                  {m.tx && <Bouton variante="discret" data-suivi-delier={m.suivi} onClick={async () => { const r = await ecrireSuiviManuel(m.id, { tx: null, uid: null }); if (!r.ok) setMsg(r.msg); relire(); }}>Délier</Bouton>}
+                  {m.tx && <Bouton variante="discret" data-suivi-delier={m.suivi} onClick={async () => { const r = await ecrireSuiviManuel(m.id, { tx: null, uid: null }); if (!r.ok) setMsg(r.msg); relire(); }}>{trTexte('ra29.sv.delier')}</Bouton>}
                   {/* (revue du 24 oct.) « Retirer », dans l'onglet « À retirer », se lisait
                       « je l'ai retiré » : le bouton efface le SUIVI, il le dit. */}
-                  <button type="button" data-suivi-retirer={m.suivi} onClick={async () => { if (!window.confirm(trTexte('td.suivi.arreterQ', { suivi: m.suivi }))) return; if (!(await retirerSuiviManuel(m.id))) setMsg("Le suivi n'a pas pu être effacé — la base n'a pas répondu."); relire(); }} style={{ ...bouton, border: 'none', background: 'transparent', color: C.muted, padding: '0 6px' }}>Ne plus suivre ce n°</button>
+                  <button type="button" data-suivi-retirer={m.suivi} onClick={async () => { if (!window.confirm(trTexte('td.suivi.arreterQ', { suivi: m.suivi }))) return; if (!(await retirerSuiviManuel(m.id))) setMsg(trTexte('ra29.sv.pasEfface')); relire(); }} style={{ ...bouton, border: 'none', background: 'transparent', color: C.muted, padding: '0 6px' }}>{trTexte('ra29.sv.plusSuivre')}</button>
                 </div>
                 {relierPour === m.id && (
                   <div data-suivi-choix-achat="" style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ fontSize: 12, color: C.muted }}>Choisis l'achat de ce colis (c'est toi qui relies : VRM ne devine rien).</div>
-                    {!candidats.length && <div style={{ fontSize: 12, color: C.muted }}>Aucun achat des 45 derniers jours.</div>}
+                    <div style={{ fontSize: 12, color: C.muted }}>{trTexte('ra29.sv.choisis')}</div>
+                    {!candidats.length && <div style={{ fontSize: 12, color: C.muted }}>{trTexte('ra29.sv.aucun')}</div>}
                     {candidats.map(o => (
                       <button key={String(o.transaction_id)} type="button" data-suivi-achat={String(o.transaction_id)} onClick={async () => { const r = await ecrireSuiviManuel(m.id, { tx: String(o.transaction_id), uid: String((o._acc && o._acc.vinted_user_id) || '') || null }); if (!r.ok) setMsg(r.msg); setRelierPour(''); relire(); }}
-                        style={{ ...bouton, textAlign: 'left', fontWeight: 400, overflowWrap: 'anywhere' }}>{o.title || 'Achat'}{o._acc ? ` · ${accName(o._acc)}` : ''}{o.date ? ` · ${dateFr(o.date)}` : ''}</button>
+                        style={{ ...bouton, textAlign: 'left', fontWeight: 400, overflowWrap: 'anywhere' }}>{o.title || trTexte('ra29.sv.achat')}{o._acc ? ` · ${accName(o._acc)}` : ''}{o.date ? ` · ${dateFr(o.date)}` : ''}</button>
                     ))}
                   </div>
                 )}
@@ -5442,27 +5442,27 @@ function ArticlesLotVente({ lot, devise = 'EUR', tx, onRelier }) {
   if (!lot) return null;
   const eur = (c) => (c == null ? '—' : `${(c / 100).toFixed(2).replace('.', ',')}\u00a0${devise === 'EUR' ? '€' : devise}`);
   if (!lot.lu) return <section className="vrm-recap-lot" data-recap-lot="" data-lot-etat={lot.attente ? 'attente' : lot.passu ? 'passu' : 'pas-lu'} aria-label={tr('groslot.articles')}>
-    <h3 className="vrm-recap-titre">Les articles du lot</h3>
-    <p className="vrm-recap-issue">{lot.attente ? 'Lecture des articles du lot…' : lot.passu ? 'La base n’a pas répondu : articles du lot pas lus. Réessaie plus tard.' : 'Articles du lot pas encore lus : ouvre cette vente sur vinted.fr (l’extension lit sa transaction). Rien n’est relié en attendant.'}</p>
+    <h3 className="vrm-recap-titre">{tr('ra29.lot.titre')}</h3>
+    <p className="vrm-recap-issue">{lot.attente ? tr('ra29.lot.lecture') : lot.passu ? tr('ra29.lot.passu') : <>{tr('ra29.lot.pasLu')} <Pourquoi label={tr('annonces.pourquoi')}>{tr('ra29.lot.pasLuPourquoi')}</Pourquoi></>}</p>
   </section>;
   return <section className="vrm-recap-lot" data-recap-lot={lot.n} data-lot-mode={lot.mode || ''} data-lot-non-relies={lot.nonRelies} aria-label={tr('groslot.articles')}>
-    <h3 className="vrm-recap-titre">Les articles</h3>
-    <p className="vrm-recap-lot-note" data-lot-phrase={lot.mode || ''}>Une vente, un colis. Prix {lot.phrase}.</p>
-    {lot.nonRelies ? <p className="vrm-recap-lot-manque" data-lot-manque={lot.nonRelies}>{lot.phraseManque} : aucun N° n’est deviné.</p> : null}
+    <h3 className="vrm-recap-titre">{tr('ra29.lot.articles')}</h3>
+    <p className="vrm-recap-lot-note" data-lot-phrase={lot.mode || ''}>{tr('ra29.lot.note', { phrase: lot.phrase })}</p>
+    {lot.nonRelies ? <p className="vrm-recap-lot-manque" data-lot-manque={lot.nonRelies}>{tr('ra29.lot.manque', { phrase: lot.phraseManque })}</p> : null}
     <ul className="vrm-recap-lot-liste">
       {lot.articles.map((a, i) => <li key={a.item || i} className="vrm-recap-lot-article" data-lot-article={a.item || ''} data-lot-num={a.num || ''} data-lot-par={a.par || ''} data-lot-part={a.part == null ? '' : a.part} data-lot-achat={a.achat == null ? '' : a.achat}>
         <span className="vrm-recap-lot-photo">{a.photo ? <PhotoVinted src={a.photo} alt="" loading="lazy" decoding="async"/> : <Icon name="image" size={18} style={{ color: C.muted, opacity: .55 }}/>}</span>
         <span className="vrm-recap-lot-txt">
-          <span className="vrm-recap-lot-l1">{a.num ? <Numero n={a.num} taille="petit"/> : <span className="vrm-recap-lot-sans" data-lot-sans="">{a.conflit ? 'N° en double' : 'Non relié'}</span>}<span className="vrm-recap-lot-nom">{a.titre || 'Article'}{a.taille && !String(a.titre || '').includes(a.taille) ? ` · ${a.taille}` : ''}</span></span>
-          <span className="vrm-recap-lot-l2">Part {eur(a.part)} · achat {a.achat == null ? '—' : eur(a.achat)}{a.benefice != null ? ` · bénéfice ${eur(a.benefice)}` : ''}</span>
+          <span className="vrm-recap-lot-l1">{a.num ? <Numero n={a.num} taille="petit"/> : <span className="vrm-recap-lot-sans" data-lot-sans="">{a.conflit ? tr('ra29.lot.double') : tr('ra29.lot.nonRelie')}</span>}<span className="vrm-recap-lot-nom">{a.titre || tr('ra29.recu.article')}{a.taille && !String(a.titre || '').includes(a.taille) ? ` · ${a.taille}` : ''}</span></span>
+          <span className="vrm-recap-lot-l2">{tr('ra29.lot.part', { part: eur(a.part), achat: a.achat == null ? '—' : eur(a.achat) })}{a.benefice != null ? ` · ${tr('ra29.lot.benefice', { montant: eur(a.benefice) })}` : ''}</span>
           {!a.num && a.item && onRelier ? (saisie && saisie.item === a.item
             ? <span className="vrm-recap-lot-relier" data-lot-saisie={a.item}>
-                <input aria-label={`N° écrit sur l’article ${a.titre || ''}`} inputMode={clavierNum()} value={saisie.val} autoFocus onChange={(e) => setSaisie({ item: a.item, val: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && saisie.val.trim()) { onRelier(tx, a.item, saisie.val.trim()); setSaisie(null); } if (e.key === 'Escape') setSaisie(null); }} placeholder="N°"/>
-                <Bouton variante="secondaire" className="vrm-b-petit" disabled={!saisie.val.trim()} data-lot-valider={a.item} onClick={() => { onRelier(tx, a.item, saisie.val.trim()); setSaisie(null); }}>Relier</Bouton>
-                <Bouton variante="discret" className="vrm-b-petit" onClick={() => setSaisie(null)}>Annuler</Bouton>
+                <input aria-label={tr('ra29.lot.aria', { titre: a.titre || '' })} inputMode={clavierNum()} value={saisie.val} autoFocus onChange={(e) => setSaisie({ item: a.item, val: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && saisie.val.trim()) { onRelier(tx, a.item, saisie.val.trim()); setSaisie(null); } if (e.key === 'Escape') setSaisie(null); }} placeholder="N°"/>
+                <Bouton variante="secondaire" className="vrm-b-petit" disabled={!saisie.val.trim()} data-lot-valider={a.item} onClick={() => { onRelier(tx, a.item, saisie.val.trim()); setSaisie(null); }}>{tr('ra29.lot.relier')}</Bouton>
+                <Bouton variante="discret" className="vrm-b-petit" onClick={() => setSaisie(null)}>{tr('ra29.lot.annuler')}</Bouton>
               </span>
-            : <Bouton variante="secondaire" className="vrm-b-petit" data-lot-relier={a.item} onClick={() => setSaisie({ item: a.item, val: '' })}>Relier</Bouton>) : null}
-          {a.par === 'main' && onRelier ? <Bouton variante="discret" className="vrm-b-petit" data-lot-delier={a.item} onClick={() => onRelier(tx, a.item, '')}>Délier</Bouton> : null}
+            : <Bouton variante="secondaire" className="vrm-b-petit" data-lot-relier={a.item} onClick={() => setSaisie({ item: a.item, val: '' })}>{tr('ra29.lot.relier')}</Bouton>) : null}
+          {a.par === 'main' && onRelier ? <Bouton variante="discret" className="vrm-b-petit" data-lot-delier={a.item} onClick={() => onRelier(tx, a.item, '')}>{tr('ra29.lot.delier')}</Bouton> : null}
         </span>
       </li>)}
     </ul>
@@ -5699,15 +5699,15 @@ function CarteColisSite({ ident, site, photo, titre, num, sous, sousAmbre = fals
 // HORS du compte « à retirer » (en route, pas encore au relais — rien n'est caché,
 // §5). Même liste qu'avant (`colisVestiaire(d).enRoute`), le transporteur LU en plus.
 function AchatsVestiaireEnRoute({ vc, transporteurDe }) {
-  if (vc === null) return <div data-colis-vestiaire-route="passu" style={{ marginTop: 14 }}><LignePanne>Achats Vestiaire en route pas lus (rien perdu) : rouvre dans un moment.</LignePanne></div>;
+  if (vc === null) return <div data-colis-vestiaire-route="passu" style={{ marginTop: 14 }}><LignePanne>{trTexte('ra29.sv.vcPasLus')}</LignePanne></div>;
   const R = (vc && vc.enRoute) || [];
   if (!R.length) return null;
   return (
     <section className="vrm-colis-en-route" data-colis-vestiaire-route={R.length} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 18 }}>
-      <span style={{ fontSize: 11, fontWeight: 600, letterSpacing:'normal', textTransform:'none', color: C.muted }}>Achats Vestiaire en route <span style={{ color: C.text, fontVariantNumeric: 'tabular-nums' }}>· {R.length}</span></span>
+      <span style={{ fontSize: 11, fontWeight: 600, letterSpacing:'normal', textTransform:'none', color: C.muted }}>{trTexte('ra29.sv.vcRoute')} <span style={{ color: C.text, fontVariantNumeric: 'tabular-nums' }}>· {R.length}</span></span>
       {R.map((v) => { const tr = transporteurDe ? transporteurDe(v.transporteur, v.suivi) : transporteurDuColis({ declare: v.transporteur, suivi: v.suivi }); return (
         <div key={v.id} data-vc-route={v.id} data-colis-ident={'vcr:' + v.id} data-transporteur={cleStatTransporteur(tr)} style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: '10px 12px', background: C.card, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>{v.nom || 'Article sans nom lu'}</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>{v.nom || trTexte('ra29.sv.sansNom')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <PastilleTransporteur t={tr} C={C}/>
             <span style={{ fontSize: 12, color: C.muted, overflowWrap: 'anywhere' }}>{v.etat ? `Vestiaire : « ${v.etat} » · ` : ''}suivi {v.suivi}</span>
@@ -7124,6 +7124,7 @@ const _indexBordsListeVide = [];
 // (23 nov.) La demande « ouvre Relier » d'Aujourd'hui, prise par Achats à son arrivée (voir `ouvrirGlisser`).
 const DEMANDE_GLISSER = { at: 0 };
 function demanderRelier(onNav) { DEMANDE_GLISSER.at = Date.now(); if (onNav) onNav('achats'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 0); }
+const VENT_PAR_RECU = new WeakMap();   // (29 déc., revue achats) la ventilation d'une ligne de reçu, lue une fois
 const INFOS_ACHATS_AUCUNE = Object.freeze({});   // (24 nov.) « rien à lire » : un seul objet vide, jamais modifié
 // (30 nov., bugs-iphone — « ça vibre de partout ») LA PLACE DES ALERTES DE TÊTE DE MA JOURNÉE. Elles viennent de la cloche
 // (`alertesLues`), souvent 1 à 3 s après le reste de l'écran : posées en tête, elles poussaient tout l'écran de 74 à 88 px
@@ -19521,7 +19522,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const achatsIdentite = fillBuyAchats.items || buys.items || null;
   // (3 déc., lot import-achats-csv) Sans reçu e-mail, le montant payé de CET achat lu dans le fichier importé (par son n°).
   const importesParTx = useMemo(() => new Map((Array.isArray(achatsIdentite) ? achatsIdentite : []).filter((a) => a && a._importe).map((a) => [String(a.transaction_id), a])), [achatsIdentite]);
-  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : ventilationImport(importesParTx.get(String(tx)) || null); };
+  // (29 déc., revue achats) La ventilation d'un reçu se lit UNE fois par ligne lue (`VENT_PAR_RECU`, oubliée avec la ligne) : elle
+  // repassait tout le texte de l'e-mail à chaque proposition, à chaque rendu de Ventes. Une copie rendue : personne ne touche la mise en mémoire.
+  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); if (!r) return ventilationImport(importesParTx.get(String(tx)) || null);
+    let v = VENT_PAR_RECU.get(r); if (!v) { v = ventilationRecuAchat(r.texte); VENT_PAR_RECU.set(r, v); } return v ? { ...v, lignes: Array.isArray(v.lignes) ? v.lignes.slice() : v.lignes } : v; };
   // (19 nov., décision de Julien « 2 oui ») LE PRIX D'ACHAT SE POSE SEUL, DEPUIS LE REÇU — la règle : src/prixAchatRecu.js
   // (un article relié à SON achat, prix vide, pas un lot, reçu lu et juste). Ne part que sur des lectures COMPLÈTES :
   // le nuage chargé, les achats lus, les reçus lus, les lots su (`infosAchatsLues`) ; une saisie n'est jamais écrasée
@@ -21065,6 +21069,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Le prix PAYÉ du lot : le reçu juste au centime (`totalARepartir(…, 'paye', …)`), sinon le prix de la commande — dit lequel.
   const prixDuLot = (a) => { const tx = String(a.transaction_id || ''); const p = totalARepartir(a, 'paye', ventilationDeTx(tx)); if (Number.isSafeInteger(p)) return { prixC: p, source: 'recu' }; const c = prixAchatCentimes(a); return Number.isSafeInteger(c) ? { prixC: c, source: 'commande' } : { prixC: null, source: null }; };
   // Le suivi d'UN achat, ou null s'il n'est pas un lot (la règle `estLotSuivi`).
+  const annoncesParIdLot = useMemo(() => new Map((listings.items || []).map((it) => [String(it.id), it])), [listings.items]);
   const suiviDuLot = (a) => {
     const tx = String((a && a.transaction_id) || ''); if (!tx || achatSansCout(a)) return null;
     const liens = articlesAchats.get(tx) || [];
@@ -21073,7 +21078,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lus = articlesLus(tx);
     // L'état de chaque article : vendu (vente lue), en ligne (dressing lu), pas en ligne ; annonces pas lues ⇒ null (« pas su »).
     // (17 déc., maquette) + la photo, la CASE posée sur le lien, le prix affiché de son annonce (« En ligne · 95 € »).
-    const parIdL = new Map((listings.items || []).map((it) => [String(it.id), it]));
+    const parIdL = annoncesParIdLot;   // (29 déc., revue achats) construit UNE fois par lecture des annonces, pas une fois par lot
     const articles = lus.map((x) => { const e = (x.cle.startsWith('f:') ? numeros[x.cle.slice(2)] : saleOv[x.cle.slice(2)]) || {}; const it = x.cle.startsWith('f:') ? parIdL.get(x.cle.slice(2)) : null;
       const pa = it && it.price ? Math.round(parseFloat(String(typeof it.price === 'object' ? it.price.amount : it.price).replace(',', '.')) * 100) : NaN;
       return { cle: x.cle, numero: x.numero, titre: e.title || '', photo: e.photo || (e.buyFrom && e.buyFrom.photo) || '', lotCase: e.buyFrom ? e.buyFrom.lotCase : null,

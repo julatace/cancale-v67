@@ -401,8 +401,12 @@ const ligneDe = (n) => base.get(`${A}|transp_mondialrelay_${n}`) || null;
     // (5 nov.) Le navigateur se nomme par `motsNavigateur` (jamais « Chrome » en dur) : ici
     // un agent Chrome, pour que la phrase reste celle d'un ordinateur sous Chrome.
     const { motsNavigateur } = await importer('src/navigateurExtension.js');
+    // (29 déc., revue achats) La promesse passe par `trTexte` (le tr() de l'écran, nommé ainsi là où `tr` est le transporteur) :
+    // rendue en FRANÇAIS par le vrai dictionnaire — la phrase jugée est celle que l'écran affiche.
+    const { default: dicoFr } = await importer('src/i18n/langues/fr/revueAchats29.js');
+    const trFr = (k, v = {}) => String(dicoFr[k] == null ? k : dicoFr[k]).replace(/\{(\w+)\}/g, (m, x) => (v[x] == null ? m : String(v[x])));
     const ctx = { NAV: motsNavigateur('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36'), React, C: { muted: '#777', warn: '#a60', text: '#111', border: '#ccc', card: '#fff' }, extSait: () => etat.ext, useSansSouris: () => etat.tel, vmrExtPresent: () => !etat.tel,
-      normaliserSuivi, carrierLisible: T.carrierLisible, carrierLuDeLigne: T.carrierLuDeLigne, carrierNonLu: T.carrierNonLu, ligneTransporteur: T.ligneTransporteur, nomTransporteur: T.nomTransporteur, LECTURE_SERVEUR_TRANSP: T.LECTURE_SERVEUR_TRANSP, EXT_CAPACITES: { transp: vTransp }, __vmrEtat: null, texteCodePostalMr: T.texteCodePostalMr, Map, Set, Array, String, Number, Math, Object };
+      normaliserSuivi, carrierLisible: T.carrierLisible, carrierLuDeLigne: T.carrierLuDeLigne, carrierNonLu: T.carrierNonLu, ligneTransporteur: T.ligneTransporteur, nomTransporteur: T.nomTransporteur, LECTURE_SERVEUR_TRANSP: T.LECTURE_SERVEUR_TRANSP, EXT_CAPACITES: { transp: vTransp }, __vmrEtat: null, texteCodePostalMr: T.texteCodePostalMr, trTexte: trFr, Map, Set, Array, String, Number, Math, Object };
     vm.createContext(ctx); vm.runInContext(js, ctx);
     const rend = (el) => RDS.renderToStaticMarkup(el);
     const colis = [{ carrier: 'Mondial Relay', suivi: N1 }];
