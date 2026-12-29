@@ -9048,9 +9048,9 @@ const oublierCommandesCompte = (uid) => { const k = String(uid), t = _oubliComma
 // Ne s'emploie QUE pour une lecture de montage ; une relecture voulue (« maj »,
 // boucle qui guette un changement) garde `fetch`.
 const _memoLectures = new Map();       // clé -> { at, promesse }
-const viderLecturesMemo = () => _memoLectures.clear();
+const viderLecturesMemo = () => { _memoLectures.clear(); try { oublierVersementsMemo(); } catch (_) { /* pas encore déclarée : rien à oublier */ } };
 const viderMemoPourEcriture = (url, methode, init, base) => fonctionVidage(_memoLectures, url, methode, init, base);
-const viderMemoLignes = (ids) => viderLignesMemo(_memoLectures, ids, SUPABASE_URL);
+const viderMemoLignes = (ids) => { try { oublierVersementsMemo(); } catch (_) { /* pas encore déclarée */ } return viderLignesMemo(_memoLectures, ids, SUPABASE_URL); };
 const _cloner = (v) => { try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); } catch (_) { return JSON.parse(JSON.stringify(v)); } };
 // (8 nov., démarrage) Les petites lignes `select=data` du montage, groupées par session.
 const _groupeLignesData = creerLectureGroupee(async (ids, auth) => {
@@ -11044,33 +11044,49 @@ const VERSEMENT_EMAIL_SELECT = 'id=like.email_final_%25&data->>transaction=not.i
 // date (paiement, envoi) n'est pas un versement. `null` = la base n'a pas
 // répondu (« pas su » ≠ « aucune date »). Paginé : la famille dépasse 800
 // lignes et Supabase coupe à 1 000 sans le dire (§4.5).
+// (29 déc., revue argent n° 0) UNE carte des versements PARTAGÉE : Argent monte six cartes qui la demandent chacune ; avant, chacune
+// relançait `datesDeVersement` + `versementsDuReleveVerifies` sur toutes les transactions et recevait un objet neuf (chaque `calc`
+// recalculé). Même vendeur, même lecture des transactions (`lireTxnMeta`, même promesse) et moins de 60 s (la durée des lectures
+// mémorisées, `ROW_TTL_MS`) ⇒ la MÊME promesse, le même objet. Une carte « pas su » (`null`) ne se garde pas ; vidée avec les lectures.
+let _versementsMemo = null;
+const oublierVersementsMemo = () => { _versementsMemo = null; };
 const fetchVersementsVinted = async () => {
-  try {
-    const rows = await lireTxnMeta();
-    if (rows === null) return null;
-    noterEtatsTxn(rows);
-    // (6 nov., extension 5.323) Le relevé du porte-monnaie COMPLÈTE une vente que
-    // la transaction 450 ne date pas — par SON n° de transaction seulement
-    // (src/versementReleve.js). Relevé illisible : les dates 450 restent, rien n'est deviné.
-    // (14 nov., lot dates-versement) + la conversation de la transaction et l'e-mail
-    // « Transaction finalisée » qui porte son n° : LA règle `datesDeVersement` (au-dessus),
-    // la même que le serveur (api/_lib/ventes-regle.js, refabriquée par --recopie).
-    // Petites lignes projetées (§4.4) ; une source illisible se tait, les autres datent.
-    // (27 déc., v18-releves) + la première vue « finalisée » de chaque vente, figée par l'extension : elle prouve l'ANNÉE (src/versementPeriode.js).
-    const [releveL, convL, emailsL, vuesL] = await Promise.all([
-      lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
-      lireTout(VERSEMENT_CONV_SELECT, { memo: true }).catch(() => null),
-      lireTout(VERSEMENT_EMAIL_SELECT, { memo: true }).catch(() => null),
-      lireTout(VERSEMENT_VUES_SELECT, { memo: true }).catch(() => null),
-    ]);
-    // (15 nov.) Le relevé ne date une vente que sur un compte VÉRIFIÉ (src/versementReleve.js :
-    // ≥ 5 accords au jour près avec le détail 450, aucun désaccord) ; le verdict suit la carte.
-    let releve = null;
-    try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
-    const carteV = porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
-    try { if (carteV) Object.defineProperty(carteV, '__vrmVues', { value: vuesFinalisees(vuesL), enumerable: false }); } catch (_) { /* figée : sans les vues */ }
-    return carteV;
-  } catch (_) { return null; }
+  const qui = AUTH.user?.id || '';
+  const txnP = lireTxnMeta();
+  const m = _versementsMemo;
+  if (m && m.qui === qui && m.txnP === txnP && Date.now() - m.at < ROW_TTL_MS) return m.p;
+  const p = (async () => {
+    try {
+      const rows = await txnP;
+      if (rows === null) return null;
+      noterEtatsTxn(rows);
+      // (6 nov., extension 5.323) Le relevé du porte-monnaie COMPLÈTE une vente que
+      // la transaction 450 ne date pas — par SON n° de transaction seulement
+      // (src/versementReleve.js). Relevé illisible : les dates 450 restent, rien n'est deviné.
+      // (14 nov., lot dates-versement) + la conversation de la transaction et l'e-mail
+      // « Transaction finalisée » qui porte son n° : LA règle `datesDeVersement` (au-dessus),
+      // la même que le serveur (api/_lib/ventes-regle.js, refabriquée par --recopie).
+      // Petites lignes projetées (§4.4) ; une source illisible se tait, les autres datent.
+      // (27 déc., v18-releves) + la première vue « finalisée » de chaque vente, figée par l'extension : elle prouve l'ANNÉE (src/versementPeriode.js).
+      const [releveL, convL, emailsL, vuesL] = await Promise.all([
+        lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
+        lireTout(VERSEMENT_CONV_SELECT, { memo: true }).catch(() => null),
+        lireTout(VERSEMENT_EMAIL_SELECT, { memo: true }).catch(() => null),
+        lireTout(VERSEMENT_VUES_SELECT, { memo: true }).catch(() => null),
+      ]);
+      // (15 nov.) Le relevé ne date une vente que sur un compte VÉRIFIÉ (src/versementReleve.js :
+      // ≥ 5 accords au jour près avec le détail 450, aucun désaccord) ; le verdict suit la carte.
+      let releve = null;
+      try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
+      const carteV = porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
+      try { if (carteV) Object.defineProperty(carteV, '__vrmVues', { value: vuesFinalisees(vuesL), enumerable: false }); } catch (_) { /* figée : sans les vues */ }
+      return carteV;
+    } catch (_) { return null; }
+  })();
+  const e = { qui, txnP, at: Date.now(), p };
+  _versementsMemo = e;
+  p.then((v) => { if (v == null && _versementsMemo === e) _versementsMemo = null; });
+  return p;
 };
 // ⟦→ ecrans/Comptabilite.jsx #153⟧
 // Prochaine échéance de déclaration URSSAF (micro-entrepreneur), selon la
