@@ -101,7 +101,7 @@ const J = 864e5;
 
     // 4 bis. LE MONTANT D'UN CLASSEMENT n'est pas le vendu : « marque connue pour K ventes sur N · X vendus en tout ».
     { const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-graphe="marque"] header small'); return e ? e.innerText.replace(/[\u00a0\u202f\s]+/g, ' ') : null; });
-      if (c != null) ok(/marque connue pour [\d ]+ ventes sur [\d ]+ · .*vendus en tout/.test(c) || /^\d+ ventes?$/.test(c), `${vue} : la carte Marques dit sur combien de ventes la marque est connue, et le vendu en tout`, c); }
+      if (c != null) ok(/marque connue : [\d ]+ sur [\d ]+ · .*en tout/.test(c) || /^\d+ ventes?$/.test(c), `${vue} : la carte Marques dit sur combien de ventes la marque est connue, et le vendu en tout`, c); }
     // 5. LA MARQUE CHOISIE : toucher une marque ouvre SES chiffres.
     const nM = await R(() => document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ge-graphe="marque"]').length);
     if (nM) {

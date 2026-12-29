@@ -73,7 +73,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
         const mq = await pg.evaluate(() => [...document.querySelectorAll('.gx-scene [data-gx-marque]')].map((e) => e.getAttribute('data-gx-marque')));
         dit(mq.length >= 2, `B ${W} : la carte Marques propose ses marques`, mq.length ? mq : await pg.evaluate(() => { const e = document.querySelector('[data-gx-choix="marque"]'), c = document.querySelector('.gx-scene [data-gx]'); return [e && e.getAttribute('data-gx-choix-etat'), e && e.getAttribute('data-gx-choix-val'), c && c.getAttribute('data-gx'), c && c.innerText.slice(0, 200)]; }));
         const couvM = await pg.evaluate(() => { const e = document.querySelector('.gx-scene [data-gx="marque"] .gx-couv'); return e ? e.textContent.replace(/[\u00a0\u202f\s]+/g, ' ') : null; });
-        dit(/marque connue pour [\d ]+ ventes sur [\d ]+ · .* vendus en tout · Depuis le début/.test(couvM || ''), `C ${W} : Marques dit sur combien de ventes la marque est connue, le vendu en tout, et sa période`, couvM);
+        dit(/marque connue : [\d ]+ sur [\d ]+ · .* en tout · Depuis le début/.test(couvM || ''), `C ${W} : Marques dit sur combien de ventes la marque est connue, le vendu en tout, et sa période`, couvM);
         if (mq.length) {
           await appui(`.gx-scene [data-gx-marque="${mq[0]}"]`); await pg.waitForTimeout(500);
           const f = await pg.evaluate(() => { const e = document.querySelector('[data-gx-fiche-marque]'); return e ? { m: e.getAttribute('data-gx-fiche-marque'), n: e.getAttribute('data-gx-n'), t: e.innerText.replace(/\s+/g, ' ') } : null; });
