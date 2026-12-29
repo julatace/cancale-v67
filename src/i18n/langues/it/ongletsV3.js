@@ -349,4 +349,10 @@ export default {
   "a3.ch.g.demain": "Domani · {n}",
   "a3.ch.g.plusTard": "Più tardi · {n}",
   "a3.ch.g.pasExpedie": "Non ancora spediti · {n}",
+  "ru.pas.demande": "Reso richiesto",
+  "ru.pas.renvoye": "Rispedito",
+  "ru.pas.recu": "Ricevuto dal venditore",
+  "ru.pas.rembourse": "Rimborsato",
+  "ru.montant.rembourse": "{m} rimborsati",
+  "ru.montant.paye": "{m} pagati",
 };

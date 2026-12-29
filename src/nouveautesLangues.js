@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: la serie in una scheda', 'La foto, ogni passo, il prossimo e il suo conto alla rovescia.'],
     de: ['Neu einstellen: die Serie auf einer Karte', 'Das Foto, jeder Schritt, der nächste und sein Countdown.'],
   },
+  'ebay-plus-beau': {
+    en: ['The eBay space, redesigned', 'Thumbnails, soft status colours, everything aligned.'],
+    es: ['El espacio eBay, rediseñado', 'Miniaturas, estados en color suave, todo alineado.'],
+    it: ['Lo spazio eBay, ridisegnato', 'Miniature, stati in colori tenui, tutto allineato.'],
+    de: ['Der eBay-Bereich, neu gestaltet', 'Vorschaubilder, sanfte Statusfarben, alles ausgerichtet.'],
+  },
+  'achats-retours-frise': {
+    en: ['Returns: where each one stands', 'Requested, sent back, received, refunded: at a glance.'],
+    es: ['Devoluciones: en qué punto está cada una', 'Pedida, reenviada, recibida, reembolsada: de un vistazo.'],
+    it: ['Resi: a che punto è ognuno', 'Richiesto, rispedito, ricevuto, rimborsato: a colpo d’occhio.'],
+    de: ['Rücksendungen: wo jede steht', 'Angefragt, zurückgeschickt, erhalten, erstattet: auf einen Blick.'],
+  },
   'kops-achats-suivis': {
     en: ['Kops purchases: the status follows the parcel', 'Tracked by its number, and “via Kops” on your emails.'],
     es: ['Compras Kops: el estado sigue al paquete', 'Seguido por su número, y «vía Kops» en tus correos.'],
