@@ -15,11 +15,12 @@ import { bilanDesComptes, BS_JOURS } from '../bilanSemaine.js';
 
 export const SEL_SEMAINE = 'id=like.vrm_semaine_*&select=id,data';
 
-const n = (x, auMoins) => (Number.isInteger(x) && x >= 0 ? (auMoins ? tr('bs.auMoins', { n: nombre(x) }) : nombre(x)) : '—');
+// (29 déc., revue) « au moins 0 » ne se dit jamais (§5) : un minimum nul est un « — ».
+const n = (x, auMoins) => (Number.isInteger(x) && x >= 0 && !(auMoins && x === 0) ? (auMoins ? tr('bs.auMoins', { n: nombre(x) }) : nombre(x)) : '—');
 export function phraseSemaine(b) {
   if (!b) return null;
   // Tous les nombres « au moins » (un compte sans bilan récent) : dit UNE fois en tête, pas quatre.
-  if (b.republicationsAuMoins && b.messagesAuMoins && b.auMoins && b.apresAuMoins) return tr('bs.phraseAuMoins', { r: b.republications, m: b.messages, v: b.ventes, x: b.apres });
+  if (b.republicationsAuMoins && b.messagesAuMoins && b.auMoins && b.apresAuMoins && [b.republications, b.messages, b.ventes, b.apres].every((x) => Number.isInteger(x) && x > 0)) return tr('bs.phraseAuMoins', { r: b.republications, m: b.messages, v: b.ventes, x: b.apres });
   return tr('bs.phrase', { r: n(b.republications, b.republicationsAuMoins), m: n(b.messages, b.messagesAuMoins), v: n(b.ventes, b.auMoins), x: n(b.apres, b.apresAuMoins) });
 }
 
