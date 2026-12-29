@@ -20542,7 +20542,11 @@ function BandeauSuppressionPrevue({ tab }) {
     let j = null;
     try { const r = await fetch('/api/compte?mode=supprimer-annuler', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: '{}' }); j = await r.json().catch(() => null); if (!r.ok && j) j.ok = false; } catch (_) { j = null; }
     setOccupe(false);
-    toast((j && j.message) || tr('popups.suppr.pasAnnulee'));
+    // (29 déc., revue api) Dit dans SA langue par l'issue (annulée · rien de prévu · pas annulée) ; la phrase française du serveur
+    // ne reste que pour un refus d'une autre sorte (session, identité…). L'abonnement remis : la phrase du serveur à la suite.
+    const aboAnnul = j && j.abonnement === 'repris' ? ' ' + tr('supprAnnul.aboRepris') : j && j.abonnement === 'pas-su' ? ' ' + tr('supprAnnul.aboPasSu') : j && j.abonnement === 'fini' ? ' ' + tr('supprAnnul.aboFini') : '';
+    toast(j && j.ok ? (j.annule ? tr('supprAnnul.fait') + aboAnnul : j.rien ? tr('supprAnnul.rien') : (j.message || tr('supprAnnul.fait')))
+      : j && !['session-pas-su', 'non-configure', 'pas-su', 'retrait'].includes(j.erreur) && j.message ? j.message : tr('popups.suppr.pasAnnulee'));
     if (j && j.ok) { setP(null); try { window.dispatchEvent(new Event('vrm:suppression-annulee')); } catch (_) {} }
   };
   return (

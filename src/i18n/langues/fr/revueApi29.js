@@ -19,4 +19,9 @@ export default {
   "offreErr.fermee": "Cette offre n’est pas encore ouverte : rien n’a changé, rien n’a été prélevé.",
   "offreErr.proprietaire": "Ton compte a déjà tout : rien à changer.",
   "offreErr.inconnue": "Offre inconnue : rien n’a changé.",
+  "supprAnnul.fait": "Suppression annulée : ton compte et tes données restent.",
+  "supprAnnul.rien": "Aucune suppression n’était prévue : ton compte est là.",
+  "supprAnnul.aboRepris": "Ton abonnement continue comme avant.",
+  "supprAnnul.aboPasSu": "Ton abonnement reste résilié pour la fin de la période : reprends-le dans Paramètres → Abonnement.",
+  "supprAnnul.aboFini": "Ton abonnement est terminé : tu peux te réabonner dans Paramètres → Abonnement.",
 };

@@ -19,4 +19,9 @@ export default {
   "offreErr.fermee": "This plan isn’t open yet: nothing changed, nothing was charged.",
   "offreErr.proprietaire": "Your account already has everything: nothing to change.",
   "offreErr.inconnue": "Unknown plan: nothing changed.",
+  "supprAnnul.fait": "Deletion cancelled: your account and your data stay.",
+  "supprAnnul.rien": "No deletion was planned: your account is here.",
+  "supprAnnul.aboRepris": "Your subscription carries on as before.",
+  "supprAnnul.aboPasSu": "Your subscription stays cancelled at the end of the period: resume it in Settings → Subscription.",
+  "supprAnnul.aboFini": "Your subscription has ended: you can subscribe again in Settings → Subscription.",
 };

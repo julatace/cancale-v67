@@ -19,4 +19,9 @@ export default {
   "offreErr.fermee": "Este plan aún no está abierto: no ha cambiado nada, no se ha cargado nada.",
   "offreErr.proprietaire": "Tu cuenta ya lo tiene todo: nada que cambiar.",
   "offreErr.inconnue": "Plan desconocido: no ha cambiado nada.",
+  "supprAnnul.fait": "Eliminación cancelada: tu cuenta y tus datos se quedan.",
+  "supprAnnul.rien": "No había ninguna eliminación prevista: tu cuenta está aquí.",
+  "supprAnnul.aboRepris": "Tu suscripción sigue como antes.",
+  "supprAnnul.aboPasSu": "Tu suscripción sigue cancelada al final del periodo: reanúdala en Ajustes → Suscripción.",
+  "supprAnnul.aboFini": "Tu suscripción ha terminado: puedes volver a suscribirte en Ajustes → Suscripción.",
 };

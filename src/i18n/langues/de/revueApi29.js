@@ -19,4 +19,9 @@ export default {
   "offreErr.fermee": "Dieser Tarif ist noch nicht offen: nichts hat sich geändert, nichts wurde abgebucht.",
   "offreErr.proprietaire": "Dein Konto hat schon alles: nichts zu ändern.",
   "offreErr.inconnue": "Unbekannter Tarif: nichts hat sich geändert.",
+  "supprAnnul.fait": "Löschung abgebrochen: dein Konto und deine Daten bleiben.",
+  "supprAnnul.rien": "Es war keine Löschung geplant: dein Konto ist da.",
+  "supprAnnul.aboRepris": "Dein Abo läuft weiter wie bisher.",
+  "supprAnnul.aboPasSu": "Dein Abo bleibt zum Ende des Zeitraums gekündigt: setze es unter Einstellungen → Abo fort.",
+  "supprAnnul.aboFini": "Dein Abo ist beendet: du kannst es unter Einstellungen → Abo neu abschließen.",
 };
