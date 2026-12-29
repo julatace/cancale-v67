@@ -787,7 +787,7 @@ export default {
   "profil.masquerNom": "Namen ausblenden",
   "profil.nomMasque": "Name verborgen",
   // ── erreur
-  "erreur.garde.ecran.texte": "Sie konnte nicht angezeigt werden. Der Rest der App läuft: Wechsle unten die Seite, deine Daten bleiben unberührt. Das Problem ist notiert.",
+  "erreur.garde.ecran.texte": "Sie konnte nicht angezeigt werden. Der Rest der App läuft: Wechsle die Seite über das Menü, deine Daten bleiben unberührt. Das Problem ist notiert.",
   "erreur.garde.ecran.titre": "Seite hat ein Problem",
   "erreur.garde.feuille.texte": "Es konnte nicht angezeigt werden. Der Rest der App läuft, deine Daten bleiben unberührt. Das Problem ist notiert.",
   "erreur.garde.feuille.titre": "Dieses Fenster hat ein Problem",

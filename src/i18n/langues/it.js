@@ -787,7 +787,7 @@ export default {
   "profil.masquerNom": "Nascondi il mio nome",
   "profil.nomMasque": "Nome nascosto",
   // ── erreur
-  "erreur.garde.ecran.texte": "Non è stato possibile mostrarla. Il resto dell’app funziona: cambia schermata in basso, i tuoi dati non sono toccati. Il problema è stato registrato.",
+  "erreur.garde.ecran.texte": "Non è stato possibile mostrarla. Il resto dell’app funziona: cambia schermata dal menu, i tuoi dati non sono toccati. Il problema è stato registrato.",
   "erreur.garde.ecran.titre": "Questa schermata ha un problema",
   "erreur.garde.feuille.texte": "Non è stato possibile mostrarla. Il resto dell’app funziona, i tuoi dati non sono toccati. Il problema è stato registrato.",
   "erreur.garde.feuille.titre": "Questa finestra ha un problema",

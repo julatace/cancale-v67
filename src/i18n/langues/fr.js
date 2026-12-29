@@ -792,7 +792,7 @@ export default {
   "profil.masquerNom": "Masquer mon nom",
   "profil.nomMasque": "Nom masqué",
   // ── erreur
-  "erreur.garde.ecran.texte": "Il n'a pas pu s'afficher. Le reste de l'application fonctionne : change d'écran en bas, tes données ne sont pas touchées. Le souci est noté.",
+  "erreur.garde.ecran.texte": "Il n'a pas pu s'afficher. Le reste de l'application fonctionne : change d'écran dans le menu, tes données ne sont pas touchées. Le souci est noté.",
   "erreur.garde.ecran.titre": "Cet écran a un souci",
   "erreur.garde.feuille.texte": "Elle n'a pas pu s'afficher. Le reste de l'application fonctionne, tes données ne sont pas touchées. Le souci est noté.",
   "erreur.garde.feuille.titre": "Cette fenêtre a un souci",

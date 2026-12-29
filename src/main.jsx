@@ -251,7 +251,7 @@ if (typeof document !== 'undefined') { if (document.body) suivreRangeesDefilante
 // (17 déc., urgence-ecran) Le dernier filet porte LA carte de la page (plein écran, devant celles des écrans).
 function CarteFilet({ err }) { useCarteUnique(true); return <MettreAJourVRM pleinEcran err={err}/>; }
 class DernierFilet extends React.Component {
-  constructor(p) { super(p); this.state = { err: null }; }
+  constructor(p) { super(p); this.state = { err: null, copie: null }; }
   static getDerivedStateFromError(err) { return { err }; }
   componentDidCatch(err, info) { try { console.error('[VRM] application en erreur', err, info && info.componentStack); } catch (_) {} plantages.noter(err, { origine: 'demarrage', version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); }
   render() {
@@ -259,25 +259,39 @@ class DernierFilet extends React.Component {
     // (15 nov.) Un morceau introuvable : « Mettre à jour VRM », un bouton — pas « l'application n'a pas pu démarrer ».
     if (estErreurMorceau(this.state.err)) return <CarteFilet err={this.state.err}/>;
     const msg = String((this.state.err && this.state.err.message) || this.state.err);
-    const btn = { border: '1px solid #E5E5EA', background: 'transparent', borderRadius: 12, padding: '10px 15px',
+    // (29 déc., revue coque) Les couleurs du v4 selon l'apparence de la page (sombre par défaut), des boutons de 44 px.
+    let sombre = true; try { sombre = document.documentElement.getAttribute('data-theme') !== 'light'; } catch (_) {}
+    const c = sombre ? { page: '#0B0B0D', carte: '#17171A', bord: '#2A2A2F', encre: '#F4F4F5', doux: '#A1A1AA', plein: '#F4F4F5', surPlein: '#0B0B0D' }
+      : { page: '#F2F2F7', carte: '#fff', bord: '#E5E5EA', encre: '#1C1C1E', doux: '#636366', plein: '#1C1C1E', surPlein: '#fff' };
+    const btn = { border: `1px solid ${c.bord}`, background: 'transparent', color: c.encre, borderRadius: 12, padding: '0 15px', minHeight: 44,
       fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };
+    const copier = () => {
+      const rate = () => { this.setState({ copie: 'ratee' }); try { const el = document.querySelector('[data-filet-erreur]'); const r = document.createRange(); r.selectNodeContents(el); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch (_) {} };
+      try { const pr = navigator.clipboard && navigator.clipboard.writeText(msg); if (pr && pr.then) pr.then(() => this.setState({ copie: 'ok' }), rate); else rate(); } catch (_) { rate(); }
+    };
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22,
-        fontFamily: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif', background: '#F2F2F7', color: '#1C1C1E' }}>
-        <div style={{ maxWidth: 420, width: '100%', background: '#fff', border: '1px solid #E5E5EA', borderRadius: 20, padding: '20px 18px' }}>
+        fontFamily: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif', background: c.page, color: c.encre }}>
+        <div style={{ maxWidth: 420, width: '100%', background: c.carte, border: `1px solid ${c.bord}`, borderRadius: 20, padding: '20px 18px' }}>
           <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>{tr('erreur.demarrage.titre')}</div>
-          <div style={{ fontSize: 13, color: '#636366', lineHeight: 1.5, marginBottom: 12 }}>
+          <div style={{ fontSize: 13, color: c.doux, lineHeight: 1.5, marginBottom: 12 }}>
             {tr('erreur.demarrage.texte')}
           </div>
-          <div style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', background: '#F2F2F7', border: '1px solid #E5E5EA',
-            borderRadius: 12, padding: '9px 11px', overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{msg}</div>
+          <div data-filet-erreur="" style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', background: c.page, border: `1px solid ${c.bord}`,
+            borderRadius: 12, padding: '9px 11px', overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text', WebkitUserSelect: 'text' }}>{msg}</div>
+          {this.state.copie ? <div role="status" data-filet-copie={this.state.copie} style={{ fontSize: 13, color: c.doux, marginTop: 8 }}>{tr(this.state.copie === 'ok' ? 'erreur.copie' : 'erreur.copieRatee')}</div> : null}
           <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-            <button type="button" style={{ ...btn, border: 'none', background: '#1C1C1E', color: '#fff' }} onClick={() => location.reload()}>{tr('erreur.recharger')}</button>
-            <button type="button" style={btn} onClick={() => { try { navigator.clipboard.writeText(msg); } catch (_) {} }}>📋 {tr('erreur.copier')}</button>
-            <button type="button" style={btn} onClick={() => {
+            <button type="button" style={{ ...btn, border: 'none', background: c.plein, color: c.surPlein }} onClick={() => location.reload()}>{tr('erreur.recharger')}</button>
+            <button type="button" style={btn} onClick={copier}>{tr('erreur.copier')}</button>
+            <button type="button" style={btn} onClick={async () => {
               // On ne touche QU'AUX clés de l'app, et on garde la session : le
               // nuage est la source de vérité, tout revient au rechargement.
-              try { Object.keys(localStorage).forEach(k => { if (/^(vinted_|vrm_)/.test(k) && k !== 'vrm_session') localStorage.removeItem(k); }); } catch (_) {}
+              // (29 déc., revue coque) …sauf ce qui n'est PAS encore dans le nuage : les gestes faits hors ligne
+              // (`vrm_gestes_faits`) et la valeur locale de chaque clé dont un geste attend son envoi (REGLES_GESTES,
+              // lues dans src/gestesHorsLigne.js — chargé ici seulement, pas à l'ouverture). Pas lues ⇒ rien n'est effacé.
+              let gardees = null;
+              try { const g = await import('./gestesHorsLigne.js'); gardees = new Set(['vrm_session', g.CLE_FAITS, ...g.CLES_GESTES_HORS_LIGNE]); } catch (_) {}
+              if (gardees) { try { Object.keys(localStorage).forEach(k => { if (/^(vinted_|vrm_)/.test(k) && !gardees.has(k)) localStorage.removeItem(k); }); } catch (_) {} }
               location.reload();
             }}>{tr('erreur.repartirPropre')}</button>
           </div>
@@ -572,7 +586,9 @@ if ('serviceWorker' in navigator) {
       feuilleOuverte: travailEnCours() || (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
       cacheeDepuisMs: cacheeA == null ? null : Date.now() - cacheeA,
     });
-    cacheeA = null;
+    // (29 déc., revue coque) Le moment où la page a été cachée ne se consomme qu'à un contrôle fait page VISIBLE : le
+    // contrôle de la minute, page cachée, le gardait pas (au retour, « proposer » au lieu de « recharger »).
+    if (!document.hidden) cacheeA = null;
     // (15 nov., chantier « ouverture ») Le rechargement OUBLIE la coquille gardée par le service worker : sans
     // ça, un rechargement que le navigateur ne marque pas « sans cache » retombait sur l'ancienne version, qui
     // revoyait la nouvelle, et rechargeait encore (mesuré au banc ouverture : A ▸ A ▸ B). Une fois par version
@@ -612,8 +628,12 @@ if ('serviceWorker' in navigator) {
 
 // Mise à jour MANUELLE forcée : vide tous les caches, désenregistre le service
 // worker, puis recharge. Bouton « Forcer la mise à jour » dans le garage.
+// (29 déc., revue coque) Les réserves du hors connexion (`vrm-hl-*` : QR, codes de retrait, photos, bordereaux) sont des
+// DONNÉES du vendeur, gardées comme à l'activation du service worker (public/sw.js) ; sans réseau, rien n'est vidé (la
+// coquille gardée est la seule qui s'ouvrira) : on recharge seulement.
 window.__vrmForceUpdate = async () => {
-  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (_) {}
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { location.reload(); return; }
+  try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => !String(k).startsWith('vrm-hl-')).map((k) => caches.delete(k))); } catch (_) {}
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); } catch (_) {}
   location.reload();
 };

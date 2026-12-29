@@ -8,6 +8,8 @@ export default {
   "commun.deuxPoints": ": ",
   // ── erreur
   "erreur.copier": "Fehler kopieren",
+  "erreur.copie": "Kopiert ✓",
+  "erreur.copieRatee": "Kopieren blockiert: Text markieren und kopieren",
   "erreur.demarrage.texte": "Deine Daten sind sicher (sie liegen in der Cloud, nicht auf dieser Seite). Lade neu — kommt der Fehler wieder, löscht „Neu starten“ nur die Einstellungen DIESES Browsers und lädt alles neu aus deinem Konto.",
   "erreur.demarrage.titre": "Die App konnte nicht starten",
   "erreur.recharger": "Neu laden",

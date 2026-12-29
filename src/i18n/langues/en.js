@@ -787,7 +787,7 @@ export default {
   "profil.masquerNom": "Hide my name",
   "profil.nomMasque": "Name hidden",
   // ── erreur
-  "erreur.garde.ecran.texte": "It couldn’t be displayed. The rest of the app works: switch screens below, your data is untouched. The issue has been logged.",
+  "erreur.garde.ecran.texte": "It couldn’t be displayed. The rest of the app works: switch screens from the menu, your data is untouched. The issue has been logged.",
   "erreur.garde.ecran.titre": "This screen has a problem",
   "erreur.garde.feuille.texte": "It couldn’t be displayed. The rest of the app works, your data is untouched. The issue has been logged.",
   "erreur.garde.feuille.titre": "This window has a problem",
