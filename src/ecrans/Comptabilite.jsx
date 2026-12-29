@@ -20963,9 +20963,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const asoRelier = (tx, f) => {
     const a = buysBase.find((o) => String(o.transaction_id) === String(tx)); if (!a || !f) return;
-    const lot = estLotApp(a);
+    // (29 déc., revue achats) Un achat qui porte DÉJÀ un autre article est un lot (la liste des lots le dit ainsi) : jamais son
+    // prix entier sur l'article ajouté. Une saisie par N° (`vinted_buyprice_by_num`) est une saisie : jamais écrasée.
+    const autresLies = (articlesAchats.get(String(tx)) || []).filter((x) => x && x.cle !== 'f:' + f.cle);
+    const lot = estLotApp(a) || autresLies.length >= 1;
     const p = lot ? null : propositionPrixAchat({ identite: { achat: a, par: 'choix' }, ventilationDe: ventilationDeTx, estLot: estLotApp });
-    const patch = ecritureLienAchat(numeros[f.cle] || {}, a, { lot, montant: p ? p.centimes : prixAchatCentimes(a), accNom: a._acc ? accNameOf(a._acc) : '', photo: orderPhoto(a) || '' });
+    const patch = ecritureLienAchat(ficheAvecSaisie(numeros[f.cle] || {}, buyByNum, cleNum), a, { lot, montant: p ? p.centimes : prixAchatCentimes(a), accNom: a._acc ? accNameOf(a._acc) : '', photo: orderPhoto(a) || '' });
     if (!patch) return;
     // (9 nov., lot B) Relier un achat (SON clic, par identité) : la pilule « Annuler » 5 s au lieu du
     // simple message — l'annulation remet exactement les champs d'avant de CETTE fiche.

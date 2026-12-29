@@ -184,9 +184,10 @@ export default function DiviserAchat({ ouverte = false, onFermer, achat = null, 
         </Groupe>
 
         <Groupe titre={tr('lotachat.avantApres')}>
-          <Rangee titre={tr('lotachat.avant')} sousTitre={tr('lotachat.avantDit')} valeur={eur(total)} attrs={{ 'data-lot-avant': '' }}/>
+          {/* (29 déc., revue achats) Le total s'écrit UNE fois (« Total » au-dessus) : ici les seules parts. */}
+          <Rangee titre={tr('lotachat.avant')} sousTitre={tr('lotachat.avantDit')} attrs={{ 'data-lot-avant': '' }}/>
           <Rangee titre={tr('lotachat.apres')} sousTitre={rep && rep.parts ? rep.parts.map(eur).join(' + ') : '—'} sousLignes={2}
-            valeur={rep && rep.ok ? eur(rep.somme) : '—'} attrs={{ 'data-lot-apres': rep && rep.ok ? String(rep.somme) : '' }}/>
+            attrs={{ 'data-lot-apres': rep && rep.ok ? String(rep.somme) : '' }}/>
         </Groupe>
       </>}
     </Feuille>

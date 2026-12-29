@@ -186,7 +186,8 @@ const centimesTexte = (v) => {
 //   ventilation : la ventilation du reçu de CET achat (ou null) ; liees : les fiches reliées par SON clic (`buyFromId`) ;
 //   estGros(e) : vrai pour une fiche dont le prix appartient à un achat en gros (jamais un « saisi » de cet achat).
 export const estPrixGros = (e) => !!(e && e.buyGros && typeof e.buyGros === 'object' && String(e.buyGros.id || '').trim());
-export function montantAchat(o, { ventilation = null, liees = [], estGros = estPrixGros } = {}) {
+// (29 déc., revue achats) nombre : le nombre d'articles de CET achat quand il est su (sinon le « Lot 4 … » du titre).
+export function montantAchat(o, { ventilation = null, liees = [], estGros = estPrixGros, nombre = null } = {}) {
   const L = Array.isArray(liees) ? liees : [];
   const saisisC = L.map((e) => (estGros(e) ? null : centimesTexte(e && e.buyPrice)));
   const saisi = L.length && saisisC.every((c) => c != null) ? saisisC.reduce((t, c) => t + c, 0) / 100 : null;
@@ -194,7 +195,14 @@ export function montantAchat(o, { ventilation = null, liees = [], estGros = estP
   const vent = ventilation && typeof ventilation === 'object' ? { ...ventilation, lignes: Array.isArray(ventilation.lignes) ? ventilation.lignes : [] } : null;
   const m = montantPropose(o, vent);
   if (m && m.source === 'recu') return { montant: m.centimes / 100, source: 'recu', raison: '', saisi };
-  if (saisi != null) return { montant: saisi, source: 'saisi', raison: '', saisi };
+  // (29 déc., revue achats) Un LOT dont une partie seulement est reliée : la somme des prix saisis n'est pas le coût de
+  // l'achat (2 paires sur 4 à 25 € ≠ 100 €). Elle ne compte que si les articles reliés couvrent le lot (nombre su) ou,
+  // nombre pas su, si elle atteint au moins le prix de l'article ; sinon le prix de l'article (le plus sûr connu).
+  const titre = strA(o && o.title).trim(), nTitre = /^lot\s+(?:de\s+)?(\d{1,3})\b/i.exec(titre);
+  const nLot = Number.isInteger(Number(nombre)) && Number(nombre) > 1 ? Number(nombre) : nTitre && Number(nTitre[1]) > 1 ? Number(nTitre[1]) : null;
+  const estUnLot = nLot != null || /^lot\b/i.test(titre);
+  const partiel = saisi != null && estUnLot && (nLot != null ? L.length < nLot : !!(m && Math.round(saisi * 100) < m.centimes));
+  if (saisi != null && !partiel) return { montant: saisi, source: 'saisi', raison: '', saisi };
   if (m) return { montant: m.centimes / 100, source: 'article', raison: '', saisi };
   return { montant: null, source: '', raison: strA((o && o.price && o.price.currency_code) || 'EUR').toUpperCase() !== 'EUR' ? 'autre devise' : 'prix pas lu', saisi };
 }
