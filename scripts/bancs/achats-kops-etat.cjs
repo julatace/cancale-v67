@@ -94,6 +94,9 @@ const vis = '(e) => e && e.getClientRects().length';
       const retOk = LOT_RETIRES.every((a) => ou2(a.titre).includes('confirmer') && !ou2(a.titre).includes('route'));
       const restent = LOT.slice(10).every((a) => ou2(a.titre).includes('route'));
       dit(retOk && restent, `L38 ${W} 38 achats Kops : les 6 retirés (SON n°) sous « À confirmer », les 28 sans lecture « En chemin »`, LOT.slice(0, 12).map((a) => [a.titre, ou2(a.titre)]));
+      // (29 déc., relier2) P1 le transporteur dit, pour SON n°, « Disponible au point relais » (preuve d'arrivée, aucune fin prouvée) ⇒
+      // « À retirer » par la règle des retraits (src/retraitPreuves.js), jamais « En chemin » — jamais par le titre.
+      dit(LOT_AU_POINT.every((a) => ou2(a.titre).includes('retirer') && !ou2(a.titre).includes('route')), `P1 ${W} les 4 « Disponible au point relais » (SON n°) sous « À retirer », pas « En chemin »`, LOT_AU_POINT.map((a) => [a.titre, ou2(a.titre)]));
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900); await toutDeplier(pg);
       const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-av-ch-rangee]')].filter(v);
         const grand = [...document.querySelectorAll('[data-av3-grille-points], .av3-groupe-point, [data-av-arrivee]')].filter(v).length;
@@ -103,6 +106,14 @@ const vis = '(e) => e && e.getClientRects().length';
         return { n: r.length, grand, etapes: [...new Set(etapes)], vers: [...new Set(vers)], nus, groupes: [...document.querySelectorAll('[data-av4-groupe^="chemin-"]')].filter(v).map((g) => g.getAttribute('data-av4-groupe')) }; });
       dit(ch.n >= 20 && ch.grand === 0 && ch.etapes.every((e) => ['expedie', 'route', 'paye'].includes(e)) && !ch.nus, `C1 ${W} « En chemin » : des rangées-frises (${ch.n}), aucune grande carte par point ; chaque n° est dit « n° … »`, ch);
       dit(ch.vers.some((x) => /Relais Exemple Port/.test(x)) && ch.vers.some((x) => /Tabac Exemple Gare/.test(x)), `C2 ${W} chaque colis dit SON point (deux points lus, jamais un seul par défaut)`, ch.vers);
+      // (29 déc., relier2) C3 les étapes de la frise se lisent en entier (aucune coupée par « … ») ; C4 « Kops lot 34 » n'est pas « Kops lot · 34 »
+      // (un nombre du titre n'est jamais une taille : la taille s'affiche seulement LUE dans un champ).
+      const fr = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const sp = [...document.querySelectorAll('[data-av-ch-rangee] .av3-ch-pas span')].filter(v);
+        const coupees = sp.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth).map((e) => e.textContent);
+        const titresT = [...document.querySelectorAll('[data-av-ch-rangee] .av3-ch-titre')].filter(v).map((e) => e.textContent);
+        return { n: sp.length, coupees: coupees.slice(0, 4), tailleInventee: titresT.filter((x) => /Kops lot\s*·\s*\d/.test(x)).slice(0, 3) }; });
+      dit(fr.n > 0 && !fr.coupees.length, `C3 ${W} les étapes de la frise se lisent en entier`, fr);
+      dit(!fr.tailleInventee.length, `C4 ${W} un nombre du titre n'est pas posé comme taille (« Kops lot · 34 »)`, fr.tailleInventee);
       await pg.screenshot({ path: path.join(SHOTS, `en-chemin-${W}.png`) });
       // R1 (29 déc., « ça appuie sur rien ») un achat « à relier à une vente » touché ⇒ LA feuille Relier de CET achat (un vrai clic).
       let rel = null;
@@ -111,8 +122,13 @@ const vis = '(e) => e && e.getClientRects().length';
         if (!tx) continue;
         await pg.locator(`[data-av-cat="relier"][data-av-tuile="${tx}"]:visible`).first().click();
         const ouverte = await attendre(pg, (t) => !!document.querySelector(`[data-relier-depuis="${t}"]`), 8000, tx);
-        rel = { tx, ouverte }; await pg.screenshot({ path: path.join(SHOTS, `relier-${W}.png`) }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); break; }
+        // (29 déc., relier2) UNE feuille, pas deux l'une sur l'autre (Échap : 2, puis 1, puis 0 — chaque instance de Comptabilite ouvrait la sienne).
+        await pg.waitForTimeout(1200);
+        const nFeuilles = await pg.evaluate(() => document.querySelectorAll('[data-relier-depuis]').length);
+        rel = { tx, ouverte, nFeuilles }; await pg.screenshot({ path: path.join(SHOTS, `relier-${W}.png`) }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(600);
+        rel.apresEchap = await pg.evaluate(() => document.querySelectorAll('[data-relier-depuis]').length); break; }
       dit(!!(rel && rel.ouverte), `R1 ${W} « À relier à une vente » touché ⇒ la feuille Relier de CET achat`, rel || 'aucun achat « à relier » dans la base du banc');
+      dit(!!(rel && rel.nFeuilles === 1 && rel.apresEchap === 0), `R2 ${W} une seule feuille « Relier » (Échap la ferme)`, rel);
       // F1 la source « Kops » (la rangée des sources ; au téléphone, la feuille du « ⋯ »).
       const tel = W < 600;
       if (tel) { await pg.locator('[data-n-coque-plus]:visible').first().click().catch(() => {}); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 8000); await pg.waitForTimeout(500); }

@@ -262,7 +262,8 @@ async function relier() {
   const v3 = lire('src/natif/ecrans/AchatsV3.jsx'), fp = lire('src/FichePaire.jsx'), cp2 = lire('src/ecrans/Comptabilite.jsx');
   dit(/toucher = \(t\) => \(t && t\.cat === 'relier' && [^\n]*relierAchatIci\(String\(t\.cle\)\)/.test(v3) && /new CustomEvent\('vrm:relier-achat', \{ detail: \{ tx: String\(tx\) \} \}\)/.test(v3),
     'L1 « À relier à une vente » touché (tableau ET cartes : le même `toucher`) ⇒ la feuille Relier de CET achat (son n°)');
-  dit(/window\.addEventListener\('vrm:relier-achat', f\)/.test(cp2) && /setRelierDepuis\(\{ tx \}\)/.test(cp2), 'L2 Comptabilité ouvre la feuille Relier (FeuilleRelier, sens « article ») de CE n°');
+  // (29 déc., relier2) UNE écoute, au niveau du module (`relierAchatInscrire`) : chaque instance s'inscrit, une seule ouvre la feuille.
+  dit((cp2.match(/addEventListener\('vrm:relier-achat'/g) || []).length === 1 && /relierAchatInscrire\(rangRelierAchat, \(tx\) => setRelierDepuis\(\{ tx \}\)\)/.test(cp2), 'L2 Comptabilité ouvre la feuille Relier (FeuilleRelier, sens « article ») de CE n°, par UNE seule instance');
   dit(/data-fiche-relier-achat/.test(fp) && /tr\('fiche\.relierAchat'\)/.test(fp) && /tr\('fiche\.pasRelie'\)/.test(fp) && !/fiche\.gesteRelier\.' \+ \(ctx === 'achat'/.test(fp), 'L3 la fiche d’un achat sans article : « Pas encore relié » et UN bouton « Relier à une vente ou une annonce »');
   const INVITE = { fr: /pose le N°|pose son N° de|N° de l[’']article sur son annonce/i, en: /set the (item|pair)'s No\./i, es: /pon el N\.º del/i, it: /metti il N\. del/i, de: /Nr\. des (Artikels|Paares) am Inserat/i };
   const restes = [];
