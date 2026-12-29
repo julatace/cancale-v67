@@ -2,8 +2,8 @@
 (()=>{
  if(/[?&]mode=(carte|reparer)\b/.test(location.search))return;
  const box=document.getElementById('parcours-favoris');if(!box)return;box.hidden=false;
- // 29 déc. (revue) : les textes dans la langue de la fenêtre (MOTS/T de popup.js) ; sans eux, le français d'origine.
- const PT=(k,fr,v)=>{let t=fr;try{if(typeof T==='function'&&typeof MOTS==='object'&&MOTS&&MOTS[k])return T(k,v);}catch{}for(const x of Object.keys(v||{}))t=t.split('{'+x+'}').join(String(v[x]));return t;};
+ // 29 déc. (revue) : les textes dans la langue de la fenêtre (T de popup.js, qui rend la clé quand elle manque) ; sans lui, le français d'origine.
+ const PT=(k,fr,v)=>{let t=fr;try{const r=typeof T==='function'&&T(k,v);if(typeof r==='string'&&r&&r!==k)return r;}catch{}for(const x of Object.keys(v||{}))t=t.split('{'+x+'}').join(String(v[x]));return t;};
  for(const el of document.querySelectorAll('#details-diag [data-pt]'))el.textContent=PT(el.getAttribute('data-pt'),el.textContent);
  for(const el of document.querySelectorAll('#details-diag [data-pt-aria]'))el.setAttribute('aria-label',PT(el.getAttribute('data-pt-aria'),el.getAttribute('aria-label')||''));
  const statut=document.getElementById('parcours-statut'),rapport=document.getElementById('parcours-rapport');

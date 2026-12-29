@@ -136,7 +136,9 @@ dit(/l'extension va chercher/i.test(APP) || /va chercher les codes toute seule/i
 {
   // L'écran s'ouvre sur un fragment ou sur son conteneur (`<div className=…>`,
   // 16 oct.) : on suit le début de l'écran, pas son orthographe.
-  const m = /curSub==='achats' && \((?:<>|<div[^>]*>)/.exec(APP);
+  // (29 déc., visuel3 « écrans fixes à l'ouverture ») l'écran se rend aussi par une fonction qui pose d'abord son squelette
+  // (`curSub==='achats' && (() => { const attenteOrdiAchats = … return (<div …>`) : son début reste ce conteneur.
+  const m = /curSub==='achats' && (?:\(|\(\(\) => \{[^\n]*?return \()(?:<>|<div[^>]*>)/.exec(APP);
   const i = m ? m.index : -1;
   // (5 nov.) Juger la RÈGLE, pas une distance en caractères : le bandeau est rendu DANS
   // l'écran Achats, avant sa liste (l'en-tête de l'écran a grandi : carte, barre, « … »).
