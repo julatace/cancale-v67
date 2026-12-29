@@ -1282,6 +1282,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .cel6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .th6-fixe { cursor: default; }
   .cel6[data-col="bordereau"] { white-space: normal; } .cel6 .pas6 { display: block; line-height: 16px; }
+  /* 29 déc. (Julien : « aucun » dans une case qui ressemble à un champ) : sans plancher, un « — » calme, sans cadre ; le toucher reste. */
+  .pl9[data-pl-de="aucun"] { border-color: transparent; }
+  .pl9[data-pl-de="aucun"]:hover, .pl9[data-pl-de="aucun"]:focus-visible { border-color: var(--n-trait); }
+  .pl9 .pl9-vide { color: var(--n-texte-3, #8A8A92); font-weight: 400; }
   .pl9 { appearance: none; position: relative; display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center; width: 100%; min-height: 40px; margin: 0; padding: 2px 8px; border: 1px solid var(--n-trait); border-radius: 8px; background: transparent; color: var(--n-encre); font: inherit; cursor: pointer; } .pl9::before { content: ""; position: absolute; inset: -2px; } .pl9 b { font-weight: 600; } .pl9 small { font: 400 12px/15px var(--n-police, system-ui); color: var(--n-encre-2); white-space: nowrap; } .pl9:hover { border-color: var(--n-encre-2); } .pl9:active, .pl9:focus-visible { outline: 0; border-color: #5EC8CF; box-shadow: 0 0 0 1px #5EC8CF; }
   .th6r { min-height: 44px; background: var(--n-carte); border-bottom: .5px solid var(--n-trait); }
   .th6 { appearance: none; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; padding: 0; font: 500 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); cursor: pointer; text-align: right; }
@@ -7694,7 +7698,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (c === 'prix') return esc(eurosL(x.prix));
     // (26 déc.) LE PRIX PLANCHER, d'un toucher : son montant et d'où il vient (posé par lui · SA règle · aucun ⇒ rien ne part seul).
     if (c === 'mini') { const de = x.plDe || (Number(x.mini) > 0 ? 'mini' : null), v = Number(x.plC) > 0 ? x.plC / 100 : Number(x.mini) > 0 ? x.mini : null, l = TU(de === 'mini' ? 'of9_de_mini' : de === 'regle' ? 'of9_de_regle' : 'of9_de_aucun');
-      return siteIci6() === 'vinted' || !siteIci6() ? `<button type="button" class="pl9" data-plancher-un="${esc(x.id)}" data-pl-de="${de || 'aucun'}" aria-label="${esc(TU('c5_mini') + ' · ' + (v ? eurosL(v) + ' · ' : '') + l)}">${v ? `<b>${esc(eurosL(v))}</b>` : ''}<small>${esc(l)}</small></button>` : v ? esc(eurosL(v)) : '—'; }
+      return siteIci6() === 'vinted' || !siteIci6() ? `<button type="button" class="pl9" data-plancher-un="${esc(x.id)}" data-pl-de="${de || 'aucun'}" aria-label="${esc(TU('c5_mini') + ' · ' + (v ? eurosL(v) + ' · ' : '') + l)}">${v ? `<b>${esc(eurosL(v))}</b><small>${esc(l)}</small>` : '<span class="pl9-vide" aria-hidden="true">—</span>'}</button>` : v ? esc(eurosL(v)) : '—'; }
     if (c === 'achat') return Number(x.achat) > 0 ? esc(eurosL(x.achat)) : '—';
     if (c === 'date') return x.jours != null ? esc(TU('p_jours', { n: x.jours })) : '—';
     if (c === 'vues') return x.vues != null ? esc(String(x.vues)) : '—';
