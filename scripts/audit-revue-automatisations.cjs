@@ -70,7 +70,7 @@ async function controler(F) {
   dit(/tr\('ac\.refus\.lecture'\)/.test(rp) && /\['confirmation', 'forme', 'bornes', 'lecture'\]\.includes\(r\.code\)/.test(rp) && /'rac\.essai\.pasAppris'/.test(rp), 'R6 chaque refus dit sa raison');
   dit(!/replace\('\.', ','\)/.test(rp), 'R6 notes et seuils par nombre()');
   const plur = (l, f, k) => { const m = F['src/i18n/langues/' + l + '/' + f].match(new RegExp('"' + k.replace(/\./g, '\\.') + '": (\\{[^\\n]*\\}),')); return !!(m && /"one"/.test(m[1]) && /"other"/.test(m[1])); };
-  dit(langues.every((l) => plur(l, 'reponsesIA.js', 'rac.mem.autres') && plur(l, 'iaClair.js', 'iaC.v.q.resteSur')) && !/resteSur1/.test(F['src/ia/JournalIA.jsx']), 'R6 pluriels par la langue (rac.mem.autres, iaC.v.q.resteSur)');
+  dit(langues.every((l) => plur(l, 'reponsesIA.js', 'rac.mem.autres')) && /new Intl\.PluralRules\(localeCourante\(\)\)\.select\(Number\(n\) \|\| 0\) === 'one'/.test(F['src/ia/JournalIA.jsx']) && /tr\(unReste\(x\.reste\) \? 'iaC\.v\.q\.resteSur1'/.test(F['src/ia/JournalIA.jsx']) && !/x\.reste <= 1/.test(F['src/ia/JournalIA.jsx']), 'R6 pluriels par la langue (rac.mem.autres, reste du quota par Intl.PluralRules)');
   // R8 un arrêt dit le geste qui le relance (n° 26)
   const ea = sansCommentaires(F['src/automatisations/EcranAutomatismes.jsx']);
   const rag = ((ea.match(/RAISONS_AVEC_GESTE = Object\.freeze\(\[([^\]]*)\]\)/) || [])[1] || '').match(/'[a-z_0-9]+'/g) || [];
@@ -145,6 +145,7 @@ const MUTATIONS = {
   ebay_toujours: ['src/automatisations/regle.js', ' && !(estEbay(a) && Array.isArray(comptesEbay) && comptesEbay.length === 0)', ''],
   journal_version: ['src/i18n/langues/fr/automatismesClairs.js', '"ac.journal.passuSous": "', '"ac.journal.passuSous": "L’extension 5.670 ou plus le publie. '],
   effet_chaque_rendu: ['src/automatisations/EcranAutomatismes.jsx', 'const ef = effetDe(a);', 'const ef = effetAutomatisme(a, { load });'],
+  reste_a_la_main: ['src/ia/JournalIA.jsx', 'tr(unReste(x.reste) ?', 'tr(x.reste <= 1 ?'],
   repli_abandon: ['src/iaNavigateur.js', 'if (!repliOk || estAbandon(e, o)) throw e;', 'if (!repliOk) throw e;'],
   repli_abandon2: ['src/iaNavigateur.js', "if (estAbandon(null, o)) { const e = new Error('abandon'); e.name = 'AbortError'; throw e; }", ''],
 };
