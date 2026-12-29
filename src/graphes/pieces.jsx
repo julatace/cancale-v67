@@ -49,10 +49,10 @@ const Zone = React.forwardRef(function Zone({ h, children }, ref) { return <div 
 // Un rectangle au bout arrondi (en haut, ou à droite), posé sur la ligne de base.
 const barreV = (x, y, w, h, r = 3) => { const q = Math.min(r, w / 2, h); return h <= 0 ? '' : `M${x},${y + h}V${y + q}Q${x},${y} ${x + q},${y}H${x + w - q}Q${x + w},${y} ${x + w},${y + q}V${y + h}Z`; };
 
-// (29 déc., v18-statsdesign) Une grille clairsemée : au-delà de 4 graduations, une sur deux quand le pas reste régulier (la base et le haut
-// toujours) ; les montants ne changent pas.
+// (29 déc., v18-statsdesign) Une grille clairsemée : au-delà de 4 graduations, une sur deux depuis la base (le pas reste régulier ; le haut
+// du dessin ne bouge pas) ; les montants ne changent pas.
 function AxeY({ G: G0, y, x0, x1, court }) {
-  const G = G0.length > 4 && (G0.length - 1) % 2 === 0 ? G0.filter((g, k) => k % 2 === 0) : G0;
+  const G = G0.length > 4 ? G0.filter((g, k) => k % 2 === 0) : G0;
   return <g aria-hidden="true">{G.map((g) => <g key={g}><line x1={x0} x2={x1} y1={y(g)} y2={y(g)} className={cx('gx-trait', g === 0 && 'is-base')}/><text x={x0 - 8} y={y(g) + 4} textAnchor="end" className="gx-axe">{court(g)}</text></g>)}</g>;
 }
 

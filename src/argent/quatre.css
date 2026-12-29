@@ -75,3 +75,7 @@
 @media (prefers-reduced-motion: reduce) { .q4 .q4-c { animation: gx-fondu .2s ease-out both; } }
 @keyframes gx-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes gx-fondu { from { opacity: 0; } to { opacity: 1; } }
+/* (2e regard) les chiffres des quatre carrés sur une même ligne, le bas du carré en bas ; l'écart ne sort jamais de son carré */
+.q4 .q4-c { justify-content: flex-start; }
+.q4 .q4-c > .q4-s { margin-top: auto; }
+.q4 .q4-ev[data-signe="+"] { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; }

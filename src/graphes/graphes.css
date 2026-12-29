@@ -333,3 +333,6 @@ html body .gx .gx-ligne-choix > b { font-feature-settings: "tnum" 1; letter-spac
   .gx-bulle { animation: none; }
 }
 @keyframes gx-fondu { from { opacity: 0; } to { opacity: 1; } }
+/* (2e regard) les petites courbes de la liste : un trait, pas une boîte ; les barres au repos dans un gris-teal sourd, l'élue au teal */
+.gx-mini-aire { fill-opacity: .07; }
+:root[data-theme="dark"] { --gx-doux: #24484B; }
