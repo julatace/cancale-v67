@@ -7389,6 +7389,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'repubLaisser') { repubLaisser(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 21 déc.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'repubReprendre') { repubReprendrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.464
     if (msg && msg.from === 'vrm-badge' && msg.action === 'exclureMembre') { exclureMembrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’est enregistré.' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisMembres') { favorisMembresPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 29 déc. : « Exclure un membre » (recherche)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'membresExclus') { membresExclusPanneau(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'offreCarte') { offreCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.424 — « Publier aussi sur… » (aperçu, lancer, état, arrêt) ; l'onglet de travail (vrm-depot-aussi.js) : ses photos, son arrêt.
@@ -61321,10 +61322,43 @@ async function exclureMembrePanneau(msg, sender) {
     const liens = await liensFavorisNotif(String(uid));
     if (!liens) return { ok: false, code: 'lecture', raison: 'Les notifications de favoris n’ont pas pu être relues : rien n’est enregistré.' };
     membre = destinataireDeFavori(x, liens);
+  } else if (msg.source === 'membre') {
+    // 29 déc. (Julien : « une barre de recherche, on tape le nom du membre et ça recherche les utilisateurs qui ont déjà mis en favori
+    //    nos articles ») : le membre choisi dans la recherche — retrouvé ICI parmi ceux qui ont mis un de SES articles en favori (identité
+    //    prouvée par le lien de la notification), jamais pris tel quel du panneau.
+    const l = await membresFavoris(String(uid));
+    if (!l) return { ok: false, code: 'lecture', raison: 'Les notifications de favoris n’ont pas pu être relues : rien n’est enregistré.' };
+    membre = l.some((m) => m.id === String(msg.membre || '')) ? String(msg.membre) : '';
   } else return { ok: false, code: 'source', raison: 'Geste inconnu.' };
   if (!membre) return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
   const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', id: membre, confirme: true, ...(portee ? { portee } : {}) });
   return r.ok ? { ok: true, membre, portee: portee ? 'compte' : 'tous' } : r;
+}
+// 29 déc. : LES MEMBRES QUI ONT MIS UN DE SES ARTICLES EN FAVORI (identité prouvée par le lien natif de la notification, comme
+//   les lots et « Exclure ») : { id, pseudo, n (favoris), at (le plus récent) }, du plus récent au plus ancien. Lecture ratée ⇒ null.
+async function membresFavoris(uid) {
+  const f = await apercuCarteFrais(uid).catch(() => null);
+  if (!f || !f.ok) return null;
+  const liens = await liensFavorisNotif(uid);
+  if (!liens) return null;
+  const par = new Map();
+  for (const x of Array.isArray(f.apercu && f.apercu.tous) ? f.apercu.tous : []) {
+    const id = destinataireDeFavori(x, liens); if (!id) continue;
+    const at = Date.parse(x.date || '') || 0, m = par.get(id) || { id, pseudo: '', n: 0, at: 0 };
+    m.n++; if (at >= m.at) { m.at = at; if (x.pseudo) m.pseudo = String(x.pseudo).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40); }
+    par.set(id, m);
+  }
+  return [...par.values()].sort((a, b) => b.at - a.at);
+}
+async function favorisMembresPanneau(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
+  const uid = await compteConnecte(domOnglet(sender));
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu.' };
+  const l = await membresFavoris(String(uid));
+  if (!l) return { ok: false, code: 'lecture', raison: 'Les notifications de favoris n’ont pas pu être relues.' };
+  const q = String((msg && msg.q) || '').trim().toLowerCase().slice(0, 40);
+  return { ok: true, l: (q ? l.filter((m) => m.pseudo.toLowerCase().includes(q) || m.id === q) : l).slice(0, 12), total: l.length };
 }
 // La liste du panneau (Paramètres → Membres exclus) : les membres Vinted, leur portée ; « Réintégrer » renvoie SA portée.
 // (28 déc., lot exclus) Un PSEUDO tapé dans l'app (numéro pas encore vu) : montré par son pseudo (la clé de sa ligne), et

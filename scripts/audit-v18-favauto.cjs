@@ -214,6 +214,29 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
     dit(/lrOffreLot\(g\.items, R\.taux, true\)/.test(src), 'L2 les lots des favoris passent par cette règle');
     dit(!/LOT_REFUS_ATTENTE\[String\(r && r\.code\)\] \|\| 'quota_extension'/.test(src), 'L3 un refus inconnu du lot n’est plus dit « quota » (le message seul part)');
   });
+  await essai('X', async () => {
+    // X : « Exclure un membre » (29 déc., Julien : « une barre de recherche… les utilisateurs qui ont déjà mis en favori nos articles »).
+    const w = await monde(); const C = w.f.ctx; const now = Date.now();
+    if (typeof C.favorisMembresPanneau !== 'function') { dit(false, 'X0 la recherche des membres existe'); return; }
+    const tous = [{ id: 'a', itemId: '1', pseudo: 'marie75', date: new Date(now - MIN).toISOString() }, { id: 'b', itemId: '2', pseudo: 'Marco_sneak', date: new Date(now - 5 * MIN).toISOString() },
+      { id: 'c', itemId: '3', pseudo: 'jules', date: new Date(now - 9 * MIN).toISOString() }, { id: 'd', itemId: '4', pseudo: 'marie75', date: new Date(now - 20 * MIN).toISOString() }];
+    C.apercuCarteFrais = async () => ({ ok: true, apercu: { tous } }); C.liensFavorisNotif = async () => new Map(tous.map((x) => [x.id, 'l']));
+    C.destinataireDeFavori = (x) => ({ a: '71', b: '72', c: '73', d: '71' })[x.id] || '';
+    C.compteConnecte = async () => UID; let appel = null;
+    C.appelExclusApi = async (c) => { appel = c; const l = [{ site: 'vinted', id: c.id }]; await w.f.ctx.chrome.storage.local.set({ vrmExclusMembres: { at: Date.now(), l } }); return { ok: true, exclus: l }; };
+    const snd = { tab: { id: 7, url: 'https://www.vinted.fr/member/1' } };
+    const r = await C.favorisMembresPanneau({ q: 'mar' }, snd);
+    dit(r && r.ok && r.l.map((m) => m.pseudo).join(',') === 'marie75,Marco_sneak' && r.l[0].n === 2, 'X1 « mar » trouve marie75 (2 favoris) et Marco_sneak, pas jules', r);
+    const faux = await C.exclureMembrePanneau({ portee: 'tous', confirme: true, source: 'membre', membre: '99' }, snd);
+    dit(faux && faux.ok === false && appel === null, 'X2 un membre qui n’a mis aucun favori n’est pas exclu (identité prouvée seulement)', faux);
+    const ok = await C.exclureMembrePanneau({ portee: 'tous', confirme: true, source: 'membre', membre: '71' }, snd);
+    dit(ok && ok.ok === true && appel && appel.id === '71' && appel.action === 'crmexclure', 'X3 toucher marie75 l’exclut (sa liste, `crmexclure`)', { ok, appel });
+    dit(await C.membreExclu(UID, '71', 'favori') === true && await C.membreExclu(UID, '72', 'favori') === false, 'X4 au tour suivant, marie75 est exclue, Marco non');
+    const avant = w.f.j.vinted.length;
+    const rx = await C.executerMessageFavori(UID, { vinted_user_id: UID, domain: 'www.vinted.fr' }, { itemId: '1', recipientId: '71', notificationId: 'a', initiator: 'favourite', auto: true, jeton: '00000000-0000-4000-8000-0000000000a1', message: 'Bonjour {pseudo} !' }).catch((e) => ({ e: String(e) }));
+    dit(rx && rx.json && !(rx.json.ecrits > 0) && w.f.j.vinted.slice(avant).every((v) => v.methode !== 'POST'), 'X5 rien n’est écrit à marie75', rx && rx.json);
+    dit(/const ex=await membreExclu\(uid,body\.recipientId,'favori'/.test(lire('vinted-sync-extension/background.js')), 'X6 tout message de favori (auto ou à la main) passe par SA liste d’exclusion avant d’écrire');
+  });
   console.log(`\n${ko ? '❌' : '✅'} audit-v18-favauto : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

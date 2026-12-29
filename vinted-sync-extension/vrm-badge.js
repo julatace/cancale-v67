@@ -6601,10 +6601,45 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       : !exclusP6.length ? `<p class="note5" data-ex6-vide>${esc(TU('ex_vide'))}</p>`
       : exclusP6.map((x) => `<div class="rg6" data-ex6-membre="${esc(x.id)}:${esc(x.compte || 'tous')}"><span><b>${esc(TU('ex_membre', { id: x.id }))}</b><small>${esc(x.compte ? TU('ex_portee_compte', { nom: nomDe(x.compte) }) : TU('ex_portee_tous'))}</small></span>`
         + `<button type="button" class="vu-btn vu-sec" data-ex6-reintegrer="${esc(x.id)}" data-ex6-reintegrer-portee="${esc(x.compte || '')}"${exclusP6EnVol ? ' disabled' : ''}>${esc(TU('ex_reintegrer'))}</button></div>`).join('');
-    return `<section class="grp5" data-ex6-liste="${exclusP6 === null ? 'pas-su' : exclusP6.length}"><h3>${esc(TU('ex_titre'))}</h3>${corps}<details class="pq6"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('ex_pq'))}</p></div></details></section>`;
+    // 29 déc. (Julien : « une barre de recherche, on tape le nom du membre et ça recherche les utilisateurs qui ont déjà mis en
+    //    favori nos articles ») : « Exclure un membre » — la recherche parmi SES favoris ; toucher un membre l'exclut (tous tes comptes).
+    const cherche = `<div class="ex6-q" data-ex6-cherche><label class="pq6-l" for="ex6q">${esc(TU('ex_cherche_t'))}</label>`
+      + `<input id="ex6q" type="search" autocomplete="off" data-ex6-q placeholder="${esc(TU('ex_cherche_ph'))}" value="${esc(exQ6)}" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:10px;padding:0 12px;font:inherit">`
+      + `<div data-ex6-res role="listbox" aria-label="${esc(TU('ex_cherche_t'))}">${exRes6Html()}</div></div>`;
+    return `<section class="grp5" data-ex6-liste="${exclusP6 === null ? 'pas-su' : exclusP6.length}"><h3>${esc(TU('ex_titre'))}</h3>${cherche}${corps}<details class="pq6"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('ex_pq'))}</p></div></details></section>`;
+  }
+  // La recherche « Exclure un membre » : l'état (`exQ6` tapé, `exRes6` lu au fond : undefined pas demandé · null pas su · [] rien).
+  let exQ6 = '', exRes6, exRes6Vol = 0, exRes6Etat = null;
+  function exRes6Html() {
+    if (exRes6Etat) return `<p class="note5${exRes6Etat.ok ? '' : ' err6'}" role="status" data-ex6-res-etat="${exRes6Etat.ok ? 'ok' : 'ko'}">${esc(exRes6Etat.texte)}</p>`;
+    if (exRes6 === undefined) return '';
+    if (exRes6 === null) return `<p class="note5" data-ex6-res-pas-su>${esc(TU('ex_cherche_pas_su'))}</p>`;
+    if (!exRes6.length) return `<p class="note5" data-ex6-res-vide>${esc(TU('ex_cherche_rien'))}</p>`;
+    const deja = new Set((exclusP6 || []).map((x) => String(x.id)));
+    return exRes6.map((m) => `<button type="button" class="rg6" role="option" data-ex6-choix="${esc(m.id)}"${deja.has(String(m.id)) ? ' disabled aria-disabled="true"' : ''} style="width:100%;min-height:44px;text-align:left">`
+      + `<span><b>${esc(m.pseudo ? '@' + m.pseudo : TU('ex_membre', { id: m.id }))}</b><small>${esc(TU('ex_cherche_n', { n: m.n }))}</small></span>`
+      + `<span class="v6">${esc(deja.has(String(m.id)) ? TU('ex_cherche_exclu') : TU('ex_exclure'))}</span></button>`).join('');
+  }
+  function majRes6(R) { const c = R && R.querySelector('[data-ex6-res]'); if (c) { c.innerHTML = exRes6Html(); brancherChoix6(R); } }
+  function chercher6(R, q) {
+    exQ6 = String(q || '').slice(0, 40); exRes6Etat = null; const v = ++exRes6Vol;
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisMembres', q: exQ6 }, (r) => { void chrome.runtime.lastError; if (v !== exRes6Vol) return; exRes6 = r && r.ok && Array.isArray(r.l) ? r.l : null; majRes6(R); }); } catch (_) { exRes6 = null; majRes6(R); }
+  }
+  function brancherChoix6(R) {
+    R.querySelectorAll('[data-ex6-choix]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
+      ev.stopPropagation(); if (b.disabled || exclu6EnVol) return; exclu6EnVol = true; b.disabled = true;
+      const id = b.getAttribute('data-ex6-choix'), m = (exRes6 || []).find((x) => String(x.id) === id);
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exclureMembre', portee: 'tous', confirme: true, source: 'membre', membre: id }, (r) => {
+        void chrome.runtime.lastError; exclu6EnVol = false;
+        exRes6Etat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ex_cherche_fait', { qui: m && m.pseudo ? '@' + m.pseudo : id }) : raisonIci(r) || TU('ra_ko') };
+        if (r && r.ok) { exclusP6 = undefined; exQ6 = ''; exRes6 = undefined; }
+        rendre();
+      }); } catch (_) { exclu6EnVol = false; }
+    }); });
   }
   function brancherExclus6(R) {
     if (!R) return;
+    { const inp = R.querySelector('[data-ex6-q]'); if (inp && !inp.__ex6) { inp.__ex6 = true; let tm = 0; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => chercher6(R, inp.value), 250); }); inp.addEventListener('focus', () => { if (exRes6 === undefined) chercher6(R, inp.value); }); } brancherChoix6(R); }
     R.querySelectorAll('[data-ex6]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = { cle: ex6Cle(b.getAttribute('data-ex6'), b.getAttribute('data-ex6-k')), src: b.getAttribute('data-ex6'), k: b.getAttribute('data-ex6-k') }; exclu6Etat = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-annuler]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-portee]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
