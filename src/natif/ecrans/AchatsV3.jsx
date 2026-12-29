@@ -205,7 +205,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   const num = (l && l.num) || (c.x && c.x.num) || '';
   const prix = (l && l.prix) || c.prix || '';
   // (20 déc.) Le même titre qu'au téléphone (`titreTaille` : « Veste camel · 38 ») — avant, à l'ordinateur, « Veste camel – Taille 38 · 38 ».
-  const titre = [num ? 'N°' + num : '', (l && l.titre) || c.titre ? titreTaille((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'))].filter(Boolean).join(' · ');
+  const titre = [num ? 'N°' + num : '', (l && l.titre) || c.titre ? titreTaille((l && l.titre) || c.titre, l && l.champs ? (l.champs.tailleChamp || '') : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'))].filter(Boolean).join(' · ');
   // « À vérifier » : SA raison en mots (la même règle et les mêmes mots que la liste des points, `mentionVerif`), jamais proposé au retrait.
   const raison = c.compte ? '' : (mentionVerif(c.x) || 'autre');
   // (17 déc., Julien : « la date limite de retrait comme ça », capture à l'appui) LE DÉLAI EN ANNEAU : les jours restants de la règle
@@ -304,7 +304,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // de SA limite), la plaque du code à droite (« QR » quand seul le QR est fourni). « Retiré » et le QR en grand : le comptoir (la rangée).
   if (!ordi) {
     // (20 déc.) Le dernier mot et la taille en UN bloc (`titreTailleColle`) : jamais une ligne qui commence par « · 42 ».
-    const titreT = (l && l.titre) || c.titre ? titreTailleColle((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
+    const titreT = (l && l.titre) || c.titre ? titreTailleColle((l && l.titre) || c.titre, l && l.champs ? (l.champs.tailleChamp || '') : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
     // À vérifier : le logo dit déjà le transporteur ; la ligne ne porte que l'état court (aucune coupe à 390).
     // Compté avec l'anneau du délai : le logo nomme le transporteur, l'anneau dit le temps ; aucun nom coupé (« Chrono… »).
     // (22 déc., capture : « À vérifier · 8 » sans geste) une carte à vérifier dit CE QU'IL Y A et LE GESTE (la rangée ouvre le comptoir,
@@ -416,7 +416,7 @@ export function RangeeChemin({ t, Photo, onToucher, plusieursComptes = false, pl
       <span className="av3-ch-meta">{qui ? <span data-tt-compte-article={qui}>{qui}</span> : null}{marquesDe(t, plusieursSites)}</span>
       <ol className="av3-ch-frise" data-av-ch-etape={ETAPES_CHEMIN[i]} aria-label={tr('a3.ch.etape.' + ETAPES_CHEMIN[i])}>
         {ETAPES_CHEMIN.map((e, k) => <li key={e} className="av3-ch-pas" data-fait={k < i ? '1' : undefined} data-actif={k === i ? '1' : undefined} aria-current={k === i ? 'step' : undefined}>
-          <i aria-hidden="true"/><span>{tr('a3.ch.etape.' + e)}{k === 0 && datePaye ? <em> · {datePaye}</em> : null}</span></li>)}
+          <i aria-hidden="true"/><span>{tr('a3.ch.etape.' + e)}{k === 0 && datePaye ? <em>{datePaye}</em> : null}</span></li>)}
       </ol>
       <span className="av3-ch-bas">
         <span className="av3-ch-transp" data-av-transport={trOk ? (trOk.cle || '') : 'pas-dit'}>{trOk && trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={16}/> : null}

@@ -7145,6 +7145,29 @@ const _indexBordsListeVide = [];
 // (23 nov.) La demande « ouvre Relier » d'Aujourd'hui, prise par Achats à son arrivée (voir `ouvrirGlisser`).
 const DEMANDE_GLISSER = { at: 0 };
 function demanderRelier(onNav) { DEMANDE_GLISSER.at = Date.now(); if (onNav) onNav('achats'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 0); }
+// ── (29 déc., relier2) « RELIER CET ACHAT » (`vrm:relier-achat`) : UN SEUL PROPRIÉTAIRE ─────────────────────────────────────────
+// Achats monte plusieurs `Comptabilite` (sa liste, la section Colis `colisDans`, ses outils de retrait `retraitsOutils`, le moteur des
+// calculs) : chacune écoutait l'événement et ouvrait SA feuille — deux feuilles l'une sur l'autre à l'ordinateur (Échap : 2, 1, 0).
+// Chaque instance s'INSCRIT avec un rang (la liste principale d'Achats, une autre liste principale, les outils, la section Colis, le
+// reste) ; UNE écoute au niveau du module donne la demande à la mieux placée, à elle seule. Personne d'inscrit ⇒ la demande attend
+// 15 s la première instance qui s'inscrit (un toucher pendant un montage n'est plus perdu).
+const RELIER_ACHAT = { hotes: [], attente: null, ecoute: false, n: 0 };
+function relierAchatDonner(tx) {
+  const h = RELIER_ACHAT.hotes.slice().sort((x, y) => (y.rang - x.rang) || (y.n - x.n))[0];
+  if (!h) { RELIER_ACHAT.attente = { tx, at: Date.now() }; return; }
+  RELIER_ACHAT.attente = null; h.ouvrir(tx);
+}
+function relierAchatInscrire(rang, ouvrir) {
+  if (!RELIER_ACHAT.ecoute && typeof window !== 'undefined') {
+    RELIER_ACHAT.ecoute = true;
+    window.addEventListener('vrm:relier-achat', (e) => { const tx = String((e && e.detail && e.detail.tx) || ''); if (/^\d{5,20}$/.test(tx)) relierAchatDonner(tx); });
+  }
+  const h = { rang, ouvrir, n: ++RELIER_ACHAT.n };
+  RELIER_ACHAT.hotes.push(h);
+  const a = RELIER_ACHAT.attente;
+  if (a && Date.now() - a.at < 15000) setTimeout(() => { if (RELIER_ACHAT.attente === a) relierAchatDonner(a.tx); }, 0);
+  return () => { RELIER_ACHAT.hotes = RELIER_ACHAT.hotes.filter((x) => x !== h); };
+}
 const VENT_PAR_RECU = new WeakMap();
 // (29 déc., revue achats) Un contenu calculé seulement quand il est rendu (un menu fermé ne le rend pas).
 function RenduDiffere({ rendre }) { return rendre(); }   // (29 déc., revue achats) la ventilation d'une ligne de reçu, lue une fois
@@ -20175,8 +20198,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [relierDepuis, setRelierDepuis] = useState(null);   // { tx }
   // (29 déc., Julien : « le bouton relié à une vente, ça appuie sur rien ») « À relier à une vente » (Achats) et « Relier à une vente ou
   // une annonce » (la fiche d'un achat sans article) : LA feuille de CET achat, par SON n° de transaction ; SON clic relie.
-  useEffect(() => { const f = (e) => { const tx = String((e && e.detail && e.detail.tx) || ''); if (/^\d{5,20}$/.test(tx)) setRelierDepuis({ tx }); };
-    window.addEventListener('vrm:relier-achat', f); return () => window.removeEventListener('vrm:relier-achat', f); }, []);
+  // (29 déc., relier2) UNE seule instance ouvre la feuille (`relierAchatInscrire`, plus haut) : la liste principale d'Achats d'abord.
+  const rangRelierAchat = instancePrincipale && only === 'achats' ? 5 : instancePrincipale && !['calculs', 'saisieserie', 'completer'].includes(only) ? 4 : retraitsOutils ? 3 : colisDans ? 2 : 1;
+  useEffect(() => relierAchatInscrire(rangRelierAchat, (tx) => setRelierDepuis({ tx })), [rangRelierAchat]);
   const vueLiaison = !retraitsOutils && ((curSub === 'annonces' && annSort === 'sansachat') || (curSub === 'achats' && (!vitrineAchats || !!relierDepuis)) || glisserOuvert || only === 'completer');
   // (27 déc., Julien : « beaucoup trop longue à charger ») La VITRINE d'Achats ne montre aucune proposition : l'affectation (0,9 s, ~4 s au
   // téléphone) et la lecture de la couleur de 240 photos (1,2 s, ~5 s) partaient pourtant à chaque ouverture, refaites deux fois. Elles se
@@ -25483,6 +25507,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const d = detA && detA[tx] ? detA[tx] : null;
               const titre = o.title || '';
               const tailleLue = d && Array.isArray(d.tailles) && d.tailles.filter(Boolean).length === 1 ? String(d.tailles.filter(Boolean)[0]) : '';
+              // (29 déc., relier2 — « Kops lot · 34 ») `taille` (filtres, tri) peut venir du TITRE ; l'AFFICHAGE « titre · taille » ne prend
+              // que `tailleChamp`, une taille LUE dans un champ (le détail de l'achat, `size_title` de la commande) — jamais un nombre du titre.
               const tailleT = tailleLue || (() => { const t = tailleDuTitre(titre); return t ? String(t).replace('.', ',') : ''; })();
               const couleursT = (() => { try { const c = couleursDuTitre(titre); return Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : (x && (x.nom || x.name || x.label)) || '')).filter(Boolean) : []; } catch (_) { return []; } })();
               // (15 déc., mentor) LE REÇU de CET achat, par SON n° (src/mentor/regle.js) : « Pas de reçu » dit pourquoi, le geste vit dans la fiche.
@@ -25547,7 +25573,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   return destinationAchat({ prevu: pr, arrive: ar, outil: ou, transporteur: car || '' });
                 } catch (_) { return null; } })(),
                 siteDest: siteAchatDe(o),   // le geste (selon l'extension, qui change sans que la ligne change) se pose hors du calcul mémorisé
-                champs: { marque: (() => { try { return extractBrand(titre) || ''; } catch (_) { return ''; } })(), taille: tailleT, couleurs: couleursT, couleurSource: couleursT.length ? 'titre' : '',
+                champs: { marque: (() => { try { return extractBrand(titre) || ''; } catch (_) { return ''; } })(), taille: tailleT, tailleChamp: tailleLue || (typeof o.size_title === 'string' ? o.size_title.trim() : ''), couleurs: couleursT, couleurSource: couleursT.length ? 'titre' : '',
                   prix: m, vendeur: (d && d.vendeur) || '', transporteur: car || (trC && trC.cle) || '', point: '', compte: o._acc ? nomCpt(o._acc) : '', date: quandCommandeVinted(o), limite } };
             });
   };
