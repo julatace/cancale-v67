@@ -1,17 +1,36 @@
-// background.js — service worker de l'extension. Deux missions :
+// background.js — service worker de l'extension VRM. Ce qu'il fait, et ce qu'il envoie (29 déc. : l'en-tête d'origine
+// disait « rien n'est envoyé à Vinted », ce n'est plus vrai depuis octobre) :
 //
-//  1) CAPTURE DES COMPTES : lit les cookies de session Vinted (access_token_web,
-//     refresh_token_web, anon_id) dans TON navigateur — jamais ton mot de passe —
-//     et les envoie dans la table Supabase "vinted_accounts". C'est ce qui permet
-//     a l'app de savoir quels comptes sont lies.
-//
-//  2) CAPTURE PASSIVE DES DONNEES : recoit de content.js/inject.js les reponses
-//     que Vinted a DEJA envoyees a ton navigateur pendant que tu navigues
-//     (annonces, ventes, messages, profil) et les range dans Supabase (table
-//     app_data, lignes "harvest_..."). Aucune requete supplementaire vers Vinted
-//     n'est faite : on ne fait que ranger ce que tu as deja chargé en naviguant.
-//
-// Rien n'est envoye a Vinted par l'extension : elle ne parle qu'a Supabase.
+//  1) CAPTURE DES COMPTES : lit les cookies de session Vinted dans TON navigateur (jamais ton mot de passe). Les jetons ne
+//     partent dans TON espace VRM (table `vinted_accounts`) que si tu as donné l'accord « Partager ta session »
+//     (`lignesSelonAccord`) ; sans accord, seuls l'identifiant et le pseudo du compte sont rangés.
+//  2) CAPTURE DES DONNÉES : range dans TON espace VRM (table `app_data`) ce que les pages de Vinted, Leboncoin, eBay et
+//     Vestiaire ont déjà chargé (annonces, ventes, achats, messages, bordereaux), plus des lectures de fond bornées
+//     (budget de lecture par compte, une requête à la fois, pause sur tout 403/429, arrêt à la vérification anti-robot).
+//  3) ÉCRITURES SUR LES SITES, SUR COMMANDE : seulement ce que TU commandes depuis VRM ou le panneau (republier, modifier,
+//     offres, messages, bordereaux), depuis l'onglet du site, au nom du compte connecté dans CET onglet (`garde`), par des
+//     listes blanches d'écritures (ECRITURES_MODIF, ECRITURES_REPUB, ECRITURES_FAVORI, ECRITURES_MESSAGE…), dans tes
+//     plafonds (50 actions/h et 15 favoris/h par défaut, réglables par toi). Les automatismes sont éteints par défaut.
+//  4) PAQUET DE LA BOUTIQUE (`PAQUET_BOUTIQUE`, ci-dessous) : dans la version du Chrome Web Store, aucun message ne part vers
+//     un tiers sans que tu en aies vu le texte et le destinataire — les envois AUTOMATIQUES de messages sont coupés.
+
+// ══ 29 déc. (revue Web Store, règle « Spam » : jamais un message envoyé pour l'utilisateur sans qu'il puisse confirmer le
+//    CONTENU et les DESTINATAIRES) ══════════════════════════════════════════════════════════════════════════════════════════
+// `false` dans la source et dans le zip installé à la main (les décisions de Julien du §3 : favoris auto, messages des offres,
+// absence, après-vente, relances) ; `true` dans le paquet du Chrome Web Store SEUL, posé par `scripts/zip-extension.cjs`
+// (`paquetWebStore` réécrit CETTE ligne, et rien d'autre : audit-extension-zip §8). Alors `messageAutoPermis` refuse chaque
+// envoi automatique de message (pilote des favoris, lot aux favoris, agent, réponses aux acheteurs, absence, relances,
+// après-vente) et le moteur d'offres ne joint plus aucun texte (ni modèle, ni IA) : il accepte, refuse ou contre-propose par
+// le geste natif seul. Les envois sur SON clic, après aperçu des destinataires et du texte, restent.
+const PAQUET_BOUTIQUE = false; // <paquet-boutique>
+const _boutiqueDit = new Set();
+function messageAutoPermis(quoi) {
+  if (PAQUET_BOUTIQUE !== true) return true;
+  const k = 'boutique_sans_' + String(quoi || 'message').replace(/\W+/g, '_').slice(0, 40);
+  if (!_boutiqueDit.has(k)) { _boutiqueDit.add(k); try { noterDiag(k); } catch (_) {} }   // une trace par réveil, pas une par passage
+  return false;
+}
+const RAISON_BOUTIQUE = 'Dans la version du Chrome Web Store, aucun message ne part tout seul : envoie-le depuis la liste, après l’avoir relu.';
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
@@ -23088,7 +23107,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
     for (const k in st) if (!st[k] || st[k] < limite) delete st[k];
     let faites = 0;
     const nego = !!(reg.paliers && reg.paliers.actif) && await negociationPermise(uid);   // (26 déc.) 19,99 € et + (le serveur)
-    const ia = await iaOffres(uid);                                                          // l'IA écrit (son réglage, éteint par défaut)
+    const ia = messageAutoPermis('offres_ia') ? await iaOffres(uid) : null;                  // l'IA écrit (son réglage, éteint par défaut) ; 29 déc. : jamais dans le paquet de la boutique
+    const textesAuto = messageAutoPermis('offres_messages');                                 // 29 déc. : paquet de la boutique ⇒ le geste natif seul, aucun texte joint
     const pv = (await chrome.storage.local.get('vrmOffresPrevues')).vrmOffresPrevues || {};
     for (const k in pv) if (!pv[k] || st[k] || pv[k].at < Date.now() - 2 * 86400000) delete pv[k];
     let pvChange = false, lecturesNote = 0;
@@ -23260,7 +23280,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         for (const k in jt) if (!jt[k] || jt[k].at < Date.now() - 30 * 86400000) delete jt[k];
         st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
         await chrome.storage.local.set({ vrmContreOffres: jt, vrmOffresFaites: st, vrmOffresPrevues: pv });
-        const rc = await contreOffreAuto({ uid, acc, o: Object.assign({}, o, { par: "palier" }), prix: palier.prix, messages: redIA && redIA.texte ? [redIA.texte] : palier.finale && reg.paliers.msgFinale.length ? reg.paliers.msgFinale : reg.paliers.msgContre.length ? reg.paliers.msgContre : reg.paliers.messages });
+        const rc = await contreOffreAuto({ uid, acc, o: Object.assign({}, o, { par: "palier" }), prix: palier.prix, messages: !textesAuto ? [] : redIA && redIA.texte ? [redIA.texte] : palier.finale && reg.paliers.msgFinale.length ? reg.paliers.msgFinale : reg.paliers.msgContre.length ? reg.paliers.msgContre : reg.paliers.messages });
         if (rc && rc.ok) {
           faites += 1;
           if (redIA) await noterOffreIA(uid, o, quoi, 'fait', redIA, Math.round(palier.prix * 100), false);
@@ -23308,7 +23328,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    conversation n'a pas été engagée (son réglage, oui par défaut) ; engagée ou « pas su » ⇒ l'offre est acceptée, rien n'est écrit.
       //    Les messages de la négociation par paliers (5.410.4) gardent leur chemin, inchangé.
       let msgAccepte = null, eng = '';
-      if (quoi === 'accept' && redIA && redIA.source === 'ia') msgAccepte = [{ n: 1, texte: redIA.texte }];
+      if (!textesAuto) msgAccepte = null;
+      else if (quoi === 'accept' && redIA && redIA.source === 'ia') msgAccepte = [{ n: 1, texte: redIA.texte }];
       else if (quoi === 'accept') {
         if (reg.paliers && reg.paliers.actif && reg.paliers.msgAccepte.length) msgAccepte = reg.paliers.msgAccepte.map((t, i) => ({ n: i + 1, texte: t.replace(/\{price\}/g, '{prix}') }));
         else if (reg.accepte && reg.accepte.texte) {
@@ -23320,7 +23341,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           else noterDiag('offre_auto_message_conv_' + (eng === 'non' ? 'engagee' : 'pas_su'));
         }
       }
-      const r = await repondreOffre({ uid, tx: o.tx, oid: o.oid, item: o.item, quoi, conv: o.conv, prix: o.prix, relue: true, pseudo: o.pseudo, article: o.article, msg: quoi === 'reject' ? (redIA && redIA.source === 'ia' ? redIA.texte : reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : msgAccepte });
+      const r = await repondreOffre({ uid, tx: o.tx, oid: o.oid, item: o.item, quoi, conv: o.conv, prix: o.prix, relue: true, pseudo: o.pseudo, article: o.article, msg: !textesAuto ? null : quoi === 'reject' ? (redIA && redIA.source === 'ia' ? redIA.texte : reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : msgAccepte });
       // (5.342) Rien n'est parti (pas d'onglet vinted.fr) : l'offre reste prévue, pas « faite ».
       if (r && r.sansPage) {
         const dits = (await chrome.storage.local.get('vrmOffresOngletDit')).vrmOffresOngletDit || {};
@@ -31830,6 +31851,7 @@ async function relireEnLigneDepot(uid, itemId, attendu) {
 // un seul article au prix du lot (elle vendrait UN article au prix de plusieurs).
 const LOTS_AUTO_FAITS = 'vrmLotsAuto', LOTS_AUTO_PREVUS = 'vrmLotsAutoPrevus', LOTS_AUTO_VERROU = 'vrmLotsAutoVerrou', LOTS_AUTO_ESSAIS = 'vrmLotsAutoEssais';
 async function lotFavorisAuto(uid) {
+  if (!messageAutoPermis('lot_favoris')) return 0;   // 29 déc. : paquet de la boutique
   const verrou = await prendreVerrouStock(LOTS_AUTO_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
   try {
@@ -42631,6 +42653,7 @@ async function favorisAutoCarte(msg, sender) {
   const a = g.json.vue.auto && g.json.vue.auto.reglages ? g.json.vue.auto.reglages : {};
   const voulu = Object.assign({}, a, msg.reglages && typeof msg.reglages === 'object' ? msg.reglages : {}, { actif: typeof msg.actif === 'boolean' ? msg.actif : a.actif === true });   // 5.812 : un simple réglage (« L'IA écrit » / « Mon message ») n'allume ni n'éteint rien
   let v; try { v = GARDES_APP.validerAutoFavoris(voulu); } catch (e) { return { ok: false, code: 'regle', raison: String(e && e.message || 'réglages refusés').slice(0, 300) }; }
+  if (v.actif && !messageAutoPermis('favoris_auto_allumer')) return { ok: false, code: 'boutique', raison: RAISON_BOUTIQUE };   // 29 déc. : paquet de la boutique (l'éteindre reste permis)
   if (v.actif && a.actif !== true && msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Allumer ».' };
   const w = await apiFavorisCarte(String(uid), 'auto_regler', { reglages: v, confirme: msg.confirme === true });
   if (!w.ok) return { ok: false, code: 'serveur', raison: (w.json && w.json.message) || 'VRM a refusé : rien n’a changé.' };
@@ -42883,6 +42906,7 @@ async function signalerArretAuto(st, uid, code, jusqua, maintenant) {
   return !!(r && r.ok);
 }
 async function piloteFavorisTick(maintenant = Date.now()) {
+  if (!messageAutoPermis('pilote_favoris')) return { etat: 'boutique' };   // 29 déc. : paquet de la boutique
   if (_piloteEnVol) return { etat: 'en-vol' };
   _piloteEnVol = true;
   try {
@@ -53602,7 +53626,7 @@ async function publierPresence(moi, force, ouvertsDeja) {
   const age = t - Number(pres.at || 0);
   if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.560 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
-  const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
+  const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, ...(PAQUET_BOUTIQUE === true ? { boutique: true } : {}), appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
     ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}), ...(relecture ? { relecture } : {}), ...(heure ? { heure } : {}), ...(copie ? { copie } : {}), ...(pt ? { pt } : {}) };
   const ok = await supabaseUpsert('app_data', [{ id: `presence_${id}`, data }], 'id');
   if (ok) { try { await chrome.storage.local.set({ [DIST_PRES]: { at: t, sig, owner: moi } }); } catch (_) {} }
@@ -62681,6 +62705,7 @@ async function relancesCarte(msg, sender) {
 // `autoAccepterOffres` — verrou (un passage à la fois), compte de l'onglet + pause (`garde`), frein Vinted, prudence,
 // délai AU HASARD depuis la première fois que la relance est prête, une seule par passage, chaque relance une fois.
 async function relanceOffresAuto(uid) {
+  if (!messageAutoPermis('relance_offres')) return 0;   // 29 déc. : paquet de la boutique
   const verrou = await prendreVerrouStock(RELANCES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
   try {
@@ -62781,6 +62806,7 @@ const heureParisAgent = (t) => { try { return Number(new Intl.DateTimeFormat('fr
 const freinArret = (s) => (s && s.sas ? '' : s && (s.robot || s.code === 'robot' || s.code === 'vinted-robot') ? 'robot' : s && s.code === 'compte-bloque' ? 'compte-bloque' : s && (s.pause || s.code === 'pause' || s.status === 403 || s.status === 429) ? 'pause' : '');
 // UN passage de l'agent sur le compte de l'onglet : il décide tout ce qui est à décider (journal), et fait AU PLUS UN geste dû.
 async function agentTick(uid) {
+  if (!messageAutoPermis('agent')) return 0;   // 29 déc. : paquet de la boutique, l'agent n'écrit jamais seul
   const refsAg = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -63003,6 +63029,7 @@ async function absenceSejourLu() {
   return absenceSejourActif(m.vrm_vacances_sejour, Date.now());
 }
 async function absenceTick(uid) {
+  if (!messageAutoPermis('absence')) return 0;   // 29 déc. : paquet de la boutique
   if (!/^\d{1,20}$/.test(String(uid || ''))) return 0;
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -63760,6 +63787,7 @@ function raSerieEtat(s, j) {
     prochaineAt: restent.length ? Math.max(Date.now(), Math.min(...restent.map((e) => Number(e.du) || Date.now()))) : null, rates: rates.concat(s.pas || []).slice(0, 40), attend: String((restent[0] && restent[0].attend) || '') };
 }
 async function raTick(uid) {
+  if (!messageAutoPermis('reponses')) return 0;   // 29 déc. : paquet de la boutique
   const refsRa = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -78803,11 +78831,16 @@ try { chrome.storage.local.remove(['vrmVcBrutIds', 'vrmVcBrutAutres']); } catch 
 // `bordereau: { id, at }`. Une adresse expirée ou illisible ⇒ rien rangé, dit.
 // 5.481 — la date de versement d'une vente Vestiaire, telle que Vestiaire l'écrit (≤ 40 car.) ; vide ou autre chose ⇒ ''.
 function verseLeVc(v) { const t = typeof v === 'string' ? v.trim() : ''; return t && t.length <= 40 ? t : ''; }
+// (29 déc.) L'adresse du bordereau Vestiaire : https, un seau S3 (`<seau>.s3[.-<région>].amazonaws.com`), un `.pdf` — rien d'autre
+//  d'AWS n'est jamais demandé, même avec l'accès Vestiaire accordé.
+const HOTE_PDF_VC = /^[a-z0-9][a-z0-9.-]{1,62}\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/i;
+function HOTE_PDF_VC_OK(u) { try { const b = new URL(String(u)); return b.protocol === 'https:' && HOTE_PDF_VC.test(b.hostname) && /\.pdf$/i.test(b.pathname); } catch (_) { return false; } }
 async function rangerVcTimeline(m, compte) {
   const pid = String(m.productId || '');
   if (!/^\d{3,15}$/.test(pid)) return false;
   let bord = null;
-  if (m.bordereau) {
+  if (m.bordereau && !HOTE_PDF_VC_OK(m.bordereau)) noterDiag('vc_bordereau_hote_refuse');
+  else if (m.bordereau) {
     try {
       const r = await fetch(m.bordereau, { credentials: 'omit' });
       const buf = r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
@@ -85609,6 +85642,7 @@ function corpsEvaluation(appris, tx, texte) {
 // LE GESTE d'après-vente (UN par passage) : message à l'acheteur, évaluation 5 étoiles, ou « stock auto ».
 let _avEnVol = null;
 function apresVenteTick(source) {
+  if (!messageAutoPermis('apres_vente')) return Promise.resolve({ saute: 'boutique' });   // 29 déc. : paquet de la boutique
   if (_avEnVol) return _avEnVol;
   _avEnVol = apresVenteTickUn(source).catch(() => ({ erreur: true })).finally(() => { _avEnVol = null; });
   return _avEnVol;
@@ -87040,7 +87074,7 @@ async function relancesLotTickUn() {
 // ── « Automatique » (éteint par défaut) : UNE relance par passage, au nom du compte de l'onglet, espacées au hasard.
 const RELANCES_RECUL = 'vrmRelancesRecul';   // { '{uid}:{tx}:{motif}': pas avant (ms) }
 let _rlAutoEnVol = null;
-function relancesAutoTick() { if (_rlAutoEnVol) return _rlAutoEnVol; _rlAutoEnVol = relancesAutoTickUn().catch(() => ({ erreur: true })).finally(() => { _rlAutoEnVol = null; }); return _rlAutoEnVol; }
+function relancesAutoTick() { if (!messageAutoPermis('relances_auto')) return Promise.resolve({ saute: 'boutique' }); if (_rlAutoEnVol) return _rlAutoEnVol; _rlAutoEnVol = relancesAutoTickUn().catch(() => ({ erreur: true })).finally(() => { _rlAutoEnVol = null; }); return _rlAutoEnVol; }
 async function relancesAutoTickUn() {
   if (!(await relaisSessionOwner())) return { saute: 'session' };
   const uid = await compteOngletPourAuto();
@@ -87997,6 +88031,7 @@ async function surConvTxLbc(msg, compteOnglet) {
 }
 let _apresLbcEnVol = null;
 function apresVenteLbcTick() {
+  if (!messageAutoPermis('apres_vente_lbc')) return Promise.resolve({ saute: 'boutique' });   // 29 déc. : paquet de la boutique
   if (_apresLbcEnVol) return _apresLbcEnVol;
   _apresLbcEnVol = apresVenteLbcTickUn().catch(() => ({ erreur: true })).finally(() => { _apresLbcEnVol = null; });
   return _apresLbcEnVol;
@@ -91886,7 +91921,11 @@ try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && info
 //  enregistré ici (`sitesDeclares`), le manifeste décide seul.
 const SITES_FACULTATIFS = {
   leboncoin: { origines: ['https://*.leboncoin.fr/*'], code: 'autorisation-leboncoin', nom: 'Leboncoin' },
-  vestiaire: { origines: ['https://*.vestiairecollective.com/*'], code: 'autorisation-vestiaire', nom: 'Vestiaire' },
+  // (29 déc., revue Web Store) Vestiaire dépose ses bordereaux PDF sur un stockage Amazon S3 dont le seau n'est pas mesuré :
+  //  l'accès `*.amazonaws.com` n'est plus OBLIGATOIRE (il ouvrait tout AWS à chaque installation) ; il est demandé AVEC
+  //  Vestiaire, dans le même toucher (autoriser.js), et seulement pour un PDF signé `*.s3*.amazonaws.com` (vc-inject.js,
+  //  `HOTE_PDF_VC`). Les bordereaux Vinted n'en ont pas besoin : leurs hôtes exacts sont au manifeste (HOTE_STOCKAGE_BORD).
+  vestiaire: { origines: ['https://*.vestiairecollective.com/*', 'https://*.amazonaws.com/*'], code: 'autorisation-vestiaire', nom: 'Vestiaire' },
 };
 // Les blocs, au format du manifeste (JSON strict : relu tel quel par scripts/_sites-facultatifs.cjs pour Orion, Firefox,
 // Safari et les audits). Un bloc mêlé (le panneau) est découpé par site : la partie Vinted reste au manifeste.
