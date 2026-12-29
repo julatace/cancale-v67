@@ -1251,6 +1251,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6 > .side6, .vx6 > .main6 { min-height: 0; }
   .main6 { overflow: hidden; }
   .ext6 { margin: 12px 16px 0; }
+  .ile7 { position: absolute; right: 16px; bottom: 16px; z-index: 30; width: min(420px, calc(100% - 32px)); max-height: 60%; overflow: auto; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; contain: layout paint; }
+  .ile7[hidden] { display: none !important; }
+  .ile7 > * { margin: 0 !important; background: var(--n-carte, #fff); color: var(--n-encre, #111); border: 1px solid var(--n-trait, rgba(0,0,0,.12)); border-radius: 12px !important; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .ile7 .q7-acc { min-height: 44px; }
+  .ile7 .champ6.ot6 { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; }
   .ext6 > * { margin: 0 !important; border-radius: 12px; }
   .barre6 { padding: 14px 16px; border-bottom: .5px solid var(--n-trait); gap: 10px; }
   .barre6 .act5 { min-width: 200px; }
@@ -10841,7 +10846,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'annulerGeste', id }, (r) => { void chrome.runtime.lastError; annulEnVol = ''; annulEtat = r && r.ok ? { ok: true, texte: TU('an_fait') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') }; lireFile6(true); chargerListes(true); }); } catch (_) { annulEnVol = ''; }
     }));
   }
+  // 29 déc. (<ile-travail>, Julien : « tout bouge tout seul ») : la file d'actions et « VRM travaille dans un onglet » ne s'insèrent
+  //    plus EN TÊTE de chaque page (elles poussaient tout vers le bas puis le remontaient) : une île POSÉE au-dessus de la page,
+  //    en bas à droite, une ligne (dépliable vers le haut) ; la page ne bouge jamais.
+  let fileIle7 = '';
   function fileBandeHtml() {
+    fileIle7 = '';
     lireFile6(false);
     const f = fileV; if (!f || f.pasSu) return '';
     const n = Array.isArray(f.lignes) ? f.lignes.length : 0;
@@ -10850,7 +10860,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!n && !f.pause) return haut6;
     const cours = (f.lignes || []).find((l) => l.etat === 'cours');
     const tout6 = pauseV && pauseV.on;
-    return `${haut6}<section class="sec6 q7b" data-file-bande="${n}" data-accueil-file="${n}"><details class="q7s"${fileBandeOuverte ? ' open' : ''}><summary class="rg6 q7-acc"><span><b>${esc(TU(n === 1 ? 'q7_en_cours_n_1' : 'q7_en_cours_n', { n }))}</b><small>${esc(tout6 ? TU('pt_court') : f.pause === 'oui' ? TU('q7_pause_oui') : f.pause === 'apres' ? TU('q7_pause_attente') : cours ? sorteQ7(cours.sorte) + ' · ' + TU('q7_e_cours') : TU('q7_e_attente'))}</small></span><span class="v6">${esc(TU('q7_voir'))} ›</span></summary>${tout6 ? '' : `<div class="outils pt6-b" data-pt-bande>${pauseBoutonHtml(true)}</div>`}${fileHtml()}</details></section>`;
+    fileIle7 = `<section class="sec6 q7b" data-file-bande="${n}" data-accueil-file="${n}"><details class="q7s"${fileBandeOuverte ? ' open' : ''}><summary class="rg6 q7-acc"><span><b>${esc(TU(n === 1 ? 'q7_en_cours_n_1' : 'q7_en_cours_n', { n }))}</b><small>${esc(tout6 ? TU('pt_court') : f.pause === 'oui' ? TU('q7_pause_oui') : f.pause === 'apres' ? TU('q7_pause_attente') : cours ? sorteQ7(cours.sorte) + ' · ' + TU('q7_e_cours') : TU('q7_e_attente'))}</small></span><span class="v6">${esc(TU('q7_voir'))} ›</span></summary>${tout6 ? '' : `<div class="outils pt6-b" data-pt-bande>${pauseBoutonHtml(true)}</div>`}${fileHtml()}</details></section>`;
+    return haut6;
   }
   function brancherFile6(R) {
     brancherPause6(R);   // 23 déc. (`pausetout`, `annulergeste`)
@@ -13741,13 +13752,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [arret6, etatPanneauHtml6(e, resume), (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [arret6, etatPanneauHtml6(e, resume), (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
       // 5.746 (`offresplan`) : Leboncoin / Vestiaire hors de SON offre (ou offre pas lue) — la page est UNE ligne calme et le bouton.
       const horsOffre6 = siteHorsOffre(e);
       if (horsOffre6) poserHtml(contenu, vxHtml(e, siteHorsOffreHtml(e, horsOffre6), ''));
       else { const liste = listesHtml(e, parametres5);
-      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras)); }
+      const ile7 = fileIle7 + (e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '');
+      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras) + `<div class="ile7" data-ile-travail="${ile7 ? 'oui' : ''}"${ile7 ? '' : ' hidden'}>${ile7}</div>`); }
     } else if (siteHorsOffre(e)) poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${siteHorsOffreHtml(e, siteHorsOffre(e))}`);
     else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
