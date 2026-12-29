@@ -102,7 +102,7 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
 
 (async () => {
   const srv = URL_BANC ? { close() {} } : Q.serveur(DIST, PORT);
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage', '--js-flags=--max-old-space-size=3072', '--renderer-process-limit=2'] });
   // Chaque PHASE dans son propre contexte (une page neuve) : la machine est chargée, une page qui a tout parcouru finissait par tomber.
   const phase = async (nom, W, sombre, abo, url, fn) => {
     if (PHASES.length && !PHASES.some((x) => nom.includes(x))) return;
