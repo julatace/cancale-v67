@@ -69,10 +69,14 @@ const cleTexte = (c) => (c ? [c.ecran, c.titre, c.couches.join(' › ')].join(' 
 
 async function parcourirLargeur(nav, W, R) {
   const tactile = W < 600, vue = tactile ? '390' : '1512';
-  const o = await J.ouvrir(P, nav, { W });
-  const { pg } = o;
+  let o = null, pg = null, mort = false;
   const net = { n: 0, ecrits: [] }, sorties = { dlg: 0, fichier: 0, telech: 0, pages: 0 };
   const errs = [];
+  // Naître (et renaître : une page tuée par une machine à court de mémoire est remplacée, le parcours continue à l'écran suivant).
+  const naitre = async () => {
+  if (o) await Promise.race([o.ctx.close().catch(() => {}), new Promise((ok) => setTimeout(ok, 15000))]);
+  o = await J.ouvrir(P, nav, { W }); pg = o.pg; mort = false;
+  pg.on('crash', () => { mort = true; });
   pg.on('pageerror', (e) => errs.push('pageerror ' + String(e.message || e).slice(0, 300)));
   pg.on('console', (m) => { if (m.type() === 'error') { const t = m.text(); if (!BRUIT_CONSOLE.test(t)) errs.push('console ' + t.slice(0, 300)); } });
   // Une requête n'est l'effet d'un geste que si sa SIGNATURE (méthode, route, geste de l'API) n'est jamais partie toute seule :
@@ -85,6 +89,8 @@ async function parcourirLargeur(nav, W, R) {
   pg.on('download', (d) => { sorties.telech++; d.cancel().catch(() => {}); });
   o.ctx.on('page', (p) => { if (p !== pg) { sorties.pages++; p.close().catch(() => {}); } });
   await pg.addInitScript(DANS_LA_PAGE);
+  };
+  await naitre();
   const E = (f, a) => Promise.race([pg.evaluate(f, a).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 20000))]);
   const toucher = async (x, y) => { if (tactile) await pg.touchscreen.tap(x, y).catch(() => {}); else await pg.mouse.click(x, y).catch(() => {}); };
   let nCap = 0;
@@ -122,6 +128,16 @@ async function parcourirLargeur(nav, W, R) {
 
   const vusEcran = new Set(), vusCoque = new Set();
   for (const tab of ECRANS) {
+    for (let essai = 0; essai < 2; essai++) {
+      if (mort || pg.isClosed()) { console.log(`⚠️ [${vue}] page tuée (mémoire ?) : une neuve prend la suite`); await naitre().catch(() => {}); }
+      const r0 = await jouerEcran(tab).catch((err) => ({ vue, tab, ecran: '', teste: 0, morts: [], grises: 0, hors: 0, sautes: 0, monte: false, panne: String(err && err.message || err).slice(0, 200) }));
+      if (r0 && r0.panne && essai === 0) { console.log(`⚠️ [${vue}] ${tab} : ${r0.panne} — rejoué sur une page neuve`); mort = true; continue; }
+      if (r0 && r0.panne) r0.morts.push({ cause: 'banc', lib: '(écran)', detail: 'le banc n’a pas pu jouer l’écran : ' + r0.panne });
+      if (r0) R.push(r0);
+      break;
+    }
+  }
+  async function jouerEcran(tab) {
     const r0 = { vue, tab, ecran: '', teste: 0, morts: [], grises: 0, hors: 0, sautes: 0, monte: true };
     errs.length = 0;
     net.ecoute = true;
@@ -129,10 +145,10 @@ async function parcourirLargeur(nav, W, R) {
     if (!c0 || !c0.ecran) {
       const gf = await E(() => document.body.innerText.slice(0, 120).replace(/\s+/g, ' '));
       r0.monte = false; r0.morts.push({ cause: 'K5 écran', lib: '(écran)', detail: 'pas de #vrm-contenu — « ' + (gf || '') + ' »', capture: await capture(tab + '-ecran') });
-      R.push(r0); console.log(`❌ [${vue}] ${tab} : l'écran ne monte pas`); continue;
+      console.log(`❌ [${vue}] ${tab} : l'écran ne monte pas`); return r0;
     }
     r0.ecran = c0.ecran;
-    if (vusEcran.has(c0.ecran + '|' + c0.titre)) { console.log(`↪ [${vue}] ${tab} → ${c0.ecran} (déjà joué)`); continue; }
+    if (vusEcran.has(c0.ecran + '|' + c0.titre)) { console.log(`↪ [${vue}] ${tab} → ${c0.ecran} (déjà joué)`); return null; }
     vusEcran.add(c0.ecran + '|' + c0.titre);
     if (errs.length) r0.morts.push({ cause: 'K3 écran', lib: '(chargement)', detail: errs.slice(0, 2).join(' | ') });
     const k0 = cleTexte(c0);
@@ -146,6 +162,7 @@ async function parcourirLargeur(nav, W, R) {
       aFaire.push(x);
     }
     for (const x of aFaire) {
+      if (mort || pg.isClosed()) throw new Error('page tuée pendant l’écran');
       // Revenir à l'écran de départ (feuille refermée ; sinon l'écran rechargé).
       if (!(await fermerTout(k0))) { c0 = await ouvrirEcran(tab); }
       if (!(await E((s) => window.__cb.trouver(s), x.sig))) { await ouvrirEcran(tab); if (!(await E((s) => window.__cb.trouver(s), x.sig))) { r0.hors++; continue; } }
@@ -181,12 +198,13 @@ async function parcourirLargeur(nav, W, R) {
       net.ecoute = true;
       const nouvelles = errs.slice(nErr);
       if (nouvelles.length) r0.morts.push({ cause: 'K3 erreur', lib: x.lib, detail: nouvelles.slice(0, 2).join(' | '), capture: await capture(tab + '-err-' + x.lib) });
+      if (!effet && (mort || pg.isClosed())) throw new Error('page tuée pendant un geste');
       if (!effet) r0.morts.push({ cause: 'K2 mort', lib: x.lib, detail: `${x.tag}${x.role ? '[' + x.role + ']' : ''} ${e.l}×${e.h} à (${Math.round(e.x)},${Math.round(e.y)}) — rien d'observable en 1,8 s`, capture: await capture(tab + '-mort-' + x.lib) });
       if (process.env.JOURNAL) console.log(`   · ${x.lib.slice(0, 40)} → ${effet || '∅'}`);
     }
-    R.push(r0);
     console.log(`${r0.morts.length ? '❌' : '✅'} [${vue}] ${tab} (${r0.ecran}) : ${r0.teste} touchés, ${r0.grises} grisés, ${r0.hors} hors d'atteinte, ${r0.sautes} sautés — ${r0.morts.length} mort(s)`);
     for (const m of r0.morts) console.log(`     ${m.cause} « ${String(m.lib).slice(0, 50)} » — ${m.detail}${m.capture ? ' [' + m.capture + ']' : ''}`);
+    return r0;
   }
   await o.ctx.close().catch(() => {});
 }
