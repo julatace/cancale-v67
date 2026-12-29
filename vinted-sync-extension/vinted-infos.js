@@ -177,9 +177,14 @@
     chemin = location.pathname; generation++; connus = {}; demandes = new Set(); enVol = false; achatIci = false; membresVus = ''; stockLu = null; rechercheIci = []; acheteIci = null;
     document.querySelectorAll('[data-vrm-infos-pour],[data-vrm-achat]').forEach((e) => e.remove());
   };
+  // (29 déc., revue vitesse) Un refus du fond (base VRM en panne, quota, session) n'est plus redemandé toutes les 1,2 s : 5 s, 30 s,
+  //    puis 2 min entre deux essais (remis à zéro dès une réponse). Avant, chaque onglet entretenait lui-même la saturation.
+  let echecs = 0, pasAvant = 0;
+  const ATTENTES_ECHEC = [5000, 30000, 120000];
   async function demanderInfos() {
     if (chemin !== location.pathname) remettre();
     if (enVol || !vivant()) return;
+    if (Date.now() < pasAvant) return;
     const ici = articleIci();
     if (!surDressing() && !ici) return;
     const items = [];
@@ -195,7 +200,8 @@
     const r = await demander({ action: 'infos', items, membres });
     if (g !== generation) return;
     enVol = false;
-    if (!r || !r.ok) { items.forEach((x) => demandes.delete(x)); membresVus = ''; return; }
+    if (!r || !r.ok) { items.forEach((x) => demandes.delete(x)); membresVus = ''; pasAvant = Date.now() + ATTENTES_ECHEC[Math.min(echecs, ATTENTES_ECHEC.length - 1)]; echecs++; return; }
+    echecs = 0; pasAvant = 0;
     if (r.portee !== 'compte') return;
     Object.assign(connus, r.infos || {});
     if (ici && r.achat === true && !connus[ici]) {

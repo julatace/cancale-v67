@@ -13622,7 +13622,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // sécurité garde sa phrase, sans second bouton du même nom.
     const enCoursFav = !!(e.site && e.site.favoris && e.site.favoris.file && e.site.favoris.file.actif);
     const ligneSecu = e.secu && e.secu.texte && v && v.connecte
-      ? `<div class="ligne secu" data-secu="${esc(e.secu.niveau || '')}"><div class="secu-t"><div class="lib">Sécurité du compte</div><div class="val${e.secu.niveau === 'robot' ? ' alerte' : (e.secu.niveau === 'ok' ? '' : ' gris')}">${esc(e.secu.texte)}</div></div>${enCoursFav && !e.secu.arrete ? '' : `<button class="touche secu-b" data-secu-arret="${e.secu.arrete ? 'relancer' : 'arreter'}">${e.secu.arrete ? esc(TU('c_reprendre')) : esc(TU('c_tout_arreter'))}</button>`}</div>`
+      ? `<div class="ligne secu" data-secu="${esc(e.secu.niveau || '')}"><div class="secu-t"><div class="lib">${esc(TU('secu_lib'))}</div><div class="val${e.secu.niveau === 'robot' ? ' alerte' : (e.secu.niveau === 'ok' ? '' : ' gris')}">${esc(e.secu.texte)}</div></div>${enCoursFav && !e.secu.arrete ? '' : `<button class="touche secu-b" data-secu-arret="${e.secu.arrete ? 'relancer' : 'arreter'}">${e.secu.arrete ? esc(TU('c_reprendre')) : esc(TU('c_tout_arreter'))}</button>`}</div>`
       : '';
     let bascule = '';
     if (e.bascule) {
@@ -14273,7 +14273,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     } else if (modeCx === 'mdp' && MDP_PERMIS) {
       corps = `${mail}
       <label class="lab" for="vrm-cx-mdp">${esc(TU('cx_mdp_lab'))}</label>
-      <input id="vrm-cx-mdp" name="vrm-carte-secret" type="password" autocomplete="off" enterkeyhint="go" placeholder="Mot de passe VRM" aria-label="${esc(TU('cx_mdp_lab'))}" data-1p-ignore data-lpignore="true">
+      <input id="vrm-cx-mdp" name="vrm-carte-secret" type="password" autocomplete="off" enterkeyhint="go" placeholder="${esc(TU('cx_mdp_lab'))}" aria-label="${esc(TU('cx_mdp_lab'))}" data-1p-ignore data-lpignore="true">
       <div class="aide">${esc(TU('cx_mdp_aide'))}</div>
       ${verif}
       <button type="submit" class="b" data-principal data-me-connecter>${esc(TU('cx_me_connecter'))}</button>

@@ -77,6 +77,7 @@
     as_refus: { fr: "Pas autorisé : rien n’est lu sur ces sites.", en: "Not allowed: nothing is read on these sites.", es: "No autorizado: no se lee nada en estos sitios.", it: "Non autorizzato: nulla viene letto su questi siti.", de: "Nicht erlaubt: auf diesen Websites wird nichts gelesen." },
     tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },
     tt_p_refus: { fr: "Pas autorisé : rien n’est lu.", en: "Not allowed: nothing is read.", es: "No permitido: no se lee nada.", it: "Non consentito: non viene letto nulla.", de: "Nicht erlaubt: Es wird nichts gelesen." },
+    tt_p_echec: { fr: "Autorisé, mais pas allumé : recharge l’extension (⟳ dans chrome://extensions) puis réessaie.", en: "Allowed, but not switched on: reload the extension (⟳ in chrome://extensions) and try again.", es: "Permitido, pero no activado: recarga la extensión (⟳ en chrome://extensions) y vuelve a intentarlo.", it: "Consentito, ma non attivato: ricarica l’estensione (⟳ in chrome://extensions) e riprova.", de: "Erlaubt, aber nicht eingeschaltet: Lade die Erweiterung neu (⟳ in chrome://extensions) und versuche es erneut." },   // (29 déc.) un échec du fond après un droit ACCORDÉ n'est pas un refus
     // 5.577 (`kopscapte`, `kopsparcours`) — ce qui est rangé, et « Tout lire » (jamais le nom d'un outil)
     tt_import_n: { fr: "{a} achat(s) · {c} compte(s) rangés", en: "{a} purchase(s) · {c} account(s) saved", es: "{a} compra(s) · {c} cuenta(s) guardadas", it: "{a} acquisto/i · {c} account salvati", de: "{a} Kauf/Käufe · {c} Konto/Konten gespeichert" },
     tt_import_rien: { fr: "Ouvre ses pages Achats et Comptes", en: "Open its Purchases and Accounts pages", es: "Abre sus páginas de compras y cuentas", it: "Apri le sue pagine Acquisti e Account", de: "Öffne dort Käufe und Konten" },
@@ -5106,6 +5107,7 @@
     cx_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
     cx_mail_lab: { fr: "E-mail de ton compte VRM", en: "Your VRM account e-mail", es: "Correo de tu cuenta VRM", it: "E-mail del tuo account VRM", de: "E-Mail deines VRM-Kontos" },
     cx_mdp_lab: { fr: "Mot de passe VRM", en: "VRM password", es: "Contraseña de VRM", it: "Password VRM", de: "VRM-Passwort" },
+    secu_lib: { fr: "Sécurité du compte", en: "Account safety", es: "Seguridad de la cuenta", it: "Sicurezza dell’account", de: "Kontosicherheit" },   // (29 déc.) la ligne de la carte du logo
     cx_mdp_aide: { fr: "Celui de vrm.center, pas celui de Vinted.", en: "The one for vrm.center, not Vinted.", es: "La de vrm.center, no la de Vinted.", it: "Quella di vrm.center, non di Vinted.", de: "Das von vrm.center, nicht das von Vinted." },
     cx_me_connecter: { fr: "Me connecter", en: "Sign in", es: "Iniciar sesión", it: "Accedi", de: "Anmelden" },
     cx_connexion: { fr: "Connexion…", en: "Signing in…", es: "Conectando…", it: "Accesso…", de: "Anmeldung…" },

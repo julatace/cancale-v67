@@ -8883,9 +8883,18 @@ async function storeSeenUrls(domain, paths, reponses, conversation) {
   //    pro bloqué), écraser était fatal.
   // ⚠️ Et « rien lu » ne vaut pas « rien » : lecture ratée ⇒ on n'écrit pas,
   //    sinon on efface ce qu'on avait (la leçon des lire-fusionner-réécrire).
+  // (29 déc., revue vitesse, loi §4.4) AVANT TOUT RÉSEAU : ce lot apporte-t-il quelque chose de neuf depuis le dernier passage
+  //    de CE navigateur ? Sa signature (sans compteurs ni heures) est comparée à celle du dernier lot, gardée dans
+  //    `chrome.storage.local` : même signature et moins de `SEEN_RAFRAICHIR_MS` ⇒ ni lecture ni écriture (avant : un
+  //    `select=data` de la ligne entière, jusqu'à ~200 Ko, toutes les 20 s par onglet de messagerie ouvert).
+  let sigLot = null, memoSeen = null;
+  try { sigLot = signatureSeen(fusionnerSeen({}, paths, reponses, conversation)); } catch (_) { sigLot = null; }
+  try { memoSeen = (await chrome.storage.local.get(SEEN_SIG))[SEEN_SIG] || {}; } catch (_) { memoSeen = null; }
+  const m0 = memoSeen && memoSeen[uid];
+  if (sigLot && m0 && m0.sig === sigLot && Date.now() - Number(m0.at || 0) >= 0 && Date.now() - Number(m0.at || 0) < SEEN_RAFRAICHIR_MS) return;
   // ⚠️ 5.362 (revue, moyenne 71) : comparer-et-échanger sur `data.rev` — deux
   //    Chrome du même compte s'écrasaient la ligne (lire-fusionner-réécrire).
-  await modifierLigneCas(`harvest_${uid}_seen_urls`, (d) => {
+  const fait = await modifierLigneCas(`harvest_${uid}_seen_urls`, (d) => {
     const cur = d || {};
     // Bornes par construction : un diagnostic ne doit jamais grossir sans fin
     // (`fusionnerSeen` : les plus RÉCENTS gardés, les clés normalisées).
@@ -8902,7 +8911,14 @@ async function storeSeenUrls(domain, paths, reponses, conversation) {
     if (signatureSeen(f) === signatureSeen(cur) && Number.isFinite(vieux) && Date.now() - vieux >= 0 && Date.now() - vieux < SEEN_RAFRAICHIR_MS) return undefined;
     return Object.assign({ uid }, f, { capturedAt: new Date().toISOString(), ver: EXT_VERSION });
   });
+  // Le lot a été vu par la base (écrit, ou rien de neuf à écrire) : sa signature est gardée. Une lecture ratée ne garde rien.
+  if (sigLot && memoSeen && (fait === true || fait === false)) {   // vrai : écrit · faux : relu, rien de neuf · null : raté
+    memoSeen[uid] = { sig: sigLot, at: Date.now() };
+    const cles = Object.keys(memoSeen); if (cles.length > 30) for (const k of cles.sort((a, b) => memoSeen[a].at - memoSeen[b].at).slice(0, cles.length - 30)) delete memoSeen[k];
+    try { await chrome.storage.local.set({ [SEEN_SIG]: memoSeen }); } catch (_) {}
+  }
 }
+const SEEN_SIG = 'vrmSeenSig';
 
 // Range une requete d'ECRITURE observee (baisser prix, message...) dans une
 // ligne dediee, une par type d'action (regroupee par chemin). Pure observation :
@@ -20663,7 +20679,7 @@ async function rappelerMiseAJourVinted() {
   } catch (_) {}
 }
 chrome.runtime.onInstalled.addListener((details) => { fullSync(); if (raisonReinjecte(details)){reinjecterPont();rappelerMiseAJourLbc();rappelerMiseAJourVinted();} });
-chrome.runtime.onStartup.addListener(() => { fullSync(); try { distanceReveil('demarrage').catch(() => {}); } catch (_) {} setTimeout(() => { sansRejet(santeTick('demarrage'), 'sante'); }, 90000); });   // 5.774 : un bilan en retard (ordinateur éteint) rattrapé   // 5.436 : Chrome relancé ⇒ présence et file à distance tout de suite
+chrome.runtime.onStartup.addListener(() => { fullSync(); try { distanceReveil('demarrage').catch(() => {}); } catch (_) {} santeDemarrageArmer(); });   // (29 déc.) une alarme, plus un minuteur : un worker tué à 30 s perdait le rattrapage   // 5.774 : un bilan en retard (ordinateur éteint) rattrapé   // 5.436 : Chrome relancé ⇒ présence et file à distance tout de suite
 
 // ⚠️ 11 octobre (mesuré au banc, dans un vrai Chromium) : `chrome.alarms.create`
 //    REMET À ZÉRO une alarme qui existe déjà. Refait à CHAQUE réveil du service
@@ -20736,7 +20752,8 @@ function surAlarme(a) {
   else if (a.name === 'vrm-import') { lance('import', () => tickImport()); lance('importsites', () => tickImportSites()); }   // 5.365 : et Leboncoin / Vestiaire
   // 5.358 : l'empreinte des photos de ses annonces (voir `tickEmpreintes`).
   else if (a.name === 'vrm-empreintes') { lance('empreintes', () => tickEmpreintes()); lance('numeroter', () => numeroterCaptees()); }
-  else if (a.name === 'vrm-sante') lance('sante', () => santeTick('alarme'));   // 5.774 : le bilan de santé quotidien
+  else if (a.name === 'vrm-sante') lance('sante', () => santeTick('alarme'));
+  else if (a.name === SANTE_ALARME_DEMARRAGE) lance('sante', () => santeTick('demarrage'));   // (29 déc.) le rattrapage du démarrage, 90 s après   // 5.774 : le bilan de santé quotidien
   // Le tampon de diagnostic survit au worker (chrome.storage.local) ; encore
   // faut-il qu'il PARTE un jour. Sans ce réveil, un tampon posé juste avant
   // une longue période calme attendrait la prochaine capture pour être écrit.
@@ -21152,10 +21169,31 @@ async function santeConstats() {
 let _santeEnCours = false;
 // Le réveil horaire ne fait rien dans la première minute du fond : au chargement (Orion sans `chrome.alarms` rattrape tous
 // les réveils d'un coup), c'est le passage « demarrage » (90 s) qui fait le premier tour — aucune requête dès l'ouverture.
+// (29 déc., revue robustesse, loi §4.9) L'heure de démarrage vit dans `chrome.storage.session` (elle survit au service worker,
+// pas au redémarrage du navigateur) : avant, une variable de module remise à zéro À CHAQUE réveil du worker faisait sauter
+// TOUS les réveils `vrm-sante` d'un worker mort entre deux alarmes (« demarrage »), et le bilan ne tournait jamais.
+// Sans `storage.session` (Orion) : la variable du module, comme avant.
 let _santeDemarre = Date.now();
+const SANTE_DEMARRE = 'vrmSanteDemarre';
+const SANTE_ALARME_DEMARRAGE = 'vrm-sante-demarrage';
+function santeDemarrageArmer() {
+  try { if (chrome.alarms && typeof chrome.alarms.create === 'function') { chrome.alarms.create(SANTE_ALARME_DEMARRAGE, { delayInMinutes: 1.5 }); return true; } } catch (_) {}
+  setTimeout(() => { sansRejet(santeTick('demarrage'), 'sante'); }, 90000);   // sans `chrome.alarms` (Orion) : le minuteur d'avant
+  return false;
+}
+async function santeDemarreA() {
+  try {
+    const ss = chrome.storage && chrome.storage.session;
+    if (!ss || typeof ss.get !== 'function') return _santeDemarre;
+    const v = Number((await ss.get(SANTE_DEMARRE))[SANTE_DEMARRE]);
+    if (Number.isFinite(v) && v > 0 && v <= Date.now() + 60000) return v;
+    await ss.set({ [SANTE_DEMARRE]: _santeDemarre });
+    return _santeDemarre;
+  } catch (_) { return _santeDemarre; }
+}
 async function santeTick(source) {
   if (_santeEnCours) return { saute: 'en-cours' };
-  if (source === 'alarme' && Date.now() - _santeDemarre < 60000) return { saute: 'demarrage' };
+  if (source === 'alarme' && Date.now() - (await santeDemarreA()) < 60000) return { saute: 'demarrage' };
   let memo = null; try { memo = (await chrome.storage.local.get(SANTE_STORE))[SANTE_STORE] || null; } catch (_) { return { saute: 'stockage' }; }
   const s0 = await loadSession().catch(() => null);
   if (!s0) return { saute: 'sans-session' };   // jamais connecté ici : rien à vérifier (pas de carte de reproche)
@@ -42789,7 +42827,9 @@ function automatisationsAllumees(m, pilote) {
   // (9 déc.) Retirer partout est allumé par défaut, mais il ne garde l'ordinateur éveillé que s'il l'a allumé LUI-MÊME (`true`) :
   // sinon chaque ordinateur avec l'extension resterait éveillé.
   const rp = x.vrm_retirer_partout_reglage; if (rp && (rp.leboncoin === true || rp.vestiaire === true)) out.push('retirer');
-  const ma = x.vinted_masquer_ailleurs; if (ma && typeof ma === 'object' && (ma.actif === true || (Array.isArray(ma.items) && ma.items.length))) out.push('masquer');
+  // (29 déc., revue vitesse) « Masquer ailleurs » ne compte que s'il l'a ALLUMÉ (`actif === true`) : depuis le 27 déc. une annonce déjà
+  // masquée RESTE dans `items` tant que la vente ailleurs est prouvée, la liste ne se vidait presque jamais et l'ordinateur restait éveillé.
+  const ma = x.vinted_masquer_ailleurs; if (ma && typeof ma === 'object' && ma.actif === true) out.push('masquer');
   const pr = pilote && pilote.relu && typeof pilote.relu === 'object' ? Object.values(pilote.relu) : [];
   if (pr.some((r) => r && r.actif === true)) out.push('favoris');
   return out;
@@ -42800,7 +42840,12 @@ async function eveilTick(maintenant = Date.now()) {
   let st = {}; try { st = (await chrome.storage.local.get(EVEIL_CLE))[EVEIL_CLE] || {}; } catch (_) { st = {}; }
   // Relu toutes les 10 min au plus (une lecture projetée de `main` + la ligne des réglages), sinon l'état gardé.
   let liste = Array.isArray(st.liste) ? st.liste : [];
-  if (!(maintenant - Number(st.lu || 0) < 600000)) {
+  // (29 déc., revue robustesse) SANS SESSION VRM (déconnecté, session révoquée) aucun moteur ne peut tourner : l'éveil est relâché
+  // (avant : `lireMain` rendait null, la liste d'avant était gardée et l'éveil reposé toutes les 30 s, sans fin). Une lecture
+  // ratée AVEC session garde l'état d'avant, comme avant.
+  let s0 = null; try { s0 = await loadSession(); } catch (_) { s0 = null; }
+  if (!s0 || s0.mort || !(s0.access_token || s0.refresh_token)) { liste = []; st.lu = 0; }
+  else if (!(maintenant - Number(st.lu || 0) < 600000)) {
     let m = null; try { m = await lireMain(['vinted_offres_auto', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vrm_retirer_partout_reglage', 'vinted_masquer_ailleurs']); } catch (_) { m = null; }
     let pilote = {}; try { pilote = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { pilote = {}; }
     if (m !== null) { liste = automatisationsAllumees(m, pilote); st.lu = maintenant; }
@@ -85298,8 +85343,10 @@ async function handleLbcRaw(url, body, sessionPage,ownerAttendu=null) {
   try { walk(racine, 0); } catch (_) {}
   // Détection auto du quota d'annonces (offre Leboncoin) → la limite s'adapte.
   const quota = detectLbcQuota(data);
-  // Recon : un échantillon du corps (tronqué) + l'URL, pour inspecter la vraie forme.
-  await storeLbcRecon({ url, quota: quota || undefined, sample: { url, at: new Date().toISOString(), found: found.length, quota, body: String(body).slice(0, 9000) } },owner);
+  // Recon : la FORME de la réponse, jamais un morceau du corps (29 déc., revue vie privée : 9 000 caractères bruts partaient en base,
+  // téléphone, e-mail, ville, nom d'un acheteur compris — contraire à la règle de 5.362 `echantillonRate`). L'adresse sans sa requête.
+  const urlSans = String(url || '').split(/[?#]/)[0].slice(0, 200);
+  await storeLbcRecon({ url: urlSans, quota: quota || undefined, sample: { url: urlSans, at: new Date().toISOString(), found: found.length, quota, forme: formeEchantillon(body), taille: String(body == null ? '' : body).length } },owner);
   if (found.length) return await storeLbcListings(url, found,owner);
   if(listeMoi&&sessListe&&(Array.isArray(data?.ads)||Array.isArray(data?.data?.ads))&&racine.length===0)return {ok:true,etat:'liste-vide',nombre:0,photos:0};
   // (1er nov., 5.296) Le tableau de bord pro qui rend `Ads: []` (Total 0) est une

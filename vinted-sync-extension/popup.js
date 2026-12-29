@@ -135,6 +135,11 @@ const quandRelache = (fn) => { if (!appuiF) { fn(); return; } if (!apresAppuiF.i
 // (qui lit, le mode, « Tout lire ») au lieu du panneau Vinted, qu'elle n'a pas.
 const PETITE = !!globalThis.VRM_KOPS_SEUL;
 const MOTS = {
+  // (29 déc.) L'autorisation des sites des transporteurs (avant : en français seul, au moment où il faut comprendre ce qu'on accorde).
+  tp_texte: { fr: 'Pour lire le suivi de tes colis sur les sites des transporteurs (Mondial Relay, Chronopost, Vinted Go), ce navigateur doit d’abord l’autoriser. VRM n’y lit que le statut des colis que tu attends.', en: 'To read your parcels’ tracking on the carriers’ sites (Mondial Relay, Chronopost, Vinted Go), this browser must allow it first. VRM only reads the status of the parcels you are expecting.', es: 'Para leer el seguimiento de tus paquetes en las webs de los transportistas (Mondial Relay, Chronopost, Vinted Go), este navegador debe autorizarlo primero. VRM solo lee el estado de los paquetes que esperas.', it: 'Per leggere il tracciamento dei tuoi pacchi sui siti dei corrieri (Mondial Relay, Chronopost, Vinted Go), questo browser deve prima autorizzarlo. VRM legge solo lo stato dei pacchi che aspetti.', de: 'Um die Sendungsverfolgung deiner Pakete auf den Seiten der Versanddienste (Mondial Relay, Chronopost, Vinted Go) zu lesen, muss dieser Browser es zuerst erlauben. VRM liest dort nur den Status der Pakete, die du erwartest.' },
+  tp_bouton: { fr: 'Autoriser VRM à lire le suivi des transporteurs', en: 'Allow VRM to read carrier tracking', es: 'Permitir a VRM leer el seguimiento de los transportistas', it: 'Consenti a VRM di leggere il tracciamento dei corrieri', de: 'VRM erlauben, die Sendungsverfolgung zu lesen' },
+  tp_ok: { fr: 'C’est autorisé : l’extension peut maintenant lire le suivi de tes colis sur ces sites.', en: 'Allowed: the extension can now read your parcels’ tracking on these sites.', es: 'Autorizado: la extensión ya puede leer el seguimiento de tus paquetes en estas webs.', it: 'Autorizzato: l’estensione ora può leggere il tracciamento dei tuoi pacchi su questi siti.', de: 'Erlaubt: Die Erweiterung kann jetzt die Sendungsverfolgung deiner Pakete auf diesen Seiten lesen.' },
+  tp_refus: { fr: 'Ce n’est pas autorisé : rien n’est lu sur ces sites depuis ce navigateur. VRM lit ce qu’il peut de son côté.', en: 'Not allowed: nothing is read on these sites from this browser. VRM reads what it can on its side.', es: 'No autorizado: no se lee nada en estas webs desde este navegador. VRM lee lo que puede por su parte.', it: 'Non autorizzato: da questo browser non viene letto nulla su questi siti. VRM legge ciò che può dal suo lato.', de: 'Nicht erlaubt: Von diesem Browser wird auf diesen Seiten nichts gelesen. VRM liest, was es selbst kann.' },
   // 5.584 (`bilanlecture`) : le dernier « Ajouté à VRM » par source (lecture seule).
   bl_titre: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
   bl_ligne: { fr: '{n} nouveaux · {m} mis à jour', en: '{n} new · {m} updated', es: '{n} nuevos · {m} actualizados', it: '{n} nuovi · {m} aggiornati', de: '{n} neu · {m} aktualisiert' },
@@ -255,6 +260,7 @@ const MOTS = {
   e_captcha: { fr: 'La vérification anti-robot ne se charge pas : désactive un bloqueur pour vrm.center, ou touche « Relier par vrm.center ».', en: 'VRM asks for a check this window cannot show: tap “Link through vrm.center”.', es: 'VRM pide una verificación que esta ventana no puede mostrar: toca «Vincular con vrm.center».', it: 'VRM chiede una verifica che questa finestra non può mostrare: tocca «Collega tramite vrm.center».', de: 'VRM verlangt eine Prüfung, die dieses Fenster nicht anzeigen kann: tippe auf „Über vrm.center verbinden“.' },
 };
 const LANGUE = (() => { try { const l = globalThis.VRM_UI && globalThis.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} return 'fr'; })();
+try { document.documentElement.lang = LANGUE; } catch (_) {}   // (29 déc.) lue dans SA langue par un lecteur d'écran
 const T = (cle, v) => { const m = MOTS[cle] || {}; let t = m[LANGUE] || m.fr || cle; for (const k of Object.keys(v || {})) t = t.split('{' + k + '}').join(String(v[k])); return t; };
 const heure = (ms) => { try { return new Date(ms).toLocaleTimeString(LANGUE === 'en' ? 'en-GB' : LANGUE, { hour: '2-digit', minute: '2-digit' }); } catch (_) { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } };
 
@@ -552,7 +558,7 @@ async function lireAccueilFenetre() {
 // (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
 function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => quandRelache(relireAccueilF), 400); }
 function relireAccueilF() { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }
-const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
+const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-Tools', t3: 'Kops', t4: 'Souk' };   // (29 déc.) la table de vrm-bilan.js (avant : « t4 » à l'écran)
 async function rendreBilans() {
   const b = document.getElementById('bilanBox'); if (!b) return;
   const r = await demander('bilanListe', null, 5000);
@@ -843,8 +849,9 @@ function rendreTranspPermis(t) {
   if (!PERMIS_MANQUE(t)) { box.hidden = true; return; }
   box.hidden = false;
   box.setAttribute('data-transp-permis', 'manque');
-  poserHtml(box, `<p class="pied">Pour lire le suivi de tes colis sur les sites des transporteurs (Mondial Relay, Chronopost, Vinted Go), ce navigateur doit d'abord l'autoriser. VRM n'y lit que le statut des colis que tu attends.</p>
-    <div class="actions"><button class="lien" id="transpPermisBtn">Autoriser VRM à lire le suivi des transporteurs</button></div>
+  const escT = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  poserHtml(box, `<p class="pied">${escT(T('tp_texte'))}</p>
+    <div class="actions"><button class="lien" id="transpPermisBtn">${escT(T('tp_bouton'))}</button></div>
     <p class="pied" id="transpPermisEtat" hidden></p>`);
   const origines = t.origines.slice();
   document.getElementById('transpPermisBtn').addEventListener('click', () => {
@@ -852,7 +859,7 @@ function rendreTranspPermis(t) {
     const etat = document.getElementById('transpPermisEtat');
     const dire = (ok) => {
       box.setAttribute('data-transp-permis', ok ? 'accorde' : 'refuse');
-      if (etat) { etat.hidden = false; etat.textContent = ok ? 'C’est autorisé : l’extension peut maintenant lire le suivi de tes colis sur ces sites.' : 'Ce n’est pas autorisé : rien n’est lu sur ces sites depuis ce navigateur. VRM lit ce qu’il peut de son côté.'; }
+      if (etat) { etat.hidden = false; etat.textContent = T(ok ? 'tp_ok' : 'tp_refus'); }
       if (btn && ok) btn.remove();
     };
     let fini = false;
@@ -911,7 +918,7 @@ function lancerListes() {
 //    pages de vinted, leboncoin, ebay, vestiaire et vrm.center : la carte et la
 //    réparation ne s'affichent que posées par la PAGE PRINCIPALE (`parent === top`,
 //    un seul ancêtre) d'un de ces sites — sinon rien.
-const HOTES_CADRE = /^https:\/\/(?:vrm\.center|(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|ebay\.(?:fr|com)|vestiairecollective\.com))$/;
+const HOTES_CADRE = /^https:\/\/(?:vrm\.center|(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|ebay\.(?:fr|com|de|it|es)|vestiairecollective\.com))$/;   // (29 déc.) eBay.de/.it/.es : le manifeste leur ouvre popup.html
 function cadreAutorise() {
   try {
     if (window.parent === window) return true;                 // pas encadré
@@ -1003,7 +1010,12 @@ async function montrerAccordJetons() {
   bloc.replaceChildren(t, d, ...boutons);
 }
 
-if ((REPARER || CARTE) && !cadreAutorise()) { try { document.body.setAttribute('data-cadre', 'refuse'); document.body.replaceChildren(); } catch (_) {} }
+// (29 déc., revue sécurité) LA FENÊTRE COMPLÈTE N'EST JAMAIS ENCADRÉE : seules la carte et la réparation se posent dans une page
+//    (et seulement chez un site permis, `cadreAutorise`). Encadrée sans `?mode=carte|reparer` (ou `?mode=onglet`), une page
+//    pouvait cacher « Autoriser » (accord des jetons), « Se déconnecter » ou un réglage sous un faux bouton : la page est vidée.
+const ENCADREE = (() => { try { return window.top !== window; } catch (_) { return true; } })();
+if (ENCADREE && !(REPARER || CARTE)) { try { document.body.setAttribute('data-cadre', 'refuse'); document.body.replaceChildren(); } catch (_) {} }
+else if ((REPARER || CARTE) && !cadreAutorise()) { try { document.body.setAttribute('data-cadre', 'refuse'); document.body.replaceChildren(); } catch (_) {} }
 else if (REPARER) reparerSiPerime().then((r) => { try { document.body.setAttribute('data-reparation', r); } catch (_) {} });
 else if (CARTE) lancerCadre();
 else if (ONGLET && !globalThis.__vrmOrionCompat) versLePanneauOuCharger();

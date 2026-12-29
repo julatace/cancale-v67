@@ -348,9 +348,13 @@
   };
   window.addEventListener('popstate', suivrePageNumeros);
   window.navigation?.addEventListener?.('navigatesuccess', suivrePageNumeros);
+  // (29 déc., revue vitesse) Un refus du fond n'est plus redemandé à chaque sondage : 5 s, 30 s, puis 2 min (remis à zéro dès une réponse).
+  let echecsN = 0, pasAvantN = 0;
+  const ATTENTES_ECHEC_N = [5000, 30000, 120000];
   async function completer() {
     suivrePageNumeros();
     if (enVol || !vivant()) return;
+    if (Date.now() < pasAvantN) return;
     const items = [], convs = [], txs = [];
     for (const a of document.querySelectorAll('a[href*="/items/"], a[href*="/inbox/"], a[href*="/transactions/"]')) {
       const h = a.getAttribute('href') || '';
@@ -367,7 +371,8 @@
     if (generation !== generationNumeros || chemin !== location.pathname) return;
     enVol = false;
     if (r?.portee === 'hors_compte') { viderNumeros(false); return; }
-    if (!r || !r.ok) { items.forEach((x) => demandes.items.delete(x)); convs.forEach((x) => demandes.convs.delete(x)); txs.forEach((x) => demandes.txs.delete(x)); return; }
+    if (!r || !r.ok) { items.forEach((x) => demandes.items.delete(x)); convs.forEach((x) => demandes.convs.delete(x)); txs.forEach((x) => demandes.txs.delete(x)); pasAvantN = Date.now() + ATTENTES_ECHEC_N[Math.min(echecsN, ATTENTES_ECHEC_N.length - 1)]; echecsN++; return; }
+    echecsN = 0; pasAvantN = 0;
     Object.assign(connus.items, r.items || {}); Object.assign(connus.convs, r.convs || {}); Object.assign(connus.txs, r.txs || {});
   }
   const posees = new WeakMap();   // lien → sa pastille
