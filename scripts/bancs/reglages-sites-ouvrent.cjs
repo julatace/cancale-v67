@@ -95,7 +95,7 @@ async function toucherEtJuger(pg, ctx, r, mobile) {
     const px = document.querySelector('[data-parametres]'); const cat = px ? (px.getAttribute('data-categorie-ouverte') || '') : '';
     const o = { ecran, q: location.search, dialogues, sous, cat };
     if (a.sous ? sous.includes(a.sous) : (ecran !== a.ecran || dialogues > a.dialogues || sous.some((s) => !a.avantSous.includes(s)) || (cat && cat !== a.cat))) return o;
-    return null; }, { sous: r.sous, ecran: avant ? avant.ecran : '', dialogues: avant ? avant.dialogues : 0, avantSous: avant ? avant.sous : [], cat: catAvant }, 12000);
+    return null; }, { sous: r.sous, ecran: avant ? avant.ecran : '', dialogues: avant ? avant.dialogues : 0, avantSous: avant ? avant.sous : [], cat: catAvant }, 20000);
   ctx.off('page', surPopup); pg.off('download', surPopup);
   const nav = !apres && !fenetre && await pg.evaluate(() => !window.__bancMarque && !!document.querySelector('.vrm-main')).catch(() => false); pg.off('filechooser', surPopup);
   const detail = async () => Object.assign(await instant(pg) || {}, await pg.evaluate((a) => { const p = a ? document.querySelector(`[data-sous-ecran="${a}"]`) : null;

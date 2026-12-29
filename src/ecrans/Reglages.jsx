@@ -2794,7 +2794,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // autre site n'est relié. Lecture scalaire (ids seulement) ; pas su (null) ⇒ la rangée reste, jamais cachée sur un doute.
   const [autresSitesHisto, setAutresSitesHisto] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireSitesPresents(lireTout).then((r) => { if (!mort) setAutresSitesHisto(r); }, () => { if (!mort) setAutresSitesHisto(null); }); return () => { mort = true; }; }, []);
-  const historiqueUtile = !(autresSitesHisto && !autresSitesHisto.leboncoin && !autresSitesHisto.vestiaire && !(autresSitesHisto.ebay || []).length);
+  // (29 déc., reglages-vinted) PENDANT la lecture (undefined) la rangée attend : montrée puis retirée, elle disparaissait sous le doigt
+  // (un toucher qui n'ouvrait rien, banc reglages-sites-ouvrent). Pas su (null) ⇒ elle reste, comme avant.
+  const historiqueUtile = autresSitesHisto !== undefined && !(autresSitesHisto && !autresSitesHisto.leboncoin && !autresSitesHisto.vestiaire && !(autresSitesHisto.ebay || []).length);
   const ordiR = useOrdiReglages();          // (24 déc.) à l'ordinateur, « Onglets de la barre » modifie la tête de la COLONNE (sa barre de l'ordinateur)
   const sansSourisR = useSansSourisReglages(); // ni de « Raccourcis clavier » sur un écran sans souris (téléphone)
   const streamOn = useStream();
