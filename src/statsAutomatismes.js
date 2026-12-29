@@ -81,7 +81,7 @@ export function gestesDesJournaux(rows) {
       if (!e || t == null || typeof e.s !== 'string') continue;
       const k = [site, compte, e.s, t, e.a, e.b, e.x].join(':');
       if (vus.has(k)) continue; vus.add(k);
-      out.push({ site, compte, s: e.s, t, a: idOk(e.a), b: idOk(e.b), x: idOk(e.x), p: nb(e.p), vers: nb(e.vers), auto: e.auto === true });
+      out.push({ site, compte, s: e.s, t, a: idOk(e.a), b: idOk(e.b), x: idOk(e.x), p: nb(e.p), vers: nb(e.vers), auto: e.auto === true || (typeof e.auto === 'string' && !!e.auto) });   // (29 déc.) une clé d'automatisme (5.818.3) est un geste fait seul
     }
   }
   return out;
