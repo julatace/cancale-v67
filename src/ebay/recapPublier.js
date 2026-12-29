@@ -114,8 +114,11 @@ const A_SON_GESTE = new Set(['a-completer', 'description-pas-lue', 'photos-pas-l
 export function aCompleterEbay(journal) {
   const der = new Map();
   for (const e of Array.isArray(journal) ? journal : []) {
-    if (!e || e.moteur !== 'vinted' || !e.vinted || !e.num) continue;
-    const k = String(e.vinted);
+    // (28 déc.) Une ligne « sautée » du passage porte l'annonce Vinted sous `itemId` (api/_lib/ebay-automatismes.js, `sautes`) :
+    //    lue aussi — « description pas lue », « photos pas lues » n'arrivaient jamais ici.
+    const vid = e && e.moteur === 'vinted' ? (e.vinted || e.itemId) : null;
+    if (!e || e.moteur !== 'vinted' || !vid || !e.num) continue;
+    const k = String(vid);
     const d = der.get(k);
     if (!d || Number(e.at || 0) >= Number(d.at || 0)) der.set(k, e);
   }
@@ -123,7 +126,7 @@ export function aCompleterEbay(journal) {
   for (const e of der.values()) {
     const r = String(e.raison || '');
     const garde = e.etat === 'refuse' || (e.etat === 'saute' && (A_SON_GESTE.has(r) || /^agent-/.test(r)));
-    if (garde) out.push({ vinted: String(e.vinted), num: String(e.num), raison: e.etat === 'refuse' ? 'ebay' : r, texte: e.etat === 'refuse' ? r : '', at: Number(e.at || 0), plancherC: Number.isInteger(e.plancherC) ? e.plancherC : null });
+    if (garde) out.push({ vinted: String(e.vinted || e.itemId), num: String(e.num), raison: e.etat === 'refuse' ? 'ebay' : r, texte: e.etat === 'refuse' ? r : '', at: Number(e.at || 0), plancherC: Number.isInteger(e.plancherC) ? e.plancherC : null });
   }
   return out.sort((a, b) => b.at - a.at);
 }
