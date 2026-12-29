@@ -1182,6 +1182,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* 29 déc. (Julien : « c'est marqué favori automatique mais on ne sait pas si c'est vraiment activé ») : l'état RÉEL de l'agent en tête de Favoris, une diode qui bat quand il travaille. */
   .fv8-etat { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, rgba(127,127,127,.08)); }
   .fv8-etat .ag7 { margin: 0; padding: 0; border: 0; background: none; flex: 1; } .fv8-etat .ag7 h3 { display: none; }
+  /* 29 déc. (Julien : « l'initiative est incroyable… le design pue ») : la pause « Vinted vérifie » = une carte vivante, un anneau qui tourne lentement. */
+  .conf5.pz8 { display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--n-carte-2, rgba(127,127,127,.08)); border: 1px solid rgba(201,138,27,.35); }
+  .conf5.pz8 > :not(.pz8-anneau) { grid-column: 2; margin: 0; } .conf5.pz8 > p:first-of-type { font-weight: 600; }
+  .pz8-anneau { grid-row: 1 / span 3; width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(201,138,27,.25); border-top-color: #c98a1b; animation: pz8-tourne 2.4s linear infinite; }
+  @keyframes pz8-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .pz8-anneau { animation: none !important; } }
+  .fv8-c { flex: 1; min-width: 0; } .fv8-l, .fv8-faits ul { list-style: none; margin: 4px 0 0; padding: 0; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .fv8-faits { margin-top: 8px; } .fv8-faits b { font-size: 12px; } .fv8-faits li { animation: fv8-glisse .35s ease-out both; } .fv8-faits time { font-variant-numeric: tabular-nums; } .fv8-vide { margin: 6px 0 0; font-size: 13px; color: var(--n-encre-2); }
+  @keyframes fv8-glisse { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fv8-faits li { animation: none !important; } }
   .fv8-diode { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--n-encre-3, #8e8e93); }
   .fv8-etat[data-fv8="marche"] .fv8-diode { background: #2fa36b; animation: fv8-bat 1.6s ease-in-out infinite; }
   .fv8-etat[data-fv8="pause"] .fv8-diode { background: #c98a1b; }
@@ -7432,7 +7442,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
     // 5.437 : la série en pause parce que Vinted vérifie une annonce (relue 5 → 10 → 20 → 30 min ; 24 h ⇒ SON geste).
     const vf = a.verif && a.etat === 'cours' ? a.verif : null;
-    const vfH = vf ? `<div class="conf5" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
+    const vfH = vf ? `<div class="conf5${vf.aToi ? '' : ' pz8'}" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}">${vf.aToi ? '' : `<span class="pz8-anneau" aria-hidden="true"></span>`}<p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
     const pvH = a.etat === 'cours' && Number(a.pauseJusqua) > Date.now() ? `<div class="conf5" role="status" data-atelier-pause-vinted><p>${esc(TU('rqv_reprend', { h: heureRq9(a.pauseJusqua) }))}</p></div>` : '';
     // 5.571 (`repubrequetes`) : « Tâches » comme Vintex — N/M terminée(s), et l'étape de la paire en cours (« Envoi de la photo 3/13… »).
     const finies = a.ids.filter((id) => { const p = a.paires && a.paires[id]; return p && (p.etape === 'fait' || p.etape === 'planifiee'); }).length;
@@ -9917,7 +9927,18 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const ag = favAgent6; if (!ag || (ag.actif !== true && ag.actif !== null)) return '';
     const s = ag.serie && ag.serie.serie ? ag.serie.serie : null, e = String((s && s.etat) || '');
     const k = ag.actif === null ? 'passu' : ag.pause ? 'pause' : e === 'arret' ? (Number(s.jusqua) > Date.now() ? 'pause' : 'arret') : 'marche';
-    return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span>${agentRobotHtml6()}</div>`;
+    // 29 déc. (Julien : « on sait pas quand tu vas envoyer, si tu es en pause, si tu bugs ») : le DERNIER tour du moteur et sa raison
+    //    (c'est elle qui dit pourquoi rien ne part), le prochain tour, le compte du jour et les derniers envoyés — tout lu, rien deviné.
+    const R8 = { fait: 'fv8_r_fait', pret: 'fv8_r_fait', rien: 'fv8_r_rien', '': 'fv8_r_rien', eteint: 'fv8_r_eteint', onglet: 'fv8_r_onglet', session_vinted: 'fv8_r_session', occupe: 'fv8_r_occupe', garde: 'fv8_r_garde', attente_garde: 'fv8_r_garde', vrm: 'fv8_r_vrm', lecture: 'fv8_r_vrm', reseau: 'fv8_r_reseau', precieux: 'fv8_r_precieux' };
+    const h8 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+    const d = ag.dernier && Number(ag.dernier.at) > 0 ? ag.dernier : null;
+    const raison = d ? (R8[d.etat] ? TU(R8[d.etat]) : TU('fv8_r_autre', { c: d.etat })) : '';
+    const faits = (Array.isArray(ag.journal) ? ag.journal : []).filter((j) => j && j.etat === 'envoye').slice(0, 5);
+    const lignes = [d ? `<li data-fv8-dernier="${esc(d.etat)}">${esc(TU('fv8_dernier', { h: h8(d.at), r: raison }))}</li>` : '',
+      Number(ag.prochain) > Date.now() ? `<li data-fv8-prochain="${Number(ag.prochain)}">${esc(TU('fv8_prochain', { h: h8(ag.prochain) }))}</li>` : '',
+      ag.actif === true ? `<li data-fv8-auj="${Number(ag.envoyes) || 0}">${esc(TU('fv8_auj', { n: Number(ag.envoyes) || 0 }))}</li>` : ''].join('');
+    const fait = ag.actif === true ? (faits.length ? `<div class="fv8-faits" data-fv8-faits="${faits.length}"><b>${esc(TU('fv8_faits'))}</b><ul>${faits.map((j) => `<li><time>${esc(h8(j.at))}</time> <span>${esc(String(j.p || j.pseudo || TU('fl_acheteur')))}</span>${j.t ? ` <small>${esc(String(j.t).slice(0, 60))}</small>` : ''}</li>`).join('')}</ul></div>` : `<p class="fv8-vide" data-fv8-faits="0">${esc(TU('fv8_jamais'))}</p>`) : '';
+    return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span><div class="fv8-c">${agentRobotHtml6()}${lignes ? `<ul class="fv8-l">${lignes}</ul>` : ''}${fait}</div></div>`;
   }
   function agentRobotHtml6() {
     const ag = favAgent6 || {};
