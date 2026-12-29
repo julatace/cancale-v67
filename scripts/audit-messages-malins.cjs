@@ -85,10 +85,13 @@ async function auditer() {
   // M5 — annonce vendue : sauté, rien chez Vinted
   { const f = monter({ listings: [{ id: 101, is_closed: true, item_closing_action: 'sold' }] }); const r = await envoyer(f);
     dit(f.j.vinted.length === 0 && r && r.ok && r.json.resultat === 'ignore' && r.json.raison === 'annonce_indisponible', 'M5 — annonce vendue : favori SAUTÉ (rien chez Vinted), la file peut continuer', seq(f.j) + ' ' + JSON.stringify(r && r.json)); }
-  // M6 — offre sous le prix mini (5.410.8 : remontée au prix mini, Julien : « comme Bleam »)
+  // M6 — offre et prix mini (5.410.8 : remontée au prix mini ; remplacé le 29 déc. : aucun plancher pour un favori)
   { const f = monter({ pourcentage: 10, min: '48' }); const r = await envoyer(f);
     const off = f.j.vinted.filter((v) => /offers$/.test(v.chemin)).map((v) => { try { return JSON.parse(v.corps).offer.price; } catch (_) { return null; } });
-    dit(/OR$/.test(seq(f.j)) && off.length === 1 && Number(off[0]) === 48 && r && r.json && r.json.resultat === 'envoye', 'M6 — 5.410.8 : offre de 45 € sous le prix mini (48 €) : REMONTÉE à 48 €, puis le message (jamais sous le prix mini)', seq(f.j) + ' ' + JSON.stringify(off) + ' ' + JSON.stringify(r && r.json));
+    // ⚠️ 29 déc. (Julien, 20 h 44 : « Tu envoies et tu appliques une réduction de 5 % par rapport au prix initial. C'est simplement ça.
+    //   Il n'y a pas de question de prix minimum ou pas. ») : l'offre d'un FAVORI = prix affiché × (1 − SA réduction), sans plancher ni
+    //   remontée (remplace 5.410.8). 50 € − 10 % = 45 €, même sous un prix mini de 48 € ; l'offre part, une seule, puis le message.
+    dit(/OR$/.test(seq(f.j)) && off.length === 1 && Number(off[0]) === 45 && r && r.json && r.json.resultat === 'envoye', 'M6 — 29 déc. : offre de 45 € (50 € − 10 %) malgré un prix mini de 48 € : partie telle quelle, une fois, puis le message (aucun plancher pour un favori)', seq(f.j) + ' ' + JSON.stringify(off) + ' ' + JSON.stringify(r && r.json));
     const g = monter({ pourcentage: 10, min: '40' }); const r2 = await envoyer(g);
     dit(/O.*R/.test(seq(g.j)) && r2 && r2.ok && r2.json.resultat === 'envoye', 'M6b — prix mini 40 € : l’offre (45 €) et le message partent', seq(g.j)); }
   // M7 — conversation refusée
