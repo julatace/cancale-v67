@@ -93,6 +93,8 @@ export function donneesExportUrssaf(D, { rythme = null, caAn = null, seuils = nu
 }
 
 // Les lignes « à recopier » : [libellé, valeur, clé] — les mêmes pour l'écran, le PDF et le CSV.
+// francais-differe: repli dit — (29 déc.) le texte dans la langue de l'app quand elle l'a posée (crochet `__vrmTrOu`, comme src/exportComptable.js), sinon le français.
+const dit = (cle, fr) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr) : fr; };
 const auMoins = (u, x) => (x == null ? '—' : `${u ? 'au moins ' : ''}${eurosTexte(x)}`);
 export function lignesARecopier(U) {
   const L = [];
@@ -100,8 +102,8 @@ export function lignesARecopier(U) {
   L.push(['À déclarer avant le', U.limite || '—', 'limite']);
   L.push(['Ligne à remplir', U.ligneUrssaf, 'ligne']);
   L.push(['Chiffre d’affaires à déclarer', auMoins(U.partiel, U.montant), 'montant']);
-  if (U.couvert != null) L.push(['Déjà déclaré par la plateforme (pas à recopier)', eurosTexte(U.couvert), 'couvert']);
-  if (U.aVerifier != null) L.push(['À vérifier (compte pro ou particulier ?)', eurosTexte(U.aVerifier), 'averifier']);
+  if (U.couvert != null) L.push([dit('cexp.l.couvert', 'Déjà déclaré par la plateforme'), eurosTexte(U.couvert), 'couvert']);
+  if (U.aVerifier != null) L.push([dit('cexp.l.averifier', 'À vérifier'), eurosTexte(U.aVerifier), 'averifier']);
   L.push(['Taux', U.taux == null ? (U.regime == null ? 'régime à choisir' : 'non calculé') : `${String(U.taux).replace('.', ',')} %`, 'taux']);
   L.push(['Cotisation estimée', U.cotisation == null ? '—' : auMoins(U.partiel, U.cotisation), 'cotisation']);
   return L;

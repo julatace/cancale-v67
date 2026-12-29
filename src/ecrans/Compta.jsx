@@ -2798,6 +2798,8 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
     if (next !== data) maj(next);
     return { f, octets };
   };
+  // (29 déc., revue argent n° 16) Une facture pas préparée dit QUOI faire, dans la langue de l'app — jamais le message brut du code.
+  const raisonFacture = (e) => (e && e.message === 'montant illisible' ? tr('compta.facture.montantPasLu') : tr('compta.facture.pasPreparee'));
   const envoyerSpdp = async (l, relireSeulement) => {
     setMsg('');
     if (!etat.ok) { setMsg(etat.raison + ' ' + etat.geste); return; }
@@ -2808,7 +2810,8 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
         const numero = numeroDe(l.id) && numeroDe(l.id).numero;
         const { code, j } = await appelSuperPdp(enTeteSession(), { action: 'relire', numero });
         if (j.envoi) noterEnvoiLocal(numero, j.envoi);
-        setMsg(code === 200 ? tr('compta.statutReluChez', { numero: String(numero) }) : (j.message || tr('compta.superPdpRepondu')));
+        // (29 déc., revue argent n° 29) Code 0 = la route de VRM ou le réseau, pas Super PDP : on ne l'accuse pas.
+        setMsg(code === 200 ? tr('compta.statutReluChez', { numero: String(numero) }) : (j.message || (code === 0 ? tr('compta.relirePasArrive') : tr('compta.superPdpRepondu'))));
         return;
       }
       const { f, octets } = await preparerFacture(l);
@@ -2820,7 +2823,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
       if (code === 200) setMsg(j.deja ? tr('compta.factureDejaChez', { numero: String(f.numero) }) : tr('compta.factureEnvoyeeSuper', { numero: String(f.numero) }));
       else setMsg(j.message || (code === 0 ? tr('compta.reponseServeurArrivee') : tr('compta.envoiEchoue')));
       relireSpdp();
-    } catch (e) { setMsg('La facture n’a pas pu être préparée : ' + String((e && e.message) || e).slice(0, 120)); }
+    } catch (e) { setMsg(raisonFacture(e)); }
     finally { setEnCours(''); }
   };
   const genererFacture = async (l) => {
@@ -2832,7 +2835,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
       const { f, octets } = await preparerFacture(l);
       telechargerFichier(new Blob([octets], { type: 'application/pdf' }), nomFichierFacture(f.numero), 'application/pdf');
       setMsg(tr('compta.factureTelechargeeDeposer', { numero: String(f.numero) }));
-    } catch (e) { setMsg('La facture n’a pas pu être préparée : ' + String((e && e.message) || e).slice(0, 120)); }
+    } catch (e) { setMsg(raisonFacture(e)); }
     finally { setEnCours(''); }
   };
   const exporter = (format) => {
