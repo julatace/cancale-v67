@@ -23,6 +23,7 @@ export const MOTS_RETOUR = {"rt_a_afficher":{"fr":"L’annonce n’a pas été r
   "rt_c_offre":{"fr":"Pas compris dans ton offre VRM.","en":"Not included in your VRM plan.","es":"No incluido en tu plan de VRM.","it":"Non incluso nel tuo piano VRM.","de":"Nicht in deinem VRM-Tarif enthalten."},
   "rt_c_onglet":{"fr":"L’onglet du site est fermé.","en":"The site’s tab is closed.","es":"La pestaña del sitio está cerrada.","it":"La scheda del sito è chiusa.","de":"Der Tab der Seite ist geschlossen."},
   "rt_c_pause":{"fr":"Le site demande de ralentir.","en":"The site asks to slow down.","es":"El sitio pide ir más despacio.","it":"Il sito chiede di rallentare.","de":"Die Seite bittet, langsamer zu machen."},
+  "rt_c_photo":{"fr":"Une photo n’a pas pu être lue.","en":"A photo couldn’t be read.","es":"No se pudo leer una foto.","it":"Non è stato possibile leggere una foto.","de":"Ein Foto konnte nicht gelesen werden."},
   "rt_c_plafond":{"fr":"Limite de l’heure atteinte.","en":"Hourly limit reached.","es":"Límite de la hora alcanzado.","it":"Limite orario raggiunto.","de":"Stundenlimit erreicht."},
   "rt_c_quota":{"fr":"Tes gestes gratuits du mois sont utilisés.","en":"This month’s free actions are used.","es":"Tus gestos gratis del mes están usados.","it":"I gesti gratuiti del mese sono finiti.","de":"Deine Gratis-Aktionen des Monats sind verbraucht."},
   "rt_c_refus":{"fr":"Le site a refusé.","en":"The site refused.","es":"El sitio lo rechazó.","it":"Il sito ha rifiutato.","de":"Die Seite hat abgelehnt."},

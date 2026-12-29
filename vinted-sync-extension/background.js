@@ -30026,6 +30026,8 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
   if (r0 && Number(r0.status) === 401) noterDiag('repub_req_session_morte');
   return r0;
 }
+// <photo-repub-regle> Aucune réponse LUE de Vinted (statut 0 : la page n'a rien rendu, délai dépassé, réseau) — jamais « refusée ».
+const photoSansReponse = (r) => !r || (!r.ok && !(Number(r.status) > 0));
 // Un 401 resté 401 (session pas renouvelée) : rien n'a été créé ; l'arrêt dit la session, jamais « Vinted a refusé ».
 const sessionVintedMorte = (r) => !!(r && Number(r.status) === 401 && !r.incertain);
 // Une photo pour la page : les octets en base64 (la page rebâtit le FormData du site).
@@ -30129,14 +30131,31 @@ async function recreerParRequetes(c) {
     if (i > 0) await pauseRepubPage('photo', uid);
     etapeRepub(id, 'photos', { fait: i, total: n });
     let blob = null, err = null;
-    for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
-    if (!blob) { await intacte('photo-illisible'); return fin({ accepte: true, etape: 'echec', raison: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)}) — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
-    try { blob = await photoPourEnvoi(blob, reglages, c.retouches, i); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
+    // <photo-repub-regle> 29 déc. (Julien : « Vinted n'a pas accepté la photo 12 (0) » à la reprise d'une série) : la photo LUE
+    //    (deux formes, puis UN second essai après une courte pause ; une photo vide n'est jamais envoyée) ; l'envoi chez Vinted
+    //    sans réponse lue (statut 0 : la page n'a rien rendu, délai dépassé) refait UNE fois la même photo — une photo envoyée
+    //    sans brouillon ne crée aucune annonce. Chaque arrêt porte SON code (`photo-illisible`, `photo-sans-reponse`,
+    //    `photo-refusee`) : la frise, l'étiquette et le pop-up disent la même chose. Jamais « refusée » sans réponse de Vinted.
+    const formes = [urls[i], (second || [])[i]].filter((u, k, t) => typeof u === 'string' && u && t.indexOf(u) === k);
+    for (let essai = 0; essai < 2 && !blob; essai++) {
+      if (essai > 0) { noterDiag('repub_req_photo_relue'); await new Promise((ok) => setTimeout(ok, tirerEntre(1500, 4000))); }
+      for (const u of formes) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); const b = await r.blob(); if (!b || !(b.size > 0)) throw new Error('photo vide'); blob = b; break; } catch (e) { err = e; blob = null; } }
+    }
+    if (!blob) { await intacte('photo-illisible'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)}) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre ».` }); }
+    try { blob = await photoPourEnvoi(blob, reglages, c.retouches, i); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
     try { const h = await empreinteDeBlob(blob); if (h) produites.push(h); } catch (_) {}
-    const rp = await vintedPageRepub(acc, '/api/v2/photos', await corpsPhotoRepub(blob, `photo-${i + 1}.jpg`, temp), { timeoutMs: 60000 });
+    const corpsP = await corpsPhotoRepub(blob, `photo-${i + 1}.jpg`, temp);
+    let rp = await vintedPageRepub(acc, '/api/v2/photos', corpsP, { timeoutMs: 60000 });
     if (pasParti(rp) || (rp && rp.rienParti)) return arretAvant(rp, 'photo-pas-partie');
+    if (photoSansReponse(rp)) {   // aucune réponse lue : la MÊME photo, une seule fois de plus, après la pause d'une photo
+      noterDiag('repub_req_photo_sans_reponse'); await pauseRepubPage('photo', uid);
+      rp = await vintedPageRepub(acc, '/api/v2/photos', corpsP, { timeoutMs: 60000 });
+      if (pasParti(rp) || (rp && rp.rienParti)) return arretAvant(rp, 'photo-pas-partie');
+    }
     const pid = rp && rp.ok ? idPhotoReponse(rp.json) : null;
-    if (!pid) { noterDiag(`repub_req_photo_refusee_${(rp && rp.status) || 0}`); if (rp && freinVinted(Number(rp.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `photo-${rp.status}`); if (sessionVintedMorte(rp)) { await intacte('photo-401'); return fin({ accepte: false, code: 'session-vinted', raison: RAISON_SESSION_VINTED }); } await intacte(`photo-refusee-${(rp && rp.status) || 0}`); return fin({ accepte: true, etape: 'echec', raison: `Vinted n'a pas accepté la photo ${i + 1} (${(rp && rp.status) || 0}) — rien n'a été créé ni supprimé, ton annonce est intacte.` }); }
+    if (!pid) { noterDiag(`repub_req_photo_refusee_${(rp && rp.status) || 0}`); if (rp && freinVinted(Number(rp.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `photo-${rp.status}`); if (sessionVintedMorte(rp)) { await intacte('photo-401'); return fin({ accepte: false, code: 'session-vinted', raison: RAISON_SESSION_VINTED }); }
+      if (photoSansReponse(rp)) { await intacte('photo-sans-reponse'); return fin({ accepte: true, etape: 'echec', code: 'photo-sans-reponse', photo: i + 1, raison: `Vinted n'a pas répondu à l'envoi de la photo ${i + 1} (deux essais) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre ».` }); }
+      await intacte(`photo-refusee-${Number(rp && rp.status) || 0}`); return fin({ accepte: true, etape: 'echec', code: 'photo-refusee', photo: i + 1, raison: `Vinted a refusé la photo ${i + 1} (${Number(rp && rp.status) || 0}) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre », ou retire cette photo.` }); }
     longues.push(photoAssigneeLongue(pid, rp.json));
   }
   etapeRepub(id, 'photos', { fait: n, total: n });
@@ -51157,6 +51176,9 @@ function causeRetour(code) {
   if (['verification', 'secu-robot', 'captcha', 'robot'].includes(c)) return 'captcha';
   if (['tout-arrete', 'arret'].includes(c)) return 'arret';
   if (c === 'version') return 'version';
+  // <photo-repub-regle> 29 déc. : la photo sans réponse lue ⇒ « le site n'a pas répondu » ; pas lue chez VRM ⇒ SA cause ; refusée ⇒ « refusé ».
+  if (c === 'photo-sans-reponse') return 'reseau';
+  if (c === 'photo-illisible') return 'photo';
   if (['pas-su', 'lecture', 'sans-reponse', 'reseau', 'erreur', 'timeout', 'incertain', 'incertaine', 'ecriture', 'interrompue', 'interrompu'].includes(c)) return 'reseau';
   if (c === 'pas-appris') return 'appris';
   // 28 déc. (<relecture-annonce-regle>) : la session de la PAGE Vinted expirée, la relecture de l'annonce ratée, ou une annonce que
@@ -51175,7 +51197,7 @@ function causeRetour(code) {
   // </cause-arret-vrm-regle>
   return 'refus';
 }
-const GESTE_DE_CAUSE = { fiche: 'aucun', attend: 'reprendre', session_vinted: 'ouvrir', description: 'ouvrir', session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
+const GESTE_DE_CAUSE = { photo: 'reprendre', fiche: 'aucun', attend: 'reprendre', session_vinted: 'ouvrir', description: 'ouvrir', session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
 // LA RÈGLE (pure : aucune lecture ici). `ctx` :
 //   code       le code du refus ou de l'arrêt ;   envoye   false = aucune écriture partie (preuve par le chemin) ;
 //   etape      republication : 'coffre' · 'brouillon' · 'supprimee' · 'enligne' (l'étape DATÉE) ; enVol : un geste parti sans réponse ;
@@ -51201,6 +51223,8 @@ function echecRassurant(action, ctx) {
     else if (e === 'supprimee') { change('change_supprimee'); geste = 'reprendre'; }
     else if (e === 'brouillon') { if (lu && lu.enLigne === true) { change('change_brouillon'); geste = 'reprendre'; } else { etat = 'inconnu'; phrase = 'inconnu'; geste = 'reprendre'; } }
     else if (e === 'coffre' || sansEnvoi) { if (lu && lu.enLigne === true) intact('intact_enligne'); else if (e === 'coffre' || sansEnvoi) intact('intact_rien'); }
+    // <photo-repub-regle> un arrêt sur une photo (coffre fait, rien de créé) : le geste est celui de la rangée, « Reprendre ».
+    if (/^photo-/.test(String(x.code || '')) && etat === 'intact') geste = 'reprendre';
   } else if (a === 'prix') {
     const avant = euros(x.prixAvant), lp = lu ? euros(lu.prix) : null;
     if (lp != null && avant != null && lp === avant) { intact('intact_prix'); vars.prix = avant; }
