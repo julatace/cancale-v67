@@ -168,7 +168,9 @@ const ombreTxt = () => {
     const v0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { auto: !!Array.from(r.querySelectorAll('[data-ven-auto]')).find((x) => x.getClientRects().length), av: !!r.querySelector('[data-onglet-b]') }; });
     dit(!v0.auto, `P18 ${w} · Ventes « Toutes » : pas de carte « Générer le bordereau à chaque vente »`, JSON.stringify(v0));
     if (!mob) { const st = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return Array.from(r.querySelectorAll('.table6 .art6 .st6')).filter((x) => x.getClientRects().length).map((x) => ({ t: x.textContent.slice(0, 40), coupe: x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1 })); });
-      dit(st.length > 0 && st.every((x) => !x.coupe), 'P20 1512 · Ventes : la phrase de Vinted se lit en entier', JSON.stringify(st.filter((x) => x.coupe))); }
+      dit(st.length > 0 && st.every((x) => !x.coupe), 'P20 1512 · Ventes : la phrase de Vinted se lit en entier', JSON.stringify(st.filter((x) => x.coupe)));
+      const rg = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = Array.from(r.querySelectorAll('.barre6')).find((x) => x.getClientRects().length); return b ? Array.from(new Set(Array.from(b.children).filter((x) => x.getClientRects().length && getComputedStyle(x).position !== 'absolute').map((x) => Math.round(x.getBoundingClientRect().top / 8)))).length : 0; });
+      dit(rg === 1, 'P18 1512 · Ventes : la barre d’outils garde sa ligne (recherche, Statut, Imprimer, réglage)', rg); }
     if (!mob) await t.pg.screenshot({ path: path.join(SORTIE, `ventes-${w}.jpg`), type: 'jpeg', quality: 55 });
     await t.fermer();
   }
