@@ -108,7 +108,7 @@ function OuJenSuisParcours() {
 import { DemandesAideRecues, ConfigDiscordAide } from '../composants/EcrireSupport.jsx';
 import { MesDemandesAide, BoiteIdees } from '../composants/SupportPlus.jsx';   // (24 déc.) 55 « Mes demandes » + accès du support (75) · 100 la boîte à idées   // (13 nov., lot 55) « Demandes d'aide » (propriétaire)
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';
-import { PLATEFORMES_COMPTES, etatCompteLie, ageLecture, nomCompteLie, LIBELLE_ETAT } from '../comptesLies.js';
+import { PLATEFORMES_COMPTES, etatCompteLie, etatCompteLbc, ageLecture, nomCompteLie, libelleEtat } from '../comptesLies.js';
 import { contactEmail, CONTACT_A_VENIR } from '../contact.js';
 import { preuveSuppression, nomFournisseur } from '../../api/_lib/preuve-connexion.js';   // (11 nov., lot suppression-oauth)
 import { normAdresse, ADRESSE_COLLECTRICE, estAdresseCollectrice } from '../../api/_lib/proprietaire-email.js';
@@ -133,7 +133,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, SCHEMA_MESURE, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, casesPaiementCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
+import { useCleSynchro, lireMasquesVinted, objetCleLue, ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, SCHEMA_MESURE, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, casesPaiementCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
 import { BlocComptesMuets, CaseCgv } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
@@ -1037,7 +1037,7 @@ async function lireDernieresCaptures() {
 // UNE carte pour chaque compte, quelle que soit la plateforme. Les attributs
 // `data-compte-*` sont ce que lisent les bancs (jamais un libellé, §6.4).
 function CarteCompteLie({ plateforme, id, nom, photo, etat, age, type, inclus, onInclus, action, secondaire, etatVinted, enfants, emails = null }) {
-  const libre = LIBELLE_ETAT[etat] || '';
+  const libre = libelleEtat(etat);
   return (
     <div className="vrm-cl-carte" data-compte-lie={plateforme} data-compte-id={id} data-compte-etat={etat} data-compte-inclus={inclus == null ? '' : inclus ? '1' : '0'}>
       <div className="vrm-cl-tete">
@@ -1048,11 +1048,11 @@ function CarteCompteLie({ plateforme, id, nom, photo, etat, age, type, inclus, o
           <div className="vrm-cl-nom vrm-sensible" data-stream-type="compte">{nom}</div>
           <span className={'vrm-cl-etat is-' + etat} {...(etatVinted ? { 'data-etat-compte': etatVinted.etat, 'data-etat-source': etatVinted.source || '', title: etatVinted.hint } : {})}>{libre}</span>
           {age && etat !== 'ouvert' && etat !== 'jamais' && <span className="vrm-cl-age">{age}</span>}
-          {type && <span className="vrm-cl-type" data-type-compte={type}>{type === 'pro' ? 'Pro' : 'Particulier'}</span>}
+          {type && <span className="vrm-cl-type" data-type-compte={type}>{type === 'pro' ? tr('rp29.type.pro') : tr('rp29.type.particulier')}</span>}
         </div>
         {inclus != null && (
           <label className="vrm-cl-inclus" title={tr('v4.comptes.totaux')}>
-            <InterrupteurVRM actif={!!inclus} onChange={(_, e) => onInclus(e)} label={`${nom} dans les totaux`} attrs={{ 'data-compte-inclus-bouton': '' }}/>
+            <InterrupteurVRM actif={!!inclus} onChange={(_, e) => onInclus(e)} label={tr('rp29.dansTotaux', { nom })} attrs={{ 'data-compte-inclus-bouton': '' }}/>
           </label>
         )}
       </div>
@@ -1085,7 +1085,7 @@ function GroupeComptes({ plateforme, n, enfants, pasSu, onRelire, attrs }) {
   return (
     <section className="vrm-cl-groupe" data-comptes-groupe={plateforme} {...(attrs || {})}>
       <div className="vrm-fu-titre-section"><h2>{p ? p.nom : plateforme}</h2>{n != null && <span>{n}</span>}</div>
-      {pasSu ? <div className="vrm-cl-vide" data-comptes-pas-su={plateforme}>— <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={onRelire}>Réessayer</BoutonNatif></div> : enfants}
+      {pasSu ? <div className="vrm-cl-vide" data-comptes-pas-su={plateforme}>— <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={onRelire}>{tr('commun.reessayer')}</BoutonNatif></div> : enfants}
     </section>
   );
 }
@@ -1095,7 +1095,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
   const lu = seul ? Object.fromEntries(['vestiaire', 'leboncoin', 'ebay'].map((p) => [p, p !== seul.site ? undefined : Array.isArray(luTout && luTout[p]) ? luTout[p].filter((c) => String(p === 'ebay' ? c.ref : c.id) === String(seul.id)) : (luTout ? luTout[p] : undefined)])) : luTout;
   const [exclus, setExclus] = useComptesExclus();
   const maintenant = Date.now();
-  const basculer = (plateforme, id) => { const n = basculerExclu(exclus, plateforme, id); setExclus(n); save(CLE_COMPTES_EXCLUS, n); };
+  const basculer = (plateforme, id) => { const lu = load(CLE_COMPTES_EXCLUS, {}); const n = basculerExclu(lu && typeof lu === 'object' && !Array.isArray(lu) ? lu : {}, plateforme, id); setExclus(n); save(CLE_COMPTES_EXCLUS, n); };   // (29 déc.) depuis la clé lue au toucher
   const [ebayEnCours, setEbayEnCours] = React.useState({});
   const ouvrir = (plateforme) => <a className="vrm-b vrm-b-discret vrm-cl-bouton" href={URL_SITE_COMPTE[plateforme]} target="_blank" rel="noreferrer" data-compte-action="ouvrir">{tr('cl.ouvrir')}</a>;
   const relireEbay = async (c) => {
@@ -1118,7 +1118,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
   const delierEbay = async (c) => {
     const nom = nomCompteLie(c);
     const tR = texteReglesQuiRestent(await compterReglesEbay(await lireComptesEbay(), c.ref), 'deconnecter');
-    const ok = await askConfirm({ title: `Délier « ${nom} » ?`, desc: `VRM ne lira plus ses annonces ni ses ventes, et ne publiera plus rien dessus. Ses annonces restent en ligne sur eBay.${tR ? `\n\n${tR}` : ''}`, ok: 'Délier', cancel: 'Annuler', danger: true });
+    const ok = await askConfirm({ title: tr('rp29.eb.delierTitre', { nom }), desc: `${tr('rp29.eb.delierDesc')}${tR ? `\n\n${tR}` : ''}`, ok: tr('rp29.eb.delier'), cancel: tr('rp29.annuler'), danger: true });
     if (!ok) return;
     setEbayEnCours((m) => ({ ...m, [c.ref]: 'delier' }));
     const { j } = await appelEbay({ action: 'deconnecter', confirme: true, ...(c.principal ? {} : { compte: c.cle }) });
@@ -1140,17 +1140,17 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
     {/* (10 déc., Julien : « enlève à côté de compte lbc le lien ouvrir car si c'est pas le même navigateur ça sert à rien ») Plus de
         lien « Ouvrir » leboncoin.fr à côté d'un compte Leboncoin (scripts/audit-lbc-sans-ouvrir.cjs). */}
     {groupe('leboncoin', lu.leboncoin, (c) => {
-      const etat = etatCompteLie({ ouvert: c.ouvert, lu: c.lu, maintenant });
-      return <CarteCompteLie key={c.id} plateforme="leboncoin" id={c.id} nom={nomCompteLie(c)} etat={etat} age={ageLecture(c.lu, maintenant)} type={c.type}
+      const etat = etatCompteLbc(c, maintenant);   // (29 déc., revue-parametres #7) jugé sur « Mes annonces » lues, jamais sur une session vue
+      return <CarteCompteLie key={c.id} plateforme="leboncoin" id={c.id} nom={nomCompteLie(c)} etat={etat} age={ageLecture(c.annoncesLues, maintenant)} type={c.type}
         inclus={!estExclu(exclus, 'leboncoin', c.id)} onInclus={() => basculer('leboncoin', c.id)}/>;
     })}
     {groupe('ebay', lu.ebay, (c) => {
       const etat = etatCompteLie({ delie: c.delie, lu: c.lu, maintenant });
       const enCours = ebayEnCours[c.ref];
       const action = c.delie
-        ? <Bouton className="vrm-cl-bouton" data-compte-action="relier" disabled={!!enCours} onClick={() => relierEbay(c)}>{enCours ? '…' : 'Relier'}</Bouton>
-        : <Bouton className="vrm-cl-bouton" data-compte-action="relire" disabled={!!enCours} onClick={() => relireEbay(c)}>{enCours === 'relire' ? '…' : 'Relire'}</Bouton>;
-      const secondaire = c.delie ? null : <Bouton variante="discret" className="vrm-cl-bouton" data-compte-action="delier" disabled={!!enCours} onClick={() => delierEbay(c)}>{enCours === 'delier' ? '…' : 'Délier'}</Bouton>;
+        ? <Bouton className="vrm-cl-bouton" data-compte-action="relier" disabled={!!enCours} onClick={() => relierEbay(c)}>{enCours ? '…' : tr('rp29.eb.relier')}</Bouton>
+        : <Bouton className="vrm-cl-bouton" data-compte-action="relire" disabled={!!enCours} onClick={() => relireEbay(c)}>{enCours === 'relire' ? '…' : tr('rp29.eb.relire')}</Bouton>;
+      const secondaire = c.delie ? null : <Bouton variante="discret" className="vrm-cl-bouton" data-compte-action="delier" disabled={!!enCours} onClick={() => delierEbay(c)}>{enCours === 'delier' ? '…' : tr('rp29.eb.delier')}</Bouton>;
       return <CarteCompteLie key={c.ref} plateforme="ebay" id={c.ref} nom={nomCompteLie(c)} etat={etat} age={ageLecture(c.lu, maintenant)} type={c.type}
         inclus={c.delie ? null : !estExclu(exclus, 'ebay', c.ref)} onInclus={() => basculer('ebay', c.ref)} action={action} secondaire={secondaire}/>;
     })}
@@ -1225,11 +1225,12 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // la saisie manuelle reste possible et n'est jamais écrasée.
   useEffect(() => { (async () => {
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_*_profile&select=id,data`, {
-        headers: sbAuth(),
-      });
-      if (!res.ok) return;
-      const rows = await res.json();
+      // ⚠️ (29 déc., revue-parametres #33, §4.4) Jamais `select=data` : les champs lus, projetés, paginés (`lireTout`) ; la fiche
+      // d'UN compte ne lit que SA ligne. La forme d'avant (`data.uid`, `data.payload.user`) est refaite ici pour la suite.
+      const U = 'data->payload->user';
+      const brut = await lireTout(`${mode === 'fiche' && uidSeul ? `id=eq.harvest_${encodeURIComponent(String(uidSeul))}_profile` : 'id=like.harvest_*_profile'}&select=id,uid:data->>uid,rep:${U}->feedback_reputation,cnt:${U}->feedback_count,pos:${U}->positive_feedback_count,neg:${U}->negative_feedback_count,photo:${U}->photo,email:${U}->>email,biz:${U}->business,ba:${U}->business_account,baid:${U}->business_account_id`);
+      if (!Array.isArray(brut)) return;
+      const rows = brut.map((x) => ({ id: x.id, data: { uid: x.uid, payload: { user: { feedback_reputation: x.rep, feedback_count: x.cnt, positive_feedback_count: x.pos, negative_feedback_count: x.neg, photo: x.photo, email: x.email, business: x.biz, business_account: x.ba, business_account_id: x.baid } } } }));
       // Note vendeur (feedback_reputation 0..1) + nb d'avis, si Vinted les fournit.
       const rep = {};
       rows.forEach(r => {
@@ -1280,9 +1281,10 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // Requête LÉGÈRE : on ne lit que la colonne updated_at des lignes harvest_* (pas
   // les gros payloads) → pour chaque compte, la date de dernière capture. Croisé
   // avec updated_at du compte (fraîcheur du token) et la liste des bloqués.
-  const [lastCap, setLastCap] = useState({}); // uid -> ms de la dernière capture
+  const [lastCap, setLastCap] = useState(undefined); // (29 déc., revue-parametres #5) undefined on lit · null pas su · { uid: ms }
   const blockedAccts = useMemo(() => new Set((load('vinted_accounts_blocked', []) || []).map(String)), []);
-  useEffect(() => { (async () => { const by = await lireDernieresCaptures(); if (by) setLastCap(by); })(); }, []);
+  const lireCaps = React.useCallback(async () => { setLastCap(undefined); let by = null; try { by = await lireDernieresCaptures(); } catch (_) { by = null; } setLastCap(by && typeof by === 'object' ? by : null); }, []);
+  useEffect(() => { lireCaps(); }, [lireCaps]);
   // ÉTAT ÉVALUÉ PAR L'EXTENSION (5.181, `noterEtatCompte`) : actif / banni, lu
   // dans le champ `is_account_banned` du profil Vinted qu'elle reçoit déjà.
   // Trois états : `undefined` en cours · `null` pas su (lecture ratée) · objet lu.
@@ -1365,15 +1367,17 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     // (16 oct.) Julien : « juste s'il est actif ou banni, l'extension doit
     // évaluer l'état du compte ». Deux états sur la pastille ; la fraîcheur de
     // la capture n'est plus une alerte, seulement une ligne grise (`ago`).
-    const cap = lastCap[uid];
+    const cap = lastCap ? lastCap[uid] : null;
     const ageH = cap ? (Date.now() - cap) / 3600000 : null;
-    const ago = ageH == null ? 'pas encore capté' : ageH < 1 ? 'capté il y a moins d\'une heure' : ageH < 48 ? `capté il y a ${Math.round(ageH)} h` : `capté il y a ${Math.round(ageH / 24)} j`;
+    const ago = lastCap === null ? tr('rp29.capturePasSu') : lastCap === undefined ? '…' : ageH == null ? 'pas encore capté' : ageH < 1 ? 'capté il y a moins d\'une heure' : ageH < 48 ? `capté il y a ${Math.round(ageH)} h` : `capté il y a ${Math.round(ageH / 24)} j`;
     const lu = evLu ? ` · état lu par l'extension${evQuand ? ` le ${evQuand}` : ''}` : '';
     if (!evLu) return { etat: 'inconnu', source: '', ic: 'info', label: 'État non vérifié', color: C.muted, hint: `Le statut de ce compte n'a pas encore pu être confirmé. Ouvre ce compte sur Vinted avec l'extension connectée pour l'actualiser · ${ago}.`, ago };
     return { etat: 'ok', source: evLu ? 'extension' : '', ic: 'check', label: 'Actif', color: C.text, hint: `Compte actif · ${ago}${lu}.`, ago };
   };
   // Comptes exclus de la comptabilité (leurs ventes ne comptent pas).
-  const [hiddenAccts, setHiddenAccts] = useState(() => new Set((load('vinted_accounts_hidden', []) || []).map(String)));
+  // (29 déc., revue-parametres #1 #30) Lue ET relue (nuage prêt, relecture, toute écriture) ; le geste recalcule depuis la clé.
+  const [masquesListe, modifierMasques] = useCleSynchro('vinted_accounts_hidden', lireMasquesVinted);
+  const hiddenAccts = React.useMemo(() => new Set(masquesListe), [masquesListe]);
   // ⚠️ MASQUER SE DEMANDE, RÉAFFICHER NON. La confirmation vivait sur les puces
   // de l'écran Annonces (Julien masquait des comptes en croyant FILTRER —
   // vérifié en base) ; ces puces sont parties ici le 2 octobre (H1), la
@@ -1385,13 +1389,13 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       const a = (accounts || []).find(x => String(x.vinted_user_id) === k);
       const nom = a ? (labels[a.vinted_user_id] || a.login || `#${k}`) : `#${k}`;
       const ok = await askConfirm({
-        title: `Masquer « ${nom} » ?`,
-        desc: "Ses annonces disparaissent de l'écran Annonces et ses ventes ne comptent plus dans la comptabilité, sur tous tes appareils. À réserver à un compte fermé ou abandonné — un nouveau tap le réaffiche.",
-        ok: 'Masquer', cancel: 'Annuler', danger: true,
+        title: tr('rp29.masquer.titre', { nom }),
+        desc: tr('rp29.masquer.desc'),
+        ok: tr('rp29.masquer.ok'), cancel: tr('rp29.annuler'), danger: true,
       });
       if (!ok) return;
     }
-    setHiddenAccts(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); save('vinted_accounts_hidden', [...n]); return n; });
+    modifierMasques((avant) => { const n = new Set(avant); if (n.has(k)) n.delete(k); else n.add(k); return [...n]; });
   };
 
   const startEditLabel = (acc) => { setEditingLabel(acc.vinted_user_id); setLabelDraft(labels[acc.vinted_user_id] || acc.login || ''); };
@@ -1449,48 +1453,42 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   };
 
   // ── ANNONCES RETIRÉES POUR DE BON (26 oct.) — voir `annoncesRetirees` ─────────
-  const [retireesAnn, setRetireesAnn] = useState(() => { const m = load(ANNONCES_RETIREES, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; });
-  useEffect(() => onCloudReady(() => setRetireesAnn((v) => (Object.keys(v || {}).length ? v : ((() => { const m = load(ANNONCES_RETIREES, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; })())))), []);
+  const [retireesAnn, modifierRetireesAnn] = useCleSynchro(ANNONCES_RETIREES, () => objetCleLue(load(ANNONCES_RETIREES, {})));   // (29 déc., revue-parametres #30)
   const retirerAnnoncesPourDeBon = async (acc) => {
     if (!acc) return;
     if (!await askConfirm({
-      title: `Retirer les annonces de « ${accountName(acc)} » ?`,
-      desc: "Ses annonces sortent de VRM pour de bon — elles ne reviennent pas, même si l'extension recapte ce compte. Ses ventes, sa compta, ses achats et ses messages restent. Rien n'est supprimé sur Vinted. Tu peux les remettre depuis cette carte.",
-      ok: 'Retirer ses annonces', cancel: 'Annuler',
+      title: tr('rp29.annR.titre', { nom: accountName(acc) }),
+      desc: tr('rp29.annR.desc'),
+      ok: tr('rp29.annR.ok'), cancel: tr('rp29.annuler'),
     })) return;
     const uid = String(acc.vinted_user_id);
-    const suivant = { ...retireesAnn, [uid]: { at: new Date().toISOString(), login: acc.login || '' } };
-    setRetireesAnn(suivant); save(ANNONCES_RETIREES, suivant);
+    modifierRetireesAnn((avant) => ({ ...avant, [uid]: { at: new Date().toISOString(), login: acc.login || '' } }));
     setDelCible(null);
     toast(tr('td.cpt.annoncesRetirees', { nom: accountName(acc) }));
   };
   const remettreAnnonces = (acc) => {
     const uid = String(acc.vinted_user_id);
-    const suivant = { ...retireesAnn }; delete suivant[uid];
-    setRetireesAnn(suivant); save(ANNONCES_RETIREES, suivant);
+    modifierRetireesAnn((avant) => { const suivant = { ...avant }; delete suivant[uid]; return suivant; });
     toast(tr('td.cpt.annoncesRemises', { nom: accountName(acc) }));
   };
 
   // ── MESSAGES RETIRÉS POUR DE BON (26 oct.) — voir `messagesRetires` ──────────
-  const [retiresMsg, setRetiresMsg] = useState(() => { const m = load(MESSAGES_RETIRES, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; });
-  useEffect(() => onCloudReady(() => setRetiresMsg((v) => (Object.keys(v || {}).length ? v : ((() => { const m = load(MESSAGES_RETIRES, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; })())))), []);
+  const [retiresMsg, modifierRetiresMsg] = useCleSynchro(MESSAGES_RETIRES, () => objetCleLue(load(MESSAGES_RETIRES, {})));   // (29 déc., revue-parametres #30)
   const retirerMessagesPourDeBon = async (acc) => {
     if (!acc) return;
     if (!await askConfirm({
-      title: `Retirer les messages de « ${accountName(acc)} » ?`,
-      desc: "Ses conversations sortent de VRM pour de bon — elles ne reviennent pas, même si l'extension recapte ce compte. Ses ventes, sa compta, ses achats et ses annonces restent. Rien n'est supprimé sur Vinted. Tu peux les remettre depuis cette carte.",
-      ok: 'Retirer ses messages', cancel: 'Annuler',
+      title: tr('rp29.msgR.titre', { nom: accountName(acc) }),
+      desc: tr('rp29.msgR.desc'),
+      ok: tr('rp29.msgR.ok'), cancel: tr('rp29.annuler'),
     })) return;
     const uid = String(acc.vinted_user_id);
-    const suivant = { ...retiresMsg, [uid]: { at: new Date().toISOString(), login: acc.login || '' } };
-    setRetiresMsg(suivant); save(MESSAGES_RETIRES, suivant);
+    modifierRetiresMsg((avant) => ({ ...avant, [uid]: { at: new Date().toISOString(), login: acc.login || '' } }));
     setDelCible(null);
     toast(tr('td.cpt.messagesRetires', { nom: accountName(acc) }));
   };
   const remettreMessages = (acc) => {
     const uid = String(acc.vinted_user_id);
-    const suivant = { ...retiresMsg }; delete suivant[uid];
-    setRetiresMsg(suivant); save(MESSAGES_RETIRES, suivant);
+    modifierRetiresMsg((avant) => { const suivant = { ...avant }; delete suivant[uid]; return suivant; });
     toast(tr('td.cpt.messagesRemis', { nom: accountName(acc) }));
   };
 
@@ -1551,22 +1549,28 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // une perte de données, c'est trois comptes masqués (des puces tapées par
   // erreur, §5.10) et un compte retiré qui porte à lui seul 96 annonces et
   // 284 ventes. Un bouton remet tout, au lieu de chercher où ça coince.
-  const [retires, setRetires] = useState(null);   // { uids:[], logins:[] }
+  // (29 déc., revue-parametres #6 #49) Trois états : `undefined` on lit · `null` pas su (lecture ratée : jamais « 0 retiré ») · { uids, logins }.
+  const [retires, setRetires] = useState(undefined);   // { uids:[], logins:[] }
   const [remise, setRemise] = useState(false);
-  useEffect(() => { (async () => {
+  const lireRetires = React.useCallback(async () => {
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts&select=data`, { headers: sbAuth() });
-      if (!r.ok) return;
+      if (!r.ok) { setRetires(null); return; }
       const j = await r.json();
       setRetires((j[0] && j[0].data) || { uids: [], logins: [] });
-    } catch (_) { /* pas bloquant */ }
-  })(); }, []);
-  const nbExclus = hiddenAccts.size + ((retires && retires.uids) || []).length;
+    } catch (_) { setRetires(null); }
+  }, []);
+  useEffect(() => { lireRetires(); }, [lireRetires]);
+  // Les MASQUÉS (vinted_accounts_hidden) et les RETIRÉS (vrm_blocked_accounts, comptes supprimés) se disent À PART ; un compte
+  // dans les deux listes n'est compté qu'une fois (parmi les masqués).
+  const nbMasques = hiddenAccts.size;
+  const nbRetires = retires ? [...new Set(((retires.uids) || []).map(String))].filter((u) => !hiddenAccts.has(u)).length : retires;
+  const nbExclus = nbMasques + (nbRetires || 0);
   const toutAfficher = async () => {
     if (!await askConfirm({
-      title: 'Tout réafficher ?',
-      desc: "Les comptes masqués et les comptes retirés reviennent, avec leurs annonces, leurs ventes et leurs achats. Tu pourras en remasquer un ensuite si besoin.",
-      ok: 'Tout réafficher', cancel: 'Annuler',
+      title: tr('rp29.toutR.titre'),
+      desc: tr('rp29.toutR.desc'),
+      ok: tr('rp29.toutReafficher'), cancel: tr('rp29.annuler'),
     })) return;
     setRemise(true);
     // (7 déc., reglages-donnees) LA BASE D'ABORD, et sa réponse LUE : un 401, un 5xx ou un 522 ne lève rien (`fetch`), et
@@ -1582,7 +1586,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     } catch (_) { w = null; }
     if (!w || !w.ok) { setRemise(false); toast(tr('reglagesDonnees.toutAfficher.echec')); return; }
     setRetires({ uids: [], logins: [] });
-    setHiddenAccts(new Set()); save('vinted_accounts_hidden', []);
+    modifierMasques(() => []);
     // ⚠️ Ici `blockedAccts` est un useMemo (pas d'état) : on écrit la clé, et
     // l'app la relit au prochain démarrage. Appeler un `setBlockedAccts`
     // inexistant dans CE composant planterait l'écran (même famille de bug
@@ -1593,6 +1597,13 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     toast(tr('td.tousComptesSontReaffiches'));
   };
 
+  const bandeauExclus = (nbMasques > 0 || (nbRetires && nbRetires > 0) || (nbRetires === null && nbMasques > 0)) ? (
+        <div className="vrm-cl-alerte" data-comptes-exclus={String(nbExclus)} data-comptes-masques={String(nbMasques)} data-comptes-retires={nbRetires == null ? 'pas-su' : String(nbRetires)}>
+          <span>{[nbMasques > 0 ? tr('rp29.masques', { n: nbMasques }) : null, nbRetires === null ? tr('rp29.retiresPasSu') : nbRetires > 0 ? tr('rp29.retires', { n: nbRetires }) : null].filter(Boolean).join(' · ')}</span>
+          {nbRetires === null && <Bouton variante="discret" data-retires-relire="" onClick={lireRetires}>{tr('commun.reessayer')}</Bouton>}
+          <Bouton data-tout-reafficher onClick={toutAfficher} disabled={remise}>{remise ? '…' : tr('rp29.toutReafficher')}</Bouton>
+        </div>
+      ) : null;
   // (3 nov.) Les comptes des autres plateformes, sur le même écran (« Comptes liés »).
   const [autres, relireAutres] = useComptesAutresSites();
   const ouvertChrome = (() => { const v = vintedDeChrome(); return v && v.uid ? String(v.uid) : ''; })();
@@ -1609,27 +1620,31 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     // (11 nov., lot vinted-pro) Pro seulement si LU : le profil d'abord, sinon la mention de Vinted dans un e-mail.
     const statutPro = statutProVinted({ profil: proProfil, emailsPro: emailsPro ? (emailsPro[uid] || 0) : null });
     const pro = statutPro.etat === 'pro' ? true : statutPro.etat === 'particulier' ? false : null;
-    let etat = etatCompteLie({ banni: h.etat === 'bad' && h.source === 'extension', ouvert: ouvertChrome === uid, lu: lastCap[uid] || null });
+    // (29 déc., revue-parametres #5) « pas su » (lecture ratée) et « on lit » ne deviennent jamais « Jamais lu ».
+    const banniExt = h.etat === 'bad' && h.source === 'extension';
+    let etat = (!banniExt && ouvertChrome !== uid && lastCap === undefined) ? 'lecture' : (!banniExt && ouvertChrome !== uid && lastCap === null) ? 'passu'
+      : etatCompteLie({ banni: banniExt, ouvert: ouvertChrome === uid, lu: (lastCap && lastCap[uid]) || null });
     if (h.etat === 'bad' && h.source !== 'extension' && (etat === 'lu' || etat === 'ouvert')) etat = 'a-relire';
     const r = reput[uid];
     const nomAff = accountName(acc);
     return (
-      <CarteCompteLie key={uid} plateforme="vinted" id={uid} nom={nomAff} photo={photosProfil[uid] || ''} etat={etat} age={ageLecture(lastCap[uid], Date.now())}
+      <CarteCompteLie key={uid} plateforme="vinted" id={uid} nom={nomAff} photo={photosProfil[uid] || ''} etat={etat} age={ageLecture(lastCap ? lastCap[uid] : null, Date.now())}
         type={pro == null ? '' : pro ? 'pro' : 'particulier'} inclus={!hiddenAccts.has(uid)} onInclus={() => toggleAcctCompta(acc.vinted_user_id)}
         etatVinted={{ etat: h.etat === 'bad' ? 'banni' : h.etat === 'exclu' ? 'masque' : 'actif', source: h.source || '', hint: h.hint }}
         emails={<><PhraseComptePro statut={statutPro}/>{statutPro.etat === 'pro' ? <ArgentComptePro uid={uid} lireTout={lireTout}/> : null}<LigneEmailsCompte ligne={emailsDe(uid)} uid={uid} login={acc.login || nomAff}/></>}
         action={<a className="vrm-b vrm-b-discret vrm-cl-bouton" href={`https://www.vinted.fr/member/${encodeURIComponent(uid)}`} target="_blank" rel="noreferrer" data-compte-action="ouvrir">{tr('cl.ouvrir')}</a>}
         enfants={(
           <details data-gerer-compte="" className="vrm-cl-gerer">
-            <summary>Gérer</summary>
+            <summary>{tr('rp29.gerer')}</summary>
             <div style={{display:'flex',flexDirection:'column',gap:8,paddingBottom:4}}>
-              <input defaultValue={labels[acc.vinted_user_id] || ''} placeholder={acc.login || `#${uid}`} aria-label={tr('td.nomAffiche')}
-                onBlur={(e) => { const v = e.target.value.trim(); const u = { ...labels, [acc.vinted_user_id]: v }; if (!v) delete u[acc.vinted_user_id]; setLabels(u); save('vinted_account_labels', u); }}
+              {/* (29 déc., revue-parametres #31) `key` = l'étiquette LUE : arrivée du nuage après le 1er rendu ⇒ le champ la montre ;
+                  au blur, rien n'est écrit si rien n'a changé, et la liste réécrite part de la clé lue au toucher (jamais d'une copie). */}
+              <input key={`lab-${uid}-${labels[acc.vinted_user_id] || ''}`} data-nom-affiche={uid} defaultValue={labels[acc.vinted_user_id] || ''} placeholder={acc.login || `#${uid}`} aria-label={tr('td.nomAffiche')}
+                onBlur={(e) => { const v = e.target.value.trim(); const lu = load('vinted_account_labels', {}) || {}; if (v === (lu[acc.vinted_user_id] || '').trim()) return; const u = { ...lu, [acc.vinted_user_id]: v }; if (!v) delete u[acc.vinted_user_id]; setLabels(u); save('vinted_account_labels', u); }}
                 style={{width:'100%',maxWidth:320,boxSizing:'border-box',border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',fontSize:15,fontFamily:'inherit',background:C.surface,color:C.text}}/>
-              <div role="radiogroup" aria-label={tr('roles.titre')} data-role-compte={roleCompte(rolesComptes, uid)} style={{display:'flex',flexWrap:'wrap',gap:6}}>
+              <div role="radiogroup" aria-label={tr('roles.titre')} data-role-compte={roleCompte(rolesComptes, uid)} className="vrm-cl-role">
                 {ROLES_COMPTE.map((r) => <button key={r} type="button" role="radio" aria-checked={roleCompte(rolesComptes, uid) === r} data-role-choix={r} className="sb-touche"
-                  onClick={() => { const u = avecRole(rolesComptes, uid, r); setRolesComptes(u); save(CLE_ROLES_COMPTES, u); }}
-                  style={{minHeight:44,padding:'0 12px',borderRadius:12,border:`1px solid ${C.border}`,background:roleCompte(rolesComptes, uid) === r ? C.surface2 || C.surface : C.surface,color:C.text,fontWeight:roleCompte(rolesComptes, uid) === r ? 700 : 500,fontFamily:'inherit',fontSize:14}}>{tr({ vente: 'roles.vente', achats: 'roles.achats', perso: 'roles.perso' }[r])}</button>)}
+                  onClick={() => { const u = avecRole(rolesComptes, uid, r); setRolesComptes(u); save(CLE_ROLES_COMPTES, u); }}>{tr({ vente: 'roles.vente', achats: 'roles.achats', perso: 'roles.perso' }[r])}</button>)}
               </div>
               {roleCompte(rolesComptes, uid) === 'perso' && <div data-role-perso-note="" style={{fontSize:13,color:C.muted}}>{tr('roles.persoNote')}</div>}
               <input value={acctEmails[uid] || ''} onChange={e=>setAcctEmail(acc.vinted_user_id, e.target.value)} placeholder={tr('td.eMailCompte')} aria-label={tr('td.eMailCompte')}
@@ -1638,11 +1653,11 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
                 style={{width:'100%',maxWidth:320,boxSizing:'border-box',border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',fontSize:15,fontFamily:'inherit',background:C.surface,color:C.text}}/>
               {(()=>{ const n=telNorm(acctPhones[uid]); if(n.length<9) return null;
                 const autresT=(accounts||[]).filter(o=>String(o.vinted_user_id)!==uid && telNorm(acctPhones[String(o.vinted_user_id)])===n).map(o=>labels[String(o.vinted_user_id)]||o.login||`#${o.vinted_user_id}`);
-                return autresT.length ? <div style={{fontSize:13,color:C.warn}}>Ce numéro sert aussi sur {autresT.join(', ')}.</div> : null; })()}
-              {r && (r.rating != null || r.count != null) && <div style={{fontSize:13,color:C.muted}}>{r.rating != null ? `${(r.rating*5).toFixed(2)}/5` : ''}{r.rating != null && r.count != null ? ' · ' : ''}{r.count != null ? `${r.count} avis` : ''}{r.neg > 0 ? ` · ${r.neg} négatif${r.neg>1?'s':''}` : ''}</div>}
-              {retireesAnn[uid] && <span data-annonces-retirees={uid} style={{fontSize:13,color:C.muted}}>Annonces retirées · <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={()=>remettreAnnonces(acc)}>Les remettre</BoutonNatif></span>}
-              {retiresMsg[uid] && <span data-messages-retires={uid} style={{fontSize:13,color:C.muted}}>Messages retirés · <button type="button" className="vrm-lien-action" onClick={()=>remettreMessages(acc)} style={{border:'none',background:'transparent',color:C.accentTexte,fontWeight:600,cursor:'pointer',padding:0,minHeight:44,fontFamily:'inherit',fontSize:'inherit'}}>Les remettre</button></span>}
-              <Bouton variante="discret" icone="trash" onClick={()=>ouvrirSuppression(acc)}>Supprimer des données…</Bouton>
+                return autresT.length ? <div style={{fontSize:13,color:C.warn}}>{tr('rp29.telAussi', { comptes: autresT.join(', ') })}</div> : null; })()}
+              {r && (r.rating != null || r.count != null) && <div style={{fontSize:13,color:C.muted}}>{r.rating != null ? `${(r.rating*5).toFixed(2)}/5` : ''}{r.rating != null && r.count != null ? ' · ' : ''}{r.count != null ? tr('rp29.avis', { n: r.count }) : ''}{r.neg > 0 ? ` · ${tr('rp29.negatifs', { n: r.neg })}` : ''}</div>}
+              {retireesAnn[uid] && <span data-annonces-retirees={uid} style={{fontSize:13,color:C.muted}}>{tr('rp29.annRetirees')} · <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={()=>remettreAnnonces(acc)}>{tr('rp29.lesRemettre')}</BoutonNatif></span>}
+              {retiresMsg[uid] && <span data-messages-retires={uid} style={{fontSize:13,color:C.muted}}>{tr('rp29.msgRetires')} · <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={()=>remettreMessages(acc)}>{tr('rp29.lesRemettre')}</BoutonNatif></span>}
+              <Bouton variante="discret" icone="trash" onClick={()=>ouvrirSuppression(acc)}>{tr('rp29.supDonnees')}</Bouton>
               {/* (1er déc., Julien) « en plus de désactiver un compte, tout supprimer » : la feuille en deux temps (src/ToutSupprimerCompte.jsx). */}
               <Bouton variante="discret" icone="trash" data-tout-supprimer-ouvrir={uid} onClick={()=>setTscCible(acc)}>{tr('tsc.bouton')}</Bouton>
             </div>
@@ -1662,77 +1677,41 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
           // Pas d'île « tout est supprimé » en plus : la feuille le dit déjà (une phrase, une fois).
         }}/></React.Suspense>}
       {/* ── MODALE : SUPPRIMER LES DONNÉES D'UN COMPTE (ciblé, récupérable) ──── */}
+      {/* (29 déc., revue-parametres #3 #15 #20 #34) LA feuille de l'app (`SheetShell` : portail dans document.body, poignée, la même
+          croix, FermeAuRetour) — plus une modale faite main rendue sur place. Les cases : UNE liste groupée (rangées à interrupteur).
+          Le geste final : le bouton plein d'encre (jamais un rouge codé en dur, jamais un <button> brut) ; « Pour de bon » : deux
+          boutons secondaires, chacun SA phrase traduite (plus de « ${label} retirées »). */}
       {delCible && (()=>{ const acc = delCible;
-        const Case = ({ k, titre, sous }) => (
-          <label style={{display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',border:`1px solid ${delScopes[k]?C.accent:C.border}`,background:delScopes[k]?`${C.accent}0d`:'transparent',borderRadius:12,cursor:'pointer',marginBottom:8}}>
-            <input type="checkbox" checked={!!delScopes[k]} onChange={e=>setDelScopes(s=>({...s,[k]:e.target.checked}))} style={{marginTop:2,width:17,height:17,accentColor:C.accent,flexShrink:0}}/>
-            <span style={{minWidth:0}}>
-              <span style={{display:'block',fontSize:13,fontWeight:600,color:C.text}}>{titre}</span>
-              <span style={{display:'block',fontSize:12,color:C.muted,lineHeight:1.45,marginTop:1}}>{sous}</span>
-            </span>
-          </label>
-        );
         const tout = delScopes.annonces && delScopes.ventes && delScopes.bordereaux && delScopes.releves && delScopes.achats && delScopes.messages && delScopes.compte;
+        const CASES = [['annonces', 'fpx.src.cat_annonces', 'ta17.d.sup.annonces'], ['ventes', 'fpx.src.ventes', 'ta17.d.sup.ventes'], ['bordereaux', 'tsc.bordereaux', 'ta17.d.sup.bordereaux'],
+          ['releves', 'td.t.releves', 'ta17.d.sup.releves'], ['achats', 'fpx.src.achats', 'ta17.d.sup.achats'], ['messages', 'jp.carte.messages', 'ta17.d.sup.messages'], ['compte', 'td.t.leCompteEtSes', 'ta17.d.sup.compte']];
+        const fermer = () => { if (!delBusy) setDelCible(null); };
+        const uid = String(acc.vinted_user_id); const annR = !!retireesAnn[uid]; const msgR = !!retiresMsg[uid];
         return (
-        <ModaleAccessible onFermer={()=>!delBusy&&setDelCible(null)} onClick={()=>!delBusy&&setDelCible(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.55)',zIndex:1300,display:'flex',alignItems:'flex-end',justifyContent:'center',padding:'0'}}>
-          <FermeAuRetour fermer={()=>!delBusy&&setDelCible(null)}/>
-          <div onClick={e=>e.stopPropagation()} style={{background:C.bg,width:'100%',maxWidth:520,maxHeight:'92vh',borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden',paddingBottom:'env(safe-area-inset-bottom)',}}>
-            <div style={{padding:'14px 16px',borderBottom:`1px solid ${C.border}`,display:'flex',alignItems:'center',gap:10}}>
-              <span className="vrm-ic-tuile" style={{'--ic-tuile-taille':'34px'}}><Icon name="trash" size={17}/></span>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:15,fontWeight:700,color:C.text}}>Supprimer les données de « {accountName(acc)} »</div>
-                <div style={{fontSize:12,color:C.muted}}>Choisis ce que tu effaces. Rien ne part tant que tu n'as pas confirmé.</div>
-              </div>
-              <button type="button" onClick={()=>!delBusy&&setDelCible(null)} aria-label={tr('bd.fermer')} style={{flexShrink:0,border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
-            </div>
-            <div style={{flex:1,overflow:'auto',padding:'14px 16px'}}>
-              {/* Tout sélectionner / désélectionner */}
-              <label style={{display:'flex',gap:10,alignItems:'center',padding:'8px 12px',borderRadius:12,cursor:'pointer',marginBottom:10,background:C.card,border:`1px solid ${C.border}`}}>
-                <input type="checkbox" checked={tout} onChange={e=>{ const v=e.target.checked; setDelScopes({annonces:v,ventes:v,bordereaux:v,releves:v,achats:v,messages:v,compte:v}); }} style={{width:17,height:17,accentColor:C.accent}}/>
-                <span style={{fontSize:13,fontWeight:700,color:C.text}}>Tout supprimer</span>
-              </label>
-              <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous={tr('ta17.d.sup.annonces')}/>
-              <Case k="ventes" titre={tr('fpx.src.ventes')} sous={tr('ta17.d.sup.ventes')}/>
-              <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous={tr('ta17.d.sup.bordereaux')}/>
-              <Case k="releves" titre={tr('td.t.releves')} sous={tr('ta17.d.sup.releves')}/>
-              <Case k="achats" titre={tr('fpx.src.achats')} sous={tr('ta17.d.sup.achats')}/>
-              <Case k="messages" titre={tr('jp.carte.messages')} sous={tr('ta17.d.sup.messages')}/>
-              <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous={tr('ta17.d.sup.compte')}/>
-              <div style={{fontSize:12,color:C.muted,lineHeight:1.5,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',marginTop:4}}>
-                ↩︎ <b style={{color:C.text}}>Revient à ta prochaine visite Vinted.</b> Pour <b>jamais</b> : le blocage ci-dessous.
-              </div>
-            </div>
-            <div style={{borderTop:`1px solid ${C.border}`,padding:'12px 16px',display:'flex',flexDirection:'column',gap:8}}>
-              <div style={{display:'flex',gap:8}}>
-                <Bouton variante="discret" onClick={()=>!delBusy&&setDelCible(null)} style={{flex:1,border:`1px solid ${C.border}`,background:'transparent',color:C.text,borderRadius:12,padding:'12px',fontSize:15,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Annuler</Bouton>
-                <button type="button" onClick={confirmerSuppression} disabled={delBusy||rienCoche} style={{flex:2,border:'none',background:rienCoche?C.border:C.danger,color:'#fff',borderRadius:12,padding:'12px',fontSize:15,fontWeight:700,cursor:(delBusy||rienCoche)?'default':'pointer',fontFamily:'inherit',opacity:delBusy?0.6:1}}>{delBusy?'…':rienCoche?'Coche au moins une case':'Supprimer'}</button>
-              </div>
-              {/* ── POUR DE BON : par catégorie (26 oct., demande de Julien) ──────
-                  « Annonce + message, pas les ventes. » Ne revient jamais, même
-                  recapté. Seules les annonces et les messages : ni les ventes (ta
-                  compta/URSSAF en dépend), ni les achats (ton repère de prix).
-                  Réactivable ici et sur la carte du compte. */}
-              {(()=>{ const uid=String(acc.vinted_user_id); const annR=!!retireesAnn[uid]; const msgR=!!retiresMsg[uid];
-                const BtnPDB = ({ retire, onRetirer, onRemettre, label, attr }) => (
-                  <button type="button" {...attr} onClick={()=>!delBusy&&(retire?onRemettre(acc):onRetirer(acc))} disabled={delBusy}
-                    style={{flex:1,border:`1px solid ${retire?C.accent:C.border}`,background:retire?`${C.accent}0d`:'transparent',color:retire?C.accent:C.text,borderRadius:12,padding:'9px 10px',fontSize:13,fontWeight:600,cursor:delBusy?'default':'pointer',fontFamily:'inherit',lineHeight:1.3}}>
-                    {retire ? `${label} retirées ✓ — les remettre` : `Retirer les ${label.toLowerCase()}`}
-                  </button>
-                );
-                return (
-                <div style={{border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px'}}>
-                  <div style={{fontSize:13,fontWeight:700,color:C.text}}>Pour de bon <span style={{fontWeight:400,color:C.muted}}>— ne revient jamais, même recapté</span></div>
-                  <div className="vrm-aide" style={{fontSize:11,color:C.muted,lineHeight:1.45,margin:'3px 0 8px'}}>Compte bloqué ? Sors annonces ou messages. Ventes, compta et achats restent.</div>
-                  <div style={{display:'flex',gap:8}}>
-                    <BtnPDB retire={annR} onRetirer={retirerAnnoncesPourDeBon} onRemettre={remettreAnnonces} label={tr('nav.paires')} attr={{'data-retirer-annonces':true}}/>
-                    <BtnPDB retire={msgR} onRetirer={retirerMessagesPourDeBon} onRemettre={remettreMessages} label={tr('fpm.ouvrir')} attr={{'data-retirer-messages':true}}/>
-                  </div>
-                </div>
-                ); })()}
-              <button type="button" onClick={bloquerDefinitif} disabled={delBusy} style={{border:'none',background:'transparent',color:C.muted,borderRadius:12,padding:'4px',fontSize:12,fontWeight:400,cursor:delBusy?'default':'pointer',fontFamily:'inherit',textDecoration:'underline'}}>Compte fermé par Vinted ? Le bloquer définitivement</button>
-            </div>
+        <SheetShell onClose={fermer} titre={tr('rp29.sup.titre', { nom: accountName(acc) })} z={10000} data-feuille-suppression={uid}
+          sousTitre={<span style={{color:C.muted}}>{tr('rp29.sup.sous')}</span>}>
+          <GroupeNatif attrs={{ 'data-sup-cases': '' }}>
+            <RangeeNatif titre={tr('rp29.sup.tout')} interrupteur={{ actif: !!tout, libelle: tr('rp29.sup.tout'), onChange: (v) => { const b = typeof v === 'boolean' ? v : !tout; setDelScopes({annonces:b,ventes:b,bordereaux:b,releves:b,achats:b,messages:b,compte:b}); }, attrs: { 'data-sup-tout': '' } }}/>
+            {CASES.map(([k, t, d]) => <RangeeNatif key={k} titre={tr(t)} sousTitre={tr(d)} sousLignes={3}
+              interrupteur={{ actif: !!delScopes[k], libelle: tr(t), onChange: (v) => setDelScopes((x) => ({ ...x, [k]: typeof v === 'boolean' ? v : !x[k] })), attrs: { 'data-sup-case': k } }}/>)}
+          </GroupeNatif>
+          <p data-sup-revient="" style={{fontSize:13,color:C.muted,lineHeight:1.45,margin:'10px 4px 0'}}>{tr('rp29.sup.revient')}</p>
+          <div style={{display:'flex',gap:9,marginTop:14}}>
+            <Bouton variante="discret" onClick={fermer} style={{flex:1}}>{tr('rp29.annuler')}</Bouton>
+            <Bouton variante="primaire" data-sup-confirmer="" occupe={delBusy} onClick={confirmerSuppression} disabled={delBusy||rienCoche} title={rienCoche ? tr('rp29.sup.cocher') : undefined} data-raison={rienCoche ? 'rien-coche' : ''} style={{flex:2}}>
+              {rienCoche ? tr('rp29.sup.cocher') : tr('rp29.sup.supprimer')}
+            </Bouton>
           </div>
-        </ModaleAccessible>
+          {/* ── POUR DE BON : par catégorie (26 oct., demande de Julien) — « Annonce + message, pas les ventes. » Ne revient jamais,
+              même recapté. Ni les ventes (compta/URSSAF), ni les achats. Réactivable ici et sur la carte du compte. */}
+          <GroupeNatif titre={tr('rp29.sup.pdb.titre')} pied={tr('rp29.sup.pdb.aide')} attrs={{ 'data-sup-pour-de-bon': '' }}>
+            <div style={{display:'flex',flexDirection:'column',gap:8,padding:'4px 0'}}>
+              <Bouton variante="secondaire" data-retirer-annonces={annR ? 'remettre' : 'retirer'} disabled={delBusy} onClick={() => (annR ? remettreAnnonces(acc) : retirerAnnoncesPourDeBon(acc))}>{tr(annR ? 'rp29.sup.annRemettre' : 'rp29.sup.annRetirer')}</Bouton>
+              <Bouton variante="secondaire" data-retirer-messages={msgR ? 'remettre' : 'retirer'} disabled={delBusy} onClick={() => (msgR ? remettreMessages(acc) : retirerMessagesPourDeBon(acc))}>{tr(msgR ? 'rp29.sup.msgRemettre' : 'rp29.sup.msgRetirer')}</Bouton>
+            </div>
+          </GroupeNatif>
+          <Bouton variante="discret" data-sup-bloquer="" onClick={bloquerDefinitif} disabled={delBusy} style={{minHeight:44,marginTop:6,width:'100%'}}>{tr('rp29.sup.bloquer')}</Bouton>
+        </SheetShell>
       ); })()}
   </>);
   const alertes = (<>
@@ -1740,12 +1719,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
       <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
       {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
-      {nbExclus > 0 && (
-        <div className="vrm-cl-alerte">
-          <span>{nbExclus} compte{nbExclus>1?'s':''} Vinted masqué{nbExclus>1?'s':''}</span>
-          <Bouton data-tout-reafficher onClick={toutAfficher} disabled={remise}>{remise ? '…' : 'Tout réafficher'}</Bouton>
-        </div>
-      )}
+      {bandeauExclus}
+      {lastCap === null && <div className="vrm-cl-alerte" data-captures-pas-su=""><span>{tr('rp29.capturesPasSu')}</span><Bouton variante="discret" data-captures-relire="" onClick={lireCaps}>{tr('commun.reessayer')}</Bouton></div>}
   </>);
   const revoir = (
       <div className="vrm-cl-revoir" style={{display:'flex',justifyContent:'center'}}>
@@ -1770,12 +1745,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
       <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
       {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
-      {nbExclus > 0 && (
-        <div className="vrm-cl-alerte">
-          <span>{nbExclus} compte{nbExclus>1?'s':''} Vinted masqué{nbExclus>1?'s':''}</span>
-          <Bouton data-tout-reafficher onClick={toutAfficher} disabled={remise}>{remise ? '…' : 'Tout réafficher'}</Bouton>
-        </div>
-      )}
+      {bandeauExclus}
+      {lastCap === null && <div className="vrm-cl-alerte" data-captures-pas-su=""><span>{tr('rp29.capturesPasSu')}</span><Bouton variante="discret" data-captures-relire="" onClick={lireCaps}>{tr('commun.reessayer')}</Bouton></div>}
       <GroupeComptes plateforme="vinted" n={accounts.length || null} attrs={{ 'data-comptes-actifs': nbActifs, 'data-comptes-bannis': nbBannis }}
         enfants={accounts.length === 0
           ? (baseKO
@@ -2652,7 +2623,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const resteCode = useSecondesRestantes((acct && acct.finCode) || 0);
     if (!acct) return null;
     const M = acct.mode;
-    const titre = M==='email' ? tr('cc.email.titre') : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
+    const titre = M==='email' ? tr('cc.email.titre') : M==='pw' ? tr('reglages.motdepasse.lib') : tr('reglages.deconnexion.lib');   // (29 déc., revue-parametres #17 #26)
     const close = () => setAcct(null);
     const valider = async () => {
       setAcct(a => ({ ...a, busy:true, err:'' }));
@@ -2701,7 +2672,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         sousTitre={<span data-texte-net="" style={{color:C.muted,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
             {M==='email' ? <span data-email-aide="">{tr('cc.email.aide')} <b style={{color:C.text}}>{tr('cc.email.aideGras')}</b>{AUTH.user && AUTH.user.email ? <span style={{display:'block',marginTop:4}} data-email-actuelle="">{tr('cc.email.actuelle', { a: AUTH.user.email })}</span> : null}</span>
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
-             : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
+             : <>{tr('rp29.acct.outAvant')}<b style={{color:C.text}}>{tr('rp29.acct.outGras')}</b>{tr('rp29.acct.outApres')}</>}
         </span>}>
           {/* (21 déc., parametres-clairs — conseils design « formulaires ») Le NOM du champ au-dessus (jamais une invite seule),
               et ce qui ne va pas dit PENDANT la frappe, en gris (jamais en rouge) ; l'erreur du serveur reste dite au toucher. */}
@@ -2743,10 +2714,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           {acct.err && <div role="alert" data-texte-net="" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{acct.err}</div>}
           {M==='email' && resteEmail > 0 && <div role="status" data-auth-attente={resteEmail} style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.4}}>{tr('cx.mail.delaiBouton')}</div>}
           <div style={{display:'flex',gap:9,marginTop:16}}>
-            <Bouton variante="discret" onClick={close} style={{flex:1}}>Annuler</Bouton>
+            <Bouton variante="discret" onClick={close} style={{flex:1}}>{tr('rp29.annuler')}</Bouton>
             <Bouton variante="primaire" onClick={valider} occupe={!!acct.busy} disabled={(M!=='out' && !acct.val.trim()) || (M==='email' && resteEmail > 0)} title={M!=='out' && !acct.val.trim() ? tr(M==='email' ? 'uxr.acct.raisonEmail' : 'uxr.acct.raisonMdp') : undefined}
               style={{flex:2,opacity:((M!=='out'&&!acct.val.trim())||(M==='email'&&resteEmail>0))?0.5:1}}>
-              {acct.busy ? (M==='out' ? 'Déconnexion…' : 'Enregistrement…') : M==='out' ? 'Se déconnecter' : (M==='email' && resteEmail > 0) ? `Réessaie dans ${resteEmail} s` : (M==='pw' && !acct.codeEnvoye) ? tr('reglages.mdp.recevoirCode') : 'Enregistrer'}
+              {acct.busy ? (M==='out' ? tr('rp29.acct.deconnexion') : tr('rp29.acct.enregistrement')) : M==='out' ? tr('reglages.deconnexion.lib') : (M==='email' && resteEmail > 0) ? tr('rp29.acct.reessaieDans', { n: resteEmail }) : (M==='pw' && !acct.codeEnvoye) ? tr('reglages.mdp.recevoirCode') : tr('commun.enregistrer')}
             </Bouton>
           </div>
       </SheetShell>
@@ -2903,7 +2874,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     try { window.dispatchEvent(new Event(w.cle === CLE_PREFIXE ? 'vrm-prefixe' : w.cle === CLE_QUI ? 'vrm-numero-ecrit' : 'vrm-etiquetage')); } catch (_) {}
   }))).then((r) => { const ok = r.every(Boolean); if (ok) toast(tr('etq.enregistre')); return ok; });
   const valRegime = (() => { const r = regimeFiscal(); const x = r && regimesFiscaux().find((g) => g[0] === r); return x ? x[1] : tr('rt.reg.aChoisir'); })();
-  const valZoom = (() => { const z = readZoom(); const t = etroit && Number(z) < 1 ? '1' : z; return (ZOOMS.find(([v]) => v === t) || [, 'Normal'])[1]; })();
+  const valZoom = (() => { const z = readZoom(); const t = etroit && Number(z) < 1 ? '1' : z; return (zooms().find(([v]) => v === t) || [, tr('rp29.zoom.normal')])[1]; })();
   const derniereSauvegarde = (() => { const t = Number(load('vinted_last_backup', 0)) || 0; const days = t ? Math.floor((Date.now() - t) / 86400000) : null; return { t, days, old: days === null || days >= 30 }; })();
   // (17 déc., securite-serveur, S3-2) La clé du widget peut se RENOUVELER (avant : jamais) : l'ancienne adresse cesse
   // aussitôt (le serveur re-compare la clé à celle de `main`), il recolle la nouvelle dans Scriptable.
@@ -3999,7 +3970,9 @@ function useEtroitReglages() {
 // ⟦← App.jsx #37⟧
 // Julien trouvait encore « trop serré » au minimum : on descend plus bas.
 // 0,65 fait tenir une fois et demie plus de contenu qu'à 100 %.
-const ZOOMS = [['0.65', 'Minus'], ['0.75', 'Petit'], ['0.85', 'Compact'], ['1', 'Normal'], ['1.1', 'Grand']];
+// (29 déc., revue-parametres #27) Les noms des tailles passent par tr() (`rp29.zoom.<id>`, 5 langues) : lus au rendu, jamais figés.
+const ZOOMS_IDS = [['0.65', 'minus'], ['0.75', 'petit'], ['0.85', 'compact'], ['1', 'normal'], ['1.1', 'grand']];
+const zooms = () => ZOOMS_IDS.map(([v, id]) => [v, tr(`rp29.zoom.${id}`)]);
 // ⟦← App.jsx #38⟧
 
 // ── TON PRÉNOM ───────────────────────────────────────────────────────────────
@@ -6591,13 +6564,13 @@ function ZoomSetting({ nu = false }) {
     return () => mq.removeEventListener('change', maj);
   }, []);
   const choisir = (v) => { setZ(v); try { localStorage.setItem(ZOOM_KEY, v); } catch (_) {} applyZoom(v); };
-  const choix = telephone ? ZOOMS.filter(([v]) => Number(v) >= 1) : ZOOMS;
+  const choix = telephone ? zooms().filter(([v]) => Number(v) >= 1) : zooms();
   const selection = telephone && Number(z) < 1 ? '1' : z;
   return (
     <div style={nu ? {} : {background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'13px 14px',marginBottom:8,boxShadow:C.shadow||'none'}}>
-      {!nu && <div style={{fontSize:15,fontWeight:600,color:C.text}}>Taille de l'affichage</div>}
+      {!nu && <div style={{fontSize:15,fontWeight:600,color:C.text}}>{tr('rp29.zoom.titre')}</div>}
       <div style={{fontSize:13,color:C.muted,marginTop:nu?0:3,lineHeight:1.45}}>
-        Réglage propre à cet appareil.
+        {tr('rp29.zoom.appareil')}
       </div>
       <Segmente forme="pilules" label={tr('reglages.zoom.lib')} plein value={selection} onChange={choisir} style={{marginTop:11}}
         options={choix.map(([v, label]) => ({ v, l: label }))}/>
