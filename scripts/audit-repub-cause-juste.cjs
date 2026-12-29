@@ -15,6 +15,9 @@
 //   C3  chaque code d'arrêt de VRM (base, annonce incomplète, republication d'avant) a sa cause ; « refus-deja-vu » (une VRAIE
 //       réponse de Vinted, déjà vue) reste « le site a refusé »
 //   C4  les deux phrases existent dans vrm-ui.js en cinq langues, et l'app en a la copie (textes.gen.js)
+//   C5  la base VRM n'écrit pas la sauvegarde (le cas du 27 déc. : deux lectures chez Vinted, puis plus rien) ⇒ aucune écriture
+//       chez Vinted ; l'arrêt porte SON code (`coffre-ecriture`) ⇒ « VRM n'a pas répondu », « rien n'a bougé » — avant : sans
+//       code, « Le site n'a pas répondu » et « je ne sais pas »
 //  `AUDIT_BG=<chemin>` juge un autre background.js (le code d'avant : rouge). `--mutation=nom` ; `--prouve` : chaque mutation
 //  doit rendre l'audit rouge. Données inventées (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -27,6 +30,7 @@ const MUTATIONS = {
   'base-refus': ["  if (['coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture'].includes(c)) return 'vrm';", ''],
   'fiche-refus': ["  if (['recette-absente', 'incomplet', 'couleur-absente', 'photos-absentes', 'forme-annonce'].includes(c)) return 'fiche';", ''],
   'attend-refus': ["  if (['recreer-incertaine', 'a-reprendre', 'brouillon-attend'].includes(c)) return 'attend';", ''],
+  'coffre-sans-code': ["return fin({ accepte: true, etape: 'echec', code: 'coffre-ecriture', raison: \"VRM n'a pas pu enregistrer", "return fin({ accepte: true, etape: 'echec', raison: \"VRM n'a pas pu enregistrer"],
   'pas-avant-envoi': ["  'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'recette-absente', 'incomplet', 'couleur-absente', 'photos-absentes', 'forme-annonce', 'brouillon-attend'];", '  ];'],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -64,6 +68,7 @@ function monter(o = {}) {
   let n = 500;
   const f = faireFond({ src: BG, lignes, store: { __repubRequetes: true }, cdn: () => ({ status: 200 }),
     lectureKO: (id) => !!(o.coffreKO && /coffre_111_9101/.test(String(id))),
+    ecritureKO: (id) => !!(o.coffreEcritureKO && /coffre_111_9101/.test(String(id))),
     vinted: (e) => {
       if (e.methode === 'GET' && /\/item_upload\/items\/9101$/.test(e.chemin)) return { status: 200, body: { item: o.annonce || ANNONCE } };
       if (e.methode === 'POST' && /\/item_upload\/attributes$/.test(e.chemin)) return { status: 200, body: { attributes: [] } };
@@ -117,6 +122,12 @@ const REFUS = motFr('rt_c_refus');
     dit(cinq('rt_c_fiche') && cinq('rt_c_attend') && cinq('rt_c_vrm'), 'C4 « il manque une information », « une republication d’avant attend », « VRM n’a pas répondu » en cinq langues');
     dit(/"rt_c_fiche":/.test(gen) && /"rt_c_attend":/.test(gen), 'C4 l’app a la copie (textes.gen.js)');
     dit(!!REFUS && motFr('rt_c_fiche') !== REFUS && motFr('rt_c_attend') !== REFUS, 'C4 aucune des deux ne dit « Le site a refusé »'); }
+
+  console.log('C5 · la sauvegarde de l’annonce ne s’écrit pas (base VRM qui tombe, 27 déc.)');
+  { const f = monter({ coffreEcritureKO: true }); const r = await republier(f);
+    const ret = f.ctx.echecRassurant('republier', { code: String((r && r.code) || 'sans-reponse') });
+    dit(ecr(f).length === 0 && r && r.code === 'coffre-ecriture', 'C5 aucune écriture chez Vinted, l’arrêt porte son code `coffre-ecriture`', `${ecr(f).map((v) => v.chemin).join(',')} ${JSON.stringify(r).slice(0, 300)}`);
+    dit(ret.cause === 'vrm' && ret.etat === 'intact', 'C5 le retour dit « VRM n’a pas répondu », « rien n’a bougé » (jamais « le site »)', JSON.stringify(ret)); }
 
   console.log(`\n${ko ? '❌' : '✅'} republication, cause des arrêts de VRM : ${ok} vérifications, ${ko} en échec`);
   process.exit(ko ? 1 : 0);
