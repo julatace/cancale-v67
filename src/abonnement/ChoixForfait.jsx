@@ -12,9 +12,8 @@
 import React from 'react';
 import CartesOffres from './CartesOffres.jsx';
 import { VersionsSite } from './VersionsSite.jsx';
-import { PRIX_OFFRES_CENTIMES, OFFRES_VENDUES, cleNomOffre } from './offresInclus.js';
-import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';
-import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
+import { OFFRES_VENDUES, cleNomOffre } from './offresInclus.js';
+import { annuelDe } from './PlansSoloPro.jsx';
 import ComparatifOffres from './ComparatifOffres.jsx';
 import { tr } from '../i18n/index.js';
 import './choixForfait.css';
@@ -60,10 +59,9 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
   // (27 déc.) Le paiement est dans la carte de l'offre à payer (CartesOffres le place : dans la carte au téléphone, sous les trois à l'ordinateur).
   const panneau = (cle) => {
     const dedans = payer(cle); if (!dedans) return null;
-    const an = annuel && !!annuelDe(x, cle);
     return (
       <div className="vf-payer" data-forfait-payer={cle}>
-        <h3 className="vf-payer-t" tabIndex={-1}>{tr(cleNomOffre(cle))} <small>{montantCourt(an ? PRIX_ANNUEL_CENTIMES[cle] : PRIX_OFFRES_CENTIMES[cle])} {tr(an ? 'co.parAn' : 'co.parMois')}</small></h3>
+        <h3 className="vf-payer-t" tabIndex={-1}>{tr(cleNomOffre(cle))}</h3>{/* (29 déc.) le prix : sur la carte et dans le récapitulatif, pas une 3e fois */}
         {dedans}
       </div>);
   };

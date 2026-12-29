@@ -8,7 +8,7 @@
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .pe-fait-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .pe-essai { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; color: var(--n-gris, #6b6b73); font-variant-numeric: tabular-nums; }
-.pe-essai-point { width: 6px; height: 6px; border-radius: 50%; background: var(--n-vert, #0F6B4C); }
+.pe-essai-point { width: 6px; height: 6px; border-radius: 50%; background: var(--n-encre-2, #6E6E76); }   /* (29 déc.) neutre : un essai qui finit n’est pas une hausse */
 
 .pe-fete { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--n-carte, #fff); box-shadow: 0 1px 2px rgb(0 0 0 / .05); animation: pe-fete-entre 320ms cubic-bezier(.2,.8,.2,1) both; }
 .pe-fete-texte { font-size: 14px; line-height: 1.35; }

@@ -80,7 +80,7 @@ export function SiteAbonne({ x, occupe = false, onChanger = null, ouvertes = PLA
   const actuel = ps && typeof ps === 'object' ? ps.id : (typeof ps === 'string' ? ps : '');
   const sien = versions.some((v) => v.site === actuel) ? actuel : '';
   const attendre = ps && typeof ps === 'object' ? (ps.prochainChangement || prochainChangement(ps.le)) : null;
-  const prix = euros(PRIX_VERSION[plan] || 0);
+  // (29 déc., revue compte) Le nom du site seul : le prix de SON abonnement est dit une fois en tête (jamais le prix du catalogue ici).
   return (
     <div className="vs vs-abonne" data-site-abonne={sien || 'pas-su'}>
       <span className="vs-titre">{sien ? tr('os.ton', { site: nomSite(sien) }) : tr('os.titre')}</span>
@@ -92,7 +92,7 @@ export function SiteAbonne({ x, occupe = false, onChanger = null, ouvertes = PLA
           return (
             <span role="listitem" key={v.cle} className="vs-v" data-version-offre={v.cle} data-version-ouverte={ouverte ? 'oui' : 'non'} data-version-sienne={lui ? '' : undefined}>
               <LogoSite site={v.site} taille={16}/>
-              <span className="vs-t">{tr('os.version', { prix, site: nomSite(v.site) })}</span>
+              <span className="vs-t">{nomSite(v.site)}</span>
               {lui ? <span className="vs-rond" aria-hidden="true" data-coche=""/>
                 : !ouverte ? <span className="vs-bientot" data-version-bientot="">{tr('os.bientot')}</span>
                 : geste ? <button type="button" className="vs-passer" disabled={!!occupe} data-passer-site={v.site} onClick={() => onChanger(v.site)}>{tr('os.passer', { site: nomSite(v.site) })}</button>
