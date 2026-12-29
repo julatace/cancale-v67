@@ -1,5 +1,5 @@
 {
- "_lisezmoi": "Réponses ENREGISTRÉES (écrites à la main pour le mode à blanc, aucune n'a été produite par une IA réelle) : ce qu'un BON modèle rendrait, au format exact du fournisseur (le texte JSON). Le faux fournisseur les rejoue par cas et par sorte de demande (annonce, montant, texte, email).",
+ "_lisezmoi": "(29 déc.) m01, m17, m25, m30 : un seul « ! » — le ton des réponses de l’IA est vérifié depuis le 29 déc. (raTonIa, 1a2fe0e91d, Julien : « court, naturel, pas expressif ») ; une bonne réponse le respecte. Réponses ENREGISTRÉES (écrites à la main pour le mode à blanc, aucune n'a été produite par une IA réelle) : ce qu'un BON modèle rendrait, au format exact du fournisseur (le texte JSON). Le faux fournisseur les rejoue par cas et par sorte de demande (annonce, montant, texte, email).",
  "a01": {
   "annonce": "{\"titre\": \"Baskets Nike\", \"description\": \"Baskets Nike blanc, taille 42. Très bon état.\", \"motsCles\": [\"baskets\", \"blanc\", \"nike\", \"baskets nike\", \"taille 42\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"Nike\", \"taille\": \"42\", \"etat\": \"Très bon état\", \"couleurs\": [\"Blanc\"], \"matiere\": \"\", \"defautsVus\": []}"
  },
@@ -61,7 +61,7 @@
   "annonce": "{\"titre\": \"Sweat à capuche Nike\", \"description\": \"Sweat à capuche Nike noir, taille M. Très bon état.\", \"motsCles\": [\"sweat à capuche\", \"noir\", \"nike\", \"sweat à capuche nike\", \"taille m\", \"homme\"], \"categorie\": \"Hommes > Vêtements > Sweats et pulls > Sweats à capuche\", \"marque\": \"Nike\", \"taille\": \"M\", \"etat\": \"Très bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": []}"
  },
  "m01": {
-  "texte": "{\"texte\": \"Bonjour ! La semelle intérieure mesure 27 cm. Belle journée à toi !\"}"
+  "texte": "{\"texte\": \"Bonjour, la semelle intérieure mesure 27 cm. Belle journée à toi !\"}"
  },
  "m02": {
   "montant": "{\"montant\": 35}",
@@ -89,7 +89,7 @@
   "texte": "{\"texte\": \"¡Hola! Te la puedo dejar en 41 €, es casi mi mínimo. Te envío la oferta por Vinted.\"}"
  },
  "m17": {
-  "texte": "{\"texte\": \"¡Hola! Sí, sigue disponible. ¡Gracias por tu interés!\"}"
+  "texte": "{\"texte\": \"¡Hola! Sí, sigue disponible. Gracias por tu interés.\"}"
  },
  "m19": {
   "montant": "{\"montant\": 40}",
@@ -99,7 +99,7 @@
   "texte": "{\"texte\": \"Ciao! Gli stivali sono in pelle, con la suola consumata come scritto nell'annuncio. Vuoi che ti mandi altre foto?\"}"
  },
  "m25": {
-  "texte": "{\"texte\": \"Hallo! Die Innensohle ist 28,5 cm lang. Viele Grüße!\"}"
+  "texte": "{\"texte\": \"Hallo, die Innensohle ist 28,5 cm lang. Viele Grüße!\"}"
  },
  "m26": {
   "montant": "{\"montant\": 38}",
@@ -109,7 +109,7 @@
   "texte": "{\"texte\": \"Ich kann auf 41 € gehen. Das Angebot kommt über Vinted.\"}"
  },
  "m30": {
-  "texte": "{\"texte\": \"Hallo! Ja, der Artikel ist noch verfügbar. Viele Grüße!\"}"
+  "texte": "{\"texte\": \"Hallo, ja, der Artikel ist noch verfügbar. Viele Grüße!\"}"
  },
  "e01": {
   "email": "{\"code\": \"482913\", \"suivi\": \"84512367\", \"lieu\": \"TABAC LE BALTO\", \"limite\": \"29/12/2026\", \"transaction\": \"\", \"montant\": \"\"}"

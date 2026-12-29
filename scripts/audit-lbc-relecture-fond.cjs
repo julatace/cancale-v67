@@ -31,32 +31,37 @@ function monte({ session = true, compte = true, pageSession = true, pageListe = 
 }
 (async () => {
   try {
+    // (29 déc., ac173606aa — Julien : « ça ouvre directement une nouvelle page… enlève ça ») : l'extension
+    // n'ouvre PLUS d'onglet Leboncoin toute seule toutes les 6 h ; seulement sur SA commande (`force`, depuis l'app).
+    // Les garde-fous d'avant (session, compte vu, onglet en arrière-plan, refermé, 24 h de recul) valent pour la commande.
     let m = monte();
     if (m.absent) { dit(false, 'relireLbcEnFond existe'); throw 0; }
-    const r = await m.f.ctx.relireLbcEnFond();
-    dit(r && r.fait === true, 'la liste Leboncoin est relue sans geste', JSON.stringify(r));
+    const r0 = await m.f.ctx.relireLbcEnFond();
+    dit(r0 && r0.fait === false && r0.raison === 'sans-onglet' && m.ouverts.length === 0, 'sans SA commande : aucun onglet Leboncoin ouvert tout seul', JSON.stringify([r0, m.ouverts]));
+    const r0b = await m.f.ctx.relireLbcEnFond();
+    dit(r0b && r0b.fait === false && r0b.raison === 'trop-tot' && m.ouverts.length === 0, 'pas deux essais en 6 h', JSON.stringify(r0b));
+    const r = await m.f.ctx.relireLbcEnFond(Date.now(), true);
+    dit(r && r.fait === true, 'sur SA commande, la liste Leboncoin est relue', JSON.stringify(r));
     dit(m.ouverts.length === 1 && m.ouverts[0].active === false, 'UN onglet, en arrière-plan', JSON.stringify(m.ouverts));
     dit(/leboncoin\.fr\/compte\/part\/mes-annonces$/.test((m.ouverts[0] || {}).url || ''), 'la page « Mes annonces », rien d\'autre');
     dit(m.fermes.length === 1, 'l\'onglet est refermé');
-    const r2 = await m.f.ctx.relireLbcEnFond();
-    dit(r2 && r2.fait === false && m.ouverts.length === 1, 'pas deux fois en 6 h', JSON.stringify(r2));
     const plusTard = await m.f.ctx.relireLbcEnFond(Date.now() + 6.1 * 3600e3);
-    dit(plusTard && m.ouverts.length === 2, '6 h plus tard, elle repart', JSON.stringify(plusTard));
+    dit(plusTard && plusTard.raison === 'sans-onglet' && m.ouverts.length === 1, '6 h plus tard, toujours rien tout seul', JSON.stringify(plusTard));
 
     m = monte({ session: false });
-    await m.f.ctx.relireLbcEnFond();
-    dit(m.ouverts.length === 0, 'sans session VRM : rien n\'est ouvert');
+    await m.f.ctx.relireLbcEnFond(Date.now(), true);
+    dit(m.ouverts.length === 0, 'sans session VRM : rien n\'est ouvert, même sur commande');
     m = monte({ compte: false });
-    await m.f.ctx.relireLbcEnFond();
-    dit(m.ouverts.length === 0, 'aucun compte Leboncoin vu dans ce Chrome : rien n\'est ouvert');
+    await m.f.ctx.relireLbcEnFond(Date.now(), true);
+    dit(m.ouverts.length === 0, 'aucun compte Leboncoin vu dans ce Chrome : rien n\'est ouvert, même sur commande');
     m = monte({ store: { vrmLbcTransport: { 5: { receptions: { annonces: { etat: 'enregistre', at: Date.now() - 3600e3 } }, at: Date.now() } } } });
-    await m.f.ctx.relireLbcEnFond();
-    dit(m.ouverts.length === 0, 'déjà lue par lui il y a 1 h : rien n\'est ouvert');
+    const rd = await m.f.ctx.relireLbcEnFond();
+    dit(rd && rd.raison === 'deja-lue' && m.ouverts.length === 0, 'déjà lue par lui il y a 1 h : rien n\'est ouvert', JSON.stringify(rd));
     m = monte({ pageSession: false });
-    const r3 = await m.f.ctx.relireLbcEnFond();
+    const r3 = await m.f.ctx.relireLbcEnFond(Date.now(), true);
     dit(r3 && r3.raison === 'session' && m.fermes.length === 1, 'déconnecté de Leboncoin : l\'onglet est refermé', JSON.stringify(r3));
     const r4 = await m.f.ctx.relireLbcEnFond(Date.now() + 7 * 3600e3);
-    dit(m.ouverts.length === 1, 'puis 24 h de recul (pas une page toutes les 6 h)', JSON.stringify(r4));
+    dit(r4 && r4.raison === 'trop-tot' && m.ouverts.length === 1, 'puis 24 h de recul (pas une page toutes les 6 h)', JSON.stringify(r4));
     m = monte();
     m.f.ctx.PAUSE_LBC_EN_VOL = true;
     const p = m.f.ctx.relireLbcEnFond.toString();
