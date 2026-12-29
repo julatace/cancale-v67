@@ -613,6 +613,7 @@ export default {
   "td.cpt.donneesEffacees": "Données effacées pour « {nom} ». Elles reviendront à ta prochaine visite sur Vinted avec ce compte.",
   "td.pasEnregistreReseau": "{quoi} n’a pas été enregistré — réessaie quand tu as du réseau.",
   "td.abo.resilie": "✓ Abonnement résilié — VRM reste ouvert jusqu’au {date}",
+  "td.abo.resilieSansDate": "✓ Abonnement résilié — VRM reste ouvert jusqu’à la fin de la période payée",
   "td.abo.repris": "✓ Abonnement repris — rien ne change pour toi",
   "td.abo.pro": "✓ Tu es en Pro : tous tes comptes vendent",
   "td.abo.solo": "✓ Tu es en Solo : choisis le compte qui vend",

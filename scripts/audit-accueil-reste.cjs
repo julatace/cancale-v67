@@ -138,6 +138,7 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   const c1 = C.conseilDuJour(null, { creeLe: jour(1), maintenant: MAINT }), c30 = C.conseilDuJour(null, { creeLe: jour(30), maintenant: MAINT }), c31 = C.conseilDuJour(null, { creeLe: jour(31), maintenant: MAINT });
   dit(c1 && c1.n === 1 && c30 && c30.n === 30 && c31 === null, 'C1 un conseil par jour, du 1er au 30e, puis plus rien', [c1, c30, c31]);
   dit(C.conseilDuJour(A.fermerConseil(null, C.jourLocal(MAINT)), { creeLe: jour(3), maintenant: MAINT }) === null && !!C.conseilDuJour(A.fermerConseil(null, C.jourLocal(MAINT)), { creeLe: jour(3), maintenant: MAINT + JOUR }), 'C2 « × » le range pour aujourd’hui ; demain le suivant revient');
+  dit(C.conseilDuJour(null, { creeLe: jour(7), maintenant: MAINT, langueOuverte: false }) === null && (C.conseilDuJour(null, { creeLe: jour(7), maintenant: MAINT }) || {}).n === 7, 'C2b le conseil de la langue se tait tant que le choix de langue est fermé (29 déc.)');
   dit(C.conseilDuJour(A.basculerAide(null, 'conseil', false), { creeLe: jour(3), maintenant: MAINT }) === null && C.conseilDuJour(null, { creeLe: '', maintenant: MAINT }) === null && C.conseilDuJour(null, { creeLe: jour(3), maintenant: MAINT, exemple: true }) === null, 'C3 coupé, date illisible, mode exemple ⇒ rien');
   const mOng = /const ONGLETS_LIENS=\[([^\]]*)\]/.exec(app);
   const onglets = new Set(mOng ? [...mOng[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]) : []);
@@ -221,6 +222,7 @@ const MUTATIONS = [
   { nom: 'la visite part sur un geste urgent', fichier: 'src/accueilReste/visiteEcrans.js', de: 'if (feuilleOuverte || arrivee || urgent) return false;', vers: 'if (feuilleOuverte || arrivee) return false;' },
   { nom: 'la visite ne se range pas', fichier: 'src/accueilReste/visiteEcrans.js', de: 'if (lireAides(reglage).vues[ecran]) return false;', vers: '' },
   { nom: 'un vendeur installé reçoit visite et conseil', fichier: 'src/accueilReste/aides.js', de: 'return j != null && j <= JOURS_NEUF;', vers: 'return j != null;' },
+  { nom: 'le conseil de la langue promis quand elle est cachée', fichier: 'src/accueilReste/conseilDuJour.js', de: 'if (c && c.n === 7 && !langueOuverte) return null;', vers: '' },
   { nom: 'le conseil fermé revient le jour même', fichier: 'src/accueilReste/conseilDuJour.js', de: 'if (r.conseil && r.conseil.ferme && r.conseil.jour === jourLocal(maintenant)) return null;', vers: '' },
   { nom: 'un bordereau hors de l’essai compte', fichier: 'src/accueilReste/essaiBilan.js', de: 't >= debut && t <= fin) n++;', vers: 't <= fin) n++;' },
   { nom: 'des colis lus ratés valent 0', fichier: 'src/accueilReste/essaiBilan.js', de: 'if (!Array.isArray(lignes)) return null;', vers: 'if (!Array.isArray(lignes)) return 0;' },

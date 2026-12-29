@@ -4,10 +4,14 @@ import React from 'react';
 import { abonnementPublie, suivreAbonnement } from './etatAbonnement.js';
 import { porteeAppLue, porteeDeLaReponse, retenirPortee } from './porteApp.js';
 
+// (29 déc., revue compte) Seule la VALEUR dérivée est gardée (un mot) : une publication qui ne la change pas ne redessine pas
+// la racine de l'app (React saute un état identique). Chaque publication est retenue pour ce compte, comme avant.
 export function usePorteeApp(uid) {
-  const [x, setX] = React.useState(() => abonnementPublie());
-  React.useEffect(() => suivreAbonnement(setX), []);
-  const portee = porteeAppLue(x, uid);
-  React.useEffect(() => { const lue = porteeDeLaReponse(x); if (lue && uid) retenirPortee(uid, lue); }, [x, uid]);
+  const [portee, setPortee] = React.useState(() => porteeAppLue(abonnementPublie(), uid));
+  React.useEffect(() => {
+    const suivre = (x) => { const lue = porteeDeLaReponse(x); if (lue && uid) retenirPortee(uid, lue); setPortee(porteeAppLue(x, uid)); };
+    suivre(abonnementPublie());
+    return suivreAbonnement(suivre);
+  }, [uid]);
   return portee;
 }

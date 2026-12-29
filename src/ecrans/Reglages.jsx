@@ -160,7 +160,7 @@ import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
 import { quitterPush, poserPushCoupe } from '../pushAppareil.js';
-import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';
+import { prendreDemandeResiliation, EVT_RESILIER_DEMANDE } from '../abonnement/resilierDirect.js';
 import { lignePermise } from '../abonnement/retractationVue.js';
 import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
 import { offreDessous, ouvertesDe, mentionTva } from '../abonnement/montee.js';   // (24 déc.) l'offre du dessous à la résiliation, la mention TVA
@@ -2765,6 +2765,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // La catégorie ouverte (téléphone) : null = le premier écran. Le retour de Stripe ouvre l'abonnement.
   const [cat, setCat] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') ? 'compte' : RETOUR_VUE === 'compte' ? 'compte' : RETOUR_VUE === 'notifications' ? 'notifications' : null);   /* (6 déc.) l'abonnement est rentré dans « Mon compte » */   // (4 déc., A4) l'abonnement a sa catégorie
   const [catActive, setCatActive] = React.useState(null);
+  React.useEffect(() => () => { RETOUR_ABONNEMENT = ''; RETOUR_VUE = ''; }, []);   // (29 déc.) le retour de Stripe est pris une fois
   // (23 déc., navigation « comme Boursorama ») Les réglages d'UN site (`site-<site>`) : ouverts par le « ⋯ » de son espace (la demande
   // `demandeReglagesSite`, lue au montage et sur `vrm:reglages-site`) ou par sa rangée du général.
   const [suggReglage, setSuggReglage] = React.useState(() => load(SUGG_CLE, null));
@@ -2809,6 +2810,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const basculerFete = () => { const n = !feteOn; save(CLE_FETE_REGLAGE, { actif: n }); setFeteOn(n); };
   const basculerDecisions = () => { const v = reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)); const n = { actif: !decisionsOn, familles: v.familles }; save(CLE_REGLAGE_DECISIONS, n); setDecisionsOn(n.actif); };
   const [rechercheReglage, setRechercheReglage] = React.useState('');
+  // (29 déc., revue compte) La liste filtrée suit la frappe en DIFFÉRÉ : le champ répond tout de suite, le gros rendu passe après.
+  const rechercheDifferee = React.useDeferredValue(rechercheReglage);
   // (5 nov., chantier G, revue 2.24) Les e-mails ne sont plus un sous-écran d'ici : la demande
   // « ouvre mes adresses » (`DEMANDE_ADRESSES`) est servie par l'écran E-mails, onglet « Relier ma boîte ».
   const [sous, setSous] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') && MULTI_USER && AUTH.user ? 'abonnement' : null);       // l'id du sous-écran ouvert
@@ -2993,7 +2996,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (14 nov., refonte visible) LES OPTIONS AVANCÉES REPLIÉES : un groupe `avance` (Sécurité et sauvegarde)
     // se range derrière UNE rangée « Réglages avancés › » ; une recherche qui y trouve un réglage le montre
     // déplié. Les panneaux restent montés (plus bas, `panneaux`) : rien ne cesse de lire sa ligne.
-    if (g.avance && !rechercheReglage.trim()) return (
+    if (g.avance && !rechercheDifferee.trim()) return (
       <details key={g.id} className="vrm-pf-set-avances" data-reglages-avances={g.id}>
         <summary className="vrm-set-ligne vrm-pf-set-avances-ligne"><IconeReglage name="gear"/><span className="vrm-set-lib"><b style={{color:C.text}}>{tr('plateformes.reglages.avances')}</b><small className="vrm-set-desc" style={{color:C.muted}}>{g.titre}</small></span><svg className="vrm-set-chev" width="9" height="15" viewBox="0 0 9 15" fill="none" stroke={C.text} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 6 6-6 6"/></svg></summary>
         {section}
@@ -3259,7 +3262,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       // (23 déc., Julien : « un mode gratuit, 9,99, 19,99 et 24,99 … on est que sur mon compte administrateur ») « Voir comme » : propriétaire seul (le serveur refuse tout autre compte).
       proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'scanEye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
-      { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
+      { id:'securite', type:'panneau', paresseux:true, ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
       { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
@@ -3431,7 +3434,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     AUTH.user && { id:'boutique', titre:tr('reglages.groupe.boutique'), items:[
       // (30 oct.) « Abonnement et factures » retiré : l'onglet « Abonnement » du haut fait la même chose.
       // (20 déc., equipe-bientot) Mode équipe mis de côté (src/modeEquipe.js) : la rangée reste, badge « Bientôt », inerte.
-      { id:'equipe', type:'panneau', ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/>, bientot: !modeEquipeOuvert() },
+      { id:'equipe', type:'panneau', paresseux:true, ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/>, bientot: !modeEquipeOuvert() },
     ]},
     { id:'connexion', titre:tr('reglages.groupe.connexion'), items:[
       AUTH.user && { id:'email', type:'nav', ic:'arobase', lib:tr('reglages.email.lib'),
@@ -3442,8 +3445,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && { id:'motdepasse', type:'nav', ic:'key', lib:tr('reglages.motdepasse.lib'), onClick:()=>{ setAcct({ mode:'pw', val:'', err:'', busy:false }); } },
       // Double vérification (TOTP) — facultative, sur SON clic (16 octobre).
       // (4 nov.) Les appareils où VRM est ouvert, et « Se déconnecter partout ».
-      AUTH.user && { id:'appareils', type:'panneau', ic:'ecrans', lib:tr('reglages.appareils.lib'), el:<AppareilsConnectes/> },
-      AUTH.user && { id:'double', type:'panneau', nu:true, ic:'lock', lib:tr('reglages.double.lib'), val: Array.isArray(AUTH.session && AUTH.session.totp) ? (AUTH.session.totp.length > 1 ? tr('reglages.double.activeN', { n: AUTH.session.totp.length }) : AUTH.session.totp.length ? tr('reglages.double.active') : tr('reglages.double.inactive')) : '', el:<DoubleVerification/> },
+      AUTH.user && { id:'appareils', type:'panneau', paresseux:true, ic:'ecrans', lib:tr('reglages.appareils.lib'), el:<AppareilsConnectes/> },
+      AUTH.user && { id:'double', type:'panneau', nu:true, paresseux:true, ic:'lock', lib:tr('reglages.double.lib'), val: Array.isArray(AUTH.session && AUTH.session.totp) ? (AUTH.session.totp.length > 1 ? tr('reglages.double.activeN', { n: AUTH.session.totp.length }) : AUTH.session.totp.length ? tr('reglages.double.active') : tr('reglages.double.inactive')) : '', el:<DoubleVerification/> },
     ]},
     AUTH.user && { id:'sortir', titre:null, items:[
       { id:'deconnexion', type:'action', ic:'door', lib:tr('reglages.deconnexion.lib'), danger:true, onClick:()=>{ setAcct({ mode:'out', val:'', err:'', busy:false }); } },
@@ -3452,7 +3455,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (4 nov.) Tout ce que VRM a envoyé en son nom, lu de ce qui est noté en base.
       // (14 nov., Julien : « il y a 2 “ce que VRM a fait” ») Le JOURNAL quitte « Connexion » : il vit ici, à côté
       // de la confidentialité, avec un libellé qui ne se confond plus avec elle (« Journal : … » / « Confidentialité : … »).
-      AUTH.user && { id:'journal-vrm', type:'panneau', ic:'journal', lib:tr('reglages.journal-vrm.lib'), el:<JournalVrm/> },
+      AUTH.user && { id:'journal-vrm', type:'panneau', paresseux:true, ic:'journal', lib:tr('reglages.journal-vrm.lib'), el:<JournalVrm/> },
       // (8 nov., confiance) Ce que VRM lit, garde et fait — chaque phrase tenue par le code (src/tesDonnees.js).
       { id:'tes-donnees', type:'panneau', ic:'confidentiel', lib:tr('reglages.tes-donnees.lib'), desc:tr('reglages.tes-donnees.desc'), data:{ 'data-reglage-tes-donnees':'' },
         el:<><TesDonnees cloisonne={!!CLOISONNE} onExporter={exporterMesDonnees} onJournal={AUTH.user ? ()=>ouvrirSous('journal-vrm') : undefined} onFermer={AUTH.user ? ()=>ouvrirSous('fermer') : undefined}/>
@@ -3767,7 +3770,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     </section>
     );
   };
-  const q = rechercheReglage.trim();
+  const q = rechercheDifferee.trim();
   // La recherche : dans TOUTES les catégories (avant : l'onglet « Réglages » seul) ; le nom de la
   // catégorie et celui du groupe comptent (« argent » trouve le statut, l'URSSAF, les prix d'achat).
   const resultats = q ? filtrerReglages((designV2 ? catsV2 : [...categories, ...catsSite]).flatMap((c) => c.groupes.map((g) => ({ id: g.id, titre: [titreCat(c.id), g.titreCle ? tr(g.titreCle) : (g.titre || '')].filter(Boolean).join(' · '), items: g.items }))), q) : null;
@@ -3844,6 +3847,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // Le « ? » n'existe que là où il y a quelque chose à lire.
   const boutonAide = (items) => (items.some((it) => it && typeof it.desc === 'string' && it.desc)
     ? <BoutonAide ouvert={aideOn} nom={tr('pr.aide')} mot={tr('natif.pourquoi')} onClick={() => setAideOn((v) => !v)}/> : null);
+  // (29 déc., revue compte) Sécurité des données, Équipe, Appareils, Double vérification, Journal : `paresseux` (aucune ligne de
+  // réglage lue, seulement leurs appels au réseau) — montés à l'ouverture, plus à chaque visite de Paramètres.
   const panneauxRendus = panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
         {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
@@ -4013,12 +4018,17 @@ const ZOOMS = [['0.65', 'Minus'], ['0.75', 'Petit'], ['0.85', 'Compact'], ['1', 
 // Le retour de Stripe (`?abonnement=merci|annule`) est capté AU CHARGEMENT :
 // la navigation par `?tab=` efface ensuite l'adresse.
 // (8 nov.) Lus dans l'adresse D'OUVERTURE (App.jsx) : cet écran est chargé à la demande, après que `goto` a nettoyé l'adresse.
-const RETOUR_ABONNEMENT = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('abonnement') || ''; } catch (_) { return ''; } })();
+// (29 déc., revue compte) `let` : le retour de Stripe vaut pour la PREMIÈRE visite de Paramètres seulement (remis à '' quand il la
+// quitte) — sinon chaque visite rouvrait l'Abonnement, redisait « merci » et relançait l'attente du webhook.
+let RETOUR_ABONNEMENT = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('abonnement') || ''; } catch (_) { return ''; } })();
 // `?vue=compte` : ouvrir les Paramètres sur l'onglet « Mon compte » (retour de
 // la page de gestion Stripe, lien direct). Capté au chargement pour la même raison.
-const RETOUR_VUE = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('vue') || ''; } catch (_) { return ''; } })();
+let RETOUR_VUE = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('vue') || ''; } catch (_) { return ''; } })();
 // ⟦← App.jsx #39⟧
-const dateLisible = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
+// (29 déc., revue compte) « jusqu'au 5 janvier », ou sans date lue « jusqu'à la fin de la période payée / de l'essai » (jamais « jusqu'au la fin »).
+const jusquA = (fin, essai) => (fin ? `jusqu'au ${fin}` : tr(essai ? 'abo.jusqua.finEssai' : 'abo.jusqua.finPeriode'));
+// (29 déc., revue compte) Une date illisible ⇒ '' (jamais « Invalid Date ») ; l'heure de Paris, comme la coque (etatAbonnement `dateCourte`).
+const dateLisible = (iso) => { const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 
 // MES FACTURES ET MA CARTE — trois états : `undefined` en cours · `null` pas su
 // · `{ factures, carte }` lu. ⚠️ « Pas su » ne s'affiche JAMAIS comme « aucune
@@ -4934,11 +4944,18 @@ function MonAbonnement() {
           if (!mort && y && (y.actif || y.refusPays)) { setE(y); publierAbonnement(y); return; }
         }
       })();
-      // Les factures n'existent que pour quelqu'un qui a (eu) un client Stripe.
-      if (x && x.configure && !x.proprietaire && x.peutGerer) { const f = await lireFactures(); if (!mort) setFx(f); }
     })();
     return () => { mort = true; };
   }, []);
+  // Les factures n'existent que pour quelqu'un qui a (eu) un client Stripe. (29 déc., revue compte) Lues dès que l'abonnement
+  // LU le permet — pas seulement à la première lecture (ratée, ou `peutGerer` apparu après le retour de Stripe).
+  const facturesLisibles = !!(eLu && eLu.configure && !eLu.proprietaire && eLu.peutGerer);
+  React.useEffect(() => {
+    if (!facturesLisibles) return undefined;
+    let mort = false;
+    lireFactures().then((f) => { if (!mort) setFx(f); }).catch(() => { if (!mort) setFx(null); });
+    return () => { mort = true; };
+  }, [facturesLisibles]);
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgvPaiement) { setMsg(tr('risque.casesPaiement')); return; }
     const offre = offreDe(e, offreChoisie);
@@ -5032,13 +5049,13 @@ function MonAbonnement() {
       if (p !== false) return;
     }
     if (!reprendre) {
-      const fin = e && e.finPeriode ? dateLisible(e.finPeriode) : 'la fin du mois payé';
+      const finLue = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
       // (23 déc.) En pause : rien n'est prélevé jusqu'à la fin, et l'abonnement s'arrête au lieu de reprendre.
       const enPause = etatAbonnement(e).etat === 'pause';
       const oui = await askConfirm(enPause ? { title: tr('abopause.resilierConf.titre'), desc: tr('abopause.resilierConf.desc'), ok: tr('abopause.resilier'), cancel: tr('abopause.garder'), danger: true } : { title: enEssai ? 'Résilier ton essai ?' : 'Résilier ton abonnement ?',
         desc: enEssai
-          ? `Tu gardes VRM jusqu'au ${fin}, et rien ne sera prélevé : aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`
-          : `Tu gardes VRM jusqu'au ${fin}, et aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`,
+          ? `Tu gardes VRM ${jusquA(finLue, true)}, et rien ne sera prélevé : aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`
+          : `Tu gardes VRM ${jusquA(finLue, false)}, et aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`,
         ok: 'Résilier', cancel: 'Garder mon abonnement', danger: true });
       if (!oui) return;
     }
@@ -5047,8 +5064,12 @@ function MonAbonnement() {
     setOccupe('');
     if (!r.ok) { setMsg(r.message); return; }
     // (28 déc.) Publié aussi : le bandeau du haut ne promet plus un prélèvement qu'il vient d'arrêter.
-    if (e) { const x = { ...e, annuleFinPeriode: r.annuleFinPeriode, finPeriode: r.finPeriode || e.finPeriode }; setE(x); publierAbonnement(x); }
-    toast(r.annuleFinPeriode ? tr('td.abo.resilie', { date: dateLisible(r.finPeriode || e.finPeriode) }) : tr('td.abo.repris'));
+    // (29 déc., revue compte) La réponse BRUTE du serveur (`eLu`), jamais la vue d'affichage `avecPlanPaye` (son `plan` brideraient
+    // les ventes et fermeraient des écrans tant que VRM est ouvert à tous) ; puis relue du serveur (le cache de 60 s aussi).
+    if (eLu) { const x = { ...eLu, annuleFinPeriode: r.annuleFinPeriode, finPeriode: r.finPeriode || eLu.finPeriode }; setE(x); publierAbonnement(x); }
+    relireAbo();
+    const dateFin = dateLisible(r.finPeriode || (e && e.finPeriode));
+    toast(r.annuleFinPeriode ? (dateFin ? tr('td.abo.resilie', { date: dateFin }) : tr('td.abo.resilieSansDate')) : tr('td.abo.repris'));
   };
   const et = etatAbonnement(e);
   // (22 déc., audit légal — L215-1-1) Arrivé par « Résilier mon abonnement » (Menu, menu du compte) : la confirmation s'ouvre
@@ -5058,6 +5079,12 @@ function MonAbonnement() {
     if (etatLu !== 'actif' && etatLu !== 'essai') return;
     if (prendreDemandeResiliation()) resilierOuReprendre(false);
   }, [etatLu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (29 déc., revue compte) Déjà ouvert et lu : la demande arrive par le signal (sinon elle expirait sans confirmation).
+  const resilierRef = React.useRef(null); resilierRef.current = { etatLu, resilierOuReprendre };
+  React.useEffect(() => {
+    const f = () => { const c = resilierRef.current; if (c && (c.etatLu === 'actif' || c.etatLu === 'essai') && prendreDemandeResiliation()) c.resilierOuReprendre(false); };
+    window.addEventListener(EVT_RESILIER_DEMANDE, f); return () => window.removeEventListener(EVT_RESILIER_DEMANDE, f);
+  }, []);
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
   // (21 déc., décision finale) Extension ⇄ Tout VRM, seulement.
@@ -5275,9 +5302,9 @@ function MonAbonnement() {
         titre={j == null ? 'Essai en cours' : j === 0 ? "Dernier jour d'essai" : j === 1 ? "Encore 1 jour d'essai" : `Encore ${j} jours d'essai`}
         phrase={<span data-essai-phrase="">{fin ? `Le ${fin}, ` : 'À la fin de l’essai, '}ton abonnement démarre{prix ? ` : ${prix} prélevés sur ta carte` : ' et ta carte est débitée'}, sauf si tu résilies avant. Rien n'est prélevé pendant l'essai.</span>}/>;
     } else if (et.etat === 'essai-resilie') {
-      tete = <Tete etat="Essai gratuit · résilié" titre={fin ? `Fin le ${fin}` : 'Essai résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin de l’essai'}, et rien ne sera prélevé. ${apresFin}`}/>;
+      tete = <Tete etat="Essai gratuit · résilié" titre={fin ? `Fin le ${fin}` : 'Essai résilié'} phrase={`Résilié : VRM reste ouvert ${jusquA(fin, true)}, et rien ne sera prélevé. ${apresFin}`}/>;
     } else if (annule) {
-      tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin du mois payé'}, aucun autre prélèvement. ${apresFin}`}/>;
+      tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert ${jusquA(fin, false)}, aucun autre prélèvement. ${apresFin}`}/>;
     } else if (et.pause && !et.pause.enCours) {
       // (23 déc.) UNE PAUSE PRÉVUE : elle commence à la fin du mois payé ; les dates et le montant de la reprise, lus du serveur.
       tete = <Tete etat={tr('abopause.prevue.etat')} titre={<span data-pause-titre="prevue">{tr('abopause.prevue.titre', { debut: dateLisible(et.pause.debut), reprise: dateLisible(et.pause.prelevement) })}</span>}

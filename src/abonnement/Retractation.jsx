@@ -40,7 +40,9 @@ export default function Retractation({ limite, entetes, onFait }) {
     </Groupe>
     <Feuille ouverte={ouverte} onFermer={() => { setOuverte(false); if (r && r.demande && onFait) onFait(); }} titre={tr('retr.titre')} detente="auto" attrs={{ 'data-retr-etape': e }}>
       {e === 'lecture' ? <Attente/> : null}
-      {e === 'panne' || e === 'non' ? <p role="alert" style={{ margin: '12px 16px' }}>{tr(e === 'non' ? 'retr.fini' : 'retr.erreur')}</p> : null}
+      {/* (29 déc., revue compte) « non » dit SA raison (arrêté, essai, rien payé ; « délai passé » pour `fini` seulement) ; la panne se réessaie. */}
+      {e === 'panne' || e === 'non' ? <p role="alert" style={{ margin: '12px 16px' }}>{tr(e === 'non' ? ({ arrete: 'retr.non.arrete', essai: 'retr.non.essai', jamais: 'retr.non.jamais' }[r && r.raison] || 'retr.fini') : 'retr.erreur')}</p> : null}
+      {e === 'panne' ? <div style={{ padding: '0 16px 16px' }}><Bouton variante="teinte" large onClick={ouvrir} attrs={{ 'data-retr-reessayer': '' }}>{tr('retr.reessayer')}</Bouton></div> : null}
       {e === 'demande' ? (<>
         <Groupe titre={tr('retr.intro', { n: 14 })}>
           <Rangee titre={tr('retr.contrat')} valeur={'VRM' + (r.offre ? ' ' + tr('offres.nom.' + r.offre) : '')}/>

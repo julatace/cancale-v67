@@ -613,6 +613,7 @@ export default {
   "td.cpt.donneesEffacees": "Datos borrados de «{nom}». Volverán en tu próxima visita a Vinted con esta cuenta.",
   "td.pasEnregistreReseau": "{quoi} no se ha guardado: vuelve a intentarlo cuando tengas conexión.",
   "td.abo.resilie": "✓ Suscripción cancelada: VRM sigue abierto hasta el {date}",
+  "td.abo.resilieSansDate": "✓ Suscripción cancelada — VRM sigue abierto hasta el final del periodo pagado",
   "td.abo.repris": "✓ Suscripción reanudada: nada cambia para ti",
   "td.abo.pro": "✓ Estás en Pro: todas tus cuentas venden",
   "td.abo.solo": "✓ Estás en Solo: elige la cuenta que vende",

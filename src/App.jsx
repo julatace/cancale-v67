@@ -20624,6 +20624,7 @@ function texteRappelEssai(r) {
   const t = Date.parse(r.finIso || '');
   const date = Number.isFinite(t) ? dateLangueCR(t, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
   const fin = date ? tr('abo.rappel.le', { date }) : '';
+  if (r.sansCarte) return tr('abo.rappel.sansCarte', { quand, fin });
   const prix = prixRappelTexte(r);
   return prix ? tr('abo.rappel.prix', { quand, fin, prix }) : tr('abo.rappel.sansPrix', { quand, fin });
 }
@@ -20769,7 +20770,10 @@ function ApercuSansAbonnement({ tab, setTab }) {
       if (!r) { setTimeout(brancher, 120); return; }
       racine = r; marquer();
       defaire = bloquerGestes(r, () => setSigne((n) => n + 1));
-      obs = new MutationObserver(prevoir);
+      // (29 déc., revue compte) Un changement DANS une zone déjà floutée (une photo, une ligne, un texte sous le flou) reste
+      // couvert par le flou de son ancêtre : rien à refaire. Tout autre changement remarque l'écran, comme avant.
+      const sousFlou = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el !== r && el.closest && el.closest('[data-apercu-floute]')); };
+      obs = new MutationObserver((recs) => { if (recs.some((m) => !sousFlou(m.target))) prevoir(); });
       obs.observe(r, { childList: true, subtree: true, characterData: true, attributes: !!ap.zoneNette, attributeFilter: ap.zoneNette ? ['data-vv-toutes'] : undefined });
     };
     brancher();
@@ -31858,8 +31862,11 @@ function lireAbonnement({ frais = false } = {}) {
     // (28 déc., vitesse-reseau) 10 s ⇒ 60 s : l'offre ne change que par Stripe, et chaque geste qui en dépend relit `{ frais: true }`.
     if (P.v && Date.now() - P.at < 60000) return Promise.resolve(P.v);
   }
+  // (29 déc., revue compte) `frais` : une relecture partie il y a moins d'une seconde sert (la porte et Paramètres écoutent le
+  // même `vrm-abonnement-relire` : une requête, un objet publié deux fois = aucun second rendu).
+  if (frais && P.cle === cle && P.p && Date.now() - (P.pAt || 0) < 1000) return P.p;
   const p = lireAbonnementServeur().then((v) => { if (P.p === p) { P.p = null; P.v = v || null; P.at = v ? Date.now() : 0; } return v; });
-  P.cle = cle; P.p = p; P.v = null;
+  P.cle = cle; P.p = p; P.v = null; P.pAt = Date.now();
   return p;
 }
 // (14 nov., accueil, le reste) Les outils de l'app prêtés aux cartes de src/accueilReste/ (sans import

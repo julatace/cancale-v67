@@ -613,6 +613,7 @@ export default {
   "td.cpt.donneesEffacees": "Data cleared for \"{nom}\". It will come back on your next visit to Vinted with this account.",
   "td.pasEnregistreReseau": "{quoi} wasn’t saved — try again when you have a connection.",
   "td.abo.resilie": "✓ Subscription cancelled — VRM stays open until {date}",
+  "td.abo.resilieSansDate": "✓ Subscription cancelled — VRM stays open until the end of the paid period",
   "td.abo.repris": "✓ Subscription resumed — nothing changes for you",
   "td.abo.pro": "✓ You’re on Pro: all your accounts sell",
   "td.abo.solo": "✓ You’re on Solo: choose the selling account",
