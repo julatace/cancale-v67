@@ -15558,6 +15558,18 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (U.ileFermer) U.ileFermer(capteEl, null, vite); else capteEl.hidden = true;
   }
   function minuterCapte() { clearTimeout(capteMinuteur); capteMinuteur = setTimeout(() => { if (capteSurvol) { minuterCapte(); return; } cacherCapte('seul'); }, CAPTE_DUREE); }
+  // 29 déc. (v18-extnum, comme l'app `frappeNumero`) : les N° que VRM vient de donner SEUL (`ids.numerotes` = « <annonce>:<N°> » du fond,
+  //    `annoncerNumerotes`) sont écrits un par un sous la ligne — « N° 128 » — et chacun est FRAPPÉ une fois (vrm-ui.js `VRM_FRAPPE`,
+  //    `vrmNumFrappes`) : rouvrir le panneau ou recharger la page ne rejoue rien. Aucun N° lu ⇒ rien n'est ajouté.
+  if (globalThis.VRM_FRAPPE && !ombre.querySelector('style[data-vrm-frappe]')) { const st = document.createElement('style'); st.setAttribute('data-vrm-frappe', ''); st.textContent = globalThis.VRM_FRAPPE.CSS_FRAPPE + '.capte .vrm-num-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.capte .vrm-num-l>span{align-items:center;min-height:24px;padding:2px 9px;border-radius:7px;background:rgba(255,255,255,.10);font:700 12.5px/1 inherit;font-variant-numeric:tabular-nums;letter-spacing:.01em}'; ombre.appendChild(st); }
+  function frapperNumerotes(t1, l) {
+    const F = globalThis.VRM_FRAPPE, ids = l && l.ids && Array.isArray(l.ids.numerotes) ? l.ids.numerotes : [];
+    const nums = [...new Set(ids.map((x) => String(x || '').split(':')[1] || '').filter((n) => /^[A-Z]{0,3}\d{1,7}$/.test(n)))].slice(0, 8);
+    if (!nums.length) return;
+    const ligne = document.createElement('span'); ligne.className = 'vrm-num-l'; ligne.setAttribute('data-capte-nums', String(nums.length));
+    for (const n of nums) { const e = document.createElement('span'); e.setAttribute('data-n', n); e.textContent = 'N° ' + n; ligne.appendChild(e); if (F) F.frapper(e, n, 'ile'); }
+    t1.appendChild(ligne);
+  }
   function dessinerCapte(l) {
     const ph = phrasesCapte(l);
     if (!ph) return false;
@@ -15568,6 +15580,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const html = U.ileHtml ? U.ileHtml({ t0: [ph.titre, l.nom || ''].filter(Boolean).join(' · '), t1: ph.ligne, icone: 'cloche' }) : esc(ph.ligne);
     poserHtml(capteEl, html);
     const t1 = capteEl.querySelector('.vrm-ile-t1'); if (t1) t1.setAttribute('data-capte-ligne', '');
+    if (t1) frapperNumerotes(t1, l);   // 29 déc. (v18-extnum) : chaque N° donné seul, frappé une fois
     capteEl.setAttribute('aria-label', [ph.titre, l.nom || '', ph.ligne].filter(Boolean).join(' · ') + (voir ? ' — ' + TU('cp_voir') : ''));
     if (voir) capteEl.setAttribute('data-capte-voir', voir); else capteEl.removeAttribute('data-capte-voir');
     capteEl.setAttribute('data-capte-lot', String(l.lot || ''));

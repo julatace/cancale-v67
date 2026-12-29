@@ -46836,6 +46836,15 @@ function itemsCapteVinted(type, p) {
 // Rien n'est numéroté ici : l'extension le DIT sur la carte du compte de l'onglet, une fois par identité
 // (`id:N°`, un événement, `annoncerCapte`). Forme stricte : compte Vinted en chiffres, 60 identités au plus.
 const RE_NUMEROTE = /^\d{4,15}:[A-Z0-9]{1,9}$/;
+// 29 déc. (v18-extnum) : les N° que VRM vient de donner SEUL (`{ "<N°>": ts }`, 48 h, 400 au plus) — seuls ceux-là sont frappés sur la page.
+const NUM_NEUFS = 'vrmNumNeufs';
+async function noterNumNeufs(ids) {
+  const g = await chrome.storage.local.get(NUM_NEUFS), t = Date.now(), m = {};
+  for (const [k, v] of Object.entries((g && g[NUM_NEUFS] && typeof g[NUM_NEUFS] === 'object') ? g[NUM_NEUFS] : {})) if (t - Number(v) < 48 * 3600000) m[k] = Number(v);
+  for (const x of ids) { const n = String(x).split(':')[1]; if (n && !(n in m)) m[n] = t; }
+  const ks = Object.keys(m); if (ks.length > 400) for (const k of ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - 400)) delete m[k];
+  await chrome.storage.local.set({ [NUM_NEUFS]: m });
+}
 async function annoncerNumerotes(msg) {
   const uid = String((msg && msg.uid) || '');
   if (!/^\d{1,15}$/.test(uid)) return { ok: false, code: 'compte' };
@@ -46843,6 +46852,7 @@ async function annoncerNumerotes(msg) {
   if (!ids.length) return { ok: false, code: 'invalide' };
   const lot = await annoncerCapte('vinted', uid, 'numerotes', ids).catch(() => null);
   noterDiag(lot ? 'numerotes_lot' : 'numerotes_rien');
+  await noterNumNeufs(ids).catch(() => {});   // 29 déc. (v18-extnum) : la pastille de la page les frappe une fois (vinted-capture.js)
   return { ok: true, dit: !!lot };
 }
 function capteVinted(uid, type, lus) {

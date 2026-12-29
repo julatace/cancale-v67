@@ -225,7 +225,16 @@
     for (const k in P) e.style.setProperty(k, P[k], 'important');
     return c;
   };
-  const pilule = (texte, titre) => { const e = document.createElement('span'); e.setAttribute(NUM_ATTR, '1'); e.style.cssText = STYLE_PILULE; e.textContent = texte; if (titre) e.title = titre; return e; };
+  // 29 déc. (v18-extnum) : un N° que VRM vient de donner SEUL (`vrmNumNeufs`, posé par le fond) est FRAPPÉ une fois sur la page
+  //    (vrm-ui.js `VRM_FRAPPE`, « page:<N°> » dans `vrmNumFrappes`) ; un rechargement ne rejoue rien. Les autres N° : la pastille d'avant.
+  const frappeSurPage = (e, texte) => {
+    const F = globalThis.VRM_FRAPPE, n = String(/N°\s*([A-Za-z]{0,3}\d{1,7})/.exec(String(texte || '')) ? /N°\s*([A-Za-z]{0,3}\d{1,7})/.exec(texte)[1] : '').toUpperCase();
+    if (!F || !n || !vivant()) return;
+    e.setAttribute('data-n', n);
+    if (!document.getElementById('vrm-frappe-css')) { const st = document.createElement('style'); st.id = 'vrm-frappe-css'; st.textContent = F.CSS_FRAPPE; (document.head || document.documentElement).appendChild(st); }
+    try { chrome.storage.local.get('vrmNumNeufs', (g) => { try { void chrome.runtime.lastError; } catch (_) {} const t = g && g.vrmNumNeufs && Number(g.vrmNumNeufs[n]); if (t && Date.now() - t < F.VIE) F.frapper(e, n, 'page'); }); } catch (_) {}
+  };
+  const pilule = (texte, titre) => { const e = document.createElement('span'); e.setAttribute(NUM_ATTR, '1'); e.style.cssText = STYLE_PILULE; e.textContent = texte; if (titre) e.title = titre; frappeSurPage(e, texte); return e; };
   const demander = (msg) => new Promise((res) => {
     if (!vivant()) return res(null);
     try { chrome.runtime.sendMessage(Object.assign({ from: 'cancale-vcapture', domain: location.host }, msg), (r) => { void chrome.runtime.lastError; res(r || null); }); } catch (_) { res(null); }
