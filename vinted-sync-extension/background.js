@@ -7055,7 +7055,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         return etatActionVcPourEcran(sender);
       }
       if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { ok: false };
-      if (msg.action === 'arreter') return arreterDepuisEcran(sender);
+      if (msg.action === 'arreter') { if (msg.delibere !== true) { noterDiag('arret_sans_geste'); return { ok: false, code: 'geste' }; } return arreterDepuisEcran(sender); }
       if (msg.action === 'reprendre') return reprendreApresVerification(sender, msg.captcha === true);
       const a = await lireActionEnCours();
       if (!a) return { ok: true, action: null };
@@ -7293,6 +7293,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'toutArreter') {
+      // 29 déc. (<geste-delibere>) : un ARRÊT venu d'une page porte la preuve de SON geste voulu ; sans elle, rien n'est posé.
+      if (msg.on === true && msg.delibere !== true) { noterDiag('arret_sans_geste'); sendResponse({ ok: false, code: 'geste', raison: 'Rien n’est arrêté : touche « Tout arrêter » toi-même.' }); return true; }
       poserToutArrete(msg.on === true).then(async (r) => { if (msg.on === true) await finirActionEnCours('arret').catch(() => {}); else if (r && r.ok) relancerFavorisApresReprise(); sendResponse(r); }, () => sendResponse({ ok: false }));
       return true;
     }

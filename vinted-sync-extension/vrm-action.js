@@ -694,7 +694,7 @@
     racine.classList.toggle('anim', entree);
     if (entree) setTimeout(() => racine.classList.remove('anim'), 450);
     lotVu = lot; vue = v; poser(h); racine.setAttribute('data-hf', h);
-    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
+    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-reduire]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); else if (!b && !focus) focusSansArret(); } catch (_) {}
     minuter();
     brancher();
     racine.querySelectorAll('.fav-l[data-fav-ligne]').forEach((li) => li.addEventListener('click', () => { const id = li.getAttribute('data-fav-ligne') || ''; if (favOuverts.has(id)) { favOuverts.delete(id); li.removeAttribute('data-ouvert'); } else { favOuverts.add(id); li.setAttribute('data-ouvert', ''); } }));
@@ -822,7 +822,9 @@
         <div class="gestes${a.formulaire ? ' seul' : pauseBoutonHtml() ? ' trois' : ''}" data-action-formulaire="${a.formulaire ? '1' : ''}" title="${esc(T(a.formulaire ? 'a_bloque_form' : 'a_bloque'))}"><button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}${a.formulaire ? '' : `<button class="vu-btn vu-sec" data-reduire>${esc(T('a_reduire'))}</button>`}</div>
       </div></div>`);
     gel(true);
-    try { const b = racine.querySelector('[data-arreter]'); if (b && !racine.contains(ombre.activeElement)) b.focus({ preventScroll: true }); } catch (_) {}
+    // 29 déc. (<geste-delibere>) : le focus va à « Réduire » (ou « Pause »), JAMAIS à « Tout arrêter » — avant, Entrée ou Espace,
+    //    n'importe quand, arrêtait tout (« j'ai rien arrêté »).
+    focusSansArret();
     minuter();
     brancher();
   }
@@ -891,12 +893,25 @@
     try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'reprendre', captcha: false }, (r) => { void chrome.runtime.lastError; if (r && r.ok) { verifFaite = false; lire(); } else repriseSeuleA = 0; }); } catch (_) { repriseSeuleA = 0; }
   }
   function brancherReprise() {}
+  // Le focus d'un écran neuf : un bouton sans risque, sinon l'écran lui-même (le clavier reste dans l'écran).
+  function focusSansArret() {
+    try {
+      if (racine.contains(ombre.activeElement)) return;
+      const b = racine.querySelector('[data-reduire], [data-pause-apres], [data-modif-fermer]');
+      if (b) { b.focus({ preventScroll: true }); return; }
+      if (!racine.hasAttribute('tabindex')) racine.setAttribute('tabindex', '-1');
+      racine.focus({ preventScroll: true });
+    } catch (_) {}
+  }
   function brancher() {
-    racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', () => {
+    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.armerDelibere) U.armerDelibere(b); });
+    racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', (ev) => {
       if (arretDemande) return;
+      // <geste-delibere> : SON appui sur CE bouton, à temps, jamais un clic gardé par une page gelée ni un focus posé par VRM.
+      if (!(U && U.gesteDelibere && U.gesteDelibere(b, ev))) return;
       arretDemande = true; arretA = Date.now(); b.disabled = true; b.textContent = T('c_arret_en_cours');
       try {
-        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter' }, () => {
+        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => {
           void chrome.runtime.lastError;
           arretDemande = false;
           action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } });

@@ -3468,6 +3468,8 @@
     ta_ici: { fr: 'Arrêté depuis ce navigateur.', en: 'Stopped from this browser.', es: 'Detenido desde este navegador.', it: 'Fermato da questo browser.', de: 'Von diesem Browser aus gestoppt.' },
     ta_app: { fr: 'Arrêté depuis VRM.', en: 'Stopped from VRM.', es: 'Detenido desde VRM.', it: 'Fermato da VRM.', de: 'Von VRM aus gestoppt.' },
     ta_autre: { fr: 'Arrêté depuis {ap}.', en: 'Stopped from {ap}.', es: 'Detenido desde {ap}.', it: 'Fermato da {ap}.', de: 'Gestoppt über {ap}.' },
+    ta_autre_un: { fr: 'Arrêté depuis un autre {ap}.', en: 'Stopped from another {ap}.', es: 'Detenido desde otro {ap}.', it: 'Fermato da un altro {ap}.', de: 'Gestoppt über ein anderes {ap}.' },
+    ta_tout_h: { fr: 'Tout est arrêté {h}', en: 'Everything is stopped {h}', es: 'Todo está detenido {h}', it: 'È tutto fermo {h}', de: 'Alles ist gestoppt, {h}' },
     ta_autre_nav: { fr: 'un autre navigateur', en: 'another browser', es: 'otro navegador', it: 'un altro browser', de: 'einem anderen Browser' },
     ta_muet: { fr: 'Dernières nouvelles de ce navigateur : {r}.', en: 'Last heard from that browser: {r}.', es: 'Últimas noticias de ese navegador: {r}.', it: 'Ultime notizie da quel browser: {r}.', de: 'Zuletzt von diesem Browser gehört: {r}.' },
     ta_depasse: { fr: 'Son extension est ancienne ({v}).', en: 'Its extension is old ({v}).', es: 'Su extensión es antigua ({v}).', it: 'La sua estensione è vecchia ({v}).', de: 'Seine Erweiterung ist alt ({v}).' },
@@ -6588,6 +6590,36 @@
   let ILE_COURBES = null;
   const ileReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
   // Mesure le contenu (`--l`, `--h`, `--r` posés sur l'île) ; rend { l, h }.
+  // ══ 29 déc. (Julien : « j'ai rien arrêté ») — UN ARRÊT NE PART QUE D'UN GESTE VOULU <geste-delibere> ═══════════════════
+  //  Mesuré : « Tout arrêter » posé à 14:09, la minute où la page Vinted gelait (5.818.0). Trois chemins sans SA volonté :
+  //  le bouton « Tout arrêter » de l'écran d'action recevait le FOCUS à chaque rendu (Entrée ou Espace n'importe quand =
+  //  « Tout arrêter ») ; un clic gardé par une page gelée était livré plus tard sur le bouton dessiné entre-temps ; un bouton
+  //  apparu sous le doigt au moment du clic. Désormais un arrêt exige : un événement du navigateur (`isTrusted`), livré à
+  //  temps (moins de 1 s de retard : jamais d'une page gelée), appuyé ET relâché sur CE bouton, resté visible au moins
+  //  `DELIBERE_VU_MS` avant l'appui ; au clavier : seulement si c'est LUI qui y est allé (Tab), jamais un focus posé par VRM.
+  //  « Reprendre » n'est pas gardé ainsi (lever un arrêt ne fait rien partir de risqué).
+  const DELIBERE_VU_MS = 400, DELIBERE_RETARD_MS = 1000;
+  const _delVu = new WeakMap(), _delBas = new WeakMap(); let _delTab = -1e9;
+  const _delMaint = () => { try { return performance.now(); } catch (_) { return Date.now(); } };
+  try { window.addEventListener('keydown', (ev) => { if (ev && ev.isTrusted && ev.key === 'Tab') _delTab = _delMaint(); }, true); } catch (_) {}
+  function armerDelibere(el) {
+    if (!el || typeof el.addEventListener !== 'function' || _delVu.has(el)) return el;
+    _delVu.set(el, _delMaint());
+    el.addEventListener('pointerdown', (ev) => { if (ev && ev.isTrusted) _delBas.set(el, { t: _delMaint() }); }, true);
+    el.addEventListener('focus', () => { if (_delMaint() - _delTab < 1500) _delBas.set(el, { t: _delMaint(), clavier: true }); }, true);
+    return el;
+  }
+  function gesteDelibere(el, ev) {
+    if (!el || !ev || ev.isTrusted !== true) return false;
+    const m = _delMaint();
+    if (typeof ev.timeStamp === 'number' && ev.timeStamp > 0 && m - ev.timeStamp > DELIBERE_RETARD_MS) return false;
+    const vu = _delVu.get(el), b = _delBas.get(el);
+    if (!(vu >= 0) || !b) return false;
+    if (b.clavier) return Number(ev.detail) === 0;
+    if (Number(ev.detail) === 0) return false;
+    return b.t - vu >= DELIBERE_VU_MS && m - b.t < 5000;
+  }
+  // </geste-delibere>
   function ileMesurer(el) {
     const c = el && el.querySelector('.vrm-ile-c'); if (!c) return { l: 0, h: 0 };
     if (ILE_COURBES === null) { ILE_COURBES = false; try { if (window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)')) { const r = ressortIle(0.68, 15), d = ressortIle(0.95, 17); ILE_COURBES = { r: r.e, rd: r.d.toFixed(2) + 's', d: d.e }; } } catch (_) {} }
@@ -6807,5 +6839,5 @@
   .iac-r{--iac-t:#5BC6CC;appearance:none;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--n-encre) 14%,transparent);border-radius:8px;background:transparent;color:var(--n-encre);cursor:pointer}.iac-r:hover{color:var(--iac-t)}.iac-r:disabled{cursor:default;color:var(--n-encre-2)}.iac-r[data-vol] svg{animation:iac-tour 900ms linear infinite}@keyframes iac-tour{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.iac-r[data-vol] svg{animation:none}}
   :is(.iac,.iac-v) button:focus-visible,.iac-r:focus-visible{outline:2px solid var(--iac-t);outline-offset:1px}`;
   const iaClair = Object.freeze({ LIEUX: LIEUX_IA, T: iaT, mode: modeIa, moteur: moteurIa, reste: resteIa, ranger: rangerDecisionsIa, raison: raisonIa, moteurDit: iaMoteurDit, bande: iaBande, pq: iaPqBasculer, refaire: iaRefaire, CSS: CSS_IA, ETOILE: I_ETOILE });
-  globalThis.VRM_UI = Object.freeze({ iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();

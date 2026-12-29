@@ -725,6 +725,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ta6 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin: 0 0 10px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--n-encre, currentColor) 22%, transparent); border-radius: 10px; font: 400 14px/20px var(--vu-police, system-ui); color: var(--n-encre, var(--vu-encre, inherit)); }
   .ta6-t { display: grid; gap: 1px; flex: 1 1 220px; min-width: 0; } .ta6 b { font-weight: 600; font-size: 15px; } .ta6 small { font-size: 13px; line-height: 18px; opacity: .75; }
   .ta6 [data-arret-reprendre] { flex: none; width: auto; min-height: 44px; margin: 0; }
+  /* 29 déc. : « Reprendre » ne se rate plus — UN grand bouton plein, sous la phrase, sur toute la largeur de la carte. */
+  .ta6 { border-width: 2px; border-color: color-mix(in srgb, var(--n-encre, currentColor) 45%, transparent); }
+  .ta6 .ta6-t { flex: 1 1 100%; } .ta6 b { font-size: 17px; line-height: 24px; }
+  .ta6 [data-arret-reprendre].ta6-b { flex: 1 1 100%; width: 100%; min-height: 52px; font-size: 16px; font-weight: 600; border-radius: 12px; background: var(--vu-plein); color: var(--vu-plein-encre); border: 0; }
   .t5 { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 44px 0 6px !important; margin: 0 !important; }
   .t5 .nom { flex: 0 1 auto; max-width: 62%; font: 700 18px/1.2 var(--vu-police); letter-spacing: -.02em; color: var(--vu-sur); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .t5 .et { flex: 1 1 0; min-width: 0; font: 600 13px/1.25 var(--vu-police); color: var(--vu-sur-2); }
@@ -3947,12 +3951,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!a || !(Number(a.at) > 0)) return '';
     const d = dateHeureTa(a.at);
     const ap = a.ap ? [NOMS_NAV_TA[a.ap.nav] || '', NOMS_SYS_TA[a.ap.sys] || ''].filter(Boolean).join(' · ') : '';
-    const ou = a.ou === 'ici' ? TU('ta_ici') : a.ou === 'app' ? TU('ta_app') : TU('ta_autre', { ap: ap || TU('ta_autre_nav') });
+    // 29 déc. (Julien : « j'ai rien arrêté ») : un arrêt d'un AUTRE navigateur le dit (« un autre Chrome · Mac »), jamais « tu ».
+    const ou = a.ou === 'ici' ? TU('ta_ici') : a.ou === 'app' ? TU('ta_app') : ap ? TU('ta_autre_un', { ap }) : TU('ta_autre', { ap: TU('ta_autre_nav') });
     const plus = [a.muet && Number(a.pub) > 0 ? TU('ta_muet', { r: depuis(Number(a.pub)) }) : '', a.depasse && a.v ? TU('ta_depasse', { v: a.v }) : ''].filter(Boolean).join(' ');
     // 27 déc. (Julien n'avait pas compris « geste automatique arrêté · touché le … ») : QUI (lui), QUAND, ce que ça arrête, et LE bouton.
     return `<div class="ta6" role="status" data-arret-tout="${esc(String(a.at))}" data-arret-ou="${esc(a.ou || '')}"${a.muet ? ' data-arret-muet=""' : ''}${a.depasse ? ' data-arret-depasse=""' : ''}>`
-      + `<span class="ta6-t"><b>${esc(TU('av17_a_tout_h', { h: aH17(a.at) }))}</b><small>${esc(TU('ta_lectures'))}</small><small>${esc(ou)}${plus ? ' ' + esc(plus) : ''}</small></span>`
-      + `<button type="button" class="vu-btn" data-tout-reprendre data-arret-reprendre>${esc(TU('ta_reprendre'))}</button></div>`;
+      + `<span class="ta6-t"><b>${esc(TU(a.ou === 'autre' ? 'ta_tout_h' : 'av17_a_tout_h', { h: aH17(a.at) }))}</b><small>${esc(TU('ta_lectures'))}</small><small>${esc(ou)}${plus ? ' ' + esc(plus) : ''}</small></span>`
+      + `<button type="button" class="vu-btn ta6-b" data-tout-reprendre data-arret-reprendre>${esc(TU('ta_reprendre'))}</button></div>`;
   }
   const envoiRefuse = (f, v) => !!(f && f.koAt && (!f.okAt || f.koAt > f.okAt) && f.koStatut !== 'sans_session' && !refusAvantConnexion(f, v));
   function resumeEtat(e) {
@@ -13782,11 +13787,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         });
       } catch (_) { el.disabled = false; }
     }));
-    carte.querySelectorAll('[data-tout-arreter],[data-tout-reprendre]').forEach((el) => el.addEventListener('click', () => {
+    carte.querySelectorAll('[data-tout-arreter]').forEach((el) => { if (U.armerDelibere) U.armerDelibere(el); });
+    carte.querySelectorAll('[data-tout-arreter],[data-tout-reprendre]').forEach((el) => el.addEventListener('click', (ev) => {
       const on = el.hasAttribute('data-tout-arreter');
+      // 29 déc. (<geste-delibere>, « j'ai rien arrêté ») : un arrêt ne part que de SON appui voulu sur CE bouton ; « Reprendre », toujours.
+      if (on && !(U.gesteDelibere && U.gesteDelibere(el, ev))) return;
       el.disabled = true;
       try {
-        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on }, (r) => {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on, ...(on ? { delibere: true } : {}) }, (r) => {
           void chrome.runtime.lastError;
           if (r && r.ok) { e.toutArrete = on; if (!on) e.arretTout = null; rendre(); return; }
           el.disabled = false;
