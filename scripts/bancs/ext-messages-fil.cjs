@@ -154,6 +154,8 @@ async function un(nav, largeur, hauteur, mobile, mode) {
     await clic('[data-onglet-b="activite"]'); await t.pg.waitForTimeout(900);
     const J = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const li = [...r.querySelectorAll('.ij-a')];
       return li.map((e) => ({ s: e.getAttribute('data-ij'), qui: (e.querySelector('[data-ij-qui]') || {}).textContent || '', versions: [...e.querySelectorAll('[data-ij-version]')].map((v) => v.textContent), destin: (e.querySelector('[data-ij-destin]') || { getAttribute: () => '' }).getAttribute('data-ij-destin'), texte: e.textContent })); });
+    await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-ia.png`) });
+    await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.ij'); if (e) e.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(300);
     await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-ia-journal.png`) });
     const fav = J.find((x) => x.s === 'favori'), rep = J.find((x) => x.s === 'reponse');
     const H = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, h = r.querySelector('.ia29h'); return { etat: h && h.getAttribute('data-ia29-etat'), pro: h && h.querySelector('[data-ia29-prochaine]').getAttribute('data-ia29-prochaine'), txt: h && h.textContent, atoi: [...r.querySelectorAll('[data-ia18-atoi] [data-ia18-qui]')].map((e) => e.textContent) }; });
