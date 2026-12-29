@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+// ═════════════════════════════════════════════════════════════════════════════
+//  AUDIT — REVUE DE L'ÉCRAN MESSAGES DU 29 DÉC. (les défauts vérifiés, numérotés comme la revue : M0…M42)
+//  Les règles pures sont EXÉCUTÉES (vraie source, dans un dossier temporaire) ; un branchement dans un écran est LU, commentaires
+//  retirés. `--mutation` : chaque règle réaffaiblie ⇒ SON contrôle rouge. Aucune donnée réelle (fils inventés pour le banc).
+// ═════════════════════════════════════════════════════════════════════════════
+const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
+const { pathToFileURL } = require('url');
+const R = path.join(__dirname, '..');
+const brut = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+const nu = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+const lecteur = (mut = {}) => (f) => { let s = brut(f); for (const [a, b] of mut[f] || []) { if (!s.includes(a)) throw new Error('mutation introuvable : ' + f + ' « ' + a.slice(0, 60) + ' »'); s = s.split(a).join(b); } return s; };
+async function moduleDe(lire, f) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-rvmsg-')); const fait = new Set();
+  const poser = (x) => { if (fait.has(x)) return; fait.add(x); const s = lire(x); const d = path.join(dir, x); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, s);
+    for (const m of s.matchAll(/from '(\.[^']+\.js)'/g)) poser(path.normalize(path.join(path.dirname(x), m[1]))); };
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); poser(f);
+  try { return await import(pathToFileURL(path.join(dir, f)).href); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+// Le corps d'une déclaration `const nom=…;` sur UNE ligne (les helpers de l'écran le sont).
+const ligne = (s, debut) => { const i = s.indexOf(debut); if (i < 0) throw new Error('introuvable : ' + debut); return s.slice(i, s.indexOf('\n', i)); };
+const C = 'src/ecrans/Comptabilite.jsx', P = 'src/messages/ReponseProposee.jsx', O = 'src/messages/offrePuisMessage.js', L = 'src/messages/lienBordereau.js',
+  K = 'src/messages/propositionCle.js', RA = 'src/reponseAcheteur.js', IC = 'src/iaContexte.js', RR = 'src/ReponsesRapidesApp.jsx', CSS = 'src/messages/messages-clair-conv.css';
+
+async function verifier(mut = {}) {
+  const lire = lecteur(mut); const res = [];
+  const essai = async (id, quoi, f) => { try { const r = await f(); res.push({ id, ok: r === true, quoi, d: r === true ? '' : JSON.stringify(r) }); } catch (e) { res.push({ id, ok: false, quoi, d: String(e.message || e) }); } };
+  const c = nu(lire(C)), p = nu(lire(P));
+  const dfil = ligne(c, 'const proposeeDuFil=');
+  const corpsDuFil = c.slice(c.indexOf('const proposeeDuFil='), c.indexOf('const rendreConversation='));
+
+  await essai('M0', '<ra-role-regle> dans l’app : il achète ⇒ rien ; pas su ⇒ dit, sans texte', async () => {
+    const ra = await moduleDe(lire, RA);
+    const regle = ra.raRoleConv({ achat: true, item: '9' }, { 9: {} }) === 'achat' && ra.raRoleConv({ item: '9' }, null) === 'pas_su' && ra.raRoleConv({ item: '9' }, { 9: {} }) === 'vend';
+    const branche = /raRoleConv\(\{ achat: t\.current_user_side==='buyer', vend: t\.current_user_side==='seller', item: itP \}/.test(corpsDuFil) && /if\(role==='achat'\) return null;/.test(corpsDuFil) && /if\(role!=='vend'\) return Object\.assign\(communs, \{ role: 'pas_su' \}\)/.test(corpsDuFil);
+    const dit = /role === 'pas_su' && der && der\.deMoi === false\) return \(/.test(p) && p.includes("tr('rac.prop.rolePasSu')") && /role === 'pas_su'\) \{ setRes\(null\)/.test(p);
+    return (regle && branche && dit) || { regle, branche, dit }; });
+
+  await essai('M1', 'le plancher : SA fiche, sinon SA règle générale sur le prix affiché — jamais la table des prix d’achat', async () => {
+    const ok = /plancherDe\(numeros\[itP\]\|\|\{\}, regleGeneraleApp\(\), prixOk\)/.test(corpsDuFil) && !/plancherDe\([^)]*buyByNum/.test(c);
+    return ok || corpsDuFil.match(/plancherDe\([^)]*\)/g); });
+
+  await essai('M2', 'le fil donné à la règle : l’auteur en trois états, les messages de Vinted écartés, SON offre = SA réponse', async () => {
+    const ra = await moduleDe(lire, RA);
+    const f = vm.runInNewContext('(' + ligne(c, 'const filPourLaRegle=').replace(/^const filPourLaRegle=/, '').replace(/;\s*$/, '') + ')');
+    const mess = (o) => Object.assign({ kind: 'message', body: 'x' }, o);
+    const sansAuteur = ra.raDecider({ conv: '1', messages: f([mess({ mine: true, body: 'bonjour' }), mess({ body: 'Tu fais 40 € ?' })]) });
+    const vinted = f([mess({ autre: true, body: 'dispo ?' }), mess({ vinted: true, body: 'La commande est finalisée 45,00 €' })]);
+    const offre = ra.raDecider({ conv: '1', messages: f([mess({ autre: true, body: 'tu fais 40 ?' }), { kind: 'offer', offre: { sens: 'envoyee', montant: 50 } }]) });
+    const ok = sansAuteur.raison === 'auteur_pas_su' && vinted.length === 1 && vinted[0].deMoi === false && offre.raison === 'dernier_de_moi' && !/deMoi: !!m\.mine/.test(c);
+    return ok || { sansAuteur: sansAuteur.raison, vinted, offre: offre.raison }; });
+
+  await essai('M3', 'un texte qui part avec une offre se lit EN ENTIER (aucune coupe à 2 lignes)', () => {
+    const css = lire(CSS);
+    const ok = /data-rac-prop-entier=\{a && a\.prixC \? '' : undefined\}/.test(p) && /\.n-rac-prop-texte\[data-rac-prop-entier\] \{[^}]*-webkit-line-clamp: unset !important[^}]*overflow: visible !important/.test(css);
+    return ok || 'attribut ou règle CSS absents'; });
+
+  await essai('M6', '« en ligne » et « vendue » : la règle de l’écran (onlineAnnonceIds, venduesMail), transmises à la règle', () => {
+    const ok = /enLigne: onlineAnnonceIds\.has\(itP\), vendue: venduesMail\.has\(itP\)/.test(corpsDuFil) && /proposerReponse\(\{ mode: 'manuel', conv, messages, article, pseudo, enLigne, vendue,/.test(p);
+    return ok || 'branchement absent'; });
+
+  await essai('M8', 'la proposition se recalcule quand ce qui la décide change (prix, plancher, en ligne, texte entier)', async () => {
+    const k = await moduleDe(lire, K);
+    const base = { conv: '1', messages: [{ deMoi: false, texte: 'Bonjour '.repeat(12) + 'tu fais 40 ?' }], article: { prix: 80 }, enLigne: true, plancherC: 6000, dejaC: [], tx: '9' };
+    const v = (o) => k.cleProposition(Object.assign({}, base, o));
+    const diff = [v({ plancherC: 5500 }), v({ enLigne: false }), v({ article: { prix: 70 } }), v({ messages: [{ deMoi: false, texte: 'Bonjour '.repeat(12) + 'tu fais 50 ?' }] }), v({ dejaC: [5000] }), v({ vendue: true })].every((x) => x !== v({}));
+    const branche = /const cleFil = cleProposition\(/.test(p);
+    return (diff && branche) || { diff, branche }; });
+
+  await essai('M15', 'un état n’est jamais un bouton : en file / partie ⇒ une ligne d’état, aucun bouton', () => {
+    const ok = /\['depot', 'offre', 'message', 'ok'\]\.includes\(offreEtape\) \? null/.test(p) && /data-rac-prop-etat=\{offreEtape\}/.test(p) && !/disabled=\{[^}]*\['depot', 'offre', 'message', 'ok'\]/.test(p);
+    return ok || 'le bouton porte encore les états'; });
+
+  await essai('M16', '« Réponse proposée » montrée ⇒ pas de 2de proposition IA dans les puces', () => {
+    const rr = nu(lire(RR));
+    const ok = /const iaNav = puces && onChoisir && !sansIA &&/.test(rr) && /<ReponsesRapidesAppP puces sansIA=\{!!\(propFil && !propFil\.role\)\}/.test(c);
+    return ok || 'doublon IA'; });
+
+  await essai('M17', '« Utiliser » n’apparaît que si le champ peut le recevoir (porte « répondre »)', () => {
+    const ok = /const vRep = agirMaintenant\('vinted', uid, 'repondre', 'file'\)/.test(p) && /\{a && a\.prixC \|\| !vRep\.ok \? null : <Bouton/.test(p);
+    return ok || 'Utiliser sans porte'; });
+
+  await essai('M18', 'porte de l’offre fermée : la raison n’est pas redite dans l’encart (aria-describedby vers celle de l’écran)', () => {
+    const ok = !/PasConnectee/.test(p) && /'aria-describedby': decrit/.test(p) && /decrit: idBandeau\('vinted',openConv\.convId\)/.test(corpsDuFil);
+    return ok || 'raison redite'; });
+
+  await essai('M19', 'aucune note « Lecture seule » au-dessus d’un champ que la porte laisse agir', () => (!/data-conv-lecture-seule/.test(c)) || 'note encore là');
+
+  await essai('M20', 'une offre de l’acheteur à trancher (la carte du fil) ⇒ aucune proposition concurrente', () => {
+    const ok = /if\(!cv\|\|cv\.allow_reply===false\|\|carteOffreLa\) return null;/.test(corpsDuFil) && /const propFil = proposeeDuFil\(carteOffre\);/.test(c);
+    return ok || 'deux circuits d’offre'; });
+
+  await essai('M21', 'chaque sujet manquant possible a son libellé dans les 5 langues (jamais une clé brute)', async () => {
+    const sujets = new Set(['dispo', 'taille', 'mesures', 'etat', 'coupe', 'pointure'].filter((x) => x !== 'dispo'));
+    for (const m of lire(IC).matchAll(/\{ sujet: '(\w+)'/g)) sujets.add(m[1]);
+    const manque = [];
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = lire('src/i18n/langues/' + l + '/reponsesIA.js'); for (const s of sujets) if (!t.includes('"rac.sujet.' + s + '"')) manque.push(l + ':' + s); }
+    return !manque.length || manque; });
+
+  await essai('M22', 'offre « pas sûre » ⇒ à vérifier, aucune 2de offre avant SON « J’ai vérifié » ; périmée / annulée gardent leur cause', async () => {
+    const o = await moduleDe(lire, O);
+    const course = (etat, raison = '') => { let vu = null; const envoyer = async () => ({ ok: true, id: 'c1' }); const suivre = (id, f) => { vu = f; return () => {}; };
+      return { envoyer, suivre, finir: () => vu && vu({ etat, raison }) }; };
+    const lancer = async (cle, x) => o.lancerOffrePuisMessage(cle, { offre: {}, message: {}, envoyer: x.envoyer, suivre: x.suivre, minuteur: () => 0, annuler: () => {} });
+    const a = course('incertain'); await lancer('k1', a); a.finir();
+    const e1 = o.etatOffrePuisMessage('k1').etat; let n = 0; const b = course('fait'); const env2 = async () => { n++; return { ok: true, id: 'c2' }; };
+    const bloque = await o.lancerOffrePuisMessage('k1', { offre: {}, message: {}, envoyer: env2, suivre: b.suivre, minuteur: () => 0, annuler: () => {} });
+    o.verifieOffre('k1'); await o.lancerOffrePuisMessage('k1', { offre: {}, message: {}, envoyer: env2, suivre: b.suivre, minuteur: () => 0, annuler: () => {} });
+    const p1 = course('perimee'); await lancer('k2', p1); p1.finir(); const e2 = o.etatOffrePuisMessage('k2');
+    const ok = e1 === 'aVerifier' && bloque === 'aVerifier' && n === 1 && e2.etat === 'refus' && e2.raison === 'perimee';
+    return ok || { e1, bloque, n, e2 }; });
+
+  await essai('M25', 'un lien écrit par l’acheteur n’est JAMAIS un bordereau ; seul un lien de Vinted, d’un domaine sûr', async () => {
+    const l = await moduleDe(lire, L);
+    const regle = !l.lienEstBordereau('https://vinted-colis-securise.example/label.pdf', true, false) && !l.lienEstBordereau('https://vinted-colis-securise.example/label.pdf', true, true)
+      && !l.lienEstBordereau('https://www.vinted.fr/label.pdf', true, false) && l.lienEstBordereau('https://www.vinted.fr/shipping/label/1.pdf', true, true) && l.lienEstBordereau('https://www.mondialrelay.fr/etiquette.pdf', true, true)
+      && !l.lienEstBordereau('https://evilvinted.fr/label.pdf', true, true);
+    const branche = /const deVinted = lu\.kind === 'event' \|\| !!lu\.vinted;\s*for \(const l of links\) l\.bordereau = lienEstBordereau\(l\.url, l\.bordereau, deVinted\);/.test(c);
+    return (regle && branche) || { regle, branche }; });
+
+  await essai('M27', 'revenir sur une conversation dont l’offre et le message sont partis : le bouton reste éteint (état « ok » restauré)', async () => {
+    const o = await moduleDe(lire, O);
+    let vu = null; const env = async () => ({ ok: true, id: 'z' }); const suivre = (id, f) => { vu = f; return () => {}; };
+    await o.lancerOffrePuisMessage('k3', { offre: {}, message: {}, envoyer: env, suivre, minuteur: () => 0, annuler: () => {} }); vu({ etat: 'fait' }); await new Promise((r) => setTimeout(r, 0));
+    const e = o.etatOffrePuisMessage('k3').etat; const encore = await o.lancerOffrePuisMessage('k3', { offre: {}, message: {}, envoyer: env, suivre, minuteur: () => 0, annuler: () => {} });
+    const restaure = /if \(c\.etat === 'ok' && !\(Date\.now\(\) - \(Number\(c\.at\) \|\| 0\) < BLOQUE_OK_MS\)\) return undefined; setOffreEtape\(c\.etat\)/.test(p);
+    return (e === 'ok' && encore === 'ok' && restaure) || { e, encore, restaure }; });
+
+  await essai('M9', 'les couleurs ne sont jamais devinées dans la description (« boîte rouge, lacets blancs »)', async () => {
+    const x = await moduleDe(lire, IC);
+    const cx = x.construireContexte({ annonce: { titre: 'Nike Dunk', description: 'Nike Dunk noires, livrées avec boîte rouge et lacets blanc' } });
+    const lu = x.construireContexte({ annonce: { titre: 'Nike Dunk', couleurs: ['Noir'] } });
+    const ok = !cx.faits.some((f) => f.cle === 'couleurs') && lu.faits.some((f) => f.cle === 'couleurs');
+    return ok || cx.faits.map((f) => f.cle); });
+  return res;
+}
+const MUTATIONS = [
+  ['M0', C, "if(role==='achat') return null;", ''],
+  ['M1', C, 'plancherDe(numeros[itP]||{}, regleGeneraleApp(), prixOk)', 'plancherDe(numeros[itP]||{}, buyByNum)'],
+  ['M2', C, "deMoi: m.mine ? true : (m.autre ? false : null)", 'deMoi: !!m.mine'],
+  ['M3', CSS, '-webkit-line-clamp: unset !important;', ''],
+  ['M6', C, 'enLigne: onlineAnnonceIds.has(itP)', "enLigne: (listings.items||[]).some((x)=>x && String(x.id)===itP)"],
+  ['M8', K, "plancherC == null ? null : Number(plancherC), ", ''],
+  ['M15', P, ": ['depot', 'offre', 'message', 'ok'].includes(offreEtape) ? null", ''],
+  ['M16', RR, '&& !sansIA &&', '&&'],
+  ['M17', P, '{a && a.prixC || !vRep.ok ? null', '{a && a.prixC ? null'],
+  ['M19', C, '{/* (29 déc., revue messages n° 19)', '<div data-conv-lecture-seule="1"/>{/* (29 déc., revue messages n° 19)'],
+  ['M20', C, '||carteOffreLa) return null;', ') return null;'],
+  ['M21', 'src/i18n/langues/de/reponsesIA.js', '"rac.sujet.coupe"', '"rac.sujet.coupeX"'],
+  ['M22', O, "if (v.etat === 'incertain') noter(c, 'aVerifier', r);", ''],
+  ['M25', L, 'return motsBordereau === true && deVinted === true && domaineSur(url);', 'return motsBordereau === true;'],
+  ['M27', O, "  if (avant && avant.etat === 'ok' && Date.now() - (Number(avant.at) || 0) < BLOQUE_OK_MS) return avant.etat;", ''],
+  ['M9', IC, ": a.couleurs ? [a.couleurs] : [];", ": a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS);"],
+];
+(async () => {
+  const res = await verifier(); let rouges = 0;
+  for (const r of res) { console.log(`${r.ok ? '✅' : '❌'} ${r.id} ${r.quoi}${r.ok ? '' : ' — ' + r.d}`); if (!r.ok) rouges++; }
+  if (process.argv.includes('--mutation')) for (const [id, f, x, y] of MUTATIONS) {
+    let r; try { r = (await verifier({ [f]: [[x, y]] })).find((q) => q.id === id); } catch (e) { console.log(`❌ mutation ${id} : ${e.message}`); rouges++; continue; }
+    const ok = r && !r.ok; console.log(`${ok ? '✅' : '❌'} mutation ${id} (${path.basename(f)}) ⇒ ${ok ? 'rouge' : 'reste vert'}`); if (!ok) rouges++;
+  }
+  console.log(rouges ? `\n❌ audit-revue-messages-29dec : ${rouges} rouge(s)` : `\n✅ audit-revue-messages-29dec : ${res.length} verts, 0 rouge`);
+  process.exit(rouges ? 1 : 0);
+})();

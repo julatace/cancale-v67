@@ -12,17 +12,18 @@ import { tr, langueCourante } from '../i18n/index.js';
 import { Bouton, Pourquoi } from '../natif/index.js';
 import { proposerReponse, iaEnLigneDe, langueDetecteeDe } from '../reponseAcheteurApp.js';
 import { envoyerGeste, agirMaintenant, useFaitsAgir, suivreCommande } from '../agir/porte.js';
-import { lancerOffrePuisMessage, suivreOffrePuisMessage, etatOffrePuisMessage, reessayerMessage, reprendreOffre } from './offrePuisMessage.js';
+import { lancerOffrePuisMessage, suivreOffrePuisMessage, etatOffrePuisMessage, reessayerMessage, reprendreOffre, verifieOffre, BLOQUE_OK_MS } from './offrePuisMessage.js';
 import { raisonPorte } from '../favorisPilote/pilote.js';
 import { raEuros, raReglage } from '../reponseAcheteur.js';
 import { IAM_CLE, iamNormalise, iamApprendre } from '../iaMemoire.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
-import { remplirReponse, PasConnectee } from '../agir/Agir.jsx';
+import { remplirReponse } from '../agir/Agir.jsx';
+import { cleProposition } from './propositionCle.js';
 import '../automatisations/automatismes.css';   // .n-rac-prop (l'encadré calme)
 
-export default function ReponseProposee({ conv, uid = '', messages = [], article = {}, pseudo = '', enLigne = false, plancherC = null, dejaC = [], tx = '', item = '', lot = false, load, save = null, owner = '', ia = null, entetes = null }) {
+export default function ReponseProposee({ conv, uid = '', messages = [], article = {}, pseudo = '', enLigne = false, vendue = false, plancherC = null, dejaC = [], tx = '', item = '', lot = false, load, save = null, owner = '', ia = null, entetes = null, role = '', decrit = '', lien = '' }) {
   const der = messages.length ? messages[messages.length - 1] : null;
-  const cleFil = String(conv) + '|' + (der ? String(der.texte).slice(0, 80) + (der.deMoi ? '1' : '0') : '');
+  const cleFil = cleProposition({ conv, messages, article, enLigne, vendue, plancherC, dejaC, tx, lot, role });
   const [res, setRes] = React.useState(undefined);
   const [cache, setCache] = React.useState(false);
   const [offreEtape, setOffreEtape] = React.useState('');
@@ -31,23 +32,28 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
   // (23 déc., audit-agir-boutons) « Envoyer avec l'offre » est ÉTEINT d'avance si la porte (`peutAgir`) dit non pour CE compte.
   useFaitsAgir();
   const vOffre = agirMaintenant('vinted', uid, 'offrir');   // '' · 'confirmer' · les états de ./offrePuisMessage.js
+  // (29 déc., revue messages n° 17) « Utiliser » pose le texte dans le champ : la porte « répondre » fermée (champ éteint) ⇒ pas de
+  //    bouton qui ne ferait rien ; la raison est dite une fois, par le champ (`decrit`).
+  const vRep = agirMaintenant('vinted', uid, 'repondre', 'file');
   const utilise = React.useRef(null);
   const suivreCourse = () => suivreOffrePuisMessage(cleCourse, (e, r) => { setOffreEtape(e); setOffreRaison(r || ''); });
   React.useEffect(() => {
     let vif = true; setRes(undefined); setCache(false); setOffreEtape(''); utilise.current = null;
-    if (!der || der.deMoi !== false) { setRes(null); return undefined; }
+    if (!der || der.deMoi !== false || role === 'pas_su') { setRes(null); return undefined; }
     let bleam = null; try { bleam = load('vinted_bleam', null); } catch (_) {}
     let mem = null; try { mem = owner ? iamNormalise(load(IAM_CLE, null), owner, Date.now()) : null; } catch (_) {}
     const R = raReglage(Object.assign({}, bleamDe(bleam, uid).repondreAcheteurs || {}, { actif: true }));
     // (revue du 22 déc.) le moteur : Chrome prêt, sinon l'IA en ligne de l'abonné, sinon les règles (src/reponseAcheteurApp.js).
     (entetes ? iaEnLigneDe(entetes) : Promise.resolve(null))
-      .then(async (iaEnLigne) => proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), langueDetectee: R.langueAcheteur ? await langueDetecteeDe(der.texte) : null, memoire: mem, owner, ia, iaEnLigne }))
+      .then(async (iaEnLigne) => proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, vendue, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), langueDetectee: R.langueAcheteur ? await langueDetecteeDe(der.texte) : null, memoire: mem, owner, ia, iaEnLigne }))
       .then((r) => { if (vif) setRes(r); }, () => { if (vif) setRes(null); });
     return () => { vif = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleFil]);
   // Revenir sur la conversation pendant que l'offre attend : son état réel, et la suite (le suivi vit hors de l'écran).
-  React.useEffect(() => { const c = etatOffrePuisMessage(cleCourse); if (!c || c.etat === 'ok') return undefined; setOffreEtape(c.etat); setOffreRaison(c.raison); return suivreCourse(); }, [cleFil, cleCourse]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (29 déc., revue messages n° 27) une course « ok » récente est RESTAURÉE aussi (bouton remplacé par son état) : revenir sur la
+  //    conversation avant que le fil relu montre le message ne rallume jamais « Envoyer avec l'offre ».
+  React.useEffect(() => { const c = etatOffrePuisMessage(cleCourse); if (!c) return undefined; if (c.etat === 'ok' && !(Date.now() - (Number(c.at) || 0) < BLOQUE_OK_MS)) return undefined; setOffreEtape(c.etat); setOffreRaison(c.raison); return suivreCourse(); }, [cleFil, cleCourse]);   // eslint-disable-line react-hooks/exhaustive-deps
   // APPRENDRE de ce qui part après « Utiliser » : l'envoi réel (l'évènement du champ de réponse), pas un brouillon.
   React.useEffect(() => {
     const f = (e) => {
@@ -61,6 +67,9 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
     window.addEventListener('vrm:agir-envoye', f);
     return () => window.removeEventListener('vrm:agir-envoye', f);
   }, [conv, owner, save, load]);
+  // (29 déc., revue messages n° 0) <ra-role-regle> : pas su si la conversation est SA vente ⇒ aucune réponse, et c'est DIT.
+  if (role === 'pas_su' && der && der.deMoi === false) return (
+    <div className="n-rac-prop" data-rac-prop="role" role="status"><span className="n-rac-prop-titre">{tr('rac.prop.titre')}</span><span className="n-rac-prop-sous">{tr('rac.prop.rolePasSu')}</span></div>);
   if (res === null || cache || !der || der.deMoi !== false) return null;
   // (29 déc., revue messages) rien tant que la proposition se calcule : l'encart n'apparaît plus pour disparaître ou changer de taille
   //    (la conversation et le champ ne sautent plus) ; il s'insère une fois, quand il y a quelque chose à proposer.
@@ -77,35 +86,49 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
     }
     setCache(true);
   };
+  // (29 déc., revue messages n° 15) un ÉTAT n'est jamais un bouton : en file, partie, à vérifier, pas partie ⇒ une ligne d'état ;
+  //    un bouton seulement pour un vrai geste (Envoyer, Confirmer, Réessayer, Revérifier, J'ai vérifié).
+  const ETATS = { depot: 'rac.prop.offreFile', offre: 'rac.prop.offreFile', message: 'rac.prop.offreFile', ok: 'rac.prop.offreOk', sansMessage: 'rac.prop.etatSansMsg', attente: 'rac.prop.etatAttente', aVerifier: 'rac.prop.etatAVerifier', refus: 'rac.prop.offreRefus' };
+  const etatLigne = ETATS[offreEtape] ? tr(ETATS[offreEtape], { m: a && a.prixC ? raEuros(a.prixC) : '' }) : '';
+  // La cause d'un refus, quand elle est connue (« périmée », « annulée » : la cause et le geste ; une raison de la porte : sa phrase).
+  const causeRefus = offreEtape !== 'refus' || !offreRaison || offreRaison === 'verifie' ? ''
+    : /\s/.test(offreRaison) ? offreRaison : offreRaison === 'perimee' ? tr('rac.prop.refusPerimee') : offreRaison === 'annulee' ? tr('rac.prop.refusAnnulee')
+      : ['base', 'forme', 'deja', 'envoi-absent', 'arguments'].includes(offreRaison) ? tr('fc.e.refus') : tr('fp.raison.' + raisonPorte({ ok: false, raison: offreRaison }));
+  const gesteOffre = !(a && a.prixC && tx) ? null
+    : ['depot', 'offre', 'message', 'ok'].includes(offreEtape) ? null
+      : offreEtape === 'aVerifier' ? { cle: 'rac.prop.jaiVerifie', faire: async () => { verifieOffre(cleCourse); } }
+        : offreEtape === 'sansMessage' ? { cle: 'rac.prop.reessayer', faire: async () => { suivreCourse(); await reessayerMessage(cleCourse); } }
+          : offreEtape === 'attente' ? { cle: 'rac.prop.reverifier', faire: async () => { suivreCourse(); await reprendreOffre(cleCourse); } }   // la même offre relue, jamais une 2de
+            : { cle: offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : 'rac.prop.offre', faire: async () => {
+              if (offreEtape !== 'confirmer') { setOffreEtape('confirmer'); return; }
+              setOffreEtape('depot'); setOffreRaison('');
+              const p = lancerOffrePuisMessage(cleCourse, { envoyer: (x) => envoyerGeste(x), suivre: suivreCommande,
+                offre: { site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } },
+                message: { site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } } });
+              suivreCourse(); await p;
+            } };
+  const lienVinted = lien || (conv ? `https://www.vinted.fr/inbox/${String(conv)}` : '');
   return (
     <div className="n-rac-prop" data-rac-prop={res.texte ? 'texte' : 'a-toi'} data-rac-prop-source={res.source || ''} data-rac-prop-offre={a && a.prixC ? String(a.prixC) : ''} data-rac-prop-manque={res.manque || ''}>
       <span className="n-rac-prop-titre">{tr('rac.prop.titre')}</span>
-      <span className="n-rac-prop-texte">{res.texte ? res.texte : tr('rac.essai.aToi')}</span>
+      {/* (29 déc., revue messages n° 3) un texte qui part AVEC une offre se lit EN ENTIER (aucune coupe à 2 lignes) : c'est lui qui part. */}
+      <span className="n-rac-prop-texte" data-rac-prop-entier={a && a.prixC ? '' : undefined}>{res.texte ? res.texte : tr('rac.essai.aToi')}</span>
       {sousTitre ? <span className="n-rac-prop-sous">{sousTitre}</span> : null}
       {res.texte ? (
         <span className="n-rac-prop-gestes">
           {/* Un texte qui annonce une offre ne part JAMAIS seul (il la promettrait sans l'envoyer) : seulement avec elle, ci-dessous. */}
-          {a && a.prixC ? null : <Bouton variante="teinte" taille="compact" onClick={() => { utilise.current = { texte: res.texte, question: res.plan.question, type: res.plan.type, langue: res.plan.langue }; remplirReponse('vinted', String(conv), res.texte); }} attrs={{ 'data-rac-prop-utiliser': '' }}>{tr('rac.prop.utiliser')}</Bouton>}
-          {a && a.prixC && tx ? (
-            // (revue du 22 déc.) « Envoyer avec l'offre de X € » : l'OFFRE au montant de la RÈGLE, puis le message — par la porte
-            // `peutAgir` (envoyerGeste : extension connectée à CE compte, garde du prix, plafonds) ; deux touchers ; le message ne
-            // part que si l'offre est acceptée par la porte.
-            <><Bouton variante="teinte" taille="compact" disabled={!vOffre.ok || ['depot', 'offre', 'message', 'ok'].includes(offreEtape)} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
-              onClick={async () => {
-                if (!vOffre.ok) return;
-                if (offreEtape === 'sansMessage') { suivreCourse(); await reessayerMessage(cleCourse); return; }
-                if (offreEtape === 'attente') { suivreCourse(); await reprendreOffre(cleCourse); return; }   // (29 déc.) la même offre relue, jamais une 2de   // l'offre est partie : le message SEUL
-                if (offreEtape !== 'confirmer') { setOffreEtape('confirmer'); return; }
-                setOffreEtape('depot'); setOffreRaison('');
-                const p = lancerOffrePuisMessage(cleCourse, { envoyer: (x) => envoyerGeste(x), suivre: suivreCommande,
-                  offre: { site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } },
-                  message: { site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } } });
-                suivreCourse(); await p;
-              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : ({ depot: 'rac.prop.offreFile', offre: 'rac.prop.offreFile', message: 'rac.prop.offreFile', ok: 'rac.prop.offreOk', refus: 'rac.prop.offreRefus', sansMessage: 'rac.prop.offreSansMsg', attente: 'rac.prop.offreAttente' })[offreEtape] || 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>{offreEtape === 'refus' && offreRaison ? <span className="n-rac-prop-sous" role="status" data-rac-prop-offre-raison="">{/\s/.test(offreRaison) ? offreRaison : ['base', 'forme', 'deja', 'envoi-absent', 'arguments'].includes(offreRaison) ? tr('fc.e.refus') : tr('fp.raison.' + raisonPorte({ ok: false, raison: offreRaison }))}</span> : null}{vOffre.ok ? null : <PasConnectee verdict={vOffre}/>}</>
-          ) : a && a.prixC ? <span className="n-rac-prop-sous" role="status" data-rac-prop-sans-tx="">{tr('rac.prop.offreSansTx')}</span> : null}
+          {a && a.prixC || !vRep.ok ? null : <Bouton variante="teinte" taille="compact" onClick={() => { utilise.current = { texte: res.texte, question: res.plan.question, type: res.plan.type, langue: res.plan.langue }; remplirReponse('vinted', String(conv), res.texte); }} attrs={{ 'data-rac-prop-utiliser': '' }}>{tr('rac.prop.utiliser')}</Bouton>}
+          {/* (revue du 22 déc.) « Envoyer avec l'offre de X € » : l'OFFRE au montant de la RÈGLE, puis le message — par la porte
+              `peutAgir` ; deux touchers ; le message ne part que si l'offre est partie. (29 déc., n° 18) porte fermée : le bouton
+              éteint renvoie à la raison dite UNE fois par l'écran (`decrit`), jamais une ligne de plus. */}
+          {gesteOffre ? <Bouton variante="teinte" taille="compact" disabled={!vOffre.ok} onClick={async () => { if (!vOffre.ok) return; await gesteOffre.faire(); }}
+            attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret', ...(!vOffre.ok && decrit ? { 'aria-describedby': decrit } : {}) }}>{tr(gesteOffre.cle, { m: raEuros(a.prixC) })}</Bouton> : null}
+          {a && a.prixC && !tx && lienVinted ? <a className="sb-lien" href={lienVinted} target="_blank" rel="noreferrer" data-rac-prop-ouvrir="">{tr('rac.prop.ouvrirVinted')}</a> : null}
           <Bouton variante="texte" taille="compact" onClick={refuser} attrs={{ 'data-rac-prop-non': '' }}>{tr('rac.essai.pasCa')}</Bouton>
         </span>
       ) : null}
+      {etatLigne && a && a.prixC && tx ? <span className="n-rac-prop-sous n-rac-prop-etat" role={offreEtape === 'aVerifier' || offreEtape === 'refus' ? 'alert' : 'status'} data-rac-prop-etat={offreEtape}>{etatLigne}{causeRefus ? ' · ' + causeRefus : ''}{offreEtape === 'aVerifier' && lienVinted ? <> · <a className="sb-lien" href={lienVinted} target="_blank" rel="noreferrer">{tr('rac.prop.ouvrirVinted')}</a></> : null}</span> : null}
+      {a && a.prixC && !tx ? <span className="n-rac-prop-sous n-rac-prop-etat" role="status" data-rac-prop-sans-tx="">{tr('rac.prop.offreSansTx')}</span> : null}
       <Pourquoi attrs={{ 'data-rac-prop-pourquoi': '' }}>
         <p>{res.source === 'ia' ? tr('rac.src.ia') : res.source === 'modele' ? tr('rac.src.modele') : tr('rac.prop.rien')}</p>
         <p>{tr('rac.prop.pq')}</p>

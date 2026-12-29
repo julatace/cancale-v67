@@ -988,7 +988,10 @@ import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';  
 import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
 // (22 déc., train ext 12 — budget de vitesse) « Réponse proposée » chargée quand une conversation s'ouvre (pas au démarrage d'Annonces).
 import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';   // (23 déc.) les suggestions, par site
-import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+import { lienEstBordereau, domaineDe } from '../messages/lienBordereau.js';   // (29 déc., revue messages n° 25)
+import { plancherDe } from '../reponseAcheteurApp.js';
+import { raRoleConv } from '../reponseAcheteur.js';   // (29 déc., revue messages n° 0) <ra-role-regle>, la même que l'extension
+// (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { attributionPermise } from '../abonnement/numerosOffre.js';
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
@@ -2604,6 +2607,10 @@ const normalizeConversationMessages = (conversation) => {
     // EUR » (le défaut mesuré sur 587 offres). Ce qui n'a rien de lisible a un
     // corps vide : le fil ne l'affiche pas.
     const lu = lireEntiteVinted(m.entity_type, e, oppId);
+    // (29 déc., revue messages n° 25) un lien n'est « bordereau » que venu de VINTED (évènement, équipe Vinted) ET d'un domaine
+    // sûr (src/messages/lienBordereau.js) : le lien qu'écrit un membre reste un lien neutre, son domaine visible.
+    const deVinted = lu.kind === 'event' || !!lu.vinted;
+    for (const l of links) l.bordereau = lienEstBordereau(l.url, l.bordereau, deVinted);
     if (lu.kind === 'message') {
       return { kind: 'message', mine:!lu.vinted&&e.user_id!=null && oppId!=null && String(e.user_id)!==String(oppId), autre:!lu.vinted&&e.user_id!=null && oppId!=null && String(e.user_id)===String(oppId), vinted:!!lu.vinted, body: lu.texte, photos:Array.isArray(e.photos)?e.photos:[], ts, links };
     }
@@ -17827,7 +17834,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     conversationOrigin.current=document.activeElement;
     const request=++conversationRequest.current,lecture=++lectureConversationRequest.current;
     const owner=AUTH.user?.id||'',brouillon=brouillonsReponse.current.lire(owner,conv._acc.vinted_user_id,conv.id);
-    setReplyText(brouillon);setReplyErr(null);setEnvoiReponse(null);setReplyNotice(brouillon?'Brouillon restauré pour cette conversation. Conservation temporaire, sans sauvegarde sur le serveur.':'');setPrixOffre('');setContreOffreOuverte(false);setOffreMsg(null);if(!verrouOffre.current)setOffreBusy(false);
+    setReplyText(brouillon);setReplyErr(null);setEnvoiReponse(null);setReplyNotice(brouillon?tr('mconv.brouillon'):'');setPrixOffre('');setContreOffreOuverte(false);setOffreMsg(null);if(!verrouOffre.current)setOffreBusy(false);
     const offreConnue=(()=>{ try{ const o=offresConv instanceof Map?offresConv.get(`${String(conv._acc.vinted_user_id)}_${conv.id}`):null; const p=o&&Number(o.prix); return Number.isFinite(p)&&p>0?p:null; }catch(_){ return null; } })();
     setOpenConv({request,owner,inboxUpdatedAt:conv.updated_at,extraitBoite:String(conv.description||'').trim(),offreConnue,loading:true,error:null,conversation:null,messages:[],acc:conv._acc,convId:conv.id,header:{login:conv.opposite_user?.login,title:conv.item_title||conv.item?.title||'',photo:avatarPersonne(conv.opposite_user?.photo)}});
     // (28 nov., messages-parfaits — Julien : « Ouverture de la conversation… » qui traîne) DEUX TEMPS. Avant, l'ouverture
@@ -17839,7 +17846,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const ext=extSait('messagerie')==='ok';
     const t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
     const marquer=(quoi)=>{ try{ const t=((typeof performance!=='undefined'&&performance.now)?performance.now():Date.now())-t0; window.__vrmMesuresFil=Object.assign(window.__vrmMesuresFil||{},{[quoi]:Math.round(t)}); }catch(_){} };
-    const poser=(res,suite)=>setOpenConv(o=>o?.request===request?({...o,loading:false,refreshing:!!suite,error:res.ok?null:res.error,refreshError:res.actualisationNonConfirmee?'Actualisation non confirmée. Le fil enregistré reste affiché ; réessaie ou ouvre-le sur Vinted.':null,source:res.source,conversation:filAvecOffres(res.conversation,conv._acc),messages:normalizeConversationMessages(filAvecOffres(res.conversation,conv._acc))}):o);
+    const poser=(res,suite)=>setOpenConv(o=>o?.request===request?({...o,loading:false,refreshing:!!suite,error:res.ok?null:res.error,refreshError:res.actualisationNonConfirmee?tr('mconv.actuNonConfirmee'):null,source:res.source,conversation:filAvecOffres(res.conversation,conv._acc),messages:normalizeConversationMessages(filAvecOffres(res.conversation,conv._acc))}):o);
     const res0=await fetchVintedConversationDetail(conv._acc,conv.id,{force:false});
     if(owner!==(AUTH.user?.id||'')||lecture!==lectureConversationRequest.current)return;
     const enBase=res0.ok&&res0.source==='harvest';
@@ -17862,7 +17869,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     setOpenConv(o=>{
       if(o?.request!==oc.request)return o;
       const c=res.ok?(res.actualisationNonConfirmee&&o.conversation?o.conversation:fusionnerConversation(o.conversation,res.conversation)):null;
-      return {...o,refreshing:false,error:c?null:o.error,refreshError:!c||res.actualisationNonConfirmee?'Actualisation non confirmée. Le fil enregistré reste affiché ; réessaie ou ouvre-le sur Vinted.':null,source:c?res.source:o.source,conversation:c?filAvecOffres(c,oc.acc):o.conversation,messages:c&&c!==o.conversation?normalizeConversationMessages(filAvecOffres(c,oc.acc)):o.messages};
+      return {...o,refreshing:false,error:c?null:o.error,refreshError:!c||res.actualisationNonConfirmee?tr('mconv.actuNonConfirmee'):null,source:c?res.source:o.source,conversation:c?filAvecOffres(c,oc.acc):o.conversation,messages:c&&c!==o.conversation?normalizeConversationMessages(filAvecOffres(c,oc.acc)):o.messages};
     });
   };
 
@@ -17937,9 +17944,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const autoriserNouvelleReponse=async()=>{
     const oc=openConv;if(!oc?.acc||!oc.owner||oc.owner!==(AUTH.user?.id||''))return;
     const cle=cleReponseVinted(oc.acc.vinted_user_id,oc.convId);
-    if(!await askConfirm({title:'Autoriser un nouvel envoi ?',desc:'Vérifie d’abord sur Vinted que le message n’est pas déjà présent. Cette action ne vérifie pas la réception et ne renvoie rien.',ok:'Autoriser',cancel:'Annuler'}))return;
+    if(!await askConfirm({title:tr('mconv.autoriser.t'),desc:tr('mconv.autoriser.d'),ok:tr('mconv.autoriser.ok'),cancel:tr('mconv.annuler')}))return;
     if(oc.owner!==(AUTH.user?.id||'')||conversationRequest.current!==oc.request)return;
-    setReponsesIncertaines(v=>{const n={...v};delete n[cle];return n;});setReplyErr(null);setReplyNotice('Nouvel envoi autorisé. Relis ton texte avant de l’envoyer.');
+    setReponsesIncertaines(v=>{const n={...v};delete n[cle];return n;});setReplyErr(null);setReplyNotice(tr('mconv.autorise'));
   };
 
   // ── LES GESTES D'OFFRE, DEPUIS L'APP (5.135) ────────────────────────────────
@@ -25850,6 +25857,32 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const prixAccepteDuFil=(pc)=>{ if(!openConv||!pc||pc.prixDe==='vente') return null; const L=(openConv.messages||[]).filter((m)=>m&&m.kind==='offer'&&m.offre&&Number(m.offre.montant)>0); const acc=L.filter((m)=>etatCarteOffre(m.offre)==='acceptee').sort((x,y)=>(Number(y.ts)||0)-(Number(x.ts)||0))[0]; return acc?{montant:Number(acc.offre.montant),devise:acc.offre.devise||'EUR'}:null; };
   // (26 déc.) Le temps relatif entre deux groupes de messages (« il y a 3 h »), à l'ordinateur ; l'heure exacte reste sur la bulle.
   const depuisFil=(ts)=>{ const m=Math.floor((Date.now()-ts)/60000); return m<1?tr('verre2.fil.instant'):m<60?tr('verre2.fil.min',{n:m}):m<1440?tr('verre2.fil.h',{n:Math.floor(m/60)}):''; };
+  // (29 déc., revue messages n° 2 et 5) LE FIL DONNÉ À LA RÈGLE, dans l'ordre du fil : l'auteur en TROIS états (moi · l'acheteur ·
+  //    pas su — un message sans auteur lu n'est jamais « de l'acheteur ») ; les messages de Vinted écartés ; SON offre officielle
+  //    compte comme SA réponse (un « dernier de moi »), jamais une raison de proposer un palier plus bas sans fait nouveau.
+  const filPourLaRegle=(msgs)=>(msgs||[]).filter((m)=>m && (m.kind==='message' ? !m.vinted : m.kind==='offer' && m.offre && m.offre.sens==='envoyee')).map((m)=>m.kind==='offer' ? { deMoi: true, texte: 'offre' } : { deMoi: m.mine ? true : (m.autre ? false : null), texte: String(m.body||'') });
+  // (29 déc., revue messages n° 0, 1, 5, 6, 20) Les entrées de « Réponse proposée » pour le fil ouvert, ou null (rien de monté).
+  //    <ra-role-regle> : il ACHÈTE ⇒ rien ; pas su si c'est SA vente ⇒ l'encart le dit, sans texte. Une offre de l'acheteur à
+  //    trancher (la carte du fil) ⇒ rien : c'est la carte qui tranche (comme l'extension). Le plancher : SA fiche, sinon SA règle
+  //    générale, sur le prix affiché (comme Réglages et l'extension). « En ligne » et « vendue » : la règle de l'écran
+  //    (onlineAnnonceIds, venduesMail), jamais la seule présence dans le dressing.
+  const proposeeDuFil=(carteOffreLa)=>{
+    const cv=openConv&&openConv.conversation; if(!cv||cv.allow_reply===false||carteOffreLa) return null;
+    const uidP=String(openConv.acc?.vinted_user_id||''); if(!suggestionsAllumees(load(SUGG_CLE, null), 'vinted', uidP)) return null;
+    const t=cv.transaction||{}; const itP=t.item_id!=null&&String(t.item_id)!==''?String(t.item_id):null; const annP=itP!=null?annonceParId.get(itP):null;
+    const role=raRoleConv({ achat: t.current_user_side==='buyer', vend: t.current_user_side==='seller', item: itP }, annP ? { [itP]: annP } : null);
+    if(role==='achat') return null;
+    const communs={ conv: String(openConv.convId||''), uid: uidP, messages: filPourLaRegle(openConv.messages), load, save, owner: (AUTH.user && AUTH.user.id) || '', entetes: enTeteSession };
+    if(role!=='vend') return Object.assign(communs, { role: 'pas_su' });
+    const pP = annP && annP.price!=null && annP.price!=='' ? Number(annP.price && typeof annP.price==='object' ? annP.price.amount : annP.price) : null;
+    const prixOk = isFinite(pP)&&pP>0 ? pP : null;
+    const plP = plancherDe(numeros[itP]||{}, regleGeneraleApp(), prixOk);
+    const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
+    return Object.assign(communs, { pseudo: openConv.header?.login||'',
+      article: { titre: (annP && annP.title) || t.item_title || '', taille: (annP && (annP.size || annP.size_title)) || '', etat: (annP && (typeof annP.status==='string' ? annP.status : '')) || '', description: (annP && typeof annP.description==='string' ? annP.description : '') || '', prix: prixOk, photos: annP && Array.isArray(annP.photos) ? annP.photos.length : null },
+      enLigne: onlineAnnonceIds.has(itP), vendue: venduesMail.has(itP), plancherC: plP, dejaC: dejaP,
+      tx: String(t.id||''), item: itP, lot: t.is_bundle===true, decrit: idBandeau('vinted',openConv.convId), lien: `https://www.vinted.fr/inbox/${openConv.convId}` });
+  };
   const rendreConversation=()=>{ if(!openConv) return openConv; const carteOffre=carteOffreDuFil(); let carteOffrePosee=false; return (
 <AvecCssConversationV4><ResponsiveChatPortal><div role={curSub==='messages'?'region':'dialog'} aria-modal={curSub==='messages'?undefined:'true'} aria-label={tr('nav.messages')} className={curSub==='messages'?'vrm-chat-overlay vrm-chat-inline':'vrm-chat-overlay'} onClick={()=>setOpenConv(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
   <FermeAuRetour fermer={()=>setOpenConv(null)}/>
@@ -25867,7 +25900,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {/* (3 déc., messages-beaux 2) « Masquer » : une icône ronde discrète (l'œil barré), nommée au lecteur d'écran — plus un mot dans l'en-tête. */}
               {!offrePartieDuFil(openConv)&&<button className="vrm-chat-retirer vrm-mb-ico" type="button" data-conv-retirer={String(openConv.convId)} aria-label={tr('deb2.msg.masquerAria')} title={tr('deb2.msg.masquerTitre',{quand:phraseRetour(1)})} onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text}}><Icon name="eyeOff" size={18}/></button>}
               {/* (5 nov., revue 3.8) Un fil en panne a SON « Réessayer » : l'icône de relecture se tait. */}
-              {!openConv.error&&<button className="vrm-icon-control vrm-chat-sync vrm-mb-ico" type="button" aria-label={openConv.refreshing?"Actualisation en cours":"Actualiser la conversation"} disabled={openConv.loading||openConv.refreshing} aria-busy={!!openConv.refreshing} onClick={actualiserConversation} style={{color:C.muted}}><Icon name="sync" size={17}/></button>}
+              {!openConv.error&&<button className="vrm-icon-control vrm-chat-sync vrm-mb-ico" type="button" aria-label={openConv.refreshing?tr('mconv.actuEnCours'):tr('mconv.actualiser')} disabled={openConv.loading||openConv.refreshing} aria-busy={!!openConv.refreshing} onClick={actualiserConversation} style={{color:C.muted}}><Icon name="sync" size={17}/></button>}
             
               {/* (9 déc., v4 maquette 20) Au téléphone : UN rond « ⋯ » ; Masquer, Actualiser et Proposer une offre sont dans SA feuille. */}
               {telV4Msg ? <button type="button" className="vrm-chat-plus-v4" data-fil-plus-v4="" aria-label={tr('v4.menu')} aria-haspopup="dialog" onClick={()=>setFeuilleConvV4(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button> : null}
@@ -25896,11 +25929,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <span className="n-fil-article-texte"><span className="n-fil-article-titre">{fA.titre||''}</span>
                   <span className="n-fil-article-sous">{[fA.num?'N°'+fA.num:'', fA.prix!=null?prix(fA.prix,fA.devise):'', fA.mini!=null?tr('egalite.mini',{p:prix(fA.mini,'EUR')}):tr('tableau.msg.sansMini')].filter(Boolean).join(' · ')}</span></span>
               </div>; })()}
-            {openConv.refreshing&&<div className="vrm-chat-note vrm-chat-read" role="status" data-fil-actualisation style={{color:C.muted}}>Actualisation de la conversation…</div>}
-            {openConv.refreshError&&<div className="vrm-chat-note vrm-chat-read" role="alert" data-fil-actualisation-erreur style={{color:C.text}}><span>{openConv.refreshError} <a href={`https://www.vinted.fr/inbox/${openConv.convId}`} target="_blank" rel="noreferrer">Ouvrir sur Vinted ↗</a></span></div>}
+            {openConv.refreshing&&<div className="vrm-chat-note vrm-chat-read" role="status" data-fil-actualisation style={{color:C.muted}}>{tr('mconv.actualisation')}</div>}
+            {openConv.refreshError&&<div className="vrm-chat-note vrm-chat-read" role="alert" data-fil-actualisation-erreur style={{color:C.text}}><span>{openConv.refreshError} <a href={`https://www.vinted.fr/inbox/${openConv.convId}`} target="_blank" rel="noreferrer">{tr('mconv.ouvrirVinted')}</a></span></div>}
             {/* (27 déc.) Au téléphone, quand la carte de l'article est là, l'état est SA dernière ligne : plus de texte posé entre deux cartes. */}
             {(()=>{const suivi=etatNegoDuFil(!!carteOffre); return suivi&&!(telV4Msg&&bandeauArticleDuFil())?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail} data-fil-etat-source={suivi.source||'offre'}><b>{suivi.libelle==='Prix accepté'?tr('mo.prixAccepte'):suivi.libelle}</b>{suivi.libelle==='Prix accepté'?<small>{tr('mo.pasPaye')}</small>:suivi.source==='vinted'&&suivi.detail?<small>{suivi.detail}</small>:null}</div>:null;})()}
-            {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}>Retrait et suivi ↓</button></div>}
+            {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}>{tr('mconv.retraitSuivi')}</button></div>}
             {/* (31 oct.) Hors du défilement : la carte reste en tête du fil (maquette téléphone). */}
               {/* (19 oct.) LA PAIRE DE CE FIL, en tête — par la transaction de la
                   conversation (identité, §5), jamais par le titre. Ce qu'on ne
@@ -25950,9 +25983,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {/* Bandeau BORDEREAU : lien d'étiquette détecté dans la conversation. */}
               {!openConv.loading && !openConv.error && (()=>{ const bl=[...new Set(openConv.messages.flatMap(m=>(m.links||[]).filter(l=>l.bordereau).map(l=>l.url)))]; return bl.length>0 ? (
                 <div data-fil-bordereau={bl.length} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',marginBottom:4}}>
-                  <div style={{display:'flex',alignItems:'center',gap:6,fontSize:13,fontWeight:600,color:C.text,marginBottom:8}}><Icon name="doc" size={15} style={{color:C.muted}}/>Bordereau trouvé dans la conversation</div>
+                  <div style={{display:'flex',alignItems:'center',gap:6,fontSize:13,fontWeight:600,color:C.text,marginBottom:8}}><Icon name="doc" size={15} style={{color:C.muted}}/>{tr('mconv.bordereauTrouve')}</div>
                   {bl.map((u,i)=>(
-                    <a key={i} href={u} target="_blank" rel="noreferrer" style={{display:'block',background:C.accent,color:C.onAccent,borderRadius:12,padding:'10px 12px',fontSize:13,fontWeight:600,textDecoration:'none',textAlign:'center',marginBottom:i<bl.length-1?6:0}}>Ouvrir le bordereau {bl.length>1?`(${i+1})`:''}</a>
+                    <a key={i} href={u} target="_blank" rel="noreferrer" style={{display:'block',background:C.accent,color:C.onAccent,borderRadius:12,padding:'10px 12px',fontSize:13,fontWeight:600,textDecoration:'none',textAlign:'center',marginBottom:i<bl.length-1?6:0}}>{bl.length>1?tr('mconv.ouvrirBordereauN',{n:i+1}):tr('mconv.ouvrirBordereau')}</a>
                   ))}
                 </div>
               ) : null; })()}
@@ -25995,15 +26028,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   ? (!visible(m) ? null
                     : /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)
                       ? <div key={i} className="vrm-chat-event vrm-chat-event-colis" style={{background:C.card,border:`1px solid ${C.border}`}}>
-                          <div className="vrm-chat-event-k" style={{color:C.muted}}>Colis</div>
+                          <div className="vrm-chat-event-k" style={{color:C.muted}}>{tr('mconv.colis')}</div>
                           <div style={{fontSize:15,fontWeight:600,color:C.text,whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{texteSansBalises(m.body)}</div>
-                          {(m.links||[]).map((l,j)=><a key={j} className="vrm-chat-link" href={l.url} target="_blank" rel="noreferrer" style={{color:C.accentTexte}}>{l.bordereau?'Ouvrir le bordereau ↗':'Ouvrir le lien ↗'}</a>)}
+                          {(m.links||[]).map((l,j)=><a key={j} className="vrm-chat-link" href={l.url} target="_blank" rel="noreferrer" style={{color:C.accentTexte}}>{l.bordereau?tr('mconv.ouvrirBordereauLien'):tr('mconv.ouvrirLien',{d:domaineDe(l.url)})}</a>)}
                         </div>
-                      : <div key={i} className="vrm-chat-event" data-chat-evenement="" style={{color:C.muted,whiteSpace:'pre-line'}}>{texteSansBalises(m.body)}{(m.links||[]).map((l,j)=><a key={j} className="vrm-chat-link" href={l.url} target="_blank" rel="noreferrer" style={{color:C.accentTexte}}>{l.bordereau?'bordereau ↗':'lien ↗'}</a>)}</div>)
-                  : <BulleConv key={i} moi={!!m.mine} texte={(m.vinted?'Équipe Vinted · ':'')+(m.body||(m.photos?.length?'📷 photo':''))} quand={m.ts||null} traduire={m.body||''} attrs={ordiCompta&&!m.body&&(m.photos||[]).some((ph)=>photoArticle({photo:ph}))?{'data-bulle-photo':''}:undefined}
+                      : <div key={i} className="vrm-chat-event" data-chat-evenement="" style={{color:C.muted,whiteSpace:'pre-line'}}>{texteSansBalises(m.body)}{(m.links||[]).map((l,j)=><a key={j} className="vrm-chat-link" href={l.url} target="_blank" rel="noreferrer" style={{color:C.accentTexte}}>{l.bordereau?tr('mconv.bordereauLien'):tr('mconv.lien',{d:domaineDe(l.url)})}</a>)}</div>)
+                  : <BulleConv key={i} moi={!!m.mine} texte={(m.vinted?tr('mconv.equipeVinted')+' · ':'')+(m.body||(m.photos?.length?tr('mconv.photo'):''))} quand={m.ts||null} traduire={m.body||''} attrs={ordiCompta&&!m.body&&(m.photos||[]).some((ph)=>photoArticle({photo:ph}))?{'data-bulle-photo':''}:undefined}
                       apres={<>
                       {/* (26 déc.) À l'ordinateur, l'adresse d'une photo MONTRÉE n'est pas redite en « Ouvrir le lien » ; un vrai lien reste. */}
-                      {(m.links||[]).filter((l)=>!(ordiCompta&&(m.photos||[]).some((ph)=>JSON.stringify(ph||'').includes(JSON.stringify(l.url))))).map((l,j)=><a key={j} className="vrm-chat-link" href={l.url} target="_blank" rel="noreferrer" style={{color:C.accentTexte}}>{l.bordereau?'Ouvrir le bordereau ↗':'Ouvrir le lien ↗'}</a>)}
+                      {(m.links||[]).filter((l)=>!(ordiCompta&&(m.photos||[]).some((ph)=>JSON.stringify(ph||'').includes(JSON.stringify(l.url))))).map((l,j)=><a key={j} className="vrm-chat-link" href={l.url} target="_blank" rel="noreferrer" style={{color:C.accentTexte}}>{l.bordereau?tr('mconv.ouvrirBordereauLien'):tr('mconv.ouvrirLien',{d:domaineDe(l.url)})}</a>)}
                       {(m.photos||[]).length>0 && <div className="vrm-chat-photos">{m.photos.map((ph,j)=>{const src=photoArticle({photo:ph});return src?<PhotoVinted key={j} src={src} alt={tr('td.photoMessage')} loading="lazy" style={{width:104,height:128,objectFit:'cover',borderRadius:12}}/>:null;})}</div>}
                       </>}/>
               )}</React.Fragment>; })}
@@ -26026,39 +26059,35 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {/* (11 nov.) « Aucun message » seulement si la boîte n'en annonce aucun : un fil vide alors que la boîte
                   montre un dernier message, c'est une lecture incomplète (§4.1), pas « rien ». */}
               {!openConv.loading && !openConv.error && openConv.messages.length===0 && (openConv.extraitBoite
-                ? <div data-fil-pas-lu="" role="status" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'20px 0'}}>Ce fil n’est pas encore lu en entier. <button type="button" className="vrm-pied-lien" data-pied-lien="relire-fil" onClick={actualiserConversation}>Relire</button></div>
-                : <div data-fil-vide="" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'20px 0'}}>Aucun message.</div>)}
+                ? <div data-fil-pas-lu="" role="status" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'20px 0'}}>{tr('mconv.pasLu')} <button type="button" className="vrm-pied-lien" data-pied-lien="relire-fil" onClick={actualiserConversation}>{tr('mconv.relire')}</button></div>
+                : <div data-fil-vide="" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'20px 0'}}>{tr('mconv.aucun')}</div>)}
             </div>
             {/* Barre de réponse : envoi via l'extension (ton navigateur/IP). */}
-            {!openConv.loading && !openConv.error && openConv.convId && (()=>{ const ro = msgLectureSeule(openConv.acc); const offreBloquee=!!actionsOffresIncertaines[cleActionOffreVinted(openConv.owner,openConv.acc?.vinted_user_id,openConv.convId)]; const sansExt = !vmrExtPresent() && !msgRelais; const lienVinted = `https://www.vinted.fr/inbox/${openConv.convId}`; return (
+            {!openConv.loading && !openConv.error && openConv.convId && (()=>{ const ro = msgLectureSeule(openConv.acc); const offreBloquee=!!actionsOffresIncertaines[cleActionOffreVinted(openConv.owner,openConv.acc?.vinted_user_id,openConv.convId)]; const sansExt = !vmrExtPresent() && !msgRelais; const lienVinted = `https://www.vinted.fr/inbox/${openConv.convId}`; const propFil = proposeeDuFil(carteOffre); return (
               <div className="vrm-chat-foot" data-conv-ro={ro?String(openConv.acc.vinted_user_id):undefined} style={{borderTop:`1px solid ${C.border}`,background:C.card}}>
-                {offreBusy&&<div className="vrm-chat-note" role="status">Action sur une offre en cours… Attends le résultat avant de recommencer.</div>}
-                {offreBloquee&&<div className="vrm-chat-note" role="alert" data-offre-incertaine>Action pas confirmée : vérifie sur Vinted avant de recommencer. <a href={lienVinted} target="_blank" rel="noreferrer">Ouvrir sur Vinted ↗</a><button type="button" className="vrm-chat-btn" onClick={autoriserNouvelleActionOffre}>J’ai vérifié sur Vinted</button></div>}
+                {offreBusy&&<div className="vrm-chat-note" role="status">{tr('mconv.offreEnCours')}</div>}
+                {offreBloquee&&<div className="vrm-chat-note" role="alert" data-offre-incertaine>{tr('mconv.offrePasConfirmee')} <a href={lienVinted} target="_blank" rel="noreferrer">{tr('mconv.ouvrirVinted')}</a><button type="button" className="vrm-chat-btn" onClick={autoriserNouvelleActionOffre}>{tr('mconv.jaiVerifie')}</button></div>}
                 {/* Lecture seule : CE fil-ci, nommé par son compte (ce qui le
                     distingue) — la raison générale est dite une fois au-dessus
                     de la liste (§7). */}
                 {/* (24 nov., lot messages-pro) Quand la porte est fermée, le bandeau du haut dit déjà « Lecture seule » : cette
                     note ne se montre que si la porte, elle, laisse agir (la raison une fois par écran). */}
-                {ro && <SiAgir site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} gestes={['repondre','offre']}>
-                  <div className="vrm-chat-note" data-conv-lecture-seule={String(openConv.acc.vinted_user_id)} style={{color:C.text}}>
-                    <span aria-hidden="true" style={{color:C.muted,flexShrink:0,marginTop:1}}><Icon name="eye" size={14}/></span>
-                    <span><b>Lecture seule</b> — pour répondre, ouvre vinted.fr connecté sur <b>{accName(openConv.acc)}</b> {msgRelais ? 'dans le navigateur de ton ordinateur' : NAV.dansNu} (il est sur {msgNomActif()||(msgRelais?'aucun compte':'un autre compte')}).</span>
-                  </div>
-                </SiAgir>}
+                {/* (29 déc., revue messages n° 19) La note « Lecture seule » est RETIRÉE : la porte `peutAgir` est la seule vérité, et quand
+                    elle est fermée le bandeau et le champ le disent déjà (une fois) ; ouverte, rien n'est en lecture seule. */}
                 {/* (24 nov., lot messages-pro) L'offre « annonce partie » reste ici ; l'offre à trancher est une carte DANS le fil
                     (`carteOffreDuFil`), à la place de l'évènement de l'offre — le pied ne garde que les réponses et le champ. */}
                 {(()=>{ const offCapturee = offrePartieDuFil(openConv); if (!offCapturee) return null; return (
                     <div className="vrm-chat-offre vrm-chat-offre-info" data-cible="offre" data-offre="annonce-partie" style={{background:C.bg,border:`1px solid ${C.border}`}}>
-                      <div className="vrm-chat-offre-t" style={{color:C.text}}>Offre de <b data-montant="">{fmtE(offCapturee.prix)}</b></div>
-                      <div className="vrm-chat-offre-p" style={{color:C.muted}}>Annonce plus dans ton dressing : offre plus acceptable.</div>
-                      <button type="button" className="vrm-chat-offre-retirer" data-offre-retirer="" onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text,borderColor:C.border}}>Retirer de la liste</button>
+                      <div className="vrm-chat-offre-t" style={{color:C.text}}>{tr('mconv.offreDe')} <b data-montant="">{fmtE(offCapturee.prix)}</b></div>
+                      <div className="vrm-chat-offre-p" style={{color:C.muted}}>{tr('mconv.annoncePartie')}</div>
+                      <button type="button" className="vrm-chat-offre-retirer" data-offre-retirer="" onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text,borderColor:C.border}}>{tr('mconv.retirer')}</button>
                     </div>
                   ); })()}
                 {offreMsg && !carteOffre && (offreMsg.err ? <AccEchec geste="offre.vinted" erreur={offreMsg.err}/> : <AccApres geste="offre.vinted" texte={offreMsg.ok} ensuite={null}/>)}
-                {openConv.conversation?.allow_reply===false && <div role="status" style={{fontSize:12,color:C.muted,marginBottom:8}}>Vinted ne permet pas de répondre dans cette conversation.</div>}
+                {openConv.conversation?.allow_reply===false && <div role="status" style={{fontSize:12,color:C.muted,marginBottom:8}}>{tr('mconv.pasDeReponse')}</div>}
                 {msgRelais && !ro && <EtatRelaisConv vinted={msgRelaisVinted}/>}
                 {replyNotice&&<div className="vrm-chat-retour" role="status">{replyNotice}</div>}
-                {reponsesIncertaines[cleReponseVinted(openConv.acc?.vinted_user_id,openConv.convId)]&&<div className="vrm-chat-retour" role="alert">Envoi précédent à vérifier : rien ne repart tout seul. <a href={lienVinted} target="_blank" rel="noreferrer">Vérifier sur Vinted ↗</a><button type="button" onClick={autoriserNouvelleReponse}>Autoriser un nouvel envoi après vérification</button></div>}
+                {reponsesIncertaines[cleReponseVinted(openConv.acc?.vinted_user_id,openConv.convId)]&&<div className="vrm-chat-retour" role="alert">{tr('mconv.envoiAVerifier')} <a href={lienVinted} target="_blank" rel="noreferrer">{tr('mconv.verifierVinted')}</a><button type="button" onClick={autoriserNouvelleReponse}>{tr('mconv.autoriserApres')}</button></div>}
                 {replyErr && <div role="alert" style={{fontSize:12,color:C.danger,marginBottom:8,lineHeight:1.35}}>{replyErr}</div>}
                 {/* (16 oct.) Sans extension ici (téléphone), VRM ne peut pas
                     envoyer : un champ de saisie inutilisable n'y a pas sa place.
@@ -26074,27 +26103,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (26 déc., Julien) À l'ordinateur, « Faire une offre » est à droite du bandeau de l'article (plus dans la barre du bas) ; sans bandeau, elle reste ici. */}
                 {!carteOffre && deuxVolets && !bandeauArticleDuFil() ? faireOffreDuFil() : null}
                 {/* (22 déc., ia-reponses-22dec) La réponse proposée (IA de Chrome sinon modèle, filtrée ; l'envoi reste le champ ci-dessous). */}
-                {openConv.conversation?.allow_reply===false ? null : (()=>{ const itP = openConv.conversation?.transaction?.item_id; const annP = itP!=null ? annonceParId.get(String(itP)) : null;
-                  const pP = annP && annP.price!=null && annP.price!=='' ? Number(annP.price && typeof annP.price==='object' ? annP.price.amount : annP.price) : null;
-                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon ta règle générale (plancherDe) ; les offres DÉJÀ faites
-                  // au fil (les siennes, officielles) : jamais une offre plus haute ; le drapeau lot de la transaction.
-                  const plP = itP!=null ? plancherDe(numeros[String(itP)]||{}, buyByNum) : null;
-                  const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
-                  const filP = (openConv.messages||[]).filter((m)=>m && m.kind!=='event' && m.kind!=='offer').map((m)=>({ deMoi: !!m.mine, texte: String(m.body||'') }));
-                  // (23 déc., par site) l'agent / les suggestions éteints pour Vinted ou CE compte ⇒ rien de proposé
-                  if (!suggestionsAllumees(load(SUGG_CLE, null), 'vinted', String(openConv.acc?.vinted_user_id||''))) return null;
-                  return <ReponseProposee conv={String(openConv.convId||'')} uid={String(openConv.acc?.vinted_user_id||'')} messages={filP} pseudo={openConv.header?.login||''}
-                    article={{ titre: (annP && annP.title) || openConv.conversation?.transaction?.item_title || '', taille: (annP && (annP.size || annP.size_title)) || '', etat: (annP && (typeof annP.status==='string' ? annP.status : '')) || '', description: (annP && typeof annP.description==='string' ? annP.description : '') || '', prix: isFinite(pP)&&pP>0 ? pP : null, photos: annP && Array.isArray(annP.photos) ? annP.photos.length : null }}
-                    enLigne={itP!=null && (listings.items||[]).some((x)=>x && String(x.id)===String(itP))} plancherC={plP} dejaC={dejaP}
-                    tx={String(openConv.conversation?.transaction?.id||'')} item={itP!=null ? String(itP) : ''} lot={openConv.conversation?.transaction?.is_bundle===true}
-                    load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession}/>; })()}
+                {propFil ? <ReponseProposee {...propFil}/> : null}
                 <div className="vrm-chat-foot-ext" data-vinted-repondre="app">{openConv.conversation?.allow_reply===false ? null : <ComposerReponse site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} conv={String(openConv.convId||'')} onFaitVu={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:neuf',{detail:{ids:[`harvest_${String(openConv.acc?.vinted_user_id||'')}_conv_${String(openConv.convId||'')}`],quoi:[{quoi:'conversation',uid:String(openConv.acc?.vinted_user_id||'')}]}})); } catch(_){} }} photosArticle={(()=>{ const itF = openConv.conversation?.transaction?.item_id; const aF = itF!=null ? annonceParId.get(String(itF)) : null; return aF && Array.isArray(aF.photos) ? aF.photos : null; })()} decrit={idBandeau('vinted',openConv.convId)} lien={`https://www.vinted.fr/inbox/${openConv.convId}`} dejaDansFil={(t)=>(openConv.messages||[]).some((m)=>m&&m.mine&&String(m.body||'').trim()===String(t).trim())}
                   puces={(()=>{ const itR = openConv.conversation?.transaction?.item_id; const annR = itR!=null ? annonceParId.get(String(itR)) : null;
                   const pR = annR && annR.price!=null && annR.price!=='' ? Number(annR.price) : null;
                   const varsR = { pseudo: openConv.header?.login||'', article: (annR && annR.title) || openConv.conversation?.transaction?.item_title || '', taille: (annR && (annR.size || annR.size_title)) || '', prix: isFinite(pR)&&pR>0 ? pR : null, prix_mini: itR!=null ? Number(String((numeros[String(itR)]||{}).min ?? '').replace(',','.')) || null : null };
-                  const filR = (openConv.messages||[]).filter((m)=>m && m.kind!=='event' && m.kind!=='offer').map((m)=>({ deMoi: !!m.mine, texte: String(m.body||'') }));
+                  const filR = filPourLaRegle(openConv.messages);
                   if (!suggestionsAllumees(load(SUGG_CLE, null), 'vinted', String(openConv.acc?.vinted_user_id||''))) return null;
-                  return <ReponsesRapidesAppP puces messages={filR} vars={varsR} partie={!!offrePartieDuFil(openConv)} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t)=>remplirReponse('vinted', String(openConv.convId||''), t)}/>; })()}/>}</div>
+                  return <ReponsesRapidesAppP puces sansIA={!!(propFil && !propFil.role)} messages={filR} vars={varsR} partie={!!offrePartieDuFil(openConv)} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t)=>remplirReponse('vinted', String(openConv.convId||''), t)}/>; })()}/>}</div>
               </div>
             ); })()}
           </div>

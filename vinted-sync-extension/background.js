@@ -4572,12 +4572,17 @@ async function apresCommandesServeur(uid, type, lg, passif) {
 function fusionnerConversation(avant, neuf) {
   const a = avant && (avant.conversation || avant), n = neuf && (neuf.conversation || neuf);
   if (!n || !Array.isArray(n.messages)) return null;
-  if (a?.id != null && n.id != null && String(a.id) !== String(n.id)) return null;
+  // (27 déc.) Vinted peut donner son n° à une conversation d'abord nommée par son uuid : l'un OU l'autre en commun = la même.
+  const noms = c => [c?.id, c?.uuid].filter(v => v != null && v !== '').map(v => String(v).toLowerCase());
+  if (a?.id != null && n.id != null && !noms(a).some(v => noms(n).includes(v))) return null;
+  const empreinteStable = (v) => { const tri = (x) => Array.isArray(x) ? x.map(tri) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((o, k) => { o[k] = tri(x[k]); return o; }, {}) : x; try { return JSON.stringify(tri(v)); } catch (_) { return ''; } };
   const messages = [], index = new Map();
   for (const m of [...(Array.isArray(a?.messages) ? a.messages : []), ...n.messages]) {
     if (!m || typeof m !== 'object') continue;
     const id = m.id ?? m.entity?.id;
-    const cle = id == null || String(id).trim() === '' ? null : String(m.entity_type || '') + ':' + String(id);
+    // (29 déc., revue messages n° 26) Sans identifiant (status_message, action_message de Vinted) : une identité de repli — son type,
+    // sa date et son contenu exact (clés triées) ; la même copie relue n'est plus ajoutée une 2de fois à chaque fusion.
+    const cle = id == null || String(id).trim() === '' ? 'sansid:' + String(m.entity_type || '') + ':' + String(m.created_at_ts ?? m.entity?.created_at_ts ?? m.created_at ?? m.entity?.created_at ?? '') + ':' + empreinteStable(m.entity ?? m) : String(m.entity_type || '') + ':' + String(id);
     if (cle != null && index.has(cle)) {
       const i = index.get(cle), ancien = messages[i], entity = { ...(ancien.entity || {}), ...(m.entity || {}) };
       if (m.entity_type === 'offer_request_message') {
@@ -61850,7 +61855,9 @@ function construireContexte(e) {
   pose(iacFait('etat', a.etat, 'annonce')); pose(iacFait('description', a.description, 'annonce'));
   const mes = iacMesures(a.description); if (mes.length) pose(iacFait('mesures', mes, 'annonce'));
   const mat = a.matiere ? [a.matiere] : iacMotsDe(iacSansParties(a.description) + ' ' + iacSansParties(a.titre), IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
-  const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS); if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
+  // (29 déc., revue messages n° 9) Les couleurs : SEULEMENT le champ lu de l'annonce. Un mot de la description (« boîte rouge, lacets
+  //    blancs ») n'est jamais un fait sûr donné à l'IA ; sans champ lu, le sujet reste manquant (« je vérifie »).
+  const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : []; if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
   if (Number(a.photos) > 0) pose(iacFait('photos', Math.round(Number(a.photos)) + ' photo(s) on the listing', 'annonce'));
   if (Number(a.prix) > 0) pose(iacFait('prix', (Math.round(Number(a.prix) * 100) / 100) + ' €', 'annonce'));
   if (Number(x.plancherC) > 0) pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce', true));
