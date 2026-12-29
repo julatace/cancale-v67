@@ -37,6 +37,17 @@ const Chevron = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidde
 
 // Un échec sur Vinted : la conversation, sinon l'annonce, à un toucher (l'identité de la tâche, jamais cherchée).
 const voir = (x) => (x.statut !== 'echec' || x.site !== 'vinted' ? '' : /^[\w-]{4,40}$/.test(String(x.conv || '')) ? 'https://www.vinted.fr/inbox/' + x.conv : /^\d{4,20}$/.test(String(x.itemId || '')) && x.geste !== 'reprendre_retiree' ? 'https://www.vinted.fr/items/' + x.itemId : '');
+// 29 déc. (<frise-suit-vinted>, Julien : « il faut un compte rendu en temps réel sur ce qui se passe réellement ») : chaque étape
+//    que Vinted a ACCEPTÉE, avec SON heure (rangée par l'extension), puis l'heure prévue de la mise en ligne et le temps qui reste.
+const PAS = { coffre: 'taches.f_coffre', brouillon: 'taches.f_brouillon', supprimee: 'taches.f_supprimee', enligne: 'taches.f_enligne' };
+const dans = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + ' s' : Math.ceil(s / 60) + ' min'; };
+function Frise({ f }) {
+  const [, tic] = React.useState(0);
+  React.useEffect(() => { if (!(Number(f.du) > Date.now()) || f.enligne) return undefined; const t = setInterval(() => tic((n) => n + 1), 1000); return () => clearInterval(t); }, [f.du, f.enligne]);
+  const l = ['coffre', 'brouillon', 'supprimee', 'enligne'].filter((k) => Number(f[k]) > 0).map((k) => <small key={k} className="pas" data-pas={k}>✓ {tr(PAS[k], { h: heure(f[k]) })}</small>);
+  if (!f.enligne && Number(f.du) > Date.now()) l.push(<small key="du" className="pas" data-pas="prevue" data-du={f.du}>{tr('taches.f_prevue', { h: heure(f.du), d: dans(f.du - Date.now()) })}</small>);
+  return l.length ? <span className="frise" data-frise="">{l}</span> : null;
+}
 function Ligne({ x }) {
   const [rate, setRate] = React.useState(false);   // une photo qui ne s'ouvre pas : la case neutre
   const r = raison(x), dite = r && (x.statut === 'echec' || x.statut === 'annule');
@@ -47,6 +58,7 @@ function Ligne({ x }) {
       <span className="txt"><b title={nom(x)}>{nom(x)}</b>
         <small>{[mot('t_' + (TYPES.includes(x.type) ? x.type : 'autre')), x.compte].filter(Boolean).join(' · ')}</small>
         <small className="etape">{etape(x)}{dite ? ' · ' + r : ''}</small>
+        {x.frise ? <Frise f={x.frise}/> : null}
         {x.geste ? <small>{mot('g_' + x.geste)}</small> : null}
         {voir(x) ? <a className="b" data-voir="" href={voir(x)} target="_blank" rel="noopener noreferrer">{tr('taches.voir')}</a> : null}</span>
     </li>

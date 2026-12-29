@@ -725,6 +725,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ta6 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin: 0 0 10px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--n-encre, currentColor) 22%, transparent); border-radius: 10px; font: 400 14px/20px var(--vu-police, system-ui); color: var(--n-encre, var(--vu-encre, inherit)); }
   .ta6-t { display: grid; gap: 1px; flex: 1 1 220px; min-width: 0; } .ta6 b { font-weight: 600; font-size: 15px; } .ta6 small { font-size: 13px; line-height: 18px; opacity: .75; }
   .ta6 [data-arret-reprendre] { flex: none; width: auto; min-height: 44px; margin: 0; }
+  /* 29 déc. : « Reprendre » ne se rate plus — UN grand bouton plein, sous la phrase, sur toute la largeur de la carte. */
+  .ta6 { border-width: 2px; border-color: color-mix(in srgb, var(--n-encre, currentColor) 45%, transparent); }
+  .ta6 .ta6-t { flex: 1 1 100%; } .ta6 b { font-size: 17px; line-height: 24px; }
+  .ta6 [data-arret-reprendre].ta6-b { flex: 1 1 100%; width: 100%; min-height: 52px; font-size: 16px; font-weight: 600; border-radius: 12px; background: var(--vu-plein); color: var(--vu-plein-encre); border: 0; }
   .t5 { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 44px 0 6px !important; margin: 0 !important; }
   .t5 .nom { flex: 0 1 auto; max-width: 62%; font: 700 18px/1.2 var(--vu-police); letter-spacing: -.02em; color: var(--vu-sur); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .t5 .et { flex: 1 1 0; min-width: 0; font: 600 13px/1.25 var(--vu-police); color: var(--vu-sur-2); }
@@ -1247,6 +1251,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6 > .side6, .vx6 > .main6 { min-height: 0; }
   .main6 { overflow: hidden; }
   .ext6 { margin: 12px 16px 0; }
+  .ile7 { position: absolute; right: 16px; bottom: 16px; z-index: 30; width: min(420px, calc(100% - 32px)); max-height: 60%; overflow: auto; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; contain: layout paint; }
+  .ile7[hidden] { display: none !important; }
+  .ile7 > * { margin: 0 !important; background: var(--n-carte, #fff); color: var(--n-encre, #111); border: 1px solid var(--n-trait, rgba(0,0,0,.12)); border-radius: 12px !important; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .ile7 .q7-acc { min-height: 44px; }
+  .ile7 .champ6.ot6 { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; }
   .ext6 > * { margin: 0 !important; border-radius: 12px; }
   .barre6 { padding: 14px 16px; border-bottom: .5px solid var(--n-trait); gap: 10px; }
   .barre6 .act5 { min-width: 200px; }
@@ -1273,6 +1282,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .cel6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .th6-fixe { cursor: default; }
   .cel6[data-col="bordereau"] { white-space: normal; } .cel6 .pas6 { display: block; line-height: 16px; }
+  /* 29 déc. (Julien : « aucun » dans une case qui ressemble à un champ) : sans plancher, un « — » calme, sans cadre ; le toucher reste. */
+  .pl9[data-pl-de="aucun"] { border-color: transparent; }
+  .pl9[data-pl-de="aucun"]:hover, .pl9[data-pl-de="aucun"]:focus-visible { border-color: var(--n-trait); }
+  .pl9 .pl9-vide { color: var(--n-texte-3, #8A8A92); font-weight: 400; }
   .pl9 { appearance: none; position: relative; display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center; width: 100%; min-height: 40px; margin: 0; padding: 2px 8px; border: 1px solid var(--n-trait); border-radius: 8px; background: transparent; color: var(--n-encre); font: inherit; cursor: pointer; } .pl9::before { content: ""; position: absolute; inset: -2px; } .pl9 b { font-weight: 600; } .pl9 small { font: 400 12px/15px var(--n-police, system-ui); color: var(--n-encre-2); white-space: nowrap; } .pl9:hover { border-color: var(--n-encre-2); } .pl9:active, .pl9:focus-visible { outline: 0; border-color: #5EC8CF; box-shadow: 0 0 0 1px #5EC8CF; }
   .th6r { min-height: 44px; background: var(--n-carte); border-bottom: .5px solid var(--n-trait); }
   .th6 { appearance: none; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; padding: 0; font: 500 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); cursor: pointer; text-align: right; }
@@ -3948,12 +3961,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!a || !(Number(a.at) > 0)) return '';
     const d = dateHeureTa(a.at);
     const ap = a.ap ? [NOMS_NAV_TA[a.ap.nav] || '', NOMS_SYS_TA[a.ap.sys] || ''].filter(Boolean).join(' · ') : '';
-    const ou = a.ou === 'ici' ? TU('ta_ici') : a.ou === 'app' ? TU('ta_app') : TU('ta_autre', { ap: ap || TU('ta_autre_nav') });
+    // 29 déc. (Julien : « j'ai rien arrêté ») : un arrêt d'un AUTRE navigateur le dit (« un autre Chrome · Mac »), jamais « tu ».
+    const ou = a.ou === 'ici' ? TU('ta_ici') : a.ou === 'app' ? TU('ta_app') : ap ? TU('ta_autre_un', { ap }) : TU('ta_autre', { ap: TU('ta_autre_nav') });
     const plus = [a.muet && Number(a.pub) > 0 ? TU('ta_muet', { r: depuis(Number(a.pub)) }) : '', a.depasse && a.v ? TU('ta_depasse', { v: a.v }) : ''].filter(Boolean).join(' ');
     // 27 déc. (Julien n'avait pas compris « geste automatique arrêté · touché le … ») : QUI (lui), QUAND, ce que ça arrête, et LE bouton.
     return `<div class="ta6" role="status" data-arret-tout="${esc(String(a.at))}" data-arret-ou="${esc(a.ou || '')}"${a.muet ? ' data-arret-muet=""' : ''}${a.depasse ? ' data-arret-depasse=""' : ''}>`
-      + `<span class="ta6-t"><b>${esc(TU('av17_a_tout_h', { h: aH17(a.at) }))}</b><small>${esc(TU('ta_lectures'))}</small><small>${esc(ou)}${plus ? ' ' + esc(plus) : ''}</small></span>`
-      + `<button type="button" class="vu-btn" data-tout-reprendre data-arret-reprendre>${esc(TU('ta_reprendre'))}</button></div>`;
+      + `<span class="ta6-t"><b>${esc(TU(a.ou === 'autre' ? 'ta_tout_h' : 'av17_a_tout_h', { h: aH17(a.at) }))}</b><small>${esc(TU('ta_lectures'))}</small><small>${esc(ou)}${plus ? ' ' + esc(plus) : ''}</small></span>`
+      + `<button type="button" class="vu-btn ta6-b" data-tout-reprendre data-arret-reprendre>${esc(TU('ta_reprendre'))}</button></div>`;
   }
   const envoiRefuse = (f, v) => !!(f && f.koAt && (!f.okAt || f.koAt > f.okAt) && f.koStatut !== 'sans_session' && !refusAvantConnexion(f, v));
   function resumeEtat(e) {
@@ -6935,7 +6949,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     }
     if (geste6.k === 'prix') {
       const lignes = geste6.ids.map((id) => { const x = de(id); const pl = plancher6(x); const v = geste6.prix[id] != null ? geste6.prix[id] : '';
-        return `<div class="rg6" data-prix-ligne="${esc(id)}"><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b><small>${esc(TU('g6_prix_vu', { p: Number(x.prix) > 0 ? euroTxt(x.prix) : '—' }))} · ${esc(pl ? TU(pl.de === 'mini' ? 'g6_plancher_mini' : 'g6_plancher_achat', { p: euroTxt(pl.v) }) : TU('g6_plancher_pas_su'))}</small></span><input type="text" inputmode="decimal" class="prix6" data-prix-nouveau="${esc(id)}" value="${esc(v)}" aria-label="${esc(TU('g6_nouveau_prix'))}" placeholder="${esc(TU('g6_nouveau_prix'))}">${ppSousLigne6(id)}</div>`; }).join('');
+        return `<div class="rg6" data-prix-ligne="${esc(id)}"><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre)}</b><small>${esc(TU('g6_prix_vu', { p: Number(x.prix) > 0 ? euroTxt(x.prix) : '—' }))} · ${esc(pl ? TU(pl.de === 'mini' ? 'g6_plancher_mini' : 'g6_plancher_achat', { p: euroTxt(pl.v) }) : TU('g6_plancher_pas_su'))}</small></span><input type="text" inputmode="decimal" class="prix6" data-prix-nouveau="${esc(id)}" value="${esc(v)}" aria-label="${esc(TU('g6_nouveau_prix'))}" placeholder="${esc(TU('g6_nouveau_prix'))}">${ppSousLigne6(id)}</div>`; }).join('');
       if (!geste6.pp) ppCharger6(geste6);
       const aDesAutres = geste6.pp && geste6.pp.par && geste6.ids.some((id) => ppAgissables6(id).length);
       const tous = ppTous6();
@@ -7213,7 +7227,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 5.423 (`modifavantapres`) : la modification EN COURS — l'état que le fond pose pour l'écran plein (`vrmActionEnCours`,
   //    lu dans chrome.storage.local, compte de CET onglet seulement) : la frise de l'annonce en cours (preuve par preuve),
   //    « 2 sur 6 », le temps, « Tout arrêter » ; puis le bilan de la série (Avant | Après, « Voir sur Vinted », « Reprendre »).
-  let modifEtat = null, modifSig = '', modifFermeDebut = 0, modifReprise = '';
+  let modifEtat = null, modifSig = '', modifFermeDebut = '', modifReprise = '';
+  // 29 déc. (« Fermer » sur la carte du bilan) : la clé du bilan fermé — le début de l'annonce, sinon le lot (sorte, compte, début).
+  const cleBilan6 = (a) => String((a && a.modif && Number(a.modif.debut)) || (a ? `${a.sorte || ''}:${a.uid || ''}:${a.debut || ''}` : '') || '');
   const SORTES_MODIF6 = ['republier', 'baisse', 'masquer'];
   const modifDuCompte6 = () => { const a = modifEtat; return a && listes && listes.compte && String(a.uid) === String(listes.compte.id) && SORTES_MODIF6.includes(a.sorte) && a.modif && Date.now() - Number(a.maj || 0) < 30 * 60000 ? a : null; };
   function lireModif6() {
@@ -7247,7 +7263,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const enCours = a.actif === true && a.enCours === true && !a.modif.fin;
     const bilan = (Array.isArray(a.bilan) ? a.bilan : []).filter((b) => b && b.sorte === a.sorte);
     if (sansRepublier && a.sorte === 'republier') return '';
-    if (!enCours && (!bilan.length || modifFermeDebut === Number(a.modif.debut))) return '';
+    if (!enCours && (!bilan.length || modifFermeDebut === cleBilan6(a))) return '';
     // 22 déc. : l'article en cours sans titre / photo / N° ⇒ celui des listes lues, par SON identifiant (annonces, puis coffres
     //    « à finir ») ; rien de su ⇒ « — ».
     const it0 = a.item || {}, idIt = String(it0.id || '');
@@ -7255,13 +7271,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const cof6 = idIt && listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir.find((z) => String(z.id) === idIt) : null;
     const it = Object.assign({}, it0, { titre: it0.titre || (ann6 && ann6.titre) || (cof6 && cof6.titre) || '', photo: it0.photo || (ann6 && ann6.photo) || (cof6 && cof6.photo) || '', num: it0.num || (ann6 && ann6.num) || (cof6 && cof6.num) || '' });
     const i = Math.min(Number(a.total) || 0, (Number(a.fait) || 0) + (enCours ? 1 : 0));
-    const tete = enCours ? TU('m3_suivi', { i: Math.max(1, i), n: Math.max(1, i, Number(a.total) || 1) }) : TU(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin');
+    const rs = a.sorte === 'republier' && U.resteSerie ? U.resteSerie(listes && listes.atelier) : null;   // 29 déc. (<serie-reste>)
+    const tete = rs && (rs.reste > 0 || rs.echecs > 0) ? TU('m3_serie_reste', { f: rs.faites, n: rs.n, r: rs.reste }) + (rs.echecs ? ' · ' + TU('m3_serie_echec', { k: rs.echecs }) : '')
+      : enCours ? TU('m3_suivi', { i: Math.max(1, i), n: Math.max(1, i, Number(a.total) || 1) }) : TU(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin');
     const cours = enCours ? `<div class="rg6 modif6-cours" data-modif6-cours="${esc(it.id || '')}">${/^https:\/\/[\w.-]*vinted\.net\//.test(String(it.photo || '')) ? `<img class="vu-aa-img" src="${esc(it.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="vu-aa-img" aria-hidden="true"></span>'}<span style="flex:1;min-width:0"><b>${it.num ? plaque(it.num) + ' ' : ''}${esc(it.titre || '—')}</b></span></div>${U.MODIF.friseHtml(a.modif)}<p class="note5" data-modif6-temps>${esc(tempsModif6(a))}</p>` : '';
-    return `<section class="geste6 modif6" data-modif6="${esc(a.sorte)}" data-modif6-etat="${enCours ? 'cours' : 'fin'}"><h3>${esc(tete)}</h3>${cours}${U.MODIF.bilanHtml(bilan, { domaine: location.hostname })}${modifReprise ? `<p class="note5" role="status" data-modif6-reprise-ko>${esc(modifReprise)}</p>` : ''}<div class="pied6">${enCours ? `<button type="button" class="vu-btn vu-plein" data-modif6-arreter>${esc(TU('c_tout_arreter'))}</button>` : `<span></span><button type="button" class="vu-btn" data-modif6-fermer>${esc(TU('m3_fermer'))}</button>`}</div></section>`;
+    return `<section class="geste6 modif6" data-modif6="${esc(a.sorte)}" data-modif6-etat="${enCours ? 'cours' : 'fin'}"${rs ? ` data-serie-reste="${rs.reste}" data-serie-faites="${rs.faites}" data-serie-echecs="${rs.echecs}"` : ''}><h3>${esc(tete)}</h3>${cours}${U.MODIF.bilanHtml(bilan, { domaine: location.hostname })}${modifReprise ? `<p class="note5" role="status" data-modif6-reprise-ko>${esc(modifReprise)}</p>` : ''}<div class="pied6">${enCours ? `<button type="button" class="vu-btn vu-plein" data-modif6-arreter>${esc(TU('c_tout_arreter'))}</button>` : `<span></span><button type="button" class="vu-btn" data-modif6-fermer>${esc(TU('m3_fermer'))}</button>`}</div></section>`;
   }
   function brancherModif6(R) {
     const ar = R.querySelector('[data-modif6-arreter]'); if (ar) ar.addEventListener('click', () => { ar.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter' }, () => { void chrome.runtime.lastError; lireModif6(); }); } catch (_) {} });
-    const fe = R.querySelector('[data-modif6-fermer]'); if (fe) fe.addEventListener('click', () => { const a = modifDuCompte6(); modifFermeDebut = a ? Number(a.modif.debut) : 0; modifReprise = ''; rendre(); });
+    const fe = R.querySelector('[data-modif6-fermer]'); if (fe) fe.addEventListener('click', () => { const a = modifDuCompte6(); modifFermeDebut = a ? cleBilan6(a) : ''; modifReprise = ''; rendre(); });
     R.querySelectorAll('.modif6 [data-modif-reprendre]').forEach((b) => b.addEventListener('click', () => {
       b.disabled = true; modifReprise = '';
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reprendreModif', id: b.getAttribute('data-modif-reprendre'), confirme: true }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) modifReprise = raisonIci(r) || TU('ra_ko'); chargerListes(true); lireModif6(); rendre(); }); } catch (_) { b.disabled = false; }
@@ -7316,7 +7334,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    les preuves rangées à leur fin (`paires[id].preuves`) ; une paire arrêtée dit son étape en ambre et « Reprendre ».
     const live = (() => { const m = modifDuCompte6(); return m && m.sorte === 'republier' && m.modif ? m : null; })();
     let premierArret = false;
-    const l = a.ids.map((id) => { const x = toutes.find((y) => y.id === id) || {}; const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente';
+    // 29 déc. (<noms-serie>) : l'article retrouvé par SON identifiant — le dressing, sinon le nom rangé au lancement de la série ;
+    //    jamais l'identifiant brut à l'écran (« Article » et son N° si rien n'est su).
+    const l = a.ids.map((id) => { const x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); if (!x.titre) x.titre = TU('ar_article'); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente';
       const fr = !U.MODIF ? '' : live && String(live.modif.id) === String(id) && !live.modif.fin && et === 'cours' ? U.MODIF.friseHtml(live.modif)
         : p && p.preuves && (et === 'fait' || et === 'arret' || et === 'planifiee') ? U.MODIF.friseHtml({ sorte: 'republier', preuves: p.preuves, fin: 1, ...(et === 'arret' ? { erreur: p.erreur || { raison: p.raison || '' } } : {}) }) : '';
       const voir = et === 'fait' && p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? ` <a class="vu-btn" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
@@ -7337,7 +7357,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 5.621 (`repubclair`, Julien : « fais quelque chose de plus beau ») : l'article EN COURS montre sa frise VERTICALE (coffre →
     //    brouillon → suppression → en ligne, ✓ et l'heure de SA preuve, le délai au hasard de l'étape suivante dit) ; la série
     //    FINIE, un état calme (« En ligne · il y a 1 min », « Voir sur Vinted »). Les autres articles gardent leur rangée.
-    const idCours = a.etat === 'cours' ? a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'cours') : null;
+    // 29 déc. (<frise-suit-vinted>) : la paire reprise (série arrêtée) et la paire PROGRAMMÉE gardent leur frise : brouillon ✓,
+    //    supprimée ✓, « En ligne · dans N min » — jamais « en cours… » figé sur une étape que Vinted a acceptée.
+    const idCours = a.ids.find((id) => a.paires && a.paires[id] && (a.paires[id].etape === 'cours' && (a.etat === 'cours' || a.paires[id].reprise))) || a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'planifiee' && Number(a.paires[id].du) > Date.now()) || null;
     const toutFait = a.ids.length && a.ids.every((id) => a.paires && a.paires[id] && a.paires[id].etape === 'fait');
     const heros = idCours ? suiviCoursHtml6(idCours, toutes, live, a) : toutFait && a.etat !== 'cours' ? suiviFiniHtml6(a, toutes) : '';
     const lignes = heros && a.ids.length === 1 ? '' : l;
@@ -7346,10 +7368,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
   function suiviCoursHtml6(id, toutes, live, a) {
-    const x = toutes.find((y) => y.id === id) || {};
+    const x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {});
     const enDirect = live && String(live.modif.id) === String(id);
-    const pr = (enDirect ? live.modif.preuves : a.paires[id] && a.paires[id].preuves) || {};
-    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : 0;
+    const pr = Object.assign({}, (a.paires[id] && a.paires[id].preuves) || {}, (enDirect && live.modif.preuves) || {});
+    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : a.paires[id] && Number(a.paires[id].du) > Date.now() ? Number(a.paires[id].du) : 0;
     const ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
     const cours = ETAPES.find((k) => !(Number(pr[k]) > 0));
     const pas = ETAPES.map((k) => { const fait = Number(pr[k]) > 0, enCours = k === cours;
@@ -7358,7 +7380,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<div class="rq9-carte" data-rq9-cours="${esc(id)}">${teteArticle6(x, esc(TU('rq9_republication')))}<ol class="rq9-frise" aria-label="${esc(TU('r_etapes'))}">${pas}</ol></div>`;
   }
   function suiviFiniHtml6(a, toutes) {
-    const id = a.ids[a.ids.length - 1], x = toutes.find((y) => y.id === id) || {}, p = a.paires[id] || {};
+    const id = a.ids[a.ids.length - 1], x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}), p = a.paires[id] || {};
     const t = Number(p.preuves && p.preuves.enligne) || Number(a.finLe) || 0;
     const ilya = t ? (Date.now() - t < 90000 ? TU('rq9_il_y_a_1') : TU('rq9_il_y_a', { n: Math.round((Date.now() - t) / 60000) })) : '';
     const voir = /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rq9-plein" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
@@ -7402,7 +7424,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //  il est fermé. L'ordre, la légende, le récapitulatif détaillé : sous « Pourquoi ? ». La vérification finit TOUJOURS
   //  (le fond en `ATELIER_VERIF_DELAI`, le panneau en `VERIF_PANNEAU_MS` s'il ne répond pas) : « pas vérifiée » ne
   //  ferme rien (vérifiée au départ, comme avant). Plus de feuille « Voir l'avant / après » ni de « Réglages / Retour ».
-  const VERIF_PANNEAU_MS = 60000;
+  const VERIF_PANNEAU_MS = 20000;   // 29 déc. (Julien : « Republier » resté gris sous « Vérification chez Vinted ») : au plus 20 s, puis « Vérifié au moment de republier » et le bouton s’ouvre
   const photoNeutre6 = (ph) => { const r = Object.assign(photoDefaut6(), ph || {}); return Number(r.rot) === 0 && Number(r.bright) === 1 && Number(r.contrast) === 1 && Number(r.sat) === 1 && Number(r.zoom) === 1 && !r.flipH && !r.flipV && !r.cadre && (!r.crop || r.crop === 'aucun'); };
   const photoEffective6 = (g) => (Object.assign(optDefaut6(), g.opt || {}).photos ? Object.assign(photoDefaut6(), g.photo || {}) : photoDefaut6());
   const photoVinted6 = (u) => /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(String(u || ''));
@@ -7691,7 +7713,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (c === 'prix') return esc(eurosL(x.prix));
     // (26 déc.) LE PRIX PLANCHER, d'un toucher : son montant et d'où il vient (posé par lui · SA règle · aucun ⇒ rien ne part seul).
     if (c === 'mini') { const de = x.plDe || (Number(x.mini) > 0 ? 'mini' : null), v = Number(x.plC) > 0 ? x.plC / 100 : Number(x.mini) > 0 ? x.mini : null, l = TU(de === 'mini' ? 'of9_de_mini' : de === 'regle' ? 'of9_de_regle' : 'of9_de_aucun');
-      return siteIci6() === 'vinted' || !siteIci6() ? `<button type="button" class="pl9" data-plancher-un="${esc(x.id)}" data-pl-de="${de || 'aucun'}" aria-label="${esc(TU('c5_mini') + ' · ' + (v ? eurosL(v) + ' · ' : '') + l)}">${v ? `<b>${esc(eurosL(v))}</b>` : ''}<small>${esc(l)}</small></button>` : v ? esc(eurosL(v)) : '—'; }
+      return siteIci6() === 'vinted' || !siteIci6() ? `<button type="button" class="pl9" data-plancher-un="${esc(x.id)}" data-pl-de="${de || 'aucun'}" aria-label="${esc(TU('c5_mini') + ' · ' + (v ? eurosL(v) + ' · ' : '') + l)}">${v ? `<b>${esc(eurosL(v))}</b><small>${esc(l)}</small>` : '<span class="pl9-vide" aria-hidden="true">—</span>'}</button>` : v ? esc(eurosL(v)) : '—'; }
     if (c === 'achat') return Number(x.achat) > 0 ? esc(eurosL(x.achat)) : '—';
     if (c === 'date') return x.jours != null ? esc(TU('p_jours', { n: x.jours })) : '—';
     if (c === 'vues') return x.vues != null ? esc(String(x.vues)) : '—';
@@ -7956,7 +7978,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + (tronque6 ? `<p class="note5" data-ann-sur="${toutes.length}" data-ann-tous="${Number(a.nTous)}">${esc(TU('ann_sur', { n: toutes.length.toLocaleString('fr-FR'), m: Number(a.nTous).toLocaleString('fr-FR') }))}</p>` : '');
     const outils = `<div class="barre5 barre6">${menuActions9(gestes, nSel, site, vcApprisOk, toutes)}<input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}${pageMontree6('publier', e) ? `<button type="button" class="vu-btn vu-plein cre9" data-onglet-b="publier">${icoAnn6('plus9')}<span>${esc(TU('ann9_creer'))}</span></button>` : ''}</div>${annDit9 ? `<p class="note5" role="status" data-act9-dit>${esc(annDit9)}</p>` : ''}`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
-    const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${site === 'vinted' && !a.lu && !toutes.length ? '—' : esc(TU(vus.length === 1 ? 'a_n_articles_1' : 'a_n_articles', { n: vus.length }))}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button></span>`
+    const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${site === 'vinted' && !a.lu && !toutes.length ? '—' : esc(TU(vus.length === 1 ? 'a_n_articles_1' : 'a_n_articles', { n: vus.length }))}${site === 'vinted' && a.lu ? ` <span class="n6-lu" data-ann-lu="${esc(String(a.lu))}"${a.relecture ? ' data-ann-relecture=""' : ''}>· ${esc(TU('ann29_lu', { d: depuis(a.lu) }))}${a.relecture ? esc(TU('lw_relecture')) : ''}</span>` : ''}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button></span>`
       + `<details class="cols5" data-ann-cols${annColsOuvert ? ' open' : ''}><summary>${esc(TU('a_colonnes'))}</summary><div class="cols5-l">${COLS6.map((c) => `<label><input type="checkbox" data-ann-col="${c}"${annCols.has(c) ? ' checked' : ''}> ${esc(TU('c5_' + c))}</label>`).join('')}</div></details></span></div>`;
     // 5.410 : supprimer sur Leboncoin — LA confirmation de l'app (recopiée dans le fond : titre, l'annonce, ce qui reste,
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
@@ -10849,7 +10871,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'annulerGeste', id }, (r) => { void chrome.runtime.lastError; annulEnVol = ''; annulEtat = r && r.ok ? { ok: true, texte: TU('an_fait') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') }; lireFile6(true); chargerListes(true); }); } catch (_) { annulEnVol = ''; }
     }));
   }
+  // 29 déc. (<ile-travail>, Julien : « tout bouge tout seul ») : la file d'actions et « VRM travaille dans un onglet » ne s'insèrent
+  //    plus EN TÊTE de chaque page (elles poussaient tout vers le bas puis le remontaient) : une île POSÉE au-dessus de la page,
+  //    en bas à droite, une ligne (dépliable vers le haut) ; la page ne bouge jamais.
+  let fileIle7 = '';
   function fileBandeHtml() {
+    fileIle7 = '';
     lireFile6(false);
     const f = fileV; if (!f || f.pasSu) return '';
     const n = Array.isArray(f.lignes) ? f.lignes.length : 0;
@@ -10858,7 +10885,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!n && !f.pause) return haut6;
     const cours = (f.lignes || []).find((l) => l.etat === 'cours');
     const tout6 = pauseV && pauseV.on;
-    return `${haut6}<section class="sec6 q7b" data-file-bande="${n}" data-accueil-file="${n}"><details class="q7s"${fileBandeOuverte ? ' open' : ''}><summary class="rg6 q7-acc"><span><b>${esc(TU(n === 1 ? 'q7_en_cours_n_1' : 'q7_en_cours_n', { n }))}</b><small>${esc(tout6 ? TU('pt_court') : f.pause === 'oui' ? TU('q7_pause_oui') : f.pause === 'apres' ? TU('q7_pause_attente') : cours ? sorteQ7(cours.sorte) + ' · ' + TU('q7_e_cours') : TU('q7_e_attente'))}</small></span><span class="v6">${esc(TU('q7_voir'))} ›</span></summary>${tout6 ? '' : `<div class="outils pt6-b" data-pt-bande>${pauseBoutonHtml(true)}</div>`}${fileHtml()}</details></section>`;
+    fileIle7 = `<section class="sec6 q7b" data-file-bande="${n}" data-accueil-file="${n}"><details class="q7s"${fileBandeOuverte ? ' open' : ''}><summary class="rg6 q7-acc"><span><b>${esc(TU(n === 1 ? 'q7_en_cours_n_1' : 'q7_en_cours_n', { n }))}</b><small>${esc(tout6 ? TU('pt_court') : f.pause === 'oui' ? TU('q7_pause_oui') : f.pause === 'apres' ? TU('q7_pause_attente') : cours ? sorteQ7(cours.sorte) + ' · ' + TU('q7_e_cours') : TU('q7_e_attente'))}</small></span><span class="v6">${esc(TU('q7_voir'))} ›</span></summary>${tout6 ? '' : `<div class="outils pt6-b" data-pt-bande>${pauseBoutonHtml(true)}</div>`}${fileHtml()}</details></section>`;
+    return haut6;
   }
   function brancherFile6(R) {
     brancherPause6(R);   // 23 déc. (`pausetout`, `annulergeste`)
@@ -12762,7 +12790,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const rd = racine.querySelector('[data-vx-reduire]'); if (rd) rd.addEventListener('click', () => { vxReduit = !vxReduit; ranger({ vrmPanneauReduit: vxReduit }); rendre(); });
     const mj = racine.querySelector('[data-vx-maj]'); if (mj) mj.addEventListener('click', relire11);
     brancherAchatsLier(racine);
-    { const cb = racine.querySelector('[data-vx-comptes]'); if (cb) cb.addEventListener('click', () => { comptesOuvert = !comptesOuvert; if (comptesOuvert) comptesV = Array.isArray(comptesV) ? comptesV : undefined; rendre(); }); }
+    // 29 déc. (Julien : « le choix du pseudo est lent ») : le menu se pose AU TOUCHER, à côté de la pastille (les comptes sont déjà lus
+    //    quand la pastille s'affiche), une image est peinte, PUIS le panneau est recomposé (ses écouteurs) — plus d'attente sur le rendu.
+    { const cb = racine.querySelector('[data-vx-comptes]'); if (cb) cb.addEventListener('click', () => { comptesOuvert = !comptesOuvert; if (comptesOuvert) comptesV = Array.isArray(comptesV) ? comptesV : undefined;
+      try { const vieux = cb.parentNode && cb.parentNode.querySelector('.cpt7'); if (vieux) vieux.remove(); cb.setAttribute('aria-expanded', comptesOuvert ? 'true' : 'false');
+        if (comptesOuvert) { const t = document.createElement('template'); t.innerHTML = comptesMenuHtml(etat, (listes && listes.compte && listes.compte.nom) || (etat && etat.site && etat.site.nom) || ''); const m = t.content.firstElementChild; if (m) { m.setAttribute('data-menu-tot', '1'); cb.insertAdjacentElement('afterend', m); } } } catch (_) {}
+      requestAnimationFrame(() => setTimeout(rendre, 0)); }); }
     { const v = racine.querySelector('[data-comptes-voile]'); if (v) v.addEventListener('click', () => { comptesOuvert = false; rendre(); }); }
     racine.querySelectorAll('[data-compte-voir]').forEach((b) => b.addEventListener('click', () => {
       const [site, ...reste] = String(b.getAttribute('data-compte-voir')).split('|'); const id = reste.join('|');
@@ -13749,13 +13782,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [arret6, etatPanneauHtml6(e, resume), (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [arret6, etatPanneauHtml6(e, resume), (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
       // 5.746 (`offresplan`) : Leboncoin / Vestiaire hors de SON offre (ou offre pas lue) — la page est UNE ligne calme et le bouton.
       const horsOffre6 = siteHorsOffre(e);
       if (horsOffre6) poserHtml(contenu, vxHtml(e, siteHorsOffreHtml(e, horsOffre6), ''));
       else { const liste = listesHtml(e, parametres5);
-      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras)); }
+      const ile7 = fileIle7 + (e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '');
+      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras) + `<div class="ile7" data-ile-travail="${ile7 ? 'oui' : ''}"${ile7 ? '' : ' hidden'}>${ile7}</div>`); }
     } else if (siteHorsOffre(e)) poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${siteHorsOffreHtml(e, siteHorsOffre(e))}`);
     else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
@@ -13797,11 +13831,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         });
       } catch (_) { el.disabled = false; }
     }));
-    carte.querySelectorAll('[data-tout-arreter],[data-tout-reprendre]').forEach((el) => el.addEventListener('click', () => {
+    carte.querySelectorAll('[data-tout-arreter]').forEach((el) => { if (U.armerDelibere) U.armerDelibere(el); });
+    carte.querySelectorAll('[data-tout-arreter],[data-tout-reprendre]').forEach((el) => el.addEventListener('click', (ev) => {
       const on = el.hasAttribute('data-tout-arreter');
+      // 29 déc. (<geste-delibere>, « j'ai rien arrêté ») : un arrêt ne part que de SON appui voulu sur CE bouton ; « Reprendre », toujours.
+      if (on && !(U.gesteDelibere && U.gesteDelibere(el, ev))) return;
       el.disabled = true;
       try {
-        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on }, (r) => {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on, ...(on ? { delibere: true } : {}) }, (r) => {
           void chrome.runtime.lastError;
           if (r && r.ok) { e.toutArrete = on; if (!on) e.arretTout = null; rendre(); return; }
           el.disabled = false;

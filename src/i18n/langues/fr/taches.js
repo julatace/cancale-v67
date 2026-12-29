@@ -134,5 +134,10 @@ export default {
   "taches.r_vrm_muet": "VRM n’a pas répondu — il réessaie seul",
   "taches.r_exclu": "Dans ta liste d’exclusion",
   "taches.r_sous_prix_mini": "Prix déjà au minimum",
-  "taches.r_offre_garde_prix": "Prix déjà au minimum"
+  "taches.r_offre_garde_prix": "Prix déjà au minimum",
+  "taches.f_coffre": "Coffre {h}",
+  "taches.f_brouillon": "Brouillon créé {h}",
+  "taches.f_supprimee": "Ancienne annonce supprimée {h}",
+  "taches.f_enligne": "En ligne {h}",
+  "taches.f_prevue": "Mise en ligne prévue à {h} · dans {d}"
 };

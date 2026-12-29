@@ -167,6 +167,9 @@
       if (sel) { const e = c.querySelector(sel); if (e) e.focus({ preventScroll: true }); }
     }
     hote.style.display = h ? 'block' : 'none';
+    // 29 déc. (Julien : « quand le panneau est ouvert, on ne voit pas les tâches ») : le panneau, chargé à la demande (5.818), est posé
+    //    APRÈS ce bloc dans la page ; même z-index ⇒ il le couvrait. Le bloc repasse au-dessus (dernier enfant), sans être recréé.
+    if (h) { const bp = document.getElementById('vrm-badge'); if (bp && (hote.compareDocumentPosition(bp) & Node.DOCUMENT_POSITION_FOLLOWING)) { try { (document.documentElement || document.body).appendChild(hote); } catch (_) {} } }
     if (h) { const s = signePlace(); if (change || s !== placeVue || Date.now() - placeAt > 20000) { if (!sur && s !== placeVue) tasse = false; const plein = placer(); if (plein && !tasse && !ui.tenu && !c.querySelector('.mince')) { tasse = true; rendre(); return; } placeVue = signePlace(); placeAt = Date.now(); } }
     const b = document.getElementById('vrm-badge'); if (b) b.toggleAttribute('data-taches', !!h);   // la fin du panneau défile au-dessus du bloc
   }

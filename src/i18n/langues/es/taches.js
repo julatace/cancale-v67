@@ -134,5 +134,10 @@ export default {
   "taches.r_vrm_muet": "VRM no respondió — reintenta solo",
   "taches.r_exclu": "En tu lista de exclusión",
   "taches.r_sous_prix_mini": "Precio ya en el mínimo",
-  "taches.r_offre_garde_prix": "Precio ya en el mínimo"
+  "taches.r_offre_garde_prix": "Precio ya en el mínimo",
+  "taches.f_coffre": "Guardado {h}",
+  "taches.f_brouillon": "Borrador creado {h}",
+  "taches.f_supprimee": "Anuncio antiguo eliminado {h}",
+  "taches.f_enligne": "Publicado {h}",
+  "taches.f_prevue": "Se publica a las {h} · en {d}"
 };

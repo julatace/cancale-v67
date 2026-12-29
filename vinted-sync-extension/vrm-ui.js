@@ -855,6 +855,7 @@
     lw_bord_pret: { fr: "bordereau prêt", en: "label ready", es: "etiqueta lista", it: "etichetta pronta", de: "Etikett bereit" },
     lw_bord_pas: { fr: "bordereau pas encore là", en: "label not there yet", es: "etiqueta aún no disponible", it: "etichetta non ancora disponibile", de: "Etikett noch nicht da" },
     lw_en_ligne: { fr: "{n} en ligne · lues {d}", en: "{n} online · read {d}", es: "{n} en línea · leídos {d}", it: "{n} online · letti {d}", de: "{n} online · gelesen {d}" },
+    ann29_lu: { fr: "lu {d}", en: "read {d}", es: "leído {d}", it: "letto {d}", de: "gelesen {d}" },
     lw_relecture: { fr: " · relecture en cours", en: " · reading again", es: " · releyendo", it: " · rilettura in corso", de: " · wird neu gelesen" },
     lw_aucune_ligne: { fr: "Aucune annonce en ligne dans la dernière lecture de ton dressing.", en: "No listing online in the last reading of your wardrobe.", es: "Ningún anuncio en línea en la última lectura de tu armario.", it: "Nessun annuncio online nell’ultima lettura del tuo guardaroba.", de: "Keine Anzeige online beim letzten Lesen deines Kleiderschranks." },
     lw_annonce: { fr: "Annonce", en: "Listing", es: "Anuncio", it: "Annuncio", de: "Anzeige" },
@@ -2697,7 +2698,7 @@
     rq8_titre_n: { fr: "Republier {n} articles", en: "Relist {n} items", es: "Republicar {n} artículos", it: "Ripubblica {n} articoli", de: "{n} Artikel neu einstellen" },
     rq8_verif_cours: { fr: "Vérification chez Vinted…", en: "Checking on Vinted…", es: "Comprobando en Vinted…", it: "Verifica su Vinted…", de: "Prüfung bei Vinted…" },
     rq8_verif_ok: { fr: "Vérifié chez Vinted : prêt.", en: "Checked on Vinted: ready.", es: "Comprobado en Vinted: listo.", it: "Verificato su Vinted: pronto.", de: "Bei Vinted geprüft: bereit." },
-    rq8_verif_pas_su: { fr: "Pas vérifié : il le sera au départ.", en: "Not checked: it will be at start.", es: "Sin comprobar: se hará al empezar.", it: "Non verificato: lo sarà alla partenza.", de: "Nicht geprüft: wird beim Start geprüft." },
+    rq8_verif_pas_su: { fr: "Vérifié au moment de republier.", en: "Checked when relisting.", es: "Se comprueba al republicar.", it: "Verificato al momento di ripubblicare.", de: "Wird beim Neu-Einstellen geprüft." },   // 29 déc. (Julien : « je comprends pas »)
     rq8_verif_partiel: { fr: "Vérifié en partie : le reste au départ.", en: "Partly checked: the rest at start.", es: "Comprobado en parte: el resto al empezar.", it: "Verificato in parte: il resto alla partenza.", de: "Teilweise geprüft: der Rest beim Start." },
     rq8_verif_muet: { fr: "pas vérifiée : l'extension n'a pas répondu à temps — elle sera vérifiée à son départ", en: "not checked: the extension did not answer in time — it will be checked when it starts", es: "sin comprobar: la extensión no respondió a tiempo — se comprobará al empezar", it: "non verificato: l'estensione non ha risposto in tempo — sarà verificato alla partenza", de: "nicht geprüft: die Erweiterung hat nicht rechtzeitig geantwortet — wird beim Start geprüft" },
     rq8_compte: { fr: "Ouvre l'onglet du compte {c}, puis Revérifier.", en: "Open the {c} account tab, then Check again.", es: "Abre la pestaña de la cuenta {c} y vuelve a comprobar.", it: "Apri la scheda dell'account {c}, poi Ricontrolla.", de: "Öffne den Tab des Kontos {c}, dann erneut prüfen." },
@@ -3482,6 +3483,8 @@
     ta_ici: { fr: 'Arrêté depuis ce navigateur.', en: 'Stopped from this browser.', es: 'Detenido desde este navegador.', it: 'Fermato da questo browser.', de: 'Von diesem Browser aus gestoppt.' },
     ta_app: { fr: 'Arrêté depuis VRM.', en: 'Stopped from VRM.', es: 'Detenido desde VRM.', it: 'Fermato da VRM.', de: 'Von VRM aus gestoppt.' },
     ta_autre: { fr: 'Arrêté depuis {ap}.', en: 'Stopped from {ap}.', es: 'Detenido desde {ap}.', it: 'Fermato da {ap}.', de: 'Gestoppt über {ap}.' },
+    ta_autre_un: { fr: 'Arrêté depuis un autre {ap}.', en: 'Stopped from another {ap}.', es: 'Detenido desde otro {ap}.', it: 'Fermato da un altro {ap}.', de: 'Gestoppt über ein anderes {ap}.' },
+    ta_tout_h: { fr: 'Tout est arrêté {h}', en: 'Everything is stopped {h}', es: 'Todo está detenido {h}', it: 'È tutto fermo {h}', de: 'Alles ist gestoppt, {h}' },
     ta_autre_nav: { fr: 'un autre navigateur', en: 'another browser', es: 'otro navegador', it: 'un altro browser', de: 'einem anderen Browser' },
     ta_muet: { fr: 'Dernières nouvelles de ce navigateur : {r}.', en: 'Last heard from that browser: {r}.', es: 'Últimas noticias de ese navegador: {r}.', it: 'Ultime notizie da quel browser: {r}.', de: 'Zuletzt von diesem Browser gehört: {r}.' },
     ta_depasse: { fr: 'Son extension est ancienne ({v}).', en: 'Its extension is old ({v}).', es: 'Su extensión es antigua ({v}).', it: 'La sua estensione è vecchia ({v}).', de: 'Seine Erweiterung ist alt ({v}).' },
@@ -5072,6 +5075,10 @@
     sr_s_note: { fr: 'Note des acheteurs', en: 'Buyer rating', es: 'Valoración de compradores', it: 'Valutazione acquirenti', de: 'Käuferbewertung' },
     sr_s_autre: { fr: 'Réglage', en: 'Setting', es: 'Ajuste', it: 'Impostazione', de: 'Einstellung' },
     m3_suivi_fin: { fr: 'Modifications terminées', en: 'Changes finished', es: 'Cambios terminados', it: 'Modifiche terminate', de: 'Änderungen fertig' },
+    ar_article: { fr: 'Article', en: 'Item', es: 'Artículo', it: 'Articolo', de: 'Artikel' },
+    m3_serie_reste: { fr: 'Republication · {f} faites sur {n} · {r} à venir', en: 'Relisting · {f} of {n} done · {r} to come', es: 'Republicación · {f} de {n} hechas · {r} por venir', it: 'Ripubblicazione · {f} di {n} fatte · {r} in arrivo', de: 'Neu einstellen · {f} von {n} erledigt · {r} folgen' },
+    m3_serie_echec: { fr: '{k} arrêtée(s) : « Reprendre » sur chacune', en: '{k} stopped: “Resume” on each', es: '{k} detenida(s): «Retomar» en cada una', it: '{k} fermata/e: «Riprendi» su ognuna', de: '{k} angehalten: bei jeder „Fortsetzen“' },
+    m3_serie_prochaine: { fr: 'Prochaine : {t} · {e}', en: 'Next: {t} · {e}', es: 'Siguiente: {t} · {e}', it: 'Prossima: {t} · {e}', de: 'Nächste: {t} · {e}' },
     m3_suivi_fin_republier: { fr: 'Republication terminée', en: 'Relisting finished', es: 'Republicación terminada', it: 'Ripubblicazione terminata', de: 'Neu einstellen fertig' },   // 18 déc. : le titre d'une republication
     // 5.430 (21 nov., Julien, choix n° 75) — LA NOTE DES ACHETEURS.
     na_note: { fr: "★ {e} · {n} évaluations", en: "★ {e} · {n} reviews", es: "★ {e} · {n} valoraciones", it: "★ {e} · {n} recensioni", de: "★ {e} · {n} Bewertungen" },
@@ -5215,6 +5222,8 @@
     rt_c_reseau: { fr: "Le site n’a pas répondu.", en: "The site didn’t answer.", es: "El sitio no respondió.", it: "Il sito non ha risposto.", de: "Die Seite hat nicht geantwortet." },
     rt_c_refus: { fr: "Le site a refusé.", en: "The site refused.", es: "El sitio lo rechazó.", it: "Il sito ha rifiutato.", de: "Die Seite hat abgelehnt." },
     rt_c_session_vinted: { fr: "Session Vinted expirée : recharge vinted.fr, puis relance.", en: "Vinted session expired: reload vinted.fr, then try again.", es: "La sesión de Vinted caducó: recarga vinted.fr y vuelve a intentarlo.", it: "Sessione Vinted scaduta: ricarica vinted.fr, poi riprova.", de: "Vinted-Sitzung abgelaufen: Lade vinted.fr neu und versuch es dann erneut." },
+    rt_c_fiche: { fr: "Il manque une information à l’annonce.", en: "The listing is missing some information.", es: "Al anuncio le falta información.", it: "All’annuncio manca un’informazione.", de: "Der Anzeige fehlt eine Angabe." },
+    rt_c_attend: { fr: "Une republication d’avant attend encore.", en: "An earlier repost is still waiting.", es: "Una republicación anterior sigue pendiente.", it: "Una ripubblicazione precedente è ancora in attesa.", de: "Eine frühere Neuveröffentlichung wartet noch." },
     rt_c_description: { fr: "Vinted exige une description (5 caractères au moins).", en: "Vinted requires a description (at least 5 characters).", es: "Vinted exige una descripción (5 caracteres como mínimo).", it: "Vinted richiede una descrizione (almeno 5 caratteri).", de: "Vinted verlangt eine Beschreibung (mindestens 5 Zeichen)." },
     rt_c_appris: { fr: "Fais ce geste une fois à la main.", en: "Do it once by hand first.", es: "Hazlo una vez a mano.", it: "Fallo una volta a mano.", de: "Mach es einmal von Hand." },
     rt_intact_enligne: { fr: "Ton annonce est toujours en ligne. Rien n’a changé.", en: "Your listing is still live. Nothing changed.", es: "Tu anuncio sigue publicado. No ha cambiado nada.", it: "Il tuo annuncio è ancora online. Non è cambiato nulla.", de: "Deine Anzeige ist weiter online. Nichts hat sich geändert." },
@@ -6600,6 +6609,36 @@
   let ILE_COURBES = null;
   const ileReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
   // Mesure le contenu (`--l`, `--h`, `--r` posés sur l'île) ; rend { l, h }.
+  // ══ 29 déc. (Julien : « j'ai rien arrêté ») — UN ARRÊT NE PART QUE D'UN GESTE VOULU <geste-delibere> ═══════════════════
+  //  Mesuré : « Tout arrêter » posé à 14:09, la minute où la page Vinted gelait (5.818.0). Trois chemins sans SA volonté :
+  //  le bouton « Tout arrêter » de l'écran d'action recevait le FOCUS à chaque rendu (Entrée ou Espace n'importe quand =
+  //  « Tout arrêter ») ; un clic gardé par une page gelée était livré plus tard sur le bouton dessiné entre-temps ; un bouton
+  //  apparu sous le doigt au moment du clic. Désormais un arrêt exige : un événement du navigateur (`isTrusted`), livré à
+  //  temps (moins de 1 s de retard : jamais d'une page gelée), appuyé ET relâché sur CE bouton, resté visible au moins
+  //  `DELIBERE_VU_MS` avant l'appui ; au clavier : seulement si c'est LUI qui y est allé (Tab), jamais un focus posé par VRM.
+  //  « Reprendre » n'est pas gardé ainsi (lever un arrêt ne fait rien partir de risqué).
+  const DELIBERE_VU_MS = 400, DELIBERE_RETARD_MS = 1000;
+  const _delVu = new WeakMap(), _delBas = new WeakMap(); let _delTab = -1e9;
+  const _delMaint = () => { try { return performance.now(); } catch (_) { return Date.now(); } };
+  try { window.addEventListener('keydown', (ev) => { if (ev && ev.isTrusted && ev.key === 'Tab') _delTab = _delMaint(); }, true); } catch (_) {}
+  function armerDelibere(el) {
+    if (!el || typeof el.addEventListener !== 'function' || _delVu.has(el)) return el;
+    _delVu.set(el, _delMaint());
+    el.addEventListener('pointerdown', (ev) => { if (ev && ev.isTrusted) _delBas.set(el, { t: _delMaint() }); }, true);
+    el.addEventListener('focus', () => { if (_delMaint() - _delTab < 1500) _delBas.set(el, { t: _delMaint(), clavier: true }); }, true);
+    return el;
+  }
+  function gesteDelibere(el, ev) {
+    if (!el || !ev || ev.isTrusted !== true) return false;
+    const m = _delMaint();
+    if (typeof ev.timeStamp === 'number' && ev.timeStamp > 0 && m - ev.timeStamp > DELIBERE_RETARD_MS) return false;
+    const vu = _delVu.get(el), b = _delBas.get(el);
+    if (!(vu >= 0) || !b) return false;
+    if (b.clavier) return Number(ev.detail) === 0;
+    if (Number(ev.detail) === 0) return false;
+    return b.t - vu >= DELIBERE_VU_MS && m - b.t < 5000;
+  }
+  // </geste-delibere>
   function ileMesurer(el) {
     const c = el && el.querySelector('.vrm-ile-c'); if (!c) return { l: 0, h: 0 };
     if (ILE_COURBES === null) { ILE_COURBES = false; try { if (window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)')) { const r = ressortIle(0.68, 15), d = ressortIle(0.95, 17); ILE_COURBES = { r: r.e, rd: r.d.toFixed(2) + 's', d: d.e }; } } catch (_) {} }
@@ -6819,5 +6858,15 @@
   .iac-r{--iac-t:#5BC6CC;appearance:none;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--n-encre) 14%,transparent);border-radius:8px;background:transparent;color:var(--n-encre);cursor:pointer}.iac-r:hover{color:var(--iac-t)}.iac-r:disabled{cursor:default;color:var(--n-encre-2)}.iac-r[data-vol] svg{animation:iac-tour 900ms linear infinite}@keyframes iac-tour{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.iac-r[data-vol] svg{animation:none}}
   :is(.iac,.iac-v) button:focus-visible,.iac-r:focus-visible{outline:2px solid var(--iac-t);outline-offset:1px}`;
   const iaClair = Object.freeze({ LIEUX: LIEUX_IA, T: iaT, mode: modeIa, moteur: moteurIa, reste: resteIa, ranger: rangerDecisionsIa, raison: raisonIa, moteurDit: iaMoteurDit, bande: iaBande, pq: iaPqBasculer, refaire: iaRefaire, CSS: CSS_IA, ETOILE: I_ETOILE });
-  globalThis.VRM_UI = Object.freeze({ iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  // 29 déc. (<serie-reste>, Julien : « c'est marqué republication terminée alors que j'en ai lancé 6, il n'y en a que 3 de
+  //    faites ») : ce qui reste de la SÉRIE de l'atelier (la file réelle, `vrmAtelierRepub`), une seule règle pour l'écran plein et
+  //    le panneau. « Terminée » seulement quand rien n'attend, ne passe, ni n'est programmé.
+  function resteSerie(at) {
+    if (!at || !Array.isArray(at.ids) || !at.ids.length) return null;
+    const ps = at.paires || {}; let faites = 0, reste = 0, echecs = 0;
+    for (const id of at.ids) { const p = ps[id]; const e = p ? p.etape : at.etat === 'cours' ? 'attente' : 'annule';
+      if (e === 'fait') faites++; else if (e === 'arret') echecs++; else if (e === 'cours' || e === 'planifiee' || e === 'attente') reste++; }
+    return { n: at.ids.length, faites, reste, echecs, cours: at.etat === 'cours' };
+  }
+  globalThis.VRM_UI = Object.freeze({ resteSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
