@@ -185,8 +185,8 @@ async function controles(A, G) {
     const boucle = (/for \(const \[site, v\] of par\) \{[\s\S]*?manque\.push\(/.exec(co) || [''])[0];
     dit(/if \(site === 'Vinted'\) continue;/.test(boucle) && !/my_orders\/sold/.test(boucle) && !/q4\.aDater|q4\.moisConnu|data-dg-sans-mois/.test(dg),
       'D1 Comptabilité : plus de carte « ventes sans date de versement » (ni rangée Vinted à dater, ni carrés « Mois connu / À dater ») — l’extension lit la date');
-    dit(/const enLectureV = ad && est && Number\(est\.n\) > 0 \? Number\(est\.n\) : 0;/.test(co) && /tr\('dg\.e1\.enLecture'/.test(co) && /'data-dg-en-lecture': String\(D\.estime\.n\)/.test(dg),
-      'D2 le manque reste NOMMÉ sous le montant (« N ventes reçues, date en lecture »), sans geste, jamais additionné');
+    dit(/const enLectureV = ad && est && Number\(est\.n\) > 0 \? Number\(est\.n\) : ad && !est && adVinted > 0 \? adVinted : 0;/.test(co) && /tr\('dg\.e1\.enLecture'/.test(co) && /'data-dg-en-lecture': String\(D\.estime\.n\)/.test(dg),
+      'D2 le manque reste NOMMÉ sous le montant (« N ventes reçues, date en lecture »), sans geste, jamais additionné — et (29 déc.) sans estimation publiée, toutes les ventes Vinted à dater restent nommées (jamais tues)');
     dit(/lecture: Number\(AD\[ym\]\) > 0 \? Number\(AD\[ym\]\) : 0/.test(co) && /g\.m\.lecture > 0 \? tr\('dg\.t\.enLecture'/.test(dg),
       'D3 un mois qui attend des dates dit combien de ses ventes sont en lecture (jamais un petit montant présenté complet)');
     dit(!/data-dg-prix|T\.onPrix|dg\.t\.prix/.test(dg), 'D4 plus de bouton « k / n prix connus » qui réclame des prix d’achat (§2.10) ; le bénéfice garde « k / n »');

@@ -5026,7 +5026,10 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     const nVerif = ca == null ? 0 : (ligne && Array.isArray(ligne.mois) ? ligne.mois : []).reduce((t, m) => t + (m && mois.includes(m.ym) ? Number(m.nVerif) || 0 : 0), 0);
     // (28 déc.) Les ventes Vinted de la période dont la date de réception est en lecture : leur nombre, à côté du montant (sans lien ni geste).
     // `estimeSurMois` (src/estimationVersement.js) : les ventes VINTED sans date de réception que l'estimation place dans ces mois — un compte, jamais ajouté au montant.
-    const enLectureV = ad && est && Number(est.n) > 0 ? Number(est.n) : 0;
+    // (29 déc.) L'estimation ne sait pas placer les ventes (`estimeSurMois` rend null : pas d'estimation publiée) : « pas su » ne vaut
+    // pas « rien » (§5) — les ventes Vinted à dater restent NOMMÉES en lecture (toutes, comme avant le 28 déc.), jamais tues.
+    const adVinted = ad ? (ad.par && typeof ad.par === 'object' ? Number(ad.par.Vinted && ad.par.Vinted.n) || 0 : Number(ad.n) || 0) : 0;
+    const enLectureV = ad && est && Number(est.n) > 0 ? Number(est.n) : ad && !est && adVinted > 0 ? adVinted : 0;
     const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : enLectureV ? '' : tr('v4ns.partiel'))
       : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
@@ -5047,7 +5050,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       joursRestants: P.daysLeft == null ? null : P.daysLeft, limiteTexte: P.dueDate ? jourLong(P.dueDate) : '', limiteIso: P.dueDate ? isoJour(P.dueDate) : '',
       ouvreLe: P.enCours && P.periodEnd ? jourLong(new Date(P.periodEnd).getTime() + 86400000) : '',
       caseNom: tr(act === 'services' ? 'dg.case.services' : 'dg.case.vente'),
-      ca, partiel: !!P.partiel, estime: enLectureV ? { c: Number(est.c) || 0, n: enLectureV } : null, couverture: [couverture, enLectureV ? tr('dg.e1.enLecture', { n: enLectureV, v: nombreLoc(enLectureV) }) + (est.c > 0 ? ' · ' + tr('cest.plusEstimes', { m: montant(est.c / 100) }) : '') : '', nVerif ? tr('nc.verif', { n: nVerif }) : ''].filter(Boolean).join(' · '), couvertureVers: ca != null && P.partiel && manque.length ? 'manque' : null,
+      ca, partiel: !!P.partiel, estime: enLectureV ? { c: est ? Number(est.c) || 0 : 0, n: enLectureV } : null, couverture: [couverture, enLectureV ? tr('dg.e1.enLecture', { n: enLectureV, v: nombreLoc(enLectureV) }) + (est && est.c > 0 ? ' · ' + tr('cest.plusEstimes', { m: montant(est.c / 100) }) : '') : '', nVerif ? tr('nc.verif', { n: nVerif }) : ''].filter(Boolean).join(' · '), couvertureVers: ca != null && P.partiel && manque.length ? 'manque' : null,
       // (24 déc., report dans le train) Le précompte eBay (22 déc., `precomptePour`) : le montant ci-dessus est ce qui RESTE à déclarer ;
       // ce que la plateforme a déjà déclaré est dit À CÔTÉ, sous le montant (la rangée de l'ancienne carte « Déclarer {période} »).
       precompte: P.precompte && ca != null ? { couvertC: P.precompte.couvertC, aVerifierC: P.precompte.aVerifierC } : null,
