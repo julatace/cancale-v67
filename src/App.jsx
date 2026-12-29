@@ -36095,7 +36095,13 @@ function AppCoeur() {
   // même entrée que les ventes importées, identité `plateforme:n°`), jamais dans le CA déclaré (daté au versement, §5).
   const ventesEmailSitesLues = useVentesEmailSites({ vc: ventesVcCoque, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null, ebay: ebayCommandes });
   // (29 déc.) … et les ventes connues par e-mail d'un site fermé : la même liste, réduite aux plateformes ouvertes (`ventesEmailDuSite`).
-  const ventesEmailSitesCoque = React.useMemo(() => (ventesEmailSitesLues && ventesEmailSitesLues.pourSites && (!lbcOuvertCoque || !vcOuvertCoque) ? ventesEmailSitesLues.pourSites(ouvertesPf) : ventesEmailSitesLues), [ventesEmailSitesLues, clePf]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ventesEmailSitesCoque = React.useMemo(() => {
+    const x = ventesEmailSitesLues;
+    if (!x || typeof x.pourSites !== 'function' || (lbcOuvertCoque && vcOuvertCoque)) return x;
+    const dans = (s) => ouvertesPf.includes(s);
+    // la part d'un site (ou de plusieurs) reste demandable, toujours réduite aux sites ouverts
+    return { ...x.pourSites(ouvertesPf), pourSite: (s) => x.pourSites(dans(s) ? [s] : []), pourSites: (l) => x.pourSites((Array.isArray(l) ? l : []).filter(dans)) };
+  }, [ventesEmailSitesLues, clePf]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ventesEmailEbayCoque = React.useMemo(() => (ventesEmailSitesCoque && ventesEmailSitesCoque.pourSite ? ventesEmailSitesCoque.pourSite('ebay') : ventesEmailSitesCoque), [ventesEmailSitesCoque]);
   const venduEmailSitesCoque = (ventesEmailSitesCoque && ventesEmailSitesCoque.vendu) || [];
   const liveStatsVus = useMemo(() => {

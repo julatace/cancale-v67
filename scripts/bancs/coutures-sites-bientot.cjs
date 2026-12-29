@@ -32,6 +32,7 @@ const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-coutures-sites-b
 fs.mkdirSync(SHOTS, { recursive: true });
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + JSON.stringify(d).slice(0, 900) : '')); } return c; };
+const PHASES = (process.env.PHASES || '').split(',').filter(Boolean);   // ex. PHASES='client · Toutes,propriétaire · loupe'
 const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
 const ECRANS = (process.env.ECRANS || 'journee,ventes,annonces,achats,colis,garage,compta,messages,menu').split(',');
 const FERMES = ['leboncoin', 'vestiaire'];
@@ -104,7 +105,9 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
   // Chaque PHASE dans son propre contexte (une page neuve) : la machine est chargée, une page qui a tout parcouru finissait par tomber.
   const phase = async (nom, W, sombre, abo, url, fn) => {
+    if (PHASES.length && !PHASES.some((x) => nom.includes(x))) return;
     let o = null;
+    console.log('  · ' + nom);
     try { o = await ouvrir(nav, W, sombre, abo, url); await fn(o.pg); dit(!o.errs.length, `E ${nom} : aucune erreur de page`, o.errs); }
     catch (e) { dit(false, `${nom} s’est déroulé`, String(e && e.message || e).slice(0, 300)); }
     if (o) await o.ctx.close().catch(() => {});
@@ -194,7 +197,7 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
       juges++;
       dit(Number(p) - Number(c) === ferme, `C4 ${t} ${k} : client = propriétaire − Leboncoin − Vestiaire du mois (${ferme / 100} €)`, { client: c, proprio: p });
     }
-    dit(juges > 0, `C4 ${t} au moins un chiffre « vendu du mois » est jugé`, FIG);
+    if (!PHASES.length) dit(juges > 0, `C4 ${t} au moins un chiffre « vendu du mois » est jugé`, FIG);
   }
   await nav.close(); srv.close();
   console.log(`\n${ok} verts, ${ko} rouges. Captures : ${SHOTS}`);

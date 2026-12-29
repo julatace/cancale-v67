@@ -259,7 +259,7 @@ import SelecteurSites from '../SelecteurSites.jsx';
 import { CLE_FUSIONS, pairesFusionnees } from '../fusionFiches.js';
 import { lireRappels, rappelsDuJour } from '../../api/_lib/rappels-perso.js';
 import { CarteRappelsJour } from '../Rappels.jsx';
-import { estPropose, parmiProposes, PLATEFORMES_TOUTES_PO, estBientotIci, plateformesOuvertesIci } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
+import { estPropose, parmiProposes, PLATEFORMES_TOUTES_PO, estBientotIci, plateformesOuvertesIci, usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { aussiSur, texteAussiSur } from '../publierPartout.js';
 import { optionsSelecteur, nomPlateforme, identiteCompteVente } from '../plateformes.js';
 import { noterLigne } from '../gestesHorsLigne.js';
@@ -7205,6 +7205,9 @@ function PartageDesOnglets({ children }) {
   const p = usePartageAchats();
   return children((k, l) => (p && l.valeur != null ? { ...l, valeur: p[k], attrs: { ...l.attrs, 'data-n': String(p[k]) } } : l));
 }
+// (29 déc., coutures-sites-bientot) Ce que cet écran montre d'une plateforme FERMÉE à ce compte : lue, rien (des références stables).
+const LBC_FERME_C = { ventes: [], achats: [], inconnues: 0, inconnuesAnnulees: 0, maj: 0, inconnuesListe: [] };
+const VC_FERME_C = { ventes: {}, liens: {} };
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null, siteImpose = '' }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
@@ -7475,9 +7478,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // prouvées / côté pas encore su / achats (écartés). Le côté se résout tout
   // seul quand il ouvre la transaction sur Leboncoin (le détail est capté au
   // passage). Lecture ratée/vide ⇒ tout à zéro : jamais un faux « vendu ».
-  const [lbcVentes, setLbcVentes] = useState({ ventes: [], inconnues: 0 });
+  const [lbcVentesLu, setLbcVentes] = useState({ ventes: [], inconnues: 0 });
   // Trois états pour le CA déclaré : `undefined` en cours · `null` pas su · lu.
-  const [lbcLu, setLbcLu] = useState(undefined);
+  const [lbcLuBrut, setLbcLu] = useState(undefined);
+  // (29 déc., coutures-sites-bientot) LE PORTILLON des plateformes ouvertes, comme la coque (`lbcOuvertCoque`, src/App.jsx) : cet écran lit
+  // Leboncoin et Vestiaire LUI-MÊME ; un site fermé à ce compte (« Bientôt ») n'entre dans aucune de ses listes ni aucun de ses totaux
+  // (Argent, Ventes, Colis) — lu, rien à montrer, jamais nommé « pas lu ». Le propriétaire (les quatre ouverts) garde tout.
+  const poC = usePlateformesOuvertes();
+  const lbcOuvertC = !poC.estBientot('leboncoin'), vcOuvertC = !poC.estBientot('vestiaire');
+  const lbcVentes = lbcOuvertC ? lbcVentesLu : LBC_FERME_C;
+  const lbcLu = lbcOuvertC ? lbcLuBrut : true;
   // (29 déc., revue « vitesse ») La dernière lecture des commandes eBay de CE vendeur, gardée en mémoire de la page 5 min
   // (`_ebayCmdGarde`) : un retour sur Aujourd'hui montre tout de suite le nombre d'eBay au lieu de « 4 » puis « 7 » ; la relecture
   // part quand même et la remplace. Jamais sur l'appareil, jamais d'un autre vendeur.
@@ -7502,7 +7512,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (1er nov., audit A2) Les ventes Vestiaire entrent dans chaque total « toutes
   // plateformes » : comptées si leur argent est sûr, NOMMÉES sinon (§5). Posées
   // ICI, avant tout `useMemo` qui les lit (§4.6, piège TDZ).
-  const vcBrut = useVentesVestiaireBrut();
+  const vcBrutLu = useVentesVestiaireBrut();
+  const vcBrut = vcOuvertC ? vcBrutLu : VC_FERME_C;   // (29 déc.) Vestiaire fermé à ce compte : lu, aucune vente (le portillon `lbcOuvertC`)
   const ventesVc = ventesVcDeMemo(vcBrut);
   // (17 déc., stats-tous-sites) LES MARQUES LUES DES ANNONCES LEBONCOIN (attribut `brand`, ext. 5.677.0) : la petite carte
   // `marques` de `lbc_listings` seule (jamais la ligne entière, §4.4). Pas lue ⇒ {} (les ventes Leboncoin restent sans marque).
