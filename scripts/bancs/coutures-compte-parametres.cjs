@@ -135,6 +135,8 @@ const empreinte = (pg) => delai(pg.evaluate(() => {
     sous: p ? p.getAttribute('data-sous-ecran-ouvert') : null,
     panneaux: [...document.querySelectorAll('[data-sous-panneau]')].filter(vis).map((e) => e.getAttribute('data-sous-panneau')).join(','),
     feuilles,
+    // un geste refusé (extension absente) DIT pourquoi par un toast : c'est une réponse, pas un toucher mort
+    toasts: (document.querySelector('.vrm-toasts') || { children: [] }).children.length,
     espace: (document.querySelector('.vrm-main[data-espace-site]') || {}).getAttribute ? document.querySelector('.vrm-main').getAttribute('data-espace-site') : null,
     h: (document.querySelector('[data-tete-native] h1, h1') || {}).textContent || '',
   };
@@ -297,7 +299,7 @@ async function main() {
           const ap = await empreinte(pg);
           const att = ENTREES_MENU[k];
           if (att.ecran) dit(new RegExp(att.ecran).test(ap.ecran || '') && !ap.espace, `M ${T} · « ${k} » mène à SON écran`, `data-ecran=${ap.ecran} espace=${ap.espace || '—'}`);
-          else dit(ap.feuilles > av.feuilles || fenetres.length > nf || !pareil(av, ap), `M ${T} · « ${k} » ouvre sa feuille`, `avant=${JSON.stringify(av)} après=${JSON.stringify(ap)}`);
+          else dit(ap.feuilles > av.feuilles || ap.toasts > av.toasts || fenetres.length > nf || !pareil(av, ap), `M ${T} · « ${k} » ouvre sa feuille (ou dit pourquoi)`, `avant=${JSON.stringify(av)} après=${JSON.stringify(ap)}`);
         }
       });
 
