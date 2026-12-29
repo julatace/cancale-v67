@@ -12,7 +12,8 @@
 //   A7 rien de plus grand connu ⇒ l'image reste la sienne, et la reprend quand le registre apprend une plus grande taille ;
 //   A8 la page la pose une fois (App.jsx `poserPhotosNettes`), `PhotoVinted` et `VignetteV4` se disent gérées ;
 //   A9 écran à ×2 (ordinateur) : 2 px réels par point.
-// `MUTATION=nom` réaffaiblit la règle (doit rougir) : f800-800 · sans-filet · grandit · ignore-geree · toujours-pleine.
+// `MUTATION=nom` réaffaiblit la règle (doit rougir) : f800-800 · sans-filet · grandit · ignore-geree · toujours-pleine · ebay-ignore.
+//   A10 eBay : la « GalleryURL » (s-l140) prend la plus petite largeur d'eBay qui suffit (s-l64 … s-l1600), jamais un autre hôte.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const R = path.join(__dirname, '..');
@@ -22,6 +23,7 @@ const MUTER = {
   'sans-filet': { f: 'photoNetteGlobale.js', m: (s) => s.replace('    img.src = cand;\n', '\n') },
   'grandit': { f: 'photoNetteGlobale.js', m: (s) => s.replace('if (Math.abs(r.width - img.naturalWidth) < 1 && Math.abs(r.height - img.naturalHeight) < 1) return 0;', '') },
   'ignore-geree': { f: 'photoNetteGlobale.js', m: (s) => s.replace(" || img.hasAttribute('data-photo-geree')", '') },
+  'ebay-ignore': { f: 'photoNetteGlobale.js', m: (s) => s.replace('return VINTED.test(s) || EBAY.test(s) ? s : \'\';', 'return VINTED.test(s) ? s : \'\';') },
   'toujours-pleine': { f: 'photoTaille.js', m: (s) => s.replace('const assez = L.find((t) => t.largeur >= besoin);', 'const assez = null;') },
 };
 let ko = 0, ok = 0;
@@ -42,7 +44,7 @@ const attendre = () => new Promise((o) => setTimeout(o, 5));
   }
   // Un écran ×3 (iPhone), une page sans réseau : Image() « charge » à la vraie largeur de la taille demandée.
   globalThis.devicePixelRatio = 3;
-  const REELLE = (u) => /\/tc\//.test(u) ? 1200 : /\/f800\//.test(u) ? (/Paysage/.test(u) ? 800 : 600) : /\/310x430\//.test(u) ? 310 : /\/150x210\//.test(u) ? 150 : 70;
+  const REELLE = (u) => /ebayimg/.test(u) ? Number((/s-l(\d+)/.exec(u) || [0, 140])[1]) : /\/tc\//.test(u) ? 1200 : /\/f800\//.test(u) ? (/Paysage/.test(u) ? 800 : 600) : /\/310x430\//.test(u) ? 310 : /\/150x210\//.test(u) ? 150 : 70;
   const charges = [];
   globalThis.Image = class { set src(u) { this._s = u; charges.push(u); this.naturalWidth = REELLE(u); setTimeout(() => this.onload && this.onload(), 0); } get src() { return this._s; } };
   globalThis.getComputedStyle = (el) => ({ objectFit: el._fit || 'cover' });
@@ -106,6 +108,14 @@ const attendre = () => new Promise((o) => setTimeout(o, 5));
   const s8 = img({ src: V('01_A', '310x430', 'b'), l: 200, h: 200 });
   G.nettoyer(s8); await attendre();
   dit(s8.getAttribute('src') === V('01_A', 'f800', 'c'), 'A9 à l’ordinateur (×2) une case de 200 pt (400 px) prend la f800', s8.getAttribute('src'));
+
+  // A10 eBay : la GalleryURL (s-l140) dans une case de 200 pt ×2 (400 px) ⇒ s-l400 ; une petite case garde s-l140 ; un autre chemin ⇒ rien.
+  const e1 = img({ src: 'https://i.ebayimg.com/thumbs/images/g/AbC123~xyz/s-l140.jpg', l: 200, h: 200, nat: 140 });
+  G.nettoyer(e1); await attendre();
+  const e2 = img({ src: 'https://i.ebayimg.com/thumbs/images/g/AbC123~xyz/s-l140.jpg', l: 48, h: 48, nat: 140 });
+  G.nettoyer(e2); await attendre();
+  dit(e1.getAttribute('src') === 'https://i.ebayimg.com/thumbs/images/g/AbC123~xyz/s-l400.jpg' && e2.getAttribute('src').endsWith('/s-l140.jpg'), 'A10 eBay : la photo de 140 px d’une case de 200 pt (×2) prend s-l400 ; une vignette de 48 pt garde s-l140', e1.getAttribute('src'));
+  dit(G.ebayPour('https://i.ebayimg.com/images/g/AbC123/s-l1600.jpg', 3000) === 'https://i.ebayimg.com/images/g/AbC123/s-l1600.jpg' && G.ebayPour('https://exemple.fr/s-l140.jpg', 400) === '', 'A10 eBay : jamais au-delà de s-l1600, jamais un autre hôte');
 
   // A8 statique : la pose et les marques des composants qui font déjà le travail.
   const app = fs.readFileSync(path.join(R, 'src', 'App.jsx'), 'utf8'), v4 = fs.readFileSync(path.join(R, 'src', 'natif', 'v4.jsx'), 'utf8');

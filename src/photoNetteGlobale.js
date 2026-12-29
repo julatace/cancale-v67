@@ -15,15 +15,27 @@
 // Laissées à leur composant : les photos de `PhotoVinted` et `usePhotoNette` (`data-photo-geree`), qui font déjà ce travail.
 // L'économiseur de données du téléphone : `photoPour` ne rend jamais plus grand (src/economieDonnees.js).
 import { photoPour, largeurReelle, besoinAffiche, facteurEcran, ecouterTailles, noterPhotos } from './photoTaille.js';
+import { economiseDonnees } from './economieDonnees.js';
 
 const VINTED = /^https:\/\/(?:[a-z0-9-]+\.)*vinted\.net\//i;
+// (29 déc.) eBay : la photo d'une annonce arrive en « GalleryURL » (…/s-l140.jpg, 140 px — api/ebay.js `photo`). eBay sert le
+// MÊME fichier à des largeurs fixes, nommées dans le chemin (s-l64 … s-l1600), sans signature : la plus petite qui suffit.
+const EBAY = /^(https:\/\/i\.ebayimg\.com\/(?:thumbs\/)?images\/g\/[A-Za-z0-9~_-]{4,64}\/s-l)(\d{2,4})(\.(?:jpe?g|png|webp)(?:\?[^#]*)?)$/i;
+export const TAILLES_EBAY = Object.freeze([64, 140, 225, 300, 400, 500, 640, 960, 1600]);
+export function ebayPour(url, besoin) {
+  const m = EBAY.exec(String(url || '')); if (!m) return '';
+  if (economiseDonnees()) return url;   // l'économiseur de données : jamais plus grand
+  const w0 = Number(m[2]); if (!(besoin > w0)) return url;
+  const w = TAILLES_EBAY.find((t) => t >= besoin && t > w0) || (TAILLES_EBAY[TAILLES_EBAY.length - 1] > w0 ? TAILLES_EBAY[TAILLES_EBAY.length - 1] : w0);
+  return w === w0 ? url : m[1] + w + m[3];
+}
 const trop = new Set();          // les <img> encore trop petites pour leur case (reprises quand le registre apprend)
 const essayees = new WeakMap();  // <img> → adresses déjà tentées (un échec ne se retente pas)
 let pose = false;
 
 function adresseDe(img) {
   const s = img.currentSrc || img.getAttribute('src') || '';
-  return VINTED.test(s) ? s : '';
+  return VINTED.test(s) || EBAY.test(s) ? s : '';
 }
 
 // Le besoin (px réels de large) de CETTE image dans SA case ; 0 = rien à juger (cachée, taille naturelle, pas chargée).
@@ -40,10 +52,11 @@ export function besoinImage(img) {
 export function nettoyer(img) {
   if (!img || img.nodeName !== 'IMG' || img.hasAttribute('data-photo-geree')) return false;
   const u = adresseDe(img); if (!u) return false;
-  noterPhotos(u);
+  const ebay = EBAY.test(u);
+  if (!ebay) noterPhotos(u);
   const besoin = besoinImage(img);
   if (!(besoin > img.naturalWidth)) { trop.delete(img); return false; }
-  const cand = photoPour(u, besoin);
+  const cand = ebay ? ebayPour(u, besoin) : photoPour(u, besoin);
   if (!cand || cand === u) { trop.add(img); return false; }
   let vus = essayees.get(img); if (!vus) { vus = new Set(); essayees.set(img, vus); }
   if (vus.has(cand)) return false;
@@ -54,8 +67,9 @@ export function nettoyer(img) {
   im.onload = () => {
     if (!(im.naturalWidth > 0) || !img.isConnected) return;
     if ((img.currentSrc || img.getAttribute('src')) !== u) return;   // l'image a changé de photo entre-temps : rien
+    if (im.naturalWidth <= img.naturalWidth) { trop.delete(img); return; }   // pas plus grande en vrai (photo d'origine petite) : on garde
     try { img.referrerPolicy = 'no-referrer'; } catch (_) {}
-    img.setAttribute('data-photo-nette', String(largeurReelle(cand) || ''));
+    img.setAttribute('data-photo-nette', String(ebay ? im.naturalWidth : (largeurReelle(cand) || im.naturalWidth)));
     img.src = cand;
   };
   im.src = cand;
