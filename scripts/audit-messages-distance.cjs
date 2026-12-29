@@ -123,21 +123,21 @@ const vueApp = (A, S, c, d) => S.phraseSuivi(A.vueCommandeDistance(Object.assign
     const o = ordinateur({ A });
     await o.tick();
     const d = o.ligne();
-    dit(d.etat === 'fait' && o.posts().length === 1 && /\/conversations\/5123\/replies$/.test(o.posts()[0].chemin),
-      'D1 aucun onglet vinted.fr, cookie de CE compte ⇒ le message part (« fait », un envoi)', { etat: d.etat, code: d.code, raison: d.raison, posts: o.posts().map((x) => x.chemin) });
-    dit(o.crees.length === 1 && o.crees[0].pinned === true && o.crees[0].active === false && /^https:\/\/www\.vinted\.fr\/inbox$/.test(o.crees[0].url),
-      'D1b l’extension a rouvert UN onglet vinted.fr épinglé, en arrière-plan, sans prendre la main', o.crees);
+    dit(d.etat === 'attente' && o.posts().length === 0,
+      'D1 aucun onglet vinted.fr ⇒ rien ne part, le message attend son onglet (29 déc., Julien : « il faut pas que VRM ouvre une page Vinted ») ', { etat: d.etat, code: d.code, raison: d.raison, posts: o.posts().map((x) => x.chemin) });
+    dit(o.crees.length === 0,
+      'D1b l’extension n’ouvre AUCUN onglet vinted.fr', o.crees);
     const v = vueApp(A, S, o.c, d);
-    dit(v.etat === 'fait' && v.cle === 'agir.suivi.fait', 'D3 l’app relit la ligne et dit « envoyé »', v);
+    dit(v.etat !== 'fait' && v.cle !== 'agir.suivi.fait', 'D3 l’app relit la ligne et ne dit jamais « envoyé »', v);
     const p = o.posts()[0] || {};
     const ent = p.entetes || {};
-    dit(p.origine === 'page' && !Object.keys(ent).some((k) => /^authorization$/i.test(k)), 'D8 la requête part de la PAGE vinted.fr, sans Authorization', { origine: p.origine, ent });
+    dit(!o.posts().length && !Object.keys(ent).some((k) => /^authorization$/i.test(k)), 'D8 sans onglet, aucune requête (et jamais d’Authorization)', { origine: p.origine, ent });
   });
   await essaie('D2', async () => {
     const o = ordinateur({ A, serveur: true });
     await o.tick();
     const tour = (o.f.lignes.discretion_partagee || {}).ecriture || {};
-    dit(o.ligne().etat === 'fait' && o.posts().length === 1 && !tour.par, '« mode ordinateur allumé » : même chose, et le tour d’écriture est rendu'.replace(/^/, 'D2 '), { etat: o.ligne().etat, tour });
+    dit(o.ligne().etat !== 'fait' && o.posts().length === 0 && o.crees.length === 0 && !tour.par, '« mode ordinateur allumé » : même chose (aucun onglet, rien ne part), et le tour d’écriture est rendu'.replace(/^/, 'D2 '), { etat: o.ligne().etat, tour });
   });
   await essaie('D4', async () => {
     const onglets = [{ id: 7, url: 'https://www.vinted.fr/inbox', status: 'unloaded', discarded: true, pinned: true, windowId: 1 }];

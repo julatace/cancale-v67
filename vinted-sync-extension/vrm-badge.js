@@ -13268,7 +13268,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let carteFaite = '', carteARefaire = false;
   const carteVisible = () => CADRE || carte.classList.contains('on') || question.classList.contains('on') || hote.hasAttribute('data-mini10') || !!formulaireEl || !!cadreEl;
   const signeCarte = (e) => JSON.stringify([!e, pasSu, perime, !!formulaireDemande, !!changerCompte, !!justeConnecte, e && e.plateforme, e && e.vrm && [e.vrm.connecte, e.vrm.expiree, e.vrm.email], e && e.site && [e.site.id, e.site.choix], !!e && horsLigneVoulu(e), !!e && miniVoulu(e)]);
-  try { new MutationObserver(() => { hote.toggleAttribute('data-carte', carte.classList.contains('on')); if (carteARefaire && carteVisible() && vivant()) { carteARefaire = false; rendre(); } }).observe(carte, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+  // 29 déc. (Julien, 5.818 : « vinted.fr crashe totalement ») Seul un VRAI changement de classe de la carte compte. `carte.classList.remove('on')`
+  //    sur une carte déjà fermée (rendreJetons, rendreRefusJetons…) réécrit l'attribut et réveille quand même cet observateur ; panneau pas
+  //    encore chargé (<panneau-a-la-demande>), `rendre()` reposait `carteARefaire` puis refermait la carte : boucle de microtâches sans fin,
+  //    page Vinted figée puis plantée. Banc : scripts/bancs/ext-page-vinted-tient.cjs (V7, connecté à VRM).
+  try { new MutationObserver((rs) => { const cl = carte.getAttribute('class'); if (!rs.some((r) => r.oldValue !== cl)) return; hote.toggleAttribute('data-carte', carte.classList.contains('on')); if (carteARefaire && carteVisible() && vivant()) { carteARefaire = false; rendre(); } }).observe(carte, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }); } catch (_) {}
   // 28 déc. (<panneau-a-la-demande>) : les fichiers du panneau, demandés une fois ; arrivés ⇒ les vues faites sans eux sont
   //    refaites (elles se gardent `null`), le panneau ouvert est composé et montré ; fermé, il le sera à l'ouverture.
   let panneauVol9 = null;

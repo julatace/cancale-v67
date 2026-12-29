@@ -3,7 +3,7 @@
 //
 //  On EXÉCUTE le vrai `background.js` (`_fond-vm.cjs`) :
 //   I1 · un écouteur `onInstalled` appelle `bienvenueInstalle` ;
-//   I2 · première installation, pas connecté ⇒ UN onglet, le panneau de connexion sur vinted.fr (`/?vrm=panneau`) ;
+//   I2 · première installation, pas connecté ⇒ AUCUN onglet (29 déc., décision de Julien : VRM n'ouvre jamais Vinted seul) ;
 //   I3 · un second `onInstalled` « install » (Chrome le rejoue) ⇒ aucun deuxième onglet ;
 //   I4 · une mise à jour (`update`) ou une mise à jour de Chrome ⇒ aucun onglet ;
 //   I5 · déjà connecté ⇒ aucun onglet (le drapeau est posé) ;
@@ -61,9 +61,9 @@ const panneaux = (f) => (f.j.ongletsCrees || []).filter((t) => /^https:\/\/www\.
     const f = monter();
     const n = await installer(f, { reason: 'install' });
     dit(n === 1, 'I1 · un écouteur onInstalled appelle bienvenueInstalle', String(n));
-    dit(panneaux(f).length === 1 && (f.j.ongletsCrees || []).length === 1, 'I2 · première installation, pas connecté : UN onglet, le panneau de connexion sur vinted.fr', JSON.stringify(f.j.ongletsCrees));
+    dit(panneaux(f).length === 0 && (f.j.ongletsCrees || []).length === 0, 'I2 · première installation, pas connecté : AUCUN onglet ouvert (29 déc., Julien : « il faut pas que VRM ouvre une page Vinted ») ', JSON.stringify(f.j.ongletsCrees));
     await installer(f, { reason: 'install' });
-    dit((f.j.ongletsCrees || []).length === 1, 'I3 · un second onInstalled « install » : aucun deuxième onglet', JSON.stringify(f.j.ongletsCrees));
+    dit((f.j.ongletsCrees || []).length === 0, 'I3 · un second onInstalled « install » : toujours aucun onglet', JSON.stringify(f.j.ongletsCrees));
   }
   {
     const f = monter();
