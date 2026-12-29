@@ -31,7 +31,7 @@ require('./_porte-banc.cjs');
 //
 //  Découpe pour la CI (comme les autres bancs) :
 //    BANC_LARGEUR=390|1512 (défaut : les deux)   BANC_ECRANS=journee,annonces (défaut : tous les `tab===`)
-//    BANC_PART=1/3 (la 1re tranche de 3 des écrans)   BANC_SEMBLABLES=2   SEUL=<regex sur le libellé>
+//    BANC_PART=1/3 (la 1re tranche de 3 des écrans)   BANC_DEPUIS=<tab> (reprendre à cet écran)   BANC_SEMBLABLES=2   SEUL=<regex sur le libellé>
 //    SORTIE=<dossier : clics-partout.json + .md + captures JPEG des morts>   BANC_DIST=<dist d'avant>
 //  Sortie ≠ 0 s'il reste un contrôle mort. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -52,6 +52,8 @@ const URL0 = () => `http://localhost:${P.PORT}`;
 const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8');
 const TOUS = [...new Set([...SRC.matchAll(/tab ?=== ?['"]([a-z_0-9]+)['"]/g)].map((m) => m[1]))];
 let ECRANS = process.env.BANC_ECRANS ? String(process.env.BANC_ECRANS).split(',').map((x) => x.trim()).filter(Boolean) : TOUS;
+// `BANC_DEPUIS=<tab>` : reprendre un parcours interrompu à cet écran (ceux d'avant ne sont pas rejoués).
+if (process.env.BANC_DEPUIS && ECRANS.includes(process.env.BANC_DEPUIS)) ECRANS = ECRANS.slice(ECRANS.indexOf(process.env.BANC_DEPUIS));
 if (process.env.BANC_PART) { const [i, n] = String(process.env.BANC_PART).split('/').map(Number); const t = Math.ceil(ECRANS.length / n); ECRANS = ECRANS.slice((i - 1) * t, i * t); }
 
 // Ce qu'on ne touche pas : sortir de la session, détruire le compte (leurs bancs les jugent).
@@ -75,7 +77,10 @@ async function parcourirLargeur(nav, W, R) {
   // Naître (et renaître : une page tuée par une machine à court de mémoire est remplacée, le parcours continue à l'écran suivant).
   const naitre = async () => {
   if (o) await Promise.race([o.ctx.close().catch(() => {}), new Promise((ok) => setTimeout(ok, 15000))]);
-  o = await J.ouvrir(P, nav, { W }); pg = o.pg; mort = false;
+  const borne = (pr, ms) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), ms))]);
+  try { o = await borne(J.ouvrir(P, nav.b, { W }), 90000); }
+  catch (_) { await nav.relancer(); o = await borne(J.ouvrir(P, nav.b, { W }), 90000); }   // le navigateur lui-même tué : un neuf
+  pg = o.pg; mort = false;
   pg.on('crash', () => { mort = true; });
   pg.on('pageerror', (e) => errs.push('pageerror ' + String(e.message || e).slice(0, 300)));
   pg.on('console', (m) => { if (m.type() === 'error') { const t = m.text(); if (!BRUIT_CONSOLE.test(t)) errs.push('console ' + t.slice(0, 300)); } });
@@ -232,11 +237,13 @@ async function parcourirLargeur(nav, W, R) {
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const lancer = () => pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const nav = { b: await lancer() };
+  nav.relancer = async () => { console.log('⚠️ navigateur relancé'); await Promise.race([nav.b.close().catch(() => {}), new Promise((ok) => setTimeout(ok, 10000))]); nav.b = await lancer(); };
   const R = [];
   try { for (const W of LARGEURS) await parcourirLargeur(nav, W, R); }
   catch (e) { console.log('⚠️ le banc a rencontré : ' + (e && e.stack || e)); R.push({ vue: '?', tab: '(banc)', morts: [{ cause: 'banc', lib: '', detail: String(e && e.message || e) }] }); }
-  await nav.close().catch(() => {});
+  await nav.b.close().catch(() => {});
   P.srv.close();
   const morts = R.reduce((s, r) => s + r.morts.length, 0), testes = R.reduce((s, r) => s + (r.teste || 0), 0);
   fs.writeFileSync(path.join(SORTIE, 'clics-partout.json'), JSON.stringify(R, null, 1));
