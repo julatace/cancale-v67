@@ -61,7 +61,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
   // 2. Les écrans eBay.
   const fichiers = [path.join(RACINE, 'src', 'ecrans', 'Ebay.jsx'), ...fs.readdirSync(path.join(RACINE, 'src', 'ebay')).filter((f) => /\.(jsx?|mjs)$/.test(f)).map((f) => path.join(RACINE, 'src', 'ebay', f))];
   const MARQUES = /\b(extSait|vmrExtPresent|connexionExtensionVrm|raisonExtGlobale|vmrCmd|usePeutAgir|extensionConnectee)\s*\(/g;
-  const permis = (ligne) => /vmrCmd\(\{\s*cmd:\s*'photos'/.test(ligne) || /extSait\('preuves'\)/.test(ligne) || /raisonExtGlobale\((false|sansSouris), \{ cap: '(preuves|commande)'/.test(ligne) || /connexionExtensionVrm\(\) === 'ok'/.test(ligne) || /vmrExtPresent\(\)\) \{$/.test(ligne.trim()) && /(?:manque|\(p) && p\.uid && vmrExtPresent/.test(ligne);   // (28 déc.) la relecture des photos Vinted, sortie dans `chercherPhotosVinted(p)`
+  // (28 déc., ext. 5.818 `lireannonce`) la MÊME lecture des photos Vinted, par la commande « lireAnnonce » : sa voie
+  //    (`voiePhotosVinted`, Ebay.jsx) sous SA forme exacte ; elle n'éteint aucun bouton eBay (contrôle 3b ci-dessous).
+  const permis = (ligne) => /^const v = voieLireAnnonce\(\{ sait: extSait\(CAP_LIRE_ANNONCE\), connecte \}\);$/.test(ligne.trim()) || /^return v\.ok \? \{ ok: true, nouvelle: true \} : \(vmrExtPresent\(\) && connecte === true \? \{ ok: true, nouvelle: false \} : v\);$/.test(ligne.trim()) || /vmrCmd\(\{\s*cmd:\s*'photos'/.test(ligne) || /extSait\('preuves'\)/.test(ligne) || /raisonExtGlobale\((false|sansSouris), \{ cap: '(preuves|commande)'/.test(ligne) || /connexionExtensionVrm\(\) === 'ok'/.test(ligne) || /vmrExtPresent\(\)\) \{$/.test(ligne.trim()) && /(?:manque|\(p) && p\.uid && vmrExtPresent/.test(ligne);   // (28 déc.) la relecture des photos Vinted, sortie dans `chercherPhotosVinted(p)`
   const fautes = [];
   for (const f of fichiers) {
     const s = sansCommentaires(fs.readFileSync(f, 'utf8'));
@@ -69,6 +71,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
     if (/peutAgir\([^)]*site:\s*'(vinted|leboncoin|vestiaire)'/.test(s) && /ebay/i.test(path.basename(f))) fautes.push(path.basename(f) + ' : porte d’un autre site');
   }
   dit(!fautes.length, '3 aucun bouton eBay gardé par l’extension (seules deux LECTURES de Vinted sont tolérées)', fautes.join(' | '));
+  { const eb = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Ebay.jsx'), 'utf8'));
+    const garde = eb.split('\n').filter((l) => /voiePhotosVinted\(|gestePhotosVinted\(/.test(l) && /disabled=|peutAgir|onClick=\{[^}]*voiePhotosVinted/.test(l));
+    dit(!garde.length, '3b la voie de lecture des photos Vinted n’éteint aucun bouton eBay (texte et lecture seulement)', garde.join(' | ').slice(0, 300)); }
 
   // 3. Le passage serveur des automatismes eBay n'appelle aucune extension.
   const srv = ['api/_lib/ebay-automatismes.js', 'api/_lib/ebay-vinted-auto.js', 'api/_lib/ebay-copie-marquee.js'].map((f) => sansCommentaires(fs.readFileSync(path.join(RACINE, f), 'utf8'))).join('\n');

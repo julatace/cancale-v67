@@ -297,7 +297,11 @@ async function auditer(src) {
   dit(/data-main-memes-reglages/.test(main) && /Mêmes réglages que Republier/.test(main) && /data-republier-memes-reglages/.test(atelier) && /Mêmes réglages que « Republier à la main »/.test(atelier), 'B5 l’interface le dit, des deux côtés');
   // (intégration 11nov-g2) une programmation rouverte (republier-programme, `PR`) part de SES réglages figés, jamais les communs.
   dit(/const partage = \(?action === 'recreer' \|\| action === 'versBrouillon'\)?(?: && !PR)?;/.test(atelier) && /const regs = partage \? regsP : regsL;/.test(atelier), 'B6 « Modifier prix ou titre » garde des réglages à lui (neutres à chaque ouverture)');
-  dit(!/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE)'/.test(main), 'B7 rien ne part chez Vinted depuis « à la main » (c’est lui qui publie)');
+  // (28 déc., ext. 5.818 `lireannonce`) Une seule exception, une LECTURE : photos ou description manquantes ⇒ la commande « lireAnnonce »
+  //    (GET de SA propre annonce par l'extension, src/lireAnnonce.js). Elle est ôtée sous SA forme exacte avant de juger : tout autre
+  //    `vmrCmd`, `executerCommande` ou écriture reste rouge.
+  const mainB7 = main.split('lireUneFois(memoLecture.current, vmrCmd, { uid: paire.uid, id: paire.id })').join('');
+  dit(!/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE)'/.test(mainB7), 'B7 rien ne part chez Vinted depuis « à la main » (c’est lui qui publie ; seule la lecture « lireAnnonce » de SON annonce)');
   { const cles = [...String(src.regle || '').matchAll(/\{ cle: '(\w+)', l:/g)].map((x) => x[1]).join(',');
     dit(cles === 'rot,bright,contrast,sat,zoom', 'C7f aucun réglage photo nouveau : les cinq curseurs de l’atelier (présentation), rien d’autre', cles); }
   dit(!/data-(main|republier)-(varier|regler)\b/.test(main + atelier) && !/regs\.photo\[\s*paire/.test(main), 'B8 un réglage photo pour toutes : ni « Varier », ni réglage par annonce (retirés, §3)');
