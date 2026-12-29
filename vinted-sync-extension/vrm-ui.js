@@ -6958,3 +6958,45 @@
   }
   globalThis.VRM_UI = Object.freeze({ resteSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
+// ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
+//  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :
+//  { "<N°>": ts } pour l'île du panneau, { "page:<N°>": ts } pour la pastille sur Vinted ; 400 au plus, oubliées après 48 h).
+//  Rouvrir le panneau, recharger la page : rien ne rejoue. `prefers-reduced-motion` ⇒ un fondu. Rien n'est envoyé nulle part.
+(() => {
+  'use strict';
+  const CLE = 'vrmNumFrappes', MAX = 400, VIE = 48 * 3600000;
+  const CSS_FRAPPE = '.vrm-frappe{position:relative;overflow:hidden;display:inline-flex;animation:vrmFrappe 600ms cubic-bezier(.2,.8,.2,1) both;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--n-teal,#0D6A6B) 35%,transparent)}'
+    + '.vrm-frappe::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,color-mix(in srgb,var(--n-teal,#0D6A6B) 40%,transparent) 50%,transparent 70%);transform:translateX(-120%);animation:vrmReflet 520ms 260ms cubic-bezier(.4,0,.2,1) both}'
+    + '@keyframes vrmFrappe{0%{transform:scale(1.5);filter:blur(6px)}55%{transform:scale(.96);filter:blur(0)}100%{transform:none;filter:none}}'
+    + '@keyframes vrmReflet{to{transform:translateX(120%)}}'
+    + '@media (prefers-reduced-motion:reduce){.vrm-frappe{animation:vrmFondu 300ms ease-out both}.vrm-frappe::after{content:none}@keyframes vrmFondu{from{opacity:.3}to{opacity:1}}}';
+  const propre = (m, t) => { const o = {}; for (const [k, v] of Object.entries(m && typeof m === 'object' && !Array.isArray(m) ? m : {})) if (t - Number(v) < VIE && Number(v) <= t + 60000) o[k] = Number(v); const ks = Object.keys(o); if (ks.length > MAX) for (const k of ks.sort((a, b) => o[a] - o[b]).slice(0, ks.length - MAX)) delete o[k]; return o; };
+  let file = Promise.resolve();
+  // Rend les N° (parmi `nums`) à frapper ICI, et les note joués — une seule écriture à la fois (deux pastilles du même N° : une frappe).
+  function aFrapper(nums, place) {
+    const cles = [...new Set((nums || []).map((n) => String(n == null ? '' : n).trim().toUpperCase()).filter((n) => /^[A-Z]{0,3}\d{1,7}$/.test(n)))];
+    const p = place && place !== 'ile' ? place + ':' : '';
+    const r = file.then(() => new Promise((ok) => {
+      try {
+        chrome.storage.local.get(CLE, (g) => {
+          try { void chrome.runtime.lastError; } catch (_) {}
+          const t = Date.now(), m = propre(g && g[CLE], t), neufs = cles.filter((n) => !(p + n in m));
+          if (!neufs.length) return ok([]);
+          for (const n of neufs) m[p + n] = t;
+          try { chrome.storage.local.set({ [CLE]: propre(m, t) }, () => { try { void chrome.runtime.lastError; } catch (_) {} ok(neufs); }); } catch (_) { ok([]); }
+        });
+      } catch (_) { ok([]); }
+    }));
+    file = r.catch(() => []);
+    return r;
+  }
+  // Un élément (`<span class="vrm-frappe" data-n="128">N° 128</span>`) : la classe n'est posée qu'au premier passage.
+  async function frapper(el, n, place) {
+    if (!el) return false;
+    el.setAttribute('data-n', String(n));
+    const ok = (await aFrapper([n], place)).length > 0;
+    if (ok && el.isConnected !== false) { el.classList.remove('vrm-frappe'); void el.offsetWidth; el.classList.add('vrm-frappe'); el.setAttribute('data-frappe', 'jouee'); } else el.setAttribute('data-frappe', 'deja');
+    return ok;
+  }
+  globalThis.VRM_FRAPPE = Object.freeze({ CSS_FRAPPE, CLE, MAX, VIE, aFrapper, frapper, propre });
+})();
