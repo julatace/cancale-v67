@@ -242,8 +242,11 @@ async function parcourir(nav, relancer, ICI, vue, R) {
   while (etats.length && Date.now() < FIN) {
     const S = etats.shift();
     try {
-      if (mort || pg.isClosed()) { R.renaissances = (R.renaissances || 0) + 1; await naitre().catch(() => {}); }
-      let k = await etablir(S, true).catch(() => null);
+      // Chaque mise en place a 3 min au plus : un navigateur figé (machine saturée, rendu planté) est remplacé, le parcours continue.
+      const borne = (pr, ms) => Promise.race([pr, new Promise((ok) => setTimeout(() => ok('fige'), ms))]);
+      if (mort || pg.isClosed()) { R.renaissances = (R.renaissances || 0) + 1; await borne(naitre().catch(() => {}), 180000); }
+      let k = await borne(etablir(S, true).catch(() => null), 180000);
+      if (k === 'fige') { R.relances = (R.relances || 0) + 1; console.log(`⚠️ [${vue}] ${S.nom} : navigateur figé, un neuf prend la suite`); ctx = null; await relancer(); mort = true; k = await borne(etablir(S, true).catch(() => null), 180000); if (k === 'fige') k = null; }
       if (k == null && (mort || pg.isClosed())) k = await etablir(S, true).catch(() => null);
       if (k == null) { R.etats.push({ vue, nom: S.nom, rejoue: false }); continue; }
       if (vusEtat.has(k)) continue; vusEtat.add(k);
