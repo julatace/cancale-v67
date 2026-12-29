@@ -37112,7 +37112,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // L'offre native de Vinted, si une réduction est choisie.
   // 5.281 : `offre` {mode:'pct'|'euros'|'prix', valeur, arrondi} ; sinon l'ancien `pourcentage`.
   const pct=Number(body.pourcentage);
-  const offre=body.offre&&typeof body.offre==='object'?body.offre:Number.isInteger(pct)&&pct>=1&&pct<=99?{mode:'pct',valeur:pct,arrondi:false}:null;
+  let offre=body.offre&&typeof body.offre==='object'?body.offre:Number.isInteger(pct)&&pct>=1&&pct<=99?{mode:'pct',valeur:pct,arrondi:false}:null;
   // ⚠️⚠️ 1er nov. (audit X3) — UN FAVORI, C'EST 2 OU 3 ÉCRITURES CHEZ VINTED
   // (conversation, offre, message), et elles sont TOUTES comptées, RÉSERVÉES d'un
   // coup AVANT la première, sous la réserve des gestes sur clic (`RESERVE_GESTES` :
@@ -37142,7 +37142,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    pas su ⇒ rien n'est conclu ici (la transaction de la demande tranchera, plancher compris).
   // 27 déc. (audit, bloquant) : une offre réglée, ni prix mini ni règle générale ⇒ aucune offre n'est faite (décision du 23 déc.) — jugé ICI, avant
   //    d'ouvrir la conversation (avant : une conversation vide chez chaque personne). Le favori reste à contacter dès que le prix mini est posé.
-  if(offre&&!moitieT){const sp=await sansPlancherPose(body.itemId);if(sp===null)return rep('refuse',0,'vrm_muet','garde:base');if(sp){noterDiag('favori_offre_sans_plancher');return rep('ignore',0,'offre_sans_plancher');}}
+  // 29 déc. (v18-favauto, photo de Julien : 117 favoris automatiques, 0 envoyé, « Pas de prix mini : rien n'est parti ») : en mode AUTO,
+  //    un article sans plancher (ni prix mini ni SA règle générale) ne reçoit AUCUNE offre (décision du 23 déc., tenue) mais le MESSAGE part,
+  //    seul, avec une version qui n'annonce pas d'offre (`choixMessageSansOffre`, la règle d'« Envoyer sans offre ») — avant, chaque favori
+  //    était rendu (`ignore`) et la série entière ne partait jamais. Aucun prix inventé ; à la main, la confirmation garde son choix.
+  if(offre&&!moitieT){const sp=await sansPlancherPose(body.itemId);if(sp===null)return rep('refuse',0,'vrm_muet','garde:base');if(sp){noterDiag('favori_offre_sans_plancher');if(body&&body.auto===true){offre=null;opts=Object.assign({},opts,{sansOffre:true});noterDiag('favori_auto_message_sans_offre');}else return rep('ignore',0,'offre_sans_plancher');}}
   if(body&&body.auto===true&&offre&&!moitieT){const pl=await plancherFavori(body.itemId).catch(()=>null);const pv=pl?await prixFavoriVivant(acc,uid,body.itemId,null).catch(()=>null):null;const px=pv&&!pv.frein&&pv.devise==='EUR'?pv.montant:null;if(pl&&Number(px)>0&&pl.c>=Math.round(Number(px)*100)){noterDiag('favori_auto_sous_prix_mini');return rep('ignore',0,'sous_prix_mini');}}
   const nA=offre?3:2;
   // 5.779 (`exclumembre`) : la file serveur retire déjà les membres exclus à la réservation ; AU GESTE aussi (exclu entre-temps,
