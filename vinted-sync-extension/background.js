@@ -8780,7 +8780,7 @@ async function noterStatutsOffres(parsed) {
     return String(p == null ? '' : p)
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '{uuid}')
       .replace(/\/(?=[0-9a-f]*\d)[0-9a-f]{20,}(?=\/|$)/gi, '/{hex}')
-      .replace(/\/\d{3,}/g, '/{id}');
+      .replace(/\/\d{3,}[^/]*/g, '/{id}');   // (29 déc.) « /123-nike-air-max » : le titre qui suit l'identifiant part avec lui
   }
   // </chemin-regle>
 
@@ -11321,8 +11321,22 @@ function poserPauseVinted(statut, quoi, retryMs = 0, req = null) {
     majTampon((buf) => { buf.rates.vinted_pause = { statut: Number(statut) || 0, niveau, minutes, quoi: famille, at: new Date(t).toISOString() }; });
     logActivity(`⏸ Vinted demande de ralentir (${statut}${rq ? ` sur ${rq.m} ${rq.h} ${rq.c}` : ''}) — plus aucune requête pendant ${minutes} min`);
     sansRejet(noterRobot('pause', { st: Number(statut) || 0, h: t + minutes * 60000 }, 'vinted', ''), 'robot_journal');   // 5.670 (`robotjournal`) : l'heure POSÉE
+    sansRejet(publierPauseServeur(null, { jusqua: t + minutes * 60000, niveau, statut: Number(statut) || 0, robot: false }), 'pause_serveur');   // 29 déc.
   }).catch(() => {});
   return _pauseChaine;
+}
+// ══ 29 déc. (revue des garde-fous) — LA PAUSE VUE PAR LE RELAIS DU SERVEUR ══════════════════════════════════════════════
+// `/api/vinted-proxy` et `/api/vinted-refresh` parlent à Vinted depuis l'adresse de VRM : ils lisent `vrm_pause_vinted_{uid}`
+// (api/_lib/pause-vinted-serveur.js) avant chaque appel. L'extension la publie quand ELLE pose une pause (tous les comptes de
+// ce navigateur : la pause d'ici est celle du navigateur) ou s'arrête sur une vérification anti-robot (ce compte). Une écriture
+// ratée ne change rien ici : la pause du navigateur reste la règle de l'extension.
+async function publierPauseServeur(uid, p) {
+  let uids = [];
+  if (uid != null) uids = [String(uid)];
+  else { const a = await getStoredAccounts({ ouNull: true }).catch(() => null); uids = (Array.isArray(a) ? a : []).map((x) => String(x && x.vinted_user_id || '')); }
+  const lignes = [...new Set(uids.filter((x) => /^\d{1,20}$/.test(x)))].slice(0, 20).map((u) => ({ id: 'vrm_pause_vinted_' + u, data: { jusqua: Number(p.jusqua) || 0, niveau: Number(p.niveau) || 0, statut: Number(p.statut) || 0, robot: p.robot === true, par: 'extension', at: new Date().toISOString() } }));
+  if (!lignes.length) return false;
+  return (await supabaseUpsert('app_data', lignes, 'id')) === true;
 }
 // ══ 5.568 (Julien, 7 déc. 18:34 : « Pause Vinted · 403 » dès le 1er favori, « la pause est pas normale ») — LE REFUS NOTÉ ══
 //  Mesuré dans sa base (lecture seule) : `actions_compte_3175765377_*` — la place d'UN favori prise à 17:34:47.604 (UTC), la
@@ -33513,6 +33527,7 @@ async function secuObserver(pf, compte, rep) {
     if (defi === 'robot') {
       if (!c.robot) {
         c.robot = { depuis: t };
+        if (pf === 'vinted') sansRejet(publierPauseServeur(compte, { jusqua: t + 6 * 3600000, robot: true }), 'pause_serveur_robot');   // 29 déc. : le relais du serveur s'arrête aussi
         logActivity(`⛔ ${secuTexte(SECU_PHRASES, 'robot', secuMots(pf))} — tout s'arrête pour ce compte jusqu'à une lecture normale`);
       }
     } else if (pf === 'vinted') {

@@ -5,6 +5,7 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { hoteSiteVinted } from './_lib/pays-vinted.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
+import { pauseServeurEnCours } from './_lib/pause-vinted-serveur.js';   // (29 déc.) la pause 403/429 et la vérification anti-robot du compte
 import { renouvelerSousBail, bailRenouv } from './_lib/renouvellement-vinted.js';   // (16 nov., H21/H22)   // (11 nov.) chaque appel sortant a un délai
 // api/vinted-refresh.js
 //
@@ -160,6 +161,10 @@ export default async function handler(req, res) {
       const exp = jwtExp(acc.access_token);
       if (exp && exp - now > REFRESH_MARGIN_S) return { id: acc.vinted_user_id, action: 'still_valid' };
       if (Date.now() - debut > REFRESH_BUDGET_MS) return { id: acc.vinted_user_id, action: 'skip_budget' };
+      // (29 déc., revue des garde-fous) Compte en pause (403/429 reçu par l'extension ou le relais) ou en vérification
+      // anti-robot : aucun renouvellement depuis le serveur. Ligne illisible ⇒ rien non plus (« pas su » ne vaut pas « oui »).
+      { const pz = await pauseServeurEnCours(async (chemin) => { try { const r0 = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${chemin}`, { headers: { ...sbCle(SUPABASE_KEY) } }); if (!r0.ok) return null; const j0 = await r0.json(); return Array.isArray(j0) ? j0 : null; } catch (_) { return null; } }, u.id, acc.vinted_user_id, Date.now());
+        if (!pz.ok) return { id: acc.vinted_user_id, action: pz.raison === 'base' ? 'skip_pause_illisible' : 'skip_pause' }; }
       // (16 nov., H21/H22) Sous un BAIL par compte, base relue juste avant, écriture conditionnelle.
       const r = await renouvelerSousBail({
         ancien: acc,
