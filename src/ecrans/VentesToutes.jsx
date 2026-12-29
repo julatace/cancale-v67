@@ -101,7 +101,7 @@ function useEbayPariteVentes() {
     return () => { vivant = false; }; }, [m]);
   return m;
 }
-function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null }) {
+function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
   const caseL = caseListe || (seulesAnnulees ? 'annulees' : '');
@@ -303,7 +303,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // profil « professionnel ») ou une fiche « Ma facture » avec SIRET ; la cellule ne paraît que sur une vente de ces comptes.
   const [proF, setProF] = React.useState(() => (PRO_F_DERNIER.qui === (AUTH.user?.id || '') ? PRO_F_DERNIER.v : null));   // (29 déc.) remonte avec le dernier état connu
   // (24 déc., vitesse) `etatFacturePro` seul (src/facturePro/donnees.js) : plus tout FacturePro (≈ 43 Ko) à chaque ouverture de Ventes.
-  React.useEffect(() => { let vivant = true; import('../facturePro/donnees.js').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (x) { PRO_F_DERNIER.qui = AUTH.user?.id || ''; PRO_F_DERNIER.v = x; } if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
+  React.useEffect(() => { if (compteSeul) return undefined; let vivant = true; import('../facturePro/donnees.js').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (x) { PRO_F_DERNIER.qui = AUTH.user?.id || ''; PRO_F_DERNIER.v = x; } if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const factureDe = proF && (proF.siret || proF.comptes.size || proF.tx.size) ? (l, forme = 'cellule') => {
     const ok = l.site === 'vinted' ? (proF.comptes.has(String(l.compteCle || '').replace(/^vinted:/, '')) || proF.tx.has(String(l.id))) : proF.siret;
     return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : (forme === 'cellule' ? <span data-fa-vide=""/> : null);
@@ -475,6 +475,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const lignesRef = React.useRef([]);
   const ouvrirRef = React.useRef(() => {});   // le geste de « Toutes » lui-même (Vinted compris, 28 déc.)
   const ouvrirDemandee = React.useCallback(() => {
+    if (compteSeul) return false;   // (29 déc.) l'instance cachée ne prend jamais la vente demandée (rien n'y est dessiné)
     let d = null; try { d = window.__vrmVenteAOuvrir; } catch (_) { d = null; }
     if (!d || !d.cle || !(Date.now() - Number(d.at) < 60000)) return false;
     const l = (lignesRef.current || []).find((x) => x && x.cle === d.cle);
@@ -541,6 +542,10 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     return enCours && !lignes.length ? undefined : (pasSuT && !lignes.length ? null
       : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute)));
   }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre]);
+  // (29 déc., revue « ventes ») L'instance CACHÉE qui ne sert qu'à publier les nombres des onglets (`compteSeul`, src/App.jsx) : tous
+  // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
+  // téléphone) et ne lit pas les factures Pro.
+  if (compteSeul) return null;
   if (ordiT) {
     // (11 déc., train #1869) Ma journée « N ventes à vérifier sur Vinted › » à l'ordinateur : le tableau aussi n'a que celles-là
     // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
