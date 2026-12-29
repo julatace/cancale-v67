@@ -36195,8 +36195,22 @@ async function lotFavoriLu(uid, frais) {
   if (!Array.isArray(r)) return m ? m.v : undefined;                         // pas su
   const v = lotFavorisPropre(r[0] && r[0].l); _lotFavMemo.set(k, { at: Date.now(), v }); return v;
 }
+// (29 déc., Julien : « Messages écrits par VRM ») LE LOT QUI SERT, pour CETTE offre : rien choisi ⇒ les trente écrits par VRM (ou SA copie
+//   modifiée), une IA choisie ⇒ le lot de cette IA, comme avant (`lotFavoriQuiSert`, la règle partagée). Pas su ⇒ undefined.
+const _lotFavChoixMemo = new Map();
+async function lotFavoriChoix(uid, frais) {
+  const k = String(uid), m = _lotFavChoixMemo.get(k); if (!frais && m && Date.now() - m.at < 60000) return m.v;
+  const r = await sbGet(`app_data?id=eq.${FAV_LOT_ID(k)}&select=i:data->>ia`).catch(() => null);
+  if (!Array.isArray(r)) return m ? m.v : undefined;
+  const v = String((r[0] && r[0].i) || ''); _lotFavChoixMemo.set(k, { at: Date.now(), v }); return v;
+}
+async function lotFavoriServi(uid, offre, frais) {
+  const [stocke, choix] = await Promise.all([lotFavoriLu(uid, frais), lotFavoriChoix(uid, frais)]);
+  if (stocke === undefined || choix === undefined) return undefined;
+  return lotFavoriQuiSert(stocke, choix, offre === true, await styleFavoriLu(uid));
+}
 async function duLotFavori(uid, offre, convient) {
-  const lot = await lotFavoriLu(uid); if (!lot) return null;
+  const lot = await lotFavoriServi(uid, offre); if (!lot) return null;
   const m = (await chrome.storage.local.get(FAV_LOT_VUS).catch(() => ({})))[FAV_LOT_VUS] || {}, t = choisirDuLot(lot, offre, m[String(uid)], undefined, convient);
   if (t) { m[String(uid)] = (Array.isArray(m[String(uid)]) ? m[String(uid)] : []).concat([t]).slice(-FAVORI_LOT.max); try { await chrome.storage.local.set({ [FAV_LOT_VUS]: m }); } catch (_) {} }
   return t;
@@ -36267,13 +36281,19 @@ async function favorisLotCarte(msg, sender) {
   const rend = (lot, x) => Object.assign({ ok: true, lot: lot || null }, x || {});
   const quoi = String((msg && msg.quoi) || 'lire'), cours = () => _favLotCours.get(uid) || null;
   if (quoi === 'suivi') return { ok: true, cours: cours() };
-  if (quoi === 'lire') { const l = await lotFavoriLu(uid, true); return l === undefined ? { ok: false, code: 'lecture' } : rend(l, { cours: cours() }); }
   const choixLu = async () => { const r = await sbGet(`app_data?id=eq.${FAV_LOT_ID(uid)}&select=i:data->>ia`).catch(() => null); return Array.isArray(r) ? String((r[0] && r[0].i) || '') : null; };
-  if (quoi === 'etat') { const [c, v, i] = await Promise.all([favIaChromeEtat(), favIaVrmEtat(), choixLu()]); return i === null ? { ok: false, code: 'lecture' } : { ok: true, chrome: c, vrm: v, ia: favIaDuLot(i, c), choisie: i === 'chrome' || i === 'vrm' }; }
+  // (29 déc.) L'offre et le style de SES réglages : le lot écrit par VRM en dépend (tout avec offre ou tout sans ; tu / vous). Pas lu ⇒ null.
+  const reglagesLus = async () => { const r = await sbGet(`app_data?id=eq.vrm_favoris_reglages_${uid}&select=s:data->style,om:data->>offreMode`).catch(() => null); if (!Array.isArray(r)) return null; const x = r[0] || {}; return { style: styleFavoriPropre(x.s) || STYLE_FAVORI_DEFAUT, offre: ['pct', 'euros', 'prix'].includes(x.om) }; };
+  if (quoi === 'lire') { const [l, i, g] = await Promise.all([lotFavoriLu(uid, true), choixLu(), reglagesLus()]); _lotFavChoixMemo.delete(uid); return l === undefined || i === null || !g ? { ok: false, code: 'lecture' } : rend(lotFavoriQuiSert(l, i, g.offre, g.style), { cours: cours(), source: sourceLotFavori(i) }); }
+  if (quoi === 'etat') { const [c, v, i] = await Promise.all([favIaChromeEtat(), favIaVrmEtat(), choixLu()]); return i === null ? { ok: false, code: 'lecture' } : { ok: true, chrome: c, vrm: v, ia: sourceLotFavori(i), choisie: true }; }
   if (quoi === 'installer') return await ouvrirIaChrome();
-  const ecrire = async (faire) => { const r = await modifierLigneCas(FAV_LOT_ID(uid), (d) => { const v = faire(lotFavorisPropre(d && d.lot)); return v === undefined ? undefined : Object.assign({}, d && typeof d === 'object' ? d : {}, { v: 1, lot: v }); }); _lotFavMemo.delete(uid); return r === true; };
+  // (29 déc.) Une retouche sur les messages ÉCRITS PAR VRM part de ceux qu'il voit (les trente, ou SA copie) : la copie devient la sienne.
+  let G0 = null; const servi = (d) => { const st = lotFavorisPropre(d && d.lot); return G0 && sourceLotFavori(d && d.ia) === 'ecrit' ? lotFavoriQuiSert(st, 'ecrit', G0.offre, G0.style) : st; };
+  const sansDefaut = (l) => { if (!l) return l; const x = Object.assign({}, l); delete x.defaut; return x; };
+  const ecrire = async (faire) => { const r = await modifierLigneCas(FAV_LOT_ID(uid), (d) => { const v = faire(sansDefaut(servi(d))); return v === undefined ? undefined : Object.assign({}, d && typeof d === 'object' ? d : {}, { v: 1, lot: v }); }); _lotFavMemo.delete(uid); return r === true; };
+  if (['retirer', 'modifier', 'regenerer', 'generer'].includes(quoi)) { G0 = await reglagesLus(); if (!G0) return { ok: false, code: 'lecture' }; }
   if (quoi === 'choisir') {
-    if (!['chrome', 'vrm'].includes(msg.ia)) return { ok: false, code: 'quoi' };
+    if (!['chrome', 'vrm', 'ecrit'].includes(msg.ia)) return { ok: false, code: 'quoi' };
     let deja = false; const r = await modifierLigneCas(FAV_LOT_ID(uid), (d) => { if (d && d.ia === msg.ia) { deja = true; return undefined; } return Object.assign({ v: 1, lot: null }, d && typeof d === 'object' ? d : {}, { ia: msg.ia }); });
     return r === true || deja ? { ok: true, ia: msg.ia } : { ok: false, code: 'ecriture' };
   }
@@ -36287,11 +36307,22 @@ async function favorisLotCarte(msg, sender) {
     pq = raisonLotFavori(neuf, l.offre, l.style, autres); if (pq) return undefined; pq = 'ecriture'; const mains = (l.mains || []).filter((t) => t !== vieux).concat(main ? [neuf] : []);
     l2 = lotFavorisPropre(Object.assign({}, l, { textes: l.textes.map((t, k) => (k === i ? neuf : t)), mains })); return l2 || undefined; }); return ok && l2 ? rend(l2) : { ok: false, code: pq === 'ecriture' ? pq : 'texte', pourquoi: pq }; };
   if (quoi === 'modifier') {
-    const neuf = String((msg && msg.nouveau) || '').replace(/\s+/g, ' ').trim(), lot = await lotFavoriLu(uid, true); if (!lot) return { ok: false, code: 'lecture' };
+    const neuf = String((msg && msg.nouveau) || '').replace(/\s+/g, ' ').trim(), lot = await lotFavoriServi(uid, G0.offre, true); if (!lot) return { ok: false, code: 'lecture' };
     const vieux = String((msg && msg.texte) || ''), pq = raisonLotFavori(neuf, lot.offre, lot.style, lot.textes.filter((t) => t !== vieux)) || (texteSurVinted(neuf.replace(/\{[a-z_]+\}/g, 'x')).ok ? '' : 'vinted');
     return pq ? { ok: false, code: 'texte', pourquoi: pq } : await remplacer(vieux, unDuLotFavori(neuf, lot.offre, lot.style), true);
   }
   if (quoi !== 'generer' && quoi !== 'regenerer') return { ok: false, code: 'quoi' };
+  // (29 déc.) ÉCRITS PAR VRM : « Remettre » = les trente de VRM, tout de suite (aucune IA) ; la flèche d'un message = un autre texte de VRM
+  //   qui n'est pas encore dans SA liste (vérifié pareil), sinon c'est dit (il le modifie à la main).
+  const choix0 = await choixLu(); if (choix0 === null) return { ok: false, code: 'lecture' };
+  if (sourceLotFavori(choix0) === 'ecrit') {
+    const defaut = lotEcritParVrm(G0.offre, G0.style);
+    if (quoi === 'generer') { const ok = await ecrire(() => null); _lotFavChoixMemo.delete(uid); return ok ? rend(defaut, { ia: 'ecrit', source: 'ecrit' }) : { ok: false, code: 'ecriture', ia: 'ecrit' }; }
+    const vieux = String((msg && msg.texte) || ''), lot = await lotFavoriServi(uid, G0.offre, true); if (!lot || !lot.textes.includes(vieux)) return { ok: false, code: 'lecture', ia: 'ecrit' };
+    const vus = new Set(lot.textes.map(cleLotFavori)), neuf = (defaut ? defaut.textes : []).find((t) => !vus.has(cleLotFavori(t)));
+    if (!neuf) return { ok: false, code: 'ecrit-plein', ia: 'ecrit' };
+    return Object.assign(await remplacer(vieux, neuf, false), { ia: 'ecrit', neuf });
+  }
   if ((await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre' };
   if (cours()) return { ok: false, code: 'encours' };
   const c = { quoi, n: 0, total: quoi === 'generer' ? FAVORI_LOT.n : 1, textes: [], ia: '' }; _favLotCours.set(uid, c);
@@ -36371,7 +36402,7 @@ async function exempleFavoriIa(msg, sender) {
   if (!fav.article) return { ok: false, code: 'article' };
   const prix = Number(msg && msg.offre) > 0 ? Number(msg.offre) : null, offre = prix ? { prix } : null;
   // (27 déc.) SES messages partent d'abord : l'exemple en montre un (aucune IA appelée, son tour n'est pas pris).
-  const v0 = fpValeurs(fav, offre), lot = await lotFavoriLu(uid).catch(() => null), duLot = choisirDuLot(lot, !!offre, [], undefined, (t) => !fpManque(t, v0).length);
+  const v0 = fpValeurs(fav, offre), lot = await lotFavoriServi(uid, !!offre).catch(() => null), duLot = choisirDuLot(lot, !!offre, [], undefined, (t) => !fpManque(t, v0).length);
   if (duLot) return { ok: true, texte: personnaliserMessageFavori(fpPreremplir(duLot, v0), fav.pseudo, () => 0, { article: fav.article, prix }).trim(), article: fav.article, faits: [] };
   const r = await messageFavoriFinal({ travail: { messageIa: true, itemId: item }, modele: '', itemId: item, fav, offre, exemples: [], style: await styleFavoriLu(uid), moteurs: [fiaMoteurChrome, fiaMoteurEnLigne], cache: fiaCache }).catch(() => null);
   const texte = r && r.source === 'ia' ? fpPreremplir(r.texte, fpValeurs(fav, offre)).trim() : '';
