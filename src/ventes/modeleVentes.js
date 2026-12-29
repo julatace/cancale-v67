@@ -127,6 +127,9 @@ export function rangeeEnvoyer(f = {}) {
     // (8 déc., cases-fixes-2) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, non peinte (src/natif/ecrans/
     // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
     numPasSu: !str(f.num) && f.numPasSu === true,
+    // (29 déc., vente-lot) une vente en LOT lue (src/venteLot.js `resumeVenteLot`, ≥ 2 articles) : la rangée empile ses photos et se
+    //    déplie en ses articles (src/natif/ArticlesLot.jsx) ; `relierLot(item, N°)` = SON clic « Relier ». null sinon.
+    lot: f.lot && f.lot.lu && Array.isArray(f.lot.articles) && f.lot.articles.length > 1 ? f.lot : null, relierLot: typeof f.relierLot === 'function' ? f.relierLot : null,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     // (17 déc., places-fixes) LE MONTANT de la rangée en euros (le même que `prix`, lu par l'écran avec src/ventes/montantAExpedier.js),
     //    null = inconnu ; `horsTotaux` : la vente d'un compte écarté ou personnel (hors de « À envoyer · N · 612 € »).

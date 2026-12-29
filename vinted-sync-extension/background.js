@@ -49855,6 +49855,35 @@ const lireAffiche = (lire, q) => sbGetGarde(q, AFFICHE_MS, false, () => lire(q))
 // (28 déc., charge) La même porte pour ce que le panneau MONTRE à côté (coffre à finir, supprimées, retraits, masquées) : relu ~19 fois
 // chacun en 10 min panneau ouvert. Les moteurs, eux, gardent `sbGet` (leurs fonctions prennent `lire = sbGet` par défaut).
 const lireAfficheBase = (q) => lireAffiche(sbGet, q);
+// <lot-carte-regle> 29 déc. — les articles d'une vente en lot pour le panneau (fonction PURE, scripts/audit-vente-lot.cjs l'exécute).
+//   items : `order.items` de SA transaction · fiches : `vinted_annonce_numeros` · u : le compte · prix : le prix du lot (euros).
+//   → null (pas un lot lu) | { articles: [{ item, titre, photo, prix (centimes|null), num, part (centimes|null) }], prorata, n }
+//   Part = au prorata des prix affichés (tous lus), au centime près (plus grand reste) ; un prix inconnu ⇒ aucune part (« — »).
+function articlesLotCarte(items, fiches, u, prix) {
+  if (!Array.isArray(items) || items.length < 2) return null;
+  const cts = (v) => { const b = v && typeof v === 'object' ? (v.amount != null ? v.amount : v.value) : v; const t = String(b == null ? '' : b).trim().replace(',', '.'); if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(t)) return null; const [a, c = ''] = t.split('.'); return Number(a) * 100 + Number(c.padEnd(2, '0')); };
+  const ph = (it) => { const p = Array.isArray(it.photos) ? it.photos[0] : null; const s0 = p ? (typeof p === 'string' ? p : (p.url || p.full_size_url || '')) : ''; return /^https:\/\//.test(s0) ? s0.slice(0, 500) : ''; };
+  const F = fiches && typeof fiches === 'object' ? fiches : {};
+  const cle = (n) => String(n).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
+  const arts = items.filter((it) => it && typeof it === 'object').map((it) => {
+    const item = it.id != null && /^\d{1,20}$/.test(String(it.id)) ? String(it.id) : '';
+    const f = item && F[item] && typeof F[item] === 'object' && (F[item].accountId == null || String(F[item].accountId) === String(u)) ? F[item] : null;
+    return { item, titre: String(it.title || '').slice(0, 120), photo: ph(it), prix: cts(it.price), num: f && f.numero != null && String(f.numero).trim() ? String(f.numero).trim() : '', part: null };
+  });
+  const compte = {}; for (const a of arts) if (a.num) compte[cle(a.num)] = (compte[cle(a.num)] || 0) + 1;
+  for (const a of arts) if (a.num && compte[cle(a.num)] > 1) { a.num = ''; a.conflit = true; }
+  const total = cts(prix);
+  const prorata = total != null && arts.every((a) => Number.isSafeInteger(a.prix) && a.prix > 0);
+  if (prorata) {
+    const somme = arts.reduce((s0, a) => s0 + a.prix, 0), bruts = arts.map((a) => total * a.prix / somme);
+    const parts = bruts.map((b) => Math.floor(b)); let reste = total - parts.reduce((s0, p) => s0 + p, 0);
+    const ordre = bruts.map((b, i) => ({ i, f: b - Math.floor(b) })).sort((x, y) => (y.f - x.f) || (x.i - y.i));
+    for (let k = 0; reste > 0 && k < ordre.length; k++, reste--) parts[ordre[k].i] += 1;
+    arts.forEach((a, i) => { a.part = parts[i]; });
+  }
+  return { articles: arts, prorata, n: arts.length };
+}
+// </lot-carte-regle>
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -50011,6 +50040,17 @@ async function carteListes(msg, sender) {
         vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90), _pdf: avecPdf.has(String(x.transaction_id)), _lect: lectDe.get(String(x.transaction_id)) || [] };
     }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     ventes = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, total: r0 ? Number(r0.n) || lignes.length : 0, liste: lignes };
+    // 29 déc. (<lot-carte-regle>, Julien : « une vente avec 2 articles … relier à 2 numéros ») UNE VENTE EN LOT, DÉPLIÉE : les articles de
+    //    SA transaction (`order.items`, chacun son identifiant d'annonce), chacun son N° par IDENTITÉ (la fiche de CETTE annonce, de CE
+    //    compte) — jamais le titre ; deux articles sous un même N° ⇒ aucun des deux. Lu seulement pour les lignes « Lot … » (20 au plus).
+    try {
+      const lotsL = lignes.filter((x) => /^\s*lot\b/i.test(x.titre) && /^\d{1,20}$/.test(x.tx)).slice(0, 20);
+      if (lotsL.length) {
+        const trL = await lireAffiche(sbGet, `app_data?id=in.(${lotsL.map((x) => `harvest_${u}_txn_${x.tx}`).join(',')})&select=id,items:data->payload->transaction->order->items`);
+        const parL = new Map((Array.isArray(trL) ? trL : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', r.items]));
+        for (const x of lotsL) { const l = articlesLotCarte(parL.get(x.tx), fiches, u, x.prix); if (l) { x.lot = l; if (!x.num) x.num = l.articles.filter((y) => y.num).map((y) => y.num).join(' · '); } }
+      }
+    } catch (_) {}
     // 5.583 : l'état le plus frais de CHAQUE vente (sa transaction relue après la liste), par son n° de transaction (identité).
     try {
       const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));

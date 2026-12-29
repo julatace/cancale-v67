@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vente-lot-articles': {
+    en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
+    es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],
+    it: ['Un lotto si apre nei suoi articoli', 'Ogni articolo: il suo numero, il suo prezzo, la sua quota.'],
+    de: ['Ein Paket klappt sich in seine Artikel auf', 'Jeder Artikel: seine Nummer, sein Preis, sein Anteil.'],
+  },
   'serie-republier-carte': {
     en: ['Relist: the series on one card', 'The photo, each step, the next one and its countdown.'],
     es: ['Republicar: la serie en una tarjeta', 'La foto, cada paso, el siguiente y su cuenta atrás.'],
