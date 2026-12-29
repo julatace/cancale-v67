@@ -90,6 +90,65 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
     }
   }
 
+  // ── C. L'écran E-mails dans la langue choisie (#3 #4 #5 #8 #9 #25 #27 #46 #47 #50) ─────────────
+  {
+    globalThis.__vrmBancLangues = true;
+    const I = await imp('src/i18n/index.js');
+    try { const FRD = await imp('src/i18n/langues/fr.js'); I.ajouterSourceApp(FRD.default || FRD.fr || FRD); } catch (e) { verifie('C le dictionnaire français se charge', false, String(e).slice(0, 120)); }
+    const A = await imp('src/emailsApercu.js');
+    const J = await imp('src/journalEmail.js');
+    const RE = await imp('src/receptionEmail.js');
+    const now = Date.parse('2026-12-20T12:00:00Z');
+    const collecteur = { etat: 'succes', dernierPassage: '2026-12-20T11:58:00Z', dernierSucces: '2026-12-20T11:58:00Z' };
+    // C0 (#9) le collecteur commun tourne, mais rien de CE vendeur depuis 12 jours ⇒ jamais « oui »
+    const r12 = A.reponseReception({ collecteur, dernierEmail: '2026-12-08T10:00:00Z' }, now);
+    verifie('C0 collecteur actif + aucun e-mail du vendeur depuis 12 j ⇒ pas « oui »', r12.etat !== 'oui', r12.etat + ' · ' + r12.titre);
+    verifie('C0b collecteur actif + e-mail récent ⇒ « oui »', A.reponseReception({ collecteur, dernierEmail: '2026-12-20T11:00:00Z' }, now).etat === 'oui');
+    // C0c (#46) le pluriel accorde le possessif et l'adjectif
+    const gc = A.gestesEmails({ d: { adresses: [{ adresse: 'a@x.fr', comptes: [], declaree: true }, { adresse: 'b@x.fr', comptes: [], declaree: true }], emails: [] }, quarantaine: [], preuves: { cloisonnee: true, adresses: {} } });
+    const conf = gc.find((g) => g.k === 'confirmer'), cpt = gc.find((g) => g.k === 'compte');
+    verifie('C0c « 2 adresses pas encore confirmées : leurs e-mails »', !!conf && /2 adresses pas encore confirmées : leurs e-mails/.test(conf.phrase), conf && conf.phrase);
+    verifie('C0c2 « 2 adresses sans leur compte » (le possessif suit le nombre)', !!cpt && /2 adresses sans leur compte/.test(cpt.phrase), cpt && cpt.phrase);
+    // C0d (#36) « au moins » quand la route a d'autres e-mails
+    const gv = A.gestesEmails({ d: { adresses: [{ adresse: 'a@x.fr', comptes: [{ id: 1 }] }], emails: [{ etat: 'a-verifier' }], plus: true }, quarantaine: [], preuves: { cloisonnee: false } });
+    verifie('C0d « à vérifier » partiel dit « au moins »', gv.some((g) => g.k === 'verifier' && /au moins/i.test(g.phrase)), JSON.stringify(gv.map((g) => g.phrase)));
+    if (typeof I.appliquerLangue === 'function') await I.appliquerLangue('en');
+    verifie('C1 la langue de banc est l\'anglais', I.langueCourante() === 'en', I.langueCourante());
+    const FR = /(\b(tes|ton|ta|pas encore|à vérifier|reçu|rangé|Gardé|Ouvrir|Aucune|Rien|réessaie|Bordereau|Colis|Achat|Vente|il y a)\b|e-mails?\b)/i;
+    const textes = [];
+    const pousse = (nom, t) => textes.push([nom, String(t || '')]);
+    const rep = A.reponseReception({ collecteur, dernierEmail: '2026-12-20T11:56:00Z' }, now);
+    pousse('reponse.titre', rep.titre); pousse('reponse.phrase', rep.phrase);
+    for (const g of A.gestesEmails({ d: { adresses: [{ adresse: 'a@x.fr', comptes: [] }], emails: [{ etat: 'a-verifier' }] }, quarantaine: [], preuves: { cloisonnee: false } })) { pousse('geste.' + g.k, g.phrase); pousse('bouton.' + g.k, g.bouton); }
+    const f = A.ceQueVrmAFait({ emails: [{ etat: 'integre', type: 'bordereau' }, { etat: 'integre', type: 'suivi' }, { etat: 'erreur', type: 'achat' }, { etat: 'integre', type: 'newsletter' }] });
+    for (const l of f.lignes) pousse('fait.' + l.k, l.phrase);
+    const lec = J.lectureEmail({ etat: 'a-verifier', subject: 'X', from: 'no-reply@vinted.fr', resume: { v: 1, t: 'bordereau', tx: '123', pdf: 0, av: 'sans-pdf' } });
+    pousse('journal.quoi', lec.quoi); pousse('journal.raison', lec.raison); pousse('journal.geste', lec.geste);
+    pousse('journal.etat', J.ETATS_JOURNAL.verifier.mot);
+    pousse('journal.filtres', (typeof J.filtresType === 'function' ? J.filtresType() : J.FILTRES_TYPE).map((x) => x[1]).join(' | '));
+    pousse('reception.destination', RE.destinationEmail({ etat: 'erreur', type: 'achat' }));
+    pousse('reception.type', RE.typesEmail.bordereau);
+    const fautes = textes.filter(([, t]) => FR.test(t));
+    verifie('C2 Aperçu, Journal et réception sans français en anglais', fautes.length === 0, fautes.map(([n, t]) => n + '=« ' + t.slice(0, 70) + ' »').join(' ; '));
+    verifie('C3 (#25) une erreur dit qu\'elle revient toute seule, comme le Journal', /on its own/i.test(RE.destinationEmail({ etat: 'erreur' })), RE.destinationEmail({ etat: 'erreur' }));
+    await I.appliquerLangue('fr');
+    // C4 les écrans : chaînes en dur retirées
+    const rec = sansCommentaires(lire('src/ReceptionEmails.jsx'));
+    verifie('C4 (#8) « rien à faire » exige des preuves LUES (pas su ≠ rien)', /preuves!=null/.test(rec.replace(/\s/g, '')) && /data-apercu-preuves="pas-su"/.test(rec));
+    verifie('C4b (#27) ReceptionEmails sans libellés ni pannes en dur', !/'Rangé'|'Pas encore mesuré'|quoi="La réception/.test(rec));
+    const jr = sansCommentaires(lire('src/JournalEmails.jsx'));
+    verifie('C4c (#27 #47) Journal : segments, date et couverture par tr()', !/\['', 'Tout'\]|'date non lue'|quoi="Le journal|emails\.texte4/.test(jr));
+    const esp = sansCommentaires(lire('src/EspaceEmails.jsx'));
+    verifie('C4d (#50) onglets E-mails par tr()', !/"Aperçu · Réception"|"Adresses"/.test(esp));
+    const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
+    const em = rg.slice(rg.indexOf('const PREUVE_LIGNE'), rg.indexOf('function ConnexionsSetting'));
+    const enDur = ["t: 'lien expiré'", '>Mes adresses de réception<', ">Bloqué<", '>Configurer<', '>Retirer<', '+ Ajouter une adresse', 'Les ajouter toutes', 'Comprendre les adresses et le transfert', 'email{v.n>1', "} jours`"].filter((x) => em.includes(x));
+    verifie('C5 (#5 #48) l\'onglet Adresses passe par tr()', enDur.length === 0, enDur.join(' · '));
+    const ra = sansCommentaires(lire('api/email-rattacher.js'));
+    verifie('C6 (#24) plus de chemin « Réglages → Mes adresses de réception » dans les refus', !/Réglages → Mes adresses de réception/.test(ra));
+    verifie('C6b (#24) le refus est rédigé par l\'app d\'après sa raison', /function messagePreuve\(/.test(rg) && /RAISONS_PREUVE/.test(rg));
+  }
+
   console.log(`audit-emails-revue-29dec : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

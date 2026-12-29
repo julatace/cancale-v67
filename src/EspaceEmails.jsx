@@ -11,10 +11,11 @@ import { tr } from './i18n/index.js';
 // de l'écran E-mails : un onglet « E-mails » dans l'écran « E-mails » ne disait rien — il
 // s'appelle « Journal » (le nom accessible garde « E-mails »).
 // (20 déc., décision de Julien) L'onglet « À rattacher » est RETIRÉ : « C'est à moi » n'existe plus.
-const rubriques = [
-  ["reception", "Aperçu", "Aperçu · Réception"],
-  ["journal", "Journal", "Journal · E-mails"],
-  ["adresses", "Adresses", "Adresses · Comptes et transfert"],
+// (29 déc., revue e-mails #50) Les noms (et leurs noms accessibles) dans la langue de l'app, lus au rendu.
+const rubriquesDe = () => [
+  ["reception", tr('esp.apercu'), tr('esp.apercu.nom')],
+  ["journal", tr('esp.journal'), tr('esp.journal.nom')],
+  ["adresses", tr('esp.adresses'), tr('esp.adresses.nom')],
 ];
 export default function EspaceEmails({
   onglet,
@@ -42,7 +43,7 @@ export default function EspaceEmails({
       {/* (5 nov., chantier G) Sous le choix « Boîte de réception · Relier ma boîte », le second niveau
           prend le dessin des filtres de l'app (`vrm-filtres`) : deux contrôles segmentés empilés se confondaient. */}
       <nav className="vrm-emails-rubriques vrm-filtres" aria-label={tr('emails.rubriquesEMails')}>
-        {rubriques.map(([id, titre, nom]) => (
+        {rubriquesDe().map(([id, titre, nom]) => (
           <button
             key={id}
             type="button"

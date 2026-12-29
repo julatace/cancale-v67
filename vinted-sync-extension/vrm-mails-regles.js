@@ -100,8 +100,18 @@ var __vrmMailsRegles = (() => {
 
   // src/journalEmail.js
   var F = (cle, fr, v) => trOu("je." + cle, fr, v);
+  var etatJ = (picto, cle, fr) => ({ picto, get mot() {
+    return F(cle, fr);
+  } });
+  var ETATS_JOURNAL = {
+    range: etatJ("✓", "etat.range", "Rangé"),
+    verifier: etatJ("⚠", "etat.verifier", "À vérifier"),
+    incompris: etatJ("✗", "etat.incompris", "Pas compris"),
+    reessai: etatJ("↻", "etat.reessai", "En attente de réessai"),
+    delie: etatJ("–", "etat.delie", "Délié par toi")
+  };
   var ONGLETS = { cat_bord: "Ouvrir Colis", achats: "Ouvrir Achats", retraits: "Ouvrir Colis à retirer", cat_ventes: "Ouvrir Ventes", cat_msg: "Ouvrir Messages", cat_annonces: "Ouvrir Annonces" };
-  var lien = (tab) => tab ? { tab, label: ONGLETS[tab] } : null;
+  var lien = (tab) => tab ? { tab, label: ONGLETS[tab] ? F("onglet." + tab, ONGLETS[tab]) : "" } : null;
   var maj = (s) => {
     const t = String(s || "").trim();
     return t ? t[0].toLocaleUpperCase("fr") + t.slice(1) : "";
@@ -116,7 +126,7 @@ var __vrmMailsRegles = (() => {
   };
   function expediteurLisible(from) {
     const f = String(from || "").toLowerCase();
-    if (!f.trim()) return "Expéditeur non lu";
+    if (!f.trim()) return F("expNonLu", "Expéditeur non lu");
     if (/mondial\s*relay|mondialrelay/.test(f)) return "Mondial Relay";
     if (/chronopost/.test(f)) return "Chronopost";
     if (/colissimo|laposte/.test(f)) return "La Poste";
@@ -130,16 +140,21 @@ var __vrmMailsRegles = (() => {
     const nom = brut.replace(/<[^>]*>/g, "").replace(/["']/g, "").trim();
     if (nom && !nom.includes("@")) return nom.slice(0, 40);
     const dom = (brut.match(/@([a-z0-9.-]+)/i) || [])[1];
-    return dom ? dom.slice(0, 40) : "Expéditeur non lu";
+    return dom ? dom.slice(0, 40) : F("expNonLu", "Expéditeur non lu");
   }
   var POURQUOI_PAS_DELIER = {
-    bordereau: "Ce bordereau est relié par le n° de transaction que Vinted a écrit dedans : il appartient à cette vente et à aucune autre. Si le N° de rangement est faux, corrige-le dans Colis.",
-    suivi: "Ce colis est relié par son n° de suivi, écrit dans l’e-mail par le transporteur : rien n’a été deviné."
+    get bordereau() {
+      return F("pq.bordereau", "Ce bordereau est relié par le n° de transaction que Vinted a écrit dedans : il appartient à cette vente et à aucune autre. Si le N° de rangement est faux, corrige-le dans Colis.");
+    },
+    get suivi() {
+      return F("pq.suivi", "Ce colis est relié par son n° de suivi, écrit dans l’e-mail par le transporteur : rien n’a été deviné.");
+    }
   };
   var SITE_ACHAT = { leboncoin: "Leboncoin", ebay: "eBay", vestiaire: "Vestiaire" };
-  var ANCIEN = "Classé avant le 31 oct. — détail non gardé.";
+  var ancien = () => F("ancien", "Classé avant le 31 oct. — détail non gardé.");
   var ongletDuType = { suivi: "cat_bord", bordereau: "cat_bord", achat: "achats", "achat-site": "achats", "achat-a-verifier": "achats", "vente-site": "cat_ventes", vente: "cat_ventes", "vente-vestiaire": "cat_ventes", finalisation: "cat_ventes", offre: "cat_msg", message: "cat_msg", favori: "cat_annonces", action: "cat_msg" };
-  var TYPES_ANCIENS = { suivi: "Suivi de colis", bordereau: "Bordereau", achat: "Reçu d’achat", vente: "Vente", "vente-vestiaire": "Vente Vestiaire", finalisation: "Versement", offre: "Offre", message: "Message", favori: "Favori", action: "Demande Vinted", "connu-sans-action": "Information", information: "Information", ignoré: "E-mail non reconnu" };
+  var typeAncien = (t) => TYPES_ANCIENS[t] ? F("type." + t, TYPES_ANCIENS[t]) : F("type.email", "E-mail");
+  var TYPES_ANCIENS = { suivi: "Suivi de colis", bordereau: "Bordereau", achat: "Reçu d’achat", vente: "Vente", "vente-vestiaire": "Vente Vestiaire", finalisation: "Argent reçu", offre: "Offre", message: "Message", favori: "Favori", action: "Demande Vinted", "connu-sans-action": "Information", information: "Information", ignoré: "E-mail non reconnu" };
   var SUJET_ACHAT_VINTED = /^\s*(?:(?:TR|Fwd?|Re)\s*:\s*)*Commande mise [àa] jour pour\s+\S/i;
   function arriveeAchatVinted(e) {
     const r = e && e.resume && typeof e.resume === "object" ? e.resume : null;
@@ -149,7 +164,7 @@ var __vrmMailsRegles = (() => {
   }
   function lectureEmail(e, delies = {}) {
     const de = expediteurLisible(e && e.from);
-    const sujet = String(e && e.subject || "").trim() || "E-mail sans objet";
+    const sujet = String(e && e.subject || "").trim() || F("sansObjet", "E-mail sans objet");
     const r = e && e.resume && typeof e.resume === "object" ? e.resume : null;
     const base = { de, sujet, num: null, lien: null, raison: "", geste: "", delier: null, cible: null };
     if (e && e.etat === "erreur" || r && r.t === "panne") {
@@ -158,8 +173,8 @@ var __vrmMailsRegles = (() => {
         etat: "reessai",
         quoi: sujet,
         fait: F("reessai", "Pas encore rangé : le service de réception va le renvoyer tout seul."),
-        raison: "Le rangement n’a pas été confirmé (serveur de données injoignable ou traitement interrompu).",
-        geste: "Rien à faire : il revient tout seul. S’il est encore là dans une heure, regarde l’Aperçu des e-mails."
+        raison: F("r.reessai", "Le rangement n’a pas été confirmé (serveur de données injoignable ou traitement interrompu)."),
+        geste: F("g.reessai", "Rien à faire : il revient tout seul. S’il est encore là dans une heure, regarde l’Aperçu des e-mails.")
       };
     }
     if (!r) {
@@ -167,10 +182,10 @@ var __vrmMailsRegles = (() => {
       return {
         ...base,
         etat: ancienIncompris ? "incompris" : e && e.etat === "integre" ? "range" : "verifier",
-        quoi: `${TYPES_ANCIENS[e && e.type] || "Email"} · « ${sujet} »`,
-        fait: ANCIEN,
-        raison: e && e.etat === "integre" ? "" : ancienIncompris ? "Aucune règle de VRM ne le reconnaissait. Il est gardé, jamais jeté." : "Classé avant le 31 oct. : la raison n’a pas été gardée.",
-        geste: e && e.etat === "integre" ? "" : "Ouvre l’original dans ta messagerie pour vérifier.",
+        quoi: `${typeAncien(e && e.type)} · « ${sujet} »`,
+        fait: ancien(),
+        raison: e && e.etat === "integre" ? "" : ancienIncompris ? F("r.ancienIncompris", "Aucune règle de VRM ne le reconnaissait. Il est gardé, jamais jeté.") : F("r.ancien", "Classé avant le 31 oct. : la raison n’a pas été gardée."),
+        geste: e && e.etat === "integre" ? "" : F("g.original", "Ouvre l’original dans ta messagerie pour vérifier."),
         lien: lien(ongletDuType[e && e.type])
       };
     }
@@ -178,70 +193,70 @@ var __vrmMailsRegles = (() => {
     let o;
     switch (t) {
       case "suivi": {
-        const lieu = r.lieu ? ` chez ${r.lieu}` : "";
-        const quoi = r.st === "available" ? r.code ? `Code de retrait ${codeLisible(r.code)}${lieu}` : `Colis arrivé au point de retrait${lieu}` : r.st === "delivered" ? r.sens === "sortant" ? "Ton acheteur a retiré son colis" : "Colis livré" : r.st === "transit" ? "Colis en route" : r.st === "retour" ? "Colis reparti chez l’expéditeur" : "Nouvelles d’un colis";
+        const lieu = r.lieu ? " " + F("q.chez", "chez {lieu}", { lieu: r.lieu }) : "";
+        const quoi = r.st === "available" ? r.code ? `${F("q.codeRetrait", "Code de retrait {code}", { code: codeLisible(r.code) })}${lieu}` : `${F("q.colisArrive", "Colis arrivé au point de retrait")}${lieu}` : r.st === "delivered" ? r.sens === "sortant" ? F("q.acheteurRetire", "Ton acheteur a retiré son colis") : F("q.colisLivre", "Colis livré") : r.st === "transit" ? F("q.colisRoute", "Colis en route") : r.st === "retour" ? F("q.colisRepart", "Colis reparti chez l’expéditeur") : F("q.nouvelles", "Nouvelles d’un colis");
         const parAchat = arriveeAchatVinted(e);
         o = {
-          quoi: r.lim && r.st === "available" ? `${quoi} · à retirer avant le ${r.lim}` : quoi,
+          quoi: r.lim && r.st === "available" ? `${quoi} · ${F("q.retirerAvant", "à retirer avant le {lim}", { lim: r.lim })}` : quoi,
           fait: r.s ? F("rangeColis", "Rangé avec le colis n° {s}", { s: r.s }) : parAchat ? r.cv ? F("rangeAchatConv", "Rangé avec ton achat, par la conversation de sa commande") : F("rangeRetirer", "Rangé avec tes colis à retirer (l’e-mail de Vinted de ton achat)") : F("gardeSansColis", "Gardé, relié à aucun colis"),
           lien: lien(r.sens === "sortant" && r.st === "delivered" ? "cat_ventes" : r.st === "delivered" || parAchat ? "achats" : "cat_bord"),
           cible: r.s ? { k: "suivi", v: r.s } : parAchat && r.cv ? { k: "conv", v: r.cv } : null
         };
         if (parAchat) {
           o.etat = "range";
-          o.delier = { offert: false, pourquoi: "Cet e-mail de Vinted est relié à ton achat par la conversation de sa commande, écrite dans son lien : rien n’a été deviné." };
+          o.delier = { offert: false, pourquoi: F("pq.conv", "Cet e-mail de Vinted est relié à ton achat par la conversation de sa commande, écrite dans son lien : rien n’a été deviné.") };
           break;
         }
-        if (r.av === "sans-suivi") Object.assign(o, { raison: "Je n’ai pas trouvé le n° de suivi dans cet e-mail : je ne sais pas à quel colis il appartient.", geste: "Lis le texte ci-dessous ; si c’est un de tes colis, retrouve-le dans Colis par son code." });
+        if (r.av === "sans-suivi") Object.assign(o, { raison: F("r.sansSuivi", "Je n’ai pas trouvé le n° de suivi dans cet e-mail : je ne sais pas à quel colis il appartient."), geste: F("g.sansSuivi", "Lis le texte ci-dessous ; si c’est un de tes colis, retrouve-le dans Colis par son code.") });
         o.delier = { offert: false, pourquoi: POURQUOI_PAS_DELIER.suivi };
         break;
       }
       case "bordereau": {
         if (r.av === "analyse") {
           o = {
-            quoi: `Bordereau · « ${sujet} »`,
+            quoi: `${F("q.bordereau", "Bordereau")} · « ${sujet} »`,
             fait: F("gardeSansVente", "Gardé entier, relié à aucune vente"),
-            raison: "Je reconnais un bordereau, mais je n’ai pas su lire à quelle vente il appartient.",
-            geste: "Imprime-le depuis la vente sur Vinted. Rien n’a été relié par le titre.",
+            raison: F("r.bordereauAnalyse", "Je reconnais un bordereau, mais je n’ai pas su lire à quelle vente il appartient."),
+            geste: F("g.bordereauAnalyse", "Imprime-le depuis la vente sur Vinted. Rien n’a été relié par le titre."),
             lien: lien("cat_bord")
           };
           break;
         }
         const numSur = r.n && !r.nt;
         o = {
-          quoi: `Bordereau de la vente ${r.a ? r.a : "n° " + (r.tx || "?")}`,
+          quoi: F("q.bordereauVente", "Bordereau de la vente {x}", { x: r.a ? r.a : "n° " + (r.tx || "?") }),
           fait: `${F("ajouteExpedier", "Ajouté aux colis à expédier · vente n° {tx}", { tx: r.tx })}${numSur ? ` · N°${r.n}` : ""}${r.tp ? " · " + F("dejaTamponne", "déjà tamponné") : ""}`,
           lien: lien("cat_bord"),
           num: numSur ? String(r.n) : null,
           cible: { k: "tx", v: r.tx }
         };
-        if (r.av === "num-titre") Object.assign(o, { raison: `Le N°${r.n} a été retrouvé par le titre de l’annonce, pas lu dans l’e-mail : il peut désigner ${motsVendeur().autre}.`, geste: "Vérifie ce N° là où l’article est rangé (carton, étagère, bac…) avant d’imprimer le bordereau (Colis)." });
-        if (r.av === "sans-pdf") Object.assign(o, { raison: "L’e-mail ne portait pas de PDF : il n’y a rien à imprimer depuis VRM.", geste: "Télécharge le bordereau depuis la vente sur Vinted." });
+        if (r.av === "num-titre") Object.assign(o, { raison: F("r.numTitre", "Le N°{n} a été retrouvé par le titre de l’annonce, pas lu dans l’e-mail : il peut désigner {autre}.", { n: r.n, autre: motsVendeur().autre }), geste: F("g.numTitre", "Vérifie ce N° là où l’article est rangé (carton, étagère, bac…) avant d’imprimer le bordereau (Colis).") });
+        if (r.av === "sans-pdf") Object.assign(o, { raison: F("r.sansPdf", "L’e-mail ne portait pas de PDF : il n’y a rien à imprimer depuis VRM."), geste: F("g.sansPdf", "Télécharge le bordereau depuis la vente sur Vinted.") });
         o.delier = { offert: false, pourquoi: POURQUOI_PAS_DELIER.bordereau };
         break;
       }
       case "finalisation":
-        o = { quoi: `Argent reçu${r.mt ? ` : ${euros(r.mt)}` : ""}${r.a ? ` · ${r.a}` : ""}`, fait: F("gardeArgent", "Gardé avec ton argent reçu Vinted"), lien: lien("cat_ventes") };
+        o = { quoi: `${F("q.argentRecu", "Argent reçu")}${r.mt ? ` : ${euros(r.mt)}` : ""}${r.a ? ` · ${r.a}` : ""}`, fait: F("gardeArgent", "Gardé avec ton argent reçu Vinted"), lien: lien("cat_ventes") };
         break;
       case "achat": {
         const d = r.id && delies && delies[r.id];
         o = {
-          quoi: `Reçu d’achat${r.a ? ` · ${r.a}` : ""}${r.px ? ` (${euros(r.px)})` : ""}`,
+          quoi: `${F("q.recuAchat", "Reçu d’achat")}${r.a ? ` · ${r.a}` : ""}${r.px ? ` (${euros(r.px)})` : ""}`,
           fait: r.tx ? d ? F("delie", "Délié par toi de l’achat n° {tx}", { tx: r.tx }) : F("recuRange", "Reçu rangé avec ton achat n° {tx}", { tx: r.tx }) : F("gardeSansAchat", "Gardé, relié à aucun achat"),
           lien: lien("achats"),
           cible: r.tx ? { k: "tx", v: r.tx } : null
         };
-        if (r.av === "sans-tx") Object.assign(o, { raison: "Je n’ai pas trouvé le n° de transaction dans ce reçu : il n’est relié à aucun achat (jamais par le titre).", geste: "Retrouve-le dans Achats → Reçus d’achat par email." });
+        if (r.av === "sans-tx") Object.assign(o, { raison: F("r.sansTx", "Je n’ai pas trouvé le n° de transaction dans ce reçu : il n’est relié à aucun achat (jamais par le titre)."), geste: F("g.sansTx", "Retrouve-le dans Achats → Reçus d’achat par email.") });
         if (r.tx && r.id) o.delier = { offert: true, id: r.id, tx: r.tx, delie: !!d };
         if (d) o.etat = "delie";
         break;
       }
       // (11 nov., lot achats-auto) Achat Leboncoin / eBay / Vestiaire lu dans l'e-mail.
       case "achat-site": {
-        const site = SITE_ACHAT[r.si] || "un autre site";
-        const etatAchat = r.fm === "annulation" ? " · annulé" : r.fm === "remboursement" ? " · remboursé" : r.fm === "expedition" ? " · expédié" : "";
+        const site = SITE_ACHAT[r.si] || F("q.autreSite", "un autre site");
+        const etatAchat = r.fm === "annulation" ? " · " + F("q.annule", "annulé") : r.fm === "remboursement" ? " · " + F("q.rembourse", "remboursé") : r.fm === "expedition" ? " · " + F("q.expedie", "expédié") : "";
         o = {
-          quoi: `Achat ${site}${r.a ? ` : ${r.a}` : ""}${r.mt ? ` · ${euros(r.mt)}` : ""}${etatAchat}`,
+          quoi: `${F("q.achatSite", "Achat {site}", { site })}${r.a ? ` : ${r.a}` : ""}${r.mt ? ` · ${euros(r.mt)}` : ""}${etatAchat}`,
           fait: `${r.nv ? F("ajouteAchats", "Ajouté à tes achats") : F("dejaConnu", "Déjà connu : complété")} · ${F("commandeN", "commande n° {tx}", { tx: r.tx })}`,
           lien: lien("achats"),
           cible: r.tx ? { k: "commande", v: r.tx } : null
@@ -250,10 +265,10 @@ var __vrmMailsRegles = (() => {
       }
       case "achat-a-verifier":
         o = {
-          quoi: `Achat ${SITE_ACHAT[r.si] || ""} · « ${sujet} »`.replace("Achat  ·", "Achat ·"),
+          quoi: `${F("q.achatSite", "Achat {site}", { site: SITE_ACHAT[r.si] || "" }).trim()} · « ${sujet} »`,
           fait: F("gardeSansAchatCree", "Gardé entier, aucun achat créé"),
-          raison: "Je reconnais un achat, mais je n’ai pas su lire son n° de commande sans hésiter (ou l’e-mail est transféré).",
-          geste: "Regarde-le dans Achats → « À vérifier » : rien n’est relié par le titre.",
+          raison: F("r.achatAVerifier", "Je reconnais un achat, mais je n’ai pas su lire son n° de commande sans hésiter (ou l’e-mail est transféré)."),
+          geste: F("g.achatAVerifier", "Regarde-le dans Achats → « À vérifier » : rien n’est relié par le titre."),
           lien: lien("achats")
         };
         break;
@@ -273,16 +288,16 @@ var __vrmMailsRegles = (() => {
       case "vente": {
         if (r.av === "analyse") {
           o = {
-            quoi: `Vente · « ${sujet} »`,
+            quoi: `${F("q.vente", "Vente")} · « ${sujet} »`,
             fait: F("gardeRienNote", "Gardé entier, rien noté"),
-            raison: "Je reconnais une vente, mais je n’ai pas su lire l’article ni le prix.",
-            geste: "Vérifie la vente dans Ventes : elle arrive aussi par l’extension.",
+            raison: F("r.venteAnalyse", "Je reconnais une vente, mais je n’ai pas su lire l’article ni le prix."),
+            geste: F("g.venteAnalyse", "Vérifie la vente dans Ventes : elle arrive aussi par l’extension."),
             lien: lien("cat_ventes")
           };
           break;
         }
         o = {
-          quoi: `Vente${r.a ? ` : ${r.a}` : ""}${r.px ? ` · ${euros(r.px)}` : ""}${r.ps ? ` · à ${r.ps}` : ""}`,
+          quoi: `${F("q.vente", "Vente")}${r.a ? ` : ${r.a}` : ""}${r.px ? ` · ${euros(r.px)}` : ""}${r.ps ? ` · ${F("q.a", "à {ps}", { ps: r.ps })}` : ""}`,
           fait: `${F("notee", "Notée, notification envoyée")}${r.n ? ` · N°${r.n}` : ""}${r.fac ? " · " + F("facture", "facture {fac}", { fac: r.fac }) : ""}`,
           lien: lien("cat_ventes"),
           num: r.n ? String(r.n) : null
@@ -292,30 +307,30 @@ var __vrmMailsRegles = (() => {
       case "vente-vestiaire": {
         if (r.av === "analyse") {
           o = {
-            quoi: `Vente Vestiaire · « ${sujet} »`,
+            quoi: `${F("q.venteVestiaire", "Vente Vestiaire")} · « ${sujet} »`,
             fait: F("gardeRienNote", "Gardé entier, rien noté"),
-            raison: "Je reconnais une vente Vestiaire, mais je n’ai pas su lire de quelle annonce il s’agit (ou deux références différentes).",
-            geste: "Vérifie la vente sur Vestiaire : elle arrive aussi par l’extension.",
+            raison: F("r.vcAnalyse", "Je reconnais une vente Vestiaire, mais je n’ai pas su lire de quelle annonce il s’agit (ou deux références différentes)."),
+            geste: F("g.vcAnalyse", "Vérifie la vente sur Vestiaire : elle arrive aussi par l’extension."),
             lien: lien("cat_ventes")
           };
           break;
         }
         const jour = r.lim && /^\d{4}-\d{2}-\d{2}/.test(r.lim) ? r.lim.slice(8, 10) + "/" + r.lim.slice(5, 7) : "";
         o = {
-          quoi: `Vente Vestiaire${r.a ? ` : ${r.a}` : ""}${r.mt ? ` · tu reçois ${euros(r.mt)}` : ""}`,
+          quoi: `${F("q.venteVestiaire", "Vente Vestiaire")}${r.a ? ` : ${r.a}` : ""}${r.mt ? ` · ${F("q.tuRecois", "tu reçois {mt}", { mt: euros(r.mt) })}` : ""}`,
           fait: `${r.nv ? F("ajouteeVentes", "Ajoutée à tes ventes et à tes colis à envoyer") : F("dejaConnue", "Déjà connue : complétée")} · ${F("annonceN", "annonce {p}", { p: r.p })}${jour ? " · " + F("envoyerAvant", "à envoyer avant le {jour}", { jour }) : ""}`,
           lien: lien("cat_ventes")
         };
         break;
       }
       case "offre":
-        o = { quoi: `Offre${r.mt ? ` de ${euros(r.mt)}` : ""}${r.de ? ` de ${r.de}` : ""}${r.a ? ` sur ${r.a}` : ""}`, fait: F("notif", "Notification envoyée"), lien: lien("cat_msg") };
+        o = { quoi: `${F("q.offre", "Offre")}${r.mt ? ` ${F("q.de", "de {x}", { x: euros(r.mt) })}` : ""}${r.de ? ` ${F("q.de", "de {x}", { x: r.de })}` : ""}${r.a ? ` ${F("q.sur", "sur {x}", { x: r.a })}` : ""}`, fait: F("notif", "Notification envoyée"), lien: lien("cat_msg") };
         break;
       case "message":
-        o = { quoi: `Message${r.de ? ` de ${r.de}` : ""}${r.a ? ` à propos de ${r.a}` : ""}`, fait: F("notif", "Notification envoyée"), lien: lien("cat_msg") };
+        o = { quoi: `${F("q.message", "Message")}${r.de ? ` ${F("q.de", "de {x}", { x: r.de })}` : ""}${r.a ? ` ${F("q.aPropos", "à propos de {x}", { x: r.a })}` : ""}`, fait: F("notif", "Notification envoyée"), lien: lien("cat_msg") };
         break;
       case "favori":
-        o = { quoi: `${r.de || "Quelqu’un"} a mis ${r.a ? `« ${r.a} »` : "ton article"} en favori`, fait: F("notif", "Notification envoyée"), lien: lien("cat_annonces") };
+        o = { quoi: F("q.favori", "{de} a mis {a} en favori", { de: r.de || F("q.quelquun", "Quelqu’un"), a: r.a ? `« ${r.a} »` : F("q.tonArticle", "ton article") }), fait: F("notif", "Notification envoyée"), lien: lien("cat_annonces") };
         break;
       case "action":
         o = { quoi: maj(r.f) || `« ${sujet} »`, fait: F("notifVinted", "Notification envoyée — la réponse se fait sur Vinted"), lien: lien(/achat/i.test(r.f || "") ? "achats" : "cat_msg") };
@@ -328,8 +343,8 @@ var __vrmMailsRegles = (() => {
           quoi: `« ${sujet} »`,
           fait: F("gardeJamaisJete", "Gardé entier, jamais jeté"),
           etat: "incompris",
-          raison: "Aucune règle de VRM ne reconnaît cet email.",
-          geste: "Lis-le ci-dessous : s’il compte pour toi, traite-le sur Vinted ou dans ta messagerie."
+          raison: F("r.incompris", "Aucune règle de VRM ne reconnaît cet email."),
+          geste: F("g.incompris", "Lis-le ci-dessous : s’il compte pour toi, traite-le sur Vinted ou dans ta messagerie.")
         };
         break;
       default:

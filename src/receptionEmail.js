@@ -1,4 +1,5 @@
 import {normAdresse} from '../api/_lib/proprietaire-email.js';
+import {trOu} from './i18n/index.js';
 export function etatCollecteur(collecteur,maintenant=Date.now()) {
  const t=Date.parse(collecteur?.dernierPassage),s=Date.parse(collecteur?.dernierSucces);
  if(!Number.isFinite(t)&&!Number.isFinite(s))return {etat:'inconnu',titre:'Suivi du collecteur à activer',detail:'Le script installé doit transmettre son état. L’absence de suivi ne signifie pas que tes e-mails sont arrêtés.'};
@@ -11,13 +12,19 @@ export function etatCollecteur(collecteur,maintenant=Date.now()) {
  if(!Number.isFinite(s)&&collecteur?.etat!=='succes'||Number.isFinite(t)&&t>s&&collecteur?.etat!=='succes')return {etat:'inconnu',titre:'Résultat du passage à confirmer',detail:'Un passage a été observé sans confirmation de son résultat. Aucun e-mail n’est déclaré perdu.'};
  return {etat:'actif',titre:'Collecteur actif',detail:'Un passage récent a été confirmé. Cela ne garantit pas que tous les transferts utilisateurs sont configurés.'};
 }
-export const typesEmail={achat:'Achat',vente:'Vente',bordereau:'Bordereau',finalisation:'Versement',suivi:'Colis',offre:'Offre',message:'Message',favori:'Favori','connu-sans-action':'Information',information:'Information',ignoré:'À vérifier',action:'Action'};
+// (29 déc., revue e-mails #25) Les mots dans la langue de l'app (lus à l'affichage) ; la destination d'un e-mail suit le
+// Journal (src/journalEmail.js) : une erreur revient toute seule, un e-mail à vérifier se relit (la vue « mis de côté » n'existe plus).
+const TYPES_EMAIL={achat:'Achat',vente:'Vente',bordereau:'Bordereau',finalisation:'Argent reçu',suivi:'Colis',offre:'Offre',message:'Message',favori:'Favori','connu-sans-action':'Information',information:'Information',ignoré:'À vérifier',action:'Action','vente-site':'Vente','vente-vestiaire':'Vente','achat-site':'Achat','achat-a-verifier':'Achat'};
+const CLE_TYPE=(t)=>'rec.type.'+String(t).replace('ignoré','ignore');
+export const typesEmail=new Proxy(TYPES_EMAIL,{get:(o,k)=>typeof k==='string'&&k in o?trOu(CLE_TYPE(k),o[k]):undefined});
 export function destinationEmail(email){
- if(email?.etat==='erreur')return 'Le traitement doit être réessayé. Aucune intégration complète n’est confirmée par ce suivi.';
- if(email?.etat==='a-verifier')return 'E-mail conservé pour vérification. Consulte les e-mails mis de côté et l’original dans ta messagerie.';
- if(email?.type==='connu-sans-action')return 'E-mail reconnu et traité sans action métier supplémentaire.';
- const rubriques={achat:'Vinted → Achats → Reçus d’achat par e-mail',vente:'Ventes',bordereau:'Colis → Bordereaux',finalisation:'Ventes et argent reçu',suivi:'Achats et retrait des colis',offre:'Messages et offres',message:'Messages',favori:'Messages → Favoris'};
- return rubriques[email?.type]?`Rubrique à consulter : ${rubriques[email.type]}. Ce suivi ne certifie pas que toutes les pièces jointes y sont disponibles.`:'E-mail traité. Consulte son détail et l’original : aucune rubrique métier précise n’est confirmée.';
+ if(email?.etat==='erreur')return trOu('rec.dest.erreur','Pas encore rangé : il revient tout seul. S’il est encore là dans une heure, regarde l’Aperçu.');
+ if(email?.etat==='a-verifier')return trOu('rec.dest.averifier','À vérifier : relis son texte, ou l’original dans ta messagerie.');
+ if(email?.type==='connu-sans-action')return trOu('rec.dest.sansAction','Reconnu, rien à faire.');
+ const rubriques={achat:'achats',vente:'ventes',bordereau:'bordereaux',finalisation:'argent',suivi:'colis',offre:'offres',message:'messages',favori:'favoris','vente-site':'ventes','vente-vestiaire':'ventes','achat-site':'achats'};
+ const FR={achats:'Achats → Reçus d’achat par e-mail',ventes:'Ventes',bordereaux:'Colis → Bordereaux',argent:'Ventes et argent reçu',colis:'Achats et retrait des colis',offres:'Messages et offres',messages:'Messages',favoris:'Messages → Favoris'};
+ const r=rubriques[email?.type];
+ return r?trOu('rec.dest.rubrique','À voir dans : {ou}.',{ou:trOu('rec.ou.'+r,FR[r])}):trOu('rec.dest.autre','Rangé, relié à rien de précis.');
 }
 // Synthèse de l'historique réellement reçu, pas de la boîte Gmail entière.
 export function resumeReceptionComptes(adresses,emails,maintenant=Date.now()){
@@ -28,7 +35,7 @@ export function resumeReceptionComptes(adresses,emails,maintenant=Date.now()){
   const dernier=dates.reduce((r,e)=>!r||Date.parse(e.at)>Date.parse(r.at)?e:r,null);
   const compteEtat=etat=>lignes.filter(e=>e.etat===etat).length;
   const erreurs=compteEtat('erreur'),aVerifier=compteEtat('a-verifier');
-  return {adresse,nom:compte?.nom|| (comptes.length>1?'Association à corriger':'Compte à associer'),total:lignes.length,integres:compteEtat('integre'),erreurs,aVerifier,sansAction:lignes.filter(e=>e.etat==='integre'&&e.type==='connu-sans-action').length,dernier,
+  return {adresse,nom:compte?.nom|| (comptes.length>1?trOu('rec.associationCorriger','Association à corriger'):trOu('rec.compteAAssocier','Compte à associer')),total:lignes.length,integres:compteEtat('integre'),erreurs,aVerifier,sansAction:lignes.filter(e=>e.etat==='integre'&&e.type==='connu-sans-action').length,dernier,
    action:comptes.length>1?'Corrige l’association dans Mes comptes.':a.declaree===false?'Déclare puis confirme cette adresse.':!compte?'Associe cette adresse à son compte Vinted.':erreurs?'Consulte les e-mails à réessayer.':aVerifier?'Consulte les e-mails à vérifier.':!dernier?'Vérifie le transfert et la confirmation de cette adresse.':'Voir les e-mails de cette adresse.'};
  });
 }
