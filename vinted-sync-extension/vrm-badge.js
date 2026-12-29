@@ -7405,7 +7405,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //  il est fermé. L'ordre, la légende, le récapitulatif détaillé : sous « Pourquoi ? ». La vérification finit TOUJOURS
   //  (le fond en `ATELIER_VERIF_DELAI`, le panneau en `VERIF_PANNEAU_MS` s'il ne répond pas) : « pas vérifiée » ne
   //  ferme rien (vérifiée au départ, comme avant). Plus de feuille « Voir l'avant / après » ni de « Réglages / Retour ».
-  const VERIF_PANNEAU_MS = 60000;
+  const VERIF_PANNEAU_MS = 20000;   // 29 déc. (Julien : « Republier » resté gris sous « Vérification chez Vinted ») : au plus 20 s, puis « Vérifié au moment de republier » et le bouton s’ouvre
   const photoNeutre6 = (ph) => { const r = Object.assign(photoDefaut6(), ph || {}); return Number(r.rot) === 0 && Number(r.bright) === 1 && Number(r.contrast) === 1 && Number(r.sat) === 1 && Number(r.zoom) === 1 && !r.flipH && !r.flipV && !r.cadre && (!r.crop || r.crop === 'aucun'); };
   const photoEffective6 = (g) => (Object.assign(optDefaut6(), g.opt || {}).photos ? Object.assign(photoDefaut6(), g.photo || {}) : photoDefaut6());
   const photoVinted6 = (u) => /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(String(u || ''));
