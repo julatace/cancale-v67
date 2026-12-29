@@ -2,7 +2,7 @@
 export default {
   "rj.titre": "Retraits par jour",
   "rj.auj": "Aujourd’hui",
-  "rj.semaine": "Cette semaine",
+  "rj.semaine": "Semaine",
   "rj.trente": "30 jours",
   "rj.n": {"one": "{n} retrait", "other": "{n} retraits"},
   "rj.barres": "Retraits des 30 derniers jours",

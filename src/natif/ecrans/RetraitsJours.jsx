@@ -32,7 +32,7 @@ function BarresJours({ jours = [], libelle = '' }) {
       {jours.map((x, k) => (
         <div key={x.jour} className={cx(k === jours.length - 1 && 'on', k === ti && 'touche')} data-rj-jour={x.jour} data-rj-jour-n={String(x.n)}>
           <i style={{ height: max > 0 && x.n > 0 ? Math.max(6, Math.round((x.n / max) * 100)) + '%' : '2px' }}/>
-          <span>{lundi(x.jour) || k === jours.length - 1 ? String(Number(x.jour.slice(8, 10))) : '\u00a0'}</span>
+          <span>{k === jours.length - 1 || (lundi(x.jour) && k < jours.length - 3) ? String(Number(x.jour.slice(8, 10))) : '\u00a0'}</span>
         </div>
       ))}
     </div>

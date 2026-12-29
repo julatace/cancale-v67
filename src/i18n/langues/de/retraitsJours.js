@@ -2,7 +2,7 @@
 export default {
   "rj.titre": "Abholungen pro Tag",
   "rj.auj": "Heute",
-  "rj.semaine": "Diese Woche",
+  "rj.semaine": "Woche",
   "rj.trente": "30 Tage",
   "rj.n": {"one": "{n} Abholung", "other": "{n} Abholungen"},
   "rj.barres": "Abholungen der letzten 30 Tage",

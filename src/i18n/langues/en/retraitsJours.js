@@ -2,7 +2,7 @@
 export default {
   "rj.titre": "Pickups per day",
   "rj.auj": "Today",
-  "rj.semaine": "This week",
+  "rj.semaine": "Week",
   "rj.trente": "30 days",
   "rj.n": {"one": "{n} pickup", "other": "{n} pickups"},
   "rj.barres": "Pickups over the last 30 days",

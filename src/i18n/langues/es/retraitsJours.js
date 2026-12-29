@@ -2,7 +2,7 @@
 export default {
   "rj.titre": "Recogidas por día",
   "rj.auj": "Hoy",
-  "rj.semaine": "Esta semana",
+  "rj.semaine": "Semana",
   "rj.trente": "30 días",
   "rj.n": {"one": "{n} recogida", "other": "{n} recogidas"},
   "rj.barres": "Recogidas de los últimos 30 días",

@@ -53,12 +53,17 @@ async function ouvrir(nav, { largeur, sombre }) {
         const a = (k) => s.getAttribute('data-rj-' + k);
         const jours = (s.querySelector('[data-rj-jours]') || { getAttribute: () => '' }).getAttribute('data-rj-jours');
         const cases = [...s.querySelectorAll('[data-rj-case]')].map((c) => ({ k: c.getAttribute('data-rj-case'), n: c.getAttribute('data-rj-n') }));
-        const coupes = [...s.querySelectorAll('.n-v4-case-l, .n-v4-case-v, .n-v4-r span, .n-rj-note')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+        // Un libellé coupé (« Aujourd… ») : la largeur de SON texte rendu dépasse sa boîte (une ellipse ne change pas scrollWidth partout).
+        const largeurTexte = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width; };
+        const coupes = [...s.querySelectorAll('.n-v4-case-l, .n-v4-case-v, .n-v4-r span, .n-rj-note')].filter((e) => e.scrollWidth > e.clientWidth + 1 || largeurTexte(e) > e.getBoundingClientRect().width + 1).map((e) => e.textContent);
+        // Les dates sous les barres ne se chevauchent pas (« 2829 »).
+        const dates = [...s.querySelectorAll('.n-rj-barres > div > span')].filter((e) => e.textContent.trim()).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right, e.textContent]; });
+        const chevauchent = dates.slice(1).filter((d, i) => d[0] < dates[i][1] + 2).map((d) => d[2]);
         const r = s.getBoundingClientRect();
         // Le premier enfant de la liste « Retirés » : la section est en tête (avant la première carte).
         const premiereCarte = document.querySelector('[data-av4-groupe="retires"], [data-av-rangee]');
         const avant = !premiereCarte || !!(s.compareDocumentPosition(premiereCarte) & Node.DOCUMENT_POSITION_FOLLOWING);
-        return { auj: +a('auj'), semaine: +a('semaine'), trente: +a('trente'), total: +a('total'), sansDate: +a('sans-date'), sources: a('sources'), jours: jours ? jours.split(',').map(Number) : [], cases, coupes, avant,
+        return { chevauchent, auj: +a('auj'), semaine: +a('semaine'), trente: +a('trente'), total: +a('total'), sansDate: +a('sans-date'), sources: a('sources'), jours: jours ? jours.split(',').map(Number) : [], cases, coupes, avant,
           deborde: document.documentElement.scrollWidth > window.innerWidth + 1, large: r.width, gauche: r.left, droite: window.innerWidth - r.right, titre: !!s.querySelector('[data-rj-titre]') };
       });
       dit(!!m && m.titre && m.avant, `${nom} · J1 « Retraits par jour » en tête de Retirés`, m);
@@ -66,7 +71,7 @@ async function ouvrir(nav, { largeur, sombre }) {
         dit(m.jours.length === 30 && m.jours.reduce((x, y) => x + y, 0) === m.trente && m.trente >= 3 && m.auj >= 1 && m.semaine >= m.auj && m.trente >= m.semaine && m.total >= m.trente,
           `${nom} · J1 trente barres, somme = 30 jours (${m.trente}) ; aujourd’hui ${m.auj} ≤ semaine ${m.semaine} ≤ 30 jours`, m);
         dit(/vinted:1\b/.test(m.sources || '') && /transporteur:\d/.test(m.sources || '') && m.jours[29] >= 1, `${nom} · J2 la preuve Vinted compte aujourd’hui, le transporteur aussi (${m.sources})`, m);
-        dit(!m.deborde && !m.coupes.length && m.droite >= 0 && m.gauche >= 0, `${nom} · J3 rien ne déborde, aucun libellé coupé`, m);
+        dit(!m.deborde && !m.coupes.length && !m.chevauchent.length && m.droite >= 0 && m.gauche >= 0, `${nom} · J3 rien ne déborde, aucun libellé coupé, aucune date sur une autre`, m);
       }
       dit(!err.length, `${nom} · aucune erreur de page`, err);
       if (PHOTOS) { const s = await pg.$('[data-rj]'); if (s) await s.screenshot({ path: path.join(PHOTOS, `retraits-${nom}.png`) }); await pg.screenshot({ path: path.join(PHOTOS, `page-${nom}.png`) }); }
