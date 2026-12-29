@@ -3100,7 +3100,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ir9-t { --ir-t: #5BC6CC; justify-self: start; width: fit-content; margin-top: 3px; padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent); border-radius: 6px; font: 500 12px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .carte .msg8-f .offre6.offre6.offre6 { flex-direction: column !important; align-items: stretch !important; } .carte .msg8-f .offre6.offre6 > .outils { flex-wrap: wrap; } .ir9-t[data-ir9-conv="fait"] { color: var(--ir-t); } .ir9-t[data-ir9-conv="prevu"] { color: var(--ir-t); border-color: color-mix(in srgb, var(--ir-t) 45%, transparent); } .ir9-t[data-ir9-conv="atoi"] { color: var(--n-encre); font-weight: 600; }
   .ir9-v { --ir-t: #5BC6CC; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 14px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 8px; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .ir9-v > span { flex: 1 1 200px; display: grid; gap: 2px; min-width: 0; } .ir9-s { flex: none; display: grid; place-items: center; align-self: flex-start; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--n-encre) 10%, transparent); color: var(--n-encre); } .ir9-v[data-ir9-dans="fait"] .ir9-s { background: var(--ir-t); color: #06191A; } .ir9-v[data-ir9-dans="prevu"] .ir9-s { background: color-mix(in srgb, var(--ir-t) 18%, transparent); color: var(--ir-t); } .ir9-v[data-ir9-dans="fait"] b { color: var(--ir-t); } .ir9-v q { margin-top: 6px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--n-encre) 18%, transparent); color: var(--n-encre-2); } .ir9-v b { font-weight: 600; } .ir9-v[data-ir9-dans="prevu"] { border-color: color-mix(in srgb, var(--ir-t) 50%, transparent); } .ir9-v[data-ir9-dans="prevu"] b { color: var(--ir-t); } .ir9-v q { quotes: none; overflow-wrap: anywhere; } .ir9-v small { color: var(--n-encre-2); } .ir9-v .vu-btn { flex: none; width: auto; margin: 0; }
   /* v18 (28 déc.) la série « Répondre aux messages » : un bouton, puis l'avancement à la même place (hauteur tenue : rien ne saute). */
-  .sr18 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 10px 14px; border-top: 1px solid var(--ir-f); } .sr18 > b { flex: 1 1 160px; font-variant-numeric: tabular-nums; } .sr18 > small { flex: 1 1 100%; order: 3; } .sr18 .vu-btn { min-height: 44px; } .sr18 .sr18-b { flex: 0 0 auto; } .sr18[data-sr18="pret"] > small { flex: 1 1 160px; order: 0; }
+  div.sr18 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 10px 14px; border-top: 1px solid var(--ir-f); } div.sr18 > b { flex: 1 1 160px; font-variant-numeric: tabular-nums; } div.sr18 > small { flex: 1 1 100%; order: 3; } div.sr18 .vu-btn { min-height: 44px; } div.sr18 .sr18-b { flex: 0 0 auto; } div.sr18[data-sr18="pret"] > small { flex: 1 1 160px; order: 0; }
   .sr18-l { order: 4; flex: 1 1 100%; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .sr18-l li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; line-height: 18px; } .sr18-l li span { color: var(--n-encre-2); text-align: right; }
   /* v18 la réponse proposée, au-dessus de la case : son origine en une ligne, « Modifier » au doigt. */
   .rp18 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 0 0 8px; min-height: 44px; } .rp18 > span { display: grid; gap: 1px; min-width: 0; flex: 1 1 180px; } .rp18 b { font-size: 13.5px; font-weight: 600; color: var(--n-encre, #111114); } .rp18 small { font-size: 12.5px; line-height: 17px; color: var(--n-encre-2, #6E6E73); } .rp18 .vu-btn { flex: none; width: auto; margin: 0; min-height: 44px; }
@@ -3420,7 +3420,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* ══ 29 déc. (<serie-visuel>) — LA SÉRIE « REPUBLIER » EN UNE CARTE : photo, frise qui se remplit, segments, compte à rebours,
      file en vignettes, « Faites ». Jetons du panneau seulement (teal = en route / fait ; ambre = rien ; vert = rien) ; mouvements
      courts en ease-out fort, transform et opacity seulement ; mouvement réduit = fondus. */
-  .carte .sr18 { --sr-e: cubic-bezier(.23, 1, .32, 1); --sr-t: var(--vrm-vif, #5EC8CF); --sr-tf: color-mix(in srgb, var(--sr-t) 14%, transparent); --sr-tx: color-mix(in srgb, var(--sr-t) 62%, var(--n-encre)); --sr-sur: #0B0B0D; display: grid; gap: 14px; max-width: 880px; }
+  .carte .rq9-suivi.sr18 { --sr-e: cubic-bezier(.23, 1, .32, 1); --sr-t: var(--vrm-vif, #5EC8CF); --sr-tf: color-mix(in srgb, var(--sr-t) 14%, transparent); --sr-tx: color-mix(in srgb, var(--sr-t) 62%, var(--n-encre)); --sr-sur: #0B0B0D; display: grid; gap: 14px; max-width: 880px; }
   .carte[data-grand] .vx6 .geste6.sr18 { margin: 16px auto 16px 16px; }
   .carte .sr18-carte { position: relative; display: grid; gap: 18px; padding: 20px; border-radius: 18px; background: var(--n-carte); border: 1px solid var(--n-trait); box-shadow: var(--n-ombre, none); box-sizing: border-box; min-width: 0; }
   .carte .sr18-neuf.sr18-carte { animation: sr18-entre 320ms var(--sr-e) both; }
@@ -3429,7 +3429,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte .sr18-haut .sr18-seg { grid-column: 1 / -1; }
   .carte .sr18-haut .sr18-arret, .carte .sr18-haut .sr18-q { margin: -12px -6px -12px 0; }
   .carte .sr18-haut .sr18-q { grid-column: 1 / -1; margin: 4px 0; }
-  .carte .sr18 .rq9-sur { margin: 0; font: 600 13px/18px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .carte .rq9-suivi.sr18 .rq9-sur { margin: 0; font: 600 13px/18px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
   .carte .sr18-seg { display: flex; gap: 4px; height: 6px; }
   .carte .sr18-seg i { position: relative; flex: 1 1 0; border-radius: 3px; background: var(--n-neutre, var(--n-trait)); overflow: hidden; }
   .carte .sr18-seg i[data-k="fait"] { background: var(--sr-t); }
@@ -3472,18 +3472,18 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   @keyframes sr18-tourne { to { transform: rotate(360deg); } }
   .carte .sr18-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .carte .sr18-pied:empty { display: none; }
-  .carte .sr18 .sr18-arret { min-height: 44px; min-width: 44px; padding: 0 6px; color: var(--n-encre-2); font: 500 14px/20px var(--n-police); }
-  .carte .sr18 .sr18-voir { color: var(--n-encre-2); border-radius: 12px; }
-  .carte .sr18 .sr18-voir svg { width: 20px; height: 20px; }
-  @media (hover: hover) { .carte .sr18 .sr18-voir:hover { background: var(--n-carte-2); color: var(--n-encre); } }
-  .carte .sr18 .sr18-voir:active { transform: scale(.96); }
+  .carte .rq9-suivi.sr18 .sr18-arret { min-height: 44px; min-width: 44px; padding: 0 6px; color: var(--n-encre-2); font: 500 14px/20px var(--n-police); }
+  .carte .rq9-suivi.sr18 .sr18-voir { color: var(--n-encre-2); border-radius: 12px; }
+  .carte .rq9-suivi.sr18 .sr18-voir svg { width: 20px; height: 20px; }
+  @media (hover: hover) { .carte .rq9-suivi.sr18 .sr18-voir:hover { background: var(--n-carte-2); color: var(--n-encre); } }
+  .carte .rq9-suivi.sr18 .sr18-voir:active { transform: scale(.96); }
   .carte .sr18-q { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte-2); animation: sr18-fondu 200ms ease-out both; }
   .carte .sr18-q p { margin: 0; flex: 1 1 220px; font: 500 14px/20px var(--n-police); color: var(--n-encre); }
   .carte .sr18-qb { display: flex; gap: 8px; }
-  .carte .sr18 .sr18-q { padding: 12px 12px 12px 16px; gap: 10px 12px; background: transparent; box-shadow: inset 0 0 0 1px var(--n-trait); }
-  .carte .sr18 .sr18-qb .vu-btn, .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb .vu-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; background-color: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; box-shadow: none !important; color: var(--n-encre) !important; font: 500 14px/20px var(--n-police); width: auto; flex: none; }
-  .carte .sr18 .sr18-qb [data-sr18-arret-oui], .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb [data-sr18-arret-oui] { font-weight: 600; background-color: color-mix(in srgb, var(--n-encre) 16%, transparent) !important; }
-  .carte .sr18 .sr18-qb .vu-btn:active { transform: scale(.97); }
+  .carte .rq9-suivi.sr18 .sr18-q { padding: 12px 12px 12px 16px; gap: 10px 12px; background: transparent; box-shadow: inset 0 0 0 1px var(--n-trait); }
+  .carte .rq9-suivi.sr18 .sr18-qb .vu-btn, .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb .vu-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; background-color: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; box-shadow: none !important; color: var(--n-encre) !important; font: 500 14px/20px var(--n-police); width: auto; flex: none; }
+  .carte .rq9-suivi.sr18 .sr18-qb [data-sr18-arret-oui], .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb [data-sr18-arret-oui] { font-weight: 600; background-color: color-mix(in srgb, var(--n-encre) 16%, transparent) !important; }
+  .carte .rq9-suivi.sr18 .sr18-qb .vu-btn:active { transform: scale(.97); }
   @keyframes sr18-fondu { from { opacity: 0; } }
   /* la pause « Vinted vérifie » : calme — un anneau qui tourne lentement autour de la photo, un cœur qui bat doucement */
   .carte .sr18-ring { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); overflow: visible; pointer-events: none; }
@@ -3550,8 +3550,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .carte[data-grand] .vx6 .geste6.sr18 { margin: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .carte .sr18 *, .carte .sr18 *::before, .carte .sr18 *::after { animation: none !important; transition: none !important; }
-    .carte .sr18 .sr18-neuf, .carte .sr18 .sr18-neuf .sr18-pt, .carte .sr18 .sr18-neuf .sr18-sceau { animation: sr18-fondu 200ms ease-out both !important; }
+    .carte .rq9-suivi.sr18 *, .carte .rq9-suivi.sr18 *::before, .carte .rq9-suivi.sr18 *::after { animation: none !important; transition: none !important; }
+    .carte .rq9-suivi.sr18 .sr18-neuf, .carte .rq9-suivi.sr18 .sr18-neuf .sr18-pt, .carte .rq9-suivi.sr18 .sr18-neuf .sr18-sceau { animation: sr18-fondu 200ms ease-out both !important; }
     .carte .sr18-seg i[data-k="cours"]::after, .carte .sr18-frise li[data-etat="cours"]:not(:first-child)::after { transform: scaleX(.5); opacity: 1; }
   }
 </style>
