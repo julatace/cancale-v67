@@ -175,6 +175,12 @@ const chiffreBrut = (R) => (R && R.nCout > 0 ? { valeur: R.brut, partiel: R.nCou
   dit(tab.semaine.map((r) => r.cle + ':' + r.v).join() === 'vinted|b_2:95,ebay:80,vinted|a_1:30' && tab.semaine.every((r) => r.n > 0) && !tab.semaine.some((r) => r.cle === 'leboncoin'),
     'F3 par compte et par site (semaine) : rangé par CA (b_2 95 €, eBay 80 €, a_1 30 €), un compte Vinted = son identifiant, Leboncoin sans vente cette semaine n’est pas montré', tab.semaine);
   dit(M.parCompteEtSite({ lignes: null, valeur: vSel }) === null, 'F4 lignes pas lues ⇒ table « pas su » (null), jamais vide');
+  // (29 déc., revue) un compte PAS LU (le propriétaire dit `partiel` sans rien compter) reste, en « — », à la fin ; un compte hors
+  // sélection (`hors`) ne revient pas.
+  const vSel4 = (id, p, sel) => (sel.compte && sel.compte.login === 'a_1' ? { valeur: null, partiel: false, raison: 'partiel' } : sel.site === 'ebay' ? { valeur: null, partiel: false, raison: 'hors' } : vSel3(id, p, sel));
+  const tab4 = M.parCompteEtSite({ lignes: L3, valeur: vSel4 });
+  dit(tab4.semaine.map((r) => r.cle + ':' + r.v).join() === 'vinted|b_2:95,vinted|a_1:null' && tab4.semaine[1].pasSu === true,
+    'F4b un compte pas lu reste « — » à la fin (jamais retiré en silence) ; un compte hors sélection ne revient pas', tab4.semaine);
   const ev = [{ type: 'baisse_prix', resultat: 'ok', at: new Date(D(11, 19, 8)).toISOString() }, { type: 'baisse_prix', resultat: 'ok', at: new Date(D(11, 19, 9)).toISOString() },
     { type: 'favori', resultat: 'ok', at: new Date(D(11, 19, 7)).toISOString() }, { type: 'offre_acceptee', resultat: 'refuse', at: new Date(D(11, 19, 7)).toISOString() },
     { type: 'baisse_prix', resultat: 'ok', at: new Date(D(11, 18, 22)).toISOString() }];

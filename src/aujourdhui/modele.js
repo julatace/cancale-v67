@@ -350,8 +350,11 @@ export function parCompteEtSite({ lignes, valeur, periodes = PERIODES_STATS }) {
   for (const p of periodes) {
     out[p] = [...vus.values()].map((x) => {
       const V = valeur('vendu', p, x.sel) || {}, N = valeur('ventes', p, x.sel) || {};
-      return { cle: x.cle, nom: x.nom, site: x.site, v: V.valeur == null ? null : V.valeur, vp: !!V.partiel, n: N.valeur == null ? null : N.valeur };
-    }).filter((r) => (r.n || 0) > 0 || (r.v || 0) > 0).sort((a, b) => (b.v || 0) - (a.v || 0) || (b.n || 0) - (a.n || 0));
+      // (29 déc., revue) Un compte ou un site PAS LU dans la période (`partiel` sans rien de compté) reste, en « — », à la fin : le
+      // classement ne se présente plus complet. Un compte hors sélection (`hors`) ne revient jamais.
+      const pasSu = V.valeur == null && N.valeur == null && V.raison === 'partiel';
+      return { cle: x.cle, nom: x.nom, site: x.site, v: V.valeur == null ? null : V.valeur, vp: !!V.partiel, n: N.valeur == null ? null : N.valeur, ...(pasSu ? { pasSu: true } : {}) };
+    }).filter((r) => (r.n || 0) > 0 || (r.v || 0) > 0 || r.pasSu).sort((a, b) => (!!a.pasSu - !!b.pasSu) || (b.v || 0) - (a.v || 0) || (b.n || 0) - (a.n || 0));
   }
   return out;
 }

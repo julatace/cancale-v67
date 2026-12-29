@@ -82,6 +82,7 @@ export function GrapheJours({ jours = [], choisie = -1, onChoisir = null, libell
         {moy != null && max > 0 ? <line className="n-graphe-moyenne" x1="0" x2={L} y1={y(moy)} y2={y(moy)} vectorEffect="non-scaling-stroke"/> : null}
         {segs.map((s) => <polyline key={s} className="n-graphe-ligne" points={s} vectorEffect="non-scaling-stroke"/>)}
         {pointsB.length === 1 ? <circle className="n-graphe-point" cx={pointsB[0].x} cy={pointsB[0].y} r="3" vectorEffect="non-scaling-stroke"/> : null}
+        {pointsB.filter((q) => jours[q.k] && jours[q.k].bp).map((q) => <circle key={'bp' + q.k} className="n-graphe-point-partiel" data-n-benef-partiel="" cx={q.x} cy={q.y} r="3" vectorEffect="non-scaling-stroke"/>)}
         <line className="n-graphe-curseur" x1={(i + 0.5) * pas} x2={(i + 0.5) * pas} y1={HAUT - 6} y2={H - BAS} vectorEffect="non-scaling-stroke"/>
       </svg>
       {bulle && n ? <span className="n-graphe-bulle" aria-hidden="true" data-n-bulle={b ? b.cle : ''} data-n-bulle-bord={i === 0 ? 'debut' : i === n - 1 ? 'fin' : undefined}
@@ -115,15 +116,18 @@ export function Etincelle({ valeurs = [], className = '' }) {
 }
 
 export function Repartition({ parts = [], libelle = '', className = '', attrs = null }) {
-  const total = parts.reduce((t, p) => t + (p.valeur > 0 ? p.valeur : 0), 0);
+  // (29 déc., revue) Une part `pasSu` (un site pas lu) : nommée dans la légende avec « — », hors de la barre et des pourcentages.
+  const sues = parts.filter((p) => !p.pasSu);
+  const total = sues.reduce((t, p) => t + (p.valeur > 0 ? p.valeur : 0), 0);
   const pct = (v) => (total > 0 ? Math.round((v / total) * 100) : 0);
   // Les parts arrondies ferment à 100 : la dernière prend le reste (jamais 99 % ou 101 % affichés).
   let cumul = 0;
-  const lignes = parts.map((p, k) => { const v = k === parts.length - 1 ? Math.max(0, 100 - cumul) : pct(p.valeur); cumul += v; return { ...p, pct: v }; });
+  const derniere = sues.length ? sues[sues.length - 1] : null;
+  const lignes = parts.map((p) => { if (p.pasSu) return { ...p, pct: null }; const v = p === derniere ? Math.max(0, 100 - cumul) : pct(p.valeur); cumul += v; return { ...p, pct: v }; });
   return (
     <div className={cx('n-repartition', className)} {...(attrs || {})}>
       <svg className="n-repartition-barre" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={libelle || undefined} focusable="false">
-        {(() => { let x = 0; const vus = lignes.filter((q) => q.pct > 0); return vus.map((q, k) => { const w = q.pct; const r = <rect key={q.cle} className="n-repartition-part" data-n-ton={String(q.ton || 1)} x={x} y="0" width={Math.max(0, w - (k < vus.length - 1 ? 0.6 : 0))} height="10"/>; x += w; return r; }); })()}
+        {(() => { let x = 0; const vus = lignes.filter((q) => q.pct != null && q.pct > 0); return vus.map((q, k) => { const w = q.pct; const r = <rect key={q.cle} className="n-repartition-part" data-n-ton={String(q.ton || 1)} x={x} y="0" width={Math.max(0, w - (k < vus.length - 1 ? 0.6 : 0))} height="10"/>; x += w; return r; }); })()}
       </svg>
       <ul className="n-repartition-legende">
         {lignes.map((p) => (
@@ -132,7 +136,7 @@ export function Repartition({ parts = [], libelle = '', className = '', attrs = 
             {p.icone ? <span className="n-repartition-icone" aria-hidden="true">{p.icone}</span> : null}
             <span className="n-repartition-nom">{p.nom}</span>
             <span className="n-repartition-valeur">{p.texte}</span>
-            <span className="n-repartition-pct">{p.pct} %</span>
+            <span className="n-repartition-pct">{p.pct == null ? '' : p.pct + ' %'}</span>
           </li>
         ))}
       </ul>
