@@ -42,7 +42,7 @@ function phraseJournal(e) {
   const num = e.num ? tr('eauto.j.num', { num: e.num }) : '';
   // (9 déc., E8) Un « rien publié » qui ne vise aucune annonce (lecture pas sue, plafond) : sa phrase à lui.
   const k = 'eauto.j.' + (e.moteur || 'autre') + '.' + (e.etat || 'fait') + (e.moteur === 'vinted' && e.etat === 'saute' && !e.num ? 'Tout' : '');
-  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, { p: eur(e.plancherC) }, String(e.raison).slice(0, 80)) : '' };
+  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, { p: eur(e.plancherC) }, tr('eauto.raison.pas-su')) : '' };
   return trOu(k, v, tr('eauto.j.autre', v));
 }
 
@@ -222,7 +222,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       {(() => { const l = aCompleterEbay(etat.journal); return l.length ? (
         <Groupe titre={tr('epubl.completer.titre', { n: String(l.length) })} pied={tr('epubl.completer.pied')} attrs={{ 'data-eauto-groupe': 'completer', 'data-eauto-completer': String(l.length) }}>
           {l.slice(0, 20).map((x) => (
-            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison) })} lignes={2} ton="ambre"
+            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, tr('eauto.raison.pas-su')) })} lignes={2} ton="ambre"
               sousTitre={RAISONS_A_LIRE.includes(x.raison) ? texteLecture(lecturesV[x.vinted], tr) : undefined} sousLignes={2}
               fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
           ))}
@@ -265,7 +265,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         </div>
       ) : null}
 
-      <Groupe titre={tr('eauto.journal.titre')} pied={etat.dernier && etat.dernier.at ? (etat.dernier.raison && !etat.dernier.lu ? tr('eauto.journal.rien', { quand: quand(etat.dernier.at), raison: trOu('eauto.raison.' + etat.dernier.raison, {}, etat.dernier.raison) }) : tr('eauto.journal.dernier', { quand: quand(etat.dernier.at), n: String(etat.dernier.gestes || 0) })) : tr('eauto.journal.jamais')} attrs={{ 'data-eauto-groupe': 'journal' }}>
+      <Groupe titre={tr('eauto.journal.titre')} pied={etat.dernier && etat.dernier.at ? (etat.dernier.raison && !etat.dernier.lu ? tr('eauto.journal.rien', { quand: quand(etat.dernier.at), raison: trOu('eauto.raison.' + etat.dernier.raison, {}, tr('eauto.raison.pas-su')) }) : tr('eauto.journal.dernier', { quand: quand(etat.dernier.at), n: String(etat.dernier.gestes || 0) })) : tr('eauto.journal.jamais')} attrs={{ 'data-eauto-groupe': 'journal' }}>
         {(etat.journal || []).filter((e) => e.moteur !== 'reglage').slice(0, 30).map((e) => (
           <Rangee key={[e.at, e.moteur, e.itemId, e.n].join('|')} titre={phraseJournal(e)} sousLignes={2} sousTitre={quand(e.at)} ton={e.etat === 'incertain' ? 'ambre' : 'neutre'} attrs={{ 'data-eauto-journal': e.moteur, 'data-eauto-etat': e.etat }}/>
         ))}
@@ -280,7 +280,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
           <Groupe pied={tr('eauto.recap.pied.' + recap.op)}>
             {recap.lignes.map((l) => (
               <Rangee key={l.a.itemId} titre={l.a.titre || l.a.itemId} plaque={l.a.num ? <Plaque numero={l.a.num}/> : null}
-                sousTitre={l.ok ? (recap.op === 'fin' ? tr('eauto.recap.fin') : tr('eauto.recap.ligne', { avant: eur(l.a.prixC, l.a.devise), apres: eur(l.apresC, l.a.devise) })) : trOu('eauto.raison.' + l.raison, { p: eur(l.plancherC, l.a.devise) }, l.raison)}
+                sousTitre={l.ok ? (recap.op === 'fin' ? tr('eauto.recap.fin') : tr('eauto.recap.ligne', { avant: eur(l.a.prixC, l.a.devise), apres: eur(l.apresC, l.a.devise) })) : trOu('eauto.raison.' + l.raison, { p: eur(l.plancherC, l.a.devise) }, tr('eauto.raison.pas-su'))}
                 ton={l.ok ? 'neutre' : 'ambre'} attrs={{ 'data-eauto-ligne': l.a.itemId, 'data-eauto-ligne-ok': l.ok ? '1' : '0', 'data-eauto-apres-c': l.apresC != null ? String(l.apresC) : '' }}/>
             ))}
           </Groupe>

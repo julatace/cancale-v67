@@ -10,6 +10,7 @@ import { modifierLigneCas } from '../ligneCas.js';
 import BilanSynchronisation from '../BilanSynchronisation.jsx';
 import { problemesAnnonce } from '../verifAnnonce.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
+import { libelleEtatEbay } from '../ebay/etatCommandeTexte.js';   // (29 déc., revue) l'état d'une commande dans la langue de l'app
 import { preuvesFriseEbay } from '../friseSites.js';
 import { ventesParPaysEbay, nomPays } from '../ebay/paysVentes.js';   // (23 déc., décision D) les ventes eBay par pays — un constat
 import { ETATS_VENTES_EBAY, rangerVentesEbay, etatVenteEbay, sousEtatEnCours, retenueEnCours } from '../ebay/ventesEtats.js';   // (10 déc.) l'onglet eBay : les ventes par état
@@ -2759,11 +2760,17 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
   const etatSuite = (c) => !c ? '' : c.etat === 'lecture' ? tr('ecx.don.enCours') : c.etat === 'ok' ? tr('ecx.don.plusLues', { n: c.lues, total: c.total == null ? '—' : c.total }) : tr('ecx.don.rate');
   const ords = Array.isArray(data.orders) ? data.orders : [];
   const recu = (o) => montantRecuEbay(o).eur;
-  const paye = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID';
-  const livre = (o) => String((o && o.orderFulfillmentStatus) || '').toUpperCase() === 'FULFILLED';
-  const payees = ords.filter(paye);
+  // ⚠️ (29 déc., revue) « Argent reçu » = LA règle du CA eBay : payée ET engagée (une commande annulée garde PAID : écartée, comme
+  // la tuile « Payé » et la carte Pays) ; une commande remboursée EN PARTIE n'est pas sommée mais COMPTÉE dans « sur N » (nommée :
+  // « au moins »), comme le Bilan et le CA — jamais un total qui se présente comme complet.
+  const vente = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID' && commandeEbayEngageeRegle(o);
+  const partielle = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PARTIALLY_REFUNDED';
+  const payees = ords.filter(vente);
+  const nSur = payees.length + ords.filter(partielle).length;
   const connus = payees.filter((o) => recu(o) != null);
   const total = connus.length ? connus.reduce((x, o) => x + recu(o), 0) : null;
+  // (29 déc., revue) « Dernières ventes » : les VENTES (même règle), du plus récent au plus ancien tous comptes mêlés, l'état de LA règle.
+  const dernieres = ordreRecent(ords.filter((o) => vente(o) || partielle(o)), quandEbay).slice(0, 5);
   if (partie === 'lectures') return (
     <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lu' }}>
       {(data.lectures || []).map((l) => {
@@ -2800,17 +2807,17 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
           {enRoute != null && enRoute > 0 ? <Natif.Rangee titre={tr('ecx.arg.attente') + nom} valeur={eur(enRoute, solde.devise)}/> : null}
         </React.Fragment>;
       })}
-      {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < payees.length ? tr('ecx.arg.recuSur', { n: connus.length, total: payees.length }) : tr('ecx.arg.recuSous')}
-        valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${payees.length}` }}/>
+      {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < nSur ? tr('ecx.arg.recuSur', { n: connus.length, total: nSur }) : tr('ecx.arg.recuSous')}
+        valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${nSur}` }}/>
         : commandesToutesLues ? <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>
           : <Natif.Rangee titre={tr('ecx.arg.pasLues')} valeur="—" attrs={{ 'data-ebay-argent-recu': 'pas-lues' }}/>}
       <Natif.Rangee titre={tr('ecx.arg.versements')} href="https://www.ebay.fr/sh/fin" fin="chevron" attrs={{ 'data-ebay-retirer': '' }}/>
     </Natif.Groupe>
     <VentesParPaysEbay commandes={ords} recu={recu} eur={eur}/>
-    {ords.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': Math.min(ords.length, 5) }}>
-      {ords.slice(0, 5).map((o, i) => {
+    {dernieres.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': dernieres.length }}>
+      {dernieres.map((o, i) => {
         const li = (o.lineItems && o.lineItems[0]) || {};
-        const etat = !paye(o) ? tr('ecx.arg.payer') : !livre(o) ? tr('ecx.arg.envoyer') : tr('ecx.arg.envoyee');
+        const etat = libelleEtatEbay(etatCommandeEbay(o));
         return <Natif.Rangee key={(o._compte || '') + (o.orderId || i)} titre={li.title || tr('ecx.arg.vente')}
           sousTitre={<>{etat} · <CompteVente compte={compteVenteEbay(o, comptesEbay)} plateforme="ebay" ou="ebay-reglage"/></>}
           valeur={recu(o) == null ? '—' : eur(recu(o))} attrs={{ 'data-ebay-ligne-recu': recu(o) == null ? 'passu' : recu(o).toFixed(2) }}/>;
@@ -2866,7 +2873,10 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     const exp = orders.filter((o) => etatCommandeEbay(o).expedie);
     const ca = caEbayPayees(orders);
     const aPayee = orders.some((o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID');
-    const caVal = passu ? null : (aPayee ? (ca == null ? null : fmt(ca)) : fmt(0));
+    // (29 déc., revue) Une commande remboursée EN PARTIE n'entre pas dans « Payé » : le total est alors « au moins », jamais complet.
+    const nPartielles = orders.filter((o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PARTIALLY_REFUNDED').length;
+    const caVal0 = passu ? null : (aPayee ? (ca == null ? null : fmt(ca)) : (nPartielles ? null : fmt(0)));
+    const caVal = caVal0 != null && nPartielles ? tr('ebrv.auMoins', { montant: caVal0 }) : caVal0;
     return <KpiVentes plateforme="ebay" compte={plusieursEbay && vue !== '*' ? { uid: vue, login: '', nom: nomCompteEbay(comptesEbay.find((c) => c.ref === vue) || {}) } : null} tuiles={[
       { cle: 'encours', lib: tr('vq.cours'), val: passu ? null : enCours.length },
       { cle: 'finalisees', lib: tr('ebx.expediees'), val: passu ? null : exp.length },
@@ -2925,7 +2935,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
           const li = (o.lineItems && o.lineItems[0]) || {};
           const etat = etatCommandeEbay(o);
           const sousE = sousEtatEnCours(o);
-          const libEtat = etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? tr('ebe.etape.envoyee') : etat.label;
+          const libEtat = etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? tr('ebe.etape.envoyee') : libelleEtatEbay(etat);
           const pf = preuvesFriseEbay(o);
           const etapes = [['vendue', true], ['envoyee', !!(pf && pf.deposee && pf.deposee.lu)], ['payee', !!(pf && pf.argent && pf.argent.lu)]];
           const num = numLigneEbay(o, li) || '';   // (29 déc., revue) LA règle du N° d'une commande : datée à la commande (un SKU d'avant la coupure 013 ⇒ B…)
@@ -2978,7 +2988,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
         const li = (o.lineItems && o.lineItems[0]) || {};
         const img = photoCommande(o, annonces.filter(a=>(a._compte || 'principal')===(o._compte || 'principal')));
         const etat=etatCommandeEbay(o);
-        const statut=etat.label;
+        const statut=libelleEtatEbay(etat);
 
         const coutsO = couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {};
         const bilanO = bilanCommandeEbay(o, coutsO);

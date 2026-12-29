@@ -102,6 +102,87 @@ const { pathToFileURL } = require('url');
     dit(/if \(num !== numReglage\.current\) return;/.test(sc), 'E. seule la réponse du DERNIER réglage envoyé pose l\'écran');
   }
 
+
+  // ── F. les textes d'argent et de geste de Commandes · Offres · Retours · Évaluations · Messages passent par tr() ──
+  {
+    const g = sansCom(lire('src/ebayGestion.jsx'));
+    const corps = (nom) => { const i = g.indexOf('export function ' + nom + '('); if (i < 0) return ''; const j = g.indexOf('\nexport function', i + 10); return g.slice(i, j < 0 ? undefined : j); };
+    // Un libellé visible écrit en dur : une chaîne avec une lettre accentuée française ou un mot français courant, dans un titre /
+    // une description / un bouton de confirmation, un setMessage, un texte JSX.
+    const FR = /[àâçéèêëîïôûùœ’]|\b(?:Annuler|Commande|Acheteur|Quantité|Livraison|Suivi|Objet|Message|Transporteur|Refuser|Accepter|Rembourser|Proposer|Actualiser|Copier)\b/;
+    const fautes = [];
+    for (const nom of ['EbayCommande', 'EbayOffres', 'EbayRetours', 'EbayEvaluations', 'EbayMessages']) {
+      const c = corps(nom);
+      if (!c) { fautes.push(nom + ' introuvable'); continue; }
+      for (const m of c.matchAll(/(?:title|desc|ok|cancel|placeholder|'aria-label'|aria-label)\s*[:=]\s*\{?\s*(['`])((?:\\.|(?!\1).)*)\1/g)) if (FR.test(m[2])) fautes.push(nom + ' · ' + m[0].slice(0, 70));
+      for (const m of c.matchAll(/set(?:Message|Copie)\(\s*(['`])((?:\\.|(?!\1).)*)\1/g)) if (FR.test(m[2])) fautes.push(nom + ' · ' + m[0].slice(0, 70));
+      for (const m of c.matchAll(/new Error\(\s*(['`])((?:\\.|(?!\1).)*)\1/g)) if (FR.test(m[2])) fautes.push(nom + ' · ' + m[0].slice(0, 70));
+      for (const m of c.matchAll(/>([^<>{}]*[A-Za-zÀ-ÿ]{3,}[^<>{}]*)</g)) if (FR.test(m[1]) && !/^\s*$/.test(m[1])) fautes.push(nom + ' · >' + m[1].trim().slice(0, 60) + '<');
+    }
+    dit(!fautes.length, 'F. aucun texte de geste ou d\'argent écrit en dur en français (Commande, Offres, Retours, Évaluations, Messages)', fautes.slice(0, 6).join(' | ') + (fautes.length > 6 ? ' … +' + (fautes.length - 6) : ''));
+    dit(!/COMMENTAIRE_EVAL\s*=\s*'/.test(g) && /trEbt\('ebeval\.defaut'\)/.test(g), 'F. le commentaire d\'évaluation proposé suit la langue (public et définitif chez eBay)');
+    dit(!/MOTIFS_RETOUR\[/.test(g) && /'ebret\.motif\.'\+code/.test(g), 'F. le motif d\'un retour est traduit, un code inconnu dit une phrase traduite');
+    dit(!/\\u00a0€`/.test(g), 'F. un montant de retour ne s\'écrit plus « 12,5 € » en français quelle que soit la langue');
+    const etat = lire('api/_lib/ebay-etat-commande.js');
+    dit(/cle=kind\)=>\(\{label,kind,peutExpedier,expedie,cle\}\)/.test(etat) && !/\{etat\.label\}/.test(g) && !/: etat\.label;|=etat\.label;/.test(sansCom(lire('src/ecrans/Ebay.jsx'))), 'F. l\'état d\'une commande s\'affiche traduit (sa clé), jamais le français du serveur');
+    // Les messages de geste : SOUS la carte / la rangée touchée.
+    dit(/direCarte\(o\.id,trEbt\('eboff\.prixInvalide'\)\)/.test(g) && /data-ebay-offre-issue=\{o\.id\}/.test(g), 'F. Offres : le retour d\'un geste s\'écrit sous LA carte touchée');
+    dit(/setParLigne\(m=>\(\{\.\.\.m,\[k\]:trEbt\('ebret\.motifRequis'\)\}\)\)/.test(g) && /data-ss-ret-issue=\{k\}/.test(g), 'F. Retours : « écris pourquoi » s\'écrit sous LE retour touché');
+    // « Fait » d'un retour : tranché par la relecture.
+    dit(/setFaits\(f=>\{const n=\{\};for\(const \[k,v\] of Object\.entries\(f\)\)/.test(g), 'F. Retours : « Actualiser » rend les gestes d\'un état changé (« Fait » ne reste que si l\'état lu n\'a pas bougé)');
+    const plafonds = JSON.parse(lire('scripts/traduction-plafonds.json'));
+    dit((plafonds['src/ebayGestion.jsx'] || 0) < 113, 'F. le plafond toléré de textes non traduits de ebayGestion.jsx a baissé', String(plafonds['src/ebayGestion.jsx']));
+  }
+
+
+  // ── G. l'argent eBay : remboursée en partie NOMMÉE, annulée qui garde PAID écartée, dernières ventes triées ──
+  {
+    const { recuParCommande } = await import(pathToFileURL(path.join(RACINE, 'src/ebay/espace.js')).href);
+    const cmd = (id, st, extra = {}) => ({ orderId: id, orderPaymentStatus: st, creationDate: '2026-12-0' + id + 'T10:00:00Z', ...extra });
+    const recu = { de: () => ({ eur: 100 }), garder: (o) => o.orderPaymentStatus === 'PAID' };
+    const r = recuParCommande([cmd('1', 'PAID'), cmd('2', 'PAID'), cmd('3', 'PAID'), cmd('4', 'PARTIALLY_REFUNDED')], recu, null);
+    dit(r && r.total === 300 && r.partiel === true && r.ecartees.some((x) => x.id === '4' && x.raison === 'rembourse-partiel'), 'G. « Reçu par commande » : une commande remboursée en partie est À PART, nommée, le total « au moins »', r ? `total ${r.total} · partiel ${r.partiel} · à part ${r.ecartees.map((x) => x.id + ':' + x.raison).join(',')}` : 'null');
+    const eb = sansCom(lire('src/ecrans/Ebay.jsx'));
+    const i = eb.indexOf('function DonneesArgentEbay('), j = eb.indexOf('\nfunction ', i + 10), d = eb.slice(i, j);
+    dit(/const vente = \(o\) => String\(\(o && o\.orderPaymentStatus\) \|\| ''\)\.toUpperCase\(\) === 'PAID' && commandeEbayEngageeRegle\(o\);/.test(d) && /const payees = ords\.filter\(vente\);/.test(d), 'G. « Argent reçu » : payée ET engagée (une annulée qui garde PAID n\'est plus comptée)');
+    dit(/nSur = payees\.length \+ ords\.filter\(partielle\)\.length/.test(d), 'G. « Argent reçu » : « sur N » compte les remboursées en partie');
+    dit(/ordreRecent\(ords\.filter\(\(o\) => vente\(o\) \|\| partielle\(o\)\), quandEbay\)\.slice\(0, 5\)/.test(d) && !/ords\.slice\(0, 5\)/.test(d), 'G. « Dernières ventes » : des ventes, du plus récent, tous comptes mêlés');
+    dit(/libelleEtatEbay\(etatCommandeEbay\(o\)\)/.test(d), 'G. « Dernières ventes » : l\'état de LA règle (une remboursée n\'est plus « Attend le paiement »)');
+    dit(/tr\('ebrv\.auMoins', \{ montant: caVal0 \}\)/.test(eb), 'G. la tuile « Payé » dit « au moins » quand une commande est remboursée en partie');
+  }
+
+
+  // ── H. une règle par notion, la devise, les jetons, le doigt ──
+  {
+    const app = sansCom(lire('src/App.jsx'));
+    dit(/if\(ords\)\{ const ce=colisEbay\(ords\); ebayShipCount=ce\?ce\.aPoster\.length:0; \}/.test(app) && !/ebayShipCount=ords\.filter/.test(app), 'H. la cloche compte les ventes eBay à expédier par LA règle de Colis (colisEbay), plus sa copie');
+    dit(/cible=\{\('cible' in opts\)\?opts\.cible:/.test(app) && /onClearCible=\{\(\)=>\{ if\(opts\.onClearCible\)opts\.onClearCible\(\); setEbayCible\(null\); \}\}/.test(app), 'H. la partie Ventes de l\'onglet eBay ne se fige plus sur la cible d\'un autre écran');
+    const g = sansCom(lire('src/ebayGestion.jsx'));
+    dit(/seuilMiniEbay\(\{parNum\},rp\.num,majPct\)/.test(g) && /majorations: \(\) => load\('vrm_ebay_majoration'/.test(app), 'H. Offres : le repère « mini » est le PLANCHER eBay (mini + SA majoration), la règle des automatismes');
+    // Le journal de Gérer : exécuté.
+    const ge = lire('src/ebay/gerer/GererEbay.jsx');
+    const fr = {}; for (const f of ['ebayGerer.js', 'revueEbayCommandes.js']) { try { Object.assign(fr, require(path.join(RACINE, 'src/i18n/langues/fr', f)).default || {}); } catch (_) { const t = lire('src/i18n/langues/fr/' + f); Object.assign(fr, new Function(t.replace(/^[\s\S]*?export default/, 'return'))()); } }
+    const tr = (k) => (k in fr ? fr[k] : k);
+    const src = ge.slice(ge.indexOf('const ACTIONS_LIBELLEES'), ge.indexOf('const avecCompte'));
+    let nomA = null, etatJ = null;
+    try { const m = new Function('tr', src.replace(/export const /g, 'const ') + '\nreturn { nomActionJournal, etatJournal };')(tr); nomA = m.nomActionJournal; etatJ = m.etatJournal; } catch (e) { /* rouge plus bas */ }
+    const bruts = ['repondreoffre', 'expedier', 'messageacheteur', 'deciderretour', 'rembourserretour', 'evaluer', 'impayesregler', 'gererencherefixe', 'auto-retour', 'auto-annulation', 'auto-enchereFixe', 'nouvelleaction'];
+    const mal = nomA ? bruts.filter((a) => { const t = nomA(a); return !t || t === a || /^ebg\./.test(t); }) : bruts;
+    dit(!mal.length, 'H. Gérer › Journal : chaque action a un nom traduit, une inconnue dit « Geste eBay » — jamais le nom interne', mal.join(', '));
+    dit(etatJ && etatJ('refuse') === 'echec' && etatJ('fait') === 'reussi', 'H. Gérer › Journal : « refuse » = Refusé, « fait » (passage auto) = Fait — plus « — »');
+    dit(!/€<\/label>/.test(ge) && /symboleDevise\(devise, localeCourante\(\)\)/.test(ge), 'H. Gérer : la devise du compte sur les champs d\'argent (retour auto, port), jamais « € » en dur');
+    const au = sansCom(lire('src/ebay/AutomatismesEbay.jsx'));
+    dit(!/trOu\('eauto\.raison\.' \+ [^,]+, \{[^}]*\}, (?:String\(e\.raison\)|x\.raison|l\.raison|e[a-z.]*raison)/.test(au) && 'eauto.raison.refresh-failed' in fr && 'eauto.raison.cle-jeton' in fr, 'H. Automatismes : une raison sans clé dit une phrase traduite ; « refresh-failed » / « cle-jeton » disent de reconnecter');
+    for (const f of ['src/ebay/gerer/gerer.css', 'src/ebay/automatismes.css']) {
+      const c = lire(f).replace(/\/\*[\s\S]*?\*\//g, '');
+      const fant = (c.match(/--n-(?:texte-2|contour|fond-champ|separateur|fond-2)\b/g) || []);
+      dit(!fant.length, 'H. ' + f + ' : aucun jeton fantôme (leur repli clair s\'appliquait en sombre)', fant.join(', '));
+    }
+    const rm = lire('src/natif/refonte-messages.css');
+    const fin = rm.slice(rm.lastIndexOf('@layer vrm-ordi'));
+    dit(/@media \(hover: none\), \(pointer: coarse\)/.test(fin) && /\.eauto\) \.n-segmente-choix \{ height: auto !important; min-height: 44px !important; \}/.test(fin) && /\.ebg-q-btn \{ height: auto !important; min-height: 44px !important; \}/.test(fin), 'H. au doigt (tablette), les choix compacts et les gestes d\'une question eBay reprennent 44 px');
+  }
+
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

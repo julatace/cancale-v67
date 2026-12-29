@@ -1327,7 +1327,7 @@ const recuEbayDuCompte = (ref) => {
   const raison = (c) => (c === RAISON_DEVISE.montant ? 'montant reçu inconnu' : c === RAISON_DEVISE.frais ? 'frais eBay inconnus' : c);
   return { de: (o) => { const r = recuEbayEn(o, dev); return { eur: r.montant, raison: raison(r.raison) }; }, garder: RECU_EBAY.garder };
 };
-const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, null, null) || '', fiches: () => fichesPourEbay(), achats: () => load('vinted_buyprice_by_num', {}) || {}, photoDe: (id) => { const l = lienEbay(id); const f = l ? fichesPourEbay()[l.pairId] : null; return f && typeof f.photo === 'string' ? f.photo : ''; } });   // (24 déc., ebay-finitions2, point 20) la photo de l'article de l'offre, par le LIEN (identité), jamais le titre
+const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, null, null) || '', fiches: () => fichesPourEbay(), achats: () => load('vinted_buyprice_by_num', {}) || {}, majorations: () => load('vrm_ebay_majoration', {}) || {},   /* (29 déc., revue) le plancher eBay = le mini remonté de SA majoration (src/ebay/automatismes.js `seuilMiniEbay`) */ photoDe: (id) => { const l = lienEbay(id); const f = l ? fichesPourEbay()[l.pairId] : null; return f && typeof f.photo === 'string' ? f.photo : ''; } });   // (24 déc., ebay-finitions2, point 20) la photo de l'article de l'offre, par le LIEN (identité), jamais le titre
 // (9 déc., lot ebay-dormantes-groupe) eBay › Qui dorment (recréer) et Modifier plusieurs : src/ebay/DormantesGroupeEbay.jsx.
 const DormantesGroupeEbay = aLaDemande(() => import('./ebay/DormantesGroupeEbay.jsx'));
 const EnDirectEbay = aLaDemande(() => import('./ebay/EnDirectEbay.jsx'));
@@ -36603,7 +36603,9 @@ function AppCoeur() {
         // dépend pas du compte affiché. Un compte illisible ⇒ cette source vaut
         // « pas su » (aucune alerte inventée, aucune manquée en silence).
         const [ords, annE, progE]=await pTroisEbay;
-        if(ords) ebayShipCount=ords.filter(o=>String((o&&o.orderPaymentStatus)||'').toUpperCase()==='PAID' && String((o&&o.orderFulfillmentStatus)||'').toUpperCase()!=='FULFILLED').length;
+        // ⚠️ (29 déc., revue) LA règle « à poster » de Colis et de Ma journée (`colisEbay`) : ni une annulation demandée (« Ne poste pas »),
+        // ni SHIPPED, ni un envoi géré par eBay ne s'appellent plus « à expédier » ici. Un compte illisible ⇒ `ords` null : rien de dit.
+        if(ords){ const ce=colisEbay(ords); ebayShipCount=ce?ce.aPoster.length:0; }
         // ── ET L'ANTI DOUBLE VENTE eBay (5 octobre) : la MÊME règle que l'écran
         //    eBay → Annonces (`doublesVenteEbay`, §11). La preuve de vente Vinted
         //    n'est lue que si une annonce eBay porte un SKU VRM ; « pas su » ne
@@ -37718,7 +37720,7 @@ function AppCoeur() {
               les analyses du bas restent fermées sans l'offre Tout VRM (`calculsCoque`, le serveur le refuse aussi). */}
           {sec==='gerer'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
             const c=(comptesEbay||[]).find((x)=>x.ref===ref);
-            return <GererEbay key={'ge-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} calculs={!!calculsCoque} depsFacture={DEPS_FACTURE} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>;
+            return <GererEbay key={'ge-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} calculs={!!calculsCoque} depsFacture={DEPS_FACTURE} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'} devise={(c&&c.marche&&c.marche.devise)||'EUR'}/>;
           }}</EbayActionCompte>)}
           {/* (9 déc., lot ebay-chiffres) Tous les comptes eBay (le CA déclaré les compte tous) ; la calculette « où vendre » est celle de la fiche. */}
           {sec==='chiffres'&&calculsCoque===false&&<EcranCalculsFerme ecran="ebay-chiffres"/>}
@@ -37730,7 +37732,8 @@ function AppCoeur() {
             const domaine=(c&&c.marche&&c.marche.domaine)||'www.ebay.fr';
             return <AnalyseEbay key={'an-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={domaine} numDe={numDeAnalyseEbay} ficheDe={ficheDeAnalyseEbay(inventory)} onReconnecter={allerComptesEbay}/>;
           }}</EbayActionCompte>)}
-                    {sec==='ventes'&&<EbayVentes baseKO={baseKO} vue={ebayVueEff} comptesEbay={comptesEbay} cible={opts.cible?opts.cible:(ebayCible?.section==='ventes'?ebayCible:null)} onClearCible={opts.onClearCible||(()=>setEbayCible(null))} parEtat={!!opts.parEtat} retours={opts.retours||null}/>}
+                    {/* (29 déc., revue) La partie Ventes de l'onglet eBay porte SA cible (null = toutes les ventes) : plus de repli sur la cible d'un autre écran (« Gérer » depuis Ventes) qui figeait la liste ; « Toutes les ventes » vide les deux. */}
+                    {sec==='ventes'&&<EbayVentes baseKO={baseKO} vue={ebayVueEff} comptesEbay={comptesEbay} cible={('cible' in opts)?opts.cible:(ebayCible?.section==='ventes'?ebayCible:null)} onClearCible={()=>{ if(opts.onClearCible)opts.onClearCible(); setEbayCible(null); }} parEtat={!!opts.parEtat} retours={opts.retours||null}/>}
           {sec==='messages'&&<div style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayMessagesVolets key={ref} comptesEbay={comptesEbay} owner={AUTH.user?.id || 'installation'} cible={ebayCible?.compte===ref && ebayCible.section==='messages'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/>}</EbayActionCompte></div>}
           {sec==='agent'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayATraiter key={'at-'+ref}>{(relire)=><><EbayRetours key={'rt-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay} controle={{deps:{numEbayLu,fiches:fichesPourEbay(),cleNum,numsPresents,numeroReprenable,load,save,telecharger:telechargerFichier},onAssistant:()=>setTab('litiges')}}/><EbayAgent key={ref} relire={relire} actualiserIci={false} headers={enTeteSession} theme={C} compte={ref} onReconnecter={allerComptesEbay} onSection={(section,t)=>{setEbayVue(ref);setEbayCible(cibleEbay(ref,{...t,section}));allerSec(section);}}/><EbayEvaluations key={'ev-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/></>}</EbayATraiter>}</EbayActionCompte></div>}
           {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
