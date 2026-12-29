@@ -6953,9 +6953,12 @@ function SecuriteSetting() {
       // 2 ter (voir plus bas) — lancée tout de suite.
       try {
         const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=id&limit=1`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, signal: delai() });
-        // ⚠️ (29 déc., revue-parametres #8) Un 200 + `[]` ne prouve RIEN : une table vide répond `[]` que RLS soit actif ou non.
-        // Seul un 401/403 prouve la fermeture ; des lignes lues prouvent l'ouverture ; `[]` ⇒ pas su (comme la sonde d'écriture).
-        return r.ok ? ((await r.json()).length > 0 ? true : null) : ((r.status === 401 || r.status === 403) ? false : null);
+        // ⚠️ (29 déc., contre-revue) LA règle de `sondeLectureSansCompte` (§11, une seule règle) : 200 + `[]` = RLS actif sans
+        // règle pour l'anonyme ⇒ FERMÉE (c'est la réponse normale d'une base protégée : la rendre « pas su » laissait le verdict
+        // gris à jamais) ; des lignes lues ⇒ ouverte ; 401/403 ⇒ fermée ; le reste (réseau, HTML d'un 522) ⇒ pas su.
+        if (!r.ok) return (r.status === 401 || r.status === 403) ? false : null;
+        const j = await r.json();
+        return Array.isArray(j) ? j.length > 0 : null;
       } catch (_) { return null; }
     })();
     const sondeMail = (async () => {
