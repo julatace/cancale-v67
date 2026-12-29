@@ -2514,6 +2514,7 @@ import { useDesignV2, designV2Actif } from "./designV2/reglage.js";
 const ARegler = aLaDemandeDiscret(() => import("./designV2/ARegler.jsx"));
 import { useARegler } from "./designV2/useARegler.js";
 import { brancherARegler, ajoutPastille, pastilleMessages } from "./designV2/aRegler.js";
+import { lireNonLuesEcran, EVT_NON_LUES_ECRAN } from "./messages/nonLuesEcran.js";   // (29 déc., revue messages n° 11)
 // (19 nov.) Le fond d'« Aujourd'hui » (src/aujourdhui/modele.js : chiffresAujourdhui, dernieresVentes, alerteDuJour) part
 // avec l'écran (src/aujourdhui/Branche.jsx) : l'app lui passe des fonctions `(Mo) => …` qui le reçoivent.
 import { EnRouteListe as EnRouteListeV2 } from "./designV2/PassesRetrait.jsx";
@@ -34783,6 +34784,9 @@ function AppCoeur() {
   const [deMoiTick,setDeMoiTick]=useState(0);
   useEffect(()=>{ const f=()=>setDeMoiTick(t=>t+1); window.addEventListener('vrm:conv-de-moi',f); return ()=>window.removeEventListener('vrm:conv-de-moi',f); },[]);
   useEffect(()=>{ const f=(e)=>{ if(e&&e.detail&&e.detail.k===CONVERSATIONS_RETIREES) setRetireesTick(t=>t+1); }; window.addEventListener('vrm:save',f); const stop=onCloudReady(()=>setRetireesTick(t=>t+1)); return ()=>{ window.removeEventListener('vrm:save',f); if(typeof stop==='function') stop(); }; },[]);
+  // (29 déc., revue messages n° 11) Le nombre que l'écran Messages publie (src/messages/nonLuesEcran.js) : UN propriétaire.
+  const [nonLuesEcran,setNonLuesEcran]=useState(()=>lireNonLuesEcran());
+  useEffect(()=>{ const f=()=>setNonLuesEcran(lireNonLuesEcran()); window.addEventListener(EVT_NON_LUES_ECRAN,f); f(); return ()=>window.removeEventListener(EVT_NON_LUES_ECRAN,f); },[]);
   const msgNonLus=useMemo(()=>{
     if(!liveStats) return 0;
     if(!Array.isArray(liveStats.unreadConvs)) return liveStats.unread||0;
@@ -37124,7 +37128,7 @@ function AppCoeur() {
   // haut, l'onglet, la colonne de l'ordinateur) : celui de l'écran (non lues des 7 derniers jours, retirées écartées, + questions
   // eBay sans réponse). Avant, la bulle disait la part Vinted seule et l'onglet Vinted + eBay. Les offres ouvrent Messages :
   // la cloche ne les recompte plus (src/journalNotifs.js `nombreNonLuesCloche`).
-  const nMessagesPastille=typeof pastilleMsg==='number' ? pastilleMsg : (msgNonLus>0 ? msgNonLus : 0);
+  const nMessagesPastille=typeof nonLuesEcran==='number' ? nonLuesEcran : typeof pastilleMsg==='number' ? pastilleMsg : (msgNonLus>0 ? msgNonLus : 0);   // (29 déc., n° 11) l'écran d'abord
   // (22 nov., chasse P2-1) Ventes et Achats : UNE notion par pastille, partout (à envoyer · à retirer) — plus de « + À régler »
   // ajouté (pastille « 3 » pour « À envoyer 1 » sur sa capture) ; les « À régler » restent dans leur écran.
   const badgesNav={ ventes: colisBadge, achats: retraitsBadge, annonces: plusRegler('annonces',nAnnonces), garage: plusRegler('stock',undefined),
@@ -37294,6 +37298,8 @@ function AppCoeur() {
     // (23 déc., navigation « comme Boursorama ») Dans l'espace d'un site, la 2e rangée ne répète jamais la barre : seules les sections
     // rangées sous l'onglet en cours (eBay · Commandes : Tableau, Clients, Argent, Chiffres) ; sous Offres ou Retours, aucune rangée.
     const espIci = lireEspacePage().espace;
+    // (29 déc., revue messages n° 12) Les offres Vestiaire à trancher : sous Messages · Tous et dans l'espace Vestiaire, jamais dans celui d'un autre site.
+    const offresVestiaireIci = () => !espIci || !espIci.site || espIci.site === 'vestiaire';
     // (26 déc., refonte de l'ordinateur) eBay · Annonces : Annonces · Trafic · Promotion · Automatisations restent sous la barre
     // (la barre ne les répète pas ; sans elles, Trafic et Promotion n'étaient plus joignables d'ici).
     const sousIci = ordi && t === 'annonces' && site === 'ebay' ? sous : sous && espIci && espIci.site === site ? sectionsSousOnglet(site, espIci.onglet, sous) : sous;
@@ -37503,7 +37509,7 @@ function AppCoeur() {
         <CacheSiV2 si={!baseKO && (natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && !estListeVentes(ongletColis)}>
         <GardeEcran nom={t+':'+site} resetKey={platSub}>
         {/* (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js). */}
-        {site==='toutes' && t==='messages' ? <>{!baseKO ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
+        {site==='toutes' && t==='messages' ? <>{!baseKO && offresVestiaireIci() ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
           ? (baseKO ? <div style={{padding:16}} data-ventes-panne=""><PanneDiteEnHaut/></div>
             : <><VentesToutes sites={sitesPresents} seulSite={impose ? SEUL_SITE[impose] : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' || ongletColis==='litiges') ? ongletColis : ''}

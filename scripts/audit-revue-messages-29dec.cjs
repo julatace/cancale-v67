@@ -132,6 +132,39 @@ async function verifier(mut = {}) {
     const lu = x.construireContexte({ annonce: { titre: 'Nike Dunk', couleurs: ['Noir'] } });
     const ok = !cx.faits.some((f) => f.cle === 'couleurs') && lu.faits.some((f) => f.cle === 'couleurs');
     return ok || cx.faits.map((f) => f.cle); });
+
+  // ── LES COUTURES ──
+  const app = nu(lire('src/App.jsx')), ft = nu(lire('src/ecrans/FilsTous.jsx'));
+  await essai('M10', 'Aujourd’hui « N offres sans réponse › » : Messages · Tous (le seul monté) prend la demande et montre la liste', () => {
+    const ok = /if\(only==='messages' && filTous && prendreVue\('offressansreponse'\)\) \{ setZoneMessages\('conversations'\); setOsrTous\(true\); \}/.test(c)
+      && /curSub==='messages' && filTous && osrTous && zoneMessages!=='favoris' && <div className="vrm-osr" data-osr-messages="tous">[\s\S]{0,400}<OffresSansReponseListe res=\{offresSR\}/.test(c);
+    return ok || 'la demande se perd'; });
+  await essai('M11', 'la pastille de Messages = le nombre que l’écran publie (règle « Non lues », tous sites), puis la chaîne d’avant', async () => {
+    const m = await moduleDe(lire, 'src/messages/nonLuesEcran.js');
+    const fils = [{ n: 1, p: ['leboncoin'] }, { n: 0, p: ['ebay'], q: 1 }, { n: 0, p: ['vinted'] }];
+    const n = m.compterNonLuesEcran(fils, (f) => f.n === 1, (f) => f.p.includes('ebay') && f.q === 1);
+    const pub = /const nPastille = vinted === undefined \|\| vinted === null \? null : compterNonLuesEcran\(fils, filNonLu,/.test(ft) && /publierNonLuesEcran\(nPastille\)/.test(ft);
+    const lu = /const nMessagesPastille=typeof nonLuesEcran==='number' \? nonLuesEcran :/.test(app);
+    return (n === 2 && pub && lu) || { n, pub, lu }; });
+  await essai('M12', 'les offres Vestiaire à trancher ne s’affichent pas dans l’espace d’un autre site', () => {
+    const ok = /\{!baseKO && offresVestiaireIci\(\) \? <OffresVestiaireMessages\/> : null\}/.test(app) && /const offresVestiaireIci = \(\) => !espIci \|\| !espIci\.site \|\| espIci\.site === 'vestiaire';/.test(app);
+    return ok || 'Vestiaire chez Vinted'; });
+  await essai('M13', 'dans l’espace d’un autre site, pas de « Favoris » de Vinted (segment ni rangée du ⋯)', () => {
+    const ok = /const favorisIciPermis = \(\) => \{ const x = siteDeLEspace\(\); return !x \|\| x === 'vinted'; \};/.test(c) && /favorisIciPermis\(\) && <div className="v2m-tete" data-msg-zone-tous="">/.test(c) && /onFavoris=\{favorisIciPermis\(\) \? \(\)=>setZoneMessages\('favoris'\) : null\}/.test(c);
+    return ok || 'Favoris partout'; });
+  await essai('M14', '« N conversations à surveiller » compte la liste montrée (celle qui porte les pastilles)', () => (/<CompteurArnaque key="arnaque" n=\{filsMontres\.filter\(/.test(ft)) || 'compte tous les fils');
+  await essai('M33', 'l’étiquette « À répondre » suit la règle du nombre « À répondre » (Vinted compris)', () => (/\{aRepondreFil\(f\) \? <span className="vrm-kr-etat vrm-kr-a-repondre"/.test(ft) && !/attenteARepondre\(f\) != null \? <span className="vrm-kr-etat/.test(ft)) || 'eBay seul');
+  await essai('M34', 'le gras « non lu » d’une rangée suit la règle du nombre « Non lues » (7 jours)', () => (/\(filNonLu\(f\) \? ' is-nonlu' : ''\)/.test(ft) && !/f\.nonLu === true \? ' is-nonlu'/.test(ft) && /\{filNonLu\(f\) \? <span className="vrm-sr-seul" data-fil-nonlu-dit/.test(ft)) || 'deux règles');
+  await essai('M24', 'sans plancher : le texte nomme le geste (prix mini ou règle générale), jamais le prix d’achat ; « 1 € » sans nommer Vinted', () => {
+    const bad = [];
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) for (const f of ['messagesParfaits', 'contreOffre']) { const t = lire('src/i18n/langues/' + l + '/' + f + '.js');
+      for (const k of ['mparf.contre.sansPlancher', 'mparf.contre.sansPlancher.art', 'mparf.contre.confirmerSans', 'mparf.contre.confirmerSans.art', 'contre.sansPlancher', 'mparf.contre.tropBas']) {
+        const m = new RegExp('"' + k.replace(/\./g, '\\.') + '"\\s*:\\s*"([^"]*)"').exec(t); if (!m) continue;
+        if (/achat|purchase|compra|acquisto|einkauf|Vinted/i.test(m[1])) bad.push(l + ':' + k); } }
+    return !bad.length || bad; });
+  await essai('M30', 'la veille du fil ouvert lit le fil À JOUR (son uuid reconnu), pas la fermeture du rendu d’ouverture', () => {
+    const ok = /const openConvRef = React\.useRef\(openConv\); openConvRef\.current = openConv;/.test(c) && (c.match(/nomsDeConv\(openConvRef\.current\?\.conversation\)/g) || []).length === 2 && !/nomsDeConv\(openConv\.conversation\)/.test(c);
+    return ok || 'fermeture périmée'; });
   return res;
 }
 const MUTATIONS = [
@@ -150,6 +183,15 @@ const MUTATIONS = [
   ['M22', O, "if (v.etat === 'incertain') noter(c, 'aVerifier', r);", ''],
   ['M25', L, 'return motsBordereau === true && deVinted === true && domaineSur(url);', 'return motsBordereau === true;'],
   ['M27', O, "  if (avant && avant.etat === 'ok' && Date.now() - (Number(avant.at) || 0) < BLOQUE_OK_MS) return avant.etat;", ''],
+  ['M10', C, "if(only==='messages' && filTous && prendreVue('offressansreponse')) { setZoneMessages('conversations'); setOsrTous(true); }", ''],
+  ['M11', 'src/App.jsx', "typeof nonLuesEcran==='number' ? nonLuesEcran : ", ''],
+  ['M12', 'src/App.jsx', '{!baseKO && offresVestiaireIci() ? <OffresVestiaireMessages/>', '{!baseKO ? <OffresVestiaireMessages/>'],
+  ['M13', C, "onFavoris={favorisIciPermis() ? ()=>setZoneMessages('favoris') : null}", "onFavoris={()=>setZoneMessages('favoris')}"],
+  ['M14', 'src/ecrans/FilsTous.jsx', '<CompteurArnaque key="arnaque" n={filsMontres.filter(', '<CompteurArnaque key="arnaque" n={fils.filter('],
+  ['M33', 'src/ecrans/FilsTous.jsx', '{aRepondreFil(f) ? <span className="vrm-kr-etat', '{attenteARepondre(f) != null ? <span className="vrm-kr-etat'],
+  ['M34', 'src/ecrans/FilsTous.jsx', "(filNonLu(f) ? ' is-nonlu' : '')", "(f.nonLu === true ? ' is-nonlu' : '')"],
+  ['M24', 'src/i18n/langues/it/contreOffre.js', '"contre.sansPlancher": "Nessuna soglia', '"contre.sansPlancher": "Nessun prezzo d’acquisto'],
+  ['M30', C, 'nomsDeConv(openConvRef.current?.conversation)', 'nomsDeConv(openConv.conversation)'],
   ['M9', IC, ": a.couleurs ? [a.couleurs] : [];", ": a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS);"],
 ];
 (async () => {

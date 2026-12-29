@@ -17873,6 +17873,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     });
   };
 
+  // (29 déc., revue messages n° 30) Le fil OUVERT, tenu à jour à chaque rendu : la veille (vrm:ext / vrm:neuf) le lit ici, pas dans la
+  //    fermeture du rendu où la requête a changé (là, `conversation` vaut encore null : l'uuid lu dans le fil n'était jamais reconnu).
+  const openConvRef = React.useRef(openConv); openConvRef.current = openConv;
   // Envoi d'une réponse via l'extension (depuis le navigateur = ton IP, sans
   // garantie de disponibilité). Requête réelle captée : POST /api/v2/conversations/{id}/replies.
   useEffect(() => {
@@ -17901,7 +17904,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               setResumesConv(p=>fusion(p,resumes));setOffresConv(p=>fusion(p,offres));
             }
           }
-          if (openConv && String(openConv.acc?.vinted_user_id)===capture.uid && (capture.conv===null || [...nomsDeConv({id:openConv.convId}),...nomsDeConv(openConv.conversation)].some(n=>capture.conv.has(n)))) {
+          if (openConv && String(openConv.acc?.vinted_user_id)===capture.uid && (capture.conv===null || [...nomsDeConv({id:openConv.convId}),...nomsDeConv(openConvRef.current?.conversation)].some(n=>capture.conv.has(n)))) {
             const h = await fetchHarvestConversation(capture.uid,openConv.convId);
             if (!arrete && Array.isArray(h?.conversation?.messages) && (h.conversation.id==null || nomsDeConv(h.conversation).includes(String(openConv.convId).toLowerCase())) && openConv.owner===(AUTH.user?.id||'') && conversationRequest.current===openConv.request) {
               lectureConversationRequest.current++;
@@ -17929,7 +17932,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // de l'acheteur, ou SA réponse partie de l'ordinateur, apparaît dans le fil OUVERT (sur iPhone, aucun `vrm:ext` n'arrive).
     // Le fil seul : la boîte, ses aperçus et ses offres ont déjà leur chemin (`loadConvs`).
     const ecouteNeuf = ecouteRattrapee(vivant, e => {
-      const cible = arrete || !openConv ? null : filTouche(e?.detail, String(openConv.acc?.vinted_user_id||''), [...nomsDeConv({id:openConv.convId}),...nomsDeConv(openConv.conversation)]);
+      const cible = arrete || !openConv ? null : filTouche(e?.detail, String(openConv.acc?.vinted_user_id||''), [...nomsDeConv({id:openConv.convId}),...nomsDeConv(openConvRef.current?.conversation)]);
       if (!cible) return;
       const p = captures.get(cible); if (!p) captures.set(cible,{uid:cible,filSeul:true,conv:null}); else p.conv=null;
       relirePlusTard();
@@ -22579,6 +22582,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // Le site de l'espace montré (la coque le pose : src/navigation/espaces.js `poserEspacePage`) ; '' hors d'un espace.
   const siteDeLEspace = () => { const e = lireEspacePage().espace; return e && e.site ? e.site : ''; };
+  const favorisIciPermis = () => { const x = siteDeLEspace(); return !x || x === 'vinted'; };   // (29 déc., revue messages n° 13)
   // Achats → « Retours et litiges » (27 déc. nuit) : tout ce que ses quatre sources savent ; src/achats/retoursUnis.js en fait une ligne par commande.
   // Tant que les retours ne sont pas lus, l'état de la liste des commandes (« Retour initié ») suffit : l'achat y est déjà.
   const retoursPrets = !!(retoursAchatVus && retoursAchatVus.etat !== 'encours');
@@ -25623,6 +25627,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     publierSiNeuf('vrm_favoris_nouveaux', { n: nouveauxFav.annonces, at: Date.now() });
   }, [nouveauxFav]);
   const ventesFavorisHisto = useMemo(() => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: favorisUid, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items, favorisUid]);
+  // (29 déc., revue messages n° 10) Aujourd'hui « N offres sans réponse › » ouvre Messages · Tous : la liste de CES offres en tête.
+  const [osrTous,setOsrTous]=React.useState(false);
   const [zoneMessages,setZoneMessages]=React.useState(()=>{ try{ return only==='messages'&&window.__vrmMsgZoneEspace==='favoris'?'favoris':'conversations'; }catch(_){ return 'conversations'; } });   // (26 déc.) `?tab=favoris` : la zone dès le premier rendu (App.jsx `ongletLienSimple`), jamais « Messages » puis « Favoris »
   // (23 déc., navigation « comme Boursorama ») L'espace Vinted a DEUX onglets sur cet écran : « Messages » (les conversations) et « Favoris
   // et offres » (la zone Favoris) — la barre de l'espace pose la zone par `vrm:msg-zone-poser` (src/navigation/espaces.js).
@@ -25672,6 +25678,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(only==='messages' && !filTous && prendreVue('offresauto')) { setZoneMessages('favoris'); setZoneFav('offres'); }
       // (22 nov.) Aujourd'hui « N offres sans réponse › » ⇒ Messages · Offres, la liste en tête.
       if(only==='messages' && !filTous && prendreVue('offressansreponse')) { setZoneMessages('favoris'); setZoneFav('offres'); }
+      // (29 déc., revue messages n° 10) Messages · Tous (le seul monté par l'onglet) PREND la demande : la même liste, en tête du fil.
+      if(only==='messages' && filTous && prendreVue('offressansreponse')) { setZoneMessages('conversations'); setOsrTous(true); }
       if(only==='achats' && !modeRetraits && prendreVue('achats')) setAFilter('all');
     };
     appliquer();
@@ -33209,14 +33217,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           compris) ; le fil reste MONTÉ, caché (`display: contents` sinon : sa mise en page est intacte). */}
       {/* (8 déc., v3 — Julien : « aucun ancien design ») Conversations · Favoris : les PILULES de la v3, plus la capsule d'avant. */}
       {/* (9 déc., ebay-seul) Sans compte Vinted et Vinted hors de SES plateformes, « Favoris » (ceux de Vinted, par l'extension) se tait. */}
-      {curSub==='messages' && filTous && !(vintedHorsProfil && !accounts.length) && <div className="v2m-tete" data-msg-zone-tous="">{/* (21 déc., messages-favoris) deux TUILES + diode de 6 px, plus de pilules */}<SegmentMessages label={tr('v2.msg.seg')} valeur={zoneMessages==='favoris'?'favoris':'conversations'}
+      {/* (29 déc., revue messages n° 13) Dans l'espace d'un AUTRE site, pas de « Favoris » (ceux de Vinted) : il ferait basculer dans l'espace Vinted. */}{curSub==='messages' && filTous && !(vintedHorsProfil && !accounts.length) && favorisIciPermis() && <div className="v2m-tete" data-msg-zone-tous="">{/* (21 déc., messages-favoris) deux TUILES + diode de 6 px, plus de pilules */}<SegmentMessages label={tr('v2.msg.seg')} valeur={zoneMessages==='favoris'?'favoris':'conversations'}
         onChange={(v)=>setZoneMessages(v==='favoris'?'favoris':'conversations')}
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
       {/* (27 déc.) aucun compte relié : la carte du dessus suffit, pas de squelettes de favoris qui ne viendront pas */}{curSub==='messages' && filTous && zoneMessages==='favoris' && aucunCompteNeuf() !== true && !(vintedHorsProfil && !accounts.length) && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
           comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}
           v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/></div>}
+      {curSub==='messages' && filTous && osrTous && zoneMessages!=='favoris' && <div className="vrm-osr" data-osr-messages="tous"><div className="vrm-osr-fermer"><button type="button" className="sb-lien" data-osr-fermer="" onClick={()=>setOsrTous(false)}>{tr('commun.fermer')}</button></div><SuitPorteC>{()=><OffresSansReponseListe res={offresSR} euros={(x)=>fmt(x)} onOuvrir={ouvrirOffreSR} porte={porteOffreSR} Note={NoteAcheteurApp} Icon={Icon}/>}</SuitPorteC></div>}
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">
-      <FilsTous pairesLues={resumesConv !== undefined} onFavoris={()=>setZoneMessages('favoris')} site={siteDeLEspace()}
+      <FilsTous pairesLues={resumesConv !== undefined} onFavoris={favorisIciPermis() ? ()=>setZoneMessages('favoris') : null} site={siteDeLEspace()}
         vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; const attend = attendVinted({ cote: (c.transaction && c.transaction.current_user_side) || (paire && paire.r && paire.r.side) || null, etat: paire && paire.etat ? paire.etat.k : null, offreClose: !!(o && annonceOffreEnVente(o, u, lectureOffres)==='non' && o.ts!=null && Math.abs((Date.parse(c.updated_at)||0)-o.ts)<=120000) }); /* (28 déc., v18) son achat, une vente terminée, une offre close n'attendent plus de réponse */ return { c, paire, compte: accName(c._acc), offre: oo, dernier, attend, deMoi: dernierDeMoiProuve(ex) }; })}
         compteOnglet={compteConnecte} ligneOffre={ligneOffreVinted}
         masquees={masqueesIci.length} vientDeMasquer={!!masqueeIci} onAnnulerMasquer={()=>remettreConvs([masqueeIci])} onRemettre={()=>remettreConvs(masqueesIci)}

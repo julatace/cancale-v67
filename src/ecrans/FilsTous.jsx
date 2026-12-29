@@ -50,6 +50,7 @@ import { lazySur } from '../chargementSur.js';
 const FilVcParesseux = lazySur(() => import('./Vestiaire.jsx').then((m) => ({ default: m.FilVestiaire })));
 const FilVcALaDemande = (props) => <React.Suspense fallback={null}><FilVcParesseux {...props}/></React.Suspense>;
 import { filNonLu, filNonLuAncien, filARepondre } from '../messages/aRepondre.js';
+import { publierNonLuesEcran, compterNonLuesEcran } from '../messages/nonLuesEcran.js';   // (29 déc., revue messages n° 11)
 import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre } from '../filUnique.js';
 import { trj } from '../i18n/react.js';
 import { heureListe } from '../ordreConversations.js';   // (15 nov., verre 2) la même heure que la liste Vinted
@@ -435,6 +436,11 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
   const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
   const nNonLuesDe = (l) => l.filter((f) => filNonLu(f)).length;   // (28 déc., v18) la règle d'Aujourd'hui : 7 jours
+  // (29 déc., revue messages n° 11) LA pastille de Messages vient d'ici : la même règle que « Non lues », sur tous les fils (tous sites,
+  //    tous comptes), + les questions eBay sans réponse ; pas lu (la part Vinted pas arrivée) ⇒ rien publié (la coque garde la sienne).
+  const nPastille = vinted === undefined || vinted === null ? null : compterNonLuesEcran(fils, filNonLu, (f) => (f.plateformes || []).includes('ebay') && attenteARepondre(f) != null);
+  React.useEffect(() => { publierNonLuesEcran(nPastille); }, [nPastille]);
+  React.useEffect(() => () => publierNonLuesEcran(null), []);
   // (22 déc., ia-trois-idees) UNE notification par conversation dont le dernier message, PROUVÉ de l'autre personne, porte un
   // signal de prudence (src/iaConseils/signauxArnaque.js) — signée par le robot si `robotDit` existe, sinon l'île de l'app.
   // Aucune action sur la conversation ni sur l'acheteur.
@@ -761,7 +767,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
             <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <Attente forme="rangees" n={6} vignette={44}/>}</div></>
             : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : site === 'vinted' ? <div data-fils-vide="vinted"><MessagesPasLus/></div> : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : 'messages.aucuneConversationLue')}</div>))
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
-            : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
+            : <><CompteurArnaque key="arnaque" n={filsMontres.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
               {/* (8 déc., v3 — Julien : « aucun ancien design ») Les trois vues = les PILULES de la v3 (`forme="pilules"`, comme Ventes),
                   plus la capsule d'avant.
                   (20 nov., chantier « boutons natifs ») Les trois vues = le Segmente natif (plus de puces faites main) ;
@@ -810,7 +816,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                           const cv = f.convs.filter((c) => c.offre).pop(), brut = cv && cv.plateforme === 'vinted' ? vintedDe(cv) : null, lo = brut && ligneOffre ? ligneOffre(brut) : null;
                           const ecart = lo && lo.affiche != null ? ecartOffre(offre.prix, lo.affiche) : null;
                           return <div key={f.cle} className="vrm-ofl" data-offre-ligne={f.cle}>
-                            <button type="button" className={'vg-fil' + ' vrm-ofl-corps' + (f.nonLu === true ? ' is-nonlu' : '')} data-fil={f.cle} data-fil-num={f.num || undefined} data-fil-offre={String(offre.prix)} onClick={() => ouvrir(f)}>
+                            <button type="button" className={'vg-fil' + ' vrm-ofl-corps' + (filNonLu(f) ? ' is-nonlu' : '')} data-fil={f.cle} data-fil-num={f.num || undefined} data-fil-offre={String(offre.prix)} onClick={() => ouvrir(f)}>
                               <span className="vrm-ofl-art"><MiniatureArticle photo={photo} Photo={PhotoVinted} className="vrm-ofl-ph"/><span className="vrm-ofl-art-t"><b>{titreF || '—'}</b><small>{f.num ? <span className="vrm-ofl-num">N° {f.num}</span> : null}{lo && lo.mini != null ? <span>{tr('egalite.mini', { p: montantCourt(lo.mini) })}</span> : null}</small></span></span>
                               <span className="vrm-ofl-qui"><b className={sensible ? 'vrm-sensible' : undefined} data-stream-type={sensible ? 'acheteur' : undefined}>{nomF}</b><small>{f.at ? <QuandRelatif at={f.at}/> : null}<PastilleArnaque motif={motif}/></small></span>
                               <span className="vrm-ofl-n" data-ofl-affiche={lo && lo.affiche != null ? String(lo.affiche) : ''}>{lo && lo.affiche != null ? montantCourt(lo.affiche) : '—'}</span>
@@ -821,7 +827,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                           </div>;
                         }
                         return (
-                          <button key={f.cle} type="button" className={'vg-fil' + ' vrm-kr' + (f.nonLu === true ? ' is-nonlu' : '') + (ouvert === f.cle ? ' is-current' : '')} style={i < 12 ? { '--i': i } : undefined}
+                          <button key={f.cle} type="button" className={'vg-fil' + ' vrm-kr' + (filNonLu(f) ? ' is-nonlu' : '') + (ouvert === f.cle ? ' is-current' : '')} style={i < 12 ? { '--i': i } : undefined}
                             data-fil={f.cle} data-fil-convs={String(f.convs.length)} data-fil-sites={f.plateformes.join(',')} data-fil-num={f.num || undefined} data-nonlu={f.nonLu === true ? '1' : undefined}
                             data-fil-at={f.at != null ? String(f.at) : ''} data-fil-offre={offre ? String(offre.prix) : undefined} data-fil-attente={attenteARepondre(f) != null ? '1' : undefined}
                             data-cible={attrCible(...f.convs.flatMap((c) => [['conv', c.conv], c.compte != null && c.compte !== '' ? ['conv', String(c.compte).replace(/^lbc-account:/, ''), c.conv] : null]).filter(Boolean))}
@@ -848,15 +854,15 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                                   {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
                                   <span className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined} data-stream-type={g.plateforme === 'vinted' ? 'compte' : undefined}>{g.nom || NOM_SITE[g.plateforme]}</span>
                                 </span> : null}
-                                <span className="vrm-kr-quand">{f.at ? <QuandRelatif at={f.at}/> : null}{f.nonLu === true ? <span className="vrm-sr-seul" data-fil-nonlu-dit=""> · {tr('messages.nonLu')}</span> : null}{/* (22 déc., nouveau-fin) « non lu » = le GRAS, plus un point : le seul point de l'app veut dire « Nouveau » (src/vu/nouveaute.js) */}</span>
+                                <span className="vrm-kr-quand">{f.at ? <QuandRelatif at={f.at}/> : null}{filNonLu(f) ? <span className="vrm-sr-seul" data-fil-nonlu-dit=""> · {tr('messages.nonLu')}</span> : null}{/* (22 déc., nouveau-fin) « non lu » = le GRAS, plus un point : le seul point de l'app veut dire « Nouveau » (src/vu/nouveaute.js) */}</span>
                               </span>
                               <span className="vrm-kr-2">
                                 <span className="vrm-kr-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'} data-plein={d && d.apercu ? d.apercu : undefined}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vrm-kr-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })
                                   : (titreF && titreF !== nomF ? titreF : tr('messages.apercuPasLu'))}</span>
                               </span>
-                              {offre || attenteARepondre(f) != null || f.convs.length > 1 || motif ? <span className="vrm-kr-3">
+                              {offre || aRepondreFil(f) || f.convs.length > 1 || motif ? <span className="vrm-kr-3">
                                 {offre ? <span className="vrm-kr-offre" data-fil-badge-offre="" data-fil-offre-puce="">{Icon ? <Icon name="tag" size={12}/> : null}{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span> : null}
-                                {attenteARepondre(f) != null ? <span className="vrm-kr-etat vrm-kr-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
+                                {aRepondreFil(f) ? <span className="vrm-kr-etat vrm-kr-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
                                 {f.convs.length > 1 ? <span className="vrm-kr-etat" data-fil-relie="">{trj('messages.conv', { x: f.convs.length })}</span> : null}
                                 <PastilleArnaque motif={motif}/>
                               </span> : null}
