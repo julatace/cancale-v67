@@ -55,6 +55,25 @@ const UID = '111', S = { tab: { id: 7, url: 'https://www.vinted.fr/' } }, iso = 
     dit(u && u.ok && u.neuf === D0[0] && f.appels.length === 0, 'C la flèche d’un message de VRM : un autre message de VRM (celui qu’il avait retiré), aucune IA', u && (u.err || u.code));
     f.offre = 'non'; let g = null; try { g = await f.ctx.favorisLotCarte({ quoi: 'generer' }, S); } catch (e) { g = { err: String(e && e.message) }; }
     dit(g && g.ok && g.lot && g.lot.textes.length === 30 && f.lignes[LIGNE].lot === null && f.appels.length === 0, '« Remettre les messages de VRM » : les trente, tout de suite, sans IA (même sans l’IA dans son offre)', g && (g.err || g.code)); }
+  // ── X : SES exemples ⇒ une trentaine dans le même style. Sans IA : par règles, chacune vérifiée ; IA choisie : ses exemples lui sont donnés ──
+  { const EX = ['Bonjour, merci d’avoir ajouté mon article en favori, je peux l’expédier rapidement, bonne journée', 'Bonjour {pseudo}, merci pour le favori. Il est toujours disponible. Bonne soirée.'];
+    const v = typeof F.variantesFavoriParRegles === 'function' ? F.variantesFavoriParRegles(EX, false, { adresse: 'vous' }) : [];
+    const mauvais = v.filter((t) => !EX.includes(t)).filter((t) => F.unDuLotFavori(t, false, { adresse: 'vous' }) !== t || !/^(Bonjour|Salut)/.test(t) || /\.\s+[a-zà-ÿ]/.test(t) || /,\s*bonne journée/.test(t.slice(9)));
+    const motsLui = (t) => t.replace(/\{[a-z_]+\}|[«»]/g, ' ').toLowerCase().split(/[^a-zà-ÿ’']+/).filter(Boolean), siens = new Set(motsLui(EX.join(' ')).concat(['bonjour', 'salut', 'bonne', 'belle', 'journée', 'soirée', 'mon', 'article']));
+    const invente = v.filter((t) => motsLui(t).some((m) => !siens.has(m)));
+    dit(v.length >= 25 && !mauvais.length && !invente.length && new Set(v).size === v.length, `X par règles : ${v.length} variantes de SES deux exemples, toutes vérifiées, phrases en majuscule, aucun mot qui ne vient pas de lui`, { n: v.length, mauvais, invente });
+    const o = typeof F.variantesFavoriParRegles === 'function' ? F.variantesFavoriParRegles(['Salut {pseudo}, merci pour le favori. Je peux l’envoyer vite.'], true, { adresse: 'tu' }) : [];
+    dit(o.length >= 5 && o.every((t) => t.includes('{prix_offre}') && F.unDuLotFavori(t, true, { adresse: 'tu' }) === t), 'X avec une offre : chaque variante annonce l’offre (sa phrase, sinon une de VRM), tutoiement gardé', o);
+    const p = F.variantesFavoriParRegles ? F.variantesFavoriParRegles(['Bonjour, il partira bientôt, dépêchez-vous !!'], false, null) : ['x'];
+    dit(p.length === 0, 'X un exemple qui presse : aucune variante (le validateur refuse)', p);
+    const f = monter(); let r = null; try { r = await f.ctx.favorisLotCarte({ quoi: 'exemples', exemples: EX }, S); } catch (e) { r = { err: String(e && e.message) }; }
+    const L = f.lignes[LIGNE] && f.lignes[LIGNE].lot;
+    dit(r && r.ok && L && L.ia === 'ecrit' && L.textes.length >= 25 && Array.isArray(L.exemples) && L.exemples.length === 2 && f.appels.length === 0, 'X l’extension : « Préparer depuis mes exemples » écrit SA trentaine (écrite par VRM, ses exemples gardés), aucune IA', r && (r.err || r.code || { n: L && L.textes.length }));
+    const v1 = L ? L.textes[2] : ''; let u = null; try { u = await f.ctx.favorisLotCarte({ quoi: 'regenerer', texte: v1 }, S); } catch (e) { u = { err: String(e && e.message) }; }
+    dit(u && u.ok && u.neuf && F.variantesFavoriParRegles(EX, false, { adresse: 'vous' }, 200).includes(u.neuf), 'X la flèche d’un de ces messages : une autre variante de SES exemples', u && (u.err || u.code || u.neuf));
+    const g = monter({ [LIGNE]: { v: 1, lot: null, ia: 'chrome' } }); let vu = null; g.ctx.favIaChromeEtat = async () => ({ etat: 'prete' }); g.ctx.fiaAvecDelai = (p) => p; g.ctx.fiaMoteurChrome = async (d) => { vu = d && d.donnees; return null; };
+    try { await g.ctx.favorisLotCarte({ quoi: 'exemples', exemples: ['Bonjour {pseudo}, merci pour le favori. Je reste disponible.'] }, S); } catch (_) {}
+    dit(typeof vu === 'string' && /je reste disponible/i.test(vu), 'X l’IA de Chrome choisie : SES exemples sont dans sa demande', String(vu).slice(0, 200)); }
   { const f = monter({ [LIGNE]: { v: 1, lot: null, ia: 'chrome' } }); let r = null; try { r = await envoi(f); } catch (e) { r = { err: String(e && e.message) }; }
     dit(f.appels.includes('chrome'), 'E il a CHOISI l’IA de Chrome, sans lot : c’est elle qui écrit pour cet article (le chemin d’avant)', { r, a: f.appels });
     const g = monter({ [LIGNE]: { v: 1, lot: { at: 1, offre: false, style: { adresse: 'vous' }, textes: ['Bonjour {pseudo}, ancien message d’une IA, à ne plus servir.'] } } }); let q = null; try { q = await envoi(g); } catch (e) { q = { err: String(e && e.message) }; }

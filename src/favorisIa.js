@@ -217,7 +217,8 @@ function lotFavorisPropre(x) {
   const o = x && typeof x === 'object' && !Array.isArray(x) ? x : {}, textes = validerLotFavoris({ messages: Array.isArray(o.textes) ? o.textes : [] }, o.offre === true, Object.assign({}, styleFavoriPropre(o.style) || {}));
   if (!textes.length) return null;
   const mains = (Array.isArray(o.mains) ? o.mains : []).filter((t) => textes.includes(t));
-  return Object.assign({ at: Number(o.at) || 0, offre: o.offre === true, style: styleFavoriPropre(o.style), textes }, mains.length ? { mains } : {}, o.ia === 'chrome' || o.ia === 'vrm' || o.ia === 'ecrit' ? { ia: o.ia } : {});
+  const exemples = (Array.isArray(o.exemples) ? o.exemples : []).filter((t) => typeof t === 'string' && t.length >= 8 && t.length <= 280 && !/[<>\\]/.test(t)).slice(0, 5);   // SES exemples (29 déc.)
+  return Object.assign({ at: Number(o.at) || 0, offre: o.offre === true, style: styleFavoriPropre(o.style), textes }, mains.length ? { mains } : {}, exemples.length ? { exemples } : {}, o.ia === 'chrome' || o.ia === 'vrm' || o.ia === 'ecrit' ? { ia: o.ia } : {});
 }
 // Le prochain, À TOUR DE RÔLE : tiré au hasard parmi ceux qui n'ont pas encore servi ; tous servis ⇒ le plus ancien. `convient(t)` (facultatif) :
 //   un message qui ne peut pas partir pour ce favori (une variable pas sue) laisse sa place, le lot sert quand même.
@@ -406,6 +407,54 @@ const FAVORI_ECRITS = Object.freeze({
   ]),
 });
 // LE LOT ÉCRIT PAR VRM pour CE style (seul le tu / vous compte : rien de choisi ou « libre » ⇒ vous) et CETTE offre, vérifié comme un autre.
+// (29 déc., Julien : « je veux écrire mes exemples, et qu'on en prépare une trentaine dans le même style ») SANS IA, PAR RÈGLES, depuis SES
+//   exemples : la salutation et la fin échangées (les siennes d'abord), l'ordre de ses phrases inversé, « mon article » ⇔ « {article} » ;
+//   rien d'autre n'est inventé, sauf, quand il fait une offre et que son exemple n'en parle pas, UNE phrase d'offre de VRM. Chaque variante
+//   passe le validateur (`unDuLotFavori`, donc `sensFavori` : aucune pression, aucun « vendre ») ; ses exemples eux-mêmes d'abord. Au plus `n`.
+const SALUT_FAVORI_RE = /^((?:bonjour|bonsoir|salut|coucou|hello|hey)(?:\s+\{pseudo\})?)\s*[,!.]?\s*/i;
+const FIN_FAVORI_RE = /^(?:(?:tr[èe]s\s+)?(?:bonne|belle|excellente)\s+(?:journ[ée]e|soir[ée]e|semaine|fin\s+de\s+journ[ée]e)|cordialement|[àa]\s+(?:plus|tr[èe]s\s+vite))\b[^.!?]*[.!?]?$/i;
+function variantesFavoriParRegles(exemples, offre, style, n = 30) {
+  const tu = !!(style && style.adresse === 'tu'), off = offre === true;
+  const ex = (Array.isArray(exemples) ? exemples : []).map((t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim()).filter((t) => t.length >= 8 && t.length <= 280).slice(0, 5);
+  if (!ex.length) return [];
+  // Ses phrases ; une phrase faite de deux propositions (« merci pour le favori, je peux l'expédier rapidement ») compte pour deux, chacune
+  //   d'au moins trois mots ; une fin écrite en proposition (« …, bonne journée ») devient SA fin.
+  const point = (x) => (/[.!?…]$/.test(x) ? x : x + '.'), maj = (x) => x.charAt(0).toUpperCase() + x.slice(1), mots = (x) => x.split(/\s+/).filter(Boolean).length;
+  const coupe = (t) => t.split(/(?<=[.!?…])\s+/).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
+    const c = x.replace(/[.!?…]+$/, '').split(/,\s+/);
+    return c.length >= 2 && c.length <= 3 && c.every((y) => mots(y) >= 2) && c.slice(0, -1).every((y) => mots(y) >= 3) ? c.map((y) => point(maj(y.trim()))) : [point(x)];
+  });
+  const salutsLui = [], finsLui = [], corps = [];
+  for (const t of ex) {
+    const m = SALUT_FAVORI_RE.exec(t), sal = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : '', reste = m ? t.slice(m[0].length) : t;
+    if (sal && !salutsLui.includes(sal)) salutsLui.push(sal);
+    const ph = coupe(reste), fins = ph.filter((x) => FIN_FAVORI_RE.test(x)), milieu = ph.filter((x) => !FIN_FAVORI_RE.test(x));
+    for (const f of fins) if (!finsLui.includes(f)) finsLui.push(f);
+    if (milieu.length) corps.push(milieu);
+  }
+  if (!corps.length) return [];
+  const saluts = salutsLui.concat(tu ? ['Salut {pseudo}', 'Bonjour {pseudo}', 'Bonjour'] : ['Bonjour {pseudo}', 'Bonjour']).filter((x, i, l) => l.indexOf(x) === i).slice(0, 4);
+  const fins = finsLui.concat(['Bonne journée.', 'Belle journée.', 'Bonne soirée.', '']).filter((x, i, l) => l.indexOf(x) === i).slice(0, 4);
+  const offres = tu ? ['Je te fais une offre à {prix_offre}.', 'Je te le laisse à {prix_offre}.'] : ['Je vous fais une offre à {prix_offre}.', 'Je vous le laisse à {prix_offre}.'];
+  const article = (ph) => ph.map((x) => (/\{article\}/.test(x) ? x.replace(/«\s*\{article\}\s*»|"\{article\}"|\{article\}/, 'mon article') : x.replace(/\b(?:mon|cet|cette|ce)\s+article\b/i, '« {article} »')));
+  const formes = [];
+  corps.forEach((ph, k) => {
+    const f = [ph]; if (ph.length >= 2) f.push(ph.slice().reverse()); f.push(article(ph)); if (ph.length >= 2) f.push(article(ph.slice().reverse()));
+    for (const x of f) formes.push({ k, ph: x });
+  });
+  const minus = (t) => (/^[A-ZÀ-Þ][a-zà-ÿ’']/.test(t) && !/^(?:Je|J’|J')\b/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t.replace(/^Je\b/, 'je').replace(/^J([’'])/, 'j$1'));
+  const out = [], vus = new Set(), prendre = (t) => { const x = unDuLotFavori(t.replace(/\s+/g, ' ').trim(), off, style); if (x && !vus.has(cleLotFavori(x)) && out.length < n) { vus.add(cleLotFavori(x)); out.push(x); } };
+  const avecOffre = (ph) => (off && !ph.some((x) => x.includes('{prix_offre}')) ? ph.concat([offres[(ph.length + out.length) % offres.length]]) : ph);
+  for (const t of ex) prendre(t);
+  // Variantes dans un ordre qui ALTERNE (salutation, fin, forme) : les trente ne se ressemblent pas deux à deux.
+  for (let tour = 0; tour < saluts.length * fins.length && out.length < n; tour++) {
+    for (let i = 0; i < formes.length && out.length < n; i++) {
+      const s0 = saluts[(tour + i) % saluts.length], f0 = fins[(tour + Math.floor(i / 2)) % fins.length], ph = avecOffre(formes[i].ph);
+      prendre([s0 + ', ' + minus(ph[0])].concat(ph.slice(1).map(maj), f0 ? [f0] : []).join(' '));
+    }
+  }
+  return out;
+}
 function lotEcritParVrm(offre, style) {
   const s = styleFavoriPropre(style), tu = !!(s && s.adresse === 'tu'), o = offre === true, st = { adresse: tu ? 'tu' : 'vous' };
   const textes = validerLotFavoris({ messages: FAVORI_ECRITS[st.adresse + (o ? 'Offre' : '')] }, o, st);
@@ -422,4 +471,4 @@ function lotFavoriQuiSert(stocke, choix, offre, style) {
 }
 // </favoris-ia-regle>
 
-export { FAVORI_ECRITS, lotEcritParVrm, sourceLotFavori, lotFavoriQuiSert, PRESSION_FAVORI, sensFavori, schemaFavoriLot, unDuLotFavori, raisonLotFavori, FAVORI_LOT, CONSIGNE_FAVORI_LOT, SCHEMA_FAVORI_LOT, donneesFavoriLot, validerLotFavoris, lotFavorisPropre, choisirDuLot, STYLE_FAVORI, STYLE_FAVORI_DEFAUT, styleFavoriPropre, erreurPlusFavori, ligneStyleFavori, adresseTenueFavori, FAVORI_IA, CONSIGNE_FAVORI, SCHEMA_FAVORI, modeMessageFavori, faitsFavori, donneesFavoriIa, nombresPermisFavori, validerMessageFavoriIa, cleCacheFavoriIa, messageFavoriFinal };
+export { FAVORI_ECRITS, lotEcritParVrm, variantesFavoriParRegles, sourceLotFavori, lotFavoriQuiSert, PRESSION_FAVORI, sensFavori, schemaFavoriLot, unDuLotFavori, raisonLotFavori, FAVORI_LOT, CONSIGNE_FAVORI_LOT, SCHEMA_FAVORI_LOT, donneesFavoriLot, validerLotFavoris, lotFavorisPropre, choisirDuLot, STYLE_FAVORI, STYLE_FAVORI_DEFAUT, styleFavoriPropre, erreurPlusFavori, ligneStyleFavori, adresseTenueFavori, FAVORI_IA, CONSIGNE_FAVORI, SCHEMA_FAVORI, modeMessageFavori, faitsFavori, donneesFavoriIa, nombresPermisFavori, validerMessageFavoriIa, cleCacheFavoriIa, messageFavoriFinal };
