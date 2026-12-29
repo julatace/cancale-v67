@@ -760,7 +760,8 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   /* ── Les listes (Commandes, Annonces, Intéressés) : une carte, des rangées alignées, vignette 56. ── */
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important; background: var(--ebz-surface) !important; overflow: hidden !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-bloc + .ebv-bloc, html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > * + * { border-top: 1px solid var(--ebz-trait) !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne { min-height: 76px !important; padding: 10px 14px !important; transition: background-color .15s ease !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne { min-height: 76px !important; transition: background-color .15s ease !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne:not(.ebe-a-ligne) { padding: 10px 14px !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article { gap: 12px !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article > :first-child { flex: none !important; width: 56px !important; height: 56px !important; min-width: 56px !important; border-radius: var(--n-r-vignette, 10px) !important; overflow: hidden !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article > :first-child img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
@@ -803,7 +804,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   /* ── Chiffres · Le mois : le relevé dans UNE carte ; le reçu du mois en chiffre d'affiche, ventes et frais dessous. ── */
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 { gap: 18px !important; padding: 18px !important; border-radius: var(--ebz-r) !important; background: var(--ebz-surface) !important; border: 1px solid var(--ebz-trait) !important; box-shadow: var(--ebz-ombre) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 > .n-v3-pilules { margin: 0 !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-total { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-total, html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-total > b { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-tete .n-v4-lab { font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-barres .is-plein { background: var(--vrm-vif, var(--n-teal)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-trois { padding-top: 14px !important; border-top: 1px solid var(--ebz-trait) !important; }
@@ -815,6 +816,9 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
     html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-outils].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-geste].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids,
     html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi, html:root:root:root:root:root:root:root body .vrm-ebe .ebr, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-neuf { max-width: 1040px !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] { max-width: 1040px !important; margin-inline: 0 !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe.n-v4-col .vrm-ebe-partie { margin: 0 0 28px !important; max-width: 1040px !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie :is(.vrm-ebay-sales, .vrm-ebay-annonces, .vrm-ebay-panneau) { padding-left: 0 !important; padding-right: 0 !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .ebv-liste { max-width: none !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-nav { max-width: 1040px !important; margin: 16px 0 18px !important; display: flex !important; align-items: center !important; gap: 12px !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglets { flex: 0 1 auto !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet { padding: 0 18px !important; }
