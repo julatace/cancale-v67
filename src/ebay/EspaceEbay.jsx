@@ -346,7 +346,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
     const v = argentVenteEbay(x, benefices);
     return [v.prix != null ? tr('eav.arg.prix', { m: monnaie(v.prix, dev, COURT) }) : '', v.frais != null ? tr('eav.arg.frais', { m: monnaie(v.frais, dev, COURT) }) : tr('eav.arg.fraisInconnus'),
       v.benefice != null ? tr(v.partiel ? 'eav.arg.benefAuPlus' : 'eav.arg.benef', { m: monnaie(v.benefice, dev, COURT) }) : tr(v.beneficeRaison === 'achat' ? 'eav.arg.benefAchat' : 'eav.arg.benefPasSu'),
-      x.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(x.versement) }) : x.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : tr('ebt.argent.pasVersee'), x.pub ? tr('ebt.argent.pub', { m: monnaie(x.pub, dev, COURT) }) : ''].filter(Boolean).join(' · ');
+      x.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(x.versement) }) : x.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : x.lu ? tr('ebt.argent.pasVersee') : tr('ebt.argent.versementPasSu'), x.pub ? tr('ebt.argent.pub', { m: monnaie(x.pub, dev, COURT) }) : ''].filter(Boolean).join(' · ');
   };
   const attrsVente = (x) => { const v = argentVenteEbay(x, benefices); return { 'data-ebe-recu-ligne': x.id, 'data-eur': x.eur, 'data-eav-prix': v.prix != null ? String(v.prix) : '—', 'data-eav-frais': v.frais != null ? String(v.frais) : '—', 'data-eav-benef': v.benefice != null ? String(v.benefice) : '—', 'data-eav-benef-raison': v.beneficeRaison }; };
   return (

@@ -61,7 +61,7 @@ export function lignesStats({ decl, commandes, finances = null, achatDe = null, 
     const o = parId.get(id) || null;
     const ts = Number.isFinite(l.tsVente) ? l.tsVente : l.ts;
     const f = finances && typeof finances === 'object' ? finances[id] : undefined;
-    const pubC = finances == null ? null : f ? (cts(f.autresFrais) ?? 0) : 0;
+    const pubC = finances == null || !f ? null : (cts(f.autresFrais) ?? 0);   // (29 déc., revue eBay) commande que Finances n'a pas vue : pub PAS SUE (règle `pubDe` de chiffres.js)
     const rembourse = !!(f && f.rembourse) || /REFUND/i.test(str(o && o.orderPaymentStatus));
     const articles = [];
     let achatC = 0, achatManque = 0, offre = null, viaPub = null;

@@ -45,5 +45,7 @@ export default {
   "ebay.cx.err.trop-de-comptes": "Il tuo piano arriva a 5 account eBay.",
   "ebay.cx.err.trop-de-comptes.geste": "Scollega un account o passa a Pro.",
   "ebay.cx.err.un-seul-compte": "Un solo account eBay per ora.",
-  "ebay.cx.err.un-seul-compte.geste": "Tieni il primo account: riprovare non cambierà nulla."
+  "ebay.cx.err.un-seul-compte.geste": "Tieni il primo account: riprovare non cambierà nulla.",
+  "ebp0.rupture.pasLu": "Non letto: tocca per rileggere.",
+  "ebp0.rupture.relire": "Rileggi"
 };

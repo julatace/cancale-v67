@@ -154,4 +154,5 @@ export default {
   "crm.fiche.revient.n": {"one": "{n} purchase from you", "other": "{n} purchases from you"},
   "crm.fiche.revient.pied": "Information only. Nothing is sent.",
   "crm.fiche.revient.aVerifier": {"one": "{n} order to check, not counted", "other": "{n} orders to check, not counted"},
+  "crm.ecrire.incertain": "Not sure it was sent: check your eBay messages before sending again."
 };

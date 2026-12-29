@@ -59,7 +59,7 @@ export function BilanPhotosEbay({ bilan, onRelire = null, onChoisir = null, reli
 
 // ── b. après l'envoi ────────────────────────────────────────────────────────────────────────────────────────────────
 // La LECTURE (`photoslues`) part une fois à l'affichage — une lecture de SES données, permise ; le RENVOI part de SON toucher.
-export function PhotosApresPublication({ itemId, voulues = [], envoyees = null, appel, corpsCompte = null }) {
+export function PhotosApresPublication({ itemId, voulues = [], envoyees = null, appel, corpsCompte = null, onRenvoi = null }) {
   const [lues, setLues] = React.useState(undefined);   // undefined en cours · null pas su · [adresses]
   const [renvoi, setRenvoi] = React.useState(null);    // null · 'envoi' · { ok, n } · { err }
   const cleCorps = JSON.stringify(corpsCompte && typeof corpsCompte === 'object' ? corpsCompte : {});   // un objet neuf à chaque rendu : la clé, pas l'objet
@@ -71,6 +71,9 @@ export function PhotosApresPublication({ itemId, voulues = [], envoyees = null, 
     catch (_) { setLues(null); }
   }, [appel, itemId, corps]);
   React.useEffect(() => { relire(); }, [relire]);
+  // (29 déc., revue eBay) « Renvoyer » devient LE plein du bloc : l'écran qui l'accueille met le sien en touche (un plein par écran).
+  const proposeRenvoi = !!itemId && Array.isArray(lues) && (planRenvoiPhotos({ voulues, envoyees, lues }) || {}).cle === 'renvoyer';
+  React.useEffect(() => { if (typeof onRenvoi === 'function') onRenvoi(proposeRenvoi); }, [proposeRenvoi]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!itemId) return null;
   const plan = lues === undefined || lues === null ? null : planRenvoiPhotos({ voulues, envoyees, lues });
   const total = Array.isArray(voulues) ? voulues.length : 0;
@@ -133,7 +136,7 @@ export function PretsEbay({ plan, total, onPublier, occupe = false, connecte = t
       </div>
       {n > 0 ? (
         <button type="button" className="ebc-touche est-plein ebc-large" data-ebay-publier-prets={n} disabled={occupe || !connecte} onClick={() => onPublier && onPublier(plan.lot)}>
-          {tr('ebq.br.publierPrets', { n: String(n) })}
+          {n === plan.prets.length ? tr('ebq.br.publierLesPrets') : tr('ebq.br.publierPrets', { n: String(n) })}   {/* (29 déc.) le nombre une fois : dans le titre, sauf si la limite le change */}
         </button>
       ) : null}
     </div>

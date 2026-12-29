@@ -154,4 +154,5 @@ export default {
   "crm.fiche.revient.n": {"one": "{n} acquisto da te", "other": "{n} acquisti da te"},
   "crm.fiche.revient.pied": "Solo informazione. Non viene inviato nulla.",
   "crm.fiche.revient.aVerifier": {"one": "{n} ordine da verificare, non contato", "other": "{n} ordini da verificare, non contati"},
+  "crm.ecrire.incertain": "Non è sicuro che sia partito: controlla i tuoi messaggi eBay prima di rinviarlo."
 };

@@ -603,7 +603,9 @@ const RA = {};
     await essaie('np écriture', async () => {
       const o = await app(JWT_J, { action: 'sync' });
       const w = o.journal.find((x) => x.ou === 'base' && /ebay_listings/.test(x.corps));
-      dit(!!w && /on_conflict=owner,id/.test(w.u) && /"owner":"11111111/.test(w.corps),
+      // (29 déc., revue eBay) la synchro range la liste COMPLÈTE par comparer-et-échanger (`modifierDonnee` : création
+      // POST /app_data, ligne au propriétaire) : la règle tenue est la même — l'écriture porte le propriétaire de l'installation.
+      dit(!!w && (/on_conflict=owner,id/.test(w.u) || /\/rest\/v1\/app_data$/.test(w.u)) && /"owner":"11111111/.test(w.corps),
         'base non cloisonnée : l\'écriture garde la forme d\'avant (VRM_OWNER_UID, cible owner,id)', w ? w.u : 'aucune écriture');
     });
     console.log(`NC ok=${ok} ko=${ko}`);

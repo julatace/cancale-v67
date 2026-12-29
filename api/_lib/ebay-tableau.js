@@ -108,7 +108,8 @@ export function parCommande(transactions, versements) {
     } else if (t.type === 'REFUND' || t.type === 'DISPUTE') {
       c.rembourse = true; c.sur = false;
     } else if (t.type === 'NON_SALE_CHARGE' && t.montant && (!c.devise || c.devise === t.montant.c)) {
-      c.autresFrais = Math.round((c.autresFrais + t.montant.v) * 100) / 100;
+      // (29 déc., revue eBay) un CREDIT (frais remboursé par eBay) se RETIRE, comme dans fraisHorsVente.
+      c.autresFrais = Math.round((c.autresFrais + (t.sens === 'CREDIT' ? -t.montant.v : t.montant.v)) * 100) / 100;
     }
   }
   return out;

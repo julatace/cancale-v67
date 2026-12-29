@@ -10,21 +10,22 @@ import { RangeeIos } from '../composants/Ios.jsx';
 export default function RuptureEbay({ comptes = [], appel, corpsCompte = () => ({}), confirmer = null }) {
   const [etats, setEtats] = React.useState({});   // ref ⇒ undefined (lecture) · null (pas su) · true · false · 'envoi' · { erreur }
   const refs = comptes.map((c) => c.ref).join(',');
-  React.useEffect(() => {
-    let stop = false;
-    for (const c of comptes) {
-      Promise.resolve(appel({ action: 'rupture', ...corpsCompte(c.ref) })).then(({ j } = {}) => {
-        if (!stop) setEtats((e) => ({ ...e, [c.ref]: j && j.ok ? (j.rupture === true ? true : j.rupture === false ? false : null) : null }));
-      }, () => { if (!stop) setEtats((e) => ({ ...e, [c.ref]: null })); });
-    }
-    return () => { stop = true; };
-  }, [refs]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const vivant = React.useRef(true);
+  React.useEffect(() => { vivant.current = true; return () => { vivant.current = false; }; }, []);
+  // (29 déc., revue eBay) UNE lecture par compte ; « pas lu » ou un échec d'activation ⇒ la rangée se touche pour relire.
+  const relire = React.useCallback((c) => {
+    setEtats((e) => ({ ...e, [c.ref]: undefined }));
+    Promise.resolve(appel({ action: 'rupture', ...corpsCompte(c.ref) })).then(({ j } = {}) => {
+      if (vivant.current) setEtats((e) => ({ ...e, [c.ref]: j && j.ok ? (j.rupture === true ? true : j.rupture === false ? false : null) : null }));
+    }, () => { if (vivant.current) setEtats((e) => ({ ...e, [c.ref]: null })); });
+  }, [appel, corpsCompte]);
+  React.useEffect(() => { for (const c of comptes) relire(c); }, [refs]);   // eslint-disable-line react-hooks/exhaustive-deps
   const activer = async (c) => {
     if (confirmer && !(await confirmer({ title: tr('ebp0.rupture.conf.titre'), desc: tr('ebp0.rupture.conf'), ok: tr('ebp0.rupture.oui'), cancel: tr('ebp0.annuler') }))) return;
     setEtats((e) => ({ ...e, [c.ref]: 'envoi' }));
     let r = null; try { r = await appel({ action: 'ruptureactiver', confirme: true, ...corpsCompte(c.ref) }); } catch (_) { r = null; }
     const j = r && r.j;
-    setEtats((e) => ({ ...e, [c.ref]: j && j.ok && j.rupture === true ? true : { erreur: (j && j.error) || tr('ebp0.rupture.passu') } }));
+    setEtats((e) => ({ ...e, [c.ref]: j && j.ok && j.rupture === true ? true : { erreur: (j && j.error) || tr('ebp0.rupture.pasLu') } }));
   };
   if (!comptes.length) return null;
   return comptes.map((c) => {
@@ -32,8 +33,9 @@ export default function RuptureEbay({ comptes = [], appel, corpsCompte = () => (
     const lu = e === true ? 'oui' : e === false ? 'non' : e === null ? 'pas-su' : e === 'envoi' ? 'envoi' : e && e.erreur ? 'erreur' : 'lecture';
     return (
       <RangeeIos key={c.ref} data-ebay-rupture={lu} data-ebay-rupture-compte={c.ref} titre={tr('ebp0.rupture.titre') + (comptes.length > 1 ? ' · ' + (c.nom || c.ref) : '')}
-        detail={e === true ? tr('ebp0.rupture.oui.d') : e === false ? tr('ebp0.rupture.non.d') : e === null ? tr('ebp0.rupture.passu') : e === 'envoi' ? tr('ebp0.rupture.envoi') : e && e.erreur ? e.erreur : '…'}
-        valeur={e === false ? tr('ebp0.rupture.activer') : undefined} chevron={e === false} onClick={e === false ? () => activer(c) : undefined}/>
+        detail={e === true ? tr('ebp0.rupture.oui.d') : e === false ? tr('ebp0.rupture.non.d') : e === null ? tr('ebp0.rupture.pasLu') : e === 'envoi' ? tr('ebp0.rupture.envoi') : e && e.erreur ? e.erreur : '…'}
+        valeur={e === false ? tr('ebp0.rupture.activer') : lu === 'pas-su' || lu === 'erreur' ? tr('ebp0.rupture.relire') : undefined} chevron={e === false || lu === 'pas-su' || lu === 'erreur'}
+        onClick={e === false ? () => activer(c) : lu === 'pas-su' || lu === 'erreur' ? () => relire(c) : undefined}/>
     );
   });
 }

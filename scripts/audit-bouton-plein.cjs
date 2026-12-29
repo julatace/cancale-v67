@@ -18,7 +18,7 @@
 const fs = require('fs'), path = require('path');
 const R = process.env.BANC_RACINE || path.join(__dirname, '..');
 const lister = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? lister(path.join(d, e.name)) : e.name.endsWith('.css') ? [path.join(d, e.name)] : []));
-const VISE = /\.n-v4-plein(?![-\w])|\.n-bouton\[data-n-variante="plein"\]|\.n-v3-pilule\.n-v3-grand(?![-\w])|\.n-v4a-plein(?![-\w])|\.nv-v4-plein(?![-\w])|\.rpg-plein(?![-\w])|\.vrm-rtv-plein(?![-\w])/;
+const VISE = /\.n-v4-plein(?![-\w])|\.n-bouton\[data-n-variante="plein"\]|\.n-v3-pilule\.n-v3-grand(?![-\w])|\.n-v4a-plein(?![-\w])|\.nv-v4-plein(?![-\w])|\.rpg-plein(?![-\w])|\.vrm-rtv-plein(?![-\w])|\.e(?:bc|bf)-touche\)?\.est-plein(?![-\w])/;   // (29 déc., revue eBay) + les pleins de l'espace eBay
 const RAYON = '12px';
 const NOIR = /#000\b|#000000\b|\bblack\b|rgba?\(\s*0[\s,]+0[\s,]+0\s*(?:[,/]\s*1\s*)?\)/i;
 
@@ -26,7 +26,7 @@ function juger(fichiers) {
   let ko = 0;
   const dit = (c, l, d) => { console.log(`${c ? '✅' : '❌'} ${l}${!c && d ? '\n     ' + d.join('\n     ') : ''}`); if (!c) ko++; };
   const rayons = [], noirs = [];
-  let autres = false, page54 = false;
+  let autres = false, page54 = false, ebay12 = false;
   for (const [f, src] of fichiers) {
     const s = src.replace(/\/\*[\s\S]*?\*\//g, '');
     for (const m of s.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -41,12 +41,14 @@ function juger(fichiers) {
       if (parts.some((x) => /\.vrm-main\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\]$/.test(x))
         && /min-height:\s*44px/.test(corps) && new RegExp('border-radius:\\s*' + RAYON).test(corps) && /background:\s*var\(--n-v3-actif\)/.test(corps)) autres = true;
       if (parts.some((x) => /\.n-v4-plein$/.test(x)) && /(?:^|[\s;])height:\s*54px/.test(corps)) page54 = true;
+      if (parts.some((x) => /:is\(\.ebc-touche, \.ebf-touche\)\.est-plein/.test(x)) && new RegExp('border-radius:\\s*' + RAYON).test(corps) && /background:\s*var\(--n-v3-actif\)/.test(corps)) ebay12 = true;
     }
   }
   dit(!rayons.length, `P1 un seul rayon pour le bouton plein : ${RAYON} (${rayons.length} écart(s))`, rayons);
   dit(!noirs.length, `P2 aucun noir écrit en dur sous un bouton plein (${noirs.length})`, noirs);
   dit(autres, `P3 écrans « autres » : le bouton plein en ligne (44, ${RAYON}, --n-v3-actif)`);
   dit(page54, 'P4 le bouton de la page reste à 54 (.n-v4-plein)');
+  dit(ebay12, `P5 les pleins de l'espace eBay (.ebc-touche / .ebf-touche .est-plein) : ${RAYON} et --n-v3-actif, plus forts que les coins carrés`);
   return ko;
 }
 
@@ -64,6 +66,7 @@ const mutants = [
   ['capsule 27 px remise sur « Voir N annonces »', muter('src/natif/v4-annonces.css', /(\.n-v4a-plein \{[\s\S]*?border-radius: )12px/, '$127px')],
   ['rayon 8 px dans « autres »', muter(V4, /(\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\] \{[^}]*border-radius: )12px/, '$18px')],
   ['noir pur dans « autres »', muter(V4, /(\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\] \{[^}]*background: )var\(--n-v3-actif\)/, '$1#000000')],
+  ['pleins eBay à 4 px', muter('src/ebay/sobre-ebay.css', /(:is\(\.ebc-touche, \.ebf-touche\)\.est-plein\.est-plein\.est-plein \{\s*border-radius: )12px/, '$14px')],
   ['règle « autres » retirée', muter(V4, /\s*:root:root body \.vrm-main\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\] \{[^}]*\}/, '')],
 ];
 let tues = 0;

@@ -1,17 +1,19 @@
 /* ── src/ebay/controle-ebay.css — LE CONTRÔLE eBAY (28 déc. 2026, lot v18-ebay2 ; src/ebay/ControleEbay.jsx) ─────────────────
    Julien : « sur eBay, j'aime pas trop le design ». Sobre : noir (jetons `--ro-*` de src/navigation/espaces.css), coins CARRÉS
    (rayon 4), cadres d'un filet, le seul plein à l'encre (`--ro-t`, comme le reste de l'app), l'accent teal (`--vrm-vif`) RARE (le point d'un geste, la jauge d'un brouillon prêt), rien ne bouge au chargement
-   (aucune animation, aucune transition d'entrée). Cibles au doigt 44 px. Couche `vrm-ordi` : elle passe les règles d'avant. */
+   (aucune animation, aucune transition d'entrée). Cibles au doigt 44 px. Couche `vrm-ordi` : elle passe les règles d'avant.
+   (29 déc., revue eBay) `.ebc-tete`, `.ebc-titre`, `.ebc-ligne`, `.ebc-rangee` sont AUSSI des classes de « Chiffres eBay »
+   (src/ebay/ChiffresEbay.jsx, racine `[data-ebc]`) : ici elles ne visent jamais ce qui est dedans. */
 @layer vrm-ordi {
   .ebc-cadre { box-sizing: border-box; margin: 0 0 12px; padding: 12px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 4px; background: var(--ro-1, transparent); color: var(--ro-t, inherit); animation: none; transition: none; min-width: 0; }
   .ebc-cadre.est-geste { border-color: var(--vrm-vif-trait, var(--ro-filet-2)); }
-  .ebc-tete { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .ebc-titre { flex: 1 1 auto; min-width: 0; font: 600 15px/20px var(--n-police, system-ui); color: var(--ro-t, inherit); overflow-wrap: anywhere; }
-  .ebc-titre.est-geste::before, .ebc-point { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 1px; background: var(--vrm-vif, #0A6A71); vertical-align: middle; flex: none; }
+  .ebc-tete:not([data-ebc] *) { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ebc-titre:not([data-ebc] *) { flex: 1 1 auto; min-width: 0; font: 600 15px/20px var(--n-police, system-ui); color: var(--ro-t, inherit); overflow-wrap: anywhere; }
+  .ebc-titre:not([data-ebc] *).est-geste::before, .ebc-point { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 1px; background: var(--vrm-vif, #0A6A71); vertical-align: middle; flex: none; }
   .ebc-compte { flex: none; font: 600 13px/18px var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: var(--ro-t2, inherit); padding: 1px 6px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 3px; }
-  .ebc-ligne { margin: 8px 0 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--ro-t2, inherit); }
-  .ebc-ligne.est-geste { color: var(--ro-t, inherit); font-weight: 600; }
-  .ebc-ligne.est-fait { color: var(--ro-t, inherit); }
+  .ebc-ligne:not([data-ebc] *) { margin: 8px 0 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--ro-t2, inherit); }
+  .ebc-ligne:not([data-ebc] *).est-geste { color: var(--ro-t, inherit); font-weight: 600; }
+  .ebc-ligne:not([data-ebc] *).est-fait { color: var(--ro-t, inherit); }
   .ebc-note { font: 400 12px/16px var(--n-police, system-ui); color: var(--ro-t2, inherit); }
   .ebc-note.est-geste { color: var(--ro-t, inherit); font-weight: 600; }
   /* les vignettes, DANS L'ORDRE (la 1re est la couverture) : toutes visibles, en lignes, jamais coupées */
@@ -32,8 +34,8 @@
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .ebc-large { width: auto; min-width: 240px; } }
   /* « Pourquoi ? » : au bord du cadre, sans le creux de 10 px de la ligne natif ; dans une ligne de tête, à droite du titre */
   .ebc-cadre .n-pourquoi, .ebc-prets .n-pourquoi, .ebc-feuille .n-pourquoi { margin: 2px 0 0; padding: 0; }
-  .ebc-tete > .n-pourquoi { flex: none; margin: 0; }
-  .ebc-tete > .n-pourquoi[open] { flex-basis: 100%; }
+  .ebc-tete:not([data-ebc] *) > .n-pourquoi { flex: none; margin: 0; }
+  .ebc-tete:not([data-ebc] *) > .n-pourquoi[open] { flex-basis: 100%; }
   .ebc-prets > .ebc-tete { flex-wrap: wrap; }
   /* les brouillons prêts : une bande en tête de la liste */
   .ebc-prets { margin: 4px 0 10px; padding: 0 0 12px; border-bottom: 1px solid var(--ro-filet, #222226); }
@@ -44,8 +46,8 @@
   .ebc-completude.est-pret { color: var(--ro-t, inherit); }
   .ebc-completude.est-pret .ebc-jauge > span { background: var(--vrm-vif, #0A6A71); }
   /* « Vinted et eBay différents » : une rangée qui se touche, puis la feuille */
-  .ebc-rangee { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 12px 0 0; padding: 0 12px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 4px; background: var(--ro-1, transparent); color: var(--ro-t, inherit); font: 600 15px/20px var(--n-police, system-ui); cursor: pointer; }
-  .ebc-rangee:focus-visible { outline: 2px solid var(--vrm-vif, #0A6A71); outline-offset: 2px; }
+  .ebc-rangee:not([data-ebc] *) { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 12px 0 0; padding: 0 12px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 4px; background: var(--ro-1, transparent); color: var(--ro-t, inherit); font: 600 15px/20px var(--n-police, system-ui); cursor: pointer; }
+  .ebc-rangee:not([data-ebc] *):focus-visible { outline: 2px solid var(--vrm-vif, #0A6A71); outline-offset: 2px; }
   .ebc-rangee-texte { flex: 1 1 auto; min-width: 0; }
   .ebc-chevron { flex: none; color: var(--ro-t2, inherit); font-size: 20px; line-height: 1; }
   .ebc-feuille { display: grid; gap: 0; min-width: 0; padding: 0 16px 16px; box-sizing: border-box; }

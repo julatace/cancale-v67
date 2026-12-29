@@ -59,5 +59,6 @@ export default {
   "ebq.br.point.caracteristiques": "caratteristiche",
   "ebq.br.point.photos": "foto",
   "ebq.br.point.livraison": "spedizione",
-  "ebq.br.score": "{f} su {t}"
+  "ebq.br.score": "{f} su {t}",
+  "ebq.br.publierLesPrets": "Pubblica quelli pronti"
 };
