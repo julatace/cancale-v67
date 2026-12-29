@@ -35918,12 +35918,12 @@ function variantesFavoriParRegles(exemples, offre, style, n = 30) {
   });
   const minus = (t) => (/^[A-ZÀ-Þ][a-zà-ÿ’']/.test(t) && !/^(?:Je|J’|J')\b/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t.replace(/^Je\b/, 'je').replace(/^J([’'])/, 'j$1'));
   const out = [], vus = new Set(), prendre = (t) => { const x = unDuLotFavori(t.replace(/\s+/g, ' ').trim(), off, style); if (x && !vus.has(cleLotFavori(x)) && out.length < n) { vus.add(cleLotFavori(x)); out.push(x); } };
-  const avecOffre = (ph) => (off && !ph.some((x) => x.includes('{prix_offre}')) ? ph.concat([offres[(ph.length + out.length) % offres.length]]) : ph);
+  const avecOffre = (ph, j) => (off && !ph.some((x) => x.includes('{prix_offre}')) ? ph.concat([offres[j % offres.length]]) : ph);
   for (const t of ex) prendre(t);
   // Variantes dans un ordre qui ALTERNE (salutation, fin, forme) : les trente ne se ressemblent pas deux à deux.
-  for (let tour = 0; tour < saluts.length * fins.length && out.length < n; tour++) {
+  for (let tour = 0; tour < saluts.length * Math.max(fins.length, offres.length) && out.length < n; tour++) {
     for (let i = 0; i < formes.length && out.length < n; i++) {
-      const s0 = saluts[(tour + i) % saluts.length], f0 = fins[(tour + Math.floor(i / 2)) % fins.length], ph = avecOffre(formes[i].ph);
+      const s0 = saluts[(tour + i) % saluts.length], f0 = off ? '' : fins[(tour + Math.floor(i / 2)) % fins.length], ph = avecOffre(formes[i].ph, tour + Math.floor(i / 2));
       prendre([s0 + ', ' + minus(ph[0])].concat(ph.slice(1).map(maj), f0 ? [f0] : []).join(' '));
     }
   }

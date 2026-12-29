@@ -136,14 +136,18 @@ const lire = (pg, sel) => pg.evaluate((s) => { const r = document.getElementById
   const L = JSON.parse(JSON.stringify(LISTES));
   L.automatisations.favoris = Object.assign({}, L.automatisations.favoris, { auto: { actif: true, parHeure: 15, parJour: 30, attenteMin: 5, attenteMax: 30, heureDebut: 0, heureFin: 24, lot: true, ia: true }, offre: { mode: 'pct', pct: 10, valeur: null, arrondi: false }, style: { adresse: 'vous' }, textes: ['Bonjour {pseudo}, merci pour votre favori.'] });
   const E = Object.assign({}, ETAT, { offre: { etat: 'libre' } });
+  const EXEMPLES = ['Bonjour, merci d’avoir ajouté mon article en favori, je peux l’expédier rapidement, bonne journée', 'Bonjour {pseudo}, merci pour le favori. Il est toujours disponible. Bonne soirée.'];
+  const LOTEX = { at: Date.now(), offre: true, style: { adresse: 'vous' }, ia: 'ecrit', exemples: EXEMPLES, textes: typeof F.variantesFavoriParRegles === 'function' ? F.variantesFavoriParRegles(EXEMPLES, true, { adresse: 'vous' }) : [] };
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
   for (const o of [{ T: '390 Orion', largeur: 390, hauteur: 844, mobile: true, orion: true, scheme: 'light' }, { T: '1512 light', largeur: 1512, scheme: 'light' }, { T: '1512 dark', largeur: 1512, scheme: 'dark' }]) {
     const T = o.T, N = (s) => T.replace(' ', '-') + '-' + s; console.log('\n' + T);
     const t = await ouvrir(nav, Object.assign({}, o, { AP: APERCU, L, url: 'https://www.vinted.fr/catalog' }));
+    await t.pg.evaluate((x) => { window.__lotEx = x; }, LOTEX);
     await t.pg.evaluate(({ lot, e, L }) => { window.__etat = e; window.__L = L; window.__r5 = (msg, cb) => {
       const r = (x) => { setTimeout(() => cb && cb(JSON.parse(JSON.stringify(x))), 0); return true; };
       if (msg.action === 'favorisLot') { if (msg.quoi === 'lire') return r({ ok: true, lot: window.__lot || lot, source: window.__ia || 'ecrit' });
+        if (msg.quoi === 'exemples') { window.__ex = (window.__ex || []).concat([msg.exemples]); return r({ ok: true, lot: window.__lotEx }); }
         if (msg.quoi === 'regenerer') { const l = JSON.parse(JSON.stringify(window.__lot || lot)), i = l.textes.indexOf(msg.texte); window.__regen = (window.__regen || []).concat([msg.texte]); if (i >= 0) l.textes[i] = 'Bonjour {pseudo}, merci pour le favori. Belle journée à vous.'; window.__lot = l; return r({ ok: true, lot: l }); }
         if (msg.quoi === 'generer') { window.__genCb = () => { const l = JSON.parse(JSON.stringify(window.__lot || lot)); cb && cb({ ok: true, lot: l }); }; return true; }
         if (msg.quoi === 'suivi') { const n = window.__n || 0, base = (window.__lot || lot).textes; return r({ ok: true, cours: { quoi: 'generer', n, total: 30, textes: base.slice(0, n), ia: 'chrome' } }); } if (msg.quoi === 'etat') return r({ ok: true, chrome: { etat: 'prete' }, vrm: { etat: 'prete', reste: 200, total: 300 }, ia: window.__ia || 'ecrit', choisie: true }); if (msg.quoi === 'choisir') { window.__ia = msg.ia; return r({ ok: true, ia: msg.ia }); } return r({ ok: true, lot }); }
@@ -173,6 +177,12 @@ const lire = (pg, sel) => pg.evaluate((s) => { const r = document.getElementById
       dit(g.mode.length === 2 && g.mode.every((m) => /:on:/.test(m)), `${T} M1 — « L’IA écrit » / « Mon message » sont touchables`, JSON.stringify(g.mode));
       await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa11-reglages]'); if (z) z.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(200);
       await cap(t.pg, N('3-reglages'));
+      // X1 — SES exemples, un par ligne ⇒ « Préparer 30 messages » : UNE demande avec ses deux exemples, le résultat dit
+      await t.pg.evaluate((ex) => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa19-saisie]'); if (z) { z.value = ex.join('\n'); z.dispatchEvent(new Event('input', { bubbles: true })); z.scrollIntoView({ block: 'center' }); } }, EXEMPLES);
+      await clic(t.pg, '[data-fa11-reglages] [data-fa18-exemples]'); await t.pg.waitForTimeout(600);
+      const ex = await t.pg.evaluate(() => ({ env: window.__ex || [], dit: ((document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fa19-dit]') || {}).textContent || '') }));
+      dit(ex.env.length === 1 && ex.env[0].length === 2 && ex.env[0][0] === EXEMPLES[0] && new RegExp(LOTEX.textes.length + ' messages prêts').test(ex.dit) && LOTEX.textes.length >= 10, `${T} X1 — ses exemples ⇒ UNE demande, « ${LOTEX.textes.length} messages prêts »`, JSON.stringify(ex));
+      await cap(t.pg, N('3b-exemples'));
       await clic(t.pg, '[data-fa11-reglages] [data-fa11-mode="moi"]'); await t.pg.waitForTimeout(500);
       const env = (await t.pg.evaluate(() => window.__envoyes)).filter((m) => m.action === 'favorisAuto');
       dit(env.length === 1 && env[0].reglages && env[0].reglages.ia === false && env[0].actif === undefined, `${T} M1 — « Mon message » touché ⇒ UN réglage { ia: false }, rien d’allumé ni d’éteint`, JSON.stringify(env));
