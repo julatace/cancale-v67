@@ -81,18 +81,26 @@ const instant = (pg) => pg.evaluate(() => ({ ecran: (document.querySelector('.vr
 
 async function toucherEtJuger(pg, ctx, r, mobile) {
   const avant = await instant(pg);
-  let fenetre = false; const surPopup = () => { fenetre = true; }; ctx.on('page', surPopup);
+  // Une fenêtre (lien externe), un téléchargement (export) ou le choix d'un fichier (restaurer) : la cible d'une rangée « action ».
+  let fenetre = false; const surPopup = () => { fenetre = true; }; ctx.on('page', surPopup); pg.on('download', surPopup); pg.on('filechooser', surPopup);
+  // Un autre écran chargé EN ENTIER (nouveau document) : la marque posée avant le toucher disparaît (un pushState ne compte pas).
+  await pg.evaluate(() => { window.__bancMarque = 1; }).catch(() => {});
+  const catAvant = await pg.evaluate(() => { const x = document.querySelector('[data-parametres]'); return x ? (x.getAttribute('data-categorie-ouverte') || '') : ''; }).catch(() => '');
   const sel = `button.vrm-set-ligne[data-reglage-id="${r.id}"]`;
   try { const el = await pg.$(sel); if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); if (mobile) await el.tap({ timeout: 4000 }).catch(() => el.click({ timeout: 4000 }).catch(() => {})); else await el.click({ timeout: 4000 }).catch(() => {}); } } catch (_) {}
   const apres = await attendreQue(pg, (a) => { const vis = (d) => !d.hidden && d.getClientRects().length && d.getBoundingClientRect().height > 20;
     const ecran = (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran') || '';
     const dialogues = [...document.querySelectorAll('[role="dialog"]')].filter((d) => d.getClientRects().length).length;
     const sous = [...document.querySelectorAll('[data-sous-ecran]')].filter(vis).map((d) => d.getAttribute('data-sous-ecran'));
-    const o = { ecran, q: location.search, dialogues, sous };
-    if (a.sous ? sous.includes(a.sous) : (ecran !== a.ecran || dialogues > a.dialogues || sous.some((s) => !a.avantSous.includes(s)))) return o;
-    return null; }, { sous: r.sous, ecran: avant ? avant.ecran : '', dialogues: avant ? avant.dialogues : 0, avantSous: avant ? avant.sous : [] }, 6000);
-  ctx.off('page', surPopup);
-  return { ouvert: !!apres || fenetre, apres: apres || (fenetre ? { fenetre: true } : await instant(pg)) };
+    const px = document.querySelector('[data-parametres]'); const cat = px ? (px.getAttribute('data-categorie-ouverte') || '') : '';
+    const o = { ecran, q: location.search, dialogues, sous, cat };
+    if (a.sous ? sous.includes(a.sous) : (ecran !== a.ecran || dialogues > a.dialogues || sous.some((s) => !a.avantSous.includes(s)) || (cat && cat !== a.cat))) return o;
+    return null; }, { sous: r.sous, ecran: avant ? avant.ecran : '', dialogues: avant ? avant.dialogues : 0, avantSous: avant ? avant.sous : [], cat: catAvant }, 12000);
+  ctx.off('page', surPopup); pg.off('download', surPopup);
+  const nav = !apres && !fenetre && await pg.evaluate(() => !window.__bancMarque && !!document.querySelector('.vrm-main')).catch(() => false); pg.off('filechooser', surPopup);
+  const detail = async () => Object.assign(await instant(pg) || {}, await pg.evaluate((a) => { const p = a ? document.querySelector(`[data-sous-ecran="${a}"]`) : null;
+    return { panneau: p ? { cache: !!p.hidden, h: Math.round(p.getBoundingClientRect().height), texte: (p.innerText || '').slice(0, 80) } : null, rangeeVisible: !!document.querySelector(`button.vrm-set-ligne[data-reglage-id]`) }; }, r.sous).catch(() => ({})));
+  return { ouvert: !!apres || fenetre || nav, apres: apres || (fenetre ? { fenetre: true } : nav ? { navigation: true } : await detail()) };
 }
 
 (async () => {
@@ -116,10 +124,13 @@ async function toucherEtJuger(pg, ctx, r, mobile) {
       pg.on('console', (m) => { if (m.type() === 'error' && /écran en erreur/.test(m.text())) errs.push(m.text().slice(0, 200)); });
       const pages = ['site-vinted', 'site-ebay'];
       if (process.env.BANC_GENERAL && cas === '390-sombre') {
-        await ouvrirPage(pg, 'compte');
-        const cats = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-categorie-ouvrir]')].map((x) => x.getAttribute('data-categorie-ouvrir')))]).catch(() => []);
+        await pg.goto('https://vrm.center/?tab=settings', { waitUntil: 'domcontentloaded' });
+        const cats = (await attendreQue(pg, () => { const l = [...new Set([...document.querySelectorAll('[data-categorie-ouvrir]')].map((x) => x.getAttribute('data-categorie-ouvrir')))]; return l.length ? l : null; }, null, 60000)) || [];
+        dit(cats.length >= 5, `${cas} Paramètres : les catégories du général sont lues`, cats);
         pages.push(...cats.filter((c) => c && !/^site-/.test(c)));
       }
+      const SEULES = (process.env.BANC_PAGES || '').split(',').filter(Boolean), RSEULES = (process.env.BANC_RANGEES || '').split(',').filter(Boolean);   // un examen ciblé
+      if (SEULES.length) { pages.length = 0; pages.push(...SEULES); }
       for (const page of pages) {
         if (!(await ouvrirPage(pg, page))) { dit(false, `${cas} ${page} : la page s'ouvre`); continue; }
         await attendre(800);
@@ -139,13 +150,13 @@ async function toucherEtJuger(pg, ctx, r, mobile) {
         if (page === 'site-ebay') await photo(pg, `reglages-ebay-${cas}`);
         for (const id of ATTENDUES[page] || []) dit(liste.some((r) => r.id === id), `${cas} ${page} : la rangée « ${id} » est un bouton`, liste.map((r) => r.id));
         let vite = true;
-        for (const r of liste) {
+        for (const r of liste.filter((x) => !RSEULES.length || RSEULES.includes(x.id))) {
           if (!(await ouvrirPage(pg, page, vite))) { dit(false, `${cas} ${page} : la page se rouvre`); break; }
           await attendreQue(pg, (id) => !!document.querySelector(`button.vrm-set-ligne[data-reglage-id="${id}"]`), r.id, 15000);
           const j = await toucherEtJuger(pg, ctx, r, mobile);
           vite = !!(j.apres && Array.isArray(j.apres.sous) && j.apres.sous.length && !j.apres.dialogues && j.apres.ecran === 'settings');
           dit(j.ouvert, `${cas} ${page} › ${r.id} : le toucher ouvre sa cible`, j.apres);
-          if (j.ouvert && ATTENDUES[page] && ATTENDUES[page].includes(r.id)) { await attendre(900); await photo(pg, `${page}-${r.id}-${cas}`); }
+          if ((j.ouvert || RSEULES.length) && ((ATTENDUES[page] && ATTENDUES[page].includes(r.id)) || RSEULES.length)) { await attendre(900); await photo(pg, `${page}-${r.id}-${cas}`); }
           // Le retour d'un panneau de site ramène à « Réglages <site> » (la rangée de nouveau visible), jamais à une autre page.
           if (j.ouvert && r.sous && /^site-/.test(page)) {
             await pg.evaluate(() => window.dispatchEvent(new Event('vrm:reglages-retour'))).catch(() => {});
@@ -163,6 +174,7 @@ async function toucherEtJuger(pg, ctx, r, mobile) {
   } finally {
     await nav.close().catch(() => {});
     try { M.fermer && M.fermer(); } catch (_) {}
+    try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {}
   }
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
