@@ -72,7 +72,7 @@ function semer() {
   const t = Date.now(), iso = (ms) => new Date(ms).toISOString();
   const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|ext_appareil_)/.test(r.id));
   M.st.tables.vinted_accounts = COMPTES.map(([id, login]) => ({ vinted_user_id: id, login, domain: 'www.vinted.fr', owner: U.id }));
-  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.819.0', code: '5.819.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.820.0', code: '5.820.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: COMPTES.map(([id, nom]) => ({ site: 'vinted', id, nom })), retenues: [], enCours: '', rt: 'joint', lus: {} } });
 }
 function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); } }
