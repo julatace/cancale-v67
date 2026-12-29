@@ -54957,7 +54957,8 @@ function idsVenduesAilleurs(liste, uid, t) {
 }
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
-const REGLE_PAR_JOUR = 12;
+// (29 déc., Julien : « c'est quoi la limite de 12 par jour ? On peut faire plus, genre je pense 20 ») 20 baisses par règle par jour.
+const REGLE_PAR_JOUR = 20;
 const REGLE_BILAN = 'vrmRegleBaisseBilan';     // { [uid]: { at, dues, raisons, jour, max, saute? } } — le dernier passage de la règle Vinted
 // (29 déc., contresens #16) Un passage SAUTÉ (prudence, vérification, Tout arrêter, dressing pas relu depuis 24 h, 12 du jour faites)
 //    est rangé tel quel : `dues` devient null (pas compté, jamais le chiffre d'avant), `jour` (faites ces 24 h) gardé s'il est su.

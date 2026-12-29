@@ -13,7 +13,7 @@
 //        DIT (journal, panneau : raison + heure de fin) et reste un gel (aucune offre lue pendant).
 //   #15  la garde des offres incomplète nomme LA plateforme pas relue et son geste ; « ouvre VRM » reste pour une garde périmée.
 //   #16  la baisse par règle range chaque passage sauté (dressing pas relu, prudence…) au bilan — plus de compte d'avant — et le
-//        panneau reçoit la limite du jour (12, inchangée) et le nombre fait.
+//        panneau reçoit la limite du jour (20, décision de Julien du 29 déc.) et le nombre fait.
 // `--src chemin` : juge une autre copie de background.js (la preuve sur le code d'avant, CLAUDE.md §6.1).
 'use strict';
 const { faireFond } = require('./_fond-vm.cjs');
@@ -183,17 +183,17 @@ async function p16() {
   let carte = null; try { carte = await c.automatisationsCarte(UID, 'owner-banc'); } catch (e) { carte = { erreur: String(e && e.message || e) }; }
   const ba = carte && carte.baisse;
   dit(!!(ba && ba.bilan && ba.bilan.saute === 'dressing' && ba.bilan.dues === null), '16c le panneau reçoit le saut, pas « 5 à baisser » d’avant' + (carte && carte.erreur ? ` — ${carte.erreur}` : ''));
-  dit(!!(ba && ba.parJour === 12), '16d le panneau reçoit la limite du jour : 12 (valeur inchangée, pas décidée par Julien)');
+  dit(!!(ba && ba.parJour === 20), '16d le panneau reçoit la limite du jour : 20 (décision de Julien, 29 déc.)');
   // Limite du jour atteinte : saut « jour », avec le nombre fait.
   const G = fond();
   const g = G.ctx;
   Object.assign(g, { relaisSessionOwner: c.relaisSessionOwner, compteOngletPourAuto: c.compteOngletPourAuto, prochainPasse: c.prochainPasse, lireMain: c.lireMain, prudenceDe: c.prudenceDe, porteDiscretion: c.porteDiscretion, prixRefsOuvrir: c.prixRefsOuvrir });
   g.dressingLu = async () => ({ capturedAt: new Date().toISOString(), items: [] });
   g.cheminModif = async () => 'requetes';
-  g.cmdsPrixRegle = async () => Array.from({ length: 12 }, (_, k) => ({ id: 'cmd_prix_b' + k, source: 'regle', uidRegle: UID, demandeLe: T() - k * 60000, etat: 'fait', cle: 'vinted:' + (9000 + k) }));
+  g.cmdsPrixRegle = async () => Array.from({ length: 20 }, (_, k) => ({ id: 'cmd_prix_b' + k, source: 'regle', uidRegle: UID, demandeLe: T() - k * 60000, etat: 'fait', cle: 'vinted:' + (9000 + k) }));
   await g.regleBaisseTickUn();
   const bg = (G.store.vrmRegleBaisseBilan || {})[UID] || {};
-  dit(bg.saute === 'jour' && bg.jour === 12 && bg.max === 12, '16e 12 faites ces 24 h : le bilan dit « limite du jour » avec 12 sur 12');
+  dit(bg.saute === 'jour' && bg.jour === 20 && bg.max === 20, '16e 20 faites ces 24 h : le bilan dit « limite du jour » avec 20 sur 20');
 }
 
 // `--mutations` : chaque règle réaffaiblie dans une copie de background.js ⇒ cet audit doit devenir ROUGE (CLAUDE.md §6.1).
