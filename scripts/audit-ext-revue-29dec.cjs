@@ -15,7 +15,8 @@
 //  E8. les scripts de page espacent leurs essais après un refus du fond (5 s, 30 s, 2 min) ;
 //  E9. `cheminNormalise` : le titre qui suit un identifiant part avec lui ;
 //  E10. outils d'achat (Kops, V-Tools, Souk) : tiers-forme.js -> tiers-relais.js par un canal PRIVÉ (vrai MessageChannel de Node) ;
-//      un message posé sur `window` par la page, avec l'étiquette publique, n'atteint plus le fond ; un second canal est ignoré.
+//      un message posé sur `window` par la page, avec l'étiquette publique, n'atteint plus le fond ; un second canal est ignoré ;
+//  E11. le bandeau de remplissage eBay : chaque texte par une clé `eb29_*` (5 langues dans vrm-ui.js), ni orange ni couleur fixe.
 // `--ext dossier` : un autre dossier d'extension (preuve sur le code d'avant, §6.1). Données inventées (dépôt public).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -181,6 +182,34 @@ const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])
     const bgI = BG.indexOf('async function tiersInjecterOuverts');
     const corpsI = BG.slice(bgI, BG.indexOf('\n}\n', bgI));
     dit(corpsI.indexOf("'tiers-relais.js'") > 0 && corpsI.indexOf("'tiers-relais.js'") < corpsI.indexOf("files: ['tiers-forme.js']"), 'E10 onglet déjà ouvert : le relais est posé avant tiers-forme.js (il écoute la remise du canal)');
+  }
+  // ── E11
+  {
+    const E = lire('ebay.js'), U = lire('vrm-ui.js');
+    const i = E.indexOf('function bandeau('), corps = E.slice(i, E.indexOf("el.querySelector('#vrm-eb-refill').onclick", i));
+    const cles = [...new Set((corps.match(/TE\(['"](eb29_[a-z0-9_]+)['"]/g) || []).map((x) => x.slice(4, -1)))].concat(['eb29_ph_n', 'eb29_ph_1', 'eb29_champ_n', 'eb29_champ_1', 'eb29_relis', 'eb29_colle']);
+    const manque = [...new Set(cles)].filter((k) => !new RegExp(k + ": \\{ fr: (['\"]).+?\\1, en: (['\"]).+?\\2, es: (['\"]).+?\\3, it: (['\"]).+?\\4, de: (['\"]).+?\\5 \\}").test(U));
+    const enDur = ['>Re-remplir<', '>Copier la description<', 'title="Fermer"', '>Pourquoi ?<', '`aucune photo attachée`', "const pourquoi = (n > 0 ? 'Relis"].filter((x) => corps.includes(x));
+    dit(cles.length >= 15 && manque.length === 0 && enDur.length === 0, 'E11 bandeau eBay : chaque texte a sa clé en 5 langues, aucun texte en dur', { cles: cles.length, manque, enDur });
+    const rendus = corps.slice(corps.indexOf('const photos ='));
+    dit(!/#F5A524/i.test(corps) && !/#E8ECF2|#8A93A3|#303036/i.test(rendus), 'E11 bandeau eBay : ni orange (#F5A524), ni couleur sombre fixe');
+    // Le rendu en anglais : la vraie fonction TE avec la vraie table de vrm-ui.js.
+    let rendu = '';
+    try {
+      const html = { v: '' };
+      const el = { id: '', setAttribute() {}, querySelector: () => ({}), style: {}, remove() {} };
+      const doc = { getElementById: () => el, createElement: () => el, documentElement: { appendChild() {} } };
+      const ctx = vm.createContext({ globalThis: null, document: doc, String, Object, Number, JSON });
+      ctx.globalThis = ctx;
+      vm.runInContext(U.slice(0, 0), ctx);
+      const mUI = /const MOTS = \{[\s\S]*?\n  \};/.exec(U);
+      if (mUI) vm.runInContext('var MOTS_UI = (() => { ' + mUI[0] + ' return MOTS; })();', ctx);
+      ctx.VRM_UI = { langue: () => 'en', MOTS: ctx.MOTS_UI, T: (k, v) => { let t = (ctx.MOTS_UI[k] || {}).en || k; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; }, habiller() {} };
+      const fn = 'var esc = (s) => String(s == null ? "" : s); var photosEtat = { n: 3, rates: 0 }; var arrete = true; var poserHtml = (e, h) => { RENDU = h; }; var RENDU = "";\n' + corps + "}";
+      vm.runInContext(fn + '\nbandeau(5, { numero: "12" });', ctx);
+      rendu = ctx.RENDU || '';
+    } catch (e) { rendu = 'ERREUR ' + (e && e.message); }
+    dit(/5 fields filled/.test(rendu) && /3 photos attached/.test(rendu) && /Fill again/.test(rendu) && !/Re-remplir|Pourquoi/.test(rendu), 'E11 bandeau eBay rendu en anglais quand l’écran est en anglais', rendu.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
   }
   console.log((ko ? '❌' : '✅') + ` audit-ext-revue-29dec : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
