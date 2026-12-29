@@ -96,7 +96,8 @@ const BLOCS = {
     const D = K.comparerAnnees(x.V, voulue, x.now), an = voulue, av = an - 1, sAn = String(an), sAv = String(av);
     const phrase = D.sansAvant ? tr('gx.comparer.premiere', { a: sAn }) : D.ecart == null ? tr('gx.comparer.debut', { a: sAv, d: D.debut ? nomMois(D.debut, { month: 'long' }) : '—' })
       : D.ecart === 0 ? tr('gx.comparer.egal', { a: sAn, b: sAv }) : tr(D.ecart > 0 ? 'gx.comparer.plus' : 'gx.comparer.moins', { a: sAn, b: sAv, p: Math.abs(D.ecart) });
-    return lu('comparer', { nom: D.sansAvant ? sAn : `${sAv} / ${sAn}`, val: D.ecart != null ? `${D.ecart > 0 ? '+' : D.ecart < 0 ? '−' : ''}${pc(Math.abs(D.ecart))}` : mC(D.c1.c),
+    // (29 déc., chiffres) « 2025 / 2026 » dit un ÉCART ; l'année d'avant pas entière ⇒ l'écart n'est pas su : « — » et la raison (jamais le vendu de l'année sous ce nom).
+    return lu('comparer', { nom: D.sansAvant ? sAn : `${sAv} / ${sAn}`, val: D.ecart != null ? `${D.ecart > 0 ? '+' : D.ecart < 0 ? '−' : ''}${pc(Math.abs(D.ecart))}` : D.sansAvant ? mC(D.c1.c) : '—',
       couv: D.sansAvant ? nV(D.c1.n) : lie(`${mC(D.c0.c)} → ${mC(D.c1.c)}`), legende: !D.sansAvant, aide: [phrase, D.enCours && !D.sansAvant ? tr('gx.comparer.memeJour') : ''],
       mini: { t: 'ligne', v: D.cur.filter((m) => !m.futur).map((m) => m.c) },
       choix: Y.length > 1 && x.setAnC ? <div className="gx-annee-choix" role="group" aria-label={tr('gx.t.annee')}>{Y.slice(-6).map((a) => <button key={a} type="button" className="gx-choix" aria-pressed={a === an ? 'true' : 'false'} data-gx-annee={a} onClick={() => x.setAnC(a)}>{a}</button>)}</div> : null,
@@ -118,7 +119,10 @@ const BLOCS = {
     const dire = (c, k) => (v[k] == null ? lie(nomC(c), '—') : lie(nomC(c), auM(mC(c.c)), nV(c.n), tous.length > 1 ? tous.filter((s) => c.sites[s]).map((s) => `${nomSite(s)} ${mC(c.sites[s])}`).join(' · ') : ''));
     // (28 déc., le coordinateur) au repos, le grand chiffre est le TOTAL de la période (la somme des points) ; un jour touché le remplace.
     const tot = T.C.reduce((t, c) => t + c.c, 0), nTot = T.C.reduce((t, c) => t + c.n, 0);
-    return lu('colonnes', { nom: nomDe('colonnes', x), val: x.partiel && !tot ? '—' : auM(mC(tot)), couv: nV(nTot), aide: [f ? tr(jour ? 'gx.colonnes.jour' : 'gx.colonnes.mois', { q: jour ? dateLoc(f.de, { weekday: 'long', day: 'numeric' }) : nomMois(f.de), m: mC(f.c) }) : '', x.partiel ? tr('gx.partiel') : ''],
+    // (29 déc., chiffres — « Meilleur mois 49 384 € » était le TOTAL de la période) Le nom dit LE mois (le jour) et la valeur est SON vendu :
+    // la case unique en tête (`T.fort`, la règle de la phrase) ; égalité, une seule case ou lecture partielle ⇒ « — » et la raison.
+    const sur1 = f && !x.partiel ? f : null;
+    return lu('colonnes', { nom: sur1 ? `${nomDe('colonnes', x)} · ${jour ? jourCourt(sur1.de) : moisAn(sur1.de)}` : nomDe('colonnes', x), val: sur1 ? mC(sur1.c) : '—', couv: sur1 ? nV(sur1.n) : '', aide: [f ? tr(jour ? 'gx.colonnes.jour' : 'gx.colonnes.mois', { q: jour ? dateLoc(f.de, { weekday: 'long', day: 'numeric' }) : nomMois(f.de), m: mC(f.c) }) : tr(jour ? 'gx.colonnes.aucunJour' : 'gx.colonnes.aucunMois'), x.partiel ? tr('gx.partiel') : ''],
       mini: { t: 'ligne', v: v.filter((q) => q != null) },
       table: { tetes: [tr('gx.t.quand'), ...(tous.length > 1 ? tous.map(nomSite) : []), tr('gx.t.total')], lignes: T.C.filter((c) => c.n).reverse().map((c) => ({ k: c.de, c: [nomC(c), ...(tous.length > 1 ? tous.map((s) => (c.sites[s] ? mC(c.sites[s]) : '—')) : []), mC(c.c)] })) },
       corps: (h) => <Points h={h} exact={mC} aria={`${tr('gx.colonnes.titre')} : ${auM(mC(T.C.reduce((t, c) => t + c.c, 0)))}`} court={court} libs={T.C.map(lib)} attrs={{ 'data-gx-colonnes': T.C.map((c) => c.c).join(',') }}
@@ -126,8 +130,10 @@ const BLOCS = {
   },
   annees(x) {
     const A = K.parAnnee(x.V, x.now); if (!A.some((a) => a.n)) return passu('annees', x);
-    const T = A.filter((a) => !a.enCours).sort((p, q) => q.c - p.c), cur = A[A.length - 1], record = T.length && cur.enCours && cur.c > T[0].c, best = A.slice().sort((p, q) => q.c - p.c)[0];
-    return lu('annees', { nom: nomDe('annees', x), val: mC(best.c), couv: String(best.annee), aide: [A.length === 1 ? '' : record ? tr('gx.annees.record', { a: String(cur.annee) }) : tr('gx.annees.best', { a: String(best.annee) }), cur.enCours ? tr('gx.annees.enCours', { a: String(cur.annee) }) : ''],
+    const T = A.filter((a) => !a.enCours).sort((p, q) => q.c - p.c), cur = A[A.length - 1], record = T.length && cur.enCours && cur.c > T[0].c, tri = A.slice().sort((p, q) => q.c - p.c), best = tri[0];
+    // (29 déc., chiffres) « Par année 22 837 € » ne disait pas QUELLE année : le nom la dit (« Meilleure année · 2025 ») ; deux années à égalité ⇒ « — ».
+    const seule = !tri[1] || best.c > tri[1].c;
+    return lu('annees', { nom: seule ? `${tr('gx.n.anneeBest')} · ${best.annee}` : tr('gx.n.anneeBest'), val: seule ? mC(best.c) : '—', couv: seule ? nV(best.n) : '', aide: [!seule ? tr('gx.annees.egal') : A.length === 1 ? '' : record ? tr('gx.annees.record', { a: String(cur.annee) }) : tr('gx.annees.best', { a: String(best.annee) }), cur.enCours ? tr('gx.annees.enCours', { a: String(cur.annee) }) : ''],
       mini: { t: 'barres', v: A.map((a) => a.c), i: A.indexOf(best) },
       table: { tetes: [tr('gx.t.annee'), tr('gx.t.vendu'), tr('gx.t.ventes')], lignes: A.slice().reverse().map((a) => ({ k: a.annee, c: [String(a.annee), mC(a.c), nombre(a.n)] })) },
       corps: (h) => <Colonnes h={h} aria={tr('gx.annees.sous')} court={court} attrs={{ 'data-gx-annees': A.map((a) => a.c).join(',') }} lire={(g) => lie(g.lib, mC(g.a.c), nV(g.a.n))}
@@ -185,7 +191,7 @@ const BLOCS = {
     const choix = x.setMq ? <div className="gx-annee-choix gx-marques-choix" role="group" aria-label={tr('gx.marque.choisir')}>{R.L.map((g) => <button key={g.k} type="button" className="gx-choix" aria-pressed={g.k === choisie ? 'true' : 'false'} data-gx-marque={g.k} onClick={() => x.setMq(g.k === choisie ? '' : g.k)}>{g.k}</button>)}</div> : null;
     if (!F) return { ...d, choix };
     const brut = F.brut == null ? '—' : `${F.brut < 0 ? '−' : ''}${mC(Math.abs(F.brut))}`;
-    return { ...d, choix, val: F.lus ? (F.lus < F.n ? tr('gx.auMoinsV', { v: mC(F.c) }) : mC(F.c)) : '—', couv: lie(choisie, nV(F.n), x.periode),
+    return { ...d, choix, nom: `${tr('gx.t.vendu')} · ${choisie}`, val: F.lus ? (F.lus < F.n ? tr('gx.auMoinsV', { v: mC(F.c) }) : mC(F.c)) : '—', couv: lie(choisie, nV(F.n), x.periode),
       corps: () => <Barres aria={tr('gx.marque.de', { k: choisie })} attrs={{ 'data-gx-fiche-marque': choisie, 'data-gx-n': String(F.n), 'data-gx-c': String(F.c), 'data-gx-kb': String(F.kb), 'data-gx-brut': F.brut == null ? '' : String(F.brut) }} L={[
         { k: 'n', nom: tr('gx.t.ventes'), v: 0, ecrit: nombre(F.n), neutre: true },
         { k: 'c', nom: tr('gx.t.vendu'), v: 0, ecrit: F.lus ? mC(F.c) : '—', sous: F.lus < F.n ? tr('dg.t.prix', { k: nombre(F.lus), n: nombre(F.n) }) : '', neutre: true },
@@ -196,7 +202,8 @@ const BLOCS = {
     if (x.E === undefined) return lecture('taille', x);
     const R = x.Ep && K.rangs(x.Ep, (a) => a.taille, 12); if (!R || !R.L.length) return passu('taille', x, tr(R ? 'gx.taille.rien' : 'gx.passu'));
     const L = K.ordreTailles(R.L), f = R.fort;
-    return lu('taille', { nom: nomDe('taille', x), val: f ? f.k : R.L[0].k, couv: lie(nV((f || R.L[0]).n), sur(R.n - R.sans, R.n)), aide: [R.autres ? tr('gx.taille.autres', { n: R.autres.n }) : '', R.sans ? tr('gx.taille.sans', { n: R.sans }) : ''], mini: { t: 'barres', v: L.map((g) => g.n), i: f ? L.findIndex((g) => g.k === f.k) : -1 },
+    // (29 déc., chiffres) la taille LA PLUS vendue, seule en tête (la règle `fort`) ; sinon « — » (jamais la première d'une égalité).
+    return lu('taille', { nom: nomDe('taille', x), val: f ? f.k : '—', couv: lie(f ? nV(f.n) : '', sur(R.n - R.sans, R.n)), aide: [f ? '' : tr('gx.taille.egal'), R.autres ? tr('gx.taille.autres', { n: R.autres.n }) : '', R.sans ? tr('gx.taille.sans', { n: R.sans }) : ''], mini: { t: 'barres', v: L.map((g) => g.n), i: f ? L.findIndex((g) => g.k === f.k) : -1 },
       table: { tetes: [tr('gx.t.taille'), tr('gx.t.ventes'), tr('gx.t.vendu')], lignes: L.map((g) => ({ k: g.k, c: [g.k, nombre(g.n), g.lus ? mC(g.c) : '—'] })) },
       corps: (h) => <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={tr('gx.taille.titre')} court={(v) => nombre(v)} lire={(g) => lie(tr('gx.taille.de', { k: g.k }), nV(g.g.n), g.g.lus ? mC(g.g.c) : '')}
         groupes={L.map((g) => ({ k: g.k, lib: g.k.length > 6 ? g.k.slice(0, 5) + '…' : g.k, g, barres: [{ v: g.n, couleur: f && f.k === g.k ? VIF : DOUX }] }))}/> });
@@ -246,7 +253,8 @@ function parCamembert(id, x, R, nom, tete, titre) {
   // de ventes sa clé est connue, et le vendu en tout à côté. Jamais un nombre qui se lit comme le total quand il ne l'est pas.
   const toutC = (x.Ep || []).reduce((t, a) => t + (a.eur != null && Number.isFinite(Number(a.eur)) ? Math.round(Number(a.eur) * 100) : 0), 0);
   const couv = Q.n < Q.sur ? lie(tr('gx.cle.connue.' + (id === 'pays' ? 'pays' : id === 'categorie' ? 'categorie' : 'marque'), { k: nombre(Q.n), n: nombre(Q.sur) }), tr('gx.cle.enTout', { v: mC(toutC) })) : nV(Q.n);
-  return lu(id, { nom: nomDe(id, x), val: tot, couv, aide: [R.sans && id !== 'categorie' ? tr(id === 'pays' ? 'gx.pays.sans' : 'gx.marque.sans', { n: R.sans }) : '', id === 'categorie' ? tr('gx.categorie.aide') : ''], mini: { t: 'parts', v: L },
+  // (29 déc., chiffres) la valeur est le VENDU des ventes dont la clé est lue : le nom le dit (« Vendu · marque connue »), jamais « Marques » seul.
+  return lu(id, { nom: tr('gx.n.' + id + 'V'), val: tot, couv, aide: [R.sans && id !== 'categorie' ? tr(id === 'pays' ? 'gx.pays.sans' : 'gx.marque.sans', { n: R.sans }) : '', id === 'categorie' ? tr('gx.categorie.aide') : ''], mini: { t: 'parts', v: L },
     table: { tetes: [tete, tr('gx.t.ventes'), '%', tr('gx.t.vendu')], lignes: L.map((p) => ({ k: p.k, c: [p.nom, nombre(p.n), `${p.pct}\u00a0%`, val(p)] })) },
     corps: (h) => <Anneau taille={h > 300 ? 280 : 184} aria={tr('gx.parts.aria', { t: titre, n: Q.n })} parts={L.map((p) => ({ ...p, v: p.n }))} centre={nombre(Q.n)} sousCentre={tr('gx.t.ventes')} valeurDe={vente} attrs={{ 'data-gx-camembert': id, 'data-gx-camembert-n': String(Q.n) }}/> });
 }
