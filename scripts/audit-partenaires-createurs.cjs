@@ -31,7 +31,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..');
-const FICHIERS = ['api/_lib/partenaires-regle.js', 'api/_lib/partenaires-suivi.js'];
+const FICHIERS = ['api/_lib/partenaires-regle.js', 'api/_lib/partenaires-suivi.js', 'api/_lib/cellule-csv.js'];
 const args = process.argv.slice(2);
 const MUTATION = (args.find((a) => a.startsWith('--mutation=')) || '').slice('--mutation='.length);
 let ko = 0, ok = 0;
