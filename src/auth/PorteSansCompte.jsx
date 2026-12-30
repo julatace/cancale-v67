@@ -1,5 +1,6 @@
 import React from 'react';
-import { nomFournisseur } from './compteNeuf.js';
+import { tr } from '../i18n/index.js';
+import { NOMS_FOURNISSEURS } from './compteNeuf.js';
 // (11 nov., lot DJ6) « Continuer avec Discord » a fait créer un compte que personne
 // n'a voulu : on demande au serveur de l'annuler (`?mode=oauth-sans-compte`, qui
 // refait toutes les preuves). Annulé ⇒ l'écran de connexion le dit (onAnnule).
@@ -20,6 +21,6 @@ export default function PorteSansCompte({ fournisseur, theme: C, entetes, onAnnu
     })();
   }, []);
   return <div data-porte-sans-compte={fournisseur} role="status" aria-live="polite" style={{ minHeight: '100vh', background: C.bg, color: C.muted, display: 'grid', placeItems: 'center', fontSize: 15, padding: 16 }}>
-    Vérification de ton compte {nomFournisseur(fournisseur)}…
+    {tr('cx.sansCompte.verif', { nom: NOMS_FOURNISSEURS[fournisseur] || String(fournisseur || '') })}
   </div>;
 }

@@ -23,7 +23,8 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
 import { Pourquoi } from '../natif/Actions.jsx';
-import './connexion-encre.css';   // (18 déc. soir) la direction « Encre » de la page de connexion
+import './connexion-encre.css';
+import { traduireErreurOAuth } from '../auth/erreursOAuthTraduites.js';   // (18 déc. soir) la direction « Encre » de la page de connexion
 // (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
 const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
 import { useVerrouCode } from '../auth/useVerrouCode.js';   // (20 déc., codes-anti-robot) 5 codes faux ⇒ le champ se verrouille (confort)
@@ -36,14 +37,18 @@ const codeParrainGarde = () => { try { const c = String(localStorage.getItem(CLE
 const authSignIn  = async (email, password) => {
   const r = await authCall('token?grant_type=password', { email: String(email).trim().toLowerCase(), password });
   if (!r.ok) {
+    // (30 déc., revue onboarding) Réseau coupé ou anti-robot : des drapeaux PROPAGÉS (la connexion silencieuse réessaie, elle ne
+    // s'arrête que sur un refus qui ne change pas : trop de demandes, identifiants refusés).
+    if (r.reseau) return { ok: false, reseau: true, error: r.error };
+    if (r.captcha) return { ok: false, captcha: true, error: r.error };
     // « Email not confirmed » veut dire que le compte existe bel et bien : il
     // attend juste que le lien reçu par email soit cliqué. C'est une situation
     // qui se règle, pas une erreur de saisie — on le dit, et on propose de
     // renvoyer l'email plutôt que de laisser l'utilisateur devant un mur.
     if (/not confirmed/i.test(r.error)) return { ok: false, needsConfirm: true, error: tr('cx.in.nonConfirme') };
     if (r.status>=500) return {ok:false,error:tr('cx.in.indispo')};
-    if (r.status===429) return {ok:false,error:tr('cx.in.trop')};
-    if (/invalid|credential/i.test(r.error)) return { ok: false, error: tr('cx.in.incorrect') };
+    if (r.status===429) return {ok:false,trop:true,error:tr('cx.in.trop')};
+    if (/invalid|credential/i.test(r.error)) return { ok: false, refuse: true, error: tr('cx.in.incorrect') };
     return { ok: false, error: erreurAuthLisible(r.error) };   // (7 déc., accueil-parfait) jamais l'anglais brut du serveur
   }
   // Un HTTP 200 ne suffit pas : ne jamais recharger vers une session vide.
@@ -469,7 +474,7 @@ function AuthScreen() {
   const [busy, setBusy] = React.useState(false);
   const [fournisseurEnCours,setFournisseurEnCours]=React.useState('');
   const demandeEnCours=React.useRef(false);
-  const [err, setErr] = React.useState(() => (AUTH_REDIRECT && AUTH_REDIRECT.error) || '');
+  const [err, setErr] = React.useState(() => traduireErreurOAuth((AUTH_REDIRECT && AUTH_REDIRECT.error) || ''));   // (30 déc.) dans la langue choisie
   const [info, setInfo] = React.useState(() => (AUTH_REDIRECT && AUTH_REDIRECT.info) || '');
   // (13 nov., lot 54) « Offert par <nom choisi> » : lu SANS session par le code du lien (le nom seul).
   // `undefined` en cours · `null` pas su (rien n'est dit) · { ouvert, connu, nom }.
@@ -597,14 +602,15 @@ function AuthScreen() {
       if (sv.stop || sv.enCours || sv.n >= 30 || demandeEnCours.current) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (Date.now() - sv.dernier < 12000) return;
-      if (captchaActif() && etatCaptcha().statut !== 'pret') return;
+      // (30 déc., revue onboarding) Jamais le jeton d'une case cochée À LA MAIN : il sert à « Renvoyer » / « Lien de connexion ».
+      if (captchaActif() && (etatCaptcha().statut !== 'pret' || etatCaptcha().vuInteractif)) return;
       sv.enCours = true; sv.dernier = Date.now(); sv.n++;
       let r = null; try { r = await authSignIn(email, pw); } catch (_) { r = null; }
       sv.enCours = false;
       if (sv.stop) return;
       if (r && r.ok) { sv.stop = true; setInfo(tr('code.confirmeConnexion')); setTimeout(() => location.reload(), 300); return; }
       // Trop de demandes, ou le mot de passe n'est plus le bon : on se tait et on arrête (le code et « Renvoyer » restent).
-      if (r && !r.ok && !r.needsConfirm && !r.captcha) sv.stop = true;
+      if (r && !r.ok && (r.trop || r.refuse)) sv.stop = true;   // (30 déc.) jamais sur un réseau coupé ni un anti-robot
     };
     const auRetour = () => { if (document.visibilityState !== 'hidden') { sv.dernier = Math.min(sv.dernier, Date.now() - 12000); essayer(); } };
     document.addEventListener('visibilitychange', auRetour);
