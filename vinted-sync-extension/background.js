@@ -7042,7 +7042,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       if (msg.action === 'relancer') return relancerMessage(msg, sender);
       if (msg.action === 'reprendre') return msg.confirme === true ? atelierReprendre({ id: String(msg.id || '') }, sender) : { ok: false, code: 'confirmation' };
       return { ok: false, code: 'geste' };
-    })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+    })().then((r) => sendResponse(r && r.taches ? Object.assign({}, r, { taches: tachesPourPage(r.taches) }) : r), () => sendResponse({ ok: false, code: 'erreur' }));   // 30 déc. : la republication a SA carte
     return true;
   }
   if (msg && (msg.from === 'vrm-action' || msg.from === 'vrm-badge') && msg.action === 'reprendreModif') {
@@ -7302,7 +7302,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'toutArreter') {
       // 29 déc. (<geste-delibere>) : un ARRÊT venu d'une page porte la preuve de SON geste voulu ; sans elle, rien n'est posé.
       if (msg.on === true && msg.delibere !== true) { noterDiag('arret_sans_geste'); sendResponse({ ok: false, code: 'geste', raison: 'Rien n’est arrêté : touche « Tout arrêter » toi-même.' }); return true; }
-      poserToutArrete(msg.on === true).then(async (r) => { if (msg.on === true) await finirActionEnCours('arret').catch(() => {}); else if (r && r.ok) relancerFavorisApresReprise(); sendResponse(r); }, () => sendResponse({ ok: false }));
+      // 30 déc. (<arret-total>) : l'arrêt du panneau est LE même que celui du voile et de l'écran plein (tout, d'un coup).
+      (msg.on === true ? arreterToutPartout(sender) : poserToutArrete(false).then((r) => { if (r && r.ok) relancerFavorisApresReprise(); return r; })).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     // 5.377 : « L'extension a capté » — le lot du compte de L'ONGLET (sender.tab), vu une fois ; le réglage.
@@ -29294,8 +29295,9 @@ async function marquerOngletTravail(tabId, raison) {
   try {
     await chrome.scripting.executeScript({ target: { tabId }, args: [String(raison || '').slice(0, 300)], func: (pourquoi) => {
       if (window.top !== window) return;
-      const T = (k, d) => { try { const v = globalThis.VRM_UI && typeof globalThis.VRM_UI.T === 'function' ? globalThis.VRM_UI.T(k) : ''; return v && v !== k ? v : d; } catch (_) { return d; } };
+      const T = (k, d, vars) => { try { const v = globalThis.VRM_UI && typeof globalThis.VRM_UI.T === 'function' ? globalThis.VRM_UI.T(k, vars) : ''; return v && v !== k ? v : d; } catch (_) { return d; } };
       let h = document.getElementById('vrm-travail');
+      if (h && h.getAttribute('data-libre') === '1') { h.remove(); h = null; }   // 30 déc. (<arret-total>) : un voile rendu (SON arrêt) ne se repose jamais par-dessus une nouvelle série
       if (!h) {
         h = document.createElement('div'); h.id = 'vrm-travail';
         h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;display:block;';   // 5.579 (`panneaulibre`) : SOUS le panneau VRM (2147483646) et l'écran d'action (2147483647), au-dessus de Vinted
@@ -29305,23 +29307,54 @@ async function marquerOngletTravail(tabId, raison) {
           + 'button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:0 20px;border-radius:12px;background:#fff;color:#111;font:600 15px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #0F6B4C;outline-offset:2px}</style>'
           + '<div class="v" data-voile-travail><div class="b" role="dialog" aria-modal="true"><h1 data-titre></h1><p data-note></p><p data-raison=""></p><button type="button" data-arreter></button></div></div>';
         (document.documentElement || document.body).appendChild(h);
-        o.querySelector('[data-arreter]').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; b.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter' }, () => { void chrome.runtime.lastError; b.textContent = T('f6_arrete', 'Arrêté'); }); } catch (_) {} });
+        // ══ 30 déc. (Julien : « quand j'appuie sur tout arrêter ça n'arrête pas ») — <arret-total> ══════════════════════════
+        //  Avant : `arreter` partait SANS `delibere` ⇒ le fond le refusait (<geste-delibere>, 29 déc.) et le bouton disait « Arrêté »
+        //  quand même. Désormais : SON appui voulu (la même règle que l'écran plein et le panneau), `delibere: true`, et « Arrêté »
+        //  seulement quand le fond a RANGÉ l'arrêt ; sinon le refus est dit et le bouton revient. Arrêté ⇒ le voile dit ce qui
+        //  s'est arrêté, ne retient plus rien, et s'en va (l'onglet est à lui).
+        const btn = o.querySelector('[data-arreter]'), UI = globalThis.VRM_UI;
+        try { if (UI && UI.armerDelibere) UI.armerDelibere(btn); } catch (_) {}
+        let basAt = 0; btn.addEventListener('pointerdown', (ev) => { if (ev.isTrusted) basAt = Date.now(); }, true);
+        const libere = (arretes) => {
+          if (h.getAttribute('data-libre') === '1') return;
+          h.setAttribute('data-libre', '1');
+          const noms = (Array.isArray(arretes) ? arretes : []).map((k) => T('f6_arret_' + k, '')).filter(Boolean);
+          o.querySelector('[data-titre]').textContent = T('f6_tout_arrete', 'Tout est arrêté');
+          o.querySelector('[data-note]').textContent = (noms.length ? T('f6_arretes', 'Arrêté : ' + noms.join(', ') + '.', { liste: noms.join(', ') }) + ' ' : '') + T('f6_rien_repart', 'Plus rien ne part avant « Reprendre ».');
+          const ra = o.querySelector('[data-raison]'); ra.textContent = ''; ra.setAttribute('data-raison', '');
+          btn.hidden = true; btn.style.display = 'none';
+          try { document.documentElement.style.removeProperty('overflow'); } catch (_) {}
+          try { document.title = String(document.title || '').replace(/^VRM · [^·]+( · )?/, ''); } catch (_) {}
+          setTimeout(() => { try { h.remove(); } catch (_) {} }, 4000);
+        };
+        h.__vrmLibere = libere;
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation(); const b = ev.currentTarget;
+          if (b.disabled || h.getAttribute('data-libre') === '1') return;
+          const voulu = UI && UI.gesteDelibere ? UI.gesteDelibere(b, ev) : (ev.isTrusted === true && (Number(ev.detail) === 0 || Date.now() - basAt < 5000));
+          if (!voulu) return;
+          b.disabled = true; b.textContent = T('f6_arret_cours', 'Arrêt…');
+          const rate = (r) => { b.disabled = false; b.textContent = T('c_tout_arreter', 'Tout arrêter'); const ra = o.querySelector('[data-raison]'); ra.textContent = (r && r.raison) || T('f6_arret_pas', 'Pas arrêté : l’extension n’a pas répondu. Touche encore.'); ra.setAttribute('data-raison', '1'); };
+          try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) libere(r.arretes); else rate(r); }); } catch (_) { rate(null); }
+        });
         // Les gestes de la personne (isTrusted) sont retenus partout sauf sur le bouton du voile ; ceux de VRM passent.
         const dansVoile = (ev) => { try { return ev.composedPath().includes(h); } catch (_) { return false; } };
         // 5.579 (`panneaulibre`, Julien, 8 déc. : « ne bloque pas aussi l'extension ») : le panneau, la pastille et l'écran
         //    d'action de VRM restent touchables (leurs gestes passent par la file et les gardes du fond) ; seul Vinted est retenu.
-        const deVrm = (ev) => { try { return ev.composedPath().some((n) => n && n !== h && n.nodeType === 1 && (n.id === 'vrm-badge' || n.id === 'vrm-action' || n.id === 'vrm-appris' || (n.hasAttribute && n.hasAttribute('data-vrm-hote')))); } catch (_) { return false; } };
-        const retenir = (ev) => { if (!ev.isTrusted || h.hidden || !h.isConnected) return;   /* 5.579 : voile retiré (SON arrêt, onglet à lui) ⇒ plus rien de retenu */ if (deVrm(ev)) return; if (dansVoile(ev) && ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown', 'keyup', 'touchstart', 'touchend', 'focusin'].includes(ev.type)) return; ev.preventDefault(); ev.stopImmediatePropagation(); };
+        // 30 déc. : TOUT ce que VRM pose sur la page (`vrm-…` : le bloc « À regarder » / Tâches, le robot, la frise…) — avant, le
+        //    bloc des tâches (`vrm-taches`) n'était pas dans la liste : son chevron ne recevait aucun clic sur l'onglet de travail.
+        const deVrm = (ev) => { try { return ev.composedPath().some((n) => n && n !== h && n.nodeType === 1 && ((typeof n.id === 'string' && /^vrm-/.test(n.id)) || /^VRM-/.test(String(n.tagName || '')) || (n.hasAttribute && n.hasAttribute('data-vrm-hote')))); } catch (_) { return false; } };
+        const retenir = (ev) => { if (!ev.isTrusted || h.hidden || !h.isConnected || h.getAttribute('data-libre') === '1') return;   /* 5.579 : voile retiré (SON arrêt, onglet à lui) ⇒ plus rien de retenu */ if (deVrm(ev)) return; if (dansVoile(ev) && ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown', 'keyup', 'touchstart', 'touchend', 'focusin'].includes(ev.type)) return; ev.preventDefault(); ev.stopImmediatePropagation(); };
         for (const t of ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'keypress', 'wheel', 'touchstart', 'touchmove', 'touchend', 'paste', 'drop', 'dragstart']) window.addEventListener(t, retenir, { capture: true, passive: false });
         try { document.documentElement.style.setProperty('overflow', 'hidden', 'important'); } catch (_) {}
         // Une VRAIE vérification affichée : le voile s'écarte le temps de la faire, puis revient.
         const SEL = 'iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]';
-        setInterval(() => { if (!h.isConnected) return; let v = false; try { v = typeof vrmVerifVisible === 'function' && !!vrmVerifVisible(SEL); } catch (_) { v = false; } if (h.getAttribute('data-apprendre') === '1') v = true;   /* 5.433 : VRM apprend un bouton de SON clic */ if (h.hidden !== v) { h.hidden = v; h.style.display = v ? 'none' : 'block'; try { document.documentElement.style.setProperty('overflow', v ? '' : 'hidden', v ? '' : 'important'); } catch (_) {} } }, 800);
+        setInterval(() => { if (!h.isConnected || h.getAttribute('data-libre') === '1') return; let v = false; try { v = typeof vrmVerifVisible === 'function' && !!vrmVerifVisible(SEL); } catch (_) { v = false; } if (h.getAttribute('data-apprendre') === '1') v = true;   /* 5.433 : VRM apprend un bouton de SON clic */ if (h.hidden !== v) { h.hidden = v; h.style.display = v ? 'none' : 'block'; try { document.documentElement.style.setProperty('overflow', v ? '' : 'hidden', v ? '' : 'important'); } catch (_) {} } }, 800);
       }
       const o = h.shadowRoot;
       o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'Cet onglet exécute tes tâches');
       o.querySelector('[data-note]').textContent = T('f6_travail_note', 'Ne ferme pas cet onglet.');
-      { const b = o.querySelector('[data-arreter]'); b.disabled = false; b.textContent = T('c_tout_arreter', 'Tout arrêter'); }   // reposé par un nouvel envoi : le bouton revient
+      { const b = o.querySelector('[data-arreter]'); b.disabled = false; b.hidden = false; b.style.display = ''; b.textContent = T('c_tout_arreter', 'Tout arrêter'); }   // reposé par un nouvel envoi : le bouton revient
       const r = o.querySelector('[data-raison]'); r.textContent = pourquoi || ''; r.setAttribute('data-raison', pourquoi ? '1' : '');
       try { const pre = 'VRM · ' + T('f6_travail_titre', 'onglet de travail'); const vieux = h.getAttribute('data-titre-pose') || pre; let base = String(document.title || ''); if (base.startsWith(vieux)) base = base.slice(vieux.length).replace(/^ · /, ''); document.title = pre + (base ? ' · ' + base : ''); h.setAttribute('data-titre-pose', pre); } catch (_) {}
     } });
@@ -29532,6 +29565,11 @@ async function ongletTravailChoisi(acc, uid, opts = {}) {
 //  Pendant `TRAVAIL_SERIE_MS` après son arrêt, aucun moteur automatique n'ouvre un nouvel onglet de travail
 //  (`ongletTravailVinted`) ; une série qu'il relance lui-même (`serie: false`) en ouvre un, comme avant.
 const ARRET_ATTENTE_MAX_MS = 5 * 60000;
+// 30 déc. (<arret-total>) : le voile de l'onglet de travail rendu (plus rien de retenu, confirmation, puis retiré).
+async function libererVoileTravail(tabId) {
+  if (tabId == null) return;
+  try { await chrome.scripting.executeScript({ target: { tabId }, func: () => { const h = document.getElementById('vrm-travail'); if (!h) return; if (typeof h.__vrmLibere === 'function') { h.__vrmLibere(null); return; } h.remove(); try { document.documentElement.style.removeProperty('overflow'); } catch (_) {} } }); } catch (_) {}
+}
 let _arretFermeP = null;
 function fermerTravailApresArret() {
   if (_arretFermeP) return _arretFermeP;
@@ -29540,6 +29578,7 @@ function fermerTravailApresArret() {
     if (!m0 || m0.tabId == null) return { rien: true };
     const tabId = m0.tabId, arret = Date.now();
     await majOngletTravail((m) => (m && m.tabId === tabId ? { ...m, arretParLui: arret, fermeAt: arret, fermeDit: arret, perduAt: 0 } : null));
+    await libererVoileTravail(tabId);   // 30 déc. (<arret-total>) : le voile s'en va tout de suite, d'où que vienne l'arrêt
     const fin = Date.now() + ARRET_ATTENTE_MAX_MS;
     for (;;) {
       let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
@@ -39353,6 +39392,17 @@ function compterTaches(l) {
   return { n: l.length, par, finies: par.echec + par.fait + par.annule, annulables: l.filter((x) => x.annulable).length, gardees: l.filter((x) => x.gardee).length };
 }
 // </taches-regle>
+// 30 déc. — LE BLOC « TÂCHES / À REGARDER » DE LA PAGE VINTED, SANS LA REPUBLICATION. La republication a SA carte (le panneau,
+//   l'écran sur Vinted) ; le bloc de la page ne garde que le reste (favoris, messages, offres, prix…). La même règle de fin que
+//   `construireTaches` : plus rien en cours ni en attente ⇒ seuls les échecs restent. VRM (`cmd: 'taches'`) garde la liste entière.
+const TACHES_REPUB = new Set(['republier', 'publier', 'programme']);
+function tachesPourPage(v) {
+  if (!v || !Array.isArray(v.taches)) return v;
+  const l = v.taches.filter((x) => x && !TACHES_REPUB.has(x.type) && x.src !== 'atelier' && x.src !== 'programme');
+  const vivant = l.some((x) => x.statut === 'cours' || x.statut === 'attente');
+  const garde = vivant ? l : l.filter((x) => x.statut === 'echec');
+  return Object.assign({}, v, { echecs: !vivant && garde.length > 0, taches: garde }, compterTaches(garde));
+}
 // Le titre et la photo d'une annonce (le dressing RANGÉ, `apercuModif`), le pseudo d'une conversation (la boîte rangée), le nom
 // d'un compte : des lectures de SA base, gardées ici ; rien trouvé ⇒ vide, et l'écran le dit (jamais deviné). Aucune requête Vinted.
 const _tachesNoms = new Map(), TACHES_PAS_SU_MS = 2 * 60000;
@@ -39893,15 +39943,42 @@ async function leverArretsNouvelEnvoi(nouveau) {
 async function leverPauseFile() {
   try { if (!(await filePausee())) return { ok: true, r: 'rien' }; const r = await modifierFile((f) => { if (f.tout) return 'tout'; if (f.pause) { f.pause = ''; f.pauseAt = 0; return 'levee'; } return 'rien'; }); if (r === 'tout') return { ok: false, code: 'file-pause', raison: PHRASE_PAUSE_TOUT }; return { ok: !(r && r.erreur), r }; } catch (_) { return { ok: false }; }   // 23 déc. (`pausetout`) : un « Envoyer » ne lève jamais « Tout mettre en pause »
 }
-async function arreterDepuisEcran(sender) {
-  const st = await lireEtatFavorisCarte();
-  let favoris = null;
-  if (st && st.actif) favoris = await favorisCarte({ quoi: 'arreter', uid: st.uid }, sender).catch(() => null);
+// ══ 30 déc. (Julien : « quand j'appuie sur tout arrêter ça n'arrête pas ») — <arret-total> ════════════════════════════════
+//  MESURÉ : le voile de l'onglet de travail (« Cet onglet exécute tes tâches · Tout arrêter ») envoyait `arreter` SANS la preuve
+//  de SON geste (`delibere`, exigée depuis le 29 déc.) : le fond refusait (`arret_sans_geste`) et le bouton écrivait « Arrêté »
+//  quand même. Rien n'était arrêté. Désormais UN arrêt, le même d'où qu'il parte (voile, écran plein, panneau, VRM) :
+//   1. l'interrupteur `vrmToutArrete` posé D'ABORD (rangé : il survit au service worker ; toutes les portes le relisent) ;
+//   2. l'envoi aux favoris FINI (chez VRM, et ici même si l'onglet ne répond pas) ; l'envoi aux « j'aime » Vestiaire fini ;
+//   3. la série de republication arrêtée (`atelierArreter`) — aucune annonce de plus ne part, ni après un redémarrage ;
+//   4. l'action en cours finie, l'onglet de travail rendu (voile retiré tout de suite, onglet fermé après la requête en vol).
+//  Rend { ok, arretes: ['republication', 'favoris', …] } : ce qui TOURNAIT, pour que la confirmation le dise. Rien ne repart
+//  avant SON « Reprendre » (un créneau programmé dû pendant l'arrêt n'en lance pas : `atelierProgDepart`).
+async function arreterToutPartout(sender) {
+  const vus = [];
+  let act = null; try { act = await lireActionEnCours(); } catch (_) { act = null; }
+  if (act && actionVivante(act)) vus.push(act.sorte === 'favoris' ? 'favoris' : act.sorte === 'republier' ? 'republication' : 'action');
   let tout = null; try { tout = await poserToutArrete(true); } catch (_) { tout = null; }
-  await leverPauseFile();   // 5.475 : l'envoi est FINI — aucune pause de file ne lui survit
-  await finirActionEnCours('arret');
-  return { ok: true, favoris: !!(favoris && favoris.ok), tout: !!(tout && (tout.accepte || tout.ok)) };
+  let favoris = null;
+  const st = await lireEtatFavorisCarte().catch(() => null);
+  if (st && st.actif) {
+    vus.push('favoris');
+    if (sender && sender.tab) favoris = await favorisCarte({ quoi: 'arreter', uid: st.uid }, sender).catch(() => null);
+    const st2 = await lireEtatFavorisCarte().catch(() => null);
+    if (st2 && st2.actif) {   // l'onglet n'a pas pu le faire (autre compte, page muette) : l'arrêt reste VRAI ici
+      try { favoris = await apiFavorisCarte(String(st2.uid), 'arreter'); } catch (_) {}
+      st2.actif = false; st2.attente = null; st2.fin = { at: Date.now(), raison: 'arret' };
+      await poserEtatFavorisCarte(st2).catch(() => {});
+    }
+  }
+  try { const f = await lireFileVcFav(); if (f && f.suivi && !f.suivi.fin) vus.push('favoris'); await arreterVcFav(); } catch (_) {}
+  try { const at = await atelierEtat(); if (at && at.etat === 'cours') { vus.push('republication'); await atelierArreter(); } } catch (_) {}
+  await leverPauseFile().catch(() => {});   // 5.475 : l'envoi est FINI — aucune pause de file ne lui survit
+  await finirActionEnCours('arret').catch(() => {});
+  const ok = !!(tout && (tout.accepte || tout.ok));
+  if (!ok) noterDiag('arret_total_pas_range');
+  return { ok, on: true, at: tout && tout.at, favoris: !!(favoris && favoris.ok), tout: ok, arretes: [...new Set(vus)] };
 }
+async function arreterDepuisEcran(sender) { return arreterToutPartout(sender); }
 // UN tour (au plus quelques messages quand l'espacement est court) : chaque message
 // passe par toutes les gardes ; la moindre incertitude ⇒ rien ne part et c'est dit.
 // ══ 5.410 — LES GESTES DU PANNEAU (l'app ne les fait plus : « toute action se fait dans l'extension ») ══
@@ -40734,6 +40811,7 @@ const RAISON_PROG = {
   compte: 'L’onglet vinted.fr n’était pas sur ce compte à l’heure dite : rien n’est parti.',
   'en-cours': 'Un autre atelier tournait déjà à l’heure dite : rien n’est parti.',
   pause: '« Tout mettre en pause » était posé à l’heure dite : rien n’est parti.',
+  arrete: '« Tout arrêter » était posé à l’heure dite : rien n’est parti.',   // 30 déc. (<arret-total>)
   stockage: RAISON_STOCKAGE,
 };
 let _atelierProgChaine = Promise.resolve();
@@ -40906,6 +40984,8 @@ function atelierProgDepart(cle, maintenant = Date.now()) {
     if (maintenant < Number(p.at)) { atelierProgAlarme(p.id, Number(p.at)); return { etat: 'attente' }; }
     if (maintenant - Number(p.at) > ATELIER_PROG_FENETRE_MS) return atelierProgPasPartie(st, p, 'ferme', maintenant);
     if (await pauseToutActive()) return atelierProgPasPartie(st, p, 'pause', maintenant);
+    // 30 déc. (<arret-total>) : « Tout arrêter » posé ⇒ un créneau dû ne lance AUCUNE série (avant : la série démarrait, refusée annonce par annonce).
+    { let ta = 1; try { ta = await toutArreteDepuis(null); } catch (_) { ta = 1; } if (ta > 0) return atelierProgPasPartie(st, p, 'arrete', maintenant); }
     const v = await atelierProgVerifierEtPartir(p);
     if (v.code) return atelierProgPasPartie(st, p, v.code, maintenant);
     const s = Object.assign({}, p, { etat: 'partie', partieLe: maintenant });
@@ -52833,7 +52913,7 @@ async function executerCommande(msg) {
   // 12 nov. (5.370) : « Tout arrêter » / « Reprendre » depuis l'app (voir `poserToutArrete`).
   // 5.428 (`endirect`) : « Tout arrêter » de la ligne « En direct » = le MÊME chemin que le bouton du panneau
   //    (`poserToutArrete(true)` puis l'action en cours finie « arret »).
-  if (msg && msg.cmd === 'toutArreter') { const r = await poserToutArrete(msg.on === true); if (r.ok && msg.on === true) await finirActionEnCours('arret').catch(() => {}); if (r.ok && msg.on !== true) relancerFavorisApresReprise(); return r.ok ? { accepte: true, etape: 'fait', on: r.on, at: r.at } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  if (msg && msg.cmd === 'toutArreter') { const r = msg.on === true ? await arreterToutPartout(null) : await poserToutArrete(false); if (r.ok && msg.on !== true) relancerFavorisApresReprise();   /* 30 déc. (<arret-total>) : le même arrêt que le voile */ return r.ok ? { accepte: true, etape: 'fait', on: r.on, at: r.at } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   if (msg && msg.cmd === 'annulerBaisses') return await annulerBaisses(msg);
   // 23 déc. (`pausetout`) : « Tout mettre en pause » / « Reprendre » depuis l'app (ce navigateur) ; l'état et ce qui a été sauté.
   if (msg && msg.cmd === 'pauseTout') { const r = await poserPauseTout(msg.on === true, 'app'); return r.ok ? { accepte: true, etape: 'fait', etat: r.etat, vue: r.vue } : { accepte: false, code: r.code, raison: r.raison }; }
