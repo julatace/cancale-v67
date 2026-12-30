@@ -557,7 +557,7 @@ function fnChoisir(x) {
   const pick = pool[Math.min(pool.length - 1, Math.floor(Math.max(0, alea()) * pool.length))];
   const pseudo = gab ? '{pseudo}' : /^[\p{L}\p{N}._-]{1,40}$/u.test(String(o.pseudo || '')) ? String(o.pseudo) : '';
   let t = pick.t.replace(/\{prix_offre\}/g, prixT).replace(/\{nom\}/g, nom || '');
-  t = pseudo ? (gab ? t : t.replace(/\{pseudo\}/g, pseudo)) : t.replace(/[ \t]*\{pseudo\}/g, '').replace(/ +([,!?.:])/g, '$1').replace(/([¡¿]) +/g, '$1');
+  t = pseudo ? (gab ? t : t.replace(/\{pseudo\}/g, pseudo)) : t.replace(/[ \t]*\{pseudo\}/g, '').replace(/ +([,.])/g, '$1').replace(/([¡¿]) +/g, '$1');
   if (R.emoji === 'oui' || (R.emoji === 'rare' && alea() < 0.15)) { const e = ['🙂', '😊'][Math.floor(alea() * 2) % 2]; t = /[.]$/.test(t) ? t.replace(/\.$/, ' ' + e) : t + ' ' + e; }
   if (R.signature) t = t + '\n' + R.signature;
   return { texte: t, cle: pick.cle, langue, nom: nom || '' };

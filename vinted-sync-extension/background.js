@@ -7432,9 +7432,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.421 : réponses rapides (lecture), lots aux favoris, relances, agent VRM — chacun sur SON toucher, compte de l'onglet.
-    if (msg && msg.from === 'vrm-badge' && ['reponsesRapides', 'lotsFavoris', 'relancesOffres', 'agentVrm', 'repondreAcheteurs'].includes(msg.action)) {
+    if (msg && msg.from === 'vrm-badge' && ['reponsesRapides', 'lotsFavoris', 'relancesOffres', 'agentVrm', 'repondreAcheteurs', 'mesMessages'].includes(msg.action)) {
       // 22 déc. (`reponsesia`) : + répondre aux acheteurs (journal, état de l'IA, annuler une réponse prévue).
-      const f = { reponsesRapides: reponsesRapidesCarte, lotsFavoris: lotsFavorisCarte, relancesOffres: relancesCarte, agentVrm: agentCarte, repondreAcheteurs: raCarte }[msg.action];
+      const f = { reponsesRapides: reponsesRapidesCarte, lotsFavoris: lotsFavorisCarte, relancesOffres: relancesCarte, agentVrm: agentCarte, repondreAcheteurs: raCarte, mesMessages: mesMessagesCarte }[msg.action];
       f(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’est parti.' }));
       return true;
     }
@@ -36650,7 +36650,7 @@ function fnChoisir(x) {
   const pick = pool[Math.min(pool.length - 1, Math.floor(Math.max(0, alea()) * pool.length))];
   const pseudo = gab ? '{pseudo}' : /^[\p{L}\p{N}._-]{1,40}$/u.test(String(o.pseudo || '')) ? String(o.pseudo) : '';
   let t = pick.t.replace(/\{prix_offre\}/g, prixT).replace(/\{nom\}/g, nom || '');
-  t = pseudo ? (gab ? t : t.replace(/\{pseudo\}/g, pseudo)) : t.replace(/[ \t]*\{pseudo\}/g, '').replace(/ +([,!?.:])/g, '$1').replace(/([¡¿]) +/g, '$1');
+  t = pseudo ? (gab ? t : t.replace(/\{pseudo\}/g, pseudo)) : t.replace(/[ \t]*\{pseudo\}/g, '').replace(/ +([,.])/g, '$1').replace(/([¡¿]) +/g, '$1');
   if (R.emoji === 'oui' || (R.emoji === 'rare' && alea() < 0.15)) { const e = ['🙂', '😊'][Math.floor(alea() * 2) % 2]; t = /[.]$/.test(t) ? t.replace(/\.$/, ' ' + e) : t + ' ' + e; }
   if (R.signature) t = t + '\n' + R.signature;
   return { texte: t, cle: pick.cle, langue, nom: nom || '' };
@@ -65580,6 +65580,71 @@ async function raTexteRelance(uid, ligne, langue) {
 }
 // LE PANNEAU ET L'APP (lecture) : réglage, état de l'IA, arrêt, journal (les 40 dernières décisions) ; `annuler` : une décision
 // PRÉVUE ne part plus (« annulée »). Le téléchargement du modèle n'est pas ici : il se fait dans VRM (Automatismes), sur SON geste.
+// (30 déc., Julien : « on doit pouvoir beaucoup mieux paramétrer les messages que l'IA envoie ») — « MES MESSAGES » du panneau, PAR
+//    COMPTE (section `mesMessages` de `vinted_bleam`, comparer-et-échanger, relue) : le ton, les emoji, la signature, la langue de
+//    l'acheteur, SES modèles aux favoris (section `favMessages` : allumé = `un`, éteint = `reserve`, rien n'est effacé sans lui) et,
+//    pour l'IA, ce qu'elle dit toujours / jamais, ce qui reste à lui, la longueur. « Essayer » : la règle, sur SON texte collé ; RIEN
+//    n'est envoyé. Un réglage écrit par lui n'est jamais réécrit par VRM.
+const MM_MODELES_MAX = 8;
+async function mesMessagesCarte(msg, sender) {
+  const o = await compteVintedDeLOnglet(sender);
+  if (!o) return { ok: false, code: 'site', raison: 'Ouvre Vinted, connecté sur ton compte.' };
+  const quoi = String((msg && msg.quoi) || 'lire');
+  const B = await bleamCompte(o.uid).catch(() => null);
+  if (!B) return { ok: false, code: 'lecture', raison: 'Les réglages n’ont pas pu être relus : rien n’a changé.' };
+  const ecrire = (section, valeur) => reglageAutoCarte({ cle: 'vinted_bleam', valeur: { uid: o.uid, section, valeur }, confirme: true }, sender);
+  if (quoi === 'ecrire') {
+    const v0 = msg && msg.valeur && typeof msg.valeur === 'object' ? msg.valeur : {}, avant = mmReglage(B.mesMessages);
+    const v = mmReglage(Object.assign({}, avant, v0, { ia: Object.assign({}, avant.ia, v0.ia && typeof v0.ia === 'object' ? v0.ia : {}) }));
+    const e = await ecrire('mesMessages', v); if (!e.ok) return e;
+    return mesMessagesCarte({ quoi: 'lire', exemple: msg.exemple }, sender);
+  }
+  if (quoi === 'modele') {
+    const fm = B.favMessages && typeof B.favMessages === 'object' ? B.favMessages : {};
+    let un = (Array.isArray(fm.un) ? fm.un : []).map((v) => ({ id: v.id, texte: v.texte })), res = (Array.isArray(fm.reserve) ? fm.reserve : []).map((v) => ({ id: v.id, texte: v.texte, g: v.g }));
+    const id = String((msg && msg.id) || '');
+    if (msg.ajouter) {
+      const t = String(msg.ajouter).replace(/\r/g, '').trim().slice(0, 600);
+      if (!t) return { ok: false, code: 'vide', raison: 'Le message est vide.' };
+      const t0 = personnaliserMessageFavori(t, 'lea', () => 0, { article: 'Nike Air Max 90', prix: 10 });
+      if (!texteSurVinted(t0).ok) return { ok: false, code: 'texte', raison: 'Vinted refuserait ce message (lien, téléphone, e-mail…).' };
+      if (un.length + res.filter((v) => v.g === 'un').length >= MM_MODELES_MAX) return { ok: false, code: 'plein', raison: 'Huit modèles au plus : éteins ou supprime-en un.' };
+      un.push({ id: 'm' + Date.now().toString(36).slice(-6), texte: t });
+    } else if (msg.supprimer) { un = un.filter((v) => v.id !== id); res = res.filter((v) => v.id !== id); }
+    else if (msg.actif === true) { const v = res.find((x) => x.id === id); if (!v) return { ok: false, code: 'change', raison: 'Ce modèle a changé : rien n’a bougé.' }; res = res.filter((x) => x !== v); un.push({ id: v.id, texte: v.texte }); }
+    else if (msg.actif === false) { const v = un.find((x) => x.id === id); if (!v) return { ok: false, code: 'change', raison: 'Ce modèle a changé : rien n’a bougé.' }; un = un.filter((x) => x !== v); res.push({ id: v.id, texte: v.texte, g: 'un' }); }
+    else return { ok: false, code: 'forme' };
+    const e = await ecrire('favMessages', Object.assign({}, fm, { un, reserve: res })); if (!e.ok) return e;
+    return mesMessagesCarte({ quoi: 'lire', exemple: msg.exemple }, sender);
+  }
+  const mm = mmReglage(B.mesMessages);
+  if (quoi === 'essayer') {
+    // La RÈGLE seule (celle de l'automatique : <besoin-reponse-regle>, raDecider, le modèle sûr, « Mes messages ») sur SON texte ;
+    //    l'IA du navigateur n'est pas appelée ici (le vrai envoi, lui, peut la demander). Rien n'est envoyé, rien n'est noté.
+    const t = String((msg && msg.texte) || '').replace(/\r/g, '').trim().slice(0, 800);
+    if (!t) return { ok: false, code: 'vide', raison: 'Colle un message d’acheteur.' };
+    const R = raReglage(B.repondreAcheteurs), RM = Object.assign({}, R, { langueAcheteur: R.langueAcheteur === true || mm.langueAcheteur === true, ...(mm.ton === 'court' ? { profil: 'court' } : {}) });
+    const B0 = raAttendReponse(t);
+    if (!B0.oui) return { ok: true, essai: { repond: false, raison: B0.raison === 'pas_sur' ? 'pas_sur' : B0.raison } };
+    const plan = raDecider({ langueUi: 'fr', mode: 'auto', conv: 'essai', messages: [{ texte: t, deMoi: false, at: Date.now() }], faits: raFaits({}), enLigne: true, vendue: false, reglage: RM, repondues: [], plancherC: null, dejaC: [] });
+    if (plan.geste === 'rien') return { ok: true, essai: { repond: false, raison: plan.raison } };
+    if (plan.geste === 'au_vendeur' && !plan.verifier) return { ok: true, essai: { repond: false, raison: 'a_toi', detail: plan.raison } };
+    const tv = raModele({ type: plan.verifier ? 'verifier' : plan.type, profil: RM.profil, langue: plan.langue, faits: raFaits({}), pseudo: '', deja: [], question: plan.question });
+    if (!tv) return { ok: true, essai: { repond: false, raison: 'a_toi', detail: plan.geste === 'negocier' ? 'nego' : plan.type } };
+    const a = fnIaAppliquer(tv, mm);
+    return { ok: true, essai: a.ok ? { repond: true, texte: a.texte, langue: plan.langue } : { repond: false, raison: a.raison } };
+  }
+  const fm = B.favMessages && typeof B.favMessages === 'object' ? B.favMessages : {};
+  const modeles = (Array.isArray(fm.un) ? fm.un : []).map((v) => ({ id: v.id, texte: v.texte, actif: true }))
+    .concat((Array.isArray(fm.reserve) ? fm.reserve : []).filter((v) => v.g === 'un').map((v) => ({ id: v.id, texte: v.texte, actif: false })));
+  // L'aperçu : la vraie règle, sur UN de ses vrais favoris (pseudo et titre lus par le panneau) ; le prix de l'offre n'est pas inventé.
+  const ex = msg && msg.exemple && typeof msg.exemple === 'object' ? { pseudo: String(msg.exemple.pseudo || '').slice(0, 40), titre: String(msg.exemple.titre || '').slice(0, 160) } : null;
+  const accs = await getStoredAccounts({ ouNull: true }).catch(() => null), acc = accs && accs.find((a) => String(a.vinted_user_id) === String(o.uid));
+  const lg = fnLangueEnvoi('', acc, mm), rec = [], apercus = [];
+  for (let i = 0; i < 3; i++) { const r = fnChoisir({ gabarit: true, langue: lg, offre: i !== 1, titre: ex ? ex.titre : '', reglage: mm, recents: rec, dernier: rec[rec.length - 1] }); if (!r) break; rec.push(r.cle); apercus.push({ texte: r.texte, offre: i !== 1 }); }
+  const actifs = modeles.filter((m) => m.actif).length;
+  return { ok: true, uid: o.uid, mm, modeles, actifs, exemple: ex, apercus, langue: lg };
+}
 async function raCarte(msg, sender) {
   const o = await compteVintedDeLOnglet(sender);
   const quoi = String((msg && msg.quoi) || 'lire');
