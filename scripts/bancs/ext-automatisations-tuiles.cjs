@@ -48,7 +48,7 @@ function etatServi(vif) {
 async function scenario(nav, { nom, scheme, largeur, vif }) {
   console.log(`\n— ${nom}`);
   const mobile = largeur < 600, L = etatServi(vif), prochain = Date.now() + 4 * 60000;
-  const t = await ouvrir(nav, { scheme, largeur, hauteur: 900, mobile, L });
+  const t = await ouvrir(nav, { scheme, largeur, hauteur: 900, mobile, L, apparence: scheme === 'light' ? 'clair' : 'sombre' });   // l'apparence du panneau est SON réglage
   const pg = t.pg, R = (f, a) => Promise.race([pg.evaluate(f, a), new Promise((_, non) => setTimeout(() => non(new Error('la page ne répond plus (60 s) — boucle ?')), 60000))]);   // un banc ne meurt pas : il rapporte
   await R(([j, vif, prochain]) => {
     const a = window.chrome.runtime.sendMessage;
@@ -76,7 +76,7 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   const malCle = sws.filter((s) => !(s.id === 'favoris' ? s.rf : ['offres', 'paliers', 'baisse'].includes(s.id) ? s.ra === s.id : s.bm === (BMS[s.id] || (s.id.startsWith('av-') ? s.id.slice(3) : '?'))));
   dit(sws.length >= IDS.length - 2 && !malCle.length, `${sws.length} interrupteurs, chacun sur SA clé d'avant`, malCle.map((s) => s.id).join(', '));
   const malEtat = sws.filter((s) => servi(s.id) != null && String(servi(s.id)) !== s.on);
-  dit(!malEtat.length, 'chaque interrupteur montre l\'état SERVI', malEtat.map((s) => `${s.id}=${s.on}`).join(', '));
+  dit(sws.length > 0 && !malEtat.length, 'chaque interrupteur montre l\'état SERVI', malEtat.map((s) => `${s.id}=${s.on}`).join(', '));
 
   // 3. l'état vivant = l'état servi ; « — » quand rien ne le compte.
   const vie = await Q((r) => Object.fromEntries([...r.querySelectorAll('[data-tu17]')].map((e) => { const p = e.querySelector('[data-tu17-auj]'); return [e.getAttribute('data-tu17'), p ? { n: p.getAttribute('data-tu17-auj'), t: p.querySelector('b').textContent, puce: (e.querySelector('[data-tu17-puce]') || {}).textContent || '' } : null]; })));
@@ -118,7 +118,7 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   // 5. une feuille par tuile (ses réglages d'avant + les garde-fous), fermée par × et Échap.
   const ouvrables = await Q((r) => [...r.querySelectorAll('[data-tu17-ouvrir]')].map((e) => e.getAttribute('data-tu17-ouvrir')));
   const pages = await Q((r) => [...r.querySelectorAll('[data-tu17] > [data-ar17-page]')].map((e) => e.closest('[data-tu17]').getAttribute('data-tu17')));
-  dit(ouvrables.length + pages.length === tuiles.length, `chaque tuile s'ouvre : ${ouvrables.length} feuilles, ${pages.length} pages (${pages.join(', ')})`);
+  dit(tuiles.length > 0 && ouvrables.length + pages.length === tuiles.length, `chaque tuile s'ouvre : ${ouvrables.length} feuilles, ${pages.length} pages (${pages.join(', ')})`);
   const malF = [];
   for (const id of ouvrables) {
     await clic(`[data-tu17-ouvrir="${id}"]`, 250);
@@ -127,12 +127,12 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
     if (id === ouvrables[0]) { await pg.keyboard.press('Escape'); if (!(await attendre((r) => !r.querySelector('[data-tu17-feuille]')))) malF.push('Échap'); }
     else { await clic('.tu17-x[data-tu17-fermer]', 150); if (!(await attendre((r) => !r.querySelector('[data-tu17-feuille]')))) malF.push('× ' + id); }
   }
-  dit(!malF.length, `${ouvrables.length} feuilles : réglages d'avant + ≥ 3 garde-fous, dans l'écran ; × et Échap ferment`, malF.join(' · '));
+  dit(ouvrables.length >= IDS.length - 2 && !malF.length, `${ouvrables.length} feuilles : réglages d'avant + ≥ 3 garde-fous, dans l'écran ; × et Échap ferment`, malF.join(' · '));
   if (vif) { await clic('[data-tu17-ouvrir="baisse"]', 500); dit(await Q((r) => /prix mini|lowest price/i.test((r.querySelector('[data-tu17-feuille="baisse"] [data-tu17-gardes]') || {}).textContent || '')), 'feuille de la baisse : le plancher (prix mini) toujours montré'); await clic('.tu17-x[data-tu17-fermer]', 300); }
 
   // 6. cibles ≥ 44 px.
   const petites = await Q((r) => [...r.querySelectorAll('.tu17 [data-auto-sw], .tu17-b, .tu17-rb .vu-btn')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.width < 44 || b.height < 44); }).length);
-  dit(!petites, 'cibles ≥ 44 px (interrupteurs, tuiles, « Tout mettre en pause »)', String(petites));
+  dit(sws.length > 0 && !petites, 'cibles ≥ 44 px (interrupteurs, tuiles, « Tout mettre en pause »)', String(petites));
   fs.mkdirSync(SORTIE, { recursive: true });
   const H = await Q((r) => { const c = r.querySelector('.corps6'); return c ? c.scrollHeight - c.clientHeight : 0; });
   if (H > 40) { await pg.setViewportSize({ width: largeur, height: Math.min(3000, 900 + H) }); await pg.waitForTimeout(300); }
