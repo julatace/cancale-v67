@@ -132,7 +132,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (tel) await pg.touchscreen.tap(bx.x, bx.y); else await pg.mouse.move(bx.x, bx.y);
         await pg.waitForTimeout(300);
         const tou = await pg.evaluate(() => ({ choisi: document.querySelector('.cst-barres svg').getAttribute('data-cst-choisi'), v: [...document.querySelectorAll('.cst-barres .cst-v')].map((e) => e.textContent), eteints: document.querySelectorAll('.cst-g.is-eteint').length }));
-        dit(!!tou.choisi && tou.v.length === 2 && tou.eteints === 13, `${nom} · S5 survol / toucher : la case du ${tou.choisi} écrit ses deux valeurs`, tou);
+        dit(!!tou.choisi && (tou.v.length === 2 || (tou.v.length === 1 && /\d+ · \d+/.test(tou.v[0]))) && tou.eteints === 13, `${nom} · S5 survol / toucher : la case du ${tou.choisi} écrit ses deux valeurs`, tou);
         if (PHOTOS) await pg.screenshot({ path: path.join(PHOTOS, `colis-stats-touche-${nom}.png`) });
         if (tel) await pg.touchscreen.tap(bx.x, bx.y); else await pg.mouse.move(2, 2);
         await pg.waitForTimeout(200);

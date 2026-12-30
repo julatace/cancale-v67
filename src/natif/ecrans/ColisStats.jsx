@@ -90,11 +90,11 @@ function BarresColis({ groupes, aria, lire, h = 220 }) {
   const n = groupes.length;
   React.useEffect(() => { setI(null); }, [n, groupes[0] && groupes[0].k]);
   React.useEffect(() => { if (dire) dire(i != null && groupes[i] ? lire(groupes[i]) : ''); }, [i]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const m = { g: 26, d: 2, h: 22, b: 26 };
+  const m = { g: 26, d: 2, h: 30, b: 26 };
   const max = Math.max(1, ...groupes.map((g) => Math.max(g.a, g.r))), st = pasGradue(max), top = Math.max(st, Math.ceil(max / st) * st);
   const ticks = []; for (let v = 0; v <= top + 1e-9; v += st) ticks.push(v);
   const Y = (v) => m.h + (1 - v / top) * (h - m.h - m.b);
-  const pas = n ? (w - m.g - m.d) / n : 0, ecart = Math.max(2, Math.min(4, pas * 0.08)), lar = Math.max(3, Math.min(20, (pas * 0.66 - ecart) / 2));
+  const pas = n ? (w - m.g - m.d) / n : 0, ecart = Math.max(2, Math.min(4, pas * 0.08)), lar = Math.max(4, Math.min(20, (pas * 0.76 - ecart) / 2));
   const pasL = Math.max(1, Math.ceil((Math.max(0, ...groupes.map((g) => String(g.lib).length)) * 7.2 + 10) / Math.max(1, pas)));
   const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = Math.floor(((e.clientX - r.left - m.g) / Math.max(1, w - m.g - m.d)) * n); const ok = k >= 0 && k < n ? k : null; setI((v) => (e.type === 'pointerdown' && e.pointerType !== 'mouse' && ok === v ? null : ok)); };
   const clavier = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); };
@@ -111,10 +111,12 @@ function BarresColis({ groupes, aria, lire, h = 220 }) {
               {on ? <rect x={m.g + pas * k + 1} y={m.h - 6} width={Math.max(0, pas - 2)} height={Y(0) - m.h + 6} rx="6" className="cst-halo"/> : null}
               <path d={barreHaut(x0, Y(0) - ha, lar, ha)} style={{ fill: C_ARR }} className="cst-b"/>
               <path d={barreHaut(x0 + lar + ecart, Y(0) - hr, lar, hr)} style={{ fill: C_RET }} className="cst-b"/>
-              {on ? <>
+              {on && lar >= 13 ? <>
                 <text x={x0 + lar / 2} y={Y(0) - ha - 6} textAnchor="middle" className="cst-v">{nombre(g.a)}</text>
                 <text x={x0 + lar * 1.5 + ecart} y={Y(0) - hr - 6} textAnchor="middle" className="cst-v">{nombre(g.r)}</text>
               </> : null}
+              {on && lar < 13 ? (() => { const t = `${nombre(g.a)} · ${nombre(g.r)}`, lw = t.length * 7 + 16, cxm = Math.max(m.g + lw / 2, Math.min(w - m.d - lw / 2, m.g + pas * (k + 0.5))), yy = Math.max(2, Y(0) - Math.max(ha, hr) - 28);
+                return <g className="cst-bulle"><rect x={cxm - lw / 2} y={yy} width={lw} height={22} rx={11}/><text x={cxm} y={yy + 15} textAnchor="middle" className="cst-v">{t}</text></g>; })() : null}
               {(k % pasL === (n - 1) % pasL) ? <text x={m.g + pas * (k + 0.5)} y={h - 7} textAnchor="middle" className={cx('gx-axe', g.fort && 'is-fort')} aria-hidden="true">{g.lib}</text> : null}
             </g>);
         })}
@@ -143,6 +145,8 @@ export default function ColisStats({ lignes, emails = null, lireFrises = null, m
   const choisirGrain = (g) => { setGrain(g); try { localStorage.setItem('vrm_cst_grain', g); } catch (_) {} };
   const [filtre, setFiltre] = React.useState({ point: '', transporteur: '', compte: '' });
   const [dim, setDim] = React.useState('point');
+  const refFiltres = React.useRef(null);
+  React.useEffect(() => { const e = refFiltres.current; if (e && !(filtre.point || filtre.transporteur || filtre.compte)) e.scrollTo({ left: 0, behavior: moinsDeMouvement() ? 'auto' : 'smooth' }); }, [filtre]);
   const [tri, setTri] = React.useState({ col: 'arrives', sens: -1 });
   const choix = useChoixAchats();
   const now = maintenant == null ? Date.now() : maintenant;
@@ -218,7 +222,7 @@ export default function ColisStats({ lignes, emails = null, lireFrises = null, m
         <Duo titre={tr('cst.auj')} v={S.aujourdhui} attrs={{ 'data-cst-duo': 'auj' }}/>
         <Duo titre={estLundi ? tr('cst.sept') : tr('cst.semaine')} v={semaineV} attrs={{ 'data-cst-duo': estLundi ? 'sept' : 'semaine' }}/>
       </div>
-      <div className="cst-filtres" role="group" aria-label={tr('cst.filtres')}>
+      <div className="cst-filtres" role="group" aria-label={tr('cst.filtres')} ref={refFiltres}>
         {['point', 'transporteur', 'compte'].map(selecteur)}
         {filtreActif ? <button type="button" className="gx-choix cst-effacer" onClick={() => setFiltre({ point: '', transporteur: '', compte: '' })} data-cst-effacer="">{tr('cst.f.effacer')}</button> : null}
       </div>

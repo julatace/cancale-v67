@@ -32,6 +32,7 @@ html body .cst-duo-c i em { flex: none; width: 8px; height: 8px; border-radius: 
 
 html body .cst-filtres { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
 html body .cst-filtres::-webkit-scrollbar { display: none; }
+@media (max-width: 1023px) { html body .cst-filtres { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); } }
 html body .cst-filtre { position: relative; flex: none; min-width: 0; display: block; }
 html body .cst-filtre-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html body .cst-filtre select.cst-select { box-sizing: border-box; max-width: 260px; height: 40px; padding: 0 32px 0 14px; border: 1px solid var(--gx-bord); border-radius: 20px; background-color: var(--gx-carte);
@@ -100,6 +101,7 @@ html body .cst-barres svg:focus-visible { outline: 2px solid var(--vrm-vif); out
 html body .cst-barres .cst-grille { stroke: var(--gx-trait); stroke-width: 1; stroke-dasharray: 2 4; }
 html body .cst-barres .cst-base { stroke: var(--gx-bord); stroke-width: 1; }
 html body .cst-barres .cst-halo { fill: var(--gx-trait); opacity: .7; }
+html body .cst-barres .cst-bulle rect { fill: var(--gx-carte); stroke: var(--gx-bord); stroke-width: 1; }
 html body .cst-barres .cst-v { font: 650 12px/1 var(--n-police); fill: var(--gx-encre); font-variant-numeric: tabular-nums; }
 html body .cst-barres .cst-g .cst-b { transition: opacity 160ms ease; }
 html body .cst-barres .cst-g.is-eteint .cst-b { opacity: .32; }
