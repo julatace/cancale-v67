@@ -421,7 +421,7 @@ export function RangeeChemin({ t, Photo, onToucher, plusieursComptes = false, pl
       <span className="av3-ch-bas">
         <span className="av3-ch-transp" data-av-transport={trOk ? (trOk.cle || '') : 'pas-dit'}>{trOk && trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={16}/> : null}
           <span>{trOk ? trOk.nom : tr('asc.pasDitCourt')}{suivi ? <> · <span data-av-suivi="">{tr('a3.ch.suivi', { n: suivi })}</span></> : null}</span></span>
-        <span className="av3-ch-point" data-av-relais={ou.point ? 'colis' : 'inconnu'}>{ou.point ? <><PointRelaisIc/><span>{tr('a3.ch.vers', { point: ou.point })}</span></> : ou.sorte === 'domicile' ? <span>{ou.sorteTexte}</span> : <span className="av3-ch-gris">{tr('a3.ch.pointPasLu')}</span>}</span>
+        <span className="av3-ch-point" data-av-relais={ou.point ? 'colis' : 'inconnu'} data-av-relais-nom={ou.point || undefined}>{ou.point ? <><PointRelaisIc/><span>{tr('a3.ch.vers', { point: ou.point })}</span></> : ou.sorte === 'domicile' ? <span>{ou.sorteTexte}</span> : <span className="av3-ch-gris">{tr('a3.ch.pointPasLu')}</span>}</span>
         {eta ? <span className="av3-ch-eta" data-av-eta={ar.jour}>{eta}</span> : null}
       </span>
     </span>

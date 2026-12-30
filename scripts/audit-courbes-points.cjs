@@ -147,8 +147,13 @@ function juger(M) {
   dit(g8.Y(-2500) > g8.Y(0) && g8.G[0] < 0, 'P8 un mois en perte ne descend pas sous zéro (dessiné à 0)', [g8.Y(-2500), g8.Y(0), g8.G]);
   // P10 — le grand chiffre au repos (le TOTAL ; un point, une part se lisent au toucher et s'en vont), le pluriel en cinq langues
   const X = M.txt;
-  dit(/const tot = T\.C\.reduce\(\(t, c\) => t \+ c\.c, 0\)/.test(X.graphes) && /lu\('colonnes', \{ nom: nomDe\('colonnes', x\), val: x\.partiel && !tot \? '—' : auM\(mC\(tot\)\)/.test(X.graphes), 'P10 « Vendu par jour » : au repos, le total de la période (jamais un jour)');
-  dit(/return lu\(id, \{ nom: nomDe\(id, x\), val: tot,/.test(X.graphes) && /mC\(Q\.c\)/.test(X.graphes), 'P10 camembert : au repos, le montant total (jamais la première part)');
+  // (29 déc., chiffres — « Meilleur mois 49 384 € » était le TOTAL de la période ; audit-stats-liste) La ligne s'appelle « Meilleur mois · <mois> »
+  // (« Meilleur jour · <jour> ») : au repos, SA valeur est le vendu de CE mois (la case unique en tête, `T.fort`), jamais le total sous ce nom,
+  // jamais un point quelconque (le premier, le dernier) ; partiel ou égalité ⇒ « — ». Le total de la période reste dit par le dessin (aria).
+  dit(/const sur1 = f && !x\.partiel \? f : null;/.test(X.graphes) && /lu\('colonnes', \{ nom: sur1 \? `\$\{nomDe\('colonnes', x\)\} · [^`]*` : nomDe\('colonnes', x\), val: sur1 \? mC\(sur1\.c\) : '—'/.test(X.graphes)
+    && /aria=\{`\$\{tr\('gx\.colonnes\.titre'\)\} : \$\{auM\(mC\(T\.C\.reduce\(\(t, c\) => t \+ c\.c, 0\)\)\)\}`\}/.test(X.graphes), 'P10 « Meilleur mois / jour » : au repos, le vendu de CE mois (jamais le total sous ce nom, jamais un point quelconque) ; le total dans le dessin');
+  // (29 déc., chiffres) le nom dit ce qu'est le nombre (« Vendu · marque connue ») ; la valeur reste le TOTAL des parts.
+  dit(/return lu\(id, \{ nom: tr\('gx\.n\.' \+ id \+ 'V'\), val: tot,/.test(X.graphes) && /mC\(Q\.c\)/.test(X.graphes), 'P10 camembert : au repos, le montant total (jamais la première part)');
   dit(/<Lecture texte=\{s \? `\$\{s\.nom\}/.test(X.pieces), 'P10 camembert : une part touchée dit son nom dans le grand chiffre');
   dit(/ok === v \? null : ok/.test(X.pieces), 'P10 toucher le point choisi rend le total');
   dit(/dit: nV\(p\.n\) \+ ' · ' \+ val\(p\)/.test(X.panneau) && !/nb\(p\.n\) \+ ' ventes/.test(X.panneau), 'P10 panneau : la légende du camembert passe par le pluriel (jamais « 1 ventes »)');

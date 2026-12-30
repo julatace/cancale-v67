@@ -122,6 +122,9 @@ async function scenario(b, nom, vue, LIGNES) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (29 déc.) Vestiaire est « Bientôt » pour un client (décision du 22 déc., api/_lib/plateformes-ouvertes.js) : ce banc joue
+  // Julien, le PROPRIÉTAIRE (il garde les quatre sites) — la réponse d'abonnement que son serveur rend, après la route générique.
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await srvPret;
   await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });

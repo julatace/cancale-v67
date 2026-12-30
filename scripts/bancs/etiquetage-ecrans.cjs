@@ -127,6 +127,9 @@ async function ouvrir(b, { tactile, sombre = tactile, LIGNES, tampons = null, im
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (29 déc.) « Offre pas lue : titre seul, sans N° » : le N° sur le bordereau dépend de l'offre LUE (abonnement). Ce banc joue
+  // Julien, le PROPRIÉTAIRE abonné — la réponse d'abonnement que son serveur rend, après la route générique.
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await srvPret;
   await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
