@@ -62,15 +62,16 @@ const MESURE = (sel) => new Promise((ok) => { const el = document.querySelector(
   el.click(); setTimeout(() => { if (!fini) { fini = true; mo.disconnect(); ok({ ms: 9999 }); } }, 2000); });
 (async () => {
   await construire(); const srv = await servir();
-  const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] });
+  const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader'] });
   for (const W of LARGEURS) {
     console.log(`\n── ${W} ${W < 800 ? 'tactile' : 'souris'}`);
     const ctx = await nav.newContext(W < 800 ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: 'dark' } : { viewport: { width: 1512, height: 900 }, colorScheme: 'dark' });
-    const pg = await ctx.newPage(); pg.setDefaultTimeout(60000); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+    // « Recharger l'app » = un NOUVEL onglet du même contexte (même stockage) : jamais un retour d'historique vers l'ancienne page.
+    let pg = null; const errs = [];
     const vu = () => pg.evaluate(VU), att = (ms) => pg.waitForTimeout(ms), mesure = (s) => pg.evaluate(MESURE, s);
-    const toucher = async (s) => { const n = await pg.$(s); if (!n) return false; if (W < 800) await n.tap({ timeout: 4000 }).catch(() => {}); else await n.click({ timeout: 4000 }).catch(() => {}); await att(350); return true; };
+    const toucher = async (s) => { const n = pg.locator(s).filter({ visible: true }).first(); if (!(await n.count())) return false; if (W < 800) await n.tap({ timeout: 4000 }).catch(() => {}); else await n.click({ timeout: 4000 }).catch(() => {}); await att(350); return true; };
     const creer = async () => { await toucher('[data-nav-plus]'); await pg.waitForSelector('[data-nv-action="preparer"]'); await att(400); await toucher('[data-nv-action="preparer"]'); await pg.waitForSelector('[data-ea-creer]'); await att(1200); };
-    const charger = async () => { await pg.goto(`http://127.0.0.1:${PORT}/?theme=dark&habitudes=1`); await pg.waitForSelector('[data-nav-plus]', { timeout: 20000 }); };
+    const charger = async () => { if (pg) await pg.close().catch(() => {}); pg = await ctx.newPage(); pg.setDefaultTimeout(60000); pg.on('pageerror', (e) => errs.push(e.message)); await pg.goto(`http://127.0.0.1:${PORT}/?theme=dark&habitudes=1`); await pg.waitForSelector('[data-nav-plus]', { timeout: 20000 }); };
     const photos = async (l) => { await pg.setInputFiles('input[data-ea-fichiers]', l.map((i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: png(i) })));
       await pg.waitForFunction((n) => { const g = document.querySelector('[data-ea-photos]'); return g && g.getAttribute('data-ea-photos') === String(n); }, l.length, { timeout: 20000 }).catch(() => {}); };
     const fermer = async () => { await toucher('[data-ea-creer] .n-feuille-croix, .n-feuille-croix'); return pg.waitForFunction(() => ![...document.querySelectorAll('[data-ea-creer]')].some((e) => e.getBoundingClientRect().height > 0), null, { timeout: 6000 }).then(() => true, () => false); };
