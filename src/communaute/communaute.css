@@ -226,7 +226,7 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-cm-partage legend { font-size: 13px; font-weight: 700; margin-bottom: 4px; padding: 0; }
 .vrm-cm-partage-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; min-height: 44px; border-radius: 12px; border: 1px solid var(--cm-bord); background: var(--cm-carte); cursor: pointer; }
 .vrm-cm-partage-option.pris { border-color: var(--cm-accent); background: var(--cm-accent-fond); }
-.vrm-cm-partage-option input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: var(--cm-accent); flex: 0 0 auto; }
+.vrm-cm-partage-option input { margin: 3px 0 0; width: 18px; height: 18px; flex: 0 0 auto; }
 .vrm-cm-partage-option b { display: block; font-size: 15px; }
 .vrm-cm-partage-option small { display: block; color: var(--cm-doux); font-size: 13px; line-height: 1.4; }
 .vrm-cm-champ textarea { width: 100%; border-radius: 12px; border: 1px solid var(--cm-bord); background: var(--cm-carte); color: var(--cm-encre); font: inherit; font-size: 17px; padding: 10px 12px; resize: vertical; }
@@ -280,7 +280,7 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-cm-form-annonce { flex-direction: column; }
 .vrm-cm-form-texte { display: block; white-space: pre-line; overflow-wrap: anywhere; font-size: 15px; }
 .vrm-cm-form-coche { display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; cursor: pointer; font-size: 15px; }
-.vrm-cm-form-coche input { width: 22px; height: 22px; margin: 0; accent-color: var(--cm-accent); flex: 0 0 auto; }
+.vrm-cm-form-coche input { width: 22px; height: 22px; margin: 0; flex: 0 0 auto; }
 .vrm-cm-form-page .vrm-cm-select { color: var(--cm-doux); font-size: 13px; overflow-wrap: anywhere; }
 
 /* (26 nov., capture de Julien du classement : « c'est de la merde »)

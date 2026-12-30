@@ -17,7 +17,7 @@
 .p2-sites { display: flex; gap: 8px; flex-wrap: wrap; }
 .p2-site { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--n-bord-controle); border-radius: var(--n-r-bouton);
   background: var(--n-carte); font: var(--n-t-corps-fort); cursor: pointer; user-select: none; -webkit-user-select: none; }
-.p2-site input { width: 18px; height: 18px; margin: 0; accent-color: var(--n-plein); }
+.p2-site input { width: 18px; height: 18px; margin: 0; }
 .p2-site[data-p2-ferme], .p2-site[data-p2-verrou] { color: var(--n-encre-3); cursor: default; }
 .p2-bientot { font: var(--n-t-legende); color: var(--n-encre-3); }
 .p2-onglets { position: sticky; top: var(--p2-haut, 112px); z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 var(--n-marge) 8px; padding: 3px;

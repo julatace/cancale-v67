@@ -23,7 +23,7 @@
 .vrm-svg-bloc .vrm-svg-fin { color: inherit; }
 /* (11 déc., confiance-argent) la case « Avec les bordereaux » : toute la ligne se touche, 44 px. */
 .vrm-svg-case { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
-.vrm-svg-case input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: currentColor; }
+.vrm-svg-case input { width: 20px; height: 20px; margin: 0; flex: none; }
 .vrm-svg-case input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* La matière (`.vrm-surface`) impose son rembourrage : celui des cartes vit sur un intérieur (`-int`). */
 /* « Choisir mon régime » dans une ligne du bilan : à gauche, sous la note, 44 px au doigt. */

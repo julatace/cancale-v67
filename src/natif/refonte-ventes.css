@@ -195,7 +195,7 @@
   .vrm-main .n-vt-volet .n-fait-detail { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
   .n-poussee.n-fiche .n-bouton { border-radius: 8px !important; font: 500 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
   .n-poussee.n-fiche .n-bouton .n-bouton-libelle { font: inherit !important; }
-  .n-poussee.n-fiche .n-bouton[data-n-variante="plein"] { background: var(--ro-t) !important; border: 1px solid var(--ro-t) !important; color: var(--ro-sur) !important; font-weight: 600 !important; }
+  .n-poussee.n-fiche .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; font-weight: 600 !important; }
   .n-poussee.n-fiche .n-bouton[data-n-variante="teinte"] { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
   .n-poussee.n-fiche .n-bouton[data-n-variante="teinte"]:hover { background: var(--ro-2) !important; }
 
@@ -223,7 +223,7 @@
   .n-feuille-couche .n-feuille :is(.n-groupe-titre, .n-groupe-titre-texte) { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
   .n-feuille-couche .n-feuille .n-bouton, .vrm-feuille .n-bouton, .vrm-fs .n-bouton { border-radius: 8px !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton .n-bouton-libelle { font: inherit !important; }
-  :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="plein"] { background: var(--ro-t) !important; border: 1px solid var(--ro-t) !important; color: var(--ro-sur) !important; font-weight: 600 !important; }
+  :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; font-weight: 600 !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone) { color: inherit !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="teinte"] { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="teinte"]:hover { background: var(--ro-2) !important; }

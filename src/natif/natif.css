@@ -339,7 +339,7 @@
   .n-rangee-case { position: relative; z-index: 1; flex: 0 0 48px; display: flex; align-items: center; justify-content: center; min-height: var(--n-cible); padding-inline-start: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .n-rangee-case[data-n-indisponible] { cursor: default; }
   .n-case { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--n-bord-case); background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
+  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--n-bord-case); background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
   .n-case:checked + .n-case-dessin { background: var(--n-plein); border-color: var(--n-plein); color: var(--n-sur-plein); }
   .n-case:disabled + .n-case-dessin { border-style: dashed; opacity: .5; }
   /* (30 nov., apparition fluide) Case « en attente » (bordereaux encore en lecture : pas su) : pleine, sans pointillés. */
@@ -399,18 +399,6 @@
   .n-vignette-image { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--n-encre-3); }
   .n-vignette-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-  .n-interrupteur {
-    appearance: none; -webkit-appearance: none; position: relative; flex: 0 0 auto; width: 36px; height: 20px; margin: 0; border: 0;
-    border-radius: var(--n-r-rond); background: var(--n-inactif); cursor: pointer;
-    transition: background-color var(--n-duree) var(--n-courbe); -webkit-tap-highlight-color: transparent;
-  }
-  .n-interrupteur::after {
-    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--n-r-rond);
-    background: var(--n-pouce); box-shadow: var(--n-ombre-pouce); transition: transform var(--n-duree) var(--n-courbe);
-  }
-  .n-interrupteur::before { content: ""; position: absolute; inset: -12px -4px; }
-  .n-interrupteur:checked { background: var(--n-plein); }
-  .n-interrupteur:checked::after { transform: translate3d(16px, 0, 0); }
 
   /* ── ChampRecherche ─────────────────────────────────────────────────────── */
   .n-recherche {
@@ -1047,12 +1035,11 @@
 @layer vrm-v3 {
   :root {
     --n-switch-piste: color-mix(in srgb, var(--n-v3-gris) 34%, var(--n-v3-surface));
-    --n-switch-piste-on: var(--n-v3-actif);
-    --n-switch-pouce: var(--n-v3-surface);
-    --n-switch-pouce-on: var(--n-v3-surface);
+    --n-switch-piste-on: var(--n-accent);   /* (30 déc., planche) allumé = le teal ; le pouce blanc, le jour comme la nuit */
+    --n-switch-pouce: #FFFFFF;
+    --n-switch-pouce-on: #FFFFFF;
     --n-switch-ressort: cubic-bezier(.34, 1.32, .52, 1);
   }
-  :root[data-theme="dark"] { --n-switch-pouce: var(--n-v3-actif); --n-switch-pouce-on: var(--n-v3-fond); }
   :root:root body .n-switch.n-switch.n-switch {
     -webkit-appearance: none !important; appearance: none !important; position: relative !important; display: inline-block !important;
     flex: 0 0 51px !important; box-sizing: border-box !important; width: 51px !important; min-width: 51px !important; max-width: 51px !important;
@@ -1087,7 +1074,7 @@
   :root:root body .n-switch.n-switch.n-switch:is(:disabled, [aria-disabled="true"])::before,
   :root:root body .n-switch.n-switch.n-switch:is(:disabled, [aria-disabled="true"])::after { opacity: .45 !important; }
   :root:root body .n-switch.n-switch.n-switch:focus { outline: none !important; }
-  :root:root body .n-switch.n-switch.n-switch:focus-visible::before { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+  :root:root body .n-switch.n-switch.n-switch:focus-visible::before { outline: 2px solid var(--n-accent) !important; outline-offset: 2px !important; }
   /* Le dessin seul, dans une rangée-bouton `role="switch"` : son état est celui de la rangée. */
   :root:root body .n-switch.n-switch.n-switch-dessin { pointer-events: none !important; cursor: inherit !important; }
   :root:root body [aria-checked="true"] > .n-switch.n-switch.n-switch-dessin::before { background: var(--n-switch-piste-on) !important; }
@@ -1096,3 +1083,4 @@
     :root:root body .n-switch.n-switch.n-switch::before, :root:root body .n-switch.n-switch.n-switch::after { transition: none !important; }
   }
 }
+

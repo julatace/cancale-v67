@@ -86,7 +86,7 @@
   .n-tt-case:hover, .n-tt-choix:hover, .n-tt-choix:focus-visible { background: var(--n-carte-2); outline: none; }
   .n-tt-case:focus-within { background: var(--n-carte-2); }
   .n-tt-choix[aria-disabled="true"] { cursor: default; color: var(--n-encre-2); }
-  .n-tt-case-boite, .n-tt-coche { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--n-plein); cursor: pointer; }
+  .n-tt-case-boite, .n-tt-coche { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; cursor: pointer; }
   .n-tt-case-libelle, .n-tt-choix-libelle { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .n-tt-choix-raison { font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-tt-case-n { flex: 0 0 auto; font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }

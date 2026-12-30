@@ -5799,8 +5799,8 @@
     --vu-sur:#16181D;--vu-sur-2:#5F646C;--vu-plaque:#FFFFFF;--vu-plaque-2:#F8F9FA;--vu-encre:#16181D;--vu-muet:#5F646C;--vu-filet:#E4E4E7;
     --vu-ombre:0 .5px 0 rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.06),0 10px 24px -14px rgb(0 0 0/.22);
     --vu-plein:#111114;--vu-plein-appui:#2C2C2E;--vu-plein-encre:#FFFFFF;--vu-plein-sur-plaque:#111114;--vu-plein-sur-plaque-encre:#FFFFFF;
-    --vu-teinte:rgb(118 118 128/.12);--vu-teinte-appui:rgb(118 118 128/.22);--vu-teinte-encre:#111114;--vu-lien:#111114;--vu-anneau:0 0 0 3px rgb(15 107 76/.35);
-    --vu-ambre:#8A4B00;--vu-ambre-point:#E08A12;--vu-ok:#1F7A3A;--vu-socle:#E5E5EA;--vu-barre:#0F6B4C;
+    --vu-teinte:rgb(118 118 128/.12);--vu-teinte-appui:rgb(118 118 128/.22);--vu-teinte-encre:#111114;--vu-lien:#111114;--vu-anneau:0 0 0 3px rgb(13 106 107/.35);
+    --vu-ambre:#8A4B00;--vu-ambre-point:#E08A12;--vu-ok:#1F7A3A;--vu-socle:#E5E5EA;--vu-barre:#0D6A6B;
     --vu-kraft:#F1F2F4;--vu-kraft-encre:#16181D;--vu-kraft-doux:#5F646C;--vu-kraft-bord:#E3E5E9;
     --vu-voile:rgb(0 0 0/.42);--vu-toast:#111114;--vu-toast-encre:#F2F2F7;
     --vu-chg:#E6F4EA;--vu-chg-encre:#1F5A33;--vu-ambre-fond:#FFF4DD;`;
@@ -5808,8 +5808,8 @@
     --vu-sur:#F2F3F5;--vu-sur-2:#B0B4BB;--vu-plaque:#17181B;--vu-plaque-2:#1D1F23;--vu-encre:#F2F3F5;--vu-muet:#B0B4BB;--vu-filet:#2C2F35;
     --vu-ombre:0 0 0 .5px rgb(255 255 255/.06),0 12px 26px -14px rgb(0 0 0/.85);
     --vu-plein:#F2F2F7;--vu-plein-appui:#D1D1D6;--vu-plein-encre:#111114;--vu-plein-sur-plaque:#F2F2F7;--vu-plein-sur-plaque-encre:#111114;
-    --vu-teinte:rgb(118 118 128/.24);--vu-teinte-appui:rgb(118 118 128/.34);--vu-teinte-encre:#F2F2F7;--vu-lien:#F2F2F7;--vu-anneau:0 0 0 3px rgb(63 212 154/.45);
-    --vu-ambre:#FFB340;--vu-ambre-point:#F2A33A;--vu-ok:#7FD39A;--vu-socle:#2C2C2E;--vu-barre:#3FD49A;
+    --vu-teinte:rgb(118 118 128/.24);--vu-teinte-appui:rgb(118 118 128/.34);--vu-teinte-encre:#F2F2F7;--vu-lien:#F2F2F7;--vu-anneau:0 0 0 3px rgb(124 201 206/.45);
+    --vu-ambre:#FFB340;--vu-ambre-point:#F2A33A;--vu-ok:#7FD39A;--vu-socle:#2C2C2E;--vu-barre:#7CC9CE;
     --vu-kraft:#24272C;--vu-kraft-encre:#F2F3F5;--vu-kraft-doux:#B0B4BB;--vu-kraft-bord:#33363D;
     --vu-voile:rgb(0 0 0/.62);--vu-toast:#F2F2F7;--vu-toast-encre:#111114;
     --vu-chg:rgb(48 209 88/.16);--vu-chg-encre:#7FD39A;--vu-ambre-fond:rgb(255 179 64/.16);`;
@@ -5827,17 +5827,17 @@
   .vu-sur-muet { color: var(--vu-sur-2); }
   .vu-chiffres { font-feature-settings: "tnum" 1, "lnum" 1; font-variant-numeric: tabular-nums; }
   /* Les boutons : TROIS formes. Le plein (un seul à l'écran), le secondaire teinté, le lien. */
-  .vu-btn { appearance: none; -webkit-appearance: none; margin: 0; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 44px; padding: 0 16px; border-radius: 14px; font: 600 15px/1.2 var(--vu-police); cursor: pointer; text-decoration: none; text-align: center;
+  .vu-btn { appearance: none; -webkit-appearance: none; margin: 0; border: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px; border-radius: 8px; font: 500 14px/20px var(--vu-police); cursor: pointer; text-decoration: none; text-align: center;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
     transition: transform var(--vu-e-retour), background-color 160ms ease, filter 160ms ease; }
   .vu-btn:active:not(:disabled) { filter: brightness(.94); }
   .vu-btn:focus-visible, .vu-seg button:focus-visible, .vu-lien:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
   .vu-btn:disabled { opacity: .5; cursor: default; }
-  .vu-plein { min-height: 50px; width: 100%; font-size: 16px; background: var(--vu-plein); color: var(--vu-plein-encre); box-shadow: 0 1px 2px rgb(0 0 0/.18), 0 10px 22px -12px rgb(12 29 48/.6); }
-  .vu-plein:active:not(:disabled) { background: var(--vu-plein-appui); }
+  .vu-plein { min-height: 54px; width: 100%; font-size: 16px; font-weight: 600; background: var(--vu-plein); color: var(--vu-plein-encre); box-shadow: none; }
+  .vu-plein:active:not(:disabled) { background: var(--vu-plein-appui); opacity: .85; }
   .vu-plaque .vu-plein { background: var(--vu-plein-sur-plaque); color: var(--vu-plein-sur-plaque-encre); }
-  .vu-sec { background: var(--vu-teinte); color: var(--vu-teinte-encre); }
+  .vu-sec { background: var(--vu-plaque); color: var(--vu-encre); box-shadow: inset 0 0 0 1px var(--vu-filet); }
   /* 5.551 : « Tout arrêter » et les gestes de l'écran d'action — une touche GRISE bien marquée, jamais un plein (ni noir, ni crème). */
   .vu-btn.vu-arret { background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); font-weight: 650; }
   .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #26262B); }
@@ -5848,18 +5848,18 @@
   @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
   .vu-segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
   @media (prefers-reduced-motion: reduce) { .vu-segs i[data-s="cours"] { animation: none; } }
-  .vu-sec:active:not(:disabled) { background: var(--vu-teinte-appui); }
-  .vu-coque > .vu-sec, .vu-sur-coque .vu-sec { background: var(--vu-teinte); color: var(--vu-sur); }
+  .vu-sec:active:not(:disabled) { background: var(--vu-plaque-2); }
+  .vu-coque > .vu-sec, .vu-sur-coque .vu-sec { background: var(--vu-plaque); color: var(--vu-encre); }
   /* 22 nov. (audit, banc « tout toucher ») : un lien court (« Aucun », 37 px) reste une cible de 44 px. */
-  .vu-lien { appearance: none; border: 0; background: transparent; padding: 0 4px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; color: var(--vu-lien); font: 600 14px/1.2 var(--vu-police); cursor: pointer; text-decoration: none; }
+  .vu-lien { appearance: none; border: 0; background: transparent; padding: 0 4px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; color: var(--vu-lien); font: 500 14px/1.2 var(--vu-police); cursor: pointer; text-decoration: none; }
   .vu-sur-coque .vu-lien { color: var(--vu-sur); text-decoration: underline; text-underline-offset: 3px; }
   /* Le contrôle segmenté : une piste, l'onglet choisi en porcelaine. */
-  .vu-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 2px; padding: 3px; border-radius: 14px; background: var(--vu-socle); }
+  .vu-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 2px; padding: 2px; border-radius: 10px; background: var(--vu-socle); box-shadow: inset 0 0 0 1px var(--vu-filet); }
   .vu-sur-coque .vu-seg, .vu-coque > .vu-seg { background: var(--vu-teinte); }
-  .vu-seg button { appearance: none; border: 0; min-height: 44px; padding: 0 8px; border-radius: 11px; background: transparent; color: var(--vu-muet);
-    font: 600 14px/1.2 var(--vu-police); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-tap-highlight-color: transparent; touch-action: manipulation; position: relative; }
+  .vu-seg button { appearance: none; border: 0; min-height: 44px; padding: 0 8px; border-radius: 8px; background: transparent; color: var(--vu-muet);
+    font: 500 13px/1.2 var(--vu-police); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-tap-highlight-color: transparent; touch-action: manipulation; position: relative; }
   .vu-sur-coque .vu-seg button, .vu-coque > .vu-seg button { color: var(--vu-sur-2); }
-  .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"] { background: var(--vu-plaque); color: var(--vu-encre); box-shadow: 0 1px 2px rgb(0 0 0/.16), 0 3px 8px -4px rgb(0 0 0/.3); }
+  .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"] { background: var(--vu-plaque); color: var(--vu-encre); box-shadow: 0 1px 2px rgb(16 24 40/.08), inset 0 0 0 1px var(--vu-filet); }
   /* L'étiquette N° en kraft : coin coupé, œillet, chiffres tabulaires (la signature de VRM). */
   .vu-n { position: relative; display: inline-flex; align-items: baseline; gap: 2px; flex: none; height: 24px; padding: 3px 9px 0 14px; background: var(--vu-kraft); color: var(--vu-kraft-encre);
     clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); border-radius: 3px; box-shadow: inset 0 0 0 .5px var(--vu-kraft-bord);
@@ -5872,7 +5872,7 @@
   /* La progression : un trait fin. */
   .vu-barre { height: 4px; border-radius: 999px; background: var(--vu-socle); overflow: hidden; }
   .vu-sur-coque .vu-barre { background: var(--vu-teinte-appui); }
-  .vu-barre > i { display: block; height: 100%; border-radius: 999px; background: var(--vu-barre); transition: width .4s cubic-bezier(.32,.72,0,1); }
+  .vu-barre > i { display: block; height: 100%; border-radius: 999px; background: var(--vu-barre); }
   .vu-sur-coque .vu-barre > i { background: var(--vu-sur); }
   /* Le point d'état : neutre quand tout va bien (§7), ambre pour un geste, creux pour une pause. */
   .vu-point { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: #7FD39A; flex: none; box-shadow: 0 0 0 3px rgb(127 211 154/.22); }
@@ -5967,15 +5967,6 @@
   .vu-n small { font-size: 11px; font-weight: 500; }
   .vu-n.vu-grand { height: 22px; padding: 0 7px; font-size: 14px; line-height: 22px; clip-path: none; }
   .vu-n.vu-grand small { font-size: 12px; }
-  .vu-btn { border-radius: 8px; font: 500 14px/20px var(--vu-police); gap: 6px; }
-  .vu-plein { min-height: 44px; font-size: 14px; font-weight: 600; box-shadow: none; }
-  .vu-sec { background: var(--vu-plaque); color: var(--vu-encre); box-shadow: inset 0 0 0 1px var(--vu-filet); }
-  .vu-sec:active:not(:disabled) { background: var(--vu-plaque-2); }
-  .vu-coque > .vu-sec, .vu-sur-coque .vu-sec { background: var(--vu-plaque); color: var(--vu-encre); }
-  .vu-lien { font-weight: 500; }
-  .vu-seg { gap: 2px; padding: 2px; border-radius: 10px; background: var(--vu-socle); box-shadow: inset 0 0 0 1px var(--vu-filet); }
-  .vu-seg button { border-radius: 8px; font: 500 13px/1.2 var(--vu-police); }
-  .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"] { box-shadow: 0 1px 2px rgb(16 24 40/.08), inset 0 0 0 1px var(--vu-filet); }
   .vu-bandeau { border-radius: 10px; font: 500 13px/1.3 var(--vu-police); }
   .vu-toast { border-radius: 10px; font: 500 14px/1.4 var(--vu-police); }
   /* ══ fin 5.427 (feuille commune) ══ */
@@ -5984,19 +5975,19 @@
   //  Recopiés de src/natif/v3.css (`--n-v3-*`, sombre = `:root[data-theme="dark"]`, clair = `:root`) : page #0B0B0D, cartes
   //  #17171A SANS bordure, surface 2 #202024, filet #26262B, encre #F5F5F7, gris #8E8E95, gris faible #5C5C63 ; LE plein est
   //  BLANC, texte noir (clair : l'encre #16181D, texte blanc). `audit-couleurs-app.cjs` et `audit-extension-v4.cjs` les
-  //  comparent à v3.css. Le doublon de N° reste celui de jetons.css ; aucun vert dans le panneau (décision du 1er déc.).
-  const APP_CLAIR = { 'vif': '#0B7A82', 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
+  //  comparent à v3.css. (30 déc., planche de Julien) L'accent et le plein sont le TEAL de l'app (#0D6A6B, nuit #7CC9CE). Le doublon de N° reste celui de jetons.css ; aucun vert dans le panneau (décision du 1er déc.).
+  const APP_CLAIR = { 'vif': '#0D6A6B', 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
     'n-encre': '#16181D', 'n-texte': '#16181D', 'n-encre-2': '#6B6B73', 'n-encre-3': '#6E6E76', 'n-appui': '#EDEDF0',
     'n-ambre': '#16181D', 'n-ambre-fond': '#EDEDF0', 'n-ambre-bord': '#E6E6EA', 'n-gris': '#3A3A42', 'n-gris-fond': '#EDEDF0', 'n-gris-bord': '#E6E6EA',
     'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
-    'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
+    'n-accent': '#0D6A6B', 'n-plein': '#0D6A6B', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(13 106 107 / .10)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
     'n-vert': '#16181D', 'n-vert-fond': '#EDEDF0', 'n-vert-bord': '#E6E6EA', 'n-teal': '#3A3A42', 'n-teal-fond': '#EDEDF0', 'n-teal-bord': '#E6E6EA', 'n-perle-1': '#16181D', 'n-perle-2': '#16181D', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F2F2F4' };
   // (17 déc., train #2226) « Noir vivant » : l'encre, ses gris et le plein du sombre suivent v3.css (texte #FFFFFF, gris #9A9AA1, faible #8A8A91).
-  const APP_SOMBRE = { 'vif': '#5EC8CF', 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
+  const APP_SOMBRE = { 'vif': '#7CC9CE', 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
     'n-encre': '#FFFFFF', 'n-texte': '#FFFFFF', 'n-encre-2': '#9A9AA1', 'n-encre-3': '#8A8A91', 'n-appui': '#202024',
     'n-ambre': '#FFFFFF', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#D4D4D9', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
     'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E',
-    'n-accent': '#FFFFFF', 'n-plein': '#FFFFFF', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
+    'n-accent': '#7CC9CE', 'n-plein': '#7CC9CE', 'n-sur-plein': '#0E0F11', 'n-teinte': 'rgb(124 201 206 / .14)', 'n-neutre': '#202024', 'n-filet': '#26262B',
     'n-vert': '#FFFFFF', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#FFFFFF', 'n-perle-2': '#FFFFFF', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
   const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
@@ -6005,7 +5996,7 @@
     'vu-lien': c['n-encre'], 'vu-anneau': `0 0 0 3px ${c['n-encre-3']}`, 'vu-ambre': c['n-encre'], 'vu-ambre-point': c['n-encre'], 'vu-ambre-fond': c['n-ambre-fond'], 'vu-ok': c['n-encre'],
     'vu-socle': c['n-appui'], 'vu-barre': c['n-encre'], 'vu-kraft': c['n-carte-2'], 'vu-kraft-encre': c['n-encre'], 'vu-kraft-doux': c['n-encre-2'], 'vu-kraft-bord': c['n-bord'],
     'vu-toast': c['n-inverse'], 'vu-toast-encre': c['n-sur-inverse'], 'vu-chg': c['n-appui'], 'vu-chg-encre': c['n-encre'],
-    fond: c['n-fond'], carte: c['n-carte'], texte: c['n-encre'], doux: c['n-encre-2'], pale: c['n-encre-3'], accent: c['n-encre'], ambre: c['n-encre'], diode: c['n-encre'],
+    fond: c['n-fond'], carte: c['n-carte'], texte: c['n-encre'], doux: c['n-encre-2'], pale: c['n-encre-3'], accent: c['n-accent'], ambre: c['n-encre'], diode: c['n-accent'],
     verre: c['n-carte'], anneau: c['n-encre-3'], 'fond-carte': c['n-carte'], porc1: c['n-carte'], porc2: c['n-carte'], creux: c['n-appui'], 'plaque-t': c['n-encre'] });
   const decl = (c) => Object.entries(Object.assign({}, c, derives(c))).map(([k, v]) => `--${k}:${v};`).join('');
   const CLAIR_APP = decl(APP_CLAIR), SOMBRE_APP = decl(APP_SOMBRE);
@@ -6099,7 +6090,7 @@
   /* Les étiquettes d'état : une pilule grise plate, sans liseré. */
   .carte[data-grand].carte .et6, .carte[data-grand].carte .et5, .carte[data-grand].carte .st5 { background: var(--n-carte-2) !important; color: var(--n-encre-2) !important; box-shadow: none !important; }
   .carte[data-grand].carte .et6[data-statut="nouveau"], .carte[data-grand].carte .et6[data-statut="a_expedier"], .carte[data-grand].carte .st5[data-statut="nouveau"], .carte[data-grand].carte .et6[data-ton="ambre"] { color: var(--n-encre) !important; }
-  .carte[data-grand].carte .vx6 input[type=checkbox]:not(.sw7), .vu-racine input[type=checkbox] { accent-color: var(--n-encre); }
+  .carte[data-grand].carte .vx6 input[type=checkbox]:not(.sw7), .vu-racine input[type=checkbox] { accent-color: var(--n-accent); }
   /* ══ 21 déc. (Julien, l'app d'abord — B21/B22 de src/natif/boutons-parfaits.css) PLUS DE CAPSULE dans le panneau : le plein et
      les touches en rayon 12, les filtres et segments en rayon 10 ; au repos un filtre est une tuile CALME (filet de l'encre à
      12 %) ; choisi = la tuile éclaircie (l'encre à 12 %) + une DIODE d'encre de 6 px à gauche, jamais un aplat blanc. Le compte
@@ -6129,7 +6120,7 @@
   const selStatuts = (l) => l.map((k) => `:is(.et6, .et5, .st5)[data-statut="${k}"]`).join(', ');
   const CSS_TOUCHES = `
   :host, :host .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${TOUCHES_SOMBRE}
-    --m-sortie: cubic-bezier(.23, 1, .32, 1); --m-tiroir: cubic-bezier(.32, .72, 0, 1); --m-appui: 160ms; --m-entree: 220ms; --m-sortie-d: 160ms;
+    --m-sortie: cubic-bezier(.23, 1, .32, 1); --m-tiroir: cubic-bezier(.32, .72, 0, 1); --m-court: 160ms; --m-moyen: 220ms; --m-long: 280ms; --m-appui: var(--m-court); --m-entree: var(--m-moyen); --m-sortie-d: var(--m-court);
     --vu-e-appui: 160ms cubic-bezier(.23, 1, .32, 1); --vu-e-retour: 200ms cubic-bezier(.23, 1, .32, 1); }
   @media (prefers-color-scheme: light) { :host([data-theme="auto"]), :host([data-theme="auto"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${TOUCHES_CLAIR} } }
   :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${TOUCHES_SOMBRE} }
@@ -6197,10 +6188,18 @@
     .carte[data-grand].carte .au8-l > .au8 { animation: vrm-m-monte 240ms var(--m-sortie) both; }
     .carte[data-grand].carte .au8-l > .au8:nth-child(2) { animation-delay: 18ms; } .carte[data-grand].carte .au8-l > .au8:nth-child(3) { animation-delay: 36ms; }
     .carte[data-grand].carte .au8-l > .au8:nth-child(4) { animation-delay: 54ms; } .carte[data-grand].carte .au8-l > .au8:nth-child(n+5) { animation-delay: 72ms; }
+    /* 30 déc. (Julien : « tout doit être fondu ») : l'écran qui change et l'étape de la série arrivent en fondu (6 px, 220 ms) ;
+       la tuile s'enfonce sous le doigt. transform et opacity seulement. */
+    @keyframes vrm-m-fondu { from { opacity: .35; transform: translate3d(0, 6px, 0); } }
+    .carte [data-m-arrive], .carte .sr18-carte:not(.sr18-neuf) .sr30-hero.sr18-neuf { animation: vrm-m-fondu var(--m-moyen) var(--m-sortie) both; }
+    .carte[data-grand].carte .tu17-t { transition: transform var(--m-court) var(--m-sortie); }
+    .carte .sr30-hero { transition: opacity var(--m-moyen) var(--m-sortie); }
   }
   @media (prefers-reduced-motion: reduce) {
     .vu-btn, .carte[data-grand].carte :is(.rg5, .nav6, .par6-r, .au8-b, .sw7, .filtre5, .pu6, .fl-puce, .vu-seg button, .conf5, .au8) { transition: none !important; animation: none !important; transform: none !important; }
     .carte[data-grand].carte .sw7::after { transition: none !important; }
+    @keyframes vrm-m-voile { from { opacity: .35; } }
+    .carte [data-m-arrive], .carte .sr30-hero.sr18-neuf, .carte.on, .question.on { animation: vrm-m-voile var(--m-court) linear both !important; }
   }
   `;
   function couleursApp(racine) {

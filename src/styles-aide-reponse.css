@@ -61,7 +61,7 @@
 .vrm-plus-segment button { all: unset; box-sizing: border-box; flex: 1; min-height: 40px; text-align: center; border-radius: var(--d-r-pilule, 999px); font: 600 15px/40px var(--vrm-police, system-ui); color: var(--d-encre, #1D1D1F); cursor: pointer; }
 .vrm-plus-segment button[aria-pressed="true"] { background: var(--d-segment, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .vrm-plus-bascule { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 12px; font: 400 17px/22px var(--vrm-police, system-ui); color: var(--d-encre, #1D1D1F); }
-.vrm-plus-bascule input { width: 22px; height: 22px; accent-color: var(--d-accent, #16181D); }
+.vrm-plus-bascule input { width: 22px; height: 22px; }
 .vrm-plus-url { display: block; padding: 12px; border-radius: var(--d-r-case, 12px); background: var(--d-case, #F2F2F7); font: 500 13px/18px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--d-encre, #1D1D1F); overflow-wrap: anywhere; user-select: all; }
 .vrm-plus-liste { max-height: 46vh; overflow: auto; overscroll-behavior: contain; }
 

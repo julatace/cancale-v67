@@ -79,7 +79,8 @@
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton):hover { background: var(--ro-2) !important; }
   .vrm-main .n-ad-puce > .n-ad-puce-pilule { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font: inherit !important; }
   .vrm-main :is(.n-tt-bouton[aria-expanded="true"], .n-tt-bouton[aria-pressed="true"], .n-v3-pilule[aria-pressed="true"]) { background: var(--ro-3) !important; border-color: var(--ro-filet-2) !important; }
-  .vrm-main .n-bouton[data-n-variante="plein"], .vrm-main .n-af-publier-tete { border-radius: 12px !important; border: 1px solid var(--ro-t) !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-main .n-bouton[data-n-variante="plein"], .vrm-main .n-af-publier-tete { border-radius: 12px !important; border: 1px solid var(--ro-t) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-main .n-af-publier-tete { background: var(--ro-t) !important; color: var(--ro-sur) !important; }
   .vrm-main .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone), .vrm-main .n-af-publier-tete > span { color: inherit !important; font: inherit !important; }
   .vrm-main .n-bouton .n-bouton-libelle { font: inherit !important; }
   .vrm-main :is(.n-bouton-icone-seule, .n-tb-rond, .sb-rond, .vrm-aide-bouton) { border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; }
@@ -92,7 +93,7 @@
   .vrm-main .n-recherche-champ { font: 400 13.5px/20px var(--n-police) !important; background: transparent !important; }
 
   /* Onglets d'une page (segmentés et pilules de navigation) : un mot souligné. */
-  .vrm-main .n-segmente:not(.n-tt-vues) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .vrm-main .n-segmente:not(.n-tt-vues):not([data-v3-forme="capsule"]:not(.n-vt-segment .n-segmente)) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
   .vrm-main .n-vt-segment { gap: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; padding-block: 0 !important; margin-bottom: 14px !important; height: auto !important; }
   .vrm-main .n-vt-segment .n-segmente { gap: 22px !important; padding: 0 !important; margin: 0 !important; height: auto !important; }
   .vrm-main .n-vt-segment .n-segmente ~ .n-segmente { margin-left: 22px !important; padding-left: 22px !important; border-left: 1px solid var(--ro-filet) !important; }

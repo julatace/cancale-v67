@@ -126,7 +126,7 @@ html[data-vrm-d24] body::before { content: ""; position: fixed; inset: 0; z-inde
 .vrm-pp-acces { display: flex; flex-direction: column; gap: 12px; }
 .vrm-pp-acces .vrm-pp-note { margin: 0; }
 .vrm-pp-case { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font: 500 15px/1.4 var(--sb-police-texte, inherit); color: var(--sb-encre); cursor: pointer; }
-.vrm-pp-case input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--sb-encre); }
+.vrm-pp-case input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; }
 .vrm-pp-case a, .vrm-pp-note a { color: inherit; text-decoration: underline; }
 .vrm-pp-acces-bouton { align-self: flex-start; min-height: 44px; }
 .vrm-pp-code { margin-top: 10px; }

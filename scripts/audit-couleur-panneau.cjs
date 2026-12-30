@@ -29,7 +29,7 @@ if (args.includes('--prouve')) {
   // Une mutation = une copie de l'extension avec UNE règle réaffaiblie ; chacune doit rendre l'audit rouge.
   const CSS_FIN = (css) => (t) => { const i = t.indexOf('\n</style>'); return t.slice(0, i) + '\n  ' + css + t.slice(i); };
   const MUT = [
-    ['#0068D6 remis', (t) => t.replace('--n-accent:#0F6B4C;', '--n-accent:#0068D6;')],
+    ['#0068D6 remis', (t) => t.replace('--n-accent:#0D6A6B;', '--n-accent:#0068D6;')],
     ['titre à 28 px', CSS_FIN('.carte[data-grand] .tete6 h1 { font-size: 28px !important; }')],
     ['rangées à 17 px', CSS_FIN('.carte[data-grand] .tr6 .art6 .ti { font-size: 17px !important; }')],
     ['libellés d’étapes coupés', CSS_FIN('.carte[data-grand] .et10 li { flex: 1 1 0 !important; font-size: 13px !important; height: auto !important; padding: 8px 6px !important; } .carte[data-grand] .et10 li i { display: inline-flex !important; width: 22px !important; } .carte[data-grand] .et10 li span { display: inline !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }')],
@@ -95,9 +95,9 @@ console.log('\nC3. L’accent du grand panneau : l’ENCRE de l’app (5.473, «
 //    `couleursApp` (vrm-ui.js) ; le détail est jugé par scripts/audit-couleurs-app.cjs.
 const UIsrc = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const lire = (nom, cle) => { const m = new RegExp(`const ${nom} = \\{[^}]*'${cle}': '([^']+)'`).exec(UIsrc); return m ? m[1] : null; };
-dit(!!lire('APP_CLAIR', 'n-accent') && lire('APP_CLAIR', 'n-accent') === lire('APP_CLAIR', 'n-encre'), 'clair : --n-accent = l’encre de l’app', lire('APP_CLAIR', 'n-accent'));
-dit(!!lire('APP_SOMBRE', 'n-accent') && lire('APP_SOMBRE', 'n-accent') === lire('APP_SOMBRE', 'n-encre'), 'nuit : --n-accent = l’encre de l’app', lire('APP_SOMBRE', 'n-accent'));
-dit(lire('APP_CLAIR', 'n-plein') === lire('APP_CLAIR', 'n-encre') && lire('APP_SOMBRE', 'n-plein') === lire('APP_SOMBRE', 'n-encre'), 'bouton plein : l’encre (clair et nuit)');
+dit(lire('APP_CLAIR', 'n-accent') === '#0D6A6B', 'clair : --n-accent = le teal de l’app (planche, 30 déc.)', lire('APP_CLAIR', 'n-accent'));
+dit(lire('APP_SOMBRE', 'n-accent') === '#7CC9CE', 'nuit : --n-accent = le teal de l’app (planche, 30 déc.)', lire('APP_SOMBRE', 'n-accent'));
+dit(lire('APP_CLAIR', 'n-plein') === lire('APP_CLAIR', 'n-accent') && lire('APP_SOMBRE', 'n-plein') === lire('APP_SOMBRE', 'n-accent'), 'bouton plein : le teal de l’accent (clair et nuit, planche du 30 déc.)');
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
 dit(!/#0068D6|#409CFF/i.test(BG), 'background.js : plus de #0068D6 / #409CFF (voile de l’onglet de travail)');
 

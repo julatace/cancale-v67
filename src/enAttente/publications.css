@@ -34,7 +34,7 @@ div.pubf-r { cursor: default; }
 .pubf-txt small.is-fort { color: var(--n-texte); font-weight: 600; }
 .pubf-prix { flex: none; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pubf-plus { flex: none; width: 20px; text-align: center; color: var(--n-encre-2); font-size: 18px; }
-.pubf-case { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--n-encre); }
+.pubf-case { flex: none; width: 20px; height: 20px; margin: 0; }
 .pubf-l.is-fini .pubf-ph { opacity: .7; }
 .pubf-pan { display: flex; flex-direction: column; gap: 10px; padding: 6px 14px 14px; }
 .pubf-champ { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; color: var(--n-encre-2); }

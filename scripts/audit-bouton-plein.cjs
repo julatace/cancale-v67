@@ -39,14 +39,14 @@ function juger(fichiers) {
       for (const r of corps.matchAll(/border-radius\s*:\s*([^;!}]+)/g)) if (!choix && r[1].trim() !== RAYON) rayons.push(`${f} · ${parts[0].slice(-80)} → ${r[1].trim()}`);
       for (const b of corps.matchAll(/background(?:-color)?\s*:\s*([^;!}]+)/g)) if (NOIR.test(b[1])) noirs.push(`${f} · ${parts[0].slice(-80)} → ${b[1].trim()}`);
       if (parts.some((x) => /\.vrm-main\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\]$/.test(x))
-        && /min-height:\s*44px/.test(corps) && new RegExp('border-radius:\\s*' + RAYON).test(corps) && /background:\s*var\(--n-v3-actif\)/.test(corps)) autres = true;
+        && /min-height:\s*44px/.test(corps) && new RegExp('border-radius:\\s*' + RAYON).test(corps) && /background:\s*var\(--n-(?:v3-actif|plein)\)/.test(corps)) autres = true;   // (30 déc., planche) le jeton du plein (teal)
       if (parts.some((x) => /\.n-v4-plein$/.test(x)) && /(?:^|[\s;])height:\s*54px/.test(corps)) page54 = true;
       if (parts.some((x) => /:is\(\.ebc-touche, \.ebf-touche\)\.est-plein/.test(x)) && new RegExp('border-radius:\\s*' + RAYON).test(corps) && /background:\s*var\(--n-v3-actif\)/.test(corps)) ebay12 = true;
     }
   }
   dit(!rayons.length, `P1 un seul rayon pour le bouton plein : ${RAYON} (${rayons.length} écart(s))`, rayons);
   dit(!noirs.length, `P2 aucun noir écrit en dur sous un bouton plein (${noirs.length})`, noirs);
-  dit(autres, `P3 écrans « autres » : le bouton plein en ligne (44, ${RAYON}, --n-v3-actif)`);
+  dit(autres, `P3 écrans « autres » : le bouton plein en ligne (44, ${RAYON}, un jeton : --n-plein ou --n-v3-actif)`);
   dit(page54, 'P4 le bouton de la page reste à 54 (.n-v4-plein)');
   dit(ebay12, `P5 les pleins de l'espace eBay (.ebc-touche / .ebf-touche .est-plein) : ${RAYON} et --n-v3-actif, plus forts que les coins carrés`);
   return ko;
@@ -65,7 +65,7 @@ const mutants = [
   ['capsule 999 px remise', muter(V4, /(\.n-v4-plein \{[\s\S]*?border-radius: )12px/, '$1999px')],
   ['capsule 27 px remise sur « Voir N annonces »', muter('src/natif/v4-annonces.css', /(\.n-v4a-plein \{[\s\S]*?border-radius: )12px/, '$127px')],
   ['rayon 8 px dans « autres »', muter(V4, /(\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\] \{[^}]*border-radius: )12px/, '$18px')],
-  ['noir pur dans « autres »', muter(V4, /(\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\] \{[^}]*background: )var\(--n-v3-actif\)/, '$1#000000')],
+  ['noir pur dans « autres »', muter(V4, /(\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\] \{[^}]*background: )var\(--n-(?:v3-actif|plein)\)/, '$1#000000')],
   ['pleins eBay à 4 px', muter('src/ebay/sobre-ebay.css', /(:is\(\.ebc-touche, \.ebf-touche\)\.est-plein\.est-plein\.est-plein \{\s*border-radius: )12px/, '$14px')],
   ['règle « autres » retirée', muter(V4, /\s*:root:root body \.vrm-main\[data-espace="autres"\] \.n-bouton\[data-n-variante="plein"\] \{[^}]*\}/, '')],
 ];
