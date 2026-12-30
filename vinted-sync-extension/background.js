@@ -62500,9 +62500,57 @@ const RAC_MOTS_MESURES_L = {
 const RAC_HORS_VINTED_L = {
   fr: ['virement', 'rib', 'especes', 'liquide', 'telephone', 'appelle', 'appelez', 'main propre', 'hors vinted'],
   en: ['cash', 'phone', 'call me', 'bank transfer', 'in person', 'outside vinted'],
-  es: ['transferencia', 'en mano'],
-  it: ['bonifico', 'di persona'],
-  de: ['uberweisung', 'barzahlung', 'personlich'],
+  es: ['transferencia', 'en mano', 'bizum', 'efectivo', 'fuera de vinted'],
+  it: ['bonifico', 'di persona', 'contanti', 'fuori da vinted', 'fuori vinted'],
+  de: ['uberweisung', 'barzahlung', 'personlich', 'bar bei', 'abholung', 'ausserhalb von vinted', 'ausserhalb vinted'],
+};
+// (30 déc., Julien : « l'IA doit vraiment répondre ») Les mots de la question que les réponses rapides ne voient pas :
+//   · l'ENVOI (« vous l'envoyez quand ? ») et le MOMENT demandé (« quand », « demain »…) — un délai n'est JAMAIS promis : « je vérifie » ;
+//   · RÉSERVER (« tu me la gardes ? ») — rien n'est promis : « je vérifie », le vendeur décide ;
+//   · la COUPE demandée (« elle taille comment ? ») ; la BOÎTE (« la boîte d'origine ? » n'est pas une question d'authenticité).
+// (30 déc.) LES PETITS MOTS de chaque langue : quand ni le détecteur de Chrome ni les mots des catégories ne reconnaissent la langue
+//   (« Do they come with the original box? »), la réponse suit quand même la langue de l'acheteur.
+const RAC_LANGUE_MOTS_L = {
+  fr: ['je', 'tu', 'vous', 'elle', 'elles', 'est', 'sont', 'les', 'des', 'avec', 'pour', 'pas', 'c est', 'bonjour', 'salut', 'merci', 'oui', 'non', 'avez', 'pouvez'],
+  en: ['the', 'they', 'it', 'is', 'are', 'do', 'does', 'you', 'with', 'for', 'can', 'have', 'this', 'what', 'hi', 'hello', 'thanks', 'yes', 'come', 'any'],
+  es: ['el', 'la', 'los', 'las', 'es', 'son', 'tienes', 'puedes', 'con', 'para', 'que', 'hola', 'gracias', 'si', 'esta', 'estan', 'vienen', 'tiene'],
+  it: ['il', 'lo', 'gli', 'sono', 'hai', 'puoi', 'con', 'per', 'che', 'ciao', 'grazie', 'si', 'questo', 'questa', 'vengono', 'della', 'anche'],
+  de: ['der', 'die', 'das', 'ist', 'sind', 'du', 'hast', 'kannst', 'mit', 'fur', 'und', 'hallo', 'danke', 'ja', 'nicht', 'noch', 'kommen'],
+};
+const RAC_MOTS_ENVOI_L = {
+  fr: ['envoi*', 'envoy*', 'expedi*', 'livraison', 'livr*', 'colis', 'mondial relay', 'relais', 'poste'],
+  en: ['ship*', 'send it', 'delivery', 'deliver', 'postage', 'post it', 'mail it'],
+  es: ['envio', 'envias', 'envia', 'enviar', 'mandas', 'entrega'],
+  it: ['spedi*', 'spedizione', 'consegna', 'mandi'],
+  de: ['versand', 'versend*', 'verschick*', 'schickst', 'lieferung', 'liefer*'],
+};
+const RAC_MOTS_QUAND_L = {
+  fr: ['quand', 'demain', 'aujourd hui', 'ce soir', 'rapidement', 'vite', 'combien de temps', 'delai'],
+  en: ['when', 'tomorrow', 'today', 'how long', 'how soon', 'quickly', 'asap'],
+  es: ['cuando', 'manana', 'hoy', 'cuanto tarda', 'rapido'],
+  it: ['quando', 'domani', 'oggi', 'quanto tempo', 'presto'],
+  de: ['wann', 'morgen', 'heute', 'wie lange', 'schnell'],
+};
+const RAC_MOTS_RESERVE_L = {
+  fr: ['reserver', 'reserve', 'reservee', 'mettre de cote', 'la garder', 'me la garder', 'me le garder', 'les garder'],
+  en: ['reserve', 'hold it', 'hold them', 'keep it for me', 'put it aside', 'save it for me'],
+  es: ['reservar', 'reservas', 'reservarla', 'reservarlo', 'apartar', 'guardar'],
+  it: ['riservare', 'riservarla', 'riservarlo', 'prenotare', 'tenere da parte', 'tenermela', 'tenermelo'],
+  de: ['reservieren', 'reservierst', 'zurucklegen', 'aufheben'],
+};
+const RAC_MOTS_COUPE_Q_L = {
+  fr: ['taille comment', 'taillent comment', 'chausse comment', 'chaussent comment', 'taille normal*'],
+  en: ['how does it fit', 'how do they fit', 'how is the fit', 'fit true', 'fits true'],
+  es: ['como talla', 'como tallan', 'como calza', 'como calzan'],
+  it: ['come veste', 'come vestono', 'come calza', 'come calzano'],
+  de: ['wie fallt', 'wie fallen', 'wie sitzt', 'wie sitzen'],
+};
+const RAC_MOTS_BOITE_L = {
+  fr: ['boite', 'boite d origine', 'carton'],
+  en: ['box', 'original box'],
+  es: ['caja', 'caja original'],
+  it: ['scatola', 'scatola originale'],
+  de: ['karton', 'originalkarton', 'schachtel'],
 };
 const RAC_DELAIS_L = {
   fr: ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'heures', 'jours'],
@@ -62758,12 +62806,30 @@ function raQuestionMesure(q, n, cats) {
   if (RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return false;
   return !/\d\s*(?:€|eur\b|euros?\b)/i.test(String(q || ''));
 }
-const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement'];
+const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement', 'lien'];
+// (30 déc., « l'IA doit vraiment répondre ») les mots que les réponses rapides ne couvrent pas (src/i18n/reponsesAcheteurLangues.js).
+const RAC_MOTS_ENVOI = /*#__PURE__*/ racMots(RAC_MOTS_ENVOI_L);
+// La langue par ses PETITS MOTS (au moins 2, et devant les autres) : sinon null — jamais devinée sur un mot.
+function raLangueMots(q) {
+  const n = rrNormaliser(q), sc = RAC_LANGUES.map((l) => [l, (RAC_LANGUE_MOTS_L[l] || []).filter((w) => rrContient(n, w)).length]).sort((a, b) => b[1] - a[1]);
+  return sc[0][1] >= 2 && sc[0][1] > sc[1][1] ? sc[0][0] : null;
+}
+const RAC_MOTS_QUAND = /*#__PURE__*/ racMots(RAC_MOTS_QUAND_L);
+const RAC_MOTS_RESERVE = /*#__PURE__*/ racMots(RAC_MOTS_RESERVE_L);
+const RAC_MOTS_COUPE_Q = /*#__PURE__*/ racMots(RAC_MOTS_COUPE_Q_L);
+const RAC_MOTS_BOITE = /*#__PURE__*/ racMots(RAC_MOTS_BOITE_L);
+// Une POINTURE demandée en anglais, italien, allemand (« do you have it in 45? », « ce l'hai in 43? », « hast du sie in 44? ») :
+// la règle des réponses rapides ne lit que « en / du / size… 43 ».
+const raPointureIn = (n) => { const m = / (?:have|got|hai|avete|hast|habt|haben) .{0,24}?\bin (3[4-9]|4[0-9])(?: (5|½))? /.exec(n); return m ? m[1] + (m[2] ? ',5' : '') : ''; };
 function raType(question) {
   const q = String(question == null ? '' : question);
   const n = rrNormaliser(q);
+  // (30 déc.) UN LIEN dans le message de l'acheteur (« paie ici : http://… ») : jamais une réponse seule — l'arnaque la plus courante.
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|fr|net|org|io|ly|me|app|example|link|site|xyz)\b\//i.test(q)) return { type: 'risque', risque: 'lien' };
   const risque = agRisque(q);
   if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };
+  // (30 déc.) Un paiement ou un contact HORS VINTED nommé par l'acheteur (Bizum, espèces, « fuera de Vinted »…) : à Julien, comme la garde de sortie.
+  if (RAC_HORS_VINTED.some((w) => rrContient(n, w))) return { type: 'risque', risque: 'hors_plateforme' };
   // (23 déc., Julien : « les suggestions sont pas ouf ») un message hostile revient au vendeur (jamais une réponse de prix) ;
   // un remerciement appelle un merci (jamais « l'envoi se fait par Vinted ») ; une demande de PHOTO passe avant la mesure
   // (« une photo de la semelle ») ; une question de COUPE n'est pas une question de taille ; une POINTURE autre que la sienne.
@@ -62773,14 +62839,25 @@ function raType(question) {
   if (cats.includes('lot')) return { type: 'lot' };
   if (cats.includes('photos') && !cats.includes('prix')) return { type: 'photos' };
   if (cats.includes('echange')) return { type: 'echange' };
-  if (rrCoupe(q)) return { type: 'coupe' };
-  { const p = rrPointureDemandee(q); if (p) return { type: 'pointure', pointure: p }; }
+  // (30 déc.) RÉSERVER : rien ne se promet seul (« je vérifie », le vendeur décide).
+  if (RAC_MOTS_RESERVE.some((w) => rrContient(n, w))) return { type: 'reserve' };
+  if (rrCoupe(q) || RAC_MOTS_COUPE_Q.some((w) => rrContient(n, w))) return { type: 'coupe' };
+  { const p = rrPointureDemandee(q) || raPointureIn(n); if (p) return { type: 'pointure', pointure: p }; }
   if (raQuestionMesure(q, n, cats)) return { type: RAC_MOTS_MESURES.some((w) => rrContient(n, w)) ? 'mesures' : 'taille' };
   const lu = raLireMontant(q);
   if (lu.ambigu || lu.montantC) return { type: 'nego', lu };
   if (cats.includes('prix') || RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return { type: 'nego', lu };
   if (RAC_MOTS_MESURES.some((w) => rrContient(n, w))) return { type: 'mesures' };
-  for (const c of ['dispo', 'taille', 'etat', 'envoi', 'authenticite', 'photos', 'echange']) if (cats.includes(c)) return { type: c };
+  // (30 déc.) L'ENVOI : le moment demandé (« quand », « demain ») est noté — un délai n'est jamais promis seul.
+  const envoi = cats.includes('envoi') || RAC_MOTS_ENVOI.some((w) => rrContient(n, w));
+  const quand = RAC_MOTS_QUAND.some((w) => rrContient(n, w));
+  // « La boîte d'origine ? » n'est pas une question d'authenticité : une question sur l'article, à vérifier.
+  const boite = RAC_MOTS_BOITE.some((w) => rrContient(n, w));
+  for (const c of ['dispo', 'taille', 'etat', 'envoi', 'authenticite', 'photos', 'echange']) {
+    if (c === 'envoi' && envoi) return { type: 'envoi', quand };
+    if (c === 'authenticite' && boite) continue;
+    if (cats.includes(c)) return { type: c };
+  }
   return { type: 'autre' };
 }
 const RAC_ACCUSE = /*#__PURE__*/ new Set(racMots(RAC_ACCUSE_L));
@@ -62836,7 +62913,7 @@ function raDecider(ctx) {
   const langueVendeur = RAC_LANGUES.includes(c.langueUi) ? c.langueUi : 'fr';
   const R0 = raReglage(c.reglage);
   // La langue de l'acheteur : celle du détecteur de Chrome (`langueDetectee`, déjà jugée sûre par l'appelant), sinon la règle.
-  const lgA = RAC_LANGUES.includes(c.langueDetectee) ? c.langueDetectee : rrLangue(question);
+  const lgA = RAC_LANGUES.includes(c.langueDetectee) ? c.langueDetectee : rrLangue(question) || raLangueMots(question);
   const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;
   const T = raType(question);
   const base = { type: T.type, cle, question, langue, langueVendeur };
@@ -62865,13 +62942,26 @@ function raDecider(ctx) {
   const verif = (sujet) => Object.assign({ geste: 'au_vendeur', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
   const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
   if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
+  // (30 déc., Julien : « l'IA doit vraiment répondre aux messages ») Un FAIT de l'annonce (taille, mesures, état, coupe, pointure) se
+  //   répond aussi SANS l'IA de Chrome : une phrase toute prête, variée, filtrée, qui ne dit QUE ce fait (`sansIA`). L'IA, si elle est
+  //   prête, rédige d'abord (avec le fil, la mémoire) ; elle n'est plus une condition pour répondre.
   if (['dispo', 'taille', 'mesures', 'etat', 'coupe', 'pointure'].includes(T.type)) {
-    if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : verif(T.type);
-    return Object.assign({ geste: 'repondre', sansIA: T.type === 'dispo' || !auto, raison: T.type }, base);
+    // La COUPE absente de l'annonce : l'IA peut la dire si une règle CONFIRMÉE du vendeur l'écrit (le filtre l'exige) — `iaEssai` ; sinon « je vérifie ».
+    if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : Object.assign(verif(T.type), T.type === 'coupe' ? { iaEssai: true } : {});
+    // `repli` : la phrase toute prête est un REPLI (IA absente) — une IA seulement injoignable un instant, on l'attend (elle se reprend).
+    return Object.assign({ geste: 'repondre', sansIA: true, repli: T.type !== 'dispo', raison: T.type }, base);
   }
   if (auto && ['remercie', 'autre'].includes(T.type) && raAccuse(question)) return { geste: 'rien', raison: 'accuse', cle };   // « merci », « d'accord » : rien à répondre
+  // L'ENVOI : « par Vinted, avec le suivi » se dit seul ; un MOMENT demandé (« tu l'envoies demain ? ») ⇒ « je vérifie » (jamais un délai promis).
+  if (T.type === 'envoi') return T.quand && auto ? verif('envoi') : Object.assign({ geste: 'repondre', sansIA: true, repli: true, raison: 'envoi' }, base);
+  // Un REMERCIEMENT qui dit plus qu'un merci (« merci, je commande ce soir ») : un merci court, sans rien promettre. Un chiffre dedans
+  //   (« je prends à 40 € merci ») est une proposition : à lui.
+  if (auto && T.type === 'remercie') return /\d/.test(question) ? aJulien('hors_automatique_remercie') : Object.assign({ geste: 'repondre', sansIA: true, repli: true, raison: 'remercie' }, base);
+  // Ce que seul le vendeur sait ou fait (authenticité, photo à prendre, réservation, autre question) : « je vérifie et je reviens
+  //   vers toi » part (rien d'affirmé, aucun chiffre) ET le vendeur est prévenu, le sujet nommé — l'acheteur n'attend plus en silence.
+  if (auto && ['authenticite', 'photos', 'reserve'].includes(T.type)) return verif(T.type);
+  if (auto && T.type === 'autre' && /\?/.test(question)) return verif('autre');
   if (auto) return aJulien('hors_automatique_' + T.type);
-  if (T.type === 'envoi') return Object.assign({ geste: 'repondre', sansIA: true, raison: 'envoi' }, base);
   // (23 déc.) une demande de photo : « je t'envoie ça » proposé (il l'envoie d'ici, « + photo ») ; jamais en automatique.
   if (T.type === 'authenticite') return aJulien(T.type);
   if (T.type === 'photos' || T.type === 'remercie' || T.type === 'echange') return Object.assign({ geste: 'repondre', sansIA: false, raison: T.type }, base);
@@ -64967,6 +65057,9 @@ async function raRediger({ plan, faits, messages, pseudo, R, deja, auto, context
     return { texte: t, source: 'ia' };
   }
   if (auto && !plan.sansIA) return { texte: null, raison: dI.quota ? 'ia_quota' : dI.panne ? 'ia_injoignable' : _raEnLigne.pasSu ? 'ia_pas_su' : 'ia_absente' };
+  // (30 déc.) Le REPLI sans IA (un fait de l'annonce, l'envoi, un merci) répond quand l'IA est ABSENTE ; une IA seulement injoignable un instant
+  //   est attendue (la question se reprend, essais bornés) — jamais un modèle à la place d'une IA qui revient.
+  if (auto && plan.repli && dI.panne) return { texte: null, raison: 'ia_injoignable' };
   const t = raModele({ type: plan.type, action: plan.action, plan, profil: R.profil, langue: plan.langue, faits, pseudo, deja, question: plan.question });
   return t ? { texte: t, source: 'modele' } : { texte: null, raison: 'modele_absent' };
 }
@@ -65291,6 +65384,13 @@ async function raTick(uid) {
       if (plan.raison === 'proposition_pas_confirmee' && ditIA.panne && patienter(e, 'ia_injoignable')) continue;
       if (etatA === 'pas_su' && (plan.raison === 'dispo_pas_prouvee' || plan.geste === 'negocier') && patienter(e, 'annonce_pas_lue')) continue;
       if (plan.geste === 'au_vendeur' && plan.verifier) {
+        // (30 déc.) La COUPE absente de l'annonce : l'IA (si elle est là) peut la dire d'après une règle CONFIRMÉE du vendeur — le filtre refuse
+        //   toute coupe qui n'est écrite ni dans l'annonce ni dans ses règles. Rien de sûr ⇒ « je vérifie », comme avant.
+        if (plan.iaEssai) {
+          const cxV = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
+          const rv = await raRediger({ plan: Object.assign({}, plan, { geste: 'repondre', sansIA: false, verifier: false }), faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cxV.texte, regles, article: conv, generation: genIa, dit: ditIA });
+          if (rv.texte && rv.source === 'ia') { nouvelles.push(Object.assign(e, { geste: 'repondre', raison: plan.type, texte: rv.texte, source: 'ia', offre: null, etat: essai ? 'essai' : 'prevu', du: raEcheance(f, maintenant, delaiOffreMs() * (await facteurPrudence(uid))) })); deja.push(rv.texte); continue; }
+        }
         const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja, question: plan.question });
         if (!tv) { aJulien.push([Object.assign(e, { manque: plan.manque }), Object.assign({}, res, { titre: faits.titre })]); continue; }
         // « Je vérifie » part (modèle SÛR, sans chiffre) ET le vendeur est prévenu (le sujet nommé) : c'est un blocage.
