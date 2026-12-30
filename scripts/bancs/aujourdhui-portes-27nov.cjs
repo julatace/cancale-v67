@@ -104,6 +104,14 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       const surEcran = (id) => pg.evaluate((id) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === id; }, id);
       const allerOnglet = async (id) => { const sel = v4tel ? `nav[data-n-onglets] [data-nav-entree="${id}"]` : `[data-nav-entree="${id}"]:visible`;
         for (let essai = 0; essai < 3 && !(await surEcran(id)); essai++) {
+          // (30 déc., CI) Navigation par espaces (23 déc., décision de Julien, docs/passation/2026-12-23-navigation-sites.md) : la
+          // bulle Messages ouvre Messages DANS l'espace Vinted, dont la barre porte les rubriques du site (Annonces · Ventes · Achats ·
+          // Messages · Favoris), plus Argent. Comme Julien, on sort de l'espace par sa flèche « ‹ » (`data-esp-retour`) avant de
+          // toucher l'onglet du niveau 1 ; on attend le FAIT (l'onglet dans la barre), la règle jugée est la même.
+          if (!(await pg.locator(sel).count()) && (await pg.locator('[data-esp-retour]:visible').count())) {
+            await pg.locator('[data-esp-retour]:visible').first().click({ timeout: 10000 }).catch(() => {});
+            await pg.waitForSelector(sel, { timeout: 15000 }).catch(() => {});
+          }
           await pg.locator(sel).first().click({ timeout: 10000 }).catch(() => {});
           await pg.waitForFunction((id) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === id; }, id, { timeout: 15000 }).catch(() => {});
         } };
