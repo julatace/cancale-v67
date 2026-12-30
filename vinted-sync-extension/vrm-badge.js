@@ -13239,6 +13239,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
 
   // (30 déc.) les boutons de CSS30 que la couche `vrm-ordi` (ses « !important ») écraserait : recopiés DANS la couche
   const CSS30L = `
+  .carte .act30-c > .act30-k { margin: 12px 16px 4px !important; padding: 0 !important; }
   @media (min-width: 1024px) { .carte[data-grand] .msg8 .volet5 .rep5:has(.offre-ach6) { grid-template-columns: minmax(0, 1fr) auto auto !important; } .carte[data-grand] .msg8 .volet5 .rep5 .ge5 > .offre-ach6 { grid-column: 2; grid-row: 1; align-self: stretch; } .carte[data-grand] .msg8 .volet5 .rep5:has(.offre-ach6) [data-rep-envoyer] { grid-column: 3 !important; } .carte[data-grand] .msg8 .volet5 .rep5:has(> .rp18) .ge5 > .offre-ach6 { grid-row: 2; } .carte[data-grand] .vx6 .msg8 .ge5 .offre-ach6 .vu-btn { height: 100%; min-height: 48px !important; width: 48px; } }
   .carte[data-grand] .msg8 .volet5 .rep5 .ge5 { flex-wrap: nowrap !important; }
   .carte[data-grand] .vx6 .msg8 .ge5 .offre-ach6 .vu-btn { width: 44px; justify-content: center; padding: 0 !important; } .carte .msg8 .ge5 .offre-ach6 .vu-btn > span { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
