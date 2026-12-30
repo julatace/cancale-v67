@@ -55,7 +55,7 @@ function monter({ casse = null } = {}) {
     const acc = {}; require('vm').runInNewContext(fs.readFileSync(path.join(R, 'vinted-sync-extension', 'vrm-accueil.js'), 'utf8').replace('function parJour(', 'globalThis.__pj = parJour; function parJour('), Object.assign(acc, { globalThis: acc, window: acc, document: undefined, console }));
     ven.liste.forEach((x) => { x.date = Date.now() - 1000; x.prix = 50; }); const pj = acc.__pj ? acc.__pj(ven, 7, Date.now()) : null;
     dit(!!pj && pj.eur === 0 && pj.n === 0, 'C3 suspendue, rendue, annulée : aucune ne compte dans l’argent', pj); }
-  dit(/\['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines'\]\.map\(tab\)/.test(UI) && /'a_expedier', 'sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees'/.test(UI), 'D1 le panneau montre toutes les cases, Achats et Ventes');
+  dit(/\['route', 'retirer', 'confirmer', 'termines', 'retours', 'annules'\]\.map\(tab\)/.test(UI) && /'a_expedier', 'sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees'/.test(UI), 'D1 le panneau montre toutes les cases, Achats et Ventes');
   { const v = cp.spawnSync(process.execPath, [path.join(__dirname, 'recopie-retrait-prouve.cjs'), '--verifie'], { encoding: 'utf8' }); if (!process.env.AUDIT_BG) dit(v.status === 0, 'D2 la règle du retrait est la même dans l’app et l’extension', v.stdout); }
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ cases des achats et des ventes, retours : tout est vert');
   if (process.argv.includes('--mutation') && !ko) {

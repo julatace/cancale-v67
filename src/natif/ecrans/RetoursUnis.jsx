@@ -83,11 +83,12 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
     : e.etape === 'suspendue' ? tr('ru.suspendue') : ['litige', 'annulation'].includes(e.etape) ? tr('lsi.cas.achat.' + e.etape) : e.etape === 'reparti' ? tr('ru.reparti') : e.etape === 'perime' ? tr('ru.perime') : tr('ru.initie');
   const ton = e.etape === 'rembourse' || e.etape === 'perime' ? 'gris' : PRESSES.has(e.etape) || e.depassee ? 'geste' : 'teal';
   const date = e.limiteIso ? tr('ru.avant', { d: jourCourt(e.limiteIso) }) : quand;
+  const phrase = [vendeur ? tr('ru.vendeur') : texteEtape(e), e.etape === 'suspendue' ? tr('ru.sansBordereau') : ''].filter(Boolean).join(' · ');   // la phrase entière (titre de la date, lecteur d'écran)
   const geste = gestes.length ? <span className="ru-gestes">{gestes[0]}</span> : null;
   return (<>
     <RangeeAchat photos={[e.photo || '']} Photo={Photo} titre={titre} taille={(t && t.taille) || ''} transp={transpCle ? { cle: transpCle, nom: nomDuTransporteur(transpCle) || transp } : null} point={point}
-      num={t && t.num ? String(t.num) : ''} etat={{ cle: e.etape, texte: court, ton }} date={date} dateTitre={texteEtape(e)} onToucher={ouvrir || null} geste={geste}
-      libelle={[titre, texteEtape(e), prix].filter(Boolean).join(' · ')}
+      num={t && t.num ? String(t.num) : ''} etat={{ cle: e.etape, texte: court, ton }} date={date} dateTitre={phrase} onToucher={ouvrir || null} geste={geste}
+      libelle={[titre, phrase, prix].filter(Boolean).join(' · ')}
       attrs={{ 'data-ru': e.cle, 'data-ru-tx': e.tx, 'data-ru-etape': vendeur ? 'attente-vendeur' : e.etape, 'data-ru-limite': e.limiteIso ? e.limiteIso.slice(0, 10) : '', 'data-ra-mode': 'retours' }}/>
     {etat === 'passu' ? <p className="apt-retour-etape" role="status">{tr('lsi.bord.passu')}</p> : null}
   </>);

@@ -274,8 +274,9 @@ async function relier() {
 async function chemin() {
   const v3 = fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/AchatsV3.jsx'), 'utf8');
   const i = v3.indexOf('const contenuCours ='), f = i >= 0 ? v3.slice(i, i + 4000) : '';
-  dit(/<RangeeChemin /.test(f) && !/groupesRoute\(/.test(f) && /'aujourdhui'[\s\S]*'demain'[\s\S]*'plusTard'[\s\S]*'pasExpedie', payes/.test(f), 'C1 « En chemin » : une rangée-frise par colis (plus les grandes cartes par point), groupée Aujourd’hui · Demain · Plus tard · Pas encore expédiés');
-  dit(/a\.cle === 'lue' \? a\.dans : null/.test(f) && /ar\.cle === 'lue' \?/.test(v3), 'C2 l’arrivée prévue n’est dite que LUE (jamais devinée)');
+  // (30 déc., maquette approuvée : « un colis par ligne », « un design pour tout ») « En livraison » : LA rangée d'Achats, une par colis, plus de groupes.
+  dit(/\{liste\(\[\.\.\.enRoute, \.\.\.payes\], 'route'\)\}/.test(f) && !/<RangeeChemin /.test(f) && !/groupesRoute\(/.test(f), 'C1 « En livraison » : une rangée par colis (RangeeAchat), sans grandes cartes ni groupes');
+  dit(/ar\.cle === 'lue' && ar\.dans === 0/.test(v3) && /ar\.cle === 'lue' && ar\.dans === 1/.test(v3), 'C2 l’arrivée prévue n’est dite que LUE (jamais devinée)');
   dit(/prefers-reduced-motion: reduce\) \{ \.av3-ch-pas\[data-actif\] i \{ animation: none/.test(fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/achats-v3.css'), 'utf8')), 'C3 l’étape active s’anime, sauf « réduire les animations »');
   dit(!/vue === 'route' \? groupesArrivee/.test(v3), 'C4 « En chemin » sans la carte des points (elle reste à « À retirer »)');
 }

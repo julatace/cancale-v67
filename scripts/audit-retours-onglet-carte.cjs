@@ -62,11 +62,11 @@ const essaie = async (n, f) => { try { await f(); } catch (e) { dit(false, n + '
     // (27 déc. soir, Julien : « les colis retirés, une catégorie litige, une catégorie annulé ») TOUS les onglets, pas seulement Retours : la liste est
     // FIXE (exécutée, pas lue), la rangée la suit sans condition de nombre, et elle ne change ni à zéro ni à la première réponse.
     const O = await charge('src/achats/ongletsAchats.js', 'ONGLETS_TELEPHONE'), M = await charge('src/achats/ongletsAchats.js', 'ongletsMontres');
-    const NEUF = ['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines'].join();
+    const NEUF = ['route', 'retirer', 'confirmer', 'termines', 'retours', 'annules'].join();   // (30 déc.) six onglets : ni « Tous » ni « Retirés »
     const vides = Object.fromEntries(NEUF.split(',').map((k) => [k, 0]));
     dit([...O].join() === NEUF && M(vides, '', O).join() === NEUF && M({}, '', O).join() === NEUF && M(null, '', O).join() === NEUF && /const CASES_DEVANT = ONGLETS_TELEPHONE;/.test(T)
       && /options=\{\[\.\.\.CASES_DEVANT[^\n]{0,120}\.map\(\(cle\) => \(CASES_DEVANT\.includes\(cle\) \|\| cle === vue\) && \(\{ cle, libelle/.test(T),
-      'C3 les huit onglets, « Retours » compris, sont toujours sur la rangée du téléphone, même à 0 ou pas encore lus (rien ne bouge au chargement)');
+      'C3 les six onglets (30 déc.), « Retours » compris, sont toujours sur la rangée du téléphone, même à 0 ou pas encore lus (rien ne bouge au chargement)');
     const sel = (await charge('src/cibleNotif.js', 'selecteursCible'))({ type: 'retour', tx: '90001' });
     dit(sel.deplier.some((q) => /data-av-pastille="retours"/.test(q)), 'C4 une notification de retour ouvre son onglet');
   });
