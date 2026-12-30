@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 déc., lot colisstats — Julien : « combien de colis sont arrivés aujourd'hui, combien ont été retirés ») Achats → Retirés →
+  // « Arrivés et retirés » : jour, semaine, mois, par point relais, transporteur et compte (Vinted et Kops), un colis une fois.
+  { id: 'colis-arrives-retires', date: '2026-12-30', titre: 'Colis arrivés et retirés, jour par jour', phrase: 'Par semaine, par mois, par point relais et transporteur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cst-entree]' },
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },

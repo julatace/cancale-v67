@@ -66,6 +66,7 @@ import { enteteDuPoint } from '../../colis/enteteRetrait.js';   // (22 déc.) l'
 import { carteAchatsAttendue, noterFormeVue } from '../../attente/formesVues.js';   // (28 déc., v18-visuel2) la place de la carte, par case
 import { achatsRetires } from '../../achats/achatsRetires.js';   // (29 déc., notif-retraits) TOUS les retraits prouvés (validés ou à confirmer)
 import RetraitsJours from './RetraitsJours.jsx';   // « Retraits par jour »
+import { ColisStatsEntree } from './ColisStatsEntree.jsx';   // (30 déc., colisstats) « Arrivés et retirés »
 
 const PAR_PAGE = 30;
 // « ven. 26 » (le jour et son nom) ; au-delà d'une semaine, le mois aussi (« lun. 5 janv. ») — jamais une date à deviner.
@@ -501,7 +502,7 @@ const texteLimiteSignaler = (ms) => { try { return tr('ap.verif.avant', { date: 
 export const relierAchatIci = (tx) => { try { window.dispatchEvent(new CustomEvent('vrm:relier-achat', { detail: { tx: String(tx) } })); } catch (_) { /* rien */ } };
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, retirerTous = null, entetesEmail = null, pointsVinted = null, rembourses = null, txBloc = null, retirer = null, attente = false,
-  lecture = null, nNouveaux = 0, sourceVide = '', retoursLitiges: retoursLitigesBrut = null, limites = null, PhotoFiche = null, Icon = null, cochesSeuls = [], numerosALire = [] }) {
+  lecture = null, nNouveaux = 0, sourceVide = '', retoursLitiges: retoursLitigesBrut = null, limites = null, PhotoFiche = null, Icon = null, cochesSeuls = [], numerosALire = [], colisStats = null }) {
   // (29 déc., Julien : « le bouton relié à une vente, ça appuie sur rien ») Un achat « à relier à une vente » touché ouvre LA feuille
   // « Relier » (src/relier/FeuilleRelier.jsx) avec CET achat choisi (son n° de transaction) — c'est SON clic dans la feuille qui relie.
   const toucherFiche = toucher;
@@ -758,6 +759,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (29 déc., Julien : « je veux des statistiques aussi des retraits par jour ») En tête de « Retirés » : TOUS les retraits prouvés (ceux à
   // confirmer compris), comptés par la règle de src/achats/retraitsParJour.js — pas la recherche (un chiffre du compte, pas de la liste).
   const contenuRetires = (<>
+    {/* (30 déc., colisstats) « Arrivés et retirés » : les colis jour par jour, semaine, mois — par point, transporteur, compte. */}
+    {attente ? null : <ColisStatsEntree lignes={lignes} colisStats={colisStats}/>}
     {attente ? null : <RetraitsJours liste={tousRetires}/>}
     {surTotal(retires.length, O.n.retires, 'retires')}
     {/* (27 déc., audit) Un colis marqué « Retiré » qu'aucun achat ne porte : son code et « Remettre à retirer » restent là. */}

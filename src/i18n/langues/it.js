@@ -74,6 +74,7 @@ import ecran_lots_achetes from './it/lotsAchetes.js';   // (17 déc., lots-achet
 import ecran_concurrents from './it/concurrents.js';   // (22 déc., concurrents-vinted)
 import ecran_stats_achats from './it/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_retraits_jours from './it/retraitsJours.js';   // (29 déc., notif-retraits) les retraits par jour
+import ecran_colis_stats from './it/colisStats.js';   // (30 déc., colisstats) Arrivés et retirés
 import ecran_decisions from './it/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './it/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
 import ecran_langues13dec from './it/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
@@ -3019,6 +3020,7 @@ export default {
   ...ebay_publier_ia,
   ...ecran_stats_achats,
   ...ecran_retraits_jours,
+  ...ecran_colis_stats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,

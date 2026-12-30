@@ -338,7 +338,8 @@ import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } fro
 import { destinationAchat, gesteDestination } from '../destinationAchat.js';
 import { pretsVinted } from '../colis/pretsVinted.js';   // (26 déc.) « Prêts, d'après Vinted »
 import { preuveDuRetrait, etapeAvecRetrait } from '../achats/achatsRetires.js';   // (26 déc.) les achats retirés, prouvés
-import { preuveVinted as preuveRetraitVinted, avecPreuveVinted } from '../achats/retraitsParJour.js';   // (29 déc.) + le suivi Vinted, et les retraits par jour
+import { preuveVinted as preuveRetraitVinted, avecPreuveVinted } from '../achats/retraitsParJour.js';
+import { friseTransporteur } from '../colis/statsColis.js';   // (30 déc., colisstats) l'arrivée au point lue dans la frise du transporteur   // (29 déc.) + le suivi Vinted, et les retraits par jour
 import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';   // (19 déc.) « Arrive à » dans la fiche d'un achat
 import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)
 import { ongletAchat } from '../achatsKops.js';   // (2 déc.) Achats comme Kops : onglets de statut   // (1er déc.) Achats : point exact, transporteur, ordre
@@ -25484,6 +25485,44 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // la clé ci-dessous est GÉNÉRÉE et vérifiée (`node scripts/audit-cle-verifier.cjs --cible=achats`), le stockage lu pendant le
   // calcul est suivi (`suivreStockage` / `stockageInchange`), la langue, la version de la mémoire et une tranche de 10 s y sont.
   // Même calcul, même résultat (le code est celui d'avant, déplacé tel quel) : seulement moins souvent refait.
+  // (30 déc., lot colisstats — Julien : « combien de colis sont arrivés aujourd'hui, combien ont été retirés ») LES COLIS D'E-MAIL
+  // ENTRANTS, projetés pour « Statistiques des colis » (src/colis/statsColis.js, qui les réunit aux achats PAR IDENTITÉ) : SON n°, SON
+  // code, SA conversation, l'e-mail d'arrivée (`arriveeColisEmail`, une borne n'est pas une date), le retrait par la règle des achats
+  // (`preuveDuRetrait` sur SES n°), son point lu, son compte (l'adresse de réception, `compteDuColisEmail`). Un envoi n'y est jamais.
+  const colisEmailsStat = useMemo(() => { try {
+    if (!Array.isArray(tracking)) return tracking === undefined ? undefined : null;
+    const retraitsEmail = new Map(); for (const t of tracking) if (t && t.retireLe && t.status === 'delivered') { const k = suiviDeLigne(t); if (k && !retraitsEmail.has(k)) retraitsEmail.set(k, t.retireLe); }
+    const coches = new Map(); for (const c of (collected || [])) { const k = suiviValide(c) ? normaliserSuivi(c) : ''; if (k) coches.set(k, (collectedAt && collectedAt[c]) || true); }
+    const out = [];
+    for (const t of tracking) {
+      if (!t || t.horsColis || t.perdu || sensColis(t, suivisEnvoyes) === 'sortant') continue;
+      const su = suiviDeLigne(t), arr = arriveeColisEmail(t);
+      const ret = preuveDuRetrait({ suivis: su ? [su] : [], fins: finsSuivis, transp: transpMap, emails: retraitsEmail, collecte: coches });
+      if (!(arr && arr.sur === 'oui') && !ret && t.status !== 'available') continue;
+      const cl = cleanLieu(t.lieu || ''), ad = String(cl.adresse || t.lieu || '');
+      out.push({ cle: colisKey(t), suivi: su || '', code: codeRetrait(t.code) || '', conv: t.conv ? String(t.conv) : '', tx: t.transaction ? String(t.transaction) : '',
+        arrivee: arr, retrait: ret, auPoint: t.status === 'available', transporteur: carrierKey(t.carrier) || '', compte: compteDuColisEmail(t) || '',
+        point: cl.nom ? { nom: cl.nom, cp: (/\b(\d{5})\b/.exec(ad) || [])[1] || '', ville: ((/\b\d{5}\s+([^,|]+)/.exec(ad) || [])[1] || '').trim() } : null });
+    }
+    return out;
+  } catch (_) { return null; } }, [tracking, suivisEnvoyes, finsSuivis, transpMap, collected, collectedAt]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Les FRISES (étapes Vinted de chaque achat, évènements du transporteur de chaque n°), lues À L'OUVERTURE des statistiques seulement
+  // (projection des seules listes, jamais `data` entier ; §4.4) : l'arrivée au point d'un colis déjà retiré n'est écrite que là.
+  // Une lecture ratée rend null : les statistiques comptent sans elles (« sans date »), jamais 0.
+  const lireFrisesColis = React.useCallback(async (lignes) => { try {
+    const [lv, lt] = await Promise.all([lireTout('id=like.harvest_*_suivi_*&select=id,e:data->etapes', { strict: true }), lireTout('id=like.transp_*&select=id,e:data->evenements', { strict: true })]);
+    if (!Array.isArray(lv) || !Array.isArray(lt)) return null;
+    const ev = new Map(lv.map((r) => [String(r.id), Array.isArray(r.e) ? r.e : []])), et = new Map(lt.map((r) => [String(r.id), Array.isArray(r.e) ? r.e : []]));
+    const m = new Map();
+    for (const l of Array.isArray(lignes) ? lignes : []) {
+      if (!l || !l.cle) continue;
+      const fv = l.uid ? ev.get(`harvest_${l.uid}_suivi_${l.cle}`) : null;
+      const idT = l.transpId || '', carrier = (/^transp_([a-z]+)_/.exec(idT) || [])[1] || '';
+      const ft = idT && et.has(idT) ? friseTransporteur(et.get(idT), carrier) : null;
+      if (fv || ft) m.set(String(l.cle), { friseV: fv || null, friseT: ft });
+    }
+    return m;
+  } catch (_) { return null; } }, []);
   const cleLignesAchats = useRef(null);
   const lignesAchats = () => {
     const cle = /* ⟦cle-achats⟧ */ [achEmails, buyNumByTxn, buys, buysBase, colisParTx, colisRelais, collected, collectedAt, detailsAchats, filtreAchatsT, finsSuivis, imgMortes, indexRecusAchat, indexSuivisAchats, litigeOutilParTx, ouvrirRetourRef, photosTxAchats, pickupDone, pickupUnion, recusAchat, retourParTx, tracking, transpMap, txRetourAchat, C, boiteRecus.boite, boiteRecus.emails, JSON.stringify(choixAchatsSC.comptes), versionMemoire(), langueCourante(), Math.floor(Date.now() / 10000)] /* ⟦/cle-achats⟧ */;
@@ -25566,6 +25605,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // e-mail, la règle des retraits (`txFinis`), SON toucher « Retiré » ; la date quand elle est lue. null = pas prouvé.
                 // (29 déc., lot notif-retraits) + le SUIVI VINTED de CET achat (« Ton colis a été récupéré », daté) : src/achats/retraitsParJour.js.
                 retrait: retraitA,
+                // (30 déc., lot colisstats) LES IDENTITÉS ET L'ARRIVÉE DE CE COLIS, pour « Statistiques des colis » (src/colis/statsColis.js) :
+                // SES n° de suivi, SES codes, SA conversation ; l'e-mail d'arrivée de SON colis (`arriveeColisEmail`, une borne n'est pas une
+                // date), le message d'arrivée de SA conversation, la date « disponible » lue par l'outil. Rien n'est deviné.
+                colisStat: (() => { try {
+                  const cv = colisRelais[tx] || null;
+                  return { suivis: [su, ...suivisAchat(o, indexSuivisAchats)].map(normaliserSuivi).filter(Boolean),
+                    codes: [codeRetrait(tk && tk.code), codeRetrait(ra && ra.code)].filter(Boolean), conversation: o.conversation_id ? String(o.conversation_id) : '',
+                    email: tk && !tk.importe ? arriveeColisEmail(tk) : null, conv: cv ? arriveeColisVinted(cv) : null,
+                    outil: (o._suiviImporte && o._suiviImporte.importe && o._suiviImporte.emailAt) || o._disponibleLe || null };
+                } catch (_) { return null; } })(),
                 pretVinted: (() => { const x = pickupUnion.pretsVinted.prets.find((p) => p.tx === tx); return x ? { compte: x.compte, dejaVu: !!x.dejaVu, avec: x.avec || '', luMs: x.luMs || null, arriveeMs: x.arriveeMs || null, lieu: x.lieu || '' } : null; })(),   // « Prêts, d'après Vinted »
                 periode: (e && e.periode) || null,   // l'arrivée écrite par Vinted (« 28 déc. - 30 déc. »), dite telle quelle
                 estimee: (e && e.estimee) || null,   // (9 déc., v4 10) l'arrivée LUE (AAAA-MM-JJ, src/relaisPrevision.js) : « Arrivent demain », jamais devinée
@@ -31651,7 +31700,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onRemettre={(l) => { if (l && l.o) remettreAchat(l.o); }}
                 cochesSeuls={(pickupUnion.cochesSeuls || []).map((t) => ({ cle: 'k:' + colisKey(t), titre: t.artTitle || '', transp: carrierKey(t.carrier), lieu: cleanLieu(t.lieu).nom || '', code: codeRetrait(t.code) || '', suivi: normaliserSuivi(t.suivi) || '', ms: Date.parse(collectedAt[colisKey(t)] || '') || null, remettre: () => unmarkCollected(t) }))}
                 numerosALire={suivisVinted ? [...new Set(vintedToPickup.filter((o) => o._acc && !suivisAchat(o, indexSuivisAchats).length && !(suivisVinted[`${o._acc.vinted_user_id}:${o.transaction_id}`] || {}).ligne).map((o) => accNameOf(o._acc)))].filter(Boolean) : []}
-                limites={aVerifierRes ? new Map(aVerifierRes.liste.map((x) => [String(x.tx), x.limite])) : null} PhotoFiche={PhotoVinted}/></>;
+                limites={aVerifierRes ? new Map(aVerifierRes.liste.map((x) => [String(x.tx), x.limite])) : null} PhotoFiche={PhotoVinted}
+                colisStats={{ emails: colisEmailsStat, lireFrises: lireFrisesColis }}/></>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={null} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}

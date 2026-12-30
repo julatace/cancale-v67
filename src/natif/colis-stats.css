@@ -1,0 +1,83 @@
+/* (30 déc. 2026, lot colisstats) Achats → « Arrivés et retirés » (src/natif/ecrans/ColisStats.jsx, ColisStatsEntree.jsx).
+   Les pièces de Statistiques (src/graphes/graphes.css : cartes, rail, tableau, couleurs `--gx-*`) ; ici seulement la mise en page.
+   Arrivés = `--gx-3` (teal), retirés = `--gx-4` (bleu nuit) : la paire de la palette vérifiée (daltonisme, contraste, clair et nuit). */
+
+/* ── L'entrée, en tête de « Retirés » ── */
+html body .cst-entree { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 60px; margin: 4px 16px 14px; padding: 10px 14px;
+  border: 1px solid var(--gx-bord, #DCDCE0); border-radius: 12px; background: var(--gx-carte, #fff); color: var(--gx-encre, #111113); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, box-shadow 160ms ease; }
+html body .cst-entree:hover { box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 18px rgb(0 0 0 / .06); }
+html body .cst-entree:active { transform: scale(.985); }
+html body .cst-entree:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
+html body .cst-entree-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--vrm-vif-fond); color: var(--vrm-vif); }
+html body .cst-entree-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+html body .cst-entree-t b { font: 600 15px/20px var(--n-police); }
+html body .cst-entree-t span { font: 400 13px/18px var(--n-police); color: var(--gx-second, #55585E); }
+html body .cst-entree-ch { flex: none; color: var(--gx-second, #55585E); }
+
+/* ── La feuille ── */
+html body .cst { gap: 16px; padding: 4px 16px 28px; box-sizing: border-box; }
+html body .cst-place { height: 520px; border-radius: 12px; background: var(--gx-trait); animation: cst-respire 1.6s ease-in-out infinite; }
+@keyframes cst-respire { 50% { opacity: .55; } }
+
+html body .cst-haut { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html body .cst-duo { min-width: 0; padding: 12px 14px 14px; border: 1px solid var(--gx-bord); border-radius: 12px; background: var(--gx-carte); }
+html body .cst-duo-t { margin: 0 0 6px; font: 500 13px/18px var(--n-police); color: var(--gx-second); }
+html body .cst-duo-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html body .cst-duo-c { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html body .cst-duo-c b { font: 700 30px/34px var(--n-police); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--gx-encre); }
+html body .cst-duo-c i { display: inline-flex; align-items: center; gap: 6px; font: 400 12.5px/16px var(--n-police); font-style: normal; color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .cst-duo-c i em { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+
+html body .cst-filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+html body .cst-filtre { position: relative; flex: 1 1 150px; min-width: 0; display: block; }
+html body .cst-filtre-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html body .cst-filtre select { box-sizing: border-box; width: 100%; height: 44px; padding: 0 32px 0 12px; border: 1px solid var(--gx-bord); border-radius: 8px; background-color: var(--gx-carte);
+  color: var(--gx-second); font: 500 14px/20px var(--n-police); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%238A8D93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; }
+html body .cst-filtre.is-on select { color: var(--gx-encre); font-weight: 600; border-color: var(--vrm-vif); background-color: var(--vrm-vif-fond); }
+html body .cst-filtre select:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 1px; }
+html body .cst .cst-effacer { flex: none; }
+
+html body .cst-rail { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 2px 0 4px; }
+html body .cst-rail::-webkit-scrollbar { display: none; }
+html body .cst .cst-choix { min-height: 36px; padding: 0 12px; }
+html body .cst .cst-cadre { border-radius: 12px; }
+html body .cst .cst-cadre .gx-val b.is-long { font-size: 20px; }
+html body .cst-vide { margin: 0; padding: 40px 8px; text-align: center; font: 400 14px/20px var(--n-police); color: var(--gx-second); }
+
+/* L'entrée du graphique : les colonnes montent de la ligne de base (mouvement réduit : rien). */
+html body .cst-graphe .gx-groupe path { transform-box: fill-box; transform-origin: 50% 100%; animation: cst-monte 520ms cubic-bezier(.2, .8, .2, 1) both; }
+html body .cst-graphe .gx-groupe:nth-child(3n) path { animation-delay: 40ms; }
+html body .cst-graphe .gx-groupe:nth-child(3n+1) path { animation-delay: 80ms; }
+@keyframes cst-monte { from { transform: scaleY(0); opacity: .2; } to { transform: scaleY(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html body .cst-graphe .gx-groupe path, html body .cst-place { animation: none; } }
+
+html body .cst-detail { min-width: 0; padding: 10px 16px 6px; border: 1px solid var(--gx-bord); border-radius: 12px; background: var(--gx-carte); }
+html body .cst-table { max-height: none; margin-top: 6px; border-top: 0; }
+html body .cst-table thead th { padding: 0; }
+html body .cst-table thead th button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px; cursor: pointer; color: var(--gx-second); font: 500 13px/18px var(--n-police); }
+html body .cst-table thead th.cst-th-nom button { padding-left: 0; }
+html body .cst-table thead th button:focus-visible { outline: 2px solid var(--vrm-vif); border-radius: 6px; }
+html body .cst-fl { opacity: 0; font-size: 12px; }
+html body .cst-fl.is-on { opacity: 1; color: var(--gx-encre); }
+html body .cst-table tbody :is(th, td) { padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
+html body .cst-table tbody td { font-weight: 600; color: var(--gx-encre); }
+html body .cst-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+html body .cst-nom { display: flex; align-items: center; gap: 10px; min-width: 0; }
+html body .cst-nom-t { min-width: 0; display: flex; flex-direction: column; }
+html body .cst-nom-t > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 52vw; color: var(--gx-encre); }
+html body .cst-nom-t small { font-size: 12px; line-height: 16px; color: var(--gx-second); }
+
+html body .cst-notes { display: flex; flex-direction: column; gap: 6px; }
+html body .cst-note { margin: 0; font: 400 13px/19px var(--n-police); color: var(--gx-second); }
+html body .cst-note p { margin: 0; }
+html body .cst-anciens { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+html body .cst-anciens li { font-variant-numeric: tabular-nums; }
+
+@media (min-width: 1024px) {
+  html body .cst { padding: 4px 4px 24px; }
+  html body .cst-nom-t > span { max-width: 360px; }
+  html body .cst-filtre { flex: 1 1 0; }
+}

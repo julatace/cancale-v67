@@ -528,6 +528,8 @@ export function commandeDeRec(rec) {
   if (rec.vendeur) o._vendeur = rec.vendeur;
   if (rec.autres) o._outilAutres = rec.autres;
   if (rec.etapeSuivi) o._etapeSuivi = rec.etapeSuivi;
+  // (30 déc., lot colisstats) la date « disponible au point » LUE par l'outil (gardée même après le retrait) : l'arrivée de CE colis.
+  if (rec.disponible && Number.isFinite(Date.parse(rec.disponible))) o._disponibleLe = String(rec.disponible);
   if (rec.prevueLe) o._prevueLe = rec.prevueLe;
   // (7 déc., ext. 5.578) Les e-mails reliés par identité (src/achatsTiersEmails.js) : leurs lignes, le reçu de Vinted, le remboursement.
   if (Array.isArray(rec.emails) && rec.emails.length) o._emails = rec.emails.slice(0, 12);
