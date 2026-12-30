@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 déc., v18-mails — Julien : « on ne comprend rien au tuto ») Relier ma boîte : l'écran de SA messagerie redessiné, où il en est.
+  { id: 'relier-boite-ecrans', date: '2026-12-30', titre: 'Relier ta boîte : chaque écran montré', phrase: 'Gmail, Outlook, iCloud, Orange… et où tu en es.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-gm-maquette]' },
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },

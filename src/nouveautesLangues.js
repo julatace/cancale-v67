@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-boite-ecrans': {
+    en: ['Link your mailbox: every screen shown', 'Gmail, Outlook, iCloud, Orange… and where you are.'],
+    es: ['Vincula tu buzón: cada pantalla mostrada', 'Gmail, Outlook, iCloud, Orange… y dónde estás.'],
+    it: ['Collega la tua casella: ogni schermata mostrata', 'Gmail, Outlook, iCloud, Orange… e a che punto sei.'],
+    de: ['Postfach verbinden: jeder Bildschirm gezeigt', 'Gmail, Outlook, iCloud, Orange … und wo du stehst.'],
+  },
   'notif-retraits': {
     en: ['Parcel picked up: VRM says where it saw it', 'One notification per pickup, and pickups per day.'],
     es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
