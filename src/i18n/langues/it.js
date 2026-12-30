@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_ebayInnov from './it/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_propositions101 from './it/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -3049,6 +3050,7 @@ export default {
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_parametresRefaits,
+  ...ecran_ebayInnov,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

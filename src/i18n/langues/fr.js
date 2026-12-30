@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_ebayInnov from './fr/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_propositions101 from './fr/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './fr/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -3054,6 +3055,7 @@ export default {
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_parametresRefaits,
+  ...ecran_ebayInnov,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
