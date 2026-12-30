@@ -26548,7 +26548,7 @@ var __fvRegle = (() => {
   var FV_LOGO_COTE = 256;
   var FV_DEFAUT = Object.freeze({ actif: false, texte: "", logo: "", position: "bas-droite", opacite: 70, taille: 10, couleur: "blanc" });
   var FV_POLICE = '700 {px}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-  var FV_SEUIL_DEJA = 0.55;
+  var FV_SEUIL_DEJA = 0.4;
   var str = (v) => String(v == null ? "" : v);
   var RE_LOGO = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
   var borne = (v, [a, b], d) => {

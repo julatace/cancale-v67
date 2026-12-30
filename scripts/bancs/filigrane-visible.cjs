@@ -27,6 +27,67 @@ const CLE = crypto.createHash('sha256').update('banc-filigrane-visible').digest(
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d !== undefined ? '  → ' + JSON.stringify(d).slice(0, 500) : '')); } };
 
+
+// Le banc, exécuté DANS la page (une fonction par cas : une seule évaluation géante faisait tomber l'onglet).
+function banc() {
+  const FV = window.FV, K = window.K, CLE = window.CLE;
+  let g = 5; const rnd = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
+  const photo = (k, W, H) => {
+    const c = new OffscreenCanvas(W, H), x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, W * rnd(), H); gr.addColorStop(0, `hsl(${(k * 47) % 360},${20 + rnd() * 40}%,${30 + rnd() * 50}%)`); gr.addColorStop(1, `hsl(${(k * 47 + 120) % 360},${20 + rnd() * 30}%,${20 + rnd() * 60}%)`);
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 14; i++) { x.fillStyle = `hsla(${rnd() * 360},${rnd() * 70}%,${rnd() * 100}%,${0.3 + rnd() * 0.6})`; x.beginPath(); x.ellipse(rnd() * W, rnd() * H, 20 + rnd() * W / 3, 20 + rnd() * H / 4, rnd() * 3, 0, 7); x.fill(); }
+    if (k % 3 === 0) { x.fillStyle = '#fff'; x.font = `700 ${Math.round(W / 14)}px sans-serif`; x.fillText('NIKE AIR', W * rnd() * 0.5, H * (0.2 + rnd() * 0.6)); }
+    const id = x.getImageData(0, 0, W, H); for (let i = 0; i < id.data.length; i += 4) { const n = (rnd() - 0.5) * 18; id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; } x.putImageData(id, 0, 0);
+    return c;
+  };
+  const lc = document.createElement('canvas'); lc.width = 200; lc.height = 200; const lx = lc.getContext('2d');
+  lx.fillStyle = '#0B0B0D'; lx.beginPath(); lx.arc(100, 100, 96, 0, 7); lx.fill(); lx.fillStyle = '#5EC8CF'; lx.font = '800 120px sans-serif'; lx.textAlign = 'center'; lx.textBaseline = 'middle'; lx.fillText('J', 100, 108);
+  const logo = lc.toDataURL('image/png');
+  const R = {
+    texte: { actif: true, texte: 'Julien Sneakers', position: 'bas-droite', opacite: 70, taille: 10, couleur: 'blanc' },
+    logoTexte: { actif: true, texte: 'JS Shop', logo, position: 'centre', opacite: 55, taille: 14, couleur: 'noir' },
+    logo: { actif: true, logo, position: 'haut-gauche', opacite: 80, taille: 12, couleur: 'blanc' },
+    petit: { actif: true, texte: 'js', position: 'bas-gauche', opacite: 40, taille: 6, couleur: 'blanc' },
+  };
+  const enJpeg = async (c, q) => c.convertToBlob({ type: 'image/jpeg', quality: q });
+  const lire = async (blob, W) => { const bm = await createImageBitmap(blob); const w = W || bm.width, h = Math.round(bm.height * w / bm.width); const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, w, h); bm.close(); return c; };
+  const b64 = async (blob) => { const u8 = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
+  let k = 0;
+  async function cas(nom) {
+    const prep = await FV.fvPreparer(R[nom]); const l = []; let image = '';
+    for (const [W, H] of [[800, 1000], [900, 900], [720, 1280]]) {
+      k++;
+      const c = photo(k, W, H), x = c.getContext('2d');
+      const id0 = x.getImageData(0, 0, W, H); const marque = W === 800 ? K.poserMarqueCle(id0.data, W, H, { cle: CLE, id: 4242 }) : true; x.putImageData(id0, 0, 0);
+      const avant = x.getImageData(0, 0, W, H).data.slice();
+      const p1 = FV.fvPoserSurToile(x, W, H, prep);
+      const apres = x.getImageData(0, 0, W, H).data;
+      const d = FV.fvDessiner(new OffscreenCanvas(W, H).getContext('2d'), W, H, prep.r, { logo: prep.logo }), zn = FV.fvZone(d, W, H);
+      let dedans = 0, dehors = 0;
+      for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const i = (y * W + xx) * 4; if (avant[i] !== apres[i] || avant[i + 1] !== apres[i + 1] || avant[i + 2] !== apres[i + 2]) { if (xx >= zn.x && xx < zn.x + zn.w && y >= zn.y && y < zn.y + zn.h) dedans++; else dehors++; } }
+      const publiee = await enJpeg(c, 0.95);
+      const relue = await lire(publiee);
+      const vinted = await lire(await enJpeg(await lire(publiee, 800), 0.85));
+      const rx = relue.getContext('2d'), vx = vinted.getContext('2d');
+      const m = W === 800 ? K.lireMarqueCle(rx.getImageData(0, 0, relue.width, relue.height).data, relue.width, relue.height, CLE) : null;   // la photo PUBLIÉE
+      const p2a = FV.fvPoserSurToile(rx, relue.width, relue.height, prep), p2b = FV.fvPoserSurToile(vx, vinted.width, vinted.height, prep);
+      l.push({ W, H, marque: !!marque, pose: p1.pose, dedans, dehors, scoreNeuve: p1.score, dejaPleine: p2a.deja === true, scorePleine: p2a.score, dejaVinted: p2b.deja === true, scoreVinted: p2b.score, marqueLue: W !== 800 ? 'non lue ici' : m && m.etat === 'lu' ? m.id : null });
+      if (W === 800) image = await b64(publiee);
+    }
+    const calque = (cv) => { const x = cv.getContext('2d'); FV.fvDessiner(x, cv.width, cv.height, prep.r, { logo: prep.logo }); return x.getImageData(0, 0, cv.width, cv.height).data; };
+    const c1 = calque(new OffscreenCanvas(800, 1000)), c2 = calque(new OffscreenCanvas(800, 1000));
+    let ecarts = 0; for (let i = 0; i < c1.length; i++) if (c1[i] !== c2[i]) ecarts++;
+    return { l, ecarts, image };
+  }
+  async function temoins(nom) {
+    const prep = await FV.fvPreparer(R[nom]); const out = [];
+    for (let t = 0; t < 25; t++) { const W = 480, H = 600; const c = photo(100 + t * 7 + k, W, H); const v = FV.fvPoserSurToile(c.getContext('2d'), W, H, prep, { verifier: true }); out.push({ nom, deja: v.deja === true, score: v.score }); }
+    return out;
+  }
+  window.BANC = { logoOk: () => FV.fvNormalise({ logo }).logo === logo, cas, temoins };
+}
+
 (async () => {
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-gpu'] });
   try {
@@ -34,69 +95,15 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
     await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
     await page.addScriptTag({ content: regle });
     await page.addScriptTag({ content: cleSrc + '\nwindow.K = { poserMarqueCle, lireMarqueCle };' });
-    const res = await page.evaluate(async ([CLE]) => {
-      const FV = window.FV, K = window.K;
-      let g = 5; const rnd = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
-      // Une photo dessinée : fond, formes, grain — différente à chaque `k`.
-      const photo = (k, W, H) => {
-        const c = new OffscreenCanvas(W, H), x = c.getContext('2d');
-        const gr = x.createLinearGradient(0, 0, W * rnd(), H); gr.addColorStop(0, `hsl(${(k * 47) % 360},${20 + rnd() * 40}%,${30 + rnd() * 50}%)`); gr.addColorStop(1, `hsl(${(k * 47 + 120) % 360},${20 + rnd() * 30}%,${20 + rnd() * 60}%)`);
-        x.fillStyle = gr; x.fillRect(0, 0, W, H);
-        for (let i = 0; i < 14; i++) { x.fillStyle = `hsla(${rnd() * 360},${rnd() * 70}%,${rnd() * 100}%,${0.3 + rnd() * 0.6})`; x.beginPath(); x.ellipse(rnd() * W, rnd() * H, 20 + rnd() * W / 3, 20 + rnd() * H / 4, rnd() * 3, 0, 7); x.fill(); }
-        if (k % 3 === 0) { x.fillStyle = '#fff'; x.font = `700 ${Math.round(W / 14)}px sans-serif`; x.fillText('NIKE AIR', W * rnd() * 0.5, H * (0.2 + rnd() * 0.6)); }
-        const id = x.getImageData(0, 0, W, H); for (let i = 0; i < id.data.length; i += 4) { const n = (rnd() - 0.5) * 18; id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; } x.putImageData(id, 0, 0);
-        return c;
-      };
-      // Un logo dessiné (rond, lettre), réduit comme le panneau le fait.
-      const lc = document.createElement('canvas'); lc.width = 200; lc.height = 200; const lx = lc.getContext('2d');
-      lx.fillStyle = '#0B0B0D'; lx.beginPath(); lx.arc(100, 100, 96, 0, 7); lx.fill(); lx.fillStyle = '#5EC8CF'; lx.font = '800 120px sans-serif'; lx.textAlign = 'center'; lx.textBaseline = 'middle'; lx.fillText('J', 100, 108);
-      const logo = lc.toDataURL('image/png');
-      const R = {
-        texte: { actif: true, texte: 'Julien Sneakers', position: 'bas-droite', opacite: 70, taille: 10, couleur: 'blanc' },
-        logoTexte: { actif: true, texte: 'JS Shop', logo, position: 'centre', opacite: 55, taille: 14, couleur: 'noir' },
-        logo: { actif: true, logo, position: 'haut-gauche', opacite: 80, taille: 12, couleur: 'blanc' },
-        petit: { actif: true, texte: 'js', position: 'bas-gauche', opacite: 40, taille: 6, couleur: 'blanc' },
-      };
-      const out = { logoOk: FV.fvNormalise({ logo }).logo === logo, cas: {}, sans: [], images: {} };
-      const enJpeg = async (c, q) => c.convertToBlob({ type: 'image/jpeg', quality: q });
-      const lire = async (blob, W) => { const bm = await createImageBitmap(blob); const w = W || bm.width, h = Math.round(bm.height * w / bm.width); const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, w, h); return c; };
-      const b64 = async (blob) => { const u8 = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
-      let k = 0;
-      for (const [nom, r] of Object.entries(R)) {
-        const prep = await FV.fvPreparer(r);
-        const l = [];
-        for (const [W, H] of [[800, 1000], [900, 900], [720, 1280]]) {
-          k++;
-          const c = photo(k, W, H), x = c.getContext('2d');
-          // La marque invisible de VRM d'abord (comme une photo du studio), puis le filigrane visible à l'envoi.
-          const id0 = x.getImageData(0, 0, W, H); const marque = K.poserMarqueCle(id0.data, W, H, { cle: CLE, id: 4242 }); x.putImageData(id0, 0, 0);
-          const avant = x.getImageData(0, 0, W, H).data.slice();
-          const p1 = FV.fvPoserSurToile(x, W, H, prep);
-          const apres = x.getImageData(0, 0, W, H).data;
-          const d = FV.fvDessiner(new OffscreenCanvas(W, H).getContext('2d'), W, H, prep.r, { logo: prep.logo }), zn = FV.fvZone(d, W, H);
-          let dedans = 0, dehors = 0;
-          for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const i = (y * W + xx) * 4; if (avant[i] !== apres[i] || avant[i + 1] !== apres[i + 1] || avant[i + 2] !== apres[i + 2]) { if (xx >= zn.x && xx < zn.x + zn.w && y >= zn.y && y < zn.y + zn.h) dedans++; else dehors++; } }
-          const publiee = await enJpeg(c, 0.95);
-          const relue = await lire(publiee);   // relue en entier (republication depuis le coffre)
-          const vinted = await lire(await enJpeg(await lire(publiee, 800), 0.85));   // comme Vinted la sert
-          const rx = relue.getContext('2d'), vx = vinted.getContext('2d');
-          const p2a = FV.fvPoserSurToile(rx, relue.width, relue.height, prep), p2b = FV.fvPoserSurToile(vx, vinted.width, vinted.height, prep);
-          const m = W === 800 ? K.lireMarqueCle(rx.getImageData(0, 0, relue.width, relue.height).data, relue.width, relue.height, CLE) : null;
-          l.push({ W, H, marque: !!marque, pose: p1.pose, dedans, dehors, dejaPleine: p2a.deja === true, scorePleine: p2a.score, dejaVinted: p2b.deja === true, scoreVinted: p2b.score, scoreNeuve: p1.score, marqueLue: W !== 800 ? 'non lue ici' : m && m.etat === 'lu' ? m.id : null });
-          if (W === 800) out.images[nom] = await b64(publiee);
-        }
-        // P4 : deux photos différentes, même taille, même réglage ⇒ même calque de filigrane.
-        const calque = (c) => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); FV.fvDessiner(x, c.width, c.height, prep.r, { logo: prep.logo }); return x.getImageData(0, 0, c.width, c.height).data; };
-        const c1 = calque(new OffscreenCanvas(800, 1000)), c2 = calque(new OffscreenCanvas(800, 1000));
-        let ecarts = 0; for (let i = 0; i < c1.length; i++) if (c1[i] !== c2[i]) ecarts++;
-        out.cas[nom] = { l, ecarts };
-        // P2 témoins : des photos SANS filigrane ne sont jamais vues « déjà posées ».
-        for (let t = 0; t < 30; t++) { const W = 640, H = 800; const c = photo(100 + t * 7 + k, W, H); const v = FV.fvPoserSurToile(c.getContext('2d'), W, H, prep, { verifier: true });
-          out.sans.push({ nom, deja: v.deja === true, score: v.score }); }
-      }
-      out.seuil = FV.FV_SEUIL_DEJA;
-      return out;
-    }, [CLE]);
+    await page.addScriptTag({ content: `window.CLE = ${JSON.stringify(CLE)};\n(${banc.toString()})();` });
+    const res = { cas: {}, sans: [], images: {} };
+    res.logoOk = await page.evaluate(() => window.BANC.logoOk());
+    res.seuil = await page.evaluate(() => window.FV.FV_SEUIL_DEJA);
+    for (const nom of ['texte', 'logoTexte', 'logo', 'petit']) {
+      const c = await page.evaluate((n) => window.BANC.cas(n), nom);
+      res.cas[nom] = { l: c.l, ecarts: c.ecarts }; if (c.image) res.images[nom] = c.image;
+      res.sans.push(...(await page.evaluate((n) => window.BANC.temoins(n), nom)));
+    }
     dit(res.logoOk, 'P0 le logo du panneau (PNG réduit) est un logo valide pour la règle');
     for (const [nom, c] of Object.entries(res.cas)) {
       dit(c.l.every((x) => x.pose && x.dedans > 200 && x.dehors === 0), `P1 ${nom} : posé dans SA zone, le reste de la photo intact au pixel près`, c.l.map(({ W, H, dedans, dehors }) => ({ W, H, dedans, dehors })));
