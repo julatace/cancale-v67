@@ -422,7 +422,7 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
     const coP = path.join(RACINE, 'src', 'agir', 'ContreOffre.jsx');
     const agir = fs.readFileSync(path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8') + (fs.existsSync(coP) ? fs.readFileSync(coP, 'utf8') : ''), eb = fs.readFileSync(path.join(RACINE, 'src', 'ebayGestion.jsx'), 'utf8');
     dit(/geste: 'offrir', distGeste: 'contreOffre', args: \{ tx: String\(tx\), conv: String\(conv\), prix: prixC \/ 100, proactif: true/.test(agir) && /else if \(g\.ok && offrir\) setFeuille/.test(agir)
-      && /gardePrixRegle\(\{prixC:pc,actuelC:oc/.test(eb) && /pc<=oc\)\{setMessage\(trEbt\('ebay\.offre\.contreSous'\)\)/.test(eb),
+      && /gardePrixRegle\(\{prixC:pc,actuelC:oc/.test(eb) && /pc<=oc\)\{(?:setMessage\(|direCarte\(o\.id,)trEbt\('ebay\.offre\.contreSous'\)\)/.test(eb)   /* (29 déc., revue ebay-commandes) le refus se dit sous SA carte (direCarte) : même règle */,
       'A4 l’app dépose « Faire une offre » par la porte après SA feuille de confirmation ; la contre-offre eBay est au-dessus de l’offre et passe par la garde du prix');
   });
 

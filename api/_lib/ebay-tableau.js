@@ -508,7 +508,9 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     if (!r || !r.ok) return { ko: { raison: r && r.status === 0 ? 'injoignable' : 'pas-su', erreur: "eBay n'a pas rendu tes offres." } };
     const root = lireXml(r.xml, 'GetBestOffers');
     if (!root) return { ko: { raison: 'illisible', erreur: "Réponse d'eBay illisible pour les offres." } };
-    const l = offresEbay(root).filter((o) => /^(Pending|Active)$/.test(o.status || 'Active'));
+    // (29 déc., revue) une offre EXPIRÉE n'est plus « en attente » (la règle de l'écran Offres et des automatismes : ExpirationTime passé).
+    const t = Date.now();
+    const l = offresEbay(root).filter((o) => /^(Pending|Active)$/.test(o.status || 'Active') && !(o.expiresAt && !(Date.parse(o.expiresAt) > t)));
     const pages = Number(texte(root.PaginationResult && root.PaginationResult.TotalNumberOfPages));
     return { n: l.length, auMoins: Number.isFinite(pages) && pages > 1 };
   }

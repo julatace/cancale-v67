@@ -10,6 +10,7 @@ import { modifierLigneCas } from '../ligneCas.js';
 import BilanSynchronisation from '../BilanSynchronisation.jsx';
 import { problemesAnnonce } from '../verifAnnonce.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
+import { libelleEtatEbay } from '../ebay/etatCommandeTexte.js';   // (29 déc., revue) l'état d'une commande dans la langue de l'app
 import { preuvesFriseEbay } from '../friseSites.js';
 import { ventesParPaysEbay, nomPays } from '../ebay/paysVentes.js';   // (23 déc., décision D) les ventes eBay par pays — un constat
 import { ETATS_VENTES_EBAY, rangerVentesEbay, etatVenteEbay, sousEtatEnCours, retenueEnCours } from '../ebay/ventesEtats.js';   // (10 déc.) l'onglet eBay : les ventes par état
@@ -61,7 +62,7 @@ import { ficheSite } from '../correspondances.js';
 // ⟦← App.jsx #6⟧
 import { GroupeIos, RangeeIos } from "../composants/Ios.jsx";
 // (11 nov., lot ebay-complet) Tous les réglages de publication, les questions, les fenêtres guidées.
-import { tr, date as dateTr, monnaie as monnaieTr, langueCourante, aCle as aCleTr, localeCourante } from '../i18n/index.js';
+import { tr, date as dateTr, monnaie as monnaieTr, langueCourante, aCle as aCleTr, localeCourante, nombre as nombreTr } from '../i18n/index.js';
 import { messageServeurEbay } from '../ebay/erreurServeur.js';   // (12 déc., lot ebay)
 import { noterAnnonceEbayRetiree, oublierAnnonceEbayRetiree, estAnnonceEbayRetiree, useAnnoncesEbayRetirees } from '../ebay/annoncesRetirees.js';   // (23 déc., fiche eBay) un seul état « supprimée »
 import { remettreSurEbay } from '../ebayParite.js';   // (23 déc., fiche eBay) « Remettre en vente » d'une annonce supprimée
@@ -130,7 +131,10 @@ import { usePeutAgir as usePeutAgirE, compteConnecteIci } from '../agir/porte.js
 import { voieLireAnnonce, cleRaisonLecture, lireAnnonceExt, CAP_LIRE_ANNONCE } from '../lireAnnonce.js';   // (28 déc., lireannonce) l'extension lit l'annonce, jamais « ouvre-la sur Vinted »   // (1er déc., agir-connecte-partout) la porte eBay : SON jeton pour CE compte
 import { PasConnectee as PasConnecteeE } from '../agir/Agir.jsx';
 // (10 nov., lot S) La facture Pro d'une commande eBay (src/FactureAutres.jsx), chargée à la demande.
-import { DEPS_FACTURE, MicDictee, DEMANDE_RETOUR_EBAY, lireComptesEbay, montantRecuEbay } from '../App.jsx';
+import { DEPS_FACTURE, MicDictee, DEMANDE_RETOUR_EBAY, lireComptesEbay, montantRecuEbay, recuEbayDuCompte } from '../App.jsx';
+// ⚠️ (29 déc., revue) Le reçu d'UNE commande dans la liste des Ventes : la règle d'Argent (`recuEbayDuCompte`), dans la devise du compte
+// de la commande — un compte eBay.co.uk lit « 71,00 £ », plus « — » sans raison.
+const recuLigneEbay = (o) => { const R = recuEbayDuCompte((o && o._compte) || 'principal'); const r = R.de(o) || {}; return { eur: Number.isFinite(r.eur) ? r.eur : null, devise: r.devise || R.devise || 'EUR' }; };
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { lienApresPublication } from '../ebay/lienPublication.js';
 import { brouillonsPublies } from '../ebay/brouillonPublie.js';   // (28 déc.) le brouillon du même article sort à la publication prouvée
@@ -2637,9 +2641,16 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay, vintedRelie = false
       setRetour(erreurs?tr('ecx.sync.echec'):partielles?tr('ecx.sync.partiel'):'');   // (11 déc.) réussi : la rangée de la lecture le dit, pas une boîte de plus
     }finally{syncLock.current=false;setSyncing(false);}
   }, [lireData,comptesStatut,vue]);
+  // ⚠️ (29 déc., revue) La lecture de montage dépend des comptes PAR LEUR CONTENU (leurs refs dans la vue), plus du tableau :
+  // `signalerComptesEbay()` après une synchro rend un NOUVEAU tableau des MÊMES comptes, qui relançait cet effet — deux lectures
+  // des lignes les plus lourdes (annonces + commandes de tous les comptes) et un appel `finances` de plus par compte, à chaque ⟳.
+  const cleComptesVue = Array.isArray(comptesEbay) ? comptesVue.map((c) => String(c.ref)).join('|') : null;
+  const fnLecture = React.useRef({});
+  fnLecture.current = { lireData, lireSolde, synchroniser };
   React.useEffect(() => {
-    if (connected !== true || !Array.isArray(comptesEbay)) return;
+    if (connected !== true || cleComptesVue == null) return;
     let stop = false;
+    const { lireData, lireSolde, synchroniser } = fnLecture.current;
     (async () => {
       const cap = await lireData();
       lireSolde();
@@ -2649,7 +2660,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay, vintedRelie = false
       if (cap == null || (Date.now() - cap) > 6 * 3600 * 1000) { autoFait.current = true; synchroniser(); }
     })();
     return () => { stop = true; };
-  }, [connected, lireData, synchroniser, lireSolde, comptesEbay]);
+  }, [connected, cleComptesVue]);
   const eti = { fontSize: 11, color: C.muted, textTransform:'none', letterSpacing:'normal', fontWeight: 400 };
   const boite = (bg, bord) => ({ border: `1px solid ${bord || C.border}`, background: bg || C.card, borderRadius: 12, padding: '14px 16px' });
   return (
@@ -2759,11 +2770,17 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
   const etatSuite = (c) => !c ? '' : c.etat === 'lecture' ? tr('ecx.don.enCours') : c.etat === 'ok' ? tr('ecx.don.plusLues', { n: c.lues, total: c.total == null ? '—' : c.total }) : tr('ecx.don.rate');
   const ords = Array.isArray(data.orders) ? data.orders : [];
   const recu = (o) => montantRecuEbay(o).eur;
-  const paye = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID';
-  const livre = (o) => String((o && o.orderFulfillmentStatus) || '').toUpperCase() === 'FULFILLED';
-  const payees = ords.filter(paye);
+  // ⚠️ (29 déc., revue) « Argent reçu » = LA règle du CA eBay : payée ET engagée (une commande annulée garde PAID : écartée, comme
+  // la tuile « Payé » et la carte Pays) ; une commande remboursée EN PARTIE n'est pas sommée mais COMPTÉE dans « sur N » (nommée :
+  // « au moins »), comme le Bilan et le CA — jamais un total qui se présente comme complet.
+  const vente = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID' && commandeEbayEngageeRegle(o);
+  const partielle = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PARTIALLY_REFUNDED';
+  const payees = ords.filter(vente);
+  const nSur = payees.length + ords.filter(partielle).length;
   const connus = payees.filter((o) => recu(o) != null);
   const total = connus.length ? connus.reduce((x, o) => x + recu(o), 0) : null;
+  // (29 déc., revue) « Dernières ventes » : les VENTES (même règle), du plus récent au plus ancien tous comptes mêlés, l'état de LA règle.
+  const dernieres = ordreRecent(ords.filter((o) => vente(o) || partielle(o)), quandEbay).slice(0, 5);
   if (partie === 'lectures') return (
     <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lu' }}>
       {(data.lectures || []).map((l) => {
@@ -2800,17 +2817,17 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
           {enRoute != null && enRoute > 0 ? <Natif.Rangee titre={tr('ecx.arg.attente') + nom} valeur={eur(enRoute, solde.devise)}/> : null}
         </React.Fragment>;
       })}
-      {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < payees.length ? tr('ecx.arg.recuSur', { n: connus.length, total: payees.length }) : tr('ecx.arg.recuSous')}
-        valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${payees.length}` }}/>
+      {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < nSur ? tr('ecx.arg.recuSur', { n: connus.length, total: nSur }) : tr('ecx.arg.recuSous')}
+        valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${nSur}` }}/>
         : commandesToutesLues ? <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>
           : <Natif.Rangee titre={tr('ecx.arg.pasLues')} valeur="—" attrs={{ 'data-ebay-argent-recu': 'pas-lues' }}/>}
       <Natif.Rangee titre={tr('ecx.arg.versements')} href="https://www.ebay.fr/sh/fin" fin="chevron" attrs={{ 'data-ebay-retirer': '' }}/>
     </Natif.Groupe>
     <VentesParPaysEbay commandes={ords} recu={recu} eur={eur}/>
-    {ords.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': Math.min(ords.length, 5) }}>
-      {ords.slice(0, 5).map((o, i) => {
+    {dernieres.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': dernieres.length }}>
+      {dernieres.map((o, i) => {
         const li = (o.lineItems && o.lineItems[0]) || {};
-        const etat = !paye(o) ? tr('ecx.arg.payer') : !livre(o) ? tr('ecx.arg.envoyer') : tr('ecx.arg.envoyee');
+        const etat = libelleEtatEbay(etatCommandeEbay(o));
         return <Natif.Rangee key={(o._compte || '') + (o.orderId || i)} titre={li.title || tr('ecx.arg.vente')}
           sousTitre={<>{etat} · <CompteVente compte={compteVenteEbay(o, comptesEbay)} plateforme="ebay" ou="ebay-reglage"/></>}
           valeur={recu(o) == null ? '—' : eur(recu(o))} attrs={{ 'data-ebay-ligne-recu': recu(o) == null ? 'passu' : recu(o).toFixed(2) }}/>;
@@ -2866,7 +2883,10 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     const exp = orders.filter((o) => etatCommandeEbay(o).expedie);
     const ca = caEbayPayees(orders);
     const aPayee = orders.some((o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID');
-    const caVal = passu ? null : (aPayee ? (ca == null ? null : fmt(ca)) : fmt(0));
+    // (29 déc., revue) Une commande remboursée EN PARTIE n'entre pas dans « Payé » : le total est alors « au moins », jamais complet.
+    const nPartielles = orders.filter((o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PARTIALLY_REFUNDED').length;
+    const caVal0 = passu ? null : (aPayee ? (ca == null ? null : fmt(ca)) : (nPartielles ? null : fmt(0)));
+    const caVal = caVal0 != null && nPartielles ? tr('ebrv.auMoins', { montant: caVal0 }) : caVal0;
     return <KpiVentes plateforme="ebay" compte={plusieursEbay && vue !== '*' ? { uid: vue, login: '', nom: nomCompteEbay(comptesEbay.find((c) => c.ref === vue) || {}) } : null} tuiles={[
       { cle: 'encours', lib: tr('vq.cours'), val: passu ? null : enCours.length },
       { cle: 'finalisees', lib: tr('ebx.expediees'), val: passu ? null : exp.length },
@@ -2883,15 +2903,15 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   // (10 déc., revue) Les quatre états en COMPTEURS (le nombre au-dessus, le libellé dessous : quatre cases égales, tous lisibles à 390).
   const pilulesEtat = ranges ? (
     <Natif.Compteurs libelle={tr('ebe.v.libelle')} valeur={etatCourant} onChange={setEtatVu} attrs={{ 'data-ebe-ventes-etats': etatCourant }}
-      options={ETATS_VENTES_EBAY.map((k) => ({ cle: k, libelle: tr(k === 'retours' ? 'ebe.v.court.retours' : 'ebe.v.' + k), n: illisibles.length ? null : ranges[k].length,
+      options={ETATS_VENTES_EBAY.map((k) => ({ cle: k, libelle: tr(k === 'retours' ? 'ebe.v.court.retours' : 'ebe.v.' + k), n: illisibles.length ? null : (k === 'retours' && parEtat && retours) ? (ranges[k].length ? nombreTr(ranges[k].length) + '+' : null) : ranges[k].length,   /* (29 déc., revue) la case « Retours » montre aussi les demandes LUES par sa liste : ses remboursements partiels sont un « au moins » (N+), jamais un 0 au-dessus d'une demande */
         attrs: { 'data-ebe-ventes-etat': k, 'data-n': illisibles.length ? 'pas-su' : ranges[k].length } }))}/>
   ) : null;
   const noteIllisibles = parEtat && illisibles.length ? <p role="status" className="vrm-ebe-note" data-ebe-ventes-illisibles={illisibles.length}>{tr(illisibles.length > 1 ? 'ebm.ventes.illisiblesPl' : 'ebm.ventes.illisibles1', { comptes: illisibles.map(nomCompteEbay).join(', ') })}</p> : null;
   const listeRetours = parEtat && etatCourant === 'retours' && retours ? <div data-ebe-ventes-retours-lus="">{retours}</div> : null;
   // Un état vide dit une phrase utile et UN geste (publier quand rien n'est en cours ; sinon revenir aux ventes en cours).
   if (ranges && !ranges[etatCourant].length) return wrap(<>{pilulesEtat}{noteIllisibles}
-    <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}><p>{tr('ebe.v.vide.' + etatCourant)}</p>
-      {etatCourant === 'encours'
+    <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}><p>{tr(etatCourant === 'retours' && listeRetours ? 'ebrv.vide.partiels' : 'ebe.v.vide.' + etatCourant)}</p>
+      {etatCourant === 'retours' && listeRetours ? null : etatCourant === 'encours'
         ? <button type="button" className="sb-touche vrm-ebe-vide-geste" onClick={() => { try { window.dispatchEvent(new Event('vrm:ebe-publier')); } catch (_) {} }} data-ebe-vide-geste="publier">{tr('ebe.v.publier')}</button>
         : <button type="button" className="sb-touche vrm-ebe-vide-geste" onClick={() => setEtatVu('encours')} data-ebe-vide-geste="encours">{tr('ebe.v.voirEnCours')}</button>}
     </div>{listeRetours}</>);
@@ -2900,6 +2920,11 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   const payees = orders.filter(o => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID').length;
   // (9 nov., soir, lot AJ) La commande la plus RÉCENTE en haut, TOUS COMPTES eBay MÉLANGÉS (avant : l'ordre
   // de lecture, compte par compte) ; sans date en bas — la règle unique (src/ordreRecent.js).
+  // ⚠️ (29 déc., revue) Les annonces rangées UNE fois par compte (O(annonces) par rendu), plus un filtre de toutes les annonces par
+  // commande (O(commandes × annonces) à chaque frappe de la recherche).
+  const annoncesParCompte = new Map();
+  for (const a of (Array.isArray(annonces) ? annonces : [])) { const k = (a && a._compte) || 'principal'; let l = annoncesParCompte.get(k); if (!l) { l = []; annoncesParCompte.set(k, l); } l.push(a); }
+  const annoncesDuCompte = (o) => annoncesParCompte.get((o && o._compte) || 'principal') || [];
   const visibles=ordreRecent(orders.filter(o=>{
     if(cible)return String(o.orderId)===cible.id && (o._compte || 'principal')===cible.compte;
     const termes=[o.orderId,o.buyer?.username,o._pseudo,...(o.lineItems || []).flatMap(li=>[li.title,li.sku,li.legacyItemId])].filter(Boolean).join(' ').toLocaleLowerCase('fr-FR');
@@ -2925,13 +2950,13 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
           const li = (o.lineItems && o.lineItems[0]) || {};
           const etat = etatCommandeEbay(o);
           const sousE = sousEtatEnCours(o);
-          const libEtat = etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? tr('ebe.etape.envoyee') : etat.label;
+          const libEtat = etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? tr('ebe.etape.envoyee') : libelleEtatEbay(etat);
           const pf = preuvesFriseEbay(o);
           const etapes = [['vendue', true], ['envoyee', !!(pf && pf.deposee && pf.deposee.lu)], ['payee', !!(pf && pf.argent && pf.argent.lu)]];
-          const num = numEbayLu(li.sku, li.legacyItemId || li.itemId, null, null) || '';
-          const r = montantRecuEbay(o);
-          const img = photoCommande(o, annonces.filter((a) => (a._compte || 'principal') === (o._compte || 'principal')));
-          const quand = o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '';
+          const num = numLigneEbay(o, li) || '';   // (29 déc., revue) LA règle du N° d'une commande : datée à la commande (un SKU d'avant la coupure 013 ⇒ B…)
+          const r = recuLigneEbay(o);
+          const img = photoCommande(o, annoncesDuCompte(o));
+          const quand = o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }) : '';
           const ouvert = ouverte === id;
           return (
             <div key={id} className={'ebv-bloc' + (ouvert ? ' is-ouvert' : '')} data-ebay-vente={o.orderId} data-ebay-compte={o._compte || 'principal'}>
@@ -2945,10 +2970,10 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
                 <span className="ebv-c-acheteur">{(o.buyer && o.buyer.username) || '—'}</span>
                 <span className="ebv-c-date">{quand || '—'}</span>
                 <span className="ebv-c-etat"><span className={'ebv-etiquette is-' + (etat.peutExpedier ? 'geste' : 'calme')} data-ton={!etat.peutExpedier && etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? 'teal' : undefined}>{libEtat}</span></span>
-                <span className="ebv-c-montant">{r.eur == null ? '—' : formaterMontantEbay(r.eur.toFixed(2), 'EUR')}</span>
+                <span className="ebv-c-montant">{r.eur == null ? '—' : formaterMontantEbay(r.eur.toFixed(2), r.devise)}</span>
                 <span className="ebv-c-plus" aria-hidden="true"><Natif.IconeV3 nom="points" taille={16}/></span>
               </button>
-              {ouvert ? <div className="ebv-detail"><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir costs={couts[JSON.stringify([o._compte || 'principal', String(o.orderId)])] || {}} onCosts={(patch) => sauverCouts(o._compte || 'principal', o.orderId, patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></div> : null}
+              {ouvert ? <div className="ebv-detail"><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir achatLu={num ? achatDuNumeroLu(num) : null} costs={couts[JSON.stringify([o._compte || 'principal', String(o.orderId)])] || {}} onCosts={(patch) => sauverCouts(o._compte || 'principal', o.orderId, patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></div> : null}
             </div>
           );
         })}
@@ -2974,11 +2999,12 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
       ? <div className="vrm-ebay-empty" data-ebay-ventes-vide="premiere"><b>{tr('ebf2.ventes.vide')}</b><p>{tr('ebf2.ventes.vide.phrase')}</p><button type="button" className="sb-touche" style={{minHeight:44}} data-ebay-ventes-publier="" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }}>{tr('ebf2.publier')}</button></div>
       : <div className="vrm-ebay-empty"><b>{tr('ebx.aucuneCommandeCetteSelection')}</b><p>{tr('ebx.essaieTitreAcheteurReference')}</p></div>)}
     <div style={{ background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
-      {visibles.map((o, i) => {
+      {/* (29 déc., revue) paginé comme la vue par état : 60 lignes, puis « Voir plus » (chaque ligne monte EbayCommande et sa facture). */}
+      {visibles.slice(0, voirN).map((o, i) => {
         const li = (o.lineItems && o.lineItems[0]) || {};
-        const img = photoCommande(o, annonces.filter(a=>(a._compte || 'principal')===(o._compte || 'principal')));
+        const img = photoCommande(o, annoncesDuCompte(o));
         const etat=etatCommandeEbay(o);
-        const statut=etat.label;
+        const statut=libelleEtatEbay(etat);
 
         const coutsO = couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {};
         const bilanO = bilanCommandeEbay(o, coutsO);
@@ -2990,12 +3016,13 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
         const pfE = preuvesFriseEbay(o);
         const fuE = pfE ? friseVenteFusion(friseVente(pfE), { geste: etat.peutExpedier }) : null;
         return <div className="vrm-ebay-order" data-ebay-vente={o.orderId} data-ebay-compte={o._compte || 'principal'} key={(o._compte || 'principal')+':'+(o.orderId || i)}><LigneVente gestes={gestesEbay} frise={fuE ? <Frise etapes={fuE} cle={'ebay' + (o._compte || 'principal') + o.orderId} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/> : null} numerosArticle={(o.lineItems||[]).map(l=>numLigneEbay(o,l)).filter(Boolean)} plateforme="ebay" photo={img} titre={(li.title||'Commande')+(o.lineItems?.length>1?` · ${o.lineItems.length} articles`:'')} etat={statut} ton={etat.peutExpedier ? 'action' : ''}
-          compte={compteVenteEbay(o, comptesEbay)} sous={o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''}
+          compte={compteVenteEbay(o, comptesEbay)} sous={o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }) : ''}
           etatNoeud={<><span className="vrm-ebay-sale-status" data-state={etat.peutExpedier?'pending':etat.expedie?'shipped':'neutral'} style={{display:'inline-flex',alignItems:'center',gap:5,padding:0,background:'transparent',boxShadow:'none',borderRadius:0,fontSize:'inherit',color:C.text,fontWeight:600}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:999,flexShrink:0,display:'inline-block',background:etat.peutExpedier?C.warn:etat.expedie?(C.blue||C.accent):C.muted}}/>{statut}</span></>}
           meta={<>{ranges && etat.kind==='shipped' && sousEtatEnCours(o)==='enroute' && retenueEnCours(o) ? tr('ebe.v.enroute') : statut}{o.buyer?.username ? ` · ${o.buyer.username}` : ''}{o.lineItems?.length>1?' ' + tr('ebx.articles', { length: o.lineItems.length }):''}</>}
-          montant={(() => { const r = montantRecuEbay(o); return r.eur == null ? '—' : euro(r.eur.toFixed(2), 'EUR'); })()} details={<><ParcoursAuthenticite order={o}/><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir={!!cible && cible.id===String(o.orderId) && cible.compte===(o._compte || 'principal')} costs={couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {}} onCosts={patch=>sauverCouts(o._compte || 'principal',o.orderId,patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></>} suite={<FactureEbayVente plateforme="ebay" vente={o} deps={DEPS_FACTURE}/>}/></div>;
+          montant={(() => { const r = recuLigneEbay(o); return r.eur == null ? '—' : euro(r.eur.toFixed(2), r.devise); })()} details={<><ParcoursAuthenticite order={o}/><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir={!!cible && cible.id===String(o.orderId) && cible.compte===(o._compte || 'principal')} achatLu={(()=>{ const n=numLigneEbay(o,(o.lineItems&&o.lineItems[0])||{}); return n?achatDuNumeroLu(n):null; })()} costs={couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {}} onCosts={patch=>sauverCouts(o._compte || 'principal',o.orderId,patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></>} suite={<FactureEbayVente plateforme="ebay" vente={o} deps={DEPS_FACTURE}/>}/></div>;
 
       })}
+      {visibles.length > voirN ? <button type="button" className="sb-lien ebv-plus" onClick={() => setVoirN((n) => n + 60)} data-ebe-voir-plus="liste">{tr('ebe.voirPlus', { n: voirN, total: visibles.length })}</button> : null}
     </div>
     {listeRetours}
   </>);
