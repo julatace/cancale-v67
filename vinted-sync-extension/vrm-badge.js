@@ -14778,6 +14778,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // tant qu'il n'a pas répondu dans ce Chrome. Pas répondu ⇒ la capture
   // continue comme avant : la question ne coupe rien.
   let questionFermee = '';   // « Plus tard » : plus de question sur cette page pour ce compte
+  // (30 déc., v18-plafond) Une question posée PANNEAU OUVERT (le lien de l'app l'a ouvert sur la feuille du prix, puis l'état du
+  //    fond arrive sans SA réponse) ferme le panneau le temps qu'il réponde ; répondu (ou « Plus tard »), le panneau qu'il avait
+  //    ouvert REVIENT, sur la même feuille. Avant, il restait fermé : la feuille du prix disparaissait sans un mot. (`var` : `rendre`
+  //    peut tourner avant cette ligne, §4.6.)
+  var rouvrirApresQ9 = false;
+  function fermerPourQ9() { if (carte.classList.contains('on')) rouvrirApresQ9 = true; carte.classList.remove('on'); }
   let questionErreur = '';
   const aDemander = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id && e.site.nom
     && !e.site.choix && questionFermee !== String(e.site.id) && !(e.vrm && e.vrm.connecte === false));
@@ -14833,7 +14839,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     question.querySelector('[data-jetons="oui"]').addEventListener('click', () => envoyerAccord('oui'));
     question.querySelector('[data-jetons="non"]').addEventListener('click', () => envoyerAccord('non'));
     question.querySelector('[data-jetons-plus-tard]').addEventListener('click', () => { jetonsFermee = true; rendre(); });
-    carte.classList.remove('on');
+    fermerPourQ9();
   }
   function rendreRefusJetons() {
     poserHtml(question, `<button class="fermer" data-jetons-vu title="${esc(TU('jt_fermer'))}" aria-label="${esc(TU('jt_fermer'))}">×</button>
@@ -14841,7 +14847,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <div class="q" data-jetons-refus>${esc(TU('jt_refuse'))}</div>
       <div class="val gris" data-jetons-efface="${jetonsEfface ? 'oui' : 'non'}">${esc(TU(jetonsEfface ? 'jt_efface' : 'jt_pas_efface'))}</div>`);
     question.querySelector('[data-jetons-vu]').addEventListener('click', () => { jetonsRefus = false; rendre(); });
-    carte.classList.remove('on');
+    fermerPourQ9();
   }
   function rendreQuestion() {
     const e = etat;
@@ -14849,7 +14855,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (aDemanderJetons(e)) { question.classList.add('on'); rendreJetons(); return; }
     const montrer = aDemander(e);
     question.classList.toggle('on', montrer);
-    if (!montrer) { if (question.childNodes.length) question.replaceChildren(); return; }
+    if (!montrer) { if (question.childNodes.length) question.replaceChildren(); if (rouvrirApresQ9) { rouvrirApresQ9 = false; carte.classList.add('on'); } return; }
     const nom = e.site.nom;
     poserHtml(question, `<button class="fermer" data-plus-tard title="${esc(TU('jt_plus_tard'))}" aria-label="${esc(TU('jt_plus_tard'))}">×</button>
       <div class="tete"><b>VRM</b></div>
@@ -14861,7 +14867,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     question.querySelector('[data-choix="oui"]').addEventListener('click', () => envoyerChoix('oui'));
     question.querySelector('[data-choix="non"]').addEventListener('click', () => envoyerChoix('non'));
     question.querySelector('[data-plus-tard]').addEventListener('click', () => { questionFermee = String(e.site.id); rendre(); });
-    carte.classList.remove('on');
+    fermerPourQ9();
   }
 
   // 5.806 (<lecture-seule-regle> du fond) : panneau ouvert sur Vinted, relié ⇒ le fond relit tout seul, 5 min au moins entre deux demandes.
@@ -15747,7 +15753,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return false;
     });
   } catch (_) {}
-  function fermerCarte() { if (LISTES) return; if (carte.hasAttribute('data-hors-ligne')) { carte.classList.remove('on'); poserFormulaire(false); } if (carte.hasAttribute('data-grand')) oublierPanneau(); doigt = false; justeConnecte = false; vueFav = null; favErreur = ''; if (changerCompte) { changerCompte = false; formulaireDemande = false; rendre(); } carte.classList.remove('on'); }
+  function fermerCarte() { if (LISTES) return; if (carte.hasAttribute('data-hors-ligne')) { carte.classList.remove('on'); poserFormulaire(false); } if (carte.hasAttribute('data-grand')) oublierPanneau(); doigt = false; justeConnecte = false; vueFav = null; favErreur = ''; if (changerCompte) { changerCompte = false; formulaireDemande = false; rendre(); } rouvrirApresQ9 = false; carte.classList.remove('on'); }
 
   // ══ 5.410.2 — LE PANNEAU RESTE OUVERT, DANS LE MÊME ÉTAT, JUSQU'À SON × ═══════════════════════════════════════
   // Julien, 20 nov. : « parfois l'extension se ferme toute seule sur Vinted ». Mesuré au banc

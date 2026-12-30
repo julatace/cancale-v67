@@ -299,7 +299,8 @@ const lirePanneau = (pp, id) => panneau(pp, (R, id) => {
   const sel = R.querySelector('[data-ann-action]');
   const ligne = R.querySelector(`[data-prix-ligne="${id}"]`);
   const etat = R.querySelector('[data-geste-etat]');
-  return { pret: !!sel, action: sel ? sel.value : '', coches: [...R.querySelectorAll('[data-ann-sel]')].filter((c) => c.checked).map((c) => c.getAttribute('data-ann-sel')),
+  const carte = R.querySelector('.carte');
+  return { ouvert: !!carte && carte.classList.contains('on'), pret: !!sel, action: sel ? sel.value : '', coches: [...R.querySelectorAll('[data-ann-sel]')].filter((c) => c.checked).map((c) => c.getAttribute('data-ann-sel')),
     lignes: [...R.querySelectorAll('[data-ann-sel]')].map((c) => c.getAttribute('data-ann-sel')), question: !!R.querySelector('.question.on [data-choix="oui"]'),
     prix: !!R.querySelector(`[data-prix-nouveau="${id}"]`), ligne: ligne ? ligne.innerText.replace(/\s+/g, ' ') : '', aa: !!R.querySelector('[data-aa-vue]'), garde: !!R.querySelector('[data-garde-oui]'),
     etat: etat ? { ok: etat.getAttribute('data-geste-etat'), texte: etat.textContent } : null };
@@ -311,11 +312,15 @@ async function lancerDansPanneau(ctx, pp, id, prix) {
   await pp.bringToFront();
   await repondreQuestionCompte(pp, 3000);
   await repondreAccordSession(pp, 3000);
-  const avant = await attendreQue(async () => { const l = await lirePanneau(pp, id); return l && l.prix ? l : null; }, 30000, 400) || await lirePanneau(pp, id);
-  if (!avant || !avant.prix) return { avant, lance: false };
+  // (30 déc.) Il tape dans le panneau qu'il VOIT : la feuille du prix, panneau ouvert (classe `on`). La question du compte peut
+  //    arriver APRÈS les 3 s ci-dessus (l'état du fond la pose quand il le relit) : elle ferme le panneau le temps qu'il réponde ;
+  //    il y répond comme lui, puis attend que le panneau revienne. Avant, le banc tapait dans le panneau FERMÉ (DOM resté là,
+  //    plus redessiné) : « Revoir » ne montrait jamais l'avant / après (rouge intermittent du plafond).
+  const avant = await attendreQue(async () => { const l = await lirePanneau(pp, id); if (l && l.question) await repondreQuestionCompte(pp, 400); return l && l.prix && l.ouvert && !l.question ? l : null; }, 30000, 400) || await lirePanneau(pp, id);
+  if (!avant || !avant.prix || !avant.ouvert) return { avant, lance: false };
   await panneau(pp, (R, a) => { const c = R.querySelector(`[data-prix-nouveau="${a.id}"]`); c.value = a.prix; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); }, { id: String(id), prix: String(prix).replace('.', ',') });
   await panneau(pp, (R) => { const b = R.querySelector('[data-prix-confirmer]'); if (b) b.click(); });
-  const aa = await attendreQue(async () => { const l = await lirePanneau(pp, id); return l && l.aa ? l : null; }, 10000, 300);
+  const aa = await attendreQue(async () => { const l = await lirePanneau(pp, id); if (l && l.question) await repondreQuestionCompte(pp, 400); return l && l.aa && l.ouvert ? l : null; }, 10000, 300);
   // (le temps passé) le vendeur a Vinted ouvert depuis longtemps : la discrétion après une OUVERTURE ne le retient pas ici
   // (elle est jugée par l'audit de la discrétion) ; l'espace entre deux baisses en attente non plus (le temps a passé).
   await tempsPasse(ctx);
