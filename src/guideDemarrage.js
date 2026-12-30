@@ -157,7 +157,18 @@ export function verifierInstallation({ pont = {}, comptes, emails, relu, mainten
     // (iPhone) ou Firefox (Android), l'extension s'installe ICI (`pont.ici`) ; ses
     // comptes peuvent venir d'un autre navigateur que celui-ci (`pont.ou`, la règle
     // `phraseOuExtension` de src/navigateurExtension.js).
-    if (pont.telephone && !pont.ici) lignes.push({ cle: 'extension', etat: aDesComptes ? 'ok' : 'action', titre: 'Extension', detail: aDesComptes ? 'Elle vit dans un autre navigateur : tes comptes arrivent bien.' : `Elle s’installe ${pont.ou || 'sur ton ordinateur'} : ouvre vrm.center dans ce navigateur-là.` });
+    // (30 déc., revue onboarding) « Tes comptes arrivent bien » ne se dit que sur une PREUVE fraîche : une lecture de moins de
+    // 24 h (annonces, ventes ou achats, `relu`) — et, si ses navigateurs sont lus (`pont.ailleurs`), une extension de l'ordinateur
+    // vue il y a moins de 24 h ET à jour (la règle des étapes « installer »/« connecter » de Brancher VRM). Des comptes reliés il y
+    // a douze jours ne prouvent rien.
+    if (pont.telephone && !pont.ici && aDesComptes) {
+      const frais = relu && typeof relu === 'object' && comptes.some((a) => { const t = Number(relu[String((a && a.vinted_user_id) || '')]); return Number.isFinite(t) && t > 0 && maintenant - t < VINGT_QUATRE_H; });
+      if (pont.ailleurs === false) lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detail: 'Sur ton ordinateur, elle est éteinte ou trop ancienne : mets-la à jour.', detailCle: 'verif.ext.ordiVieille' });
+      else if (relu === undefined) lignes.push({ cle: 'extension', etat: 'encours', titre: 'Extension', detail: 'Je lui pose la question…' });
+      else if (!relu || typeof relu !== 'object') lignes.push({ cle: 'extension', etat: 'passu', titre: 'Extension', detail: 'Pas pu vérifier.', geste: { cle: 'reessayer', libelle: 'Réessayer' } });
+      else if (frais) lignes.push({ cle: 'extension', etat: 'ok', titre: 'Extension', detail: 'Elle vit dans un autre navigateur : tes comptes arrivent bien.', detailCle: 'verif.ext.ordiOk' });
+      else lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detail: 'Rien lu depuis 24 h : ouvre vinted.fr sur ton ordinateur.', detailCle: 'verif.ext.ordiMuette' });
+    } else if (pont.telephone && !pont.ici) lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detail: `Elle s’installe ${pont.ou || 'sur ton ordinateur'} : ouvre vrm.center dans ce navigateur-là.` });
     else lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detail: 'Pas trouvée dans ce navigateur.', geste: { cle: 'installer', libelle: 'Installer l’extension' } });
   } else if (e === 'muette') lignes.push({ cle: 'extension', etat: 'passu', titre: 'Extension', detail: 'Elle est là, mais n’a pas répondu. Recharge la page.', geste: { cle: 'reessayer', libelle: 'Réessayer' } });
   else if (pont.enRetard) lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detail: `Version ${pont.version || '?'} : une mise à jour est prête.`, geste: { cle: 'maj', libelle: 'Mettre à jour' } });

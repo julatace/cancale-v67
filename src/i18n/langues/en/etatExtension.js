@@ -83,4 +83,7 @@ export default {
   "voy.f.notifications": "Notifications"
   "voy.g.brancherVrm": "Connect VRM",
   "voy.passuGeste": "Reload the page",
+  "verif.ext.ordiOk": "It lives in another browser: your accounts are coming in.",
+  "verif.ext.ordiVieille": "On your computer it is off or too old: update it.",
+  "verif.ext.ordiMuette": "Nothing read for 24 h: open vinted.fr on your computer.",
 };
