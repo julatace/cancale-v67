@@ -19,7 +19,7 @@ export function EffacementPrevu({ effacement, telecharger, attrs = null }) {
   };
   return (
     <div className="vrm-effacement" data-effacement-prevu="" data-effacement-le={effacement.le} {...(attrs || {})}
-      style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--n-teal-fond, #DAF0F0)', border: '1px solid var(--n-teal-bord, #BCE3E3)', color: 'var(--n-teal, #0D6A6B)', textAlign: 'left' }}>
+      style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, padding: '10px 12px', borderRadius: 12, background: 'var(--n-teal-fond, #DAF0F0)', border: '1px solid var(--n-teal-bord, #BCE3E3)', color: 'var(--n-teal, #0D6A6B)', textAlign: 'left' }}>
       <p style={{ margin: 0, fontWeight: 600, fontSize: 14, lineHeight: 1.35 }} data-effacement-ligne="">{tr('purge.ligne', { date: effacement.leTexte })}</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <button type="button" className="sb-touche" data-apercu-garde="" data-tout-telecharger="" disabled={etat.q === 'occupe'} aria-busy={etat.q === 'occupe' || undefined}

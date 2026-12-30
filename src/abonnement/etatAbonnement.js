@@ -33,6 +33,8 @@ export function joursAvant(finIso, maintenant = Date.now()) {
 const dateCourte = (iso) => {
   try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; }
 };
+// (30 déc.) Une date d'effacement porte son année (six mois : elle peut tomber l'année suivante).
+const dateAvecAnnee = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export const dansJours = (j) => j === 0 ? "aujourd'hui" : j === 1 ? 'demain' : `dans ${j} jours`;
 
 const STATUTS_TERMINES = new Set(['canceled', 'incomplete_expired', 'incomplete', 'paused']);
@@ -70,7 +72,7 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   // tiendra (accès payant, SMTP prêt, accès coupé, pas le propriétaire — api/_lib/clients-partis.js `effacementPourEcran`).
   // Absente ou illisible ⇒ rien (jamais une date devinée ici).
   const efT = x.effacement && typeof x.effacement === 'object' ? Date.parse(x.effacement.le || '') : NaN;
-  base.effacement = Number.isFinite(efT) && efT > maintenant ? { le: new Date(efT).toISOString(), leTexte: dateCourte(new Date(efT).toISOString()) } : null;
+  base.effacement = Number.isFinite(efT) && efT > maintenant ? { le: new Date(efT).toISOString(), leTexte: dateAvecAnnee(efT) } : null;
   if (es) base.essaiSansCarte = { jours: joursAvant(es.fin, maintenant), finLe: dateCourte(es.fin), finIso: es.fin };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
   const statut = String(x.statut || '');
