@@ -14,7 +14,8 @@ import LigneAVerifier from '../coherence/LigneAVerifier.jsx';   // (11 déc., lo
 import { FAMILLES as FAMILLES_COHERENCE } from '../coherence/invariants.js';
 import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
-import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, joursSemaine, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { beneficeBrutFenetre, chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, joursSemaine, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { sansMontantSemaine } from './parSite.js';   // (29 déc., semaine-site) une ligne « à vérifier » n'est pas une vente
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
@@ -112,7 +113,7 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   // nombre de SON site (le héros les dit « +N sans montant ») ; sans elles, une vente eBay au montant pas lu faisait « eBay 0 ».
   if (comptes) {
     comptes.manque = live && Array.isArray(live.venduManque) ? live.venduManque : null; comptes.enAttente = !!(live && live.venduEnAttente);
-    try { const de = regles.debutPeriode(maintenant, 'semaine').getTime(); comptes.sansMontant = (live && Array.isArray(live.venduNonComptees) ? live.venduNonComptees : []).filter((x) => x && x.ts != null && x.ts >= de && x.ts <= maintenant + 864e5).map((x) => x.plateforme); } catch (_) { comptes.sansMontant = null; }
+    try { const de = regles.debutPeriode(maintenant, 'semaine').getTime(); comptes.sansMontant = sansMontantSemaine(live && Array.isArray(live.venduNonComptees) ? live.venduNonComptees : [], de, maintenant); } catch (_) { comptes.sansMontant = null; }   // (29 déc.) une ligne « à vérifier » n'est pas une vente
   }
   // L'objectif du mois (src/objectifMois.js).
   const type = O.mois ? O.mois.type : 'ca';
@@ -123,7 +124,14 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   let objectif;
   if (!O.mois) objectif = { ...base, etat: 'aucun' };
   else {
-    const x = O.valeur(O.mois); const prog = progressionObjectif(O.mois, x);
+    // (29 déc., revue Aujourd'hui) Un objectif BÉNÉFICE se lit sur la MÊME population que la case « Bénéfice · Mois » juste dessous
+    // (`beneficeBrutFenetre` : finalisées + en cours, la décision du 14 déc. « UNE population partout ») — l'anneau disait 180 € (les
+    // finalisées seules) au-dessus d'une case à 610 €. Le reste en ventes compte les ventes de CETTE population (k au prix connu, n).
+    const bF = type === 'benefice' ? beneficeBrutFenetre(valeurSel('brut', 'mois', SEL_TOUT), valeurSel('ventes', 'mois', SEL_TOUT)) : null;
+    const x0 = O.valeur(O.mois);
+    const x = bF ? (bF.valeur != null ? { valeur: bF.valeur, partiel: !!bF.partiel, couverture: bF.couverture || '', manque: (x0 && x0.manque) || [], n: bF.n, nCout: bF.k }
+      : { valeur: null, raison: x0 && x0.raison === 'encours' ? 'encours' : bF.raison || '' }) : x0;
+    const prog = progressionObjectif(O.mois, x);
     objectif = !prog || prog.pct == null ? { ...base, etat: x && x.raison === 'encours' ? 'encours' : 'passu', raison: raisonCourte(x || {}) || '', valeur: null, pct: null }
       : { ...base, etat: 'lu', valeur: prog.valeur, pct: prog.pct, partiel: !!prog.partiel, atteint: !!prog.atteint,
         // (17 déc., objectif-mois-17dec) CE QUI MANQUE au total (sites ou comptes pas lus) : la ligne de couverture de l'anneau.
@@ -148,9 +156,16 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   // « au moins … · sur N » quand des prix manquent).
   const EL = v('enligne');
   const VS = outils && outils.uid ? lireValeurStock(outils.uid()) : null;
-  const stock = { enLigne: EL.valeur == null ? null : EL.valeur, raisonEnLigne: EL.valeur == null ? raisonCourte(EL) : '',
+  // (29 déc., revue Aujourd'hui) Un nombre en ligne PARTIEL (un compte pas lu, un site manquant : `valeurChiffre('enligne').partiel`)
+  // n'est qu'un minimum : il le dit (« au moins », le manque nommé) et l'écoulement ne s'en sert pas (il serait gonflé).
+  const stock = { enLigne: EL.valeur == null ? null : EL.valeur, enLignePartiel: EL.valeur != null && !!EL.partiel,
+    manqueEnLigne: EL.valeur != null && EL.partiel && Array.isArray(EL.manque) ? EL.manque.filter(Boolean).map(String) : [],
+    raisonEnLigne: EL.valeur == null ? raisonCourte(EL) : '',
     achat: VS && VS.centimes != null ? VS.centimes / 100 : null, achatPartiel: !!VS && (VS.partiel || Number(VS.nSans) > 0), achatN: VS ? VS.n : null, achatNPrix: VS ? VS.nPrix : null,
     raisonAchat: !VS ? 'annonces' : VS.centimes == null ? 'achats' : '' };
+  // (29 déc., coutures-aujourdhui) La répartition PAR SITE du même nombre (la règle de tous les sites, `enLigneTousSites`, rendue avec lui) :
+  // la rangée « En ligne » ouvre les annonces de CHAQUE site, jamais Annonces · Vinted pour un total de quatre sites.
+  stock.enLigneParSite = EL.valeur != null && EL.parSite && typeof EL.parSite === 'object' ? EL.parSite : null;
   // (20 nov., « ce qui manque ») AU PRIX AFFICHÉ : la publication de l'écran Annonces (src/stockValeurAffiche.js) — une
   // paire comptée une fois, prix Vinted sinon le plus bas ; null = jamais publiée (« — · ouvre Annonces »).
   const VA = outils && outils.uid ? lireStockValeur(outils.uid()) : null;
@@ -163,7 +178,7 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   const parPeriode = lignesR ? releveParPeriode({ lignes: lignesR, bornes, delaisPar, margesPar }) : (lignesR === undefined ? undefined : null);
   // Taux d'écoulement 30 j : les ventes des 30 derniers jours ÷ les annonces en ligne (présentation de deux chiffres lus).
   const V30 = v('ventes', { de: maintenant - 30 * JOUR, a: maintenant + 1, label: '' });
-  const ecoulement = V30.valeur != null && !V30.partiel && EL.valeur > 0 ? { pct: Math.round((V30.valeur / EL.valeur) * 100), ventes: V30.valeur, enLigne: EL.valeur } : null;
+  const ecoulement = V30.valeur != null && !V30.partiel && !EL.partiel && EL.valeur > 0 ? { pct: Math.round((V30.valeur / EL.valeur) * 100), ventes: V30.valeur, enLigne: EL.valeur } : null;
   // PRÉVISION DU MOIS : la règle d'Argent (src/previsionMois.js), fourchette comprise.
   const prevision = previsionMois({ vendu: lignesV, manque: live && live.venduManque, nonComptees: live && live.venduNonComptees, releve: Array.isArray(releve) ? releve : null, maintenant });
   const dorment = v('dorment');
@@ -182,7 +197,9 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   const [nPublie, publie] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { window.addEventListener(EVT_STOCK_VALEUR, publie); window.addEventListener(EVT_VUES_FAVORIS, publie); window.addEventListener(EVT_REPUB_PRIORITE, publie);
     return () => { window.removeEventListener(EVT_STOCK_VALEUR, publie); window.removeEventListener(EVT_VUES_FAVORIS, publie); window.removeEventListener(EVT_REPUB_PRIORITE, publie); }; }, []);
-  const L = useLectures(outils);
+  // (29 déc., revue Aujourd'hui) Ni le journal de VRM ni le journal capté : l'écran v4 ne les montre pas (la grille qui les lisait n'est
+  // plus jamais rendue, src/natif/ecrans/Aujourdhui.jsx) — 10 visites faisaient 10 appels serveur et 10 lectures paginées pour rien.
+  const L = useLectures(outils, { avecCapte: false, avecJournal: false });
   const [semaine, setSemaine] = React.useState(false);
   // (24 déc., nouvel-utilisateur) Rien de lu (PROUVÉ, src/rienLu.js) : l'écran pose l'état vide et LE premier geste.
   const rienLu = useRienLu();

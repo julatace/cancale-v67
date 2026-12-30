@@ -157,9 +157,11 @@ export function LigneAlertes({ Icon = null }) {
   if (!n && aucun) return null;
   if (pasSu && n === 0) return null;
   const versTvb = !n && !aucun && (ailleurs > 0 || inconnu);
-  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : ailleurs > 0 ? tr('tvb.resume.points', { n: ailleurs }) : inconnu ? tr('uv.aVerifier') : tr('alertesG.rien');
+  // (29 déc., revue Aujourd'hui) Des alertes ICI et des choses à régler dans « Tout va bien ? » : les DEUX nombres, chacun de son
+  // propriétaire (« 1 alerte · 4 choses à régler ») — la ligne ne taisait plus le nombre de l'Aide dès qu'une carte était là.
+  const titre = n > 0 ? tr('alertesG.n', { n }) + (ailleurs > 0 ? ' · ' + tr('tvb.resume.points', { n: ailleurs }) : '') : aucun ? tr('tvb.resume.aucun') : ailleurs > 0 ? tr('tvb.resume.points', { n: ailleurs }) : inconnu ? tr('uv.aVerifier') : tr('alertesG.rien');
   return (
-    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}), ...(versTvb ? { 'data-alertes-tvb': inconnu && !ailleurs ? 'passu' : String(ailleurs) } : {}) }}>
+    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-alertes-ailleurs': String(ailleurs), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}), ...(versTvb ? { 'data-alertes-tvb': inconnu && !ailleurs ? 'passu' : String(ailleurs) } : {}) }}>
       <Rangee icone={Icon ? <Icon name={n > 0 || ailleurs > 0 ? 'alert' : inconnu && !aucun ? 'help' : aucun ? 'link' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 || ailleurs > 0 ? 'ambre' : 'neutre'} fin="chevron"
         onClick={versTvb ? ouvrirToutVaBien : () => poserOuverte(true)} attrs={versTvb ? { 'data-alertes-vers-tvb': '', 'aria-label': titre + ' · ' + tr('parametres.alerte.voir') } : { 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
     </Groupe>
@@ -183,7 +185,8 @@ export function FeuilleAlertes({ actif = true }) {
   return (
     <Feuille ouverte={ouverte && actif} onFermer={() => poserOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} className="n-v4a-feuille" attrs={{ 'data-alertes-feuille': String(n), 'data-feuille-plus': 'alertes' }}>
       {hl ? <LigneHorsLigne/> : null}
-      {n === 0 && ailleurs > 0 ? (
+      {/* (29 déc., revue Aujourd'hui) le chemin vers « Tout va bien ? » dès qu'il a quelque chose, même avec des alertes ici. */}
+      {ailleurs > 0 ? (
         <Groupe attrs={{ 'data-alertes-tvb': String(ailleurs) }}>
           <Rangee titre={tr('tvb.resume.points', { n: ailleurs })} sousTitre={tr('alertesG.voirTvb')} ton="ambre" fin="chevron" onClick={ouvrirToutVaBien}
             attrs={{ 'data-alertes-vers-tvb': '' }}/>

@@ -25,6 +25,7 @@ export function ilYaLu(at, maintenant = Date.now()) {
 // (12 déc., premier-contact) `sansCompte` : aucun compte relié ⇒ ni « Mis à jour à l'instant » ni « Relire » (rien à lire).
 // (24 déc., nouvel-utilisateur) Rien n'a jamais été lu (src/rienLu.js, PROUVÉ) : « Mis à jour à l'instant » disait une mise à jour
 // qui n'a pas eu lieu (seule la veille avait répondu). L'heure et « Relire » se taisent, comme sans compte.
+export const RELIRE_GARDE_MS = 20000;
 export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
   const rienLu = useRienLu();
   const sansCompte = sansCompte0 || rienLu === true;
@@ -37,9 +38,17 @@ export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
     const t = setInterval(tic, 30000);   // « il y a N min » avance sans relire
     return () => { offL(); offN(); clearInterval(t); try { document.documentElement.removeAttribute('data-tete-lu'); } catch (_) { /* rien */ } };
   }, []);
+  // (29 déc., revue Aujourd'hui) UNE relecture à la fois : 4 touchers en 2 s lançaient 4 relectures complètes de tous les comptes (et
+  // 4 sondages de la veille). Le bouton reste « en cours » jusqu'à la lecture suivante (`lue` change), 20 s au plus ; un toucher pendant
+  // ce temps ne relance rien (RELIRE_GARDE_MS, src/aujourdhui/TeteDroite.jsx).
   const [relit, setRelit] = React.useState(false);
+  const relitRef = React.useRef(0);
+  const lueAuToucher = React.useRef(null);
+  React.useEffect(() => { if (relitRef.current && lue !== lueAuToucher.current) { relitRef.current = 0; setRelit(false); } }, [lue]);
   const relire = () => {
-    setRelit(true); setTimeout(() => setRelit(false), 1200);
+    if (relitRef.current && Date.now() - relitRef.current < RELIRE_GARDE_MS) return;
+    relitRef.current = Date.now(); lueAuToucher.current = lue; setRelit(true);
+    setTimeout(() => { if (relitRef.current && Date.now() - relitRef.current >= RELIRE_GARDE_MS - 50) { relitRef.current = 0; setRelit(false); } }, RELIRE_GARDE_MS);
     envoyer('vrm:relire-coque');
     try { if (window.__vrmVeille) window.__vrmVeille.sonder(); } catch (_) { /* rien */ }
   };
@@ -52,7 +61,7 @@ export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
           poussait « Extension… » de 149 px vers la gauche). Rien n'est écrit tant que rien n'est lu (invisible, hors lecteurs d'écran). */}
       {sansCompte ? null : lue ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(lue)}><span className="n-tb-lu-point" aria-hidden="true"/>{tr('tete.lu', { quand: ilYaLu(lue) })}</span>
         : <span className="n-tb-lu" aria-hidden="true" data-tete-lu-place="" style={{ visibility: 'hidden' }}><span className="n-tb-lu-point"/>{tr('tete.lu', { quand: tr('tete.lu.instant') })}</span>}
-      {sansCompte ? null : <BoutonIcone libelle={tr('tete.relire')} icone={<Icon name="sync" size={18}/>} onClick={relire} className="n-tb-rond" attrs={{ 'data-tete-relire': relit ? '1' : '0' }}/>}
+      {sansCompte ? null : <BoutonIcone libelle={tr('tete.relire')} icone={<Icon name="sync" size={18}/>} onClick={relire} className="n-tb-rond" attrs={{ 'data-tete-relire': relit ? '1' : '0', 'aria-busy': relit ? 'true' : undefined }}/>}
       <BoutonIcone libelle={tr('tete.chercher')} icone={<Icon name="search" size={18}/>} onClick={() => envoyer('vrm:recherche-ouvrir')} className="n-tb-rond" attrs={{ 'data-tete-chercher': '' }}/>
       <BoutonIcone libelle={nb ? tr('tete.notifsN', { n: nb }) : tr('tete.notifs')} icone={<Icon name="bell2" size={18}/>} onClick={() => envoyer('vrm:centre-notifs')} className="n-tb-rond"
         pastille={nb ? <span className="n-tb-rond-n" aria-hidden="true">{nb > 9 ? '9+' : nombre(nb)}</span> : null} attrs={{ 'data-tete-cloche': String(nb) }}/>

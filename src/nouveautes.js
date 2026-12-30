@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., revue Aujourd'hui) Chaque chiffre touché ouvre le même chiffre ; « — » dit pourquoi.
+  { id: 'aujourdhui-revue-chiffres', date: '2026-12-29', titre: 'Aujourd’hui : chaque chiffre dit pourquoi', phrase: 'Un « — » dit sa raison, le compte en retard est nommé.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Chaque toucher d'Aujourd'hui ouvre la liste de SON site.
+  { id: 'aujourdhui-chaque-site', date: '2026-12-29', titre: 'Aujourd’hui : chaque site ouvre sa liste', phrase: 'Une vente ou « En ligne » ouvre la liste de son site.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., lot vente-lot — Julien : « une vente avec 2 articles … relier à 2 numéros pour bien faire la compta ») La ligne d'un
   // lot montre les photos empilées et se déplie en ses articles : N° par identité, prix affiché, part du lot au prorata.
   { id: 'vente-lot-articles', date: '2026-12-29', titre: 'Un lot se déplie en ses articles', phrase: 'Chaque article : son N°, son prix, sa part du lot.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-voir]' },

@@ -29,14 +29,19 @@ export default function LigneLectureAncienne({ Icon = null }) {
   const x = liste[0];
   const site = nomPlateforme(x.plateforme) || x.plateforme;
   const titre = tr('lectAnc.titre', { site, n: x.jours });
-  const autres = liste.slice(1).map((y) => tr('lectAnc.autre', { site: nomPlateforme(y.plateforme) || y.plateforme, nom: y.nom, n: y.jours }));
+  // (29 déc., revue Aujourd'hui) Le COMPTE en retard est dit dans le geste visible (Julien a plusieurs comptes Vinted : « Vinted pas lu »
+  // ne disait pas lequel ouvrir) ; un compte sans nom lu a ses phrases sans nom (jamais « Leboncoin ·  (6 jours) »).
+  const nomDe = (y) => String((y && y.nom) || '').trim();
+  const geste = nomDe(x) ? tr('lectAnc.gesteCompte', { nom: nomDe(x) }) : tr('lectAnc.geste');
+  const autres = liste.slice(1).map((y) => (nomDe(y) ? tr('lectAnc.autre', { site: nomPlateforme(y.plateforme) || y.plateforme, nom: nomDe(y), n: y.jours })
+    : tr('lectAnc.autreSansNom', { site: nomPlateforme(y.plateforme) || y.plateforme, n: y.jours })));
   const compris = () => { const r = ranger(ranges, x); setRanges(r); ecrireRanges(r); };
   return (
     <Groupe attrs={{ 'data-lecture-ancienne': x.cle, 'data-lecture-ancienne-jours': String(x.jours), 'data-lecture-ancienne-n': String(liste.length) }}>
-      <Rangee icone={Icon ? <Icon name="clock" size={22}/> : null} titre={titre} sousTitre={tr('lectAnc.geste')} sousLignes={2} ton="neutre"
-        attrs={{ 'data-lecture-ancienne-rangee': '', 'aria-label': [titre, x.nom, tr('lectAnc.geste')].filter(Boolean).join(' · ') }}/>
+      <Rangee icone={Icon ? <Icon name="clock" size={22}/> : null} titre={titre} sousTitre={geste} sousLignes={2} ton="neutre"
+        attrs={{ 'data-lecture-ancienne-rangee': '', 'data-lecture-ancienne-compte': nomDe(x) || undefined, 'aria-label': [titre, geste].filter(Boolean).join(' · ') }}/>
       <Pourquoi attrs={{ 'data-lecture-ancienne-pourquoi': '' }}>
-        <p>{tr('lectAnc.pourquoi', { site, nom: x.nom || site, date: dateCourte(x.depuisMs) })}</p>
+        <p>{nomDe(x) ? tr('lectAnc.pourquoi', { site, nom: nomDe(x), date: dateCourte(x.depuisMs) }) : tr('lectAnc.pourquoiSansNom', { site, date: dateCourte(x.depuisMs) })}</p>
         {autres.length ? <p data-lecture-ancienne-autres={String(autres.length)}>{tr('lectAnc.aussi')} {autres.join(' · ')}</p> : null}
       </Pourquoi>
       <Actions className="n-actions-cible" elements={[{ cle: 'compris', icone: Icon ? <Icon name="check" size={18}/> : null, libelle: tr('lectAnc.compris'), onClick: compris, attrs: { 'data-lecture-ancienne-compris': x.cle } }]}/>

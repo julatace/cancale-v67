@@ -123,7 +123,7 @@ import { montantSaisi as montantCycle, CHOIX as CHOIX_CYCLE, LIBELLE_CHOIX, ORDR
 import { articlesAutresPlateformes, retirerDePile } from '../stockRegles.js';
 import { bilanCommandeEbay } from '../ebayParcours.js';
 import { aVenirPour } from '../argentAVenir.js';
-import { resumePorteMonnaie } from '../porteMonnaie.js';
+import { resumePorteMonnaie, PM_FRAIS_MS } from '../porteMonnaie.js';
 import { motEtatVente, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat } from '../ventesEcran.js';
 import { journalSemaine } from '../journalSemaine.js';
 import { produitDeVinted } from '../lienVestiaire.js';
@@ -997,6 +997,8 @@ import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '..
 import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
+import { allerVentesSite, cleDeSite } from '../aujourdhui/parSite.js';
+import { allerLien, LIEN_TOUTES_VENTES, lienOffresSansReponse } from '../aujourdhui/destinations.js';   // (29 déc., revue Aujourd'hui) un total de tous les sites ouvre tous les sites   // (29 déc., coutures-aujourdhui) une vente sans N° ouvre les ventes de SON site
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -6349,7 +6351,16 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }
     if (!pc || !pc.length) return null;
     const choisis = Array.isArray(live.comptesCa) ? new Set(live.comptesCa.map((c) => String(c.uid))) : null;   // les comptes non écartés (§5 : un compte exclu n'entre dans aucun total)
     const R = resumePorteMonnaie(pc, choisis ? (u) => choisis.has(u) : null, choisis ? choisis.size : null);   // la même somme que partout (src/porteMonnaie.js)
-    return R ? { attente: R.attente, dispo: R.dispo, n: R.n, m: R.m, jours: R.jours } : null;
+    if (!R) return null;
+    // (29 déc., capture de Julien : « 2427 € En attente · Solde lu il y a 40 j » en grand) L'extension ne relit le solde que du compte ouvert
+    // dans un onglet vinted.fr : un compte pas ouvert depuis 40 jours gardait son vieux solde DANS la somme, et son âge sous LES DEUX montants.
+    // Aujourd'hui ne somme que les soldes lus depuis moins de 24 h (la même somme, `resumePorteMonnaie`, sur ceux-là) et dit la couverture
+    // (« À jour : 1 sur 7 », §5 : le manque nommé) ; aucun solde frais ⇒ le dernier lu, marqué `vieux` (estompé, « À relire · 19 nov. »).
+    const maintenant = Date.now();
+    const frais = pc.filter((x) => x && Number(x.at) > 0 && maintenant - Number(x.at) >= 0 && maintenant - Number(x.at) < PM_FRAIS_MS);
+    const F = frais.length ? resumePorteMonnaie(frais, choisis ? (u) => choisis.has(u) : null, null) : null;
+    if (F) { const m = Math.max(R.m != null ? R.m : R.n, F.n); return { attente: F.attente, dispo: F.dispo, n: F.n, m, jours: F.jours, frais: true }; }
+    return { attente: R.attente, dispo: R.dispo, n: R.n, m: R.m, jours: R.jours, vieux: true, at: R.at };
   })();
   return <AujourdhuiV2 {...reste} onNav={onNav} calculer={calculer} outils={OUTILS_AUJOURDHUI} porteMonnaie={porteMonnaie}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
@@ -28678,13 +28689,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const memes = (Array.isArray(ebayStock) ? ebayStock : []).filter((a) => a && a.itemId === id && !(oe._compte && a.compte && String(a.compte) !== String(oe._compte)));
                   return memes.length === 1 ? memes[0].photo || null : null;
                 } catch (_) { return null; } })() : null;
-                const photo = photoEb || (o ? orderPhoto(o) : null) || (o && o.transaction_id != null ? photoVenteParTx.get(String(o.transaction_id)) : null) || srcV
+                // (29 déc., capture de Julien : une vente Vestiaire en carré gris « VC ») La photo de CETTE vente Vestiaire, par SON identifiant
+                // (`tx` = l'id de la vente, la même identité que `ventesFaites`), si la frise l'a lue — jamais par le titre.
+                const vcV = x.plateforme === 'Vestiaire' && x.tx ? (Array.isArray(ventesVc) ? ventesVc : []).find((v) => v && String(v.id) === String(x.tx)) : null;
+                const photoVc = vcV ? (urlPhotoVc(String(vcV.photo || vcV.image || '')) || null) : null;
+                const photo = photoEb || photoVc || (o ? orderPhoto(o) : null) || (o && o.transaction_id != null ? photoVenteParTx.get(String(o.transaction_id)) : null) || srcV
                   || (x.plateforme === 'Vinted' && x.tx ? photoVentePubliee(String(x.tx)) : null) || (an ? orderPhoto(an) : null) || (fiche && fiche.photo) || null;
                 // (9 déc., Aujourd'hui v4 — capture de Julien : deux carrés gris vides) La marque de CETTE vente (sa commande, son annonce,
                 // sa fiche : par identité) : sans photo, la vignette porte le N°, sinon l'initiale de la marque — jamais un carré vide.
                 const marque = String((o && (o.brand_title || o.brand)) || (an && (an.brand_title || an.brand)) || (fiche && (fiche.brand || fiche.marque)) || '').trim();
                 return { cle: x.cle, tx: x.tx != null ? String(x.tx) : '', site: x.plateforme, ts: x.ts, prix: montant(x.eur), titre, photo, num, marque,
-                  ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} } : () => { if (onNav) onNav('cat_ventes'); } };
+                  // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Sans N°, la vignette ouvre les ventes de
+                  // SON site (le chemin partagé de « Ventes de la semaine par site », src/aujourdhui/parSite.js) : `cat_ventes` = Ventes · Vinted,
+                  // une vente eBay, Leboncoin ou Vestiaire y tombait. Un site inconnu ⇒ Ventes (rien de deviné).
+                  ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} }
+                    : () => { const cs = cleDeSite(x.plateforme); if (!(cs && allerVentesSite(cs, { onNav, estBientot: estBientotIci })) && !allerLien(LIEN_TOUTES_VENTES) && onNav) onNav('ventes'); } };
               };
               // (29 déc., revue « vitesse ») UN tri des ventes : les 5 dernières sont le début des 60 (la même règle, `dernieresVentes`).
               const brutes60 = Mo.dernieresVentes(liveStats.venduLignes, 60) || [];
@@ -28707,7 +28726,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (22 nov., choix n° 33 et 35) « N offres sans réponse › » et « Même photo sur deux annonces › » : les règles ci-dessus ;
               // le toucher ouvre Messages · Offres, ou Annonces sur « Photo en double ». Rien n'est dit tant que ce n'est pas lu.
               offresSR={offresSR && offresSR.etat === 'lu' && offresSR.n > 0 ? { n: offresSR.n, age: offresSR.lignes[0] ? offresSR.lignes[0].age : null,
-                ouvrir: () => { demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null}
+                ouvrir: () => { const lienO = lienOffresSansReponse(offresSR.lignes); if (allerLien(lienO)) return; demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null}
               photoDouble={photoDouble && photoDouble.groupes.length ? { n: photoDouble.groupes.length, groupes: photoDouble.groupes,
                 ouvrir: () => { demanderVue('photodouble'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'photodouble' })); } catch (_) {} if (onNav) onNav('cat_annonces'); } } : null}
               retrait={!baseKO ? <CarteRetraits/> : null}
@@ -28741,7 +28760,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 bordereaux: !xE ? undefined : nE == null ? null : nE === 0 ? { n: 0 } : em ? { n: nombreAImprimer(nPrets, em.nRetours), ouvrir: () => { poserPendingBordPrint('imprimer'); if (onNav) onNav(xE.tab); } } : null,
                 retraits: !xR ? undefined : nR == null ? null : { n: nR, ferme: fermeJ, ouvrir: () => { if (onNav) onNav('retraits'); } },
                 offres: offresSR === undefined || (offresSR && offresSR.etat === 'encours') ? undefined : offresSR && offresSR.etat === 'lu' ? { n: Number(offresSR.n) || 0,
-                  ouvrir: () => { demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null,
+                  ouvrir: () => { const lienO = lienOffresSansReponse(offresSR.lignes); if (allerLien(lienO)) return; demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null,
                 verifications: verifCeMatin === undefined ? undefined : verifCeMatin === null ? null : { n: verifCeMatin, ouvrir: () => { if (onNav) onNav('extension'); } },
                 // (11 déc., lot ebay-apres-vente) ce qu'eBay attend de toi (date LUE chez eBay) ; vendue ailleurs, encore achetable sur eBay.
                 ebayRepondre: ebayComptesN === 0 ? { n: 0 } : aRepondreEbayLu === undefined ? undefined : aRepondreEbayLu === null ? null
@@ -28754,7 +28773,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               onRelier={() => demanderRelier(onNav)}
               // (8 déc., Julien : « supprime les numéros à écrire, c'est nul ») plus de carte « N° à écrire » ici : Stock seulement.
               onColis={() => { if (onNav && xE) onNav(xE.tab); }}
-              onVentes={() => { if (onNav) onNav('cat_ventes'); }}
+              // (29 déc., revue Aujourd'hui) « Tout » des dernières ventes : Ventes de TOUS les sites (`cat_ventes` imposait Vinted).
+              onVentes={() => { if (!allerLien(LIEN_TOUTES_VENTES) && onNav) onNav('ventes'); }}
               onRetraits={() => { if (onNav) onNav('retraits'); }}/>
             {feuilleEav === 'repondre' ? <FeuilleARepondreEbay donnees={aRepondreEbayLu || null} onFermer={() => setFeuilleEav(null)}/> : null}
             {feuilleEav === 'encore' ? <FeuilleEncoreSurEbay donnees={encoreEbayLu || null} onFermer={() => { setFeuilleEav(null); setEavTour((t) => t + 1); }} entetes={enTeteSession}

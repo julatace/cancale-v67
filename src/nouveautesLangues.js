@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aujourdhui-revue-chiffres': {
+    en: ['Today: every figure says why', 'A “—” gives its reason, the late account is named.'],
+    es: ['Hoy: cada cifra dice por qué', 'Un «—» da su motivo, la cuenta atrasada se nombra.'],
+    it: ['Oggi: ogni cifra dice perché', 'Un «—» dà il suo motivo, l’account in ritardo è nominato.'],
+    de: ['Heute: jede Zahl sagt, warum', 'Ein „—“ nennt seinen Grund, das verspätete Konto wird genannt.'],
+  },
+  'aujourdhui-chaque-site': {
+    en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
+    es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],
+    it: ['Oggi: ogni sito apre il suo elenco', 'Una vendita o «Online» apre l’elenco del suo sito.'],
+    de: ['Heute: jede Seite öffnet ihre Liste', 'Ein Verkauf oder „Online“ öffnet die Liste seiner Seite.'],
+  },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
     es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],

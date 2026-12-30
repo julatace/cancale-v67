@@ -60,6 +60,8 @@ import { lireMontantPublie, texteMontant } from '../../ventes/montantAExpedier.j
 import { formaterMontantEbay } from '../../montantsEbay.js';   // (29 déc., revue) une vente eBay en £ / $ dite dans SA devise, comme Ventes   // (17 déc.) le chiffre d'affaires à expédier
 import { publicationColisFraiche } from '../../design/carteChiffres.js';
 import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
+import { allerVentesSite, cleDeSite } from '../../aujourdhui/parSite.js';   // (29 déc., coutures-aujourdhui) un compte ouvre les ventes de SON site
+import { estBientotIci } from '../../plateformesOuvertesApp.js';
 // Le morceau ne se charge que si la question PEUT se poser (aucun N° au pool, aucune réponse rangée) : un vendeur qui numérote déjà ne le charge jamais.
 const departPossible = () => { try { const p = JSON.parse(localStorage.getItem('vinted_used_numeros') || '[]'); const d = JSON.parse(localStorage.getItem('vrm_etiquetage_depart') || 'null'); return !(Array.isArray(p) && p.length) && !(d && d.choix); } catch (_) { return false; } };
 const DepartEtiquetage = lazySur(() => import('../../accueilReste/AccueilReste.jsx').then((m) => ({ default: m.DepartEtiquetageJournee })));   // (24 déc.) le départ de l'étiquetage   // sa place, tenue avant l'arrivée (rien ne saute)
@@ -510,16 +512,24 @@ function usePubEnvoyer() {
 // La ligne « Montant des articles à envoyer · 612 € » sous la courbe, dans la place du geste (28 px, toujours là : rien ne bouge
 // quand elle arrive). Le NOMBRE n'y est pas : la section « À envoyer » plus bas le dit déjà (un nombre ne s'écrit qu'une fois par écran).
 // Rien à envoyer, ou pas su ⇒ la place reste vide (le bouton dit déjà « Aucun bordereau à imprimer »). Un montant inconnu est nommé.
-export function LigneAEnvoyer({ pub }) {
+// (29 déc., capture de Julien : « Vendu cette semaine 53,00 € » puis « Montant des articles à envoyer · 53 € ») `memeQue` : les centimes du
+// grand chiffre. Le même montant ne s'écrit jamais deux fois sur un écran (§7) : quand tout ce qui est à envoyer vaut exactement le vendu
+// de la semaine (sans montant inconnu ni autre devise), la ligne se tait — sa place reste (rien ne bouge), le bouton dit le geste.
+export function LigneAEnvoyer({ pub, memeQue = null }) {
   const nT = pub && Number.isFinite(pub.total) ? pub.total : null;
   const m = pub ? lireMontantPublie(pub.montant) : null;
-  const dit = nT != null && nT > 0 && m != null;
+  const egal = !!m && memeQue != null && m.centimes != null && Number(m.centimes) === Number(memeQue) && !(m.inconnus > 0) && !(m.autres || []).length;
+  const dit = nT != null && nT > 0 && m != null && !egal;
   return (
-    <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''}
+    <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''} data-v4-a-envoyer-egal={egal ? '1' : undefined}
       aria-hidden={dit ? undefined : 'true'}>
       {dit ? <p className="n-v4-a-envoyer-l">
-        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{[m.connus > 0 || !(m.autres || []).length ? texteMontant(m) : '', ...(m.autres || []).map((a) => formaterMontantEbay(a.montant.toFixed(2), a.devise))].filter(Boolean).join(' + ')}</b>
-        {m.inconnus > 0 ? <><span aria-hidden="true">{' · '}</span><span className="n-v4-a-envoyer-i">{tr('vq.montantsInconnus', { n: m.inconnus })}</span></> : null}
+        {/* (29 déc., revue Aujourd'hui) À 390 px, « Montant des articles à envoyer » (6 mots) poussait le manque derrière le « … » : la ligne dit
+            « À envoyer », la phrase entière reste au lecteur d'écran ; un montant INCONNU passe AVANT les montants (jamais coupé) ; le montant
+            est sensible (les livres et dollars aussi, `vrm-sensible`). */}
+        <span className="n-lu-seul"><span>{tr('vq.montantEnvoyer')}</span></span><span aria-hidden="true">{tr('vq.montantEnvoyerCourt')}</span><span aria-hidden="true">{' · '}</span>
+        {m.inconnus > 0 ? <><span className="n-v4-a-envoyer-i" data-v4-a-envoyer-inconnus-avant="">{tr('vq.montantsInconnus', { n: m.inconnus })}</span><span aria-hidden="true">{' · '}</span></> : null}
+        <b className="n-v4-a-envoyer-m vrm-sensible" data-stream-type="montant">{[m.connus > 0 || !(m.autres || []).length ? texteMontant(m) : '', ...(m.autres || []).map((a) => formaterMontantEbay(a.montant.toFixed(2), a.devise))].filter(Boolean).join(' + ')}</b>
       </p> : null}
     </div>
   );
@@ -600,7 +610,11 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
   if (lignesVLues.length) LIGNES_V_VUES = { proprio, lignes: lignesVLues };
   const lignesV = lignesVLues.length ? lignesVLues : tenirPlace && LIGNES_V_VUES && LIGNES_V_VUES.proprio === proprio ? LIGNES_V_VUES.lignes : [];
   // (17 déc., etats-erreur) Base injoignable : les dernières ventes ne viendront pas — pas de quatre cases d'attente pour toujours.
-  const ventesAttente = !baseKOJ && tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
+  // (29 déc., revue Aujourd'hui) … mais tant que les ventes sont EN LECTURE, les quatre cases d'attente restent, même après le temps de
+  // grâce (elles disparaissaient à 3 s : une zone vide qui se lisait « aucune vente », puis les ventes poussaient la page). Et une lecture
+  // PAS SUE (`passu`) dit « — » et pourquoi, jamais une grille vide (§4.1 : une liste vide n'est jamais une réponse).
+  const ventesAttente = !baseKOJ && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
+  const ventesPasSu = !baseKOJ && !lignesV.length && !!ventes && ventes.etat === 'passu';
   const ventesArrivent = useArrive(lignesV.length > 0, 'journee-ventes');   // (24 nov., « sans latence ») déjà connues au montage ⇒ là d'un coup
   // « Argent à venir » : seulement s'il est lu ET qu'il y en a (« 0 € à venir » n'apprend rien).
   const aVenirLu = !!aVenir && aVenir.valeur != null && aVenir.valeur > 0;
@@ -753,7 +767,10 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
         <Carte titre={tr('v2.comptes.titre')} sousTitre={tr('v2.stats.' + p)} attrs={{ 'data-v2-bloc': 'comptes', 'data-v2-comptes': L.map((x) => x.cle + ':' + cents(x.v) + ':' + (x.n == null ? '' : x.n)).join(',') }}>
           {L.length ? L.map((x) => (
             <Rangee key={x.cle} titre={x.nom} sousTitre={[x.site !== x.nom ? x.site : '', x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''].filter(Boolean).join(' · ')}
-              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={onVentes}/>
+              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte
+              // (29 déc., coutures-aujourdhui) la rangée d'un compte eBay ouvrait Ventes · Vinted (`onVentes` = cat_ventes) : les ventes de SON site.
+              onClick={() => { const cs = cleDeSite(x.site); if (!(cs && allerVentesSite(cs, { onNav, estBientot: estBientotIci })) && onVentes) onVentes(); }}
+              attrs={{ 'data-v2-compte-site': cleDeSite(x.site) || '' }}/>
           )) : <Rangee titre={comptes ? tr('v2.comptes.vide') : tr('v2.jour.pasSu')}/>}
         </Carte>
       );
@@ -1055,12 +1072,21 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // (24 déc., aujourdhui-finitions — capture de Julien : « 6 ventes · −59 % », −59 % par rapport à quoi ?) L'écart DIT à quoi il
     // se compare : la semaine passée coupée au MÊME MOMENT (`statsPeriodes`, `precedente`) — « vs sem. passée » à l'œil, la phrase
     // entière au lecteur d'écran. Un chiffre qu'on ne peut pas vérifier est invendable (CLAUDE.md §2.7).
-    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0, suite: <>{tr('v4.ecart.vsSem')}<span className="n-lu-seul">{' ' + tr('v4.ecart.memeMoment')}</span></> } : null;
+    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0, suite: tr('v4.ecart.vsSemHeure') } : null;
+    // (29 déc., capture de Julien : « 1 vente · −61 % vs sem. passée » un mardi) L'écart se calculait DÉJÀ sur la semaine passée coupée au
+    // même jour et à la même heure (`precedente`, src/aujourdhui/Branche.jsx), mais l'écran ne le disait qu'au lecteur d'écran : on lisait
+    // « mardi contre toute la semaine passée ». Le texte visible dit maintenant ce qui est comparé (« vs sem. passée à cette heure »).
     // (24 déc., semaine-alignee) La courbe suit la semaine DU CHIFFRE (lundi → dimanche, `courbe.semaine`, src/aujourdhui/modele.js
     // `joursSemaine`) : avant, les 7 derniers jours (V S D L M M J) sous « Vendu cette semaine », qui compte depuis lundi.
     const joursC = courbe && Array.isArray(courbe.semaine) ? courbe.semaine : null;
     const pm = porteMonnaie || null;
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
+    // (29 déc., capture de Julien : « 2427 € En attente · Solde lu il y a 40 j » en grand, comme un solde du jour) Un solde n'est un fait que
+    // LU depuis moins de 24 h (`porteMonnaie.frais`, src/ecrans/Comptabilite.jsx) : la somme ne compte que ceux-là et dit « À jour : 1 sur 7 ».
+    // Aucun solde frais (`pm.vieux`) : le dernier montant lu reste, ESTOMPÉ, avec « À relire · 19 nov. » et ce qui le relit (vinted.fr ouvert
+    // avec l'extension) — jamais présenté comme le solde d'aujourd'hui.
+    const pmAncien = !!pm && pm.vieux === true;
+    const dateLuPm = pmAncien && Number(pm.at) > 0 ? new Date(Number(pm.at)).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '';
     // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
     // (24 déc., aujourdhui-finitions — capture de Julien : « 2 447 € » à côté de « 0,00 € ») Les deux cases s'écrivent dans le MÊME
     // format : la règle des montants d'Aujourd'hui (`chiffres.montant`, Comptabilite.jsx : sans centimes dès 1 000 €) décide pour la
@@ -1071,7 +1097,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // (« 1 compte sur 2 ») : à 390 px, « En attente · 1/2 comptes » sur une ligne était coupé (« 1/2 co… »). La case garde sa
     // hauteur (97 px) : rien ne bouge en dessous quand la ligne arrive.
     const libPm = (cle) => tr(cle);
-    const sousPm = pmPartiel ? tr('v4.pm.surComptes', { n: pm.n, m: pm.m }) : undefined;
+    const sousPm = pmPartiel ? tr(pm.frais ? 'v4.pm.aJourSur' : 'v4.pm.surComptes', { n: pm.n, m: pm.m }) : undefined;
     // (24 déc., aujourdhui-finitions — « 0,00 € Disponible ») Un disponible à 0 LU chez Vinted (le solde `balance`/`main` de chaque
     // porte-monnaie lu, src/App.jsx `fetchWalletEscrow`) n'est pas un « pas su » (lui s'écrit « — ») : la case dit d'où vient le 0
     // (« Solde lu chez Vinted », ou « lu il y a 3 j » quand la plus vieille lecture date). La case voisine garde sa ligne vide : même
@@ -1079,8 +1105,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     const dispoZero = !!pm && pm.dispo != null && Number(pm.dispo) === 0;
     // (27 déc., Julien « tu vois des choses à améliorer ? » « je te laisse tout appliquer ») Un solde lu il y a une semaine ou plus n'est plus
     // un fait : un « 0 € » vieux de 38 jours s'écrit « — », et l'âge de la lecture se dit sous LES DEUX montants (même mise en page).
-    const pmVieux = !!pm && Number.isFinite(pm.jours) && pm.jours >= 7;
-    const sousZero = pmVieux ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : dispoZero ? (Number.isFinite(pm.jours) && pm.jours >= 1 ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : tr('v4.pm.zeroLu')) : undefined;
+    const pmVieux = pmAncien || (!!pm && pm.frais !== true && Number.isFinite(pm.jours) && pm.jours >= 7);
+    const sousZero = pmAncien && dateLuPm ? tr('v4.pm.aRelire', { date: dateLuPm }) : pmVieux ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : dispoZero ? (Number.isFinite(pm.jours) && pm.jours >= 1 ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : tr('v4.pm.zeroLu')) : undefined;
+    const aidePm = pmAncien && dateLuPm ? tr('v4.pm.aRelireAide', { date: dateLuPm }) : undefined;
     const sousAttente = sousPm !== undefined ? sousPm : pmVieux ? sousZero : sousZero !== undefined ? '' : undefined;
     const sousDispo = sousPm !== undefined ? sousPm : sousZero;
     // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente » et « Disponible », les
@@ -1104,7 +1131,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // règle — `colisEbay`, site 'ebay' — rien de recompté) : LE bouton blanc dit « N commandes à expédier », la marque eBay devant,
     // et ouvre « À envoyer » où elles sont.
     const nEbayExp = Array.isArray(colis) ? colis.filter((c) => c && c.site === 'ebay').length : 0;
-    const versEbay = typeof allerBordereaux === 'function' ? allerBordereaux : typeof onColis === 'function' ? onColis : null;
+    // (29 déc., revue Aujourd'hui) Le bouton compte les commandes eBay SEULES : il ouvre les ventes d'eBay (le chemin partagé des sites,
+    // src/aujourdhui/parSite.js), plus « À envoyer » de tous les sites (`cat_bord`) où les N commandes étaient mêlées aux colis Vinted.
+    const versEbay = () => { if (allerVentesSite('ebay', { onNav, estBientot: estBientotIci })) return; if (typeof allerBordereaux === 'function') allerBordereaux(); else if (typeof onColis === 'function') onColis(); };
     const ebayExp = !peutImprimer && !qrSeul && pret && nEbayExp > 0;
     const sansPm = porteMonnaie === false;   // (17 déc., ebay-seul) aucun Vinted chez ce vendeur : pas de porte-monnaie Vinted
     return (
@@ -1132,7 +1161,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           <PlaceGardee cle="journee-manque" pret={nbV != null} rayon={8}>{manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}</PlaceGardee>
           {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
           {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut semaine/>}
-          <LigneAEnvoyer pub={pubEnvoyer}/>
+          <LigneAEnvoyer pub={pubEnvoyer} memeQue={V && V.valeur != null && !manqueV ? Math.round(Number(V.valeur) * 100) : null}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
@@ -1151,10 +1180,11 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           </div>
           <div className="n-v4-j-droite">
           {sansPm ? null : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null && !(pmVieux && dispoZero) ? cents(pm.dispo) : '' }} cases={[
-            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousAttente, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
-            { cle: 'dispo', valeur: valPm(pm && !(pmVieux && dispoZero) ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? (pmVieux ? 'vieux' : '1') : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousAttente, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined, 'data-pm-vieux': pmAncien ? '1' : undefined, title: aidePm } },
+            { cle: 'dispo', valeur: valPm(pm && !(pmVieux && dispoZero) ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? (pmVieux ? 'vieux' : '1') : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined, 'data-pm-vieux': pmAncien ? '1' : undefined, title: aidePm } },
           ]}/>}
           {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
+          {ventesPasSu ? <p className="n-v4-dv-passu" data-v4-ventes-passu=""><span aria-hidden="true">—</span> {tr('v4.dv.pasRelues')}</p> : null}
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
@@ -1172,8 +1202,10 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               la carte des colis, que la maquette v4 (9 déc.) ne pose plus : la rangée avait disparu d'Aujourd'hui sans décision. Elle
               revient ICI, sous les ventes comme les lignes eBay (rien ne pousse le haut), seulement s'il y a des articles à republier ;
               le nombre est celui de la publication d'Annonces (`src/republierPriorite.js`), rien n'est recompté. */}
-          {aRepublier && aRepublier.n > 0 ? <Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee.art', { n: aRepublier.n })}
-            fin="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n) }}/> : null}
+          {/* (29 déc., capture de Julien : « 7 comptes pas à jour » arrondie, « 10 articles à republier » carrée, chevron décalé) La rangée est
+              posée dans un groupe arrondi, comme « Créer une nouvelle annonce » et les lignes eBay : une seule forme de ligne sur l’écran. */}
+          {aRepublier && aRepublier.n > 0 ? <Groupe className="n-v4-ligne-sous"><Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee.art', { n: aRepublier.n })}
+            fin="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n) }}/></Groupe> : null}
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet} nGeste={ebayExp ? nEbayExp : null}
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe}/></React.Suspense>
