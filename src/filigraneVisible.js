@@ -110,7 +110,7 @@ export function fvDisposition(W, H, reglage, { logoW = 0, logoH = 0, texteW100 =
 // La zone à examiner pour `fvDejaPose` : la boîte et son ombre, bornée à la photo.
 export function fvZone(d, W, H) {
   if (!d) return null;
-  const p = d.ombre * 2 + 1;
+  const p = d.ombre * 4 + 2;   // l'ombre portée (flou + décalage) déborde de la boîte : elle est examinée aussi
   const x0 = Math.max(0, Math.floor(d.x - p)), y0 = Math.max(0, Math.floor(d.y - p));
   const x1 = Math.min(W, Math.ceil(d.x + d.w + p)), y1 = Math.min(H, Math.ceil(d.y + d.h + p));
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
@@ -146,20 +146,36 @@ export function fvDessiner(ctx, W, H, reglage, { logo = null } = {}) {
 // DÉJÀ POSÉ ? La corrélation (Pearson) entre la luminance observée dans la zone et le MOTIF attendu (le filigrane seul,
 // dessiné sur un gris moyen). Une photo qui porte déjà CE filigrane, à CETTE place, ressort au-dessus de FV_SEUIL_DEJA ;
 // une photo sans lui reste près de 0. `obs`, `motif` : octets RGBA de la zone (mêmes dimensions).
-export function fvCorrelation(obs, motif) {
+// Avec `w`, `h` (et `rayon`) : les deux luminances passent d'abord par un PASSE-HAUT (moins leur moyenne locale, boîte de
+// 2·rayon+1) — le fond de la photo (dégradés, formes) ne dilue plus la mesure ; seuls les traits du filigrane comptent.
+const lum = (t, n) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const k = i << 2; o[i] = 0.299 * t[k] + 0.587 * t[k + 1] + 0.114 * t[k + 2]; } return o; };
+function passeHaut(v, w, h, r) {
+  const W1 = w + 1, I = new Float64Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) { let ligne = 0; for (let x = 0; x < w; x++) { ligne += v[y * w + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + ligne; } }
+  const o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      const somme = I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0];
+      o[y * w + x] = v[y * w + x] - somme / ((y1 - y0) * (x1 - x0));
+    }
+  }
+  return o;
+}
+export function fvCorrelation(obs, motif, w = 0, h = 0, rayon = 0) {
   const n = Math.min(obs ? obs.length : 0, motif ? motif.length : 0) >> 2;
   if (n < 16) return 0;
+  let A = lum(obs, n), B = lum(motif, n);
+  if (w > 0 && h > 0 && w * h === n && rayon > 0) { A = passeHaut(A, w, h, rayon); B = passeHaut(B, w, h, rayon); }
   let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
-  for (let i = 0; i < n; i++) {
-    const k = i << 2;
-    const a = 0.299 * obs[k] + 0.587 * obs[k + 1] + 0.114 * obs[k + 2];
-    const b = 0.299 * motif[k] + 0.587 * motif[k + 1] + 0.114 * motif[k + 2] - 128;
-    sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b;
-  }
+  for (let i = 0; i < n; i++) { const a = A[i], b = B[i]; sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b; }
   const va = saa - sa * sa / n, vb = sbb - sb * sb / n;
   if (!(va > 1e-6) || !(vb > 1e-6)) return 0;
   return (sab - sa * sb / n) / Math.sqrt(va * vb);
 }
+// Le rayon du passe-haut : un peu plus que l'épaisseur d'un trait du filigrane (proportionnel à sa taille).
+export const fvRayon = (d) => (d ? Math.max(2, Math.round((d.texte ? d.texte.px : d.h) * 0.22)) : 2);
 
 // ── Les gestes de toile (OffscreenCanvas : le fond de l'extension, le panneau, le banc) ──────────────────────────────
 // PRÉPARER une fois par série : le réglage et son logo décodé. Rend null si rien ne se poserait (éteint, vide, ou logo
@@ -176,9 +192,10 @@ export async function fvPreparer(reglage) {
   return { r: eff, logo, logoKo, signature: fvSignature(eff) };
 }
 // POSER sur le contexte d'une photo W × H déjà dessinée : regarde d'abord si CE filigrane y est déjà (republication) ;
-// sinon le dessine. Rend { pose: true } · { pose: false, deja: true, score } · { pose: false } (rien à poser).
+// sinon le dessine. Rend { pose: true, score } · { pose: false, deja: true, score } · { pose: false } (rien à poser).
 export function fvPoserSurToile(ctx, W, H, prep, { verifier = true } = {}) {
   if (!ctx || !prep || !fvVisible(prep.r)) return { pose: false };
+  let score = null;
   if (verifier && typeof OffscreenCanvas === 'function') {
     try {
       const m = new OffscreenCanvas(W, H), mx = m.getContext('2d');
@@ -186,11 +203,11 @@ export function fvPoserSurToile(ctx, W, H, prep, { verifier = true } = {}) {
       const d = fvDessiner(mx, W, H, prep.r, { logo: prep.logo });
       const z = fvZone(d, W, H);
       if (z) {
-        const score = fvCorrelation(ctx.getImageData(z.x, z.y, z.w, z.h).data, mx.getImageData(z.x, z.y, z.w, z.h).data);
+        score = fvCorrelation(ctx.getImageData(z.x, z.y, z.w, z.h).data, mx.getImageData(z.x, z.y, z.w, z.h).data, z.w, z.h, fvRayon(d));
         if (score >= FV_SEUIL_DEJA) return { pose: false, deja: true, score: Math.round(score * 1000) / 1000 };
       }
     } catch (_) { /* une toile illisible (teintée) : on pose, comme sans vérification */ }
   }
   const d = fvDessiner(ctx, W, H, prep.r, { logo: prep.logo });
-  return d ? { pose: true } : { pose: false };
+  return d ? { pose: true, score: score == null ? null : Math.round(score * 1000) / 1000 } : { pose: false };
 }

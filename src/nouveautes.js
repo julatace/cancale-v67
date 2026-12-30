@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 déc., lot v18-filigrane) Le filigrane VISIBLE dans l'extension : SON texte et/ou SON logo sur les photos qui partent
+  // (publier, republier), par compte, éteint par défaut ; l'original rangé ne change pas (src/filigraneVisible.js).
+  { id: 'filigrane-visible-photos', date: '2026-12-30', titre: 'Ton nom ou ton logo sur tes photos', phrase: 'Dans l’extension : Paramètres, puis Filigrane des photos.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },

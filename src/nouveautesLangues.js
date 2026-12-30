@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'filigrane-visible-photos': {
+    en: ['Your name or logo on your photos', 'In the extension: Settings, then Photo watermark.'],
+    es: ['Tu nombre o tu logo en tus fotos', 'En la extensión: Ajustes y luego Marca de agua de las fotos.'],
+    it: ['Il tuo nome o logo sulle tue foto', 'Nell’estensione: Impostazioni, poi Filigrana delle foto.'],
+    de: ['Dein Name oder Logo auf deinen Fotos', 'In der Erweiterung: Einstellungen, dann Foto-Wasserzeichen.'],
+  },
   'legal-quatre-langues': {
     en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
     es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],

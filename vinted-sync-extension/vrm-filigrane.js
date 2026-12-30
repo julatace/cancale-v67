@@ -51,6 +51,7 @@ var __fvRegle = (() => {
     fvPoser: () => fvPoser,
     fvPoserSurToile: () => fvPoserSurToile,
     fvPreparer: () => fvPreparer,
+    fvRayon: () => fvRayon,
     fvSignature: () => fvSignature,
     fvVisible: () => fvVisible,
     fvZone: () => fvZone
@@ -139,7 +140,7 @@ var __fvRegle = (() => {
   }
   function fvZone(d, W, H) {
     if (!d) return null;
-    const p = d.ombre * 2 + 1;
+    const p = d.ombre * 4 + 2;
     const x0 = Math.max(0, Math.floor(d.x - p)), y0 = Math.max(0, Math.floor(d.y - p));
     const x1 = Math.min(W, Math.ceil(d.x + d.w + p)), y1 = Math.min(H, Math.ceil(d.y + d.h + p));
     return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
@@ -181,14 +182,45 @@ var __fvRegle = (() => {
     ctx.restore();
     return d;
   }
-  function fvCorrelation(obs, motif) {
-    const n = Math.min(obs ? obs.length : 0, motif ? motif.length : 0) >> 2;
-    if (n < 16) return 0;
-    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+  var lum = (t, n) => {
+    const o = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const k = i << 2;
-      const a = 0.299 * obs[k] + 0.587 * obs[k + 1] + 0.114 * obs[k + 2];
-      const b = 0.299 * motif[k] + 0.587 * motif[k + 1] + 0.114 * motif[k + 2] - 128;
+      o[i] = 0.299 * t[k] + 0.587 * t[k + 1] + 0.114 * t[k + 2];
+    }
+    return o;
+  };
+  function passeHaut(v, w, h, r) {
+    const W1 = w + 1, I = new Float64Array(W1 * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let ligne = 0;
+      for (let x = 0; x < w; x++) {
+        ligne += v[y * w + x];
+        I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + ligne;
+      }
+    }
+    const o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+        const somme = I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0];
+        o[y * w + x] = v[y * w + x] - somme / ((y1 - y0) * (x1 - x0));
+      }
+    }
+    return o;
+  }
+  function fvCorrelation(obs, motif, w = 0, h = 0, rayon = 0) {
+    const n = Math.min(obs ? obs.length : 0, motif ? motif.length : 0) >> 2;
+    if (n < 16) return 0;
+    let A = lum(obs, n), B = lum(motif, n);
+    if (w > 0 && h > 0 && w * h === n && rayon > 0) {
+      A = passeHaut(A, w, h, rayon);
+      B = passeHaut(B, w, h, rayon);
+    }
+    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+    for (let i = 0; i < n; i++) {
+      const a = A[i], b = B[i];
       sa += a;
       sb += b;
       saa += a * a;
@@ -199,6 +231,7 @@ var __fvRegle = (() => {
     if (!(va > 1e-6) || !(vb > 1e-6)) return 0;
     return (sab - sa * sb / n) / Math.sqrt(va * vb);
   }
+  var fvRayon = (d) => d ? Math.max(2, Math.round((d.texte ? d.texte.px : d.h) * 0.22)) : 2;
   async function fvPreparer(reglage) {
     const r = fvNormalise(reglage);
     if (!fvVisible(r)) return null;
@@ -218,6 +251,7 @@ var __fvRegle = (() => {
   }
   function fvPoserSurToile(ctx, W, H, prep, { verifier = true } = {}) {
     if (!ctx || !prep || !fvVisible(prep.r)) return { pose: false };
+    let score = null;
     if (verifier && typeof OffscreenCanvas === "function") {
       try {
         const m = new OffscreenCanvas(W, H), mx = m.getContext("2d");
@@ -226,14 +260,14 @@ var __fvRegle = (() => {
         const d2 = fvDessiner(mx, W, H, prep.r, { logo: prep.logo });
         const z = fvZone(d2, W, H);
         if (z) {
-          const score = fvCorrelation(ctx.getImageData(z.x, z.y, z.w, z.h).data, mx.getImageData(z.x, z.y, z.w, z.h).data);
+          score = fvCorrelation(ctx.getImageData(z.x, z.y, z.w, z.h).data, mx.getImageData(z.x, z.y, z.w, z.h).data, z.w, z.h, fvRayon(d2));
           if (score >= FV_SEUIL_DEJA) return { pose: false, deja: true, score: Math.round(score * 1e3) / 1e3 };
         }
       } catch (_) {
       }
     }
     const d = fvDessiner(ctx, W, H, prep.r, { logo: prep.logo });
-    return d ? { pose: true } : { pose: false };
+    return d ? { pose: true, score: score == null ? null : Math.round(score * 1e3) / 1e3 } : { pose: false };
   }
   return __toCommonJS(filigraneVisible_exports);
 })();
