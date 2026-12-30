@@ -181,7 +181,11 @@ const lireF = (pg) => pg.evaluate(() => {
     tri: q('.fav6-table') ? q('.fav6-table').getAttribute('data-tri') : null,
     bas: q('[data-fav6-bas]') ? { vis: vis(q('[data-fav6-bas]')), n: q('[data-fav-coches]').getAttribute('data-fav-coches'), bouton: q('[data-fav-envoyer]').textContent, off: q('[data-fav-envoyer]').disabled, colle: getComputedStyle(q('[data-fav6-bas]')).position, bas: Math.round(q('[data-fav6-bas]').getBoundingClientRect().bottom), corps: Math.round(q('.corps6').getBoundingClientRect().bottom) } : null,
     feuille: q('[data-fav6-feuille]') ? { k: q('[data-fav6-feuille]').getAttribute('data-fav6-feuille'), vis: vis(q('[data-fav6-feuille]')), msg: q('.fav6-feuille [data-fav-message]') ? q('.fav6-feuille [data-fav-message]').textContent : '', versions: /versions?/.test(q('.fav6-feuille').innerText), offre: q('.fav6-feuille [data-fav-offre]') ? q('.fav6-feuille [data-fav-offre]').getAttribute('data-fav-offre') : null, taux: q('.fav6-feuille [data-fav-env-taux]') ? q('.fav6-feuille [data-fav-env-taux]').getAttribute('data-fav-env-taux') : null, rythme: q('.fav6-feuille [data-fav-rythme]') ? q('.fav6-feuille [data-fav-rythme]').getAttribute('data-fav-rythme') : null, lancer: !!q('.fav6-feuille [data-fav-lancer]'), textes: r.querySelectorAll('.fav6-feuille [data-rf-texte], .fav6-feuille [data-fp-texte]').length } : null,
-    envoi: q('.fav6-envoi') ? { texte: q('.fav6-envoi').innerText, arreter: !!q('.fav6-envoi [data-fav-arreter]'), faits: q('.fav6-envoi [data-fav-envoyes]') ? q('.fav6-envoi [data-fav-envoyes]').getAttribute('data-fav-envoyes') : null } : null,
+    // 29 déc. (refonte des favoris, sa décision) : pendant l'envoi, la bannière EN HAUT (`.fv29-ban` : « Envoi en cours · N sur M », la
+    //   barre, « Tout arrêter ») remplace la file du bas ; sans envoi, la ligne de la fin (`.fav6-envoi`). « Tout arrêter » : UN seul,
+    //   visible, dans la bannière ; `haut` : la bannière est le premier bloc de la page Favoris.
+    envoi: (() => { const b = q('.fv29-ban') || q('.fav6-envoi'); if (!b) return null; const arr = Array.from(r.querySelectorAll('[data-fav-arreter]')).filter((x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+      return { texte: b.innerText, arreter: arr.length === 1 && b.contains(arr[0]), nArreter: arr.length, haut: !!(b.closest('.fav6') && b.closest('.fav6').firstElementChild === (b.closest('[data-fv29-haut]') || b)), faits: q('[data-fav-envoyes]') ? q('[data-fav-envoyes]').getAttribute('data-fav-envoyes') : null }; })(),
     principalAilleurs: !!q('.ext6 [data-fav="encours"]'),
     erreur: q('[data-fav-erreur6]') ? q('[data-fav-erreur6]').textContent : '',
     fileHier: q('[data-fav6-file]') ? { k: q('[data-fav6-file]').getAttribute('data-fav6-file'), n: q('[data-fav6-file]').getAttribute('data-fav6-attente'), reprendre: !!q('[data-fav6-continuer]'), annuler: !!q('[data-fav6-annuler]'), texte: q('[data-fav6-file]').innerText } : null,
@@ -242,6 +246,8 @@ const lireV = (pg) => pg.evaluate(() => {
     envoyesJour: q('[data-fav6-envoyes-jour]') ? { n: q('[data-fav6-envoyes-jour]').getAttribute('data-fav6-envoyes-jour'), ids: Array.from(r.querySelectorAll('[data-fav6-envoye]')).map((li) => li.getAttribute('data-fav6-envoye')), textes: Array.from(r.querySelectorAll('[data-fav6-envoye]')).map((li) => li.innerText.replace(/\s+/g, ' ').trim()), vis: vis(q('[data-fav6-envoyes-jour]')) } : null,
     quiPart: q('[data-fav-c6-liste]') ? { n: q('[data-fav-c6-liste]').getAttribute('data-fav-c6-liste'), lignes: Array.from(r.querySelectorAll('[data-fav-c6]')).map((li) => ({ id: li.getAttribute('data-fav-c6'), offre: li.getAttribute('data-offre'), t: li.innerText.replace(/\s+/g, ' ').trim() })), barreEtapes: vis(q('.fav6-feuille .et10')) } : null,
     progres: q('[data-fav6-progres]') ? { k: q('[data-fav6-progres]').getAttribute('data-fav6-progres'), t: q('[data-fav6-progres]').innerText, vis: vis(q('[data-fav6-progres]')) } : null,
+    // 29 déc. : le compte de l'envoi dit par la bannière du haut (« N sur M » + la barre lue de la file).
+    banniere: q('.fv29-ban') ? { nb: q('.fv29-ban .fv29-nb') ? q('.fv29-ban .fv29-nb').textContent : null, nbVis: vis(q('.fv29-ban .fv29-nb')), titre: (q('.fv29-ban .fv29-bt b') || {}).textContent || '', barre: q('.fv29-ban [role="progressbar"]') ? { now: q('.fv29-ban [role="progressbar"]').getAttribute('aria-valuenow'), max: q('.fv29-ban [role="progressbar"]').getAttribute('aria-valuemax'), vis: vis(q('.fv29-ban [role="progressbar"]')) } : null } : null,
     pleins: Array.from(r.querySelectorAll('.fav6 .vu-plein, .fav6-feuille .vu-plein')).filter(vis).length,
     pleinsFeuille: Array.from(r.querySelectorAll('.fav6-feuille .vu-plein')).filter(vis).length,
   };
@@ -400,11 +406,14 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       const jobs = sel.map((id, i) => [id, i < 3 ? 'envoye' : i === 3 ? 'reserve' : 'attente', '', i === 1 ? 1 : 0]);
       await poserEtat(t.pg, { v: 1, uid: '111', actif: true, debut: Date.now() - 5 * MIN, total: 15, file: { total: 15, envoyes: 3, active: true }, enCours: Date.now(), cours: sel[3], sel, jobs, prochain: null, quoi: '' });
       a = await lireF(t.pg);
-      dit(a.envoi && /3 sur 15/.test(a.envoi.texte) && a.envoi.arreter && !a.principalAilleurs, `${T} : en tête de page « 3 sur 15 » et « Tout arrêter » (une seule fois)`, JSON.stringify(a.envoi));
+      dit(a.envoi && a.envoi.haut && /Envoi en cours/.test(a.envoi.texte) && /3 sur 15/.test(a.envoi.texte) && a.envoi.arreter && !a.principalAilleurs, `${T} : en tête de page « Envoi en cours · 3 sur 15 » et « Tout arrêter » (une seule fois)`, JSON.stringify(a.envoi));
       dit(/^envoye\|/.test(a.etats[sel[0]]) && /^offre\|/.test(a.etats[sel[1]]) && /^encours\|Envoi en cours/.test(a.etats[sel[3]]) && /^attente\|En attente/.test(a.etats[sel[4]]) && !a.cases.some(Boolean), `${T} : les rangées disent Envoyé / Offre faite / Envoi en cours / En attente, aucune case pendant l’envoi`, JSON.stringify(sel.slice(0, 5).map((id) => a.etats[id])));
       { const v = await lireV(t.pg);
-        dit(v.progres && v.progres.vis && v.progres.k === '3:1:11' && /✓ 3 envoyés/.test(v.progres.t) && /1 en cours/.test(v.progres.t) && /11 à venir/.test(v.progres.t),
-          `${T} : V6 — pendant l'envoi, une ligne : « ✓ 3 envoyés · 1 en cours · 11 à venir » (lue de la file)`, JSON.stringify(v.progres)); }
+        // 29 déc. (refonte, sa décision) : la ligne « ✓ 3 envoyés · 1 en cours · 11 à venir » est remplacée par la bannière du haut ;
+        //   le compte reste celui de la FILE (3:1:11), dit par « 3 sur 15 » et la barre (3 / 15), visibles.
+        const b = v.banniere || {};
+        dit(v.progres && v.progres.k === '3:1:11' && b.nbVis && b.nb === '3 sur 15' && b.barre && b.barre.vis && b.barre.now === '3' && b.barre.max === '15',
+          `${T} : V6 — pendant l'envoi, la bannière dit « 3 sur 15 » et sa barre (3 / 15), lus de la file (3 envoyés · 1 en cours · 11 à venir)`, JSON.stringify({ p: v.progres, b })); }
       await cap(t.pg, N('4-envoi'));
       const jobs2 = sel.map((id, i) => [id, i < 4 ? 'envoye' : 'attente', '', 0]);
       await poserEtat(t.pg, { v: 1, uid: '111', actif: true, debut: Date.now() - 6 * MIN, total: 15, file: { total: 15, envoyes: 4, active: true }, enCours: null, sel, jobs: jobs2, prochain: Date.now() + 40000, quoi: 'rythme' });
@@ -413,7 +422,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       // 5.455.4 (Julien, 27 nov. 18:42 : « le chronomètre ne marche pas ») : le compte à rebours de la rangée AVANCE, sans requête.
       { const sec = (x) => Number((/prochain dans (\d+) s/.exec(String(x || '')) || [])[1]); const s1 = sec(a.etats[sel[4]]); await t.pg.waitForTimeout(2600); const a2 = await lireF(t.pg); const s2 = sec(a2.etats[sel[4]]);
         dit(s1 > 0 && s2 > 0 && s2 <= s1 - 2, `${T} : le compte à rebours de la rangée avance (${s1} → ${s2} s)`, JSON.stringify([a.etats[sel[4]], a2.etats[sel[4]]])); }
-      await clic(t.pg, '.fav6-envoi [data-fav-arreter]');
+      await clic(t.pg, '.fv29-ban [data-fav-arreter]');
       const arr = await t.pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'arreter').length);
       dit(arr === 1, `${T} : « Tout arrêter » demande l’arrêt au fond`, String(arr));
     });
