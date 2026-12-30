@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 déc. · Facture PDF au logo VRM (remplace 11 nov. et 14 déc., décision de Julien)** : bandeau noir, logo vectoriel (`src/marque/traceVrm.js` = `vrm-marque-icone.svg`), vendeur émetteur en haut, mentions mot pour mot, « Facture générée avec VRM · vrm.center » ; e-mail inchangé · `audit-factures-simples` P/L · geste : aucun.
 - **29 déc. · Extension 5.821.3 (favoris, republication)** : favori auto = prix affiché −5 %, aucun plancher, 3 semaines, 15/h sans limite du jour, sauté si déjà contacté pour CET article, recherche « Exclure un membre » ; photo sans réponse ≠ refus (`<photo-repub-regle>`) ; carte de série ; contresens #11–#16 ; baisse par règle 20/j · `historique-favoris-messages.md` · geste : installer 5.821.
 - **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.
 - **29 déc. · Statistiques, chaque bouton au premier appui** : ‹ Statistiques réparé, marque choisie, délai depuis la 1ʳᵉ mise en ligne (`src/premiereMiseEnLigne.js`), couvertures · bancs `stats-boutons`, `stats-boutons-app` · geste : aucun.
@@ -471,7 +472,6 @@ sans la fonction.
 - **28 déc. · Chaque clic, une fois** : double clic arrêté, clic perdu au redessin refait par signature (`src/clicsSurs.js`) ; rien ne couvre un bouton · `app-chaque-clic`, `audit-clics-surs` · `2026-12-28-app-chaque-clic.md` · geste : aucun.
 - **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
 - **28 déc. · Republier, session Vinted expirée** : relecture ratée ⇒ SA raison (jamais « la description », « le site a refusé ») ; 401 refait une fois après renouvellement · `historique-vinted-extension.md` · geste : aucun.
-- **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
 - **29 déc. · budget-vitesse (lot)** : −2 à −47 Ko par écran, captures identiques ; reste rouge de 2–5 %, aucun plafond monté ; passer au vert = découper App.jsx/App.css · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
