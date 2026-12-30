@@ -38372,7 +38372,10 @@ async function favorisCarte(msg, sender) {
     for (const x of (Array.isArray(msg.items) ? msg.items.slice(0, FAVORIS_CARTE_MAX) : [])) {
       const id = x && /^\d{1,20}$/.test(String(x.itemId || '')) ? String(x.itemId) : '';
       if (!id || items.some((y) => (typeof x.notificationId === 'string' && x.notificationId ? y.n === x.notificationId : y.id === id))) continue;
-      items.push({ id, photo: /^https:\/\/[\w.-]*vinted\.net\//.test(String(x.photo || '')) ? String(x.photo).slice(0, 500) : '', titre: String(x.titre || '').slice(0, 120), ...(typeof x.notificationId === 'string' && x.notificationId && x.notificationId.length <= 160 && sel.includes(x.notificationId) ? { n: x.notificationId } : {}) });   // 5.440 : la ligne de la file (son état sur la fenêtre)
+      // 30 déc. (Julien : « on comprend rien de ce qui est fait ») : À QUI (son pseudo, tel que la notification le dit), le N° et le prix
+      //    affiché, pour la fenêtre — jamais une identité (l'identité reste la notification `n`).
+      const pseudoF = typeof x.pseudo === 'string' ? x.pseudo.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) : '', numF = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(x.num || '')) ? String(x.num) : '', prixF = Number(x.prix) > 0 && Number(x.prix) < 100000 ? Math.round(Number(x.prix) * 100) / 100 : 0;
+      items.push({ id, photo: /^https:\/\/[\w.-]*vinted\.net\//.test(String(x.photo || '')) ? String(x.photo).slice(0, 500) : '', titre: String(x.titre || '').slice(0, 120), ...(pseudoF ? { pseudo: pseudoF } : {}), ...(numF ? { num: numF } : {}), ...(prixF ? { prix: prixF } : {}), ...(typeof x.notificationId === 'string' && x.notificationId && x.notificationId.length <= 160 && sel.includes(x.notificationId) ? { n: x.notificationId } : {}) });   // 5.440 : la ligne de la file (son état sur la fenêtre)
     }
     const selT = ajout ? [...new Set([...(Array.isArray(avant.sel) ? avant.sel : []), ...sel])].slice(-FAVORIS_CARTE_MAX * 2) : sel.slice(0, FAVORIS_CARTE_MAX);
     const itemsT = ajout ? [...(Array.isArray(avant.items) ? avant.items : []), ...items.filter((x) => !(avant.items || []).some((y) => y && y.n && y.n === x.n))].slice(-FAVORIS_CARTE_MAX * 2) : items;
@@ -38530,13 +38533,33 @@ async function etatDirectPourApp(uid) {
   if (/^\d{1,20}$/.test(String(uid || ''))) { try { const e = (await lireLocal('vrmCaptcha'))[String(uid)]; arret = e && Number(e.depuis) > 0 ? { quoi: ARRETS.includes(e.quoi) ? e.quoi : 'captcha', depuis: Number(e.depuis) } : false; } catch (_) { arret = null; } }
   return { v: 1, at: Date.now(), action, tout, arret };
 }
+// 30 déc. (Julien : « on comprend rien ») — « AUJOURD'HUI : 12 ENVOYÉS · 2 SAUTÉS » sur la fenêtre : les favoris de CE compte vus « envoyé » (relu)
+//    ou « sauté » / « pas envoyé » aujourd'hui, comptés par LEUR notification (jamais deux fois, d'une série à l'autre), dans le stockage
+//    local (jour de l'ordinateur). Une lecture ratée ⇒ null : la fenêtre n'en dit rien (jamais « 0 »).
+const JOUR_FAVORIS = 'vrmFavorisJour';
+async function jourFavoris(st, lignes) {
+  try {
+    const d = new Date(), j = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, uid = String((st && st.uid) || '');
+    if (!/^\d{1,20}$/.test(uid)) return null;
+    const m = (await chrome.storage.local.get(JOUR_FAVORIS))[JOUR_FAVORIS] || {};
+    const u = m[uid] && m[uid].j === j ? m[uid] : { j, e: [], s: [], d: [] };
+    const items = Array.isArray(st.items) ? st.items : [];
+    let change = !m[uid] || m[uid].j !== j;
+    (Array.isArray(lignes) ? lignes : []).forEach((l, i) => { const n = items[i] && items[i].n ? String(items[i].n) : ''; if (!n) return;
+      const k = l.etat === 'envoye' ? 'e' : (l.etat === 'saute' || l.etat === 'pas') ? (['conversation_deja_contactee', 'conversation_existante'].includes(String(l.r || '')) ? 'd' : 's') : ''; if (!k) return; if (!Array.isArray(u[k])) u[k] = []; if (u[k].includes(n)) return; u[k] = u[k].concat(n).slice(-500); change = true; });
+    if (change) { m[uid] = u; for (const k of Object.keys(m)) if (m[k] && m[k].j !== j) delete m[k]; await chrome.storage.local.set({ [JOUR_FAVORIS]: m }); }
+    return { envoyes: u.e.length, sautes: u.s.length, deja: Array.isArray(u.d) ? u.d.length : 0 };
+  } catch (_) { return null; }
+}
 // La file des favoris de la carte ⇒ l'état de l'écran (nombres, item en cours, prochain pas).
 // ══ 5.440 (Julien, 23 nov. : « plus belle et plus compréhensible ») — CHAQUE LIGNE DE LA FILE ET L'ÉTAPE EN COURS ═════
 //  La fenêtre de vinted.fr montre chaque favori lancé avec SON état, lu de la file du serveur (`st.jobs` : n° de la
 //  notification, état, raison — des codes, jamais un texte) et relié à l'article par la notification qu'il a choisie
 //  (`items[].n`) — jamais par un titre. L'étape en cours (`etapeFav`) est celle que l'envoi vient d'annoncer.
 const ETATS_LIGNE_FAV = { envoye: 'envoye', ignore: 'saute', refuse: 'pas', incertain: 'verifier', verifie: 'verifier', reserve: 'cours', attente: 'attente', annule: 'annule' };
-function lignesFavoris(st) {
+// 30 déc. (`faits` : le registre local de CE compte, `noterFaitFavori`) : le message PARTI ET RELU (`m`, son texte `t`) et l'offre FAITE
+//    (`o`, son prix `px`), par la notification — jamais un texte prévu, jamais une offre devinée.
+function lignesFavoris(st, faits) {
   // ⚠️ 5.583 (mesuré, audit-favoris-serie-20) : la série grandie par « Envoyer » pendant l'envoi garde jusqu'à 30 favoris
   //    (`itemsT`), mais la fenêtre n'en montrait que les 15 premiers : les ajoutés (et leur « Déjà contacté ») n'apparaissaient pas.
   const items = Array.isArray(st && st.items) ? st.items.slice(0, FAVORIS_CARTE_MAX * 2) : [];
@@ -38552,7 +38575,10 @@ function lignesFavoris(st) {
     if (etat === 'pas' && GARDES_APP.RAISONS_SAUT.includes(String(j[2] || ''))) etat = 'saute';
     if (etat === 'attente' && cours && cours === x.id && String(st.cours || '') === String(x.n || '')) etat = 'cours';
     const r = j && etat !== 'envoye' ? String(j[2] || '').replace(/^filtre_.*/, 'filtre').replace(/[^a-z_]/g, '').slice(0, 40) : '';
-    return { id: x.id, photo: x.photo || '', titre: x.titre || '', etat, ...(r ? { r } : {}), ...(j && j[3] ? { offre: 1 } : {}), ...(etat === 'envoye' && j && Number(j[4]) > 0 ? { at: Number(j[4]) } : {}) };
+    const fx = faits && x.n && faits[String(x.n)] && typeof faits[String(x.n)] === 'object' ? faits[String(x.n)] : null;
+    const plus = { ...(x.n ? { n: String(x.n) } : {}), ...(x.pseudo ? { pseudo: x.pseudo } : {}), ...(x.num ? { num: x.num } : {}), ...(x.prix ? { prix: x.prix } : {}),
+      ...(fx && etat === 'envoye' && Number(fx.m) > 0 && typeof fx.t === 'string' && fx.t.trim() ? { msg: fx.t.slice(0, 160) } : {}), ...(fx && Number(fx.o) > 0 && Number(fx.px) > 0 ? { px: Number(fx.px) } : {}) };
+    return { id: x.id, photo: x.photo || '', titre: x.titre || '', etat, ...(r ? { r } : {}), ...(j && j[3] ? { offre: 1 } : {}), ...(etat === 'envoye' && j && Number(j[4]) > 0 ? { at: Number(j[4]) } : {}), ...plus };
   });
 }
 // L'heure de fin estimée d'une série (fonction pure, `audit-favoris-serie-20`) : `null` sans reste.
@@ -38577,7 +38603,9 @@ async function poserActionEnCours(st) {
   // L'étape annoncée reste tant que le MÊME favori est en cours ; un autre (ou une attente) repart sans étape.
   const avant = await lireActionEnCours();
   const garderEtape = !!(st.enCours && avant && avant.sorte === 'favoris' && avant.item && item && String(avant.item.id) === String(item.id) && avant.etapeFav);
-  const lignes = lignesFavoris(st);
+  const faitsF = await faitsFavoris(st.uid).catch(() => ({}));
+  const lignes = lignesFavoris(st, faitsF);
+  const jourF = await jourFavoris(st, lignes);
   // 5.583 (Julien, 8 déc. : « l'envoi automatique mieux » — le suivi en direct) : le reste et l'heure de fin ESTIMÉE, publiés pour
   //    la fenêtre et « En direct » de VRM. Le reste = la sélection moins ce qui est fini ; l'heure = SON écart moyen (sa cadence,
   //    20–60 s par défaut, jamais changée ici) + le temps d'un favori (~15 s mesuré), et le plafond de SA cadence par heure
@@ -38585,7 +38613,7 @@ async function poserActionEnCours(st) {
   const resteF = Math.max(0, (Number(fi.total) || Number(st.total) || 0) - (Number(fi.envoyes) || 0) - ((Number(fi.refuses) || 0) + (Number(fi.ignores) || 0) + (Number(fi.incertains) || 0)));
   let finEstimee = null;
   if (resteF > 0) { try { const cad = await cadenceCompte(st.uid); finEstimee = estimerFinSerie({ reste: resteF, maintenant: Date.now(), prochain: Number(st.prochain) || 0, pauseMin: cad.pauseMin, pauseMax: cad.pauseMax, parHeure: cad.favorisHeure }); } catch (_) { finEstimee = null; } }
-  await poserAction({ ...(lignes ? { lignes } : {}), reste: resteF, ...(finEstimee ? { finEstimee } : {}), ...(garderEtape ? { etapeFav: avant.etapeFav, etapeAt: avant.etapeAt } : {}), actif: true, sorte: 'favoris', uid: String(st.uid), debut: Number(st.debut) || Date.now(),
+  await poserAction({ ...(lignes ? { lignes } : {}), ...(jourF ? { jour: jourF } : {}), reste: resteF, ...(finEstimee ? { finEstimee } : {}), ...(garderEtape ? { etapeFav: avant.etapeFav, etapeAt: avant.etapeAt } : {}), actif: true, sorte: 'favoris', uid: String(st.uid), debut: Number(st.debut) || Date.now(),
     fait: Number(fi.envoyes) || 0, total: Number(fi.total) || Number(st.total) || 0, pas: (Number(fi.refuses) || 0) + (Number(fi.ignores) || 0) + (Number(fi.incertains) || 0),
     enCours: !!st.enCours, prochain: Number(st.prochain) || null, quoi: String(st.quoi || ''), ...(Number(st.limite) > 0 ? { limite: Number(st.limite) } : {}), attente: String(st.attente || ''),
     verification: st.attente === 'verification', robot: !!st.robot && st.robot.quoi !== 'deconnecte', robotAt: st.robot ? Number(st.robot.at) || null : null, item,
@@ -43934,7 +43962,9 @@ async function tickFavorisCarte() {
       //    réessaie seule (avant : elle restait « en attente » jusqu'au réveil suivant, sans rien dire).
       if (!t || typeof t.jeton !== 'string') { st.attente = null; const r0 = (Number(s.json.vue && s.json.vue.prochain) || 0) - (Number(s.json.serveur) || Date.now()); await poserEtatFavorisCarte(st); if (s.json.vue && s.json.vue.active) planifierFavorisCarte(r0 > 1000 ? Math.min(r0 + 300, 25000) : 5000); return; }
       st.attente = null; st.prochain = null; st.quoi = ''; st.enCours = Date.now();
-      { const id = String(t.itemId || ''), it = Array.isArray(st.items) ? st.items.find((x) => x.id === id) : null; st.item = { id, photo: it ? it.photo : '', titre: it ? it.titre : '' }; st.cours = String(t.notificationId || '').slice(0, 160); st.passes = [...new Set([...(Array.isArray(st.passes) ? st.passes : []), id])].slice(-FAVORIS_CARTE_MAX); }
+      { const id = String(t.itemId || ''), it = Array.isArray(st.items) ? st.items.find((x) => x.id === id) : null, itN = Array.isArray(st.items) && t.notificationId ? st.items.find((x) => x.n && x.n === String(t.notificationId)) : null;
+        // 30 déc. : le pseudo de CE favori par SA notification (jamais par l'article : trois acheteurs d'une même annonce).
+        st.item = { id, photo: it ? it.photo : '', titre: it ? it.titre : '', ...(it && it.num ? { num: it.num } : {}), ...(it && it.prix ? { prix: it.prix } : {}), ...(itN && itN.id === id && itN.pseudo ? { pseudo: itN.pseudo, n: itN.n } : t.notificationId ? { n: String(t.notificationId).slice(0, 160) } : {}) }; st.cours = String(t.notificationId || '').slice(0, 160); st.passes = [...new Set([...(Array.isArray(st.passes) ? st.passes : []), id])].slice(-FAVORIS_CARTE_MAX); }
       await poserEtatFavorisCarte(st);
       let r = null;
       // 5.419 : le 1er message de CE lot part avec le temps d'écriture de son clic ; le message modifié pour cet envoi suit.
