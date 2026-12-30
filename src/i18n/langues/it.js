@@ -468,6 +468,7 @@ import ecran_stats_sites from './it/statsSites.js';   // (17 déc.) statistiques
 import ecran_arret_visible from './it/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './it/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './it/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
+import ecran_revue_parametres29 from './it/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './it/revueAchats29.js';
 import ecran_vente_lot29 from './it/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr(),
 import ecran_revue_ventes29 from './it/revueVentes29.js';   // (29 déc.) revue de Ventes · Vinted : textes passés par tr()   // (29 déc.) revue des achats : textes passés par tr()
@@ -1030,7 +1031,7 @@ export default {
   "reglages.alertes.desc": "Un banner per vendite e fatture, quando l’app è aperta.",
   "reglages.alertes.lib": "Avvisi nell’app",
   "reglages.appareils.lib": "Dispositivi connessi",
-  "reglages.apparence.desc": "Chiaro, scuro, come il dispositivo, o scuro la sera.",
+  "reglages.apparence.desc": "Chiaro, scuro o come il dispositivo.",
   "reglages.apparence.lib": "Aspetto",
   "reglages.associe": "Il tuo account {nom} è associato a VRM.",
   "reglages.centre-aide.desc": "Installare l’estensione, collegare la casella, i numeri, l’URSSAF.",
@@ -3128,6 +3129,7 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM fatica a rispondere",
   ...ecran_revue_achats29,
+  ...ecran_revue_parametres29,
   ...ecran_vente_lot29,
   ...ecran_revue_ventes29,
 };

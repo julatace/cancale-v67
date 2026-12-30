@@ -93,3 +93,8 @@ html body .vrm-app-shell .vrm-sans-compte .vrm-b { min-height: 44px; }
 @media (max-width: 420px) { .vrm-sans-compte-gestes > * { flex: 1 1 100%; } }
 /* (6 nov., onglets C) Colis : un compte dont les e-mails n'arrivent pas, avec des colis à
    envoyer — une ligne ambre (un geste à faire), LE geste « Relier la boîte de <compte> ». */
+/* (29 déc., revue-parametres #16) Le rôle d'un compte (Vente · Achats · Perso) : la forme .sb-touche, l'état CHOISI porté par
+   aria-checked (une teinte des jetons + un trait), plus un fond `C.surface2` qui n'existe pas (le choisi ressemblait aux autres). */
+.vrm-cl-role { display: flex; flex-wrap: wrap; gap: 6px; }
+.vrm-cl-role .sb-touche { min-height: 44px; padding: 0 12px; font: 500 14px/1.2 var(--vrm-police, inherit); }
+.vrm-cl-role .sb-touche[aria-checked="true"] { background: var(--n-teinte); font-weight: 700; box-shadow: inset 0 0 0 1.5px currentColor; }

@@ -2292,6 +2292,9 @@ async function appareils(req, res) {
     const v = await verifierNouvelAppareil({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, pousser: (notif) => contexteVendeur.run({ owner: u.id }, () => sendPushToAll(notif)), envoyerMail });
     return repondre(res, v.status, v.body);
   }
+  // ⚠️ (29 déc., revue-parametres #28) La liste des appareils et « Déconnecter » (clé de service : rpc vrm_sessions_de /
+  // vrm_fermer_session) exigent la double vérification PASSÉE (aal2) pour un compte qui l'a : une session aal1 ne lit ni ne ferme rien.
+  if (await refuseSansDoubleVerif(req, res)) return;
   const r = await traiterAppareils({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, jeton: jetonDe(req), methode: req.method, corps });
   // (16 nov., confiance-clients) La liste dit comment une nouvelle connexion est signalée (e-mail configuré ou non).
   if (req.method === 'GET' && r.status === 200 && r.body && typeof r.body === 'object') r.body.alerteEmail = configurationRelances(process.env).pret;
@@ -2747,6 +2750,10 @@ async function gardesSuppression(req, res) {
   const u = await utilisateurDe(req);
   if (u === undefined) { repondre(res, 503, { erreur: 'session-pas-su', message: `Le service de connexion ne répond pas. ${NON_TOUCHE} Réessaie dans un instant.` }); return null; }
   if (!u) { repondre(res, 401, { erreur: 'session', message: `Connecte-toi à VRM pour supprimer ton compte. ${NON_TOUCHE}` }); return null; }
+  // ⚠️ (29 déc., revue-parametres #4) La route tourne avec la clé de service : un vendeur à double vérification doit avoir PASSÉ
+  // son code (jeton aal2) avant tout aperçu ou toute suppression — un mot de passe volé (session aal1) ne ferme pas son compte.
+  // Facteurs pas lus ⇒ 503 (jamais « pas de double vérification »). Banc : scripts/audit-revue-parametres-api.cjs.
+  if (await refuseSansDoubleVerif(req, res)) return null;
   if (!UUID_RE.test(u.id) || u.id === PROPRIETAIRE_NEUTRE) { repondre(res, 400, { erreur: 'identite', message: NON_TOUCHE }); return null; }
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) { repondre(res, 503, { erreur: 'non-configure', message: `La suppression de compte n'est pas encore branchée sur le serveur. ${NON_TOUCHE}` }); return null; }

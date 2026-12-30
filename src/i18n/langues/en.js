@@ -468,6 +468,7 @@ import ecran_stats_sites from './en/statsSites.js';   // (17 déc.) statistiques
 import ecran_arret_visible from './en/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './en/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './en/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
+import ecran_revue_parametres29 from './en/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './en/revueAchats29.js';
 import ecran_vente_lot29 from './en/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr(),
 import ecran_revue_ventes29 from './en/revueVentes29.js';   // (29 déc.) revue de Ventes · Vinted : textes passés par tr()   // (29 déc.) revue des achats : textes passés par tr()
@@ -1030,7 +1031,7 @@ export default {
   "reglages.alertes.desc": "A banner for your sales and invoices, while the app is open.",
   "reglages.alertes.lib": "In-app alerts",
   "reglages.appareils.lib": "Signed-in devices",
-  "reglages.apparence.desc": "Light, dark, like the device, or dark in the evening.",
+  "reglages.apparence.desc": "Light, dark, or like the device.",
   "reglages.apparence.lib": "Appearance",
   "reglages.associe": "Your {nom} account is linked to VRM.",
   "reglages.centre-aide.desc": "Install the extension, link your inbox, numbers, URSSAF.",
@@ -3128,6 +3129,7 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM is slow to respond",
   ...ecran_revue_achats29,
+  ...ecran_revue_parametres29,
   ...ecran_vente_lot29,
   ...ecran_revue_ventes29,
 };

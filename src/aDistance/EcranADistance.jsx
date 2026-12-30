@@ -28,7 +28,7 @@ import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., branc
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, save, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
+import { useCleSynchro, lireMasquesVinted, useComptesExclus, Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, save, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
 import { KopsResume } from '../kops/KopsResume.jsx';
 import { publierNombreComptes } from './comptesTotal.js';
 import { servirDemandeCompte } from './demandeCompte.js';   // (13 déc., constat 35) « ouvre CE compte » depuis Mode ordinateur allumé   // (13 déc., constat 30) le total de « Mes comptes », un seul propriétaire   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
@@ -523,12 +523,17 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   // les totaux ; Autres sites), un rond de taille fixe + le pseudo, l'interrupteur « dans les totaux ». L'onglet « À distance »
   // (`vue` vide) garde tout le reste : ordinateurs, file, suivi des outils — rien ne disparaît.
   const comptesV4 = vue === 'comptes';
-  const [masquesTot, setMasquesTot] = React.useState(() => new Set((load('vinted_accounts_hidden', []) || []).map(String)));
-  const [exclusTot, setExclusTot] = React.useState(() => { const v = load(CLE_COMPTES_EXCLUS, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
+  // (29 déc., revue-parametres #0) Les deux choix « dans les totaux » se RELISENT (nuage prêt, relecture, toute écriture) : la
+  // règle de Paramètres (`useComptesExclus`, `useCleSynchro`). Le geste recalcule depuis la clé lue AU TOUCHER, jamais depuis
+  // une copie du montage (elle effaçait les choix faits ailleurs, sur tous ses appareils).
+  const [masquesListe, modifierMasques] = useCleSynchro('vinted_accounts_hidden', lireMasquesVinted);
+  const masquesTot = React.useMemo(() => new Set(masquesListe), [masquesListe]);
+  const [exclusTot, setExclusTot] = useComptesExclus();
   const dansTotaux = (site, id) => (site === 'vinted' ? !masquesTot.has(String(id)) : !estExclu(exclusTot, site, id));
   const basculerTotaux = (site, id) => {
-    if (site === 'vinted') { setMasquesTot((prev) => { const n = new Set(prev); const k = String(id); if (n.has(k)) n.delete(k); else n.add(k); save('vinted_accounts_hidden', [...n]); return n; }); return; }
-    setExclusTot((prev) => { const n = basculerExclu(prev, site, id); save(CLE_COMPTES_EXCLUS, n); return n; });
+    if (site === 'vinted') { modifierMasques((avant) => { const n = new Set(avant); const k = String(id); if (n.has(k)) n.delete(k); else n.add(k); return [...n]; }); return; }
+    const avant = (() => { const v = load(CLE_COMPTES_EXCLUS, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; })();
+    const n = basculerExclu(avant, site, id); save(CLE_COMPTES_EXCLUS, n); setExclusTot(n);
   };
   if (!iconePosee()) poserIcone(Icon);
   const maintenant = useMaintenant();
