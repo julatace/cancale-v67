@@ -59,7 +59,7 @@ const MUTATIONS = {
   prudence: ["  if (await prudenceDe(u)) { await serveurNoterEtat({ code: 'prudence' }); await publierPresence(moi, false).catch(() => {}); return { saute: 'prudence' }; }", ''],
   pause: ["  if (p) { await serveurNoterEtat({ code: 'pause', jusqua: Number(p.jusqua) || 0 }); await publierPresence(moi, false).catch(() => {}); return { saute: 'pause' }; }", ''],
   captcha: ["  if (ar && ar.quoi === 'captcha') { await serveurNoterEtat({ code: 'captcha' }); await publierPresence(moi, false).catch(() => {}); return { saute: 'captcha' }; }", ''],
-  budget: ['  const L = await compterLecture(u, plafondVeille);\n  if (!L || !L.ok)', '  const L = { ok: true };\n  if (!L || !L.ok)'],
+  budget: ['  const L = await compterLecture(u, plafondVeille, { veille: true });\n  if (!L || !L.ok)', '  const L = { ok: true };\n  if (!L || !L.ok)'],
   range: ["    if (!range) { delete bases[u].convs[conv]; noterDiag('serveur_fil_pas_range'); continue; }", ''],
   deco: ['        if (r && (r.etat === \'envoye\' || r.etat === \'refuse\')) d.signale = true;', ''],
   tourdist: ["  if (tourPris && tourPris.refus) {", "  if (false) {"],
