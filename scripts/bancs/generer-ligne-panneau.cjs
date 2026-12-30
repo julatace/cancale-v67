@@ -123,7 +123,7 @@ const lireP = (pg) => pg.evaluate(() => {
   const r = document.getElementById('vrm-badge').shadowRoot;
   const gens = Array.from(r.querySelectorAll('[data-ven-generer]'));
   return { gens: gens.map((b) => b.getAttribute('data-ven-generer') + ':' + b.getAttribute('data-gen6') + ':' + (b.getAttribute('data-gen6-pas') || '') + ':' + b.textContent.trim()),
-    hauteurs: gens.map((b) => Math.round(b.getBoundingClientRect().height)),
+    hauteurs: gens.map((b) => Math.round(b.getBoundingClientRect().height)), largeurs: gens.map((b) => Math.round(b.getBoundingClientRect().width)),
     cmd: window.__envoyes.filter((m) => m.action === 'bordereauxCommander'), debord: document.documentElement.scrollWidth > window.innerWidth,
     ligneImp: !!r.querySelector('[data-vente="' + '91000000000' + '"]') };
 });
@@ -143,6 +143,7 @@ const pousser = async (pg, etape) => { await pg.evaluate((e) => { const n = { 'b
       await t.pg.waitForTimeout(500);
       let p = await lireP(t.pg);
       dit(p.gens.length === 1 && p.gens[0].startsWith(VEN[1].tx + ':pret'), `${T} P1 — « Générer » sur la SEULE vente sans bordereau`, JSON.stringify(p.gens));
+      const l0 = p.largeurs[0];
       await cap(t.pg, N('1-generer'));
       await clic(t.pg, `[data-ven-generer="${VEN[1].tx}"]`);
       await clic(t.pg, `[data-ven-generer="${VEN[1].tx}"]`);
@@ -153,12 +154,14 @@ const pousser = async (pg, etape) => { await pg.evaluate((e) => { const n = { 'b
       await pousser(t.pg, 'generation');
       p = await lireP(t.pg);
       dit(/:encours:vinted:/.test(p.gens[0] || ''), `${T} P3 — « Chez Vinted… »`, JSON.stringify(p.gens));
+      const l1 = p.largeurs[0];
       await cap(t.pg, N('2-en-cours'));
       await pousser(t.pg, 'fait');
       p = await lireP(t.pg);
       dit(/:fait:fait:/.test(p.gens[0] || '') && p.cmd.length === 1, `${T} P3 — « Prêt », aucune commande de plus`, JSON.stringify(p.gens));
       await t.pg.waitForTimeout(400);
       await cap(t.pg, N('3-pret'));
+      dit(l0 && l0 === l1 && l1 === p.largeurs[0], `${T} P4 — même largeur dans chaque état (rien ne bouge)`, JSON.stringify([l0, l1, p.largeurs[0]]));
       dit(p.hauteurs.every((h) => h >= 44), `${T} P4 — cible ≥ 44 px`, JSON.stringify(p.hauteurs));
       dit(!p.debord, `${T} P4 — rien ne déborde`);
       dit(!t.erreurs.length, `${T} P4 — aucune erreur de page`, t.erreurs.join(' | '));
