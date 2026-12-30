@@ -110,6 +110,9 @@ async function page(b, T, opts={}){
     return j([]);
   });
   await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:'{"pret":true,"devices":1}'}));
+  // (30 déc.) Argent attend l'offre LUE (`calculsCoque` : sans elle, « VRM n'a pas pu lire ton offre », src/App.jsx OffrePasLue) :
+  // ce banc joue Julien, le PROPRIÉTAIRE abonné — la réponse d'abonnement que son serveur rend, après la route générique.
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
   return { ctx, pg, errs };
 }
 const aller=async(pg,tab,repere,ms=1500)=>{
