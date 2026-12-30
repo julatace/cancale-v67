@@ -15,7 +15,7 @@ export default {
   "br.g.passu.comptes": "Deine Konten",
   "br.g.af.installer.installer": "Erweiterung installieren",
   "br.g.af.installer.mettre-a-jour": "Aktualisieren",
-  "br.g.af.installer.extensions": "Nur eine Erweiterung",
+  "br.g.af.installer.extensions": "Behalte nur eine Erweiterung",
   "br.g.af.installer.ordinateur": "Auf dem Computer",
   "br.g.af.installer.maj-ordinateur": "Auf dem Computer aktualisieren",
   "br.g.af.installer.attend": "Erweiterung installieren",
@@ -177,4 +177,5 @@ export default {
   "br.s.comptes.lecture-comptes": "Das Lesen ist nicht fertig",
   "br.s.serveur.arret": "Ein Profil ist gestoppt",
   "br.s.serveur.presences": "Profile nicht gelesen",
+  "br.g.af.installer.relancer": "Starte die Erweiterung neu",
 };

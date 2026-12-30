@@ -21,6 +21,7 @@
 //    vendeurs et exige que l'autre reste intact.
 import { sbCle } from './cle.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
+import { PREFIXE_LIGNE_QR } from './qr-connexion.js';   // (30 déc., revue onboarding) ses connexions par QR
 import { effacerEquipe, rpcEquipe } from './equipe.js';
 import { effacerCommunaute } from './communaute.js';
 import { effacerFavorisDe } from './favoris-confidentialite.js';
@@ -176,6 +177,10 @@ export async function effacerCompte({ url, service, owner, proprio, inv, mainten
     ['restes', () => effacerRestes(url, service, owner), 'tes e-mails en attente et l’historique de l’IA'],
     // La page de confidentialité le promet : la mesure d'usage part avec le compte (avant : seulement un compte VIDE, jamais après les 30 jours).
     ['usage', async () => ((await effacerUsage(owner)) === 'non-efface' ? null : 0), 'tes mesures d’usage'],
+    // (30 déc., revue onboarding) Chaque connexion par QR approuvée laisse `qrc_<id>` sous le NEUTRE avec SON uid, son e-mail
+    // et le nom de l'appareil (api/_lib/qr-connexion.js) : rangées par `data->>uid`, jamais par `data->>owner` — elles
+    // restaient après « Supprimer mon compte ». Elles partent ici, les siennes seulement (uid = lui).
+    ['connexionsQr', () => effacer(url, service, `app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=like.${PREFIXE_LIGNE_QR}*&data->>uid=eq.${encodeURIComponent(String(owner).toLowerCase())}`), 'tes connexions par QR code'],
     ['equipe', () => effacerEquipe(owner, service), 'ton équipe'],
     ['communaute', () => effacerCommunaute(owner, service), 'ta présence sur la carte de la communauté'],
     ['agent', () => effacerAgent(owner, service), 'tes accès eBay et le journal de l’agent'],

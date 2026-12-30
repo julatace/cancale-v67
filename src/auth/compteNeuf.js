@@ -53,4 +53,6 @@ export function lireIntention(stockages, maintenant = Date.now()) {
   }
   return r;
 }
-export const nomFournisseur = (p) => (p === 'google' ? 'Google' : 'Discord');
+// (30 déc., revue onboarding) Le nom de CHAQUE fournisseur (Apple compris) — jamais « Discord » pour un autre que Google.
+export const NOMS_FOURNISSEURS = Object.freeze({ google: 'Google', discord: 'Discord', apple: 'Apple' });
+export const nomFournisseur = (p) => NOMS_FOURNISSEURS[p] || String(p || '');

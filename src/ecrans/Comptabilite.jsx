@@ -28918,7 +28918,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               photoDouble={photoDouble && photoDouble.groupes.length ? { n: photoDouble.groupes.length, groupes: photoDouble.groupes,
                 ouvrir: () => { demanderVue('photodouble'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'photodouble' })); } catch (_) {} if (onNav) onNav('cat_annonces'); } } : null}
               retrait={!baseKO ? <CarteRetraits/> : null}
-              premiersPas={!baseKO ? <><CartePremiersPasApp comptes={accounts} comptesLus={!!accountsReady}/><CarteMesSitesApp comptes={accounts} comptesLus={!!accountsReady}/></> : null}
+              premiersPas={!baseKO ? <><CartePremiersPasApp comptes={accounts} comptesLus={!!accountsReady} ecarte={(u) => !!acctOff(u)}/><CarteMesSitesApp comptes={accounts} comptesLus={!!accountsReady}/></> : null}
               haut={!baseKO ? <><CarteRetraits marge/><RepriseAppareil titreDe={(id) => { const f = ficheUniqueDuNumero(numeros, cleNum(id)); if (!f) return ''; const t = String(f.title || '').trim(), z = String(f.size || '').trim(); return t && z && !t.includes(z) ? tr('af.rep.taille', { titre: t, taille: z }) : t; }}
                 onOuvrir={(id) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(id) })); } catch (_) {} }}/><BienDemarrerApp comptes={accounts} comptesLus={!!accountsReady} onNav={onNav} lectureComplete={lectureCompleteDe(listings)}
                 lecture={(Array.isArray(listings.items) && listings.items.length > 0) || (Array.isArray(sales.items) && sales.items.length > 0) ? true : null}/></> : null}

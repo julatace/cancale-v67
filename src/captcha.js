@@ -97,7 +97,7 @@ export function chargerTurnstile() {
 export function monterWidget(el, { sombre } = {}) {
   if (!captchaActif() || !el) return () => {};
   let vivant = true;
-  poser({ statut: 'charge', jeton: null, raison: '' });
+  poser({ statut: 'charge', jeton: null, raison: '', vuInteractif: false });
   chargerTurnstile().then((ts) => {
     if (!vivant || !ts) return;
     try {
@@ -108,9 +108,11 @@ export function monterWidget(el, { sombre } = {}) {
         size: 'flexible',
         'refresh-expired': 'auto',
         callback: (j) => poser({ statut: 'pret', jeton: String(j || '') || null }),
-        'before-interactive-callback': () => poser({ statut: 'interactif', jeton: null }),
+        // (30 déc., revue onboarding) `vuInteractif` : la case a dû être cochée À LA MAIN — son jeton est réservé à SON geste (la
+        // connexion silencieuse de l'écran du code ne le prend plus, Connexion.jsx).
+        'before-interactive-callback': () => poser({ statut: 'interactif', jeton: null, vuInteractif: true }),
         'expired-callback': () => poser({ statut: 'charge', jeton: null }),
-        'timeout-callback': () => poser({ statut: 'interactif', jeton: null }),
+        'timeout-callback': () => poser({ statut: 'interactif', jeton: null, vuInteractif: true }),
         'error-callback': (code) => { poser({ statut: 'erreur', jeton: null, raison: String(code || 'widget') }); return true; },
       });
     } catch (e) { poser({ statut: 'erreur', jeton: null, raison: 'render' }); }

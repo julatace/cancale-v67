@@ -22542,8 +22542,9 @@ function GuideDemarrageApp(props) {
 // coché par un toucher. Le « × » range `vrm_bien_demarrer` (SYNC_KEYS). Julien (propriétaire, compte d'avant) ne la voit pas.
 // (15 déc., premier-jour) La carte « Premiers pas » sur Aujourd'hui quand des comptes sont reliés (la grille v4 ne pose pas `haut`) :
 // en bas de l'écran. Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée (src/premiersPas/PremiersPas.jsx).
-function CartePremiersPasApp({ comptes, comptesLus }) {
-  return <><CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/><FinEssai/></>;
+function CartePremiersPasApp({ comptes, comptesLus, ecarte }) {
+  // (30 déc., revue onboarding) Le MÊME `ecarte` que la page : la carte et la page disent toujours le même nombre.
+  return <><CartePremiersPas comptesVinted={comptesLus ? comptes : undefined} ecarte={ecarte}/><FinEssai/></>;
 }
 // (17 déc., brancher-sites) L'entrée discrète « Relie tes sites » d'Aujourd'hui (src/mesSites/MesSites.jsx) : son « × » la ferme pour de bon.
 function CarteMesSitesApp({ comptes, comptesLus }) {

@@ -42,7 +42,7 @@ export function TeteBrancher({ etat, onGeste, Icon, attrsBouton = null }) {
   if (!g) return null;
   const t = texteVerdict(g);
   const titre = tr(t.titre, { ...(g.vars || {}) });
-  const bouton = t.bouton && g.geste !== 'extensions' ? t.bouton : null;
+  const bouton = t.bouton && g.geste !== 'extensions' && g.geste !== 'relancer' ? t.bouton : null;   // ces deux gestes se font dans le navigateur : le titre les dit
   return (
     <div className="n-br-tete" data-br-global={g.code} data-br-verdict-etape={g.etape || ''} data-br-geste={g.geste || ''} role="status" aria-live="polite">
       <span className="n-br-tete-icone" data-br-ton={g.code} aria-hidden="true">{Icon ? <Icon name={ICONE[g.code] || 'help'} size={28}/> : null}</span>
@@ -60,7 +60,7 @@ export function TeteBrancher({ etat, onGeste, Icon, attrsBouton = null }) {
 // Sous l'étape « comptes » : le logo de chaque compte et sa coche. Tout le détail (versions, navigateurs, lectures) est
 // sous UN « Pourquoi ? ». `onEtape(cle)` : toucher une étape (comptes ⇒ Mes comptes, ordinateur ⇒ Ordinateur serveur).
 const ICONE_ETAPE = { installer: 'box', connecter: 'relier', comptes: 'users', serveur: 'ordi' };
-export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details = {} }) {
+export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details = {}, logos = true }) {
   if (!etat) return null;
   const premier = etat.global && etat.global.etape;
   const lignes = [];
@@ -90,7 +90,7 @@ export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details
           );
         })}
       </ol>
-      {etat.comptes.length ? (
+      {logos && etat.comptes.length ? (
         <ul className="n-br-logos" aria-label={tr('br.pas.comptes')} data-br-logos={String(etat.comptes.length)}>
           {etat.comptes.slice(0, 8).map((c) => (
             <li key={c.site + ':' + c.id} className="n-br-logo" data-br-compte={c.site + ':' + c.id} data-br-compte-etat={c.etat} title={`${c.nom} — ${tr('br.e.' + c.etat)}`}>
@@ -102,7 +102,9 @@ export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details
           {etat.comptes.length > 8 ? <li className="n-br-logo n-br-logo-plus">+{etat.comptes.length - 8}</li> : null}
         </ul>
       ) : null}
-      {etat.etapes.some((e) => e.cle === 'serveur' && e.etat !== 'fait') && onGeste ? (
+      {/* (30 déc., revue onboarding) Plus de « Régler l'ordinateur » sous la progression : l'étape « Ordinateur » se touche déjà et
+          mène au même écran (§7 : aucun bouton en doublon). Sans `onEtape` (rien de touchable), le bouton verbe reste le seul chemin. */}
+      {!onEtape && etat.etapes.some((e) => e.cle === 'serveur' && e.etat !== 'fait') && onGeste ? (
         <div className="n-br-gestes"><Bouton variante="texte" onClick={() => onGeste('serveur')} attrs={{ 'data-br-etape-bouton': 'serveur' }}>{tr('br.b.brancherCompte')}</Bouton></div>
       ) : null}
       {lignes.length ? <div className="n-br-details"><Pourquoi attrs={{ 'data-br-pourquoi': 'tout' }}>

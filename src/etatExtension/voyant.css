@@ -69,11 +69,13 @@
 .n-voyant-etat { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
 .n-voyant-etat[data-voyant-diode="vert"] { color: var(--n-vert); }
 .n-voyant-lu, .n-voyant-capte { font-size: 12px; color: var(--n-encre-2); }
-.n-voyant-tuiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-.n-voyant-tuile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 8px 4px;
-  border-radius: 10px; border: 1px solid var(--n-gris-bord); background: var(--n-fond); font-size: 13px; font-weight: 600; text-align: center; }
+/* (30 déc., revue onboarding) Ce que le compte PEUT faire : des puces de texte (icône + mot), sans cadre — plus de boîtes dans la
+   carte qui imitaient des boutons (elles ne se touchent pas, §7). */
+.n-voyant-tuiles { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; }
+.n-voyant-tuile { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0;
+  border: 0; background: transparent; font-size: 13px; font-weight: 600; }
 .n-voyant-tuile[data-voyant-ok="oui"] .n-voyant-tuile-ic { color: var(--n-vert); }
-.n-voyant-tuile[data-voyant-ok="non"] { color: var(--n-encre-2); border-style: dashed; background: transparent; }
+.n-voyant-tuile[data-voyant-ok="non"] { color: var(--n-encre-2); font-weight: 500; background: transparent; }
 .n-voyant-tuile[data-voyant-ok="non"] .n-voyant-tuile-ic { color: var(--n-encre-3); }
 .n-voyant-pourquoi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; font-size: 13px; color: var(--n-encre-2); }
 .n-voyant-lien, .n-voyant-geste { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--n-encre); }

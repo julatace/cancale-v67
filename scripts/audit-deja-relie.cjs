@@ -28,8 +28,9 @@ const JWT = (o) => 'e30.' + Buffer.from(JSON.stringify(o)).toString('base64url')
 const SESSION_A = JWT({ sub: A });
 const JETON = JWT({ account_id: 777, exp: Math.floor(Date.now() / 1000) + 3600 });
 
-async function route() {
+async function route({ vintedRefuse = false } = {}) {
   process.env.SUPABASE_SERVICE_KEY = 'cle-service-fictive';
+  try { (await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'debit-vendeur.js')).href))._viderDebits(); } catch (_) {}
   const appels = [];
   const avant = globalThis.fetch;
   globalThis.fetch = async (url, opts = {}) => {
@@ -42,7 +43,7 @@ async function route() {
     if (u.includes('/rpc/vrm_acces_pour')) return new Response('true', { status: 200 });
     if (u.includes('/rest/v1/vinted_accounts') && m === 'GET') return new Response(JSON.stringify([{ owner: B, email: MAIL_B }]), { status: 200 });
     if (u.includes('/rest/v1/')) return new Response('', { status: 201 });
-    if (u.includes('vinted.')) return new Response(JSON.stringify({ user: { id: 9, login: 'shop_a' } }), { status: 200 });
+    if (u.includes('vinted.')) return vintedRefuse ? new Response('{}', { status: 401 }) : new Response(JSON.stringify({ user: { id: 9, login: 'shop_a' } }), { status: 200 });
     return new Response('{}', { status: 200 });
   };
   try {
@@ -60,7 +61,16 @@ async function juger(cheminRegle, bavard = true) {
   if (bavard) console.log('— 1. la route exécutée');
   const { r, appels } = await route();
   dit(r.statusCode === 409 && r.corps && r.corps.raison === 'deja_relie', '409 deja_relie quand un autre compte VRM porte ce compte', JSON.stringify(r.corps));
-  dit(!appels.some((x) => /vinted\.(fr|com)/.test(x.u)), 'Vinted pas appelé');
+  // (30 déc., revue onboarding) La règle a changé exprès : le litige ne se juge plus sur un jeton seulement décodé. Vinted
+  // confirme d'abord le jeton (son profil) ; un jeton que Vinted refuse ⇒ 401, ni 409 (aucun oracle), ni litige écrit.
+  dit(appels.some((x) => /vinted\.(fr|com)/.test(x.u)), 'Vinted confirme le jeton AVANT que la route dise « déjà relié »');
+  {
+    const z = await route({ vintedRefuse: true });
+    const ecrZ = z.appels.filter((x) => x.m !== 'GET' && x.u.includes('/rest/v1/'));
+    dit(z.r.statusCode === 401 && z.r.corps && z.r.corps.raison !== 'deja_relie', 'jeton FABRIQUÉ (Vinted refuse) : 401, jamais 409 deja_relie', JSON.stringify(z.r.corps));
+    dit(!ecrZ.some((x) => x.u.includes('vrm_vinted_litige') || x.corps.includes('vrm_vinted_litige')), 'jeton fabriqué : aucun litige écrit chez le demandeur');
+    dit(!z.appels.some((x) => x.m === 'GET' && x.u.includes('/rest/v1/vinted_accounts')), 'jeton fabriqué : la base n’est même pas interrogée sur ce compte');
+  }
   const ecr = appels.filter((x) => x.m !== 'GET' && x.u.includes('/rest/v1/'));
   const litige = ecr.find((x) => x.u.includes('/rest/v1/app_data'));
   let ligne = null; try { ligne = JSON.parse(litige.corps)[0]; } catch (_) {}
