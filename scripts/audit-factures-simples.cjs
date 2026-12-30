@@ -98,10 +98,26 @@ async function principal() {
   const m = R.emailFacture({}, c, { via: 'vrm' });
   dit(/^Bonjour Camille,\nVoici votre facture FA-2026-0042 de 129,50/.test(m.texte) && m.texte.split('\n').filter(Boolean).length <= 4, 'M1 défaut court : bonjour, une phrase (n° + montant), signature', m.texte);
   const txt = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
-  // (18 déc., kit « Facture ») le total vient APRÈS tout son message (jamais coincé entre « Bonjour » et sa signature).
-  const tH = txt(m.html).replace(/\s+/g, ' '); const derniere = m.texte.trim().split('\n').pop().trim();
-  const iB = tH.indexOf('Bonjour'); const iS = tH.indexOf(derniere, iB); const iT = tH.indexOf('Total payé');
-  dit(iB >= 0 && iS > iB && iT > iS, 'M2 HTML : le « Total payé » après tout le message, jamais coincé dans le texte', `${iB} ${iS} ${iT}`);
+  // (30 déc., e-mail B2 — remplace le « Total payé » du kit du 18 déc.) La carte noire : le montant EN GRAND dans le noir,
+  // l'article, « FA-… · date », la mention ; SON message vient APRÈS la carte (sous le bouton), entier ; le montant n'est
+  // écrit qu'une fois hors de son message ; aucun « Total payé ».
+  const ordre = ['heros', 'montant', 'pilule', 'titre', 'piece', 'mention', 'message', 'pied'].map((k) => m.html.indexOf(`data-carte="${k}"`));
+  const montantH = (m.html.match(/data-carte="montant"[^>]*>([^<]+)</) || [])[1];
+  const sansMsg = m.html.replace(/<p class="b-gris" data-carte="message"[\s\S]*?<\/p>/, '').replace(/<div style="display:none[^>]*>[^<]*<\/div>/, '');   // ni son message ni le préentête caché
+  dit(ordre.every((x, k) => x > 0 && (k === 0 || x > ordre[k - 1])) && montantH === '129,50' && sansMsg.split('129,50').length === 2 && !/Total payé/.test(m.html)
+    && txt(m.html.slice(m.html.indexOf('data-carte="message"'))).replace(/\s+/g, ' ').includes(m.texte.replace(/\s+/g, ' ').trim().slice(-25)),
+    'M2 HTML : la carte (montant en grand, article, n°, mention), puis SON message entier, puis « VRM · vrm.center »', ordre.join(' '));
+  // M9 la photo de l'article est celle de CETTE vente (n° de transaction), Vinted seulement, un seul article — jamais une autre.
+  const FPR = await imp('api/_lib/facture-pro.js');
+  const ph = 'https://images1.vinted.net/t/a/f800/1.jpeg';
+  const cmd = [{ transaction_id: 111, photo: { url: 'https://images1.vinted.net/t/b/f800/2.jpeg' } }, { transaction_id: 222, photo: { url: ph } }];
+  const pv = FPR.photoDeLaVente;
+  dit(pv(cmd, '222', c) === ph && pv(cmd, '333', c) === '' && pv([{ transaction_id: 222, photo: 'https://exemple.test/x.jpeg' }], '222', c) === ''
+    && pv(cmd, '222', { ...c, lignes: [c.lignes[0], c.lignes[0]] }) === '' && pv([...cmd, { transaction_id: 222, photo: { url: 'https://images1.vinted.net/t/c/f800/3.jpeg' } }], '222', c) === ''
+    && /photo: photoDeLaVente\(lu\.commandes, tx, c\)/.test(fs.readFileSync(path.join(RACINE, 'api/_lib/facture-pro.js'), 'utf8')),
+    'M9 la photo : celle de la vente de CE n° (jamais une autre, jamais deux, un article, images de Vinted), passée à l’e-mail');
+  const ac = R.emailFacture({}, c, { via: 'vrm', photo: 'https://exemple.test/x.jpeg', lien: 'http://vrm.center/f/' + 'a'.repeat(48) });
+  dit(!/exemple\.test/.test(ac.html) && !/data-carte="bouton"/.test(ac.html) && /data-carte="tuile"/.test(ac.html), 'M10 photo d’un autre hôte ⇒ la tuile ; lien pas signé ⇒ aucun bouton');
   dit(typeof R.refusModeleMail === 'function', 'M3 la règle de refus existe');
   if (typeof R.refusModeleMail === 'function') {
     const p = R.emailFacture({ sujet: 'Ta facture {numéro} — {montant}', message: 'Salut {prénom} ! Merci 🙏 ({numero})' }, c);
@@ -121,6 +137,8 @@ async function principal() {
 }
 
 const MUTATIONS = [
+  ['M photo d’une autre vente', 'api/_lib/facture-pro.js', "(o) => o && String(o.transaction_id) === String(tx));\n  const urls", "(o) => !!o);\n  const urls"],
+  ['M message du vendeur perdu', 'src/facturePro/emailCarte.js', "  ${msg ? `<p class=\"b-gris\" data-carte=\"message\"", "  ${false ? `<p class=\"b-gris\" data-carte=\"message\""],
   ['S trace = statut', 'src/facturePro/envoiAcheteur.js', "  if (f.envoi && typeof f.envoi === 'object' && f.envoi.etat === 'envoyee') cands.push(f.envoi);", "  if (f.envoi && typeof f.envoi === 'object') cands.push(f.envoi); if (f.sentAt) cands.push({ at: f.sentAt });"],
   ['P bandeau retiré', 'src/facturePro/pdf.js', "page.drawRectangle({ x: 0, y: H - hB, width: W, height: hB, color: c(NOIR) });", ''],
   ['P logo retiré', 'src/facturePro/pdf.js', "  logoVrm(M, H - (hB - lH) / 2, lW, BLANC);", ''],

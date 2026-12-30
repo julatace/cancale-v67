@@ -1,4 +1,4 @@
-import { gabaritMail } from '../../api/_lib/mail-gabarit.js';
+import { htmlCarte } from './emailCarte.js';
 import { traductionContenu, MESSAGE_DEFAUT_EN } from './anglais.js';
 import { langueFactureValide, traductionContenuL, MESSAGE_DEFAUT_L, MESSAGE_DEFAUT_AVOIR_L, biL, langueDe, mot, detailsPropres } from './langues.js';
 // ════════════════════════════════════════════════════════════════════════════
@@ -425,47 +425,18 @@ export function totalDocument(contenu) {
 // l'adresse https du lien signé de CETTE pièce (`/f/<jeton>`, api/_lib/facture-lien.js) quand il existe déjà et n'a
 // pas expiré ⇒ UN bouton « Voir ma facture » (le PDF reste joint). Jamais créé ici ; absent ⇒ aucun bouton, comme avant.
 // Aucune règle de calcul ni de numérotation ne change : le numéro et le total viennent toujours du contenu.
-export function emailFacture(cfg, contenu, { via = 'vrm', lien = '' } = {}) {
+export function emailFacture(cfg, contenu, { via = 'vrm', lien = '', photo = '' } = {}) {
   const { sujet, corps, modeleRefuse } = messageEmail(cfg, contenu);
   const nom = contenu.vendeur.nom;
-  // (11 nov., lot DJ1) PLUS AUCUN PIED : l'e-mail ne garde que SON texte (signé de sa boutique) et la pièce jointe ; la
-  // réponse de l'acheteur arrive chez lui par l'en-tête Reply-To (api/_lib/facture-pro.js).
+  // (11 nov., lot DJ1) Le texte brut est SON message, tel quel (la réponse de l'acheteur arrive chez lui : Reply-To).
   const texte = corps;
-  // (14 déc. — « vraiment dégueulasse ») LE HTML SIMPLE : le gabarit commun (api/_lib/mail-gabarit.js, aucun bouton
-  // sauf le lien signé s'il existe), le NOM de la boutique en tête, le titre « Facture FA-… », SON texte tel quel, puis
-  // en petit le nom du PDF joint. Plus de grand encadré « Total payé » coincé entre « Bonjour » et le texte : le n° et
-  // le montant sont DANS le texte par défaut ({numéro}, {montant}). Le texte brut reste exactement SON message.
-  const lg = langueDe(contenu);
-  const libDoc = contenu.type === 'avoir' ? 'Avoir' : 'Facture';
-  const doc = lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc;
-  const en = (fr) => (lg !== 'fr' ? `${fr} / ${mot(fr, lg)}` : fr);   // deux mots que le PDF n'a pas
-  // (18 déc., kit VRM.center de Julien) La forme du kit « Facture » / « Avoir » : le nom de la boutique en tête,
-  // « Votre facture », SON texte, les faits en rangées (n°, date d'émission, article, facture d'origine d'un avoir),
-  // le total du PDF en grand, la pièce jointe nommée (le PDF part toujours : sans lui rien ne part, facture-pro.js),
-  // la note « Répondez à cet e-mail » (la réponse arrive chez lui : Reply-To ou sa propre boîte) et au pied
-  // « Boutique · Envoyé via VRM.center » quand VRM l'envoie (via 'vrm'), son nom seul depuis sa boîte.
-  const avoir = contenu.type === 'avoir';
-  // SON message entier d'abord (jamais une case glissée entre « Bonjour » et sa signature, 14 déc.), puis les faits.
-  const paras = [corps.trim()].filter(Boolean);
-  const art = Array.isArray(contenu.lignes) && contenu.lignes.length === 1 ? String(contenu.lignes[0].designation || '').split('\n')[0].trim() : '';
-  const rangees = [[en(libDoc), contenu.numero], [en('Date d’émission'), contenu.emiseJour]].filter(([, v]) => v);
-  if (avoir && contenu.origine) rangees.push([en('Facture d’origine'), contenu.origine]);
-  else if (art) rangees.push([en('Article'), art.slice(0, 80)]);
-  // Le total : l'argent déjà réglé (« Total payé », facture acquittée) ou rendu (« Montant remboursé », en positif) —
-  // jamais « à payer » ; un total illisible ⇒ aucune rangée (jamais un « 0,00 € » qui voudrait dire « pas su »).
-  const T = contenu.totaux;
-  const total = T && Number.isInteger(T.ttc) ? [en(avoir ? 'Montant remboursé' : 'Total payé'), euros(Math.abs(T.ttc))] : null;
-  const { html } = gabaritMail({
-    titre: en(avoir ? 'Votre avoir' : 'Votre facture'),
-    famille: avoir ? 'achat' : 'facture',
-    paras,
-    chiffres: total ? [...rangees, [total[0], total[1]]] : rangees,
-    pdf: `${en('PDF joint')} · ${nomFichier(contenu)}`,
-    ...(/^https:\/\/vrm\.center\/f\/[A-Za-z0-9_.-]{40,80}$/.test(String(lien || '')) ? { bouton: { mot: en('Voir ma facture'), url: lien } } : {}),
-    apres: en('Une question sur ce document ? Répondez à cet e-mail pour joindre la boutique.'),
-    pied: null,
-    marque: { nom, via: via === 'vrm' },
-    langue: lg,
-  });
+  // (30 déc., e-mail B2 — Julien : « Trop de texte moche », puis « Bien, applique ce que tu me montres ») LA CARTE NOIRE
+  // (./emailCarte.js, remplace le kit du 18 déc. pour CET e-mail) : logo VRM, boutique, montant en très grand, « Payée le … »,
+  // l'article (SA photo par identité, `photo`, sinon la taille), « FA-… · date », la mention légale minuscule, « Voir ma
+  // facture » seulement si le lien signé existe, SON message en petit gris, « VRM · vrm.center ». La facture est le PDF joint.
+  // Le message par défaut d'une facture traduite est « sa langue — français » (texte brut) ; dans la carte, SA langue seule.
+  // Un message écrit par le vendeur reste le sien, entier.
+  const sien = !!String((cfg && cfg.message) || '').trim() && !modeleRefuse;
+  const html = htmlCarte(contenu, { message: sien ? corps : corps.split('\n\n—\n\n')[0], lien, photo });
   return { sujet, texte, html, modeleRefuse, nomExpediteur: via === 'vrm' ? `${nom} via VRM`.slice(0, 120) : nom };
 }

@@ -54,7 +54,6 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     'essai j6': RE.texteRelance('j6', { fin, lien }).html,
     'bilan du mois': BM.texteBilanMois({ libelle: 'octobre 2026', vendu: { etat: 'su', n: 3, eur: 120 }, recu: { etat: 'su', eur: 100 }, benefice: { etat: 'su', brut: 40, n: 3, nCout: 3, manque: [] }, meilleure: null }, { lien: 'https://vrm.center/api/compte?mode=bilan-mois&d=demonstration' }).html,
     'preuve d’adresse': PA.emailConfirmation('demo@exemple.test', 'https://vrm.center/?confirmer-adresse=demonstration').html,
-    'facture Pro': FR.emailFacture({}, { type: 'facture', numero: 'FA-2026-0001', vendeur: { nom: 'Boutique Démo' }, acheteur: { nom: 'Client Démo' }, lignes: [{ designation: 'Article de démonstration' }] }, { via: 'vrm' }).html,
     'essai de la boîte des factures': FP.mailBoiteEssai().html,
     'e-mail d’essai': ME.mailEssai().html,
     'suppression prévue': SD.mailDemande({ effaceLe: new Date(Date.now() + 30 * 86400e3).toISOString(), contact: 'contact@exemple.test' }).html,
@@ -120,9 +119,42 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     }
     return f;
   }
-  const marques = new Set(['facture Pro']);
-  const tout = (M, S) => {
-    const f = [];
+  // (30 déc., e-mail B2 — Julien : « Bien, applique ce que tu me montres ») L'e-mail de la FACTURE n'a plus la forme du kit :
+  // c'est la carte noire (src/facturePro/emailCarte.js). Ses règles à elle (G), dont l'EXCEPTION aux images, minimale et
+  // nommée : le logo hébergé (LOGO_MAIL) et la photo de l'article sur les serveurs d'images de Vinted — rien d'autre.
+  const EC = await imp('src/facturePro/emailCarte.js');
+  const LIEN_DEMO = 'https://vrm.center/f/' + 'd'.repeat(48), PHOTO_DEMO = 'https://images1.vinted.net/t/demo/f800/photo.jpeg';
+  const contenuDemo = { type: 'facture', numero: 'FA-2026-0001', emiseJour: '30/12/2026', venteJour: '27/12/2026', vendeur: { nom: 'Boutique Démo' }, acheteur: { nom: 'Client Démo' }, lignes: [{ designation: 'Article de démonstration', details: { taille: '42' } }], totaux: { ht: 3200, tva: null, ttc: 3200 }, mentions: ['TVA non applicable, art. 293 B du CGI'] };
+  const cartes = {
+    'facture Pro': FR.emailFacture({}, contenuDemo, { via: 'vrm', lien: LIEN_DEMO, photo: PHOTO_DEMO }).html,
+    'facture Pro sans lien ni photo': FR.emailFacture({}, contenuDemo, { via: 'boite' }).html,
+  };
+  function reglesCarte(nom, html, { bouton = true } = {}) {
+    const f = []; const exige = (ok, quoi) => { if (!ok) f.push(`${nom} : ${quoi}`); };
+    const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((x) => x[0]);
+    const srcs = imgs.map((i) => (i.match(/\bsrc="([^"]*)"/) || [])[1] || '');
+    exige(srcs.every((u) => u === EC.LOGO_MAIL || EC.PHOTO_MAIL_OK.test(u)), `G1 image hors de l'exception (logo VRM, photo Vinted) : ${srcs.filter((u) => u !== EC.LOGO_MAIL && !EC.PHOTO_MAIL_OK.test(u)).join(', ').slice(0, 90)}`);
+    exige(imgs.some((i) => i.includes(`src="${EC.LOGO_MAIL}"`) && /alt="VRM"/.test(i)), 'G1 le logo VRM (alt « VRM ») absent');
+    exige((html.match(/\bsrc=/g) || []).length === imgs.length && !/url\(|src="data:/i.test(html), 'G2 ressource chargée hors <img> ou en base64');
+    exige(!/<link\b|@import|<script\b/i.test(html), 'G2 feuille, police ou script externe');
+    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((x) => x[1]);
+    exige(hrefs.every((h) => /^https:\/\//.test(h)), `G3 lien qui n'est pas https : ${hrefs.filter((h) => !/^https:\/\//.test(h)).join(' ')}`);
+    const sansStyle = [...html.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '').matchAll(/<(td|p|a|div)\b(?![^>]*\bstyle=)[^>]*>/g)].map((x) => x[0].slice(0, 60));
+    exige(!sansStyle.length, `G4 sans style en ligne : ${sansStyle.slice(0, 3).join(' | ')}`);
+    exige(/max-width:600px/.test(html) && /<!--\[if mso\]><table role="presentation" width="600"/.test(html), 'G5 largeur 600 (et table fantôme d’Outlook) absente');
+    const btn = (html.match(/data-carte="bouton"/g) || []).length;
+    exige(bouton ? btn === 1 && html.includes(`href="${LIEN_DEMO}"`) : btn === 0, `G6 ${btn} bouton(s) — un seul, et seulement avec le lien signé`);
+    exige(/prefers-color-scheme:dark/.test(html) && /<meta name="color-scheme" content="light dark">/.test(html), 'G7 le sombre (Apple Mail, iOS) non déclaré');
+    exige(Buffer.byteLength(html) < 100 * 1024, `G8 poids ${Math.round(Buffer.byteLength(html) / 1024)} Ko`);
+    exige(!/#(?:7c3aed|8b5cf6|6d28d9|a855f7|9333ea|5b21b6)/i.test(html) && !/violet|purple/i.test(html), 'G9 violet');
+    exige(/<p class="b-gris" data-carte="pied"[^>]*>VRM · <a href="https:\/\/vrm\.center"[^>]*>vrm\.center<\/a><\/p>\s*<\/td><\/tr><\/table>/.test(html), 'G10 « VRM · vrm.center » n’est pas le dernier bloc');
+    exige(/<html lang="fr"/.test(html), 'G11 lang « fr »');
+    return f;
+  }
+  const toutesCartes = (K) => [...reglesCarte('facture Pro', K['facture Pro']), ...reglesCarte('facture Pro sans lien ni photo', K['facture Pro sans lien ni photo'], { bouton: false })];
+  const marques = new Set([]);
+  const tout = (M, S, K = cartes) => {
+    const f = toutesCartes(K);
     for (const [nom, html] of Object.entries(M)) f.push(...regles(nom, html, { marque: marques.has(nom) }));
     for (const m of MODELES) {
       const b = blocs(S[m.id]);
@@ -146,7 +178,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   if (!fautes.length) console.log(`✓ ${Object.keys(mails).length} e-mails de VRM et ${MODELES.length} modèles Supabase (5 langues) : la forme du kit (le noir, « VRM.center », une pilule blanche, les coins du kit), styles en ligne, 500 px, aucune ressource distante, < 100 Ko, noir déclaré, variables Supabase, contrastes AA (${paires.map(([n, a, b]) => `${n} ${C(a, b).toFixed(1)}`).join(' · ')})`);
 
   if (process.argv.includes('--prouve')) {
-    const muter = (fn) => { const M = Object.fromEntries(Object.entries(mails).map(([k, v]) => [k, fn(v, k)])); const S = Object.fromEntries(Object.entries(supa).map(([k, v]) => [k, fn(v, k)])); return tout(M, S).length; };
+    const muter = (fn) => { const M = Object.fromEntries(Object.entries(mails).map(([k, v]) => [k, fn(v, k)])); const S = Object.fromEntries(Object.entries(supa).map(([k, v]) => [k, fn(v, k)])); const K = Object.fromEntries(Object.entries(cartes).map(([k, v]) => [k, fn(v, k)])); return tout(M, S, K).length; };
     const mutations = [
       ['F1 feuille commune changée', (h, k) => (k === 'bilan du mois' ? h.split('.vv-px{').join('.vv-x{') : h)],
       ['F12 bouton redevenu carré', (h, k) => (k === 'essai j1' ? h.split(`border-radius:${V.rayonBouton}px`).join('border-radius:0px') : h)],
@@ -160,7 +192,13 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       ['F3 feuille externe', (h, k) => (k === 'invite' ? h.replace('</head>', '<link rel="stylesheet" href="https://exemple.test/a.css"></head>') : h)],
       ['F3 style en ligne retiré', (h, k) => (k === 'e-mail d’essai' ? h.replace(/<p data-vv="note" style="[^"]*"/, '<p data-vv="note"') : h)],
       ['F4 image en base64', (h, k) => (k === 'preuve d’adresse' ? h.replace('</h1>', '</h1><div style="background:url(data:image/png;base64,AAAA)"></div>') : h)],
-      ['F1 VRM.center sur la facture d’un vendeur', (h, k) => (k === 'facture Pro' ? h.replace(/data-vv="marque"([^>]*)>[^<]*</, 'data-vv="marque"$1>VRM.center<') : h)],
+      ['G1 image étrangère dans la facture', (h, k) => (k === 'facture Pro' ? h.replace('</h1>', '').replace('<div style="max-width:600px', '<img src="https://exemple.test/pixel.png" alt="" style="display:block"><div style="max-width:600px') : h)],
+      ['G1 photo d’un autre hôte', (h, k) => (k === 'facture Pro' ? h.split('https://images1.vinted.net/').join('https://exemple.test/') : h)],
+      ['G1 logo VRM retiré', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace(/<img data-carte="logo"[^>]*>/, '') : h)],
+      ['G3 lien http dans la facture', (h, k) => (k === 'facture Pro' ? h.replace('href="https://vrm.center"', 'href="http://vrm.center"') : h)],
+      ['G6 bouton sans lien signé', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace('<p class="b-gris" data-carte="pied"', '<table role="presentation" style="margin:0"><tr><td data-carte="bouton" style="padding:0">x</td></tr></table><p class="b-gris" data-carte="pied"') : h)],
+      ['G7 sombre retiré', (h, k) => (k === 'facture Pro' ? h.split('prefers-color-scheme:dark').join('prefers-color-scheme:x') : h)],
+      ['G10 pied retiré', (h, k) => (k === 'facture Pro' ? h.replace(/<p class="b-gris" data-carte="pied"[\s\S]*?<\/p>/, '') : h)],
       ['F5 trop lourd', (h, k) => (k === 'recovery' ? h.replace('</body>', `<p style="margin:0">${'x'.repeat(110 * 1024)}</p></body>`) : h)],
       ['F6 variante claire remise', (h, k) => (k === 'suppression faite' ? h.replace('</style>', '@media (prefers-color-scheme:light){.vv-px{background-color:#FFFFFF!important} }</style>') : h)],
       ['F6 Outlook clair remis', (h, k) => (k === 'magic_link' ? h.replace('</style>', '[data-ogsc] .vv-titre{color:#16181D!important}</style>') : h)],
