@@ -104,7 +104,7 @@ ${alternates(chemin, langues)}
 <main data-vitrine="${esc(chemin)}" data-langue="${l}">
 ${corps}
 </main>
-<footer>${esc(t('vtr.vt.pied'))}<br>${leg('cgv', 'vtr.vt.lien.cgv')} · ${leg('cgu', 'vtr.vt.lien.cgu')} · ${leg('confidentialite', 'vtr.vt.lien.conf')}</footer>
+<footer>${esc(t('vtr.vt.pied'))}<br>${leg('mentions-legales', 'vtr.vt.lien.mentions')} · ${leg('cgv', 'vtr.vt.lien.cgv')} · ${leg('cgu', 'vtr.vt.lien.cgu')} · ${leg('confidentialite', 'vtr.vt.lien.conf')}</footer>
 </div>
 ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 </body>

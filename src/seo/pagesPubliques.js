@@ -34,7 +34,7 @@ import { GOOGLE_SITE_VERIFICATION, BING_MSVALIDATE, valeurVerification } from '.
 // (24 déc., vitrine-langues) Les langues de la vitrine statique (src/seo/vitrine.js) et des documents légaux traduits.
 export const LANGUES_PUBLIQUES = Object.freeze(['fr', 'en', 'es', 'it', 'de']);
 export const PAGES_MULTILINGUES = Object.freeze(['/combien-je-touche', '/vrm-ou-autre-outil', '/kit-createur']);
-export const LEGAUX_TRADUITS = Object.freeze(['cgv', 'cgu', 'confidentialite']);
+export const LEGAUX_TRADUITS = Object.freeze(['cgv', 'cgu', 'confidentialite', 'mentions-legales', 'cookies', 'retractation']);   // (30 déc.) + mentions, cookies, rétractation
 const prefixe = (l, chemin) => (l === 'fr' ? chemin : `/${l}${chemin}`);
 
 export const SITE = 'https://vrm.center';

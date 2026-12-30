@@ -23,7 +23,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RACINE = process.env.VRM_RACINE || join(dirname(fileURLToPath(import.meta.url)), '..');
 export const LANGUES_LEGAL = ['en', 'es', 'it', 'de'];
-export const DOCS_TRADUITS = ['cgv', 'cgu', 'confidentialite'];
+// (30 déc., v18-pret) + mentions légales, formulaire de rétractation, cookies : tout le dossier légal sauf la page de
+// l'extension (en français seulement). L'ordre est celui de la barre des pages françaises.
+export const DOCS_TRADUITS = ['mentions-legales', 'cgu', 'cgv', 'confidentialite', 'cookies', 'retractation'];
 const LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
 const SITE = 'https://vrm.center';
 const lire = (p) => readFileSync(join(RACINE, p), 'utf8');
@@ -86,9 +88,10 @@ export function lireSource(l, doc) {
   return { chemin: p, signe: m ? m[1] : null, corps: m ? brut.slice(m[0].length) : brut };
 }
 
-// Les liens vers un document traduit restent dans la langue ; les autres (mentions, cookies, rétractation, extension) vont
-// au français, qui seul existe.
-const mener = (corps, l) => corps.replace(/href="\/legal\/(cgv|cgu|confidentialite)\.html(#[^"]*)?"/g, (m, d, a) => `href="/legal/${l}/${d}.html${a || ''}"`);
+// Les liens vers un document traduit restent dans la langue ; les autres (la page de l'extension) vont au français, qui seul
+// existe.
+const RE_TRADUIT = new RegExp(`href="/legal/(${DOCS_TRADUITS.join('|')})\\.html(#[^"]*)?"`, 'g');
+const mener = (corps, l) => corps.replace(RE_TRADUIT, (m, d, a) => `href="/legal/${l}/${d}.html${a || ''}"`);
 
 export function alternates(doc) {
   return [
@@ -107,7 +110,7 @@ export async function fabriquerPage(l, doc) {
   const dateL = maj ? new Date(maj.iso + 'T12:00:00Z').toLocaleDateString(LOCALES[l], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + (maj.version ? ` (v${maj.version})` : '') : '—';
   const perimee = src.signe !== empreinte(main);
   const nav = DOCS_TRADUITS.map((d) => `<a href="/legal/${l}/${d}.html"${d === doc ? ' aria-current="page"' : ''}>${esc(t('vtr.lg.titre.' + d))}</a>`).join('');
-  const autres = [['mentions-legales', 'mentions'], ['cookies', 'cookies'], ['retractation', 'retractation'], ['extension', 'extension']]
+  const autres = [['extension', 'extension']]
     .map(([f, k]) => `<a href="/legal/${f}.html" hreflang="fr" lang="fr">${esc(t('vtr.lg.autre.' + k))}</a>`).join(' · ');
   // Le corps : le <h1> d'abord, puis la date et l'avertissement « seule la version française fait foi », puis le texte.
   const corps = mener(src.corps.trim(), l);
