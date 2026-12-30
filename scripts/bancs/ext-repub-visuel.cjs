@@ -148,7 +148,8 @@ const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('
           if (nomEtat === 'en-cours') {
             dit(r.frise.join(',') === 'coffre:faite,brouillon:faite,supprimee:cours*,enligne:attente', `${X} · V3 frise : coffre ✓, brouillon ✓, supprimée en cours (aria-current), en ligne à venir`, r.frise.join(','));
             dit(/2\/6/.test(r.sur) && r.segs.join(',') === 'fait,fait,cours,attente,attente,attente', `${X} · V3 « 2/6 » et 6 segments (2 faits, 1 en cours)`, r.sur + ' ' + r.segs.join(','));
-            dit(/Ensuite · N° 277 Nike P-6000/.test(r.texte), `${X} · V3 « Ensuite · N° 277 Nike P-6000… » (la prochaine nommée)`, r.texte.slice(0, 400));
+            // 30 déc. (<serie-une-place>) : plus de ligne « Ensuite · … » — la suivante est SA vignette « En attente » (un article, une place).
+            dit(/^attente:N° 277/.test(r.file[3] || ''), `${X} · V3 la suivante (N° 277) est sa vignette, en attente`, JSON.stringify(r.file));
             dit(/Envoi de la photo 4\/8/.test(r.texte), `${X} · V3 l’étape en cours dit la photo envoyée (4/8)`, r.texte.slice(0, 300));
             dit(r.file.length === 6 && r.file[2].startsWith('cours:') && r.file[0].startsWith('fait:') && r.file[5].startsWith('attente:') && r.file.every((f) => /N° \d+/.test(f)), `${X} · V3 la file : faite / en cours / à venir, chacune son N°`, JSON.stringify(r.file));
             if (!o.scheme) {
@@ -163,11 +164,12 @@ const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('
             }
           }
           if (nomEtat === 'pause-verif') {
-            dit(/Vinted vérifie « New Balance 550/.test(r.texte) && /Prochaine vérification vers/.test(r.texte) && r.anims.anneau && r.anims.anneau !== 'none', `${X} · pause : « Vinted vérifie … », la prochaine vérification, l’anneau qui tourne`, JSON.stringify({ a: r.anims.anneau, t: r.texte.slice(0, 200) }));
+            // 30 déc. (<serie-une-place>) : la pause est dite une fois en haut ; l'article vérifié est SA vignette « Vinted vérifie », jamais « En ligne ✓ ».
+            dit(/Vinted vérifie un article/.test(r.texte) && /Prochaine vérification vers/.test(r.texte) && /^verif:N° 286/.test(r.file[2] || ''), `${X} · pause : « Vinted vérifie … », la prochaine vérification, la vignette du N° 286 « Vinted vérifie »`, JSON.stringify({ f: r.file, t: r.texte.slice(0, 200) }));
           }
           if (nomEtat === 'entre-deux') {
             const c1 = r.compte; await t.pg.waitForTimeout(1300); const c2 = await t.pg.evaluate(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-sr18-t]'); return e ? e.textContent : null; });
-            dit(/^Prochaine · dans 4 min 1\d$/.test(c1 || '') && /N° 277/.test(r.texte) && /Nike P-6000 noir argent 39/.test(r.texte) && (r.texte.match(/Nike P-6000 noir argent 39/g) || []).length === 1 && c2 && c2 !== c1, `${X} · V4 la carte montre la prochaine (N° 277 Nike P-6000, nommée une fois), « Prochaine · dans 4 min 12 », et le compte avance`, JSON.stringify([c1, c2]));
+            dit(/^Prochaine · dans 4 min 1\d$/.test(c1 || '') && /^prochaine:N° 277/.test(r.file[3] || '') && (r.texte.match(/N° 277/g) || []).length === 1 && c2 && c2 !== c1, `${X} · V4 la prochaine (N° 277, sa vignette « Prochain », nommée une fois), « Prochaine · dans 4 min 12 », et le compte avance`, JSON.stringify([c1, c2, r.file]));
           }
           if (nomEtat === 'arretee') {
             dit(/n'a pas répondu à l'envoi de la photo 12/.test(r.texte) && /Ton annonce est intacte/.test(r.texte) && /Arrêtée à l’envoi des photos/.test(r.texte), `${X} · V6 la raison, « Ton annonce est intacte », l’étape de l’arrêt`, r.texte.slice(0, 300));
@@ -177,6 +179,9 @@ const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('
             dit(/6 articles republiés/.test(r.texte) && /Prix : −28,00 € au total/.test(r.texte), `${X} · V7 « 6 articles republiés » et « Prix : −28,00 € au total »`, r.texte.slice(0, 300));
           }
           if (nomEtat !== 'finie') {
+            // 30 déc. (<serie-une-place>) : « Faites » n'existe plus ; les rangées sont dans le détail, qui s'ouvre et REMPLACE la file.
+            await t.pg.evaluate(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat] details'); if (d) d.open = true; }); await t.pg.waitForTimeout(150);
+            Object.assign(r, { faites: await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-atelier-etat] .sr18-f')].filter((f) => f.checkVisibility()).map((f) => f.innerText.replace(/\s+/g, ' '))) });
             dit(r.faites.length && /En ligne ✓/.test(r.faites[0]) && /60,00 € → 54,00 €/.test(r.faites[0]) && /Prix gardé : plancher/.test(r.faites[1]), `${X} · V8 « Faites » : En ligne ✓, « 60,00 € → 54,00 € », « Prix gardé : plancher »`, JSON.stringify(r.faites.slice(0, 2)));
           }
           dit(!r.petits.length && !r.debords.length && r.pleins <= 1 && !r.couleurs.length, `${X} · V9 cibles ≥ 44 px, aucun débordement, ≤ 1 plein, aucune couleur interdite`, JSON.stringify([r.petits, r.debords, r.pleins, r.couleurs]));
