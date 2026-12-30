@@ -49905,6 +49905,22 @@ function articlesLotCarte(items, fiches, u, prix) {
   return { articles: arts, prorata, n: arts.length };
 }
 // </lot-carte-regle>
+// <num-vente-carte-regle> 30 déc. — le N° d'une vente d'UN article pour le panneau (fonction PURE, scripts/audit-num-vente-panneau.cjs
+//   l'exécute). Par IDENTITÉ seulement (§5), jamais le titre : le N° posé par lui sur CETTE transaction (`vinted_sale_overrides`), sinon
+//   la fiche de L'annonce de SA transaction (`item_id`) — de CE compte (ou sans compte noté) — et pas une annonce encore en ligne
+//   (une annonce en ligne n'est pas vendue : la règle `resolvedEntry` de l'app). Rien de sûr ⇒ '' (« — »).
+function numVenteCarte({ tx, item, fiches, ov, u, enLigne } = {}) {
+  const t = String(tx == null ? '' : tx).trim(), it = String(item == null ? '' : item).trim();
+  const o = t && ov && typeof ov === 'object' && ov[t] && typeof ov[t] === 'object' ? ov[t] : null;
+  if (o && o.numero != null && String(o.numero).trim()) return String(o.numero).trim().slice(0, 12);
+  if (!/^\d{1,20}$/.test(it)) return '';
+  if (enLigne && typeof enLigne.has === 'function' && enLigne.has(it)) return '';
+  const F = fiches && typeof fiches === 'object' ? fiches : {};
+  const f = F[it] && typeof F[it] === 'object' ? F[it] : null;
+  if (!f || !(f.accountId == null || String(f.accountId) === String(u))) return '';
+  return f.numero != null && String(f.numero).trim() ? String(f.numero).trim().slice(0, 12) : '';
+}
+// </num-vente-carte-regle>
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -49923,7 +49939,7 @@ async function carteListes(msg, sender) {
   // ── annonces
   const d = await donneesInfosPage(u);
   const cap = await lireAffiche(sbGet, `app_data?id=eq.harvest_${u}_listings&select=cap:data->>capturedAt`);
-  let annonces = null;
+  let annonces = null, enLigneVentes = null;   // 30 déc. : les annonces EN LIGNE (`<enligne-regle>`), pour `numVenteCarte`
   if (d && cap !== null) {
     const capL = cap && cap[0] ? Date.parse(cap[0].cap || '') : NaN;
     const items = Object.values(d.parId || {});
@@ -49957,6 +49973,7 @@ async function carteListes(msg, sender) {
     // statut LU dans la réponse de Vinted (`is_draft`, `is_closed` / `item_closing_action`, `is_hidden`, `is_reserved`) ;
     // « en vente » seulement si la règle `<enligne-regle>` la dit en ligne, sinon « à confirmer » (jamais deviné).
     const enLigneIds = new Set(r.enLigne.map((it) => String(it.id)));
+    enLigneVentes = enLigneIds;
     // 5.564 (revue, défaut 15) : `is_closed` mêle « vendue » et « retirée par lui » : « vendu » seulement fermée ET `sold` ; fermée sans `sold` ⇒ « fermée ».
     // 5.748 (23 déc.) « En vérification » (<verification-regle>, LU) : un statut à part, ni « masqué » ni « en vente ».
     const statutDe = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendu' : it.is_closed === true ? 'ferme' : etatAnnonceLue(it) === 'verification' ? 'verification' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : enLigneIds.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
@@ -50076,8 +50093,13 @@ async function carteListes(msg, sender) {
     try {
       const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       const lotsT = []; for (let i = 0; i < txs0.length; i += 100) lotsT.push(txs0.slice(i, i + 100));   // l'adresse d'une requête reste courte
-      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt,ss:meta->>ship_status_title,su:meta->>status_updated_at`)))).flatMap((x) => (Array.isArray(x) ? x : []));
-      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap, ship_status_title: r.ss, status_updated_at: r.su }]));
+      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt,ss:meta->>ship_status_title,su:meta->>status_updated_at,it:meta->>item_id`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap, ship_status_title: r.ss, status_updated_at: r.su, item_id: r.it }]));
+      // 30 déc. (<num-vente-carte-regle>, Julien : « il n'y a pas dans Ventes les numéros des articles quand ils sont individuels ») :
+      //    la liste des ventes de Vinted (`my_orders`) ne porte AUCUN identifiant d'annonce (mesuré le 30 déc. : 0 sur 5 533) ; le N°
+      //    d'une vente d'UN article vient donc de SA transaction (`item_id`, comme les lots par `order.items`), puis de la fiche.
+      try { const ovL = await lireAffiche(sbGet, 'app_data?id=eq.main&select=ov:data->vinted_sale_overrides'); const ov = Array.isArray(ovL) && ovL[0] && ovL[0].ov && typeof ovL[0].ov === 'object' ? ovL[0].ov : {};
+        for (const x of lignes) { if (x.lot) continue; const t0 = parTx.get(x.tx); const n = numVenteCarte({ tx: x.tx, item: (t0 && t0.item_id) || '', fiches, ov, u, enLigne: enLigneVentes }); if (n) x.num = n; } } catch (_) {}
       // 5.818 (28 déc.) : les LITIGES lus dans les conversations (<litige-fil-regle>), par n° de transaction ; pas lus ⇒ aucun ajouté (dit par `litigesPasSus`).
       const litL = await sbGet(`app_data?id=like.harvest_${u}_litige_*&select=${SELECT_LITIGES_EXT}`).catch(() => null);
       const litiges = Array.isArray(litL) ? litigesParTransaction(litL) : new Map();
