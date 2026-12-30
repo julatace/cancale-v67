@@ -38,7 +38,7 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 function etatServi(vif) {
   const L = copie(LISTES), a = L.automatisations;
   a.favoris.auto.actif = vif; a.offres = { actif: vif, minis: 12, refus: true }; a.paliers.actif = false;
-  a.baisse = vif ? { actif: true, pct: 10, jours: 14, bilan: { at: Date.now(), dues: 0, sansPlancher: 0, jour: 3 }, parJour: 40 } : { actif: false, pct: 5, jours: 14 };
+  a.baisse = vif ? { actif: true, pct: 10, jours: 14, bilan: { at: Date.now() - 12 * 60000, dues: 5, sansPlancher: 0, jour: 3 }, parJour: 40 } : { actif: false, pct: 5, jours: 14 };
   a.gardePrix = { seuil: 30, bloquees: [] }; a.reponsesRapides = { modeles: {} };
   for (const s of Object.keys(a.bleam)) a.bleam[s] = Object.assign({}, a.bleam[s], { actif: false });
   Object.assign(a.bleam, { agent: { actif: false }, relanceOffres: { actif: false }, lotFavoris: { actif: false }, brouillonsAuto: { actif: false }, precieux: { actif: false } });
@@ -95,6 +95,18 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
     dit(res.n === '0' || res.n === String(sws.filter((s) => s.on === 'true').length), `résumé : ${res.n} allumée(s)`);
   }
 
+  // 3 bis (v2). « Ce qui tourne » = exactement les allumées servies ; le reste en lignes calmes, chacune ouvre SA feuille.
+  const onServi = attendus.filter((id) => id !== 'retirer' && id !== 'reponses' && servi(id) === true).sort().join();
+  const onVu = await Q((r) => [...r.querySelectorAll('.ux-vives [data-tu17][data-on]')].map((e) => e.getAttribute('data-tu17')).sort().join());
+  dit(onVu === onServi, `« Ce qui tourne » : exactement les allumées servies (${onVu || 'aucune'})`, `${onVu} ≠ ${onServi}`);
+  const horsListe = await Q((r) => [...r.querySelectorAll('.ux-liste [data-tu17]')].filter((e) => !e.querySelector(':scope > .tu17-b')).map((e) => e.getAttribute('data-tu17')));
+  dit(!horsListe.length, 'chaque ligne du reste se touche en entier (son bouton couvre la ligne)', horsListe.join());
+  if (vif) {
+    await clic('[data-tu17-ouvrir="baisse"]', 250);
+    const ap = await attendre((r) => { const a = r.querySelector('[data-tu17-feuille="baisse"] [data-tu17-apercu]'); return a ? a.getAttribute('data-tu17-apercu') : null; });
+    dit(ap === '5', 'aperçu de la baisse : 5, le compte servi du dernier passage (jamais inventé)', String(ap));
+    await clic('.tu17-x[data-tu17-fermer]', 150); await attendre((r) => !r.querySelector('[data-tu17-feuille]'));
+  }
   // 4. allumer ⇒ SA confirmation d'abord, puis SA clé ; éteindre ⇒ tout de suite.
   const envois = () => R(() => window.__envoyes.length);
   const depuis = (n) => R((n) => window.__envoyes.slice(n).filter((m) => !/^(etat|carteListes|comptesPanneau|capteLot|commeBleamLire|pauseToutVue|iaVue|membresExclus|presence)/.test(m.action || '')), n);
@@ -103,6 +115,7 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
     if (process.env.BANC_TRACE) console.log('    · allumer', id);
     await clic(`.tu17 [data-tu17="${id}"] [data-auto-sw]`, 200);
     const conf = await attendre((r) => !!r.querySelector('.conf5[data-ra-confirme], .conf5[data-bm-confirme]'));
+    if (await Q((r) => !!r.querySelector('[data-tu17-feuille]'))) { ko++; console.log(`  ❌ ${id} : toucher l'interrupteur a ouvert la feuille (cible à part attendue)`); }
     const avant = (await depuis(n0)).filter((m) => /reglageAuto|bleam|Poser|regler/i.test(m.action || ''));
     await clic(oui, 300);
     let apres = []; for (let k = 0; k < 30 && !apres.length; k++) { apres = (await depuis(n0)).filter((m) => /reglageAuto|bleam|Poser|regler/i.test(m.action || '')); if (!apres.length) await pg.waitForTimeout(200); }
@@ -124,11 +137,14 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
     await clic(`[data-tu17-ouvrir="${id}"]`, 250);
     const f = await attendre((r, id) => { const x = r.querySelector(`[data-tu17-feuille="${id}"]`); if (!x) return null; const d = x.querySelector('.au6-d'); return { reglages: d ? d.textContent.trim().length : 0, gardes: x.querySelectorAll('[data-tu17-gardes] li').length, dans: x.getBoundingClientRect().right <= innerWidth + 1 }; }, id);
     if (!f || f.reglages < 10 || f.gardes < 3 || !f.dans) malF.push(id + ':' + JSON.stringify(f));
+    if (id !== 'baisse' && await Q((r) => !!r.querySelector('[data-tu17-feuille] [data-tu17-apercu]'))) malF.push(id + ': un aperçu sans compte réel');
     if (id === ouvrables[0]) { await pg.keyboard.press('Escape'); if (!(await attendre((r) => !r.querySelector('[data-tu17-feuille]')))) malF.push('Échap'); }
     else { await clic('.tu17-x[data-tu17-fermer]', 150); if (!(await attendre((r) => !r.querySelector('[data-tu17-feuille]')))) malF.push('× ' + id); }
   }
   dit(ouvrables.length >= IDS.length - 2 && !malF.length, `${ouvrables.length} feuilles : réglages d'avant + ≥ 3 garde-fous, dans l'écran ; × et Échap ferment`, malF.join(' · '));
-  if (vif) { await clic('[data-tu17-ouvrir="baisse"]', 500); dit(await Q((r) => /prix mini|lowest price/i.test((r.querySelector('[data-tu17-feuille="baisse"] [data-tu17-gardes]') || {}).textContent || '')), 'feuille de la baisse : le plancher (prix mini) toujours montré'); await clic('.tu17-x[data-tu17-fermer]', 300); }
+  if (vif) { await clic('[data-tu17-ouvrir="baisse"]', 500); dit(await Q((r) => /prix mini|lowest price/i.test((r.querySelector('[data-tu17-feuille="baisse"] [data-tu17-gardes]') || {}).textContent || '')), 'feuille de la baisse : le plancher (prix mini) toujours montré');
+    dit(await Q((r) => { const a = r.querySelector('[data-tu17-feuille="baisse"] [data-tu17-apercu]'); return !!a && a.getAttribute('data-tu17-apercu') === '' && a.querySelector('b').textContent === '—'; }), 'réglage de la baisse changé ⇒ aperçu « — » jusqu\'au passage suivant');
+    await clic('.tu17-x[data-tu17-fermer]', 300); }
 
   // 6. cibles ≥ 44 px.
   const petites = await Q((r) => [...r.querySelectorAll('.tu17 [data-auto-sw], .tu17-b, .tu17-rb .vu-btn')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.width < 44 || b.height < 44); }).length);

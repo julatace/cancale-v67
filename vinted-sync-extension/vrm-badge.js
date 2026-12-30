@@ -3512,53 +3512,70 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   /* 30 déc. — les tuiles des automatisations (maquette approuvée) : un accent, le teal ; vert = hausse seule ; 44 px. */
   .tu17, .pm17 { --t17: var(--vif, #5BC6CC); --t17f: color-mix(in srgb, var(--n-teal) 14%, transparent); --t17b: color-mix(in srgb, var(--n-teal) 34%, transparent); --t17l: color-mix(in srgb, var(--n-encre) 12%, transparent); } .tu17 { padding: 4px 16px 24px; }
-  .tu17-r { display: flex; align-items: stretch; margin: 0 0 24px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); }
-  .tu17-r > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 14px 20px; }
-  .tu17-r > div + div { border-left: 1px solid var(--t17l); }
-  .tu17-r b { display: flex; align-items: center; gap: 8px; font: 700 22px/28px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
-  .tu17-r small, .tu17-s > p, .tu17-d, .tu17-p, .tu17-v span, .tu17-fd { font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); }
-  .tu17-r .tu17-r0 { flex: 2 1 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; } .tu17-r0 b { font-size: 15px; line-height: 20px; letter-spacing: 0; }
-  .tu17-r .tu17-rb { flex: 0 0 auto; align-items: flex-end; } .tu17-rb .vu-btn { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; min-height: 44px; margin: 0 !important; }
-  .tu17-rb .tu17-i { width: auto; height: auto; background: none !important; color: inherit !important; }
+  /* 30 déc. (v2) — PIÈCES RÉUTILISABLES (les autres onglets les reprendront) : l'en-tête d'état (.ux-tete), la carte « ce qui tourne »
+     (.ux-vive), la ligne calme d'une liste (.ux-liste > .ux-ligne), la feuille avec aperçu (.ux-apercu) et garde-fous en icônes (.ux-gardes).
+     Un élément « touchable en entier » : un bouton .tu17-b couvre la pièce, ses contrôles (interrupteur) passent au-dessus. */
   .tu17-o { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-encre-2); }
-  .tu17 [data-tu17-allumees]:not([data-tu17-allumees="0"]) .tu17-o, .tu17-v .tu17-o { background: var(--t17); box-shadow: 0 0 0 4px var(--t17f); animation: tu17-p 2.4s ease-in-out infinite; }
-  .tu17-v .tu17-o { display: inline-block; width: 6px; height: 6px; margin-right: 6px; vertical-align: 1px; box-shadow: none; }
+  .tu17 .ux-tete .tu17-o, .ux-suite .tu17-o { background: var(--t17); box-shadow: 0 0 0 4px var(--t17f); animation: tu17-p 2.4s ease-in-out infinite; }
   @keyframes tu17-p { 50% { box-shadow: 0 0 0 7px transparent; } }
-  .tu17-s { margin: 0 0 24px; } .tu17-s > h3 { margin: 0 0 2px 2px !important; font: 700 15px/20px var(--n-police) !important; color: var(--n-encre); } .tu17-s > p { margin: 0 0 12px 2px; }
-  .tu17-g { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .tu17-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .tu17-t { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 148px; padding: 16px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); transition: border-color 200ms ease-out, transform 90ms ease-out; }
-  .tu17-g4 .tu17-t { min-height: 0; } .tu17-t[data-on] { border-color: var(--t17b); } .tu17-t:has(> .tu17-b:active) { transform: scale(.985); }
-  .tu17-b { position: absolute; inset: 0; z-index: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+  .ux-fond { display: contents; }
+  .ux-tete { display: flex; align-items: center; gap: 16px; margin: 4px 0 24px; }
+  .ux-tete > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ux-tete strong { display: flex; align-items: center; gap: 10px; font: 700 22px/28px var(--n-police); letter-spacing: -.015em; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .ux-tete .ux-s { font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); } .ux-tete .ux-s > span:not(:empty) ~ span:not(:empty)::before { content: " · "; }
+  .tu17-rb .vu-btn { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; min-height: 44px; margin: 0 !important; padding: 0 16px !important; white-space: nowrap; }
+  .tu17-rb .tu17-i { width: auto; height: auto; background: none !important; color: inherit !important; }
+  .ux-titre { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px !important; font: 650 13px/18px var(--n-police) !important; color: var(--n-encre-2); }
+  .ux-titre > span { font-weight: 400; color: var(--n-encre-3, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
+  .ux-vives, .ux-liste { list-style: none; margin: 0; padding: 0; }
+  .ux-vives { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; }
+  :is(.ux-vive, .ux-ligne, .ux-toujours) { position: relative; min-width: 0; }
+  .tu17-b { position: absolute; inset: 0; z-index: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; transition: background-color 160ms ease-out; }
   .tu17-b:hover { background: color-mix(in srgb, var(--n-encre) 3%, transparent); } .tu17-b:focus-visible { outline: 2px solid var(--t17); outline-offset: 2px; }
-  .tu17-t > :not(.tu17-b) { position: relative; z-index: 1; pointer-events: none; } .tu17-h { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
-  .tu17-h > :not(.tu17-i), .tu17-fh .sw7 { pointer-events: auto; }
-  .carte[data-grand] .tu17 .sw7.sw7-b { margin: -7px -7px 0 0 !important; } .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"] { background-color: var(--t17) !important; }
+  :is(.ux-vive, .ux-ligne, .ux-toujours) > :not(.tu17-b), .ux-h > :not(.sw7) { position: relative; z-index: 1; pointer-events: none; }
+  :is(.ux-vive, .ux-ligne) .sw7, .ux-h > .sw7 { pointer-events: auto; }
+  .ux-vive { display: flex; flex-direction: column; gap: 12px; min-height: 172px; padding: 16px 16px 12px; border: 1px solid var(--t17b); border-radius: 16px; background: var(--n-carte); box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 4px 14px rgb(16 24 40 / .05); animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); }
+  @keyframes tu17-v { from { opacity: 0; transform: translateY(4px); } }
+  .ux-vive:has(> .tu17-b:active), .ux-ligne:has(> .tu17-b:active) { transform: scale(.99); }
+  .ux-h { display: flex; align-items: flex-start; gap: 12px; } .ux-h .tu17-i { width: 36px; height: 36px; border-radius: 10px; background: var(--t17f); color: var(--n-teal); }
+  .ux-ph, .tu17-fh h2 { margin: 0; } .ux-ph { flex: 1; min-width: 0; padding-top: 1px; font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }
+  .carte :is(.ux-ph, .tu17-fh h2) em { font-style: normal; color: var(--n-teal) !important; font-variant-numeric: tabular-nums; }
+  .ux-chiffre { display: flex; align-items: baseline; gap: 8px; margin: auto 0 0; } .ux-chiffre b { font: 700 30px/1 var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .ux-chiffre span, .ux-suite { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .ux-suite { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--t17l); } .ux-suite .tu17-o { width: 7px; height: 7px; box-shadow: 0 0 0 3px var(--t17f); }
+  .ux-suite > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ux-r { flex: none; font: 600 13px/18px var(--n-police); color: var(--n-encre); white-space: nowrap; }
+  .ux-toujours { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: -12px 0 28px; padding: 8px 16px; border: 1px dashed var(--t17l); border-radius: 14px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .ux-toujours p { flex: 1; min-width: 0; margin: 0; } .ux-toujours b { color: var(--n-encre); font-weight: 600; } .ux-toujours > .tu17-i { width: 24px; height: 24px; background: none; color: var(--n-encre-2); }
+  .ux-toujours em { display: inline-flex; align-items: center; gap: 4px; font: 400 12px/16px var(--n-police); font-style: normal; color: var(--n-encre-2); } .ux-toujours em .tu17-i { width: 16px; height: 16px; background: none; color: inherit; } .ux-toujours em svg { width: 14px; height: 14px; }
+  .ux-reste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; } .ux-bloc { min-width: 0; }
+  .ux-bloc h4 { margin: 0 2px 6px !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-encre-2); }
+  .ux-liste { border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
+  .ux-ligne { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; } .ux-ligne + .ux-ligne { border-top: 1px solid var(--t17l); }
+  .ux-ligne > .tu17-i { width: 28px; height: 28px; border-radius: 8px; background: none; color: var(--n-encre-2); } .ux-ligne > .tu17-i svg { width: 17px; height: 17px; }
+  .ux-ligne p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); } .ux-ligne b { font-weight: 600; color: var(--n-encre); }
+  .carte[data-grand] .tu17 .sw7.sw7-b { flex: none; } .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"] { background-color: var(--t17) !important; }
   .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"]::after { background: #FFFFFF; } .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: transform 220ms cubic-bezier(.23, 1, .32, 1); }
   .tu17-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t17f); color: var(--n-teal); transition: background-color 220ms ease-out, color 220ms ease-out; }
-  .tu17-t[data-on] .tu17-i, .tu17-fh .tu17-i { background: var(--t17); color: var(--n-carte); }
-  .tu17-n { font: 650 15px/20px var(--n-police); color: var(--n-encre); } .tu17-d { display: block; }
-  .tu17-tj { font: 600 12px/16px var(--n-police); font-style: normal; color: var(--n-teal); background: var(--t17f); border-radius: 999px; padding: 4px 10px; }
-  .tu17-p { display: flex; justify-content: space-between; gap: 8px; margin: auto 0 0; padding-top: 12px; color: var(--n-encre-2); }
-  .tu17-v { margin-top: auto; padding-top: 10px; animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); } @keyframes tu17-v { from { opacity: 0; transform: translateY(-4px); } }
-  .tu17-v p { display: flex; align-items: baseline; gap: 6px; margin: 0; } .tu17-v p:first-child { padding-top: 10px; border-top: 1px solid var(--t17l); }
-  .tu17-v b { font: 700 22px/28px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
-  .tu17-v2 { justify-content: space-between; align-items: center !important; margin-top: 6px !important; }
-  .tu17-c { flex: none; font: 600 12px/16px var(--n-police); font-style: normal; color: var(--n-encre); background: color-mix(in srgb, var(--n-encre) 8%, transparent); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
-  .tu17-fd { display: contents; }
   .tu17-fv { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .4); animation: tu17-fd 160ms ease-out; }
-  .tu17-f { position: fixed; z-index: 31; top: 12px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px)); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 20px 8px 24px; border-radius: 0 14px 14px 0; border-left: 1px solid var(--t17l); background: var(--n-carte); color: var(--n-encre); box-shadow: -12px 0 40px rgb(0 0 0 / .18); animation: tu17-fe 300ms cubic-bezier(.32, .72, 0, 1); }
+  .tu17-f { position: fixed; z-index: 31; top: 12px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px)); box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 20px 4px 20px; border: 1px solid var(--t17l); border-radius: 18px; background: var(--n-carte); color: var(--n-encre); box-shadow: 0 20px 60px rgb(0 0 0 / .25); animation: tu17-fe 300ms cubic-bezier(.32, .72, 0, 1); }
   @keyframes tu17-fe { from { transform: translateX(24px); opacity: 0; } } @keyframes tu17-fd { from { opacity: 0; } }
-  .tu17-fh { display: flex; align-items: center; gap: 12px; padding: 0 16px; } .tu17-fh h2 { flex: 1; min-width: 0; margin: 0 !important; font: 700 20px/26px var(--n-police) !important; }
-  .tu17-x { flex: none; width: 44px; height: 44px; margin: 0 -8px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--n-encre-2); font: 400 24px/1 var(--n-police); cursor: pointer; }
-  .tu17-fd { margin: 6px 16px 8px; } .tu17-f .au6-t { display: none; } .tu17-fc[data-auto-groupe-page] { margin: 0 !important; border: 0 !important; overflow: visible !important; }
-  .tu17-gf { margin: 14px 16px 0; padding: 0 16px; border: 1px solid var(--t17l); border-radius: 14px; } .tu17-gf h3 { margin: 0 !important; padding: 14px 0 6px !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-encre-2); }
-  .tu17-gf ul { list-style: none; margin: 0; padding: 0; } .tu17-gf li { display: flex; align-items: center; gap: 10px; padding: 10px 0; font: 400 13px/18px var(--n-police); border-top: 1px solid var(--t17l); }
-  .tu17-gf .tu17-i { width: 24px; height: 24px; background: none; } .tu17-gf .tu17-i svg { width: 16px; height: 16px; }
-  @media (max-width: 1100px) { .tu17-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tu17-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 760px) { .tu17 { padding: 4px 12px 24px; } .tu17-r { flex-wrap: wrap; } .tu17-r > div { flex: 1 1 40%; padding: 12px 14px; } .tu17-r > div + div { border-left: 0; } .tu17-r > div:nth-child(even) { border-left: 1px solid var(--t17l); } .tu17-r > div:nth-child(n+3) { border-top: 1px solid var(--t17l); } .tu17-r .tu17-rb { flex-basis: 100%; align-items: stretch; border-left: 0 !important; } .tu17-rb .vu-btn { justify-content: center; width: 100% !important; }
-    .tu17-g, .tu17-g4 { grid-template-columns: 1fr; gap: 8px; } .tu17-t { min-height: 0; padding: 12px 14px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
-    .tu17-h { display: contents; } .tu17-h > .tu17-i { grid-row: 1 / span 2; } .tu17-h > :not(.tu17-i) { grid-column: 3; grid-row: 1 / span 2; } .tu17-n { grid-column: 2; grid-row: 1; } .tu17-d { grid-column: 2; grid-row: 2; } .tu17-p { display: none; } .tu17-v { grid-column: 1 / -1; }
-    .tu17-f { top: 0; right: 0; bottom: 0; width: 100vw; border-radius: 0; border: 0; } }
+  .tu17-fh { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px; } .tu17-fh .tu17-i { width: 40px; height: 40px; border-radius: 11px; background: var(--t17f); color: var(--n-teal); }
+  .tu17-fh h2 { flex: 1; min-width: 0; font: 700 19px/25px var(--n-police) !important; letter-spacing: -.01em; } .tu17-fh .sw7 { pointer-events: auto; }
+  .tu17-x { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--n-encre-2); font: 400 24px/1 var(--n-police); cursor: pointer; }
+  .ux-fs { margin: 2px 16px 14px 68px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); } .ux-fs:empty { display: none; }
+  .tu17-f .au6-t { display: none; } .tu17-fc[data-auto-groupe-page] { margin: 0 !important; border: 0 !important; overflow: visible !important; }
+  .ux-apercu { display: flex; align-items: center; gap: 14px; margin: 0 16px 6px; padding: 16px; border-radius: 14px; background: var(--t17f); }
+  .ux-apercu b { font: 700 34px/1 var(--n-police); letter-spacing: -.03em; color: var(--n-teal); font-variant-numeric: tabular-nums; }
+  .ux-apercu p { margin: 0; font: 400 13.5px/19px var(--n-police); color: var(--n-encre); } .ux-apercu small { display: block; margin-top: 2px; font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .ux-gardes { margin: 8px 16px 0; } .ux-gardes h3 { margin: 0 4px 8px !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-encre-2); }
+  .ux-gardes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ux-gardes li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--n-encre) 4%, transparent); font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); }
+  .ux-gardes .tu17-i { width: 18px; height: 18px; background: none; color: var(--n-encre); } .ux-gardes .tu17-i svg { width: 16px; height: 16px; }
+  @media (max-width: 1100px) { .ux-vives { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ux-reste { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .tu17 { padding: 4px 16px 24px; } .ux-tete { flex-direction: column; align-items: stretch; gap: 12px; } .tu17-rb .vu-btn { justify-content: center; width: 100% !important; }
+    .ux-vives { grid-template-columns: 1fr; } .ux-vive { min-height: 0; } .ux-ligne { min-height: 60px; } .ux-toujours em { display: none; }
+    .tu17-f { top: 0; right: 0; bottom: 0; width: 100vw; border-radius: 0; border: 0; } .ux-gardes ul { grid-template-columns: 1fr; } }
   .pm17 { padding: 4px 16px 24px !important; max-width: none !important; } .pm17 .tu17-i { flex: none; display: grid !important; place-items: center; } .pm17 .tu17-i svg { display: block; margin: 0; } .pm17-v small { display: inline !important; white-space: nowrap; } .pm17 > div, .pm17 > section { margin: 0 0 24px; }
   .pm17-d { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pm17-c { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .pm17-x { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
   .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m) { appearance: none; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin: 0; padding: 16px 18px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); text-align: left; font: inherit; cursor: pointer; transition: transform 90ms ease-out, border-color 200ms ease-out; }
@@ -3576,7 +3593,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .pm17-p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; } .pm17-p > span { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); margin-right: 4px; } .pm17-p .vu-btn { width: auto !important; min-height: 44px; margin: 0 !important; } .pm17-p .vu-btn b { font-weight: 500; }
   @media (max-width: 1100px) { .pm17-c { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pm17-x { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 760px) { .pm17 { padding: 4px 12px 24px !important; } .pm17-d { grid-template-columns: 1fr; gap: 8px; } .pm17-g { padding: 14px 16px !important; } .pm17-c, .pm17-x { gap: 8px; } .pm17-t > small:last-of-type, .pm17-m > small { display: none; } .pm17 :is(.pm17-t, .pm17-m) { min-height: 104px; } }
-  @media (prefers-reduced-motion: reduce) { :is(.tu17, .pm17) .tu17-o, .tu17-v, .tu17-f, .tu17-fv { animation: none !important; } .tu17-t, .tu17-i, .pm17 > * > *, .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: opacity 150ms linear !important; } }
+  @media (prefers-reduced-motion: reduce) { :is(.tu17, .pm17) .tu17-o, .ux-vive, .tu17-f, .tu17-fv { animation: none !important; } .ux-vive, .ux-ligne, .tu17-i, .pm17 > * > *, .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: opacity 150ms linear !important; } }
   .carte .p17-l { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; } .carte .fa14 .p17-l input { width: 84px; } .p17-l i { font-style: normal; color: var(--n-encre-2); } .p17-l .vu-btn { width: auto !important; margin: 0 !important; } .fa11-s .p17-q { color: var(--n-encre-2); }
   .oa9 { display: flex; gap: 22px; margin: 0; padding: 0 16px; border-bottom: 1px solid var(--ro-f, color-mix(in srgb, var(--n-encre) 9%, transparent)); } .oa9 button { appearance: none; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; } .oa9 button[aria-pressed="true"] { color: var(--vif, #5EC8CF); border-bottom-color: var(--vif, #5EC8CF); } .oa9 b { display: inline-block; min-width: 1em; margin-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: left; }
   .carte[data-grand] .ac9-p > .vb9.vb9 { padding: 0 0 4px !important; margin: 0 !important; } .carte[data-grand] .vx6 .panneau:has(> .ac9-p) { padding-top: 14px; }
@@ -10642,7 +10659,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     merci: 'M4 6h16v10H8l-4 4zM9 11h6', etoile: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z', relais: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11zM12 8v3',
     pause: 'M7 5h3v14H7zM14 5h3v14h-3z', soleil: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
     rythme: 'M3 12h4l3-7 4 14 3-7h4', exclu: 'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 20a7 7 0 0 1 12-4.9M16 16l5 5M21 16l-5 5', bouclier: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
-    cadenas: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', aide: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.3 2-2.3 3.6M12 17h.01',
+    cadenas: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', plancher: 'M4 20h16M7 16V9M12 16V5M17 16v-4', aide: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.3 2-2.3 3.6M12 17h.01',
     appris: 'M4 6l8-3 8 3-8 3zM8 8v5c0 1.5 2 3 4 3s4-1.5 4-3V8', sauve: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', ecran: 'M3 4h18v12H3zM8 20h8M12 16v4',
     panier: 'M4 5h2l2 11h10l2-8H7M9 20h.01M17 20h.01', oeil: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', auto: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' };
   const TU17_I = { favoris: 'coeur', lot: 'lot', favfiltres: 'filtre', baisse: 'baisse', cycle: 'cycle', stockauto: 'pile', 'ia-messages': 'etincelle', agent: 'robot', reponses: 'bulle', offres: 'main', paliers: 'escalier', relance: 'relance',
@@ -10659,29 +10676,50 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return null;
   }
   const prochain17 = (id) => (id === 'favoris' && favAgent6 && Number(favAgent6.prochain) > Date.now() ? Number(favAgent6.prochain) : null);
-  function puce17(id) {
-    const au = (listes && listes.automatisations) || {};
-    if (id === 'favoris') { const p = plage17(); return p ? TU('tu17_c_pause', { a: p[0], b: p[1] }) : ''; }
-    if (id === 'baisse') return au.baisse && Number(au.baisse.pct) > 0 && Number(au.baisse.jours) > 0 ? TU('tu17_c_baisse', { p: au.baisse.pct, j: au.baisse.jours }) : '';
-    if (id === 'offres') return au.offres && Number(au.offres.minis) > 0 ? TU('tu17_c_minis', { n: au.offres.minis }) : '';
-    return '';
+  // 30 déc. (v2, Julien : « clair, net, précis ») : UNE phrase par automatisation, avec SES réglages (les nombres en accent) ;
+  //    sans réglage lu, son nom. Jamais un nombre inventé.
+  function phrase17(x) {
+    const au = (listes && listes.automatisations) || {}, em = (v) => `\u0001${v}\u0002`;
+    let t = '';
+    if (x.id === 'favoris') { const p = plage17(); if (p) t = TU('tu17b_p_fav', { a: em(p[0]), b: em(p[1]) }); }
+    else if (x.id === 'baisse' && au.baisse && Number(au.baisse.pct) > 0 && Number(au.baisse.jours) > 0) t = TU('tu17b_p_baisse', { p: em(au.baisse.pct), j: em(au.baisse.jours) });
+    else if (x.id === 'offres' && au.offres && Number(au.offres.minis) > 0) t = TU('tu17b_p_offres', { n: em(au.offres.minis) });
+    return t ? { h: esc(t).replace(/\u0001/g, '<em>').replace(/\u0002/g, '</em>'), n: true } : { h: esc(TU(x.titre)), n: false };
   }
   const heure17 = (t) => { try { return new Date(t).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-  function tuile17(x, et, sw) {
-    const on = et.k === 'on' && x.on === true && x.id !== 'reponses' && x.id !== 'retirer', n = on ? auj17(x.id) : null, pr = on ? prochain17(x.id) : null, pu = on ? puce17(x.id) : '';
-    const ouvre = x.page ? `data-ar17-page="${x.page}"` : `data-tu17-ouvrir="${x.id}"`;
-    const lib = x.id === 'favoris' ? 'tu17_l_fav' : x.id === 'baisse' ? 'tu17_l_baisse' : 'tu17_l_jour';
-    const vie = on ? `<div class="tu17-v"><p data-tu17-auj="${n == null ? '' : n}"><b>${n == null ? '—' : esc(String(n))}</b><span>${esc(TU(lib))}</span></p><p class="tu17-v2"><span>${pr ? `<i class="tu17-o" aria-hidden="true"></i>${esc(TU('fv8_prochain', { h: heure17(pr) }))}` : ''}</span>${pu ? `<em class="tu17-c" data-tu17-puce>${esc(pu)}</em>` : ''}</p></div>`
-      : `<p class="tu17-p"><span>${esc(x.id === 'retirer' ? '' : et.k === 'pas-su' ? '—' : et.t)}</span><span>${esc(TU(x.id === 'reponses' ? 'tu17_ecrire' : x.id === 'retirer' ? 'tu17_voir' : 'acx_regler'))} ›</span></p>`;
-    const droite = x.id === 'retirer' ? `<em class="tu17-tj">${esc(TU('acx_toujours'))}</em>` : sw;
-    return `<li class="tu17-t" data-tu17="${x.id}" data-auto-rangee="${x.id}" data-auto-etat="${et.k}"${on || x.id === 'retirer' ? ' data-on' : ''}><button type="button" class="tu17-b" ${ouvre} aria-label="${esc(TU(x.titre))} · ${esc(TU('acx_regler'))}"></button>`
-      + `<div class="tu17-h">${ico17(TU17_I[x.id])}${droite}</div><b class="tu17-n">${esc(TU(x.titre))}</b>${x.sous ? `<small class="tu17-d">${esc(TU(x.sous))}</small>` : ''}${vie}</li>`;
+  const ouvre17 = (x) => `<button type="button" class="tu17-b" ${x.page ? `data-ar17-page="${x.page}"` : `data-tu17-ouvrir="${x.id}"`} aria-label="${esc(TU(x.titre))} · ${esc(TU('acx_regler'))}"></button>`;
+  const attrs17 = (x, et) => `data-tu17="${x.id}" data-auto-rangee="${x.id}" data-auto-etat="${et.k}"`;
+  // « Ce qui tourne » : une carte par automatisation allumée — sa phrase, ce qu'elle a fait AUJOURD'HUI (lu, sinon « — »), la suite.
+  function vive17(x, et, sw) {
+    const n = auj17(x.id), pr = prochain17(x.id), ph = phrase17(x);
+    const lib = n == null ? 'tu17b_pas_compte' : x.id === 'favoris' ? 'tu17_l_fav' : x.id === 'baisse' ? 'tu17_l_baisse' : 'tu17_l_jour';
+    const suite = pr ? TU('fv8_prochain', { h: heure17(pr) }) : x.id === 'baisse' ? TU('tu17b_plancher') : x.id === 'offres' ? TU('tu17b_offre') : x.sous ? TU(x.sous) : et.t;
+    return `<li class="ux-vive" ${attrs17(x, et)} data-on>${ouvre17(x)}<div class="ux-h">${ico17(TU17_I[x.id])}<p class="ux-ph"${ph.n ? ' data-tu17-puce' : ''}>${ph.h}</p>${sw}</div>`
+      + `<p class="ux-chiffre" data-tu17-auj="${n == null ? '' : n}"><b>${n == null ? '—' : esc(String(n))}</b><span>${esc(TU(lib))}</span></p>`
+      + `<p class="ux-suite"><i class="tu17-o" aria-hidden="true"></i><span>${esc(suite || '')}</span><span class="ux-r">${esc(TU('acx_regler'))} ›</span></p></li>`;
   }
-  // Les garde-fous de toute automatisation, toujours montrés dans sa feuille (les règles du fond, aucune n'est réglable ici).
+  // Le reste : une ligne calme (son nom, une ligne), toute la ligne ouvre SA feuille, l'interrupteur est une cible à part.
+  function ligne17(x, et, sw) {
+    const droite = x.id === 'reponses' ? `<span class="ux-r">${esc(TU('tu17_ecrire'))} ›</span>` : sw || `<span class="ux-r">${esc(et.k === 'pas-su' ? '—' : et.t)} ›</span>`;
+    return `<li class="ux-ligne" ${attrs17(x, et)}>${ouvre17(x)}${ico17(TU17_I[x.id])}<p><b>${esc(TU(x.titre))}</b>${x.sous ? ` <span>${esc(TU(x.sous))}</span>` : ''}</p>${droite}</li>`;
+  }
+  // Les garde-fous de toute automatisation, toujours montrés dans sa feuille : une icône, une ligne (les règles du fond, rien ne se règle ici).
   function gardes17(x) {
     const c = (listes && listes.automatisations && listes.automatisations.cadence) || null, h = c && Number(c.actionsHeure) > 0 ? c.actionsHeure : '—';
-    const l = [['partout', 'tu17_g_onglet'], ['rythme', 'tu17_g_plafond'], ['bouclier', 'tu17_g_captcha'], ...(x.id === 'baisse' || x.id === 'cycle' ? [['cadenas', 'au_baisse_plancher']] : []), ...(x.id === 'reponses' || x.id === 'retirer' ? [] : [['cadenas', 'tu17_g_confirme']])];
-    return `<section class="tu17-gf" data-tu17-gardes><h3>${esc(TU('tu17_gardes'))}</h3><ul>${l.map(([i, k]) => `<li>${ico17(i)}<span>${esc(TU(k, { n: h }))}</span></li>`).join('')}</ul></section>`;
+    const l = [['partout', 'tu17b_g_onglet'], ['rythme', 'tu17b_g_plafond'], ['bouclier', 'tu17b_g_captcha'], ...(x.id === 'baisse' || x.id === 'cycle' ? [['plancher', 'tu17b_g_plancher']] : []), ...(x.id === 'reponses' || x.id === 'retirer' ? [] : [['cadenas', 'tu17b_g_confirme']])];
+    return `<section class="ux-gardes" data-tu17-gardes><h3>${esc(TU('tu17_gardes'))}</h3><ul>${l.map(([i, k]) => `<li>${ico17(i)}<span>${esc(TU(k, { n: h }))}</span></li>`).join('')}</ul></section>`;
+  }
+  // L'aperçu d'une feuille : seulement un compte RÉEL. La baisse : les articles à baisser comptés au dernier passage du fond ;
+  //    un réglage changé depuis ⇒ « — » jusqu'au passage suivant (la date du changement est gardée, rechargement compris).
+  let apercu17Change = {};
+  function apercu17(x) {
+    if (x.id !== 'baisse') return '';
+    const b = listes && listes.automatisations && listes.automatisations.baisse, bl = b && b.actif === true && b.bilan;
+    if (!bl) return '';
+    const uid = String((listes.compte && listes.compte.id) || ''), ch = Number(apercu17Change[uid]) || 0, perime = !!ch && ch >= Number(bl.at || 0);
+    const n = perime || bl.dues == null ? null : Number(bl.dues), min = Number(bl.at) > 0 ? Math.max(0, Math.round((Date.now() - Number(bl.at)) / 60000)) : null;
+    const quand = perime ? TU('tu17b_ap_change') : min == null ? '' : min < 120 ? TU('tu17b_ap_min', { n: min }) : TU('tu17b_ap_h', { n: Math.round(min / 60) });
+    return `<div class="ux-apercu" data-tu17-apercu="${n == null ? '' : n}"><b>${n == null ? '—' : esc(String(n))}</b><p>${esc(TU('tu17b_ap_baisse'))}<small>${esc(quand)}</small></p></div>`;
   }
   function tuiles17(tous, droite, feuille) {
     lireIaR9(false);
@@ -10689,24 +10727,29 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const L = [...(vinted ? [{ id: 'ia-messages', titre: 'ir9_titre', sous: 'm17_ia_sous', page: 'messages', on: e.on }] : []), ...tous].map((x) => (pageOffres && x.id === 'offres' ? Object.assign({}, x, { page: 'regleoffres' }) : x));
     const etat17 = (x) => (x.id === 'ia-messages' ? { k: e.on ? 'on' : e.k === 'pas-su' || e.k === 'lecture' ? 'pas-su' : 'off', t: e.k === 'on' || e.k === 'off' ? TU(e.on ? 'acx_on' : 'acx_off') : e.t } : autoEtat8(x));
     const sw = (x) => (x.id === 'ia-messages' ? (e.k === 'pro' || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_titre'))) : autoSwitch6(x));
-    const pris = new Set(TU17_G.flatMap((g) => g[1] || []));
-    const G = TU17_G.map(([g, ids]) => [g, ids ? ids.map((id) => L.find((x) => x.id === id)).filter(Boolean) : L.filter((x) => !pris.has(x.id))]).filter((g) => g[1].length);
+    const vit = (x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses' && etat17(x).k === 'on';
+    const toujours = L.find((x) => x.id === 'retirer' && x.on === true);
+    const vives = L.filter(vit), reste = L.filter((x) => !vit(x) && x !== toujours);
     const allumees = L.filter((x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses');
     const nS = allumees.map((x) => auj17(x.id)), total = allumees.length && nS.every((v) => v != null) ? nS.reduce((a, b) => a + b, 0) : null;
     const pr = allumees.map((x) => prochain17(x.id)).filter(Boolean).sort((a, b) => a - b)[0] || null, cad = (listes && listes.automatisations && listes.automatisations.cadence) || null;
-    const cel = (v, k, a) => `<div ${a}><b>${v}</b><small>${esc(TU(k))}</small></div>`;
-    const reglables = L.filter((x) => x.id !== 'retirer' && x.id !== 'reponses' && x.on != null).length;
-    const resume = `<div class="tu17-r" data-tu17-resume="${allumees.length}">${allumees.length
-      ? `<div data-tu17-allumees="${allumees.length}"><b><i class="tu17-o" aria-hidden="true"></i>${esc(TU(allumees.length === 1 ? 'ag6_on_1' : 'ag6_on_n', { n: allumees.length }))}</b><small>${esc(TU('tu17_sur', { n: reglables }))}</small></div>`
-        + cel(total == null ? '—' : esc(String(total)), 'tu17_auj', `data-tu17-total="${total == null ? '' : total}"`) + cel(pr ? esc(TU('tu17_min', { n: Math.max(1, Math.round((pr - Date.now()) / 60000)) })) : '—', 'tu17_proch', `data-tu17-proch="${pr || ''}"`)
-      : `<div class="tu17-r0" data-tu17-allumees="0"><i class="tu17-o" aria-hidden="true"></i><span><b>${esc(TU('tu17_aucune'))}</b><small>${esc(TU('tu17_aucune_d'))}</small></span></div>`}`
-      + cel(cad && Number(cad.actionsHeure) > 0 ? esc(String(cad.actionsHeure)) : '—', 'tu17_heure', `data-tu17-heure="${cad ? Number(cad.actionsHeure) || '' : ''}"`)
-      + `<div class="tu17-rb"><button type="button" class="vu-btn" data-par-sous-b="pausetout">${ico17('pause')}${esc(TU('pt_titre'))}</button></div></div>`;
+    const h = cad && Number(cad.actionsHeure) > 0 ? cad.actionsHeure : null;
+    // L'état en une phrase : combien tournent ; le plafond lu, la prochaine heure lue, le total du jour s'il est entièrement compté.
+    const tete = `<header class="ux-tete tu17-r" data-tu17-resume="${allumees.length}"><div><strong data-tu17-allumees="${allumees.length}">${allumees.length ? `<i class="tu17-o" aria-hidden="true"></i>` : ''}${esc(allumees.length ? TU(allumees.length === 1 ? 'tu17b_tourne_1' : 'tu17b_tourne_n', { n: allumees.length }) : TU('tu17_aucune'))}</strong>`
+      + `<span class="ux-s">${allumees.length ? `<span data-tu17-heure="${h || ''}">${esc(TU('tu17b_sous', { h: h || '—' }))}</span><span data-tu17-proch="${pr || ''}">${pr ? esc(TU('tu17b_proch', { h: heure17(pr) })) : ''}</span><span data-tu17-total="${total == null ? '' : total}">${total == null ? '' : esc(TU('tu17b_auj', { n: total }))}</span>` : `<span data-tu17-heure="${h || ''}">${esc(TU('tu17_aucune_d'))}</span>`}</span></div>`
+      + `<div class="tu17-rb"><button type="button" class="vu-btn" data-par-sous-b="pausetout">${ico17('pause')}${esc(TU('pt_titre'))}</button></div></header>`;
     // La confirmation et l'état d'un geste viennent du réglage lui-même : posés en tête quand aucune feuille n'est ouverte.
     let geste = ''; if (!feuille) try { const t = document.createElement('template'); t.innerHTML = droite; geste = [...t.content.querySelectorAll('.conf5[data-bm-confirme], .conf5[data-ra-confirme], [data-ra-etat], [data-bm-etat]')].map((x) => x.outerHTML).join(''); } catch (_) { geste = ''; }
-    const f = feuille ? L.find((x) => x.id === feuille) : null;
-    const sheet = f ? `<div class="tu17-fv" data-tu17-fermer></div><aside class="tu17-f" role="dialog" aria-modal="true" aria-label="${esc(TU(f.titre))}" data-tu17-feuille="${f.id}"><header class="tu17-fh">${ico17(TU17_I[f.id])}<h2>${esc(TU(f.titre))}</h2>${f.id === 'retirer' ? '' : sw(f)}<button type="button" class="tu17-x" data-tu17-fermer aria-label="${esc(TU('c_fermer'))}">×</button></header>${f.sous ? `<p class="tu17-fd">${esc(TU(f.sous))}</p>` : ''}<div class="tu17-fc" data-auto-groupe-page="tout"><div class="au6-d volet5">${droite}</div></div>${gardes17(f)}</aside>` : '';
-    return `${geste ? `<div class="ar17-g" data-ar17-geste>${geste}</div>` : ''}${iaR9Conf ? `<div class="ir9">${avantAllumer18()}</div>` : ''}<div class="tu17" data-automatisations data-auto-tout><div class="tu17-fd"${f ? ' inert aria-hidden="true"' : ''}>${resume}${G.map(([g, l]) => `<section class="tu17-s" data-tu17-groupe="${g}"><h3>${esc(TU('tu17_g_' + g))}</h3><p>${esc(TU('tu17_g_' + g + '_d'))}</p><ul class="tu17-g${g === 'fond' ? ' tu17-g4' : ''}">${l.map((x) => tuile17(x, etat17(x), sw(x))).join('')}</ul></section>`).join('')}</div>${sheet}</div>`;   // feuille ouverte : le fond est inerte (une feuille modale)
+    const pris = new Set(TU17_G.flatMap((g) => g[1] || []));
+    const G = TU17_G.map(([g, ids]) => [g, ids ? ids.map((id) => reste.find((x) => x.id === id)).filter(Boolean) : reste.filter((x) => !pris.has(x.id))]).filter((g) => g[1].length);
+    const titre = (k, n) => `<h3 class="ux-titre">${esc(TU(k))}<span>${n}</span></h3>`;
+    const corps = (vives.length ? titre('tu17b_tourne', vives.length) + `<ul class="ux-vives">${vives.map((x) => vive17(x, etat17(x), sw(x))).join('')}</ul>` : '')
+      + (toujours ? `<div class="ux-toujours" ${attrs17(toujours, etat17(toujours))} data-on>${ouvre17(toujours)}${ico17('partout')}<p><b>${esc(TU(toujours.titre))}</b>${toujours.sous ? ` <span>${esc(TU(toujours.sous))}</span>` : ''}</p><em>${ico17('cadenas')}${esc(TU('tu17b_toujours'))}</em></div>` : '')
+      + (G.length ? titre(vives.length ? 'tu17b_eteint' : 'tu17b_allumer', reste.length) + `<div class="ux-reste">${G.map(([g, l]) => `<section class="ux-bloc" data-tu17-groupe="${g}"><h4>${esc(TU('tu17_g_' + g))}</h4><ul class="ux-liste">${l.map((x) => ligne17(x, etat17(x), sw(x))).join('')}</ul></section>`).join('')}</div>` : '');
+    const f = feuille ? L.find((x) => x.id === feuille) : null, fp = f ? phrase17(f) : null, nom = listes && listes.compte && listes.compte.nom;
+    const sheet = f ? `<div class="tu17-fv" data-tu17-fermer></div><aside class="tu17-f ux-feuille" role="dialog" aria-modal="true" aria-label="${esc(TU(f.titre))}" data-tu17-feuille="${f.id}"><header class="tu17-fh">${ico17(TU17_I[f.id])}<h2${fp.n ? ' data-tu17-puce' : ''}>${fp.h}</h2>${f.id === 'retirer' ? '' : sw(f)}<button type="button" class="tu17-x" data-tu17-fermer aria-label="${esc(TU('c_fermer'))}">×</button></header>`
+      + `<p class="ux-fs">${esc(fp.n && f.sous ? TU(f.sous) : nom ? TU('tu17_compte_d', { nom }) : f.sous ? TU(f.sous) : '')}</p>${apercu17(f)}<div class="tu17-fc" data-auto-groupe-page="tout"><div class="au6-d volet5">${droite}</div></div>${gardes17(f)}</aside>` : '';
+    return `${geste ? `<div class="ar17-g" data-ar17-geste>${geste}</div>` : ''}${iaR9Conf ? `<div class="ir9">${avantAllumer18()}</div>` : ''}<div class="tu17" data-automatisations data-auto-tout><div class="ux-fond"${f ? ' inert aria-hidden="true"' : ''}>${tete}${corps}</div>${sheet}</div>`;   // feuille ouverte : le fond est inerte (une feuille modale)
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-tu17-ouvrir], [data-tu17-fermer]') : null; if (!b) return; ev.stopPropagation(); ev.preventDefault();
@@ -13955,6 +13998,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
           void chrome.runtime.lastError; raEnVol = false; raConfirme = null;
           raEtat = { auto, ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) };
           if (r && r.ok) { delete raBrouillon[auto]; if (!ensuite) chargerListes(true); }
+          if (r && r.ok && auto === 'baisse') { const u = String((listes && listes.compte && listes.compte.id) || ''); if (u) { apercu17Change = Object.assign({}, apercu17Change, { [u]: Date.now() }); ranger({ vrmApercu17: apercu17Change }); } }   // 30 déc. : l'aperçu attend le passage suivant
           rendre();
           if (r && r.ok && typeof ensuite === 'function') ensuite();   // 20 déc. : une seconde écriture, après la première réussie
         });
@@ -16121,9 +16165,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (t) hote.setAttribute('data-theme', t); else hote.removeAttribute('data-theme');
   }
   try {
-    chrome.storage.local.get(['vrmApparence', 'vrmBadgePos', 'vrmBadgeMini'], (g) => {
+    chrome.storage.local.get(['vrmApparence', 'vrmBadgePos', 'vrmBadgeMini', 'vrmApercu17'], (g) => {
       try { if (chrome.runtime.lastError) return; } catch (_) { return; }
-      g = g || {};
+      g = g || {}; if (g.vrmApercu17 && typeof g.vrmApercu17 === 'object') apercu17Change = g.vrmApercu17;
       if (['clair', 'sombre', 'auto', 'soir'].includes(g.vrmApparence)) { modeApparence = g.vrmApparence; appliquerTeinte(); }
       if (g.vrmBadgeMini === true) { mini = true; hote.setAttribute('data-mini', ''); }
       const p = g.vrmBadgePos && g.vrmBadgePos[CLE_SITE];
