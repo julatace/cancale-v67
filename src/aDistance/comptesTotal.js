@@ -35,7 +35,10 @@ export function lireTotalComptes(owner, stockage = (typeof localStorage !== 'und
 }
 // La phrase de la barre latérale : « 5 comptes · 3 sites » (clés `lat.comptesTous`, `lat.sites`) ; la publication absente ⇒ le
 // nombre de comptes Vinted LU (« 3 comptes Vinted », `lat.comptes`, l'ancienne phrase, vraie) ; rien de su ⇒ ''.
+// (29 déc., revue coque) Le total publié compte TOUS les sites : s'il compte moins de comptes que les comptes Vinted LUS (un compte relié
+// depuis un autre appareil, « Mes comptes » pas rouvert ici), il est périmé ⇒ le nombre lu, jamais un total faux présenté comme vrai.
 export function phraseComptesLaterale(total, nVinted, tr) {
-  if (total && Number.isInteger(total.n) && total.n > 0) return [tr('lat.comptesTous', { n: total.n }), Number.isInteger(total.sites) && total.sites > 0 ? tr('lat.sites', { n: total.sites }) : ''].filter(Boolean).join(' · ');
+  const perime = total && Number.isInteger(total.n) && Number.isInteger(nVinted) && nVinted > total.n;
+  if (!perime && total && Number.isInteger(total.n) && total.n > 0) return [tr('lat.comptesTous', { n: total.n }), Number.isInteger(total.sites) && total.sites > 0 ? tr('lat.sites', { n: total.sites }) : ''].filter(Boolean).join(' · ');
   return Number.isInteger(nVinted) && nVinted > 0 ? tr('lat.comptes', { n: nVinted }) : '';
 }

@@ -766,7 +766,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const nRegler = React.useMemo(() => { try { return pubRegler && pubRegler.groupes ? groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).length : 0; } catch (_) { return 0; } }, [pubRegler]);
   const presseRegler = React.useMemo(() => { try { return !!(pubRegler && pubRegler.groupes && groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).some((x) => x.ambre)); } catch (_) { return false; } }, [pubRegler]);
   const E = m.envoyer, R = m.route;
-  useNouveautes('ventes', [...((E && E.rangs) || []), ...((R && R.rangs) || [])].map((r) => ({ id: r.cle, t: r.vendueLe ?? r.t })));   // (21 déc.) le nombre pour le menu
+  // (29 déc., revue coque) Le genre `ventes` est celui de l'espace VINTED (src/vu/nouveaute.js GENRES_ESPACE.vinted) : la liste publiée
+  // ne porte que les ventes Vinted (« toutes » y mettait les ventes eBay, Leboncoin, Vestiaire : « Vinted · Ventes 1 » pour une vente eBay).
+  useNouveautes('ventes', [...((E && E.rangs) || []), ...((R && R.rangs) || [])].filter((r) => (r.site || 'vinted') === 'vinted').map((r) => ({ id: r.cle, t: r.vendueLe ?? r.t })));   // (21 déc.) le nombre pour le menu
   // Les ventes connues de l'écran (À envoyer + En route) ; tant qu'aucune n'est lue, rien (le moment attend une vraie lecture).
   const rangsLus = (E && Array.isArray(E.rangs)) || (R && Array.isArray(R.rangs)) ? [...((E && E.rangs) || []), ...((R && R.rangs) || [])] : null;
   const momentVente = rangsLus ? <React.Suspense fallback={null}><VenteLue rangs={rangsLus}/></React.Suspense> : null;

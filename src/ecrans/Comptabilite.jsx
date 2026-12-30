@@ -11083,7 +11083,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const memeChose = avant && JSON.stringify([avant.doutes || [], avant.retours || [], avant.retires || [], avant.avec || []]) === JSON.stringify([doutes, retours, retires, avec]) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
         && avant.aVerifier === v.aVerifier && avant.urgents === v.urgents && avant.enVerification === v.enVerification && JSON.stringify(avant.colis || null) === JSON.stringify(colis) && JSON.stringify(avant.verif || null) === JSON.stringify(verif)
         && JSON.stringify(avant.vus || null) === JSON.stringify(vus) && JSON.stringify(avant.vusTx || null) === JSON.stringify(vusTx)
-        && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis);
+        && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis)
+        // (29 déc., revue coque) …et republiée au moins toutes les heures, comme `vrm_colis_aposter` : la coque ne croit qu'une
+        // publication de moins de 12 h (src/coque/pastilles.js) — un colis qui attend 3 jours au point relais ne perd plus sa pastille.
+        && Date.now() - (Number(avant.at) || 0) < 3600000;
       if (!memeChose) {
         save('vrm_colis_retirer', v);
         // ⚠️ ET ON PRÉVIENT. Le centre de notifications lit cette ligne UNE
