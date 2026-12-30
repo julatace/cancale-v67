@@ -7,7 +7,11 @@ require('./_porte-banc.cjs');
 //   S1 · une action entre dans la file ⇒ la page ne bouge pas (contenu au même pixel, décalage de mise en page ≈ 0) ;
 //   S2 · l'onglet de travail travaille ⇒ la page ne bouge pas ;
 //   S3 · l'action finit, l'onglet se repose ⇒ la page ne bouge pas ;
-//   S4 · pendant le travail, la file est dite (l'île est visible, une ligne) ;
+//   S4 · pendant le travail, la file est dite — 30 déc. : par la PASTILLE d'activité de l'en-tête (le nombre lu dans la vraie file),
+//        plus aucune bande en bas ni en tête de page ;
+//   P1 · touchée, la pastille ouvre la fenêtre : chaque ligne de la VRAIE file (`vueFile`) y est, celle qui passe dite « en cours » ;
+//   P2 · un geste marche DANS la fenêtre : « retirer » une action en attente la retire de la vraie file, la fenêtre reste ouverte ;
+//   P3 · « Tout mettre en pause » est dans la fenêtre ; Échap la ferme et rend le focus à la pastille ;
 //   T  · aucune erreur de page.
 //  390 px sombre et 1512 px clair. `BANC_EXT=dossier` : une autre extension (la preuve sur 5.818.1 doit être ROUGE).
 //  Captures : BANC_CAPTURES (jamais commitées).
@@ -66,16 +70,39 @@ async function un(nav, vp) {
   const pousser = async () => { const s = await R(() => window.__store ? window.__store() : null); await R((st) => { window.__vrmFile = st.vrmFile; window.__onChanged({ vrmFile: { newValue: st.vrmFile } }); }, s); await pg.waitForTimeout(5000); };
   // Ce qui est mesuré : la page elle-même (le premier bloc de `.gestes`) et tout décalage de mise en page.
   const mesure = () => R(() => { const o = document.getElementById('vrm-badge').shadowRoot; const g = o.querySelector('.vx6 .gestes'); const r = g && g.getBoundingClientRect();
-    const ile = o.querySelector('[data-file-bande]'); const ir = ile && ile.getBoundingClientRect();
-    return { y: r ? Math.round(r.top) : null, cls: Math.round(window.__cls * 1000) / 1000, file: !!(ile && ir.height > 0), fileH: ir ? Math.round(ir.height) : 0, src: (window.__src || []).slice(-6), enTete: !!o.querySelector('.ext6 [data-file-bande], .ext6 [data-onglet-travail]') }; });
+    const ile = o.querySelector('[data-act30]'); const ir = ile && ile.getBoundingClientRect(), bas = o.querySelector('.ile7:not([hidden])');
+    return { y: r ? Math.round(r.top) : null, cls: Math.round(window.__cls * 1000) / 1000, file: !!(ile && ir.height > 0 && ile.closest('.tete6')), n: ile ? Number(ile.getAttribute('data-act30-n')) : null, etat: ile ? ile.getAttribute('data-act30-etat') : null, fileH: ir ? Math.round(ir.height) : 0, src: (window.__src || []).slice(-6), enTete: !!o.querySelector('.ext6 [data-file-bande], .ext6 [data-onglet-travail]'), bas: !!(bas && bas.getBoundingClientRect().height > 0) }; });
   const m0 = await mesure();
   const c0 = m0.cls;
   const p = f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: '111', num: '253' }, () => new Promise((ok2) => { fin = () => ok2({ accepte: true, etape: 'fait' }); }));
   await nap(200); await pousser();
   const m1 = await mesure();
   dit(m0.y != null && m1.y === m0.y && m1.cls - c0 < 0.05, `S1 ${T} une action entre dans la file : la page ne bouge pas`, JSON.stringify({ m0, m1 }));
-  dit(m1.file && m1.fileH <= 80 && !m1.enTete, `S4 ${T} la file est dite, une ligne, posée au-dessus de la page`, JSON.stringify(m1));
+  const vraie = async () => (await R(() => window.__store())).vrmFile;
+  const lignesFond = async () => { const v = await pg.evaluate(() => new Promise((ok3) => chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'fileLire' }, ok3))); return (v && v.file && v.file.lignes) || []; };
+  const L1 = await lignesFond();
+  dit(m1.file && m1.fileH <= 44 && m1.n === L1.length && L1.length === 1 && m1.etat === 'cours' && !m1.enTete && !m1.bas, `S4 ${T} la file est dite par la pastille de l'en-tête (le nombre de la vraie file), aucune bande`, JSON.stringify({ m1, L1: L1.length }));
   try { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, `${vp.largeur}-${vp.scheme}-travail.png`) }); } catch (_) {}
+  // P1-P3 — la fenêtre de la pastille, sur la VRAIE file.
+  const toucher = async (sel) => { const b = await R((q) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(q); if (!e) return null; const x = e.getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; }, sel); if (!b) return false; if (vp.mobile) await pg.touchscreen.tap(b.x, b.y); else await pg.mouse.click(b.x, b.y); await pg.waitForTimeout(600); return true; };
+  const fen = () => R(() => { const o = document.getElementById('vrm-badge').shadowRoot, p = o.querySelector('[data-act30-p]'), r = p && p.getBoundingClientRect();
+    return { ouverte: !!(p && r.height > 0), dedans: !!(p && r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1), exp: (o.querySelector('[data-act30]') || { getAttribute: () => null }).getAttribute('aria-expanded'),
+      lignes: p ? [...p.querySelectorAll('[data-q7]')].map((x) => ({ id: x.getAttribute('data-q7'), etat: x.getAttribute('data-q7-etat'), txt: x.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) })) : [], pause: !!(p && p.querySelector('[data-pt-geste="pause"]')) }; });
+  await toucher('[data-act30]');
+  const F1 = await fen();
+  dit(F1.ouverte && F1.dedans && F1.exp === 'true' && F1.lignes.length === L1.length && F1.lignes.every((x, i) => x.id === L1[i].id) && F1.lignes[0].etat === 'cours' && /253/.test(F1.lignes[0].txt), `P1 ${T} la pastille ouvre la fenêtre : chaque ligne de la vraie file, celle qui passe « en cours »`, JSON.stringify({ F1, L1 }));
+  try { await pg.screenshot({ path: path.join(SORTIE, `${vp.largeur}-${vp.scheme}-fenetre.png`) }); } catch (_) {}
+  // une 2e action attend son tour ; « retirer » DANS la fenêtre la retire de la vraie file
+  const p2 = f.ctx.dansFile({ sorte: 'baisse', site: 'vinted', uid: '111', num: '254' }, () => Promise.resolve({ accepte: true, etape: 'fait' })).catch(() => null);
+  await nap(200); await pousser();
+  const L2 = await lignesFond(), F2 = await fen(), id2 = (L2.find((x) => x.etat !== 'cours') || {}).id;
+  await toucher(`[data-act30-p] [data-q7-geste="retirer"][data-q7-id="${id2}"]`); await pg.waitForTimeout(800); await pousser();
+  const L3 = await lignesFond(), F3 = await fen();
+  dit(L2.length === 2 && F2.lignes.length === 2 && !!id2 && L3.length === 1 && !L3.some((x) => x.id === id2) && F3.ouverte && F3.lignes.length === 1, `P2 ${T} « retirer » dans la fenêtre retire l’action de la vraie file ; la fenêtre reste ouverte`, JSON.stringify({ L2: L2.length, F2: F2.lignes.length, id2, L3: L3.map((x) => x.id), F3: F3.lignes.length, ouverte: F3.ouverte }));
+  void p2; void vraie;
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+  const F4 = await fen(), foc = await R(() => { const o = document.getElementById('vrm-badge').shadowRoot; return !!(o.activeElement && o.activeElement.matches('[data-act30]')); });
+  dit(F1.pause && !F4.ouverte && F4.exp === 'false' && foc, `P3 ${T} « Tout mettre en pause » dans la fenêtre ; Échap la ferme et rend le focus à la pastille`, JSON.stringify({ pause: F1.pause, F4: F4.ouverte, exp: F4.exp, foc }));
   onglet = true; await R(() => { window.__onChanged({ vrmCommeBleam: { newValue: {} } }); }); await pousser();
   const m2 = await mesure();
   dit(m2.y === m0.y && m2.cls - c0 < 0.05, `S2 ${T} l’onglet de travail travaille : la page ne bouge pas`, JSON.stringify({ m0, m2 }));
