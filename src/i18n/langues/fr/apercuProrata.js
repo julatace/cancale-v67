@@ -28,7 +28,7 @@ export default {
   "prorata.fait": "Tu es passé à {nom}. Payé : {n}.",
   "prorata.site.choix": "Vinted ou eBay ?",
   "prorata.site.choixDesc": "Cette offre couvre un seul site.",
-  "prorata.illisible": "Je n’ai pas pu lire ce que tu paierais. Rien n’a changé.",
+  "prorata.illisible": "Je n’ai pas pu lire ce que tu paierais. Rien n’a changé. Réessaie dans un instant.",
   "prorata.horsLigne": "Pas de connexion. Rien n’a changé.",
   "prorata.banque": "Ta banque a refusé le paiement. Rien n’a changé. Mets ta carte à jour, puis réessaie.",
   "prorata.banqueRemise": "Ta banque a refusé le paiement. Rien n’a changé, et ton changement prévu reste prévu.",

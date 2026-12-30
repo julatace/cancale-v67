@@ -468,6 +468,7 @@ import ecran_stats_sites from './de/statsSites.js';   // (17 déc.) statistiques
 import ecran_arret_visible from './de/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './de/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './de/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
+import ecran_abonnement_revue29 from './de/abonnementRevue29.js';   // (29 déc.) revue de l'écran Abonnement : textes passés par tr()
 import ecran_revue_parametres29 from './de/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './de/revueAchats29.js';
 import ecran_vente_lot29 from './de/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr(),
@@ -3129,6 +3130,7 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM antwortet nur langsam",
   ...ecran_revue_achats29,
+  ...ecran_abonnement_revue29,
   ...ecran_revue_parametres29,
   ...ecran_vente_lot29,
   ...ecran_revue_ventes29,

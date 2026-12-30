@@ -96,7 +96,7 @@ import { CLE_PARCOURS_NOUVEAU, ouJenSuis } from '../parcoursNouveau/regle.js';
 // (23 déc., audit prix-avant-paiement A2) Le prix de l'offre PRÉVUE, tel que Stripe le facturera (`montant` du prix de la phase
 // à venir, rendu par /api/compte?mode=abonnement), au MOIS seulement ; sinon null et la phrase se dit sans prix — jamais une table.
 const montantPrevu = (pc, plan) => (pc && pc.plan === plan && pc.intervalle === 'month' && Number.isInteger(pc.montant) && pc.montant > 0
-  ? (pc.montant / 100).toFixed(2).replace('.', ',') : null);
+  ? monnaie(pc.montant / 100, pc.devise || 'EUR') : null);   // (29 déc., revue abonnement) le format de la langue, symbole compris (les phrases ne posent plus « € »)
 // (11 déc., accueil-vendeurs — Julien : « l'état où j'en suis visible dans Réglages ») La sous-ligne de « Bien démarrer » dit
 // où en est le parcours, lu sur SA position rangée (`vrm_parcours_nouveau`) : pas commencé · à reprendre à X · écarté à X · fini.
 // Un état, jamais remplacé par la phrase courte de `nomme6` (ce n'est pas une chaîne).
@@ -285,6 +285,8 @@ import { IaEnLigneCompteur } from '../abonnement/IaEnLigneCompteur.jsx';   // (2
 import Partenaires from '../partenaires/Partenaires.jsx';
 import { ParrainsAVerser, CarteFilleul, useFilleulParraine } from '../parrainage/EcranParrainage.jsx';   // (25 nov.) le parrainage à 20 % : son écran, la vue de Julien   // (15 nov.) le programme partenaire, Julien seul
 import { etatAbonnement, lienParrainage, lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';
+import { messageServeur } from '../abonnement/messageServeur.js';
+import { prixChampsLangue, prixOffreLangue } from '../abonnement/prixLangue.js';   // (29 déc., revue abonnement) les prix de Stripe dans la langue de VRM   // (29 déc., revue abonnement) les refus des routes de paiement, dans la langue de VRM
 import { nomEcran as nomEcranVeille } from "../../api/_lib/veille-plantages.js";
 // ⟦← App.jsx #12⟧
 import { VAPID_PUBLIC_KEY } from "../vapid.js";
@@ -4031,7 +4033,8 @@ let RETOUR_ABONNEMENT = (() => { try { return new URLSearchParams(RECHERCHE_OUVE
 let RETOUR_VUE = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('vue') || ''; } catch (_) { return ''; } })();
 // ⟦← App.jsx #39⟧
 // (29 déc., revue compte) « jusqu'au 5 janvier », ou sans date lue « jusqu'à la fin de la période payée / de l'essai » (jamais « jusqu'au la fin »).
-const jusquA = (fin, essai) => (fin ? `jusqu'au ${fin}` : tr(essai ? 'abo.jusqua.finEssai' : 'abo.jusqua.finPeriode'));
+// (29 déc., revue abonnement) Par tr() dans les deux cas (`ab29.jusqua.le`).
+const jusquA = (fin, essai) => (fin ? tr('ab29.jusqua.le', { date: fin }) : tr(essai ? 'abo.jusqua.finEssai' : 'abo.jusqua.finPeriode'));
 // (29 déc., revue compte) Une date illisible ⇒ '' (jamais « Invalid Date ») ; l'heure de Paris, comme la coque (etatAbonnement `dateCourte`).
 const dateLisible = (iso) => { const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 
@@ -4044,7 +4047,7 @@ async function lireFactures() {
     const r = await fetch('/api/compte?mode=factures', { headers: enTeteSession(), cache: 'no-store' });
     if (!r.ok) return null;
     const j = await r.json();
-    return j && j.ok && Array.isArray(j.factures) ? { factures: j.factures, carte: j.carte || null } : null;
+    return j && j.ok && Array.isArray(j.factures) ? { factures: j.factures, carte: j.carte || null, coupees: j.coupees === true } : null;
   } catch (_) { return null; }
 }
 // Résilier (à la fin de la période payée) ou annuler la résiliation.
@@ -4062,14 +4065,14 @@ async function demanderPause(mois) {
   try {
     const r = await fetch('/api/compte?mode=pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ mois }) });
     const j = await r.json().catch(() => ({}));
-    return r.ok && j && j.ok ? { ok: true } : { ok: false, raison: (j && j.raison) || null, message: (j && j.message) || null };
+    return r.ok && j && j.ok ? { ok: true } : { ok: false, raison: (j && j.raison) || null, message: messageServeur(j, '') || null };
   } catch (_) { return { ok: false, message: null }; }
 }
 async function retirerPause() {
   try {
     const r = await fetch('/api/compte?mode=reprendre-pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: '{}' });
     const j = await r.json().catch(() => ({}));
-    return r.ok && j && j.ok ? { ok: true, enCours: !!j.enCours } : { ok: false, message: (j && j.message) || null };
+    return r.ok && j && j.ok ? { ok: true, enCours: !!j.enCours } : { ok: false, message: messageServeur(j, '') || null };
   } catch (_) { return { ok: false, message: null }; }
 }
 const montantLisible = (n, devise) => {
@@ -4934,6 +4937,8 @@ function MonAbonnement() {
   const [fx, setFx] = React.useState(undefined);
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
+  // (29 déc., revue abonnement) Revenu de Stripe par « ← » (page restaurée du cache du navigateur) : « Ouverture… » ne reste pas figé.
+  React.useEffect(() => { const f = (ev) => { if (ev && ev.persisted) setOccupe(''); }; window.addEventListener('pageshow', f); return () => window.removeEventListener('pageshow', f); }, []);
   // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
   const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) { setE(x); publierAbonnement(x); } }).catch(() => {}); };
   // (24 déc., proposition 61) Ses comptes Vinted lus (le fait « N comptes pas suivis ») : pas lus ⇒ le fait n'est pas dit.
@@ -4947,7 +4952,9 @@ function MonAbonnement() {
     (async () => {
       let x = await lireAbonnement();
       // De retour de Stripe : le webhook peut avoir quelques secondes de retard.
-      for (let i = 0; RETOUR_ABONNEMENT === 'merci' && x && !x.actif && !x.refusPays && i < 8 && !mort; i++) {
+      // (29 déc., revue abonnement) Une lecture ratée (`null` : 503, 401 du renouvellement de session, réseau) est « pas encore lu » :
+      // l'attente continue (avant, `x &&` arrêtait tout et l'écran se figeait sur « pas su »).
+      for (let i = 0; RETOUR_ABONNEMENT === 'merci' && (!x || (!x.actif && !x.refusPays)) && i < 8 && !mort; i++) {
         await new Promise((r) => setTimeout(r, 2000));
         x = await lireAbonnement({ frais: true });
       }
@@ -4955,12 +4962,13 @@ function MonAbonnement() {
       setE(x);
       if (x && RETOUR_ABONNEMENT === 'merci') publierAbonnement(x);   // (28 déc.) toute l'app s'ouvre avec cet écran
       // (27 déc.) Le webhook tarde encore : l'écran se met à jour seul (toutes les 10 s, 3 min), sans qu'il ait à recharger.
-      if (RETOUR_ABONNEMENT === 'merci' && x && !x.actif && !x.refusPays) (async () => {
+      if (RETOUR_ABONNEMENT === 'merci' && (!x || (!x.actif && !x.refusPays))) (async () => {
         for (let i = 0; i < 18 && !mort; i++) {
           await new Promise((r) => setTimeout(r, 10000));
           if (mort) return;
           const y = await lireAbonnement({ frais: true }).catch(() => null);
           if (!mort && y && (y.actif || y.refusPays)) { setE(y); publierAbonnement(y); return; }
+          if (!mort && y && x == null) { x = y; setE(y); }   // la première vraie lecture remplace le « pas su »
         }
       })();
     })();
@@ -5002,7 +5010,7 @@ function MonAbonnement() {
         const fin = j.essaiServeur && j.essaiServeur.fin;
         if (fin) toast(tr('offres20.essai.enCours', { date: dateLisible(fin) }));
         const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); }
-      } else setMsg((j && j.message) || tr('offres20.essai.erreur'));
+      } else setMsg(messageServeur(j, 'offres20.essai.erreur'));
     } catch (_) { setMsg(tr('offres20.essai.erreur')); }
     setOccupe('');
   };
@@ -5011,9 +5019,10 @@ function MonAbonnement() {
   // (publié par elle) se relit ici tout de suite ; et les comptes des autres plateformes
   // (lus seulement en Solo) disent quelles rangées montrer.
   React.useEffect(() => suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) setE((p) => (p ? { ...p, plateformeSolo: x.plateformeSolo !== undefined ? x.plateformeSolo : p.plateformeSolo } : p)); }), []);
-  // (23 déc.) Le montant prélevé à la reprise : celui que le serveur a lu de SON abonnement (remise à vie comprise), sinon
-  // le prix de son abonnement ; jamais un montant deviné.
-  const montantReprise = (pz) => (pz && pz.montant ? montantLisible(pz.montant.centimes / 100, pz.montant.devise) : (etatAbonnement(e).prixAbonnement || '—'));
+  // (23 déc.) Le montant prélevé à la reprise : celui que le serveur a lu de SON abonnement (remise à vie comprise).
+  // (29 déc., revue abonnement) Pas lu (`montant: null` : remise non développée, autre devise…) ⇒ « — » et la raison, JAMAIS le
+  // prix de liste (il ignore la remise à vie : un « pas su » devenait un montant affirmé).
+  const montantReprise = (pz) => (pz && pz.montant ? montantLisible(pz.montant.centimes / 100, pz.montant.devise) : tr('ab29.montantPasSu'));
   // « Plutôt faire une pause ? » — proposée UNIQUEMENT ici, dans le parcours de résiliation, à un abonnement qui y a droit.
   // Rend true si une pause a été posée (la résiliation s'arrête là), false pour continuer vers « Résilier », null = rien.
   // (24 déc., proposition 60 — Julien : « oui ») « Plutôt l'offre du dessous ? » : à côté de la pause, l'offre juste en dessous de
@@ -5023,7 +5032,7 @@ function MonAbonnement() {
     const pp = etatAbonnement(e).pausePossible;
     const pauseOk = !!(pp && pp.ok && pp.propositions.length);
     const dessous = e && e.statut === 'active' && !e.annuleFinPeriode ? offreDessous(e.plan, ouvertesDe(e)) : null;
-    const prixDessous = dessous && e.offres[dessous] && e.offres[dessous].texte ? e.offres[dessous].texte : null;
+    const prixDessous = dessous && e.offres[dessous] && e.offres[dessous].texte ? (prixOffreLangue(e.offres[dessous].texte, dessous) || null) : null;
     if (!pauseOk && !(dessous && prixDessous)) return false;
     const optDessous = dessous && prixDessous ? [['offre:' + dessous, tr('montee.dessous.option', { nom: tr('offres.nom.' + dessous), prix: prixDessous, tva: tr('tva.mention.' + mentionTva(e)) })]] : [];
     const choix = await askChoix({ title: tr(pauseOk ? 'abopause.offre.titre' : 'montee.dessous.titre'), desc: tr(pauseOk ? (optDessous.length ? 'montee.dessous.descPause' : 'abopause.offre.desc') : 'montee.dessous.desc'),
@@ -5071,11 +5080,9 @@ function MonAbonnement() {
       const finLue = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
       // (23 déc.) En pause : rien n'est prélevé jusqu'à la fin, et l'abonnement s'arrête au lieu de reprendre.
       const enPause = etatAbonnement(e).etat === 'pause';
-      const oui = await askConfirm(enPause ? { title: tr('abopause.resilierConf.titre'), desc: tr('abopause.resilierConf.desc'), ok: tr('abopause.resilier'), cancel: tr('abopause.garder'), danger: true } : { title: enEssai ? 'Résilier ton essai ?' : 'Résilier ton abonnement ?',
-        desc: enEssai
-          ? `Tu gardes VRM ${jusquA(finLue, true)}, et rien ne sera prélevé : aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`
-          : `Tu gardes VRM ${jusquA(finLue, false)}, et aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`,
-        ok: 'Résilier', cancel: 'Garder mon abonnement', danger: true });
+      const oui = await askConfirm(enPause ? { title: tr('abopause.resilierConf.titre'), desc: tr('abopause.resilierConf.desc'), ok: tr('abopause.resilier'), cancel: tr('abopause.garder'), danger: true } : { title: tr(enEssai ? 'ab29.resil.titreEssai' : 'ab29.resil.titre'),
+        desc: tr(enEssai ? 'ab29.resil.descEssai' : 'ab29.resil.desc', { jusqua: jusquA(finLue, enEssai) }),
+        ok: tr('ab29.resil.ok'), cancel: tr('ab29.resil.garder'), danger: true });
       if (!oui) return;
     }
     setOccupe(reprendre ? 'reprendre' : 'resilier'); setMsg('');
@@ -5168,7 +5175,7 @@ function MonAbonnement() {
       const j = await r.json().catch(() => ({}));
       const x = await lireAbonnement({ frais: true }).catch(() => null);
       if (x) { setE(x); publierAbonnement(x); }
-      if (r.ok && j && j.ok) toast(tr('lc.abo.garde', { nom: tr('offres.nom.' + e.plan) })); else setMsg((j && j.message) || tr('lc.abo.pasChange'));
+      if (r.ok && j && j.ok) toast(tr('lc.abo.garde', { nom: tr('offres.nom.' + e.plan) })); else setMsg(messageServeur(j, 'lc.abo.pasChange'));
     } catch (_) { setMsg(tr('lc.abo.pasChange')); }
     setOccupe('');
   };
@@ -5204,14 +5211,14 @@ function MonAbonnement() {
       {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
     </div>
   );
-  const pied = <div className="vrm-ios-groupe-pied" style={{ margin: '12px 16px 0' }}>Paiement sécurisé par Stripe — VRM ne voit jamais ta carte.</div>;
+  const pied = <div className="vrm-ios-groupe-pied" style={{ margin: '12px 16px 0' }}>{tr('ab29.securise')}</div>;
   // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement : dit tel que le serveur le fait
   // (`rappelPrelevement`, lu par la route) ; pas su ⇒ rien n'est promis.
   const rp = e && e.rappelPrelevement;
   const rappel = rp && typeof rp.actif === 'boolean'
     ? <div className="vrm-ios-groupe-pied" data-rappel-prelevement={rp.actif ? (rp.email ? 'notif-email' : 'notif') : 'eteint'} style={{ margin: '8px 16px 0' }}>{tr(rp.actif ? (rp.email ? 'abonnement.rappel.notifEmail' : 'abonnement.rappel.notif') : 'abonnement.rappel.eteint', { n: rp.joursAvant || 3 })}</div>
     : null;
-  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat={tr('ta17.d.abo.ton')} phrase={RETOUR_ABONNEMENT === 'merci' ? tr('abo.retour.merci') : 'Je regarde…'}/></div>;
+  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat={tr('ta17.d.abo.ton')} phrase={RETOUR_ABONNEMENT === 'merci' ? tr('abo.retour.merci') : tr('ab29.jeRegarde')}/></div>;
   if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat={tr('ta17.d.abo.ton')} phrase={tr('ta17.d.abo.pasSu')}/></div>;
   // ⚠️ LE PRIX CHEZ STRIPE ≠ CELUI DES CGV (11 octobre) : dit au SEUL
   //    propriétaire, avec le texte du SERVEUR (`prixStripe.texte` : montant,
@@ -5284,19 +5291,20 @@ function MonAbonnement() {
     : RETOUR_ABONNEMENT === 'annule' ? <p className="vf-note" role="status" data-retour-paiement="annule">{tr('abo.retour.annule')}</p> : null;
   // Un refus se lit juste au-dessus du bouton touché, pas en bas de la page.
   const erreurPayer = msg ? <p role="alert" className="vf-petit" data-payer-erreur="" style={{ color: 'var(--vf-encre)', fontWeight: 600 }}>{msg}</p> : null;
-  const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>Paiement en <b style={{ color: C.text }}>mode test</b> : aucune vraie carte n'est débitée. <Pourquoi label={tr('td.carteEssai')}>Carte d'essai 4242 4242 4242 4242.</Pourquoi></div> : null;
+  const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>{tr('ab29.modeTest')} <Pourquoi label={tr('td.carteEssai')}>{tr('ab29.carteEssai')}</Pourquoi></div> : null;
   const cb = fx && fx.carte;
-  const texteCarte = cb ? `${cb.marque ? cb.marque.charAt(0).toUpperCase() + cb.marque.slice(1) : 'Carte'} •••• ${cb.fin}${cb.mois && cb.annee ? ` · expire ${String(cb.mois).padStart(2, '0')}/${String(cb.annee).slice(-2)}` : ''}` : (fx === undefined && e.peutGerer ? 'Je regarde…' : null);
+  const texteCarte = cb ? `${cb.marque ? cb.marque.charAt(0).toUpperCase() + cb.marque.slice(1) : tr('ab29.carte')} •••• ${cb.fin}${cb.mois && cb.annee ? ` · ${tr('ab29.carte.expire', { date: `${String(cb.mois).padStart(2, '0')}/${String(cb.annee).slice(-2)}` })}` : ''}` : (fx === undefined && e.peutGerer ? tr('ab29.jeRegarde') : null);
   const listeFactures = e.peutGerer ? <FacturesAbonnement fx={fx}/> : null;
   const erreur = msg ? <div role="alert" style={{ fontSize: 13, color: C.warn, margin: '8px 16px 0' }}>{msg}</div> : null;
   // Julien, 8 nov. : sans abonnement, un extrait net, le reste flouté — rien supprimé.
-  const apresFin = e.lecture === true ? 'Ensuite, sans abonnement : un aperçu de tes données, le reste masqué ; rien n’est supprimé.' : 'Tes données restent intactes : rien n’est supprimé.';
+  const apresFin = tr(e.lecture === true ? 'ab29.apresFin.apercu' : 'ab29.apresFin.intact');
   // Les rangées « paiement » : la carte (portail) et la page de gestion Stripe.
   // (1er déc., lot formule-annuelle) LA FORMULE d'un abonné : au mois avec l'annuel ouvert pour SON plan ⇒ « Passer à
   // l'année · 169,90 € / an · 2 mois offerts » ; à l'année ⇒ « Formule annuelle · Changer de formule ». (26 déc.) Les deux montrent
   // d'abord ce qu'il paie (`changerRythme`, prorata lu chez Stripe). Rien d'autre : pas su ⇒ rien.
   const intervalleAbo = e && e.prixAbonnement && e.prixAbonnement.intervalle;
-  const anPlan = e && ['extension', 'pro', 'illimite'].includes(e.plan) ? annuelDe(e, e.plan) : null;
+  const anPlanFr = e && ['extension', 'pro', 'illimite'].includes(e.plan) ? annuelDe(e, e.plan) : null;
+  const anPlan = anPlanFr && prixOffreLangue(anPlanFr.texte, e.plan, true) ? { ...anPlanFr, texte: prixOffreLangue(anPlanFr.texte, e.plan, true) } : null;   // (29 déc.) dans la langue
   const groupeFormule = intervalleAbo === 'year'
     ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.annuelleActuelle')} detail={tr('formule.changerDetail')} valeur={tr('formule.changer')} onClick={occupe ? undefined : () => changerRythme('mensuel')} data-rangee-formule="annuel"/></GroupeIos>
     : intervalleAbo === 'month' && anPlan
@@ -5304,26 +5312,26 @@ function MonAbonnement() {
       : null;
   const groupePaiement = (
     <GroupeIos titre={tr('ia.recu.paiement')}>
-      <RangeeIos titre={tr('td.t.changerDeCarte')} detail={texteCarte ? <span data-carte="">{texteCarte}</span> : undefined} onClick={occupe ? undefined : () => agir('portail')} data-rangee-carte=""/>
-      <RangeeIos titre={occupe === 'portail' ? 'Ouverture…' : 'Gérer chez Stripe'} detail="Factures, moyen de paiement, adresse de facturation" onClick={occupe ? undefined : () => agir('portail')} data-rangee-portail=""/>
+      {/* (29 déc., revue abonnement) UNE rangée : « Changer de carte » et « Gérer chez Stripe » ouvraient la même page (doublon, §7). */}
+      <RangeeIos titre={occupe === 'portail' ? tr('ab29.ouverture') : tr('ab29.carteFactures')} detail={texteCarte ? <span data-carte="">{texteCarte}</span> : tr('ab29.carteFactures.detail')} onClick={occupe ? undefined : () => agir('portail')} data-rangee-carte="" data-rangee-portail=""/>
     </GroupeIos>
   );
   const pc = e && e.prochainChangementOffre && e.prochainChangementOffre.plan && e.prochainChangementOffre.le ? e.prochainChangementOffre : null;
   if (et.etat === 'essai' || et.etat === 'essai-resilie' || et.etat === 'actif' || et.etat === 'resilie') {
     const annule = !!e.annuleFinPeriode;
     const fin = e.finPeriode ? dateLisible(e.finPeriode) : '';
-    const prix = et.prixAbonnement;
+    const prix = prixChampsLangue(e.prixAbonnement) || null;   // (29 déc., revue abonnement) le prix prélevé, dans la langue de VRM
     let tete;
     if (et.etat === 'essai') {
       const j = et.jours;
       const pe = periodeEssai({ statut: 'trialing', finEssai: e.finEssai || e.finPeriode, debutEssai: e.debutEssai });
-      tete = <Tete etat="Essai gratuit" jauge={Number.isInteger(j) ? j : null} sur={pe ? pe.duree : null}
-        titre={j == null ? 'Essai en cours' : j === 0 ? "Dernier jour d'essai" : j === 1 ? "Encore 1 jour d'essai" : `Encore ${j} jours d'essai`}
-        phrase={<span data-essai-phrase="">{fin ? `Le ${fin}, ` : 'À la fin de l’essai, '}ton abonnement démarre{prix ? ` : ${prix} prélevés sur ta carte` : ' et ta carte est débitée'}, sauf si tu résilies avant. Rien n'est prélevé pendant l'essai.</span>}/>;
+      tete = <Tete etat={tr('ab29.essai.etat')} jauge={Number.isInteger(j) ? j : null} sur={pe ? pe.duree : null}
+        titre={j == null ? tr('ab29.essai.enCours') : j === 0 ? tr('ab29.essai.dernier') : tr('ab29.essai.reste', { n: j })}
+        phrase={<span data-essai-phrase="">{tr(fin ? (prix ? 'ab29.essai.phraseDatePrix' : 'ab29.essai.phraseDate') : (prix ? 'ab29.essai.phrasePrix' : 'ab29.essai.phrase'), { date: fin, prix })}</span>}/>;
     } else if (et.etat === 'essai-resilie') {
-      tete = <Tete etat="Essai gratuit · résilié" titre={fin ? `Fin le ${fin}` : 'Essai résilié'} phrase={`Résilié : VRM reste ouvert ${jusquA(fin, true)}, et rien ne sera prélevé. ${apresFin}`}/>;
+      tete = <Tete etat={tr('ab29.essaiResilie.etat')} titre={fin ? tr('ab29.finLe', { date: fin }) : tr('ab29.essaiResilie.titre')} phrase={tr('ab29.essaiResilie.phrase', { jusqua: jusquA(fin, true), apres: apresFin })}/>;
     } else if (annule) {
-      tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert ${jusquA(fin, false)}, aucun autre prélèvement. ${apresFin}`}/>;
+      tete = <Tete etat={tr('ab29.resilie.etat')} titre={fin ? tr('ab29.finLe', { date: fin }) : tr('ab29.resilie.titre')} phrase={tr('ab29.resilie.phrase', { jusqua: jusquA(fin, false), apres: apresFin })}/>;
     } else if (et.pause && !et.pause.enCours) {
       // (23 déc.) UNE PAUSE PRÉVUE : elle commence à la fin du mois payé ; les dates et le montant de la reprise, lus du serveur.
       tete = <Tete etat={tr('abopause.prevue.etat')} titre={<span data-pause-titre="prevue">{tr('abopause.prevue.titre', { debut: dateLisible(et.pause.debut), reprise: dateLisible(et.pause.prelevement) })}</span>}
@@ -5331,8 +5339,8 @@ function MonAbonnement() {
         <div className="vrm-abo-actions"><Bouton variante="secondaire" disabled={!!occupe} onClick={reprendreDePause} data-pause-annuler="">{occupe === 'reprendre-pause' ? tr('abopause.instant') : tr('abopause.annuler.ok')}</Bouton></div>
       </Tete>;
     } else {
-      tete = <Tete etat={tr('ta17.d.abo.ton')} titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
-        phrase={<>{fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'} {/* (24 déc., prix garanti) SON abonnement garanti (lu par le serveur, api/_lib/prix-garanti.js) ⇒ « Prix garanti à vie… ». */}{e && e.prixGaranti === true ? <span data-prix-gele="" data-prix-garanti="">{tr('prixGaranti.phrase')}</span> : <span data-prix-gele="">{tr('abopause.prixGele')}</span>}</>}/>;
+      tete = <Tete etat={tr('ta17.d.abo.ton')} titre={<span data-prix-abonnement={prix ? '' : undefined}>{prix ? tr('ab29.abonnePrix', { prix }) : tr('ab29.abonne')}</span>}
+        phrase={<>{fin ? tr('ab29.prochain', { date: fin }) : tr('ab29.sansEngagement')} {/* (24 déc., prix garanti) SON abonnement garanti (lu par le serveur, api/_lib/prix-garanti.js) ⇒ « Prix garanti à vie… ». */}{e && e.prixGaranti === true ? <span data-prix-gele="" data-prix-garanti="">{tr('prixGaranti.phrase')}</span> : <span data-prix-gele="">{tr('abopause.prixGele')}</span>}</>}/>;
     }
     return (<>
       <div data-abonnement="actif" data-abonnement-etat={et.etat} data-resilie={annule ? '' : undefined} data-essai-jours={enEssai && Number.isInteger(et.jours) ? et.jours : undefined}>
@@ -5342,11 +5350,11 @@ function MonAbonnement() {
         <IaEnLigneCompteur entetes={enTeteSession}/>
         {annule && (
           <div className="vrm-abo-actions" style={{ padding: '0 0' }}>
-            <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
+            <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? tr('ab29.instant') : tr('ab29.reprendreMon')}</Bouton>
           </div>
         )}
-        {!annule && !et.pause && !pc ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => changerRythme('annuel')}/> : null}
-        {!annule && !et.pause ? groupeFormule : null}
+        {/* (29 déc., revue abonnement) Au mois : la proposition de l'annuel REMPLACE le groupe « Formule » quand elle se montre (une offre, une fois). */}
+        {!annule && !et.pause ? (!pc && intervalleAbo === 'month' ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => changerRythme('annuel')} sinon={groupeFormule}/> : groupeFormule) : null}
         {pc && !annule && !et.pause ? (
           <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
             <RangeeIos titre={montantPrevu(pc, pc.plan) ? tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: montantPrevu(pc, pc.plan), date: dateLisible(pc.le) }) : tr('lc.abo.prevuLigneSans', { nom: tr('offres.nom.' + pc.plan), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
@@ -5356,9 +5364,9 @@ function MonAbonnement() {
         {groupePaiement}
         {!annule && (
           <GroupeIos titre={tr('td.t.resiliation')} pied={enEssai
-            ? `Pendant l'essai : rien n'est prélevé, VRM reste ouvert jusqu'au ${fin || 'dernier jour'}. ${apresFin}`
-            : `Effet à la fin de la période payée${fin ? `, le ${fin}` : ''}, plus aucun prélèvement.`}>
-            <RangeeIos titre={occupe === 'resilier' ? 'Un instant…' : 'Résilier'} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
+            ? tr('ab29.resil.piedEssai', { jusqua: jusquA(fin, true), apres: apresFin })
+            : fin ? tr('ab29.resil.piedLe', { date: fin }) : tr('ab29.resil.pied')}>
+            <RangeeIos titre={occupe === 'resilier' ? tr('ab29.instant') : tr('ab29.resil.ok')} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
           </GroupeIos>
         )}
         {/* (26 déc., art. L221-21) Une ligne sobre, à sa place, pendant les 14 jours SEULEMENT (le serveur le dit : `retractation`). */}
@@ -5402,9 +5410,9 @@ function MonAbonnement() {
   if (et.etat === 'impaye') {
     return (<>
       <div data-abonnement="impaye" data-abonnement-etat="impaye">
-        <Tete etat="Paiement en échec" titre={tr('td.t.leDernierPrelevementN')}
+        <Tete etat={tr('ab29.impaye.etat')} titre={tr('td.t.leDernierPrelevementN')}
           phrase={tr('ta17.d.abo.impaye')}>
-          <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? 'Ouverture…' : 'Mettre à jour ma carte'}</Bouton></div>
+          <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? tr('ab29.ouverture') : tr('ab29.majCarte')}</Bouton></div>
         </Tete>
         {texteCarte && <GroupeIos titre={tr('ia.recu.paiement')}><RangeeIos titre={tr('td.t.carteEnregistree')} detail={<span data-carte="">{texteCarte}</span>}/></GroupeIos>}
         {erreur}
@@ -5419,18 +5427,18 @@ function MonAbonnement() {
     return (<>
       <div data-abonnement="expire" data-abonnement-etat="expire" data-lecture-seule={et.lectureSeule ? '' : undefined}>
         {noteRetour}
-        <Tete etat="Abonnement terminé" titre={et.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
-          phrase={`Tes données sont là, rien n’est supprimé : ${e.lecture === true ? 'un aperçu reste visible, le reste est masqué' : 'elles reviennent telles quelles'}. Pour tout retrouver et agir à nouveau, ${et.impaye ? 'mets ta carte à jour' : `reprends l’abonnement${portePaiementFerme ? '' : ', sans engagement'}`}.`}>
+        <Tete etat={tr('ab29.expire.etat')} titre={tr(et.impaye ? 'ab29.expire.impaye' : 'ab29.expire.fin')}
+          phrase={tr('ab29.expire.' + (e.lecture === true ? 'apercu' : 'intact') + (et.impaye ? 'Carte' : portePaiementFerme ? 'Reprendre' : 'ReprendreSans'))}>
           {et.impaye
-            ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? 'Ouverture…' : 'Mettre à jour ma carte'}</Bouton></div>
+            ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? tr('ab29.ouverture') : tr('ab29.majCarte')}</Bouton></div>
             : portePaiementFerme
-              ? <div className="vrm-abo-phrase" data-paiement-ferme="">Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie un peu plus tard.</div>
+              ? <div className="vrm-abo-phrase" data-paiement-ferme="">{tr('ab29.paiementFerme')}</div>
               : <>
                   <FormuleEtRemise x={e} plan={offreDe(e, offreChoisie)} valeur={formule} onChange={setFormule} sansCarte compact/>
                   <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}/>
                   <CaseCgv cases={cases} onChange={setCases} avecCode paiement/>
                   <RecapPaiement x={e} offre={offreDe(e, offreChoisie)} annuel={formule === 'annuel' && !!annuelDe(e, offreDe(e, offreChoisie))}/>
-                  <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => agir('checkout')}  title={cgvPaiement ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
+                  <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => agir('checkout')}  title={cgvPaiement ? undefined : tr('ab29.cocheCgv')}>{occupe ? tr('ab29.ouverture') : tr(et.ancien ? 'ab29.reprendre' : 'ab29.sabonner')}</Bouton></div>
                 </>}
         </Tete>
         {erreur}
@@ -5469,13 +5477,19 @@ function MonAbonnement() {
     const m = await ouvrirStripe('checkout', { cgv: true, accesImmediat: true, risques: true, plan: cle, ...(siteDe(cle) ? { plateforme: siteDe(cle) } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) });
     if (m) { setMsg(m); setOccupe(''); }
   };
+  // (29 déc., revue abonnement) AUCUN BOUTON QUI NE DIT QU'UN ÉTAT (§7) : Gratuit (le badge « Ton offre actuelle » le dit déjà),
+  // 24,99 « Bientôt » (le badge du haut le dit), et la carte qui porte le paiement (le bouton plein du panneau, juste dessous, est
+  // le SEUL plein ; « Continuer avec … » ne faisait que défiler). Une offre fermée : un texte gris, pas un bouton désactivé.
+  const bientotIci = (cle) => cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients();
   const geste = (cle, choisie) => {
-    if (cle === 'gratuit') return <button type="button" className="co-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</button>;
+    if (cle === 'gratuit') return null;
     // (23 déc., train 6) 24,99 (Vinted ET eBay) : « Bientôt » tant qu'eBay l'est (la même liste que le serveur), aucun bouton Payer.
-    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return <button type="button" className="co-btn" disabled data-forfait-bientot={cle}>{tr('pf.bientot')}</button>;
-    if (choisie && !offreOuverte(cle)) return <button type="button" className="co-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</button>;
+    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return null;
+    if (choisie && !offreOuverte(cle)) return <p className="co-suite" data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</p>;
+    if (choisie && payerIci(cle)) return null;
     // Le bouton d'une carte la CHOISIT et mène au paiement (le panneau juste dessous).
-    return <button type="button" className="co-btn" data-forfait-choisir={cle} onClick={() => { setOffreChoisie(cle); allerAuPaiement(); }}>{choisie ? tr('co.continuer', { nom: tr('offres.nom.' + cle) }) : tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
+    if (choisie) return null;
+    return <button type="button" className="co-btn" data-forfait-choisir={cle} onClick={() => { setOffreChoisie(cle); allerAuPaiement(); }}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
   };
   const allerAuPaiement = () => { setTimeout(() => { try { const t = document.querySelector('[data-forfait-payer] .vf-payer-t'); if (!t) return; t.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } catch (_) {} }, 60); };
   // (26 déc.) Le paiement de l'offre choisie : UN panneau sous les cartes (elles gardent la même hauteur).
@@ -5488,7 +5502,7 @@ function MonAbonnement() {
       <div className="vf-payer-c">
       {erreurPayer}
       <RecapPaiement x={e} offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>
-      <Bouton className="vf-btn" variante={essai ? undefined : 'primaire'} plein data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => payer(cle)} title={cgvPaiement ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
+      <Bouton className="vf-btn" variante={essai ? undefined : 'primaire'} plein data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => payer(cle)} title={cgvPaiement ? undefined : tr('ab29.cocheCgv')}>{occupe === 'checkout' ? tr('ab29.ouverture') : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
       {/* Un bouton nu, comme ceux des cartes : le bouton commun lui imposait son gris, l'essai ne se voyait pas. */}
       {essai ? <button type="button" className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</button> : null}
@@ -5498,7 +5512,7 @@ function MonAbonnement() {
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
       <SujetOffre sujet={sujetOffre}>
-      <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}
+      <ChoixForfait x={e} choix={vue} onChoix={(c) => { if (!bientotIci(c)) setOffreChoisie(c); }} formule={formule} site={plateforme} onSite={setPlateforme}
         actuelle={gratuitActuel && !e.essaiServeur ? 'gratuit' : null} essai={essaiPossible} payer={payerIci}
         formuleEl={<FormuleEtRemise x={e} plan={vue || 'pro'} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
@@ -5524,20 +5538,21 @@ function MonAbonnement() {
 // statut · montant · le PDF. « Pas su » n'est JAMAIS « aucune facture ».
 function FacturesAbonnement({ fx }) {
   const vide = (etat, texte) => <GroupeIos titre={tr('td.t.tesFactures')} data-factures={etat}><RangeeIos titre={texte}/></GroupeIos>;
-  if (fx === undefined) return vide('chargement', 'Je regarde…');
-  if (fx === null) return vide('pas-su', 'Factures pas lues chez Stripe. Rouvre cet écran dans un instant — elles sont gardées.');
-  if (!fx.factures.length) return vide('vide', "Aucune facture pour l'instant : la première arrive avec ton premier prélèvement.");
+  if (fx === undefined) return vide('chargement', tr('ab29.jeRegarde'));
+  if (fx === null) return vide('pas-su', tr('ab29.factures.pasSu'));
+  if (!fx.factures.length) return vide('vide', tr('ab29.factures.vide'));
   return (
-    <GroupeIos titre={tr('td.t.tesFactures')} data-factures={String(fx.factures.length)}>
+    <GroupeIos titre={tr('td.t.tesFactures')} data-factures={String(fx.factures.length)} data-factures-coupees={fx.coupees ? '' : undefined}
+      pied={fx.coupees ? tr('ab29.factures.coupees', { n: fx.factures.length }) : undefined}>
       {fx.factures.map((f, i) => {
         const lien = lienFacture(f.pdf) || lienFacture(f.page);
-        const st = STATUT_FACTURE[f.statut] || f.statut;
+        const st = STATUT_FACTURE[f.statut] || tr('ab29.facture.autre');   // (29 déc., revue abonnement) jamais le code brut de Stripe
         return (
           <RangeeIos key={f.id || i} data-facture="" titre={f.date ? dateLisible(f.date) : '—'}
-            detail={<span style={{ color: f.statut === 'open' || f.statut === 'uncollectible' ? C.warn : undefined }}>{st}{f.numero ? ` · n° ${f.numero}` : ''}</span>}
+            detail={<span style={{ color: f.statut === 'open' || f.statut === 'uncollectible' ? C.warn : undefined }}>{st}{f.numero ? ` · ${tr('ab29.facture.numero', { n: f.numero })}` : ''}</span>}
             valeur={<span style={{ fontVariantNumeric: 'tabular-nums', color: C.text, fontWeight: 600 }}>{montantLisible(f.montant, f.devise)}</span>}
             apres={lien
-              ? <a href={lien} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 600, color: C.accentTexte, textDecoration: 'none', minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', paddingRight: 12 }}>{lienFacture(f.pdf) ? 'PDF' : 'Voir'}</a>
+              ? <a href={lien} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 600, color: C.accentTexte, textDecoration: 'none', minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', paddingRight: 12 }}>{tr(lienFacture(f.pdf) ? 'ab29.facture.pdf' : 'ab29.facture.voir')}</a>
               : <span style={{ minWidth: 44 }}/>}/>
         );
       })}

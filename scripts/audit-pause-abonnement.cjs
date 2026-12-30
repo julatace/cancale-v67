@@ -344,8 +344,10 @@ const form = (s) => { const o = {}; for (const [k, v] of new URLSearchParams(s |
     ancien.lookup_key = null; M.stripe.subs[Z.sid].items.data[0].price = ancien;
     M.stripe.prix.push({ id: 'price_ext_2027', object: 'price', active: true, lookup_key: 'vrm_extension_mensuel', unit_amount: 1299, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } });
     const a = await lire(Z);
-    dit(a.corps.prixAbonnement && a.corps.prixAbonnement.montant === PRIX_EXT.unit_amount / 100 && a.corps.plan === 'extension',
-      'Z1 l’écran de l’abonné dit SON prix (9,99 €, pas 12,99 €) et SON offre, relue de `vrm_plan`', JSON.stringify({ p: a.corps.prixAbonnement, plan: a.corps.plan, raison: a.corps.planRaison }));
+    // (29 déc., revue abonnement) Le prix dit est celui qui sera PRÉLEVÉ sur SON abonnement : son prix (9,99 €, pas 12,99 €) MOINS
+    // sa remise à vie (−30 %) = 6,99 € — la même somme que la reprise (Z2), jamais le prix de liste.
+    dit(a.corps.prixAbonnement && a.corps.prixAbonnement.montant === Math.round(PRIX_EXT.unit_amount * 0.7) / 100 && a.corps.plan === 'extension',
+      'Z1 l’écran de l’abonné dit SON prix prélevé (9,99 € − 30 % à vie = 6,99 €, pas 12,99 €) et SON offre, relue de `vrm_plan`', JSON.stringify({ p: a.corps.prixAbonnement, plan: a.corps.plan, raison: a.corps.planRaison }));
     const pp = a.corps.pausePossible && a.corps.pausePossible.propositions;
     dit(Array.isArray(pp) && pp.length === 3 && pp.every((q) => q.montant && q.montant.centimes === 699), 'Z2 les trois propositions de pause annoncent la reprise à SON prix gelé (6,99 € = 9,99 € − 30 % à vie)', JSON.stringify(pp));
     await post(Z, 'pause', { mois: 1 });

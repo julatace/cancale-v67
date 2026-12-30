@@ -12,7 +12,7 @@ export const textePhrase = (a) => {
   const p = phraseApercu(a);
   if (!p) return '';
   const v = p.v, e = (n) => (n == null ? '' : eurosApercu(n));
-  return tr(p.cle, { du: e(v.du), puis: e(v.puis), date: v.date ? dateLangue(v.date) : '', nom: v.plan ? tr('offres.nom.' + v.plan) : '' });
+  return tr(p.cle, { du: e(v.du), puis: e(v.puis), date: v.date ? dateLangue(v.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) : ''   /* (29 déc.) l'heure de Paris, comme le reste de l'écran */, nom: v.plan ? tr('offres.nom.' + v.plan) : '' });
 };
 
 export function ApercuProrata({ a, x = null, note = '' }) {
