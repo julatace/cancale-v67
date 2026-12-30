@@ -19069,8 +19069,14 @@ function ouvrirEntree(t, setTab) {
   // (8 nov.) Une entrée SANS demande est un simple changement d'écran : un écran gardé
   // revient tel quel (src/ecransGardes.jsx). Avec une demande, il est remonté (il la lit au montage).
   if (!t.vue && typeof t.avant !== 'function') { demanderEcran(t.id, () => setTab(t.id)); return; }
-  setTab(t.id);
+  annulerDemandeEcran(); setTab(t.id);
 }
+// (29 déc., revue Menu n° 13) Un écran ouvert TOUT DE SUITE (une entrée à vue ou à demande) annule la demande d'écran encore en vol :
+// avant, « Stock » touché puis « Mes sites » moins d'une seconde après ramenait sur Stock (la transition, ou le filet de 1,5 s, passait
+// APRÈS le dernier toucher). Le dernier toucher gagne toujours. (Pas dans `setTab` lui-même : la demande l'appelle pour s'accomplir.)
+function annulerDemandeEcran() { ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); }
+// Les tuiles du Menu qui ouvrent un écran sans entrée de navigation passent par le MÊME chemin que les autres (`demanderEcran`).
+const ouvrirEcranMenu = (id, setTab) => { if (setTab) demanderEcran(id, () => setTab(id)); };
 // L'entrée est-elle « l'écran où l'on est » ? Une entrée qui ouvre une VUE d'un
 // écran que la navigation porte déjà (Republier dans Annonces, Favoris dans
 // Messages) ne s'allume jamais : c'est l'onglet de l'écran qui reste allumé.
@@ -19452,6 +19458,19 @@ const ENTREE_NAV = (id) => [...BOTTOM_TABS, ...ENTREES_PAIRES, ...PLUS_TABS, ONG
 const ONGLETS_SITES = {};
 // (24 déc.) Les écrans (`tab`) des places de SA barre du niveau 1 — lus de src/navigation/espaces.js (`idsNiveau1`), LE catalogue.
 const tabsBarreN1 = () => idsNiveau1().map((id) => (SITES_ESPACE.includes(id) ? cibleOnglet(id) : id === ID_PAIRES ? 'annonces' : id));
+// (29 déc., revue Menu n° 3) « Cet écran est-il une place de SA barre ? » sur la barre RÉELLE du niveau 1 (`idsNiveau1`, ses choix), plus
+// sur l'ancienne barre codée en dur (BARRE_DU_BAS) : Argent ou Ma journée retirés de SA barre et ouverts du Menu (« Autres écrans »)
+// s'ouvraient sans « ‹ Menu » ni rond retour, aucun onglet allumé. Barre pas encore posée ⇒ comme avant. Les écrans d'un espace de
+// site (Ventes, Annonces… dans Vinted) restent des places de barre (BARRE_DU_BAS), seuls les retraits de SA barre changent.
+const dansSaBarre = (t) => {
+  const g = groupeBarre(t, BAR_GROUPE);
+  if (tabsBarreN1().includes(g)) return true;
+  if (!BARRE_DU_BAS.includes(g)) return false;
+  const n1 = idsNiveau1(); if (!Array.isArray(n1) || !n1.length) return true;
+  // Une place de la barre d'origine qu'elle a RETIRÉE de SA barre (celles qu'« Autres écrans » du Menu propose) n'en est plus une.
+  let hors = []; try { hors = horsBarreNiveau1(n1, contexteOnglets().sites); } catch (_) { hors = []; }
+  return !hors.includes(g);
+};
 const entreeOnglet = (id) => {
   // (24 déc.) Le catalogue est celui de src/navigation/espaces.js (`catalogueBarre`) : un site ⇒ SON espace, le reste ⇒ l'entrée du niveau 1.
   if (!SITES_ESPACE.includes(id)) return entreeNiveau1(id) || BOTTOM_TABS.find((t) => t.id === id) || ENTREE_NAV(id) || null;
@@ -19535,6 +19554,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // la personne partout : son prénom (`vrm_prenom`, celui de la carte de Paramètres), sinon le nom de « Ma facture ». Banc : nom-partout.
   const prenomCoque = String(load('vrm_prenom', '') || '').trim();
   const nomCompte = prenomCoque || (entreprise && entreprise.nom) || '';
+  // (29 déc., revue Menu n° 11, 12) Le nom écrit (et lu à voix haute) est `nomCoque.texte` SEUL : la règle de `useNomCoque` porte déjà le
+  // prénom d'abord (`nomCompte`) et tait le nom quand « Masquer mon nom » est allumé ou pas encore lu. Avant, `prenomCoque ||` la
+  // court-circuitait : le prénom restait affiché (et dans l'aria-label) nom masqué. Même règle que la carte du Menu (EcransRares.jsx).
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
   // (14 déc., barre-laterale) La page « Favoris » est l'écran Messages montré dans sa zone Favoris (Comptabilite.jsx publie
   // `vrm:msg-zone`, PR #2079) : l'entrée allumée suit la zone — « Favoris » quand la zone Favoris est montrée, pas « Messages ».
@@ -19666,9 +19688,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         {etat}
         <button ref={carteRef} type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="menu" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-controls={menu ? 'vrm-menu-compte' : undefined}
           aria-current={DU_MENU.includes(tab) ? 'page' : undefined} data-bulle={tr('menu.ouvrirCompte')}
-          aria-label={`${prenomCoque || nomCoque.texte} ${sousCompte} — ${tr('menu.ouvrirCompte')}`} onClick={() => poserMenu((v) => !v)}>
+          aria-label={`${nomCoque.texte} ${sousCompte} — ${tr('menu.ouvrirCompte')}`} onClick={() => poserMenu((v) => !v)}>
           <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={32} className="vrm-sensible"/>
-          <span className="n-laterale-compte-textes"><span className="n-laterale-compte-nom vrm-sensible">{prenomCoque || nomCoque.texte}</span>{' '}<span className="n-laterale-compte-sous" data-lat-sous="">{sousCompte}</span></span>
+          <span className="n-laterale-compte-textes"><span className="n-laterale-compte-nom vrm-sensible">{nomCoque.texte}</span>{' '}<span className="n-laterale-compte-sous" data-lat-sous="">{sousCompte}</span></span>
           <span className="n-laterale-compte-fin" aria-hidden="true"><Icon name="gear" size={16}/></span>
         </button>
         <MenuCompteLateral ouvert={menu} ancre={carteRef} reduite={reduite} onFermer={fermerMenu} libelle={tr('menu.ouvrirCompte')}>
@@ -19735,9 +19757,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   if (precedent.current.tab !== tab) precedent.current = { tab, avant: precedent.current.tab };
   // (13 déc.) le dernier écran de LA BARRE DU BAS ouvert : là où la croix du Menu ramène (jamais dans Paramètres)
   const dernierOngletBarre = React.useRef('journee');
-  if (tab && tab !== 'menu' && (BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) || tabsBarreN1().includes(groupeBarre(tab, BAR_GROUPE)))) dernierOngletBarre.current = tab;
+  if (tab && tab !== 'menu' && dansSaBarre(tab)) dernierOngletBarre.current = tab;
   // (9 déc., onglets-au-choix) Un écran qu'il a mis dans SA barre est une place de la barre : pas de « ‹ Menu ».
-  const depuisMenu = !ordi && !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsBarreN1().includes(groupeBarre(tab, BAR_GROUPE)) && tab !== 'menu' && tab !== 'messages';
+  const depuisMenu = !ordi && !dansSaBarre(tab) && tab !== 'menu' && tab !== 'messages';
   // Mis dans SA barre sans être de la barre d'origine (Stock, E-mails…) : l'écran pose SON titre (comme venu du Menu) — la tête n'en ajoute pas un second.
   const ajouteSansTitre = !ordi && tab !== 'messages' && !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && tabsBarreN1().includes(groupeBarre(tab, BAR_GROUPE)) && !ECRANS_NATIFS.has(tab) && !ECRANS_TITRE_COQUE.has(tab);
   // Paramètres pose ses propres entrées d'historique (mesuré : deux retours avant le Menu) : si le retour n'a pas ramené au
@@ -19788,7 +19810,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     if (pris) return;
     if (origineV4 === 'menu') { retourMenu(); return; }
     // L'écran a été EMPILÉ (hors de la barre : src/navHistorique.js) ⇒ le retour du système ; sinon (remplacé) ⇒ l'écran d'avant.
-    const empile = !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsBarreN1().includes(groupeBarre(tab, BAR_GROUPE));
+    const empile = !dansSaBarre(tab);
     if (avantV4 && empile && window.history.state && window.history.state.vrmTab === tab) {
       try { window.history.back(); secoursDuRetour(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }); return; } catch (_) {}
     }
@@ -19942,7 +19964,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // le Menu (Paramètres, Stock, E-mails…). Banc : sortir-parametres.
   const fermerMenuV4 = () => {
     const av = precedent.current.avant;
-    const deBarre = (t) => !!t && t !== 'menu' && (BARRE_DU_BAS.includes(groupeBarre(t, BAR_GROUPE)) || tabsBarreN1().includes(groupeBarre(t, BAR_GROUPE)));
+    const deBarre = (t) => !!t && t !== 'menu' && dansSaBarre(t);
     if (deBarre(av) && window.history.state && window.history.state.vrmTab === 'menu') { try { window.history.back(); return; } catch (_) {} }
     revenirSurOnglet();
     if (setTab) setTab(deBarre(av) ? av : (deBarre(dernierOngletBarre.current) ? dernierOngletBarre.current : 'journee'));
@@ -20001,7 +20023,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   const vus = new Set(groupesVisibles(sites, () => true, ordi).flatMap((g) => g.items.map((t) => t.id)));
   const actif = (cle) => cle === tab || (cle === 'compta' && tab === 'dashboard');
   const tuile = (id, extra = {}) => { const t = ENTREE_NAV(id); if (!t) return null; const v = badges ? badges[cleEntree(t)] : undefined;
-    return { cle: id, libelle: t.label, icone: <NavigationIcon item={t} size={taille}/>, pastille: typeof v === 'number' && v > 0 ? v : undefined, point: v === true || undefined,
+    return { cle: id, libelle: t.label, icone: <NavigationIcon item={t} size={taille}/>, pastille: typeof v === 'number' && v > 0 ? v : undefined, point: v === true || undefined, libellePoint: v === true ? tr('menu.aVoir') : '',
       libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '', actif: actif(id), nouveaux: <NouveauEcranOuDiode ecran={id} cle={id} dejaN={typeof v === 'number' ? v : null} point={v === true}/>,   // (21 déc.) les nouveautés captées
       // (9 déc.) À l'ordinateur, l'onglet principal déjà ouvert retouché dans la barre latérale : remonter (même geste que la barre du bas).
       onChoisir: () => { if (ordi && actif(id) && ONGLETS_RETOUCHE.has(id)) { retoucherOnglet(id); return; } revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': id, 'data-n-plus-entree': id }, ...extra }; };
@@ -20048,7 +20070,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   const autresSites = sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() });
   const tuileAutre = ({ site: id, etat }) => { const nom = nomMarqueSite(id) || id; const cible = 'espace_' + id; const bientot = etat === 'bientot';
     return { cle: (bientot ? 'bientot-' : 'offre-') + id, libelle: nom, icone: <span className="vrm-site-floute" aria-hidden="true"><Natif.LogoSite site={id} taille={18}/></span>, actif: bientot && tab === cible,
-      onChoisir: bientot ? () => { revenirSurOnglet(); setTab(cible); } : () => ouvrirMonteeSite(id),
+      onChoisir: bientot ? () => { revenirSurOnglet(); ouvrirEcranMenu(cible, setTab); } : () => ouvrirMonteeSite(id),
       attrs: { 'aria-label': nom + ' · ' + tr(bientot ? 'pf.bientot' : 'esp.offre.sup'), 'data-n-plus-entree': (bientot ? 'bientot-' : 'offre-') + id, 'data-site-floute': etat,
         ...(bientot ? { 'data-plateforme-bientot': id, 'data-menu-bientot': id } : { 'data-site-offre': id }) } }; };
   const groupeOffre = (() => { const t = autresSites.filter((x) => x.etat === 'offre').map(tuileAutre); return t.length ? [{ titre: tr('esp.offre.groupe'), cle: 'offre-sup', tuiles: t }] : []; })();
@@ -20067,12 +20089,18 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // un message et rien d'autre (au téléphone), la barre latérale allumée sur Aujourd'hui (à l'ordinateur). L'extension prête ⇒
   // son panneau, comme avant (décision du 1er déc.) ; sinon l'écran Favoris de VRM (Messages › Favoris), en lecture seule, qui
   // dit pourquoi on ne peut pas envoyer (§3 « Agir depuis l'app » : pas connectée ⇒ on voit sans agir, jamais bloqué).
+  // (29 déc., revue Menu n° 16) Les favoris d'après les sites qui EN ONT (Leboncoin ne dit pas qui a mis en favori, §3) : Vinted ⇒ comme
+  // avant ; Vestiaire sans Vinted ⇒ son espace (ses « J'aime ») ; ni l'un ni l'autre (sites LUS) ⇒ la tuile se tait. « Pas su » ⇒ Vinted.
+  const sitesLus = !!(sites && typeof sites.has === 'function');
+  const aVinted = !sitesLus || sites.has('vinted');
+  const aFavoris = aVinted || sites.has('vestiaire');
   const ouvrirFavorisMenu = () => {
+    if (!aVinted) { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=espace_vestiaire' })); } catch (_) {} return; }
     let v = null; try { v = agirMaintenant('vinted', '*', 'favoris', 'panneau'); } catch (_) { v = null; }
     if (v && v.ok) { ouvrirPanneau({ site: 'vinted', page: 'favoris' }); return; }
     try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=favoris' })); } catch (_) {}
   };
-  const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: ouvrirFavorisMenu, attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
+  const favoris = !aFavoris ? null : { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: ouvrirFavorisMenu, attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
   // ⚠️⚠️ (9 déc., maquette v4 23 VALIDÉE par Julien) LE MENU DU TÉLÉPHONE : « Outils » (Photos · Stock · Favoris · E-mails ·
   // Automatismes · Extension) et « Aide » (Une question · À distance · Communauté), trois par rangée, rien d'autre. Ce qui en sort
   // reste joignable : Messages (rond d'Aujourd'hui), le « + » (ses gestes : Photos ici, Publier ailleurs dans Annonces, le scanner sur
@@ -20091,7 +20119,13 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     const hors = ordi ? [] : horsBarreNiveau1(idsN1, contexteOnglets().sites).filter((id) => !horsOffre.has(id));
     return hors.length ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: hors.map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
   };
-  const ouvrirAutomatismes = () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' });
+  // (29 déc., revue Menu n° 2, 16) Comme Favoris : l'extension prête sur Vinted ⇒ son panneau ; sinon (iPhone, aucun onglet vinted.fr,
+  // pas de Vinted) l'écran Automatismes de VRM. Avant, `ouvrirPanneau` refusé rendait null sans rien ouvrir : la tuile paraissait morte.
+  const ouvrirAutomatismes = () => {
+    let v = null; if (aVinted) { try { v = agirMaintenant('vinted', '*', 'automatisations', 'panneau'); } catch (_) { v = null; } }
+    if (v && v.ok) { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); return; }
+    revenirSurOnglet(); ouvrirEcranMenu('automatisations', setTab);
+  };
   // (20 déc., scanner-filigrane) « Scanner une photo » : le filigrane lu dans le navigateur (src/scanner/), dans « Outils » au téléphone
   // ET à l'ordinateur — Julien le cherche là où sont les outils photo.
   const scannerFiligrane = { cle: 'scanner-filigrane', libelle: tr('fgs.menu'), icone: <Icon name="scan" size={taille}/>, onChoisir: ouvrirScannerFiligrane, attrs: { 'data-n-plus-entree': 'scanner-filigrane', 'data-fgs-menu': '' } };
@@ -20102,9 +20136,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // l'installation seul (`proprio` = une réponse LUE de la base, `useEstProprietaire`), en TÊTE des Outils du Menu « ⋯ » au
   // téléphone et des Outils de la colonne à l'ordinateur. Ouvre `?tab=administration` (src/admin/EcranAdministration.jsx).
   const administration = proprio === true ? { cle: 'administration', libelle: tr(ordi ? 'adm.titre' : 'adm.menu'),   /* une tuile du téléphone : un mot court, sans coupure */ icone: <Icon name="key" size={taille}/>, actif: tab === 'administration',
-    onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('administration'); }, attrs: { 'data-n-plus-entree': 'administration', 'data-nav-entree': 'administration', 'data-admin-menu': '' } } : null;
+    onChoisir: () => { revenirSurOnglet(); ouvrirEcranMenu('administration', setTab); }, attrs: { 'data-n-plus-entree': 'administration', 'data-nav-entree': 'administration', 'data-admin-menu': '' } } : null;
   // (27 déc.) « Ce que l'IA a fait » : à côté des Automatismes, au téléphone comme à l'ordinateur (src/ia/JournalIA.jsx).
-  const journalIa = { cle: 'ia', libelle: tr('iaC.nom'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
+  const journalIa = { cle: 'ia', libelle: tr('iaC.nom'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); ouvrirEcranMenu('ia', setTab); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
   // (27 déc., publications) « Publications en attente » et leur nombre (pas su ⇒ rien d'écrit).
   const publications = { cle: 'publications', libelle: tr('pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
   if (!ordi) {
@@ -20119,7 +20153,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa,
         ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
-        { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); setTab('messites'); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } },
+        { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); ouvrirEcranMenu('messites', setTab); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } },
         scannerColis, scannerFiligrane].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
         { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390

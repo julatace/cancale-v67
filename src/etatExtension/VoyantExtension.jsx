@@ -180,6 +180,12 @@ export function FeuilleVoyant({ e, caps, maintenant, Icon, onMaj, presences = nu
         <span className="n-voyant-entete-t"><b data-voyant-phrase="">{phraseGlobale(e, maintenant)}</b>{sous ? <span>{sous}</span> : null}</span>
       </div>
       {allumes.length ? <div className="n-voyant-robot"><React.Suspense fallback={null}><RobotMaintenant presences={allumes} base={base} entetes={entetes} Icon={Icon}/></React.Suspense></div> : null}
+      {/* (29 déc., revue Menu n° 10) Une alerte dit quoi faire (§2.7) : extension jamais vue, éteinte, pas sue, en retard ou sans compte ⇒
+          UNE phrase du geste et UN bouton vers « Brancher VRM » (la page Extension, où l'installer, la mettre à jour, la connecter). */}
+      {!e.comptes.length || ['eteint', 'passu', 'retard'].includes(e.niveau) ? <div className="n-voyant-vide n-voyant-quoi-faire" data-voyant-quoi-faire={e.niveau}>
+        <span>{e.niveau === 'retard' ? tr('voy.geste.retard') : tr('voy.geste.installer')}</span>
+        <Bouton variante="texte" onClick={() => { if (onFermer) onFermer(); if (onMaj) onMaj(); else { try { window.dispatchEvent(new Event('vrm:extension-ouvrir')); } catch (_) {} } }} attrs={{ 'data-voyant-geste': 'brancher' }}>{tr('nav.extension')}</Bouton>
+      </div> : null}
       {!e.comptes.length ? <p className="n-voyant-vide">{tr('voy.aucunCompte')}</p>
         : e.comptes.map((c) => <CompteVoyant key={c.site + ':' + c.id} c={c} detail={detailCapturesVoyant(caps, c.site, c.id)} maintenant={maintenant} Icon={Icon} onMaj={onMaj} rf={relectureDuCompte(presences, c, maintenant)}/>)}
     </Feuille>

@@ -25,5 +25,8 @@ export default {
   "menu.deconnexion": "Esci",
   "menu.etat": "Stato delle azioni",
   "menu.ouvrirCompte": "Menu e account",
-  "menu.chercher": "Cerca"
+  "menu.chercher": "Cerca",
+  "menu.aVoir": "Qualcosa da vedere",
+  "menu.pasCharge": "Impossibile caricare il menu.",
+  "menu.reessayer": "Riprova"
 };

@@ -49,6 +49,8 @@ export default {
   "voy.g.brancher": "Connect the extension to VRM",
   "voy.peut": "What you can do",
   "voy.aucunCompte": "No account seen by the extension.",
+  "voy.geste.installer": "Install the extension, then open vinted.fr.",
+  "voy.geste.retard": "Update the extension, then reload vinted.fr.",
   "voy.relu": "Read {quand}",
   "reglages.push.deco.titre": "Account disconnected",
   "reglages.push.deco.desc": "Once per outage, never at night",

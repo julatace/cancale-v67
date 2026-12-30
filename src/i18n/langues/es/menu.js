@@ -25,5 +25,8 @@ export default {
   "menu.deconnexion": "Cerrar sesión",
   "menu.etat": "Estado de las acciones",
   "menu.ouvrirCompte": "Menú y cuenta",
-  "menu.chercher": "Buscar"
+  "menu.chercher": "Buscar",
+  "menu.aVoir": "Algo que ver",
+  "menu.pasCharge": "El menú no se pudo cargar.",
+  "menu.reessayer": "Reintentar"
 };

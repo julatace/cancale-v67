@@ -195,10 +195,27 @@
 
   /* ══ LE MENU ══ des tuiles couchées (icône, nom), toutes de la même hauteur ; à l'ordinateur, le compte et l'état à droite. */
   .ro-menu-titre { display: none; }
-  .vrm-main .n-menu :is(.n-tuile-menu, .n-carte-compte, .n-voyant-menu, .n-groupe > .n-groupe-carte) { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; box-shadow: none !important; }
+  /* (29 déc., revue Menu n° 8) Le voyant n'a plus de cadre à lui : il se lit comme une ligne sous la carte du compte (avant, quatre
+     cartes d'une ligne s'empilaient en tête du Menu). */
+  .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > .n-voyant-menu { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .n-menu :is(.n-tuile-menu, .n-carte-compte, .n-groupe > .n-groupe-carte) { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; box-shadow: none !important; }
   .vrm-main .n-menu .n-tuile-menu { grid-column: auto !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; min-height: 52px !important; height: 52px !important; padding: 0 14px !important; }
   .vrm-main .n-menu .n-tuile-menu-libelle { width: auto !important; margin: 0 !important; font: 500 14px/18px var(--n-police) !important; color: var(--rg-t) !important; text-align: left !important; }
   .vrm-main .n-menu .n-tuile-menu-icone, .vrm-main .n-menu .n-tuile-menu-icone svg:not(.vrm-ms-dessin) { flex: 0 0 20px !important; width: 20px !important; height: 20px !important; }
+  /* (29 déc., revue Menu n° 6) « Automatisations » (es « Automatizaciones », de « Automatisierungen ») tenait en 12,5 px dans la tuile v4 ;
+     les 14 px de la tuile couchée le coupaient en plein mot (« Automatisation / s ») à 375–390 : la taille réduite revient ICI (couche
+     gagnante), et un mot trop long se coupe à la syllabe (langue de la page, `lang`). */
+  .vrm-main .n-menu .n-tuile-menu[data-n-plus-entree="automatisations-ext"] .n-tuile-menu-libelle { font-size: 12.5px !important; letter-spacing: -.01em !important; hyphens: auto !important; -webkit-hyphens: auto !important; }
+  /* (29 déc., revue Menu n° 9) La pastille d'une tuile COUCHÉE (52 px) : au bout de la ligne, centrée, jamais sur le libellé (elle était
+     en absolu à 10 px du haut, dessinée pour la tuile v4 de 78 px : « Pubblicazioni » passait dessous). Le libellé prend la place qui
+     reste et passe à la ligne ; la pastille garde sa taille (17 px), le sélecteur vise la pastille elle-même. */
+  .vrm-main .n-menu .n-tuile-menu .n-tuile-menu-libelle { flex: 0 1 auto !important; min-width: 0 !important; }
+  .vrm-main .n-menu .n-tuile-menu .n-pastille.n-tuile-menu-pastille, .vrm-main .n-menu .n-tuile-menu .n-tuile-menu-point { position: static !important; top: auto !important; right: auto !important; flex: none !important; margin: 0 0 0 auto !important; }
+  .vrm-main .n-menu .n-tuile-menu .n-pastille.n-tuile-menu-pastille { min-width: 17px !important; height: 17px !important; padding: 0 5px !important; box-sizing: border-box !important; border-radius: 9px !important;
+    background: var(--n-v3-encre, var(--rg-t)) !important; color: var(--n-v3-fond, var(--rg-carte)) !important; font: 700 11px/17px var(--n-police) !important; box-shadow: none !important; border: 0 !important; }
+  /* (29 déc., revue Menu n° 4, 15, 20, 22) « Nouveau » et le point « quelque chose à voir » d'une tuile, au bout de la ligne comme la pastille. */
+  .vrm-main .n-menu .n-tuile-menu .n-tuile-menu-point { width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--n-v3-encre, var(--rg-t)) !important; }
+  .vrm-main .n-menu .n-tuile-menu .n-tuile-menu-nouveau { flex: none !important; margin-left: auto !important; display: inline-flex !important; align-items: center !important; }
   .vrm-main .n-menu .n-tuile-menu[aria-current="page"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
   .vrm-main .n-menu .n-grille-menu-titre { font: 500 13px/20px var(--n-police) !important; color: var(--rg-t2) !important; margin: 0 0 8px !important; padding: 0 !important; }
   @media (max-width: 743px) {
@@ -206,10 +223,14 @@
     .ro-menu-cote, .ro-menu-ecrans { display: contents; }
     .vrm-main .n-menu.n-menu-v4 :is(.ro-menu-cote, .ro-menu-ecrans) > * { order: 1; flex: none; width: 100% !important; margin: 0 !important; box-sizing: border-box !important; }
     .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > .n-carte-compte { order: 2; }
+    .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > .n-voyant-menu { order: 2; }   /* (29 déc., revue Menu n° 8) sous la carte du compte */
     .vrm-main .n-menu.n-menu-v4 .ro-menu-ecrans > .n-grille-menu { order: 3; margin-top: 8px !important; }
     .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > [data-n-menu-reglages] { order: 4; }
     .vrm-main .n-menu.n-menu-v4 :is(.n-voyant-menu, .n-carte-compte) { min-height: 56px !important; padding-inline: 14px !important; }
     .vrm-main .n-menu .n-grille-menu-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+    /* (29 déc., revue Menu n° 5) Plus de tuile orpheline au téléphone (revue UX n° 29 du 17 déc., règle de v4-menu.css que la ligne
+       `grid-column: auto` d'au-dessus écrasait) : en deux colonnes, une dernière tuile SEULE prend toute la ligne. */
+    .vrm-main .n-menu .n-grille-menu-tuiles > .n-tuile-menu:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
   }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .vrm-main .n-menu.n-menu-v4 { display: grid !important; grid-template-columns: minmax(0, 1fr) 320px !important; column-gap: 24px !important; align-items: start !important; padding-top: 0 !important; }
