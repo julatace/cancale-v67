@@ -78,7 +78,7 @@ export default {
   "accueil.fin": "Domattina saprai cosa spedire, cosa ritirare e cosa dichiarare.",
   "accueil.hautDePage": "VRM — inizio pagina",
   "accueil.hero.sous": "Le tue vendite Vinted in un solo posto: pacchi, numeri e contabilità pronti ogni mattina. Leboncoin, eBay e Vestiaire in arrivo.",
-  "accueil.hero.sous@ebayOuvert": "Le tue vendite Vinted o eBay in un solo posto: pacchi, numeri e contabilità pronti ogni mattina. Le due insieme con Elite. Leboncoin e Vestiaire in arrivo.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.hero.sous@ebayOuvert": "Le tue vendite Vinted o eBay in un solo posto: pacchi, numeri e contabilità pronti ogni mattina. Le due insieme con Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.hero.titre": "Vendi. Al resto pensa VRM.",
   "accueil.journee.titre": "Tutto ciò che segue una vendita, in ordine.",
   "accueil.moment.colis.alt": "Pacchi da ritirare in VRM: il punto, codici 582 913 e K48 291. Dati di esempio.",
@@ -174,8 +174,8 @@ export default {
   "accueil.moment.expedier.alt": "Vendite da spedire in VRM e «Stampa 1 etichetta». Dati di esempio.",
   "accueil.moment.comptes.titre": "Tutti i tuoi account. Tutte le tue piattaforme.",
   "accueil.moment.comptes.texte": "Tutti i tuoi account Vinted in un solo elenco; Leboncoin, eBay e Vestiaire in arrivo.",
-  "accueil.moment.comptes.texte@ebayOuvert": "Tutti i tuoi account Vinted ed eBay in un solo elenco; Leboncoin e Vestiaire in arrivo.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
-  "accueil.moment.comptes.alt": "Gli annunci di VRM, ogni articolo con il suo numero e il suo prezzo (Leboncoin in arrivo). Dati di esempio.",
+  "accueil.moment.comptes.texte@ebayOuvert": "Tutti i tuoi account Vinted ed eBay in un solo elenco.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.moment.comptes.alt": "Gli annunci di VRM, ogni articolo con il suo numero e il suo prezzo. Dati di esempio.",
   "accueil.moment.extension.titre": "Un’estensione, installata una volta.",
   "accueil.moment.extension.texte": "Sul tuo computer, in {navigateurs}: legge i tuoi account dove hai effettuato l’accesso e li ordina in VRM. Nessuna password richiesta.",
   "accueil.offres.sansAbonnement": "Senza abbonamento (prova finita o disdetta), i tuoi dati restano: VRM si apre in anteprima — l’inizio di ogni lista, il resto sfocato, nessuna azione. Nulla viene eliminato.",
@@ -227,7 +227,7 @@ export default {
   "accueil.offres.inclus2": "Numeri di magazzino",
   "accueil.offres.inclus3": "Guadagno reale e contabilità URSSAF",
   "accueil.offres.inclus4": "Vinted (Leboncoin, eBay e Vestiaire: in arrivo)",
-  "accueil.offres.inclus4@ebayOuvert": "Vinted o eBay (Leboncoin e Vestiaire: in arrivo)",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.offres.inclus4@ebayOuvert": "Vinted o eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.marques.bientot": "In arrivo",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
   "accueil.marques.label": "Funziona con",
   "accueil.capture.rate": "L’anteprima dell’app non si è caricata.",
@@ -237,7 +237,7 @@ export default {
   "accueil.faq.ebay.r1": "Non ancora: eBay arriva presto in VRM.",
   "accueil.faq.ebay.r1@ebayOuvert": "Sì, da Starter: annunci, vendite ed etichette eBay in VRM. Insieme a quelli di Vinted: Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.ebay.r2": "Per ora VRM funziona con Vinted; eBay, Leboncoin e Vestiaire sono in arrivo.",
-  "accueil.faq.ebay.r2@ebayOuvert": "VRM funziona con Vinted ed eBay; Leboncoin e Vestiaire sono in arrivo.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.ebay.r2@ebayOuvert": "VRM funziona con Vinted ed eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.hero.sousCourt": "Pacchi, numeri e contabilità pronti ogni mattina.",
   "accueil.prix.soloNom": "Solo {prix}/mese",
   "accueil.prix.soloLigne": " · una piattaforma, tutti i suoi account",
@@ -318,7 +318,7 @@ export default {
   "offres.cmp.app.complete": "Tutto",
   "offres.inclus.vintedSeul": "Solo Vinted",
   "offres.inclus.toutesPlateformes": "Vinted; Leboncoin, Vestiaire ed eBay in arrivo",
-  "offres.inclus.toutesPlateformes@ebayOuvert": "Vinted ed eBay; Leboncoin e Vestiaire in arrivo",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "offres.inclus.toutesPlateformes@ebayOuvert": "Vinted ed eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "pf.offre.ligne": "Leboncoin e Vestiaire: presto, con il piano Pro",
   "offres.recommande": "Consigliato",
   // ── (22 déc.) bandeau du code partenaire
@@ -391,10 +391,10 @@ export default {
   "offres.inclus.extensionTout": "Tutte le automazioni, senza limiti",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Per i rivenditori Vinted: pacchi ed etichette, numeri di magazzino e contabilità in un solo posto. Leboncoin, eBay e Vestiaire in arrivo.",
-  "accueil.meta.description@ebayOuvert": "Per chi rivende su Vinted o eBay: pacchi ed etichette, numeri di magazzino e contabilità in un solo posto. Leboncoin e Vestiaire in arrivo.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "Per chi rivende su Vinted o eBay: pacchi ed etichette, numeri di magazzino e contabilità in un solo posto.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "Che cos’è VRM?",
   "accueil.faq.quoi.r1": "VRM è lo strumento di gestione dei rivenditori Vinted: vendite, pacchi, etichette, numeri di magazzino e contabilità, in un solo posto. Leboncoin, eBay e Vestiaire Collective in arrivo.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM è lo strumento di gestione per chi rivende su Vinted o eBay: vendite, pacchi, etichette, numeri di magazzino e contabilità, in un solo posto. Leboncoin e Vestiaire Collective in arrivo.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM è lo strumento di gestione per chi rivende su Vinted o eBay: vendite, pacchi, etichette, numeri di magazzino e contabilità, in un solo posto.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Si apre nel browser, su computer e telefono. Un’estensione collega i tuoi account dal tuo computer.",
   "accueil.faq.prix.r1": "Quattro offerte: {nomGratuit} (0 €), {nomExt} ({ext} al mese o {extAn} all’anno), {nomPro} ({pro} al mese o {proAn} all’anno) e {nomIll} ({ill} al mese).",
   "accueil.faq.prix.r2": { one: "{n} giorno gratis su ogni offerta a pagamento per iniziare. Senza vincolo mensile, disdici dall’app.", other: "{n} giorni gratis su ogni offerta a pagamento per iniziare. Senza vincolo mensile, disdici dall’app." },

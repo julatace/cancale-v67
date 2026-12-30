@@ -16,6 +16,7 @@
 // Module PUR : exécuté par scripts/audit-nouveautes-publiques.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { nommeCachee } from './plateformesVisibles.js';
 export const POUR_PUBLIC = Object.freeze(['tous', 'sneakers', 'autre', 'pro']);
 // Les mots de la cuisine : une ligne qui en porte un n'est pas publique.
 export const MOTS_INTERNES = /\b(banc|bancs|audit|audits|migration|branche|commit|supabase|vercel|julien|cron|webhook|fixture|mutation|serverless)\b|`|#\d|claude\//i;
@@ -62,6 +63,7 @@ export function lignePublique(n) {
   const phrase = sansVersion(n.phraseArt || n.phrase);
   if (!titre) return null;
   if (interne(titre) || interne(phrase)) return null;
+  if (nommeCachee(titre) || nommeCachee(phrase)) return null;   // (30 déc., lancement) une plateforme cachée n'est pas nommée (src/plateformesVisibles.js)
   return { id: String(n.id), date: n.date, titre, phrase };
 }
 

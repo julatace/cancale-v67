@@ -37,6 +37,7 @@ import { TRADUCTIONS_NOUVEAUTES } from './nouveautesLangues.js';
 // (15 déc., revue-parfaite-a) Les règles vivent dans src/nouveautesRegles.js (les îles de l'ouverture s'en servent sans la liste) ;
 // ici, la liste complète et les mêmes noms qu'avant, la liste et ses traductions par défaut.
 import * as R from './nouveautesRegles.js';
+import { nommeCachee, plateformeCachee } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CARTE_JOURS, CARTE_MAX, motsDe, lienDe, jourDe, lireVues, pourLui, concerneSesSites, nouveautesCarte, pourSonMot, marquerVues, libelleNombre, FEUILLE_MAX, feuilleNouveau, feuilleMontree } from './nouveautesRegles.js';
 
 
@@ -2778,5 +2779,9 @@ export const NOUVEAUTES = Object.freeze([
 ]);
 
 export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) { return R.dansSaLangue(n, langue, traductions); }
-export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) { return R.nouveautesDuCompte(ctx, liste, TRADUCTIONS_NOUVEAUTES); }
-export function nouveautesAVoir(ctx = {}, vuesBrut = null, liste = NOUVEAUTES) { return R.nouveautesAVoir(ctx, vuesBrut, liste, TRADUCTIONS_NOUVEAUTES); }
+// (30 déc., lancement — src/plateformesVisibles.js) Une ligne qui parle d'une plateforme CACHÉE (son nom, son site, son écran) ne se
+// montre à personne ; elle reste écrite ici et revient d'elle-même quand l'interrupteur la rouvre.
+const parleDUneCachee = (n) => !!n && (nommeCachee(n.titre) || nommeCachee(n.phrase) || plateformeCachee(n.tab) || /^(lbc|vc|vestiaire|leboncoin)(_|$)/.test(String(n.tab || '')) || (Array.isArray(n.sites) && n.sites.length > 0 && n.sites.every((x) => plateformeCachee(x))));
+export const visibleALancement = (liste) => liste.filter((n) => !parleDUneCachee(n));
+export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) { return R.nouveautesDuCompte(ctx, visibleALancement(liste), TRADUCTIONS_NOUVEAUTES); }
+export function nouveautesAVoir(ctx = {}, vuesBrut = null, liste = NOUVEAUTES) { return R.nouveautesAVoir(ctx, vuesBrut, visibleALancement(liste), TRADUCTIONS_NOUVEAUTES); }

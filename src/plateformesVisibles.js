@@ -40,3 +40,6 @@ export function filtrerVisibles(liste, cle = (x) => (x && typeof x === 'object' 
 }
 // Les noms montrés par la ligne « Bientôt » (dans l'ordre de l'interrupteur).
 export const nomsBientot = () => PLATEFORMES_BIENTOT.map((p) => NOMS_BIENTOT[p] || p);
+// Un TEXTE qui nomme une plateforme cachée (une ligne de « Quoi de neuf », une page d'aide) : il ne se montre pas.
+const MOTS_CACHES = Object.freeze({ leboncoin: /leboncoin|le bon coin|\blbc\b/i, vestiaire: /vestiaire/i });
+export const nommeCachee = (texte) => PLATEFORMES_BIENTOT.some((p) => MOTS_CACHES[p] && MOTS_CACHES[p].test(String(texte == null ? '' : texte)));
