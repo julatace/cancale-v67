@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
+  // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
+  { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },
