@@ -172,6 +172,9 @@ async function cas1(NV, nav, W, cas, essai = 1) {
         // Le robot fait le tour : sa position relevée pendant ~1,3 s touche les quatre bords.
         const pos = []; const t0 = Date.now(); const imgs = SHOTS ? await bande(pg, `fete-${W}-sombre`) : null;
         if (!imgs) await pg.waitForTimeout(2200);
+        // (30 déc.) Puis la FIN de la fête (la couche part ou passe en « sortie ») : un ÉTAT, jamais un délai. Sur la CI chargée (une
+        // image toutes les 0,5 à 1 s) l'éclat n'avait parfois pas commencé au bout des 2,2 s : le relevé lu trop tôt valait null.
+        await pg.waitForFunction(() => { const c = document.querySelector('[data-fete-vente]'); return !c || c.getAttribute('data-fete-etat') === 'sortie'; }, null, { timeout: 20000 }).catch(() => {});
         pos.push(...(await pg.evaluate(() => window.__fetePos || []).catch(() => [])));
         // (21 déc., train app 3) Le relevé suit les IMAGES peintes : sur la CI chargée (5 à 21 images en 1,25 s, un appareil en donne 75,
         // et le ressort rend le premier côté très rapide), un bord peut tomber entre deux images. Ce qui se juge toujours : CHAQUE
