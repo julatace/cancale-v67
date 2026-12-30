@@ -33686,7 +33686,10 @@ function AppCoeur() {
       h.tot={ tab:v };
     };
     NAV_TACHE.annulerTot=(v)=>{
-      const h=histoRef.current; if(!h.tot || h.tot.tab===v) return;
+      // ⚠️ (30 déc., contre-revue) Seulement quand la nouvelle demande RAMÈNE à l'écran affiché (`v===h.tab`) : aucun rendu ne suivra,
+      // personne ne reprendrait l'entrée. Vers un AUTRE écran, l'entrée posée reste : `prendreTot` (au rendu) la donne au nouvel écran —
+      // la remplacer ici par l'écran affiché laissait deux entrées identiques (un « retour » mort, [A, A, B] au lieu de [A, B]).
+      const h=histoRef.current; if(!h.tot || h.tot.tab===v || v!==h.tab) return;
       const st=window.history.state||{};
       if(st.vrmTot && st.vrmTab===h.tot.tab){ const { vrmTot, ...reste }=st; void vrmTot; window.history.replaceState({ ...reste, vrmTab:h.tab, vrmSub:h.sub }, ''); }
       h.tot=null;
