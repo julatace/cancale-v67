@@ -235,7 +235,7 @@ jobs:
           # et les réglages et ouvre LEUR panneau, 5 000 articles, 390 et 1512 (docs/passation/historique-interface-stock.md).
           # (23 déc., train app 6) + paiement-bout-en-bout (part 3, ~1 min) : du choix d'une offre au retour de Stripe, le prix dit avant
           # « S'abonner » est celui payé (remise du 1er paiement, règle serveur `remisePremierPaiement`) — bloquant, décision du coordinateur.
-            lot: recherche-reglages paiement-bout-en-bout extension-sobre iphone-natif annonces-gestes-ligne tuto-boite sans-filigrane scanner-filigrane annulation-email vente-mail-annonce-direct lbc-boite liens-ecrans lbc-vendeur-seul lbc-demarrage lbc-identite-privee accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes compta-finitions feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone panneau-simple panneau-reglages-conserves pannes-balayage@MODES=quota,lent compte-pro-siret@LARGEURS=390 feuille-mot-de-passe traduction-rendue@LANGUES=it chiffres-croises carte-orion-sans-onglet robot-guide robot-differences-page robot-differences-app espace-tuiles-uniques
+            lot: recherche-reglages iphone-stabilite paiement-bout-en-bout extension-sobre iphone-natif annonces-gestes-ligne tuto-boite sans-filigrane scanner-filigrane annulation-email vente-mail-annonce-direct lbc-boite liens-ecrans lbc-vendeur-seul lbc-demarrage lbc-identite-privee accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes compta-finitions feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone panneau-simple panneau-reglages-conserves pannes-balayage@MODES=quota,lent compte-pro-siret@LARGEURS=390 feuille-mot-de-passe traduction-rendue@LANGUES=it chiffres-croises carte-orion-sans-onglet robot-guide robot-differences-page robot-differences-app espace-tuiles-uniques
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -272,6 +272,9 @@ jobs:
     # 390 px (l'iPhone ; 1512 reste dans les bancs Chromium). Récit :
     # docs/passation/2026-11-11-webkit-fiable.md. Pour le rendre BLOQUANT : retirer
     # `continue-on-error: true` ci-dessous (après trois passages verts sans changement).
+    # (30 déc., iphone-stabilite) Ne restent ICI (non bloquants) que les quatre bancs rouges ou instables sous WebKit sur les
+    # 8 derniers passages (reperes-fixes et parcours-iphone 8/8 rouges, tout-imprimer et iphone-reprise 3/8) ; les autres sont
+    # passés dans le job BLOQUANT `bancs-webkit-bloquant` ci-dessous. À y déplacer quand ils seront verts trois fois de suite.
     name: Bancs sous WebKit (Safari, non bloquant)
     needs: construire
     # (13 nov., integration-13nov-ci) Épinglé comme les audits : `ubuntu-latest` est passé à Ubuntu 26
@@ -309,7 +312,58 @@ jobs:
           BANCS_PARALLELE: '3'
           # (18 déc., B5) + parcours-iphone : la journée au doigt sur le VRAI design du téléphone. Pas en part Chromium bloquante :
           # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
-        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit reperes-fixes scanner-plein-ecran relier-colonnes feuille-intacte parcours-iphone
+        run: node scripts/lancer-bancs.cjs tout-imprimer iphone-reprise reperes-fixes parcours-iphone
+
+  bancs-webkit-bloquant:
+    # (6 nov., filet 6) Safari : des bancs sous WebKit. NON BLOQUANT au début
+    # (continue-on-error) : on apprend d'abord ce que WebKit voit de différent ;
+    # à rendre bloquant quand il est vert plusieurs fois de suite (la passation le dit).
+    # (11 nov., webkit-fiable) + les parcours critiques sur iPhone : connexion, Ma journée,
+    # Ventes, colis à retirer et leur suivi, impression des bordereaux. Le faux Supabase
+    # des bancs sert le CORS sous WebKit (_navigateur.cjs) ; nouveau-vendeur ne joue que
+    # 390 px (l'iPhone ; 1512 reste dans les bancs Chromium). Récit :
+    # docs/passation/2026-11-11-webkit-fiable.md. Pour le rendre BLOQUANT : retirer
+    # `continue-on-error: true` ci-dessous (après trois passages verts sans changement).
+    # (30 déc., iphone-stabilite — Julien : « l'application VRM, elle bug énormément sur iPhone ») BLOQUANT : une PR qui casse
+    # l'iPhone ne fusionne plus. Les bancs verts 8 fois sur 8 (ou 7, rouges sur la PR qui les cassait) sous WebKit, plus
+    # iphone-stabilite (le balayage « touche à tout » d'iPhone). Les instables restent dans `bancs-webkit` (non bloquant).
+    name: Bancs sous WebKit (Safari, bloquant)
+    needs: construire
+    # (13 nov., integration-13nov-ci) Épinglé comme les audits : `ubuntu-latest` est passé à Ubuntu 26
+    # le 13 nov. vers 4 h UTC ; le WebKit de Playwright est construit pour 24.04. Sa vraie panne était
+    # ailleurs (service worker hors des routes sous WebKit : scripts/bancs/_garde-reseau.cjs).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Installer WebKit
+        run: |
+          # (11 nov., ci-vert) Les miroirs apt d'Ubuntu échouent parfois (« Temporary failure resolving ») :
+          # tous les jobs de la PR #1131 sont tombés là, aucun contrôle lancé. Réessais bornés, puis rouge.
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh webkit   # sans la source apt de Microsoft, 4 essais (scripts/ci-installer-navigateurs.sh)
+      - name: Lancer les bancs sous WebKit
+        env:
+          NAVIGATEUR: webkit
+          BANCS_PORT_BASE: '10060'
+          BANCS_TIMEOUT_S: '1800'
+          LARGEURS: '390'
+          # (10 déc., chargement-rapide) + reperes-fixes : les repères de chaque écran ne bougent pas au chargement (vidéo de Julien).
+          # (24 nov., ci-rapide) Les mêmes 11 bancs, 3 à la fois (37 à 67 min l'un après l'autre) ;
+          # ventes-e2 (16 min sous WebKit) en trois morceaux de scénarios.
+          BANCS_PARALLELE: '3'
+          # (18 déc., B5) + parcours-iphone : la journée au doigt sur le VRAI design du téléphone. Pas en part Chromium bloquante :
+          # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
+        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite
 
   vitesse-ouverture:
     # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,
