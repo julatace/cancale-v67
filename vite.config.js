@@ -315,10 +315,10 @@ const compositionMorceaux = () => ({
   name: 'vrm-composition-morceaux', apply: 'build',
   generateBundle(_o, bundle) {
     for (const c of Object.values(bundle)) {
-      if (c.type !== 'chunk' || !/^assets\/(App|Comptabilite|index)-/.test(c.fileName)) continue;
+      if (c.type !== 'chunk') continue;
       const l = Object.entries(c.modules || {}).map(([m, x]) => [m.replace(/^.*?\/(src|api|node_modules)\//, '$1/'), x.renderedLength || 0]).sort((a, b) => b[1] - a[1]);
       console.log(`\n[composition] ${c.fileName} ${l.reduce((a, x) => a + x[1], 0)} octets rendus, ${l.length} modules`);
-      console.log(l.map((x) => `[composition]   ${x[1]} ${x[0]}`).join('\n'));
+      console.log(l.filter((x) => x[1] >= 400).map((x) => `[composition]   ${x[1]} ${x[0]}`).join('\n'));
     }
   },
 });
