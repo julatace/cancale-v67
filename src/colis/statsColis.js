@@ -107,10 +107,9 @@ export function colisDesAchats(lignes, { frises = null } = {}) {
       ids: { suivis: [...new Set((cs.suivis || []).map(suiviNorm).filter(Boolean))], codes: [...new Set([...(cs.codes || []).map(codeNorm).filter(Boolean), ...(conv ? ['conv:' + conv] : [])])], txs: tx ? [tx] : [] },
       compte: { cle: txt(l.compteCle) || (l.compte ? `${l.site || 'vinted'}:nom:${l.compte}` : ''), nom: txt(l.compte), outil: txt(l.via) },
       site: l.site || 'vinted',
-      // Le point : l'identité des points d'Achats (`l.point.cle`, src/achatsColis.js `pointsDesAchats` : nom, code postal, rue,
-      // identifiant du transporteur — trois « Super U » restent trois points), sinon le lieu lu de CET achat (`lieuDArrivee`).
-      point: (() => { if (l.point && l.point.cle) { const p = pointDuColis({ nom: l.point.nom, cp: l.point.cp, ville: l.point.ville }); return p ? { ...p, cle: 'p:' + l.point.cle } : null; }
-        const x = cs.point || lieuDArrivee(l); return x && x.sorte !== 'domicile' ? pointDuColis(x) : null; })(),
+      // Le point : le nom et le code postal du point d'Achats (`l.point`, src/achatsColis.js `pointsDesAchats`), sinon le lieu lu de
+      // CET achat (`lieuDArrivee`) ; la clé est la MÊME pour un colis d'e-mail (nom + code postal) : un point = une ligne.
+      point: (() => { const x = (l.point && l.point.nom ? l.point : null) || cs.point || lieuDArrivee(l); return x && x.sorte !== 'domicile' ? pointDuColis(x) : null; })(),
       transporteur: (() => { const k = cs.transporteur || (l.transporteur && l.transporteur.cle) || ''; return k && k !== 'pas-dit' && k !== 'autre' ? String(k) : ''; })(),
       arrivee, retrait: r, arrive: !!(arrivee || r || auPoint),
     });

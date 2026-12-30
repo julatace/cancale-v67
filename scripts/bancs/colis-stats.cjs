@@ -68,14 +68,14 @@ const lire = (pg) => pg.evaluate(() => {
   const cases = g ? g.getAttribute('data-cst-cases').split(',').map((x) => { const [k, v] = x.split(':'); const [a, r] = v.split('/').map(Number); return { k, a, r }; }) : [];
   const duo = (n) => { const d = s.querySelector(`[data-cst-duo="${n}"]`); return d ? { a: d.querySelector('[data-cst-n-arrives]').getAttribute('data-cst-n-arrives'), r: d.querySelector('[data-cst-n-retires]').getAttribute('data-cst-n-retires') } : null; };
   const feuille = s.closest('[role="dialog"]') || document.body;
-  const rects = [...s.querySelectorAll('.cst-duo, .cst-filtre, .cst-cadre, .cst-detail')].map((e) => e.getBoundingClientRect());
-  const fr = s.getBoundingClientRect();
+  const rects = [...s.querySelectorAll('.cst-duo, .cst-filtres, .cst-cadre, .cst-detail, .cst-table td')].map((e) => e.getBoundingClientRect());
+  const fr = (s.closest('[role="dialog"]') || s).getBoundingClientRect();
   const coupes = [...s.querySelectorAll('.cst-duo-c b, .cst-duo-t, .gx-titre, .gx-val b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
   return { etat: s.getAttribute('data-cst'), total: +s.getAttribute('data-cst-total'), grain: g && g.getAttribute('data-cst-graphe'), cases, auj: duo('auj'), sem: duo('semaine') || duo('sept'),
     lignes: [...s.querySelectorAll('[data-cst-ligne]')].map((e) => ({ k: e.getAttribute('data-cst-ligne'), a: +e.getAttribute('data-cst-a'), r: +e.getAttribute('data-cst-r') })),
     tri: [...s.querySelectorAll('th[aria-sort]')].map((e) => e.getAttribute('aria-sort')),
     filtres: [...s.querySelectorAll('[data-cst-filtre]')].map((e) => [e.getAttribute('data-cst-filtre'), e.options.length]),
-    deborde: rects.some((r) => r.right > fr.right + 1 || r.left < fr.left - 1) || document.documentElement.scrollWidth > window.innerWidth + 1, coupes, dialogue: feuille !== document.body };
+    deborde: rects.some((r) => r.right > fr.right + 1 || r.left < fr.left - 1) || document.documentElement.scrollWidth > window.innerWidth + 1, coupes, points: [...s.querySelectorAll('[data-cst-ligne]')].map((e) => e.getAttribute('data-cst-ligne')), dialogue: feuille !== document.body };
 });
 (async () => {
   const srv = EXT ? null : http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html'; const p = path.join(DIST, f); if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); }).listen(PORT);
@@ -116,6 +116,7 @@ const lire = (pg) => pg.evaluate(() => {
         dit(mt.lignes.length >= 2 && mt.tri[0] === 'ascending', `${nom} · S3 détail par transporteur trié par nom (aria-sort)`, { l: mt.lignes, t: mt.tri });
         await pg.click('[data-cst-choix="point"]'); await pg.click('[data-cst-choix="jour"]'); await pg.waitForTimeout(700);
         const mfin = await lire(pg);
+        dit(new Set(mfin.points.map((k) => k.split('|')[0])).size === mfin.points.length, `${nom} · S3 un point = une ligne du détail`, mfin.points);
         dit(!mfin.deborde && !mfin.coupes.length, `${nom} · S4 rien ne déborde, aucun chiffre coupé`, mfin);
         if (PHOTOS) {
           const f = await pg.$('[role="dialog"] [data-cst]') || await pg.$('[data-cst]');

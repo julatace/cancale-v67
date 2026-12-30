@@ -189,13 +189,13 @@ const vu = (x) => JSON.stringify(x);
       achat('70054', { suivis: ['XX54545454'], email: { ms: P('2026-12-29T08:00:00Z'), sur: 'oui' } }),   // point et transporteur pas lus
     ];
     const tous = calc(L);
-    const parP = calc(L, [], { filtre: { point: 'p:pt-1' } });
+    const parP = calc(L, [], { filtre: { point: 'tabacduport|35260' } });
     const parT = calc(L, [], { filtre: { transporteur: 'mondialrelay' } });
-    const parPT = calc(L, [], { filtre: { point: 'p:pt-1', transporteur: 'mondialrelay' } });
+    const parPT = calc(L, [], { filtre: { point: 'tabacduport|35260', transporteur: 'mondialrelay' } });
     dit(tous.fenetre.arrives === 4 && parP.fenetre.arrives === 2 && parT.fenetre.arrives === 2 && parPT.fenetre.arrives === 1 && parP.fenetre.retires === 1,
       'C5 filtres point (2), transporteur (2), les deux (1) ; le retrait suit le colis filtré', `${tous.fenetre.arrives}/${parP.fenetre.arrives}/${parT.fenetre.arrives}/${parPT.fenetre.arrives}`);
     const rp = parT.repartition.point;
-    dit(rp.length === 2 && rp.find((x) => x.cle === 'p:pt-1').arrives === 1 && rp.find((x) => x.cle === 'p:pt-2').arrives === 1, 'C5 la répartition par point garde le filtre transporteur, pas le sien', vu(rp.map((x) => [x.cle, x.arrives])));
+    dit(rp.length === 2 && rp.find((x) => x.cle === 'tabacduport|35260').arrives === 1 && rp.find((x) => x.cle === 'epiceriecentrale|35400').arrives === 1, 'C5 la répartition par point garde le filtre transporteur, pas le sien', vu(rp.map((x) => [x.cle, x.arrives])));
     const rpp = parP.repartition.point;
     dit(rpp.length === 3 && rpp[rpp.length - 1].cle === '?', 'C5 la liste des points ignore le filtre point (on change de point sans l’effacer) ; « pas lu » en dernier', vu(rpp.map((x) => x.cle)));
     const rt = tous.repartition.transporteur.map((x) => [x.cle, x.arrives, x.retires]);
