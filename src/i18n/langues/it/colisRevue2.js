@@ -112,5 +112,11 @@ export default {
   "crv2.dbl.masqueePlusLa": "Quello nascosto non c’è più",
   "crv2.dbl.fautive": "VRM ha ridato da solo questo numero a «{titre}», mentre era già su {autres}.",
   "crv2.dbl.fautiveRaison": "VRM gli ha dato da solo il N° {num}, già su {autres}.",
-  "crv2.dbl.nouveau": "Dargli un nuovo numero"
+  "crv2.dbl.nouveau": "Dargli un nuovo numero",
+  "crv2.rp.deuxCodes": "2 codici · vedi",
+  "crv2.rp.deuxCodesAria": "Due codici diversi: vederli allo sportello",
+  "crv2.etq.autres": {
+    "one": "e {n} altro",
+    "other": "e altri {n}"
+  }
 };

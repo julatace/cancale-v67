@@ -112,5 +112,11 @@ export default {
   "crv2.dbl.masqueePlusLa": "The hidden one is no longer here",
   "crv2.dbl.fautive": "VRM gave this number again on its own to “{titre}”, although it was already on {autres}.",
   "crv2.dbl.fautiveRaison": "VRM gave it No. {num} on its own, already on {autres}.",
-  "crv2.dbl.nouveau": "Give it a new number"
+  "crv2.dbl.nouveau": "Give it a new number",
+  "crv2.rp.deuxCodes": "2 codes · view",
+  "crv2.rp.deuxCodesAria": "Two different codes: see them at the counter",
+  "crv2.etq.autres": {
+    "one": "and {n} more",
+    "other": "and {n} more"
+  }
 };

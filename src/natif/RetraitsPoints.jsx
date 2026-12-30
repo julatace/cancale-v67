@@ -278,15 +278,19 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
         <span className={'n-rp-longue-sous' + (numeroSous ? ' is-numero' : '')} data-rp-longue-lieu={enGroupe ? undefined : ''}>{lieu}{numeroSous ? <span className="n-rp-longue-numero" data-rp-sans-code="numero" data-rp-numero={x.numeroRetrait}>{(lieu ? ' · ' : '') + numeroSous}</span> : null}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{(lieu ? ' · ' : '') + echeance}</span> : null}{phrasePasLu ? <span className="n-rp-longue-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrasePasLu}</Pourquoi></span> : null}</span>
         {nonRelie || x.relier ? <span className="n-rp-longue-suivi" data-rp-non-relie={nonRelie ? '1' : undefined}><NumeroSuivi suivi={x.suiviColis}/></span> : null}
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
-        <BoutonRelier x={x} Icon={Icon} nom={titre}/>
       </span>
       <span className="n-rp-longue-anneau"><AnneauRetrait limite={rg.limite && rg.limite.source !== 'inconnue' ? rg.limite : (x.limite || null)} arriveeMs={x.arriveeMs}/></span>
       {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
         : numeroSous ? <span className="n-rp-longue-sans-code" aria-hidden="true" data-rp-sans-code-place=""/>
+        // (30 déc., revue colis n° 2) Deux codes en désaccord : la case du code reste TOUCHABLE et ouvre le comptoir, qui montre les deux
+        // (« Voir le détail des retraits » renvoyait à un écran absent : une alerte sans geste).
+        : conflit && voir ? <button type="button" className="n-rp-longue-code is-conflit" data-rp-longue-code="conflit" data-rp-sans-code="conflit" onClick={voir} aria-label={tr('crv2.rp.deuxCodesAria')}>{tr('crv2.rp.deuxCodes')}</button>
         : <span className="n-rp-longue-sans-code" data-rp-sans-code={conflit ? 'conflit' : x.numeroRetrait ? 'numero' : 'pas-lu'}>{conflit ? tr('v2.passe.codesEnConflit') : sansCodeTexte(x)}</span>}
       {qr && !qrKo ? <button type="button" className="n-rp-longue-qr" data-rp-qr="" onClick={voir || undefined} aria-label={tr('retraits.v.qrEnGrand') + ' · ' + titre}><img src={qr} alt="" loading="lazy" decoding="async" onError={() => setQrKo(true)}/></button>
         : <span className="n-rp-longue-qr-vide" aria-hidden="true" data-rp-qr-absent={qr ? 'ko' : 'aucun'}/>}
       {aides.retirer ? <button type="button" className="sb-touche n-rp-longue-retire" data-rp-longue-retire="" aria-label={tr('retraits.g.retire') + ' · ' + titre} onClick={() => { try { aides.retirer(x); } catch (_) {} }}>{Icon ? <Icon name="check" size={16}/> : null}<span>{tr('retraits.g.retire')}</span></button> : null}
+      {/* (30 déc., revue colis n° 2) « Relier l’article » sur SA ligne, sous la rangée (il passait par-dessus l'anneau et le code à 390 px). */}
+      <BoutonRelier x={x} Icon={Icon} nom={titre}/>
     </li>
   );
 }

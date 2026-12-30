@@ -7,6 +7,8 @@
 //   K  Les coutures : un repère de la carte mène à SON point (liste par défaut) ; « À retirer » demandé ouvre Achats
 //      sur « Toutes » ; « Retours en route › » ouvre la case Retours ; les attendus Vinted jamais sous un autre site ;
 //      le comptoir reste monté au dernier « Retiré ».
+//   V  Le dessin : rangée longue à 390 px, « 2 codes · voir », « Relier » à 44 px, accolades de src/natif.
+//   B  Les gestes : « Annuler » défait l'arrivée notée ; « Récupéré » du panneau gardé ; Étiquetage borné, réglage relu.
 //   D  Les données : l'anneau ne devine jamais 7 j ; « dépassé » à l'instant (heure lue) dans le tableau des achats ;
 //      la fin du jour limite est celle de Paris, quel que soit le fuseau.
 // ════════════════════════════════════════════════════════════════════════════
@@ -71,6 +73,40 @@ dit(/onClick=\{\(\) => \{ if \(onOngletColis\) onOngletColis\('retours'\); if \(
 dit(/attendus: voitSite\('vinted'\) \? \(\(groupesRelais && groupesRelais\.attendus\) \|\| \[\]\) : \[\]/.test(C), 'K4 les achats Vinted en route ne vont sous les points que si Vinted est montré');
 dit(/dispatchEvent\(new Event\('vrm:comptoir-ouvert'\)\)/.test(G) && /addEventListener\('vrm:comptoir-ouvert'/.test(C) && /comptoirOuvert \|\| avecColis \|\| avecAttendus/.test(C) && /!avecAttendus && !comptoirOuvert \?/.test(C), 'K5 le comptoir ouvert garde la liste des points montée (dernier « Retiré »)');
 dit(/return feuilleGuichet \? <div className="n-rp[^"]*"[^>]*>\{null\}\{invite\}\{feuilleGuichet\}<\/div>/.test(RP), 'K5 la feuille du comptoir garde sa place dans l’arbre (même racine, même rang)');
+
+// ── V. Le dessin d'« À retirer » ───────────────────────────────────────────
+console.log('\n── V. La rangée longue tient à 390 px, ses cibles font 44 px, le comptoir garde son style');
+const CSSR = lire('src/natif/retraits.css').replace(/\/\*[\s\S]*?\*\//g, '');
+dit(!/\.n-rp-longue \{[^}]*overflow: hidden/.test(CSSR), 'V1 la liste longue ne rogne plus « Retiré » (plus d’overflow: hidden)');
+dit(/\.n-rp-longue-ligne \{ display: grid; grid-template-columns: 44px minmax\(96px, 1fr\)/.test(CSSR) && /\.n-rp-longue-ligne \{ grid-template-columns: 36px minmax\(64px, 1fr\)/.test(CSSR), 'V1 le titre garde une largeur (ordinateur 96 px, téléphone 64 px)');
+dit(/\.n-rp-longue-code \{[^}]*flex-wrap: wrap/.test(CSSR) && /\.n-rp-longue-sans-code \{[^}]*max-width:/.test(CSSR), 'V1 le code long et le texte sans code passent à la ligne');
+dit(/conflit && voir \? <button type="button" className="n-rp-longue-code is-conflit"[^>]*onClick=\{voir\}/.test(RP), 'V2 deux codes en désaccord : la case reste touchable et ouvre le comptoir');
+const ligneLongue = (RP.match(/function LigneLongue[\s\S]*?\n}\n/) || [''])[0];
+const txtSpan = (ligneLongue.match(/<span className="n-rp-longue-txt"[\s\S]*?\n      <\/span>/) || [''])[0];
+dit(!!txtSpan && !/BoutonRelier/.test(txtSpan) && /<BoutonRelier x=\{x\} Icon=\{Icon\} nom=\{titre\}\/>\n    <\/li>/.test(ligneLongue), 'V3 « Relier l’article » sur sa ligne, hors de la colonne du titre');
+dit(/\.n-rp-longue-ligne > \.n-rp-relier \{ grid-column: 2 \/ -1/.test(CSSR) && /@media \(pointer: coarse\) \{ \.n-rp-longue-ligne > \.n-rp-relier::after \{ content: ""; position: absolute; inset: -4px 0; \} \}/.test(CSSR), 'V3 sa zone fait 44 px au doigt');
+dit(/\.n-rp-suivi \{ display: inline-flex; flex-wrap: wrap/.test(CSSR), 'V3 le n° de suivi passe à la ligne');
+const mob = (CSSR.match(/@media \(max-width: 600px\) \{\n    \.n-rp-longue-ligne[\s\S]*?\n  \}/) || [''])[0];
+dit(!!mob && !/font-size: 1[01]px/.test(mob) && !/\.n-rp-longue-titre \{ font-size: 14px/.test(mob), 'V4 au téléphone, titre et étiquette « à vérifier » sur l’échelle (15 et 12 px, jamais 14 ni 11)');
+const accolades = (f) => { const t = lire(f).replace(/\/\*[\s\S]*?\*\//g, ''); let d = 0, m = 0; for (const ch of t) { if (ch === '{') d++; else if (ch === '}') d--; if (d < m) m = d; } return d === 0 && m === 0 && !/;[ \t]+\.[a-zA-Z][\w-]*[^;{}\n]*\{/.test(t); };
+const natifCss = fs.readdirSync(path.join(R, 'src/natif')).filter((f) => f.endsWith('.css'));
+const malFermees = natifCss.filter((f) => !accolades('src/natif/' + f));
+dit(!malFermees.length, 'V5 aucune feuille de src/natif n’a de règle imbriquée par une accolade oubliée (' + natifCss.length + ' feuilles)', malFermees.join(', '));
+
+// ── B. Les gestes qui se défont ────────────────────────────────────────────
+console.log('\n── B. « Annuler » défait tout ; le panneau de l’extension survit aux relectures ; Étiquetage borné');
+dit(/const defaireApresRetrait = /.test(C) && /posesRetrait\.current\.set\(tx, \{ cree: !avant \}\)/.test(C), 'B1 « Retiré » retient l’arrivée qu’il a créée (jamais une notée avant)');
+dit(/annuler: \(id, x\) => \{ try \{ const ok = _gestes\.annuler\(id\) \|\| remettreRelais\(x\); if \(ok\) defaireApresRetrait\(x\);/.test(C) && /onAnnuler=\{\(id, x\) => \{ const ok = _gestes\.annuler\(id\); if \(ok && x\) defaireApresRetrait\(x\);/.test(C) && /onAnnuler\(r\.id, c\)/.test(lire('src/ModeRelais.jsx')), 'B1 « Annuler » (comptoir et mode relais) défait aussi l’arrivée à numéroter et l’attente du comptoir');
+dit(/useStateCle\('vrm_colis_collected', \(\) => new Set\(\[\.\.\.load\('vrm_colis_collected', \[\]\), \.\.\.collectesPanneau\.current\]\)\)/.test(C) && /collectesPanneau\.current = keys\.map\(String\)/.test(C), 'B2 les « Récupéré » du panneau sont refondus à chaque relecture de la clé');
+const E = sansCommentaires(lire('src/etiquetage/EcranEtiquetage.jsx'));
+dit(/onChange=\{\(v\) => setPrefixesTxt\(v\)\}/.test(E) && /setTimeout\(\(\) => \{ const l = prefixesTxt\.split/.test(E), 'B3 les préfixes se posent une fois la frappe finie (plus une analyse par lettre)');
+dit((E.match(/modifsVisite\.current < MODIFS_PAR_VISITE/g) || []).length === 2 && !/\bmodifs < MODIFS_PAR_VISITE/.test(E), 'B3 le plafond de modifications vaut par visite');
+dit(/if \(stop \|\| !reglageRef\.current\.retirerPhoto \|\| !memeReglage\(reglage\)\) return;\s*const r = await envoyerGeste/.test(E) && /if \(m && \(stop \|\| !memeReglage\(reglage\)\)\) return;/.test(E), 'B3 B4 rien ne part après un réglage changé ou un « non » à « Retirer la photo »');
+dit(/reglage\.retirerPhoto, reglage\.format\]\);/.test(E), 'B4 éteindre « Retirer la photo » arrête la course en cours');
+dit(/ecrireRanges\(\{ \[k\]: poses\[k\] \}\); \}/.test(E), 'B3 une photo retirée est notée tout de suite (une course annulée ne la redemande pas)');
+dit(/r\.ok === false/.test(E) && /setAnnonces\(lus === 0 && rates > 0 \? null : out\)/.test(E) && /presente: presentes\.has\(k\) \? true : \(lecturePartielle \? undefined : false\)/.test(E), 'B5 une lecture ratée des annonces est « pas su », jamais « 0 » ; un compte pas lu n’écarte aucun doublon');
+dit(/prets\.liste/.test(E) && !/vrm_colis_aposter/.test(E) && /publicationColisFraiche\(pretsLu\)/.test(E) && /crv2\.etq\.autres/.test(E), 'B6 « Bordereaux à imprimer » liste LE lot (le nombre du bouton), frais de moins de 12 h, « et N autres » au-delà de 30');
+dit(/v\.liste = Lt\.filter\(\(l\) => l && cs\.has\(l\.cle\)\)/.test(C) && /avant\.sigListe !== v\.sigListe\) save\('vrm_colis_prets', v\)/.test(C), 'B6 Ventes publie la liste du lot avec son nombre (une règle, `cochesParDefaut`)');
 
 // ── D. Les données (EXÉCUTÉES) ─────────────────────────────────────────────
 (async () => {

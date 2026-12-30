@@ -8188,7 +8188,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     };
   }, [lotOuvert]);
   // Colis RETIRÉS à la main (par n° de suivi) : disparaissent de « à retirer ».
-  const [collected, setCollected] = useStateCle('vrm_colis_collected', () => new Set(load('vrm_colis_collected', [])));
+  // (30 déc., revue colis n° 2) Les « ✓ Récupéré » du panneau de l'extension (`panel_colis_collected`, lus plus bas) sont gardés À PART et
+  // refondus à CHAQUE relecture de la clé : une fusion venue d'un autre appareil remplaçait le Set sans eux (le colis revenait « à retirer »).
+  const collectesPanneau = React.useRef([]);
+  const [collected, setCollected] = useStateCle('vrm_colis_collected', () => new Set([...load('vrm_colis_collected', []), ...collectesPanneau.current]));
   // (16 nov., lot achats-qr) Le colis « Achat pas encore relié » dont on choisit l'achat ({ suivi, transporteur, cle }).
   const [relierColis, setRelierColis] = useState(null);
   const [relierEtat, setRelierEtat] = useState({ q: '', envoi: '', msg: '' });
@@ -8222,8 +8225,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (a) return entreeAvecPaye(a, su ? { suivi: su } : {});
     return { tx: '', suivi: su, titre: String((t && t.artTitle) || '').slice(0, 160), photo: (t && t.photo) || null, prix: null, taille: '', site: 'vinted' };
   };
+  // (30 déc., revue colis n° 2) Ce que « Retiré » a POSÉ à côté de la clé du colis (l'achat noté « arrivé à numéroter », l'attente du
+  // comptoir) est retenu pour être DÉFAIT par « Annuler » : sinon l'atelier « Donner son N° » s'ouvrait pour un colis pas retiré, et
+  // Ma journée comptait un achat arrivé de trop. Seule une arrivée CRÉÉE par ce geste s'efface (jamais une notée avant).
+  const posesRetrait = React.useRef(new Map());
+  const defaireApresRetrait = (x) => {
+    const t = (x && x.src && x.src.t) || (x && x.t) || null, o = (x && x.src && x.src.o) || (x && x.o) || null;
+    let e = null; try { e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; } catch (_) { e = null; }
+    if (!e) return;
+    const tx = String(e.tx || ''), su = String(e.suivi || '');
+    retraitsANumeroter.current = retraitsANumeroter.current.filter((r) => !((tx && String(r.tx || '') === tx) || (!tx && su && String(r.suivi || '') === su)));
+    const pose = tx ? posesRetrait.current.get(tx) : null;
+    if (!pose || !pose.cree) return;
+    posesRetrait.current.delete(tx);
+    try { const p = lireArriveesANumeroter(); if (p[tx]) { delete p[tx]; localStorage.setItem('vrm_arrivees_a_numeroter', JSON.stringify(p)); window.dispatchEvent(new Event('vrm:arrivees')); } } catch (_) {}
+  };
   const apresRetraitAtelier = (e) => {
     if (!e) return;
+    { const tx = String(e.tx || ''); if (tx) { let avant = true; try { avant = !!lireArriveesANumeroter()[tx]; } catch (_) { avant = true; } posesRetrait.current.set(tx, { cree: !avant }); } }
     noterArrivees([e]);
     try { window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } catch (_) {}
     if (sansAtelier.current) return;
@@ -9271,7 +9290,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const rows = await res.json();
         const data = (rows && rows[0] && rows[0].data) || {};
         const keys = Object.keys(data || {});
-        if (alive && keys.length) setCollected(prev => { const n = new Set(prev); keys.forEach(k => n.add(String(k))); return n; });
+        if (alive && keys.length) { collectesPanneau.current = keys.map(String); setCollected(prev => { const n = new Set(prev); keys.forEach(k => n.add(String(k))); return n; }); }
       } catch (_) { /* réseau : on garde le set tel quel */ }
     })();
     return () => { alive = false; };
@@ -16249,13 +16268,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (9 déc., envois sans impression) + `qr` : les envois au QR (rien à imprimer), et LEUR liste (`vrm_envois_qr`,
       // src/envoiDepot.js `entreeEnvoiQr`) pour Aujourd'hui et le dépôt hors ligne — publiée complète ou pas du tout.
       let qrL = null;
-      try { const Lt = lignesLotTous(); const r = resumeLot(Lt); if (r && Number.isFinite(r.partent)) { v.lot = r.partent; v.qr = r.qr || 0; qrL = Lt.filter((l) => l && l.envoi === 'qr').map(entreeEnvoiQr).filter(Boolean); } } catch (_) { qrL = null; }
+      try { const Lt = lignesLotTous(); const r = resumeLot(Lt); if (r && Number.isFinite(r.partent)) { v.lot = r.partent; v.qr = r.qr || 0; qrL = Lt.filter((l) => l && l.envoi === 'qr').map(entreeEnvoiQr).filter(Boolean);
+        // (30 déc., revue colis n° 2) + LA LISTE de ce lot (les MÊMES lignes que `lot`, `cochesParDefaut`) : l'écran Étiquetage montre ces
+        // bordereaux-là sous « Bordereaux à imprimer », plus toutes les ventes à expédier (12 rangées sous un bouton « Imprimer 5 »).
+        // Le titre court, le N°, l'identité de l'annonce — ni acheteur, ni adresse.
+        const cs = cochesParDefaut(Lt);
+        v.liste = Lt.filter((l) => l && cs.has(l.cle)).slice(0, 200).map((l) => { const o = (l.e && l.e.o) || l.o || null; let item = null; try { const idf = o ? identiteAnnonce(o) : null; item = idf && /^\d{1,15}$/.test(String(idf)) ? String(idf) : null; } catch (_) { item = null; }
+          return { cle: String(l.cle), nom: String(l.titre || '').slice(0, 60), num: l.num ? String(l.num) : '', ...(item ? { item } : {}) }; });
+        v.sigListe = v.liste.map((x) => `${x.cle}|${x.num}`).join(';'); } } catch (_) { qrL = null; }
       const avant = load('vrm_colis_prets', null);
       // (9 déc., capture de Julien : Aujourd'hui v4 « Aucun bordereau à imprimer » alors que Ventes en avait de prêts) Et une fois
       // l'heure même sans changement, comme `vrm_colis_aposter` : Aujourd'hui ne croit qu'une publication de moins de 12 h
       // (`publicationColisFraiche`) — un nombre stable gardait la date de sa première écriture et passait pour périmé.
       const vieille = !avant || !Number.isFinite(Number(avant.at)) || Date.now() - Number(avant.at) > 3600000;
-      if (vieille || avant.prets !== v.prets || avant.aImprimer !== v.aImprimer || avant.total !== v.total || avant.lot !== v.lot || avant.qr !== v.qr) save('vrm_colis_prets', v);
+      if (vieille || avant.prets !== v.prets || avant.aImprimer !== v.aImprimer || avant.total !== v.total || avant.lot !== v.lot || avant.qr !== v.qr || avant.sigListe !== v.sigListe) save('vrm_colis_prets', v);
       if (qrL) { const a = load(CLE_ENVOIS_QR, null); const nv = { at: Date.now(), envois: qrL };
         if (!a || JSON.stringify(a.envois) !== JSON.stringify(qrL)) save(CLE_ENVOIS_QR, nv); }
     } catch (_) {}
@@ -34469,7 +34495,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         // (26 déc.) Après « Retiré » : la commande sur Vinted (tout est bon, un problème) et l'atelier (mettre en vente), seulement pour un achat RELIÉ.
                         apresRetrait: (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (t ? commandeRetrait(t) : null); if (!o) return null;
                           return { lien: compteConnecteIci('vinted', o._acc && o._acc.vinted_user_id) ? lienConv(o) || '' : '', /* (27 déc., Julien) « Tout est bon », « Un problème » : seulement si l'extension est connectée à CE compte */ vendre: () => { retraitsANumeroter.current = retraitsANumeroter.current.filter((e) => String(e.tx) !== String(o.transaction_id)); ouvrirAtelierArrivee([entreeAvecPaye(o)]); } }; },
-                        annuler: (id, x) => { try { return _gestes.annuler(id) || remettreRelais(x); } catch (_) { return false; } },   // passé le délai : l'inverse est écrit
+                        annuler: (id, x) => { try { const ok = _gestes.annuler(id) || remettreRelais(x); if (ok) defaireApresRetrait(x); return ok; } catch (_) { return false; } },   // passé le délai : l'inverse est écrit
                         details: (x) => { const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null; if (!t && !o) return null;
                           return () => openQrView(t ? (x.code && codeRetrait(t.code) !== x.code ? { ...t, code: x.code, codeExtension: true } : t) : ligneRetraitVinted(o)); },
                         pointsVinted, entetes: sbAuth,   // (26 déc.) « Voir l'e-mail » d'un colis sans code lu (src/VoirEmailColis.jsx)
@@ -35830,7 +35856,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           Photo={(src) => imgMortes.has(src) ? null : <PhotoVinted src={src} alt="" decoding="async" onError={() => noterImgMorte(src)}/>}
           photoCarton={(c) => { const v = c && venteDuColis(c.geste); return v ? <BoutonPhotoCarton vente={{ ...v, num: c.num || '' }} ton="clair"/> : null; }}
           note={(c) => (c && c.num ? <NotePaireCoque numero={c.num} variante="bloc" ajout/> : null)}/> : null}
-      {(curSub==='bordereaux' || curSub==='achats') && relaisOuvert ? <ModeRelais Photo={PhotoVinted} colis={colisModeRelais()} onRetire={retirerRelais} onAnnuler={(id) => _gestes.annuler(id)}
+      {(curSub==='bordereaux' || curSub==='achats') && relaisOuvert ? <ModeRelais Photo={PhotoVinted} colis={colisModeRelais()} onRetire={retirerRelais} onAnnuler={(id, x) => { const ok = _gestes.annuler(id); if (ok && x) defaireApresRetrait(x); return ok; }}
           onFermer={() => setRelaisOuvert(false)} Retour={FermeAuRetour} Icon={Icon} zIndex={Z_CONFIRMATION - 4}/> : null}
       {curSub==='bordereaux' && depotOuvert ? <ModeDepot colis={colisDepot()} etatDe={(c) => (deposeScan.attente && String(deposeScan.attente.cle) === c.cle ? 'attente' : '')}
           onDeposer={(c) => { if (c && c.geste) deposeScan.demander(c.cle, c.geste, c.num ? `N°${c.num}` : c.titre); }} onAnnuler={() => deposeScan.annuler()}

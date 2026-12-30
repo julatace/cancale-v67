@@ -104,7 +104,7 @@ export default function ModeRelais({ colis, onRetire, onAnnuler, onFermer, Retou
   };
   const annuler = () => {
     if (!peutAnnuler || !onAnnuler) return;
-    try { onAnnuler(r.id); } catch (_) {}
+    try { onAnnuler(r.id, c); } catch (_) {}   // (30 déc.) le colis aussi : ce que « Retiré » a posé à côté (l'arrivée à numéroter) se défait
     setRetires((m) => { const u = { ...m }; delete u[cle]; return u; });
   };
   const nRetires = ordreTout.filter((k) => retires[k]).length;

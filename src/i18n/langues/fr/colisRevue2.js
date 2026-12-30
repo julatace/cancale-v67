@@ -112,5 +112,11 @@ export default {
   "crv2.dbl.masqueePlusLa": "La masquée n'est plus là",
   "crv2.dbl.fautive": "VRM a redonné ce numéro tout seul à « {titre} », alors qu'il était déjà sur {autres}.",
   "crv2.dbl.fautiveRaison": "VRM lui a donné tout seul le N°{num}, déjà sur {autres}.",
-  "crv2.dbl.nouveau": "Lui donner un nouveau numéro"
+  "crv2.dbl.nouveau": "Lui donner un nouveau numéro",
+  "crv2.rp.deuxCodes": "2 codes · voir",
+  "crv2.rp.deuxCodesAria": "Deux codes différents : les voir au comptoir",
+  "crv2.etq.autres": {
+    "one": "et {n} autre",
+    "other": "et {n} autres"
+  }
 };

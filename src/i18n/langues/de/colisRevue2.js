@@ -112,5 +112,11 @@ export default {
   "crv2.dbl.masqueePlusLa": "Der ausgeblendete ist nicht mehr da",
   "crv2.dbl.fautive": "VRM hat diese Nummer selbst erneut an „{titre}“ vergeben, obwohl sie schon auf {autres} war.",
   "crv2.dbl.fautiveRaison": "VRM hat ihm selbst die Nr. {num} gegeben, schon auf {autres}.",
-  "crv2.dbl.nouveau": "Ihm eine neue Nummer geben"
+  "crv2.dbl.nouveau": "Ihm eine neue Nummer geben",
+  "crv2.rp.deuxCodes": "2 Codes · ansehen",
+  "crv2.rp.deuxCodesAria": "Zwei verschiedene Codes: am Schalter ansehen",
+  "crv2.etq.autres": {
+    "one": "und {n} weiterer",
+    "other": "und {n} weitere"
+  }
 };
