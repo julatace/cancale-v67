@@ -101,10 +101,21 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   dit(onVu === onServi, `« Ce qui tourne » : exactement les allumées servies (${onVu || 'aucune'})`, `${onVu} ≠ ${onServi}`);
   const horsListe = await Q((r) => [...r.querySelectorAll('.ux-liste [data-tu17]')].filter((e) => !e.querySelector(':scope > .tu17-b')).map((e) => e.getAttribute('data-tu17')));
   dit(!horsListe.length, 'chaque ligne du reste se touche en entier (son bouton couvre la ligne)', horsListe.join());
+  // Au doigt (le point réellement touché, pas un .click()) : le centre de l'interrupteur atteint l'interrupteur, le reste de la ligne atteint SON bouton.
+  const cibles = await Q((r) => [...r.querySelectorAll('.tu17 [data-tu17]')].map((e) => {
+    const sw = e.querySelector('[data-auto-sw]'), b = e.querySelector(':scope > .tu17-b'); if (!b) return e.getAttribute('data-tu17') + ':sans bouton';
+    e.scrollIntoView({ block: 'center' }); const rb = e.getBoundingClientRect(); if (!rb.width) return null;   // au milieu de l'écran : hors de la vue, rien ne se touche
+    const ici = (x, y) => r.elementFromPoint(x, y);
+    if (sw) { const q = sw.getBoundingClientRect(), h = ici(q.left + q.width / 2, q.top + q.height / 2); if (!h || !(h === sw || sw.contains(h))) return e.getAttribute('data-tu17') + ':interrupteur couvert'; }
+    const h2 = ici(rb.left + 60, rb.top + rb.height / 2); if (h2 !== b) return e.getAttribute('data-tu17') + ':ligne pas touchable (' + (h2 && h2.className) + ')';
+    return null;
+  }).filter(Boolean));
+  dit(!cibles.length, 'au doigt : l\'interrupteur est une cible à part, le reste de la ligne ouvre la feuille', cibles.join(' · '));
   if (vif) {
     await clic('[data-tu17-ouvrir="baisse"]', 250);
     const ap = await attendre((r) => { const a = r.querySelector('[data-tu17-feuille="baisse"] [data-tu17-apercu]'); return a ? a.getAttribute('data-tu17-apercu') : null; });
     dit(ap === '5', 'aperçu de la baisse : 5, le compte servi du dernier passage (jamais inventé)', String(ap));
+    await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(SORTIE, `${nom}-feuille-apercu.png`) });
     await clic('.tu17-x[data-tu17-fermer]', 150); await attendre((r) => !r.querySelector('[data-tu17-feuille]'));
   }
   // 4. allumer ⇒ SA confirmation d'abord, puis SA clé ; éteindre ⇒ tout de suite.

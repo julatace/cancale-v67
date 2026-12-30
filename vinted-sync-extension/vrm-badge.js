@@ -3537,9 +3537,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ux-vive { display: flex; flex-direction: column; gap: 12px; min-height: 172px; padding: 16px 16px 12px; border: 1px solid var(--t17b); border-radius: 16px; background: var(--n-carte); box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 4px 14px rgb(16 24 40 / .05); animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); }
   @keyframes tu17-v { from { opacity: 0; transform: translateY(4px); } }
   .ux-vive:has(> .tu17-b:active), .ux-ligne:has(> .tu17-b:active) { transform: scale(.99); }
-  .ux-h { display: flex; align-items: flex-start; gap: 12px; } .ux-h .tu17-i { width: 36px; height: 36px; border-radius: 10px; background: var(--t17f); color: var(--n-teal); }
+  .ux-h { display: flex; align-items: flex-start; gap: 12px; } .ux-h .tu17-i { width: 36px; height: 36px; border-radius: 10px; background: var(--t17f); color: var(--t17); }
   .ux-ph, .tu17-fh h2 { margin: 0; } .ux-ph { flex: 1; min-width: 0; padding-top: 1px; font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }
-  .carte :is(.ux-ph, .tu17-fh h2) em { font-style: normal; color: var(--n-teal) !important; font-variant-numeric: tabular-nums; }
+  .carte :is(.ux-ph, .tu17-fh h2) em { font-style: normal; color: var(--t17) !important; font-variant-numeric: tabular-nums; }
   .ux-chiffre { display: flex; align-items: baseline; gap: 8px; margin: auto 0 0; } .ux-chiffre b { font: 700 30px/1 var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .ux-chiffre span, .ux-suite { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
   .ux-suite { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--t17l); } .ux-suite .tu17-o { width: 7px; height: 7px; box-shadow: 0 0 0 3px var(--t17f); }
@@ -3556,17 +3556,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ux-ligne p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); } .ux-ligne b { font-weight: 600; color: var(--n-encre); }
   .carte[data-grand] .tu17 .sw7.sw7-b { flex: none; } .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"] { background-color: var(--t17) !important; }
   .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"]::after { background: #FFFFFF; } .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: transform 220ms cubic-bezier(.23, 1, .32, 1); }
-  .tu17-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t17f); color: var(--n-teal); transition: background-color 220ms ease-out, color 220ms ease-out; }
+  .tu17-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t17f); color: var(--t17); transition: background-color 220ms ease-out, color 220ms ease-out; }
   .tu17-fv { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .4); animation: tu17-fd 160ms ease-out; }
   .tu17-f { position: fixed; z-index: 31; top: 12px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px)); box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 20px 4px 20px; border: 1px solid var(--t17l); border-radius: 18px; background: var(--n-carte); color: var(--n-encre); box-shadow: 0 20px 60px rgb(0 0 0 / .25); animation: tu17-fe 300ms cubic-bezier(.32, .72, 0, 1); }
   @keyframes tu17-fe { from { transform: translateX(24px); opacity: 0; } } @keyframes tu17-fd { from { opacity: 0; } }
-  .tu17-fh { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px; } .tu17-fh .tu17-i { width: 40px; height: 40px; border-radius: 11px; background: var(--t17f); color: var(--n-teal); }
+  .tu17-fh { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px; } .tu17-fh .tu17-i { width: 40px; height: 40px; border-radius: 11px; background: var(--t17f); color: var(--t17); }
   .tu17-fh h2 { flex: 1; min-width: 0; font: 700 19px/25px var(--n-police) !important; letter-spacing: -.01em; } .tu17-fh .sw7 { pointer-events: auto; }
   .tu17-x { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--n-encre-2); font: 400 24px/1 var(--n-police); cursor: pointer; }
   .ux-fs { margin: 2px 16px 14px 68px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); } .ux-fs:empty { display: none; }
-  .tu17-f .au6-t { display: none; } .tu17-fc[data-auto-groupe-page] { margin: 0 !important; border: 0 !important; overflow: visible !important; }
+  .tu17-f .au6-t { display: none; } .carte .tu17-f .au6-d.volet5 { padding: 0 !important; } .carte .tu17-f .tu17-fc[data-auto-groupe-page] { margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
   .ux-apercu { display: flex; align-items: center; gap: 14px; margin: 0 16px 6px; padding: 16px; border-radius: 14px; background: var(--t17f); }
-  .ux-apercu b { font: 700 34px/1 var(--n-police); letter-spacing: -.03em; color: var(--n-teal); font-variant-numeric: tabular-nums; }
+  .ux-apercu b { font: 700 34px/1 var(--n-police); letter-spacing: -.03em; color: var(--t17); font-variant-numeric: tabular-nums; }
   .ux-apercu p { margin: 0; font: 400 13.5px/19px var(--n-police); color: var(--n-encre); } .ux-apercu small { display: block; margin-top: 2px; font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
   .ux-gardes { margin: 8px 16px 0; } .ux-gardes h3 { margin: 0 4px 8px !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-encre-2); }
   .ux-gardes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -3926,6 +3926,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6:not([data-tel10]) .au6-haut { padding-inline: 8px !important; }
   .vx6:not([data-tel10]) [data-par-sous] .au6-haut { padding-inline: 0 !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] { margin: 0 8px 14px !important; border: 1px solid var(--ro-f) !important; border-radius: 14px !important; overflow: hidden !important; }
+  .vx6:not([data-tel10]) .tu17-f [data-auto-groupe-page] { margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }   /* la feuille des automatisations : pas de cadre dans le cadre */
   .vx6:not([data-tel10]) [data-auto-groupe-page] .au8 > :is(.sw7, .au6-v) { top: 0 !important; bottom: 0 !important; margin-block: auto !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] .volet5 .champ6 > :is(textarea, select), .vx6:not([data-tel10]) [data-par-sous] .champ6 > textarea { max-width: none !important; width: 100% !important; }
   .vx6:not([data-tel10]) [data-par-sous] .champ6 .cd6-l, .vx6:not([data-tel10]) [data-par-sous] .champ6 > div:has(input[type="range"]) { max-width: none !important; }
