@@ -84,5 +84,5 @@ html body .cst-table thead th.cst-th-n button.cst-tri { justify-content: flex-en
 @media (min-width: 1024px) {
   html body .cst { padding: 4px 4px 24px; }
   html body .cst-nom-t > span { max-width: 360px; }
-  html body .cst-filtres { margin: 0; padding: 2px 0; }
+  html body .cst-filtres { margin: 0; padding: 2px 0; overflow: visible; flex-wrap: wrap; }
 }
