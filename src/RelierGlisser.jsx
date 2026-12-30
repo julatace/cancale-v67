@@ -411,17 +411,17 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   );
   const filtresCibles = (
     <div className="vrm-rg-filtres" role="group" aria-label={tr('rlf.type')} data-glisser-filtre-cibles={typesC.join(',')} data-rf-types={typesC.join(',')}>
-              {TYPES_CIBLE.map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
+              {['vente', 'annonce', 'attente'].filter((t) => TYPES_CIBLE.includes(t)).map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
                 if (!on && !L.cibles.some((c) => c && c.genre === t)) return null;   // un type absent de la liste n'est pas proposé
                 // (2 déc., lot relier-attente) Un type SEUL choisi est un filtre posé : sa pastille porte « ✕ » et le retire d'un toucher.
                 const seul = on && typesC.length === 1;
                 return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0} data-rf-retirer={seul ? t : undefined}
                   aria-label={seul ? tr('rlf.retirer', { nom: tr('rlf.type.' + t), n: String(f ? f.n : 0) }) : undefined}
-                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span>
+                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('ru.groupe.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span>
                   {seul ? <svg className="vrm-rf-x" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : null}</button>; })}
             </div>
   );
-  const libelleType = (t) => (t === 'attente' ? tr('rlf.pilule.attente') : tr('rlf.type.' + t));
+  const libelleType = (t) => tr('ru.groupe.' + t);   // (30 déc., v18-relier-unique) Ventes · En ligne · Préparées
   const piluleCibles = typesC.length >= TYPES_CIBLE.length || !typesC.length ? tr('rlf.pilule.tout') : typesC.length === 1 ? libelleType(typesC[0]) : `${libelleType(typesC[0])} +${typesC.length - 1}`;
   const nFiltresA = nombreActifs(choixA), nFiltresC = nombreActifs({ ...choixC, type: undefined });
   const hautFeuille = (k) => (

@@ -317,7 +317,7 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   --rg-fond: #0B0B0D !important; --rg-carte: #17171A !important; --rg-filet: rgb(255 255 255 / .08) !important;
   --rg-accent: #7CC9CE !important; --rg-sur-accent: #0B0B0D !important; }
 .vrm-rg-groupe { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin: 6px 0 2px; padding: 8px 4px 6px; background: var(--rg-fond, #f2f2f7); color: var(--rg-gris, #6e6e73);
+  margin: 6px 0 2px; padding: 10px 12px 6px; background: var(--rg-fond, #f2f2f7); color: var(--rg-gris, #6e6e73);
   font-size: 13px; font-weight: 700; list-style: none; }
 .vrm-rg-groupe:first-child { margin-top: 0; }
 .vrm-rg-groupe .vrm-rg-n { background: transparent; color: inherit; }
