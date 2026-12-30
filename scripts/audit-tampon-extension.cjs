@@ -15,6 +15,13 @@ const R = path.join(__dirname, '..'), EXT = path.join(R, 'vinted-sync-extension'
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const SRC = cheminSource(), lireExt = (f) => fs.readFileSync(path.join(path.dirname(SRC), f), 'utf8');
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+// (30 déc., v18-tampon) Le moteur du tampon (vrm-tampon-app.js) est l'app recopiée, et pdf.js la copie officielle retouchée sans
+// eval : une dérive de l'un ou de l'autre est rouge ici (les deux recopieurs en mode --verifie).
+if (!process.argv.includes('--court') && !process.argv.includes('--src')) for (const g of ['recopier-pdfjs-extension.cjs', 'recopier-moteur-tampon-extension.cjs']) {
+  const r = spawnSync(process.execPath, [path.join(__dirname, g), '--verifie'], { encoding: 'utf8', timeout: 300000 });
+  if (r.status !== 0) { console.log(`❌ ${g} --verifie : ${String(r.stderr || r.stdout || '').trim().slice(0, 300)}`); process.exit(1); }
+  console.log(`✅ ${g} --verifie`);
+}
 if (process.argv.includes('--mutations')) {
   const M = [
     ['background.js', "const ctx = await etiquetteContexte().catch(() => null), pose = !!ctx;", "const ctx = await etiquetteContexte().catch(() => null), pose = !!(ctx && ctx.vu);", 'jamais choisi ⇒ rien d’écrit (l’ancien défaut)'],

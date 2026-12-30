@@ -31,7 +31,7 @@ const RACINES = ['composerBordereaux', 'poserBordereau', 'tamponnerBordereau', '
 const DONNES = ['load', 'save', 'toast', 'tr', 'chargerPdfjs', 'reglePlanCourante', 'abonnementPublie', 'memoriserPositionTampon', 'demanderPlacementTampon', 'libererOngletPdf', '_placeurTampon'];
 // Les modules que l'app importe et qui lisent son navigateur : remplacés par `vrm:ctx` (les noms qu'ils fournissent y sont).
 const REDIRIGES = ['src/App.jsx', 'src/i18n/index.js', 'src/abonnement/etatAbonnement.js', 'src/abonnement/planVentes.js'].map((f) => path.join(R, f));
-const PDFJS = { v: '3.11.174', dossier: '', fichiers: { 'pdf.min.js': '5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946', 'pdf.worker.min.js': 'feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b' } };
+const PDFJS = { v: '3.11.174', dossier: '', fichiers: { 'pdf.min.js': 'e25064f02f87f5e65c27f1042e7ea82ad151cb755d843b30c25cf0c9f36cbb89', 'pdf.worker.min.js': '5687c11d7e54266b40cc3e52579526f7d788fcfaaa0641d8c157a10083b01c15' } };
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // Ce que l'extension appelle aussi, pris dans un module pur de l'app (le N° du vendeur par l'identité de l'annonce, comme composerLot).
 const AUSSI = [['./src/etiquetage/numeroVendeurApp.js', 'numeroVendeurDe']];

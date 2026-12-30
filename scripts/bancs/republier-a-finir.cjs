@@ -114,6 +114,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await montrer(t.pg, o.mobile);
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await t.pg.waitForTimeout(400);
+        await t.pg.evaluate(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat] details'); if (d) d.open = true; });   // 30 déc. (<serie-une-place>) : les rangées vivent dans le détail
         const f = await ligne(t.pg, '[data-atelier-etape="7000000:fait"]');
         const a = await ligne(t.pg, '[data-atelier-etape="7000001:arret"]');
         const c = await ligne(t.pg, '[data-atelier-etape="7000002:cours"]');

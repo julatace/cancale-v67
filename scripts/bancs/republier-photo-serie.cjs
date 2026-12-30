@@ -127,6 +127,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await montrer(t.pg, o.mobile);
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await t.pg.waitForTimeout(400);
+        await t.pg.evaluate(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat] details'); if (d) d.open = true; });   // 30 déc. (<serie-une-place>) : les rangées vivent dans le détail
         const r = await t.pg.evaluate((ids) => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat]'); if (!z) return null;
           const rangs = ids.map((id) => { const l = z.querySelector(`[data-atelier-etape^="${id}:"]`); return l ? { id, texte: l.innerText.replace(/\s+/g, ' ').trim(), b: (l.querySelector('b') || {}).textContent || '', img: !!l.querySelector('img[data-rs-vignette]'), boutons: [...l.querySelectorAll('button')].map((x) => x.textContent.trim()) } : { id, absente: true }; });
           return { tete: (z.querySelector('.rq9-sur') || {}).textContent || '', taches: z.getAttribute('data-taches'), rangs, tout: z.innerText }; }, IDS);

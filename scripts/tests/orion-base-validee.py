@@ -122,6 +122,11 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     # l'extension absente du manifeste, aucun droit) et `vrm-panneau-charge.js` (le panneau à la demande : ce petit fichier
     # remplace dans SON bloc les pages du panneau, injectées au premier besoin) — base commune, rien d'autre.
     membres_attendus |= {'ia-chrome.html', 'ia-chrome.js', 'vrm-panneau-charge.js'}
+    # 5.821.4 (30 déc., v18-tampon) : le tampon de l'extension EST celui de l'app — `vrm-tampon-app.js` (le moteur de l'app,
+    # recopié par scripts/recopier-moteur-tampon-extension.cjs), `pdf.min.js` + `pdf.worker.min.js` (pdf.js 3.11.174, celui de
+    # l'app, retouché sans eval/Function/<script> par scripts/recopier-pdfjs-extension.cjs) et `pdfjs-LICENSE.txt` (sa licence),
+    # injectés À LA DEMANDE avec vrm-pdf.js (`FICHIERS_PDF`, aucun bloc du manifeste) — base commune, rien d'autre.
+    membres_attendus |= {'vrm-tampon-app.js', 'pdf.min.js', 'pdf.worker.min.js', 'pdfjs-LICENSE.txt'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']

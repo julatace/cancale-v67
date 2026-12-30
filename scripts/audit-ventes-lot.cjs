@@ -166,7 +166,7 @@ function appli() {
     dit(n(/const e = entreeVenteLot\(o, effEntry\(o\)\);/g) === 1 && n(/achat: \(o\) => achatDe\(entreeVenteLot\(o, effEntry\(o\)\)\)/g) === 2 && pubJours, 'bénéfice (totaux, publication jour par jour, relevé) : le prix d’achat du LOT');
     dit(/if \(!lotsTx\) return;/.test(app), 'la publication du bénéfice attend les transactions des lots (pas su ⇒ rien publié)');
     dit(/const l = lotDeVente\(o\);\s*if \(l && l\.lu\) for \(const a of l\.articles\) if \(a\.item\) ids\.add\(String\(a\.item\)\);/.test(app), 'chaque article prouvé sort du stock (annoncesVendues)');
-    dit(/const num = enLot \? lot\.tampon :/.test(app) && /enLot \? \{ numeros: lot\.nums \} : undefined/.test(app) && /Array\.isArray\(opts\.numeros\) \? opts\.numeros : \[numero\]/.test(app), 'le bordereau d’un lot : tampon des N°, chaque N° vérifié');
+    dit(/const num = enLot \? lot\.tampon :/.test(app) && /enLot \? \{ numeros: lot\.nums(?:, lot: articlesDuTampon\(lot\))? \} : undefined/.test(app) && /Array\.isArray\(opts\.numeros\) \? opts\.numeros : \[numero\]/.test(app), 'le bordereau d’un lot : tampon des N°, chaque N° vérifié');   // (30 déc., v18-tampon) + ses articles, une ligne « N° · titre » chacun (`articlesDuTampon`, N° par identité)
     dit(/numeroDeItem: \(id\) => \{ if \(onlineAnnonceIds\.has\(String\(id\)\)\) return null;/.test(app) && !/numeroDe\w*: \([^)]*\) => [^;]*title/.test(app), 'aucune voie par titre ; une annonce encore en ligne n’est jamais un article vendu');
     dit(/'vrm_lot_liens',/.test(app), '« Relier » est synchronisé (vrm_lot_liens)');
   }

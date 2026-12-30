@@ -34,12 +34,12 @@ async function juger(src, opts = {}) {
   const E = (a, c) => f0.ctx.echecRassurant(a, c);
   const cas = [
     ['republier coffre + relue en ligne', E('republier', { code: 'reseau', etape: 'coffre', lu: { enLigne: true } }), 'intact', 'intact_enligne', 'reessayer'],
-    ['republier coffre, relecture ratée', E('republier', { code: 'reseau', etape: 'coffre', lu: null }), 'intact', 'intact_rien'],
+    ['republier coffre, relecture ratée', E('republier', { code: 'reseau', etape: 'coffre', lu: null }), 'intact', 'intact_rien_article'],
     ['republier brouillon + ancienne relue en ligne', E('republier', { code: 'reseau', etape: 'brouillon', lu: { enLigne: true } }), 'change', 'change_brouillon', 'reprendre'],
     ['republier brouillon, relecture ratée', E('republier', { code: 'reseau', etape: 'brouillon', lu: null }), 'inconnu', 'inconnu', 'reprendre'],
     ['republier supprimée', E('republier', { code: 'reseau', etape: 'supprimee' }), 'change', 'change_supprimee', 'reprendre'],
     ['republier geste en vol', E('republier', { code: 'reseau', etape: 'brouillon', enVol: true, lu: { enLigne: true } }), 'inconnu', 'inconnu', 'reprendre'],
-    ['republier refusée avant tout envoi (onglet)', E('republier', { code: 'onglet' }), 'intact', 'intact_rien', 'ouvrir'],
+    ['republier refusée avant tout envoi (onglet)', E('republier', { code: 'onglet' }), 'intact', 'intact_rien_article', 'ouvrir'],
     ['prix relu inchangé', E('prix', { code: 'refus', prixAvant: 50, prixVoulu: 45, lu: { prix: 50 } }), 'intact', 'intact_prix'],
     ['prix relu changé', E('prix', { code: 'reseau', prixAvant: 50, prixVoulu: 45, lu: { prix: 45 } }), 'change', 'change_prix'],
     ['prix relecture ratée', E('prix', { code: 'reseau', prixAvant: 50, prixVoulu: 45, lu: null }), 'inconnu', 'inconnu'],
@@ -101,7 +101,7 @@ async function juger(src, opts = {}) {
   let s = await scenario({ etape: 'coffre', vintedItem: EN_LIGNE, reponse: { ok: false, code: 'reseau' }, msg: { id: ID } });
   dit(s.r && s.r.retour && s.r.retour.phrase === 'intact_enligne' && s.relu === 1 && s.l.length === 1 && s.l[0].origine === 'clic', `écouteur · republier arrêtée au coffre, annonce RELUE en ligne ⇒ « toujours en ligne » (relu ${s.relu}×, rangé ${s.l.length})`);
   s = await scenario({ etape: 'coffre', vintedItem: null, reponse: { ok: false, code: 'reseau' }, msg: { id: ID } });
-  dit(s.r && s.r.retour && s.r.retour.phrase === 'intact_rien' && s.r.retour.phrase !== 'intact_enligne', `écouteur · republier au coffre, relecture 500 ⇒ « rien n'est parti » (jamais « toujours en ligne » : ${s.r && s.r.retour && s.r.retour.phrase})`);
+  dit(s.r && s.r.retour && s.r.retour.phrase === 'intact_rien_article' && s.r.retour.phrase !== 'intact_enligne', `écouteur · republier au coffre, relecture 500 ⇒ « rien n'est parti » (jamais « toujours en ligne » : ${s.r && s.r.retour && s.r.retour.phrase})`);
   s = await scenario({ etape: 'brouillon', vintedItem: EN_LIGNE, reponse: { ok: false, code: 'reseau' }, msg: { id: ID } });
   dit(s.r && s.r.retour && s.r.retour.phrase === 'change_brouillon' && s.r.retour.geste === 'reprendre', `écouteur · brouillon créé, ancienne relue en ligne ⇒ « l'ancienne est en ligne, le brouillon gardé » · Reprendre`);
   s = await scenario({ etape: 'brouillon', vintedItem: 404, reponse: { ok: false, code: 'reseau' }, msg: { id: ID } });
@@ -191,7 +191,7 @@ async function juger(src, opts = {}) {
       const p = path.join(tmp, nom + '.mjs'); fs.writeFileSync(p, orig.replace(a, b)); return { src, aMontrer: p };
     };
     const muts = [
-      ['enligne-sans-relecture', "if (lu && lu.enLigne === true) intact('intact_enligne'); else if (e === 'coffre' || sansEnvoi) intact('intact_rien');", "intact('intact_enligne');"],
+      ['enligne-sans-relecture', "if (lu && lu.enLigne === true) intact('intact_enligne'); else if (e === 'coffre' || sansEnvoi) intact('intact_rien_article');", "intact('intact_enligne');"],
       ['range-dit-reussi', 'if (d.file) return null;', ''],
       ['app-montre-auto', "&& x.origine !== 'auto'", '', path.join(R, 'src', 'retourAction', 'aMontrer.js')],
     ];

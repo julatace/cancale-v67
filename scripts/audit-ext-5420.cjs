@@ -77,7 +77,9 @@ const vinted = { tab: { id: 7, url: 'https://www.vinted.fr/member/111' }, frameI
       const avant = f.ctx.chrome.scripting.executeScript;
       f.ctx.chrome.scripting.executeScript = async (o) => { if (Array.isArray(o.files) && o.files.includes('pdf-lib.min.js')) { inj.push(o); for (const fi of o.files) vm.runInContext(fs.readFileSync(fi === 'vrm-pdf.js' ? PDFJS : path.join(EXT, fi), 'utf8'), page, { filename: fi }); return [{ result: undefined }]; } return avant(o); };
       const r = await f.ctx.bordereauxUnPdf({ txs: ['9102', '9101', '9103', '9104', '9105', '9106', '9107'] }, vinted);
-      dit(r && r.ok && r.assembler === true && inj.length === 1 && inj[0].target.tabId === 7 && JSON.stringify(inj[0].files) === '["pdf-lib.min.js","vrm-pdf.js"]', 'P1 la bibliothèque PDF et l’assembleur sont injectés dans CET onglet (et seulement là)', JSON.stringify({ r: r && { ok: r.ok, assembler: r.assembler }, inj: inj.map((x) => x.files) }));
+      // (30 déc., v18-tampon) + pdf.js 3.11.174 (retouché sans eval, scripts/recopier-pdfjs-extension.cjs) et le moteur du tampon de l'app
+      //   (vrm-tampon-app.js) : le tampon de l'extension EST celui de l'app (rendu pour la zone libre). Liste exacte, rien d'autre.
+      dit(r && r.ok && r.assembler === true && inj.length === 1 && inj[0].target.tabId === 7 && JSON.stringify(inj[0].files) === '["pdf-lib.min.js","pdf.min.js","pdf.worker.min.js","vrm-tampon-app.js","vrm-pdf.js"]', 'P1 la bibliothèque PDF et l’assembleur sont injectés dans CET onglet (et seulement là)', JSON.stringify({ r: r && { ok: r.ok, assembler: r.assembler }, inj: inj.map((x) => x.files) }));
       dit(r && (r.manque || []).includes('9103') && (r.manque || []).includes('9105') && !(r.pdfs || []).some((p) => ['9103', '9105'].includes(String(p.tx))), 'P2 une commande sans bordereau, l’e-mail d’un autre compte : jamais dans le fichier', JSON.stringify(r && { manque: r.manque, pdfs: (r.pdfs || []).map((p) => p.tx) }));
       const un = await page.__vrmAssemblerPdf((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64 })));
       const lu = un && un.ok ? await PDFLib.PDFDocument.load(un.octets) : null;
