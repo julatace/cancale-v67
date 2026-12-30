@@ -13498,7 +13498,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     try {
       const avant = load('vrm_num_doublons', null);
       const meme = avant && Array.isArray(avant.nums) && avant.nums.join(',') === liste.join(',');
-      if (!meme) save('vrm_num_doublons', { nums: liste, at: Date.now() });
+      // (29 déc., revue Stock n° 3) + `lu` : la date de la dernière relecture (le Stock ne croit qu'une publication fraîche), réécrite
+      // au plus une fois par heure quand rien n'a changé.
+      const relue = avant && Number.isFinite(avant.lu) && Date.now() - avant.lu < 3600000;
+      if (!meme || !relue) save('vrm_num_doublons', { nums: liste, at: meme && avant && Number.isFinite(avant.at) ? avant.at : Date.now(), lu: Date.now() });
     } catch (_) {}
   }, [conflitsNum, sales.items, listings.items, listings.loading, listings.incomplet]);
   // Le tri des comptes et des ventes, le MÊME pour la grille et pour les annonces

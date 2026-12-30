@@ -192,7 +192,7 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
       await pg.waitForTimeout(400);
       const v5a = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-ranger]'); const h = document.querySelector('[data-v4st-centre] .n-v3-titre');
         return e && { cle: e.getAttribute('data-v4st-ranger'), rang: e.getAttribute('data-v4st-rang'), centre: h ? h.textContent.trim() : null, vise: (e.querySelector('[data-v4st-etat="vise"]') || { getAttribute: () => null }).getAttribute('data-v4st-case'), poser: (e.querySelector('[data-v4st-poser]') || { getAttribute: () => null }).getAttribute('data-v4st-poser'), bouton: (e.querySelector('[data-v4st-poser]') || { textContent: '' }).textContent.trim() }; });
-      dit(v5a && v5a.cle === '31' && v5a.centre === '1 sur 3' && v5a.vise === 'A4' && v5a.poser === 'A4' && v5a.bouton === 'Posée en A4', `${T} : V5 — Ranger : « 1 sur 3 », A4 proposée en blanc, « Posée en A4 »`, JSON.stringify(v5a));
+      dit(v5a && v5a.cle === '31' && v5a.centre === '1 sur 3' && v5a.vise === 'A4' && v5a.poser === 'A4' && v5a.bouton === 'Poser en A4', `${T} : V5 — Ranger : « 1 sur 3 », A4 proposée en blanc, le bouton dit le GESTE « Poser en A4 » (29 déc., revue Stock n° 12 : plus « Posée », un passé avant le toucher)`, JSON.stringify(v5a));
       await sh('18');
       await pg.locator('[data-v4st-poser]').first().tap({ timeout: 5000 }).catch(() => {});
       await pg.waitForTimeout(1200);
@@ -236,8 +236,8 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
         const carte = e.querySelector('[data-v4st-article]');
         return { m: e.getAttribute('data-v4st-ouvert'), choisie: [...e.querySelectorAll('[data-v4st-etat="choisie"]')].map((c) => c.getAttribute('data-v4st-case')), article: [...e.querySelectorAll('[data-v4st-article]')].map((c) => c.getAttribute('data-v4st-article')),
           sous: carte ? carte.textContent.replace(/\s+/g, ' ').trim() : '', mono: cs ? /mono|menlo/i.test(cs.fontFamily) : null, rayon: cs ? parseFloat(cs.borderTopLeftRadius) : 0, h: pl ? pl.getBoundingClientRect().height : 0 }; });
-      dit(v7 && v7.m === 'mP' && JSON.stringify(v7.choisie) === '["P6"]' && JSON.stringify(v7.article) === '["B7"]' && /Portant P · crochet 6/.test(v7.sous) && v7.mono === false,
-        `${T} : V7 — « B7 » ⇒ le N° B7 (Portant P, P6), jamais la case B7 ; la carte dit « Portant P · crochet 6 », plaque de case carrée (26 déc.), pas gravée`, JSON.stringify(v7));
+      dit(v7 && v7.m === 'mP' && JSON.stringify(v7.choisie) === '["P6"]' && JSON.stringify(v7.article) === '["B7"]' && /N° B7/.test(v7.sous) && !/crochet 6/.test(v7.sous) && v7.mono === false,
+        `${T} : V7 — « B7 » ⇒ le N° B7 (Portant P, P6), jamais la case B7 ; la carte dit « N° B7 » et la place UNE fois, sur la plaque P6 (29 déc., revue Stock n° 41), plaque carrée, pas gravée`, JSON.stringify(v7));
       await sh('chercher-b7');
       // Q
       const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));

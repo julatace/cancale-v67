@@ -13,6 +13,14 @@
 // Une ligne : { cle, numero, ids: [id d'annonce Vinted], ou (place lue) | null, statut: 'enligne'|'aposter'|'vendue' }.
 // ⚠️ Aucune suppression en série (§3) : elle n'est pas dans cette liste et ne doit jamais y entrer
 //    (`scripts/audit-recherche-historique.cjs`).
+// (29 déc., revue Stock n° 0) Les identifiants d'annonce du Stock sont PRÉFIXÉS par site ('v:123', 'ebay:12', 'leboncoin:…',
+// 'vc:…', une doublure 'v:123:12'). Annonces (Vinted) les retrouve par l'identifiant Vinted NU ('123') : on ne garde que les
+// annonces Vinted, préfixe ôté ; une annonce eBay, Leboncoin ou Vestiaire ne part jamais vers Vinted › Annonces.
+export function idsVintedNus(ids) {
+  const out = [];
+  for (const x of Array.isArray(ids) ? ids : []) { const m = /^(?:v:)?(\d+)$/.exec(String(x == null ? '' : x).trim()); if (m && !out.includes(m[1])) out.push(m[1]); }
+  return out;
+}
 const annonceVivante = (l) => (l && l.statut === 'vendue' ? 'vendue' : l && Array.isArray(l.ids) && l.ids.length ? true : 'sansAnnonce');
 export function gestesStock({ etiquettes = false } = {}) {
   return [
