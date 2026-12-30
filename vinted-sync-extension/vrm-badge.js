@@ -5852,7 +5852,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const fa = (listes && listes.automatisations && listes.automatisations.favoris && listes.automatisations.favoris.auto) || {};
     const lignes = [[TU('fa14_offre'), r.taux != null ? '−' + r.taux + ' %' : TU('fa14_sans')], [TU('av17_par_heure'), Object.keys(fa).length ? String(parHeureAuto29(fa)) : '—'], [TU('fa11_fen_t'), TU(fa.anciens === true ? 'fv29_fen_tous' : 'fv29_fen_3s')]];
     const corps = `<dl class="fv29-dl">${lignes.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><button type="button" class="vu-btn fv29-ouvrir" data-fav-ecrire data-onglet-b="automatisations">${esc(TU('fv29_reglages_ouvrir'))}</button>`;
-    return pli29Html('reglages', IC29.reglages, TU('fv29_reglages'), lignes.map((x) => x[1]).join(' · '), corps);
+    return pli29Html('reglages', IC29.reglages, TU('fv29_reglages'), lignes.slice(0, 2).map((x) => x[1]).join(' · '), corps);   // la fenêtre est déjà dite par la ligne de résumé : pas deux fois (≤ 8 mots)
   }
   function exclus29Html() {
     if (exclusP6 === undefined) chargerExclus6(false);
