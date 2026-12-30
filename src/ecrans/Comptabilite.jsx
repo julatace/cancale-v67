@@ -9252,8 +9252,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const vintedHorsProfilTot = Array.isArray(profilPlateformes.plateformes) && !profilPlateformes.plateformes.includes('vinted');
   const ventesVintedAucune = !(salesBrut && Array.isArray(salesBrut.items)) && !(accounts || []).length && !!accountsReady && !baseKO && vintedHorsProfilTot;
   const sales = useMemo(() => {
-    if (ventesVintedAucune) return { loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes };
     const items = ventesAuVersement(salesBrut && salesBrut.items, versements);
+    if (ventesVintedAucune) return { loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes };
     return items === (salesBrut && salesBrut.items) ? salesBrut : { ...salesBrut, items };
   }, [salesBrut, versements, ventesVintedAucune, cleComptes]);
   const salesCourant = useRef(salesBrut); salesCourant.current = salesBrut;   // (12 nov.) la liste montrée, pour relire UN compte (`relire`)

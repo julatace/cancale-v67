@@ -157,7 +157,9 @@ async function proprietaire(nav, W, b, demos) {
   dit(!pendant.length, `${T} D4 aucune écriture en base ni appel d'API (hors synchronisation sans la démo : ${[...temoin].join(', ') || 'rien'})`, pendant.join(' ¦ '));
   // (21 déc., train 4) Le laissez-passer de la porte (`vrm_porte_ok_{uid}`) n'est PAS exempté : il ne se réécrit qu'une fois
   // par heure ou s'il change (src/porteHorsLigne.js, audit-porte-ecriture) — un « Rejouer » ne doit plus l'écrire.
-  const ls = (await pg.evaluate(() => window.__ecrituresLS.slice())).filter((k) => !lsTemoin.has(k) && !/^-?vrm_mesures_(envoi_at|lot)$/.test(k));
+  // (30 déc.) + `vrm_copies_vu` (src/copieLignes.js `noterVu`) : l'HEURE de la dernière confirmation du serveur, réécrite à chaque
+  // relecture de fond de l'app, avec ou sans démo (aucune donnée de la démo) — le témoin de 12 s ne l'attrape pas toujours.
+  const ls = (await pg.evaluate(() => window.__ecrituresLS.slice())).filter((k) => !lsTemoin.has(k) && !/^-?vrm_mesures_(envoi_at|lot)$/.test(k) && k !== 'vrm_copies_vu');
   dit(!ls.length, `${T} D4 aucune clé du localStorage créée ou changée par la démo (hors témoin : ${[...lsTemoin].length})`, [...new Set(ls)].join(', '));
   const posts = await pg.evaluate(() => window.__posts);
   dit(posts <= postsTemoin, `${T} D4 aucun message vers l'extension (${posts} pendant la démo, ${postsTemoin} sans elle)`);
