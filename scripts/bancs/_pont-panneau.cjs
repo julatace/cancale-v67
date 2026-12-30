@@ -116,7 +116,7 @@ async function monde(o = {}) {
   const base = baseInventee(T0);
   const sv = await serveurVrm(base, T0);
   const f = faireFond({ src: path.join(EXT, 'background.js'), lectureKO: o.lectureKO || (() => false), connecte: o.connecte === undefined ? UID : o.connecte, lignes: Object.assign(base.lignes, o.lignes || {}), store: Object.assign({ vrmAccordJetons: { choix: 'oui', at: T0 } }, o.store || {}), vrm: o.vrm || sv.vrm,
-    vinted: o.vinted || (() => ({ status: 404, body: {} })), onglets: o.onglets || [{ id: 7, url: o.url || 'https://www.vinted.fr/catalog', status: 'complete', active: true, windowId: 1 }],
+    vinted: o.vinted || (() => ({ status: 404, body: {} })), ...(o.cdn ? { cdn: o.cdn } : {}), onglets: o.onglets || [{ id: 7, url: o.url || 'https://www.vinted.fr/catalog', status: 'complete', active: true, windowId: 1 }],
     comptes: [{ vinted_user_id: UID, login: 'shop_sophie', domain: 'www.vinted.fr' }, { vinted_user_id: '222', login: 'julien_kicks', domain: 'www.vinted.fr' }] });
   f.ctx.compteConnecte = async () => (o.connecte === undefined ? UID : o.connecte);
   // 10 déc. : l'onglet du banc a son script de page (une vraie installation : content.js répond) — la carte « Quelque chose

@@ -266,6 +266,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   hote.id = 'vrm-badge';
   hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;';
   const ombre = hote.attachShadow({ mode: 'closed' });
+  // <repub-une-voix> 30 déc. : la carte de la série vue ⇒ `data-serie-visible` (vrm-action.js se tait).
+  setInterval(() => { try { const el = ombre.querySelector('[data-sr18-carte]'); const vu = !!(el && el.getClientRects().length && document.visibilityState === 'visible' && getComputedStyle(hote).display !== 'none'); if (vu !== hote.hasAttribute('data-serie-visible')) hote.toggleAttribute('data-serie-visible', vu); } catch (_) {} }, 300);
   globalThis.VRM_PANNEAU_SOUS = (x, y) => { try { return ombre.elementsFromPoint(x, y); } catch (_) { return []; } };   // 26 déc. : « Tâches » se pose au-dessus de la réponse d'une conversation, jamais dessus
   ombre.innerHTML = `
 <style>
@@ -7943,27 +7945,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const et = (id) => (P(id) ? P(id).etape : 'attente');
     const n = a.ids.length;
     const enCours = a.etat === 'cours';
-    const vf = a.verif && enCours ? a.verif : null;
-    const idArret = a.ids.find((id) => et(id) === 'arret' && !(P(id) && P(id).reprise)) || null;
-    const idCours = a.ids.find((id) => et(id) === 'cours' && (enCours || P(id).reprise)) || a.ids.find((id) => et(id) === 'planifiee') || null;   // 30 déc. : un brouillon qui attend SA mise en ligne est l'article EN COURS (jamais « fini », jamais ✓)
-    const toutFait = n && a.ids.every((id) => et(id) === 'fait');
-    const k = toutFait && !enCours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : enCours ? 'entre' : idArret ? 'arret' : 'stop';
+    // <repub-une-voix> l'état de la série par LA règle commune (vrm-ui.js `serieVoix`) : la pastille de la page lit la même.
+    const V = U.serieVoix(a), vf = a.verif && enCours ? a.verif : null, { k, idArret, idCours, idVerif, idSuivant, etatDe } = V, finies = V.f;
     const cle = String(a.lanceLe || a.finLe || '') + ':' + n;
     if (k === 'fin' && sr18FinVue === cle) return '';
-    const idVerif = vf ? (a.ids.find((id) => P(id) && String(P(id).nouvelId || '') === String(vf.nouvelId || '')) || a.ids.find((id) => String(id) === String(vf.id || '')) || null) : null;
-    const idSuivant = a.ids.find((id) => et(id) === 'attente' && id !== idCours) || null;
-    // L'état UNIQUE de chaque article — la vignette, la rangée héros, le segment et le détail le lisent tous ici.
-    const etatDe = (id) => { const e = et(id);
-      if (id === idCours) return 'cours';
-      if (id === idVerif) return 'verif';
-      if (e === 'fait') return 'fait';
-      if (e === 'planifiee') return 'prevue';
-      if (e === 'arret') return 'arret';
-      if (e === 'attente' && P(id) && Number(P(id).du) > 0) return 'pause';   // 30 déc. : il attend la fin d'une pause, à SA place
-      if (k === 'entre' && id === idSuivant) return 'prochaine';
-      return 'attente'; };
-    // seul « fait » (relu en ligne) porte ✓ et compte ; un brouillon qui attend sa mise en ligne n'est PAS fini.
-    const finies = a.ids.filter((id) => ['fait', 'verif'].includes(etatDe(id))).length;
     const seg = `<div class="sr18-seg" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${finies}" aria-label="${esc(TU('rq_taches', { f: finies, n }))}">${a.ids.map((id) => { const s = etatDe(id); return `<i data-k="${s}"${s === 'fait' ? ` class="${sr18Neuf('s:' + id).trim()}"` : ''}></i>`; }).join('')}</div>`;
     const arreter = enCours && k !== 'verif24' ? (sr18ArretQ
       ? `<div class="sr18-q" role="alertdialog" data-sr18-arret-q><p>${esc(TU('sr_arreter_q'))}</p><span class="sr18-qb"><button type="button" class="vu-btn vu-sec" data-sr18-continuer>${esc(TU('sr_continuer'))}</button><button type="button" class="vu-btn" data-sr18-arret-oui>${esc(TU('g6_arreter'))}</button></span></div>`
@@ -11652,8 +11637,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function fileBandeHtml() {
     fileIle7 = '';
     lireFile6(false);
-    const f = fileV; if (!f || f.pasSu) return '';
-    const n = Array.isArray(f.lignes) ? f.lignes.length : 0;
+    // <repub-une-voix> 30 déc. : les articles d'une série (`atelier:`) ne sont pas redits ici — sa carte les montre.
+    const f = fileV && !fileV.pasSu ? Object.assign({}, fileV, { lignes: (fileV.lignes || []).filter((l) => !/^atelier:/.test(String(l && l.id))) }) : null; if (!f) return '';
+    const n = f.lignes.length;
     // 23 déc. (`pausetout`, `annulergeste`) : la carte de la pause (et de la reprise) et les « Annuler » encore offerts, sur chaque page.
     const haut6 = pauseCarteHtml() + annulablesHtml6();
     if (!n && !f.pause) return haut6;
@@ -13319,21 +13305,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const c = (Array.isArray(x && x.e) ? x.e : []).filter((y) => y && y[0] === 'messages').map((y) => String(y[1] || ''));
     return c.flatMap((t) => couperApresFin(t)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
   }
-  function regrouperLotsIa(l) {
-    const out = [];
-    for (const x of Array.isArray(l) ? l : []) {
-      if (!estLotFavoriIa(x)) { out.push(x); continue; }
-      const d = out[out.length - 1], m = messagesDuLotIa(x);
-      if (d && d.lot && d.m === (x.m === 'chrome' ? 'chrome' : 'ligne') && Math.abs(d.dernier - quandIa(x)) < LOT_ECART_MS) { d.messages.push(...m.filter((t) => !d.messages.includes(t))); d.dernier = quandIa(x); continue; }
-      out.push({ ...x, lot: true, m: x.m === 'chrome' ? 'chrome' : 'ligne', messages: m.slice(), dernier: quandIa(x) });
-    }
-    return out;
-  }
   // Un message lisible : ses variables en « pastilles » ([{ t }] du texte, { v: 'pseudo' | 'article' | 'prix_offre' }), guillemets autour d'une variable retirés.
-  function morceauxMessageIa(t) {
-    return String(t || '').replace(/["«“]\s*(\{(?:pseudo|article|prix_offre)\})\s*["»”]/g, '$1').split(/(\{(?:pseudo|article|prix_offre)\})/g).filter(Boolean)
-      .map((m) => { const v = /^\{(pseudo|article|prix_offre)\}$/.exec(m); return v ? { v: v[1] } : { t: m }; });
-  }
   // </ia-journal-regle>
   let iaJ9Ko = '', iaJ9, iaJ9At = 0, iaJ9F = 'tout', iaJ9O = '', iaJ9N = 20, iaJ9Eff = false;
   function lireIaJ9(frais) {
@@ -13956,6 +13928,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (muet || listesMuettes) return muetHtml();
     const bande = (k, t, d) => `<div class="ta6" role="status" data-etat-panneau="${k}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
     const et = etatQuatre(e, r), arret = e.site && e.site.arret;
+    // <repub-une-voix> une série qui attend la session : sa carte le dit, la bande ne le redit pas.
+    { const vS = listes && listes.atelier && U.serieVoix ? U.serieVoix(listes.atelier) : null, stS = String((e.flux && e.flux.koStatut) || '');
+      if (vS && vS.vivante && ((arret && arret.quoi === 'deconnecte') || (r.etat === 'geste' && (stS === '401' || stS === 'sans_session')))) return ''; }
     if (r.etat === 'geste') { const st = String((e.flux && e.flux.koStatut) || ''), b = st === '403' || st === '401' || st === 'sans_session' ? `<span class="ta6-b">${st === '403' ? `<button type="button" class="vu-btn" data-onglet-b="abonnement" data-refus-offre>${esc(TU('rr_offre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-refus-changer>${esc(TU('rr_changer'))}</button></span>` : '';
       return bande('envoi', et.t, raisonRefus(e.flux, e.vrm).replace(/^ — /, '').replace(/^./, (c) => c.toUpperCase())).replace(/<\/div>$/, () => b + '</div>'); }
     if (arret && !e.toutArrete) return bande(arret.quoi, et.t, arret.quoi === 'captcha' ? TU('eb_verif_d') : '');

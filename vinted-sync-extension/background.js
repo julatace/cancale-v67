@@ -7037,12 +7037,12 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     (async () => {
       let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
       if (!/(^|\.)vinted\.[a-z.]+$/i.test(hote)) return { ok: false, code: 'onglet' };
-      if (msg.action === 'lire') { const v = await vueTaches(); return v ? { ok: true, taches: v } : { ok: false, code: 'stockage' }; }
+      if (msg.action === 'lire') { const v = await vueTaches(); return v ? { ok: true, taches: await sansLaSerie(v) } : { ok: false, code: 'stockage' }; }
       if (msg.action === 'geste') return tachesGeste(msg, sender);
       if (msg.action === 'relancer') return relancerMessage(msg, sender);
       if (msg.action === 'reprendre') return msg.confirme === true ? atelierReprendre({ id: String(msg.id || '') }, sender) : { ok: false, code: 'confirmation' };
       return { ok: false, code: 'geste' };
-    })().then((r) => sendResponse(r && r.taches ? Object.assign({}, r, { taches: tachesPourPage(r.taches) }) : r), () => sendResponse({ ok: false, code: 'erreur' }));   // 30 déc. : la republication a SA carte
+    })().then(async (r) => (r && r.taches ? Object.assign({}, r, { taches: tachesPourPage(await sansLaSerie(r.taches).catch(() => r.taches)) }) : r)).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));   // 30 déc. : la republication a SA carte
     return true;
   }
   if (msg && (msg.from === 'vrm-action' || msg.from === 'vrm-badge') && msg.action === 'reprendreModif') {
@@ -16232,6 +16232,15 @@ function enLigneNonVendueExt(vp, comptes, a) {
   const s = comptes.get(String(a));
   return s === undefined || s === null ? null : s.has(String(a));
 }
+// <repub-une-voix> Les annonces d'une série de l'atelier (anciennes et nouvelles), tant qu'elle existe : rien d'autre que SA carte n'en parle.
+async function idsDeLaSerie() {
+  let a = null; try { a = (await chrome.storage.local.get(ATELIER_CLE))[ATELIER_CLE] || null; } catch (_) { a = null; }
+  if (!a || !Array.isArray(a.ids) || !a.ids.length) return new Set();
+  const out = new Set(a.ids.map(String));
+  for (const id of a.ids) { const p = a.paires && a.paires[id]; if (p && p.nouvelId) out.add(String(p.nouvelId)); }
+  return out;
+}
+async function articleDeLaSerie(ids) { const s = await idsDeLaSerie(); return (ids || []).some((x) => x != null && s.has(String(x))); }
 async function reconnuApresMarque({ id, uid, code } = {}) {
   if (!/^k\d{1,7}$/.test(String(code || '')) || !/^\d{4,15}$/.test(String(id || ''))) return false;
   const m = await lireMain(['vrm_repub_main', 'vrm_fiches_neuves', 'vinted_annonce_numeros']);
@@ -16253,6 +16262,9 @@ async function reconnuApresMarque({ id, uid, code } = {}) {
   }
   const dit = GARDES_APP.aDireReconnu({ itemId: id, uid, code, suivis, fiches: m.vrm_fiches_neuves || {}, numeros, enLigne, cle: cleNum });
   if (!dit) return false;
+  // <repub-une-voix> 30 déc. (Julien : « il faut qu'il y en ait qu'un et qui annonce vraiment les republications ») : un article de LA
+  //    série de l'atelier (l'ancienne ou la nouvelle annonce) n'est jamais dit par le robot — la carte de la série est la seule voix.
+  if (await articleDeLaSerie([id, dit.ancien])) { noterDiag('reconnu_serie_tu'); return false; }
   let vus = {};
   try { vus = (await chrome.storage.local.get(RECONNUS_DITS))[RECONNUS_DITS] || {}; } catch (_) { return false; }
   if (vus[dit.id]) return false;                                         // une fois par annonce
@@ -24333,28 +24345,13 @@ async function champsManquantsAvant(uid, acc, it, idsPaire, opts = {}) {
   if (!(Array.isArray(it.assigned_photos) && it.assigned_photos.length)) { manque.push('les photos'); noter('photos'); }
   if (!(Number(it.catalog_id) > 0)) { manque.push('la catégorie'); noter('catalog_id'); }
   if (String(it.description || '').trim().length < DESCRIPTION_MIN) { manque.push('la description (5 caractères au moins)'); noter('description'); }
-  if (!idsCouleurVinted(it).length) { manque.push('la couleur'); noter('color'); }
+  // <copie-pure-regle> 30 déc. (Julien : « une BD… la question ne se pose pas sur la couleur ») : la couleur n'est JAMAIS exigée par
+  //    VRM — une BD, un jeu, un objet de maison n'en ont pas. Seul un refus RÉEL de Vinted l'arrête, cité.
   if (!(Number(it.package_size_id) > 0)) { manque.push('la taille du colis'); noter('package_size_id'); }
-  if (Number(it.catalog_id) > 0) {
-    const g = await grilleTailles(uid, acc, it.catalog_id, opts);
-    if (g.codes && g.codes.includes('condition') && !a('condition') && !a('status')) { manque.push("l'état"); noter('condition'); }
-    if (g.options && g.options.length) {
-      const sz = a('size'); const ids = sz ? sz.ids.map(Number) : [];
-      if (!ids.length || !ids.some((x) => g.options.some((o) => o.id === x))) {
-        const libelle = await libelleTaillePaire(uid, idsPaire || []);
-        const t = libelle ? choisirTaille(g.options, libelle) : { raison: `VRM ne connaît pas la taille ${motsExt().deCe}` };
-        if (t.id) { it.item_attributes = [...attrs.filter((x) => x && x.code !== 'size'), { code: 'size', ids: [t.id] }]; noterDiag('avant_taille_corrigee'); }
-        else { manque.push(`la taille (${t.raison})`); noter('size'); }
-      }
-    }
-    for (const code of (g.requis || [])) {
-      if (code === 'size' || code === 'condition' || code === 'status' || code === 'color' || code === 'brand') {
-        if (code === 'brand' && !(Number(it.brand_id) > 0)) { manque.push('la marque'); noter('brand'); }
-        continue;
-      }
-      if (!a(code)) { manque.push(NOM_CHAMP_VINTED[code] || code.replace(/_/g, ' ')); noter(code); }
-    }
-  }
+  // <copie-pure-regle> 30 déc. (Julien : « tout doit s'adapter à tous les changements que vont faire Vinted sur les catégories ») :
+  //    AUCUNE grille gardée (`grilleTailles`, 24 h) ne juge ni ne change une republication — ni taille « corrigée », ni champ « requis »
+  //    d'après une liste de VRM. La taille, l'état et chaque attribut repartent tels que Vinted les a rendus ; Vinted seul refuse.
+  void idsPaire; void opts; void a;
   if (manque.length) noterDiag('avant_manque_' + manque.length);
   return [...new Set(manque)];
 }
@@ -24404,7 +24401,9 @@ function optionsCodeDe(j, codesVoulus) {
 // Le champ Vinted d'une erreur de validation → le code de la question.
 function codeChampRefus(e) {
   const f = String((e && (e.field || e.name)) || '').toLowerCase().split('.')[0];
-  const v = String((e && (e.value || e.message)) || '');
+  // 30 déc. (<copie-pure-regle>) : Vinted NOMME le champ ⇒ SEUL ce nom décide (« attr_9999 … pour cette catégorie » n'est pas la
+  //    catégorie) ; un nom inconnu reste le sien, cité tel quel. Les mots du message ne servent que si aucun champ n'est nommé.
+  const v = f ? '' : String((e && (e.value || e.message)) || '');
   if (f === 'catalog_id' || f === 'category' || f === 'catalog' || /cat[ée]gorie/i.test(v)) return 'catalog_id';   // 29 déc. : les trois noms que la grille reconnaît déjà
   if (f === 'size' || f === 'size_id' || /champ taille/i.test(v)) return 'size';
   if (f === 'status_id' || f === 'status' || f === 'condition' || /[ée]tat/i.test(v)) return 'condition';
@@ -27423,17 +27422,31 @@ function uuidRecreer() {
 // <repub-fidele-regle>
 const CHAMPS_FORMULAIRE_VINTED = Object.freeze(['title', 'description', 'price', 'currency', 'catalog_id', 'brand_id', 'brand', 'color_ids', 'item_attributes', 'package_size_id', 'is_unisex', 'isbn', 'imei', 'measurement_length', 'measurement_width', 'manufacturer', 'manufacturer_labelling', 'shipment_prices', 'video_game_rating_id']);
 const CHAMPS_JAMAIS_RECOPIES = Object.freeze(['id', 'photos', 'assigned_photos', 'temp_uuid', 'upload_session_id', 'is_draft', 'push_up', 'feedback_id', 'ai_photo']);
-const CHAMPS_DE_L_ATELIER = Object.freeze(['title', 'price', 'description']);   // SON choix (titre, prix, lettre) : posés par l'atelier
+const CHAMPS_DE_L_ATELIER = Object.freeze(['title', 'price', 'description']);
+// <copie-pure-regle> L'état de l'annonce chez Vinted (jamais un champ du formulaire) : jamais recopié dans un brouillon.
+const RE_CHAMP_SERVEUR = /^(id|user_id|user|status|url|path|.*_url|.*_at|.*_ts|.*_count|count_.*|is_(draft|hidden|closed|reserved|processing|visible|favourite|for_sell|for_swap|for_give_away|bundle_discounted|promoted)|can_.+|promoted.*|push_up.*|discount.*|service_fee|total_item_price|conversion|photo|photos|thumbnails|.*_dto|.*_details)$/;   // SON choix (titre, prix, lettre) : posés par l'atelier
 function recetteFidele(itLu) {
   if (!itLu || typeof itLu !== 'object' || Array.isArray(itLu)) return null;
   const scal = (v) => v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v));
   const recette = {}, copies = [], ecartes = [];
   for (const k of Object.keys(itLu)) {
     if (!/^[a-z0-9_]{1,40}$/.test(k) || CHAMPS_JAMAIS_RECOPIES.includes(k)) continue;
-    if (!CHAMPS_FORMULAIRE_VINTED.includes(k)) { if (ecartes.length < 40) ecartes.push(k); continue; }
+    // <copie-pure-regle> 30 déc. : un champ du formulaire que VRM ne connaît pas (celui d'une catégorie : ISBN, auteur, langue,
+    //    plateforme, modèle…) est RECOPIÉ tel quel s'il est une valeur simple ou une liste de valeurs simples — jamais inventé, jamais
+    //    perdu. Seuls l'état du serveur (dates, compteurs, liens, drapeaux de l'annonce) et les objets restent écartés (noms gardés).
+    if (!CHAMPS_FORMULAIRE_VINTED.includes(k)) {
+      const v0 = itLu[k], simple = (x) => typeof x === 'string' || typeof x === 'boolean' || (typeof x === 'number' && isFinite(x));
+      if (!RE_CHAMP_SERVEUR.test(k) && v0 != null && (simple(v0) || (Array.isArray(v0) && v0.length <= 20 && v0.every(simple)))) { recette[k] = Array.isArray(v0) ? v0.slice() : v0; copies.push(k); continue; }
+      if (ecartes.length < 40) ecartes.push(k); continue;
+    }
     let v = itLu[k];
     if (k === 'price' && v && typeof v === 'object') { if (v.currency_code && itLu.currency == null) { recette.currency = String(v.currency_code).slice(0, 3); copies.push('currency'); } v = v.amount != null ? String(v.amount) : null; }
-    if (k === 'item_attributes') { if (!Array.isArray(v)) continue; v = v.filter((a) => a && typeof a.code === 'string' && /^[a-z0-9_]{1,40}$/.test(a.code)).map((a) => ({ code: a.code, ids: Array.isArray(a.ids) ? a.ids.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0).slice(0, 10) : [] })).slice(0, 20); }
+    // <copie-pure-regle> 30 déc. : chaque attribut TEL QUEL (ses identifiants, et une valeur écrite — auteur, titre du livre — quand
+    //    Vinted la porte), plus seulement `{code, ids}`.
+    if (k === 'item_attributes') { if (!Array.isArray(v)) continue; const simple = (x) => typeof x === 'string' || typeof x === 'boolean' || (typeof x === 'number' && isFinite(x));
+      v = v.filter((a) => a && typeof a.code === 'string' && /^[a-z0-9_]{1,40}$/.test(a.code)).map((a) => { const o = { code: a.code, ids: Array.isArray(a.ids) ? a.ids.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0).slice(0, 10) : [] };
+        for (const kk of Object.keys(a)) if (kk !== 'code' && kk !== 'ids' && /^[a-z0-9_]{1,40}$/.test(kk) && a[kk] != null && (simple(a[kk]) || (Array.isArray(a[kk]) && a[kk].length <= 20 && a[kk].every(simple)))) o[kk] = Array.isArray(a[kk]) ? a[kk].slice() : a[kk];
+        return o; }).slice(0, 30); }
     else if (k === 'color_ids') v = idsCouleurVinted(itLu);
     else if (k === 'shipment_prices') { if (!v || typeof v !== 'object' || Array.isArray(v)) continue; const o = {}; for (const kk of Object.keys(v)) if (/^[a-z_]{1,30}$/.test(kk) && scal(v[kk])) o[kk] = v[kk]; v = o; }
     else if (!scal(v)) { if (ecartes.length < 40) ecartes.push(k); continue; }
@@ -27501,12 +27514,10 @@ function itemPourRecreer({ modeleCorps, codes: codes0, vivant, recette, titre, p
     ai_photo: false, assigned_photos: assigned, shipment_prices: (recette && recette.recette && recette.recette.shipment_prices && typeof recette.recette.shipment_prices === 'object') ? { ...recette.recette.shipment_prices } : { domestic: null, international: null } };
   // La couleur : sans elle Vinted range le brouillon mais REFUSE la mise en ligne.
   // On ne supprime donc rien tant qu'on ne la connaît pas (le modèle, sinon les codes).
-  if (!idsCouleurVinted(item).length) {
-    const cc = idsCouleurVinted(codes || {});
-    if (cc.length) item.color_ids = cc;
-    else if (!partiel) return { manque: ['la couleur'] };
-    else item.color_ids = [];
-  } else item.color_ids = idsCouleurVinted(item);
+  // <copie-pure-regle> 30 déc. : la couleur est COPIÉE telle que Vinted la rend (aucune ⇒ aucune) ; jamais exigée par VRM (avant :
+  //    « Vinted refuse une annonce sans couleur », faux pour une BD, un livre, un jeu… — mesuré sur des baskets seulement).
+  if (!idsCouleurVinted(item).length) { const cc = idsCouleurVinted(codes || {}); item.color_ids = cc.length ? cc : []; }
+  else item.color_ids = idsCouleurVinted(item);
   if (!item.description.trim() && !partiel) return { manque: ['la description'] };
   return partiel ? { item, partiel: true } : { item };
 }
@@ -27700,18 +27711,18 @@ async function publierBrouillon(msg) {
   // (2 nov., 5.310) La couleur et la catégorie manquantes viennent d'abord de
   // l'IDENTITÉ de la paire (l'ancienne annonce d'un brouillon VRM, le brouillon) ;
   // la catégorie qui manque encore devient la question (`reglerAvant`, plus bas).
-  if (!manque.length && (!idsCouleurVinted(r.d).length || !(Number(r.d.catalog_id) > 0))) {
-    const fx = await completerParIdentite(uid, acc, r.d, [b.ancienId, id], [!idsCouleurVinted(r.d).length ? 'color' : '', !(Number(r.d.catalog_id) > 0) ? 'catalog_id' : ''].filter(Boolean));
+  // <copie-pure-regle> 30 déc. : la couleur n'est plus reprise d'ailleurs (le brouillon part tel que Vinted l'a) ; la catégorie seule.
+  if (!manque.length && !(Number(r.d.catalog_id) > 0)) {
+    const fx = await completerParIdentite(uid, acc, r.d, [b.ancienId, id], ['catalog_id']);
     if (fx.length) { try { await rangerBrouillon(id, { corps: JSON.stringify({ ...JSON.parse(b.corps), draft: r.d }) }); } catch (_) {} }
   }
   if (!idsCouleurVinted(r.d).length && msg.reponses && msg.reponses.color != null) await appliquerReponses(uid, r.d, { color: msg.reponses.color });
-  if (!idsCouleurVinted(r.d).length) {
-    // (28 oct.) Il a CHOISI la couleur dans VRM : on la pose (seulement une couleur mesurée).
+  if (!idsCouleurVinted(r.d).length && Number(msg.couleur) > 0) {
+    // (28 oct.) Il a CHOISI la couleur dans VRM : on la pose (seulement une couleur mesurée). <copie-pure-regle> 30 déc. : sans
+    //    SON choix, le brouillon part SANS couleur (une BD n'en a pas) — seul un refus réel de Vinted arrête, cité.
     const ch = Number(msg.couleur);
     const couleurs = await couleursConnues(uid, acc);
     if (couleurs[ch]) r.d.color_ids = [ch];
-    else if (!manque.length) return { accepte: false, code: 'couleur-absente', couleurs, raison: "ce brouillon n'a pas de couleur, et Vinted refuse de le mettre en ligne sans. Choisis-la (dans VRM, ou sur Vinted → « Modifier »). Rien n'a été touché." };
-    else manque.push('de couleur');
   }
   if (manque.length) return { accepte: false, code: 'incomplet', raison: manqueLu ? `ce brouillon n'a pas ${manque.join(', ')}, chez Vinted non plus — finis-le sur Vinted (« Modifier »), puis réessaie. Rien n'a été touché.` : `ce brouillon n'a pas ${manque.join(', ')} dans VRM, et ${raisonLectureB(rlB)}. Rien n'a été touché.` };
   // (29 oct.) Tout ce que Vinted exige est vérifié AVANT d'envoyer : la taille
@@ -27755,7 +27766,9 @@ async function publierBrouillon(msg) {
   if (b.extra) poserExtras(r.d, b.extra);   // (26 déc.) ce que la catégorie propose et que le formulaire n'a pas tapé
   { const avant2 = signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || []);
     const rg2 = await reglerAvant(uid, acc, r.d, [b.ancienId, id], msg.reponses, { id: b.ancienId, draftId: id, num: msg.num });
-    const manque2 = rg2.manque;
+    // <copie-pure-regle> 30 déc. : la liste de VRM n'arrête plus le brouillon (Vinted seul refuse, cité) — sauf la catégorie que Vinted
+    //    n'a pas rendue (rien à recopier : SA question).
+    const manque2 = rg2.manque.filter((m) => m === 'la catégorie');
     if (!manque2.length && (signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || [])) !== avant2) { try { await rangerBrouillon(id, { corps: JSON.stringify({ ...JSON.parse(b.corps), draft: r.d }) }); } catch (_) {} }
     const q2 = rg2.question ? { ...rg2.question, num: msg.num ? String(msg.num) : '' } : null;
     if (manque2.length) return { accepte: false, code: 'incomplet', question: q2, raison: `Vinted refuserait ce brouillon : il manque ${manque2.join(', ')}. ${q2 && q2.options ? 'Choisis dans VRM : il est mis en ligne sur ta réponse (ou finis-le sur Vinted : Mes brouillons → « Modifier »).' : 'Finis-le sur Vinted (Mes brouillons → « Modifier »), puis réessaie.'} Rien n'a été touché.` };
@@ -28225,13 +28238,13 @@ async function refaireBrouillon(msg) {
     const rgR = await reglerAvant(uid, acc, d, [id, vb.draftId], msg.reponses, { id, num: msg.num });
     d.assigned_photos = phD;
     const qR = rgR.question ? { ...rgR.question, num: msg.num ? String(msg.num) : '' } : null;
-    if (rgR.manque.length && !(qR && qR.champ === 'color' && rgR.manque.length === 1)) return { accepte: false, code: 'incomplet', question: qR, raison: `Vinted refuserait ce brouillon : il manque ${rgR.manque.join(', ')}. ${qR && qR.options ? 'Choisis dans VRM, il est refait sur ta réponse.' : 'Rien n’est deviné.'} Rien n'a été touché.` };
+    if (rgR.manque.length) noterDiag('refaire_manque_ignore');   // <copie-pure-regle> 30 déc. : VRM ne bloque plus sur SA liste de champs — seul le refus réel de Vinted, cité
     const dvR = await refusDejaVu('r' + id, { ...d, assigned_photos: [{ id: 1 }] });
     if (dvR) { const qd = await questionRepub(uid, d, dvR.champs, { id }); return { accepte: false, code: 'refus-deja-vu', question: qd ? { ...qd, num: msg.num ? String(msg.num) : '' } : null, raison: `Vinted a déjà refusé exactement ce brouillon${dvR.raison ? ` (${dvR.raison})` : ''} — VRM ne le renvoie pas tel quel. ${qd && qd.options ? `Choisis ${qd.nom} dans VRM.` : 'Corrige-le sur Vinted, puis réessaie.'} Rien n'a été touché.` }; }
   }
   const couleursR = idsCouleurVinted(d).length ? null : await couleursConnues(uid, acc);
   if (couleursR && couleursR[Number(msg.couleur)]) d.color_ids = [Number(msg.couleur)];
-  if (!idsCouleurVinted(d).length) return { accepte: false, code: 'couleur-absente', couleurs: couleursR || COULEURS_VINTED_SURES, raison: "le contenu enregistré n'a pas de couleur, et Vinted refuse de mettre en ligne une annonce sans couleur. Si le brouillon est dans tes brouillons Vinted, ouvre-le, choisis la couleur et publie-le ; sinon, rien n'a été touché." };
+  // <copie-pure-regle> 30 déc. : sans couleur, le brouillon part tel quel (une BD n'en a pas) ; jamais « Vinted refuse une annonce sans couleur ».
   const okUrl = (u) => typeof u === 'string' && /^https:\/\/images\d*\.vinted\.net\//i.test(u);
   const urlsC = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls.filter(okUrl);
   if (!urlsC.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo enregistrée pour cette annonce — rien n'a été touché" };
@@ -28736,12 +28749,13 @@ async function verifierRepub(msg) {
     //    ne touche à AUCUNE page — ni onglet de travail, ni « Vendre » ouvert pour lire la grille des tailles. Ce qui manque au
     //    cache est vérifié au départ, par SON « Lancer » (rien ne part si l'annonce est incomplète).
     const rg = await reglerAvant(uid, acc, it, [id], rep, { id, lirePage: false });
-    const g = Number(it.catalog_id) > 0 ? await grilleTailles(uid, acc, it.catalog_id, { cacheSeul: true }) : null;
     const corrections = [];
     if (tailleDe(it) !== t0 && !(rep && rep.size)) corrections.push({ champ: 'size', nom: 'la taille', raison: "sa taille n'est plus dans la grille de Vinted pour cette catégorie : la même taille (même libellé) de la grille d'aujourd'hui est posée" });
     for (const c of rg.completes) corrections.push({ champ: c, nom: NOM_QUESTION[c] || c, raison: 'repris de cette même annonce' });
-    const manque = rg.manque.slice(); let question = rg.question;
-    const catRefusee = (g && g.categorieRefusee) || await categorieDejaRefusee(it.catalog_id);
+    // <copie-pure-regle> 30 déc. : la liste de VRM (« il manque la couleur, la taille… ») n'arrête plus rien ; seuls un refus DÉJÀ rendu
+    //    par Vinted (la catégorie) et l'absence de toute photo restent dits.
+    const manque = []; let question = null; void rg.manque;
+    const catRefusee = await categorieDejaRefusee(it.catalog_id);   // un refus RÉEL de Vinted, déjà rendu (jamais une liste de VRM)
     if (catRefusee && !(rep && rep.catalog_id)) { manque.unshift('la catégorie (Vinted ne la propose plus)'); question = await questionRepub(uid, it, ['catalog_id'], { id }); }
     // 28 déc. (<lu-tel-quel-regle>) : aucune photo dans le coffre ⇒ celles que Vinted vient de rendre pour CETTE annonce (rangées
     //    dans sa fiche par la lecture) suffisent ; Vinted n'en a aucune ⇒ c'est dit tel quel, jamais « passe sur Vinted une fois ».
@@ -29053,18 +29067,18 @@ async function recreerVinted(msg) {
   {
     const it0 = { ...(essai.item || {}), assigned_photos: [{ id: 1 }] };
     const rg = await reglerAvant(uid, acc, it0, [id], msg.reponses, { id, num: msg.num });
+    // <copie-pure-regle> 30 déc. (Julien : « c'est simplement de la republication… elle a juste à regarder la catégorie, l'ISBN et toutes les
+    //    caractéristiques de l'annonce et aller recopier. Elle n'a rien à inventer. ») : AUCUN contrôle de VRM sur les champs « obligatoires »
+    //    (couleur, taille, état, marque, matière…) n'arrête plus une republication : l'annonce part telle que Vinted l'a rendue, et seul un
+    //    refus RÉEL de Vinted l'arrête (le brouillon refusé : SA phrase, le champ qu'il nomme). Reste l'arrêt d'une relecture QUI N'A PAS
+    //    ABOUTI (rien de lu : rien à recopier).
     if (rg.manque.length) {
-      noterDiag('recreer_avant_bloque');
-      // (28 déc.) Sans choix à proposer, le geste de la question est celui de VRM (« Modifier les articles »), jamais « Sur Vinted → Modifier ».
-      const q = rg.question ? { ...rg.question, num: msg.num ? String(msg.num) : '', ...(rg.question.options ? {} : { geste: raisonVintedSansChamp(rg.manque) }) } : null;
-      // 28 déc. (<lu-tel-quel-regle>) : la couleur et le reste viennent de la relecture FRAÎCHE de l'annonce (juste au-dessus). Ils
-      //    manquent encore ⇒ ou la relecture n'a pas abouti (SA raison), ou Vinted lui-même ne les a pas (dit, avec le geste dans
-      //    « Modifier les articles »). Jamais « ouvre-la sur Vinted et enregistre une fois » : l'extension est connectée, elle a lu.
+      noterDiag('recreer_avant_manque_ignore');
       const arL = manqueRecette ? arretRelectureAnnonce(appris) : null;
-      if (arL) { noterDiag('recreer_avant_relecture_ratee'); return { ...arL, question: q }; }
-      if (manqueRecette && manqueRecette.length === 1 && manqueRecette[0] === 'la couleur' && rg.manque.length === 1 && /couleur/.test(rg.manque[0])) return { accepte: false, code: 'couleur-absente', question: q, raison: q && q.options ? "Sur Vinted, cette annonce n'a pas de couleur, et Vinted refuse une annonce sans couleur : choisis-la dans VRM, la republication reprend sur ta réponse. Rien n'a été touché." : raisonVintedSansChamp('de couleur') };
-      if (manqueRecette) return { accepte: false, code: 'recette-absente', question: q, raison: q && q.options ? `Sur Vinted, cette annonce n'a pas ${rg.manque.join(', ')} : choisis dans VRM, la republication reprend sur ta réponse. Rien n'a été touché.` : raisonVintedSansChamp(rg.manque) };
-      return { accepte: false, code: 'incomplet', question: q, raison: `Vinted refuserait cette annonce : il manque ${rg.manque.join(', ')}. Rien n'a été touché : ton annonce est toujours en ligne. ${q && q.options ? 'Choisis dans VRM, la republication reprend sur ta réponse.' : 'Complète-la dans « Modifier les articles » de VRM, puis relance.'}` };
+      if (arL) { noterDiag('recreer_avant_relecture_ratee'); return { ...arL }; }
+      // Rien de lu à recopier (Vinted n'a rendu ni la catégorie de l'annonce) : ce n'est pas un champ « obligatoire » de VRM, c'est
+      //    l'annonce elle-même qui manque — rien ne part, c'est dit.
+      if (!(Number(it0.catalog_id) > 0)) { noterDiag('recreer_rien_a_recopier'); return { accepte: false, code: 'recette-absente', raison: raisonVintedSansChamp(['la catégorie']) }; }
     }
     // Le même corps a déjà été REFUSÉ par Vinted : jamais renvoyé (aucune requête).
     const dv = await refusDejaVu('r' + id, it0);
@@ -30551,7 +30565,7 @@ async function recreerParFormulaire(c) {
   const fin = (r) => ({ r, envoyes });
   const num = msg && msg.num ? String(msg.num) : '';
   const attendu = champsFormulaire({ ...(item || {}), title: titre, description, price: prix });
-  const manquent = [!attendu.categorie && 'la catégorie', !attendu.etat && "l'état", !attendu.colis && 'le colis', !attendu.couleurs.length && 'la couleur'].filter(Boolean);
+  const manquent = [!attendu.categorie && 'la catégorie', !attendu.etat && "l'état", !attendu.colis && 'le colis'].filter(Boolean);   // <copie-pure-regle> : la couleur n'est jamais exigée
   if (manquent.length) return fin({ accepte: false, code: 'incomplet', raison: `VRM ne connaît pas ${manquent.join(', ')} de CETTE annonce : le formulaire de Vinted ne peut pas être rempli. Rien n'a été touché.` });
   // 5.414 : un champ de l'annonce que VRM ne sait pas (encore) remplir dans le formulaire (matière, mesures, ISBN…) ne se
   //    perd JAMAIS en silence : la republication est refusée AVANT tout geste, le champ nommé (jamais un brouillon en trop).
@@ -39450,6 +39464,18 @@ async function vueTaches() {
   for (const x of v.taches) if (x.statut === 'echec' && x.fid && rejeux[x.fid] && Date.now() - Number(rejeux[x.fid].at) < 24 * 3600000) x.relance = true;   // jamais le texte : seulement « peut se relancer »
   v.lu = Date.now();
   return v;
+}
+// <repub-une-voix> 30 déc. (Julien : « il faut qu'il y en ait qu'un et qui annonce vraiment les republications ») : sur la PAGE Vinted,
+//    la liste de tâches ne parle plus de la série de l'atelier (ses articles, leurs mises en ligne gardées, un arrêt « À regarder ») :
+//    la carte de la série est la seule voix, du lancement jusqu'à ce qu'il la ferme. Le reste de la liste ne change pas ; la même règle
+//    (rien en cours ni en attente ⇒ seuls les échecs restent) recompte ce qui reste.
+async function sansLaSerie(v) {
+  const s = await idsDeLaSerie();
+  if (!v || !Array.isArray(v.taches) || !s.size) return v;
+  const l = v.taches.filter((x) => !(x && (x.src === 'atelier' || (['republier', 'publier'].includes(x.type) && s.has(String(x.itemId || ''))))));
+  if (l.length === v.taches.length) return v;
+  const vivant = l.some((x) => x.statut === 'cours' || x.statut === 'attente'), reste = vivant ? l : l.filter((x) => x.statut === 'echec');
+  return Object.assign({}, v, { echecs: !vivant && reste.length > 0, taches: reste }, compterTaches(reste));
 }
 let _tachesEcriture = Promise.resolve();
 function modifierTaches(fn) {

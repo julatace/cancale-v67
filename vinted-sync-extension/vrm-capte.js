@@ -1525,16 +1525,23 @@
     if (neuf && !reduit()) { const b = coinR.querySelector('.bulle'); if (b && b.animate) b.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
     return coinR;
   }
+  // <repub-une-voix> 30 déc. : un retour de republication d'un article de la série n'est jamais une bulle : sa carte le dit (marqué vu).
+  let SERIE = null;
+  const serieDe = (a) => { const s = new Set(); if (a && Array.isArray(a.ids)) for (const id of a.ids) { s.add(String(id)); const p = a.paires && a.paires[id]; if (p && p.nouvelId) s.add(String(p.nouvelId)); } return s; };
+  const lireSerie = () => new Promise((ok) => { try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; SERIE = serieDe(g && g.vrmAtelierRepub); ok(SERIE); }); } catch (_) { ok(SERIE || new Set()); } });
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) SERIE = serieDe(ch.vrmAtelierRepub.newValue); }); } catch (_) {}
+  const deLaSerie = (x, s) => x && x.action === 'republier' && s && s.size > 0 && (!x.cible || s.has(String(x.cible)));
   async function lireRetoursPage(liste) {
     // 30 déc. : un échec RÉSOLU (l'article a abouti depuis) quitte la bulle — jamais « Réessayer » sur un article déjà fait.
     if (Array.isArray(liste) && ITEMS.length) { const res = new Set(liste.filter((x) => x && x.resolu).map((x) => x.id)); const avant = ITEMS.length; ITEMS = ITEMS.filter((y) => !res.has(y.x.id)); if (ITEMS.length !== avant) { if (ITEMS.length) rendreR(); else finirR(); } }
     if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
     const neufs = liste.slice(-3).filter((x) => x && x.id && !x.vu && !x.resolu && !RETOURS_DITS.has(x.id) && x.origine !== 'auto' && x.issue !== 'cours' && Date.now() - Number(x.at || 0) < 120000);
     if (!neufs.length) return;
-    const fermes = await lireFermes();
+    const fermes = await lireFermes(), serie = SERIE || await lireSerie();
     for (const x of neufs) {
       if (RETOURS_DITS.has(x.id)) continue;
       RETOURS_DITS.add(x.id);
+      if (deLaSerie(x, serie)) { envoyer('retourVu', { id: x.id }); continue; }
       if (x.issue !== 'ok' && x.toucher !== true && Date.now() - Number(fermes[cleFermee(x)]) < FERMES_MS) { envoyer('retourVu', { id: x.id }); continue; }   // <retour-carte-regle> fermée pour de bon
       if (carteRetour(x)) envoyer('retourVu', { id: x.id });
     }

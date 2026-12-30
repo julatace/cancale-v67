@@ -11,7 +11,8 @@
 //  On EXÉCUTE le vrai `background.js` (scripts/_fond-vm.cjs) :
 //   C1  la sauvegarde de l'annonce (coffre) ne se lit pas ⇒ rien ne part chez Vinted ; le retour dit « VRM n'a pas répondu »,
 //       « rien n'a bougé », jamais « Le site a refusé »
-//   C2  l'annonce lue chez Vinted n'a pas de couleur ⇒ rien ne part ; le retour dit « il manque une information », rien n'a bougé
+//   C2  (30 déc., <copie-pure-regle>) l'annonce lue chez Vinted n'a pas de couleur ⇒ elle part TELLE QUELLE (une BD n'en a pas) :
+//       jamais un arrêt « il manque la couleur » de VRM ; seul un refus réel de Vinted arrête
 //   C3  chaque code d'arrêt de VRM (base, annonce incomplète, republication d'avant) a sa cause ; « refus-deja-vu » (une VRAIE
 //       réponse de Vinted, déjà vue) reste « le site a refusé »
 //   C4  les deux phrases existent dans vrm-ui.js en cinq langues, et l'app en a la copie (textes.gen.js)
@@ -100,8 +101,9 @@ const REFUS = motFr('rt_c_refus');
   console.log('C2 · l’annonce lue chez Vinted n’a pas de couleur');
   { const f = monter({ annonce: { ...ANNONCE, color1_id: null, color2_id: null } }); const r = await republier(f);
     const ret = f.ctx.echecRassurant('republier', { code: String((r && r.code) || 'sans-reponse') });
-    dit(ecr(f).length === 0 && r && r.accepte === false && ['couleur-absente', 'recette-absente', 'incomplet'].includes(String(r.code)), 'C2 rien ne part chez Vinted, l’arrêt nomme l’information qui manque', JSON.stringify(r).slice(0, 300));
-    dit(ret.cause === 'fiche' && ret.etat === 'intact', 'C2 le retour dit « il manque une information à l’annonce », « rien n’a bougé »', JSON.stringify(ret)); }
+    void ret; dit(ecr(f).some((v) => /item_upload\/drafts$/.test(v.chemin)) && r && r.accepte === true && !['couleur-absente', 'recette-absente', 'incomplet'].includes(String(r.code)), 'C2 sans couleur chez Vinted : la republication part telle quelle (brouillon envoyé), aucun arrêt de VRM', JSON.stringify(r).slice(0, 300));
+    const cb = (() => { const v = ecr(f).find((x) => /item_upload\/drafts$/.test(x.chemin)); try { return JSON.parse(v.corps).draft; } catch (_) { return null; } })();
+    dit(cb && Array.isArray(cb.color_ids) && cb.color_ids.length === 0, 'C2 aucune couleur inventée dans le brouillon', JSON.stringify(cb && cb.color_ids)); }
 
   console.log('C3 · chaque arrêt de VRM a sa cause');
   { const f = monter(); const c = f.ctx;
