@@ -147,8 +147,15 @@ export function champsRangee(t, mode) {
   else if (mode === 'annules') etat = { cle: 'annule', texte: tr('ra.etat.annule'), ton: 'gris' };
   else if (t && t.etat) etat = { cle: 'etat', texte: String(t.etat).charAt(0).toUpperCase() + String(t.etat).slice(1), ton: 'gris' };
   const date = mode === 'confirmer' && t.limiteSignaler ? String(t.etat || '') : quand ? jourMs(quand) : '';
-  return { photos: lot ? (lot.photos.length ? lot.photos : ['']) : [t.photo || ''], titre: lot ? (lot.nom || tr('ra.lot', { n: (lot.photos || []).length || 2 })) : t.titre || tr('av.sansTitre'),
-    taille: lot ? '' : t.taille || '', transp: trOk, point, num: t.num ? String(t.num) : '', etat, date };
+  // (30 déc., revue) titre ET taille, toujours : la taille écrite dans le titre (« … taille 42 ») est lue par `titreTaille` et dite une fois.
+  const tt = (ti, ta) => { const x = titreTaille(ti, ta), m = /^(.*\S) · ([^·]+)$/.exec(x); return m ? { titre: m[1], taille: m[2].trim() } : { titre: x, taille: '' }; };
+  // Un lot : chaque article RELIÉ sur SA ligne (titre · taille) ; jamais « Lot de 2 · Nike ». Les cases pas encore reliées : « N à relier ».
+  const arts = lot && Array.isArray(lot.articles) ? lot.articles.map((a) => tt(a.titre, a.taille)) : [];
+  const nLot = lot ? Math.max(Number(lot.nCases) || 0, arts.length, (lot.photos || []).length, 2) : 0;
+  if (lot && nLot > arts.length) arts.push({ titre: arts.length ? tr('ra.aRelier', { n: nLot - arts.length }) : tr('ra.lotARelier', { n: nLot }), taille: '', aRelier: true });
+  const seul = lot ? null : tt(t.titre || tr('av.sansTitre'), t.taille || '');
+  return { photos: lot ? (lot.photos.length ? lot.photos : ['']) : [t.photo || ''], titre: lot ? arts.map((a) => [a.titre, a.taille].filter(Boolean).join(' · ')).join(' + ') : seul.titre,
+    taille: lot ? '' : seul.taille, articles: lot ? arts : null, transp: trOk, point, num: t.num ? String(t.num) : '', etat, date };
 }
 const marquesDe = (t, plusieursSites) => <><MarqueSite t={t} plusieursSites={plusieursSites}/><MarqueRelie t={t}/>{t.site === 'hors' ? <span className="av3-hors" data-av-hors="">{tr('ahp.marque')}</span> : null}<MarqueOutil t={t}/></>;
 const carteAchat = (t, { Photo, onToucher, mode = '', groupe = false, plusieursComptes = false, plusieursSites = false, onRemettre = null }) => (

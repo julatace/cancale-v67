@@ -365,7 +365,8 @@ export default {
   "ra.etat.rembourse": "Erstattet",
   "ra.etat.remb": "Erstattet {m}",
   "ra.pasDit": "Versanddienst noch nicht angegeben",
-  "ra.lot": "Paket mit {n} Artikeln",
+  "ra.aRelier": "+ {n} zu verknüpfen",
+  "ra.lotARelier": "{n} Artikel zu verknüpfen",
   "ra.domicile": "Hauszustellung",
   "ra.autresRembourses": "Erstattet · {n}",
 };

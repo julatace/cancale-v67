@@ -365,7 +365,8 @@ export default {
   "ra.etat.rembourse": "Remboursé",
   "ra.etat.remb": "Remboursé {m}",
   "ra.pasDit": "Transporteur pas encore dit",
-  "ra.lot": "Lot de {n} articles",
+  "ra.aRelier": "+ {n} à relier",
+  "ra.lotARelier": "{n} articles à relier",
   "ra.domicile": "À domicile",
   "ra.autresRembourses": "Remboursés · {n}",
 };

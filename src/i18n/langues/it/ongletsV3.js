@@ -365,7 +365,8 @@ export default {
   "ra.etat.rembourse": "Rimborsato",
   "ra.etat.remb": "Rimborsato {m}",
   "ra.pasDit": "Corriere non ancora indicato",
-  "ra.lot": "Lotto di {n} articoli",
+  "ra.aRelier": "+ {n} da collegare",
+  "ra.lotARelier": "{n} articoli da collegare",
   "ra.domicile": "A domicilio",
   "ra.autresRembourses": "Rimborsati · {n}",
 };

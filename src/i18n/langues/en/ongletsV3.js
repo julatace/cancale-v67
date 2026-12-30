@@ -365,7 +365,8 @@ export default {
   "ra.etat.rembourse": "Refunded",
   "ra.etat.remb": "Refunded {m}",
   "ra.pasDit": "Carrier not given yet",
-  "ra.lot": "Bundle of {n} items",
+  "ra.aRelier": "+ {n} to link",
+  "ra.lotARelier": "{n} items to link",
   "ra.domicile": "Home delivery",
   "ra.autresRembourses": "Refunded · {n}",
 };
