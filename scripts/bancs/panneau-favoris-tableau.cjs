@@ -420,7 +420,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       a = await lireF(t.pg);
       dit(/^envoye\|Message envoyé/.test(a.etats[sel[3]]) && /^attente\|En attente\|prochain dans \d+ s/.test(a.etats[sel[4]]) && /4 sur 15/.test(a.envoi && a.envoi.texte), `${T} : en direct : la rangée passe « Message envoyé », la suivante « En attente · heure prévue »`, JSON.stringify([a.etats[sel[3]], a.etats[sel[4]]]));
       // 5.455.4 (Julien, 27 nov. 18:42 : « le chronomètre ne marche pas ») : le compte à rebours de la rangée AVANCE, sans requête.
-      { const sec = (x) => Number((/prochain dans (\d+) s/.exec(String(x || '')) || [])[1]); const s1 = sec(a.etats[sel[4]]); await t.pg.waitForTimeout(2600); const a2 = await lireF(t.pg); const s2 = sec(a2.etats[sel[4]]);
+      { const sec = (x) => Number((/prochain dans (\d+) s/.exec(String(x || '')) || [])[1]); const s1 = sec(a.etats[sel[4]]); let a2 = await lireF(t.pg), s2 = sec(a2.etats[sel[4]]); for (let k = 0; k < 40 && !(s2 > 0 && s2 <= s1 - 2); k++) { await t.pg.waitForTimeout(200); a2 = await lireF(t.pg); s2 = sec(a2.etats[sel[4]]); } // 30 déc. : attendre l'état réel (au plus 8 s), pas un délai fixe — un runner chargé ne tient pas 2,6 s pile.
         dit(s1 > 0 && s2 > 0 && s2 <= s1 - 2, `${T} : le compte à rebours de la rangée avance (${s1} → ${s2} s)`, JSON.stringify([a.etats[sel[4]], a2.etats[sel[4]]])); }
       await clic(t.pg, '.fv29-ban [data-fav-arreter]');
       const arr = await t.pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'arreter').length);
