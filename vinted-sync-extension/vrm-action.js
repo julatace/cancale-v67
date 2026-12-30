@@ -521,6 +521,9 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     const fait = etapeUne(a, rp), du = rp && Number(rp.du) > Date.now() ? Number(rp.du) : 0;
     const k = ['coffre', 'brouillon', 'supprimee', 'enligne'][Math.min(3, fait)];
     const etape = k === 'enligne' && du ? T('r_enligne_dans', { dans: U.duree(du - Date.now()) }) : T('m3_e_' + k);
+    // 30 déc. (Julien : « quand c'est en brouillon et que ça va bientôt être mis en ligne, il faut bien que VRM dise attention à ne
+    //    rien toucher ») : l'article nommé, le compte à rebours, et « ne touche à rien, VRM s'en occupe ».
+    if (k === 'enligne' && du) { const ti = String(it.titre || '').replace(/\s+/g, ' ').trim(); return [n ? 'N° ' + n : '', ti.length > 28 ? ti.slice(0, 27) + '…' : ti, etape, T('a_touche_rien_court')].filter(Boolean).join(' · '); }
     return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
   }
   setInterval(() => { if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);

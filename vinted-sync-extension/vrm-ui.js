@@ -4230,6 +4230,7 @@
     a_en_cours: { fr: 'En cours sur Vinted…', en: 'Working on Vinted…', es: 'En curso en Vinted…', it: 'In corso su Vinted…', de: 'Läuft auf Vinted…' },
     a_pub_attente: { fr: 'Brouillon prêt · VRM le met en ligne à {h}', en: 'Draft ready · VRM puts it live at {h}', es: 'Borrador listo · VRM lo publica a las {h}', it: 'Bozza pronta · VRM la pubblica alle {h}', de: 'Entwurf fertig · VRM stellt ihn um {h} online' },
     a_touche_rien: { fr: 'Attention, ne touche à rien : VRM s’en occupe.', en: 'Careful, don’t touch anything: VRM is on it.', es: 'Atención, no toques nada: VRM se encarga.', it: 'Attenzione, non toccare nulla: ci pensa VRM.', de: 'Achtung, nichts anfassen: VRM kümmert sich darum.' },
+    a_touche_rien_court: { fr: 'ne touche à rien, VRM s’en occupe', en: 'don’t touch anything, VRM is on it', es: 'no toques nada, VRM se encarga', it: 'non toccare nulla, ci pensa VRM', de: 'nichts anfassen, VRM kümmert sich' },
     a_pub_dans: { fr: 'dans {dans}', en: 'in {dans}', es: 'en {dans}', it: 'tra {dans}', de: 'in {dans}' },
     a_pub_maintenant: { fr: 'mise en ligne en cours', en: 'going live now', es: 'publicando ahora', it: 'pubblicazione in corso', de: 'wird jetzt online gestellt' },
     a_ensuite: { fr: 'Ensuite dans {dans}', en: 'Next in {dans}', es: 'Después en {dans}', it: 'Poi tra {dans}', de: 'Weiter in {dans}' },
