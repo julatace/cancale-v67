@@ -61,7 +61,7 @@ async function principal() {
   const bandeau = rects.find((o) => noir(o.color) && o.width >= W - 1 && o.y + o.height >= H - 0.5 && o.height >= 50);
   dit(!!bandeau, 'P1 le bandeau NOIR pleine largeur en tête de page', JSON.stringify(rects.map((o) => [Math.round(o.y), Math.round(o.width)])));
   // Le logo : le tracé de src/marque/traceVrm.js (son 1er point, ses 4 contours), rempli en pair-impair (f*), en blanc.
-  const T_ = await imp('src/marque/traceVrm.js');
+  const T_ = await imp('src/marque/traceVrm.js').catch(() => ({ TRACE_VRM: '', LARGEUR_VRM: 0 }));
   const premier = T_.TRACE_VRM.match(/^M([\d.]+) ([\d.]+)/);
   const mv = ops.filter((o) => / m$/.test(o));
   const ff = ops.filter((o) => o === 'f*').length;
