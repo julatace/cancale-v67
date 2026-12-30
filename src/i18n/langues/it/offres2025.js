@@ -58,7 +58,8 @@ export default {
   "offres20.apercu.voir": "Vedi i piani",
   "offres20.apercu.ancien.pourquoi": "I tuoi dati di prima della fine dell’abbonamento restano leggibili. Quelli arrivati dopo, o senza data nota, sono sfocati finché non torni.",
   "offres20.pourquoi": "Perché?",
-  "offres20.sabonner": "Abbonati",
+  "offres20.sabonner": "Abbonati e paga",   // (30 déc., L221-14) le bouton qui mène au paiement dit qu’on paie
+  "offres20.reprendrePayer": "Riprendi e paga",
   "vitrine.titre": "Tutto il tuo business di rivendita, in un solo posto",
   "vitrine.atout1": "Vendite acquisite da sole",
   "vitrine.atout2": "Offerte accettate per te",

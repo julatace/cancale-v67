@@ -245,7 +245,7 @@ function AbonnementRequis({ info }) {
         {!impaye && !paiementFerme && <RecapPaiement x={info} offre="pro" style={{ marginTop: 12 }}/>}
         {!paiementFerme && (
           <Bouton variante="primaire" plein disabled={occupe || (!impaye && !cgv)} data-sabonner="" onClick={agir}  style={{ marginTop: 18 }} title={!impaye && !cgv ? 'Coche d’abord les conditions de vente' : undefined}>
-            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : "S'abonner")}
+            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : tr('offres20.sabonner'))}
           </Bouton>
         )}
         {msg && !paiementFerme && <div style={{ fontSize: 13, color: C.warn, marginTop: 8 }}>{msg}</div>}

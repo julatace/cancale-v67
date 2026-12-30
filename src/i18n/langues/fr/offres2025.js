@@ -58,7 +58,8 @@ export default {
   "offres20.apercu.voir": "Voir les offres",
   "offres20.apercu.ancien.pourquoi": "Tes données d’avant la fin de ton abonnement restent lisibles. Celles arrivées après, ou sans date connue, sont floutées jusqu’à ton retour.",
   "offres20.pourquoi": "Pourquoi ?",
-  "offres20.sabonner": "S’abonner",
+  "offres20.sabonner": "S’abonner et payer",   // (30 déc., L221-14) le bouton qui mène au paiement dit qu’on paie
+  "offres20.reprendrePayer": "Reprendre et payer",
   "vitrine.titre": "Tout ton business de revente, au même endroit",
   "vitrine.atout1": "Ventes captées toutes seules",
   "vitrine.atout2": "Offres acceptées pour toi",

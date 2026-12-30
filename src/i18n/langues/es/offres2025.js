@@ -58,7 +58,8 @@ export default {
   "offres20.apercu.voir": "Ver los planes",
   "offres20.apercu.ancien.pourquoi": "Tus datos de antes del fin de tu suscripción siguen legibles. Los que llegaron después, o sin fecha conocida, quedan difuminados hasta que vuelvas.",
   "offres20.pourquoi": "¿Por qué?",
-  "offres20.sabonner": "Suscribirse",
+  "offres20.sabonner": "Suscribirse y pagar",   // (30 déc., L221-14) le bouton qui mène au paiement dit qu’on paie
+  "offres20.reprendrePayer": "Reanudar y pagar",
   "vitrine.titre": "Todo tu negocio de reventa, en un solo lugar",
   "vitrine.atout1": "Ventas captadas solas",
   "vitrine.atout2": "Ofertas aceptadas por ti",

@@ -5047,8 +5047,11 @@ function MonAbonnement() {
     if (x) { setE(x); publierAbonnement(x); }
     toast(tr(r.enCours ? 'abopause.reprise' : 'abopause.annulee'));
   };
-  const resilierOuReprendre = async (reprendre) => {
-    if (!reprendre && !enEssai) {
+  // (30 déc., v18-pret — L215-1-1) `direct` : arrivé par « Résilier mon abonnement » (Menu, carte du compte). Pas de détour par
+  // « Plutôt une pause ? » sur ce chemin : Menu → « Résilier mon abonnement » → « Résilier » (la date de fin dite), trois touchers.
+  // Depuis Paramètres → Abonnement → Résilier, la pause et l'offre du dessous restent proposées.
+  const resilierOuReprendre = async (reprendre, { direct = false } = {}) => {
+    if (!reprendre && !enEssai && !direct) {
       const p = await proposerPause();
       if (p !== false) return;
     }
@@ -5081,12 +5084,12 @@ function MonAbonnement() {
   const etatLu = et.etat;
   React.useEffect(() => {
     if (etatLu !== 'actif' && etatLu !== 'essai') return;
-    if (prendreDemandeResiliation()) resilierOuReprendre(false);
+    if (prendreDemandeResiliation()) resilierOuReprendre(false, { direct: true });
   }, [etatLu]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (29 déc., revue compte) Déjà ouvert et lu : la demande arrive par le signal (sinon elle expirait sans confirmation).
   const resilierRef = React.useRef(null); resilierRef.current = { etatLu, resilierOuReprendre };
   React.useEffect(() => {
-    const f = () => { const c = resilierRef.current; if (c && (c.etatLu === 'actif' || c.etatLu === 'essai') && prendreDemandeResiliation()) c.resilierOuReprendre(false); };
+    const f = () => { const c = resilierRef.current; if (c && (c.etatLu === 'actif' || c.etatLu === 'essai') && prendreDemandeResiliation()) c.resilierOuReprendre(false, { direct: true }); };
     window.addEventListener(EVT_RESILIER_DEMANDE, f); return () => window.removeEventListener(EVT_RESILIER_DEMANDE, f);
   }, []);
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
@@ -5415,7 +5418,7 @@ function MonAbonnement() {
                   <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}/>
                   <CaseCgv cases={cases} onChange={setCases} avecCode paiement/>
                   <RecapPaiement x={e} offre={offreDe(e, offreChoisie)} annuel={formule === 'annuel' && !!annuelDe(e, offreDe(e, offreChoisie))}/>
-                  <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => agir('checkout')}  title={cgvPaiement ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
+                  <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => agir('checkout')}  title={cgvPaiement ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? tr('offres20.reprendrePayer') : tr('offres20.sabonner'))}</Bouton></div>
                 </>}
         </Tete>
         {erreur}

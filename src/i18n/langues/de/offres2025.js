@@ -58,7 +58,8 @@ export default {
   "offres20.apercu.voir": "Tarife ansehen",
   "offres20.apercu.ancien.pourquoi": "Deine Daten von vor dem Ende deines Abos bleiben lesbar. Später eingegangene oder undatierte Daten bleiben unscharf, bis du zurückkommst.",
   "offres20.pourquoi": "Warum?",
-  "offres20.sabonner": "Abonnieren",
+  "offres20.sabonner": "Zahlungspflichtig abonnieren",   // (30 déc., L221-14) le bouton qui mène au paiement dit qu’on paie
+  "offres20.reprendrePayer": "Zahlungspflichtig fortsetzen",
   "vitrine.titre": "Dein ganzes Wiederverkaufsgeschäft an einem Ort",
   "vitrine.atout1": "Verkäufe automatisch erfasst",
   "vitrine.atout2": "Angebote für dich angenommen",

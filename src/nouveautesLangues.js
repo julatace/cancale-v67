@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'legal-quatre-langues': {
+    en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
+    es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],
+    it: ['Tutti i documenti legali, nella tua lingua', 'Note legali, cookie e recesso tradotti; fa fede il francese.'],
+    de: ['Alle rechtlichen Dokumente in deiner Sprache', 'Impressum, Cookies und Widerruf übersetzt; maßgeblich ist Französisch.'],
+  },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
     es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],

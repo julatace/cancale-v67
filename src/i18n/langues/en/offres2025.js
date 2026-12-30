@@ -58,7 +58,8 @@ export default {
   "offres20.apercu.voir": "See plans",
   "offres20.apercu.ancien.pourquoi": "Your data from before your subscription ended stays readable. Data that arrived later, or with no known date, is blurred until you come back.",
   "offres20.pourquoi": "Why?",
-  "offres20.sabonner": "Subscribe",
+  "offres20.sabonner": "Subscribe and pay",   // (30 déc., L221-14) le bouton qui mène au paiement dit qu’on paie
+  "offres20.reprendrePayer": "Resume and pay",
   "vitrine.titre": "Your whole resale business, in one place",
   "vitrine.atout1": "Sales captured automatically",
   "vitrine.atout2": "Offers accepted for you",
