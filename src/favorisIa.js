@@ -76,10 +76,11 @@ function ligneStyleFavori(x) {
   return 'Style demandé : ' + l.join(' ; ');
 }
 // Le tutoiement / vouvoiement demandé est-il tenu ? (le français seulement ; rien de demandé ⇒ oui)
+// (29 déc.) sans lookbehind (Safari < 16.4, audit-safari) : « t' » collé à une lettre s'écrit dans l'alternative, même réponse.
 function adresseTenueFavori(t, style) {
   const s = styleFavoriPropre(style); if (!s || !s.adresse || s.adresse === 'libre') return true;
   const v = ' ' + String(t || '').toLowerCase().replace(/\{[a-z_]+\}/g, ' ').replace(/[’]/g, "'") + ' ', B = '[^a-zà-ÿ0-9]';
-  return s.adresse === 'vous' ? !new RegExp(B + "(?:tu|te|toi|ton|ta|tes|t')" + '(?:' + B + "|(?<=t')[a-zà-ÿ])").test(v) : !new RegExp(B + '(?:vous|votre|vos)' + B).test(v);
+  return s.adresse === 'vous' ? !new RegExp(B + "(?:(?:tu|te|toi|ton|ta|tes|t')" + B + "|t'[a-zà-ÿ])").test(v) : !new RegExp(B + '(?:vous|votre|vos)' + B).test(v);
 }
 
 const fiaPropre = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f{}<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -420,7 +421,9 @@ function variantesFavoriParRegles(exemples, offre, style, n = 30) {
   // Ses phrases ; une phrase faite de deux propositions (« merci pour le favori, je peux l'expédier rapidement ») compte pour deux, chacune
   //   d'au moins trois mots ; une fin écrite en proposition (« …, bonne journée ») devient SA fin.
   const point = (x) => (/[.!?…]$/.test(x) ? x : x + '.'), maj = (x) => x.charAt(0).toUpperCase() + x.slice(1), mots = (x) => x.split(/\s+/).filter(Boolean).length;
-  const coupe = (t) => t.split(/(?<=[.!?…])\s+/).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
+  // (29 déc.) sans lookbehind (Safari < 16.4, audit-safari) : la même coupe que `t.split(/(?<=[.!?…])\s+/)`.
+  const phrasesDe = (t) => { const o = []; let de = 0; for (const m of t.matchAll(/[.!?…](\s+)/g)) { const a = m.index + 1; o.push(t.slice(de, a)); de = a + m[1].length; } o.push(t.slice(de)); return o; };
+  const coupe = (t) => phrasesDe(t).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
     const c = x.replace(/[.!?…]+$/, '').split(/,\s+/);
     return c.length >= 2 && c.length <= 3 && c.every((y) => mots(y) >= 2) && c.slice(0, -1).every((y) => mots(y) >= 3) ? c.map((y) => point(maj(y.trim()))) : [point(x)];
   });
