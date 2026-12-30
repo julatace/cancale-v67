@@ -62080,12 +62080,16 @@ function lrCleLot(receiver, items) { return String(receiver || '') + '|' + (Arra
 // ratée, plus de copie de moins de 10 min) ⇒ l'automatisme S'ABSTIENT (comme une note pas lue) — jamais « personne n'est exclu ».
 // <exclusion-membre-regle>
 function exclusionCompte(site, c) { const v = String(c == null ? '' : c).trim(); return site === 'vinted' && /^\d{1,20}$/.test(v) ? v : ''; }
+// (30 déc. — Julien : « on peut mettre indéfiniment ou juste aujourd'hui ») Une entrée peut porter `jusqua` (ms) : l'exclusion
+// « aujourd'hui seulement » finit à minuit, heure de Paris (posée par le serveur, `finJourParis`). Passée, elle ne compte plus
+// NULLE PART (moteurs, files, aperçu) : le membre est recontacté le lendemain. Sans `jusqua` (ou illisible) : pour toujours.
+function exclusionActive(e, t) { const j = Number(e && e.jusqua); return !(j > 0) || j > (Number.isFinite(t) ? t : Date.now()); }
 // La liste d'un site, PRÊTE pour UN compte (les entrées « tous » et celles de CE compte) ; `liste` illisible ⇒ null (pas su).
-function exclusPourCompte(liste, site, compte) {
+function exclusPourCompte(liste, site, compte, t = Date.now()) {
   if (!Array.isArray(liste)) return null;
   const c = exclusionCompte(site, compte), out = new Set();
   for (const e of liste) {
-    if (!e || e.site !== site) continue;
+    if (!e || e.site !== site || !exclusionActive(e, t)) continue;
     const id = String(e.id == null ? '' : e.id).trim();
     if (!id) continue;
     const ec = exclusionCompte(site, e.compte);
@@ -62100,11 +62104,11 @@ function exclusPourCompte(liste, site, compte) {
 // numéro jamais. Les deux désignent : un pseudo exclu n'est jamais « réintégré » parce qu'il a changé de numéro.
 function pseudoVinted(v) { const s = String(v == null ? '' : v).trim().replace(/^@+/, ''); return /^[A-Za-z0-9._-]{1,64}$/.test(s) ? s.toLowerCase() : ''; }
 // Les pseudos exclus pour UN compte ; `liste` illisible ⇒ null.
-function pseudosExclusPourCompte(liste, compte) {
+function pseudosExclusPourCompte(liste, compte, t = Date.now()) {
   if (!Array.isArray(liste)) return null;
   const c = exclusionCompte('vinted', compte), out = new Set();
   for (const e of liste) {
-    if (!e || e.site !== 'vinted') continue;
+    if (!e || e.site !== 'vinted' || !exclusionActive(e, t)) continue;
     const p = pseudoVinted(e.pseudo);
     if (!p) continue;
     const ec = exclusionCompte('vinted', e.compte);
@@ -62113,21 +62117,21 @@ function pseudosExclusPourCompte(liste, compte) {
   return out;
 }
 // Les pseudos dont le numéro n'est PAS encore connu (aucune entrée de ce pseudo n'a d'`id`) : ceux qu'un favori doit résoudre.
-function pseudosSansNumero(liste) {
+function pseudosSansNumero(liste, t = Date.now()) {
   if (!Array.isArray(liste)) return new Set();
   const out = new Set();
-  for (const e of liste) { if (!e || e.site !== 'vinted') continue; const p = pseudoVinted(e.pseudo); if (p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) out.add(p); }
+  for (const e of liste) { if (!e || e.site !== 'vinted' || !exclusionActive(e, t)) continue; const p = pseudoVinted(e.pseudo); if (p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) out.add(p); }
   return out;
 }
 // Ce membre Vinted est-il exclu pour CE compte ? true · false · null (liste pas lue, ou membre illisible : l'appelant S'ABSTIENT).
 // `pseudo` (facultatif) : le pseudo LU avec ce membre (le favori, la conversation) — un pseudo exclu le désigne aussi.
-function membreVintedExclu(liste, compte, membre, pseudo = '') {
+function membreVintedExclu(liste, compte, membre, pseudo = '', t = Date.now()) {
   const m = String(membre == null ? '' : membre).trim(), p = pseudoVinted(pseudo);
-  const s = exclusPourCompte(liste, 'vinted', compte);
+  const s = exclusPourCompte(liste, 'vinted', compte, t);
   if (s === null) return null;
   const idLu = /^\d{1,20}$/.test(m);
   if (idLu && s.has(m)) return true;
-  if (p && pseudosExclusPourCompte(liste, compte).has(p)) return true;
+  if (p && pseudosExclusPourCompte(liste, compte, t).has(p)) return true;
   return idLu ? false : null;
 }
 // Le numéro de membre vu AVEC un pseudo exclu (un favori qui porte les deux) : posé sur chaque entrée de ce pseudo qui n'en a
@@ -62194,7 +62198,7 @@ async function exclureMembrePanneau(msg, sender) {
   const portee = msg && msg.portee === 'compte' ? String(uid) : msg && msg.portee === 'tous' ? '' : null;
   if (portee === null) return { ok: false, code: 'portee', raison: 'Choisis : sur tous tes comptes, ou sur ce compte.' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est enregistré : confirme d’abord.' };
-  let membre = '';
+  let membre = '', pseudoLu = '';
   if (msg.source === 'offre') {
     const off = (await offresEnAttente(String(uid))).find((x) => String(x.tx) === String(msg.tx) && String(x.oid) === String(msg.oid));
     if (!off) return { ok: false, code: 'offre', raison: 'Cette offre n’est plus en attente sur ce compte : rien n’est enregistré.' };
@@ -62212,10 +62216,16 @@ async function exclureMembrePanneau(msg, sender) {
     //    prouvée par le lien de la notification), jamais pris tel quel du panneau.
     const l = await membresFavoris(String(uid));
     if (!l) return { ok: false, code: 'lecture', raison: 'Les notifications de favoris n’ont pas pu être relues : rien n’est enregistré.' };
-    membre = l.some((m) => m.id === String(msg.membre || '')) ? String(msg.membre) : '';
+    const vu = l.find((m) => m.id === String(msg.membre || ''));
+    membre = vu ? String(msg.membre) : '';
+    if (vu && pseudoVinted(vu.pseudo)) pseudoLu = pseudoVinted(vu.pseudo);   // (30 déc.) le pseudo LU avec lui : la liste le montre par son nom
   } else return { ok: false, code: 'source', raison: 'Geste inconnu.' };
   if (!membre) return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
-  const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', id: membre, confirme: true, ...(portee ? { portee } : {}) });
+  // (30 déc. — Julien : « on peut mettre indéfiniment ou juste aujourd'hui ») SON choix : « Toujours » ou « Aujourd'hui seulement »
+  //    (jusqu'à minuit, heure de Paris : la fin est posée par le serveur). Depuis la recherche, le choix est exigé ; ailleurs, toujours.
+  const duree = msg.duree === 'jour' ? 'jour' : msg.duree === 'toujours' ? 'toujours' : msg.source === 'membre' ? null : 'toujours';
+  if (!duree) return { ok: false, code: 'duree', raison: 'Choisis : toujours, ou aujourd’hui seulement.' };
+  const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', id: membre, confirme: true, duree, ...(pseudoLu ? { pseudo: pseudoLu } : {}), ...(portee ? { portee } : {}) });
   return r.ok ? { ok: true, membre, portee: portee ? 'compte' : 'tous' } : r;
 }
 // 29 déc. : LES MEMBRES QUI ONT MIS UN DE SES ARTICLES EN FAVORI (identité prouvée par le lien natif de la notification, comme
@@ -62228,8 +62238,9 @@ async function membresFavoris(uid) {
   const par = new Map();
   for (const x of Array.isArray(f.apercu && f.apercu.tous) ? f.apercu.tous : []) {
     const id = destinataireDeFavori(x, liens); if (!id) continue;
-    const at = Date.parse(x.date || '') || 0, m = par.get(id) || { id, pseudo: '', n: 0, at: 0 };
-    m.n++; if (at >= m.at) { m.at = at; if (x.pseudo) m.pseudo = String(x.pseudo).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40); }
+    const at = Date.parse(x.date || '') || 0, m = par.get(id) || { id, pseudo: '', n: 0, at: 0, titre: '', photo: '' };
+    // (30 déc.) son DERNIER favori : l'article et sa photo (la liste montre « @pseudo · l'article · il y a 2 h »)
+    m.n++; if (at >= m.at) { m.at = at; if (x.pseudo) m.pseudo = String(x.pseudo).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40); m.titre = String(x.titre || '').replace(/[\u0000-\u001f]/g, '').slice(0, 80); m.photo = /^https:\/\/images\d*\.vinted\.net\//.test(String(x.photo || '')) ? String(x.photo).slice(0, 500) : ''; }
     par.set(id, m);
   }
   return [...par.values()].sort((a, b) => b.at - a.at);
@@ -62247,7 +62258,8 @@ async function favorisMembresPanneau(msg, sender) {
 // La liste du panneau (Paramètres → Membres exclus) : les membres Vinted, leur portée ; « Réintégrer » renvoie SA portée.
 // (28 déc., lot exclus) Un PSEUDO tapé dans l'app (numéro pas encore vu) : montré par son pseudo (la clé de sa ligne), et
 //    « Réintégrer » le retire par ce pseudo — jamais une ligne vide ni un bouton qui ne fait rien.
-const exclusVusPanneau = (l) => l.filter((e) => e && e.site === 'vinted' && (e.id || e.pseudo)).map((e) => (e.id ? e : Object.assign({}, e, { id: String(e.pseudo) }))).slice(0, 500);
+// (30 déc.) une exclusion « aujourd'hui » passée n'est plus montrée (le cache peut la porter encore) ; `jusqua` dit sa fin.
+const exclusVusPanneau = (l) => l.filter((e) => e && e.site === 'vinted' && (e.id || e.pseudo) && exclusionActive(e, Date.now())).map((e) => (e.id ? e : Object.assign({}, e, { id: String(e.pseudo) }))).slice(0, 500);
 async function membresExclusPanneau(msg) {
   if (msg && msg.reintegrer) {
     const id = String(msg.id || ''), portee = exclusionCompte('vinted', msg.portee);

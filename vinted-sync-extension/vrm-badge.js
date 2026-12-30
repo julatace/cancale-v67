@@ -1894,6 +1894,44 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .rg6[data-tt-modes] > span { flex: 1 1 100%; }
   .rg6.jours6 > .vue5 { grid-auto-columns: minmax(44px, 1fr); flex: 1 1 322px; max-width: 100%; }
   .rg6 small { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  /* 30 déc. : « Exclure un membre » — la liste déroulante des membres qui ont aimé récemment, puis Toujours / Aujourd'hui seulement */
+  .ex6-q { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .ex6-q label b { display: block; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .ex6-q label small { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .ex6-in { width: 100%; min-height: 44px; box-sizing: border-box; border-radius: 10px; padding: 0 12px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); background: var(--n-carte-2, transparent); border: 1px solid var(--n-trait); outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
+  .ex6-q .ex6-in:focus, .ex6-q .ex6-in:focus-visible { outline: none !important; border-color: var(--vif, #0B7A82); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vif, #0B7A82) 22%, transparent) !important; }
+  .ex6-t { margin: 4px 0 0; font: 600 12px/16px -apple-system, Inter, system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: var(--n-encre-2); }
+  .ex6-l { list-style: none; margin: 0; padding: 0; border: 1px solid var(--n-trait); border-radius: 12px; overflow: hidden; background: var(--n-carte, transparent); animation: ex6-in .16s ease-out; }
+  @keyframes ex6-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .ex6-l { animation: none; } }
+  .ex6-l > li + li { border-top: .5px solid var(--n-trait); }
+  .ex6-l > li[data-ouvert] { background: color-mix(in srgb, var(--vif, #0B7A82) 12%, transparent); }
+  .ex6-r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; background: transparent; color: inherit; border: 0; text-align: left; font: inherit; cursor: pointer; }
+  .ex6-r:disabled { cursor: default; }
+  .ex6-r:disabled .ex6-mt, .ex6-r:disabled .ex6-av { opacity: .55; }
+  .ex6-r:focus-visible { outline: 2px solid var(--vif, #0B7A82); outline-offset: -2px; }
+  .ex6-av { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--n-neutre, rgba(127,127,127,.18)); color: var(--n-encre-2); font: 600 15px/1 -apple-system, Inter, system-ui, sans-serif; }
+  .ex6-mt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .ex6-mt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ex6-mt small { display: flex; min-width: 0; white-space: nowrap; }
+  .ex6-mt small .ex6-ti { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ex6-mt small .ex6-qd { flex: none; }
+  .ex6-mt b { font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .ex6-mt small { font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .ex6-chev { flex: none; font-size: 20px; color: var(--n-encre-2); }
+  .ex6-deja, .ex6-fin { flex: none; font: 600 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--vif, #0B7A82); }
+  .ex6-deja { padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--vif, #0B7A82) 12%, transparent); }
+  .ex6-duree { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 12px 12px 64px; }
+  .ex6-duree .ex6-q6 { flex: 1 1 100%; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .ex6-db { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer; font: 600 15px/1.2 -apple-system, Inter, system-ui, sans-serif;
+    border: 1px solid color-mix(in srgb, var(--vif, #0B7A82) 38%, transparent); background: color-mix(in srgb, var(--vif, #0B7A82) 12%, transparent); color: var(--vif, #0B7A82); transition: transform .12s ease, opacity .12s ease; }
+  .ex6-db.ex6-db-plein { background: var(--vif, #0B7A82); border-color: var(--vif, #0B7A82); color: var(--n-carte, #fff); }
+  .ex6-db:active { transform: scale(.98); }
+  .ex6-db:disabled { opacity: .5; cursor: default; }
+  .ex6-db:focus-visible, .ex6-an:focus-visible { outline: 2px solid var(--vif, #0B7A82); outline-offset: 2px; }
+  .ex6-an { flex: none; min-height: 44px; padding: 0 8px; background: none; border: 0; cursor: pointer; font: 500 15px/1 -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  @media (max-width: 480px) { .ex6-duree { padding-left: 12px; } .ex6-db { flex: 1 1 calc(50% - 4px); } .ex6-an { flex: 1 1 100%; } }
+  .ex6-etat { margin: 4px 0 0; }
   .rg6 .v6 { font-weight: 600; text-align: right; }
   /* 5.438 : la rangée « Note de santé » de l'Accueil se touche (elle mène à Santé) — une rangée, pas un bouton. */
   .rg6.sn6-b { width: 100%; background: none; border: 0; border-bottom: .5px solid var(--n-trait); border-radius: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; padding: 6px 0; min-height: 52px; }
@@ -7067,42 +7105,63 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const nomDe = (c) => { const l = (listes && Array.isArray(listes.comptes) ? listes.comptes : []); const x = l.find((y) => y && String(y.id) === String(c)); return (x && x.nom) || (listes && listes.compte && String(listes.compte.id) === String(c) ? listes.compte.nom : '') || String(c); };
     const corps = exclusP6 === null ? `<p class="note5" data-ex6-pas-su>${esc(TU('ex_pas_su'))}</p>`
       : !exclusP6.length ? `<p class="note5" data-ex6-vide>${esc(TU('ex_vide'))}</p>`
-      : exclusP6.map((x) => `<div class="rg6" data-ex6-membre="${esc(x.id)}:${esc(x.compte || 'tous')}"><span><b>${esc(pseudos6[String(x.id)] ? '@' + pseudos6[String(x.id)] : TU('ex_membre', { id: x.id }))}</b><small>${esc(x.compte ? TU('ex_portee_compte', { nom: nomDe(x.compte) }) : TU('ex_portee_tous'))}</small></span>`
+      : exclusP6.map((x) => `<div class="rg6" data-ex6-membre="${esc(x.id)}:${esc(x.compte || 'tous')}"${Number(x.jusqua) > 0 ? ` data-ex6-jusqua="${Number(x.jusqua)}"` : ' data-ex6-toujours'}><span><b>${esc(nomEx6(x))}</b><small>${esc(x.compte ? TU('ex_portee_compte', { nom: nomDe(x.compte) }) : TU('ex_portee_tous'))} · ${Number(x.jusqua) > 0 ? `<span class="ex6-fin">${esc(TU('ex_fin_jour', { h: heureFin6(x.jusqua) }))}</span>` : esc(TU('ex_toujours'))}</small></span>`
         + `<button type="button" class="vu-btn vu-sec" data-ex6-reintegrer="${esc(x.id)}" data-ex6-reintegrer-portee="${esc(x.compte || '')}"${exclusP6EnVol ? ' disabled' : ''}>${esc(TU('ex_reintegrer'))}</button></div>`).join('');
     // 29 déc. (Julien : « une barre de recherche, on tape le nom du membre et ça recherche les utilisateurs qui ont déjà mis en
     //    favori nos articles ») : « Exclure un membre » — la recherche parmi SES favoris ; toucher un membre l'exclut (tous tes comptes).
-    const cherche = `<div class="ex6-q" data-ex6-cherche style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"><label for="ex6q"><b>${esc(TU('ex_cherche_t'))}</b><small style="display:block;opacity:.7">${esc(TU('ex_cherche_aide'))}</small></label>`
-      + `<input id="ex6q" type="search" autocomplete="off" data-ex6-q placeholder="${esc(TU('ex_cherche_ph'))}" value="${esc(exQ6)}" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:10px;padding:0 12px;font:inherit">`
-      + `<div data-ex6-res role="listbox" aria-label="${esc(TU('ex_cherche_t'))}">${exRes6Html()}</div></div>`;
+    const cherche = `<div class="ex6-q" data-ex6-cherche><label for="ex6q"><b>${esc(TU('ex_cherche_t'))}</b><small>${esc(TU('ex_cherche_aide'))}</small></label>`
+      + `<input id="ex6q" class="ex6-in" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="ex6res" aria-expanded="${exRes6 && exRes6.length ? 'true' : 'false'}" data-ex6-q placeholder="${esc(TU('ex_cherche_ph'))}" value="${esc(exQ6)}">`
+      + `<div id="ex6res" data-ex6-res>${exRes6Html()}</div></div>`;
     return `<section class="grp5" data-ex6-liste="${exclusP6 === null ? 'pas-su' : exclusP6.length}"><h3>${esc(TU('ex_titre'))}</h3>${cherche}${corps}<details class="pq6"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('ex_pq'))}</p></div></details></section>`;
   }
   // La recherche « Exclure un membre » : l'état (`exQ6` tapé, `exRes6` lu au fond : undefined pas demandé · null pas su · [] rien).
-  let exQ6 = '', exRes6, exRes6Vol = 0, exRes6Etat = null; const pseudos6 = {};   // pseudos lus dans la recherche (la liste des exclus ne porte que le numéro)
+  // 30 déc. (Julien : « quand je tape un membre, une liste déroulante des personnes qui ont ajouté en favori récemment ; et on peut
+  //    mettre indéfiniment ou juste aujourd'hui ») : dès que le champ a le curseur, la liste (du plus récent au plus ancien, lue au fond
+  //    parmi SES favoris, par numéro de membre) ; taper la filtre ; toucher un membre ouvre DEUX choix — « Toujours » ou
+  //    « Aujourd'hui seulement » (jusqu'à minuit, heure de Paris : la fin posée par le serveur, respectée par chaque moteur).
+  let exQ6 = '', exRes6, exRes6Vol = 0, exRes6Etat = null, exChoix6 = ''; const pseudos6 = {};   // pseudos lus dans la recherche
+  const nomEx6 = (x) => { const p = x && (x.pseudo || pseudos6[String(x.id)]); return p ? '@' + p : TU('ex_membre', { id: x && x.id }); };
+  const heureFin6 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return '00:00'; } };
+  const avEx6 = (m) => (/^https:\/\/images\d*\.vinted\.net\//.test(String(m.photo || '')) ? `<img class="ex6-av" src="${esc(m.photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="ex6-av" aria-hidden="true">${esc(String(m.pseudo || '?').slice(0, 1).toUpperCase())}</span>`);
   function exRes6Html() {
-    if (exRes6Etat) return `<p class="note5${exRes6Etat.ok ? '' : ' err6'}" role="status" data-ex6-res-etat="${exRes6Etat.ok ? 'ok' : 'ko'}">${esc(exRes6Etat.texte)}</p>`;
+    if (exRes6Etat) return `<p class="note5 ex6-etat${exRes6Etat.ok ? '' : ' err6'}" role="status" data-ex6-res-etat="${exRes6Etat.ok ? 'ok' : 'ko'}">${esc(exRes6Etat.texte)}</p>`;
     if (exRes6 === undefined) return '';
     if (exRes6 === null) return `<p class="note5" data-ex6-res-pas-su>${esc(TU('ex_cherche_pas_su'))}</p>`;
-    if (!exRes6.length) return `<p class="note5" data-ex6-res-vide>${esc(TU('ex_cherche_rien'))}</p>`;
-    const deja = new Set((exclusP6 || []).map((x) => String(x.id)));
+    if (!exRes6.length) return exQ6 ? `<p class="note5" data-ex6-res-vide>${esc(TU('ex_cherche_rien'))}</p>` : `<p class="note5" data-ex6-res-aucun>${esc(TU('ex_cherche_aucun'))}</p>`;
+    const deja = new Map((exclusP6 || []).filter((x) => !x.compte).map((x) => [String(x.id), x]));
     for (const m of exRes6) if (m.pseudo) pseudos6[String(m.id)] = m.pseudo;
-    const st = 'display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 4px;background:transparent;color:inherit;border:0;border-bottom:1px solid rgba(127,127,127,.22);text-align:left;font:inherit;cursor:pointer';
-    return exRes6.map((m) => `<button type="button" class="ex6-r" role="option" data-ex6-choix="${esc(m.id)}"${deja.has(String(m.id)) ? ' disabled aria-disabled="true"' : ''} style="${st}">`
-      + `<span aria-hidden="true" style="flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);font-weight:600">${esc(String(m.pseudo || '?').slice(0, 1).toUpperCase())}</span>`
-      + `<span style="flex:1;min-width:0;display:flex;flex-direction:column"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.pseudo ? '@' + m.pseudo : TU('ex_membre', { id: m.id }))}</b><small style="opacity:.7">${esc(TU('ex_cherche_n', { n: m.n }))}</small></span>`
-      + `<span class="vu-btn vu-sec" style="flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 12px">${esc(deja.has(String(m.id)) ? TU('ex_cherche_exclu') : TU('ex_exclure'))}</span></button>`).join('');
+    return `<p class="ex6-t" data-ex6-recents>${esc(TU(exQ6 ? 'ex_cherche_trouves' : 'ex_cherche_recents'))}</p><ul class="ex6-l" role="listbox" aria-label="${esc(TU('ex_cherche_t'))}">`
+      + exRes6.map((m) => { const id = String(m.id), d = deja.get(id), ouvert = exChoix6 === id && !d, quand = m.at ? depuis(m.at) : '';
+        const meta = (m.titre ? `<span class="ex6-ti">${esc(m.titre)}</span>` : '') + (quand ? `<span class="ex6-qd">${m.titre ? '\u00a0·\u00a0' : ''}${esc(quand)}</span>` : '');
+        return `<li data-ex6-m-l="${esc(id)}"${ouvert ? ' data-ouvert' : ''}><button type="button" class="ex6-r" role="option" aria-selected="${ouvert ? 'true' : 'false'}" aria-expanded="${ouvert ? 'true' : 'false'}" data-ex6-m="${esc(id)}"${d ? ' disabled aria-disabled="true"' : ''}>`
+          + `${avEx6(m)}<span class="ex6-mt"><b>${esc(m.pseudo ? '@' + m.pseudo : TU('ex_membre', { id }))}</b>${meta ? `<small>${meta}</small>` : ''}</span>`
+          + `${d ? `<span class="ex6-deja" data-ex6-deja>${esc(Number(d.jusqua) > 0 ? TU('ex_fin_jour', { h: heureFin6(d.jusqua) }) : TU('ex_cherche_exclu'))}</span>` : `<span class="ex6-chev" aria-hidden="true">›</span>`}</button>`
+          + (ouvert ? `<div class="ex6-duree" role="group" data-ex6-duree-l="${esc(id)}" aria-label="${esc(TU('ex_combien'))}"><span class="ex6-q6">${esc(TU('ex_combien'))}</span>`
+            + `<button type="button" class="ex6-db ex6-db-plein" data-ex6-duree="toujours"${exclu6EnVol ? ' disabled' : ''}>${esc(TU('ex_toujours'))}</button>`
+            + `<button type="button" class="ex6-db" data-ex6-duree="jour"${exclu6EnVol ? ' disabled' : ''}>${esc(TU('ex_jour'))}</button>`
+            + `<button type="button" class="ex6-an" data-ex6-duree-annuler>${esc(TU('ex_annuler'))}</button></div>` : '')
+          + '</li>'; }).join('') + '</ul>';
   }
   function majRes6(R) { const c = R && R.querySelector('[data-ex6-res]'); if (c) { c.innerHTML = exRes6Html(); brancherChoix6(R); } }
   function chercher6(R, q) {
-    exQ6 = String(q || '').slice(0, 40); exRes6Etat = null; const v = ++exRes6Vol;
+    exQ6 = String(q || '').slice(0, 40); exRes6Etat = null; exChoix6 = ''; const v = ++exRes6Vol;
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisMembres', q: exQ6 }, (r) => { void chrome.runtime.lastError; if (v !== exRes6Vol) return; exRes6 = r && r.ok && Array.isArray(r.l) ? r.l : null; majRes6(R); }); } catch (_) { exRes6 = null; majRes6(R); }
   }
   function brancherChoix6(R) {
-    R.querySelectorAll('[data-ex6-choix]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
-      ev.stopPropagation(); if (b.disabled || exclu6EnVol) return; exclu6EnVol = true; b.disabled = true;
-      const id = b.getAttribute('data-ex6-choix'), m = (exRes6 || []).find((x) => String(x.id) === id);
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exclureMembre', portee: 'tous', confirme: true, source: 'membre', membre: id }, (r) => {
-        void chrome.runtime.lastError; exclu6EnVol = false;
-        exRes6Etat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ex_cherche_fait', { qui: m && m.pseudo ? '@' + m.pseudo : id }) : raisonIci(r) || TU('ra_ko') };
+    R.querySelectorAll('[data-ex6-m]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
+      ev.stopPropagation(); if (b.disabled || exclu6EnVol) return;
+      const id = b.getAttribute('data-ex6-m'); exChoix6 = exChoix6 === id ? '' : id; exRes6Etat = null; majRes6(R);
+      if (exChoix6) { const t = R.querySelector('[data-ex6-duree="toujours"]'); if (t) try { t.focus({ preventScroll: true }); } catch (_) {} }
+    }); });
+    R.querySelectorAll('[data-ex6-duree-annuler]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exChoix6 = ''; majRes6(R); }); });
+    R.querySelectorAll('[data-ex6-duree]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
+      ev.stopPropagation(); if (b.disabled || exclu6EnVol || !exChoix6) return;
+      const id = exChoix6, duree = b.getAttribute('data-ex6-duree') === 'jour' ? 'jour' : 'toujours', m = (exRes6 || []).find((x) => String(x.id) === id);
+      exclu6EnVol = true; R.querySelectorAll('[data-ex6-duree]').forEach((x) => { x.disabled = true; });
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exclureMembre', portee: 'tous', confirme: true, source: 'membre', membre: id, duree }, (r) => {
+        void chrome.runtime.lastError; exclu6EnVol = false; exChoix6 = '';
+        const qui = m && m.pseudo ? '@' + m.pseudo : id;
+        exRes6Etat = { ok: !!(r && r.ok), texte: r && r.ok ? (duree === 'jour' ? TU('ex_cherche_fait_jour', { qui }) : TU('ex_cherche_fait', { qui })) : raisonIci(r) || TU('ra_ko') };
         if (r && r.ok) { exclusP6 = undefined; exQ6 = ''; exRes6 = undefined; }
         rendre();
       }); } catch (_) { exclu6EnVol = false; }

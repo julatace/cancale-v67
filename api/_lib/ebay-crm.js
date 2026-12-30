@@ -32,7 +32,7 @@ import { marcheCourant } from './ebay-marches.js';
 import { sbCle } from './cle.js';
 import {
   cleAcheteur, acheteurMasque, acheteurDeCommande, memeAcheteur, AUTOMATISMES, AUTO_MESSAGE, LONGUEUR_EVALUATION, LONGUEUR_MESSAGE, LONGUEUR_SUJET,
-  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, prenomAcheteur, lienExterne, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, exclusionCompte, pseudoVinted, texteValide, choisirTexte,
+  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, prenomAcheteur, lienExterne, normaliserReglages, normaliserExclus, finJourParis, cleExclusion, estExclu, exclusDuSite, exclusionCompte, pseudoVinted, texteValide, choisirTexte,
   jugerAutomatisme, raisonBlocage, commandesDeAcheteur, resumeAchats, annuaireAcheteurs, fideliteAcheteur, TEXTES_MAX, DELAI_MAX_J,
 } from './ebay-crm-regle.js';
 
@@ -259,7 +259,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
   async function exclusLire(b, owner) {
     const d = await lireDonnee(LIGNE_EXCLUS, owner);
     if (d === undefined) return echec('Je n’ai pas pu lire ta liste d’exclusion.', 503, 'pas-su');
-    return succes({ exclus: normaliserExclus(d).liste });
+    return succes({ exclus: normaliserExclus(d, maintenant()).liste });
   }
   // (28 déc., lot exclus) Vinted : `pseudo` (tapé par lui) — seul, ou avec le numéro de membre quand un favori le montre
   //    (`id`). Un pseudo seul s'enregistre « en attente de numéro » ; le même pseudo revu avec son numéro le reçoit (fusion,
@@ -279,17 +279,24 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
     // (23 déc., ext-mesure) `portee` : le n° du compte Vinted (« sur ce compte ») ; absent ⇒ sur tous ses comptes.
     const compte = exclusionCompte(site, b.portee);
     if (b.portee != null && b.portee !== '' && !compte) return echec('Compte Vinted illisible.', 400, 'portee');
+    // (30 déc. — Julien : « on peut mettre indéfiniment ou juste aujourd'hui ») `duree` : 'jour' ⇒ jusqu'à minuit, heure de Paris
+    //    (calculé ICI, jamais pris du navigateur) ; absent ou 'toujours' ⇒ pour toujours. Autre chose ⇒ refusé.
+    if (b.duree != null && b.duree !== 'jour' && b.duree !== 'toujours') return echec('Durée illisible : « toujours » ou « aujourd’hui ».', 400, 'duree');
+    const t = maintenant(), jusqua = b.duree === 'jour' ? finJourParis(t) : 0;
     const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => {
-      const n = normaliserExclus(d);
+      const n = normaliserExclus(d, t);
       const meme = (e) => e.site === site && (e.compte || '') === compte && ((id && e.id === id) || (pseudo && e.pseudo === pseudo));
       const deja = n.liste.find(meme);
       if (deja) {
         // Déjà là : on complète ce qui manque (le numéro d'un pseudo, le pseudo d'un numéro) — jamais rien de remplacé.
-        if ((id && !deja.id) || (pseudo && !deja.pseudo)) { const l = n.liste.map((e) => (e === deja ? { ...e, ...(id && !e.id ? { id } : {}), ...(pseudo && !e.pseudo ? { pseudo } : {}) } : e)); return normaliserExclus({ liste: l }); }
+        //    (30 déc.) La durée : « toujours » sur un « aujourd'hui » le rend permanent ; « aujourd'hui » ne raccourcit JAMAIS un
+        //    « toujours » ; deux « aujourd'hui » gardent la fin la plus tardive.
+        const duree = !jusqua ? (deja.jusqua ? { jusqua: 0 } : null) : deja.jusqua && jusqua > deja.jusqua ? { jusqua } : null;
+        if ((id && !deja.id) || (pseudo && !deja.pseudo) || duree) { const l = n.liste.map((e) => (e === deja ? { ...e, ...(id && !e.id ? { id } : {}), ...(pseudo && !e.pseudo ? { pseudo } : {}), ...(duree || {}) } : e)); return normaliserExclus({ liste: l }, t); }
         return undefined;
       }
-      n.liste.unshift({ site, id, ...(pseudo ? { pseudo } : {}), ...(compte ? { compte } : {}), note: String(b.note || '').slice(0, 120), le: maintenant() });
-      return normaliserExclus(n);
+      n.liste.unshift({ site, id, ...(pseudo ? { pseudo } : {}), ...(compte ? { compte } : {}), ...(jusqua ? { jusqua } : {}), note: String(b.note || '').slice(0, 120), le: t });
+      return normaliserExclus(n, t);
     });
     if (r !== true) return echec('Exclusion pas enregistrée (base injoignable).', 503, 'base');
     return exclusLire(b, owner);
