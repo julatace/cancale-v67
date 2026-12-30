@@ -36,7 +36,10 @@ const FICHIERS = mF ? JSON.parse(mF[1].replace(/'/g, '"')) : [];
 // pdf.js de l'app (App.jsx `PDFJS_V`), servi depuis la copie de l'extension (même version, vérifiée par le recopieur), sinon npm.
 const APPJSX = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
 const PDFJS_V = (/const PDFJS_V = '([^']+)'/.exec(APPJSX) || [])[1] || '';
-const PDFJS_DIR = fs.existsSync(path.join(EXT, 'pdf.min.js')) ? EXT : null;
+// (30 déc.) Côté APP : la copie OFFICIELLE de pdf.js (celle que l'app charge, scripts/vendor/) ; côté extension : SA copie retouchée
+// sans eval (scripts/recopier-pdfjs-extension.cjs) — le banc prouve que la retouche ne change aucun pixel.
+const VENDOR = path.join(RACINE, 'scripts', 'vendor', 'pdfjs-' + (PDFJS_V || '3.11.174'));
+const PDFJS_DIR = fs.existsSync(path.join(VENDOR, 'pdf.min.js')) ? VENDOR : fs.existsSync(path.join(EXT, 'pdf.min.js')) ? EXT : null;
 
 async function paquetApp() {
   const vide = /^(crypto|fs|path|zlib|stream|util|http|https|url|os|buffer|events|net|tls|child_process|node:.*)$/;

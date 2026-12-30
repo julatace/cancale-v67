@@ -1,6 +1,6 @@
 // ═══ LE TAMPON DE L'APP (vrm.center), RECOPIÉ — NE PAS MODIFIER À LA MAIN ════════════════════════════════════════════════
 // Fabriqué par scripts/recopier-moteur-tampon-extension.cjs depuis src/App.jsx et src/ecrans/Impression.js (119 déclarations,
-// telles quelles) + src/impression/*.js. Empreinte a01fc0bc6af75fcb. Vérifié par `--verifie` et scripts/audit-tampon-extension.cjs.
+// telles quelles) + src/impression/*.js. Empreinte f60a4bdb37fdeae2. Vérifié par `--verifie` et scripts/audit-tampon-extension.cjs.
 // Injecté À LA DEMANDE (impression) après pdf-lib.min.js et pdf.min.js ; rend globalThis.__vrmTamponApp.
 (() => {
   var __create = Object.create;
@@ -3359,7 +3359,8 @@
       if (c) imp.ts = { ...imp.ts, contenu: c };
     }
     if (imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true, titre: true } };
-    if (!imp.retour && !nt.sansNumVrm && imp.tampon !== "rien") imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true } };
+    const c00 = imp.ts.contenu || {}, rienCoche = !imp.retour && !c00.num && !c00.titre && !c00.sku && !c00.taille;
+    if (!imp.retour && !nt.sansNumVrm && imp.tampon !== "rien" && !rienCoche) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true } };
     if (nt.sansNumVrm && !numero && !imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: false, titre: true } };
     imp.etiq = imp.retour ? null : etiquetageDe(imp.tampons, imp.ts.contenu, { titre: title, description: imp.description, numeroVendeur: imp.numeroVendeur });
     if (!imp.retour) {
@@ -3375,7 +3376,7 @@
     }
     const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || "", raison: imp.etiq.raison || "" } : null;
     let contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
-    const lotLignes = !imp.retour && Array.isArray(imp.lot) && imp.lot.length > 1 ? lignesDuLot(imp.lot, { permis: !nt.sansNumVrm && imp.ts.contenu.num, titre: imp.ts.contenu.titre !== false || !imp.ts.contenu.num }) : null;
+    const lotLignes = !imp.retour && !rienCoche && Array.isArray(imp.lot) && imp.lot.length > 1 ? lignesDuLot(imp.lot, { permis: !nt.sansNumVrm && imp.ts.contenu.num, titre: imp.ts.contenu.titre !== false || !imp.ts.contenu.num }) : null;
     if (lotLignes) {
       contenu = { numero: { lot: lotLignes }, titre: "", grand: "" };
       imp.lotTampon = contenu.numero;
@@ -3560,5 +3561,5 @@
     return null;
   };
   var CLES_LUES = {"main":["vinted_annonce_numeros","vrm_impression","vrm_imprimante","vrm_numero_ecrit","vrm_numero_vendeur","vrm_numeros_vendeur","vrm_tampon_positions","vrm_tampons"],"lignes":{"vrm_room_plan":"vrm_room"}};
-  globalThis.__vrmTamponApp = Object.freeze({ v: "a01fc0bc6af75fcb", pdfjs: "3.11.174", CLES_LUES, poserContexte, composerBordereaux, poserBordereau, tamponnerBordereau, tamponPourPage, posePrefsImpression, imprMode, imprimanteChoisie, extrasImpression, choisirTampon, bilanThermique, numeroVendeurDe });
+  globalThis.__vrmTamponApp = Object.freeze({ v: "f60a4bdb37fdeae2", pdfjs: "3.11.174", CLES_LUES, poserContexte, composerBordereaux, poserBordereau, tamponnerBordereau, tamponPourPage, posePrefsImpression, imprMode, imprimanteChoisie, extrasImpression, choisirTampon, bilanThermique, numeroVendeurDe });
 })();

@@ -770,7 +770,9 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   //    (avecChoixEtiquette) ; « Le titre » y éteint la case N° (a4.num = th.num = false, mesuré sur sa ligne) et l'app n'écrivait
   //    plus que le titre, sans même « N° ? ». Une offre qui donne les N° de VRM (19,99 € et plus) écrit TOUJOURS le N° de l'article
   //    (sinon « titre · N° ? ») : la case N° ne l'enlève plus. Seul « Rien » choisi pour CE bordereau (aperçu) n'écrit rien.
-  if (!imp.retour && !nt.sansNumVrm && imp.tampon !== 'rien') imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true } };
+  //    Tout décoché dans SES réglages (ni N°, ni titre, ni référence, ni taille) reste « rien » : rien n'est forcé.
+  const c00 = imp.ts.contenu || {}, rienCoche = !imp.retour && !c00.num && !c00.titre && !c00.sku && !c00.taille;
+  if (!imp.retour && !nt.sansNumVrm && imp.tampon !== 'rien' && !rienCoche) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true } };
   // Sans N° de VRM et sans numéro à lui : le titre de l'annonce, jamais « N° ? » (le « ? » dit un N° de VRM qui manque).
   if (nt.sansNumVrm && !numero && !imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: false, titre: true } };
   // (20 déc., lot etiquetage) SA référence, lue par SA règle sur le titre et la description de CETTE annonce (`imp.description` :
@@ -791,7 +793,7 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   // (30 déc., v18-tampon) UNE VENTE EN LOT (`imp.lot` : ses articles, chacun son N° trouvé par SON identité — l'annonce, la photo
   //   exacte, SON lien « Relier » —, jamais par le titre) : une ligne par article, « N° 237 · titre », sinon « titre · N° ? » ;
   //   sans N° de VRM dans l'offre (ou offre pas lue) : le titre de chaque article. « Lot 2 articles » seul ne dit pas quoi emballer.
-  const lotLignes = !imp.retour && Array.isArray(imp.lot) && imp.lot.length > 1 ? lignesDuLot(imp.lot, { permis: !nt.sansNumVrm && imp.ts.contenu.num, titre: imp.ts.contenu.titre !== false || !imp.ts.contenu.num }) : null;
+  const lotLignes = !imp.retour && !rienCoche && Array.isArray(imp.lot) && imp.lot.length > 1 ? lignesDuLot(imp.lot, { permis: !nt.sansNumVrm && imp.ts.contenu.num, titre: imp.ts.contenu.titre !== false || !imp.ts.contenu.num }) : null;
   if (lotLignes) { contenu = { numero: { lot: lotLignes }, titre: '', grand: '' }; imp.lotTampon = contenu.numero; }
   const cartouche = imp.retour ? null : lotLignes ? { numero: '', titre: texteLot(contenu.numero), grand: '', lot: lotLignes.map((segs) => segs.map((m) => m.t).join(' ')) }
     : { numero: contenu.numero || '', titre: contenu.titre || '', grand: contenu.grand || '' };   // ce que l'aperçu montre = ce qui est imprimé
