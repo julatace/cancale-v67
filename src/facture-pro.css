@@ -99,7 +99,7 @@
 .vrm-fp-voir-apercu { justify-self: start; margin-top: 8px; }
 @media (min-width: 1000px) {
   .vrm-fp-ma-facture { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); }
-  .vrm-fp-apercu-col { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+  .vrm-fp-apercu-col { position: sticky; top: 84px; max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
   .vrm-fp-ma-facture .vrm-fp-voir-apercu { display: none; }
 }
 /* Dans la feuille (« Compléter ma fiche » depuis une vente) : une colonne. */

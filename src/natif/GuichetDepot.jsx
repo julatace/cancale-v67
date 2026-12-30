@@ -18,6 +18,7 @@ import { adresseQrLocale } from '../journeeHorsLigne.js';
 import { rechaufferQrs } from './Guichet.jsx';
 import { Plaque } from './Plaque.jsx';
 import './guichet.css';
+import { verrouillerDefilement } from '../verrouDefilement.js';
 
 function useEnLigne() {
   const [en, setEn] = React.useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
@@ -75,7 +76,7 @@ export function GuichetDepot({ envois = [], depart = '', Icon, onFermer }) {
   const fermer = React.useRef(onFermer); fermer.current = onFermer;
   const fermerMaintenant = React.useCallback(() => { if (fermer.current) fermer.current(); }, []);
   React.useEffect(() => { rechaufferQrs(liste.map((x) => x.url)); }, [liste]);
-  React.useEffect(() => { const h = document.documentElement; const avant = h.style.overflow; h.style.overflow = 'hidden'; return () => { h.style.overflow = avant; }; }, []);
+  React.useEffect(() => verrouillerDefilement(document.documentElement), []);   // (30 déc.) le verrou COMPTÉ (src/verrouDefilement.js)
   React.useLayoutEffect(() => { const r = rail.current; if (r && i0) r.scrollLeft = i0 * r.clientWidth; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const relire = () => { const r = rail.current; if (!r || !r.clientWidth) return; const k = Math.round(r.scrollLeft / r.clientWidth); if (k >= 0 && k < n) setIdx(k); };
   const aller = (k) => { const r = rail.current; if (!r || k < 0 || k >= n) return; setIdx(k);

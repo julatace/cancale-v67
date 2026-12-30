@@ -27,6 +27,7 @@ import './guichet.css';
 import { chargerCssArgentV4 } from './cssArgentV4.js';   // (9 déc., maquette v4 11) le comptoir au téléphone : sa feuille de styles à la demande (budget d'Achats)
 import { IconeV3 } from './v3.jsx';
 import { copierCode } from '../copier.js';
+import { verrouillerDefilement } from '../verrouDefilement.js';
 
 // « 978216 » ⇒ ['978', '216'] (la même découpe que la rangée : src/natif/RetraitsPoints.jsx `grouperCode`).
 const AGENCE = /\bagence\b/i;   // (20 déc.) un point qui se dit « agence » (Chronopost, DPD…) : on s'adresse à l'accueil
@@ -205,7 +206,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
   const fermer = React.useRef(onFermer); fermer.current = onFermer;
   const fermerMaintenant = React.useCallback(() => { if (fermer.current) fermer.current(); }, []);
   // La page dessous ne défile plus tant que la feuille est ouverte.
-  React.useEffect(() => { const h = document.documentElement; const avant = h.style.overflow; h.style.overflow = 'hidden'; return () => { h.style.overflow = avant; }; }, []);
+  React.useEffect(() => verrouillerDefilement(document.documentElement), []);   // (30 déc.) le verrou COMPTÉ (src/verrouDefilement.js)
   React.useLayoutEffect(() => { const r = rail.current; if (r && i0) r.scrollLeft = i0 * r.clientWidth; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le colis affiché suit le défilement (le doigt) ; pendant un défilement lancé par ‹ › il ne bouge pas, puis il est relu à
   // l'arrêt (sinon un événement de défilement intermédiaire remettait l'ancien numéro).

@@ -1717,6 +1717,7 @@ import { demarrerPresentation, CLE_PRESENTATION, poserLibelleCompte } from "./mo
 import { masquerPourEnvoi, jetonsStream, demarrerStream, demarrerMontants, photoACacherSelon, poserReglesStream, normaliserRegles, compilerRegle, masquerTexteStream, textePourStream, regleCourante, regleApercu, ligneACacher, CATEGORIES as STREAM_CATEGORIES, LISTES as STREAM_LISTES, nettoyerMots, CLE_STREAM, CLE_STREAM_REGLES, REGLES_DEFAUT as STREAM_DEFAUT } from "./modeStream.js";
 // ⟦→ ecrans/Reglages.jsx #14⟧
 import { ecouterPartage } from "./communaute/accompagnement.js";
+import { demanderStockagePersistant } from "./stockagePersistant.js";
 import { noterTicketDiscord, ecouterDiscord, suivreCodeDiscord, etatCodeDiscord, reprendreDiscord, oublierTicketDiscord } from "./communaute/discordAttente.js";
 import { DESCRIPTION_ORGANISATION } from "./operations/description.js";
 // ⟦→ ecrans/Comptabilite.jsx #69⟧
@@ -18946,8 +18947,27 @@ function Toaster() {
       document.documentElement.style.setProperty('--vrm-clavier', (h > 80 ? h : 0) + 'px');
     };
     if (vv) { vv.addEventListener('resize', clavier); vv.addEventListener('scroll', clavier); clavier(); }
+    // (30 déc., iphone-stabilite) Le clavier refermé, Safari (iOS 26) laisse parfois la page DÉCALÉE vers le haut (il l'avait fait
+    // glisser pour montrer le champ) : les barres fixes et les feuilles restaient au mauvais endroit, des touchers tombaient à côté.
+    // Une page qui ne défile pas elle-même (la coque défile dans son écran) est remise à 0 ; une page qui défile n'est pas touchée.
+    let tRecale = 0;
+    const recaler = () => {
+      clearTimeout(tRecale);
+      tRecale = setTimeout(() => {
+        try {
+          const a = document.activeElement;
+          if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+          const se = document.scrollingElement || document.documentElement;
+          const fige = se.scrollHeight <= window.innerHeight + 1 || getComputedStyle(document.documentElement).overflowY === 'hidden';
+          if ((window.scrollY || 0) !== 0 && fige) window.scrollTo(0, 0);
+          clavier();
+        } catch (_) {}
+      }, 80);
+    };
+    document.addEventListener('focusout', recaler, true);
     return () => {
       if (vv) { vv.removeEventListener('resize', clavier); vv.removeEventListener('scroll', clavier); }
+      document.removeEventListener('focusout', recaler, true); clearTimeout(tRecale);
     };
   }, []);
   // (27 déc., src/baseDouce.js) La base peine : dit UNE fois par ouverture ; ce qui est à l'écran reste, les lectures s'espacent seules.
@@ -33146,6 +33166,9 @@ function AppCoeur() {
   // Discord lancé sur le téléphone : le retour arrive dans un autre navigateur ;
   // l'app reprend la preuve rangée par le serveur (src/communaute/discordAttente.js).
   React.useEffect(()=>ecouterDiscord(enTeteSession),[]);
+  // (30 déc., iphone-stabilite) Que Safari ne vide pas les données de l'appareil (photos du studio pas envoyées, brouillons) :
+  // demandé une fois, après le premier rendu, sans question (src/stockagePersistant.js).
+  React.useEffect(()=>{ const t=setTimeout(()=>{ demanderStockagePersistant(); },4000); return ()=>clearTimeout(t); },[]);
   // (10 nov., lot H) « Nouvel appareil » : une fois par session de ce navigateur, le serveur relit SES sessions
   // et alerte s'il en voit une d'un appareil jamais vu (src/appareilNouveau.js, api/_lib/appareil-nouveau.js).
   React.useEffect(()=>{ const id=authState&&authState.user&&authState.user.id; if(!id||!MULTI_USER) return; verifierAppareilUneFois({ uid:id, enTete:enTeteSession(), stockage:(()=>{ try{ return sessionStorage; }catch(_){ return null; } })(), fetch:(...a)=>fetch(...a) }); },[authState&&authState.user&&authState.user.id]);

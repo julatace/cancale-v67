@@ -115,7 +115,7 @@
 /* ── L'ordinateur : trois volets (la file · l'annonce · les candidates) ── */
 @media (min-width: 1024px) {
   .n-lia-volets { display: grid; grid-template-columns: 320px minmax(280px, 380px) minmax(0, 1fr); align-items: start; }
-  .n-lia-file, .n-lia-volets > .n-lia-annonce { position: sticky; top: calc(var(--n-h-barre) + var(--n-haut-sur)); max-height: calc(100vh - var(--n-h-barre) - 140px); overflow-y: auto; }
+  .n-lia-file, .n-lia-volets > .n-lia-annonce { position: sticky; top: calc(var(--n-h-barre) + var(--n-haut-sur)); max-height: calc(100vh - var(--n-h-barre) - 140px); max-height: calc(100dvh - var(--n-h-barre) - 140px); overflow-y: auto; }
   .n-lia-file { display: block; padding-top: 8px; }
   .n-lia-volets > .n-lia-annonce { display: flex; flex-direction: column; align-items: stretch; padding: 8px 16px 16px; border-bottom: 0; }
   .n-lia-volets .n-lia-annonce-titre { font: var(--n-t-section); -webkit-line-clamp: 3; }

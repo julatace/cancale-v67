@@ -105,7 +105,7 @@ html[data-design="v2"] body .vrm-chat-back { min-width: 44px; min-height: 44px; 
 }
 
 /* La première lecture des conversations : la hauteur d'un écran réservée. */
-.v2m-chargement { min-height: 100vh; padding: 16px 16px 0; }
+.v2m-chargement { min-height: 100vh; min-height: 100dvh; padding: 16px 16px 0; }
 /* Les nombres des segments arrivent avec la première page : leur place est réservée (aucun segment ne bouge). */
 
 /* ── Retours du 18 nov. (planche v2-messages) ──────────────────────────────────────────────────────────────── */

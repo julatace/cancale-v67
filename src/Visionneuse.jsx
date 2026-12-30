@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { EVT_VISIONNEUSE, vignetteTouchee, origineVignette, lienVignette, galerieDe, borneZoom, borneDeplacement, ZOOM_DOUBLE } from './visionneuse.js';
 import { pleineTaille } from './photoTaille.js';
 import { tr } from './i18n/index.js';
+import { verrouillerDefilement } from './verrouDefilement.js';
 
 // Au-dessus des feuilles ET des pleins écrans (scanner 19998, bienvenue 19000), sous les confirmations
 // (20000) et les messages (30000) : une photo touchée dans le scanner s'ouvre DEVANT lui.
@@ -70,8 +71,8 @@ function Scene({ photos, index, lien = '', titre = '', sous = '', article = '', 
     // L'écouteur est celui de la coque, posé au démarrage (AVANT ceux des feuilles) : il passe
     // donc le premier, même devant une feuille qui écoute elle aussi en capture.
     clavier.current = k;
-    const html = document.documentElement, avant = html.style.overflow; html.style.overflow = 'hidden';
-    return () => { if (clavier.current === k) clavier.current = null; html.style.overflow = avant; try { av && av.focus && av.focus({ preventScroll: true }); } catch (_) {} };
+    const rendre = verrouillerDefilement(document.documentElement);   // (30 déc.) le verrou COMPTÉ (src/verrouDefilement.js)
+    return () => { if (clavier.current === k) clavier.current = null; rendre(); try { av && av.focus && av.focus({ preventScroll: true }); } catch (_) {} };
   }, [fermer, aller]);
   // La molette zoome (écouteur NON passif : la page ne défile pas derrière).
   useEffect(() => {

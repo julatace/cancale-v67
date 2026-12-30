@@ -39,7 +39,7 @@
      (docs/passation/2026-12-01-accueil-public.md, « Police »). */
   --police:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,Roboto,'Helvetica Neue',Arial,sans-serif;
   --courbe:cubic-bezier(.2,.8,.2,1);
-  position:relative;color:var(--texte);min-height:100vh;overflow-x:clip;background:var(--fond);
+  position:relative;color:var(--texte);min-height:100vh; min-height: 100dvh;overflow-x:clip;background:var(--fond);
   font-family:var(--police);font-feature-settings:"kern" 1;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-size:17px;line-height:1.5;letter-spacing:-.011em;
 }
@@ -85,7 +85,7 @@
 
 /* ── Le premier écran (direction 1) : le texte à gauche, l'iPhone en perspective devant l'ordinateur, un halo vert. */
 .av-hero{padding:48px 0 24px;position:relative;overflow:clip}
-.av-hero-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;min-height:min(780px,calc(100vh - 64px))}
+.av-hero-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;min-height:min(780px,calc(100vh - 64px)); min-height: min(780px,calc(100dvh - 64px));}
 .av-hero-texte{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
 .av-pour{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;font-size:15px;font-weight:500;color:var(--gris);text-wrap:balance}
 .av-h1{margin-top:22px;max-width:12ch;font-size:clamp(44px,6.4vw,96px);line-height:.95;font-weight:700;letter-spacing:-.055em;color:var(--encre);text-wrap:balance}

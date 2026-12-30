@@ -139,6 +139,7 @@ import { versementsParReleve, relevesNonVerifies } from '../versementReleve.js';
 import { masqueesParCompte } from '../annoncesMasquees.js';
 import { rythmeVendu, ecartPct, stockQuiDort } from '../statsVentes.js';
 import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { verrouillerDefilement } from '../verrouDefilement.js';
 import { useMemoParesseux, useLecteurParesseux, paresseux, compterCalcul, useMemeContenu, useCalculParVersion, memeContenu } from '../calculParesseux.js';
 import { useAttenteDepassee, useLectureBornee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
 import { lazySur } from '../chargementSur.js';
@@ -19396,9 +19397,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const pickerOuvert = !!pickerFor;
   useEffect(() => {
     if (!pickerOuvert) return undefined;
-    const h = document.documentElement, avant = h.style.overflow;
-    h.style.overflow = 'hidden';
-    return () => { h.style.overflow = avant; };
+    return verrouillerDefilement(document.documentElement);   // (30 déc.) le verrou COMPTÉ (src/verrouDefilement.js)
   }, [pickerOuvert]);
   // (6 nov.) « Mise en ligne numérotée par VRM » ouverte : les achats captés sont relus
   // (relecture seule) pour PROPOSER une suggestion à côté du prix d'achat de chaque ligne.
