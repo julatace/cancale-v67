@@ -35,3 +35,17 @@ button.ra-zone { cursor: pointer; } .ra-geste-place { flex: none; display: flex;
   .ra-avec-geste > .ra-zone { flex: 1 1 100%; }
   .ra-avec-geste > .ra-geste-place { flex: 1 1 100%; padding: 2px 0 0 60px; }
 }
+/* (30 déc., Julien : « la couleur n'est pas bonne, ça devrait être en noir et pas en gris ») La nuit, la liste est NOIRE, le noir de la page
+   du téléphone v4 (#0B0B0D) ; filets discrets ; étiquettes lisibles sans l'ardoise interdite (#2E3339, #22262B, #383E45). Le clair ne change pas. */
+:root[data-theme="dark"] .ra-liste { background: #0B0B0D; box-shadow: inset 0 0 0 1px #1E1E22; }
+:root[data-theme="dark"] .ra + .ra::before { background: #1E1E22; }
+:root[data-theme="dark"] button.ra:active, :root[data-theme="dark"] button.ra-zone:active { background: #17171A; }
+:root[data-theme="dark"] .ra-photo, :root[data-theme="dark"] .ra-lot > .ra-vi { background: #17171A; }
+:root[data-theme="dark"] .ra-lot > .ra-vi { box-shadow: 0 0 0 2px #0B0B0D; }
+:root[data-theme="dark"] .ra-etat { background: #202024; color: #D0D0D7; }
+:root[data-theme="dark"] .ra-etat[data-ra-ton="teal"] { background: rgb(45 190 190 / .16); color: #6ED6D6; }
+:root[data-theme="dark"] .ra-etat[data-ra-ton="vert"] { background: rgb(63 212 154 / .16); color: #7BE8BE; }
+:root[data-theme="dark"] .ra-etat[data-ra-ton="geste"] { background: #F4F4F5; color: #0B0B0D; }
+:root[data-theme="dark"] .ra-taille, :root[data-theme="dark"] .ra-l2, :root[data-theme="dark"] .ra-date, :root[data-theme="dark"] .ra-plus { color: #A6A6AF; }
+:root[data-theme="dark"] .ra-titre { color: #F4F4F5; }
+:root[data-theme="dark"] .ra-a-relier .ra-titre { color: #A6A6AF; }

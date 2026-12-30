@@ -1,5 +1,6 @@
 // BANC — LA RANGÉE D'ACHAT SEULE (30 déc. 2026) : le VRAI composant `RangeeAchat` + `ListeRangees`, les vrais jetons (src/natif/jetons.css),
 // emballés par esbuild dans une page minuscule (aucun build de l'app : assez léger pour une machine chargée). Données INVENTÉES.
+//   R0 la nuit, la liste est NOIRE (#0B0B0D, « en noir et pas en gris ») et aucune ardoise interdite (#2E3339, #22262B, #383E45)
 //   R1 chaque rangée ~68 px (une rangée à geste : deux lignes au téléphone, le titre jamais écrasé) · R2 photo 48 px en PLEINE couleur
 //   (filtre calculé « none », opacité 1, elle et ses parents) · R3 rien ne déborde, geste ≥ 44 px. 390 tactile et 1512, clair et sombre.
 //   SORTIE=<dossier> : achatsui-rangee-<liste>-<largeur>-<thème>.png. Le banc de l'écran entier : achats-une-rangee.cjs.
@@ -28,7 +29,7 @@ createRoot(document.getElementById('r')).render(<div style={{ maxWidth: 760, mar
 `;
 const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'rangee-achat-'));
 fs.writeFileSync(path.join(tmp, 'entree.jsx'), ENTREE.split('DEPOT').join(RACINE.split(path.sep).join('/')));
-fs.writeFileSync(path.join(tmp, 'page.html'), '<!DOCTYPE html><html lang="fr"><head><script>window.__PH=' + JSON.stringify(Array.from({ length: 24 }, (_, k) => 'data:image/svg+xml;utf8,' + encodeURIComponent(basketSvg('banc-photo-' + k)))) + '</script><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="out/entree.css"><style>body{margin:0;background:var(--n-fond,#111)}</style></head><body><div id="r"></div><script src="out/entree.js"></script></body></html>');
+fs.writeFileSync(path.join(tmp, 'page.html'), '<!DOCTYPE html><html lang="fr"><head><script>window.__PH=' + JSON.stringify(Array.from({ length: 24 }, (_, k) => 'data:image/svg+xml;utf8,' + encodeURIComponent(basketSvg('banc-photo-' + k)))) + '</script><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="out/entree.css"><style>body{margin:0;background:#F2F2F4}:root[data-theme=dark] body{background:#0B0B0D}</style></head><body><div id="r"></div><script src="out/entree.js"></script></body></html>');
 execFileSync(path.join(RACINE, 'node_modules', '.bin', 'esbuild'), [path.join(tmp, 'entree.jsx'), '--bundle', '--jsx=automatic', '--loader:.js=jsx', '--loader:.svg=dataurl', '--loader:.png=dataurl', '--loader:.woff2=dataurl',
   '--outdir=' + path.join(tmp, 'out'), '--define:process.env.NODE_ENV="production"', '--log-level=error'], { env: { ...process.env, NODE_PATH: path.join(RACINE, 'node_modules') }, stdio: 'inherit' });
 const SC = process.env.SORTIE || '';
@@ -39,8 +40,11 @@ const SC = process.env.SORTIE || '';
     const r = await pg.evaluate(() => { const ra = [...document.querySelectorAll('[data-ra]')]; const gris = [...document.querySelectorAll('[data-ra] img')].filter((im) => { for (let x = im; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.filter !== 'none' || Number(c.opacity) < 1) return true; } return false; }).length;
       const h = ra.filter((e) => !e.classList.contains('ra-avec-geste')).map((e) => Math.round(e.getBoundingClientRect().height)); const ph = [...document.querySelectorAll('[data-ra-photo]')].map((e) => Math.round(e.getBoundingClientRect().width));
       const petits = [...document.querySelectorAll('[data-ra] button.ra-geste')].map((e) => e.getBoundingClientRect().height).filter((x) => x < 44).length;
-      return { n: ra.length, gris, hMin: Math.min(...h), hMax: Math.max(...h), ph: [...new Set(ph)], deborde: document.documentElement.scrollWidth > innerWidth + 1, petits }; });
-    const bon = r.gris === 0 && r.hMin >= 60 && r.hMax <= 96 && !r.deborde && !r.petits; if (!bon) ko++;
+      const INTERDITS = ['rgb(46, 51, 57)', 'rgb(34, 38, 43)', 'rgb(56, 62, 69)'], L = document.querySelector('.ra-liste');
+      const ardoise = [L, ...L.querySelectorAll('*')].map((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopColor, c.color].find((x) => INTERDITS.includes(x)); }).filter(Boolean).length;
+      const fondListe = getComputedStyle(L).backgroundColor;
+      return { n: ra.length, gris, ardoise, fondListe, hMin: Math.min(...h), hMax: Math.max(...h), ph: [...new Set(ph)], deborde: document.documentElement.scrollWidth > innerWidth + 1, petits }; });
+    const bon = r.ardoise === 0 && (th !== 'sombre' || r.fondListe === 'rgb(11, 11, 13)') && r.gris === 0 && r.hMin >= 60 && r.hMax <= 96 && !r.deborde && !r.petits; if (!bon) ko++;
     console.log((bon ? '✅ ' : '❌ ') + `${m} ${w} ${th}: ` + JSON.stringify(r));
     if (SC) await pg.screenshot({ path: path.join(SC, `achatsui-rangee-${m}-${w}-${th}.png`), fullPage: true }); await ctx.close(); }
   await nav.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(ko ? `\nKO rangee-achat-seule : ${ko}` : '\nOK rangee-achat-seule'); process.exit(ko ? 1 : 0); })();
