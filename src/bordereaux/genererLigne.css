@@ -2,6 +2,10 @@
    Aucune couleur d'accent nouvelle (§7) : neutre, éteinte = grisée ; le mouvement dit seulement ce qui avance. */
 @layer vrm-v3 {
   :root:root:root:root:root body .n-bouton.n-vn-il.n-gb[data-n-variante] { position: relative !important; overflow: hidden !important; }
+  /* Une largeur fixe pour tous ses états (Générer, En file, Chez Vinted…, PDF…, Prêt, Réessayer) : rien ne bouge dans la rangée. */
+  :root:root:root:root:root body .n-bouton.n-vn-il.n-gb[data-n-variante] { white-space: nowrap !important; }
+  :root:root:root:root:root body .n-bouton.n-gb .n-gb-mot { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  @media (min-width: 900px) { :root:root:root:root:root body .n-bouton.n-vn-il.n-gb[data-n-variante] { width: 136px !important; min-width: 136px !important; justify-content: center !important; } }
   /* Le mot change d'un pas à l'autre : un fondu court (le `key` du mot le remonte). */
   :root:root:root:root:root body .n-bouton.n-gb .n-gb-mot { display: inline-block; animation: n-gb-mot 200ms cubic-bezier(.2, .8, .2, 1) both; }
   @keyframes n-gb-mot { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }

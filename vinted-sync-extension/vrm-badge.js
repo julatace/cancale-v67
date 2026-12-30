@@ -1356,7 +1356,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   @media (prefers-reduced-motion: reduce) { .imp6 { transition: none; } }
   /* (30 déc., lot genbord — Julien : « à côté des ventes où les bordereaux ne sont pas encore générés, je voudrais un bouton ») « Générer » dans la
      colonne Bordereau : la forme de « Imprimer » (.imp6) ; en cours, la roue et une barre fine qui avance d'un PAS lu (file, Vinted, PDF) ; prêt, la coche se dessine. */
-  .imp6.gen6 { position: relative; overflow: hidden; }
+  /* Une largeur fixe pour tous ses états (Générer, En file, Chez Vinted…, PDF…, Prêt, Réessayer) : rien ne bouge dans la colonne. */
+  .imp6.gen6 { position: relative; overflow: hidden; width: 136px; padding: 0 10px; white-space: nowrap; }
+  .imp6.gen6 .gen6-mot { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .imp6.gen6[aria-disabled="true"] { cursor: progress; }
   .imp6.gen6 .gen6-mot { display: inline-block; animation: gen6-mot .2s cubic-bezier(.2,.8,.2,1) both; }
   .imp6.gen6 .gen6-roue { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gen6-tour .8s linear infinite; flex: none; }

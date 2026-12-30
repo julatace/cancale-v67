@@ -101,6 +101,7 @@ async function donnees({ aVerifier = null } = {}) {
 // `bordereau` : la commande est notée (window.__cmds), acceptée « en file » ; le banc fait avancer le job par `evt`.
 const PONT = (o) => {
   window.__cmds = [];
+  if (o.absente) return;   // aucune extension dans ce navigateur (la porte dit non)
   const post = (m) => window.postMessage(m, '*');
   window.__etatCmds = {};
   window.__avancer = (jobId, etape) => { window.__etatCmds[jobId] = { etape, at: Date.now(), vivant: etape !== 'fait' }; post({ __vmr: 'evt', evt: { type: 'cmd', jobId, etape, at: Date.now(), vivant: etape !== 'fait' } }); };
@@ -118,7 +119,7 @@ const PONT = (o) => {
   });
   post({ __vmr: 'ready', version: o.version });
 };
-async function ouvrir(b, { tactile, sombre = false, imprimante = null, LIGNES }) {
+async function ouvrir(b, { tactile, sombre = false, imprimante = null, LIGNES, pont = { version: EXT_ATTENDUE, connecte: '111' } }) {
   const vue = tactile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: IPHONE } : { viewport: { width: 1512, height: 950 } };
   const ctx = await b.newContext({ ...vue, colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
@@ -145,7 +146,7 @@ async function ouvrir(b, { tactile, sombre = false, imprimante = null, LIGNES })
     window.open = (u) => { window.__ouvertures.push({ voie: 'onglet', geste: geste(), at: Date.now(), url: String(u) }); return null; };
     window.print = () => {};
   }, { m: mainData, sombre, impr: imprimante });
-  await pg.addInitScript(PONT, { version: EXT_ATTENDUE, connecte: '111' });
+  await pg.addInitScript(PONT, pont);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -193,7 +194,7 @@ const lireG = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-vn-
   const r = b.getBoundingClientRect(), w = b.closest('[data-genbord]');
   return { tx: b.getAttribute('data-tx'), etat: w && w.getAttribute('data-genbord'), pas: w && w.getAttribute('data-genbord-pas'), mot: b.innerText.trim(), h: Math.round(r.height), off: b.getAttribute('aria-disabled') === 'true' };
 }));
-const VUES2 = process.env.GL_VUES ? process.env.GL_VUES.split(',') : ['390', '1512', '390-sombre', '1512-sombre'];
+const VUES2 = process.env.GL_VUES ? process.env.GL_VUES.split(',') : ['390', '1512', '390-sombre', '1512-sombre', '390-eteint', '1512-eteint'];
 let srvPret;
 (async () => {
   let b;
@@ -203,7 +204,8 @@ let srvPret;
     for (const v of VUES2) {
       console.log('\n— ' + v);
       const tactile = v.startsWith('390'), sombre = /sombre/.test(v);
-      const o = await ouvrir(b, { tactile, sombre, imprimante: 'normale', LIGNES: await donnees() });
+      const eteint = /eteint/.test(v);
+      const o = await ouvrir(b, { tactile, sombre, imprimante: 'normale', LIGNES: await donnees(), ...(eteint ? { pont: { absente: true } } : {}) });
       const { pg } = o;
       try {
         if (!tactile) { await pg.waitForTimeout(1500); }
@@ -211,6 +213,19 @@ let srvPret;
         await pg.waitForTimeout(2500);
         let g = await lireG(pg);
         await shot(pg, v + '-1-rangees');
+        if (eteint && !AVANT) {
+          // G5 — sans extension : la touche reste VISIBLE, éteinte ; le toucher dit pourquoi et ne commande rien.
+          dit(la && g.length === 2 && g.every((x) => x.etat === 'grise' && x.off), `${v} : G5 sans extension ⇒ « Générer » visible, éteint`, JSON.stringify(g));
+          const l0 = pg.locator(gen(9303)).first();
+          if (tactile) await l0.tap(); else await l0.click();
+          await pg.waitForTimeout(700);
+          const dit0 = await pg.evaluate(() => [...document.querySelectorAll('[role="status"], [role="alert"], .n-toast, [data-toast]')].map((x) => x.innerText.trim()).filter(Boolean).join(' | '));
+          dit(!!dit0, `${v} : G5 le toucher dit pourquoi`, dit0.slice(0, 200));
+          dit((await pg.evaluate(() => (window.__cmds || []).length)) === 0, `${v} : G5 aucune commande`);
+          await shot(pg, v + '-2-raison');
+          dit(o.errs.length === 0, `${v} : G4 aucune erreur d'app`, o.errs.join(' | ').slice(0, 200));
+          await o.ctx.close(); continue;
+        }
         if (AVANT) { dit(true, `${v} : capture d'avant (${g.length} « Générer »)`); await o.ctx.close(); continue; }
         dit(la && g.length === 2 && g.map((x) => x.tx).sort().join() === '9303,9304' && g.every((x) => x.etat === 'pret' && !x.off), `${v} : G1 les deux ventes SANS bordereau portent « Générer », prêt`, JSON.stringify(g));
         dit(g.every((x) => x.h >= 44), `${v} : G1 cible ≥ 44 px`, JSON.stringify(g.map((x) => x.h)));

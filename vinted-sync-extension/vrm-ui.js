@@ -3311,7 +3311,7 @@
     v9_ouvrir: { fr: "Ouvrir sur Vinted", en: "Open on Vinted", es: "Abrir en Vinted", it: "Apri su Vinted", de: "Auf Vinted öffnen" },
     // (30 déc., lot genbord) « Générer » sur la ligne d'une vente sans bordereau (vrm-badge.js `genBouton9`).
     gen9_generer: { fr: "Générer", en: "Create", es: "Generar", it: "Genera", de: "Erstellen" },
-    gen9_file: { fr: "En file", en: "Queued", es: "En cola", it: "In coda", de: "In Warteschlange" },
+    gen9_file: { fr: "En file", en: "Queued", es: "En cola", it: "In coda", de: "Wartet" },
     gen9_vinted: { fr: "Chez Vinted…", en: "On Vinted…", es: "En Vinted…", it: "Su Vinted…", de: "Bei Vinted…" },
     gen9_pdf: { fr: "PDF…", en: "PDF…", es: "PDF…", it: "PDF…", de: "PDF…" },
     gen9_pret: { fr: "Prêt", en: "Ready", es: "Lista", it: "Pronta", de: "Bereit" },

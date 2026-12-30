@@ -4,7 +4,7 @@ export default {
   "genbord.pret": "Pronta",
   "genbord.reessayer": "Riprova",
   "genbord.pas.file": "In coda",
-  "genbord.pas.vinted": "Vinted…",
+  "genbord.pas.vinted": "Su Vinted…",
   "genbord.pas.pdf": "PDF…",
   "genbord.titrePret": "Chiedere a Vinted l’etichetta di questa vendita, tramite l’estensione",
   "genbord.titreEnCours": "L’estensione sta preparando questa etichetta su Vinted",

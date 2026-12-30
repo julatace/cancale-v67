@@ -4,7 +4,7 @@ export default {
   "genbord.pret": "Ready",
   "genbord.reessayer": "Retry",
   "genbord.pas.file": "Queued",
-  "genbord.pas.vinted": "Vinted…",
+  "genbord.pas.vinted": "On Vinted…",
   "genbord.pas.pdf": "PDF…",
   "genbord.titrePret": "Ask Vinted for this sale’s shipping label, through the extension",
   "genbord.titreEnCours": "The extension is preparing this label on Vinted",

@@ -4,7 +4,7 @@ export default {
   "genbord.pret": "Prêt",
   "genbord.reessayer": "Réessayer",
   "genbord.pas.file": "En file",
-  "genbord.pas.vinted": "Vinted…",
+  "genbord.pas.vinted": "Chez Vinted…",
   "genbord.pas.pdf": "PDF…",
   "genbord.titrePret": "Demander le bordereau de cette vente à Vinted, par l’extension",
   "genbord.titreEnCours": "L’extension prépare ce bordereau chez Vinted",
