@@ -17322,6 +17322,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const vusRep = lireObjet(VUS_EN_LIGNE), decisionsRep = lireObjet(CYCLE_DECISIONS);
     const registreRep = lireObjet(CLE_PHOTOS_VRM), memRep = lireObjet(CLE_EMPREINTES_FICHES), reponsesRep = lireObjet(CLE_REPUB_REPONSES), attenteRep = lireObjet(CLE_REPUB_ATTENTE);
     const remplaceesRep = new Set(Object.values(recreesEff || {}).map(String));
+    // (30 déc., banc annonces-actions M) Pour l'attente d'une nouvelle (<repub-main-attente>), un suivi n'est « déjà remplacé » que par une
+    // AUTRE annonce : remplacé par CELLE-CI (le lien que SA marque vient de faire, ancienne encore en ligne), il la retient — sinon la
+    // marque lue avant le départ de l'ancienne donnait un N° neuf (52) et la reprise ne rendait jamais le sien (42). Table { nouvelle: ancienne }.
+    const remplaceesHorsDe = (id) => new Set(Object.entries(recreesEff || {}).filter(([n]) => String(n) !== String(id)).map(([, a]) => String(a)));
     const numVenduRep = (k) => Object.values(saleOv || {}).some((o) => o && cleNum(o.numero) === k);
     const empRep = (uid, id) => { const e = empreintesVinted && empreintesVinted[`vinted:${uid}`]; return (e && e[String(id)]) || null; };
     const disparuesRep = {};
@@ -17524,7 +17528,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // compte attend sa nouvelle ⇒ ni N° neuf, ni question (24 h au plus) : la reprise lui remet SON N° dès que le lien est fait.
       // Lue en entier SANS marque ⇒ « N° 212 republiée ? » à SON toucher (la question d'une republiée), jamais un N° deviné.
       if (!num && typeof attenteRepubMain === 'function' && typeof repubMainEff !== 'undefined' && !echuRM(it)) {
-        const rmA = attenteRepubMain({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), creeMs: dateMiseEnLigneMs(it, listingDates), code: (eaMarques && eaMarques[String(it.id)]) || '', sans: !!(eaMarquesSans && eaMarquesSans.has(String(it.id))), suivis: repubMainEff, remplacees: remplaceesRep, reponse: (typeof reponsesRep !== 'undefined' && reponsesRep) ? reponsesRep[String(it.id)] : null });
+        const rmA = attenteRepubMain({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), creeMs: dateMiseEnLigneMs(it, listingDates), code: (eaMarques && eaMarques[String(it.id)]) || '', sans: !!(eaMarquesSans && eaMarquesSans.has(String(it.id))), suivis: repubMainEff, remplacees: remplaceesHorsDe(it.id), reponse: (typeof reponsesRep !== 'undefined' && reponsesRep) ? reponsesRep[String(it.id)] : null });
         if (rmA === 'attendre') {
           // (16 déc., repub-reconnu — src/reconnu/ancienne.js <ancienne-regle>) Sa MARQUE désigne UN suivi : « N° 12 reconnu », dit une
           // fois ; l'ancienne PROUVÉE encore en ligne (lecture complète < 24 h de son compte) ⇒ « L'ancienne annonce est encore en

@@ -177,7 +177,9 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v4-qui { max-width: 100% !important; margin: 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v4-qui .n-tt-article-qui-nom { max-width: none !important; overflow: visible !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v3-sous-texte { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; flex-wrap: wrap !important; }
-  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-delai.is-grand { zoom: .8; margin: -4px 0 !important; }
+  /* (30 déc.) L'anneau garde SA taille « comme Kops » (32–40 px, décision du 21 déc., banc anneau-delai K) : plus de zoom .8 (29 px) ; la marge
+     négative garde la hauteur de la ligne. */
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-delai.is-grand { margin: -8px 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vn-cadenas { display: inline-flex !important; align-items: center !important; height: 20px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vn-cadenas button { margin: -12px 0 !important; }
   /* Une alerte de l'écran : une ligne encadrée, carrée. */

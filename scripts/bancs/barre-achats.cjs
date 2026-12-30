@@ -185,7 +185,7 @@ const etat = (pg) => pg.evaluate(() => {
   const barre = document.querySelector('nav[data-n-onglets] > [aria-current="page"]');
   const rail = document.querySelector('[data-n-laterale] [data-nav-entree][aria-current="page"]');
   return { ecran: m ? m.getAttribute('data-ecran') : '', barre: barre ? barre.getAttribute('data-nav-entree') : '', rail: rail ? rail.getAttribute('data-nav-entree') : '',
-    nBarreActifs: document.querySelectorAll('nav[data-n-onglets] > [aria-current="page"]').length, histo: history.length, st: history.state || {}, scrollX: Math.round(window.scrollX), mainX: m ? Math.round(m.scrollLeft) : -1 };
+    nBarreActifs: document.querySelectorAll('nav[data-n-onglets] > [aria-current="page"]').length, espace: (document.querySelector('nav[data-n-onglets]') || { getAttribute: () => '' }).getAttribute('data-barre-espace') || '', histo: history.length, st: history.state || {}, scrollX: Math.round(window.scrollX), mainX: m ? Math.round(m.scrollLeft) : -1 };
 });
 // La barre mesurée : entrées (boutons d'onglet ET disque), boîtes, libellés, toucher au centre.
 const mesureBarre = (pg) => pg.evaluate(() => {
@@ -207,7 +207,22 @@ const mesureBarre = (pg) => pg.evaluate(() => {
 // (30 nov., marque-lue — Julien : « un plus en plein milieu en bas ») le « + » de « Préparer mes photos » entre Annonces et Ventes.
 // (4 déc., Julien : « tu mets le + en haut de la page à côté du Scan », taille « Petit ») : la barre du bas
 // garde cinq onglets égaux SANS « + » ; le « + » vit dans la barre du haut, à côté du Scan (A10).
-const ATTENDU_BARRE = ['journee', 'paires', 'ventes', 'achats', 'compta'];
+// ⚠️⚠️ (23 déc., navigation « comme Boursorama », CLAUDE.md §3 « Onglets de site » ; 24 déc. : au téléphone, Annonces vit dans
+// l'espace Vinted) LA BARRE EST CELLE DU NIVEAU : au niveau 1, Ma journée · les sites PROUVÉS · Stock · Argent ; toucher un site
+// REMPLACE la barre par la sienne (Vinted : Annonces · Ventes · Achats · Messages · Favoris) ; « ‹ » ramène au niveau 1
+// (src/navigation/espaces.js). Achats est donc DANS la barre — celle de l'espace Vinted (le compte de ce jeu ne prouve que Vinted).
+const ATTENDU_N1 = ['journee', 'vinted', 'garage', 'compta'];
+const ATTENDU_VINTED = ['annonces', 'ventes', 'achats', 'messages', 'favoris'];
+// Aller sur un onglet, au bon niveau : un onglet de l'espace Vinted y entre d'abord (toucher « Vinted »), un onglet du niveau 1 en
+// sort d'abord (« ‹ »). Rend l'état lu après le toucher de l'onglet.
+const allerOnglet = async (pg, id) => {
+  const dansEsp = await pg.evaluate(() => !!document.querySelector('nav[data-n-onglets][data-barre-espace]'));
+  if (ATTENDU_VINTED.includes(id) && !dansEsp) { await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="vinted"]');
+    await pg.waitForFunction(() => !!document.querySelector('nav[data-n-onglets][data-barre-espace="vinted"]'), null, { timeout: 6000 }).catch(() => {}); }
+  if (!ATTENDU_VINTED.includes(id) && dansEsp) { await toucher(pg, '[data-esp-retour]');
+    await pg.waitForFunction(() => !!document.querySelector('nav[data-n-onglets][data-barre-n1]'), null, { timeout: 6000 }).catch(() => {}); }
+  await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
+};
 // Chaque écran et l'onglet qui DOIT s'allumer (barre ; à l'ordinateur, l'entrée de la colonne).
 const ECRANS = [
   { lien: 'journee', barre: 'journee', rail: 'journee' },
@@ -243,31 +258,34 @@ const ECRANS = [
         for (let k = 0; k < 4; k++) { m = await mesureBarre(pg); if (m && m.entrees.every((e) => e.touche)) break; await pg.waitForTimeout(1500); }
         await capture(pg, `barre-${mode}-${sombre ? 'sombre' : 'clair'}`);
         const ids = m ? m.entrees.map((e) => e.id) : [];
-        dit(JSON.stringify(ids) === JSON.stringify(ATTENDU_BARRE), `A1 ${qui} : la barre = Aujourd'hui · Annonces · Ventes · Achats · Argent (le « + » est en haut)`, JSON.stringify(ids));
-        const ach = m && m.entrees.find((e) => e.id === 'achats');
+        dit(JSON.stringify(ids) === JSON.stringify(ATTENDU_N1), `A1 ${qui} : la barre du niveau 1 = Ma journée · Vinted · Stock · Argent (23 déc. ; le « + » est en haut)`, JSON.stringify(ids));
+        // L'espace Vinted : SA barre, Achats dedans (mesurée comme celle du niveau 1, toucher au centre attendu).
+        const m1 = m;
+        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="vinted"]');
+        await pg.waitForFunction(() => !!document.querySelector('nav[data-n-onglets][data-barre-espace="vinted"]'), null, { timeout: 6000 }).catch(() => {});
+        let mv = null;
+        for (let k = 0; k < 4; k++) { mv = await mesureBarre(pg); if (mv && mv.entrees.every((e) => e.touche)) break; await pg.waitForTimeout(1500); }
+        await capture(pg, `barre-vinted-${mode}-${sombre ? 'sombre' : 'clair'}`);
+        const idsV = mv ? mv.entrees.map((e) => e.id) : [];
+        dit(JSON.stringify(idsV) === JSON.stringify(ATTENDU_VINTED), `A1 ${qui} : la barre de l'espace Vinted = Annonces · Ventes · Achats · Messages · Favoris`, JSON.stringify(idsV));
+        const ach = mv && mv.entrees.find((e) => e.id === 'achats');
         dit(!!ach && ach.lib.trim().length > 0, `A1 ${qui} : l'onglet Achats porte son nom`, JSON.stringify(ach));
-        dit(!!m && m.entrees.every((e) => e.w >= 44 && e.h >= 44), `A2 ${qui} : chaque cible ≥ 44 × 44 px`, JSON.stringify(m && m.entrees.map((e) => [e.id, e.w, e.h])));
+        for (const [m, niv] of [[m1, 'niveau 1'], [mv, 'Vinted']]) {
+        dit(!!m && m.entrees.every((e) => e.w >= 44 && e.h >= 44), `A2 ${qui} (${niv}) : chaque cible ≥ 44 × 44 px`, JSON.stringify(m && m.entrees.map((e) => [e.id, e.w, e.h])));
         let chevauche = []; if (m) for (let k = 1; k < m.entrees.length; k++) if (m.entrees[k].x < m.entrees[k - 1].r - 0.5) chevauche.push([m.entrees[k - 1].id, m.entrees[k].id]);
-        dit(!!m && !chevauche.length && m.entrees[0].x >= m.gauche - 0.5 && m.entrees[m.entrees.length - 1].r <= m.droite + 0.5, `A2 ${qui} : aucun chevauchement, tout dans la barre`, JSON.stringify(chevauche));
-        dit(!!m && m.entrees.every((e) => !e.coupe) && m.entrees.filter((e) => e.id !== 'disque' && e.id !== 'plus').every((e) => e.police >= 9), `A2 ${qui} : libellés entiers, lisibles (≥ 9 px)`, JSON.stringify(m && m.entrees.filter((e) => e.coupe || (e.id !== 'disque' && e.id !== 'plus' && e.police < 9)).map((e) => [e.id, e.lib, e.police])));
-        dit(!!m && m.entrees.every((e) => e.touche), `A2 ${qui} : le toucher au centre tombe sur l'entrée`, JSON.stringify(m && m.entrees.filter((e) => !e.touche).map((e) => e.id)));
-        dit(!!m && m.docW <= m.vw, `A2 ${qui} : rien ne déborde de côté`, JSON.stringify(m && [m.docW, m.vw]));
-        // A3 · le compteur d'Achats (colis à retirer, publié par Achats), une fois.
-        // Le nombre est « À retirer » PUBLIÉ par Achats (`vrm_colis_retirer.total`, < 12 h) : l'app le recalcule à
-        // l'ouverture ; on juge la règle — publié > 0 ⇒ ce nombre sur l'onglet Achats, une fois ; 0 ⇒ aucun.
-        // La publication peut arriver après la première mesure : on relit (6 s au plus) jusqu'à ce que publié et rendu concordent.
-        let bAch = [], pub = null, nJuste = false;
-        for (let k = 0; k < 6 && !nJuste; k++) {
-          if (k) { await pg.waitForTimeout(1000); m = await mesureBarre(pg) || m; }
-          bAch = m ? m.badges.filter(([cle]) => cle === 'achats') : [];
-          pub = await pg.evaluate(() => { try { const v = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); return v && Number.isFinite(v.total) && Date.now() - (Number(v.at) || 0) < 12 * 3600000 ? v.total : null; } catch (_) { return null; } });
-          nJuste = pub > 0 ? (bAch.length === 1 && bAch[0][1] === String(pub)) : bAch.length === 0;
+        dit(!!m && !chevauche.length && m.entrees[0].x >= m.gauche - 0.5 && m.entrees[m.entrees.length - 1].r <= m.droite + 0.5, `A2 ${qui} (${niv}) : aucun chevauchement, tout dans la barre`, JSON.stringify(chevauche));
+        dit(!!m && m.entrees.every((e) => !e.coupe) && m.entrees.filter((e) => e.id !== 'disque' && e.id !== 'plus').every((e) => e.police >= 9), `A2 ${qui} (${niv}) : libellés entiers, lisibles (≥ 9 px)`, JSON.stringify(m && m.entrees.filter((e) => e.coupe || (e.id !== 'disque' && e.id !== 'plus' && e.police < 9)).map((e) => [e.id, e.lib, e.police])));
+        dit(!!m && m.entrees.every((e) => e.touche), `A2 ${qui} (${niv}) : le toucher au centre tombe sur l'entrée`, JSON.stringify(m && m.entrees.filter((e) => !e.touche).map((e) => e.id)));
+        dit(!!m && m.docW <= m.vw, `A2 ${qui} (${niv}) : rien ne déborde de côté`, JSON.stringify(m && [m.docW, m.vw]));
         }
-        dit(!!m && m.entrees.some((e) => e.id === 'achats') && nJuste, `A3 ${qui} : l'onglet Achats porte le nombre « À retirer » publié (${pub}), une fois`, JSON.stringify({ pub, badges: m && m.badges }));
-        const nombres = m ? m.badges.map(([, n]) => n).filter((n) => /^\d+$/.test(n)) : [];
-        dit(new Set(m ? m.badges.map(([k]) => k) : []).size === (m ? m.badges.length : 0), `A3 ${qui} : une pastille par onglet au plus`, JSON.stringify(m && m.badges));
+        // A3 · (24 déc., Julien : « des pastilles rouges … le nombre de nouveautés ») UNE pastille par onglet au plus = les nouveautés ;
+        //      le « à faire » (À retirer) reste dans l'écran Achats (App.jsx `ongletsNiveaux`, n=0) — l'ancien « nombre À retirer sur
+        //      l'onglet » (16 nov.) est remplacé par cette décision ; jugé : une pastille par onglet, sur chaque barre.
+        for (const [mm, niv] of [[m1, 'niveau 1'], [mv, 'Vinted']]) dit(!!mm && new Set(mm.badges.map(([k]) => k)).size === mm.badges.length, `A3 ${qui} (${niv}) : une pastille par onglet au plus`, JSON.stringify(mm && mm.badges));
         // A10 · (17 nov.) plus de disque « + » à éventail ; (30 nov., marque-lue) UN rond « + » (« Préparer mes photos ») dans SA
         //       colonne, entre Annonces et Ventes : cinq onglets de même largeur, jamais « onglet actif ».
+        for (const [niv, attendus] of [['Vinted', ATTENDU_VINTED], ['niveau 1', ATTENDU_N1]]) {
+          if (niv === 'niveau 1') await allerOnglet(pg, 'journee');
         const sansDisque = await pg.evaluate(() => { const n = document.querySelector('nav[data-n-onglets]'); const t = [...n.querySelectorAll(':scope > .n-onglet')].map((b) => Math.round(b.getBoundingClientRect().width));
           // (4 déc.) le « + » est UN, en haut, à côté du Scan ; aucun dans la barre du bas.
           const tous = [...document.querySelectorAll('[data-nav-plus]')].filter((x) => x.offsetWidth > 0);
@@ -281,17 +299,24 @@ const ECRANS = [
         // (9 déc., maquettes v4) Sur un onglet v4, la tête n'a que ses deux ronds : le « + » est en tête du Menu (audit-rafale-plus P1) ;
         // alors AUCUN « + » visible (ni en bas ni en haut), et les cinq onglets égaux restent exigés.
         const plusJuste = sansDisque.v4 ? sansDisque.nPlus === 0 : (sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && sansDisque.plus.h >= 44 && sansDisque.voisin);
-        dit(!sansDisque.disque && plusJuste && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (en haut à côté du Scan, ≥ 44, jamais actif), cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
-        // A4 · l'onglet allumé = l'écran, pour chaque écran (au toucher de la barre).
-        const vus = [];
-        for (const id of ['paires', 'achats', 'ventes', 'compta', 'journee']) {
-          await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
-          const e = await etat(pg); vus.push({ id, ...e });
+        dit(!sansDisque.disque && plusJuste && sansDisque.largeurs.length === attendus.length && sansDisque.largeurs.length >= 3 && sansDisque.largeurs.length <= 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (en haut à côté du Scan, ≥ 44, jamais actif), ${niv} : ses ${attendus.length} onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
         }
-        dit(vus.every((v) => v.barre === v.id && v.nBarreActifs === 1 && (v.id === 'paires' ? ['annonces', 'garage'].includes(v.ecran) : v.ecran === v.id)), `A4 ${qui} : toucher un onglet ⇒ cet écran, cet onglet seul allumé`, JSON.stringify(vus.map((v) => [v.id, v.ecran, v.barre, v.nBarreActifs])));
-        // A5 · le retour du système n'a plus d'onglet voisin à montrer : passer d'un onglet à l'autre n'empile rien.
-        const h0 = vus[0].histo, hN = vus[vus.length - 1].histo;
-        dit(hN === h0 && vus.every((v) => v.histo === h0), `A5 ${qui} : passer d'un onglet de la barre à l'autre n'ajoute aucune entrée d'historique (le glisser-retour ne montre pas l'onglet d'avant)`, JSON.stringify(vus.map((v) => v.histo)));
+        // A4 · l'onglet allumé = l'écran, pour chaque écran (au toucher de la barre), au niveau 1 puis dans l'espace Vinted.
+        const vus = [];
+        for (const id of ['garage', 'compta', 'journee']) { await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`); vus.push({ id, ...(await etat(pg)) }); }
+        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="vinted"]');
+        await pg.waitForFunction(() => !!document.querySelector('nav[data-n-onglets][data-barre-espace="vinted"]'), null, { timeout: 6000 }).catch(() => {});
+        const entree = await etat(pg);
+        const vusE = [];
+        for (const id of ['annonces', 'achats', 'ventes', 'achats']) { await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`); vusE.push({ id, ...(await etat(pg)) }); }
+        dit(vus.every((v) => v.barre === v.id && v.nBarreActifs === 1 && v.ecran === v.id && !v.espace) && entree.espace === 'vinted' && entree.nBarreActifs === 1
+          && vusE.every((v) => v.barre === v.id && v.nBarreActifs === 1 && v.ecran === v.id && v.espace === 'vinted'), `A4 ${qui} : toucher un onglet ⇒ cet écran, cet onglet seul allumé (niveau 1, puis l'espace Vinted)`,
+          JSON.stringify([...vus, { id: 'vinted', ...entree }, ...vusE].map((v) => [v.id, v.ecran, v.barre, v.nBarreActifs, v.espace])));
+        // A5 · le retour du système n'a plus d'onglet voisin à montrer : passer d'un onglet à l'autre DE LA MÊME BARRE n'empile rien
+        //      (23 déc. : même espace ⇒ remplacer ; entrer dans un espace depuis le niveau 1 ⇒ une entrée, que « retour » referme).
+        dit(vus.every((v) => v.histo === vus[0].histo) && vusE.every((v) => v.histo === vusE[0].histo) && vusE[0].histo <= vus[0].histo + 1, `A5 ${qui} : passer d'un onglet de la barre à l'autre n'ajoute aucune entrée d'historique (le glisser-retour ne montre pas l'onglet d'avant)`,
+          JSON.stringify({ n1: vus.map((v) => v.histo), vinted: vusE.map((v) => v.histo) }));
+        await allerOnglet(pg, 'compta');
         // A6 · glisser sur le contenu (milieu ET bord, doigt réel puis touchers de page) ne change jamais d'écran.
         await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="compta"]');
         const avant6 = await etat(pg);
@@ -306,7 +331,7 @@ const ECRANS = [
         // (24 nov., main-vert) Sur un écran de la barre ASSEZ LONG pour défiler (depuis #1326, Ventes de ce jeu tient dans
         // l'écran ⇒ rien à défiler) : Ventes d'abord, sinon le premier onglet qui défile. La règle ne change pas.
         let id7 = '';
-        for (const id of ['ventes', 'achats', 'paires', 'compta', 'journee']) { await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`); if (await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return !!m && m.scrollHeight - m.clientHeight > 200; })) { id7 = id; break; } }
+        for (const id of ['ventes', 'achats', 'annonces', 'compta', 'journee']) { await allerOnglet(pg, id); if (await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return !!m && m.scrollHeight - m.clientHeight > 200; })) { id7 = id; break; } }
         await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 0; }); await pg.waitForTimeout(300);
         const ecran7 = (await etat(pg)).ecran;
         await glisserDoigt(pg, 200, Math.round(y * 1.2), 40, -300);
@@ -322,9 +347,9 @@ const ECRANS = [
         // pas : quand aucune rangée ne déborde à cette largeur, la MÊME recherche se refait à 320 px de large (le téléphone le plus
         // étroit), sur les mêmes écrans de la barre, puis la largeur revient.
         for (let tour = 0; tour < 2 && !rangee; tour++) {
-        if (tour === 1) { vp8 = pg.viewportSize(); if (!vp8 || vp8.width <= 320) break; etroit = true; await pg.setViewportSize({ width: 320, height: vp8.height }); await pg.waitForTimeout(400); await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]'); }
-        for (const id of ['ventes', 'paires', 'achats', 'compta', 'journee']) {
-          if (id !== 'ventes') await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
+        if (tour === 1) { vp8 = pg.viewportSize(); if (!vp8 || vp8.width <= 320) break; etroit = true; await pg.setViewportSize({ width: 320, height: vp8.height }); await pg.waitForTimeout(400); await allerOnglet(pg, 'ventes'); }
+        for (const id of ['ventes', 'annonces', 'achats', 'compta', 'journee']) {
+          if (id !== 'ventes' || tour === 0) await allerOnglet(pg, id);
           rangee = await pg.evaluate(() => {
             const nav = document.querySelector('nav[data-n-onglets]').getBoundingClientRect().top;
             for (const n of document.querySelectorAll('.vrm-main *')) {
@@ -347,7 +372,7 @@ const ECRANS = [
         // A9 · le retour reste entier pour le reste : un écran du menu revient d'où on l'a ouvert.
         // (24 nov., main-vert) Depuis onglets-menu (21 nov.) le menu est un ÉCRAN (`menu`, ouvert par la photo du compte,
         // [data-n-coque-plus]) : « retour » depuis le Menu revient à Argent ; un écran ouvert DEPUIS le Menu y revient.
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="compta"]');
+        await allerOnglet(pg, 'compta');
         const ouvreMenu = '[data-n-coque-plus]';
         await toucher(pg, ouvreMenu);
         const feuille = (await etat(pg).catch(() => ({ ecran: '' }))).ecran === 'menu';

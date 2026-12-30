@@ -62,8 +62,9 @@
   /* La date limite : « vers le 29 déc. · ≈3 j » sur une ligne ; l'anneau devient son texte (le même nombre, le même nom lu). */
   .vrm-main .n-tt-table .n-vt-limite { display: inline-flex !important; flex-direction: row !important; align-items: center !important; gap: 6px !important; white-space: nowrap; }
   .vrm-main .n-tt-table .n-vt-limite-l { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; display: inline-flex !important; align-items: center !important; }
-  .vrm-main .n-tt-table .n-vt-limite .n-delai { width: 26px !important; height: 26px !important; min-width: 26px !important; }
-  .vrm-main .n-tt-table .n-vt-limite .n-delai svg { width: 26px !important; height: 26px !important; }
+  /* (30 déc.) 32 px : le plus petit anneau « comme Kops » (32–40 px, décision du 21 déc., banc anneau-delai K) ; 26 px le rendait illisible. */
+  .vrm-main .n-tt-table .n-vt-limite .n-delai { width: 32px !important; height: 32px !important; min-width: 32px !important; margin-block: -4px !important; }
+  .vrm-main .n-tt-table .n-vt-limite .n-delai svg { width: 32px !important; height: 32px !important; }
   .vrm-main .n-tt-table .n-vt-limite .n-delai-n { font: 600 10px/12px var(--n-police) !important; }
   .vrm-main .n-tt-table .n-vt-limite :is(.n-delai-u, .n-delai-env) { font: 500 8px/12px var(--n-police) !important; }
 
