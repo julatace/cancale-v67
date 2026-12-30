@@ -44,6 +44,9 @@ export const NOUVEAUTES = Object.freeze([
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (30 déc., lot genbord — Julien : « à côté des ventes où les bordereaux ne sont pas encore générés, je voudrais un bouton ») « Générer »
+  // sur la rangée de chaque vente Vinted sans bordereau : par l'extension de CE navigateur ou l'ordinateur allumé ; « Imprimer » au PDF.
+  { id: 'generer-bordereau-ligne', date: '2026-12-30', titre: 'Générer le bordereau depuis la vente', phrase: 'Un toucher sur la rangée ; « Imprimer » arrive au PDF.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vn-generer-ligne]' },
   // (29 déc., lot vente-lot — Julien : « une vente avec 2 articles … relier à 2 numéros pour bien faire la compta ») La ligne d'un
   // lot montre les photos empilées et se déplie en ses articles : N° par identité, prix affiché, part du lot au prorata.
   { id: 'vente-lot-articles', date: '2026-12-29', titre: 'Un lot se déplie en ses articles', phrase: 'Chaque article : son N°, son prix, sa part du lot.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-voir]' },

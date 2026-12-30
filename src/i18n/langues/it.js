@@ -179,6 +179,7 @@ import ecran_etat_comptes from './it/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './it/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './it/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './it/agir.js';
+import ecran_genbord30 from './it/genbord30.js';   // (30 déc.) « Générer » sur la rangée d'une vente
 import ecran_secours from './it/secours.js';   // (22 déc.) le mode secours
 import ecran_messages_favoris from './it/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './it/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
@@ -2853,6 +2854,7 @@ export default {
   ...ecran_connexions_ext,
   ...tout_supprimer,
   ...ecran_agir,
+  ...ecran_genbord30,
   ...ecran_secours,
   ...ecran_favoris_pilote,
   ...ecran_messages_favoris,
