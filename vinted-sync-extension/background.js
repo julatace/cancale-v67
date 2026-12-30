@@ -7037,12 +7037,12 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     (async () => {
       let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
       if (!/(^|\.)vinted\.[a-z.]+$/i.test(hote)) return { ok: false, code: 'onglet' };
-      if (msg.action === 'lire') { const v = await vueTaches(); return v ? { ok: true, taches: v } : { ok: false, code: 'stockage' }; }
+      if (msg.action === 'lire') { const v = await vueTaches(); return v ? { ok: true, taches: await sansLaSerie(v) } : { ok: false, code: 'stockage' }; }
       if (msg.action === 'geste') return tachesGeste(msg, sender);
       if (msg.action === 'relancer') return relancerMessage(msg, sender);
       if (msg.action === 'reprendre') return msg.confirme === true ? atelierReprendre({ id: String(msg.id || '') }, sender) : { ok: false, code: 'confirmation' };
       return { ok: false, code: 'geste' };
-    })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+    })().then(async (r) => (r && r.taches ? Object.assign({}, r, { taches: await sansLaSerie(r.taches).catch(() => r.taches) }) : r)).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
     return true;
   }
   if (msg && (msg.from === 'vrm-action' || msg.from === 'vrm-badge') && msg.action === 'reprendreModif') {
@@ -16233,6 +16233,15 @@ function enLigneNonVendueExt(vp, comptes, a) {
   const s = comptes.get(String(a));
   return s === undefined || s === null ? null : s.has(String(a));
 }
+// <repub-une-voix> Les annonces d'une série de l'atelier (anciennes et nouvelles), tant qu'elle existe : rien d'autre que SA carte n'en parle.
+async function idsDeLaSerie() {
+  let a = null; try { a = (await chrome.storage.local.get(ATELIER_CLE))[ATELIER_CLE] || null; } catch (_) { a = null; }
+  if (!a || !Array.isArray(a.ids) || !a.ids.length) return new Set();
+  const out = new Set(a.ids.map(String));
+  for (const id of a.ids) { const p = a.paires && a.paires[id]; if (p && p.nouvelId) out.add(String(p.nouvelId)); }
+  return out;
+}
+async function articleDeLaSerie(ids) { const s = await idsDeLaSerie(); return (ids || []).some((x) => x != null && s.has(String(x))); }
 async function reconnuApresMarque({ id, uid, code } = {}) {
   if (!/^k\d{1,7}$/.test(String(code || '')) || !/^\d{4,15}$/.test(String(id || ''))) return false;
   const m = await lireMain(['vrm_repub_main', 'vrm_fiches_neuves', 'vinted_annonce_numeros']);
@@ -16254,6 +16263,9 @@ async function reconnuApresMarque({ id, uid, code } = {}) {
   }
   const dit = GARDES_APP.aDireReconnu({ itemId: id, uid, code, suivis, fiches: m.vrm_fiches_neuves || {}, numeros, enLigne, cle: cleNum });
   if (!dit) return false;
+  // <repub-une-voix> 30 déc. (Julien : « il faut qu'il y en ait qu'un et qui annonce vraiment les republications ») : un article de LA
+  //    série de l'atelier (l'ancienne ou la nouvelle annonce) n'est jamais dit par le robot — la carte de la série est la seule voix.
+  if (await articleDeLaSerie([id, dit.ancien])) { noterDiag('reconnu_serie_tu'); return false; }
   let vus = {};
   try { vus = (await chrome.storage.local.get(RECONNUS_DITS))[RECONNUS_DITS] || {}; } catch (_) { return false; }
   if (vus[dit.id]) return false;                                         // une fois par annonce
@@ -39417,6 +39429,18 @@ async function vueTaches() {
   for (const x of v.taches) if (x.statut === 'echec' && x.fid && rejeux[x.fid] && Date.now() - Number(rejeux[x.fid].at) < 24 * 3600000) x.relance = true;   // jamais le texte : seulement « peut se relancer »
   v.lu = Date.now();
   return v;
+}
+// <repub-une-voix> 30 déc. (Julien : « il faut qu'il y en ait qu'un et qui annonce vraiment les republications ») : sur la PAGE Vinted,
+//    la liste de tâches ne parle plus de la série de l'atelier (ses articles, leurs mises en ligne gardées, un arrêt « À regarder ») :
+//    la carte de la série est la seule voix, du lancement jusqu'à ce qu'il la ferme. Le reste de la liste ne change pas ; la même règle
+//    (rien en cours ni en attente ⇒ seuls les échecs restent) recompte ce qui reste.
+async function sansLaSerie(v) {
+  const s = await idsDeLaSerie();
+  if (!v || !Array.isArray(v.taches) || !s.size) return v;
+  const l = v.taches.filter((x) => !(x && (x.src === 'atelier' || (['republier', 'publier'].includes(x.type) && s.has(String(x.itemId || ''))))));
+  if (l.length === v.taches.length) return v;
+  const vivant = l.some((x) => x.statut === 'cours' || x.statut === 'attente'), reste = vivant ? l : l.filter((x) => x.statut === 'echec');
+  return Object.assign({}, v, { echecs: !vivant && reste.length > 0, taches: reste }, compterTaches(reste));
 }
 let _tachesEcriture = Promise.resolve();
 function modifierTaches(fn) {

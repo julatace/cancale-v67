@@ -266,6 +266,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   hote.id = 'vrm-badge';
   hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;';
   const ombre = hote.attachShadow({ mode: 'closed' });
+  // <repub-une-voix> 30 déc. : la carte de la série VUE (dans le panneau ouvert, à l'écran) est dite sur l'hôte (`data-serie-visible`) :
+  //    la page (vrm-action.js) se tait alors — une seule surface parle d'une republication.
+  setInterval(() => { try { const el = ombre.querySelector('[data-sr18-carte]'); const vu = !!(el && el.getClientRects().length && document.visibilityState === 'visible' && getComputedStyle(hote).display !== 'none'); if (vu !== hote.hasAttribute('data-serie-visible')) hote.toggleAttribute('data-serie-visible', vu); } catch (_) {} }, 300);
   globalThis.VRM_PANNEAU_SOUS = (x, y) => { try { return ombre.elementsFromPoint(x, y); } catch (_) { return []; } };   // 26 déc. : « Tâches » se pose au-dessus de la réponse d'une conversation, jamais dessus
   ombre.innerHTML = `
 <style>
@@ -14010,6 +14013,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (muet || listesMuettes) return muetHtml();
     const bande = (k, t, d) => `<div class="ta6" role="status" data-etat-panneau="${k}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
     const et = etatQuatre(e, r), arret = e.site && e.site.arret;
+    // <repub-une-voix> 30 déc. : une série de l'atelier qui attend la session de la page — SA carte le dit déjà (« Recharge l’onglet
+    //    Vinted : VRM reprend seul. ») ; la bande « VRM attend : recharge ta page » ne le redit pas à côté.
+    { const vS = listes && listes.atelier && U.serieVoix ? U.serieVoix(listes.atelier) : null, stS = String((e.flux && e.flux.koStatut) || '');
+      if (vS && vS.vivante && ((arret && arret.quoi === 'deconnecte') || (r.etat === 'geste' && (stS === '401' || stS === 'sans_session')))) return ''; }
     if (r.etat === 'geste') { const st = String((e.flux && e.flux.koStatut) || ''), b = st === '403' || st === '401' || st === 'sans_session' ? `<span class="ta6-b">${st === '403' ? `<button type="button" class="vu-btn" data-onglet-b="abonnement" data-refus-offre>${esc(TU('rr_offre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-refus-changer>${esc(TU('rr_changer'))}</button></span>` : '';
       return bande('envoi', et.t, raisonRefus(e.flux, e.vrm).replace(/^ — /, '').replace(/^./, (c) => c.toUpperCase())).replace(/<\/div>$/, () => b + '</div>'); }
     if (arret && !e.toutArrete) return bande(arret.quoi, et.t, arret.quoi === 'captcha' ? TU('eb_verif_d') : '');

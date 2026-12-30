@@ -4217,6 +4217,7 @@
     // ── l'écran « action en cours » ──
     a_favoris: { fr: 'Envoi des messages aux favoris', en: 'Sending messages to favourites', es: 'Enviando mensajes a favoritos', it: 'Invio dei messaggi ai preferiti', de: 'Nachrichten an Favoriten werden gesendet' },
     a_republier: { fr: 'Republication', en: 'Relisting', es: 'Republicación', it: 'Ripubblicazione', de: 'Neu einstellen' },
+    sv_pastille: { fr: 'Republication · {f} sur {n} · {p}', en: 'Relisting · {f} of {n} · {p}', es: 'Republicación · {f} de {n} · {p}', it: 'Ripubblicazione · {f} su {n} · {p}', de: 'Neu einstellen · {f} von {n} · {p}' },
     // ── (5.408) la chaîne d'une paire pendant la republication ──
     r_coffre: { fr: 'Coffre', en: 'Vault', es: 'Copia', it: 'Archivio', de: 'Tresor' },
     r_brouillon: { fr: 'Brouillon', en: 'Draft', es: 'Borrador', it: 'Bozza', de: 'Entwurf' },

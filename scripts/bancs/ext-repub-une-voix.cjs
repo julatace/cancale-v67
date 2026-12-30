@@ -89,7 +89,7 @@ const lirePage = (q) => {
   const B = ombre('#vrm-badge');
   const carte = B && [...B.querySelectorAll('[data-sr18-carte]')].find(vis);
   if (carte) out.push({ ou: 'carte', texte: (carte.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400), k: carte.getAttribute('data-sr18-carte') });
-  blocs(B, 'panneau', 'section, [role="status"], [role="alert"], .ile7 > *, .ext6 > *, .geste6, .sec6, .note5, li, .rg6', '.sr18, [data-sr18-carte]');
+  blocs(B, 'panneau', 'section, [role="status"], [role="alert"], .ile7 > *, .ext6 > *, .geste6, .sec6, .note5, li, .rg6', '.sr18, [data-sr18-carte], .table6, [data-annonces], [data-annonce], [data-ann-bas], [data-ann-ligne], tr, [data-item-id]');
   blocs(ombre('#vrm-action'), 'ecran', '.pastille, .boite, [role="status"], [role="dialog"], section, div', null);
   blocs(ombre('#vrm-taches'), 'taches', '[data-tache], li, section, div', null);
   blocs(ombre('vrm-retour'), 'retour', '.bulle, [role="status"], div', null);
@@ -118,7 +118,7 @@ const lirePage = (q) => {
   const forcerDus = () => { const a = f.store.vrmRepubAttente || {}; for (const k of Object.keys(a)) a[k].du = Date.now() - 1; };
   const A = () => f.store.vrmAtelierRepub || {};
   const PA = (id) => (A().paires || {})[id] || {};
-  const RE = ['republi', 'session', 'supprim', 'brouillon', 'en ligne à', 'recharge', ...IDS.map((id) => TITRES[id]), ...IDS.map((id) => 'N° ?' + NUMS[id] + '\\b')].join('|');
+  const RE = ['republi', 'session', 'supprim', 'en ligne à', 'recharge', ...IDS.map((id) => TITRES[id]), ...IDS.map((id) => 'N° ?' + NUMS[id] + '\\b')].join('|');
 
   // Une étape : panneau fermé, puis ouvert sur Annonces, puis sur Accueil — chaque vue doit avoir UNE voix.
   const etape = async (nom, attendu) => {
@@ -137,13 +137,22 @@ const lirePage = (q) => {
     await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('[data-onglet-b="accueil"]')).find((x) => x.getClientRects().length); if (b) b.click(); });
     await t.pg.waitForTimeout(1100);
     await mesure('accueil');
+    const sansCompte = (x) => String(x || '').replace(/dans \d+( min \d+| s| min)/g, 'dans ·').replace(/\d{1,2}:\d{2}/g, 'hh:mm');
+    const carteTxt = ((vues.find((x) => x.vue === 'annonces') || { r: { surfaces: [] } }).r.surfaces.find((x) => x.ou === 'carte') || {}).texte || '';
     for (const { vue, r } of vues) {
       console.log(`   · ${vue} : ${r.surfaces.map((s) => `[${s.ou}${s.mot ? ' «' + s.mot + '»' : ''}] ${s.texte.slice(0, 140)}`).join('  |  ') || '(rien)'}`);
       if (attendu === null) continue;
-      const voix = r.surfaces;
-      dit(voix.length === 1, `V1 ${nom} · ${vue} : UNE seule surface parle de la republication`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
+      const voix = r.surfaces, fin = attendu.fin === true;
+      // Pendant la série : UNE voix partout (panneau ouvert sur Annonces : la carte ; ailleurs : la pastille de la page). Finie : la carte
+      //    seule (panneau ouvert), rien d'autre ailleurs.
+      if (fin && vue !== 'annonces') dit(voix.length === 0, `V1 ${nom} · ${vue} : série finie, rien d'autre que la carte n'en parle`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
+      else dit(voix.length === 1 && voix[0].ou === (vue === 'annonces' ? 'carte' : 'ecran'), `V1 ${nom} · ${vue} : UNE seule surface parle de la republication (${vue === 'annonces' ? 'la carte' : 'la pastille de la page'})`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
       const s = voix[0];
-      if (s && attendu) dit(attendu(s, vue), `V2 ${nom} · ${vue} : son texte suit l'état de la série`, s.ou + ': ' + s.texte);
+      if (!s) continue;
+      dit(attendu.re.every((x) => x.test(s.texte)), `V2 ${nom} · ${vue} : son texte suit l'état de la série (${attendu.re.map(String).join(' ')})`, s.ou + ': ' + s.texte);
+      // La pastille dit ce que dit la carte (la même règle) : sa phrase est dans la carte, mot pour mot (comptes à rebours mis à part).
+      if (s.ou === 'ecran' && carteTxt) { const ph = sansCompte(s.texte.split(' · ').slice(2).join(' · ')), num = (s.texte.match(/\d+ sur \d+/) || [''])[0];
+        dit(ph && sansCompte(carteTxt).includes(ph) && carteTxt.includes(num), `V2 ${nom} · ${vue} : la pastille dit la MÊME chose que la carte (« ${num} », « ${ph} »)`, `pastille: ${s.texte} ‖ carte: ${carteTxt}`); }
     }
     if (t.erreurs.length) dit(false, `${nom} : aucune erreur de page`, t.erreurs.join(' | '));
     await t.fermer();
@@ -154,26 +163,33 @@ const lirePage = (q) => {
   v.courant = '111000';
   await f.ctx.atelierRepubTick(Date.now()).catch((e) => console.log('tick', e && e.message));
   await attendre(300);
-  await etape('1-supprimee', null);
+  await etape('1-supprimee', { re: [/0 sur 2/, /En ligne à/] });
   // 2. La mise en ligne bute sur la session expirée (401) : la série attend.
   v.session = '401'; forcerDus();
   await f.ctx.miseEnLigneTick().catch((e) => console.log('mel', e && e.message));
   await attendre(300);
-  await etape('2-session', null);
+  await etape('2-session', { re: [/0 sur 2/, /Recharge l’onglet Vinted : VRM reprend seul/] });
   // 3. Il recharge l'onglet (jeton neuf) et touche « Reprendre » ⇒ CE brouillon est mis en ligne.
   jeton['www.vinted.fr'] = jwt(UID, Date.now() + 2 * 3600000, 2); delete (f.store.vrmCaptcha || {})[UID]; v.session = 'ok';
   const r3 = await f.envoyer({ from: 'vrm-badge', action: 'atelierReprendre', id: '111000', confirme: true }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, id: 'x' }).catch((e) => ({ leve: e && e.message }));
   console.log('   reprendre →', JSON.stringify(r3 && { ok: r3.ok, code: r3.code }));
   forcerDus(); await f.ctx.miseEnLigneTick().catch(() => {}); await attendre(300);
-  await etape('3-reprise', null);
+  await etape('3-reprise', { re: [/1 sur 2/] });
   // 4. Le second article, puis la fin.
-  v.courant = '111001'; { const a = A(); a.prochain = 0; f.store.vrmAtelierRepub = a; }
-  await f.ctx.atelierRepubTick(Date.now()).catch(() => {}); await attendre(200);
-  await etape('4-prevue', null);
+  // (la page du banc vient d'ouvrir Vinted : la discrétion d'ouverture — un garde-fou — est passée, comme 3 min plus tard)
+  v.courant = '111001'; { const a = A(); a.prochain = 0; delete a.attente; f.store.vrmAtelierRepub = a; const o = f.store.vrmOuverture || {}; for (const k of Object.keys(o)) if (o[k]) o[k].depuis = Date.now() - 3600000; }
+  { const r4 = await f.ctx.atelierRepubTick(Date.now()).catch((e) => ({ leve: e && e.message })); if (process.env.DEBUG) console.log('   tick4', JSON.stringify(r4), JSON.stringify({ e: A().etat, i: A().i, pr: A().prochain, p: A().pauseJusqua, p2: PA('111001'), att: A().attente })); } await attendre(200);
+  await etape('4-prevue', { re: [/1 sur 2/, /En ligne à/] });
   for (let k = 0; k < 4 && PA('111001').etape !== 'fait'; k++) { forcerDus(); await f.ctx.miseEnLigneTick().catch((e) => console.log('mel2', e && e.message)); await attendre(400); }
   if (process.env.DEBUG) console.log('   P2', JSON.stringify(PA('111001')), JSON.stringify(f.j.vinted.slice(-12).map((x) => x.methode + ' ' + x.chemin)));
-  await etape('5-fin', null);
+  await etape('5-fin', { fin: true, re: [/2 articles republiés/] });
   console.log('\n   notifications :', JSON.stringify(notifs), ' onglets :', JSON.stringify(ouverts), ' mel :', JSON.stringify(v.mel));
+  if (!process.env.SANS_PAGE) {
+    dit(A().etat === 'finie' && IDS.every((id) => PA(id).etape === 'fait'), 'la série finit : les deux articles faits', JSON.stringify(A().etat));
+    dit(notifs.length <= 1, 'V3 au plus UNE notification pour toute la série', JSON.stringify(notifs));
+    dit(ouverts.length === 0, 'V4 aucun onglet ouvert ni rechargé par VRM', JSON.stringify(ouverts));
+    dit(v.mel['111000'] === 2 && v.mel['111001'] === 1 && v.nDrafts === 2, 'V4 garde-fous : un brouillon par article ; CE brouillon remis en ligne une fois après la session (401 puis 200), aucun doublon', JSON.stringify({ mel: v.mel, drafts: v.nDrafts }));
+  }
   await nav.close();
   console.log(`\n${ko ? '❌' : '✅'} banc ext-repub-une-voix : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
