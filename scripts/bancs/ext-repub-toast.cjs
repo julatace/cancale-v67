@@ -8,6 +8,7 @@
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge). `BANC_CAPTURE_NOM=<préfixe>` : <préfixe>.png, -clair, -390.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (30 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
