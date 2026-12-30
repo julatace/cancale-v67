@@ -93,7 +93,7 @@
   .vrm-main .n-recherche-champ { font: 400 13.5px/20px var(--n-police) !important; background: transparent !important; }
 
   /* Onglets d'une page (segmentés et pilules de navigation) : un mot souligné. */
-  .vrm-main .n-segmente:not(.n-tt-vues) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .vrm-main .n-segmente:not(.n-tt-vues):not([data-v3-forme="capsule"]:not(.n-vt-segment .n-segmente)) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
   .vrm-main .n-vt-segment { gap: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; padding-block: 0 !important; margin-bottom: 14px !important; height: auto !important; }
   .vrm-main .n-vt-segment .n-segmente { gap: 22px !important; padding: 0 !important; margin: 0 !important; height: auto !important; }
   .vrm-main .n-vt-segment .n-segmente ~ .n-segmente { margin-left: 22px !important; padding-left: 22px !important; border-left: 1px solid var(--ro-filet) !important; }
