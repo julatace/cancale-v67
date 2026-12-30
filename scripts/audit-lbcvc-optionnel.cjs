@@ -126,9 +126,12 @@ const sansSites = (o) => !/leboncoin|vestiairecollective/.test(o);
       const hotesAvant = new Set(JSON.stringify(avant).match(/https:\/\/[^"]+/g) || []);
       // (26 déc.) De même les FICHIERS du panneau ajoutés depuis (vrm-pages.js, vrm-offres.js…) : un fichier retiré ou déplacé reste rouge.
       const jsAvant = new Set(JSON.stringify(avant).match(/[\w./-]+\.js(?=")/g) || []);
-      const ajout = (x) => typeof x === 'string' && (/^https:\/\//.test(x) ? !hotesAvant.has(x) && !/leboncoin|vestiairecollective/.test(x) : /^vrm-[\w-]+\.js$/.test(x) && !jsAvant.has(x));
-      const sansAjouts = (o) => (Array.isArray(o) ? o.filter((x) => !ajout(x)).map(sansAjouts) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansAjouts(v)])) : o);
-      dit(JSON.stringify(sansAjouts(complet)) === JSON.stringify(avant), 'A5 `SCRIPTS_SITES` + accès = le manifeste d’avant, bloc pour bloc, à la même place (Orion, Firefox, Safari)', 'diffère');
+      // (29 déc., 5.821 — logo du robot sur les pages des outils tiers) un hôte DÉJÀ connu ailleurs (Kops, V-Tools, Souk en accès
+      //   facultatif) ajouté à un AUTRE bloc (`web_accessible_resources`) est un ajout de CE bloc : l'hôte est jugé dans le bloc d'avant
+      //   au même endroit, plus dans tout le manifeste. Un hôte Leboncoin / Vestiaire, un hôte retiré ou un bloc déplacé reste rouge.
+      const ajout = (x, la) => typeof x === 'string' && (/^https:\/\//.test(x) ? !(hotesAvant.has(x) && (!Array.isArray(la) || la.includes(x))) && !/leboncoin|vestiairecollective/.test(x) : /^vrm-[\w-]+\.js$/.test(x) && !jsAvant.has(x));
+      const sansAjouts = (o, a) => (Array.isArray(o) ? o.filter((x) => !ajout(x, a)).map((x, i) => sansAjouts(x, Array.isArray(a) ? a[i] : undefined)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansAjouts(v, a && typeof a === 'object' ? a[k] : undefined)])) : o);
+      dit(JSON.stringify(sansAjouts(complet, avant)) === JSON.stringify(avant), 'A5 `SCRIPTS_SITES` + accès = le manifeste d’avant, bloc pour bloc, à la même place (Orion, Firefox, Safari)', 'diffère');
     } else console.log('ℹ️  A5 pas su : manifeste d’avant illisible (pas de dépôt git ici)');
   }
   // ── B. SANS L'ACCÈS ─────────────────────────────────────────────────────────────────────────────────────────────
