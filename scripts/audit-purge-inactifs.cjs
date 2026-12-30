@@ -74,38 +74,14 @@ const JOUR = 864e5;
 const T0 = Date.parse('2026-03-02T10:00:00Z');           // la fin de l'abonnement de A (Stripe), après 3 mois payés
 const jour = (n) => T0 + n * JOUR;
 const iso = (t) => new Date(t).toISOString();
-// Ce que la fausse base ne savait pas encore servir : la règle d'accès PAR vendeur (clé de service), la dernière connexion,
-// la ligne `abonnements` d'UN vendeur. Tout le reste : _faux-compte-rgpd.cjs, tel quel.
-const extra = { acces: {}, connexion: {}, confirme: {}, panneAbo: false };
-const fauxPlus = async (url, opts = {}) => {
-  const u = decodeURIComponent(String(url)), h = opts.headers || {}, service = String(h.apikey || '') === F.SERVICE;
-  if (u.includes('/rest/v1/rpc/vrm_acces_pour')) {
-    if (!service) return new Response('{"message":"permission denied"}', { status: 401 });
-    if (etat.pannes.has('rpc')) return new Response('<html>522</html>', { status: 522 });
-    const qui = JSON.parse(opts.body || '{}').u;
-    const v = Object.prototype.hasOwnProperty.call(extra.acces, qui) ? extra.acces[qui] : (qui === P ? true : etat.base.abonnements[qui] && etat.base.abonnements[qui].statut === 'canceled' ? false : true);
-    return new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
-  }
-  if (u.includes('/auth/v1/admin/users/') && (opts.method || 'GET') === 'GET' && service) {
-    const id = u.split('/admin/users/')[1];
-    if (etat.pannes.has('admin')) return new Response('<html>522</html>', { status: 522 });
-    if (!etat.base.utilisateurs.has(id)) return new Response('{}', { status: 404 });
-    return new Response(JSON.stringify({ id, email: F.EMAIL[id], email_confirmed_at: extra.confirme[id] === false ? null : '2026-01-01T00:00:00Z', created_at: '2025-12-01T00:00:00Z', last_sign_in_at: extra.connexion[id] === undefined ? '2026-02-20T10:00:00Z' : extra.connexion[id], user_metadata: { langue: 'fr' } }), { status: 200, headers: { 'content-type': 'application/json' } });
-  }
-  const ma = /\/rest\/v1\/abonnements\?owner=eq\.([0-9a-f-]{36})&select=statut&limit=1$/.exec(u);
-  if (ma && service) {
-    if (extra.panneAbo) return new Response('<html>522</html>', { status: 522 });
-    const l = etat.base.abonnements[ma[1]];
-    return new Response(JSON.stringify(l ? [{ statut: l.statut }] : []), { status: 200, headers: { 'content-type': 'application/json' } });
-  }
-  return F.faux(url, opts);
-};
-global.fetch = fauxPlus;
+// La règle d'accès PAR vendeur, la dernière connexion, l'adresse confirmée, SA ligne d'abonnement : servies par
+// _faux-compte-rgpd.cjs (30 déc.), réglées ici par `etat.acces`, `etat.connexion`, `etat.confirme`, `etat.panneAbo`.
+const extra = etat;
+global.fetch = F.faux;
 
 const subPaye = (id, client) => ({ id, customer: client, status: 'canceled', ended_at: Math.floor(T0 / 1000), trial_end: Math.floor((T0 - 92 * JOUR) / 1000) });
 const prepare = () => {
   reset();
-  extra.acces = {}; extra.connexion = {}; extra.confirme = {}; extra.panneAbo = false;
   const b = etat.base;
   b.app_data.push({ owner: A, id: 'vrm_notes', data: { x: 1 } });
   b.abonnements[A] = { owner: A, statut: 'canceled', client_stripe: 'cus_A', abonnement_stripe: 'sub_A', mode_test: false };
