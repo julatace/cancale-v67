@@ -3,5 +3,6 @@ export default {
   "pf.bientot": "Llega pronto",
   "pf.bientot.titre": "{site}",
   "pf.bientot.phrase": "Por ahora, VRM funciona con {ouverts}. {site} llega pronto: no tienes nada que hacer.",
+  "pf.bientot.ligne": "Próximamente: {sites}",   // (30 déc., lancement) la SEULE mention des plateformes cachées (src/natif/BientotLigne.jsx)
   "pf.bientot.groupe": "Próximamente en VRM",
 };

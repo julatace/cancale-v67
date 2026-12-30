@@ -1455,6 +1455,7 @@ import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
 import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
+import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
 import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
@@ -35120,6 +35121,9 @@ function AppCoeur() {
   SITES_RELIES_COQUE.v = sitesRelies;   // les plateformes de « Plus » (une rangée par site relié)
   // (22 déc.) L'écran d'une plateforme FERMÉE à ce compte (un lien, une notification, un ancien onglet) : « Bientôt », rien du site monté.
   const siteBientot = (() => { const m = /^espace_(\w+)$/.exec(tab); const p = plateformePO(m ? m[1] : siteCourant); return p && !ouvertesPf.includes(p) ? p : null; })();
+  // (30 déc., lancement — src/plateformesVisibles.js) Une plateforme CACHÉE n'a même pas d'écran « Bientôt » : un ancien lien, une
+  // notification, une reprise qui l'ouvrent ramènent à Ma journée (rien n'est nommé ; ses données restent).
+  React.useEffect(() => { if (siteBientot && plateformeCachee(siteBientot)) { subVoulue.current = null; setTab('journee'); } }, [siteBientot]);
   // (20 nov.) « Plus › eBay » : ce qu'eBay a en propre — ses comptes et réglages, ses recherches et alertes (sorties d'Achats).
   const [ebayRecherches, setEbayRecherches] = useState(false);
   const [ebayEtiquettes, setEbayEtiquettes] = useState(false);   // (22 déc. soir, lot ebay-fini) la page eBay › Étiquettes

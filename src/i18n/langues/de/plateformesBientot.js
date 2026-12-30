@@ -3,5 +3,6 @@ export default {
   "pf.bientot": "Kommt bald",
   "pf.bientot.titre": "{site}",
   "pf.bientot.phrase": "Im Moment arbeitet VRM mit {ouverts}. {site} kommt bald: Du musst nichts tun.",
+  "pf.bientot.ligne": "Demnächst: {sites}",   // (30 déc., lancement) la SEULE mention des plateformes cachées (src/natif/BientotLigne.jsx)
   "pf.bientot.groupe": "Demnächst in VRM",
 };
