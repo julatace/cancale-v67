@@ -15,7 +15,7 @@ export default {
   "br.g.passu.comptes": "Your accounts",
   "br.g.af.installer.installer": "Install the extension",
   "br.g.af.installer.mettre-a-jour": "Update it",
-  "br.g.af.installer.extensions": "One extension only",
+  "br.g.af.installer.extensions": "Keep only one extension",
   "br.g.af.installer.ordinateur": "On your computer",
   "br.g.af.installer.maj-ordinateur": "Update it on the computer",
   "br.g.af.installer.attend": "Install the extension",
@@ -177,4 +177,5 @@ export default {
   "br.s.comptes.lecture-comptes": "The reading didn’t finish",
   "br.s.serveur.arret": "A profile is stopped",
   "br.s.serveur.presences": "Profiles not read",
+  "br.g.af.installer.relancer": "Restart the extension",
 };

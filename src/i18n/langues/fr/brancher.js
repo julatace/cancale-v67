@@ -16,7 +16,7 @@ export default {
   "br.g.passu.comptes": "Tes comptes",
   "br.g.af.installer.installer": "Installe l’extension",
   "br.g.af.installer.mettre-a-jour": "Mets-la à jour",
-  "br.g.af.installer.extensions": "Une seule extension",
+  "br.g.af.installer.extensions": "Garde une seule extension",
   "br.g.af.installer.ordinateur": "Sur ton ordinateur",
   "br.g.af.installer.maj-ordinateur": "Mets-la à jour sur l’ordinateur",
   "br.g.af.installer.attend": "Installe l’extension",
@@ -188,4 +188,5 @@ export default {
   "br.s.comptes.lecture-comptes": "La lecture n’a pas abouti",
   "br.s.serveur.arret": "Un profil est arrêté",
   "br.s.serveur.presences": "Profils pas lus",
+  "br.g.af.installer.relancer": "Relance l’extension",
 };

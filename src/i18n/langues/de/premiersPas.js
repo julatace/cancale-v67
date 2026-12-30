@@ -89,4 +89,10 @@ export default {
   "pe.fin.choisir": "Mein Abo wählen",
   "pe.fin.resterGratuit": "Bei {nom} bleiben",
   "pe.fin.resterExtension": "{nom} behalten",
+  "pp.s.extension.ordinateur": "Auf deinem Computer",
+  "pp.s.extension.plusieurs": "Behalte nur eine Erweiterung",
+  "pp.s.extension.perime": "Starte die Erweiterung einmal neu",
+  "pp.s.abonnement.impaye": "Zahlung ausstehend",
+  "pp.s.abonnement.expire": "Abo beendet: nimm es wieder auf",
+  "pp.s.abonnement.pause": "Abo pausiert",
 };

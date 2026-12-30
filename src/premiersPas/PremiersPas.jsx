@@ -133,9 +133,9 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
 
 // ── LA CARTE D'AUJOURD'HUI ───────────────────────────────────────────────────
 // Montée seulement pour un compte NOUVEAU (la coque l'a déjà vérifié) : les lectures ne partent que là.
-function CarteLue({ comptesVinted, onMasquer, onFini }) {
+function CarteLue({ comptesVinted, ecarte, onMasquer, onFini }) {
   useLangue();
-  const etat0 = usePremiersPas({ comptesVinted });
+  const etat0 = usePremiersPas({ comptesVinted, ecarte });   // (30 déc.) le même `ecarte` que la page
   const proprio = useEstProprietaire();
   // (23 déc.) La carte compte AUSSI les premiers gestes : elle reste tant qu'un geste manque (un seul parcours).
   const pe = useParcoursEssai(etat0.etapes);
@@ -171,7 +171,7 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
     </Groupe>
   );
 }
-export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
+export function CartePremiersPas({ comptesVinted, ecarte, bienDemarrer = false }) {
   const proprio = useEstProprietaire();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   // Les conditions qui ne demandent aucune lecture, d'abord : rien n'est lu pour Julien, un compte d'avant ou une carte fermée.
@@ -184,6 +184,6 @@ export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
   const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
   // (23 déc.) « Masquer » (son toucher) est aussi rangé au serveur : sur tout appareil, une fois. La fin seule ne range rien.
   const masquer = () => { fermer(); ecrireParcoursServeur({ masque: true }); };
-  return <CarteLue comptesVinted={comptesVinted} onMasquer={masquer} onFini={fermer}/>;
+  return <CarteLue comptesVinted={comptesVinted} ecarte={ecarte} onMasquer={masquer} onFini={fermer}/>;
 }
 export default EcranPremiersPas;

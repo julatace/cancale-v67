@@ -89,4 +89,10 @@ export default {
   "pe.fin.choisir": "Choisir mon offre",
   "pe.fin.resterGratuit": "Rester sur {nom}",
   "pe.fin.resterExtension": "Garder {nom}",
+  "pp.s.extension.ordinateur": "Sur ton ordinateur",
+  "pp.s.extension.plusieurs": "Garde une seule extension",
+  "pp.s.extension.perime": "Relance l’extension une fois",
+  "pp.s.abonnement.impaye": "Paiement à régulariser",
+  "pp.s.abonnement.expire": "Abonnement terminé : reprends-le",
+  "pp.s.abonnement.pause": "Abonnement en pause",
 };
