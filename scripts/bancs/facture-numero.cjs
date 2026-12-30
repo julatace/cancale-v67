@@ -19,6 +19,9 @@ async function main() {
   try {
     for (const vue of VUES) {
       const { ctx, pg, J } = await B.ouvrir(nav, vue, B.fabriquer());
+      // (30 déc.) Argent attend l'offre LUE (sinon « VRM n'a pas pu lire ton offre », ni Factures ni son formulaire) : ce banc joue
+      // Julien, le PROPRIÉTAIRE abonné — la réponse d'abonnement que son serveur rend (avec `plan`), après la route générique.
+      await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
       try {
         await B.demarrer(pg, ICI, 'argent');
         // Le segment « Factures » d'Argent (comme un toucher).
