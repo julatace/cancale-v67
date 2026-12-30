@@ -68,9 +68,7 @@ const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
 // La marque devant le numéro. `ref` : « Réf » (plus strict, voir plus haut).
 const MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
 // Après la marque : blancs, « : » éventuel, « VRM- » éventuel, puis le numéro.
-// (30 déc., Julien : « #Df35_picsou » sur toutes ses annonces Picsou, lu « N° DF35 ») Un numéro COLLÉ à un mot (« _picsou »,
-// « Df35picsou ») est un hashtag ou une étiquette de boutique, jamais un N° : le tiret bas et les lettres accentuées l'arrêtent aussi.
-const CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z_À-ÿ])/i;
+const CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
 // Ce qui suit un nombre et en fait autre chose qu'un numéro de rangement.
 const SUITE_INTERDITE = /^\s?(?:[-/]\s?\d|[.,]\d|€|eur\b|euros?\b|%|cm\b|mm\b|kg\b|g\b|ans?\b|paires?\b|pi[eè]ces?\b|x\s?\d)/i;
 
@@ -122,7 +120,7 @@ export function motifValide(m) {
   return null;
 }
 const echapper = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z_À-ÿ])/i;
+const CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
 function cleMotif(lettres, chiffres, suite) {
   if (SUITE_INTERDITE.test(suite)) return '';
   if (lettres ? chiffres.length > 4 : chiffres.length > 5) return '';
@@ -318,37 +316,13 @@ export function decisionEcrite({ lecture, ident = '', reprenable = () => true } 
 // connu, refuse, numerotable, presente }]. Rend les comptes par état, les lignes
 // classées, et les DOUBLONS : deux annonces présentes au même N° (lu ou connu,
 // après pose) — le bloc rouge de l'app (deux paires sous un numéro).
-// (30 déc., <etiquette-partagee-regle>) UNE ÉTIQUETTE PARTAGÉE N'EST PAS UN N° : le MÊME numéro écrit sur TROIS annonces ou plus d'un
-// compte (« #Df35 », « Réf 12 » recopié sur toutes les annonces d'une boutique) est un repère du vendeur, pas l'identité d'UN article
-// (§5) — aucune de ces annonces ne le reçoit. Deux annonces au même N° écrit restent un DOUBLON à vérifier (le bloc rouge : deux
-// articles sous un numéro, le seul risque irréversible) — jamais tues. `lectures` : [{ id, compte, lecture }]. Rend un Set de
-// « site|compte|cle ».
-export const SEUIL_ETIQUETTE = 3;
-export function etiquettesPartagees(lectures, seuil = SEUIL_ETIQUETTE) {
-  const par = new Map();
-  for (const l of Array.isArray(lectures) ? lectures : []) {
-    const lu = l && l.lecture && l.lecture.etat === 'lu' ? l.lecture.cle : '';
-    if (!lu || l.id == null) continue;
-    const k = String(l.site || 'vinted') + '|' + String(l.compte == null ? '' : l.compte) + '|' + lu;   // un compte d'UN site
-    if (!par.has(k)) par.set(k, new Set());
-    par.get(k).add(String(l.id));
-  }
-  return new Set([...par].filter(([, ids]) => ids.size >= seuil).map(([k]) => k));
-}
-// La lecture d'une annonce dont le N° est une étiquette partagée : « rien », la raison dite.
-export function sansEtiquette(lecture, compte, partagees, site = 'vinted') {
-  if (!lecture || lecture.etat !== 'lu' || !partagees || !partagees.has(String(site || 'vinted') + '|' + String(compte == null ? '' : compte) + '|' + lecture.cle)) return lecture;
-  return { etat: 'rien', raison: 'le même N° est écrit sur plusieurs annonces : une étiquette, pas un N°', etiquette: lecture.cle, descriptionSue: lecture.descriptionSue };
-}
 export const ETATS_APERCU = ['a-poser', 'accord', 'contredit', 'garde', 'archive', 'avant', 'ambigu', 'rien', 'sans-ecrit'];
 export function apercuNumeroEcrit(lignes, { reprenable = () => true } = {}) {
   const comptes = Object.fromEntries(ETATS_APERCU.map((e) => [e, 0]));
   const classees = [];
   const parCle = new Map();
-  const partagees = etiquettesPartagees(lignes);
-  for (const l0 of Array.isArray(lignes) ? lignes : []) {
-    if (!l0 || l0.id == null) continue;
-    const l = partagees.size ? { ...l0, lecture: sansEtiquette(l0.lecture, l0.compte, partagees, l0.site) } : l0;
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!l || l.id == null) continue;
     const etat = etatAnnonce({ lecture: l.lecture, connu: l.connu, refuse: l.refuse, reprenable, numerotable: l.numerotable !== false });
     comptes[etat]++;
     const lu = l.lecture && l.lecture.etat === 'lu' ? l.lecture.cle : '';
