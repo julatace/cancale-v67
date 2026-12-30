@@ -7175,27 +7175,37 @@ async function demanderPreuveAdresse(adresse, essai) {
     const r = await fetch('/api/email-rattacher?mode=preuve-demander', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify(essai === true ? { adresse, essai: true } : { adresse }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j && j.ok) return { etat: j.etat, via: j.via || null, message: '' };
-    if (r.status === 422) return { etat: 'impossible', message: j.message || '' };
-    if (r.status === 429 || r.status === 409) return { etat: 'refus', message: j.message || '' };
-    return { etat: null, message: (j && j.message) || "Le serveur n'a pas répondu — rien n'est perdu, réessaie dans un moment." };
-  } catch (_) { return { etat: null, message: 'Réseau indisponible — réessaie.' }; }
+    if (r.status === 422) return { etat: 'impossible', message: messagePreuve(j) };
+    if (r.status === 429 || r.status === 409) return { etat: 'refus', message: messagePreuve(j) };
+    return { etat: null, message: messagePreuve(j) || tr('adr.m.serveur') };
+  } catch (_) { return { etat: null, message: tr('adr.m.reseau') }; }
+}
+// (29 déc., revue e-mails #24) La phrase d'un refus est rédigée ICI, dans la langue de l'app, d'après la RAISON que le serveur
+// rend (jamais son texte français) ; une raison inconnue retombe sur le texte du serveur.
+const RAISONS_PREUVE = ['adresse-vrm', 'non-cloisonnee', 'pas-declaree', 'relais-apple', 'trop-tot', 'trop-envois', 'trop-adresses', 'trop-demandes', 'change', 'perime', 'inconnu'];
+function messagePreuve(j) {
+  const r = j && typeof j.raison === 'string' ? j.raison : '';
+  return RAISONS_PREUVE.includes(r) ? tr('adr.m.' + r) : ((j && j.message) || '');
 }
 // Ce qu'une ligne d'adresse dit de son état : le mot, s'il faut agir, et le geste.
 // Une cause, une phrase (§7) : l'explication générale vit UNE fois au-dessus.
+// (29 déc., revue e-mails #5) Les mots et les gestes par tr() (`adr.etat.*`, `adr.geste.*`), lus à l'affichage ; `g` = le geste
+// (son identité, jamais son mot : « Renvoyer » se reconnaît à `g === 'renvoyer'`).
+const ligneP = (k, alerte, g) => ({ get t() { return tr('adr.etat.' + k); }, alerte, g, get geste() { return g ? tr('adr.geste.' + g) : ''; } });
 const PREUVE_LIGNE = {
-  prouvee: { t: 'confirmée', alerte: false, geste: '' },
-  transition: { t: 'reçue — à confirmer', alerte: false, geste: 'Confirmer' },
-  envoi: { t: 'lien en préparation', alerte: false, geste: '' },
-  envoyee: { t: 'lien envoyé', alerte: false, geste: 'Renvoyer' },
-  perimee: { t: 'lien expiré', alerte: true, geste: 'Renvoyer' },
+  prouvee: ligneP('prouvee', false, ''),
+  transition: ligneP('transition', false, 'confirmer'),
+  envoi: ligneP('envoi', false, ''),
+  envoyee: ligneP('envoyee', false, 'renvoyer'),
+  perimee: ligneP('perimee', true, 'renvoyer'),
   // (22 oct., revue) La boîte VRM n'a pas réussi à l'envoyer (3 essais) : la
   // demande sort de sa file — « Renvoyer » repart d'une demande neuve.
-  echec: { t: "la boîte VRM n'a pas pu envoyer le lien — vérifie l'adresse", alerte: true, geste: 'Renvoyer' },
-  aucune: { t: 'pas confirmée — ses e-mails sont mis de côté', alerte: true, geste: 'Confirmer' },
+  echec: ligneP('echec', true, 'renvoyer'),
+  aucune: ligneP('aucune', true, 'confirmer'),
   // (1er nov.) Plus de quarantaine silencieuse : la ligne dit que ses emails sont
   // mis de côté, l'aide dessous dit pourquoi et le geste sûr, et « Essayer quand
   // même » envoie le lien (si Apple le laisse passer, l'adresse est prouvée).
-  impossible: { t: "relais Apple « Masquer mon adresse » : pas confirmée — ses e-mails sont mis de côté", alerte: true, geste: 'Essayer quand même' },
+  impossible: ligneP('impossible', true, 'essayer'),
 };
 // ⟦← App.jsx #46⟧
 // (`estRelaisApple`, déclarée plus haut, sert aussi ici — une règle, §11.)
@@ -7327,7 +7337,7 @@ function EmailsSetting({onComptes}) {
     return ok === true;
   };
   const ajouter = async () => {
-    const a = await askText({ desc: tr('mcy.adr.ajouter'), value: '', ok: 'Ajouter' });
+    const a = await askText({ desc: tr('mcy.adr.ajouter'), value: '', ok: tr('adr.ajouter') });
     const adresses=[...new Set(String(a||'').split(/[,;\n]+/).map(normAdresse).filter(Boolean))];
     if(!adresses.length)return;
     if(adresses.some(adr=>!ADRESSE_RECEPTION_OK.test(adr))){toast(tr('td.adresseIncorrecteVerifieListe'));return;}
@@ -7336,7 +7346,7 @@ function EmailsSetting({onComptes}) {
     await ajouterAdresses(adresses);
   };
   const retirer = async (adr) => {
-    const ok = await askConfirm({ title: `Retirer ${adr} ?`, desc: "Les e-mails qui arriveront ensuite sur cette adresse ne te seront plus attribués : ils seront conservés, sans vendeur. Rien de déjà reçu n'est supprimé.", ok: 'Retirer', danger: true });
+    const ok = await askConfirm({ title: tr('adr.retirer.titre', { adr }), desc: tr('adr.retirer.desc'), ok: tr('adr.retirer'), danger: true });
     if (!ok) return;
     const u = { ...(reg || {}) }; delete u[adr]; await ecrire(u);
   };
@@ -7352,15 +7362,15 @@ function EmailsSetting({onComptes}) {
   //    phrase suit ce que la règle d'arrivée fait vraiment (la route le dit) ;
   //    sans réponse, elle n'affirme rien sur l'attribution.
   const vide = (misDeCote && misDeCote.cloisonnee === false)
-      ? { t: "Aucune adresse déclarée. Une seule boutique : tous les e-mails y vont.", alerte: false }
+      ? { t: tr('adr.vide.uneBoutique'), alerte: false }
     : inst && inst.repli === true
-      ? { t: "Aucune adresse déclarée. Pour l'instant, les e-mails te reviennent : déclare les tiennes.", alerte: false }
+      ? { t: tr('adr.vide.repli'), alerte: false }
     : inst && inst.repli === false
       // Le geste ne se dit qu'une fois (§7) : quand le nombre est écrit juste
       // dessous, c'est lui qui le porte.
-      ? { t: "Aucune adresse déclarée, et un autre compte a déclaré les siennes : e-mails mis de côté." + (pers ? '' : ' Ajoute tes adresses de réception.'), alerte: true }
+      ? { t: tr('adr.vide.autreCompte') + (pers ? '' : ' ' + tr('adr.vide.ajouteTiennes')), alerte: true }
     : misDeCote
-      ? { t: "Aucune adresse déclarée : aucun e-mail ne t'est attribué. Ajoute la tienne.", alerte: true }
+      ? { t: tr('adr.vide.aucune'), alerte: true }
       : { t: tr('mcy.adr.aucune'), alerte: false };
   // ── L'état de preuve de chaque adresse, tel que le SERVEUR le décide ──────
   const etatsPreuve = preuves && preuves.cloisonnee ? (preuves.adresses || {}) : null;
@@ -7369,15 +7379,15 @@ function EmailsSetting({onComptes}) {
   const enPreparation = liste.some((a) => (etatDe(a) || {}).etat === 'envoi');
   const boite = preuves ? preuves.collecteur : null;               // null = pas su
   const boiteAge = boite && boite.at ? Date.now() - Date.parse(boite.at) : null;
-  const dureeLisible = (ms) => { const h = ms / 3600e3; return h < 1 ? `${Math.max(1, Math.round(ms / 60000))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} jours`; };
+  const dureeLisible = (ms) => { const h = ms / 3600e3; return h < 1 ? tr('adr.duree.min', { n: Math.max(1, Math.round(ms / 60000)) }) : h < 48 ? tr('adr.duree.h', { n: Math.round(h) }) : tr('adr.duree.j', { n: Math.round(h / 24) }); };   // (29 déc., #48)
   // (7 déc., fix-mails-cycle) Plafond du jour atteint (le serveur le dit, `plafondJour`) : « demain matin », jamais « dans les prochaines minutes ».
   const phraseBoite = !enPreparation ? null
     : preuves && preuves.plafondJour === true ? tr('mcy.adr.plafond')
     : !boite ? null
-    : !boite.at ? "La boîte d'envoi de VRM n'a pas encore tourné : le lien partira ensuite."
-    : boiteAge > 30 * 60000 ? `La boîte d'envoi de VRM n'a pas tourné depuis ${dureeLisible(boiteAge)} : le lien partira dès qu'elle reprend.`
-    : `Il part de la boîte VRM (${ADRESSE_COLLECTRICE}) dans les prochaines minutes — regarde aussi les indésirables.`;
-  const quandLisible = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+    : !boite.at ? tr('adr.boite.jamais')
+    : boiteAge > 30 * 60000 ? tr('adr.boite.arretee', { duree: dureeLisible(boiteAge) })
+    : tr('adr.boite.active', { adresse: ADRESSE_COLLECTRICE });
+  const quandLisible = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : ''; };
   // Les suggestions : SES adresses déjà vues, pas encore déclarées.
   const declarees = new Set(liste.map(normAdresse));
   const sugg = Array.isArray(vues) ? vues.filter((v) => !declarees.has(v.adresse)) : [];
@@ -7389,9 +7399,9 @@ function EmailsSetting({onComptes}) {
     : preuves && (preuves.cloisonnee === false || preuves.installation) ? 'directe' : 'passu';
   const toutesSugg = async () => {
     const ok = await askConfirm({
-      title: `Ajouter ${sugg.length} adresses ?`,
-      desc: `${promesse === 'confirmation' ? "Un lien de confirmation part à chacune : une fois confirmée, les e-mails qui arrivent dessus te sont attribués." : promesse === 'directe' ? 'Les e-mails qui arrivent dessus te seront attribués.' : "Les e-mails qui arrivent dessus sont gardés entiers — rien n'est perdu."}\n\n${sugg.map((v) => v.adresse).join('\n')}`,
-      ok: 'Les ajouter',
+      title: tr('adr.sugg.titre', { n: sugg.length }),
+      desc: `${tr(promesse === 'confirmation' ? 'adr.sugg.confirmation' : promesse === 'directe' ? 'adr.sugg.directe' : 'adr.sugg.passu')}\n\n${sugg.map((v) => v.adresse).join('\n')}`,
+      ok: tr('adr.sugg.ok'),
     });
     if (ok) await ajouterAdresses(sugg.map((v) => v.adresse));
   };
@@ -7401,7 +7411,7 @@ function EmailsSetting({onComptes}) {
     <div id={espaceId+'-adresses'} data-email-panneau="adresses" hidden={rubriqueEmail!=='adresses'}>
     {/* (10 nov., soir) L'adresse VRM n'est plus répétée ici : LE parcours est en tête de « Relier ma boîte », juste au-dessus. */}
     <div data-reglage-adresses="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
-      <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>Mes adresses de réception</div>
+      <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>{tr('adr.titre')}</div>
       <p className="vrm-email-intro-adresses">{tr('mcy.adr.intro')}</p>
       {/* ⚠️ (16 octobre) Julien : « je ne comprends pas à quoi ça sert ». Le
           paragraphe d'avant disait la RÈGLE (« l'adresse d'arrivée décide »)
@@ -7409,7 +7419,7 @@ function EmailsSetting({onComptes}) {
           ce qui se passe si une adresse manque — et le pas-à-pas replié. */}
 
       {reg === undefined ? <div role="status" style={{fontSize:12,color:C.muted}}>{PAS_SU.enCours}</div>
-      : reg === null ? <EtatPanne compact data-adresses="pas-su" quoi="Tes adresses de réception" raison="La liste n’a pas pu être lue. Rien n’est changé : elle n’est pas réécrite tant qu’elle n’est pas lue." onReessayer={charger}/>
+      : reg === null ? <EtatPanne compact data-adresses="pas-su" quoi={tr('adr.panne.quoi')} raison={tr('adr.panne.raison')} onReessayer={charger}/>
       : liste.length === 0 ? (
         <div data-adresses-vide={vide.alerte ? 'alerte' : 'info'} style={{fontSize:12,color:vide.alerte?C.warn:C.muted,background:vide.alerte?`${C.warn}12`:C.bg,border:`1px solid ${vide.alerte?`${C.warn}44`:C.border}`,borderRadius:12,padding:'9px 11px',lineHeight:1.45}}>
           {vide.t}
@@ -7419,46 +7429,46 @@ function EmailsSetting({onComptes}) {
             sur chaque ligne il ne reste que SON état et SON geste. */}
         {aConfirmer.length > 0 && (
           <div data-preuve-explication={preuves && preuves.installation ? 'installation' : 'vendeur'} style={{fontSize:12,color:C.muted,lineHeight:1.45,margin:'0 0 8px'}}>
-            Chaque adresse se confirme une fois, par un lien reçu <b style={{color:C.text}}>dessus</b>.{' '}
+            {tr('adr.preuve.chaque')}{' '}
             {preuves && preuves.installation
-              ? "Les tiennes restent reçues en attendant ; confirme-les pour les protéger."
-              : "Pas confirmée : ses e-mails sont mis de côté, rendus à la confirmation."}
+              ? tr('adr.preuve.installation')
+              : tr('adr.preuve.vendeur')}
             {phraseBoite ? <span data-preuve-boite={!boite.at ? 'jamais' : boiteAge > 30 * 60000 ? 'arretee' : 'active'}>{' '}{phraseBoite}</span> : null}
-            {' '}<Pourquoi>VRM envoie un lien à cette adresse, et tu l'ouvres en étant connecté à VRM.</Pourquoi>
+            {' '}<Pourquoi>{tr('adr.preuve.pourquoi')}</Pourquoi>
           </div>
         )}
         {preuves === null && (
-          <EtatPanne compact data-preuves="pas-su" quoi="Les adresses confirmées" raison="Je n’ai pas pu vérifier lesquelles le sont. Rien n’est perdu." onReessayer={async()=>{ setPreuves(undefined); setPreuves(await lirePreuvesAdresses()); }}/>
+          <EtatPanne compact data-preuves="pas-su" quoi={tr('adr.preuves.quoi')} raison={tr('adr.preuves.raison')} onReessayer={async()=>{ setPreuves(undefined); setPreuves(await lirePreuvesAdresses()); }}/>
         )}
         {liste.map(adr => { const ep = etatDe(adr); const lp = ep ? PREUVE_LIGNE[ep.etat] : null;
           // « Renvoyer » seulement quand le serveur l'accepterait (10 min après la demande).
           const renvoiPermis = !ep || !ep.demandeLe || Date.now() - Date.parse(ep.demandeLe) > 10 * 60000;
-          const geste = lp && lp.geste && !(ep.etat === 'transition' && estRelaisApple(adr)) && (lp.geste !== 'Renvoyer' || renvoiPermis) ? lp.geste : '';
+          const geste = lp && lp.geste && !(ep.etat === 'transition' && estRelaisApple(adr)) && (lp.g !== 'renvoyer' || renvoiPermis) ? lp.geste : '';
           return (
         <div key={adr} data-adresse={normAdresse(adr)} data-adresse-etat={ep ? ep.etat : (preuves === undefined ? 'lecture' : preuves === null ? 'pas-su' : 'sans-preuve')} style={{display:'flex',alignItems:'center',gap:8,padding:'8px 0',borderTop:`1px solid ${C.border}`,flexWrap:'wrap'}}>
           <span style={{flex:'1 1 140px',minWidth:0,fontSize:12,color:C.text,overflowWrap:'anywhere'}}>
-            <span style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',marginBottom:2}}>{((suiviAdresses?.owner===uid?suiviAdresses.adresses:[])||[]).find(a=>a.adresse===normAdresse(adr))?.comptes?.length ? ((suiviAdresses?.owner===uid?suiviAdresses.adresses:[])||[]).find(a=>a.adresse===normAdresse(adr)).comptes.map(compte=><span key={compte.id} style={{display:'inline-flex',alignItems:'center',gap:5}}><b style={{fontSize:12}}>{compte.nom}</b>{compte.bloque&&<span title={tr('td.bannissementConfirmeProfilVinted')} style={{fontSize:11,color:C.muted,border:`1px solid ${C.border}`,borderRadius:6,padding:'0 5px'}}>Bloqué</span>}</span>) : <span style={{fontSize:11,color:C.muted}}>Compte à associer</span>}</span>
+            <span style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',marginBottom:2}}>{((suiviAdresses?.owner===uid?suiviAdresses.adresses:[])||[]).find(a=>a.adresse===normAdresse(adr))?.comptes?.length ? ((suiviAdresses?.owner===uid?suiviAdresses.adresses:[])||[]).find(a=>a.adresse===normAdresse(adr)).comptes.map(compte=><span key={compte.id} style={{display:'inline-flex',alignItems:'center',gap:5}}><b style={{fontSize:12}}>{compte.nom}</b>{compte.bloque&&<span title={tr('td.bannissementConfirmeProfilVinted')} style={{fontSize:11,color:C.muted,border:`1px solid ${C.border}`,borderRadius:6,padding:'0 5px'}}>{tr('adr.bloque')}</span>}</span>) : <span style={{fontSize:11,color:C.muted}}>{tr('rec.compteAAssocier')}</span>}</span>
             <span style={{fontSize:12,color:C.muted}}>{adr}</span>
             {lp && (
               <span data-adresse-preuve={ep.etat} data-adresse-retenue={ep.retenue ? 'oui' : 'non'} style={{display:'flex',alignItems:'center',gap:5,marginTop:3,fontSize:12,lineHeight:1.4,color:lp.alerte && !ep.retenue ? C.warn : C.muted}}>
                 {ep.etat === 'prouvee' && <span aria-hidden="true" style={{display:'inline-flex'}}><Icon name="check" size={12}/></span>}
-                <span>{lp.t}{ep.etat === 'prouvee' && ep.via === 'compte' ? ' (ton adresse de connexion VRM)' : ''}{ep.etat === 'envoyee' && ep.envoyeLe ? ` le ${quandLisible(ep.envoyeLe)} — ouvre-le depuis cette boîte` : ''}{ep.etat === 'transition' && estRelaisApple(adr) ? ' (relais Apple : aucun lien ne peut y arriver, elle reste à toi)' : ''}</span>
+                <span>{lp.t}{ep.etat === 'prouvee' && ep.via === 'compte' ? ' ' + tr('adr.etat.viaCompte') : ''}{ep.etat === 'envoyee' && ep.envoyeLe ? ' ' + tr('adr.etat.envoyeLe', { quand: quandLisible(ep.envoyeLe) }) : ''}{ep.etat === 'transition' && estRelaisApple(adr) ? ' ' + tr('adr.etat.relaisReste') : ''}</span>
               </span>
             )}
             {ep && estRelaisApple(adr) && !['prouvee', 'transition'].includes(ep.etat) && (
               <span data-relais-apple-aide={ep.etat} style={{display:'block',marginTop:4,fontSize:12,lineHeight:1.45,color:C.muted}}>
-                Le lien VRM risque de ne pas passer ce relais Apple.
-                {' '}<b style={{color:C.text}}>Le plus sûr</b> : ton adresse habituelle sur Vinted (Paramètres → Compte → E-mail), puis confirme-la ici.
+                {tr('adr.relais.risque')}
+                {' '}<b style={{color:C.text}}>{tr('adr.relais.plusSur')}</b>{tr('adr.relais.geste')}
               </span>
             )}
           </span>
-          <button type="button" className="vrm-email-configurer" aria-label={`Configurer le transfert de ${adr}`} onClick={()=>configurerAdresse(adr)}>Configurer</button>
+          <button type="button" className="vrm-email-configurer" aria-label={tr('adr.configurer.nom', { adr })} onClick={()=>configurerAdresse(adr)}>{tr('adr.configurer')}</button>
           {geste && (
             <Bouton variante="secondaire" taille="petit" data-confirmer-adresse={normAdresse(adr)} disabled={preuveBusy === adr} onClick={()=>confirmerAdresse(adr, false)} aria-label={`${geste} ${adr}`}
                style={{flexShrink:0}}>{preuveBusy === adr ? '…' : geste}</Bouton>
           )}
-          <Bouton variante="discret" onClick={()=>retirer(adr)} aria-label={`Retirer ${adr}`}
-             style={{flexShrink:0}}>Retirer</Bouton>
+          <Bouton variante="discret" onClick={()=>retirer(adr)} aria-label={tr('adr.retirer.nom', { adr })}
+             style={{flexShrink:0}}>{tr('adr.retirer')}</Bouton>
         </div>
       ); })}
       </>)}
@@ -7470,12 +7480,12 @@ function EmailsSetting({onComptes}) {
         <div data-personne={inst.personne.n} style={{marginTop:12,borderTop:`1px solid ${C.border}`,paddingTop:10}}>
           <div style={{fontSize:13,fontWeight:600,color:C.warn,marginBottom:3}}>{pers.titre}</div>
           {pers.lignes.map((l) => <div key={l} style={{fontSize:12,color:C.muted,lineHeight:1.45}}>{l}</div>)}
-          <div style={{fontSize:12,color:C.muted,lineHeight:1.45,marginTop:3}}>Conservés entiers — rien n'est perdu.</div>
+          <div style={{fontSize:12,color:C.muted,lineHeight:1.45,marginTop:3}}>{tr('adr.conserves')}</div>
         </div>
       )}
       {inst && inst.personne === null && (
         <div data-personne="pas-su" style={{marginTop:10,fontSize:12,color:C.muted,lineHeight:1.45}}>
-          E-mails mis de côté pas comptés : rouvre dans un moment.
+          {tr('adr.misDeCotePasCompte')}
         </div>
       )}
       {/* ── SES ADRESSES DÉJÀ VUES, ajoutables d'un clic ──────────────────
@@ -7486,57 +7496,57 @@ function EmailsSetting({onComptes}) {
           pourrait pas l'écrire). */}
       {reg && sugg.length > 0 && (
         <div data-suggestions={sugg.length} style={{marginTop:10,borderTop:`1px solid ${C.border}`,paddingTop:10}}>
-          <div style={{fontSize:13,fontWeight:600,color:C.text}}>Adresses où arrivent déjà tes e-mails</div>
-          <div style={{fontSize:12,color:C.muted,lineHeight:1.45,margin:'2px 0 4px'}}>Vues sur tes e-mails rangés. Ajoute celles qui sont à toi.</div>
+          <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('adr.sugg.entete')}</div>
+          <div style={{fontSize:12,color:C.muted,lineHeight:1.45,margin:'2px 0 4px'}}>{tr('adr.sugg.vues')}</div>
           {sugg.slice(0, 8).map((v) => (
             <div key={v.adresse} data-suggestion={v.adresse} style={{display:'flex',alignItems:'center',gap:8,padding:'7px 0',borderTop:`1px solid ${C.border}`}}>
               <span style={{flex:'1 1 140px',minWidth:0}}>
                 <span style={{display:'block',fontSize:13,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{v.adresse}</span>
                 <span style={{display:'block',fontSize:11,color:C.muted,marginTop:1}}>
-                  {v.n} email{v.n>1?'s':''}{v.dernier ? ` · dernier le ${new Date(v.dernier).toLocaleDateString(localeCourante(),{day:'numeric',month:'short'})}` : ''}
+                  {tr('adr.sugg.n', { n: v.n })}{v.dernier ? ' · ' + tr('adr.sugg.dernier', { jour: new Date(v.dernier).toLocaleDateString(localeCourante(),{day:'numeric',month:'short',timeZone:'Europe/Paris'}) }) : ''}
                 </span>
               </span>
-              <Bouton variante="secondaire" taille="petit" onClick={()=>ajouterAdresses([v.adresse])} aria-label={`Ajouter ${v.adresse}`}
-                 style={{flexShrink:0}}>Ajouter</Bouton>
+              <Bouton variante="secondaire" taille="petit" onClick={()=>ajouterAdresses([v.adresse])} aria-label={tr('adr.ajouter.nom', { adr: v.adresse })}
+                 style={{flexShrink:0}}>{tr('adr.ajouter')}</Bouton>
             </div>
           ))}
           {sugg.length > 1 && (
             <Bouton variante="discret" onClick={toutesSugg}  style={{marginTop:6}}>
-              Les ajouter toutes ({sugg.length})
+              {tr('adr.sugg.toutes', { n: sugg.length })}
             </Bouton>
           )}
         </div>
       )}
       <Bouton variante="secondaire" onClick={ajouter} disabled={reg === null || reg === undefined}
-         style={{marginTop:10}} title={reg ? undefined : 'Tes adresses ne sont pas encore lues'}>
-        + Ajouter une adresse
+         style={{marginTop:10}} title={reg ? undefined : tr('adr.pasLues')}>
+        {tr('adr.ajouterUne')}
       </Bouton>
-      <details className="vrm-email-aide-adresses"><summary>Comprendre les adresses et le transfert</summary>
+      <details className="vrm-email-aide-adresses"><summary>{tr('adr.comprendre')}</summary>
       <div data-adresses-explication="" style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',margin:'6px 0 12px'}}>
         <div style={{display:'grid',gridTemplateColumns:'auto 1fr',columnGap:9,rowGap:6,fontSize:13,lineHeight:1.45,color:C.text}}>
           <span aria-hidden="true" style={{color:C.accentTexte,marginTop:2}}><Icon name="mail" size={14}/></span>
           <span>{tr('mcy.adr.range1')}<b>{tr('mcy.adr.range2')}</b>.</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="check" size={14}/></span>
-          <span><span style={{color:C.muted}}>{tr('mcy.adr.exemple1')}</span>{tr('mcy.adr.exemple2')}<b style={{whiteSpace:'nowrap'}}>tonnom@exemple.fr</b>{tr('mcy.adr.exemple3')}</span>
+          <span><span style={{color:C.muted}}>{tr('mcy.adr.exemple1')}</span>{tr('mcy.adr.exemple2')}<b style={{whiteSpace:'nowrap'}}>{tr('adr.exemple')}</b>{tr('mcy.adr.exemple3')}</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="clock" size={14}/></span>
           <span data-adresses-promesse={promesse}>{promesse === 'confirmation'
             ? tr('mail.adr.promesseConfirmation')
-            : "Adresse absente ? E-mails gardés, rien n'est perdu."}</span>
+            : tr('adr.promesse.autre')}</span>
         </div>
-        <div data-adresse-transfert-vrm="" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:10,fontSize:12}}><span>Adresse de transfert : <b style={{overflowWrap:'anywhere'}}>{ADRESSE_COLLECTRICE}</b></span><Bouton variante="secondaire" taille="petit" onClick={async()=>{try{await navigator.clipboard.writeText(ADRESSE_COLLECTRICE);toast(tr('td.adresseTransfertCopiee'));}catch(_){toast(tr('td.selectionneAdresseAfficheeCopier'));}}}>Copier l’adresse</Bouton></div>
+        <div data-adresse-transfert-vrm="" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:10,fontSize:12}}><span>{tr('adr.transfert')} <b style={{overflowWrap:'anywhere'}}>{ADRESSE_COLLECTRICE}</b></span><Bouton variante="secondaire" taille="petit" onClick={async()=>{try{await navigator.clipboard.writeText(ADRESSE_COLLECTRICE);toast(tr('td.adresseTransfertCopiee'));}catch(_){toast(tr('td.selectionneAdresseAfficheeCopier'));}}}>{tr('adr.copier')}</Bouton></div>
         <details style={{marginTop:8}}>
           <summary style={{cursor:'pointer',fontSize:13,fontWeight:600,color:C.accentTexte,padding:'13px 0',minHeight:44,boxSizing:'border-box'}}>{tr('mcy.adr.comment')}</summary>
           <ol style={{margin:'8px 0 0',paddingLeft:18,fontSize:12,color:C.text,lineHeight:1.5,display:'grid',gap:5}}>
-            <li>Sur Vinted, dans chaque compte : <b>Paramètres → Notifications</b>, laisse les e-mails activés (ventes, bordereaux, messages).</li>
+            <li>{tr('adr.aide.1a')}<b>{tr('adr.aide.1b')}</b>{tr('adr.aide.1c')}</li>
             <li>{tr('mcy.adr.etape2a')}<b>{tr('mcy.adr.etape2b')}</b>{tr('mcy.adr.etape2c')}</li>
-            <li>Dans Gmail : <b>Paramètres → Voir tous les paramètres → Transfert et POP/IMAP → Ajouter une adresse de transfert</b>, puis <b>{ADRESSE_COLLECTRICE}</b>. Outlook, iCloud : une règle de transfert.</li>
-            <li>Google peut demander une validation : sans elle, rien ne part.</li>
-            <li>Transfère seulement <b>Vinted et tes transporteurs</b>, pièces jointes comprises.</li>
-            <li>Au prochain e-mail, vérifie qu’il arrive dans VRM.</li>
-            <li>Adresse « Masquer mon adresse » d'Apple : sur l'iPhone, <b>Réglages → ton nom → Connexion et sécurité → Se connecter avec Apple → Vinted → Transférer à</b>.</li>
+            <li>{tr('adr.aide.3a')}<b>{tr('adr.aide.3b')}</b>{tr('adr.aide.3c')}<b>{ADRESSE_COLLECTRICE}</b>{tr('adr.aide.3d')}</li>
+            <li>{tr('adr.aide.4')}</li>
+            <li>{tr('adr.aide.5a')}<b>{tr('adr.aide.5b')}</b>{tr('adr.aide.5c')}</li>
+            <li>{tr('adr.aide.6')}</li>
+            <li>{tr('adr.aide.7a')}<b>{tr('adr.aide.7b')}</b>.</li>
           </ol>
           <div style={{fontSize:12,color:C.muted,lineHeight:1.45,marginTop:8}}>
-            L'adresse d'arrivée décide : elle ne se falsifie pas.
+            {tr('adr.aide.decide')}
           </div>
         </details>
       </div>

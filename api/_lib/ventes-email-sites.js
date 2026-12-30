@@ -76,27 +76,74 @@ export function peutEtreDejaLbc(x, lbc) {
   }
   return false;
 }
+// (29 déc., revue e-mails #1 #35) LES LIGNES D'UNE MÊME VENTE sous deux identités (`_c{commande}` et `_a{annonce}`, rangées
+// avant que le serveur ne cherche aussi par les champs) : par identité seule (§5), jamais par le titre.
+//   · même site, même commande non vide ⇒ une vente (la ligne `_c` garde, l'autre est absorbée) ;
+//   · une ligne SANS commande dont l'annonce est portée par UNE seule ligne avec commande ⇒ absorbée par elle ;
+//     par PLUSIEURS (annonce à plusieurs exemplaires) ⇒ elle reste, « à confirmer » (`doute`), hors de tout total.
+// Les évènements de la ligne absorbée (annulation, retour, colis reçu, versement) passent à la ligne qui garde.
+export function regrouperParIdentite(lignes) {
+  const absorbees = new Set(), doute = new Set(), evPlus = new Map();
+  const L = (Array.isArray(lignes) ? lignes : []).filter(Boolean);
+  const evBrut = (l) => (l && l.ev && typeof l.ev === 'object' ? l.ev : {});
+  const absorber = (l, garde) => {
+    absorbees.add(str(l.id));
+    const e = { ...(evPlus.get(str(garde.id)) || {}) };
+    for (const [k, v] of Object.entries(evBrut(l))) if (v && !e[k]) e[k] = v;
+    if (vrai(l.vente)) e.venteAbsorbee = true;
+    evPlus.set(str(garde.id), e);
+  };
+  const parCmd = new Map();
+  for (const l of L) { const c = str(l.commande); if (!c) continue; const k = str(l.site) + '|' + c; if (!parCmd.has(k)) parCmd.set(k, []); parCmd.get(k).push(l); }
+  for (const g of parCmd.values()) {
+    if (g.length < 2) continue;
+    const garde = g.find((l) => /_c/.test(str(l.id).replace(/^vente_email_[a-z]+_/, '_'))) || g[0];
+    for (const l of g) if (l !== garde) absorber(l, garde);
+  }
+  // Une ligne VIDE (ni article, ni montant : « Cet objet n'a pas encore été vendu ? ») n'est pas absorbée : elle reste « à vérifier ».
+  const montantLu = (l) => { const m = l && l.montant && typeof l.montant === 'object' ? l.montant : {}; return ['net', 'prix', 'total'].some((k) => m[k] && typeof m[k] === 'object' && m[k].valeur != null && m[k].valeur !== '' && Number.isFinite(Number(m[k].valeur))); };
+  for (const l of L) {
+    if (str(l.commande) || !str(l.annonce) || absorbees.has(str(l.id))) continue;
+    if (vrai(l.vente) && !str(l.titre) && !montantLu(l)) continue;
+    const m = L.filter((o) => o !== l && !absorbees.has(str(o.id)) && str(o.site) === str(l.site) && str(o.commande) && str(o.annonce) === str(l.annonce));
+    if (m.length === 1) absorber(l, m[0]); else if (m.length > 1) doute.add(str(l.id));
+  }
+  const evDe = (l) => { const e = { ...evBrut(l) }; for (const [k, v] of Object.entries(evPlus.get(str(l.id)) || {})) if (v && !e[k]) e[k] = v; return e; };
+  return { absorbees, evDe, doute };
+}
+
 // Les ventes e-mail à MONTRER. `lignes` : les lignes projetées (`undefined` lecture, `null` pas su ⇒ aucune).
 // Rend { sures, aConfirmer } — chaque élément : { cle, site, commande, annonce, titre, limite, t, eur, issue, sujet, aVerifier }.
 export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now() } = {}) {
-  const out = { sures: [], aConfirmer: [] };
+  const out = { sures: [], aConfirmer: [], anciennes: [] };
   if (!Array.isArray(lignes)) return out;
   const capt = identitesCapturees({ vc, lbc, ebay });
   const depuis = maintenant - JOURS_VENTES_EMAIL_SITES * 86400000;
   const vues = new Set();
-  for (const l of lignes) {
-    if (!l || !/^vente_email_(vestiaire|leboncoin|ebay)_[cam][A-Za-z0-9_]{1,60}$/.test(str(l.id))) continue;
+  const valides = lignes.filter((l) => l && /^vente_email_(vestiaire|leboncoin|ebay)_[cam][A-Za-z0-9_]{1,60}$/.test(str(l.id))
+    && SITES_EMAIL.includes(str(l.site)) && str(l.id).startsWith(`vente_email_${str(l.site)}_`));
+  const { absorbees, evDe, doute } = regrouperParIdentite(valides);
+  for (const l of valides) {
     const site = str(l.site);
-    if (!SITES_EMAIL.includes(site) || !str(l.id).startsWith(`vente_email_${site}_`)) continue;
-    if (!vrai(l.vente)) continue;                                            // une fin seule n'est pas une vente
-    const ev = l.ev && typeof l.ev === 'object' ? l.ev : {};
+    if (absorbees.has(str(l.id))) continue;                                // (29 déc., #1 #35) la même vente, rangée sous son autre identité
+    const ev = evDe(l);
+    if (!vrai(l.vente) && !ev.venteAbsorbee) continue;                      // une fin seule n'est pas une vente
     if (ev.annulation || ev.retour) continue;                               // défaite par un e-mail sûr
     const t = Date.parse(str(l.venduLe));
-    if (!Number.isFinite(t) || t < depuis || t > maintenant + 86400000) continue;
+    if (!Number.isFinite(t) || t > maintenant + 86400000) continue;
+    // (29 déc., revue e-mails #0) La fenêtre de 60 jours borne ce qui se MONTRE (« à envoyer », « à confirmer ») — jamais VENDU :
+    // une vente sûre d'octobre connue seulement par e-mail restait comptée en octobre ; elle en sortait en silence au 61e jour.
+    const ancienne = t < depuis;
     const ids = capt[site];
     if (!ids) continue;                                                     // capture pas sue : on ne sait pas si c'est un double
     const commande = str(l.commande), annonce = str(l.annonce);
-    if ((commande && ids.has(commande)) || (annonce && ids.has(annonce))) continue;   // la capture gagne
+    // La capture gagne. (29 déc., #7) eBay : une commande LUE se juge sur la commande seule — le n° d'objet n'est pas l'identité
+    // d'une vente (une annonce à plusieurs exemplaires porte plusieurs commandes) ; l'annonce ne juge qu'une ligne sans commande.
+    if ((commande && ids.has(commande)) || (annonce && ids.has(annonce) && !(site === 'ebay' && commande))) continue;
+    // … sa commande LUE absente de la capture, son objet capté par une AUTRE commande ⇒ peut-être la même, peut-être un 2e exemplaire :
+    // jamais cachée (un colis caché est un colis perdu), jamais comptée deux fois — « à confirmer », hors de tout total.
+    const objetCapte = site === 'ebay' && !!commande && !!annonce && ids.has(annonce);
+    if (ancienne && str(l.issue) !== 'sure') continue;                      // une « à confirmer » de plus de 60 jours ne se montre plus
     const cle = str(l.id);
     if (vues.has(cle)) continue;
     vues.add(cle);
@@ -105,7 +152,9 @@ export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now(
       // Le montant ÉCRIT dans l'e-mail, pour l'affichage seulement (prix de vente, sinon le net, en euros) — jamais compté.
       affiche: (() => { const m = l.montant && typeof l.montant === 'object' ? l.montant : {}; const p = montantEur(m.prix); return p != null ? p : montantEur(m.net); })(),
       // (§5) Un colis reçu par le site, ou un versement : plus « à envoyer ».
-      parti: !!(ev.recu || ev.paiement) };
+      parti: !!(ev.recu || ev.paiement || ancienne) };
+    if (ancienne) x.ancienne = true;                                        // dans VENDU (`venduDe`), plus montrée ni « à envoyer » (liste `anciennes`)
+    if (doute.has(cle) || objetCapte) { x.issue = 'probable'; x.peutEtreDeja = true; }    // (#1) annonce seule, portée par plusieurs commandes : rien deviné
     const mm = l.montant && typeof l.montant === 'object' ? l.montant : {};
     x.montantsC = [montantEur(mm.prix), montantEur(mm.net), montantEur(mm.total)].filter((v) => v != null).map((v) => Math.round(v * 100));
     // Leboncoin : même montant, même jour qu'une vente déjà captée, sans identité commune ⇒ « peut-être déjà », hors totaux.
@@ -120,10 +169,10 @@ export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now(
     // vente sûre — « à vérifier », hors de tout total (ni « Ventes de la semaine par site », ni VENDU, ni À expédier).
     if (site === 'ebay' && !commande && !montantLu) { x.issue = 'probable'; x.aVerifier = true; }
     x.sujet = str(l.sujet).slice(0, 160);
-    (x.issue === 'sure' ? out.sures : out.aConfirmer).push(x);
+    (ancienne ? out.anciennes : x.issue === 'sure' ? out.sures : out.aConfirmer).push(x);
   }
   const recent = (a, b) => b.t - a.t;
-  out.sures.sort(recent); out.aConfirmer.sort(recent);
+  out.sures.sort(recent); out.aConfirmer.sort(recent); out.anciennes.sort(recent);
   return out;
 }
 
@@ -160,6 +209,8 @@ export function jourParis(ms) {
 // Les ventes SÛRES dans la forme que VENDU lit (`ventesFaites`, entrée `importees`) : identité `plateforme:n°` (la capture
 // du même n° les fait sortir là aussi), date = le jour de l'e-mail, prix = le montant VENDU ou '' (NOMMÉE « montant pas lu
 // dans l'e-mail »), `source: 'email'`. Les « à confirmer » n'y sont jamais.
+// (29 déc., revue e-mails #0) CE QUE VENDU LIT d'une liste : les sûres ET les sûres de plus de 60 jours (`anciennes`, plus montrées).
+export const venduDe = (liste) => pourVendu(liste && typeof liste === 'object' ? [...(Array.isArray(liste.sures) ? liste.sures : []), ...(Array.isArray(liste.anciennes) ? liste.anciennes : [])] : []);
 export function pourVendu(sures) {
   return (Array.isArray(sures) ? sures : []).filter((x) => x && x.issue === 'sure').map((x) => ({
     id: 'email:' + x.cle, plateforme: NOM_SITE[x.site] || x.site, ref: x.commande || x.annonce || '', date: jourParis(x.t),

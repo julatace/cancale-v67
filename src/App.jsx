@@ -9982,14 +9982,16 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     if (rows === null) return null;
     const l = regle.ventesEmailSites({ lignes: rows, vc: vcG, lbc: lbcG, ebay: ebayG });
     // (26 déc.) `pourSite` : la part d'UN site (l'espace d'un site impose le sien, src/navigation/espaces.js `siteImpose`).
-    const tout = { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
+    const tout = { ...l, vendu: regle.venduDe(l), nMontrer: regle.aMontrer(l).length };
     return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site), pourSites: (sites) => regle.ventesEmailDuSite(tout, Array.isArray(sites) ? sites : []) };
   }, [regle, rows, vcG, lbcG, ebayG]);
 }
 // (12 déc., lot chiffres-alignes) L'entrée `importees` de VENDU (`ventesFaites`), UNE pour Aujourd'hui, Ventes et Argent : les
 // ventes importées d'un fichier + les ventes Leboncoin / eBay / Vestiaire connues PAR E-MAIL seulement (`useVentesEmailSites`).
 // Argent « Vendu et reçu » ne passait que les importées : une vente vue par e-mail comptait sur Aujourd'hui, pas sur Argent.
-const importeesVendu = (sites) => [...lireVentesImportees(), ...((sites && Array.isArray(sites.vendu)) ? sites.vendu : [])];
+// (29 déc., revue e-mails #6) … sans les sites FERMÉS à ce compte (« Bientôt ») : Ventes (`estBientotIci`) et Colis les retirent
+// depuis le 28 déc. ; VENDU les comptait encore — un chiffre sans ligne pour le justifier. La même règle que Ventes.
+const importeesVendu = (sites) => [...lireVentesImportees(), ...((sites && Array.isArray(sites.vendu)) ? sites.vendu.filter((x) => !(x && x.site && estBientotIci(x.site))) : [])];
 function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
   const [mails, setMails] = useState(undefined);
   useEffect(() => {
@@ -39027,6 +39029,7 @@ function AppCoeur() {
         {tab==='emails'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="emails"><Suspense fallback={<Squelette ecran="emails"/>}><EcranEmails comptes={vintedAccounts} portee={porteeCoque} headers={sbAuth} delies={load('vrm_recus_delies',{})||{}} FermeAuRetour={FermeAuRetour} photoDe={photoEmailParTx}
           ecrireLus={(g)=>ecrireEmailsLus(g,{url:SUPABASE_URL,entetes:sbAuth,avecOwner:withOwner,owner:AUTH.user&&AUTH.user.id,cloisonne:CLOISONNE})}
           vueInitiale={DEMANDE_ADRESSES.on?'relier':'boite'}
+          demande={()=>DEMANDE_ADRESSES}
           reglages={<><AdressesSansCompte comptes={vintedAccounts}/><EmailsSetting onComptes={()=>setTab('vintedaccounts')}/></>}
           onAller={(u)=>{try{window.dispatchEvent(new CustomEvent('vrm:aller',{detail:u}));}catch(_){}}}
           onNum={(n)=>{try{window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)}));}catch(_){}}}

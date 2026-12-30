@@ -10,9 +10,12 @@ test('les adresses gardent leurs propres compteurs et ne déduisent aucun compte
  assert.equal(a.integres,1);assert.equal(a.sansAction,1);assert.equal(a.erreurs,0);assert.equal(a.dernier.id,'1');assert.equal(b.nom,'Association à corriger');assert.equal(b.erreurs,1);assert.match(b.action,/Corrige/);
 });
 test('réception traitée sans action et reprise ne promettent pas des pièces jointes disponibles',()=>{
- assert.match(destinationEmail({etat:'integre',type:'connu-sans-action'}),/sans action/);
- assert.match(destinationEmail({etat:'erreur',type:'achat'}),/Aucune intégration complète/);
- assert.match(destinationEmail({etat:'integre',type:'bordereau'}),/ne certifie pas/);
+ // (29 déc., revue e-mails #25) La destination suit le Journal (une erreur revient toute seule) ; la règle reste : aucune phrase
+ // ne promet une pièce jointe disponible ni un rangement complet.
+ const pasDePromesse=(t)=>assert.doesNotMatch(t,/disponible|garanti|complète est confirmée|toutes les pièces/i);
+ assert.match(destinationEmail({etat:'integre',type:'connu-sans-action'}),/rien à faire/);pasDePromesse(destinationEmail({etat:'integre',type:'connu-sans-action'}));
+ assert.match(destinationEmail({etat:'erreur',type:'achat'}),/revient tout seul/);pasDePromesse(destinationEmail({etat:'erreur',type:'achat'}));
+ assert.match(destinationEmail({etat:'integre',type:'bordereau'}),/Colis → Bordereaux/);pasDePromesse(destinationEmail({etat:'integre',type:'bordereau'}));
 });
 test('un passage sans résultat et une erreur datée du futur ne sont pas des confirmations',()=>{
  const now=Date.parse('2026-10-28T12:00:00Z');

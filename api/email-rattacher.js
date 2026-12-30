@@ -358,8 +358,8 @@ async function preuveConfirmer(req, res) {
   const v = verifierJeton(cle, { id, nonce: d.nonce, expire: d.expire }, l.jeton);
   // (7 déc., fix-mails-cycle) La ligne est la SIENNE (même vendeur, même adresse) : un jeton qui ne colle pas à l'aléa
   // courant est l'ancien e-mail d'avant un « Renvoyer » — « remplacé », avec le geste, jamais « lien d'un autre compte ».
-  if (v === 'faux') { res.status(409).json({ ok: false, raison: 'change', adresse: normAdresse(d.adresse), message: 'Ce lien a été remplacé par un plus récent : ouvre le dernier e-mail reçu, ou renvoie-en un depuis Réglages → Mes adresses de réception.' }); return; }
-  if (v === 'perime') { res.status(410).json({ ok: false, raison: 'perime', adresse: normAdresse(d.adresse), message: 'Ce lien a expiré : demande-en un nouveau depuis Réglages → Mes adresses de réception.' }); return; }
+  if (v === 'faux') { res.status(409).json({ ok: false, raison: 'change', adresse: normAdresse(d.adresse), message: 'Ce lien a été remplacé par un plus récent : ouvre le dernier e-mail reçu, ou renvoie-en un depuis E-mails → Relier ma boîte → Adresses.' }); return; }
+  if (v === 'perime') { res.status(410).json({ ok: false, raison: 'perime', adresse: normAdresse(d.adresse), message: 'Ce lien a expiré : demande-en un nouveau depuis E-mails → Relier ma boîte → Adresses.' }); return; }
   // Écriture CONDITIONNELLE : la même demande (même aléa), encore en attente.
   let n = null;
   try {
@@ -518,7 +518,8 @@ export default async function handler(req, res) {
     if (!u) { res.status(401).json({ ok: false, error: 'connexion requise' }); return; }
     moi = u.id;
     // Les compteurs seuls et le texte d'un e-mail ne portent aucun N° VRM : l'app ne paie pas la lecture de son offre pour eux.
-    const legere = String((req.query && req.query.par) || '') !== 'extension' && mode === 'journal' && (String(req.query.compte || '') === '1' || !!req.query.texte);
+    const legere = String((req.query && req.query.par) || '') !== 'extension' && mode === 'journal' && (String(req.query.compte || '') === '1' || !!req.query.texte)
+      && !req.query.lire;   // (29 déc., revue e-mails #29) « compte=1&lire=… » ne contourne plus la porte : un e-mail lu passe toujours par SES droits
     porte = legere ? { pasSu: false, droits: null } : await porteEmails(req, moi);
     // Marquer lu passe par la clé de service : jamais pour une offre sans e-mails.
     if (mode === 'lus' && !porte.droits.emails) { res.status(403).json(refusOffre()); return; }
@@ -551,6 +552,7 @@ export default async function handler(req, res) {
     try {
       if (q.texte) {res.status(200).json(await lireTexteEmail({owner,url:SUPABASE_URL,headers:HEADERS,id:String(q.texte)}));return;}
       // (5 nov.) La boîte de réception : UN email (sujet, expéditeur, date, texte, pièces).
+      if (q.lire && !porte.droits) {indispo(res);return;}   // (29 déc., #29) jamais un e-mail sans ses droits lus
       if (q.lire) {res.status(200).json(reponseSelonDroits(await lireEmailBoite({owner,url:SUPABASE_URL,headers:HEADERS,id:String(q.lire),html:String(q.html||'')==='1'}),porte.droits));return;}
       res.status(200).json(reponseSelonDroits(await lireJournalEmail({owner,url:SUPABASE_URL,headers:HEADERS,page:q.page,etat:String(q.etat||''),type:String(q.type||''),adresse:String(q.adresse||''),boite:String(q.boite||''),cherche:String(q.cherche||''),compteSeul:String(q.compte||'')==='1',nonlus:String(q.nonlus||'')==='1',parPage:Number.parseInt(q.parPage,10)||undefined,tri:String(q.tri||'')}),porte.droits));
     } catch (e) { if (e && (e.message === 'identifiant' || e.message === 'rubrique')) res.status(400).json({ok:false,error:e.message}); else indispo(res); }

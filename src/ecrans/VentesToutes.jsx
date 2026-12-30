@@ -242,7 +242,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     // Une vente Vestiaire déjà dans `vc_ventes` n'est jamais parmi les sûres (la capture gagne) : pas de double. Identité :
     // `site:n° de commande` lu dans l'e-mail (sinon la clé de la ligne e-mail) — jamais le titre.
     if (ventesEmail && Array.isArray(ventesEmail.sures)) {
-      for (const x of ventesEmail.sures) {
+      // (29 déc., revue e-mails #0) + les sûres de plus de 60 jours : VENDU les compte, la liste les montre (« En cours », jamais « à envoyer »).
+      for (const x of [...ventesEmail.sures, ...(Array.isArray(ventesEmail.anciennes) ? ventesEmail.anciennes : [])]) {
         if (!x || x.issue !== 'sure') continue;   // pas `voit` : une vente reçue par e-mail rend son site présent (eBay sans compte relié, par ex.)
         // (28 déc., v18-defauts) … sauf un site FERMÉ à ce compte (« Bientôt ») : ni ici ni sous « À expédier » (Comptabilite `voitSite`).
         if (estBientotIci(x.site)) continue;
