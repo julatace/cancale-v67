@@ -13051,7 +13051,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .act30-c .champ6.ot6 { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 8px 12px 0 !important; padding: 0 6px 0 12px; border-radius: 10px; background: var(--t30-f); border: 0; }
   .act30-c .champ6.ot6 b { font-weight: 600; font-size: 13.5px; }
   .act30-c .champ6.ot6 > span { flex: 1 1 auto; }
-  .act30-c .champ6.ot6 > span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--t30); vertical-align: 1px; animation: act30-bat 1.6s ease-out infinite; }
+  .carte .act30-c .champ6.ot6::before { width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--t30) !important; }
+  .carte .act30-c .champ6.ot6 > span { flex: 1 1 auto !important; }
   @keyframes act30-bat { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--t30) 55%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
   .act30-s ul, .act30-c .q7-l { list-style: none; margin: 0 !important; padding: 0 !important; }
   .act30-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 12px; align-items: start; padding: 10px 16px; border-top: 1px solid var(--l30); animation: act30-ligne 220ms var(--e30) both; }
@@ -13076,7 +13077,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .act30-c .q7-c small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .act30-c .q7-g .rond6 { width: 32px !important; height: 32px !important; min-height: 32px !important; font-size: 16px !important; }
   .act30-c .q7-g .vu-btn { min-height: 32px !important; }
-  .act30-c .q7-pause { display: flex; align-items: center; gap: 10px; margin: 8px 12px 0 !important; padding: 8px 8px 8px 12px !important; border-radius: 10px !important; background: color-mix(in srgb, var(--n-encre) 5%, transparent) !important; border: 0 !important; }
+  .act30-c .q7-pause { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 !important; padding: 0 12px 6px 16px !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; border: 0 !important; }
+  .act30-c .q7-pause > span:first-child { flex: 1 1 220px; min-width: 0; }
+  .act30-c .q7-pause .vu-btn { min-height: 32px !important; height: 32px; padding: 0 12px !important; border-radius: 999px !important; font-size: 13px !important; }
+  .act30-c .q7-pause[data-q7-pause="oui"] b { font: 600 13px/18px var(--n-police, system-ui); }
   .act30-c .q7-pause small, .act30-c .note5 { font: 400 12.5px/17px var(--n-police, system-ui) !important; color: var(--n-encre-2) !important; }
   .act30-c .note5 { padding: 6px 16px !important; }
   .act30-c [data-q7-faite] { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0 !important; padding: 6px 16px !important; border: 0 !important; border-top: 1px solid var(--l30) !important; background: transparent !important; border-radius: 0 !important; }
@@ -13085,6 +13089,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .act30-c .pt6 { margin: 8px 12px 0 !important; border-radius: 10px !important; }
   .act30-c .an6 .rg6 { padding: 6px 16px !important; }
   @media (max-width: 760px) {
+    .carte .ia30.ia30 > .ir9-l { flex-wrap: wrap; row-gap: 8px; padding: 10px 12px 10px 14px !important; }
+    .carte .ia30.ia30 > .ir9-l > span:has(> small) { flex: 1 1 calc(100% - 190px) !important; }
+    .carte .ia30.ia30 > .ir9-l > .sw7 { order: 1; }
+    .carte .ia30.ia30 > .ir9-l > :is(.ia30-n, .ia30-plus) { order: 2; }
+    .carte .ia30.ia30 > .ir9-l > .vu-btn { order: 3; flex: 1 1 100% !important; justify-content: center; }
+    .carte .ia30.ia30 > .ir9-l > .ia30-n { margin-right: auto; padding-left: 22px; }
+    .carte .ia30.ia30 > .ir9-l > small, .carte .ia30.ia30 > .ir9-l > span small { white-space: normal; }
     .act30-z { position: static; }
     .act30-p { position: fixed; top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 78vh; border-radius: 16px; transform-origin: 50% 100%; animation-name: act30-mont; }
     @keyframes act30-mont { from { opacity: 0; transform: translateY(16px); } }
@@ -13165,17 +13176,31 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte .ar17-b b { font: 500 14px/19px var(--n-police, system-ui) !important; }
   .carte .ar17-b small { font: 400 12.5px/17px var(--n-police, system-ui) !important; color: var(--n-encre-2) !important; }
   .carte .ar17 li[data-auto-etat="on"] .ar17-b b { font-weight: 600 !important; }
+  .carte .ar17 .sw7.sw7-b[aria-checked="false"] { background-color: color-mix(in srgb, var(--n-encre) 18%, transparent) !important; }
   .carte .ar17 .ar17-f { color: color-mix(in srgb, var(--n-encre) 35%, transparent); }
 
   @media (prefers-reduced-motion: reduce) {
-    .act30, .act30-roue, .act30-n, .act30-p, .act30-r, .act30-c .q7-r, .act30-c .champ6.ot6 > span::before, .act30-r .act30-d, .ia30-p, .ia30-plus svg, .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go, .carte[data-grand] .vx6 .msg8 .ge5 .m30-env.m30-env { animation: none !important; transition: none !important; }
+    .act30, .act30-roue, .act30-n, .act30-p, .act30-r, .act30-c .q7-r, .carte .act30-c .champ6.ot6::before, .act30-r .act30-d, .ia30-p, .ia30-plus svg, .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go, .carte[data-grand] .vx6 .msg8 .ge5 .m30-env.m30-env { animation: none !important; transition: none !important; }
     .act30-p { animation: act30-fondu 160ms ease-out both !important; }
     @keyframes act30-fondu { from { opacity: 0; } }
   }`;
 
+  // (30 déc.) les boutons de CSS30 que la couche `vrm-ordi` (ses « !important ») écraserait : recopiés DANS la couche
+  const CSS30L = `
+  @media (max-width: 760px) { .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg { overflow-x: auto !important; scrollbar-width: none; } .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg > button { flex: 1 0 auto !important; border: 0 !important; box-shadow: none !important; outline: 0; padding: 0 10px !important; font-size: 13.5px !important; text-overflow: clip !important; } .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg > button[aria-pressed="true"] { box-shadow: 0 1px 2px rgb(0 0 0 / .18) !important; } }
+  .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go { flex: none; display: inline-flex !important; align-items: center; gap: 8px; min-height: 40px !important; padding: 0 16px !important; border: 0 !important; border-radius: 10px !important; background: var(--t30) !important; color: var(--t30-tx) !important; font: 600 13.5px/18px var(--n-police, system-ui) !important; box-shadow: none !important; transition: transform 120ms var(--e30), filter 160ms; }
+  .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go:active { transform: scale(.97); } @media (hover: hover) { .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go:hover { filter: brightness(1.08); } }
+  .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go:disabled { opacity: .55; }
+  .carte[data-grand] .vx6 .msg8 .rl17 .m30-b.m30-b { display: inline-flex !important; align-items: center; gap: 6px; min-height: 36px !important; height: 36px; padding: 0 10px !important; border: 1px solid var(--l30) !important; border-radius: 9px !important; background: transparent !important; color: var(--n-encre) !important; font: 500 13px/18px var(--n-police, system-ui) !important; box-shadow: none !important; text-decoration: none; }
+  .carte[data-grand] .vx6 .msg8 .rl17 .m30-b.m30-b svg { color: var(--n-encre-2); }
+  @media (hover: hover) { .carte[data-grand] .vx6 .msg8 .rl17 .m30-b.m30-b:hover { background: color-mix(in srgb, var(--n-encre) 6%, transparent) !important; } }
+  .carte[data-grand] .vx6 .msg8 .ge5 .m30-env.m30-env { display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; min-height: 44px !important; padding: 0 18px !important; border: 0 !important; border-radius: 12px !important; background: var(--t30) !important; color: var(--t30-tx) !important; font: 600 14px/18px var(--n-police, system-ui) !important; opacity: 1 !important; box-shadow: none !important; transition: transform 120ms var(--e30), background-color 180ms var(--e30), color 180ms var(--e30); }
+  .carte[data-grand] .vx6 .msg8 .ge5 .m30-env.m30-env:disabled { background: color-mix(in srgb, var(--n-encre) 8%, transparent) !important; color: var(--n-encre-2) !important; cursor: default; }
+  .carte[data-grand] .vx6 .msg8 .ge5 .m30-env.m30-env:not(:disabled):active { transform: scale(.97); }
+`;
   function vxHtml(e, corps, extras, ile) {
     corps = `<style>${CSS_PASTILLE9}${CSS12}${CSS30}
-@layer vrm-ordi { ${CSS30} }</style>` + corps;   // 30 déc. : la même feuille aussi DANS la couche `vrm-ordi` (ses « !important » passent avant le reste) — sinon la couche gagne
+@layer vrm-ordi { ${CSS30L} }</style>` + corps;   // 30 déc. : les trois boutons aussi DANS la couche `vrm-ordi` (ses « !important » passent avant le reste) — sinon la couche gagne
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
     const ici9 = actif9();
     // Un cadenas (hors de son offre) : le même onglet, à la même place ; le toucher ouvre les offres, Pro déjà choisi.
