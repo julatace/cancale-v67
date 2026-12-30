@@ -23,7 +23,10 @@
 let _porteIA = () => false;
 export function poserPorteIA(f) { if (typeof f === 'function') _porteIA = f; }
 export const iaPermiseParOffre = () => { try { return _porteIA() === true; } catch (_) { return false; } };
-import { etatEnLigne } from './iaEnLigne.js';
+// (30 déc., v18-vitesse) À la demande : l'entrée de l'app importe ce module (src/abonnement/porteIa.js) et iaEnLigne.js
+// tire la mise en forme de l'annonce (publier/annonceVinted.js, defauts.js, consignes…) — ≈ 110 Ko de source au
+// démarrage pour une fonction déjà asynchrone. Même résultat, même instance de module (la première lecture le charge).
+const etatEnLigne = (o) => import('./iaEnLigne.js').then((m) => m.etatEnLigne(o));
 // (27 déc., Julien : « On doit voir tout ce que l'IA fait ») LE TÉMOIN : ce que l'IA de CHROME a écrit ici est dit à celui que
 // l'app pose (src/ia/temoin.js ⇒ le journal « Ce que l'IA a fait »). L'IA en ligne, elle, est notée par le serveur. Jamais attendu.
 let _temoin = null;
