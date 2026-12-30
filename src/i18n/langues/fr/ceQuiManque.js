@@ -20,7 +20,6 @@ export default {
   "cqm.meuble.couleur": "Couleur",
   "cqm.meuble.cases": "Cases",
   "cqm.meuble.colonnes": "Colonnes",
-  "cqm.meuble.rangees": "Rangées",
   "cqm.meuble.moins": "Moins de {quoi}",
   "cqm.meuble.plus": "Plus de {quoi}",
   "cqm.meuble.total": {"one": "{n} case", "other": "{n} cases"},

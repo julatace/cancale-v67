@@ -9,7 +9,6 @@ export default {
   "agv.recuAnnee": "Erhalten {annee}",
   "agv.plafond": "Micro-Grenze",
   "agv.tva": "MwSt.",
-  "agv.pctDe": "{pct} % von {seuil}",
   "agv.majore": "Erhöht {seuil}",
   "agv.proche": "Nah",
   "agv.depasse": "Überschritten",
