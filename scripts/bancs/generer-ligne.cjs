@@ -217,7 +217,7 @@ let srvPret;
           // G5 — sans extension : la touche reste VISIBLE, éteinte ; le toucher dit pourquoi et ne commande rien.
           dit(la && g.length === 2 && g.every((x) => x.etat === 'grise' && x.off), `${v} : G5 sans extension ⇒ « Générer » visible, éteint`, JSON.stringify(g));
           const l0 = pg.locator(gen(9303)).first();
-          if (tactile) await l0.tap(); else await l0.click();
+          if (tactile) await l0.tap({ force: true }); else await l0.click({ force: true });   // aria-disabled : Playwright attendrait « actif » ; le doigt, lui, touche
           await pg.waitForTimeout(700);
           const dit0 = await pg.evaluate(() => [...document.querySelectorAll('[role="status"], [role="alert"], .n-toast, [data-toast]')].map((x) => x.innerText.trim()).filter(Boolean).join(' | '));
           dit(!!dit0, `${v} : G5 le toucher dit pourquoi`, dit0.slice(0, 200));
