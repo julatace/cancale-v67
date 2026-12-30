@@ -14,6 +14,7 @@ import { tr, nombre } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Segmente, Bouton, Feuille, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { load, save, toast, askText, poserPendingBordPrint, fetchVintedListings, vmrPhoto, extSait, EXT_CAPACITES } from '../App.jsx';
+import { publicationColisFraiche } from '../design/carteChiffres.js';   // (30 déc.) une publication de plus de 12 h ne se croit pas
 import { lireFichesModif } from '../modifierAnnonces.js';
 import { agirMaintenant, envoyerGeste } from '../agir/porte.js';
 import {
@@ -44,13 +45,23 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
   const [reglage, setReglageEtat] = React.useState(() => lireReglageNumeroVendeur(load(CLE_REGLAGE_NUMERO_VENDEUR, null)));
   const [ranges, setRanges] = React.useState(() => numerosVendeurRanges());
   const [annonces, setAnnonces] = React.useState(undefined);   // undefined en cours · null pas su · []
+  const [lecturePartielle, setLecturePartielle] = React.useState(false);   // (30 déc.) un compte pas lu : une annonce absente n'est pas « partie »
   const [questions, setQuestions] = React.useState([]);
   const [photosEnDoute, setPhotosEnDoute] = React.useState([]);
   const [confirmer, setConfirmer] = React.useState(null);      // la PREMIÈRE photo-étiquette sûre : { annonce, dec }
   const [prefixesTxt, setPrefixesTxt] = React.useState(() => lireReglageNumeroVendeur(load(CLE_REGLAGE_NUMERO_VENDEUR, null)).prefixes.join(', '));
   const [analyse, setAnalyse] = React.useState(null);          // { photosLues, posees, modifs }
-  const aposter = load('vrm_colis_aposter', null), prets = load('vrm_colis_prets', null);
+  // (30 déc., revue colis n° 2) « Bordereaux à imprimer » = LE LOT (`vrm_colis_prets.liste`, les mêmes lignes que « Imprimer N »),
+  // plus toutes les ventes à expédier ; une publication de plus de 12 h est « pas su » (comme Aujourd'hui).
+  const pretsLu = load('vrm_colis_prets', null), prets = publicationColisFraiche(pretsLu) ? pretsLu : null;
   const nLot = prets && Number.isFinite(Number(prets.lot)) ? Number(prets.lot) : null;
+  // (30 déc.) Le réglage COURANT, relu juste avant chaque envoi : un « non » posé pendant l'analyse arrête l'envoi.
+  const reglageRef = React.useRef(reglage); reglageRef.current = reglage;
+  const memeReglage = (r0) => { const c = reglageRef.current || {}; return c.retirerPhoto === r0.retirerPhoto && c.format === r0.format && c.ou === r0.ou && (c.prefixes || []).join('|') === (r0.prefixes || []).join('|'); };
+  // Le plafond de modifications vaut par VISITE de l'écran, pas par course (un réglage changé relançait 5 envois de plus).
+  const modifsVisite = React.useRef(0);
+  // Les préfixes se posent dans le réglage une fois la frappe finie (chaque lettre relançait l'analyse entière).
+  React.useEffect(() => { const t = setTimeout(() => { const l = prefixesTxt.split(','); if (l.map((x) => x.trim()).filter(Boolean).join('|') !== (reglage.prefixes || []).join('|')) setReglage({ prefixes: l }); }, 900); return () => clearTimeout(t); }, [prefixesTxt]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const setReglage = (patch) => { const r = avecReglage(reglage, patch); setReglageEtat(r); save(CLE_REGLAGE_NUMERO_VENDEUR, r); };
   const ecrireRanges = (maj) => { const n = { ...numerosVendeurRanges(), ...maj }; save(CLE_NUMEROS_VENDEUR, n); setRanges(n); };
@@ -62,15 +73,18 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
     if (!Array.isArray(comptesVinted)) { setAnnonces(null); return undefined; }
     let stop = false;
     (async () => {
-      const out = [];
+      const out = []; let lus = 0, rates = 0;
       for (const acc of comptesVinted) {
         if (!acc || !acc.vinted_user_id) continue;
         let r = null; try { r = await fetchVintedListings(acc, 1); } catch (_) { r = null; }
+        // (30 déc., revue colis n° 2) Une lecture RATÉE (`ok: false`, la base qui ne répond pas) n'est pas « aucune annonce ».
+        if (!r || r.ok === false || !Array.isArray(r.items)) { rates++; continue; }
+        lus++;
         if (r && Array.isArray(r.items)) for (const it of r.items) if (it && it.id != null) out.push({ id: String(it.id), site: 'vinted', uid: String(acc.vinted_user_id), titre: String(it.title || ''), prix: prixDe(it), photos: photosDe(it) });
       }
       let fiches = null; try { fiches = await lireFichesModif(out.map((a) => a.id)); } catch (_) { fiches = null; }
       for (const a of out) { const f = fiches && fiches[a.id]; if (f && typeof f.description === 'string') a.description = f.description; }
-      if (!stop) setAnnonces(out);
+      if (!stop) { setAnnonces(lus === 0 && rates > 0 ? null : out); setLecturePartielle(rates > 0); }
     })();
     return () => { stop = true; };
   }, [permis, comptesVinted]);
@@ -107,15 +121,17 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
           const dp = decisionPhotoEtiquette({ photos: a.photos.map((p) => String(p.id)), id: photoLue.id, lecturePhoto: photoLue.photo, reglage, permis });
           if (dp.action === 'question') doutes.push({ k, a, valeur });
           if (dp.action === 'confirmer' && !stop) { setConfirmer((c) => c || { a, k, valeur, photoId: photoLue.id }); }
-          if (dp.action === 'retirer' && modifs < MODIFS_PAR_VISITE && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok && a.prix) {
+          if (dp.action === 'retirer' && modifsVisite.current < MODIFS_PAR_VISITE && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok && a.prix) {
+            if (stop || !reglageRef.current.retirerPhoto || !memeReglage(reglage)) return;
             const r = await envoyerGeste({ site: 'vinted', compte: a.uid, geste: 'modifier', distGeste: 'modifier', args: { id: a.id, prixAvant: a.prix, retirerPhoto: photoLue.id, numeroVendeur: valeur }, confirme: true });
-            if (r && r.ok) { modifs++; poses[k] = { ...(poses[k] || deja[k]), photoRetiree: { id: photoLue.id, at: new Date().toISOString() } }; }
+            if (r && r.ok) { modifs++; modifsVisite.current++; poses[k] = { ...(poses[k] || deja[k]), photoRetiree: { id: photoLue.id, at: new Date().toISOString() } }; ecrireRanges({ [k]: poses[k] }); }
           }
         }
         // « Où mettre le numéro » : seulement le champ choisi, par la modification existante.
-        if (valeur && reglage.ou !== 'vrm' && modifs < MODIFS_PAR_VISITE && a.prix && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok) {
+        if (valeur && reglage.ou !== 'vrm' && modifsVisite.current < MODIFS_PAR_VISITE && a.prix && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok) {
           const m = modificationNumero({ titre: a.titre, description: a.description, valeur, reglage });
-          if (m) { const r = await envoyerGeste({ site: 'vinted', compte: a.uid, geste: 'modifier', distGeste: 'modifier', args: { id: a.id, prixAvant: a.prix, ...m }, confirme: true }); if (r && r.ok) modifs++; }
+          if (m && (stop || !memeReglage(reglage))) return;
+          if (m) { const r = await envoyerGeste({ site: 'vinted', compte: a.uid, geste: 'modifier', distGeste: 'modifier', args: { id: a.id, prixAvant: a.prix, ...m }, confirme: true }); if (r && r.ok) { modifs++; modifsVisite.current++; } }
         }
       }
       if (stop) return;
@@ -124,7 +140,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
     })();
     return () => { stop = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [permis, ia, annonces, reglage.actif, reglage.photo, reglage.motifsDefaut, reglage.finTitre, reglage.prefixes.join('|'), reglage.ou, reglage.retirerPhotoAccord]);
+  }, [permis, ia, annonces, reglage.actif, reglage.photo, reglage.motifsDefaut, reglage.finTitre, reglage.prefixes.join('|'), reglage.ou, reglage.retirerPhotoAccord, reglage.retirerPhoto, reglage.format]);
 
   const choisir = (q, valeur) => { const e = entreeNumeroVendeur(valeur, { source: 'main', manuel: true }); if (e) ecrireRanges({ [q.k]: e }); setQuestions((l) => l.filter((x) => x.k !== q.k)); };
   const modifierNumero = async (k, avant) => {
@@ -139,16 +155,17 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
   const titreDe = {}; for (const a of Array.isArray(annonces) ? annonces : []) titreDe[cleAnnonceVendeur(a.site, a.id)] = a.titre;
   const presentes = new Set(Object.keys(titreDe));
   const mesNumeros = Object.entries(ranges).filter(([, e]) => e && valeurValide(String(e.valeur || '')));
-  const doublons = doublonsNumeroVendeur(mesNumeros.map(([k, e]) => ({ id: k.split(':').slice(1).join(':'), site: k.split(':')[0], valeur: e.valeur, presente: presentes.has(k) })));
+  const doublons = doublonsNumeroVendeur(mesNumeros.map(([k, e]) => ({ id: k.split(':').slice(1).join(':'), site: k.split(':')[0], valeur: e.valeur, presente: presentes.has(k) ? true : (lecturePartielle ? undefined : false) })));
   const apercu = Array.isArray(annonces) ? apercuReconnaissance(annonces, reglage) : null;
-  const liste = aposter && Array.isArray(aposter.liste) ? aposter.liste : null;
+  const liste = prets && Array.isArray(prets.liste) ? prets.liste : null;
   const imprimeDe = (x) => { const k = x && x.item ? cleAnnonceVendeur('vinted', x.item) : null; const v = k && ranges[k] && valeurValide(String(ranges[k].valeur || '')) ? String(ranges[k].valeur) : ''; return reglage.imprimer === 'vendeur' && v ? numeroFormate(v, 'diese') : (x.num ? 'N° ' + x.num : v ? numeroFormate(v, 'diese') : 'N° ?'); };
 
   return (
     <Page titre={tr('etqv.titre')} attrs={{ 'data-ecran-etiquetage': permis ? 'ouvert' : 'ferme', 'data-etq-imprimer': reglage.imprimer }}>
       <Groupe titre={tr('etqv.bord.titre')} pied={tr('etqv.bord.pied')} attrs={{ 'data-etq-bordereaux': liste ? liste.length : '—' }}>
         {liste === null ? <Rangee titre={tr('etqv.bord.pasSu')} sousTitre={tr('etqv.bord.pasSuSous')}/> : liste.length === 0 ? <Rangee titre={tr('etqv.bord.aucun')}/>
-          : liste.slice(0, 30).map((x) => <Rangee key={x.item ? 'item-' + x.item : [x.uid, x.num, x.jour, x.heure, x.nom].join('|')} titre={String(x.nom || '') || tr('etqv.sansTitre')} valeur={imprimeDe(x)} valeurForte attrs={{ 'data-etq-bord': imprimeDe(x) }}/>)}
+          : <>{liste.slice(0, 30).map((x) => <Rangee key={x.cle || (x.item ? 'item-' + x.item : [x.uid, x.num, x.jour, x.heure, x.nom].join('|'))} titre={String(x.nom || '') || tr('etqv.sansTitre')} valeur={imprimeDe(x)} valeurForte attrs={{ 'data-etq-bord': imprimeDe(x) }}/>)}
+            {liste.length > 30 ? <Rangee titre={tr('crv2.etq.autres', { n: liste.length - 30 })} attrs={{ 'data-etq-bord-autres': String(liste.length - 30) }}/> : null}</>}
       </Groupe>
       <div className="etqv-plein">
         <Bouton variante="plein" large indisponible={!permis || nLot === 0} raison={!permis ? tr('etqv.offre') : nLot === 0 ? tr('etqv.bord.aucun') : ''} onClick={imprimer} attrs={{ 'data-etq-imprimer-n': nLot == null ? '—' : String(nLot) }}>
@@ -176,7 +193,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
         <Rangee titre={tr('etqv.r.actif')} interrupteur={{ actif: reglage.actif, onChange: (v) => setReglage({ actif: v }), libelle: tr('etqv.r.actif') }} attrs={{ 'data-etq-actif': reglage.actif ? '1' : '0' }}/>
         <Rangee titre={tr('etqv.r.formes')} sousTitre={tr('etqv.r.formesSous')} interrupteur={{ actif: reglage.motifsDefaut, onChange: (v) => setReglage({ motifsDefaut: v }), libelle: tr('etqv.r.formes') }}/>
         <Rangee titre={tr('etqv.r.finTitre')} sousTitre={tr('etqv.r.finTitreSous')} interrupteur={{ actif: reglage.finTitre, onChange: (v) => setReglage({ finTitre: v }), libelle: tr('etqv.r.finTitre') }}/>
-        <div className="etqv-champ"><Champ libelle={tr('etqv.r.prefixes')} valeur={prefixesTxt} onChange={(v) => { setPrefixesTxt(v); setReglage({ prefixes: v.split(',') }); }} attrs={{ 'data-etq-prefixes': '' }}/></div>
+        <div className="etqv-champ"><Champ libelle={tr('etqv.r.prefixes')} valeur={prefixesTxt} onChange={(v) => setPrefixesTxt(v)} attrs={{ 'data-etq-prefixes': '' }}/></div>
         <Rangee titre={tr('etqv.r.photo')} pied={<Segmente libelle={tr('etqv.r.photo')} valeur={reglage.photo} onChange={(v) => setReglage({ photo: v })}
           options={[{ cle: 'derniere', libelle: tr('etqv.r.photo.derniere') }, { cle: 'toutes', libelle: tr('etqv.r.photo.toutes') }, { cle: 'aucune', libelle: tr('etqv.r.photo.aucune') }]}/>}/>
         <Rangee titre={tr('etqv.r.lecture')} valeur={ia ? tr('etqv.r.lecture.ia') : tr('etqv.r.lecture.sansIa')} sousTitre={ia ? '' : tr('etqv.r.lecture.sansIaSous')} attrs={{ 'data-etq-ia': ia ? '1' : '0' }}/>

@@ -1185,7 +1185,7 @@ export default async function handler(req, res) {
       // (29 oct.) + des achats « au point relais » en cours de vérification (ni
       // code ni n°, compte pas relu) : l'app ne les compte pas, le nombre est
       // donc un minimum — jamais présenté complet (§5).
-      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux || pubRetirer.enVerification > 0,
+      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux || pubRetirer.enVerification > 0 || pubRetirer.partiel === true,   // (30 déc.) + les achats d'un compte pas lus : un plancher
       pickupEnVerification: pubRetirer ? pubRetirer.enVerification : null,
       // (29 oct.) Les colis de la photo que le transporteur dit, depuis, en
       // incident ou dans un statut inconnu : comptés dans `pickupAVerifier`.

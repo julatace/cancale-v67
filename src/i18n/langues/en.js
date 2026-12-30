@@ -173,6 +173,7 @@ import ecran_sneakers from './en/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './en/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_taches from './en/taches.js';   // (26 déc.) la liste de tâches
 import ecran_finitions28 from './en/finitions28.js';   // (28 déc.) finitions : « Passer » de la bienvenue
+import ecran_colis_revue2 from './en/colisRevue2.js';   // (30 déc., revue colis n° 2) Ventes → À envoyer, feuille d’impression, alertes
 import ecran_file_actions from './en/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './en/aDistance.js';
 import ecran_etiquetage_vendeur from './en/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
@@ -3132,6 +3133,7 @@ export default {
   ...ecran_brancher_claude,
   ...ecran_taches,
   ...ecran_finitions28,
+  ...ecran_colis_revue2,
   "base.lente": "VRM is slow to respond",
   ...ecran_revue_achats29,
   ...ecran_revue_ebay_annonces,

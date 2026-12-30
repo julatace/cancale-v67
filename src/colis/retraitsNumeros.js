@@ -88,10 +88,11 @@ export function colisAvecNumeros(entrees, { maintenant = Date.now() } = {}) {   
 // Plein = tout le temps devant soi ; presque vide = le dernier jour. Jamais une date inventée : sans limite ni
 // arrivée, null (l'anneau se tait).
 export const JOUR_MS = 86400000;
-export function anneauRetrait({ limiteMs = null, arriveeMs = null, gardeJ = 7, estimee = false } = {}, maintenant = Date.now()) {
+export function anneauRetrait({ limiteMs = null, arriveeMs = null, gardeJ = null, estimee = false } = {}, maintenant = Date.now()) {
   let fin = Number.isFinite(limiteMs) ? limiteMs : null;
   let est = !!estimee;
-  if (fin == null && Number.isFinite(arriveeMs) && arriveeMs > 0) { fin = arriveeMs + (Number(gardeJ) || 7) * JOUR_MS; est = true; }
+  // (30 déc., revue colis n° 2) Sans limite, l'estimation exige une garde DONNÉE (celle du transporteur) : jamais 7 j par défaut.
+  if (fin == null && Number(gardeJ) > 0 && Number.isFinite(arriveeMs) && arriveeMs > 0) { fin = arriveeMs + Number(gardeJ) * JOUR_MS; est = true; }
   if (fin == null) return null;
   const debut = Number.isFinite(arriveeMs) && arriveeMs > 0 && arriveeMs < fin ? arriveeMs : fin - (Number(gardeJ) || 7) * JOUR_MS;
   const total = Math.max(fin - debut, JOUR_MS);

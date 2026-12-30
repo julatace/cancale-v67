@@ -2570,7 +2570,7 @@ import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneAnnonce.
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/Signature.jsx, gardé à sa place (son écran est chargé à la demande)
 import * as Natif from "./natif/index.js";
 import { useEntreeEcran, revelerLancement } from "./natif/useMouvement.js";   // (5 déc., lot animations)
-import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
+import { choisirPlateformeDe, FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
 // ⟦→ ecrans/VentesToutes.jsx #5⟧   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
 import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee, SitesAchatsFeuille } from "./achats/FiltreAchats.jsx";
@@ -16425,11 +16425,15 @@ const choisirTampon = ({ PL, src, numero, titre, apercu = true, deja = {}, therm
 // Version figée (pdfjs-dist 3.11.174, Mozilla, licence Apache 2.0).
 const PDFJS_V = '3.11.174';
 const PDFJS_BASE = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/build/`;
+// (30 déc., revue colis n° 2) + l'EMPREINTE du fichier (SRI), comme le scanner (`ZXING_SRI`) : un CDN qui servirait un autre
+// contenu dans l'origine vrm.center est refusé par le navigateur (aperçu indisponible, rien d'exécuté). Calculée sur le fichier du
+// paquet npm pdfjs-dist@3.11.174 (build/pdf.min.js), que jsDelivr sert tel quel. Le worker, lui, est lancé par pdf.js (pas d'attribut possible).
+const PDFJS_SRI = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';
 let _pdfjs = null;
 const chargerPdfjs = () => _pdfjs || (_pdfjs = new Promise((ok, ko) => {
   try {
     if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; return ok(window.pdfjsLib); }
-    const sc = document.createElement('script'); sc.src = PDFJS_BASE + 'pdf.min.js'; sc.async = true;
+    const sc = document.createElement('script'); sc.src = PDFJS_BASE + 'pdf.min.js'; sc.async = true; sc.integrity = PDFJS_SRI; sc.crossOrigin = 'anonymous';
     sc.onload = () => { const L = window.pdfjsLib; if (!L) { _pdfjs = null; return ko(new Error('pdf.js')); } L.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; ok(L); };
     sc.onerror = () => { _pdfjs = null; ko(new Error('pdf.js')); };
     document.head.appendChild(sc);
@@ -33516,7 +33520,10 @@ function AppCoeur() {
     // (11 nov., lot DJ3) Les anciens chemins vers Colis : « À expédier » de Ventes ou « À retirer » d'Achats.
     if(typeof v==='string'){ const frais=(x)=>x&&Date.now()-x.at<3000;
       const pl=placeDesColis({ tab:v, sub:subVoulue.current, onglet:frais(DEMANDE_COLIS)?DEMANDE_COLIS.o:null, cible:frais(CIBLE_NOTIF)?CIBLE_NOTIF.c:null });
-      if(pl){ v=pl.tab; subVoulue.current=pl.sub; if(pl.tab==='ventes') setOngletColis(pl.onglet); if(pl.onglet==='retirer') demanderRetirer();
+      if(pl){ v=pl.tab; subVoulue.current=pl.sub; if(pl.tab==='ventes') setOngletColis(pl.onglet); if(pl.onglet==='retirer'){ demanderRetirer();
+          // (30 déc., revue colis n° 2) Le nombre « À retirer » (Ma journée, une notification, un conseil) compte TOUS les sites : il
+          // ouvre Achats sur « Toutes », jamais sous le filtre de site retenu d'hier (« Aucun colis Leboncoin à retirer » et 9 codes cachés).
+          choisirPlateformeDe('achats', TOUTES_PLATEFORMES); }
         const id=ID_SECTION_COLIS[pl.tab==='achats'?'achats':'ventes']; const t0=Date.now();
         const aller=()=>{ const el=document.getElementById(id); if(el&&el.getClientRects().length){ try{ el.scrollIntoView({block:'start'}); }catch(_){} return; } if(Date.now()-t0<6000) setTimeout(aller,200); };
         if(!(frais(CIBLE_NOTIF)&&CIBLE_NOTIF.c)) setTimeout(aller,150); } }
