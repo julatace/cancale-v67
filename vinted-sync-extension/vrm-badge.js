@@ -8686,7 +8686,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   async function unSeulPdf(r) {
     const A = globalThis.__vrmAssemblerPdf;
     if (!r || r.assembler !== true || typeof A !== 'function') return null;
-    try { const x = await A((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64, etiquette: p.etiquette || null }))); return x && (x.ok || x.code === 'illisibles') ? x : null; } catch (_) { return null; }
+    try { const x = await A((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64, tampon: p.tampon || null })), { contexte: r.contexteTampon || null }); return x && (x.ok || x.code === 'illisibles') ? x : null; } catch (_) { return null; }   // (30 déc.) le tampon de l'app, par son code (vrm-tampon-app.js)
   }
   // 5.450 (§3, audit-confiance-publique G5) : un fichier pour LUI se télécharge par le service worker (`chrome.downloads`,
   //    permission « downloads » déjà là) ; le contenu voyage en data: (le worker ne lit pas une adresse blob: de la page).
@@ -8778,9 +8778,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       if (manque) parts.push(TU('imp_manque', { n: manque }));
       if (passu) parts.push(TU('imp_passu'));
       // (28 déc., lot tampon) À 9,99 €, le titre est CE qui s'écrit (repli `offre`) : ce n'est pas un repli à dire. L'offre pas lue, si.
-      const replis = pdfs.filter((p) => p.etiquette && p.etiquette.repli && !['offre', 'offre-pas-lue'].includes(p.etiquette.repli)).length, voulus = pdfs.filter((p) => p.etiquette && (p.etiquette.grand || p.etiquette.lignes)).length;
+      const replis = pdfs.filter((p) => p.etiquette && p.etiquette.repli && !['offre', 'offre-pas-lue'].includes(p.etiquette.repli)).length, voulus = pdfs.filter((p) => p.tampon).length;   // (30 déc.) voulus = ceux que le tampon de l'app devait poser
       const offrePasLue = pdfs.some((p) => p.etiquette && p.etiquette.repli === 'offre-pas-lue');
-      if (r.etiquettePasLue || (voulus && !dansUn)) parts.push(TU('et_sans_texte')); else { if (offrePasLue) parts.push(TU('et_offre_passu')); if (replis) parts.push(TU('et_replis', { n: replis })); }
+      if (r.etiquettePasLue || (voulus && !(dansUn && un && un.tampon === 'app'))) parts.push(TU('et_sans_texte')); else { if (offrePasLue) parts.push(TU('et_offre_passu')); if (replis) parts.push(TU('et_replis', { n: replis })); }
       impEtat = { ton: manque || passu || illisibles ? 'ambre' : '', texte: parts.filter(Boolean).join(' · ') || TU('imp_passu'), un: dansUn, pages };
       for (const p of pdfs) venSel.delete(String(p.tx));
       rendre();

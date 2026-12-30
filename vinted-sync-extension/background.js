@@ -48747,7 +48747,7 @@ async function bordereauCarte(msg, sender, opts = {}) {
 // monde isolé de l'extension de CET onglet — le panneau assemble, ouvre UN fichier pour l'impression. Aucune requête
 // vers Vinted, rien d'acheté, rien d'écrit. Bibliothèque pas chargée (navigateur qui refuse l'injection) ⇒ `assembler:
 // false` : le panneau ouvre les fichiers un par un, comme avant, et le dit.
-const FICHIERS_PDF = ['pdf-lib.min.js', 'vrm-pdf.js'];
+const FICHIERS_PDF = ['pdf-lib.min.js', 'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'vrm-tampon-app.js', 'vrm-pdf.js'];   // (30 déc.) + pdf.js 3.11.174 (celui de l'app) et LE moteur du tampon de l'app
 // ══ 28 déc. (`panneaudemande`, audit du panneau du 27 déc. : 4,2 Mo injectés dans CHAQUE page Vinted) — LE PANNEAU À LA DEMANDE ══
 //  Ces fichiers ne servent qu'au panneau OUVERT : ils ne sont plus dans le manifeste (ni dans les blocs Leboncoin / Vestiaire de
 //  <scripts-sites>). vrm-panneau-charge.js (injecté partout, 3 Ko) les demande au premier besoin (logo survolé ou touché, panneau
@@ -48785,8 +48785,16 @@ async function bordereauxUnPdf(msg, sender) {
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
   // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
   if (pose && pdfs.length) {
-    let txt = null; try { txt = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx); } catch (_) { txt = null; }
+    let txt = null, brut = null; try { const a = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx, true); if (a) { txt = a.texte; brut = a.brut; } } catch (_) { txt = null; brut = null; }
     if (txt) for (const p of pdfs) { const e = txt[p.tx]; if (e) p.etiquette = e; } else if (ctx.choix !== 'rien') r.etiquettePasLue = true;
+    // (30 déc., v18-tampon) LE TAMPON DE L'APP, PAR SON CODE (vrm-tampon-app.js) : ce que l'app passe à `composerBordereaux` pour CETTE
+    //   vente (le N° de l'article par SON identité, le titre de la vente, l'annonce, sa description lue) et ce qu'elle lit de son
+    //   navigateur (`contexteTamponApp`). Lecture ratée ⇒ rien de tamponné, dit (`etiquettePasLue`), jamais un tampon à moitié réglé.
+    if (brut) {
+      const c = await contexteTamponApp(Object.values(brut).map((x) => x.numeroVrm)).catch(() => null);
+      if (c) { r.contexteTampon = c; for (const p of pdfs) { const x = brut[p.tx]; if (x) p.tampon = tamponDeVente(x); } }
+      else r.etiquettePasLue = true;
+    }
     // Un N° douteux à tamponner ⇒ SA réponse d'abord (`numerosVerifies`), comme `confirmerNumerosAVerifier` de l'app ; rien n'est ouvert avant.
     const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches);
     if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
@@ -48818,6 +48826,9 @@ const ficheAVerifier = (f) => {
 // <tampon-mots> — RECOPIÉS par scripts/recopier-tampon-extension.cjs depuis l'app (src/i18n/langues/*/tampons.js, impression.js).
 const MOTS_TAMPON = {"fr":{"titreNumQ":"{titre} · N° ?","numQ":"N° ?","retourHaut":"RETOUR","retourBas":"Achat renvoyé · pas une vente"},"en":{"titreNumQ":"{titre} · No. ?","numQ":"No. ?","retourHaut":"RETURN","retourBas":"Purchase sent back · not a sale"},"es":{"titreNumQ":"{titre} · N.º ?","numQ":"N.º ?","retourHaut":"DEVOLUCIÓN","retourBas":"Compra devuelta · no es una venta"},"it":{"titreNumQ":"{titre} · N° ?","numQ":"N° ?","retourHaut":"RESO","retourBas":"Acquisto rispedito · non una vendita"},"de":{"titreNumQ":"{titre} · Nr. ?","numQ":"Nr. ?","retourHaut":"RÜCKSENDUNG","retourBas":"Kauf zurückgeschickt · kein Verkauf"}};
 // </tampon-mots>
+// <tampon-cles> — RECOPIÉES par scripts/recopier-moteur-tampon-extension.cjs : ce que le tampon de l'app lit de SON navigateur (load).
+const TAMPON_CLES = {"main":["vinted_annonce_numeros","vrm_impression","vrm_imprimante","vrm_numero_ecrit","vrm_numero_vendeur","vrm_numeros_vendeur","vrm_tampon_positions","vrm_tampons"],"lignes":{"vrm_room_plan":"vrm_room"}};
+// </tampon-cles>
 async function etiquetteContexte() {
   const m = await lireMain(['vrm_tampons', 'vrm_impression', 'vrm_tampon_positions', 'vrm_numeros_vendeur', 'vrm_numero_vendeur', 'vinted_annonce_numeros', 'vrm_numero_ecrit']);
   if (m === null) return null;
@@ -48833,7 +48844,7 @@ async function annoncesDesVentes(u, txs, fiches) {
   if (!/^\d{1,20}$/.test(u) || !ids.length) return null;
   const [lv, tr, lb] = await Promise.all([
     sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=cap:data->>capturedAt,n:data->>nItems,${idxCarte('o', 'data->payload->my_orders', VENTES_PART)}`),
-    sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,it:data->payload->transaction->>item_id,ti:data->payload->transaction->>item_title,lot:data->payload->transaction->>is_bundle`),
+    sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,it:data->payload->transaction->>item_id,ti:data->payload->transaction->>item_title,lot:data->payload->transaction->>is_bundle,arts:data->payload->transaction->order->items`),
     sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_label_${t}`).join(',')})&select=id,it:data->>item,its:data->items`)]);
   if (lv === null || tr === null || lb === null) return null;
   if (lv[0]) Object.assign(lv[0], await ventesSuite(u, lv[0].cap, lv[0].n).catch(() => ({})));   // les mêmes que le panneau (300)
@@ -48847,6 +48858,23 @@ async function annoncesDesVentes(u, txs, fiches) {
     const item = !lot && vus.length === 1 ? vus[0] : '';   // deux n° d'annonce, ou un lot ⇒ aucun choisi
     if (item) items.add(item);
     out[tx] = { vente: { titre: String(o.title || t.ti || '').slice(0, 200) }, item, annonce: null, numeroVrm: '' };
+    // (30 déc., v18-tampon) Une vente EN LOT : SES articles (la transaction lue), chacun son N° par SON identité — la fiche de
+    //   l'annonce de CE compte (`articlesLotCarte`, la règle de la carte), sinon SON lien « Relier » (`vrm_lot_liens`, son clic) ;
+    //   deux articles sous un même N° ⇒ aucun des deux. Le tampon écrit une ligne par article (le moteur de l'app).
+    if (lot && Array.isArray(t.arts) && t.arts.length > 1) out[tx].lotBrut = t.arts;
+  }
+  const avecLot = Object.values(out).some((x) => x.lotBrut);
+  const liens = avecLot ? await lireMain(['vrm_lot_liens']).then((m) => (m && m.vrm_lot_liens && typeof m.vrm_lot_liens === 'object' ? m.vrm_lot_liens : {})).catch(() => ({})) : {};
+  for (const [tx, x] of Object.entries(out)) {
+    if (!x.lotBrut) continue;
+    const c = articlesLotCarte(x.lotBrut, fiches, u, null); delete x.lotBrut;
+    if (!c) continue;
+    const L0 = liens[tx] && typeof liens[tx] === 'object' ? liens[tx] : {};
+    const arts = c.articles.map((a) => ({ numero: a.num || (!a.conflit && a.item && L0[a.item] != null ? String(L0[a.item]).trim() : ''), titre: a.titre }));
+    const cle = (n) => String(n).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1'), k = {};
+    for (const a of arts) if (a.numero) k[cle(a.numero)] = (k[cle(a.numero)] || 0) + 1;
+    for (const a of arts) if (a.numero && k[cle(a.numero)] > 1) a.numero = '';
+    x.lot = arts; x.numeroVrm = arts.map((a) => a.numero).filter(Boolean).join(' · ');
   }
   const l = [...items];
   const [det, d] = l.length ? await Promise.all([sbGet(`app_data?id=eq.vinted_item_details&select=${l.map((id, i) => `d${i}:data->"${id}"->>description`).join(',')}`), donneesInfosPage(u).catch(() => null)]) : [[], null];
@@ -48884,9 +48912,38 @@ function douteDesNumeros(numeros, fiches) {
     doute: d.doute.slice(0, 4).map(([, f]) => ({ num: String(f.numero), titre: String(f.title || '').slice(0, 80) })) };
 }
 const numeroEcritSur = (e) => { const m = /^N° (.+)$/.exec(String((e && e.grand) || '')); return e && e.choix === 'vrm' && m ? m[1] : ''; };
-async function etiquettesDesVentes(u, txs, ctx) {
+async function etiquettesDesVentes(u, txs, ctx, avecBrut = false) {
   const a = await annoncesDesVentes(u, txs, ctx.fiches); if (!a) return null;
-  return Object.fromEntries(Object.entries(a).map(([tx, x]) => [tx, texteUneEtiquette(ctx.brut, x, ctx)]));
+  const texte = Object.fromEntries(Object.entries(a).map(([tx, x]) => [tx, texteUneEtiquette(ctx.brut, x, ctx)]));
+  return avecBrut ? { texte, brut: a } : texte;
+}
+// (30 déc., v18-tampon) Une vente telle que l'app la donne à `composerBordereaux` (composerLot, src/ecrans/Comptabilite.jsx) : `numero` =
+//   le N° de l'article par SON identité (jamais le titre), `title` = le titre de la vente, `itemId`, `description` lue (undefined = pas lue).
+//   Ce qui s'écrit (N° permis ou non par l'offre, SON numéro, SA référence, « titre · N° ? ») est décidé PAR LE CODE DE L'APP, dans l'onglet.
+function tamponDeVente(x) {
+  const d = x && x.annonce && typeof x.annonce.description === 'string' ? x.annonce.description : undefined;
+  return { numero: String((x && x.numeroVrm) || ''), title: String((x && x.vente && x.vente.titre) || ''), itemId: x && x.item ? String(x.item) : '', site: 'vinted', ...(d !== undefined ? { description: d } : {}), ...(x && Array.isArray(x.lot) && x.lot.length > 1 ? { lot: x.lot } : {}) };
+}
+// Ce que l'app lit de SON navigateur pour tamponner (les clés de `TAMPON_CLES`, recopiées du moteur), relu dans la ligne `main` (et la
+//   ligne à part de son plan de rangement) ; l'offre lue au serveur (`offrePanneau`), la langue de l'app. Les fiches : seulement celles des
+//   N° de CE lot (la règle `ficheUniqueDuNumero` compte toutes les fiches d'un N° — celles-là y sont toutes). Lecture ratée ⇒ null.
+async function contexteTamponApp(numeros) {
+  const m = await lireMain([...new Set([...TAMPON_CLES.main, 'vrm_langue'])]); if (m === null) return null;
+  const main = {};
+  for (const k of TAMPON_CLES.main) if (m[k] != null) main[k] = m[k];
+  if (main.vinted_annonce_numeros && typeof main.vinted_annonce_numeros === 'object') {
+    const ks = new Set((numeros || []).map((n) => cleNum(n)).filter(Boolean));
+    main.vinted_annonce_numeros = Object.fromEntries(Object.entries(main.vinted_annonce_numeros).filter(([, f]) => f && typeof f === 'object' && ks.has(cleNum(f.numero))));
+  }
+  for (const [k, ligne] of Object.entries(TAMPON_CLES.lignes)) {
+    const r = await sbGet(`app_data?id=eq.${ligne}&select=data`); if (r === null) return null;
+    if (r[0] && r[0].data != null) main[k] = r[0].data;
+  }
+  const o = await offrePanneau().catch(() => null);
+  const offre = !o ? { abonnement: null } : o.proprietaire === true ? { abonnement: { ok: true, proprietaire: true } }
+    : o.etat === 'libre' ? { abonnement: { ok: true, obligatoire: false } } : o.etat === 'lu' && o.plan ? { abonnement: { ok: true, plan: o.plan } } : { abonnement: null };
+  const lg = ['fr', 'en', 'es', 'it', 'de'].includes(m.vrm_langue) ? m.vrm_langue : langueFond();
+  return Object.assign({ main, langue: lg }, offre);
 }
 // `lire` : le choix, et l'aperçu de CHAQUE choix sur une vraie vente (`tx`, sinon la plus récente) ; `poser` : SON toucher.
 async function etiquetteBordereauCarte(msg, sender) {
@@ -49417,7 +49474,13 @@ async function bordereauRetour(msg, sender) {
   if (ctx) {
     const titre = String((msg && msg.titre) || '').slice(0, 200), num = String(GARDES_APP.numerosParAchat(ctx.fiches)[tx] || '');
     const x = { vente: { titre }, annonce: null, numeroVrm: num };
-    p.etiquette = GARDES_APP.texteRetour({ num, titre, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue !== false, numeroEcrit: ctx.vrmPermis ? '' : numeroEcritDe(x, ctx) }, (k) => { const m = motsTampon(); return k === 'impr.retour.pdfHaut' ? m.retourHaut : k === 'impr.retour.pdfBas' ? m.retourBas : ''; });
+    const nEcrit = ctx.vrmPermis ? '' : numeroEcritDe(x, ctx);
+    p.etiquette = GARDES_APP.texteRetour({ num, titre, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue !== false, numeroEcrit: nEcrit }, (k) => { const m = motsTampon(); return k === 'impr.retour.pdfHaut' ? m.retourHaut : k === 'impr.retour.pdfBas' ? m.retourBas : ''; });
+    // (30 déc., v18-tampon) Le cartouche RETOUR posé PAR LE CODE DE L'APP (preparerRetourPdf : tamponPourPage + tamponnerBordereau, retour) :
+    //   le N° que la porte de l'offre laisse écrire (celui de `texteRetour`), le titre ; réglages relus comme pour une vente.
+    const nRetour = ctx.vrmPermis ? String(num || '').trim() : ctx.offreLue === false ? '' : String(nEcrit || '').trim();
+    const cR = await contexteTamponApp([nRetour]).catch(() => null);
+    if (cR) { rep0.contexteTampon = cR; p.tampon = { retour: true, numero: nRetour, title: titre }; } else rep0.etiquettePasLue = true;
     const n = ctx.vrmPermis ? num : '';
     const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);
     if (dt) { noterDiag('bordereau_retour_numero_douteux'); return { ok: false, code: 'douteux', douteux: dt, txs: [tx] }; }
@@ -50076,8 +50139,18 @@ async function carteListes(msg, sender) {
     try {
       const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       const lotsT = []; for (let i = 0; i < txs0.length; i += 100) lotsT.push(txs0.slice(i, i + 100));   // l'adresse d'une requête reste courte
-      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt,ss:meta->>ship_status_title,su:meta->>status_updated_at`)))).flatMap((x) => (Array.isArray(x) ? x : []));
-      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap, ship_status_title: r.ss, status_updated_at: r.su }]));
+      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt,ss:meta->>ship_status_title,su:meta->>status_updated_at,it:meta->>item_id,lot:data->payload->transaction->>is_bundle`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap, ship_status_title: r.ss, status_updated_at: r.su, item: r.it, lot: r.lot }]));
+      // (30 déc., v18-tampon — Julien : « dans l'onglet Bordereaux on n'a pas les numéros », « pas non plus dans Ventes quand ils sont
+      //   individuels ») La liste « Mes commandes » ne porte PAS l'identifiant de l'annonce (`item_id` absent) : une vente d'UN article
+      //   n'avait donc jamais de N°. Son N° vient de SA transaction (`item_id`, identité), la fiche de CETTE annonce, de CE compte ;
+      //   jamais un lot (`is_bundle`, « Lot … » : ses articles sont dépliés plus haut), jamais par titre.
+      for (const x of lignes) {
+        if (x.num || x.lot || /^\s*lot\b/i.test(x.titre)) continue;
+        const t0 = parTx.get(x.tx), it = t0 && t0.lot !== 'true' && /^\d{1,20}$/.test(String(t0.item || '')) ? String(t0.item) : '';
+        const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
+        if (f && f.numero != null && String(f.numero).trim()) x.num = String(f.numero).trim();
+      }
       // 5.818 (28 déc.) : les LITIGES lus dans les conversations (<litige-fil-regle>), par n° de transaction ; pas lus ⇒ aucun ajouté (dit par `litigesPasSus`).
       const litL = await sbGet(`app_data?id=like.harvest_${u}_litige_*&select=${SELECT_LITIGES_EXT}`).catch(() => null);
       const litiges = Array.isArray(litL) ? litigesParTransaction(litL) : new Map();
@@ -75735,7 +75808,7 @@ ${[...new Set(reste)].join("\n")}`;
   var NOMS_OFFRES = Object.freeze({ gratuit: "Gratuit", extension: "Starter", solo: "Une plateforme", pro: "Pro", illimite: "Elite" });
   var OFFRES = Object.freeze({
     gratuit: Object.freeze({ nom: NOMS_OFFRES.gratuit, phrase: "1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM." }),
-    extension: Object.freeze({ nom: NOMS_OFFRES.extension, phrase: "Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris de Vinted, tes colis, bordereaux et codes de retrait, les automatisations de Vinted sans quota (sur eBay, tout se fait à la main), 10 annonces rédigées par l’IA par mois, pour tester. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €." }),
+    extension: Object.freeze({ nom: NOMS_OFFRES.extension, phrase: "Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes. Sur Vinted, tout se fait dans l’extension VRM pour Chrome, avec ses automatisations sans quota ; l’app sert à ton compte, à l’extension, à tes e-mails et à la piloter depuis ton téléphone. Sur eBay, l’app pour tes annonces, tes ventes et leurs bordereaux, tes messages et tes offres, sans les automatismes eBay. 10 annonces rédigées par l’IA par mois, pour tester. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €." }),
     solo: Object.freeze({ nom: NOMS_OFFRES.solo, phrase: "Une plateforme, tous tes comptes : tout VRM, sans limite, compta comprise." }),
     pro: Object.freeze({ nom: NOMS_OFFRES.pro, phrase: "Vinted ou eBay au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, fiches des acheteurs eBay, lecture de ton bot d’achat et IA." }),
     illimite: Object.freeze({ nom: NOMS_OFFRES.illimite, phrase: "Vinted et eBay ensemble, bientôt : tout VRM, IA comprise, comptes illimités." })
@@ -76717,7 +76790,7 @@ ${[...new Set(reste)].join("\n")}`;
     return aEcrire(r);
   }
   function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false, offreLue = true, numeroEcrit = "", sansNum = null } = {}) {
-    const { choix } = choixEtiquette(brut, support);
+    const choix0 = choixEtiquette(brut, support).choix, choix = vrmPermis && (choix0 === "titre" || choix0 === "rien") ? "vrm" : choix0;
     const net = (t) => String(t == null ? "" : t).replace(/\s+/g, " ").trim();
     const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;
     const description = annonce && typeof annonce.description === "string" ? annonce.description : void 0;
@@ -76733,7 +76806,7 @@ ${[...new Set(reste)].join("\n")}`;
         const q = etiquetteSansNum(titreVente || titre, { avec: typeof sansNum === "function" ? sansNum : null, seul: typeof sansNum === "function" ? sansNum("") : "" });
         return q ? { choix, grand: q, petit: "", repli: "numero-vrm-absent" } : auTitre("numero-vrm-absent");
       }
-      const t = texteDuCartouche({ ...c, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
+      const t = texteDuCartouche({ ...c, num: true, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
       return { choix, grand: `N° ${t.numero}`, petit: t.titre || "", repli: "" };
     }
     if (choix === "numero") {

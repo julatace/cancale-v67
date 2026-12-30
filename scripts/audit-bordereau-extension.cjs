@@ -86,14 +86,13 @@ const G = (f) => f.store.vrmBordGarde && f.store.vrmBordGarde[U] ? f.store.vrmBo
     const long = 'Nike Air Max 90 blanches taille 42 très bon état avec boîte d’origine facture et lacets de rechange jamais portés';
     const r = await c.__vrmAssemblerPdf([{ tx: '1', b64: await source(595, 842), etiquette: { grand: 'N° 117', petit: 'Nike' } }, { tx: '2', b64: await source(283, 425), etiquette: { grand: long, petit: '' } }, { tx: '3', b64: await source(425, 283, 90), etiquette: { grand: '😀 blanches 42 😀' } }, { tx: '4', b64: await source(595, 842), etiquette: { grand: '' } }]);
     const d = await L.PDFDocument.load(r.octets), pg = d.getPages();
-    dit(r.ok && pg.length === 4 && r.inclus[0].ecrit === 'N° 117', 'le texte est écrit, une page par bordereau', r.inclus);
+    // (30 déc., v18-tampon) Le DESSIN du tampon est celui de l'app, par son code (vrm-tampon-app.js) : rendu, comparé pixel pour pixel
+    // et lu dans Chromium (scripts/bancs/tampon-extension-pareil.cjs, tampon-lot-numeros.cjs). La bande en haut et la page réduite sont
+    // RETIRÉES (Julien : « pas du tout exactement pareil que sur l'application »). Ici, sans moteur : chaque bordereau tel quel.
+    dit(r.ok && pg.length === 4 && r.tampon === 'aucun' && r.inclus.every((x) => x.ecrit === ''), 'sans le moteur de l’app : une page par bordereau, rien d’autre dessiné', r.inclus);
     dit(pg[0].getWidth() === 595 && pg[0].getHeight() === 842 && pg[1].getHeight() === 425 && pg[2].getRotation().angle === 90, 'la page garde sa taille et son sens');
-    dit(/\.\.\.$/.test(r.inclus[1].ecrit) && long.replace(/’/g, "'").startsWith(r.inclus[1].ecrit.slice(0, -3) + ' '), 'trop long ⇒ raccourci au mot, jamais coupé dedans', r.inclus[1].ecrit);
-    dit(r.inclus[2].ecrit === 'blanches 42', 'un émoji ne casse rien', r.inclus[2].ecrit); dit(r.inclus[3].ecrit === '', 'rien à écrire ⇒ bordereau tel quel');
-    const zlib = require('zlib'), flux = (p) => { const x = d.context.lookup(p.node.get(L.PDFName.of('Contents'))); return x.asArray().map((ref) => { const s = d.context.lookup(ref); const o = Buffer.from(s.contents); try { return zlib.inflateSync(o).toString('latin1'); } catch (_) { return o.toString('latin1'); } }).join('\n'); };
-    const cm = /(0\.\d+) 0 0 (0\.\d+) 0 0 cm/.exec(flux(pg[0])), re = [...flux(pg[0]).matchAll(/1 0 0 1 (-?[\d.]+) (-?[\d.]+) cm/g)].map((m) => Number(m[2])), bas = re.find((y) => y > 700);
-    dit(!!cm && cm[1] === cm[2] && Number(cm[1]) > 0.93 && Number(cm[1]) < 1 && bas && 842 * Number(cm[1]) <= bas + 0.01, 'le bordereau est réduit d’autant que la bande : jamais recouvert, jamais déformé', { cm: cm && cm[0], bas });
-    dit(!/ 0 0 0\.\d+ 0 0 cm/.test(flux(pg[3])), 'sans texte, aucune réduction');
+    const zlib = require('zlib'), flux = (p) => { const x = d.context.lookup(p.node.get(L.PDFName.of('Contents'))); const l = x && x.asArray ? x.asArray() : [x]; return l.map((ref) => { const s = d.context.lookup(ref) || ref; const o = Buffer.from(s.contents || []); try { return zlib.inflateSync(o).toString('latin1'); } catch (_) { return o.toString('latin1'); } }).join('\n'); };
+    dit(pg.every((p) => !/ 0 0 0\.\d+ 0 0 cm/.test(flux(p))), 'aucune réduction, aucune bande');
   } catch (e) { dit(false, 'B — exception', e && e.stack); }
   // ── C. LES MOTS
   try {

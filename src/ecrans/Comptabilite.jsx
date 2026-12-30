@@ -12195,6 +12195,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const e = fusionEntreeVente(f && a.num && cleNum(f.numero) === cleNum(a.num) ? f : { numero: a.num }, null, buyByNum);
     return e && e.buyPrice != null && String(e.buyPrice).trim() !== '' ? centimes(e.buyPrice) : null;
   };
+  // (30 déc., v18-tampon) Les articles d'un lot pour le tampon : « N° 237 · titre » par article (le N° de `resumeVenteLot`, trouvé par
+  // SON identité — annonce, photo exacte, SON lien « Relier » —, jamais par le titre), sinon « titre · N° ? ».
+  const articlesDuTampon = (l) => (l && l.lu && Array.isArray(l.articles) ? l.articles.map((a) => ({ numero: a.num ? String(a.num) : '', titre: String(a.titre || '') })) : null);
   const lotDeVente = memoRendu((o) => {
     if (!o || o.transaction_id == null || !titreDitLot(o.title)) return null;
     const tx = String(o.transaction_id);
@@ -22333,7 +22336,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!enLot && b && b.hasPdf && invForBord(b)) { await printBordAndInvoice(b); return; }
     const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
-    if (await processBordereau(num, titre, lu.octets, enLot ? { numeros: lot.nums } : undefined) && !String(num || '').trim()) noterImprimeSansNum([tx]);
+    if (await processBordereau(num, titre, lu.octets, enLot ? { numeros: lot.nums, lot: articlesDuTampon(lot) } : undefined) && !String(num || '').trim()) noterImprimeSansNum([tx]);
   };
   // ── UNE LIGNE DE VENTE NE SE REDESSINE QUE SI CE QU'ELLE MONTRE A CHANGÉ ──
   // (16 oct., « app plus rapide »). `LigneVenteVinted` compare `pre.deps` : la
@@ -22904,7 +22907,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // imprimer » tamponnait le N° d'un seul article (récit 2026-11-11-ventes-lot.md, « ce qui reste »).
       const lotV = o ? lotDeVente(o) : null; const enLotV = !!(lotV && lotV.lu);
       L.push({ ...l, site: 'vinted', pdf: true, cochable: true, trNom: trNomColis(l.e), rang: rangDe.get(String(l.cle)),
-        ...(enLotV ? { nums: lotV.nums.slice() } : {}),
+        ...(enLotV ? { nums: lotV.nums.slice(), lot: articlesDuTampon(lotV) } : {}),
         num: enLotV ? lotV.tampon : (numeroVente(o, b)), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Bordereau',
         photo: o ? orderPhoto(o) : bordPhoto(b), sous: `Vinted · ${o && o._acc ? accNameOf(o._acc) : 'compte inconnu'}` }); }
     // (4 nov., Julien : « je n'ai pas la possibilité de sélectionner la vente de Vestiaire Co et de
@@ -24025,7 +24028,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
       // (22 déc., lot extension-etiquetage) SON N° à lui, par l'IDENTITÉ de l'annonce vendue (jamais le titre) : `vrm_numeros_vendeur`.
       let numeroVendeur = ''; try { if (l.site === 'vinted' && l.e && l.e.o) numeroVendeur = numeroVendeurDe('vinted', identiteAnnonce(l.e.o)); } catch (_) { numeroVendeur = ''; }
-      items.push({ numero: l.num || '', title: l.titre || '', ...(numeroVendeur ? { numeroVendeur } : {}), ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
+      items.push({ numero: l.num || '', title: l.titre || '', ...(Array.isArray(l.lot) && l.lot.length > 1 ? { lot: l.lot } : {}), ...(numeroVendeur ? { numeroVendeur } : {}), ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
     }
     if (!items.length) return { vide: true, raisons, lignes };
     const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });
