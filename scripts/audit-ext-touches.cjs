@@ -172,7 +172,7 @@ const ordre = (/const AUTO_GROUPES_ORDRE6 = \[([^\]]*)\]/.exec(BADGE) || [])[1] 
 dit(ordre.replace(/\s|'/g, '') === 'favoris,offres,baisse,ailleurs,apresvente' && /ailleurs: \['retirer'\]/.test(BADGE), 'les groupes dans l’ordre de l’app (favoris · offres · prix · vendu ailleurs · après-vente)', ordre);
 const ordreOffres = (/offres: \[([^\]]*)\],\n\s*baisse:/.exec(BADGE) || [])[1] || '';
 dit(/^'offres', 'paliers', 'relance'/.test(ordreOffres), 'dans « Offres » : accepter, paliers, relance d’abord (l’ordre de l’app)', ordreOffres);
-dit(/<span class="au8-et" data-etat="\$\{e\.k\}"(?:\$\{e\.simple \? ' data-simple' : ''\})?>/.test(BADGE) && /function autoEtat8\(x\)/.test(BADGE) && /k: 'pas-su', t: '—'/.test(BADGE) && /TU\('acx_regler'\)/.test(BADGE), 'chaque carte porte son état (on · off · pas-su · pause ; pas lu ⇒ « — ») et « Régler »');
+dit(/data-auto-etat="\$\{et\.k\}"/.test(BADGE) && /const attrs17 = \(x, et\) =>/.test(BADGE) && /function autoEtat8\(x\)/.test(BADGE) && /k: 'pas-su', t: '—'/.test(BADGE) && /TU\('acx_regler'\)/.test(BADGE), 'chaque carte porte son état (on · off · pas-su · pause ; pas lu ⇒ « — ») et « Régler »');
 // (24 déc., parametres-coherence) L'écran s'appelle « Automatisations » partout : aucun texte fr des MOTS ne dit « Automatisme(s) ».
 { const vieux = [...UIsrc.matchAll(/\bfr: (["'])((?:(?!\1).)*)\1/g)].map((m) => m[2]).filter((t) => /\bAutomatismes?\b/.test(t));
   dit(!vieux.length, 'un seul mot : « Automatisations », jamais « Automatismes » dans un texte fr', vieux.slice(0, 3)); }

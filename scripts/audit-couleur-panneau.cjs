@@ -112,7 +112,8 @@ const mesurer = (pg) => pg.evaluate(() => {
     const t = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
     if (!t || t === '×' || t === '✕' || t === '⋯' || t === '…' || t === '›' || t === '‹') continue;
     const f = parseFloat(getComputedStyle(el).fontSize);
-    if (f > 22.01) gros.push(nom(el) + ' ' + f + 'px « ' + t.slice(0, 24) + ' »');
+    // 30 déc. (refonte « carré », maquettes approuvées par Julien) : un CHIFFRE seul (nombre, montant, « — ») peut aller jusqu'à 44 px ; tout mot reste à 22 px au plus.
+    if (f > (/^[—\d\s.,€%+−-]+$/.test(t) ? 44.01 : 22.01)) gros.push(nom(el) + ' ' + f + 'px « ' + t.slice(0, 24) + ' »');
   }
   for (const el of r.querySelectorAll('.tr6 .art6 .ti, .carte[data-grand] .rang .ti, .fl-ti, .au6-i .ti, .trn5 .ti')) if (vis(el)) { const f = parseFloat(getComputedStyle(el).fontSize); if (f > 15.01) titres.push(nom(el) + ' ' + f + 'px'); }
   for (const el of r.querySelectorAll('.vu-n, .plaque')) if (vis(el)) { const h = el.getBoundingClientRect().height; if (h > 22.01) plaques.push(nom(el) + ' ' + Math.round(h) + 'px « ' + el.textContent.trim() + ' »'); }
