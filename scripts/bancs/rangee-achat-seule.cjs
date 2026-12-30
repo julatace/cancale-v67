@@ -1,0 +1,46 @@
+// BANC — LA RANGÉE D'ACHAT SEULE (30 déc. 2026) : le VRAI composant `RangeeAchat` + `ListeRangees`, les vrais jetons (src/natif/jetons.css),
+// emballés par esbuild dans une page minuscule (aucun build de l'app : assez léger pour une machine chargée). Données INVENTÉES.
+//   R1 chaque rangée ~68 px (une rangée à geste : deux lignes au téléphone, le titre jamais écrasé) · R2 photo 48 px en PLEINE couleur
+//   (filtre calculé « none », opacité 1, elle et ses parents) · R3 rien ne déborde, geste ≥ 44 px. 390 tactile et 1512, clair et sombre.
+//   SORTIE=<dossier> : achatsui-rangee-<liste>-<largeur>-<thème>.png. Le banc de l'écran entier : achats-une-rangee.cjs.
+'use strict';
+require('./_porte-banc.cjs');
+const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
+const RACINE = path.join(__dirname, '..', '..'), { chromium } = require('playwright');
+const ENTREE = `import React from 'react';
+import { createRoot } from 'react-dom/client';
+import RangeeAchat, { ListeRangees } from 'DEPOT/src/natif/ecrans/RangeeAchat.jsx';
+import 'DEPOT/src/natif/jetons.css';
+const svg = (h) => 'data:image/svg+xml;utf8,' + encodeURIComponent(\`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="hsl(\${h} 70% 55%)"/><path d="M18 60h44l16 8v8H18z" fill="hsl(\${h} 60% 25%)"/></svg>\`);
+const Photo = (src) => <img src={src} alt=""/>;
+const T = [['mondialrelay','Mondial Relay','Maison de la presse · Cancale'],['chronopost','Chronopost','Tabac du Port · Saint-Malo'],['vinted','Vinted Go','Casier Vinted Go · Rennes'],['colissimo','Colissimo','À domicile'],['relaiscolis','Relais Colis','Supérette du Centre · Dinan']];
+const M = ['Nike Air Max 90','Adidas Samba OG','New Balance 550','Asics Gel-Kayano 14','Puma Suede Classic','Nike Dunk Low'];
+const ETATS = { route: [{ cle: 'route', texte: 'Arrive demain', ton: 'teal' }, { cle: 'route', texte: 'En chemin', ton: 'teal' }, { cle: 'paye', texte: 'Payé', ton: 'gris' }],
+  confirmer: [{ cle: 'confirmer', texte: 'À valider', ton: 'geste' }], termines: [{ cle: 'fin', texte: 'Finalisée', ton: 'vert' }, { cle: 'relire', texte: 'À relire', ton: 'gris' }],
+  retours: [{ cle: 'ret', texte: 'À déposer', ton: 'geste' }, { cle: 'ret', texte: 'Vendeur doit répondre', ton: 'teal' }], annules: [{ cle: 'ann', texte: 'Annulé', ton: 'gris' }, { cle: 'remb', texte: 'Remboursé', ton: 'gris' }] };
+const mode = new URLSearchParams(location.search).get('m') || 'route';
+const n = mode === 'route' ? 12 : 5;
+const rows = Array.from({ length: n }, (_, i) => { const t = T[i % 5], e = ETATS[mode][i % ETATS[mode].length];
+  return <RangeeAchat key={i} photos={i === 3 ? [svg(i * 47), svg(i * 47 + 120)] : [svg(i * 47)]} Photo={Photo} titre={i === 3 ? 'Lot de 2 · Nike' : M[i % 6]} taille={i === 3 ? '' : String(38 + (i % 7))}
+    transp={{ cle: t[0], nom: t[1] }} point={t[2]} num={i % 3 ? String(120 + i) : ''} etat={e} date={['lun. 29', 'mar. 30', 'il y a 2 j', '12 déc.'][i % 4]} onToucher={() => {}}
+    geste={mode === 'confirmer' && i === 0 ? <button type="button" className="ra-geste">Remettre à retirer</button> : null}/>; });
+createRoot(document.getElementById('r')).render(<div style={{ maxWidth: 760, margin: '0 auto', padding: 16 }}><ListeRangees attrs={{ 'data-av3-liste': mode }}>{rows}</ListeRangees></div>);
+`;
+const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'rangee-achat-'));
+fs.writeFileSync(path.join(tmp, 'entree.jsx'), ENTREE.split('DEPOT').join(RACINE.split(path.sep).join('/')));
+fs.writeFileSync(path.join(tmp, 'page.html'), '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="out/entree.css"><style>body{margin:0;background:var(--n-fond,#111)}</style></head><body><div id="r"></div><script src="out/entree.js"></script></body></html>');
+execFileSync(path.join(RACINE, 'node_modules', '.bin', 'esbuild'), [path.join(tmp, 'entree.jsx'), '--bundle', '--jsx=automatic', '--loader:.js=jsx', '--loader:.svg=dataurl', '--loader:.png=dataurl', '--loader:.woff2=dataurl',
+  '--outdir=' + path.join(tmp, 'out'), '--define:process.env.NODE_ENV="production"', '--log-level=error'], { env: { ...process.env, NODE_PATH: path.join(RACINE, 'node_modules') }, stdio: 'inherit' });
+const SC = process.env.SORTIE || '';
+(async () => { const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] }); let ko = 0;
+  for (const [w, th] of [[390, 'clair'], [390, 'sombre'], [1512, 'clair'], [1512, 'sombre']]) for (const m of (process.env.MODES || 'route,confirmer,termines,retours,annules').split(',')) {
+    const ctx = await nav.newContext({ viewport: { width: w, height: 844 }, isMobile: w < 800, hasTouch: w < 800, deviceScaleFactor: 2 }); const pg = await ctx.newPage();
+    await pg.goto('file://' + path.join(tmp, 'page.html') + '?m=' + m); await pg.evaluate((th) => { if (th === 'sombre') document.documentElement.setAttribute('data-theme', 'dark'); }, th); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => { const ra = [...document.querySelectorAll('[data-ra]')]; const gris = [...document.querySelectorAll('[data-ra] img')].filter((im) => { for (let x = im; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.filter !== 'none' || Number(c.opacity) < 1) return true; } return false; }).length;
+      const h = ra.filter((e) => !e.classList.contains('ra-avec-geste')).map((e) => Math.round(e.getBoundingClientRect().height)); const ph = [...document.querySelectorAll('[data-ra-photo]')].map((e) => Math.round(e.getBoundingClientRect().width));
+      const petits = [...document.querySelectorAll('[data-ra] button.ra-geste')].map((e) => e.getBoundingClientRect().height).filter((x) => x < 44).length;
+      return { n: ra.length, gris, hMin: Math.min(...h), hMax: Math.max(...h), ph: [...new Set(ph)], deborde: document.documentElement.scrollWidth > innerWidth + 1, petits }; });
+    const bon = r.gris === 0 && r.hMin >= 60 && r.hMax <= 96 && !r.deborde && !r.petits; if (!bon) ko++;
+    console.log((bon ? '✅ ' : '❌ ') + `${m} ${w} ${th}: ` + JSON.stringify(r));
+    if (SC) await pg.screenshot({ path: path.join(SC, `achatsui-rangee-${m}-${w}-${th}.png`), fullPage: true }); await ctx.close(); }
+  await nav.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(ko ? `\nKO rangee-achat-seule : ${ko}` : '\nOK rangee-achat-seule'); process.exit(ko ? 1 : 0); })();

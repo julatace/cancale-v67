@@ -1,7 +1,7 @@
 // ── src/natif/ecrans/RangeeAchat.jsx — LA RANGÉE D'UN ACHAT, UNE POUR TOUT (30 déc. 2026) ─────────────────────────────────────────
 // Julien (maquette approuvée : « ok applique tout ») : « un design pour tout, et arrête de le changer 50 000 fois », « un colis par ligne,
 // toutes les informations sur cette ligne », « pas des gros blocs ». En livraison, À valider, Vente finalisée, Retour / litige, Annulé : CETTE
-// rangée et aucune autre (scripts/audit-rangee-achat.cjs). « À retirer » garde SES cartes (il les aime : voir les colis arrivés).
+// rangée et aucune autre (scripts/audit-achats-six-onglets.cjs S4). « À retirer » garde SES cartes (il les aime : voir les colis arrivés).
 // La rangée (~68 px) : la photo 48 px en PLEINE couleur (deux vignettes qui se chevauchent pour un lot) · le titre · la taille ; dessous, le
 // logo du transporteur (16 px), le point relais en petit, le N° ; à droite l'état (une étiquette) et sa date. Aucune règle ici : chaque champ
 // arrive déjà lu (AchatsV3.jsx `champsRangee`, RetoursUnis.jsx). Ce qui n'est pas lu ne s'écrit pas.

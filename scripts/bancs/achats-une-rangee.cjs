@@ -56,12 +56,18 @@ const choisir = async (pg, k) => { await pg.evaluate((k) => { const e = document
       for (const k of ONGLETS) {
         console.log('  →', k); await choisir(pg, k);
         if (SORTIE) { fs.mkdirSync(SORTIE, { recursive: true }); await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SORTIE, `achatsui-${AVANT ? 'avant' : 'apres'}-${k}-${largeur}-${theme}.png`), fullPage: largeur < 800 && k !== 'retirer' }); }
+        if (SORTIE && k === 'retirer') {   // « À retirer » INCHANGÉ : le contenu SOUS la barre des onglets, comparé pixel à pixel avec l'arbre d'avant (outils/comparer-png.py)
+          const clip = await pg.evaluate(() => { const sec = document.querySelector('[data-av3]'), t = [...document.querySelectorAll('[data-av3-tuile], [data-av-pastille]')].filter((e) => e.getClientRects().length);
+            if (!sec || !t.length) return null; const barre = Math.max(...t.map((e) => e.getBoundingClientRect().bottom)) + scrollY + 12, bas = sec.getBoundingClientRect().bottom + scrollY;
+            return { x: 0, y: Math.round(barre), width: innerWidth, height: Math.max(1, Math.min(3000, Math.round(bas - barre))) }; });
+          if (clip) await pg.screenshot({ path: path.join(SORTIE, `achatsui-${AVANT ? 'avant' : 'apres'}-retirer-contenu-${largeur}-${theme}.png`), clip, fullPage: true });
+        }
         if (AVANT) continue;
         const m = await pg.evaluate(() => {
           const sec = document.querySelector('[data-av3]'); if (!sec) return null;
           const tuiles = [...sec.querySelectorAll('[data-av-tuile], [data-ru], [data-av-coche-seul]')].filter((e) => !e.closest('[data-ra]') || e.matches('[data-ra]'));
           const horsRangee = tuiles.filter((e) => !e.matches('[data-ra]')).map((e) => String(e.className).slice(0, 40));
-          const ra = [...sec.querySelectorAll('[data-ra]')], h = ra.map((e) => Math.round(e.getBoundingClientRect().height));
+          const ra = [...sec.querySelectorAll('[data-ra]')], h = ra.filter((e) => !e.classList.contains('ra-avec-geste')).map((e) => Math.round(e.getBoundingClientRect().height));   // une rangée à geste passe sur deux lignes au téléphone
           const gris = [...sec.querySelectorAll('[data-ra] img, .apt-photo img, .apt-colis-photo img, .av3-tt-photo img')].filter((im) => { for (let x = im; x && x !== sec; x = x.parentElement) { const c = getComputedStyle(x); if (c.filter !== 'none' || Number(c.opacity) < 1) return true; } return false; }).length;
           const imgs = sec.querySelectorAll('[data-ra] img').length;
           return { horsRangee, n: ra.length, hMin: Math.min(...h, 999), hMax: Math.max(...h, 0), gris, imgs, jours: document.querySelectorAll('[data-rj-jours], [data-rj-case]').length,
