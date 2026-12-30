@@ -95,6 +95,8 @@ const lirePage = (q) => {
   blocs(ombre('vrm-retour'), 'retour', '.bulle, [role="status"], div', null);
   blocs(ombre('vrm-robot'), 'robot', '.bulle, [role="status"], div', null);
   blocs(ombre('#vrm-ile'), 'ile', '.ile', null);
+  // la file d'actions du panneau (« 1 action dans la file ») : le banc ne met dans la file QUE la série ⇒ une bande visible la redirait.
+  { const fb = B && [...B.querySelectorAll('[data-file-bande]')].find(vis); if (fb) out.push({ ou: 'file', texte: (fb.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) }); }
   return { surfaces: out, ouvert: !!(B && B.querySelector('.carte.on')) };
 };
 

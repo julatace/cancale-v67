@@ -11650,8 +11650,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function fileBandeHtml() {
     fileIle7 = '';
     lireFile6(false);
-    const f = fileV; if (!f || f.pasSu) return '';
-    const n = Array.isArray(f.lignes) ? f.lignes.length : 0;
+    // <repub-une-voix> 30 déc. : les articles d'une série (`atelier:`) ne sont pas redits ici — sa carte les montre.
+    const f = fileV && !fileV.pasSu ? Object.assign({}, fileV, { lignes: (fileV.lignes || []).filter((l) => !/^atelier:/.test(String(l && l.id))) }) : null; if (!f) return '';
+    const n = f.lignes.length;
     // 23 déc. (`pausetout`, `annulergeste`) : la carte de la pause (et de la reprise) et les « Annuler » encore offerts, sur chaque page.
     const haut6 = pauseCarteHtml() + annulablesHtml6();
     if (!n && !f.pause) return haut6;
