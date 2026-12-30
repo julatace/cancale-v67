@@ -4974,3 +4974,43 @@ Julien a refusé la première fiche d'un lot (« J'aime pas ce design ») ; deux
   bloqué sinon les routes ne s'appliquent pas) ; `vente-lot-partout` (48), `vente-lot-deplie` (28), `tampon-lot-numeros` (42) verts sur build.
 - Corrigé en passant : `RangeeRoute` repasse par `piedAchat(r, achat, Icon, true)` (le lot dans `achat.pied`) — `audit-ventes-relier-achat` R4
   avait viré au rouge avec le premier lot du 30 déc.
+
+## 30 déc. 2026 · Relier : UNE seule manière, le tableau à deux colonnes (v18-relier-unique)
+
+Julien : « quand on relie, je veux que ça ouvre le tableau avec les deux colonnes […] pas qu'il y ait 50 000 manières de relier. Il y en
+a une seule avec les deux colonnes, la colonne des achats, des ventes » ; puis « des achats à gauche et des ventes, annonces à droite. Ou
+des annonces qui sont pas encore postées, genre des préparées ». ⚠️ Remplace le 26 déc. (lot ro-relier : « depuis une annonce, LA
+feuille Relier, plus Relier en glissant ») : c'est désormais l'inverse — LE tableau (src/RelierGlisser.jsx), plus la feuille.
+
+**Inventaire des entrées (avant → après)** — toutes ouvrent LE tableau, posé sur l'article touché (`cibleRelierDe` : `v:{tx}`,
+`l:{tx}:{annonce}`, `a:{id}`, `ea:{fiche}` — des identités) :
+- `openPicker` (la feuille FeuilleRelier « Relier à un achat ») : annonce (⋯, fiche, grille, tableau d'Annonces), vente (Ventes :
+  `achatNatifDe.ouvrir` → `choisirAchatVente`, l'icône de la ligne `BoutonRelierAchat`, `AchatRangee`, `LiensVente`, `celluleAchat`,
+  récap « Changer l'achat relié », `onRelier` de la carte), article d'un lot (`relierAchatArticleLot`), « Autre achat » d'une
+  suggestion, la saisie « Compléter » (`autreAchatCompleter`) → `ouvrirGlisser({ cible, focus })`. `pickerFor` ne reçoit plus que null.
+- Le sens inverse (FeuilleRelier `sens="article"`, LierArticleGrille) : la tuile « À relier » d'Achats (`vrm:relier-achat`),
+  « Relier à… » du tableau d'Achats, FichePaire → `setRelierDepuis` redirigé : LE tableau, l'achat choisi à gauche.
+- « Relier en série » : depuis Ventes (`ouvrirSerieA` → openPicker → le tableau sur l'article) ; depuis Achats (`lancerSerieAchats`
+  → le tableau, achat après achat par `fileRelierA`).
+- Une PROPOSITION touchée n'écrit plus d'un toucher : `relierAchatAnnonce`, `relierAchatVente` (cartes de suggestion de Ventes,
+  PropositionAchat d'Achats, numérotation neuve), `relierAchatCle` (pistes de la saisie en série des prix), « Relier · 52 € » de la
+  fiche « Tout sur le N° » (App.jsx `relierAchatFiche`) → LE tableau, l'achat proposé choisi, l'article en face ; « Relier ici » + « Oui ».
+- Écrans de liaison retirés : `AchatsARelier` (Annonces → « Sans achat », remplacé par le bouton du tableau) ; `RelierAchatFeuille`
+  (« Avant de publier » d'une annonce et « Préparer » d'une fiche) → `src/relier/demandeTableau.js`.
+- Gardés (ce n'est pas relier un achat à une vente) : relier un COLIS à un achat (`relierColis`), relier un N° à un article de lot
+  vendu (`vrm_lot_liens`), les achats en gros des fournisseurs (AchatsOutils, `buyGros`), l'atelier « Compléter » (sa question « c'est
+  cet achat ? » écrit par `relierGlisse`, la même écriture que le tableau). L'extension ne relie rien (aucun changement).
+
+**Le tableau** : à droite trois sections Ventes · En ligne · Préparées (fiches « En attente » / « Rangé à l'arrivée »,
+`fichesPasEnLigne`) ; un lot = une ligne PAR ARTICLE (`ligneArticleLot`, écrite sur la fiche de SON annonce, `ficheCleArticle`) ;
+l'article touché toujours présent, même déjà relié : « Relié à … » LU sur sa fiche / sa vente, « Délier » annulable (`delierGlisse`) ;
+relier un autre achat dessus = changer. Noir la nuit (#0B0B0D / #17171A), accent sarcelle (#0D6A6B / #7CC9CE), 44 px.
+
+**Le lien suit l'article par identité** : une annonce reliée (`vinted_annonce_numeros[item_id].buyFromId`) qui se vend garde son achat
+— la vente lit la fiche de SON annonce (`identiteAnnonce` : `transaction_id` → `item_id`). Une fiche PRÉPARÉE n'a pas encore
+d'item_id : le lien est posé sur SA fiche (`vrm_fiches_neuves[id].buyFromId`) ; à la publication, l'annonce reconnue PAR IDENTITÉ
+(`enAttente.fiche`, posé par la numérotation) en hérite (`heritageAvant`, Comptabilite ~17620 ; la vente pareil ~15988) — jamais par titre.
+
+**Preuves** : `scripts/audit-relier-unique.cjs` (21 ✅ ; 0/21 sur le code d'avant ; `--mutation` ⇒ 4 ❌) ; banc
+`scripts/bancs/relier-unique.cjs` (dist, sombre, 390 et 1512 : depuis un article de lot, un article déjà relié, une vente, un achat) ;
+`audit-relier-glisser` suit la règle (R8b) ; `vente-lot-achats` C4 vise le tableau.

@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutti i documenti legali, nella tua lingua', 'Note legali, cookie e recesso tradotti; fa fede il francese.'],
     de: ['Alle rechtlichen Dokumente in deiner Sprache', 'Impressum, Cookies und Widerruf übersetzt; maßgeblich ist Französisch.'],
   },
+  'relier-unique': {
+    en: ['Linking: one single board', 'Purchases on the left, sales and listings on the right.'],
+    es: ['Vincular: un solo tablero', 'Compras a la izquierda, ventas y anuncios a la derecha.'],
+    it: ['Collegare: una sola tabella', 'Acquisti a sinistra, vendite e annunci a destra.'],
+    de: ['Verknüpfen: eine einzige Tafel', 'Käufe links, Verkäufe und Anzeigen rechts.'],
+  },
   'vente-lot-achats': {
     en: ['A purchase for each item of the bundle', 'Tap an item to link its purchase.'],
     es: ['Una compra para cada artículo del lote', 'Toca un artículo para vincular su compra.'],

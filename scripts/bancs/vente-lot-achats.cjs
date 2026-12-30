@@ -6,7 +6,7 @@
 //   C1 « Dans le colis » : une rangée par article, N°237 et N°273 par identifiant, chacun une fois ; « Acheté 30,00 € » sous 237 seul ;
 //   C2 chaque rangée se touche (≥ 44 px), titre sur UNE ligne, « Taille 42 » jamais coupé ; rien ne déborde ;
 //   C3 plus de « Relier un achat » global sur un lot ;
-//   C4 toucher la rangée de 273 ouvre « Relier un achat » sur CET article (la feuille dit N° 273, jamais 237) ;
+//   C4 toucher la rangée de 273 ouvre LE tableau « Relier achats et ventes » sur CET article (N° 273, jamais 237) ;
 //   D aucune erreur d'app.
 // Lancer : npm run build && BANC_PORT=46xx SHOTS=<dossier> node scripts/bancs/vente-lot-achats.cjs
 //          (ou BANC_URL=http://127.0.0.1:<port> : un serveur de dev déjà lancé, sans dist/ ; BANC_SEULS=390-clair,1512-sombre)
@@ -166,10 +166,11 @@ const capture = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path
         await pg.waitForTimeout(300);
         await capture(pg, `fiche-${nom}-${ton}`);
         await pg.locator('[data-fl-relier="7002"]').first().click({ timeout: 10000 });
-        await pg.locator('[data-relier-cible-titre]').first().waitFor({ timeout: 20000 });
-        await pg.waitForTimeout(700);
-        const cib = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-relier-cible-titre]')].filter((x) => x.getBoundingClientRect().width > 0)[0]; return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
-        dit(/273/.test(cib) && !/237/.test(cib), 'C4 toucher l’article 273 ouvre « Relier un achat » sur CET article (N° 273)', cib);
+        // (30 déc., v18-relier-unique) LE tableau « Relier achats et ventes », posé sur CET article (sa ligne l:{vente}:{annonce}).
+        await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 });
+        await pg.waitForTimeout(1500);
+        const cib = await pg.evaluate(() => { const e = document.querySelector('[data-glisser-focus="1"] [data-glisser-cible]'); return e ? e.getAttribute('data-glisser-cible') + ' ' + e.innerText.replace(/\s+/g, ' ') : ''; });
+        dit(/^l:8001:7002 /.test(cib) && /273/.test(cib) && !/237/.test(cib), 'C4 toucher l’article 273 ouvre LE tableau sur CET article (N° 273)', cib);
         await capture(pg, `relier-${nom}-${ton}`);
       });
       dit(lectureLourde.length === 0, 'D2 les lots se lisent en projection, jamais select=data', lectureLourde[0]);
