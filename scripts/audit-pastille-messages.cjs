@@ -43,7 +43,9 @@ async function juger(srcRegle, app, bavard = true) {
       // (29 nov., achats-plus) UN nombre pour Messages partout : `nMessagesPastille` (= `pastilleMsg`, sinon `msgNonLus`).
       && (/badgesNav=\{[^}]*\bmessages: pastilleMsg \|\| msgNonLus>0/.test(sans) || ((/const nMessagesPastille=typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(sans)
         // (29 déc., revue messages n° 11) le nombre PUBLIÉ par l'écran Messages (la règle de « Non lues », tous sites) d'abord, puis la même chaîne.
-        || /const nMessagesPastille=typeof nonLuesEcran==='number' \? nonLuesEcran : typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(sans)) && /badgesNav=\{[^}]*\bmessages: nMessagesPastille \|\| false/.test(sans))), 'la coque branche la pastille sur le compte VIVANT (`msgNonLus`, retirées écartées)');
+        || /const nMessagesPastille=typeof nonLuesEcran==='number' \? nonLuesEcran : typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(sans)
+        // (30 déc., intégration revue coque + messages) la même chaîne ; un compte aux conversations pas lues (`msgPartiel`) ⇒ un point (src/coque/pastilles.js).
+        || /const nMessagesPastille=typeof nonLuesEcran==='number' \? nonLuesEcran : pastilleMessagesPartielle\(typeof pastilleMsg==='number' \? pastilleMsg : msgNonLus, msgPartiel\);/.test(sans)) && /badgesNav=\{[^}]*\bmessages: nMessagesPastille \|\| false/.test(sans))), 'la coque branche la pastille sur le compte VIVANT (`msgNonLus`, retirées écartées)');
     dit(/groupesJ\.push\(\{ id: 'messages', ebay: /.test(sans), 'Aujourd’hui publie la part eBay avec la rangée « messages »');
     dit(/const msgNonLus=useMemo\([\s\S]{0,300}conversationRetiree\(ret,/.test(sans), '`msgNonLus` écarte les conversations retirées');
   }

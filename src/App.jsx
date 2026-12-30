@@ -37397,8 +37397,8 @@ function AppCoeur() {
   // (29 déc., revue coque) Un compte Vinted dont les conversations n'ont pas pu être lues (`unreadKO`) : le nombre n'est qu'« au moins »
   // ⇒ un point (s'il y a déjà quelque chose à lire), jamais un nombre nu (src/coque/pastilles.js).
   const msgPartiel=!!(liveStats&&Array.isArray(liveStats.unreadKO)&&liveStats.unreadKO.length);
-  // (29 déc., revue messages n° 11) le nombre que l'écran Messages publie d'abord ; (revue coque) partiel ⇒ un point.
-  const nMessagesPastille=pastilleMessagesPartielle(typeof nonLuesEcran==='number' ? nonLuesEcran : typeof pastilleMsg==='number' ? pastilleMsg : msgNonLus, msgPartiel);
+  // (29 déc., revue messages n° 11) le nombre que l'écran Messages publie d'abord (UN propriétaire) ; sinon (revue coque) partiel ⇒ un point.
+  const nMessagesPastille=typeof nonLuesEcran==='number' ? nonLuesEcran : pastilleMessagesPartielle(typeof pastilleMsg==='number' ? pastilleMsg : msgNonLus, msgPartiel);
   // La part VINTED seule (la ligne « Messages » d'un site dans la colonne ne porte que SA part).
   const nMessagesVinted=pastilleMessagesPartielle(msgNonLus, msgPartiel);
   // (22 nov., chasse P2-1) Ventes et Achats : UNE notion par pastille, partout (à envoyer · à retirer) — plus de « + À régler »
