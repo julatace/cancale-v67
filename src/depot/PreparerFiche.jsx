@@ -14,8 +14,9 @@ import { ETATS_DEPOT, COLIS_DEPOT, CHAMPS_DEPOT, manquesDepot, ordrePhotos, coul
 import './preparer.css';
 import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted
 // (28 nov.) « Relier à un achat » et « Prix minimum accepté » AVANT de déposer (src/publier/AvantPublier.jsx).
-import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from '../publier/AvantPublier.jsx';
+import { BlocAvantPublier, reglagesOffres } from '../publier/AvantPublier.jsx';
 import { champsLien, ecritureMini } from '../publier/avantPublier.js';
+import { demanderTableauRelier, cibleFichePreparee } from '../relier/demandeTableau.js';   // (30 déc., v18-relier-unique) LE tableau, la fiche dans « Préparées »
 // (9 déc., lot modeles-fiche-photo) Le modèle par défaut de VINTED (src/modelesSite.js) et la fiche depuis la photo
 // (l'IA du navigateur PROPOSE, SON toucher valide — chargée à la demande).
 import { descriptionPourSite } from '../modelesSite.js';
@@ -32,8 +33,6 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
   const f0 = fiche || {};
   // (28 nov.) Ce que le bloc « Avant de publier » a écrit pendant que la feuille est ouverte (gardé dans l'enregistrement).
   const [extra, setExtra] = React.useState({});
-  const outils = useOutilsAchat();
-  const [relier, setRelier] = React.useState(false);
   const avant = (patch) => { if (!onAvant || !patch) return false; const r = onAvant(patch); if (r === false) return false; setExtra((o) => ({ ...o, ...patch })); return true; };
   const d0 = f0.depot || {};
   const [v, setV] = React.useState(() => ({ titre: f0.titre || '', modele: f0.modele || '', marque: f0.marque || '', taille: f0.taille || '', etat: f0.etat || '',
@@ -102,9 +101,7 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
       </Groupe>
       {onAvant ? <BlocAvantPublier fiche={{ ...f0, ...extra }} prixC={Number.isFinite(prixN) && prixN > 0 ? Math.round(prixN * 100) : null}
         reglages={lireReglage ? reglagesOffres(lireReglage, bleamDe) : null} confirmer={confirmer}
-        onMini={(c) => avant(ecritureMini(c))} onRelier={outils ? () => setRelier(true) : null}/> : null}
-      {relier && outils ? <RelierAchatFeuille outils={outils} cible={{ titre: v.titre, marque: v.marque, taille: v.taille, couleur: v.couleur, dateRef: new Date().toISOString() }}
-        onFermer={() => setRelier(false)} onRelier={(lien) => avant(champsLien({ ...f0, ...extra }, lien))}/> : null}
+        onMini={(c) => avant(ecritureMini(c))} onRelier={f0.id != null && String(f0.id) !== '' ? () => { onFermer && onFermer(); demanderTableauRelier({ cible: cibleFichePreparee(f0.id), filtre: 'pas-en-ligne' }); } : null}/> : null}
       <Groupe titre={libChamp('etat')}>
         <div className="prep-choix" role="radiogroup" aria-label={libChamp('etat')}>
           {ETATS_DEPOT.map((e) => <button key={e} type="button" role="radio" aria-checked={v.etat === e} className="sb-touche" data-prep-etat={e} onClick={() => setV((o) => ({ ...o, etat: e }))}>{tr('depot.etat.' + ETATS_DEPOT.indexOf(e))}</button>)}

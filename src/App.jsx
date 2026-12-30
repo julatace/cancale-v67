@@ -38004,7 +38004,16 @@ function AppCoeur() {
   const venteAnnuleeFiche=(o)=>classifyOrderStatus(o && o.status) === 'cancelled' || (o && o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id));
   // « Relier · 52 € » (SON toucher) : l'écriture de « Relier » (`ecritureProposition`, le prix proposé et le lien vers
   // l'achat), sur la fiche de l'annonce VENDUE (par identité) sinon sur la vente — un geste annulable 5 s.
+  // (30 déc., v18-relier-unique — Julien : « une seule [manière] avec les deux colonnes ») La proposition de la fiche n'écrit plus
+  // rien seule : elle ouvre LE tableau (achats | ventes, annonces, préparées), l'achat proposé choisi, CET article en face — SON
+  // toucher « Relier ici » puis « Oui ». L'écriture d'avant reste ci-dessous, plus appelée (`relierAchatFicheAncien`).
   const relierAchatFiche=(st, pr)=>{
+    if(!st||!pr||!pr.proposition) return;
+    try { window.__vrmRelierCible = { cible: st.idf ? 'a:' + String(st.idf) : 'v:' + String(st.tx), achat: pr.proposition.tx != null ? String(pr.proposition.tx) : '', retour: tab === 'achats' ? '' : tab, at: Date.now() };
+      window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' }));
+      setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {}
+  };
+  const relierAchatFicheAncien=(st, pr)=>{
     if(!st||!pr||!pr.proposition) return;
     if(achatsReliesDansOffreApp(abonnementPublie()).etat==='non'){ ouvrirOffres(OFFRE_CIBLE_ACHATS); return; }   // (26 déc.) Pro et Elite ; hors offre, rien n'est écrit
     const nomC=(uid)=>{ const a=(vintedAccounts||[]).find(x=>String(x.vinted_user_id)===String(uid)); if(!a) return ''; const labels=load('vinted_account_labels',{})||{}; return labels[a.vinted_user_id]||a.login||''; };

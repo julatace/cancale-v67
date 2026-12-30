@@ -308,3 +308,29 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   --rg-fond: var(--n-fond, #FFFFFF); --rg-carte: var(--n-carte, #F3F3F3); --rg-encre: var(--n-encre, #000000); --rg-gris: var(--n-encre-2, #555555);
   --rg-filet: var(--n-trait, #E2E2E2); --rg-accent: var(--n-accent, #000000); --rg-sur-accent: var(--n-fond, #FFFFFF);
 }
+
+/* ── (30 déc., v18-relier-unique) LE tableau unique : noir la nuit (le noir du v4, #0B0B0D / cartes #17171A — « noir et pas gris »),
+   accent sarcelle rare (#0D6A6B le jour, #7CC9CE la nuit) ; les trois sections de droite (Ventes · En ligne · Préparées) ; le lien
+   actuel de l'article touché et « Délier » (44 px). Les variables posées en ligne par le composant cèdent ici (!important). */
+.vrm-rg { --rg-accent: #0D6A6B !important; --rg-sur-accent: #FFFFFF !important; }
+:root[data-theme="dark"] .vrm-rg, :root[data-theme="dark"] .vrm-rf-feuille {
+  --rg-fond: #0B0B0D !important; --rg-carte: #17171A !important; --rg-filet: rgb(255 255 255 / .08) !important;
+  --rg-accent: #7CC9CE !important; --rg-sur-accent: #0B0B0D !important; }
+.vrm-rg-groupe { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 6px 0 2px; padding: 8px 4px 6px; background: var(--rg-fond, #f2f2f7); color: var(--rg-gris, #6e6e73);
+  font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; list-style: none; }
+.vrm-rg-groupe:first-child { margin-top: 0; }
+.vrm-rg-groupe .vrm-rg-n { background: transparent; color: inherit; }
+li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: 0 0 0 2px var(--rg-accent); animation: vrm-rg-focus 1.2s cubic-bezier(.2,.8,.2,1) 1; }
+@keyframes vrm-rg-focus { 0% { box-shadow: 0 0 0 0 var(--rg-accent); } 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--rg-accent) 35%, transparent); } 100% { box-shadow: 0 0 0 2px var(--rg-accent); } }
+@media (prefers-reduced-motion: reduce) { li[data-glisser-focus="1"] > .vrm-rg-cible { animation: none; } }
+.vrm-rg-lien-actuel { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; padding: 0 4px 0 10px; min-height: 44px;
+  border-radius: 12px; background: color-mix(in srgb, var(--rg-accent) 12%, var(--rg-carte, #fff)); color: var(--rg-encre, #1d1d1f); font-size: 13px; }
+.vrm-rg-lien-texte { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.vrm-rg-lien-texte > svg { flex: none; color: var(--rg-accent); }
+.vrm-rg-lien-texte > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-rg-lien-texte > b { flex: none; font-variant-numeric: tabular-nums; }
+.vrm-rg-delier { flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--rg-accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.vrm-rg-delier:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: 2px; }
+.vrm-rg-achat-etat.is-relie { color: var(--rg-accent); }

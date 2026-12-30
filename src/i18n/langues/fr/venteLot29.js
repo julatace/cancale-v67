@@ -40,5 +40,14 @@ export default {
   "lot30.numAria": "N° de {titre}",
   "lot30.valider": "Valider",
   "lot30.envoyerAvant": "À envoyer avant le {date}",
-  "lot30.envoyerVers": "À envoyer vers le {date}"
+  "lot30.envoyerVers": "À envoyer vers le {date}",
+  // (30 déc., v18-relier-unique) LE tableau « Relier achats et ventes » : trois sections à droite, le lien actuel, délier
+  "ru.groupe.vente": "Ventes",
+  "ru.groupe.annonce": "En ligne",
+  "ru.groupe.attente": "Préparées",
+  "ru.duLot": "Article d’un lot",
+  "ru.relieA": "Relié à {titre}",
+  "ru.delier": "Délier",
+  "ru.changerIci": "Changer",
+  "ru.cibles": "Ventes et annonces",
 };

@@ -37,3 +37,4 @@ export function demandeRelierFiche(f, { retour = 'annonces', maintenant = Date.n
   const id = f && f.id != null ? String(f.id) : '';
   return { cible: aUnAchat(f) ? '' : cleCibleFiche(id), filtre: FILTRE_PAS_EN_LIGNE, retour, rouvrirFiche: id, at: maintenant };
 }
+
