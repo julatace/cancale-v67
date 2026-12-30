@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'planche-teal': {
+    en: ['Buttons and switches, one single design', 'Teal shows what is on or selected.'],
+    es: ['Botones e interruptores, un solo diseño', 'El verde azulado indica lo activado o elegido.'],
+    it: ['Pulsanti e interruttori, un unico disegno', 'Il verde acqua indica ciò che è acceso o scelto.'],
+    de: ['Knöpfe und Schalter, ein einziges Design', 'Petrol zeigt, was an oder gewählt ist.'],
+  },
   'legal-quatre-langues': {
     en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
     es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],
