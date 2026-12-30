@@ -166,6 +166,7 @@ export default {
   "dg.t.recuC": "Recibido",
   "dg.t.prix": "{k} / {n} precios",
   "dg.t.seuils": "Límites {a}",
+  "dg.t.prorata": "prorrateado",
   "dg.t.plafond": "Límite micro",
   "dg.t.tva": "IVA",
   "gx.aide": "Explicación",

@@ -766,8 +766,8 @@ var __vrmMailsRegles = (() => {
     return t;
   }
   var enc = encodeURIComponent;
-  var IDENT_OBJ = /^[A-Za-z0-9_-]{1,40}$/;
   var urlAchat = (tx) => `?tab=achats&cible=achat&tx=${enc(tx)}`;
+  var IDENT_OBJ = /^[A-Za-z0-9_-]{1,40}$/;
   function objetRelie(e, delies = {}) {
     if (!e) return null;
     const l = lectureEmail(e, delies);
@@ -1202,12 +1202,12 @@ var __vrmMailsRegles = (() => {
     [/^Voir le N°(.+)$/, "bm.voirNum"],
     [/^colis n° (.+)$/, "bm.identColis"],
     [/^vente n° (.+)$/, "bm.identVente"],
+    [/^commande n° (.+)$/, "bm.identCommande"],
+    [/^annonce n° (.+)$/, "bm.identAnnonce"],
+    // (29 déc., revue e-mails #2 #10)
     [/^achat Kops n° (.+)$/, "bm.identAchatKops"],
     [/^achat n° (.+)$/, "bm.identAchat"],
-    [/^annonce Vestiaire n° (.+)$/, "bm.identVestiaire"],
-    [/^commande n° (.+)$/, "bm.identCommande"],
-    [/^annonce n° (.+)$/, "bm.identAnnonce"]
-    // (29 déc., revue e-mails #2 #10)
+    [/^annonce Vestiaire n° (.+)$/, "bm.identVestiaire"]
   ];
   function enClair(mot) {
     const s = String(mot == null ? "" : mot);

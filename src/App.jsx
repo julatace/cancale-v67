@@ -11513,7 +11513,12 @@ const montantPeriodeUrssaf = (due, ligne, taux) => {
   // (`sources.X === 'pasSu'` : Leboncoin, eBay, Vestiaire) : ses ventes manquent aux
   // mois ⇒ un minimum, comme le widget (api/widget.js) le dit déjà (§5).
   const sourcePasSu = !!(ligne.sources && typeof ligne.sources === 'object' && Object.values(ligne.sources).some((e) => e === 'pasSu'));
-  const partiel = !!(ligne.aDater && Number(ligne.aDater.n) > 0) || !!(ligne.nonComptees && Number(ligne.nonComptees.n) > 0) || sourcePasSu || !(atPub >= finPeriode);
+  // (29 déc., revue argent-declarer) Les ventes non comptées publiées PAR MOIS (`nonComptees.mois`, '' = sans date) : seules celles des mois
+  // de la période (et celles sans date, qu'on ne sait placer) rendent le montant partiel. Une ligne d'avant (sans `mois`) : toutes, comme avant.
+  const ncMois = ligne.nonComptees && ligne.nonComptees.mois && typeof ligne.nonComptees.mois === 'object' ? ligne.nonComptees.mois : null;
+  const ncIci = ncMois ? Object.keys(ncMois).reduce((t, ym) => t + ((ym === '' || yms.includes(ym)) ? Object.values((ncMois[ym] && ncMois[ym].par) || {}).reduce((a, b) => a + (Number(b) || 0), 0) : 0), 0)
+    : Number(ligne.nonComptees && ligne.nonComptees.n) || 0;
+  const partiel = !!(ligne.aDater && Number(ligne.aDater.n) > 0) || ncIci > 0 || sourcePasSu || !(atPub >= finPeriode);
   // (22 oct., revue) Une ligne publiée AVANT le début de la période ne dit rien
   // d'elle ; une ligne qui n'en porte AUCUN mois et dont le total n'est qu'un
   // minimum (publiée avant la fin, date illisible, ventes sans date de
@@ -17983,6 +17988,7 @@ const ONGLETS_DEPLACES = {
   // (11 nov., lot DJ3) Colis n'est plus un onglet : « À expédier » en tête de Ventes, « À retirer » en tête
   // d'Achats. `setTab` affine avec `placeDesColis` (src/colisPlace.js : « retirer » demandé ⇒ Achats).
   cat_achats: ['achats', null], retraits: ['achats', null], cat_bord: ['ventes', null], colis: ['ventes', null], cat_expedition: ['ventes', null], ebay_agent: ['ventes', 'ebay.agent'], vestiaire_ventes: ['ventes', 'vestiaire'],
+  leboncoin_ventes: ['ventes', 'leboncoin'],   // (29 déc., revue argent-declarer) Déclarer → « Leboncoin pas encore lu » ouvre SES ventes, plus ses annonces
   vestiaire_annonces: ['annonces', 'vestiaire'],
   // (10 nov.) Argent : `?tab=argent`, `?tab=stats`, et la vue « Déclarer » (src/argent.js).
   ...CHEMINS_ARGENT,
@@ -25123,13 +25129,19 @@ const dateCourteVc = (iso) => { const t = tempsVc(iso || ''); return t > 0 ? new
 // liste, avec son N° par IDENTITÉ (`ventesVcDe`). Trois états : `undefined` en
 // cours · `null` pas su (le total le NOMME) · liste ([] = aucune vente lue).
 // Relue quand l'extension dit qu'elle a rangé du Vestiaire.
-const _vcVentesLecture = { p: null, at: 0, d: undefined, ok: false };
+const _vcVentesLecture = { p: null, at: 0, d: undefined, ok: false, forceAt: 0, enVol: false };
 function lireVentesVestiaire(force = false) {
   // (27 nov., vitesse-webkit) Un écran qui se MONTE plus tard (Argent, ~10 s après l'ouverture) reprend la dernière
   // lecture RÉUSSIE de moins d'une minute au lieu de relire (banc budget-vitesse : lue 2 fois à l'ouverture d'Argent).
   // Une lecture ratée ne pose rien (`d` reste tel quel) : la suivante relit. `force` (l'extension a rangé) relit toujours.
   if (!force && _vcVentesLecture.p && Date.now() - _vcVentesLecture.at < (_vcVentesLecture.ok ? 60000 : 5000)) return _vcVentesLecture.p;
-  _vcVentesLecture.at = Date.now(); _vcVentesLecture.ok = false;
+  // (29 déc., revue argent-declarer) Argent monte une dizaine de lecteurs (useDeclarablesCompta, DAC7, export…) : un seul événement
+  // « l'extension a rangé du Vestiaire » faisait DIX lectures forcées de `vc_ventes` en même temps. Les lectures forcées d'un même
+  // instant (une en vol, ou partie il y a moins de 2 s) partagent la même promesse ; une lecture NON forcée ne compte pas (elle a pu
+  // partir avant l'écriture que l'événement annonce).
+  if (force && _vcVentesLecture.p && _vcVentesLecture.forceAt && (_vcVentesLecture.enVol || Date.now() - _vcVentesLecture.forceAt < 2000) && _vcVentesLecture.forceAt >= _vcVentesLecture.at) return _vcVentesLecture.p;
+  _vcVentesLecture.at = Date.now(); _vcVentesLecture.ok = false; _vcVentesLecture.forceAt = force ? _vcVentesLecture.at : 0; _vcVentesLecture.enVol = true;
+  const jeton = {}; _vcVentesLecture.jeton = jeton;
   _vcVentesLecture.p = (async () => {
     try {
       const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_listings)&select=id,ventes:data->ventes,liens:data->liens`);
@@ -25138,7 +25150,7 @@ function lireVentesVestiaire(force = false) {
       const d = { ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, liens: (par.vc_listings && par.vc_listings.liens) || {} };
       _vcVentesLecture.d = d; _vcVentesLecture.ok = true;
       return d;
-    } catch (_) { return null; }
+    } catch (_) { return null; } finally { if (_vcVentesLecture.jeton === jeton) _vcVentesLecture.enVol = false; }
   })();
   return _vcVentesLecture.p;
 }
@@ -36938,15 +36950,33 @@ function AppCoeur() {
         // un particulier, une société ou un statut jamais choisi n'a rien à déclarer ici.
         // (22 déc.) + le précompte eBay : les types LUS des comptes eBay (`_comptesEbayLus`, pas encore lus ⇒ sans montant) et le relevé recopié.
         const ligneU = lireLigneUrssaf();
-        const r=urssafConcerne() ? rappelUrssaf({ freq: load('vinted_urssaf_freq','trimestriel'), declare: lireDeclarations(), ligne: ligneU, precompte: precomptePour({ ligne: ligneU, types: typesEbayDuRegistre(_comptesEbayLus), typesVinted: _typesVintedLus, releve: lireReleve(load(CLE_RELEVE_PRECOMPTE, {})) }) }) : null;
-        if(r) items.push({icon:'🧾', ic:'receipt', text:r.text, sub:r.sub, n:1, tab:'argent_declarer', jr:true, job:'urssaf', urssaf:r});
+        // (29 déc., revue argent-declarer) Le rythme n'est JAMAIS deviné (le guide Déclarer le demande) : pas choisi ⇒ aucune échéance ni
+        // montant, une ligne qui mène à la question. Les textes par tr() (5 langues), le vocabulaire du guide : le montant et, s'il en
+        // manque, le manque dit À CÔTÉ — jamais « au moins » (17 déc.). La règle (`rappelUrssaf`) reste celle du serveur.
+        const freqU = load('vinted_urssaf_freq', null);
+        const rythmeU = freqU === 'mensuel' || freqU === 'trimestriel' ? freqU : null;
+        const r=urssafConcerne() && rythmeU ? rappelUrssaf({ freq: rythmeU, declare: lireDeclarations(), ligne: ligneU, precompte: precomptePour({ ligne: ligneU, types: typesEbayDuRegistre(_comptesEbayLus), typesVinted: _typesVintedLus, releve: lireReleve(load(CLE_RELEVE_PRECOMPTE, {})) }) }) : null;
+        // Pas une carte de reproche (§2.10) : la question ne vient qu'aux jours où un rappel MENSUEL viendrait (début de mois, échéance proche).
+        if(urssafConcerne() && !rythmeU && rappelUrssaf({ freq: 'mensuel', declare: lireDeclarations(), ligne: ligneU })) items.push({icon:'🧾', ic:'receipt', text:tr('dg.nj.rythme'), sub:tr('dg.nj.rythmeSous'), n:1, tab:'argent_declarer', jr:true, job:'urssaf'});
+        else if(r) {
+          const ymsU = Array.isArray(r.mois) ? r.mois : [];
+          const periodeU = ymsU.length > 1 ? `${tr('dg.trimestreCourt', { q: String(Math.floor((Number(ymsU[0].slice(5, 7)) - 1) / 3) + 1) })} ${ymsU[0].slice(0, 4)}`
+            : ymsU.length ? dateLangueCR(new Date(Number(ymsU[0].slice(0, 4)), Number(ymsU[0].slice(5, 7)) - 1, 1), { month: 'long', year: 'numeric' }) : r.label;
+          const dateU = r.dueIso ? dateLangueCR(new Date(`${r.dueIso}T12:00:00`), { day: 'numeric', month: 'long' }) : '';
+          const quandU = r.daysLeft <= 0 ? tr('dg.nj.aujourdhui') : r.daysLeft === 1 ? tr('dg.nj.demain') : tr('dg.nj.dans', { n: r.daysLeft });
+          const textU = r.proche ? tr('dg.nj.proche', { periode: periodeU, date: dateU, quand: quandU }) : tr('dg.nj.nouveau', { periode: periodeU, date: dateU });
+          const subU = r.apayer == null ? tr('dg.nj.sansMontant')
+            : [tr(r.precompte ? 'dg.nj.montantPrecompte' : 'dg.nj.montant', { ca: fmt(r.ca), cotis: fmt(r.apayer) }), r.partiel ? tr('dg.nj.partiel') : ''].filter(Boolean).join(' · ');
+          items.push({icon:'🧾', ic:'receipt', text:textU, sub:subU, n:1, tab:'argent_declarer', jr:true, job:'urssaf', urssaf:r});
+        }
       }
       {
         // (9 nov.) UN PARTICULIER : pas d'URSSAF, mais le rappel DAC7 (src/profilFiscal.js), rare —
         // seulement quand une plateforme APPROCHE le seuil sur des ventes LUES (la ligne publiée,
         // la règle de Comptabilité `dac7ParPlateforme`) ; atteint ou pas lu ⇒ rien ici.
         const d=rappelDac7Journee(profilFiscalLu(), dac7ParPlateforme({ ligne: lireLigneUrssaf(), annee: new Date().getFullYear() }));
-        if(d) items.push({icon:'🧾', ic:'info', text:`${d.plateforme} : bientôt transmis aux impôts (DAC7)`, sub:`Encore ${d.resteVentes} vente${d.resteVentes>1?'s':''} ou ${fmt(d.resteCentimes/100)} cette année. Vinted te demandera tes informations fiscales : c’est une déclaration, pas un impôt.`, n:1, tab:'argent_declarer', jr:true, job:'dac7', dac7:true});
+        // (29 déc., revue argent-declarer) La plateforme NOMMÉE (plus « Vinted » pour toutes), les textes par tr() avec un vrai pluriel.
+        if(d) items.push({icon:'🧾', ic:'info', text:tr('dg.nj.dac7', { site: d.plateforme }), sub:tr('dg.nj.dac7Sous', { n: d.resteVentes, m: fmt(d.resteCentimes/100), site: d.plateforme }), n:1, tab:'argent_declarer', jr:true, job:'dac7', dac7:true});
       }
       // Une liste identique ne se repose pas : un tableau neuf re-rendait toute
       // la coque et l'écran ouvert pour rien à chaque recalcul (22 oct.).

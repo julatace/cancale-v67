@@ -448,10 +448,9 @@ export function FacturesV4({ F, montant }) {
   const nomMois = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
   return (
     <div className="n-v4-col" data-arg-v4-factures="" data-fac-v4-n={Array.isArray(L) ? String(L.length) : ''}>
-      <div className="n-v3-pilules" data-fac-v4-pilules="">
-        <Segmente forme="pilules" libelle={tr('compta.factures')} valeur="emises" onChange={(k) => { if (k === 'abonnement' && F && F.abonnement) F.abonnement(); }}
-          options={[{ cle: 'emises', libelle: tr('v4a.fac.emises'), n: Array.isArray(L) && L.length ? L.length : null, place: true, attrs: { 'data-fac-v4': 'emises' } }, { cle: 'abonnement', libelle: tr('v4a.fac.abonnement'), attrs: { 'data-fac-v4': 'abonnement' } }]}/>
-      </div>
+      {/* (29 déc., revue argent-declarer) Plus de contrôle « Émises · Abonnement » : « Abonnement » NAVIGUAIT (un lien déguisé en choix) et
+          « Émises » répétait le compteur du filtre voisin, deux segmentés empilés. Une seule rangée de pilules (les rangs) ; l'abonnement est
+          une rangée à chevron sous « Ma facture ». */}
       {Array.isArray(L0) && L0.length ? <div className="n-v3-pilules" data-fac-v4-rangs={rang}>
         <Segmente forme="pilules" libelle={tr('fa.rang')} valeur={rang} onChange={(k) => setRang(k)}
           options={[{ cle: 'a-envoyer', libelle: tr('fa.filtre.a-envoyer'), n: nA || null, place: true, attrs: { 'data-fac-v4-rang': 'a-envoyer' } },
@@ -479,6 +478,7 @@ export function FacturesV4({ F, montant }) {
       ))}
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-fac-v4-fiche': '' }}>
         <LigneListe icone={<IconeV3 nom="personne" taille={18}/>} titre={tr('compta.maFacture')} valeur={tr('v4a.fac.siret')} fin="chevron" onClick={F ? F.maFacture : null} attrs={{ 'data-fac-v4-ma-facture': '' }}/>
+        {F && F.abonnement ? <LigneListe icone={<IconeV3 nom="euro" taille={18}/>} titre={tr('v4a.fac.abonnement')} fin="chevron" onClick={F.abonnement} attrs={{ 'data-fac-v4': 'abonnement' }}/> : null}
       </ListeGroupee>
       {/* (13 déc., n° 19) Factures reçues, facture électronique : un groupe TITRÉ, hors de « Émises ». */}
       {F && Array.isArray(F.autres) && F.autres.length ? <Lab attrs={{ 'data-fac-v4-autres-titre': '' }}>{tr('v4a.fac.autres')}</Lab> : null}

@@ -12595,7 +12595,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // + `det` : le détail des ventes aux deux prix (identité, date, les deux prix en centimes, l'annonce pour son N°),
       // 300 au plus — la liste repliée de Déclarer (jamais de titre ni de pseudo dans cette ligne).
       const det = recuNonComptees.filter((x) => x && x.deux).slice(0, 300).map((x) => ({ k: `${x.plateforme}|${x.raison}`, id: x.id, t: x.tsVente || x.ts || null, l: x.deux.listeC, a: x.deux.artC, r: x.deux.releveC, it: x.itemId || '' }));
-      const nonComptees = { n: recuNonComptees.length, par: ncP, parC: ncC, ...(det.length ? { det } : {}) };
+      // (29 déc., revue argent-declarer) + `mois` : les MÊMES groupes, par mois de la vente (heure de Paris ; '' = sans date) — une
+      // échéance ne compte que les manques de SES mois (et ceux sans date), plus ceux de 2025 sous le montant de décembre 2026.
+      const ncM = {};
+      for (const x of recuNonComptees) { const t = x && (x.tsVente || x.ts), ym = t ? ymDeTs(t) : '', k = `${x.plateforme}|${x.raison}`, g = ncM[ym] || (ncM[ym] = { par: {}, parC: {} });
+        g.par[k] = (g.par[k] || 0) + 1; g.parC[k] = g.parC[k] === null || !Number.isSafeInteger(x.auMoinsC) ? null : (g.parC[k] || 0) + x.auMoinsC; }
+      const nonComptees = { n: recuNonComptees.length, par: ncP, parC: ncC, mois: ncM, ...(det.length ? { det } : {}) };
       // L'argent REÇU par mois (date de VERSEMENT), par `recuDuMois` — la règle
       // même de « Reçu en {mois} » sur Ma journée. Le widget de l'iPhone le LIT
       // (api/widget.js) au lieu de le recalculer sur les emails (§11, 17 oct.).
