@@ -26836,7 +26836,8 @@ async function photoReglee(blob, r, fv = null) {
   const net = !r.cadre && !r.flipH && !r.flipV && (r.rot !== 0 || r.zoom !== 1);
   const zc = net ? 1 : Math.max(r.zoom, couvrirRotation(r.rot, w * m, h * m, r.rot ? 1 : 0));
   try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
-  ctx.save();   // (30 déc.) le cadre (découpe) et la géométrie sont rendus avant le filigrane visible
+  const decoupe = !!(r.cadre && fv);   // (30 déc.) le filigrane visible se pose HORS de la découpe du cadre : l'état est gardé puis rendu
+  if (decoupe) ctx.save();
   if (r.cadre) { ctx.beginPath(); ctx.rect(w * CADRE_PART, h * CADRE_PART, w * m, h * m); ctx.clip(); }
   ctx.translate(w / 2, h / 2); ctx.rotate((net ? 0 : r.rot) * Math.PI / 180); ctx.scale(zc * m * (r.flipH ? -1 : 1), zc * m * (r.flipV ? -1 : 1));
   // Sans recadrage : le MÊME geste que la toile de l'app (`republierReglages.js`, audit-republier-main A4) ; recadrée : la zone gardée.
@@ -26849,9 +26850,7 @@ async function photoReglee(blob, r, fv = null) {
     const px = GARDES_APP.reechantillonnerNet(id.data, w, h, { rot: r.rot, zoom: r.zoom });
     if (px) { id.data.set(px); ctx.putImageData(id, 0, 0); }
   }
-  try { ctx.restore(); } catch (_) {}
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none';
-  filigraneSurToile(ctx, w, h, fv);
+  if (fv) { if (decoupe) ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; filigraneSurToile(ctx, w, h, fv); }
   return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
 }
 // 5.740 (`repubretouches`, 20 déc. — Julien, son choix : « retoucher moi-même », « avec les paramètres qu'on veut ») : SA retouche
