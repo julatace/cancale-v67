@@ -341,7 +341,8 @@ html body .gx .gx-ligne-choix > b { font-feature-settings: "tnum" 1; letter-spac
 
 /* (29 déc.) LES QUATRE TUILES sous le grand chiffre d'Évolution : les lignes de la liste, un même rythme, chiffres tabulaires. */
 .gx-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
-@media (max-width: 759px) { .gx-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* (29 déc.) LA règle de coque (MQ_TELEPHONE, src/coque.js), mot pour mot */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { .gx-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 html body .gx .gx-tuile { all: unset; box-sizing: border-box; display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 2px; min-height: 76px; padding: 10px 12px 10px 14px; border: 1px solid var(--gx-trait); border-radius: 10px; position: relative; cursor: pointer; color: var(--gx-encre); font-family: var(--n-police); min-width: 0; }
 html body .gx .gx-tuile::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--vrm-vif); }
 html body .gx .gx-tuile:hover { background: var(--vrm-vif-fond); }

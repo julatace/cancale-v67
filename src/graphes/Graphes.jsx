@@ -29,6 +29,7 @@ import * as K from './calculs.js';
 import ChoixDates, { nomPlage } from './ChoixDates.jsx';
 import { Cadre, Mini, useLargeur, Courbe, Colonnes, Points, Anneau, Barres, Cascade, Entonnoir, Piles } from './pieces.jsx';
 import './graphes.css';
+import { MQ_ORDINATEUR } from '../coque.js';   // (29 déc.) LA règle de coque : le calendrier sur deux mois dans la coque d'ordinateur
 
 const SITES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire', 'Ailleurs'];
 const TON_SITE = { Vinted: 1, eBay: 2, Leboncoin: 3, Vestiaire: 4, Ailleurs: 5 };
@@ -405,7 +406,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
         {sites.length > 1 ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
       </div>}
       {avant}
-      {dates ? <ChoixDates P={P} now={now} large={!!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 760px)').matches)} onChoisir={choisirDates} onFermer={() => setDates(false)}/> : null}
+      {dates ? <ChoixDates P={P} now={now} large={!!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches)} onChoisir={choisirDates} onFermer={() => setDates(false)}/> : null}
       <Poste D={D} choisi={choisi} setChoisi={setChoisi} groupes={blocs === BLOCS_STATS ? GROUPES_STATS : groupes} suite={suite}/>
     </div>
   );
