@@ -76,18 +76,23 @@ const TITRE = 'Nike SB Dunk Low Pro « Travis Scott » Cactus Jack Special Box �
     }
     dit(!chev.length, 'P2 aucun texte n’en chevauche un autre', chev.slice(0, 3).join(' | '));
     // La désignation : ses lignes restent à gauche de la colonne « Qté ».
-    const lignesDes = T.filter((r) => TITRE.replace(/[«»’—]/g, ' ').split(/\s+/).filter((m) => m.length > 3).some((m) => r.t.includes(m)) && r.x < W / 2 && !/FACTUR|VENDEUR/.test(r.t));
+    const lignesDes = T.filter((r) => TITRE.replace(/[«»’—]/g, ' ').split(/\s+/).filter((m) => m.length > 3).some((m) => r.t.includes(m)) && r.x < W / 2 && !/FACTUR|VENDEUR/i.test(r.t));
     const xQte = W - M - 200;
     dit(lignesDes.length >= 2 && lignesDes.every((r) => r.x + r.w < xQte - 20), 'P3 la désignation passe à la ligne dans SA colonne (jamais sous « Qté »)', lignesDes.map((r) => Math.round(r.x + r.w)).join(','));
     // Les montants (« … € ») de la colonne Total : alignés à droite sur la même verticale.
-    const montants = T.filter((r) => /€$/.test(r.t) && r.x > W / 2);
+    // (30 déc.) Le montant EN GRAND de la plaque d'encre (≥ 14 pt) n'est pas une colonne : il est hors de ce relevé.
+    const montants = T.filter((r) => /€$/.test(r.t) && r.x > W / 2 && r.size < 14);
+    const heros = T.filter((r) => /€$/.test(r.t) && r.size >= 14);
+    dit(heros.length === 1 && /1 234,50 €/.test(heros[0].t.replace(/ | /g, ' ')), 'P4b le total en grand est écrit une fois, le même que le total', heros.map((r) => r.t).join(' | '));
     const bords = [...new Set(montants.map((r) => Math.round(r.x + r.w)))];
     dit(montants.length >= 3 && bords.length <= 2, 'P4 montants alignés à droite (deux verticales : prix unitaire, total)', bords.join(','));
     const texte = T.map((r) => r.t).join(' ');
     dit(/acquitt/i.test(texte) && /1 234,50 €/.test(texte.replace(/ | /g, ' ')), 'P5 « acquittée » et le montant sont écrits');
     if (tva.tva_regime === 'franchise') dit(/TVA non applicable, art\. 293 B du CGI/.test(texte) && (langue !== 'en' || /VAT not applicable, article 293 B/.test(texte)), 'P6 mention 293 B mot pour mot en français' + (langue === 'en' ? ', puis sa traduction' : ''));
-    if (langue === 'en') dit(/FACTURE \/ INVOICE/.test(texte) && /Description/.test(texte) && /Qty/.test(texte), 'P7 bilingue : titre et en-têtes « français / English »');
-    const xAch = M + (W - 2 * M - 24) / 2 + 24;   // la colonne « Facturé à »
+    if (langue === 'en') dit(/FACTURE \/ INVOICE/.test(texte) && /Description/i.test(texte) && /Qty/i.test(texte), 'P7 bilingue : titre et en-têtes « français / English »');
+    // (30 déc.) La colonne « Facturé à » : là où est écrit le nom de l'acheteuse (le dessin au logo VRM la met à gauche).
+    const nomAch = T.find((r) => r.t.includes('Sanne'));
+    const xAch = nomAch ? nomAch.x : -1;
     const emailVu = T.filter((r) => Math.abs(r.x - xAch) < 0.5 && r.t.length >= 3 && email.includes(r.t)).map((r) => r.t).join('');
     dit(emailVu.replace(/\s/g, '') === email, 'P8 l’adresse e-mail de l’acheteuse est écrite en entier (coupée en lignes si besoin, rien de perdu)', emailVu);
   }

@@ -75,8 +75,9 @@ async function textePdf(octets) {
   const tFr = await textePdf(Buffer.from(await pdfFacture(fr)));
   dit(/FACTURE \/ INVOICE/.test(tEn) && /TVA non applicable, art\. 293 B du CGI/.test(tEn) && /VAT not applicable, article 293 B/.test(tEn) && /Invoice paid on 30\/10\/2026/.test(tEn),
     'F9 le PDF bilingue : « FACTURE / INVOICE », la mention française PUIS sa traduction, le paiement', tEn.split('\n').slice(0, 8).join(' | '));
-  const libs = ['VENDEUR / SELLER', 'FACTURÉ À / BILL TO', 'Date de la vente', 'Date of sale', 'Désignation', 'Description', 'Total HT', 'Total excl. VAT', 'Net à payer', 'Amount due', 'not applicable'];
-  const absents = libs.filter((l) => !tEn.includes(l));
+  // (30 déc.) libellés en petites capitales, le vendeur « Émise par » : comparés sans la casse.
+  const libs = ['ÉMISE PAR / ISSUED BY', 'FACTURÉ À / BILL TO', 'Date de la vente', 'Date of sale', 'Désignation', 'Description', 'Total HT', 'Total excl. VAT', 'Net à payer', 'Amount due', 'not applicable'];
+  const absents = libs.filter((l) => !tEn.toUpperCase().includes(l.toUpperCase()));
   dit(!absents.length, 'F10 chaque libellé du PDF a son français ET son anglais', absents.join(', '));
   dit(/129,50\s€/.test(tEn) && !/\$|£|USD|GBP/.test(tEn), 'F11 le PDF reste en euros (129,50 €, ni $ ni £)', (tEn.match(/\d+,\d{2}.?€/g) || []).join(' '));
   dit(!/INVOICE|SELLER|VAT/.test(tFr) && /FACTURE/.test(tFr), 'F12 sans l’option, le PDF ne contient aucun mot anglais', '');

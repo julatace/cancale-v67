@@ -235,10 +235,11 @@ async function controles() {
     const fa = RG.emailFacture({}, f());
     // (14 déc., lot factures-simples — « le mail des factures est vraiment dégueulasse ») L'e-mail court : le n° et le
     // montant sont DANS le texte (plus d'encadré « Total payé ») ; jamais « à payer » (la facture est déjà payée).
-    dit(/Voici votre facture FA-2026-0007 de 74,90/.test(txt(fa.html).replace(/\u00a0| /g, ' ')) && !/à payer/i.test(txt(fa.html)), 'M31 facture : le n° et le montant dans le texte, jamais « à payer »', txt(fa.html).slice(0, 300));
+    // (30 déc., e-mail en cases — remplace « dans le texte ») le n° et le montant ont chacun SA case ; jamais « à payer ».
+    dit(/data-carte="numero"[^>]*>FA-2026-0007</.test(fa.html) && /data-carte="montant"[^>]*>74,90</.test(fa.html) && /Voici votre facture FA-2026-0007 de 74,90/.test(fa.texte) && !/à payer/i.test(txt(fa.html)), 'M31 facture : le n° et le montant dans leurs cases (et dans le texte brut), jamais « à payer »', txt(fa.html).slice(0, 300));
     const av = RG.emailFacture({}, f({ type: 'avoir', numero: 'AV-2026-0002', origine: 'FA-2026-0007', paiement: '', totaux: { ht: -7490, tva: null, ttc: -7490 } }));
     dit(/l’avoir AV-2026-0002, qui annule la facture FA-2026-0007/.test(av.texte) && !/la facture AV-/.test(av.texte), 'M30 avoir : son propre texte (annule la facture d’origine)', av.texte.slice(0, 200));
-    dit(/Montant remboursé/.test(txt(av.html)) && !/-74/.test(txt(av.html)), 'M30 avoir : « Montant remboursé », en positif', txt(av.html).slice(0, 300));
+    dit(/data-carte="montant"[^>]*>74,90</.test(av.html) && /Remboursé/.test(txt(av.html)) && /data-carte="origine"[^>]*>FA-2026-0007</.test(av.html) && !/-74/.test(txt(av.html)), 'M30 avoir : « Remboursé », le montant en positif, « Avoir de FA-… »', txt(av.html).slice(0, 300));
     const perso = RG.emailFacture({ message: 'Merci {acheteur} !' }, f({ type: 'avoir', numero: 'AV-1', origine: 'FA-1', totaux: { ht: -7490, tva: null, ttc: -7490 } }));
     dit(perso.texte === 'Merci Client !', 'M30 un message écrit par le vendeur reste le sien', perso.texte);
   });

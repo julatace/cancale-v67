@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 déc., v18-facture — Julien : « pour la facture, c'est top ») Le PDF de la facture au logo VRM : bandeau noir, vendeur
+  // émetteur en haut, toutes les mentions, « Facture générée avec VRM ».
+  { id: 'facture-logo-vrm', date: '2026-12-30', titre: 'Tes factures, au logo VRM', phrase: 'Plus belles, toutes les mentions gardées, ton nom en émetteur.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },

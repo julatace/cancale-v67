@@ -40,3 +40,12 @@ svg = (f'<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vrm" viewBox="0 0 {
        f'<path fill="currentColor" fill-rule="evenodd" d="{"".join(d)}"/></symbol></svg>\n')
 open(OUT, 'w').write(svg)
 print(OUT, len(svg), 'octets', f'viewBox 0 0 {vw:.1f} 100')
+# (30 déc.) Le MÊME tracé en données pour le PDF de la facture (src/facturePro/pdf.js) : src/marque/traceVrm.js.
+OUT_JS = os.path.join(RACINE, 'src', 'marque', 'traceVrm.js')
+js = ("// src/marque/traceVrm.js — FABRIQUÉ par scripts/marque-icone-svg.py (ne pas modifier à la main).\n"
+      "// Le tracé du mot VRM de l'icône (symbole #vrm de public/vrm-marque-icone.svg), en données : le PDF de la facture\n"
+      "// (src/facturePro/pdf.js) le dessine en vectoriel. Une seule source : le même tracé que le SVG, octet pour octet\n"
+      "// (audit-factures-simples L1 compare les deux).\n"
+      f"export const LARGEUR_VRM = {vw:.1f};\nexport const HAUTEUR_VRM = 100;\nexport const TRACE_VRM = '{''.join(d)}';\n")
+open(OUT_JS, 'w').write(js)
+print(OUT_JS, len(js), 'octets')

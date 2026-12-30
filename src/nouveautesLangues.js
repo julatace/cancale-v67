@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'facture-logo-vrm': {
+    en: ['Your invoices, with the VRM logo', 'More beautiful, every legal notice kept, you as the issuer.'],
+    es: ['Tus facturas, con el logo de VRM', 'Más bonitas, todas las menciones legales, tú como emisor.'],
+    it: ['Le tue fatture, con il logo VRM', 'Più belle, tutte le note legali, tu come emittente.'],
+    de: ['Deine Rechnungen mit dem VRM-Logo', 'Schöner, alle Pflichtangaben erhalten, du als Aussteller.'],
+  },
   'legal-quatre-langues': {
     en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
     es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],
