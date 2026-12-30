@@ -13,6 +13,8 @@ const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4633);
+// `BANC_URL` : un serveur déjà lancé (ex. `npx vite`, quand la machine n'a pas la mémoire d'un build) ; sinon dist/ servi ici.
+const BASE = process.env.BANC_URL || `http://localhost:${PORT}`;
 const SHOTS = process.env.SHOTS || '';
 const VUES = process.env.VUES ? process.env.VUES.split(',') : null;
 
@@ -151,15 +153,23 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       console.log(`\n══ ${nom}`);
       const { ctx, pg, errs } = await contexte(b, vp, sombre);
       await essaie('Mes records', async () => {
-        await pg.goto(`http://localhost:${PORT}/?tab=dashboard`, { waitUntil: 'domcontentloaded' });
+        await pg.goto(`${BASE}/?tab=dashboard`, { waitUntil: 'domcontentloaded' });
         const rec = pg.locator('[data-sp-record="vente"]').first();
-        await rec.waitFor({ timeout: 45000 }).catch(async (e) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `diag-${nom}.png`) }); const t = await pg.evaluate(() => document.body.innerText.slice(0, 600)); console.log('    page : ' + t.replace(/\s+/g, ' ')); throw e; });
+        await rec.waitFor({ timeout: process.env.BANC_URL ? 180000 : 45000 }).catch(async (e) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `diag-${nom}.png`) }); const t = await pg.evaluate(() => document.body.innerText.slice(0, 600)); console.log('    page : ' + t.replace(/\s+/g, ' ')); throw e; });
         await pg.waitForFunction(() => { const r = document.querySelector('[data-sp-record="vente"]'); return r && !/je lis/.test(r.textContent || ''); }, null, { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const R = await pg.evaluate(() => { const r = document.querySelector('[data-sp-record="vente"]'); return r ? { v: r.getAttribute('data-sp-record-v'), etat: r.getAttribute('data-sp-record-etat'), txt: (r.textContent || '').replace(/\s+/g, ' ').trim() } : null; });
         dit(!!R && R.v === '11500', 'meilleure vente : 115 € (Air Max 1, livrée, pas encore finalisée)', JSON.stringify(R));
         dit(!!R && /Air Max 1/.test(R.txt), 'son titre est celui de SA vente', R && R.txt);
         dit(!!R && R.v !== '30000', 'la Jordan annulée (300 €) n’est jamais la meilleure vente', R && R.v);
+        const P = await pg.evaluate(() => { const r = document.querySelector('[data-sp-record="vente"]'); const im = r && r.querySelector('img[data-mr-photo="1"]'); const q = document.querySelector('[data-sp-record="rapide"]');
+          const tuiles = [...document.querySelectorAll('[data-sp-records] > [data-sp-record]')].map((t) => Math.round(t.getBoundingClientRect().height));
+          const sous = [...document.querySelectorAll('[data-sp-records] .vrm-mr-sous')].map((x) => Math.round(x.getBoundingClientRect().height));
+          return { photo: im ? im.getAttribute('src') : null, rapide: q ? q.getAttribute('data-sp-record-etat') : null, rapideTxt: q ? (q.querySelector('.vrm-mr-val')?.textContent || '') : '', rapidePq: !!(q && q.querySelector('[data-n-pourquoi]')), tuiles, sous }; });
+        dit(!!P.photo && /\/8004\.jpeg/.test(P.photo), 'la meilleure vente montre SA photo (transaction 8004)', JSON.stringify(P));
+        dit(P.rapide === 'pas-assez' && P.rapideTxt.trim().length > 0 && P.rapideTxt.trim().split(/\s+/).length <= 2 && P.rapidePq, 'vente la plus rapide inconnue : un mot (« Bientôt ») et la raison sous « Pourquoi ? »', JSON.stringify(P));
+        dit(P.tuiles.length >= 3 && Math.max(...P.tuiles) - Math.min(...P.tuiles) <= 1, 'les tuiles ont la même hauteur', JSON.stringify(P.tuiles));
+        dit(P.sous.length >= 3 && P.sous.every((h) => h <= 17), 'chaque sous-titre tient sur UNE ligne', JSON.stringify(P.sous));
         const top = await pg.evaluate(() => { const c = document.querySelector('[data-sv-carte="meilleures"]'); return c ? (c.textContent || '').replace(/\s+/g, ' ').slice(0, 80) : null; });
         dit(!!top && /plus rentables/.test(top), 'la carte classée au bénéfice s’appelle « Tes 10 ventes les plus rentables »', top);
         const carteRec = pg.locator('[data-sv-carte="records"]').first();
@@ -171,7 +181,14 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           await pg.locator('[data-sp-record-feuille="vente"]').waitFor({ timeout: 8000 });
           await pg.waitForTimeout(700);
           const F = await pg.evaluate(() => (document.querySelector('[data-sp-record-feuille="vente"]')?.textContent || '').replace(/\s+/g, ' '));
-          dit(/finalisée/.test(F) && /prix de vente/i.test(F), 'la feuille dit la règle (prix de vente, ventes faites) et « connu une fois la vente finalisée »', F.slice(0, 300));
+          const H = await pg.evaluate(() => { const f = document.querySelector('[data-sp-record-feuille="vente"]'); const b = f && f.querySelector('[data-mr-rang="brut"] dd'); const p = f && f.querySelector('details[data-n-pourquoi]'); return { photo: !!(f && f.querySelector('[data-mr-photo="1"]')), brut: b ? b.textContent : '', regleCachee: !!p && !p.open, rangs: f ? f.querySelectorAll('[data-mr-rang]').length : 0 }; });
+          dit(H.photo && /^—/.test(H.brut.trim()) && /finalisation/.test(H.brut) && H.regleCachee && H.rangs >= 3 && H.rangs <= 4, 'feuille : photo, bénéfice « — · après finalisation », 3–4 rangées, la règle sous « Pourquoi ? » (fermé)', JSON.stringify(H));
+          await pg.locator('[data-sp-record-feuille="vente"] details[data-n-pourquoi] > summary').first().click().catch(() => {});
+          await pg.waitForTimeout(300);
+          const F2 = await pg.evaluate(() => (document.querySelector('[data-sp-record-feuille="vente"]')?.textContent || '').replace(/\s+/g, ' '));
+          dit(/finalisées ou non/.test(F2), 'ouvert, « Pourquoi ? » dit la règle (ventes faites, finalisées ou non)', F2.slice(0, 300));
+          await pg.locator('[data-sp-record-feuille="vente"] details[data-n-pourquoi] > summary').first().click().catch(() => {});
+          await pg.waitForTimeout(300);
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `meilleure-feuille-${nom}.png`) });
         } else dit(false, 'la meilleure vente se touche (feuille)', JSON.stringify(R));
       });
