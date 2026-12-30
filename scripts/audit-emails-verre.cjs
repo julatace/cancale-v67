@@ -135,6 +135,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     const srcs = imgs.map((i) => (i.match(/\bsrc="([^"]*)"/) || [])[1] || '');
     exige(srcs.every((u) => u === EC.LOGO_MAIL || EC.PHOTO_MAIL_OK.test(u)), `G1 image hors de l'exception (logo VRM, photo Vinted) : ${srcs.filter((u) => u !== EC.LOGO_MAIL && !EC.PHOTO_MAIL_OK.test(u)).join(', ').slice(0, 90)}`);
     exige(imgs.some((i) => i.includes(`src="${EC.LOGO_MAIL}"`) && /alt="VRM"/.test(i)), 'G1 le logo VRM (alt « VRM ») absent');
+    // (30 déc.) La photo de Vinted est un portrait : largeur seule, jamais une hauteur imposée (Outlook et Gmail l'étireraient).
+    exige(imgs.filter((i) => /data-carte="photo"/.test(i)).every((i) => !/\bheight="|[;"\s]height:\s*\d/.test(i)), 'G1 la photo a une hauteur imposée (étirée dans Outlook / Gmail)');
     exige((html.match(/\bsrc=/g) || []).length === imgs.length && !/url\(|src="data:/i.test(html), 'G2 ressource chargée hors <img> ou en base64');
     exige(!/<link\b|@import|<script\b/i.test(html), 'G2 feuille, police ou script externe');
     const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((x) => x[1]);
@@ -194,6 +196,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       ['F4 image en base64', (h, k) => (k === 'preuve d’adresse' ? h.replace('</h1>', '</h1><div style="background:url(data:image/png;base64,AAAA)"></div>') : h)],
       ['G1 image étrangère dans la facture', (h, k) => (k === 'facture Pro' ? h.replace('</h1>', '').replace('<div style="max-width:600px', '<img src="https://exemple.test/pixel.png" alt="" style="display:block"><div style="max-width:600px') : h)],
       ['G1 photo d’un autre hôte', (h, k) => (k === 'facture Pro' ? h.split('https://images1.vinted.net/').join('https://exemple.test/') : h)],
+      ['G1 photo étirée (hauteur imposée)', (h, k) => (k === 'facture Pro' ? h.replace('<img data-carte="photo" ', '<img data-carte="photo" height="48" ') : h)],
       ['G1 logo VRM retiré', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace(/<img data-carte="logo"[^>]*>/, '') : h)],
       ['G3 lien http dans la facture', (h, k) => (k === 'facture Pro' ? h.replace('href="https://vrm.center"', 'href="http://vrm.center"') : h)],
       ['G6 bouton sans lien signé', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace('<p class="b-gris" data-carte="pied"', '<table role="presentation" style="margin:0"><tr><td data-carte="bouton" style="padding:0">x</td></tr></table><p class="b-gris" data-carte="pied"') : h)],

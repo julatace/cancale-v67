@@ -67,7 +67,9 @@ export function htmlCarte(contenu, { message = '', lien = '', photo = '', preent
   const trMentions = lg !== 'fr' ? ((contenu.anglais || contenu.traduction || {}).mentions || []) : [];
   const mentions = (Array.isArray(contenu.mentions) ? contenu.mentions : []).map((x, i) => (typeof trMentions[i] === 'string' && trMentions[i]) || x);
   const tuile = ph
-    ? `<td class="b-photo" width="64" valign="middle" bgcolor="${C.photo}" style="width:64px;background:${C.photo};border-radius:12px"><img data-carte="photo" src="${esc(ph)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border-radius:12px;object-fit:cover"></td>`
+    // La photo de Vinted est un portrait (150×210) : LARGEUR seule (jamais largeur ET hauteur — Outlook et Gmail l'étireraient),
+    // la hauteur suit, dans une case de 48 px au fond neutre.
+    ? `<td class="b-photo" width="48" valign="middle" bgcolor="${C.photo}" style="width:48px;background:${C.photo};border-radius:10px;overflow:hidden"><img data-carte="photo" src="${esc(ph)}" width="48" alt="" style="display:block;width:48px;max-width:48px;height:auto;border-radius:10px"></td>`
     : `<td class="b-vign" width="64" height="64" valign="middle" align="center" bgcolor="${C.tuile}" style="width:64px;height:64px;background:${C.tuile};border-radius:12px;text-align:center"><div class="b-encre" data-carte="tuile" style="${sd(lot ? 24 : (taille.length > 3 ? 18 : 26), 28, 700, C.encre, 'letter-spacing:-0.6px;' + TN)}">${esc(lot ? String(lignes.length) : (taille || (titre[0] || '·').toUpperCase()))}</div></td>`;
   const sous = lot ? `${lignes.length} ${m('articles')}` : taille ? (ph ? `${m('Taille')} ${taille}` : m('Taille')) : '';
   const perfo = `<tr><td style="padding:0;font-size:0;line-height:0">${T('width="100%"')}<tr>
@@ -104,7 +106,7 @@ ${T('width="100%"')}
   </tr></table></td></tr>
   ${perfo}` : ''}
   <tr><td class="b-pad" style="padding:${titre ? 16 : 24}px 36px 24px">
-    <div class="b-gris" data-carte="piece" style="${s(13, 18, 500, C.gris, TN)}">${esc(ligneDoc)}${avoir && contenu.origine ? ` · ${esc(m('Facture d’origine'))} ${esc(contenu.origine)}` : ''}</div>
+    <div class="b-gris" data-carte="piece" style="${s(13, 18, 500, C.gris, TN + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}">${esc(avoir && contenu.origine ? `${contenu.numero} · ${m('Avoir de')} ${contenu.origine}` : ligneDoc)}</div>
     ${mentions.map((x) => `<div class="b-gris" data-carte="mention" style="padding-top:6px;${s(11, 15, 400, C.gris)}">${esc(x)}</div>`).join('')}
   </td></tr>
   </table>
