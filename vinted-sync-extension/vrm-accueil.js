@@ -576,7 +576,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
   }
   // Les familles de mots : une case par famille, ses mots dedans (chacun se retire), les siens à part.
   function mots(m, { TU, esc }) {
-    const T = (k, x) => esc(TU(k, x)); if (!m) return `<p class="note5">— ${T('mz_pas_lu')}</p>`;
+    const T = (k, x) => esc(TU(k, x)); if (!m || !m.reglage) return `<p class="note5">— ${T('mz_pas_lu')}</p>`;
     const R = m.reglage, touche = R.coupees.length || R.moins.length || R.plus.length;
     const puce = (x, q, a = x) => `<span class="gb-m">${esc(a)}<button type="button" ${q}="${esc(x)}" aria-label="${T('gb_retirer', { m: a })}">×</button></span>`;
     return `<section class="sec6 gb" data-gb><h3>${T('gb_titre')}</h3><p class="note5">${T('gb_note')}</p>${m.familles.map((f) => { const l = f.mots.filter((x) => !R.moins.includes(x.v)), on = !R.coupees.includes(f.k); return `<details class="gb-f" data-gb-f="${f.k}"${m.ouverte === f.k ? ' open' : ''}><summary><span><b>${T('gb_f_' + f.k)}</b><small>${T('gb_exemples', { n: l.length })}</small></span>${inter(`data-gb-famille="${f.k}"`, on, T('gb_f_' + f.k))}</summary><div class="gb-l">${l.map((x) => puce(x.v, 'data-gb-moins', x.a)).join('')}</div></details>`; }).join('')}

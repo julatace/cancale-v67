@@ -100,21 +100,25 @@ const ECRANS = [
         const aller = (p) => sr(t, (p) => { const r = document.getElementById('vrm-badge').shadowRoot; if (p === 'favoris' && !r.querySelector('.om17')) { const m = r.querySelector('.side6 [data-onglet-b="messages"]'); if (m) m.click(); }   /* 5.817 : Favoris est la seconde vue de Messages */ let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus && plus.getClientRects().length) { plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); } } if (!b) return false; b.click(); return true; }, p);
         if (c.groupe) {
           await aller('parametres'); await t.pg.waitForTimeout(900);
-          const g = await sr(t, (s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-auto-groupe="${s}"]`); if (!b) return false; b.click(); return true; }, c.groupe);
+          // 30 déc. : Paramètres n'a plus qu'UNE tuile « Automatisations » (les groupes sont les tuiles par but) ; l'ancien lien d'un groupe y mène encore.
+          const g = await sr(t, (s) => { const r = document.getElementById('vrm-badge').shadowRoot, b = r.querySelector(`[data-auto-groupe="${s}"]`) || r.querySelector('[data-auto-groupe="tout"]'); if (!b) return false; b.click(); return true; }, c.groupe);
           dit(g, `${c.nom} · le groupe « ${c.groupe} » s'ouvre depuis Paramètres`);
         } else if (c.page !== 'accueil') dit(await aller(c.page), `${c.nom} · l'onglet « ${c.page} » est là`);
         await t.pg.waitForTimeout(1400);
         if (c.groupe) {
-          const ids = await sr(t, () => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-auto-choix]')).map((b) => b.getAttribute('data-auto-choix')));
+          // 30 déc. : chaque automatisation du groupe s'ouvre en FEUILLE depuis sa tuile ; une tuile du groupe absente est un rouge (jamais une boucle vide).
+          const GRP = { favoris: ['favoris', 'lot', 'favfiltres'], offres: ['offres', 'paliers', 'relance', 'agent', 'reponses'], baisse: ['baisse', 'cycle', 'brouillons', 'sauvegarde', 'dressing'], ailleurs: ['retirer'], apresvente: ['av-bordereau', 'av-msgVente', 'av-msgEvaluation', 'av-eval5', 'av-msgFinalise', 'av-msgRelais', 'stockauto'] };
+          const ids = await sr(t, (g) => { const r = document.getElementById('vrm-badge').shadowRoot; return g.filter((id) => r.querySelector(`[data-tu17-ouvrir="${id}"], [data-auto-choix="${id}"]`)); }, GRP[c.groupe] || []);
+          dit(ids.length >= (GRP[c.groupe] || []).length - 1, `${c.nom} · chaque automatisation du groupe a sa tuile`, ids);
           for (const id of ids) {
-            await sr(t, (id) => { const r = document.getElementById('vrm-badge').shadowRoot; const re = r.querySelector('[data-auto-retour]'); if (re && re.getClientRects().length) re.click(); const b = r.querySelector(`[data-auto-choix="${id}"]`); if (b) b.click(); }, id);
+            await sr(t, (id) => { const r = document.getElementById('vrm-badge').shadowRoot; const re = r.querySelector('[data-auto-retour]'); if (re && re.getClientRects().length) re.click(); const b = r.querySelector(`[data-tu17-ouvrir="${id}"], [data-auto-choix="${id}"]`); if (b) b.click(); }, id);
             await t.pg.waitForTimeout(700);
             const tx = await sr(t, TEXTES_DETAIL);
             if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-${c.nom}-${id}.png`) });
             dit(tx.trouve && !tx.longs.length, `T1 · ${c.nom} › ${id} : une ligne courte par bloc (≤ 8 mots)`, tx.longs);
             dit(tx.trouve && tx.pourquoi <= 1, `T1 · ${c.nom} › ${id} : au plus UN « Pourquoi ? »`, tx.pourquoi);
           }
-          await sr(t, (id) => { const r = document.getElementById('vrm-badge').shadowRoot; const re = r.querySelector('[data-auto-retour]'); if (re && re.getClientRects().length) re.click(); const b = r.querySelector(`[data-auto-choix="${id}"]`); if (b) b.click(); }, ids[0]);
+          await sr(t, (id) => { const r = document.getElementById('vrm-badge').shadowRoot; const re = r.querySelector('[data-auto-retour]'); if (re && re.getClientRects().length) re.click(); const b = r.querySelector(`[data-tu17-ouvrir="${id}"], [data-auto-choix="${id}"]`); if (b) b.click(); }, ids[0]);
           await t.pg.waitForTimeout(500);
         }
         if (c.sel) { await sr(t, () => { const r = document.getElementById('vrm-badge').shadowRoot; Array.from(r.querySelectorAll('li input[type=checkbox], [data-a-case], [data-sel]')).filter((x) => x.getClientRects().length).slice(1, 3).forEach((x) => x.click()); }); await t.pg.waitForTimeout(900); }
