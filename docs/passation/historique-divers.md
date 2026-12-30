@@ -4923,3 +4923,10 @@ Une ligne par chantier.
 - **28 déc. · Favoris au téléphone** : un seul nombre sur les barres (le jour touché), cadres qui tiennent, comptes qui glissent montrés, envoi en file dit (« En attente de l'ordinateur ») · `historique-favoris-messages.md` · geste : aucun.
 
 - **28 déc. · Exclus par pseudo** : Messages → Favoris, un pseudo tapé n'a plus rien (main, auto, lot, file) ; « Exclu », hors « à envoyer » ; numéro posé dès vu · `historique-favoris-messages.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 30 déc. (v18-purge), tel quel
+- **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
+- **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
+- **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
+- **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
+- **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
