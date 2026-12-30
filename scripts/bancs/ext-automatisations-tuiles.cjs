@@ -49,7 +49,7 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   console.log(`\n— ${nom}`);
   const mobile = largeur < 600, L = etatServi(vif), prochain = Date.now() + 4 * 60000;
   const t = await ouvrir(nav, { scheme, largeur, hauteur: 900, mobile, L });
-  const pg = t.pg, R = (f, a) => pg.evaluate(f, a);
+  const pg = t.pg, R = (f, a) => Promise.race([pg.evaluate(f, a), new Promise((_, non) => setTimeout(() => non(new Error('la page ne répond plus (60 s) — boucle ?')), 60000))]);   // un banc ne meurt pas : il rapporte
   await R(([j, vif, prochain]) => {
     const a = window.chrome.runtime.sendMessage;
     window.chrome.runtime.sendMessage = (m, cb) => a(m, cb && ((r) => { if (m && m.action === 'etat' && r && vif) { r.site = Object.assign({}, r.site, { favoris: Object.assign({}, (r.site || {}).favoris, { agent: { actif: true, prochain } }) }); } cb(r); }));
@@ -57,6 +57,7 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   }, [parisJour(), vif, prochain]);
   const Q = (f, a) => R(new Function('a', `const r = document.getElementById('vrm-badge').shadowRoot; return (${f})(r, a);`), a);
   const clic = async (sel, att = 500) => { const fait = await Q((r, s) => { const e = r.querySelector(s); if (e) e.click(); return !!e; }, sel); await pg.waitForTimeout(att); return fait; };
+  const attendre = async (f, a, ms = 6000) => { const fin = Date.now() + ms; let v; do { v = await Q(f, a); if (v) return v; await pg.waitForTimeout(200); } while (Date.now() < fin); return v; };   // la machine lente : on attend l'état, jamais un délai fixe
   const b = await Q((r) => { const x = r.querySelector('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
   await pg.mouse.click(...b); await pg.waitForTimeout(900);
   await clic('[data-vx-maj]', 600);
@@ -99,17 +100,18 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   const depuis = (n) => R((n) => window.__envoyes.slice(n).filter((m) => !/^(etat|carteListes|comptesPanneau|capteLot|commeBleamLire|pauseToutVue|iaVue|membresExclus|presence)/.test(m.action || '')), n);
   for (const [id, oui] of [['paliers', '[data-ra-oui]'], ['lot', '[data-bm-oui]'], ['sauvegarde', '[data-bm-oui]']]) {
     const n0 = await envois();
-    await clic(`.tu17 [data-tu17="${id}"] [data-auto-sw]`, 600);
-    const conf = await Q((r) => !!r.querySelector('.conf5[data-ra-confirme], .conf5[data-bm-confirme]'));
+    if (process.env.BANC_TRACE) console.log('    · allumer', id);
+    await clic(`.tu17 [data-tu17="${id}"] [data-auto-sw]`, 200);
+    const conf = await attendre((r) => !!r.querySelector('.conf5[data-ra-confirme], .conf5[data-bm-confirme]'));
     const avant = (await depuis(n0)).filter((m) => /reglageAuto|bleam|Poser|regler/i.test(m.action || ''));
-    await clic(oui, 700);
-    const apres = (await depuis(n0)).filter((m) => /reglageAuto|bleam|Poser|regler/i.test(m.action || ''));
+    await clic(oui, 300);
+    let apres = []; for (let k = 0; k < 30 && !apres.length; k++) { apres = (await depuis(n0)).filter((m) => /reglageAuto|bleam|Poser|regler/i.test(m.action || '')); if (!apres.length) await pg.waitForTimeout(200); }
     const cle = id === 'paliers' ? /paliers|offre/i : new RegExp(BMS[id] || id, 'i');
     dit(conf && !avant.length && apres.length && apres.some((m) => cle.test(JSON.stringify(m))), `${id} : « Oui, allumer » d'abord, puis l'écriture de SA clé`, JSON.stringify({ conf, avant: avant.length, apres: apres.map((m) => m.action + ':' + (m.cle || m.section || '')) }).slice(0, 200));
   }
   if (vif) {
-    const n0 = await envois(); await clic('.tu17 [data-tu17="baisse"] [data-auto-sw]', 700);
-    const e = (await depuis(n0)).filter((m) => m.action === 'reglageAuto');
+    const n0 = await envois(); await clic('.tu17 [data-tu17="baisse"] [data-auto-sw]', 300);
+    let e = []; for (let k = 0; k < 30 && !e.length; k++) { e = (await depuis(n0)).filter((m) => m.action === 'reglageAuto'); if (!e.length) await pg.waitForTimeout(200); }
     dit(e.length && JSON.stringify(e).includes('baisse') || e.some((m) => /baisse/i.test(m.cle || '')), 'éteindre la baisse : écrit tout de suite, sans question', JSON.stringify(e).slice(0, 160));
   }
 
@@ -119,11 +121,11 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   dit(ouvrables.length + pages.length === tuiles.length, `chaque tuile s'ouvre : ${ouvrables.length} feuilles, ${pages.length} pages (${pages.join(', ')})`);
   const malF = [];
   for (const id of ouvrables) {
-    await clic(`[data-tu17-ouvrir="${id}"]`, 450);
-    const f = await Q((r, id) => { const x = r.querySelector(`[data-tu17-feuille="${id}"]`); if (!x) return null; const d = x.querySelector('.au6-d'); return { reglages: d ? d.textContent.trim().length : 0, gardes: x.querySelectorAll('[data-tu17-gardes] li').length, dans: x.getBoundingClientRect().right <= innerWidth + 1 }; }, id);
+    await clic(`[data-tu17-ouvrir="${id}"]`, 250);
+    const f = await attendre((r, id) => { const x = r.querySelector(`[data-tu17-feuille="${id}"]`); if (!x) return null; const d = x.querySelector('.au6-d'); return { reglages: d ? d.textContent.trim().length : 0, gardes: x.querySelectorAll('[data-tu17-gardes] li').length, dans: x.getBoundingClientRect().right <= innerWidth + 1 }; }, id);
     if (!f || f.reglages < 10 || f.gardes < 3 || !f.dans) malF.push(id + ':' + JSON.stringify(f));
-    if (id === ouvrables[0]) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); if (await Q((r) => !!r.querySelector('[data-tu17-feuille]'))) malF.push('Échap'); }
-    else await clic('.tu17-x[data-tu17-fermer]', 350);
+    if (id === ouvrables[0]) { await pg.keyboard.press('Escape'); if (!(await attendre((r) => !r.querySelector('[data-tu17-feuille]')))) malF.push('Échap'); }
+    else { await clic('.tu17-x[data-tu17-fermer]', 150); if (!(await attendre((r) => !r.querySelector('[data-tu17-feuille]')))) malF.push('× ' + id); }
   }
   dit(!malF.length, `${ouvrables.length} feuilles : réglages d'avant + ≥ 3 garde-fous, dans l'écran ; × et Échap ferment`, malF.join(' · '));
   if (vif) { await clic('[data-tu17-ouvrir="baisse"]', 500); dit(await Q((r) => /prix mini|lowest price/i.test((r.querySelector('[data-tu17-feuille="baisse"] [data-tu17-gardes]') || {}).textContent || '')), 'feuille de la baisse : le plancher (prix mini) toujours montré'); await clic('.tu17-x[data-tu17-fermer]', 300); }
@@ -148,7 +150,7 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   const KEYS = ['pausetout', 'vacances', 'cadence', 'exclus', 'precieux', 'gardeprix', 'aide', 'methode', 'appris', 'sauvegarde', 'serveur', 'tiers', 'affichage', 'details'];
   dit(KEYS.every((k) => par.cles.includes(k)), `${par.cles.length} réglages joignables`, KEYS.filter((k) => !par.cles.includes(k)).join(', '));
   const malP = [];
-  for (const k of par.cles) { await aller('parametres'); await clic(`[data-par-menu] [data-par-sous-b="${k}"]`, 450); if (!(await Q((r, k) => !!r.querySelector(`[data-par-sous="${k}"]`), k))) malP.push(k); }
+  for (const k of par.cles) { await aller('parametres'); await clic(`[data-par-menu] [data-par-sous-b="${k}"]`, 250); if (!(await attendre((r, k) => !!r.querySelector(`[data-par-sous="${k}"]`), k))) malP.push(k); }
   dit(!malP.length, 'chaque tuile ouvre SA page de réglage d\'avant', malP.join(', '));
   await aller('parametres'); await clic('[data-par-menu] [data-auto-groupe="tout"]', 700);
   dit(await Q((r) => !!r.querySelector('.tu17[data-automatisations]')), 'la tuile Automatisations ouvre les tuiles');
