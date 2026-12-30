@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 déc., lot v18-lotapp — Julien : « je veux le détail de mes deux articles dans l'application ») Une vente en lot dit
+  // « Lot · 2 articles » et montre CHAQUE article (photo, N°, titre, taille) dans la liste, la fiche, En route et Aujourd'hui.
+  { id: 'vente-lot-partout', date: '2026-12-30', titre: 'Chaque article du lot, partout', phrase: 'Son N°, son titre, sa taille, sans rien ouvrir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-liste]' },
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
