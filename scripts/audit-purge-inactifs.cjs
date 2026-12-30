@@ -48,13 +48,13 @@ if (process.argv.includes('--prouve')) {
     'import qui remplace': [['src/toutTelecharger.js', "if (presents.has(parNum ? cn(s) : s)) { if (stable(base[s]) !== stable(v)) compte.gardes++; continue; }", '']],
     'import qui redonne un N° à un autre article': [['src/toutTelecharger.js', "if (autre) { conflits.push({ cle: CLE_FICHES, id, numero: numDe(fi), raison: 'numero-porte-par-un-autre-article' }); continue; }", '']],
     'prix rangé sous un N° pris par un autre': [['src/toutTelecharger.js', "if (numero && !libre(numero)) { conflits.push({ cle: k, sous: s, numero, raison: 'numero-porte-par-un-autre-article' }); continue; }", '']],
-  }, ['scripts']);
+  }, ['scripts', 'public']);
   return;
 }
 if (process.argv.includes('--base')) {
   const ici = path.join(__dirname, '..');
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-base-'));
-  cp.execSync(`git -C "${ici}" archive origin/main api src package.json | tar -x -C "${t}"`);
+  cp.execSync(`git -C "${ici}" archive origin/main api src public package.json | tar -x -C "${t}"`);
   fs.symlinkSync(fs.realpathSync(path.join(ici, 'node_modules')), path.join(t, 'node_modules'));
   const r = cp.spawnSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_RACINE: t }, encoding: 'utf8', timeout: 300000 });
   const rouges = ((r.stdout || '').match(/^❌/gm) || []).length;
