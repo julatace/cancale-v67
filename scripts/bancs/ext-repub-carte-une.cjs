@@ -12,6 +12,8 @@
 //   U4 · le détail s'ouvre : les rangées remplacent la file (jamais les deux), prix « 88,00 € → 79,00 € », « Voir » ;
 //   U5 · « 2/6 », 6 segments, « Arrêter » présent ; cibles ≥ 44 px, aucun débordement, aucune erreur de page ;
 //   U6 · en cours / entre deux / arrêtée : la même loi (un article, une place, un état) ; l'en-cours n'est jamais coché.
+//   D1–D5 · (30 déc., 2e jet) la rangée héros (photo, pastille), une vignette touchée la remplit (re-touchée : retour), « Détail »
+//        en rangée du bas, les vignettes en couleur, « Reprendre » dans la rangée héros (à droite / dessous au téléphone).
 //  Captures à REGARDER : $BANC_CAPTURES/ext-repub-carte-une/ ; `BANC_CAPTURE_NOM=<préfixe>` écrit aussi
 //  <préfixe>.png (1440 sombre), <préfixe>-clair.png (1440 clair), <préfixe>-390.png, <préfixe>-detail.png.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu (U1, U2).
@@ -129,7 +131,14 @@ const lire = (pg) => pg.evaluate((nums) => {
   const petits = [];
   for (const el of z.querySelectorAll('button, a[href], summary')) { if (!vis(el)) continue; const b = el.getBoundingClientRect(); if (b.height < 43.5 || b.width < 43.5) petits.push(Math.round(b.width) + 'x' + Math.round(b.height) + ':' + el.innerText.slice(0, 20)); }
   const debords = [r.querySelector('.carte'), r.querySelector('.corps6'), z, ...z.querySelectorAll('.sr18-carte, .sr18-faites, details')].filter((x) => x && vis(x) && x.scrollWidth > x.clientWidth + 1).map((x) => x.className);
-  return { texte, parNum, reps, petits, debords, enLigne: (texte.match(/En ligne/g) || []).length, verifie: (texte.match(/Vinted vérifie/g) || []).length,
+  // 2e jet : la composition (rangée héros, geste, file, détail) mesurée
+  const H = z.querySelector('.sr30-hero'), carteE = z.querySelector('.sr18-carte'), bR = H && H.querySelector('.sr30-act .vu-plein'), sm = z.querySelector('.sr30-det > summary');
+  const bx = (e) => (e ? e.getBoundingClientRect() : null), hb = bx(H), rb = bx(bR), cb = bx(carteE), ib = bx(H && H.querySelector('.sr30-ph img')), sb = bx(sm);
+  const compo = { hero: H ? H.getAttribute('data-sr18-a') : null, heroK: H ? H.getAttribute('data-sr18-k') : null, pill: (H && H.querySelector('.sr30-pill') || {}).textContent || '', photo: ib ? Math.round(ib.width) : 0,
+    btnRang: rb && hb ? (rb.top >= hb.top - 1 && rb.bottom <= hb.bottom + 1 && rb.left > hb.left + hb.width / 2 ? 'droite' : rb.width >= cb.width - 2 * 24 ? 'dessous' : 'ailleurs') : null,
+    resumeDernier: !!(sm && carteE.lastElementChild === sm.parentElement) && sb && cb && sb.width >= cb.width - 2,
+    pales: [...z.querySelectorAll('.sr30-v')].filter(vis).map((v) => { const m = v.querySelector('.sr18-mini'), c = m && getComputedStyle(m); return c ? (c.filter && c.filter !== 'none' ? 'filtre:' + c.filter : Number(c.opacity)) : 1; }) };
+  return { compo, texte, parNum, reps, petits, debords, enLigne: (texte.match(/En ligne/g) || []).length, verifie: (texte.match(/Vinted vérifie/g) || []).length,
     sur: (z.querySelector('.rq9-sur') || {}).textContent || '', segs: [...z.querySelectorAll('.sr18-seg i')].map((i) => i.getAttribute('data-k')),
     arreter: !!z.querySelector('[data-atelier-arreter]'), coches: [...z.querySelectorAll('.sr30-v')].filter((v) => v.querySelector('[data-b="ok"]') || /✓/.test(v.innerText)).length,
     coche295: (() => { const v = [...z.querySelectorAll('.sr30-v, .sr18-fi')].find((x) => /N°\s?295/.test(x.innerText)); return !!(v && (v.querySelector('[data-b="ok"], .sr18-ok, svg path[d="M6 12.5l4 4L18 8"]'))); })(), detail: !!z.querySelector('details'), pleins: [...z.querySelectorAll('.vu-plein')].filter(vis).length };
@@ -179,26 +188,41 @@ function loi(X, r, attendus) {
           if (nomEtat === 'photo-verif') {
             loi(X, r, { 202: 'fait', 269: 'verif', 276: 'attente', 295: 'attente' });
             dit(r.enLigne === 1 && r.verifie >= 1, `${X} · U2 le N° 269 (Vinted vérifie) n’est jamais « En ligne » ; « En ligne » dit une fois (N° 202)`, JSON.stringify({ enLigne: r.enLigne, verifie: r.verifie }));
-            dit(/2\/6/.test(r.sur) && r.segs.length === 6 && r.arreter, `${X} · U5 « 2/6 », 6 segments, « Arrêter »`, JSON.stringify([r.sur, r.segs, r.arreter]));
+            dit(/^2 sur 6$/.test(r.sur) && r.segs.length === 6 && r.arreter, `${X} · U5 « 2 sur 6 », 6 segments, « Arrêter »`, JSON.stringify([r.sur, r.segs, r.arreter]));
             dit(/Prochaine vérification vers \d/.test(r.texte), `${X} · U5 l’heure de la prochaine vérification est dite`, r.texte.slice(0, 300));
           } else if (nomEtat === 'en-cours') {
             loi(X, r, { 202: 'fait', 269: 'fait', 276: 'cours', 292: 'attente' });
-            dit(/Envoi de la photo 4\/8/.test(r.texte) && /2\/6/.test(r.sur), `${X} · U6 l’étape en cours (photo 4/8), « 2/6 »`, r.texte.slice(0, 300));
+            dit(/Envoi de la photo 4\/8/.test(r.texte) && /^2 sur 6$/.test(r.sur), `${X} · U6 l’étape en cours (photo 4/8), « 2 sur 6 »`, r.texte.slice(0, 300));
+            const c = r.compo;
+            dit(c.hero === ID(2) && c.heroK === 'cours' && /En cours/.test(c.pill) && c.photo >= 56, `${X} · D1 la rangée héros : l’article en cours, sa photo (≥ 56 px), sa pastille « En cours »`, JSON.stringify(c));
+            dit(c.resumeDernier, `${X} · D3 « Détail » est la rangée du bas de la carte, sur toute sa largeur`, JSON.stringify(c));
+            dit(c.pales.length >= 4 && c.pales.every((o) => typeof o === 'number' && o >= 0.8), `${X} · D4 les vignettes en couleur : à venir estompées d’au plus 20 %, jamais grisées`, JSON.stringify(c.pales));
+            const pos = await t.pg.evaluate((id) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-sr18-file="${id}"]`); if (!b) return null; b.scrollIntoView({ block: 'center' }); const x = b.getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; }, ID(0));
+            if (pos) { if (o.mobile) await t.pg.touchscreen.tap(pos[0], pos[1]); else await t.pg.mouse.click(pos[0], pos[1]); await t.pg.waitForTimeout(300); }
+            const r2 = await lire(t.pg);
+            dit(!!pos && r2 && r2.compo.hero === ID(0) && r2.compo.heroK === 'fait' && /88,00 € → 79,00 €/.test(r2.texte) && /^2 sur 6$/.test(r2.sur), `${X} · D2 une vignette touchée (N° 202) montre SON article dans la rangée héros (En ligne, son prix) ; la série ne bouge pas`, JSON.stringify(r2 && [r2.compo, r2.sur]));
+            if (r2) loi(X + ' · vignette touchée', r2, { 202: 'fait', 276: 'cours' });
+            await cap(t.pg, `${T}-${nomEtat}-vignette`);
+            const pos2 = await t.pg.evaluate((id) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-sr18-file="${id}"]`); if (!b) return null; const x = b.getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; }, ID(0));
+            if (pos2) { if (o.mobile) await t.pg.touchscreen.tap(pos2[0], pos2[1]); else await t.pg.mouse.click(pos2[0], pos2[1]); await t.pg.waitForTimeout(300); }
+            const r3 = await lire(t.pg);
+            dit(r3 && r3.compo.hero === ID(2), `${X} · D2 re-touchée : la rangée héros revient à l’article en cours`, JSON.stringify(r3 && r3.compo));
           } else if (nomEtat === 'planifiee') {
             loi(X, r, { 202: 'fait', 276: 'cours' });
           } else if (nomEtat === 'fin-prevue') {
             loi(X, r, { 202: 'fait', 294: 'fait', 295: 'cours' });
-            dit(r.coches === 5 && !r.coche295 && r.segs.filter((s) => s === 'fait').length === 5 && /5\/6/.test(r.sur), `${X} · U7 ✓ = en ligne relu : 5 ✓, le N° 295 (brouillon qui attend) sans ✓, « 5/6 »`, JSON.stringify({ coches: r.coches, c295: r.coche295, segs: r.segs, sur: r.sur }));
-            dit(/ne touche à rien : VRM s’en occupe/.test(r.texte) && /Adidas Gazelle bleu vert 40 passe en ligne à \d\d:\d\d · dans 12 min/.test(r.texte), `${X} · U7 « Attention, ne touche à rien : VRM s’en occupe », l’article nommé, l’heure et le compte à rebours`, r.texte.slice(0, 400));
+            dit(r.coches === 5 && !r.coche295 && r.segs.filter((s) => s === 'fait').length === 5 && /^5 sur 6$/.test(r.sur), `${X} · U7 ✓ = en ligne relu : 5 ✓, le N° 295 (brouillon qui attend) sans ✓, « 5 sur 6 »`, JSON.stringify({ coches: r.coches, c295: r.coche295, segs: r.segs, sur: r.sur }));
+            dit(/ne touche à rien : VRM s’en occupe/.test(r.texte) && /Adidas Gazelle bleu vert 40/.test(r.texte) && /En ligne à \d\d:\d\d · dans 12 min/.test(r.texte), `${X} · U7 « Attention, ne touche à rien : VRM s’en occupe », l’article nommé, l’heure et le compte à rebours`, r.texte.slice(0, 400));
           } else if (nomEtat === 'reprise') {
             dit(/Reprise : 2 brouillons à publier/.test(r.texte) && /ne touche à rien/.test(r.texte) && !r.coche295, `${X} · U8 « Reprise : 2 brouillons à publier », l’avertissement, aucun ✓ avant la mise en ligne`, r.texte.slice(0, 400));
           } else if (nomEtat === 'pause-seule') {
             loi(X, r, { 202: 'fait', 276: 'pause', 292: 'attente' });
-            dit(/Asics Gel-1130 crème argent 41/.test(r.texte) && /Vinted demande de ralentir/.test(r.texte) && /brouillon est gardé/.test(r.texte) && /Reprend tout seul à \d\d:\d\d · dans 9 min/.test(r.texte) && r.arreter, `${X} · U9 l’article nommé, la vraie cause, « Reprend tout seul à HH:MM · dans 9 min », « Arrêter » gardé`, r.texte.slice(0, 400));
+            dit(/Asics Gel-1130 crème argent 41/.test(r.texte) && /Vinted demande de ralentir/.test(r.texte) && /Brouillon gardé/.test(r.texte) && /Reprend tout seul à \d\d:\d\d · dans 9 min/.test(r.texte) && r.arreter, `${X} · U9 l’article nommé, la vraie cause, « Reprend tout seul à HH:MM · dans 9 min », « Arrêter » gardé`, r.texte.slice(0, 400));
           } else if (nomEtat === 'entre-deux') {
             loi(X, r, { 202: 'fait', 276: 'prochaine', 292: 'attente' });
             dit(/dans 4 min/.test(r.texte), `${X} · U6 le compte à rebours de la prochaine`, r.texte.slice(0, 300));
           } else if (nomEtat === 'reprendre') {
+            dit(r.compo.btnRang === (o.mobile ? 'dessous' : 'droite'), `${X} · D5 « Reprendre » dans la rangée héros : à droite à l’ordinateur, sur toute la largeur dessous au téléphone (aucun vide mort)`, JSON.stringify(r.compo));
             dit(/Je ne reconnais pas encore le compte de l’onglet/.test(r.texte) && !/introuvable/.test(r.texte) && !/a refusé/.test(r.texte), `${X} · R1 la carte dit la cause de la même règle que le pop-up, jamais « compte introuvable »`, r.texte.slice(0, 300));
             const pos = await t.pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-reprendre]'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const x = b.getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
             dit(!!pos, `${X} · R2 « Reprendre » est là`);

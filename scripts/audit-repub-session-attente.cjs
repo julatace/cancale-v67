@@ -111,7 +111,7 @@ const texteFr = (cle) => { const m = new RegExp(`\\b${cle}: \\{ fr: "([^"]+)"`).
     'A2 la phrase : « Recharge l’onglet Vinted : VRM reprend seul. » (5 langues), sans « vinted.fr » écrit en dur', texteFr('rt_c_session_attend') + ' | ' + texteFr('rt_c_session_vinted'));
   { const badge = fs.readFileSync(path.join(DIR, 'vrm-badge.js'), 'utf8');
     const p = P(f);
-    dit(p.etape === 'planifiee' && p.session === true && /data-sr30-session-geste>\$\{esc\(TU\('rt_c_session_attend'\)\)\}/.test(badge) && /sessionP\s*\n?\s*\?/.test(badge.replace(/\r/g, '')),
+    dit(p.etape === 'planifiee' && p.session === true && /if \(p\.session === true\) \{[\s\S]{0,400}?k: 'pause'[\s\S]{0,200}?data-sr30-session-geste>\$\{esc\(TU\('rt_c_session_attend'\)\)\}[\s\S]{0,300}?act: boutonReprendre6\(id, true\)/.test(badge),
       'A3 la carte : l’article attend la session (pas « Arrêtée ») et dit la même phrase, avec « Reprendre »', JSON.stringify(p)); }
 
   console.log('\nA4 — la session pas neuve : rien ne part');
