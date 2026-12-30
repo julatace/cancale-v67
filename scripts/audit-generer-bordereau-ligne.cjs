@@ -98,7 +98,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/__bordDist\.set\(String\(tx\)/.test(corps) && /useSuiviCommande\(/.test(corps), 'A5 la commande « À distance » déposée est retenue pour CETTE vente et suivie (jamais redéposée)');
   dit(/if \(ligne\)[\s\S]{0,400}<BoutonGenererLigne/.test(corps), 'A6 la forme « rangée » (`ligne`) est la touche compacte');
   const ventes = sansCommentaires(lire('src/natif/ecrans/Ventes.jsx'));
-  dit(/const toucheGen = !route && !toucheImpr && !!Generer && genererDeLigne\(r\)/.test(ventes) && /fin=\{toucheImpr \? <BoutonImprimerLigne r=\{r\}\/> : toucheGen \? <Generer \{\.\.\.r\.gestes\.generer\} ligne/.test(ventes),
+  dit(/const genIci = !route && !\(r\.gestes && typeof r\.gestes\.imprimerLigne === 'function'\) && !!Generer && genererDeLigne\(r\)/.test(ventes) && /const toucheGen = genIci;/.test(ventes) && /fin=\{toucheImpr \? <BoutonImprimerLigne r=\{r\}\/> : toucheGen \? <Generer \{\.\.\.r\.gestes\.generer\} ligne/.test(ventes),
     'A7 la rangée du téléphone : « Imprimer » s\'il y a un PDF, sinon « Générer » (même place)');
   dit(/<RangeeV3Vente key=\{r\.cle\} r=\{r\} g=\{g\} Photo=\{Photo\} Generer=\{Generer\}/.test(ventes), 'A8 « À envoyer » passe `Generer` à ses rangées');
   dit(/export const genererDeLigne = ligneGenerable/.test(ventes), 'A9 la rangée suit la règle (`genererDeLigne = ligneGenerable`)');

@@ -368,11 +368,13 @@ function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = f
   // (19 déc., transporteur-juste — Julien : « on ne peut pas avoir transporteur inconnu […] on a les bordereaux ») sans bordereau
   // encore : « Bordereau pas encore généré » ; un bordereau existe mais son transporteur n'est pas lu : « Transporteur à identifier ».
   // Jamais « Transporteur inconnu » sur une vente.
+  // (30 déc., lot genbord) « Générer » à droite : la ligne du transport dit « Sans bordereau », court (la phrase entière passait sous la touche).
+  const genIci = !route && !(r.gestes && typeof r.gestes.imprimerLigne === 'function') && !!Generer && genererDeLigne(r);
   const trCle = r.transporteurCle || '';
   const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
   const placeRangee = !route ? textePlace(r.place) : '';
   const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
-    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" data-vn-pas-encore-bord="">{tr('v2.pt.sansBordereau')}</span>}</span>}
+    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" data-vn-pas-encore-bord="">{tr(genIci ? 'vt.st.attente' : 'v2.pt.sansBordereau')}</span>}</span>}
       {/* (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la place du Stock, lue par son N° (la MÊME source que la fiche,
           `textePlace(r.place)`), discrète, après le transporteur ; pas de place connue ⇒ rien. */}
       {placeRangee ? <span className="n-v4-place" data-vn-ou={`${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}`}>{placeRangee}</span> : null}</span>
@@ -400,7 +402,7 @@ function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = f
   const toucheImpr = !route && r.gestes && typeof r.gestes.imprimerLigne === 'function';
   // (30 déc., lot genbord — Julien : « à côté des ventes où les bordereaux ne sont pas encore générés, je voudrais un bouton ») Sans PDF
   // encore, la MÊME place porte « Générer » (src/bordereaux/GenererLigne.jsx) : une commande pour CETTE vente, au nom de SON compte.
-  const toucheGen = !route && !toucheImpr && !!Generer && genererDeLigne(r);
+  const toucheGen = genIci;
     const imprimeMarque = cleMot && sel.rond && !toucheImpr ? <span className="n-v4-choix-imprime" data-vn-choix-mot="imprime" title={tr(cleMot)}><IconeV3 nom="imprimer" taille={14}/><span className="n-lu-seul">{tr(cleMot)}</span></span> : null;
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
   // (24 déc., propositions 102 et 103) UNE ligne discrète sous la vente : une jumelle présente (« Identique à N°87 ») ou le même
