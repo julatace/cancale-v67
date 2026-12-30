@@ -157,6 +157,14 @@ const enteteCouvre = (pg) => pg.evaluate(async () => {
         Jn.dit(vue, 'Q2 K6 QR illisible : où le trouver (e-mail Chronopost ou app Vinted), aucune image cassée', !!(k6 && k6.qrOu && /Chronopost/.test(k6.qrOu) && !k6.qrAfficher && !k6.imgCassee), JSON.stringify(k6 && { ou: k6.qrOu, qa: k6.qrAfficher, casse: k6.imgCassee }));
         // D — la date estimée
         const k3 = carte('K3');
+        // (30 déc.) La carte de l'ordinateur est en `content-visibility: auto` (refonte du 26 déc.) : hors de l'écran, son texte n'est pas
+        // peint et `innerText` rend « ». Le bloc de la date se lit carte MISE EN VUE (ce qu'il voit en y arrivant), jamais par textContent.
+        if (k3 && k3.bloc && !k3.bloc.texte) {
+          await pg.evaluate(() => { const li = document.querySelector('[data-av] [data-av-rangee-code="4821"]'); if (li) li.scrollIntoView({ block: 'center' }); });
+          await pg.waitForFunction(() => { const b = document.querySelector('[data-av] [data-av-rangee-code="4821"] [data-av-date-bloc]'); return !!b && b.innerText.trim().length > 0; }, null, { timeout: 5000 }).catch(() => {});
+          k3.bloc.texte = await pg.evaluate(() => { const b = document.querySelector('[data-av] [data-av-rangee-code="4821"] [data-av-date-bloc]'); return b ? b.innerText.replace(/\s+/g, ' ').trim() : ''; });
+          await pg.evaluate(() => { document.scrollingElement.scrollTop = 0; });
+        }
         Jn.dit(vue, 'D1 K3 aucune date écrite, arrivée lue : « Vers le … », la case « ≈ » (jamais l’anneau d’une date lue), « Pourquoi ? », jamais « Jusqu’au <date> »',
           !!(k3 && k3.bloc && k3.bloc.etat === 'estimee' && k3.bloc.estimee && !k3.bloc.anneauLu && /Vers le \S+/.test(k3.bloc.texte) && !/Jusqu.au/.test(k3.bloc.texte) && k3.pq), JSON.stringify(k3 && { b: k3.bloc, pq: k3.pq }));
         // L — le logo de SON transporteur
@@ -175,7 +183,17 @@ const enteteCouvre = (pg) => pg.evaluate(async () => {
           Jn.dit(vue, 'E1 un point mis en vue s’arrête SOUS l’en-tête, jamais dessous', !!mv && mv.point >= mv.tete - 1, JSON.stringify(mv)); }
         // Q1 / R1 — les touchers
         if (k2 && k2.qrAfficher) {
+          // (30 déc.) Refonte du 26–27 déc. : les colis d'un même point sont EMPILÉS (src/natif/ecrans/PilePoint.jsx) ; celles du dessous
+          // « ne se touchent ni ne se lisent avant d'être déroulées ». Le QR d'une carte du dessous : « Dérouler » SA pile d'abord.
+          const pile = await pg.evaluate(() => { const q = document.querySelector('[data-av] [data-av-qr-afficher]'); const p = q && q.closest('[data-av-pile-ouverte="0"]');
+            if (!p) return false; p.setAttribute('data-banc-pile', ''); return true; });
+          if (pile) {
+            await pg.locator('[data-banc-pile] [data-av-derouler="derouler"]').first().click({ timeout: 5000 }).catch(() => {});
+            await pg.waitForFunction(() => !!document.querySelector('[data-banc-pile][data-av-pile-ouverte="1"]'), null, { timeout: 5000 }).catch(() => {});
+          }
           await pg.locator('[data-av] [data-av-qr-afficher]').first().scrollIntoViewIfNeeded().catch(() => {});
+          // Le toucher tombe sur le bouton lui-même (rien ne le couvre) : attendu une fois la pile déroulée et le rail arrivé.
+          await pg.waitForFunction(() => { const q = document.querySelector('[data-av] [data-av-qr-afficher]'); if (!q) return false; const r = q.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && q.contains(h); }, null, { timeout: 5000 }).catch(() => {});
           await pg.locator('[data-av] [data-av-qr-afficher]').first().click({ timeout: 5000 }).catch(() => {});
           await pg.waitForTimeout(1200);
           const grandQr = await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"] img, .n-feuille img, [aria-modal="true"] img')].some((i) => i.naturalWidth > 0 && i.getBoundingClientRect().width >= 120 && /^data:image\/png/.test(i.getAttribute('src') || '')));

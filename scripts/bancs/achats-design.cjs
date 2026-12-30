@@ -78,7 +78,7 @@ const lire = (pg) => pg.evaluate(() => {
       return rogne || lignes || /…$/.test(t); }).map((e) => (e.textContent || '').trim().slice(0, 40));
     return { carte: boite(li), code: li.getAttribute('data-av-rangee-code') || '', photoAttr: li.getAttribute('data-av-photo') || '', imgs, vig: vig ? boite(vig) : null,
       anneau: an ? { taille: an.getAttribute('data-anneau-taille') || '', texte: anT ? anT.textContent.trim() : '', b: boite(an.querySelector('svg') || an), tb: anT ? boite(anT) : null, source: an.getAttribute('data-anneau-source') } : null,
-      plaque: pl ? { ...boite(pl), police: getComputedStyle(pl).fontFamily, taille: parseFloat(getComputedStyle(pl).fontSize) } : null,
+      plaque: pl ? { ...boite(pl), police: getComputedStyle(pl).fontFamily, chiffres: getComputedStyle(pl).fontVariantNumeric, taille: parseFloat(getComputedStyle(pl).fontSize) } : null,
       dateTexte: (() => { const d = li.querySelector('[data-av-limite-texte]'); return d && d.getClientRects().length ? { ...boite(d), texte: d.textContent.trim() } : null; })(),
       texte: (li.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 240), coupes };
   });
@@ -123,9 +123,12 @@ const lire = (pg) => pg.evaluate(() => {
         // (22 déc., retraits-cartes — capture de Julien : « Disponible jusq… » coupé à côté de l'anneau qui disait déjà la même chose)
         // l'anneau et « Jusqu'au ven. 26 » sont UNE info sur la ligne du talon : l'anneau colle à SA date (même rangée, ≤ 28 px), le
         // code reste en plaque à chasse fixe à droite de la carte (il peut passer dessous à 390 px). Remplace « anneau à côté du code ».
-        const cote = [c1, c2].map((x) => (x && x.anneau && x.plaque && x.dateTexte ? { ecart: Math.round(x.dateTexte.l - x.anneau.b.r), dy: Math.round(Math.abs(x.dateTexte.cy - x.anneau.b.cy)), date: x.dateTexte.texte, droite: x.anneau.b.l >= x.carte.l && x.plaque.l >= x.carte.l && x.plaque.r <= x.carte.r + 0.5 && (x.plaque.l >= x.dateTexte.r || x.plaque.t >= x.dateTexte.b - 1),   /* le talon tient la largeur de la carte : l'anneau et sa date d'abord, le code APRÈS (à droite, ou dessous à 320 px) */ police: x.plaque.police, taille: x.plaque.taille } : null));
+        const cote = [c1, c2].map((x) => (x && x.anneau && x.plaque && x.dateTexte ? { ecart: Math.round(x.dateTexte.l - x.anneau.b.r), dy: Math.round(Math.abs(x.dateTexte.cy - x.anneau.b.cy)), date: x.dateTexte.texte, droite: x.anneau.b.l >= x.carte.l && x.plaque.l >= x.carte.l && x.plaque.r <= x.carte.r + 0.5 && (x.plaque.l >= x.dateTexte.r || x.plaque.t >= x.dateTexte.b - 1 || x.plaque.b <= x.dateTexte.t + 1),   /* (30 déc.) refonte du 26 déc. (Julien : « le code en plus petit sur la droite de la photo ») : le code peut aussi être AU-DESSUS de la date, dans la colonne de droite — jamais par-dessus */   /* le talon tient la largeur de la carte : l'anneau et sa date d'abord, le code APRÈS (à droite, ou dessous à 320 px) */ police: x.plaque.police, chiffres: x.plaque.chiffres, taille: x.plaque.taille } : null));
         Jn.dit(vue, 'A2 l’anneau colle à « Jusqu’au … » (même rangée, ≤ 28 px), le code dans la carte en chasse fixe ≥ 20 px',
-          cote.every((c) => c && c.ecart >= 0 && c.ecart <= 28 && c.dy <= 8 && /^Jusqu[’']au \S/.test(c.date) && c.droite && /mono|menlo/i.test(c.police) && c.taille >= 20), JSON.stringify(cote));
+          // (30 déc.) La refonte du 26–27 déc. (#2424, fusionnée par Julien) écrit la date LUE « Dernier jour sam. 2 » (`atel.jour.le`) et
+          // le code dans la police de l'app aux chiffres de même largeur (`font-variant-numeric: tabular-nums`) : la même règle — la date
+          // LUE à côté de l'anneau, le code à chasse fixe — sous ses mots et sa police. « Vers le … » (estimée) n'est jamais accepté ici.
+          cote.every((c) => c && c.ecart >= 0 && c.ecart <= 28 && c.dy <= 8 && /^(Jusqu[’']au|Dernier jour) \S/.test(c.date) && !/—/.test(c.date) && c.droite && (/mono|menlo/i.test(c.police) || /tabular-nums/.test(c.chiffres || '')) && c.taille >= 20), JSON.stringify(cote));
         // (23 déc., achats-retraits-cartes) une date ESTIMÉE par la garde du transporteur s'écrit « Vers le … » (comme anneau-delai A1) :
         // jamais l'anneau d'une date lue, jamais « Jusqu’au <date> ».
         Jn.dit(vue, 'A3 rien n’est coupé sur une carte ; la date pas sue s’écrit « Jusqu’au — » ou « Vers le … » en entier, sans anneau compté', m.cartes.every((x) => !x.coupes.length) && !!c3 && (/Date limite pas sue/.test(c3.texte) || (!!c3.dateTexte && (/^Jusqu[’']au —$/.test(c3.dateTexte.texte) || /^Vers le \S/.test(c3.dateTexte.texte)) && !/Jusqu[’']au [^—]/.test(c3.texte) && !c3.anneau)) && !m.deborde,
