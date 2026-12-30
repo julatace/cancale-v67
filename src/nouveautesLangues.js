@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'meilleure-vente-vendu': {
+    en: ['Your best sale, even before completion', 'The highest price sold, cancellations and returns excluded.'],
+    es: ['Tu mejor venta, aunque no esté finalizada', 'El precio más alto vendido, sin anulaciones ni devoluciones.'],
+    it: ['La tua vendita migliore, anche non conclusa', 'Il prezzo più alto venduto, esclusi annullamenti e resi.'],
+    de: ['Dein bester Verkauf, auch nicht abgeschlossen', 'Der höchste Verkaufspreis, ohne Stornos und Rücksendungen.'],
+  },
   'legal-quatre-langues': {
     en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
     es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],

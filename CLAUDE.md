@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 déc. · Meilleure vente = VENDU** : plus haut prix des ventes faites (finalisées ou non), brut à côté si connu ; « 10 plus rentables » · `historique-compta-urssaf-abonnement.md` · geste : aucun.
 - **29 déc. · Extension 5.821.3 (favoris, republication)** : favori auto = prix affiché −5 %, aucun plancher, 3 semaines, 15/h sans limite du jour, sauté si déjà contacté pour CET article, recherche « Exclure un membre » ; photo sans réponse ≠ refus (`<photo-repub-regle>`) ; carte de série ; contresens #11–#16 ; baisse par règle 20/j · `historique-favoris-messages.md` · geste : installer 5.821.
 - **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.
 - **29 déc. · Statistiques, chaque bouton au premier appui** : ‹ Statistiques réparé, marque choisie, délai depuis la 1ʳᵉ mise en ligne (`src/premiereMiseEnLigne.js`), couvertures · bancs `stats-boutons`, `stats-boutons-app` · geste : aucun.
