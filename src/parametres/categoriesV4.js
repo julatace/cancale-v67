@@ -9,18 +9,18 @@
 // de rangées, comme « Connexion et sécurité » dans « Mon compte »). Une rangée de la catégorie qu'aucune page v4 ne nomme
 // n'est JAMAIS perdue : elle part dans un dernier groupe de sa catégorie (`dispositionV4`). Rendu : src/ecrans/Reglages.jsx.
 // La catégorie `securite-donnees` est la fusion « Sécurité des données » + données (Reglages.jsx, `catsV2`).
-export const ORDRE_V4 = ['plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+export const ORDRE_V4 = ['plateformes', 'emails', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
 // (26 déc., refonte) LA PAGE D'ACCUEIL (ordinateur) : sous chaque catégorie, ses réglages les plus utilisés — les mêmes rangées que sur sa page.
 // Une rangée qui n'existe pas ici (offre, appareil) est sautée, la suivante prend sa place (`ACCUEIL_LIGNES` au plus).
 export const ACCUEIL_LIGNES = 3;
 export const APERCU_V4 = {
-  plateformes: ['liens', 'adresse-vrm', 'adresses', 'mes-plateformes', 'sms-colis'],
-  extension: ['automatisations-ext', 'automatismes-ecran', 'adistance', 'capte', 'connexionsext'],
-  prix: ['proteger-prix', 'offres-auto-sites'],
+  plateformes: ['messites', 'liens', 'mes-plateformes', 'historique'],
+  emails: ['adresses', 'adresse-vrm', 'ventes-email', 'sms-colis'],
+  extension: ['automatisations-ext', 'automatismes-ecran', 'proteger-prix', 'adistance', 'connexionsext'],
   ventes: ['imprimante', 'format-colis', 'carte-merci'],
   rangement: ['numeros', 'etiquetage', 'modeles', 'publier-reglages'],
-  argent: ['regime', 'objectif-mois', 'prixachat'],
-  notifications: ['push', 'alertes', 'decisions', 'rappels'],
+  argent: ['regime', 'factures-v4', 'vinted-pro-v4', 'objectif-mois'],
+  notifications: ['choix-notifs', 'push', 'alertes', 'decisions'],
   apparence: ['taille-texte', 'zoom', 'affichage-mode', 'langue'],
   'securite-donnees': ['export', 'corbeille', 'securite'],
   aide: ['toutvabien', 'aide-extension', 'quoi-de-neuf', 'version'],
@@ -40,37 +40,47 @@ export const PAGES_V4 = {
     { items: ['deconnexion'] },
     { items: ['fermer'] },
   ],
+  // (30 déc., lancement) « Mes sites » en tête (avant : en bas, sans titre) ; les e-mails ont leur page (`emails`).
   plateformes: [
-    { items: ['reglages-vinted', 'reglages-ebay', 'reglages-leboncoin', 'reglages-vestiaire', 'liens', 'ebay', 'mes-plateformes', 'historique'] },   // (23 déc.) les réglages de chaque site, en tête
-    { titre: 'v4.pm.g.lit', items: ['adresse-vrm', 'adresses', 'ventes-email', 'sms-colis', 'import'] },
+    { items: ['messites', 'liens', 'mes-plateformes', 'historique'] },
+    { titre: 'v4.pm.g.reglagesSites', items: ['reglages-vinted', 'reglages-ebay', 'reglages-leboncoin', 'reglages-vestiaire', 'ebay', 'ebay-compte-ebay'] },
+  ],
+  // (30 déc., lancement — Julien : « bien ranger les e-mails ») UNE page : relier sa boîte d'abord, puis ce qui en dépend.
+  emails: [
+    { items: ['adresses', 'adresse-vrm'] },
+    { titre: 'v4.pm.g.emailsSites', items: ['ventes-email', 'sms-colis', 'import'] },
   ],
   // (21 déc., parametres-clairs) « Automatismes » d'abord (l'écran des automatismes en tête), puis l'extension qui les fait, puis la prudence.
   extension: [
     { items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
+    { titre: 'v4.pm.cat.prix', items: ['proteger-prix', 'offres-auto-sites'] },   // (30 déc.) l'ancienne catégorie « Prix et offres »
     { titre: 'pmc.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
     { items: ['@prudence'] },
   ],
   // (21 déc., parametres-clairs) « Ventes et colis » coupé en deux pages : « Colis et bordereaux » et « Stock et numéros ».
   ventes: [
-    { items: ['imprimante', 'format-colis', 'carte-merci'] },
+    { items: ['imprimante', 'format-colis', 'carte-merci', 'ebay-etiquettes'] },
   ],
   rangement: [
     { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
     { titre: 'v4.pm.g.annonces', items: ['publier-reglages', 'modeles'] },
   ],
-  // (23 déc., parametres-coherence) « Prix et offres » : « Comment protéger tes prix ? » en tête, puis les offres acceptées seules.
-  prix: [{ items: ['proteger-prix', 'offres-auto-sites'] }],
-  argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
-  notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
+  // (30 déc., lancement) « Argent et factures » : le statut (pays, régime), les factures et le parcours Vinted Pro, puis le reste.
+  argent: [
+    { items: ['pays', 'regime', 'factures-v4', 'vinted-pro-v4'] },
+    { items: ['objectif-mois', 'prixachat', 'masques'] },
+  ],
+  // (30 déc.) « Tes notifications » (chaque notification, son aperçu) EN TÊTE : avant, en bas, après les interrupteurs qu'il explique.
+  notifications: [{ items: ['choix-notifs', 'push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda', 'statut-abo'] }],
   apparence: [
     { items: ['langue', 'taille-texte', 'zoom'] },
-    { titre: 'v4.pm.g.ecrans', items: ['onglets-par-site', 'affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
+    { titre: 'v4.pm.g.ecrans', items: ['onglets-par-site', 'affichage-mode', 'onglets-barre', 'ma-journee', 'ordre-sites', 'atelier'] },
     { items: ['@quand-filmes', '@raccourcis'] },
   ],
   'securite-donnees': [
     { items: ['securite'] },
     { titre: 'v4.pm.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'] },
-    { titre: 'v4.pm.g.fichiers', items: ['donnees', 'copieannonces', 'importer', 'tes-donnees', 'journal-vrm', 'mesure-demarrage', 'conditions'] },
+    { titre: 'v4.pm.g.fichiers', items: ['donnees', 'sheets', 'copieannonces', 'importer', 'tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ],
   aide: [
     { items: ['toutvabien'] },
@@ -94,10 +104,10 @@ export const SOUS_PAGES_V4 = {
   raccourcis: { cat: 'apparence', ic: 'spark', titre: 'v4.pm.l.raccourcis', groupes: [{ items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] }] },
   // (12 déc., parametres-propres) « Revoir la visite » doublait « Revoir les visites » (dans « Aides des débuts ») et « Revoir les
   // conseils » l'interrupteur « Conseils » (le rallumer les fait revenir) : rangées retirées de la liste (HORS_LISTE_V4).
-  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'guides-revoir', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils'] }] },
+  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'premiers-pas-anim', 'guides-revoir', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'robot-guide', 'demos'] }] },
   'equipe-aide': { cat: 'compte', ic: 'users', titre: 'pp.l.equipe-aide', groupes: [{ items: ['equipe', 'lien-aide', 'aidant'] }] },
-  'obtenir-aide': { cat: 'aide', ic: 'chat', titre: 'pp.l.obtenir-aide', groupes: [{ items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'support', 'signaler', 'mes-signalements'] }] },
-  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'canal-en-test', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'voir-comme', 'galerie-pops', 'demo'] }] },
+  'obtenir-aide': { cat: 'aide', ic: 'chat', titre: 'pp.l.obtenir-aide', groupes: [{ items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'support', 'mes-demandes', 'signaler', 'mes-signalements', 'boite-idees'] }] },
+  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'pilotage-usage', 'admin-technique', 'admin-stats', 'annonce-incident', 'canal-en-test', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'voir-comme', 'galerie-pops', 'demo'] }] },
 };
 // Sous un panneau, ses rangées sœurs (maquette 45 : « Tout va bien ? » puis les quatre vérifications).
 // « État des actions » (l'ancienne tuile du Menu, son panneau monté dans la coque) les suit.
@@ -112,7 +122,7 @@ export const PARENT_V4 = (() => {
 // Les noms courts des maquettes (`v4.pm.l.<id>`) ; une rangée dont le nom d'hier est celui de la maquette garde le sien.
 export const NOMS_V4 = ['abonnement', 'email', 'motdepasse', 'mes-plateformes', 'adresses', 'connexionsext', 'capte', 'automatisations-ext',
   'ebay-automatismes', 'ebay-vente', 'ebay-recherches', 'imprimante', 'etiquetage', 'modeles', 'prixachat', 'push', 'agenda', 'ma-journee', 'restaurer',
-  'tes-donnees', 'version', 'parrainage-v4', 'organisation-v4'];
+  'tes-donnees', 'version', 'parrainage-v4', 'organisation-v4', 'factures-v4', 'vinted-pro-v4'];
 
 // Une catégorie au rangement v4 : ses groupes de rangées (les objets de `items`), les sous-pages remplacées par leur
 // rangée (`{ id, v4page: true }`), puis le filet (ce que la catégorie contient et qu'aucune page v4 ne nomme).

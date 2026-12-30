@@ -84,7 +84,9 @@ const sansCommentaires = (rel) => {
   dit(RANGEES.size > 80, `les rangées de Paramètres relues dans src/ecrans/Reglages.jsx (${RANGEES.size})`);
 
   // L'arbre affiché : catégorie ⇒ { rangées, sous-pages ⇒ rangées } ; « Tout va bien ? » ⇒ ses rangées sœurs.
-  const CAT_V4 = { compte: 'compte', plateformes: 'plateformes', extension: 'extension', prix: 'prix', ventes: 'ventes', rangement: 'rangement', argent: 'argent', notifications: 'notifications', apparence: 'apparence', 'securite-donnees': 'donnees', aide: 'aide' };
+  // (30 déc., lancement) Les catégories AFFICHÉES : « Mon compte » puis l'ordre v4 (ORDRE_V4) — plus une liste écrite ici, qui gardait
+  // une catégorie retirée (« Prix et offres ») et ignorait une nouvelle (« E-mails »). « Données et sécurité » = la catégorie `donnees`.
+  const CAT_V4 = Object.fromEntries(['compte', ...v4.ORDRE_V4].map((c4) => [c4, c4 === 'securite-donnees' ? 'donnees' : c4]));
   const nommes = new Set();
   for (const p of Object.values(v4.PAGES_V4)) for (const g of p) for (const id of g.items) { nommes.add(id.replace(/^@/, '')); const sp = id.startsWith('@') ? v4.SOUS_PAGES_V4[id.slice(1)] : null; if (sp) for (const g2 of sp.groupes) for (const x of g2.items) nommes.add(x); }
   for (const l of Object.values(v4.APRES_PANNEAU_V4)) for (const x of l) nommes.add(x);

@@ -45,18 +45,20 @@ export const CATEGORIES = [
     // (23 déc., navigation « comme Boursorama ») + un lien par site vers SES réglages (« Réglages Vinted › ») ; les rangées de site
     // (eBay, ses automatismes…) restent nommées ici mais ne sont rendues que dans les réglages de leur site (src/navigation/reglagesSites.js).
     { id: 'comptes', items: ['messites', 'reglages-vinted', 'reglages-ebay', 'reglages-leboncoin', 'reglages-vestiaire', 'liens', 'mes-plateformes', 'ebay', 'ebay-compte-ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
-    { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
+  ] },
+  // (30 déc., lancement — Julien : « bien ranger les e-mails ») LES E-MAILS ONT LEUR CATÉGORIE : relier sa boîte est la 3e marche du
+  // démarrage, elle se trouve d'un coup d'œil (avant : un groupe « Ce que VRM lit » au fond de « Comptes et sites »). Les mêmes rangées.
+  { id: 'emails', ic: 'mail', groupes: [
+    { id: 'lectures', items: ['adresses', 'adresse-vrm', 'ventes-email', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
     { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
+    // (23 déc., parametres-coherence) « Prix et offres » : ce qui décide d'un PRIX de vente (« Comment protéger tes prix ? », les offres
+    // acceptées seules), rangé ensemble. (30 déc., lancement) Une catégorie de deux rangées devient un GROUPE titré des Automatisations :
+    // c'est le plancher que respectent les baisses et les offres automatiques. Les mêmes rangées, les mêmes liens.
+    { id: 'prix', titre: 'v4.pm.cat.prix', items: ['proteger-prix', 'offres-auto-sites'] },
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'membresexclus', 'vacances', 'santecomptes'] },
-  ] },
-  // (23 déc., parametres-coherence — Julien : « des cohérences entre les boutons pour les paramètres ») « Prix et offres » : ce qui
-  // décide d'un PRIX de vente (« Comment protéger tes prix ? » : prix mini, sinon règle générale ; les offres acceptées seules), rangé
-  // ensemble. Le prix d'achat (coût, bénéfice) reste dans « Argent » : il ne protège plus aucun prix (décision du 23 déc., sans-achat-10).
-  { id: 'prix', ic: 'tag', groupes: [
-    { id: 'prix', items: ['proteger-prix', 'offres-auto-sites'] },
   ] },
   // (21 déc., parametres-clairs — Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ») « Ventes et colis »
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
@@ -100,7 +102,7 @@ export const CATEGORIES = [
 
 // Le groupe d'AVANT ⇒ sa catégorie (le filet des réglages ajoutés sans être nommés ci-dessus).
 export const CATEGORIE_DU_GROUPE = {
-  comptes: 'plateformes', 'emails-reglages': 'plateformes', notifications: 'notifications', 'abonnement-lien': 'compte',
+  comptes: 'plateformes', 'emails-reglages': 'emails', notifications: 'notifications', 'abonnement-lien': 'compte',
   stock: 'rangement', 'annonces-reglages': 'rangement', impression: 'ventes', compta: 'argent', affichage: 'apparence',
   sauvegarde: 'donnees', confort: 'compte', aide: 'aide',
   profil: 'compte', 'connexions-rapides': 'compte', boutique: 'compte', connexion: 'compte', sortir: 'compte', supprimer: 'compte', donnees: 'donnees',
@@ -185,7 +187,7 @@ export const rangeeDeSection = (section) => { const k = String(section || ''); i
 // (6 déc., Paramètres 3/4) Le premier écran : trois rubriques, dans l'ordre — ce qui sert chaque jour, l'affichage,
 // ce qu'on ouvre rarement (« Mon compte » est la carte du haut, hors rubrique). Banc parametres-haut.
 export const SECTIONS_PARAMETRES = [
-  ['quotidien', ['plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications']],
+  ['quotidien', ['plateformes', 'emails', 'extension', 'ventes', 'rangement', 'argent', 'notifications']],
   ['affichage', ['apparence']],
   ['rarement', ['securite-donnees', 'aide']],
 ];

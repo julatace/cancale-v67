@@ -3511,7 +3511,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // langue · Notifications · Sécurité et données · Aide. « Sécurité des comptes » et « Sécurité des données » (le panneau
   // technique, tel quel) deviennent UNE section ; les mêmes rangées, les mêmes panneaux — rien n'est retiré.
   // (6 déc., Julien : « réorganise ») Huit catégories par geste (+ Mon compte) : src/parametres/categories.js.
-  const ORDRE_V2 = ['compte', 'plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+  const ORDRE_V2 = ['compte', 'plateformes', 'emails', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
   const catsV2 = (() => {
     const par = new Map(categories.map((c) => [c.id, c]));
     const sc = par.get('securite-comptes'), dn = par.get('donnees');
@@ -3543,6 +3543,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     if (MULTI_USER && AUTH.user) m.set('parrainage-v4', { id: 'parrainage-v4', type: 'nav', ic: 'cadeau', lib: tr('v4.pm.l.parrainage-v4'), onClick: () => setTab('parrainage'), data: { 'data-reglage-parrainage': '' } });
     if (MULTI_USER) m.set('etat-actions-v4', { id: 'etat-actions-v4', type: 'nav', ic: 'shield', lib: tr('menu.etat'), onClick: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, data: { 'data-reglage-etat-actions': '' } });
     m.set('organisation-v4', { id: 'organisation-v4', type: 'nav', ic: 'archive', lib: tr('v4.pm.l.organisation-v4'), onClick: () => setTab('organisation'), data: { 'data-reglage-organisation': '' } });
+    // (30 déc., lancement) « Argent et factures » mène AUX factures (Argent → Factures : « Ma facture », la facture Pro) — avant, aucune
+    // rangée de Paramètres n'y menait. Et le parcours « Vinted Pro » (src/vintedProParcours/) : les étapes d'un vendeur pro, chacune
+    // vérifiée seule, un bouton vers l'écran exact.
+    m.set('factures-v4', { id: 'factures-v4', type: 'nav', ic: 'facture', lib: tr('v4.pm.l.factures-v4'), desc: tr('lanc.d.factures-v4'), descCourte: true, onClick: () => setTab('invoices'), data: { 'data-reglage-factures': '' } });
+    if (AUTH.user) m.set('vinted-pro-v4', { id: 'vinted-pro-v4', type: 'nav', ic: 'mallette', lib: tr('v4.pm.l.vinted-pro-v4'), desc: tr('lanc.d.vinted-pro-v4'), descCourte: true, onClick: () => { try { window.dispatchEvent(new Event('vrm:vinted-pro-parcours')); } catch (_) {} }, data: { 'data-reglage-vinted-pro': '' } });
     return m;
   })();
   // Les sous-pages v4 (« Connexion et sécurité », « Prudence », « Quand tu filmes », « Raccourcis », « Revoir les guides »,
