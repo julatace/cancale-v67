@@ -20125,7 +20125,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // (23 déc., navigation « comme Boursorama ») Un site déjà dans SA barre du niveau 1 n'est pas répété ici (rien en double).
   const groupeSites = (() => { const horsOffre = new Set(sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() }).map((x) => x.site));   /* (24 déc.) un site hors offre est flouté plus bas */
     // (27 déc., audit) Un SEUL site, hors de la barre (Leboncoin ou Vestiaire seul) : `sitesEspaces` se tait (règle « globale »), et ce vendeur n'avait plus aucune porte vers son site.
-    const connus = sitesEspaces().length ? sitesEspaces() : (Array.isArray(contexteOnglets().sites) ? contexteOnglets().sites : []);
+    const connus = (sitesEspaces().length ? sitesEspaces() : (Array.isArray(contexteOnglets().sites) ? contexteOnglets().sites : [])).filter((id) => !plateformeCachee(id));   // (30 déc., lancement) une plateforme cachée n'a pas de tuile
     const t = connus.filter((id) => !lireEspacePage().ids.includes(id) && !horsOffre.has(id)).map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
   // ⚠️ (23 déc., Julien, mot pour mot : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
   // LE GROUPE « ARRIVE BIENTÔT » : pour un compte à qui Leboncoin et Vestiaire Collective sont FERMÉS (fermeture du 22 déc.,

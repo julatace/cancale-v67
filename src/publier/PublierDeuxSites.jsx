@@ -24,6 +24,7 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import SourcesPhotos, { photosDeLArticle } from '../enAttente/SourcesPhotos.jsx';
 import { useFaitsAgir, agirMaintenant } from '../agir/porte.js';
 import { usePlateformesOuvertes } from '../plateformesOuvertesApp.js';
+import BientotLigne from '../natif/BientotLigne.jsx';   // (30 déc., lancement) Leboncoin et Vestiaire : la seule ligne « Bientôt »
 import { plateformeDansOffre } from '../../api/_lib/plan-regle.js';
 import { reglePlanCourante, venteHorsPlanUid } from '../abonnement/planVentes.js';
 import { gardeCentimes, gardePlancher, gardePrixRegle } from '../gardePrix.js';
@@ -506,6 +507,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
               {ferme ? <small className="p2-bientot">{tr('p2.bientot')}</small> : vr ? <small className="p2-bientot">{tr('p2.horsOffre')}</small> : choix[s] && pl.quoi === 'file' ? <small className="p2-bientot">{tr('p2.enAttenteCourt')}</small> : null}
             </label>; })}
         </div>
+        {etape === 0 ? <BientotLigne/> : null}
       </div>
       {nomEtape === 'photos' ? (
         <div className="p2-photos" data-p2-photos={nPhotos}>
