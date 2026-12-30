@@ -48747,7 +48747,7 @@ async function bordereauCarte(msg, sender, opts = {}) {
 // monde isolé de l'extension de CET onglet — le panneau assemble, ouvre UN fichier pour l'impression. Aucune requête
 // vers Vinted, rien d'acheté, rien d'écrit. Bibliothèque pas chargée (navigateur qui refuse l'injection) ⇒ `assembler:
 // false` : le panneau ouvre les fichiers un par un, comme avant, et le dit.
-const FICHIERS_PDF = ['pdf-lib.min.js', 'vrm-pdf.js'];
+const FICHIERS_PDF = ['pdf-lib.min.js', 'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'vrm-tampon-app.js', 'vrm-pdf.js'];   // (30 déc.) + pdf.js 3.11.174 (celui de l'app) et LE moteur du tampon de l'app
 // ══ 28 déc. (`panneaudemande`, audit du panneau du 27 déc. : 4,2 Mo injectés dans CHAQUE page Vinted) — LE PANNEAU À LA DEMANDE ══
 //  Ces fichiers ne servent qu'au panneau OUVERT : ils ne sont plus dans le manifeste (ni dans les blocs Leboncoin / Vestiaire de
 //  <scripts-sites>). vrm-panneau-charge.js (injecté partout, 3 Ko) les demande au premier besoin (logo survolé ou touché, panneau
@@ -48785,8 +48785,16 @@ async function bordereauxUnPdf(msg, sender) {
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
   // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
   if (pose && pdfs.length) {
-    let txt = null; try { txt = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx); } catch (_) { txt = null; }
+    let txt = null, brut = null; try { const a = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx, true); if (a) { txt = a.texte; brut = a.brut; } } catch (_) { txt = null; brut = null; }
     if (txt) for (const p of pdfs) { const e = txt[p.tx]; if (e) p.etiquette = e; } else if (ctx.choix !== 'rien') r.etiquettePasLue = true;
+    // (30 déc., v18-tampon) LE TAMPON DE L'APP, PAR SON CODE (vrm-tampon-app.js) : ce que l'app passe à `composerBordereaux` pour CETTE
+    //   vente (le N° de l'article par SON identité, le titre de la vente, l'annonce, sa description lue) et ce qu'elle lit de son
+    //   navigateur (`contexteTamponApp`). Lecture ratée ⇒ rien de tamponné, dit (`etiquettePasLue`), jamais un tampon à moitié réglé.
+    if (brut) {
+      const c = await contexteTamponApp(Object.values(brut).map((x) => x.numeroVrm)).catch(() => null);
+      if (c) { r.contexteTampon = c; for (const p of pdfs) { const x = brut[p.tx]; if (x) p.tampon = tamponDeVente(x); } }
+      else r.etiquettePasLue = true;
+    }
     // Un N° douteux à tamponner ⇒ SA réponse d'abord (`numerosVerifies`), comme `confirmerNumerosAVerifier` de l'app ; rien n'est ouvert avant.
     const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches);
     if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
@@ -48818,6 +48826,9 @@ const ficheAVerifier = (f) => {
 // <tampon-mots> — RECOPIÉS par scripts/recopier-tampon-extension.cjs depuis l'app (src/i18n/langues/*/tampons.js, impression.js).
 const MOTS_TAMPON = {"fr":{"titreNumQ":"{titre} · N° ?","numQ":"N° ?","retourHaut":"RETOUR","retourBas":"Achat renvoyé · pas une vente"},"en":{"titreNumQ":"{titre} · No. ?","numQ":"No. ?","retourHaut":"RETURN","retourBas":"Purchase sent back · not a sale"},"es":{"titreNumQ":"{titre} · N.º ?","numQ":"N.º ?","retourHaut":"DEVOLUCIÓN","retourBas":"Compra devuelta · no es una venta"},"it":{"titreNumQ":"{titre} · N° ?","numQ":"N° ?","retourHaut":"RESO","retourBas":"Acquisto rispedito · non una vendita"},"de":{"titreNumQ":"{titre} · Nr. ?","numQ":"Nr. ?","retourHaut":"RÜCKSENDUNG","retourBas":"Kauf zurückgeschickt · kein Verkauf"}};
 // </tampon-mots>
+// <tampon-cles> — RECOPIÉES par scripts/recopier-moteur-tampon-extension.cjs : ce que le tampon de l'app lit de SON navigateur (load).
+const TAMPON_CLES = {"main":["vinted_annonce_numeros","vrm_impression","vrm_imprimante","vrm_numero_ecrit","vrm_numero_vendeur","vrm_numeros_vendeur","vrm_tampon_positions","vrm_tampons"],"lignes":{"vrm_room_plan":"vrm_room"}};
+// </tampon-cles>
 async function etiquetteContexte() {
   const m = await lireMain(['vrm_tampons', 'vrm_impression', 'vrm_tampon_positions', 'vrm_numeros_vendeur', 'vrm_numero_vendeur', 'vinted_annonce_numeros', 'vrm_numero_ecrit']);
   if (m === null) return null;
@@ -48884,9 +48895,38 @@ function douteDesNumeros(numeros, fiches) {
     doute: d.doute.slice(0, 4).map(([, f]) => ({ num: String(f.numero), titre: String(f.title || '').slice(0, 80) })) };
 }
 const numeroEcritSur = (e) => { const m = /^N° (.+)$/.exec(String((e && e.grand) || '')); return e && e.choix === 'vrm' && m ? m[1] : ''; };
-async function etiquettesDesVentes(u, txs, ctx) {
+async function etiquettesDesVentes(u, txs, ctx, avecBrut = false) {
   const a = await annoncesDesVentes(u, txs, ctx.fiches); if (!a) return null;
-  return Object.fromEntries(Object.entries(a).map(([tx, x]) => [tx, texteUneEtiquette(ctx.brut, x, ctx)]));
+  const texte = Object.fromEntries(Object.entries(a).map(([tx, x]) => [tx, texteUneEtiquette(ctx.brut, x, ctx)]));
+  return avecBrut ? { texte, brut: a } : texte;
+}
+// (30 déc., v18-tampon) Une vente telle que l'app la donne à `composerBordereaux` (composerLot, src/ecrans/Comptabilite.jsx) : `numero` =
+//   le N° de l'article par SON identité (jamais le titre), `title` = le titre de la vente, `itemId`, `description` lue (undefined = pas lue).
+//   Ce qui s'écrit (N° permis ou non par l'offre, SON numéro, SA référence, « titre · N° ? ») est décidé PAR LE CODE DE L'APP, dans l'onglet.
+function tamponDeVente(x) {
+  const d = x && x.annonce && typeof x.annonce.description === 'string' ? x.annonce.description : undefined;
+  return { numero: String((x && x.numeroVrm) || ''), title: String((x && x.vente && x.vente.titre) || ''), itemId: x && x.item ? String(x.item) : '', site: 'vinted', ...(d !== undefined ? { description: d } : {}) };
+}
+// Ce que l'app lit de SON navigateur pour tamponner (les clés de `TAMPON_CLES`, recopiées du moteur), relu dans la ligne `main` (et la
+//   ligne à part de son plan de rangement) ; l'offre lue au serveur (`offrePanneau`), la langue de l'app. Les fiches : seulement celles des
+//   N° de CE lot (la règle `ficheUniqueDuNumero` compte toutes les fiches d'un N° — celles-là y sont toutes). Lecture ratée ⇒ null.
+async function contexteTamponApp(numeros) {
+  const m = await lireMain([...new Set([...TAMPON_CLES.main, 'vrm_langue'])]); if (m === null) return null;
+  const main = {};
+  for (const k of TAMPON_CLES.main) if (m[k] != null) main[k] = m[k];
+  if (main.vinted_annonce_numeros && typeof main.vinted_annonce_numeros === 'object') {
+    const ks = new Set((numeros || []).map((n) => cleNum(n)).filter(Boolean));
+    main.vinted_annonce_numeros = Object.fromEntries(Object.entries(main.vinted_annonce_numeros).filter(([, f]) => f && typeof f === 'object' && ks.has(cleNum(f.numero))));
+  }
+  for (const [k, ligne] of Object.entries(TAMPON_CLES.lignes)) {
+    const r = await sbGet(`app_data?id=eq.${ligne}&select=data`); if (r === null) return null;
+    if (r[0] && r[0].data != null) main[k] = r[0].data;
+  }
+  const o = await offrePanneau().catch(() => null);
+  const offre = !o ? { plan: undefined, abonnement: null } : o.proprietaire === true ? { plan: null, abonnement: { ok: true, proprietaire: true } }
+    : o.etat === 'libre' ? { plan: null, abonnement: { ok: true, obligatoire: false } } : o.etat === 'lu' && o.plan ? { plan: o.plan, abonnement: { ok: true, plan: o.plan } } : { plan: undefined, abonnement: null };
+  const lg = ['fr', 'en', 'es', 'it', 'de'].includes(m.vrm_langue) ? m.vrm_langue : langueFond();
+  return Object.assign({ main, langue: lg }, offre);
 }
 // `lire` : le choix, et l'aperçu de CHAQUE choix sur une vraie vente (`tx`, sinon la plus récente) ; `poser` : SON toucher.
 async function etiquetteBordereauCarte(msg, sender) {
@@ -49417,7 +49457,13 @@ async function bordereauRetour(msg, sender) {
   if (ctx) {
     const titre = String((msg && msg.titre) || '').slice(0, 200), num = String(GARDES_APP.numerosParAchat(ctx.fiches)[tx] || '');
     const x = { vente: { titre }, annonce: null, numeroVrm: num };
-    p.etiquette = GARDES_APP.texteRetour({ num, titre, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue !== false, numeroEcrit: ctx.vrmPermis ? '' : numeroEcritDe(x, ctx) }, (k) => { const m = motsTampon(); return k === 'impr.retour.pdfHaut' ? m.retourHaut : k === 'impr.retour.pdfBas' ? m.retourBas : ''; });
+    const nEcrit = ctx.vrmPermis ? '' : numeroEcritDe(x, ctx);
+    p.etiquette = GARDES_APP.texteRetour({ num, titre, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue !== false, numeroEcrit: nEcrit }, (k) => { const m = motsTampon(); return k === 'impr.retour.pdfHaut' ? m.retourHaut : k === 'impr.retour.pdfBas' ? m.retourBas : ''; });
+    // (30 déc., v18-tampon) Le cartouche RETOUR posé PAR LE CODE DE L'APP (preparerRetourPdf : tamponPourPage + tamponnerBordereau, retour) :
+    //   le N° que la porte de l'offre laisse écrire (celui de `texteRetour`), le titre ; réglages relus comme pour une vente.
+    const nRetour = ctx.vrmPermis ? String(num || '').trim() : ctx.offreLue === false ? '' : String(nEcrit || '').trim();
+    const cR = await contexteTamponApp([nRetour]).catch(() => null);
+    if (cR) { rep0.contexteTampon = cR; p.tampon = { retour: true, numero: nRetour, title: titre }; } else rep0.etiquettePasLue = true;
     const n = ctx.vrmPermis ? num : '';
     const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);
     if (dt) { noterDiag('bordereau_retour_numero_douteux'); return { ok: false, code: 'douteux', douteux: dt, txs: [tx] }; }
