@@ -68,20 +68,20 @@ async function fond() {
   return { rep: JSON.parse(JSON.stringify(await f.ctx.carteAchats({ from: 'vrm-badge', action: 'carteAchats' }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, frameId: 0 }))), T0 };
 }
 
-async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet }) {
+async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet, sous = 'tous' }) {
   // La réponse du fond est servie dès le premier appel (l'Accueil charge les achats à l'ouverture, 26 déc.).
   const UI = `(() => { const R = ${JSON.stringify(rep)}; const av = window.chrome.runtime.sendMessage; window.chrome.runtime.sendMessage = (m, cb) => { if (m && m.action === 'carteAchats') { setTimeout(() => cb && cb(JSON.parse(JSON.stringify(R))), 0); return; } return av(m, cb); }; })();\n` + UI0;
   const { ouvrir, LISTES } = fabrique(UI);
-  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES });
+  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES, apparence: scheme === 'light' ? 'clair' : 'sombre' });
   const R = (fn, arg) => t.pg.evaluate(fn, arg);
   const b = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
   await t.pg.mouse.move(5, 5); await t.pg.mouse.move(b.x, b.y); await t.pg.mouse.click(b.x, b.y); await t.pg.waitForTimeout(500);
   const clic = async (sel) => { const fait = await R((s) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (e) e.click(); return !!e; }, sel); await t.pg.waitForTimeout(350); return fait; };
   if (mobile) await clic('[data-vx-plus]');
   await clic(`[data-onglet-b="${onglet}"]`);
-  if (onglet === 'achats') await clic('[data-ac9-onglet="tous"]');
+  if (onglet === 'achats') await clic(`[data-ac9-onglet="${sous}"]`);
   await t.pg.waitForTimeout(400);
-  const lu = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot;
+  const lu = await R((process_env_diag) => { const r = document.getElementById('vrm-badge').shadowRoot;
     const q = (s, e) => [...(e || r).querySelectorAll(s)];
     // La forme du balisage : la suite des classes de chaque élément (jamais un libellé).
     const forme = (e) => (e ? [...e.querySelectorAll('*')].map((x) => x.tagName.toLowerCase() + '.' + [...x.classList].filter((c) => /^(tr-l6|vu-transp|suivi6)$/.test(c)).sort().join('.')).filter((s) => /\.(tr-l6|vu-transp|suivi6)/.test(s)).join(' ') : '');
@@ -100,8 +100,11 @@ async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet
       tri: q('[data-ac9-tri]').map((e) => e.getAttribute('data-ac9-tri')),
       onglets: q('[data-ac9-onglet]').map((e) => { const x = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect(); return { k: e.getAttribute('data-ac9-onglet'), coupe: e.scrollWidth > e.clientWidth + 1, dehors: x.right > p.right + 1 && getComputedStyle(e.parentElement).overflowX === 'visible' }; }),
       debord: corps ? corps.scrollWidth - corps.clientWidth : null,
+      rien: (r.querySelector('[data-achats-rien]') || { getAttribute: () => null }).getAttribute('data-achats-rien'),
+      diag: process_env_diag ? (() => { const row = r.querySelector('.aa9-x:not(.aa9-h)'); const rules = []; for (const sh of [...r.styleSheets, ...(r.adoptedStyleSheets || [])]) { try { for (const ru of sh.cssRules) if (/aa9-x/.test(ru.cssText)) rules.push(ru.cssText.slice(0, 120)); } catch (_) {} } return { gtc: row ? getComputedStyle(row).gridTemplateColumns : null, rules: rules.slice(0, 5), n: rules.length }; })() : null,
     };
-  });
+  }, !!process.env.BANC_DIAG);
+  if (lu.diag) console.log(JSON.stringify(lu.diag));
   await t.pg.screenshot({ path: path.join(SORTIE, `${nom}.png`) });
   await t.ctx.close();
   return { lu, erreurs: t.erreurs };
@@ -117,7 +120,7 @@ async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet
     const refV = v.lu.ventes[0];
     dit(!!refV && /tr-l6/.test(refV.forme) && /vu-transp/.test(refV.forme), 'référence : la colonne Transporteur des Ventes (logo + nom)', v.lu.ventes);
     for (const [scheme, largeur, hauteur, mobile] of [['dark', 1440, 900, false], ['light', 1440, 900, false], ['dark', 390, 844, true]]) {
-      const nom = `achats-${scheme}-${largeur}`; console.log('— ' + nom);
+      const nom = `achats-${scheme}-${largeur}`; if (process.env.BANC_SEUL && nom !== process.env.BANC_SEUL) continue; console.log('— ' + nom);
       const p = await panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet: 'achats' });
       const A = Object.fromEntries(p.lu.achats.filter((a) => a.compte === '111').map((a) => [a.tx, a]));
       const formeV = refV ? refV.forme.replace(/small\.suivi6/, '').trim() : '?';
@@ -138,8 +141,11 @@ async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet
     }
     // L'état vide, honnête : un compte lu, aucun achat à retirer.
     const vide = JSON.parse(JSON.stringify(rep)); for (const g of vide.groupes) g.achats = g.achats.filter((a) => a.case !== 'retirer'); if (vide.retraits) vide.retraits.liste = [];
-    const pv = await panneau(nav, vide, { scheme: 'dark', largeur: 1440, hauteur: 900, mobile: false, nom: 'achats-vide-dark-1440', onglet: 'achats' });
-    void pv; void T0;
+    for (const [scheme, largeur, mobile] of [['dark', 1440, false], ['light', 1440, false]]) {
+      const pv = await panneau(nav, vide, { scheme, largeur, hauteur: 900, mobile, nom: `achats-vide-${scheme}-${largeur}`, onglet: 'achats', sous: 'retirer' });
+      dit(pv.lu.rien === 'ac9_rien_retirer', `vide-${scheme} : « À retirer » vide dit « rien » (une lecture a répondu), dessiné`, pv.lu.rien);
+    }
+    void T0;
   } catch (err) { dit(false, 'le banc a tourné', err && err.stack); }
   await nav.close();
   console.log(`\n${ko ? '❌' : '✅'} achats : le transporteur comme les ventes : ${ok} vert(s), ${ko} rouge(s) — captures : ${SORTIE}`);

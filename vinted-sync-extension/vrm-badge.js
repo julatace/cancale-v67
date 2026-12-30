@@ -3244,6 +3244,50 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .aa9-h { display: none; } .aa9-r { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; padding: 12px 0; } .aa9-s { grid-column: 1; padding-left: 56px; } .aa9-l { grid-column: 1; padding-left: 56px; } .aa9-r .px { grid-column: 2; grid-row: 1; }
     .aa9-pc { flex-wrap: wrap; gap: 10px 14px; } .aa9-pt { flex-basis: calc(100% - 90px); } .aa9-pk { flex: 1 1 auto; padding-left: 70px; } .aa9-pv { display: none; } .aa9-pc > .vu-btn { width: auto; }
     .carte[data-grand] .ac9-seg.ac9-seg { display: flex !important; overflow-x: auto; scrollbar-width: none; } .carte[data-grand] .ac9-seg.ac9-seg > button { flex: 0 0 auto !important; min-width: 0 !important; padding: 0 12px !important; } .carte[data-grand] .aa9-tu { margin: 12px; } .aa9-q { flex-wrap: wrap; padding-left: 56px; } .aa9-q > span { flex: 1 1 100%; } }
+  /* (30 déc., « tu peux faire 10 fois mieux ») LA RANGÉE D'ACHAT : article · suivi en étapes · transporteur (comme les Ventes) · point · prix. */
+  .aa9-r.aa9-x { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.15fr) 72px; gap: 0 18px; min-height: 72px; padding-block: 10px; position: relative; }
+  .aa9-r.aa9-x.aa9-h { min-height: 40px; padding-block: 0; } .aa9-h .th6 { padding: 0; min-height: 40px; background: none; border: 0; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; } .aa9-h .th6:hover { color: var(--n-encre); } .aa9-r.aa9-x.aa9-h > span { display: flex; justify-content: flex-start; text-align: left; padding: 0; } .aa9-r.aa9-x.aa9-h > .px { justify-content: flex-end; }
+  .aa9-h .th6 i { font-style: normal; opacity: .7; display: inline-flex; } .aa9-h .th6[aria-sort="none"] i { opacity: .35; } .aa9-h .th6:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 4px; }
+  .aa9-x .aa9-a { gap: 14px; } .aa9-x .aa9-a .vig { width: 52px; height: 52px; border-radius: 10px; background: var(--n-carte-2, rgb(127 127 127 / .14)); }
+  .aa9-at { display: grid; gap: 2px; min-width: 0; } .aa9-at .ti { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-lien::after { content: ""; position: absolute; inset: 0; border-radius: 10px; } .aa9-lien:focus-visible { outline: none; } .aa9-lien:focus-visible::after { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+  .aa9-t > li:has(> .aa9-x) { transition: background-color .16s ease; } .aa9-t > li:has(> .aa9-x):hover { background: color-mix(in srgb, var(--n-encre) 3.5%, transparent); }
+  .aa9-x .aa9-sous { display: flex !important; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; } .aa9-sous i { font-style: normal; opacity: .6; } .aa9-sous [data-achat-vendeur] { overflow: hidden; text-overflow: ellipsis; }
+  .aa9-x .aa9-s::before { display: none !important; } .aa9-x .aa9-s { display: grid; gap: 5px; align-content: center; font-weight: 500; }
+  .aa9-sl { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); }
+  .aa9-et { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 112px; height: 4px; } .aa9-et > i { border-radius: 2px; background: color-mix(in srgb, var(--n-encre) 14%, transparent); }
+  .aa9-et > i[data-fait] { background: var(--n-encre-2); } .aa9-et > i[data-cours] { background: var(--n-encre); }
+  [data-achat-etat="expedie"] .aa9-et > i[data-cours] { background: #5EC8CF; } [data-achat-etat="relais"] .aa9-et > i[data-cours] { background: var(--n-encre); animation: aa9-pulse 1.8s ease-in-out infinite; }
+  @keyframes aa9-pulse { 50% { opacity: .45; } }
+  .aa9-x .aa9-s small { margin: 0; } .aa9-x .ac9-code { font: 700 13px/18px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; color: var(--n-encre); }
+  .aa9-trp { display: grid; gap: 3px; min-width: 0; } .aa9-trp .tr-l6 { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); min-width: 0; } .aa9-trp .tr-l6 > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-trp .suivi6 { display: block; margin: 0 0 0 26px; font: 400 12px/16px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: .02em; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-trp .tr-l6:not(:has(.vu-transp)) + .suivi6 { margin-left: 0; }
+  .aa9-trp .suivi6 a { position: relative; z-index: 1; color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; } .aa9-trp .suivi6 a:hover { color: var(--n-encre); text-decoration: underline; text-underline-offset: 2px; } .aa9-trp .suivi6 a svg { opacity: .55; }
+  .aa9-pt2 { display: grid; gap: 2px; min-width: 0; } .aa9-pt2 [data-achat-point] { display: grid; min-width: 0; } .aa9-pt2 [data-achat-point] b { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-pt2 [data-achat-point] small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .aa9-x .aa9-lim2 { color: var(--n-encre) !important; font-weight: 600 !important; }
+  .aa9-x .gris6 { color: var(--n-encre-3, var(--n-encre-2)); }
+  /* Ce qui attend un geste : un trait d'encre à gauche, la rangée un peu plus claire. */
+  .aa9-t > li[data-achat-geste] { background: color-mix(in srgb, var(--n-encre) 3%, transparent); box-shadow: inset 3px 0 0 var(--n-encre); border-radius: 0; }
+  .aa9-t > li[data-achat-geste] { padding-left: 16px; margin-inline: -16px; padding-right: 16px; }
+  /* L'état vide : une boîte qui flotte doucement (immobile si le système le demande). */
+  .aa9-vide { display: grid; justify-items: center; gap: 8px; padding: 56px 16px 60px; text-align: center; }
+  .aa9-vide svg { color: var(--n-encre-2); animation: aa9-flotte 3.2s ease-in-out infinite; } .aa9-vide b { font: 600 15px/22px var(--n-police, system-ui); color: var(--n-encre); } .aa9-vide small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); max-width: 340px; }
+  @keyframes aa9-flotte { 50% { transform: translateY(-5px); } }
+  @media (prefers-reduced-motion: reduce) { .aa9-vide svg, [data-achat-etat="relais"] .aa9-et > i[data-cours] { animation: none; } }
+  /* Les onglets d'Achats : jamais coupés, défilent s'il le faut. */
+  .ac9-seg > button { white-space: nowrap; } .ac9-seg > button b { font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) {
+    .aa9-r.aa9-x { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding-block: 14px; align-items: start; }
+    .aa9-x .aa9-a { grid-column: 1; grid-row: 1; } .aa9-x .px { grid-column: 2; grid-row: 1; padding-top: 4px; }
+    .aa9-x .aa9-s, .aa9-x .aa9-tc, .aa9-x .aa9-pt2 { grid-column: 1 / -1; padding-left: 66px !important; }
+    .aa9-x .aa9-s { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; } .aa9-x .aa9-s > :not(.aa9-et):not(.aa9-sl) { flex-basis: 100%; }
+    .aa9-x .aa9-trp { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; } .aa9-x .aa9-trp .suivi6 { margin: 0 !important; }
+    .aa9-x .aa9-pt2 [data-achat-point] { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; } .aa9-x .aa9-pt2 [data-achat-point] small::before { content: "· "; }
+    .aa9-x .aa9-tc:has(> .aa9-trp > .gris6:only-child), .aa9-x .aa9-pt2:has(> .gris6:only-child) { display: none; }
+    .aa9-r.aa9-x.aa9-h { display: none; }
+    .aa9-t > li:has(> .aa9-x) { grid-template-columns: minmax(0, 1fr) !important; } .aa9-t > li > .aa9-recu:not(:empty) { margin: 0 0 12px 66px; width: auto !important; justify-self: start; } .aa9-t > li > span.aa9-recu:empty { display: none; }
+  }
   .ac9-t { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 16px 0; }
   .ac9-t > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--n-police, system-ui); font-style: normal; background: var(--n-carte-2, rgb(0 0 0 / .06)); color: var(--n-encre, inherit); }
   .ac9[data-ici="oui"] .ac9-t > i { background: var(--n-encre, #16181D); color: var(--n-fond, #fff); }
@@ -3945,47 +3989,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .aa9-t .aa9-q:has(> em) > span, .aa9-t .aa9-q > em { flex: 1 1 100% !important; }
     .aa9-t .aa9-q > span small { display: block !important; margin: 0 !important; }
     .aa9-t .aa9-q:has(> em) > .vu-btn { flex: 1 1 0 !important; justify-content: center !important; }
-  }
-  /* (30 déc., « tu peux faire 10 fois mieux ») LA RANGÉE D'ACHAT : article · suivi en étapes · transporteur (comme les Ventes) · point · prix. */
-  .aa9-r.aa9-x { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.15fr) 72px; gap: 0 18px; min-height: 72px; padding-block: 10px; position: relative; }
-  .aa9-r.aa9-x.aa9-h { min-height: 40px; padding-block: 0; } .aa9-h .th6 { padding: 0; min-height: 40px; background: none; border: 0; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; } .aa9-h .th6:hover { color: var(--n-encre); } .aa9-h .px { display: flex; justify-content: flex-end; }
-  .aa9-h .th6 i { font-style: normal; opacity: .7; display: inline-flex; } .aa9-h .th6[aria-sort="none"] i { opacity: .35; } .aa9-h .th6:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 4px; }
-  .aa9-x .aa9-a { gap: 14px; } .aa9-x .aa9-a .vig { width: 52px; height: 52px; border-radius: 10px; background: var(--n-carte-2, rgb(127 127 127 / .14)); }
-  .aa9-at { display: grid; gap: 2px; min-width: 0; } .aa9-at .ti { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .aa9-lien::after { content: ""; position: absolute; inset: 0; border-radius: 10px; } .aa9-lien:focus-visible { outline: none; } .aa9-lien:focus-visible::after { outline: 2px solid var(--n-accent); outline-offset: -2px; }
-  .aa9-t > li:has(> .aa9-x) { transition: background-color .16s ease; } .aa9-t > li:has(> .aa9-x):hover { background: color-mix(in srgb, var(--n-encre) 3.5%, transparent); }
-  .aa9-x .aa9-sous { display: flex !important; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; } .aa9-sous i { font-style: normal; opacity: .6; } .aa9-sous [data-achat-vendeur] { overflow: hidden; text-overflow: ellipsis; }
-  .aa9-x .aa9-s::before { display: none !important; } .aa9-x .aa9-s { display: grid; gap: 5px; align-content: center; font-weight: 500; }
-  .aa9-sl { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); }
-  .aa9-et { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 112px; height: 4px; } .aa9-et > i { border-radius: 2px; background: color-mix(in srgb, var(--n-encre) 14%, transparent); }
-  .aa9-et > i[data-fait] { background: var(--n-encre-2); } .aa9-et > i[data-cours] { background: var(--n-encre); }
-  [data-achat-etat="expedie"] .aa9-et > i[data-cours] { background: #5EC8CF; } [data-achat-etat="relais"] .aa9-et > i[data-cours] { background: var(--n-encre); animation: aa9-pulse 1.8s ease-in-out infinite; }
-  @keyframes aa9-pulse { 50% { opacity: .45; } }
-  .aa9-x .aa9-s small { margin: 0; } .aa9-x .ac9-code { font: 700 13px/18px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; color: var(--n-encre); }
-  .aa9-tr { display: grid; gap: 3px; min-width: 0; } .aa9-tr .tr-l6 { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); min-width: 0; } .aa9-tr .tr-l6 > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .aa9-tr .suivi6 { display: block; margin: 0 0 0 26px; font: 400 12px/16px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: .02em; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .aa9-tr .tr-l6:not(:has(.vu-transp)) + .suivi6 { margin-left: 0; }
-  .aa9-tr .suivi6 a { position: relative; z-index: 1; color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; } .aa9-tr .suivi6 a:hover { color: var(--n-encre); text-decoration: underline; text-underline-offset: 2px; } .aa9-tr .suivi6 a svg { opacity: .55; }
-  .aa9-pt2 { display: grid; gap: 2px; min-width: 0; } .aa9-pt2 [data-achat-point] { display: grid; min-width: 0; } .aa9-pt2 [data-achat-point] b { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .aa9-pt2 [data-achat-point] small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .aa9-x .aa9-lim2 { color: var(--n-encre) !important; font-weight: 600 !important; }
-  .aa9-x .gris6 { color: var(--n-encre-3, var(--n-encre-2)); }
-  /* Ce qui attend un geste : un trait d'encre à gauche, la rangée un peu plus claire. */
-  .aa9-t > li[data-achat-geste] { background: color-mix(in srgb, var(--n-encre) 3%, transparent); box-shadow: inset 3px 0 0 var(--n-encre); border-radius: 0; }
-  .aa9 .aa9-t > li[data-achat-geste] > .aa9-x { padding-left: 12px !important; }
-  /* L'état vide : une boîte qui flotte doucement (immobile si le système le demande). */
-  .aa9-vide { display: grid; justify-items: center; gap: 8px; padding: 56px 16px 60px; text-align: center; }
-  .aa9-vide svg { color: var(--n-encre-2); animation: aa9-flotte 3.2s ease-in-out infinite; } .aa9-vide b { font: 600 15px/22px var(--n-police, system-ui); color: var(--n-encre); } .aa9-vide small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); max-width: 340px; }
-  @keyframes aa9-flotte { 50% { transform: translateY(-5px); } }
-  @media (prefers-reduced-motion: reduce) { .aa9-vide svg, [data-achat-etat="relais"] .aa9-et > i[data-cours] { animation: none; } }
-  /* Les onglets d'Achats : jamais coupés, défilent s'il le faut. */
-  .ac9-seg > button { white-space: nowrap; } .ac9-seg > button b { font-variant-numeric: tabular-nums; }
-  @media (max-width: 760px) {
-    .aa9-r.aa9-x { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding-block: 14px; }
-    .aa9-x .aa9-a { grid-column: 1; grid-row: 1; } .aa9-x .px { grid-column: 2; grid-row: 1; align-self: start; padding-top: 4px; }
-    .aa9-x .aa9-s, .aa9-x .aa9-tc, .aa9-x .aa9-pt2 { grid-column: 1 / -1; padding-left: 66px !important; }
-    .aa9-x .aa9-tc:has(> .aa9-tr > .gris6:only-child), .aa9-x .aa9-pt2:has(> .gris6:only-child) { display: none; }
-    .aa9-r.aa9-x.aa9-h { display: none; }
-    .aa9-t > li:has(> .aa9-x) { grid-template-columns: minmax(0, 1fr) !important; } .aa9-t > li > .aa9-recu:not(:empty) { margin: 0 0 12px 66px; width: auto !important; justify-self: start; } .aa9-t > li > span.aa9-recu:empty { display: none; }
   }
   /* Une offre : ses gestes sur une grille. */
   @media (max-width: 760px) {
@@ -12102,7 +12105,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const lien = n && LIEN_SUIVI_AC9[cle] ? LIEN_SUIVI_AC9[cle](encodeURIComponent(n)) : '';
     const tete = cle && U.logoTransp && U.logoTransp(cle, 18) ? `<span class="tr-l6">${U.logoTransp(cle, 18)}<span>${esc(nom)}</span></span>` : nom ? `<span class="tr-l6"><span>${esc(nom)}</span></span>` : '';
     const num = n ? `<small class="suivi6" data-suivi="${esc(n)}" data-achat-suivi="${esc(n)}">${lien ? `<a href="${esc(lien)}" target="_blank" rel="noopener" data-achat-suivi-lien="${esc(cle)}" title="${esc(TU('ac9_suivre_chez', { t: nom }))}">${esc(n)}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg></a>` : esc(n)}</small>` : '';
-    return `<span class="aa9-tr" data-achat-transp="${esc(cle)}">${tete || num ? tete + num : '<span class="gris6" data-achat-suivi="">—</span>'}</span>`;
+    return `<span class="aa9-trp" data-achat-transp="${esc(cle)}">${tete || num ? tete + num : '<span class="gris6" data-achat-suivi="">—</span>'}</span>`;
   };
   const etapesAc9 = (s) => {
     const r = RANG_AC9[s.etat]; if (!r) return '';
