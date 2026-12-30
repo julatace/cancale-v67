@@ -73,6 +73,10 @@ dit(/const foc = ligneFocus\(glisserOuvert && glisserOuvert\.focus, glisserOuver
 dit(/key: 'l:' \+ tx \+ ':' \+ String\(la\.item\)/.test(appC) && /lotArt: \{ id: String\(la\.achatLien\.cle\)/.test(appC) && /if \(cible\.lotArt\) \{[^\n]*\n[^\n]*confirmerLiaison\(a, \{ genre: 'annonce', id: String\(cible\.lotArt\.id\)/.test(appC)
   && /const lienAchatArticle = \(a\) => \{\s*const cle = ficheCleArticle\(a\)/.test(appC), 'U8 un article de lot = SA ligne, relié sur la fiche de SON annonce (identité), par la même écriture annulable');
 dit(/if \(lotsVus\.has\(x\.key\)\) continue;/.test(appC) && /if \(lv\.lotRelie\) continue;/.test(appC), 'U8b un lot ne paraît pas en plus en une ligne ; un lot relié en entier ne se redivise pas');
+// U8c : les articles d'un lot se lisent sur TOUTES les ventes (pas la file « sans achat », d'où sort un lot à moitié relié).
+{ const i = appC.indexOf('const lotsVus = new Set();'); const bloc = i < 0 ? '' : appC.slice(i, i + 900);
+  dit(/for \(const o of \(Array\.isArray\(ventesListe\) \? ventesListe : \[\]\)\)/.test(bloc) && /const lv = lotPourVue\(o\)/.test(bloc) && !/fileVendus/.test(bloc.split('ligneArticleLot(')[0]),
+    'U8c un lot à moitié relié propose encore ses autres articles (lu sur toutes les ventes)'); }
 // U9
 dit(/:root\[data-theme="dark"\] \.vrm-rg[^{]*\{\s*--rg-fond: #0B0B0D !important; --rg-carte: #17171A !important;/.test(css) && /--rg-accent: #7CC9CE !important/.test(css) && /\.vrm-rg \{ --rg-accent: #0D6A6B !important;/.test(css)
   && /\.vrm-rg-delier \{[^}]*min-height: 44px;/.test(css) && /\.vrm-rg-lien-actuel \{[^}]*min-height: 44px;/.test(css), 'U9 noir la nuit (#0B0B0D / #17171A), accent sarcelle, « Délier » de 44 px');

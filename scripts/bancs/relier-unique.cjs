@@ -218,6 +218,9 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         dit(t.ouvert && t.depuis === '7100002' && (t.achatPresse || []).join() === '7100002' && t.choisi === '7100002' && t.ancienne === 0, 'B6 depuis un ACHAT : LE tableau, CET achat choisi à gauche', JSON.stringify({ d: t.depuis, p: t.achatPresse, c: t.choisi }));
         const nb = await pg.locator('[data-relier-glisser]').count();
         dit(nb === 1, 'B6b un seul tableau ouvert (aucune 2ᵉ feuille par-dessus)', String(nb));
+        // Le lot dont un article (237) est déjà relié propose encore SON autre article (273) depuis un achat.
+        const lot273 = await pg.evaluate(() => !!document.querySelector('[data-glisser-cible="l:8001:7002"]'));
+        dit(lot273, 'B6c depuis un achat, l’article 273 du lot (à moitié relié) est proposé à droite', String(lot273));
         await capture(pg, `depuis-achat-${nom}`);
       });
       dit(lectureLourde.length === 0, 'D2 jamais select=data sur les lots', lectureLourde[0]);

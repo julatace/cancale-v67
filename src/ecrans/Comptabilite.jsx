@@ -20708,10 +20708,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (la fiche de SON annonce, `ficheCleArticle` — identité : annonce, photo exacte, SON lien « Relier »). Un lot relié en entier
     // (`vinted_sale_overrides`) n'en propose aucun ; un article déjà relié non plus (sauf l'article touché, plus bas).
     const lotsVus = new Set();
-    for (const x of (fileVendusTous || fileVendus || [])) { const lv = lotPourVue(x.o); if (!lv) continue; lotsVus.add(x.key);
+    // ⚠️ Toutes les ventes en lot, pas seulement la file « sans achat » : la vente d'un lot dont UN article est relié se lit « reliée »
+    // (`effEntry` rend la fiche de cet article) et sortirait de la file avec ses autres articles encore à relier.
+    for (const o of (Array.isArray(ventesListe) ? ventesListe : [])) {
+      if (!o || o.transaction_id == null || o._sansTx || isHidden(o) || classifyOrderStatus(o.status) === 'cancelled') continue;
+      const lv = lotPourVue(o); if (!lv) continue; lotsVus.add(cleArticleVente(o.transaction_id));
       if (lv.lotRelie) continue;
       for (const la of lv.articles) { if (!la || la.item == null || !la.achatLien || la.achatLien.relie || !la.achatLien.cle) continue;
-        out.push(ligneArticleLot(x.o, la, { compte: compteV(x.o._acc), prixTxt, jour, prixNb })); } }
+        out.push(ligneArticleLot(o, la, { compte: compteV(o._acc), prixTxt, jour, prixNb })); } }
     for (const x of (fileVendusTous || fileVendus || [])) {
       if (lotsVus.has(x.key)) continue;
       out.push({ key: x.key, genre: 'vente', tx: String(x.o.transaction_id), idf: x.idf || null, annonce: x.idf ? 'reliee' : 'attente',   // (2 déc.) l'annonce, reliée seule (identité)
@@ -20754,7 +20758,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (foc) { const i = out.findIndex((c) => String(c.key) === foc.key); if (i >= 0) out[i] = { ...out[i], lienActuel: foc.lienActuel || null }; else out.unshift(foc); }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA, lotsTx, lotLiens, buyByNum]);
+  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, ventesListe, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA, lotsTx, lotLiens, buyByNum]);
   const relierGlisse = async (a, cible) => {
     if (!a || !cible) return false;
     // (30 déc., v18-relier-unique) L'article d'un lot : le lien sur la fiche de SON annonce (la même écriture que « Relier » d'une annonce).
