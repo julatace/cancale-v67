@@ -13246,9 +13246,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const LOT_ECART_MS = 15 * 60000;
   const estLotFavoriIa = (x) => !!x && x.s === 'favori' && !x.i && (/^brouillon:favoris-/.test(String(x.a || '')) || (Array.isArray(x.e) && x.e.some((c) => c && c[0] === 'messages')));
   // Les messages d'une sortie (le journal les garde joints par « , ») : coupés à la fin de chaque phrase, un dernier tronqué écarté.
+  // (29 déc.) SANS lookbehind `(?<=…)` : Safari < 16.4 refuse de lire TOUT le fichier qui en contient un (audit-safari). Même coupe que
+  //   `t.split(/(?<=[.!?…])\s*,\s+(?=[A-ZÀ-ÖØ-Þ{«"“])/)` : la fin de phrase reste à sa phrase, « , » et les espaces partent.
+  const FIN_VIRGULE_RE = /[.!?…](\s*,\s+)(?=[A-ZÀ-ÖØ-Þ{«"“])/g;
+  function couperApresFin(t) {
+    const out = []; let de = 0;
+    for (const m of t.matchAll(FIN_VIRGULE_RE)) { const a = m.index + 1; out.push(t.slice(de, a)); de = a + m[1].length; }
+    out.push(t.slice(de)); return out;
+  }
   function messagesDuLotIa(x) {
     const c = (Array.isArray(x && x.e) ? x.e : []).filter((y) => y && y[0] === 'messages').map((y) => String(y[1] || ''));
-    return c.flatMap((t) => t.split(/(?<=[.!?…])\s*,\s+(?=[A-ZÀ-ÖØ-Þ{«"“])/)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
+    return c.flatMap((t) => couperApresFin(t)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
   }
   function regrouperLotsIa(l) {
     const out = [];
