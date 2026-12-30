@@ -122,6 +122,7 @@ import { prendreDebit } from './_lib/debit-vendeur.js';
 import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { effacementDuCompte } from './_lib/clients-partis.js';   // (30 déc.) « Tes données seront effacées le … » (6 mois sans abonnement)
 import { routeRetractation, etatDelai } from './_lib/retractation.js';   // (26 déc.) « Renoncer au contrat ici » : 14 jours, consommateur
 import { depsRetractation } from './_lib/retractation-deps.js';
 import { verifierConfirmation, verifierMotDePasse, inventaire, lireProprietaire, noterJournal, mailSuppression, FENETRE_RECENTE_MS, MOT_CONFIRMATION } from './_lib/suppression-compte.js';
@@ -1308,6 +1309,9 @@ async function abonnement(req, res) {
     prixAbonnement: prixAbo,
     statut: ligne ? ligne.statut : null,
     finPeriode: ligne ? ligne.fin_periode : null,
+    // (30 déc., Julien : effacées après 6 mois sans abonnement) La date d'effacement de SES données, de la MÊME règle que le
+    // passage du matin (api/_lib/clients-partis.js) ; `null` = rien ne sera effacé (accès offert, SMTP absent, accès ouvert, pas su).
+    effacement: acc.voirComme ? null : await effacementDuCompte({ owner: u.id, sub, acces: acc.acces, proprietaire: acc.proprietaire }),
     annuleFinPeriode: ligne ? !!ligne.annule_fin_periode : false,
     peutGerer: !!(ligne && ligne.client_stripe),
     // `actif` : l'abonnement est vivant chez Stripe (ce que dit la carte).
@@ -2785,7 +2789,7 @@ async function mesDonnees(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   const proprio = SERVICE ? await lireProprietaire({ url: SUPABASE_URL, service: SERVICE }) : '';
   if (proprio === undefined) return repondre(res, 503, { ok: false, erreur: 'pas-su', message: "Je n'ai pas pu tout lire. Relance l'export dans un instant." });
-  const r = await pageExport({ utilisateur: u, curseur: String((req.query && req.query.suite) || ''), url: SUPABASE_URL, service: SERVICE, proprio: proprio === u.id ? '' : proprio });
+  const r = await pageExport({ utilisateur: u, curseur: String((req.query && req.query.suite) || ''), url: SUPABASE_URL, service: SERVICE, proprio: proprio === u.id ? '' : proprio, pieces: String((req.query && req.query.pieces) || '') !== '0' });
   return repondre(res, r.code, r.corps);
 }
 

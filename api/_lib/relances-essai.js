@@ -252,7 +252,10 @@ export async function adresseDuCompte(owner) {
     if (!(u.email_confirmed_at || u.confirmed_at)) return { etat: 'non-confirmee', creeLe };
     // (17 nov.) + la langue du compte (Paramètres → Langue, `user_metadata.langue`) : celle
     // des e-mails qu'il reçoit (api/_lib/mail-textes.js) ; inconnue ⇒ le français.
-    return { etat: 'ok', email, creeLe, langue: langueMail(u.user_metadata && u.user_metadata.langue) };
+    // (30 déc.) + la dernière connexion (`last_sign_in_at`) : le départ des clients partis n'efface jamais un compte revenu
+    // depuis l'avis (api/_lib/clients-partis.js) ; illisible ⇒ null (pas su ⇒ rien n'est effacé).
+    const derniereConnexion = typeof u.last_sign_in_at === 'string' && Number.isFinite(Date.parse(u.last_sign_in_at)) ? u.last_sign_in_at : null;
+    return { etat: 'ok', email, creeLe, derniereConnexion, langue: langueMail(u.user_metadata && u.user_metadata.langue) };
   } catch (_) { return { etat: 'passu' }; }
 }
 const ligneDe = async (owner, id) => {

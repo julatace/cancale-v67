@@ -78,7 +78,9 @@ async function lire(url, service, chemin, fetcher) {
 
 // Une page de l'export. `utilisateur` : { id, email, created_at } LU dans le jeton
 // (jamais un champ envoyé par le navigateur). Rend { code, corps }.
-export async function pageExport({ utilisateur, curseur, url, service, proprio = '', fetcher = fetchAvecDelai, maintenant = Date.now() }) {
+// (30 déc., « Tout télécharger ») `pieces: false` : les PDF et pièces jointes ne partent PAS (leur résumé, oui — `resumes`) ;
+// le fichier unique que l'app assemble (src/toutTelecharger.js) le DIT. Tout le reste est identique.
+export async function pageExport({ utilisateur, curseur, url, service, proprio = '', fetcher = fetchAvecDelai, maintenant = Date.now(), pieces = true }) {
   if (!utilisateur || !UUID.test(String(utilisateur.id || ''))) return { code: 401, corps: { ok: false, erreur: 'session' } };
   if (!service) return { code: 503, corps: { ok: false, erreur: 'pas-su', message: "Export pas prêt sur ce serveur. Réessaie plus tard." } };
   const c = lireCurseur(curseur);
@@ -131,10 +133,10 @@ export async function pageExport({ utilisateur, curseur, url, service, proprio =
     const lignes = await lire(url, service, `app_data?owner=eq.${o}&${ou}${filtreA}&select=id,updated_at,meta&order=id.asc&limit=500`, fetcher);
     if (!lignes) return pasSu;
     if (lignes.length) morceaux.push({ nom: `${dossier}/resumes/${String(c.m + 1).padStart(3, '0')}.json`, texte: JSON.stringify(lignes.filter((l) => !l.owner || l.owner === utilisateur.id).map((l) => ({ id: l.id, modifie: l.updated_at || null, resume: sansSecrets(l.meta || null) })), null, 2) });
-    const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 } : { p: 'resumes', a: lignes[lignes.length - 1].id, m: c.m + 1 };
+    const suite = lignes.length < 500 ? { p: pieces ? 'pieces' : 'compte', a: '', m: 0 } : { p: 'resumes', a: lignes[lignes.length - 1].id, m: c.m + 1 };
     return { code: 200, corps: { ok: true, morceaux, suite: enc(suite), fini: false, etape: 'resumes', lues: lignes.length } };
   }
-  if (c.p === 'pieces') {
+  if (c.p === 'pieces' && pieces) {
     // Curseur : `a` = dernière pièce ENTIÈREMENT sortie ; `cur` + `m` = la pièce en cours (ses `m` premiers caractères partis).
     // Une seule ligne lue par appel : une pièce pèse jusqu'à quelques Mo (jamais un lot de `data` lourdes).
     const ou = `or=(${PIECES.map((x) => `id.like.${x}`).join(',')})`;
