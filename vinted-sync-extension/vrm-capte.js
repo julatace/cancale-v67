@@ -1348,6 +1348,11 @@
     .ligne+.ligne{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
     .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
     .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
+    .article{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;margin-bottom:4px;font-size:12px;font-weight:600;color:#F5F5F7}
+    .article img{flex:none;width:32px;height:32px;border-radius:8px;object-fit:cover;background:#202024}
+    .article span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ligne small.seul{color:#F5F5F7;font-weight:600}
+    .ligne small.serie{color:#9A9AA2;font-size:12px}
     button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     button:active{ filter: brightness(.94) }
     button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
@@ -1413,8 +1418,17 @@
     l.setAttribute('data-retour', m.issue); if (m.etat) l.setAttribute('data-retour-etat', m.etat);
     l.setAttribute('data-retour-action', x.action); l.setAttribute('data-retour-phrase', x.phrase);
     if (principale) l.setAttribute('data-principale', '');
+    // 30 déc. : l'article NOMMÉ d'abord (sa photo, « N°269 · son titre ») — « rien n'est parti » ne parle que de LUI.
+    if (m.nom || m.photo) {
+      const a0 = document.createElement('span'); a0.className = 'article'; a0.setAttribute('data-retour-article', '');
+      if (m.photo) { const im = document.createElement('img'); im.src = m.photo; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; a0.appendChild(im); }
+      if (m.nom) { const s0 = document.createElement('span'); s0.textContent = m.nom; a0.appendChild(s0); }
+      l.appendChild(a0);
+    }
     const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); l.appendChild(l1);
     if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); l.appendChild(l2); }
+    if (m.seul) { const l4 = document.createElement('small'); l4.className = 'seul'; l4.textContent = m.seul; l4.setAttribute('data-retour-seul', ''); l.appendChild(l4); }
+    if (m.serie) { const l5 = document.createElement('small'); l5.className = 'serie'; l5.textContent = m.serie; l5.setAttribute('data-retour-serie', ''); l.appendChild(l5); }
     const res = RESULTAT_R.get(x.id);
     if (res) { const l3 = document.createElement('small'); l3.textContent = T(res.parti ? 'rc_encore' : 'rc_pas_relance') + (res.raison ? ' ' + res.raison : ''); l3.setAttribute('data-retour-resultat', res.parti ? 'encore-refuse' : 'pas-relance'); l.appendChild(l3); }
     else if (m.issue === 'echec' && m.geste) {

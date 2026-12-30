@@ -2804,6 +2804,16 @@
     sr_verif_ligne: { fr: "En pause : Vinted vérifie un article republié.", en: "Paused: Vinted is reviewing a relisted item.", es: "En pausa: Vinted revisa un artículo republicado.", it: "In pausa: Vinted sta verificando un articolo ripubblicato.", de: "Pausiert: Vinted prüft einen neu eingestellten Artikel." },
     sr_detail: { fr: "Détail", en: "Details", es: "Detalle", it: "Dettaglio", de: "Details" },
     sr_detail_moins: { fr: "Masquer", en: "Hide", es: "Ocultar", it: "Nascondi", de: "Ausblenden" },
+    sr_k_pause: { fr: "En pause", en: "Paused", es: "En pausa", it: "In pausa", de: "Pausiert" },
+    sr_cause_pause: { fr: "Vinted demande de ralentir.", en: "Vinted asks to slow down.", es: "Vinted pide ir más despacio.", it: "Vinted chiede di rallentare.", de: "Vinted bittet, langsamer zu machen." },
+    sr_cause_bloque: { fr: "Vinted a bloqué une requête (403).", en: "Vinted blocked a request (403).", es: "Vinted bloqueó una solicitud (403).", it: "Vinted ha bloccato una richiesta (403).", de: "Vinted hat eine Anfrage blockiert (403)." },
+    sr_cause_reseau: { fr: "Vinted n’a pas répondu.", en: "Vinted didn’t answer.", es: "Vinted no respondió.", it: "Vinted non ha risposto.", de: "Vinted hat nicht geantwortet." },
+    sr_reprend_seul: { fr: "Reprend tout seul à {h} · dans {d}", en: "Resumes by itself at {h} · in {d}", es: "Se reanuda sola a las {h} · en {d}", it: "Riprende da sola alle {h} · tra {d}", de: "Läuft von selbst weiter um {h} · in {d}" },
+    sr_brouillon_garde: { fr: "Son brouillon est gardé : rien ne sera refait.", en: "Its draft is kept: nothing will be redone.", es: "Su borrador se guarda: no se rehará nada.", it: "La sua bozza è conservata: non verrà rifatto nulla.", de: "Sein Entwurf bleibt: nichts wird doppelt gemacht." },
+    sr_touche_rien: { fr: "Attention, ne touche à rien : VRM s’en occupe.", en: "Careful, don’t touch anything: VRM is on it.", es: "Atención, no toques nada: VRM se encarga.", it: "Attenzione, non toccare nulla: ci pensa VRM.", de: "Achtung, nichts anfassen: VRM kümmert sich darum." },
+    sr_pub_dans: { fr: "{t} passe en ligne à {h} · dans {d}", en: "{t} goes live at {h} · in {d}", es: "{t} se publica a las {h} · en {d}", it: "{t} va online alle {h} · tra {d}", de: "{t} geht um {h} online · in {d}" },
+    sr_reprise: { fr: "Reprise : {n} brouillons à publier", en: "Resuming: {n} drafts to publish", es: "Reanudación: {n} borradores por publicar", it: "Ripresa: {n} bozze da pubblicare", de: "Fortsetzung: {n} Entwürfe zu veröffentlichen" },
+    sr_reprise_1: { fr: "Reprise : 1 brouillon à publier", en: "Resuming: 1 draft to publish", es: "Reanudación: 1 borrador por publicar", it: "Ripresa: 1 bozza da pubblicare", de: "Fortsetzung: 1 Entwurf zu veröffentlichen" },
     sr_dans_ms: { fr: "dans {m} min {s}", en: "in {m} min {s}", es: "en {m} min {s}", it: "tra {m} min {s}", de: "in {m} Min. {s}" },
     sr_dans_s: { fr: "dans {s} s", en: "in {s} s", es: "en {s} s", it: "tra {s} s", de: "in {s} s" },
     sr_maintenant: { fr: "maintenant", en: "now", es: "ahora", it: "ora", de: "jetzt" },
@@ -4219,6 +4229,7 @@
     a_faites: { fr: '{n} fait(s)', en: '{n} done', es: '{n} hecho(s)', it: '{n} fatto/i', de: '{n} erledigt' },
     a_en_cours: { fr: 'En cours sur Vinted…', en: 'Working on Vinted…', es: 'En curso en Vinted…', it: 'In corso su Vinted…', de: 'Läuft auf Vinted…' },
     a_pub_attente: { fr: 'Brouillon prêt · VRM le met en ligne à {h}', en: 'Draft ready · VRM puts it live at {h}', es: 'Borrador listo · VRM lo publica a las {h}', it: 'Bozza pronta · VRM la pubblica alle {h}', de: 'Entwurf fertig · VRM stellt ihn um {h} online' },
+    a_touche_rien: { fr: 'Attention, ne touche à rien : VRM s’en occupe.', en: 'Careful, don’t touch anything: VRM is on it.', es: 'Atención, no toques nada: VRM se encarga.', it: 'Attenzione, non toccare nulla: ci pensa VRM.', de: 'Achtung, nichts anfassen: VRM kümmert sich darum.' },
     a_pub_dans: { fr: 'dans {dans}', en: 'in {dans}', es: 'en {dans}', it: 'tra {dans}', de: 'in {dans}' },
     a_pub_maintenant: { fr: 'mise en ligne en cours', en: 'going live now', es: 'publicando ahora', it: 'pubblicazione in corso', de: 'wird jetzt online gestellt' },
     a_ensuite: { fr: 'Ensuite dans {dans}', en: 'Next in {dans}', es: 'Después en {dans}', it: 'Poi tra {dans}', de: 'Weiter in {dans}' },
@@ -5016,7 +5027,8 @@
     tch_e_brouillon: { fr: "Création du brouillon…", en: "Creating the draft…", es: "Creando el borrador…", it: "Creazione della bozza…", de: "Entwurf wird erstellt…" },
     tch_e_suppression: { fr: "Suppression de l’ancienne annonce…", en: "Deleting the old listing…", es: "Eliminando el anuncio antiguo…", it: "Eliminazione del vecchio annuncio…", de: "Alte Anzeige wird gelöscht…" },
     tch_e_mel_cours: { fr: "Mise en ligne…", en: "Posting…", es: "Publicando…", it: "Pubblicazione…", de: "Wird veröffentlicht…" },
-    tch_e_mel_a: { fr: "Mise en ligne à {h}", en: "Goes live at {h}", es: "Se publica a las {h}", it: "Online alle {h}", de: "Online um {h}" },
+    tch_e_mel_a: { fr: "En ligne à {h} · ne touche à rien, VRM s’en occupe", en: "Live at {h} · don’t touch anything, VRM is on it", es: "Publicado a las {h} · no toques nada, VRM se encarga", it: "Online alle {h} · non toccare nulla, ci pensa VRM", de: "Online um {h} · nichts anfassen, VRM kümmert sich" },
+    tch_e_reseau_essai: { fr: "Vinted n’a pas répondu, nouvel essai à {h}", en: "Vinted didn’t answer, trying again at {h}", es: "Vinted no respondió, nuevo intento a las {h}", it: "Vinted non ha risposto, nuovo tentativo alle {h}", de: "Vinted hat nicht geantwortet, neuer Versuch um {h}" },
     tch_e_mel_imminente: { fr: "Mise en ligne imminente", en: "About to go live", es: "A punto de publicarse", it: "Pubblicazione imminente", de: "Gleich online" },
     tch_e_mel_sans_heure: { fr: "Mise en ligne prévue, heure pas connue", en: "Posting planned, time not known", es: "Publicación prevista, hora desconocida", it: "Pubblicazione prevista, ora non nota", de: "Veröffentlichung geplant, Uhrzeit unbekannt" },
     tch_e_apres_pub: { fr: "Après {n} publications", en: "After {n} postings", es: "Después de {n} publicaciones", it: "Dopo {n} pubblicazioni", de: "Nach {n} Veröffentlichungen" },
@@ -5346,7 +5358,9 @@
     rt_c_session: { fr: "Reconnecte l’extension à VRM.", en: "Reconnect the extension to VRM.", es: "Vuelve a conectar la extensión a VRM.", it: "Ricollega l’estensione a VRM.", de: "Verbinde die Erweiterung neu mit VRM." },
     rt_c_onglet: { fr: "L’onglet du site est fermé.", en: "The site’s tab is closed.", es: "La pestaña del sitio está cerrada.", it: "La scheda del sito è chiusa.", de: "Der Tab der Seite ist geschlossen." },
     rt_c_compte: { fr: "Un autre compte est ouvert.", en: "Another account is open.", es: "Hay otra cuenta abierta.", it: "È aperto un altro account.", de: "Ein anderes Konto ist geöffnet." },
-    rt_c_plafond: { fr: "Limite de l’heure atteinte.", en: "Hourly limit reached.", es: "Límite de la hora alcanzado.", it: "Limite orario raggiunto.", de: "Stundenlimit erreicht." },
+    rt_c_plafond: { fr: "Ta limite VRM de l’heure est atteinte.", en: "Your VRM hourly limit is reached.", es: "Tu límite de VRM por hora se alcanzó.", it: "Il tuo limite orario VRM è raggiunto.", de: "Dein VRM-Stundenlimit ist erreicht." },
+    rt_c_bloque: { fr: "Vinted a bloqué la requête (403).", en: "Vinted blocked the request (403).", es: "Vinted bloqueó la solicitud (403).", it: "Vinted ha bloccato la richiesta (403).", de: "Vinted hat die Anfrage blockiert (403)." },
+    rt_c_frein: { fr: "VRM attend après un refus de Vinted.", en: "VRM is waiting after a Vinted refusal.", es: "VRM espera tras un rechazo de Vinted.", it: "VRM aspetta dopo un rifiuto di Vinted.", de: "VRM wartet nach einer Ablehnung von Vinted." },
     rt_c_pause: { fr: "Le site demande de ralentir.", en: "The site asks to slow down.", es: "El sitio pide ir más despacio.", it: "Il sito chiede di rallentare.", de: "Die Seite bittet, langsamer zu machen." },
     rt_c_captcha: { fr: "Le site demande une vérification.", en: "The site asks for a check.", es: "El sitio pide una verificación.", it: "Il sito chiede una verifica.", de: "Die Seite verlangt eine Prüfung." },
     rt_c_arret: { fr: "Tu as tout arrêté.", en: "You stopped everything.", es: "Lo detuviste todo.", it: "Hai fermato tutto.", de: "Du hast alles gestoppt." },
@@ -5364,6 +5378,12 @@
     rt_c_appris: { fr: "Fais ce geste une fois à la main.", en: "Do it once by hand first.", es: "Hazlo una vez a mano.", it: "Fallo una volta a mano.", de: "Mach es einmal von Hand." },
     rt_intact_enligne: { fr: "Ton annonce est toujours en ligne. Rien n’a changé.", en: "Your listing is still live. Nothing changed.", es: "Tu anuncio sigue publicado. No ha cambiado nada.", it: "Il tuo annuncio è ancora online. Non è cambiato nulla.", de: "Deine Anzeige ist weiter online. Nichts hat sich geändert." },
     rt_intact_rien: { fr: "Rien n’est parti. Rien n’a changé.", en: "Nothing was sent. Nothing changed.", es: "No se envió nada. No ha cambiado nada.", it: "Non è partito nulla. Non è cambiato nulla.", de: "Nichts wurde gesendet. Nichts hat sich geändert." },
+    rt_intact_rien_article: { fr: "Rien n’est parti pour cet article. Son annonce n’a pas changé.", en: "Nothing was sent for this item. Its listing hasn’t changed.", es: "No se envió nada para este artículo. Su anuncio no ha cambiado.", it: "Non è partito nulla per questo articolo. Il suo annuncio non è cambiato.", de: "Für diesen Artikel wurde nichts gesendet. Seine Anzeige ist unverändert." },
+    rt_seul: { fr: "Reprend tout seul à {heure}. Rien à toucher.", en: "Resumes by itself at {heure}. Nothing to tap.", es: "Se reanuda sola a las {heure}. No hay nada que tocar.", it: "Riprende da sola alle {heure}. Niente da toccare.", de: "Läuft um {heure} von selbst weiter. Nichts zu tippen." },
+    rt_serie: { fr: "Série : {faits} republiés sur {total}.", en: "Series: {faits} of {total} relisted.", es: "Serie: {faits} de {total} republicados.", it: "Serie: {faits} su {total} ripubblicati.", de: "Serie: {faits} von {total} neu eingestellt." },
+    rt_serie_arret: { fr: "Série : {faits} republiés, {arretes} arrêté.", en: "Series: {faits} relisted, {arretes} stopped.", es: "Serie: {faits} republicados, {arretes} detenido.", it: "Serie: {faits} ripubblicati, {arretes} fermato.", de: "Serie: {faits} neu eingestellt, {arretes} angehalten." },
+    rt_serie_arrets: { fr: "Série : {faits} republiés, {arretes} arrêtés.", en: "Series: {faits} relisted, {arretes} stopped.", es: "Serie: {faits} republicados, {arretes} detenidos.", it: "Serie: {faits} ripubblicati, {arretes} fermati.", de: "Serie: {faits} neu eingestellt, {arretes} angehalten." },
+    rt_serie_pause: { fr: "Série : {faits} republiés, 1 en pause.", en: "Series: {faits} relisted, 1 paused.", es: "Serie: {faits} republicados, 1 en pausa.", it: "Serie: {faits} ripubblicati, 1 in pausa.", de: "Serie: {faits} neu eingestellt, 1 pausiert." },
     rt_intact_prix: { fr: "Ton prix n’a pas changé : {prix}.", en: "Your price hasn’t changed: {prix}.", es: "Tu precio no ha cambiado: {prix}.", it: "Il tuo prezzo non è cambiato: {prix}.", de: "Dein Preis ist unverändert: {prix}." },
     rt_change_prix: { fr: "Le prix affiché est {prix}.", en: "The price shown is {prix}.", es: "El precio mostrado es {prix}.", it: "Il prezzo mostrato è {prix}.", de: "Der angezeigte Preis ist {prix}." },
     rt_intact_visible: { fr: "Ton annonce est toujours visible.", en: "Your listing is still visible.", es: "Tu anuncio sigue visible.", it: "Il tuo annuncio è ancora visibile.", de: "Deine Anzeige ist weiter sichtbar." },
@@ -5415,6 +5435,7 @@
     rt_e_enligne: { fr: "en ligne", en: "live", es: "publicado", it: "online", de: "online" },
     rt_g_reessayer: { fr: "Réessayer", en: "Try again", es: "Reintentar", it: "Riprova", de: "Erneut versuchen" },
     rt_g_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },
+    rt_g_reprendre_a: { fr: "Reprendre à {heure}", en: "Resume at {heure}", es: "Reanudar a las {heure}", it: "Riprendi alle {heure}", de: "Um {heure} fortsetzen" },
     rt_g_ouvrir: { fr: "Ouvrir {site}", en: "Open {site}", es: "Abrir {site}", it: "Apri {site}", de: "{site} öffnen" },
     rt_g_connecter: { fr: "Me connecter", en: "Sign in", es: "Conectarme", it: "Accedi", de: "Anmelden" },
     rt_g_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
@@ -6876,14 +6897,19 @@
     const v = r.vars && typeof r.vars === 'object' ? r.vars : {};
     const noms = (l) => String(l || '').split(',').filter(Boolean).map((s) => SITES[s] || '').filter(Boolean).join(', ');
     const vars = { site: SITES[v.site] || 'Vinted', ok: noms(v.ok), ko: noms(v.ko), n: Number(v.n) || 0, m: Number(v.m) || 0, s: Number(v.s) || 0, k: Number(v.k) || 0, total: Number(v.total) || 0,
-      prix: Number(v.prix) > 0 ? f.euros(Number(v.prix)) : '', heure: Number(v.heure) > 0 ? f.heure(Number(v.heure)) : '', etape: v.etape ? T('rt_e_' + v.etape) : '' };
+      prix: Number(v.prix) > 0 ? f.euros(Number(v.prix)) : '', heure: Number(v.heure) > 0 ? f.heure(Number(v.heure)) : '', etape: v.etape ? T('rt_e_' + v.etape) : '',
+      faits: Number(v.faits) || 0, arretes: Number(v.arretes) || 0 };
     if (r.issue === 'ok') {
       const cle = r.action === 'republier' && vars.n > 1 && vars.heure ? 'rt_ok_republier_n' : 'rt_' + r.phrase;
       return { issue: 'ok', humeur: 'content', quoi: T(cle, vars), phrase: '', geste: '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
     }
     if (r.issue === 'cours') return { issue: 'cours', humeur: 'regarde', quoi: T('rt_' + r.phrase, vars), phrase: '', geste: '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
     const quoi = T('rt_a_' + r.action) + (r.cause ? ' ' + T('rt_c_' + r.cause) : '');
-    return { issue: 'echec', etat: r.etat, humeur: r.etat === 'inconnu' ? 'doute' : 'souci', quoi, phrase: T('rt_' + r.phrase, vars),
+    // 30 déc. : l'article NOMMÉ (N°, titre ; la photo est dessinée par l'appelant), la SÉRIE comptée, et « reprend tout seul à … ».
+    const serie = vars.total > 1 ? T(Number(v.seul) === 1 && !vars.arretes ? 'rt_serie_pause' : vars.arretes === 1 ? 'rt_serie_arret' : vars.arretes > 1 ? 'rt_serie_arrets' : 'rt_serie', vars) : '';
+    const seul = Number(v.seul) === 1 && vars.heure ? T('rt_seul', vars) : '';
+    const nomA = typeof r.titre === 'string' ? r.titre.slice(0, 80) : '';
+    return { issue: 'echec', etat: r.etat, humeur: seul ? 'regarde' : r.etat === 'inconnu' ? 'doute' : 'souci', quoi, phrase: T('rt_' + r.phrase, vars), serie, seul, nom: nomA, photo: typeof r.photo === 'string' && /^https:\/\/images\d*\.vinted\.net\//.test(r.photo) ? r.photo : '',
       geste: r.geste && r.geste !== 'aucun' ? T('rt_g_' + r.geste, vars) : '', cleGeste: r.geste && r.geste !== 'aucun' ? r.geste : '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
   }
   // </retour-textes>

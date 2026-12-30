@@ -64,6 +64,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .ti { font: 500 14px/1.35 var(--vu-police); color: var(--vu-sur-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .suite { font: 500 15px/1.4 var(--vu-police); color: var(--vu-sur-2); font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
   .suite b { color: var(--vu-sur); font-size: 17px; }
+  .suite .garde { display: block; margin-top: 6px; color: var(--vu-sur); font-weight: 600; }
   .suiv { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid rgb(255 255 255/.16); }
   .suiv-t { font: 600 13px/1.3 var(--vu-police); color: var(--vu-sur-2); }
   .suiv-l { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -442,8 +443,10 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     const prochain = Number(a.prochain) > Date.now() ? Number(a.prochain) : 0;
     // 5.642 (Julien : « informer que VRM publiera ensuite le brouillon », « pas laisser aller sur Vinted en attendant ») :
     //    le brouillon attend SA mise en ligne — l'heure dite, le compte à rebours, l'écran reste.
+    // 30 déc. (Julien : « il faut bien que VRM dise attention à ne rien toucher, VRM s'en occupe ») : dit sous l'heure, calme.
     if (a.attente === 'publication' && Number(a.prochain) > 0) return `<b data-action-pub="${Number(a.prochain)}">${esc(T('a_pub_attente', { h: hm(Number(a.prochain)) }))}</b>`
-      + (prochain ? ` · <span data-action-dans="${prochain}" data-dans-cle="a_pub_dans">${esc(T('a_pub_dans', { dans: U.duree(prochain - Date.now()) }))}</span>` : ` · ${esc(T('a_pub_maintenant'))}`);
+      + (prochain ? ` · <span data-action-dans="${prochain}" data-dans-cle="a_pub_dans">${esc(T('a_pub_dans', { dans: U.duree(prochain - Date.now()) }))}</span>` : ` · ${esc(T('a_pub_maintenant'))}`)
+      + `<span class="garde" data-action-garde>${esc(T('a_touche_rien'))}</span>`;
     return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi], { n: Number(a.limite) > 0 ? Number(a.limite) : 15 })) : ''}` : esc(T('a_en_cours'));
   };
   const suivantsHtml = (a) => {

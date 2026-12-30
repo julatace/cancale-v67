@@ -146,6 +146,8 @@ function loi(X, r, attendus) {
     for (const [T, o, suf] of jeux) {
       for (const nomEtat of Object.keys(ETATS)) {
         if (T !== '1440' && nomEtat !== 'photo-verif') continue;
+        if (process.env.BANC_ETATS && !process.env.BANC_ETATS.split(',').includes(nomEtat)) continue;   // ex. BANC_ETATS=photo-verif
+        if (process.env.BANC_TAILLES && !process.env.BANC_TAILLES.split(',').includes(T)) continue;     // ex. BANC_TAILLES=1440
         const X = `${T} · ${nomEtat}`;
         if (nav) await nav.close().catch(() => {}); nav = await lancer();
         await essaie(X, async () => {
