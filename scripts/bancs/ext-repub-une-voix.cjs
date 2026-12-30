@@ -1,0 +1,180 @@
+// ════════════════════════════════════════════════════════════════════════
+//  BANC « UNE SEULE VOIX POUR LA REPUBLICATION » (30 déc., <repub-une-voix>)
+//  Julien, après la carte refaite : « Il faut qu'il y en ait qu'un et qui annonce vraiment les republications. Parce que
+//  tout ce qu'on contredit dans l'extension, tout à l'heure, c'était pas ouf. » Le même après-midi, la carte disait un état,
+//  le pop-up « Session expirée » un autre, un pop-up « supprimée » un troisième, le robot et la pastille de la page le leur.
+//  On EXÉCUTE le vrai background.js (le moteur de l'atelier, `_fond-vm.cjs`) face à un faux Vinted à état, et la VRAIE page :
+//  le panneau (vrm-badge.js), l'écran sur Vinted (vrm-action.js), la boîte Tâches (vrm-taches.js), le robot et ses bulles
+//  (vrm-capte.js). Une série de 2 articles inventés : l'ancienne du premier est SUPPRIMÉE, sa mise en ligne bute sur une
+//  session expirée (401), la série attend, IL touche « Reprendre » après avoir rechargé, puis le second, puis la fin.
+//  À CHAQUE étape, panneau fermé ET panneau ouvert (Annonces, puis Accueil) :
+//   V1 · exactement UNE surface visible parle de la republication (la carte du panneau ouvert ; panneau fermé : la pastille
+//        de la page, qui ouvre la carte) — ni bulle du robot, ni pop-up de retour, ni Tâches, ni bande du panneau ;
+//   V2 · son texte est celui de l'état de la série (« N sur M », l'article en cours, la phrase de SON état) ;
+//   V3 · la fin : la carte dit « M articles republiés » ; au plus UNE notification (fermé), aucune bulle ;
+//   V4 · les garde-fous : une seule mise en ligne de CE brouillon, aucun onglet ouvert ni rechargé par VRM.
+//  Données INVENTÉES (dépôt public). `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu (V1).
+//  Captures : $BANC_CAPTURES/ext-repub-une-voix/ (sinon le dossier temporaire).
+// ════════════════════════════════════════════════════════════════════════
+require('./_porte-banc.cjs');
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+const P = require('./_pont-panneau.cjs');
+const EXT = P.EXT;
+const lire = (f) => (fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : '');
+const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-repub-une-voix') : path.join(require('os').tmpdir(), 'banc-ext-repub-une-voix');
+fs.mkdirSync(SORTIE, { recursive: true });
+let ko = 0, ok = 0;
+const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 700) : ''}`); } };
+const attendre = (ms) => new Promise((o) => setTimeout(o, ms));
+const FOND = lire('background.js');
+const FP = (() => { const m = /const FICHIERS_PANNEAU = (\[[^\]]*\])/.exec(FOND); return m ? JSON.parse(m[1]) : []; })();
+const APRES = ['vrm-taches.js', 'vrm-action.js'].concat(FP.filter((f) => f !== 'vrm-depot.js'));
+const UID = P.UID;
+const IDS = ['111000', '111001'];
+const TITRES = { 111000: 'Nike Air Max 90 blanches 39', 111001: 'Adidas Samba OG noires 40' };
+const NUMS = { 111000: '120', 111001: '121' };
+const NOUV = { 111000: '88001', 111001: '88002' };
+const JETON = 'jeton-page-banc-0123456789';
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const jwt = (acc, expMs, n) => `${b64({ alg: 'HS256' })}.${b64({ account_id: Number(acc), exp: Math.floor(expMs / 1000), n })}.sig${n}`;
+const REP_401 = { status: 401, body: { code: 100, message: 'Token expired', message_code: 'invalid_authentication_token' } };
+const PHOTOS = (id) => [`https://images1.vinted.net/t/01_0121e_test${id}A1/f800/1.jpeg`, `https://images1.vinted.net/t/02_02248_test${id}B2/f800/2.jpeg`];
+const MODELE = (id) => ({ item: { id: Number(id), title: TITRES[id], description: 'Très bon état, peu portées', price: '60.0', currency: 'EUR', catalog_id: 1234, brand_id: 53, color_ids: [1],
+  item_attributes: [{ code: 'size', ids: [56] }, { code: 'condition', ids: [2] }], package_size_id: 1, assigned_photos: [{ id: 1, orientation: 0 }], photos: [{ id: 1, url: PHOTOS(id)[0], full_size_url: PHOTOS(id)[0] }], is_draft: false } });
+
+// Le faux Vinted À ÉTAT : `v.session` décide de la mise en ligne ; l'ancienne et le brouillon de chaque article.
+function vintedDe(v) {
+  return (e) => {
+    const m = /\/item_upload\/items\/(\d+)$/.exec(e.chemin);
+    if (e.methode === 'POST' && /\/item_upload\/attributes$/.test(e.chemin)) return { status: 200, body: { attributes: [] } };
+    if (e.methode === 'GET' && m && IDS.includes(m[1])) return v.ancienne[m[1]] === 'en-ligne' ? { status: 200, body: MODELE(m[1]) } : { status: 404, body: {} };
+    if (e.methode === 'GET' && m && Object.values(NOUV).includes(m[1])) { const a = IDS.find((x) => NOUV[x] === m[1]); const b = v.brouillon[a]; return !b ? { status: 404, body: {} } : { status: 200, body: { item: { id: Number(m[1]), is_draft: b !== 'en-ligne', is_hidden: false, title: TITRES[a], photos: [{ id: 701, orientation: 0 }] } } }; }
+    if (e.methode === 'GET' && /\/item_upload\/(colors)$/.test(e.chemin)) return { status: 404, body: {} };
+    if (e.methode === 'POST' && /\/api\/v2\/photos$/.test(e.chemin)) return { status: 200, body: { id: ++v.nPhotos, orientation: 0, ai_detected: false, c2pa_read_error: false, digital_source_type: null } };
+    if (e.methode === 'POST' && /\/item_upload\/drafts\/?$/.test(e.chemin)) { const a = v.courant; v.brouillon[a] = 'brouillon'; v.nDrafts++; return { status: 200, body: { draft: { id: Number(NOUV[a]) } } }; }
+    const c = /\/item_upload\/drafts\/(\d+)\/completion$/.exec(e.chemin);
+    if (e.methode === 'POST' && c) { const a = IDS.find((x) => NOUV[x] === c[1]); v.mel[a] = (v.mel[a] || 0) + 1; if (v.session === '401') return REP_401; v.brouillon[a] = 'en-ligne'; return { status: 200, body: { item: { id: Number(c[1]) } } }; }
+    const d = /\/items\/(\d+)\/delete$/.exec(e.chemin);
+    if (e.methode === 'POST' && d) { v.ancienne[d[1]] = 'partie'; return { status: 200, body: {} }; }
+    if (e.methode === 'GET' && /\/wardrobe\/111\/items/.test(e.chemin)) return { status: 200, body: { items: IDS.filter((a) => v.brouillon[a] === 'en-ligne').map((a) => ({ id: Number(NOUV[a]), is_draft: false })) } };
+    return { status: 404, body: {} };
+  };
+}
+const ATL = () => ({ v: 1, uid: UID, ids: IDS.slice(), i: 0, espacement: { mode: 'fixe', min: 0, max: 0 }, photo: null, options: { photos: true, titre: null, prix: null, cloud: false, publier: true, delai: 0 },
+  reponses: {}, etat: 'cours', prochain: 0, lanceLe: Date.now() - 60000, paires: {}, noms: Object.fromEntries(IDS.map((id) => [id, { titre: TITRES[id], num: NUMS[id] }])) });
+
+// Ce que montre la page, surface par surface : le texte VISIBLE de chaque bloc qui parle de la série.
+const lirePage = (q) => {
+  const vis = (e) => { if (!e || !e.getClientRects().length) return false; const c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) return false; const b = e.getBoundingClientRect(); return b.width > 2 && b.height > 2 && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; };
+  const re = new RegExp(q.re, 'i');
+  const ombre = (sel) => { const h = document.querySelector(sel); return h && h.shadowRoot; };
+  const out = [];
+  // Les blocs d'une ombre : le plus petit ancêtre « bloc » d'un texte qui en parle ; le plus haut gagne (un bloc = une surface).
+  const blocs = (racine, nom, bloc, exclure) => {
+    if (!racine) return;
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+    const vus = new Set();
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const t = (n.textContent || '').trim(); if (!t || !re.test(t)) continue;
+      const el = n.parentElement; if (!el || !vis(el) || (exclure && el.closest(exclure))) continue;
+      if (el.closest('button:not([data-sr18-file]), select, option, [role="menuitem"], nav, [data-onglet-b]') && !el.closest('[role="status"], [role="alert"]')) continue;   // un verbe de bouton ou de menu n'annonce rien
+      const b = (bloc && el.closest(bloc)) || el;
+      if (!vus.has(b)) { vus.add(b); b.__vrmMot = t.slice(0, 60); }
+    }
+    const l = [...vus].filter((b) => ![...vus].some((o) => o !== b && o.contains(b)));
+    for (const b of l) out.push({ ou: nom, mot: b.__vrmMot || '', texte: (b.innerText || b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 240) });
+  };
+  const B = ombre('#vrm-badge');
+  const carte = B && [...B.querySelectorAll('[data-sr18-carte]')].find(vis);
+  if (carte) out.push({ ou: 'carte', texte: (carte.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400), k: carte.getAttribute('data-sr18-carte') });
+  blocs(B, 'panneau', 'section, [role="status"], [role="alert"], .ile7 > *, .ext6 > *, .geste6, .sec6, .note5, li, .rg6', '.sr18, [data-sr18-carte]');
+  blocs(ombre('#vrm-action'), 'ecran', '.pastille, .boite, [role="status"], [role="dialog"], section, div', null);
+  blocs(ombre('#vrm-taches'), 'taches', '[data-tache], li, section, div', null);
+  blocs(ombre('vrm-retour'), 'retour', '.bulle, [role="status"], div', null);
+  blocs(ombre('vrm-robot'), 'robot', '.bulle, [role="status"], div', null);
+  blocs(ombre('#vrm-ile'), 'ile', '.ile', null);
+  return { surfaces: out, ouvert: !!(B && B.querySelector('.carte.on')) };
+};
+
+(async () => {
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage'] });
+  const v = { ancienne: { 111000: 'en-ligne', 111001: 'en-ligne' }, brouillon: {}, mel: {}, nDrafts: 0, nPhotos: 500, session: 'ok', courant: '111000' };
+  const lignes = {};
+  for (const id of IDS) {
+    lignes[`coffre_${UID}_${id}`] = { id, uid: UID, title: TITRES[id], price: 60, desc: 'Très bon état, peu portées', photos: PHOTOS(id) };
+  }
+  lignes.vrm_vinted_modele = Object.fromEntries(IDS.map((id) => [id, { corps: JSON.stringify(MODELE(id)), at: new Date().toISOString(), uid: UID }]));
+  const m = await P.monde({ store: { __repubRequetes: true, vrmApparence: 'clair', vrmChoixComptes: { [UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } }, vrmAtelierRepub: ATL() }, lignes, vinted: vintedDe(v), cdn: () => ({ status: 200 }) });
+  const f = m.f;
+  f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (s) => (s === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
+  f.ctx.atelierVerifAvantSuite = async () => null;
+  f.ctx.vigieEvenements = async () => null;   // la vigie de forme juge les réponses de ce faux Vinted (pas le sujet ici)
+  const jeton = { 'www.vinted.fr': jwt(UID, Date.now() + 2 * 3600000, 1) };
+  f.ctx.getCookie = async (dom, nom) => (nom === 'access_token_web' ? jeton[dom] || null : null);
+  const notifs = []; f.ctx.chrome.notifications = { create(id, o, cb) { notifs.push({ id: String(id), t: String((o && o.title) || '') + ' ' + String((o && o.message) || '') }); if (typeof cb === 'function') cb(id); }, clear(id, cb) { if (typeof cb === 'function') cb(true); }, onClicked: { addListener() {} }, onButtonClicked: { addListener() {} }, onClosed: { addListener() {} } };
+  const ouverts = []; { const cr = f.ctx.chrome.tabs.create; f.ctx.chrome.tabs.create = (o, cb) => { ouverts.push('create:' + (o && o.url)); return cr ? cr(o, cb) : undefined; }; const rl = f.ctx.chrome.tabs.reload; f.ctx.chrome.tabs.reload = (...a) => { ouverts.push('reload'); return rl ? rl(...a) : undefined; }; }
+  const forcerDus = () => { const a = f.store.vrmRepubAttente || {}; for (const k of Object.keys(a)) a[k].du = Date.now() - 1; };
+  const A = () => f.store.vrmAtelierRepub || {};
+  const PA = (id) => (A().paires || {})[id] || {};
+  const RE = ['republi', 'session', 'supprim', 'brouillon', 'en ligne à', 'recharge', ...IDS.map((id) => TITRES[id]), ...IDS.map((id) => 'N° ?' + NUMS[id] + '\\b')].join('|');
+
+  // Une étape : panneau fermé, puis ouvert sur Annonces, puis sur Accueil — chaque vue doit avoir UNE voix.
+  const etape = async (nom, attendu) => {
+    if (process.env.SANS_PAGE) { console.log(nom, A().etat, JSON.stringify(IDS.map((id) => PA(id)))); return []; }
+    console.log(`\n── ${nom}  (série : ${A().etat}, ${IDS.map((id) => id + '=' + (PA(id).etape || 'attente') + (PA(id).session ? '+session' : '')).join(' ')})`);
+    const t = await P.ouvrir(nav, m, { largeur: 1512, hauteur: 900, mobile: false, scheme: 'light', robot: true });
+    await t.pg.evaluate((l) => { for (const js of l) { if (!js) continue; const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); } }, APRES.map(lire));
+    await t.pg.waitForTimeout(1600);
+    const vues = [];
+    const mesure = async (vue) => { const r = await t.pg.evaluate(lirePage, { re: RE }); vues.push({ vue, r }); await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-${vue}.jpg`), type: 'jpeg', quality: 55 }); return r; };
+    await mesure('ferme');
+    await t.montrer(); await t.pg.waitForTimeout(900);
+    await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('[data-onglet-b="annonces"]')).find((x) => x.getClientRects().length); if (b) b.click(); });
+    await t.pg.waitForTimeout(1300);
+    await mesure('annonces');
+    await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('[data-onglet-b="accueil"]')).find((x) => x.getClientRects().length); if (b) b.click(); });
+    await t.pg.waitForTimeout(1100);
+    await mesure('accueil');
+    for (const { vue, r } of vues) {
+      console.log(`   · ${vue} : ${r.surfaces.map((s) => `[${s.ou}${s.mot ? ' «' + s.mot + '»' : ''}] ${s.texte.slice(0, 140)}`).join('  |  ') || '(rien)'}`);
+      if (attendu === null) continue;
+      const voix = r.surfaces;
+      dit(voix.length === 1, `V1 ${nom} · ${vue} : UNE seule surface parle de la republication`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
+      const s = voix[0];
+      if (s && attendu) dit(attendu(s, vue), `V2 ${nom} · ${vue} : son texte suit l'état de la série`, s.ou + ': ' + s.texte);
+    }
+    if (t.erreurs.length) dit(false, `${nom} : aucune erreur de page`, t.erreurs.join(' | '));
+    await t.fermer();
+    return vues;
+  };
+
+  // 1. Le premier article : coffre → brouillon → l'ancienne SUPPRIMÉE → mise en ligne planifiée.
+  v.courant = '111000';
+  await f.ctx.atelierRepubTick(Date.now()).catch((e) => console.log('tick', e && e.message));
+  await attendre(300);
+  await etape('1-supprimee', null);
+  // 2. La mise en ligne bute sur la session expirée (401) : la série attend.
+  v.session = '401'; forcerDus();
+  await f.ctx.miseEnLigneTick().catch((e) => console.log('mel', e && e.message));
+  await attendre(300);
+  await etape('2-session', null);
+  // 3. Il recharge l'onglet (jeton neuf) et touche « Reprendre » ⇒ CE brouillon est mis en ligne.
+  jeton['www.vinted.fr'] = jwt(UID, Date.now() + 2 * 3600000, 2); delete (f.store.vrmCaptcha || {})[UID]; v.session = 'ok';
+  const r3 = await f.envoyer({ from: 'vrm-badge', action: 'atelierReprendre', id: '111000', confirme: true }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, id: 'x' }).catch((e) => ({ leve: e && e.message }));
+  console.log('   reprendre →', JSON.stringify(r3 && { ok: r3.ok, code: r3.code }));
+  forcerDus(); await f.ctx.miseEnLigneTick().catch(() => {}); await attendre(300);
+  await etape('3-reprise', null);
+  // 4. Le second article, puis la fin.
+  v.courant = '111001'; { const a = A(); a.prochain = 0; f.store.vrmAtelierRepub = a; }
+  await f.ctx.atelierRepubTick(Date.now()).catch(() => {}); await attendre(200);
+  await etape('4-prevue', null);
+  for (let k = 0; k < 4 && PA('111001').etape !== 'fait'; k++) { forcerDus(); await f.ctx.miseEnLigneTick().catch((e) => console.log('mel2', e && e.message)); await attendre(400); }
+  if (process.env.DEBUG) console.log('   P2', JSON.stringify(PA('111001')), JSON.stringify(f.j.vinted.slice(-12).map((x) => x.methode + ' ' + x.chemin)));
+  await etape('5-fin', null);
+  console.log('\n   notifications :', JSON.stringify(notifs), ' onglets :', JSON.stringify(ouverts), ' mel :', JSON.stringify(v.mel));
+  await nav.close();
+  console.log(`\n${ko ? '❌' : '✅'} banc ext-repub-une-voix : ${ok} vert(s), ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
