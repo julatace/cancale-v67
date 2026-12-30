@@ -355,4 +355,17 @@ export default {
   "ru.pas.rembourse": "Rimborsato",
   "ru.montant.rembourse": "{m} rimborsati",
   "ru.montant.paye": "{m} pagati",
+  // (30 déc.) Achats : six onglets, une rangée pour tout (src/natif/ecrans/RangeeAchat.jsx)
+  "a3.o.finalisee": "Vendita conclusa",
+  "a3.o.retoursCourt": "Reso / controversia",
+  "a3.o.annule": "Annullato",
+  "ra.etat.finalisee": "Conclusa",
+  "ra.etat.relire": "Da rileggere",
+  "ra.etat.annule": "Annullato",
+  "ra.etat.rembourse": "Rimborsato",
+  "ra.etat.remb": "Rimborsato {m}",
+  "ra.pasDit": "Corriere non ancora indicato",
+  "ra.lot": "Lotto di {n} articoli",
+  "ra.domicile": "A domicilio",
+  "ra.autresRembourses": "Rimborsati · {n}",
 };
