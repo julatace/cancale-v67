@@ -1709,6 +1709,8 @@ import { poserOffreDemandee, LIEN_OFFRES, capterOffreDeLAdresse, ouvrirOffres } 
 import { venteHorsPlan, venteAutreHorsPlan, avecPlanPaye } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
+import { EffacementPrevu } from "./abonnement/EffacementPrevu.jsx";   // (30 déc.) « Tes données seront effacées le … » + « Tout télécharger »
+import { telechargerTout } from "./toutTelecharger.js";
 // ⟦→ ecrans/Comptabilite.jsx #68⟧   // (10 nov., lot H)
 import { verifierAppareilUneFois, DEMANDE_APPAREIL, sessionValide } from './appareilNouveau.js';   // (10 nov., lot H)
 import { stockageCoffre, lireCoffre, effacerCoffre, CLE_CODES, EVT_COFFRE } from "./coffreHorsLigne.js";   // (1er déc., lot retraits-hors-ligne) la copie chiffrée par compte
@@ -7109,6 +7111,7 @@ const lireComptaPourEcrire = () => {
   return p;
 };
 export { lireComptaPourEcrire };
+export { SYNC_KEYS };   // (30 déc.) « Restaurer “Tout télécharger” » (Réglages) n'écrit que ces clés-là
 // (28 nov., messages-parfaits) le statut vrai de l'extension, dans Messages. Le commentaire reste AU-DESSUS : le test
 // isolation-comptes exécute ce bloc dans une vm et n'en retire que les lignes `export { … };` entières.
 export { reverifierExtension, extensionVerifiee };
@@ -20884,12 +20887,15 @@ function ApercuSansAbonnement({ tab, setTab }) {
     <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? 'pro' : cibleReprise} className="po-flottante" devant
       titre={e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
-      phrase={e.nouveau ? 'Abonne-toi pour tout voir et agir.' : `Tes données sont là, rien n'est supprimé. ${e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.`}
+      phrase={e.nouveau ? 'Abonne-toi pour tout voir et agir.' : e.effacement ? tr('purge.phrase') : `Tes données sont là, rien n'est supprimé. ${e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.`}
       attrs={attrsCarte}
       action={{ libelle: occupe ? 'Ouverture…' : e.nouveau ? "Voir l'offre" : e.impaye ? 'Mettre à jour ma carte' : "Reprendre l'abonnement", onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
-      pied={ap.raison === 'ancien' ? <>
-        <button type="button" className="po-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button>
-        {pourquoi ? <p className="po-pied" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</p> : null}
+      pied={ap.raison === 'ancien' || e.effacement ? <>
+        {/* (30 déc.) la date d'effacement, rendue par le serveur seulement quand elle tiendra */}
+        <EffacementPrevu effacement={e.effacement} telecharger={toutTelechargerIci}/>
+        {ap.raison === 'ancien' ? <button type="button" className="po-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button>
+        : null}
+        {ap.raison === 'ancien' && pourquoi ? <p className="po-pied" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</p> : null}
       </> : null}/></React.Suspense>, document.body);
 }
 // ── (9 nov.) UN INCIDENT OUVERT PAR LES SONDES DE /statut ─────────────────────
@@ -31735,6 +31741,8 @@ function preposerRacine(dark) {
 }
 // ⟦→ ecrans/Reglages.jsx #38⟧
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
+// (30 déc.) « Tout télécharger » : UN fichier JSON (sans les PDF), relu par « Restaurer » (src/toutTelecharger.js).
+const toutTelechargerIci = () => telechargerTout({ entetes: enTeteSession, telecharger: telechargerFichier });
 // (22 déc., annonce-complete) L'IA en ligne de la publication lit SA session par ce seul en-tête (src/publier/moteurIA.js) — chargé à la demande.
 import('./publier/moteurIA.js').then((m) => m.poserEntetesIA(enTeteSession)).catch(() => {});
 // (9 déc., Julien : « la photo de profil du compte et le pseudo ») La photo d'un compte Vinted : la vignette de SON profil, déjà captée

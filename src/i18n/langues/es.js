@@ -76,6 +76,7 @@ import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-acha
 import ecran_retraits_jours from './es/retraitsJours.js';   // (29 déc., notif-retraits) les retraits par jour
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './es/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
+import ecran_purge_inactifs from './es/purgeInactifs.js';   // (30 déc.) données effacées après 6 mois, « Tout télécharger »
 import ecran_langues13dec from './es/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './es/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -3007,6 +3008,7 @@ export default {
   ...ecran_canalTest,
   ...ecran_relierSimple,
   ...ecran_supprimer_compte,
+  ...ecran_purge_inactifs,
   ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,

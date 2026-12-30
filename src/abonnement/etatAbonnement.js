@@ -66,6 +66,11 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   // (29 déc., revue compte) L'ESSAI SANS CARTE en cours (`essaiServeur`, sans statut Stripe) : l'état d'écran ne change pas
   // (rien à résilier, rien ne sera prélevé), mais ses jours sont portés pour le rappel J-3 / J-1 promis par les CGV (art. 3).
   const es = !x.statut && x.essaiServeur && typeof x.essaiServeur === 'object' && Date.parse(x.essaiServeur.fin || '') > maintenant ? x.essaiServeur : null;
+  // (30 déc., purge des inactifs) La date d'effacement (6 mois sans abonnement), rendue par le SERVEUR seulement quand elle
+  // tiendra (accès payant, SMTP prêt, accès coupé, pas le propriétaire — api/_lib/clients-partis.js `effacementPourEcran`).
+  // Absente ou illisible ⇒ rien (jamais une date devinée ici).
+  const efT = x.effacement && typeof x.effacement === 'object' ? Date.parse(x.effacement.le || '') : NaN;
+  base.effacement = Number.isFinite(efT) && efT > maintenant ? { le: new Date(efT).toISOString(), leTexte: dateCourte(new Date(efT).toISOString()) } : null;
   if (es) base.essaiSansCarte = { jours: joursAvant(es.fin, maintenant), finLe: dateCourte(es.fin), finIso: es.fin };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
   const statut = String(x.statut || '');
@@ -133,6 +138,8 @@ function poserPhrasesLectureSeule(e) {
       : trOu('abo.ls.fin', "Ton abonnement a pris fin : rien n'est enregistré. Tes données sont là ; reprends l'abonnement pour agir à nouveau.");
     EXPORT_FERME = pause ? trOu('abo.exportFerme.pause', 'Export fermé pendant ta pause : il revient à la reprise{reprise}. Tes données sont là, rien n’est supprimé.', { reprise })
       : trOu('abo.exportFerme.fin', "Export fermé : ton abonnement a pris fin. Tes données sont là, rien n'est supprimé ; reprends l'abonnement pour les exporter.");
+    // (30 déc.) Une date d'effacement rendue par le serveur : « rien n'est supprimé » serait faux — la date, et ce qui garde tout.
+    if (!pause && e && e.effacement && e.effacement.leTexte) EXPORT_FERME = trOu('purge.exportFerme', 'Export fermé : ton abonnement a pris fin. Tes données seront effacées le {date} ; « Tout télécharger » les garde.', { date: e.effacement.leTexte });
   } catch (_) {}
 }
 const ECRITURES = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
