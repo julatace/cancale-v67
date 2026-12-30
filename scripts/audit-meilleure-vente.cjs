@@ -88,7 +88,7 @@ const charger = async (texte, nom, dossier) => {
   dit(m4 && m4.eur === 200 && m4.titre === 'Annonce LBC', 'Leboncoin et eBay comptent (tous les sites), titre par identité', m4);
 
   console.log('── 3. L\'écran (lu dans le code, sans commentaires)');
-  const ST = sansCommentaires(lire('src/ecrans/Stats.jsx'));
+  const ST = sansCommentaires(lire('src/ecrans/Stats.jsx') + '\n' + lire('src/natif/ecrans/MesRecords.jsx'));
   dit(/<MesRecords vendu=\{venduTout\} titres=\{titresTout\}/.test(ST), 'MesRecords reçoit les ventes faites et leurs titres');
   dit(/k: 'vente', lib: tr\('stats\.meilleureVente'\), icone: '[a-z]+', x: V, eur: V && !V\.pasAssez \? V\.eur : null/.test(ST) && /'data-sp-record-v': String\(Math\.round\(V\.eur \* 100\)\)/.test(ST), 'la valeur montrée est le PRIX de vente, pas le bénéfice');
   dit(/photo: V && !V\.pasAssez \? V\.photo : undefined/.test(ST) && /venduPhotos: photosVendu\(/.test(sansCommentaires(lire('src/App.jsx'))), 'la photo de la meilleure vente vient de SA vente (identité)');

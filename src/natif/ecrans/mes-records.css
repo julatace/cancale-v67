@@ -33,8 +33,11 @@ button.vrm-mr-tuile:focus-visible { outline: 2px solid var(--n-teal); outline-of
 }
 .vrm-mr-val-vide { font-size: 17px; line-height: 30px; font-weight: 600; letter-spacing: 0; color: var(--n-encre-2, var(--vrm-muted)); }
 .vrm-mr-sous { display: block; min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2, var(--vrm-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vrm-mr-tuile .n-pourquoi { margin: 0; font-size: 12px; }
-.vrm-mr-tuile .n-pourquoi > summary { min-height: 24px; font-size: 12px; line-height: 16px; }
+.vrm-mr-tuile .n-pourquoi { margin: 0; padding: 0; font-size: 12px; }
+/* « Pourquoi ? » dans une tuile : dessiné sur 16 px, touché sur 44 (la zone déborde dans le rembourrage de la tuile). */
+.vrm-mr-tuile .n-pourquoi > summary { min-height: 44px; margin: -14px 0 -12px; font-size: 12px; line-height: 16px; }
+.vrm-mr-tuile .n-pourquoi[open] { position: relative; z-index: 1; }
+.vrm-mr-tuile .n-pourquoi-texte { font-size: 12px; line-height: 16px; color: var(--n-encre-2, var(--vrm-muted)); }
 .vrm-mr-chev { position: absolute; top: 15px; right: 10px; color: var(--n-encre-3, var(--vrm-muted)); display: inline-flex; }
 .vrm-mr-grille + .n-pourquoi { margin-top: 10px; }
 
