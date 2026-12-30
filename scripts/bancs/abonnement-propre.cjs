@@ -517,8 +517,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.expire, tab: 'settings', donnees: true });
       const q = await lirePage(pg);
       const c = await pg.evaluate(() => ({ carte: !!document.querySelector('[data-carte-apercu]'), apercu: !!document.querySelector('[data-apercu]') }));
-      dit(q.etat === 'expire' && /a pris fin/.test(q.texte) && /rien n’est supprimé/.test(q.texte) && q.boutons.some((x) => /Reprendre l'abonnement/.test(x)) && !c.apercu && !c.carte,
-        'Paramètres → Abonnement reste NET (de quoi reprendre) : « a pris fin », « Reprendre l’abonnement »', `${q.etat} · ${q.boutons.join(' · ')} · ${JSON.stringify(c)}`);
+      dit(q.etat === 'expire' && /a pris fin/.test(q.texte) && /rien n’est supprimé/.test(q.texte) && q.boutons.some((x) => /^Reprendre et payer$/.test(x)) && !c.apercu && !c.carte,
+        'Paramètres → Abonnement reste NET (de quoi reprendre) : « a pris fin », « Reprendre et payer » (30 déc., L221-14)', `${q.etat} · ${q.boutons.join(' · ')} · ${JSON.stringify(c)}`);
       await capture(pg, 'apercu-abonnement-1512');
       await ctx.close();
     });

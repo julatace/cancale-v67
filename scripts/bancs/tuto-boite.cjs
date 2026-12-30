@@ -135,6 +135,11 @@ const chapitre = (pg) => pg.locator('[data-tuto-boite]').getAttribute('data-tuto
       await pg.waitForTimeout(2600);
       await pg.screenshot({ path: path.join(CAPT, `2-adresse-${nom}.png`) });
       // T3 : vers l'étape 1 de Gmail, la souris glisse et la ligne se surligne.
+      // (30 déc.) Le chapitre « adresse » passe SEUL au suivant ≈ 4,1 s après son entrée (voix finie + animation 3,4 s + 0,7 s) :
+      // 2,6 s d'attente + une capture lente sur la CI, et « Suivant » partait déjà de gmail.1 (⇒ gmail.2, rouge en CI seulement).
+      // On revient d'un toucher sur le segment « adresse » (le chapitre repart de zéro), puis « Suivant » aussitôt : plus de course.
+      await f.locator('.n-tuto-seg').nth(1).click();
+      dit(await chapitre(pg) === 'adresse', `${nom} : T4 — un segment ramène à son chapitre`, await chapitre(pg));
       await f.locator('[data-tuto-suivant]').click();
       dit(await chapitre(pg) === 'gmail.1', `${nom} : T4 — « Suivant » va au chapitre d'après`, await chapitre(pg));
       const pos = async () => pg.evaluate(() => { const s = document.querySelector('.n-tuto-souris'); return s ? s.style.transform : ''; });
