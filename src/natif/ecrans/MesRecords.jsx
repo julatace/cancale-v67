@@ -51,12 +51,15 @@ export default function MesRecords({ vendu, titres = null, photos = null, releve
   // (pas assez) ou « — » (pas lu), la raison sous « Pourquoi ? » — jamais trois lignes d'excuse.
   const tuile = ({ k, lib, icone, x, eur = null, texte = '', sous = '', raison = '', photo, attrs = {} }) => {
     const etat = x === undefined ? 'encours' : x === null ? 'passu' : x.pasAssez ? 'pas-assez' : 'lu';
+    // En haut : la pastille (ou, pour la meilleure vente, SA photo) ; le libellé dessous, sur toute la largeur.
     const tete = (
-      <span className="vrm-mr-tete">
-        <span className="vrm-mr-pastille" aria-hidden="true"><Icon name={icone} size={15}/></span>
+      <>
+        <span className="vrm-mr-tete">
+          {etat === 'lu' && photo !== undefined ? <VignetteSP Icon={Icon} photo={photo}/> : <span className="vrm-mr-pastille" aria-hidden="true"><Icon name={icone} size={15}/></span>}
+          {etat === 'lu' ? <span className="vrm-mr-chev" aria-hidden="true"><Icon name="chevron" size={14}/></span> : null}
+        </span>
         <span className="vrm-mr-lib">{lib}</span>
-        {etat === 'lu' && photo !== undefined ? <VignetteSP Icon={Icon} photo={photo}/> : null}
-      </span>
+      </>
     );
     if (etat !== 'lu') {
       const pourquoi = etat === 'encours' ? '' : etat === 'passu' ? (k === 'rapide' ? tr('bd.records.pasCalcule') : tr('stats.mr.pasLu')) : raison;
@@ -73,7 +76,6 @@ export default function MesRecords({ vendu, titres = null, photos = null, releve
         {tete}
         <span className="vrm-display vrm-mr-val">{eur != null ? <MontantMonteSP fmt={fmt} eur={eur}/> : texte}</span>
         <span className="vrm-mr-sous">{sous}</span>
-        <span className="vrm-mr-chev" aria-hidden="true"><Icon name="chevron" size={14}/></span>
       </button>
     );
   };

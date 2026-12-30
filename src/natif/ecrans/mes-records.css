@@ -5,11 +5,11 @@
    La meilleure vente porte SA photo (par identité). Sans valeur : « Bientôt » et « Pourquoi ? ». La feuille : la photo (ou
    une silhouette dessinée), le prix en héros, trois rangées courtes ; la règle sous « Pourquoi ? ».
    Jetons --n-* seulement (src/natif/jetons.css) : ni orange, ni violet, aucun gris en dur. */
-.vrm-mr-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.vrm-mr-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; align-items: stretch; }
 @media (min-width: 900px) { .vrm-mr-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
 .vrm-mr-tuile {
   all: unset; box-sizing: border-box; position: relative; display: flex; flex-direction: column; justify-content: flex-start;
-  gap: 6px; min-width: 0; min-height: 118px; padding: 14px 14px 12px; border-radius: 14px;
+  gap: 4px; min-width: 0; min-height: 136px; padding: 12px 14px 12px; border-radius: 14px;
   background: var(--n-carte-2, var(--vrm-surface)); color: var(--n-encre, var(--vrm-ink));
   border: 1px solid var(--n-trait, var(--vrm-line));
   -webkit-tap-highlight-color: transparent;
@@ -19,16 +19,16 @@ button.vrm-mr-tuile { cursor: pointer; }
 button.vrm-mr-tuile:active { transform: scale(.98); }
 button.vrm-mr-tuile:focus-visible { outline: 2px solid var(--n-teal); outline-offset: 2px; }
 @media (hover: hover) { button.vrm-mr-tuile:hover { background: color-mix(in srgb, var(--n-carte-2) 92%, var(--n-encre)); } }
-.vrm-mr-tete { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
+.vrm-mr-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; height: 34px; margin-bottom: 4px; }
 .vrm-mr-pastille {
   flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
   background: var(--n-teal-fond); color: var(--n-teal);
 }
-.vrm-mr-lib { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--n-encre-2, var(--vrm-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vrm-mr-vignette { flex: none; width: 34px; height: 34px; margin: -4px 18px -4px 0; border-radius: 9px; object-fit: cover; background: var(--n-carte-2); box-shadow: 0 0 0 1px var(--n-trait); }
+.vrm-mr-lib { display: block; min-width: 0; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--n-encre-2, var(--vrm-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-mr-vignette { flex: none; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; background: var(--n-carte-2); box-shadow: 0 0 0 1px var(--n-trait); }
 .vrm-mr-photo-vide { display: inline-grid; place-items: center; color: var(--n-teal); background: var(--n-teal-fond); box-shadow: none; }
 .vrm-mr-val {
-  margin-top: auto; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  margin-top: auto; padding-top: 2px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
   color: var(--n-encre, var(--vrm-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .vrm-mr-val-vide { font-size: 17px; line-height: 30px; font-weight: 600; letter-spacing: 0; color: var(--n-encre-2, var(--vrm-muted)); }
@@ -38,7 +38,7 @@ button.vrm-mr-tuile:focus-visible { outline: 2px solid var(--n-teal); outline-of
 .vrm-mr-tuile .n-pourquoi > summary { min-height: 44px; margin: -14px 0 -12px; font-size: 12px; line-height: 16px; }
 .vrm-mr-tuile .n-pourquoi[open] { position: relative; z-index: 1; }
 .vrm-mr-tuile .n-pourquoi-texte { font-size: 12px; line-height: 16px; color: var(--n-encre-2, var(--vrm-muted)); }
-.vrm-mr-chev { position: absolute; top: 15px; right: 10px; color: var(--n-encre-3, var(--vrm-muted)); display: inline-flex; }
+.vrm-mr-chev { flex: none; color: var(--n-encre-3, var(--vrm-muted)); display: inline-flex; }
 .vrm-mr-grille + .n-pourquoi { margin-top: 10px; }
 
 /* ── La feuille ── */
@@ -49,11 +49,13 @@ button.vrm-mr-tuile:focus-visible { outline: 2px solid var(--n-teal); outline-of
 .vrm-mr-heros-val { font-size: 40px; line-height: 46px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre, var(--vrm-ink)); }
 .vrm-mr-heros-sous { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--n-encre-2, var(--vrm-muted)); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .vrm-mr-rangs { margin: 0; display: flex; flex-direction: column; border-radius: 14px; background: var(--n-carte-2, var(--vrm-surface)); border: 1px solid var(--n-trait, var(--vrm-line)); }
-.vrm-mr-rang { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; border-top: 1px solid var(--n-trait, var(--vrm-line)); }
+.vrm-mr-rang { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 14px; border-top: 1px solid var(--n-trait, var(--vrm-line)); }
 .vrm-mr-rang:first-child { border-top: 0; }
 .vrm-mr-rang dt { flex: none; font-size: 14px; color: var(--n-encre-2, var(--vrm-muted)); }
 .vrm-mr-rang dd { margin: 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--n-encre, var(--vrm-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-mr-rang dd small { font-size: 12px; font-weight: 400; color: var(--n-encre-2, var(--vrm-muted)); }
 .vrm-mr-aller { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--n-encre, var(--vrm-ink)); cursor: pointer; }
 .vrm-mr-feuille .vrm-sp-top { margin: 0; }
+.vrm-mr-feuille-corps > .n-pourquoi { padding: 0 4px; margin-top: -6px; }
 @media (prefers-reduced-motion: reduce) { .vrm-mr-tuile { transition: none; } button.vrm-mr-tuile:active { transform: none; } }
+@media (min-width: 900px) { .vrm-mr-val { font-size: 28px; line-height: 34px; } .vrm-mr-tuile { padding: 14px 16px; } }
