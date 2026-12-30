@@ -23,6 +23,8 @@ const parser = require(path.join(NM, '@babel/parser'));
 const traverse = require(path.join(NM, '@babel/traverse')).default;
 const esbuild = require(path.join(NM, 'esbuild'));
 const SORTIE = path.join(R, 'vinted-sync-extension', 'vrm-tampon-app.js');
+// `--vers=fichier` : le moteur seul, écrit là (un banc qui fabrique le tampon d'un AUTRE arbre — celui d'avant, §6.1) ; ni pdf.js ni background.js.
+const VERS = (process.argv.find((a) => a.startsWith('--vers=')) || '').slice(7);
 // Ce que l'extension appelle. Tout le reste en découle.
 const RACINES = ['composerBordereaux', 'poserBordereau', 'tamponnerBordereau', 'tamponPourPage', 'posePrefsImpression', 'imprMode', 'imprimanteChoisie', 'extrasImpression', 'choisirTampon', 'bilanThermique'];
 // Ce que l'app lit de SON navigateur (mémoire locale, état de session, écran) — donné par l'extension (`vrm:ctx`).
@@ -149,8 +151,9 @@ const cles = new Set();
 const valeurConst = (nm, M = appM) => { const r = resoudre(nm, M); if (r.d && r.d.node.type === 'VariableDeclaration') { const x = r.d.node.declarations.find((y) => y.id.name === nm); if (x && x.init && x.init.type === 'StringLiteral') return x.init.value; } if (r.ext && String(r.ext.cible).startsWith(R)) { const f = fs.existsSync(r.ext.cible) ? r.ext.cible : r.ext.cible + '.js'; if (fs.existsSync(f)) { const m = new RegExp(`export const ${r.ext.imp} = ['"]([^'"]+)['"]`).exec(fs.readFileSync(f, 'utf8')); if (m) return m[1]; } } return null; };
 // ── 4. Le module `vrm:ctx` : ce que l'extension donne (rien d'autre n'est écrit à la main) ──
 const CTX = `// vrm:ctx — ce que l'app lit de SON navigateur, donné ici par l'extension (scripts/recopier-moteur-tampon-extension.cjs).
-let C = { main: {}, plan: undefined, abonnement: null, langue: 'fr' };
-export const poserContexte = (c) => { C = Object.assign({ main: {}, plan: undefined, abonnement: null, langue: 'fr' }, c || {}); if (!C.main || typeof C.main !== 'object') C.main = {}; };
+import { regleVentes } from './api/_lib/plan-regle.js';
+let C = { main: {}, abonnement: null, langue: 'fr' };
+export const poserContexte = (c) => { C = Object.assign({ main: {}, abonnement: null, langue: 'fr' }, c || {}); if (!C.main || typeof C.main !== 'object') C.main = {}; };
 const aDe = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 // La lecture de l'app (\`load\`, App.jsx) : la valeur rangée, sinon le défaut ; une forme inattendue ⇒ le défaut.
 export const load = (k, d) => {
@@ -166,7 +169,9 @@ export const toast = () => {};
 export const libererOngletPdf = () => {};
 export const _placeurTampon = null;                 // aucun aperçu à la main ici : la place gardée de sa forme, sinon celle de VRM
 export const demanderPlacementTampon = async () => null;
-export const reglePlanCourante = () => (C.plan === undefined ? null : { plan: C.plan });
+// La règle du plan (src/abonnement/planVentes.js) : celle de la réponse du serveur publiée, sinon la règle libre (« pas su » ne bride pas) ;
+// l'offre lue ou pas, c'est \`abonnementPublie\` qui le dit (offreLuePourTampon).
+export const reglePlanCourante = () => (C.abonnement && typeof C.abonnement === 'object' && C.abonnement.ok !== false ? regleVentes(C.abonnement) : regleVentes(null));
 export const abonnementPublie = () => C.abonnement;
 export const chargerPdfjs = async () => { const L = globalThis.pdfjsLib; if (!L || typeof L.getDocument !== 'function') throw new Error('pdf.js'); return L; };
 // Les mots de l'app (src/i18n/langues/*), les clés que ce code dit — la forme « article » d'abord (§7), puis la langue, puis le français.
@@ -215,14 +220,14 @@ async function paquet(dico) {
     // pdf-lib : CELLE de l'extension (pdf-lib.min.js 1.17.1, la même que celle de l'app, octet pour octet — node_modules/pdf-lib).
     b.onResolve({ filter: /^pdf-lib$/ }, () => ({ path: 'pdf-lib', namespace: 'vrm' }));
     b.onLoad({ filter: /^pdf-lib$/, namespace: 'vrm' }, () => ({ contents: "module.exports = globalThis.PDFLib;", loader: 'js' }));
-    b.onLoad({ filter: /^vrm:ctx$/, namespace: 'vrm' }, () => ({ contents: CTX.replace('__DICO__', JSON.stringify(dico)), loader: 'js' }));
+    b.onLoad({ filter: /^vrm:ctx$/, namespace: 'vrm' }, () => ({ contents: CTX.replace('__DICO__', JSON.stringify(dico)), loader: 'js', resolveDir: R }));
     b.onResolve({ filter: /.*/ }, (a) => { if (a.namespace === 'vrm' || !a.path.startsWith('.')) return undefined; const p = path.resolve(a.resolveDir, a.path); return REDIRIGES.includes(p) ? { path: 'vrm:ctx', namespace: 'vrm' } : undefined; });
   } };
   const r = await esbuild.build({ stdin: { contents: entree, resolveDir: R, sourcefile: 'moteur-tampon.js', loader: 'js' }, bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020', legalComments: 'none', charset: 'utf8', plugins: [virtuel], logLevel: 'silent' });
   return r.outputFiles[0].text;
 }
 (async () => {
-  for (const [f, h] of Object.entries(PDFJS.fichiers)) { const p = path.join(R, 'vinted-sync-extension', PDFJS.dossier, f); if (!fs.existsSync(p)) echec('pdf.js embarqué absent : ' + p); const x = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'); if (x !== h) echec(`pdf.js embarqué n’est pas le ${PDFJS.v} publié : ${f}`); }
+  if (!VERS) for (const [f, h] of Object.entries(PDFJS.fichiers)) { const p = path.join(R, 'vinted-sync-extension', PDFJS.dossier, f); if (!fs.existsSync(p)) echec('pdf.js embarqué absent : ' + p); const x = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'); if (x !== h) echec(`pdf.js embarqué n’est pas le ${PDFJS.v} publié : ${f}`); }
   const vApp = /const PDFJS_V = '([^']+)'/.exec(appM.src); if (!vApp || vApp[1] !== PDFJS.v) echec(`l’app charge pdf.js ${vApp && vApp[1]}, l’extension embarque ${PDFJS.v} : mettre les deux à la même version`);
   // Premier passage : les clés de mots que le paquet dit, puis leur texte dans les 5 langues.
   const brut = await paquet({ fr: {} });
@@ -234,6 +239,7 @@ async function paquet(dico) {
   js = js.replace('__CLES__', JSON.stringify({ main: [...cles].filter((k) => !HORS_MAIN[k]).sort(), lignes: Object.fromEntries([...cles].filter((k) => HORS_MAIN[k]).sort().map((k) => [k, HORS_MAIN[k]])) })).replace('__EMPREINTE__', JSON.stringify(empreinte));
   const tete = `// ═══ LE TAMPON DE L'APP (vrm.center), RECOPIÉ — NE PAS MODIFIER À LA MAIN ════════════════════════════════════════════════\n// Fabriqué par scripts/recopier-moteur-tampon-extension.cjs depuis src/App.jsx et src/ecrans/Impression.js (${noeuds.size} déclarations,\n// telles quelles) + src/impression/*.js. Empreinte ${empreinte}. Vérifié par \`--verifie\` et scripts/audit-tampon-extension.cjs.\n// Injecté À LA DEMANDE (impression) après pdf-lib.min.js et pdfjs/ ; rend globalThis.__vrmTamponApp.\n`;
   const sortie = tete + js;
+  if (VERS) { fs.writeFileSync(VERS, sortie); console.log(`✅ moteur écrit : ${VERS}`); return; }
   // Les clés que le fond relit pour l'onglet (background.js, `TAMPON_CLES`) : la MÊME liste que le moteur.
   const BG = path.join(R, 'vinted-sync-extension', 'background.js'), bg = fs.readFileSync(BG, 'utf8');
   const D0 = '// <tampon-cles>', D1 = '// </tampon-cles>', ancre = 'async function etiquetteContexte()';

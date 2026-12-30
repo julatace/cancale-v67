@@ -15603,7 +15603,50 @@ const ligneGrande = (bold, numero) => {
   if (numero && typeof numero === 'object') { const g = texteEcrivable(bold, numero.grand); return { n: '', grand: g }; }
   const n = texteEcrivable(bold, numero); return { n, grand: n ? `N° ${n}` : '' };
 };
+// (30 déc., v18-tampon — Julien, sur ses bordereaux imprimés : « pour les lots ça ne dit pas le détail du lot ») UNE VENTE EN LOT :
+// une ligne PAR ARTICLE (`{ lot: [[{ t, g }…]…] }` — les morceaux d'une ligne, `g` en gras : « N° 237 » puis « · titre », ou
+// « titre » puis « · N° ? »), donnée par poserBordereau d'après l'IDENTITÉ de chaque article (jamais un titre). La police se
+// réduit jusqu'à ce que CHAQUE article tienne sur sa ligne ; au plus petit (`LOT_MIN_K` du titre), un article trop long passe
+// à la ligne — jamais coupé en silence, jamais « … ». Rend null si un morceau en gras ne tient pas (la variante suivante essaie).
+const LOT_MIN_K = 0.9;
+const cartoucheLot = (bold, reg, lot, v) => {
+  const pad = 3, L = v.l - 2 * pad;
+  const arts = (lot || []).map((segs) => (Array.isArray(segs) ? segs : []).map((x) => ({ g: !!(x && x.g), t: texteEcrivable(x && x.g ? bold : reg, x && x.t) })).filter((x) => x.t)).filter((a) => a.length);
+  if (!arts.length) return null;
+  const f = (x) => (x.g ? bold : reg), larg = (segs, s) => segs.reduce((w, x, i) => w + f(x).widthOfTextAtSize((i ? ' ' : '') + x.t, s), 0);
+  const s0 = v.tn * 0.62, sMin = Math.max(6, v.tt * LOT_MIN_K);
+  let s = s0; while (s > sMin && arts.some((a) => larg(a, s) > L)) s = Math.max(sMin, s - 0.25);
+  // Les mots de chaque morceau, avec SA police ; à la ligne quand la largeur est atteinte (le gras ne se coupe pas).
+  const lignesDe = (a) => {
+    const out = []; let cur = [], w = 0;
+    for (const [i, x] of a.entries()) {
+      const mots = x.g ? [x.t] : x.t.split(' ').filter(Boolean);
+      for (const [j, m] of mots.entries()) {
+        const sep = cur.length && (j > 0 || i > 0) ? ' ' : '', mw = f(x).widthOfTextAtSize(sep + m, s);
+        if (f(x).widthOfTextAtSize(m, s) > L) { if (x.g) return null; }
+        if (cur.length && w + mw > L) { out.push(cur); cur = []; w = 0; }
+        const sep2 = cur.length ? ' ' : '';
+        cur.push({ g: x.g, t: sep2 + m, dx: w }); w += f(x).widthOfTextAtSize(sep2 + m, s);
+      }
+    }
+    if (cur.length) out.push(cur);
+    // Les mots voisins de la même police : un seul texte (un morceau par police et par ligne).
+    return out.map((l) => l.reduce((acc, m) => { const d = acc[acc.length - 1]; if (d && d.g === m.g) d.t += m.t; else acc.push({ ...m }); return acc; }, []));
+  };
+  const lignes = []; let h = pad, w = 0;
+  for (const a of arts) {
+    const ls = lignesDe(a); if (!ls) return null;
+    for (const l of ls) {
+      h += s * 1.02;
+      for (const m of l) { if (f(m).widthOfTextAtSize(m.t, s) > L + 0.5 && m.g) return null; lignes.push({ texte: m.t, font: f(m), taille: s, y: h, dx: m.dx }); }
+      const lw = l.reduce((x, m) => Math.max(x, m.dx + f(m).widthOfTextAtSize(m.t, s)), 0); w = Math.max(w, lw);
+      h += s * 0.22;
+    }
+  }
+  return { w: Math.ceil(w + 2 * pad), h: Math.ceil(h + pad + 1), pad, lignes, lot: true };
+};
 const cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
+  if (!retour && numero && typeof numero === 'object' && Array.isArray(numero.lot)) return cartoucheLot(bold, reg, numero.lot, v);
   const pad = 3, lg = ligneGrande(bold, retour && numero && typeof numero === 'object' ? '' : numero), n = lg.n, t = texteEcrivable(reg, titre);
   const lignes = []; let h = pad, w = 0;
   if (retour) {
@@ -15655,7 +15698,7 @@ const ecrireCartouche = (PL, page, c, x, y, k = 1, fond = false) => {
   // (16 nov.) Le cartouche d'un RETOUR est cerné de noir : il ne se confond pas avec le tampon d'une vente.
   if (c.cadre) page.drawRectangle({ x: Math.min(a.x, z.x), y: Math.min(a.y, z.y), width: Math.abs(z.x - a.x), height: Math.abs(z.y - a.y), borderColor: PL.rgb(0, 0, 0), borderWidth: 2 * k });
   for (const l of c.lignes) {
-    const p = versPdfAffiche(b, r, x + c.pad * k, y + l.y * k);
+    const p = versPdfAffiche(b, r, x + (c.pad + (l.dx || 0)) * k, y + l.y * k);   // `dx` : un morceau à côté d'un autre (ligne d'un lot)
     const g = l.gris || 0;
     page.drawText(l.texte, { x: p.x, y: p.y, size: l.taille * k, font: l.font, color: PL.rgb(g, g, g), rotate: PL.degrees(r) });
   }

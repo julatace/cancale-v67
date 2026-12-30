@@ -42,7 +42,9 @@ export function avecChoixEtiquette(brut, choix, mots) {
 //     `lireNumeroEcrit`), sinon le TITRE seul — jamais « N° ? », jamais un N° du pool ;
 //   · offre PAS LUE (`offreLue: false`) ⇒ le titre seul et c'est dit (`repli: 'offre-pas-lue'`) : rien d'inventé.
 export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '', ranges = null, reglageNumero = null, site = 'vinted', support = 'a4', vrmPermis = false, offreLue = true, numeroEcrit = '', sansNum = null } = {}) {
-  const { choix } = choixEtiquette(brut, support);
+  // (30 déc., v18-tampon) Une offre qui donne les N° de VRM écrit TOUJOURS le N° (src/ecrans/Impression.js `poserBordereau`) :
+  // « Le titre » ou « Rien » rangés dans `vrm_tampons` n'enlèvent plus le N° de l'article (Julien, Elite : « je n'ai plus les numéros »).
+  const choix0 = choixEtiquette(brut, support).choix, choix = vrmPermis && (choix0 === 'titre' || choix0 === 'rien') ? 'vrm' : choix0;
   const net = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
   const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;
   const description = annonce && typeof annonce.description === 'string' ? annonce.description : undefined;
@@ -58,7 +60,7 @@ export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '
       const q = etiquetteSansNum(titreVente || titre, { avec: typeof sansNum === 'function' ? sansNum : null, seul: typeof sansNum === 'function' ? sansNum('') : '' });
       return q ? { choix, grand: q, petit: '', repli: 'numero-vrm-absent' } : auTitre('numero-vrm-absent');
     }
-    const t = texteDuCartouche({ ...c, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
+    const t = texteDuCartouche({ ...c, num: true, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });   // (30 déc.) le N° toujours écrit
     return { choix, grand: `N° ${t.numero}`, petit: t.titre || '', repli: '' };
   }
   if (choix === 'numero') {

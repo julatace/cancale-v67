@@ -1,6 +1,6 @@
 // ═══ LE TAMPON DE L'APP (vrm.center), RECOPIÉ — NE PAS MODIFIER À LA MAIN ════════════════════════════════════════════════
-// Fabriqué par scripts/recopier-moteur-tampon-extension.cjs depuis src/App.jsx et src/ecrans/Impression.js (115 déclarations,
-// telles quelles) + src/impression/*.js. Empreinte 8fbf65ca80781a40. Vérifié par `--verifie` et scripts/audit-tampon-extension.cjs.
+// Fabriqué par scripts/recopier-moteur-tampon-extension.cjs depuis src/App.jsx et src/ecrans/Impression.js (119 déclarations,
+// telles quelles) + src/impression/*.js. Empreinte a01fc0bc6af75fcb. Vérifié par `--verifie` et scripts/audit-tampon-extension.cjs.
 // Injecté À LA DEMANDE (impression) après pdf-lib.min.js et pdfjs/ ; rend globalThis.__vrmTamponApp.
 (() => {
   var __create = Object.create;
@@ -136,59 +136,6 @@
     }
   });
 
-  // vrm:vrm:ctx
-  var C = { main: {}, plan: void 0, abonnement: null, langue: "fr" };
-  var poserContexte = (c) => {
-    C = Object.assign({ main: {}, plan: void 0, abonnement: null, langue: "fr" }, c || {});
-    if (!C.main || typeof C.main !== "object") C.main = {};
-  };
-  var aDe = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var load = (k, d) => {
-    if (!aDe(C.main, k) || C.main[k] == null) return d;
-    const p = JSON.parse(JSON.stringify(C.main[k]));
-    if (Array.isArray(d) && !Array.isArray(p)) return d;
-    if (d && typeof d === "object" && !Array.isArray(d) && (p === null || typeof p !== "object" || Array.isArray(p))) return d;
-    return p;
-  };
-  var memoriserPositionTampon = () => {
-  };
-  var toast = () => {
-  };
-  var libererOngletPdf = () => {
-  };
-  var _placeurTampon = null;
-  var demanderPlacementTampon = async () => null;
-  var reglePlanCourante = () => C.plan === void 0 ? null : { plan: C.plan };
-  var abonnementPublie = () => C.abonnement;
-  var chargerPdfjs = async () => {
-    const L = globalThis.pdfjsLib;
-    if (!L || typeof L.getDocument !== "function") throw new Error("pdf.js");
-    return L;
-  };
-  var DICO = { "fr": { "impr.offrePasLue": "Offre pas lue : titre seul, sans N°", "impr.retour.pdfBas": "Achat renvoyé · pas une vente", "impr.retour.pdfHaut": "RETOUR", "impr.retour.pdfPied": "Bordereau de retour VRM · tu renvoies un achat", "tampons.apx.numQ": "N° ?", "tampons.apx.titreNumQ": "{titre} · N° ?" }, "en": { "impr.offrePasLue": "Plan not read: title only, no number", "impr.retour.pdfBas": "Purchase sent back · not a sale", "impr.retour.pdfHaut": "RETURN", "impr.retour.pdfPied": "VRM return label · you are sending back a purchase", "tampons.apx.numQ": "No. ?", "tampons.apx.titreNumQ": "{titre} · No. ?" }, "es": { "impr.offrePasLue": "Plan no leído: solo el título, sin número", "impr.retour.pdfBas": "Compra devuelta · no es una venta", "impr.retour.pdfHaut": "DEVOLUCIÓN", "impr.retour.pdfPied": "Etiqueta de devolución VRM · devuelves una compra", "tampons.apx.numQ": "N.º ?", "tampons.apx.titreNumQ": "{titre} · N.º ?" }, "it": { "impr.offrePasLue": "Piano non letto: solo il titolo, senza numero", "impr.retour.pdfBas": "Acquisto rispedito · non una vendita", "impr.retour.pdfHaut": "RESO", "impr.retour.pdfPied": "Etichetta di reso VRM · rispedisci un acquisto", "tampons.apx.numQ": "N° ?", "tampons.apx.titreNumQ": "{titre} · N° ?" }, "de": { "impr.offrePasLue": "Abo nicht gelesen: nur der Titel, ohne Nummer", "impr.retour.pdfBas": "Kauf zurückgeschickt · kein Verkauf", "impr.retour.pdfHaut": "RÜCKSENDUNG", "impr.retour.pdfPied": "VRM-Rücksendeetikett · du schickst einen Kauf zurück", "tampons.apx.numQ": "Nr. ?", "tampons.apx.titreNumQ": "{titre} · Nr. ?" } };
-  var nombre = (v) => {
-    try {
-      return Number(v).toLocaleString(C.langue === "en" ? "en-GB" : C.langue + "-" + C.langue.toUpperCase());
-    } catch (_) {
-      return String(v);
-    }
-  };
-  var remplir = (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => {
-    if (!(k in vars)) return m;
-    const v = vars[k];
-    return typeof v === "number" ? nombre(v) : String(v == null ? "" : v);
-  }) : String(s);
-  var tr = (cle, vars) => {
-    const d = DICO[C.langue] || DICO.fr, f = DICO.fr;
-    let e = d[cle + ".art"] != null ? d[cle + ".art"] : d[cle] != null ? d[cle] : f[cle + ".art"] != null ? f[cle + ".art"] : f[cle];
-    if (e == null) return cle;
-    if (typeof e === "object") {
-      const n = vars && (vars.n != null ? vars.n : vars.count);
-      e = n === 1 && e.one != null ? e.one : e.other != null ? e.other : Object.values(e)[0];
-    }
-    return remplir(e, vars);
-  };
-
   // api/_lib/plateformes-ouvertes.js
   var PLATEFORMES_TOUTES_PO = Object.freeze(["vinted", "leboncoin", "vestiaire", "ebay"]);
   var PLATEFORMES_POUR_TOUS = Object.freeze(["vinted", "ebay"]);
@@ -269,10 +216,12 @@
   var PLATEFORMES = Object.freeze(["vinted", "leboncoin", "ebay", "vestiaire"]);
   var PLATEFORMES_SOLO = Object.freeze(["leboncoin", "ebay", "vestiaire"]);
   var NOMS_PLATEFORMES_SOLO = Object.freeze({ vinted: "Vinted", leboncoin: "Leboncoin", ebay: "eBay", vestiaire: "Vestiaire Collective" });
+  var plateformeValide = (p) => PLATEFORMES.includes(String(p == null ? "" : p));
   var PLATEFORMES_EXTENSION_CHOIX = Object.freeze(["vinted", "ebay"]);
   var PLATEFORMES_EXTENSION = Object.freeze(PLATEFORMES_EXTENSION_CHOIX.filter((p) => PLATEFORMES_POUR_TOUS.includes(p)));
   var ILLIMITE_PLATEFORMES = Object.freeze(["vinted", "ebay"]);
   var PLANS_UNE_PLATEFORME = Object.freeze(["extension", "pro"]);
+  var plateformeExtension = (choix) => PLATEFORMES_EXTENSION_CHOIX.includes(String(choix == null ? "" : choix)) ? String(choix) : PLATEFORMES_EXTENSION[0];
   var OFFRES_PAR_SITE = Object.freeze(PLANS_UNE_PLATEFORME.flatMap((plan) => PLATEFORMES_EXTENSION_CHOIX.map((site) => Object.freeze({ plan, site, cle: plan + ":" + site }))));
   var PLATEFORMES_GRATUIT = Object.freeze(["vinted"]);
   var BOTS_ACHAT = Object.freeze(["kops", "vtools", "souk"]);
@@ -281,6 +230,20 @@
   var PLANS_META = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
   var LIBRE = Object.freeze({ plan: null, plateforme: null, bride: false });
   var PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO, PLAN_ILLIMITE]);
+  var planValide = (p) => PLANS.includes(p);
+  function regleVentes(x) {
+    if (!x || typeof x !== "object") return LIBRE;
+    if (x.proprietaire === true) return Object.freeze({ plan: PLAN_ILLIMITE, plateforme: null, bride: false });
+    const plan = planValide(x.plan) ? x.plan : null;
+    if (plan === PLAN_GRATUIT) return Object.freeze({ plan, plateforme: PLATEFORMES_GRATUIT[0], bride: true });
+    const ps = x.plateformeSolo;
+    const cvs = x.comptesVendeurs && typeof x.comptesVendeurs === "object" ? x.comptesVendeurs : null;
+    const brut = ps && typeof ps === "object" ? ps.id : ps != null ? ps : cvs ? cvs.plateforme : null;
+    if (plan === PLAN_EXTENSION || plan === PLAN_PRO) return Object.freeze({ plan, plateforme: plateformeExtension(brut), bride: true });
+    const p = plateformeValide(brut) ? String(brut) : null;
+    const bride = plan === PLAN_SOLO && !!p;
+    return Object.freeze({ plan, plateforme: bride ? p : null, bride });
+  }
   var LG = LIMITES_OFFRES.gratuit;
   var QUOTAS_GRATUIT = Object.freeze({
     republication: Object.freeze({ plafond: LG.republications, periode: "mois" }),
@@ -477,6 +440,59 @@
     // borne haute (une image de 1024×1024 ; VRM envoie 768 px au plus)
   });
   var USAGES_IA_OFFERTE = Object.freeze(["annonce", "categorie"]);
+
+  // vrm:vrm:ctx
+  var C = { main: {}, abonnement: null, langue: "fr" };
+  var poserContexte = (c) => {
+    C = Object.assign({ main: {}, abonnement: null, langue: "fr" }, c || {});
+    if (!C.main || typeof C.main !== "object") C.main = {};
+  };
+  var aDe = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var load = (k, d) => {
+    if (!aDe(C.main, k) || C.main[k] == null) return d;
+    const p = JSON.parse(JSON.stringify(C.main[k]));
+    if (Array.isArray(d) && !Array.isArray(p)) return d;
+    if (d && typeof d === "object" && !Array.isArray(d) && (p === null || typeof p !== "object" || Array.isArray(p))) return d;
+    return p;
+  };
+  var memoriserPositionTampon = () => {
+  };
+  var toast = () => {
+  };
+  var libererOngletPdf = () => {
+  };
+  var _placeurTampon = null;
+  var demanderPlacementTampon = async () => null;
+  var reglePlanCourante = () => C.abonnement && typeof C.abonnement === "object" && C.abonnement.ok !== false ? regleVentes(C.abonnement) : regleVentes(null);
+  var abonnementPublie = () => C.abonnement;
+  var chargerPdfjs = async () => {
+    const L = globalThis.pdfjsLib;
+    if (!L || typeof L.getDocument !== "function") throw new Error("pdf.js");
+    return L;
+  };
+  var DICO = { "fr": { "impr.offrePasLue": "Offre pas lue : titre seul, sans N°", "impr.retour.pdfBas": "Achat renvoyé · pas une vente", "impr.retour.pdfHaut": "RETOUR", "impr.retour.pdfPied": "Bordereau de retour VRM · tu renvoies un achat", "tampons.apx.numQ": "N° ?", "tampons.apx.titreNumQ": "{titre} · N° ?" }, "en": { "impr.offrePasLue": "Plan not read: title only, no number", "impr.retour.pdfBas": "Purchase sent back · not a sale", "impr.retour.pdfHaut": "RETURN", "impr.retour.pdfPied": "VRM return label · you are sending back a purchase", "tampons.apx.numQ": "No. ?", "tampons.apx.titreNumQ": "{titre} · No. ?" }, "es": { "impr.offrePasLue": "Plan no leído: solo el título, sin número", "impr.retour.pdfBas": "Compra devuelta · no es una venta", "impr.retour.pdfHaut": "DEVOLUCIÓN", "impr.retour.pdfPied": "Etiqueta de devolución VRM · devuelves una compra", "tampons.apx.numQ": "N.º ?", "tampons.apx.titreNumQ": "{titre} · N.º ?" }, "it": { "impr.offrePasLue": "Piano non letto: solo il titolo, senza numero", "impr.retour.pdfBas": "Acquisto rispedito · non una vendita", "impr.retour.pdfHaut": "RESO", "impr.retour.pdfPied": "Etichetta di reso VRM · rispedisci un acquisto", "tampons.apx.numQ": "N° ?", "tampons.apx.titreNumQ": "{titre} · N° ?" }, "de": { "impr.offrePasLue": "Abo nicht gelesen: nur der Titel, ohne Nummer", "impr.retour.pdfBas": "Kauf zurückgeschickt · kein Verkauf", "impr.retour.pdfHaut": "RÜCKSENDUNG", "impr.retour.pdfPied": "VRM-Rücksendeetikett · du schickst einen Kauf zurück", "tampons.apx.numQ": "Nr. ?", "tampons.apx.titreNumQ": "{titre} · Nr. ?" } };
+  var nombre = (v) => {
+    try {
+      return Number(v).toLocaleString(C.langue === "en" ? "en-GB" : C.langue + "-" + C.langue.toUpperCase());
+    } catch (_) {
+      return String(v);
+    }
+  };
+  var remplir = (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => {
+    if (!(k in vars)) return m;
+    const v = vars[k];
+    return typeof v === "number" ? nombre(v) : String(v == null ? "" : v);
+  }) : String(s);
+  var tr = (cle, vars) => {
+    const d = DICO[C.langue] || DICO.fr, f = DICO.fr;
+    let e = d[cle + ".art"] != null ? d[cle + ".art"] : d[cle] != null ? d[cle] : f[cle + ".art"] != null ? f[cle + ".art"] : f[cle];
+    if (e == null) return cle;
+    if (typeof e === "object") {
+      const n = vars && (vars.n != null ? vars.n : vars.count);
+      e = n === 1 && e.one != null ? e.one : e.other != null ? e.other : Object.values(e)[0];
+    }
+    return remplir(e, vars);
+  };
 
   // src/abonnement/numerosOffre.js
   var numerosVrmPermis = (plan) => plan == null || droitsDuPlan(plan).numerosVrm === true;
@@ -1539,7 +1555,63 @@
     const n = texteEcrivable(bold, numero);
     return { n, grand: n ? `N° ${n}` : "" };
   };
+  var LOT_MIN_K = 0.9;
+  var cartoucheLot = (bold, reg, lot, v) => {
+    const pad = 3, L = v.l - 2 * pad;
+    const arts = (lot || []).map((segs) => (Array.isArray(segs) ? segs : []).map((x) => ({ g: !!(x && x.g), t: texteEcrivable(x && x.g ? bold : reg, x && x.t) })).filter((x) => x.t)).filter((a) => a.length);
+    if (!arts.length) return null;
+    const f = (x) => x.g ? bold : reg, larg = (segs, s2) => segs.reduce((w2, x, i) => w2 + f(x).widthOfTextAtSize((i ? " " : "") + x.t, s2), 0);
+    const s0 = v.tn * 0.62, sMin = Math.max(6, v.tt * LOT_MIN_K);
+    let s = s0;
+    while (s > sMin && arts.some((a) => larg(a, s) > L)) s = Math.max(sMin, s - 0.25);
+    const lignesDe = (a) => {
+      const out = [];
+      let cur = [], w2 = 0;
+      for (const [i, x] of a.entries()) {
+        const mots = x.g ? [x.t] : x.t.split(" ").filter(Boolean);
+        for (const [j, m] of mots.entries()) {
+          const sep = cur.length && (j > 0 || i > 0) ? " " : "", mw = f(x).widthOfTextAtSize(sep + m, s);
+          if (f(x).widthOfTextAtSize(m, s) > L) {
+            if (x.g) return null;
+          }
+          if (cur.length && w2 + mw > L) {
+            out.push(cur);
+            cur = [];
+            w2 = 0;
+          }
+          const sep2 = cur.length ? " " : "";
+          cur.push({ g: x.g, t: sep2 + m, dx: w2 });
+          w2 += f(x).widthOfTextAtSize(sep2 + m, s);
+        }
+      }
+      if (cur.length) out.push(cur);
+      return out.map((l) => l.reduce((acc, m) => {
+        const d = acc[acc.length - 1];
+        if (d && d.g === m.g) d.t += m.t;
+        else acc.push({ ...m });
+        return acc;
+      }, []));
+    };
+    const lignes = [];
+    let h = pad, w = 0;
+    for (const a of arts) {
+      const ls = lignesDe(a);
+      if (!ls) return null;
+      for (const l of ls) {
+        h += s * 1.02;
+        for (const m of l) {
+          if (f(m).widthOfTextAtSize(m.t, s) > L + 0.5 && m.g) return null;
+          lignes.push({ texte: m.t, font: f(m), taille: s, y: h, dx: m.dx });
+        }
+        const lw = l.reduce((x, m) => Math.max(x, m.dx + f(m).widthOfTextAtSize(m.t, s)), 0);
+        w = Math.max(w, lw);
+        h += s * 0.22;
+      }
+    }
+    return { w: Math.ceil(w + 2 * pad), h: Math.ceil(h + pad + 1), pad, lignes, lot: true };
+  };
   var cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
+    if (!retour && numero && typeof numero === "object" && Array.isArray(numero.lot)) return cartoucheLot(bold, reg, numero.lot, v);
     const pad = 3, lg = ligneGrande(bold, retour && numero && typeof numero === "object" ? "" : numero), n = lg.n, t = texteEcrivable(reg, titre);
     const lignes = [];
     let h = pad, w = 0;
@@ -1613,7 +1685,7 @@
     if (fond) page.drawRectangle({ x: Math.min(a.x, z.x), y: Math.min(a.y, z.y), width: Math.abs(z.x - a.x), height: Math.abs(z.y - a.y), color: PL.rgb(1, 1, 1) });
     if (c.cadre) page.drawRectangle({ x: Math.min(a.x, z.x), y: Math.min(a.y, z.y), width: Math.abs(z.x - a.x), height: Math.abs(z.y - a.y), borderColor: PL.rgb(0, 0, 0), borderWidth: 2 * k });
     for (const l of c.lignes) {
-      const p = versPdfAffiche(b, r, x + c.pad * k, y + l.y * k);
+      const p = versPdfAffiche(b, r, x + (c.pad + (l.dx || 0)) * k, y + l.y * k);
       const g = l.gris || 0;
       page.drawText(l.texte, { x: p.x, y: p.y, size: l.taille * k, font: l.font, color: PL.rgb(g, g, g), rotate: PL.degrees(r) });
     }
@@ -2966,10 +3038,12 @@
     }
     return true;
   };
+  var texteLot = (x) => x && Array.isArray(x.lot) ? x.lot.map((segs) => (segs || []).map((m) => String(m && m.t || "").trim()).filter(Boolean).join(" ")).filter(Boolean).join(" / ") : "";
   var tamponnerBordereau = async (PL, pdf, { numero, titre, grand = "", thermique = false, choix = null, bloques = [], fiche = null, th = null, tampon = null, retour = false } = {}) => {
-    const n0 = String(numero == null ? "" : numero).trim(), t = String(titre == null ? "" : titre).trim();
+    const lotT = !retour && numero && typeof numero === "object" && Array.isArray(numero.lot) ? numero : null;
+    const n0 = lotT ? "" : String(numero == null ? "" : numero).trim(), t = lotT ? texteLot(lotT) : String(titre == null ? "" : titre).trim();
     const g = !n0 && !retour ? String(grand == null ? "" : grand).trim() : "";
-    const n = g ? { grand: g } : n0;
+    const n = lotT || (g ? { grand: g } : n0);
     const T = tampon || {}, veutMention = true;
     if (!n && !t && !veutMention && !retour) return { mode: "rien", raison: "" };
     const bold = await pdf.embedFont(PL.StandardFonts.HelveticaBold), reg = await pdf.embedFont(PL.StandardFonts.Helvetica);
@@ -3046,10 +3120,10 @@
     }
     if (thermique && fiche) {
       if (!fiche.actif && !retour) return fin({ mode: "aucun", raison }, mb);
-      await ajouterFichePreparation(PL, pdf, bold, reg, { numero: n, titre: fiche.titre != null ? fiche.titre : t, taille: fiche.taille, photo: fiche.photo, emplacement: fiche.emplacement, W: fiche.W, H: fiche.H, retour });
+      await ajouterFichePreparation(PL, pdf, bold, reg, { numero: lotT ? "" : n, titre: lotT ? t : fiche.titre != null ? fiche.titre : t, taille: fiche.taille, photo: fiche.photo, emplacement: fiche.emplacement, W: fiche.W, H: fiche.H, retour });
       return fin({ mode: "fiche", raison }, mb);
     }
-    ajouterFicheColis(PL, pdf, bold, reg, n, t, retour);
+    ajouterFicheColis(PL, pdf, bold, reg, lotT ? "" : n, t, retour);
     return fin({ mode: "fiche", raison }, mb);
   };
   var TH_RENDU = 4;
@@ -3143,7 +3217,7 @@
     const poses = [];
     const ts = imp && imp.ts || resoudreTampon(reglageTamponsChoisi(), { famille: imp && imp.famille || "autre", thermique: true });
     for (const e of etiquettes) {
-      const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site, titre), sku: imp && imp.etiq });
+      const contenu = imp && imp.retour ? { numero: n, titre } : imp && imp.lotTampon ? { numero: imp.lotTampon, titre: "", grand: "" } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site, titre), sku: imp && imp.etiq });
       const bande = papier.continu && (contenu.numero || contenu.titre || imp && imp.retour) ? BANDE_CONTINU_MM * MM_PT : 0;
       let { d, pl } = await composerEtiquette(PL, page, e, e.sens, papier, bande);
       let rendu = null, noir = false;
@@ -3233,6 +3307,12 @@
     }
     return { x: A4_POSE.mx, y: A4_POSE.my, w, h };
   };
+  var lignesDuLot = (lot, { permis = false, titre = true } = {}) => lot.map((a) => {
+    const n = String(a && a.numero || "").trim(), t = String(a && a.titre || "").replace(/\s+/g, " ").trim();
+    if (!permis) return [{ t: t || "—", g: false }];
+    if (n) return [{ t: `N° ${n}`, g: true }, ...titre && t ? [{ t: `· ${t}`, g: false }] : []];
+    return [...t ? [{ t, g: false }] : [], { t: t ? `· ${tr("tampons.apx.numQ")}` : tr("tampons.apx.numQ"), g: true }];
+  });
   var numeroEcritMoi = () => {
     try {
       return lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).actif === true;
@@ -3279,6 +3359,7 @@
       if (c) imp.ts = { ...imp.ts, contenu: c };
     }
     if (imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true, titre: true } };
+    if (!imp.retour && !nt.sansNumVrm && imp.tampon !== "rien") imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true } };
     if (nt.sansNumVrm && !numero && !imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: false, titre: true } };
     imp.etiq = imp.retour ? null : etiquetageDe(imp.tampons, imp.ts.contenu, { titre: title, description: imp.description, numeroVendeur: imp.numeroVendeur });
     if (!imp.retour) {
@@ -3293,8 +3374,13 @@
       }
     }
     const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || "", raison: imp.etiq.raison || "" } : null;
-    const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
-    const cartouche = imp.retour ? null : { numero: contenu.numero || "", titre: contenu.titre || "", grand: contenu.grand || "" };
+    let contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
+    const lotLignes = !imp.retour && Array.isArray(imp.lot) && imp.lot.length > 1 ? lignesDuLot(imp.lot, { permis: !nt.sansNumVrm && imp.ts.contenu.num, titre: imp.ts.contenu.titre !== false || !imp.ts.contenu.num }) : null;
+    if (lotLignes) {
+      contenu = { numero: { lot: lotLignes }, titre: "", grand: "" };
+      imp.lotTampon = contenu.numero;
+    }
+    const cartouche = imp.retour ? null : lotLignes ? { numero: "", titre: texteLot(contenu.numero), grand: "", lot: lotLignes.map((segs) => segs.map((m) => m.t).join(" ")) } : { numero: contenu.numero || "", titre: contenu.titre || "", grand: contenu.grand || "" };
     let z = thermique ? zoneEtiquette(PL, first) : { ok: false };
     if (thermique && (!z.ok || z.via !== "page" && z.part != null && z.part < 0.4 && !(z.etiquettes && z.etiquettes.length > 1))) {
       try {
@@ -3376,6 +3462,7 @@
           if (iid != null) impIt.itemId = String(iid);
         }
         if (typeof it.description === "string") impIt.description = it.description;
+        if (!it.retour && Array.isArray(it.lot) && it.lot.length > 1) impIt.lot = it.lot.map((a) => ({ numero: String(a && a.numero || ""), titre: String(a && a.titre || "") }));
         if (typeof it.numeroVendeur === "string" && it.numeroVendeur) impIt.numeroVendeur = it.numeroVendeur;
         if (it.places) impIt.places = it.places;
         const r1 = await poserBordereau(PL, out, src, { numero: it.numero, title: it.title, pos, thermique, impression: impIt, choisir: it.retour ? null : it.tampon === "rien" ? null : choisirTampon({ PL, src, numero: it.numero, titre: it.title, apercu: opts.apercu === void 0 ? false : opts.apercu, deja: dejaLot, thermique, site: it.site || "" }) });
@@ -3473,5 +3560,5 @@
     return null;
   };
   var CLES_LUES = {"main":["vinted_annonce_numeros","vrm_impression","vrm_imprimante","vrm_numero_ecrit","vrm_numero_vendeur","vrm_numeros_vendeur","vrm_tampon_positions","vrm_tampons"],"lignes":{"vrm_room_plan":"vrm_room"}};
-  globalThis.__vrmTamponApp = Object.freeze({ v: "8fbf65ca80781a40", pdfjs: "3.11.174", CLES_LUES, poserContexte, composerBordereaux, poserBordereau, tamponnerBordereau, tamponPourPage, posePrefsImpression, imprMode, imprimanteChoisie, extrasImpression, choisirTampon, bilanThermique, numeroVendeurDe });
+  globalThis.__vrmTamponApp = Object.freeze({ v: "a01fc0bc6af75fcb", pdfjs: "3.11.174", CLES_LUES, poserContexte, composerBordereaux, poserBordereau, tamponnerBordereau, tamponPourPage, posePrefsImpression, imprMode, imprimanteChoisie, extrasImpression, choisirTampon, bilanThermique, numeroVendeurDe });
 })();

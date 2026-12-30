@@ -69,7 +69,7 @@
     if (ventes.length) {
       try {
         lot = await T.composerBordereaux(ventes.map((x) => { const t = x.tampon || {}, nv = t.itemId ? T.numeroVendeurDe('vinted', t.itemId) : '';
-          return { numero: t.numero || '', title: t.title || '', itemId: t.itemId || undefined, ...(typeof t.description === 'string' ? { description: t.description } : {}), ...(nv ? { numeroVendeur: nv } : {}), site: t.site || 'vinted', pdfBuf: versOctets(x.b64), cle: String(x.tx) }; }), null, { apercu: false });
+          return { numero: t.numero || '', title: t.title || '', itemId: t.itemId || undefined, ...(typeof t.description === 'string' ? { description: t.description } : {}), ...(nv ? { numeroVendeur: nv } : {}), ...(Array.isArray(t.lot) && t.lot.length > 1 ? { lot: t.lot } : {}), site: t.site || 'vinted', pdfBuf: versOctets(x.b64), cle: String(x.tx) }; }), null, { apercu: false });
       } catch (_) { lot = null; }
     }
     const docLot = lot ? await L.PDFDocument.load(lot.bytes) : null;

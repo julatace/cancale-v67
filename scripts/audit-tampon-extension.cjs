@@ -28,8 +28,9 @@ if (process.argv.includes('--mutations')) {
     ['background.js', 'return q ? { choix, grand: q, petit: "", repli: "numero-vrm-absent" } : auTitre("numero-vrm-absent");', 'return auTitre("numero-vrm-absent");', 'sans N° : le titre seul, plus « N° ? »'],
     ['background.js', "const item = !lot && vus.length === 1 ? vus[0] : '';", "const item = vus[0] || '';", 'deux annonces : la première'],
     ['background.js', "if (k && cles.has(k)) (parCle[k] = parCle[k] || []).push", "if (false) (parCle[k] = parCle[k] || []).push", 'deux articles sous un N° ne comptent plus'],
-    ['vrm-pdf.js', "if (cadre) {", "if (false) {", 'le retour n’est plus cerné'],
-    ['vrm-pdf.js', "if (x.etiquette && (x.etiquette.grand || Array.isArray(x.etiquette.lignes))) {", "if (x.etiquette && x.etiquette.grand && !x.etiquette.lignes) {", 'le cartouche RETOUR ne s’écrit plus'],
+    ['background.js', "if (c) { r.contexteTampon = c; for (const p of pdfs) { const x = brut[p.tx]; if (x) p.tampon = tamponDeVente(x); } }", "if (c) { r.contexteTampon = c; }", 'le moteur ne reçoit plus la vente'],
+    ['background.js', "o.etat === 'lu' && o.plan ? { abonnement: { ok: true, plan: o.plan } } : { abonnement: null };", "{ abonnement: null };", 'l’offre lue n’est plus donnée au moteur'],
+    ['background.js', "if (cR) { rep0.contexteTampon = cR; p.tampon = { retour: true, numero: nRetour, title: titre }; }", "if (cR) { rep0.contexteTampon = cR; }", 'le retour n’est plus donné au moteur'],
   ];
   let rate = 0;
   for (const [f, a, b, nom] of M) {
@@ -106,7 +107,8 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
     x = await imprime({ plan: null });
     dit(gr(x.e[801]) === 'Nike Air Max 90 blanches 42' && x.e[801].repli === 'offre-pas-lue' && !Object.values(x.e).some((e) => /N° (204|\?)/.test(JSON.stringify(e))), 'offre pas lue ⇒ le titre seul, aucun N°, et c’est dit', x.e);
     x = await imprime({ plan: 'pro', tampons: choix('rien') });
-    dit(!gr(x.e[801]) && !gr(x.e[802]), 'choix « rien » ⇒ rien', x.e);
+    // (30 déc., v18-tampon — Julien, Elite : « je n'ai plus les numéros sur mes bordereaux ») À 19,99 € et plus, le N° s'écrit TOUJOURS : « Rien » rangé n'enlève plus le N°.
+    dit(gr(x.e[801]) === 'N° 204' && gr(x.e[802]) === 'Nike Air Max 90 blanches 42 · N° ?', 'Pro, choix « rien » ⇒ le N° quand même (« N° 204 », sinon « titre · N° ? »)', x.e);
   } catch (e) { dit(false, 'A — exception', e && e.stack); }
   // ── B. LES N° DOUTEUX
   try {
@@ -143,25 +145,25 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
     dit(r && r.ok === false && r.code === 'douteux', 'retour : le N° 330 porté par deux articles ⇒ la question d’abord', r);
     sortie.retourPetit = await retour('pro', '7001', { pdf: PETIT });
   } catch (e) { dit(false, 'C — exception', e && e.stack); }
-  // ── D. LE PDF
+  // ── D. LE PDF (30 déc., v18-tampon) : le DESSIN est celui de l'app, par son code (vrm-tampon-app.js, recopié par
+  //    scripts/recopier-moteur-tampon-extension.cjs) — rendu et comparé pixel pour pixel dans Chromium par scripts/bancs/
+  //    tampon-extension-pareil.cjs, le N° et le détail du lot lus par scripts/bancs/tampon-lot-numeros.cjs. Ici : ce que le fond
+  //    DONNE au moteur (le N° par SON identité, le titre, l'offre lue, les réglages relus), et l'assembleur sans moteur rend le
+  //    bordereau tel quel (jamais un bordereau perdu, jamais le dessin d'une autre règle).
   try {
     dit(pdfOk && typeof c.__vrmAssemblerPdf === 'function', 'l’assembleur se charge');
-    const cas = [['vente-pro-numero', sortie.pro, '801'], ['vente-pro-sans-numero', sortie.pro, '802'], ['vente-starter-titre', sortie.starter, '802'], ['vente-starter-son-numero', sortie.starter, '801'], ['retour-pro', sortie.retour, '7001'], ['retour-pro-10x15', sortie.retourPetit, '7001']];
-    const dossier = arg('--captures');
-    for (const [nom, r, tx] of cas) {
-      const p = r && r.pdfs && r.pdfs.find((x) => String(x.tx) === tx);
-      if (!p) { dit(false, `D — ${nom} : pas de bordereau`); continue; }
-      const out = await c.__vrmAssemblerPdf([{ tx, b64: p.b64, etiquette: p.etiquette || null }]);
-      const d = out && out.ok ? await L.PDFDocument.load(out.octets) : null, pg = d && d.getPages()[0], src = await L.PDFDocument.load(Buffer.from(p.b64, 'base64'));
-      const attendu = p.etiquette && (p.etiquette.lignes ? p.etiquette.lignes[0].t : p.etiquette.grand);
-      if (p.etiquette && p.etiquette.cadre) { const zlib = require('zlib'), x0 = d.context.lookup(pg.node.get(L.PDFName.of('Contents'))), fl = (x0.asArray ? x0.asArray() : [x0]).map((ref) => { const st = d.context.lookup(ref) || ref; const o = Buffer.from(st.contents || []); try { return zlib.inflateSync(o).toString('latin1'); } catch (_) { return o.toString('latin1'); } }).join('\n');
-        dit(/0 0 0 RG\s+1\.5 w[\s\S]{0,300}?h\s+S\s/.test(fl), `D — ${nom} : le cartouche RETOUR est cerné de noir, comme dans l’app`); }
-      dit(!!pg && pg.getWidth() === src.getPages()[0].getWidth() && pg.getHeight() === src.getPages()[0].getHeight() && out.inclus[0].ecrit === attendu, `D — ${nom} : la page garde sa taille, « ${attendu} » est écrit`, out && out.inclus);
-      if (dossier && out && out.ok) {
-        fs.mkdirSync(dossier, { recursive: true }); const f = path.join(dossier, nom + '.pdf'); fs.writeFileSync(f, Buffer.from(out.octets));
-        const z = spawnSync('pdftoppm', ['-png', '-r', '110', '-singlefile', f, path.join(dossier, nom)], { encoding: 'utf8' }); if (z.status) console.log('⚠️ rendu PNG impossible : ' + (z.stderr || '').slice(0, 200));
-      }
-    }
+    const tp = (r, tx) => { const p = r && r.pdfs && r.pdfs.find((x) => String(x.tx) === tx); return p ? p.tampon || null : undefined; };
+    dit(tp(sortie.pro, '801') && tp(sortie.pro, '801').numero === '204' && tp(sortie.pro, '801').title === 'Nike Air Max 90 blanches 42', 'D — Pro : le moteur reçoit le N° 204 de SON annonce et le titre', tp(sortie.pro, '801'));
+    dit(tp(sortie.pro, '802') && tp(sortie.pro, '802').numero === '', 'D — même titre, AUTRE annonce sans N° : aucun N° donné (le moteur écrit « N° ? »)', tp(sortie.pro, '802'));
+    const ab = (r) => r && r.contexteTampon && r.contexteTampon.abonnement;
+    dit(ab(sortie.pro) && ab(sortie.pro).plan === 'pro' && ab(sortie.starter) && ab(sortie.starter).plan === 'extension', 'D — l’offre lue est donnée au moteur (Pro, Starter)', [ab(sortie.pro), ab(sortie.starter)]);
+    dit(sortie.pro && sortie.pro.contexteTampon && sortie.pro.contexteTampon.main && typeof sortie.pro.contexteTampon.main === 'object', 'D — les réglages de l’app (main) sont relus pour le moteur', sortie.pro && Object.keys((sortie.pro.contexteTampon || {}).main || {}));
+    const rt = tp(sortie.retour, '7001');
+    dit(rt && rt.retour === true, 'D — un retour est donné comme tel (le cartouche RETOUR de l’app)', rt);
+    const p = sortie.pro && sortie.pro.pdfs && sortie.pro.pdfs.find((x) => String(x.tx) === '801');
+    const out = p ? await c.__vrmAssemblerPdf([{ tx: '801', b64: p.b64, tampon: p.tampon }], {}) : null;
+    const d = out && out.ok ? await L.PDFDocument.load(out.octets) : null, src = p ? await L.PDFDocument.load(Buffer.from(p.b64, 'base64')) : null;
+    dit(!!d && out.tampon === 'aucun' && d.getPageCount() === src.getPageCount() && d.getPages()[0].getWidth() === src.getPages()[0].getWidth(), 'D — sans moteur ni réglages lus : le bordereau tel quel, rien d’autre dessiné', out && { tampon: out.tampon, inclus: out.inclus });
   } catch (e) { dit(false, 'D — exception', e && e.stack); }
   console.log(ko ? `❌ audit-tampon-extension : ${ko} rouge(s) sur ${n}` : `✅ audit-tampon-extension : ${n} verts`); process.exit(ko ? 1 : 0);
 })();

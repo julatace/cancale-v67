@@ -48844,7 +48844,7 @@ async function annoncesDesVentes(u, txs, fiches) {
   if (!/^\d{1,20}$/.test(u) || !ids.length) return null;
   const [lv, tr, lb] = await Promise.all([
     sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=cap:data->>capturedAt,n:data->>nItems,${idxCarte('o', 'data->payload->my_orders', VENTES_PART)}`),
-    sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,it:data->payload->transaction->>item_id,ti:data->payload->transaction->>item_title,lot:data->payload->transaction->>is_bundle`),
+    sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,it:data->payload->transaction->>item_id,ti:data->payload->transaction->>item_title,lot:data->payload->transaction->>is_bundle,arts:data->payload->transaction->order->items`),
     sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_label_${t}`).join(',')})&select=id,it:data->>item,its:data->items`)]);
   if (lv === null || tr === null || lb === null) return null;
   if (lv[0]) Object.assign(lv[0], await ventesSuite(u, lv[0].cap, lv[0].n).catch(() => ({})));   // les mêmes que le panneau (300)
@@ -48858,6 +48858,23 @@ async function annoncesDesVentes(u, txs, fiches) {
     const item = !lot && vus.length === 1 ? vus[0] : '';   // deux n° d'annonce, ou un lot ⇒ aucun choisi
     if (item) items.add(item);
     out[tx] = { vente: { titre: String(o.title || t.ti || '').slice(0, 200) }, item, annonce: null, numeroVrm: '' };
+    // (30 déc., v18-tampon) Une vente EN LOT : SES articles (la transaction lue), chacun son N° par SON identité — la fiche de
+    //   l'annonce de CE compte (`articlesLotCarte`, la règle de la carte), sinon SON lien « Relier » (`vrm_lot_liens`, son clic) ;
+    //   deux articles sous un même N° ⇒ aucun des deux. Le tampon écrit une ligne par article (le moteur de l'app).
+    if (lot && Array.isArray(t.arts) && t.arts.length > 1) out[tx].lotBrut = t.arts;
+  }
+  const avecLot = Object.values(out).some((x) => x.lotBrut);
+  const liens = avecLot ? await lireMain(['vrm_lot_liens']).then((m) => (m && m.vrm_lot_liens && typeof m.vrm_lot_liens === 'object' ? m.vrm_lot_liens : {})).catch(() => ({})) : {};
+  for (const [tx, x] of Object.entries(out)) {
+    if (!x.lotBrut) continue;
+    const c = articlesLotCarte(x.lotBrut, fiches, u, null); delete x.lotBrut;
+    if (!c) continue;
+    const L0 = liens[tx] && typeof liens[tx] === 'object' ? liens[tx] : {};
+    const arts = c.articles.map((a) => ({ numero: a.num || (!a.conflit && a.item && L0[a.item] != null ? String(L0[a.item]).trim() : ''), titre: a.titre }));
+    const cle = (n) => String(n).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1'), k = {};
+    for (const a of arts) if (a.numero) k[cle(a.numero)] = (k[cle(a.numero)] || 0) + 1;
+    for (const a of arts) if (a.numero && k[cle(a.numero)] > 1) a.numero = '';
+    x.lot = arts; x.numeroVrm = arts.map((a) => a.numero).filter(Boolean).join(' · ');
   }
   const l = [...items];
   const [det, d] = l.length ? await Promise.all([sbGet(`app_data?id=eq.vinted_item_details&select=${l.map((id, i) => `d${i}:data->"${id}"->>description`).join(',')}`), donneesInfosPage(u).catch(() => null)]) : [[], null];
@@ -48905,7 +48922,7 @@ async function etiquettesDesVentes(u, txs, ctx, avecBrut = false) {
 //   Ce qui s'écrit (N° permis ou non par l'offre, SON numéro, SA référence, « titre · N° ? ») est décidé PAR LE CODE DE L'APP, dans l'onglet.
 function tamponDeVente(x) {
   const d = x && x.annonce && typeof x.annonce.description === 'string' ? x.annonce.description : undefined;
-  return { numero: String((x && x.numeroVrm) || ''), title: String((x && x.vente && x.vente.titre) || ''), itemId: x && x.item ? String(x.item) : '', site: 'vinted', ...(d !== undefined ? { description: d } : {}) };
+  return { numero: String((x && x.numeroVrm) || ''), title: String((x && x.vente && x.vente.titre) || ''), itemId: x && x.item ? String(x.item) : '', site: 'vinted', ...(d !== undefined ? { description: d } : {}), ...(x && Array.isArray(x.lot) && x.lot.length > 1 ? { lot: x.lot } : {}) };
 }
 // Ce que l'app lit de SON navigateur pour tamponner (les clés de `TAMPON_CLES`, recopiées du moteur), relu dans la ligne `main` (et la
 //   ligne à part de son plan de rangement) ; l'offre lue au serveur (`offrePanneau`), la langue de l'app. Les fiches : seulement celles des
@@ -48923,8 +48940,8 @@ async function contexteTamponApp(numeros) {
     if (r[0] && r[0].data != null) main[k] = r[0].data;
   }
   const o = await offrePanneau().catch(() => null);
-  const offre = !o ? { plan: undefined, abonnement: null } : o.proprietaire === true ? { plan: null, abonnement: { ok: true, proprietaire: true } }
-    : o.etat === 'libre' ? { plan: null, abonnement: { ok: true, obligatoire: false } } : o.etat === 'lu' && o.plan ? { plan: o.plan, abonnement: { ok: true, plan: o.plan } } : { plan: undefined, abonnement: null };
+  const offre = !o ? { abonnement: null } : o.proprietaire === true ? { abonnement: { ok: true, proprietaire: true } }
+    : o.etat === 'libre' ? { abonnement: { ok: true, obligatoire: false } } : o.etat === 'lu' && o.plan ? { abonnement: { ok: true, plan: o.plan } } : { abonnement: null };
   const lg = ['fr', 'en', 'es', 'it', 'de'].includes(m.vrm_langue) ? m.vrm_langue : langueFond();
   return Object.assign({ main, langue: lg }, offre);
 }
@@ -75781,7 +75798,7 @@ ${[...new Set(reste)].join("\n")}`;
   var NOMS_OFFRES = Object.freeze({ gratuit: "Gratuit", extension: "Starter", solo: "Une plateforme", pro: "Pro", illimite: "Elite" });
   var OFFRES = Object.freeze({
     gratuit: Object.freeze({ nom: NOMS_OFFRES.gratuit, phrase: "1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM." }),
-    extension: Object.freeze({ nom: NOMS_OFFRES.extension, phrase: "Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris de Vinted, tes colis, bordereaux et codes de retrait, les automatisations de Vinted sans quota (sur eBay, tout se fait à la main), 10 annonces rédigées par l’IA par mois, pour tester. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €." }),
+    extension: Object.freeze({ nom: NOMS_OFFRES.extension, phrase: "Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes. Sur Vinted, tout se fait dans l’extension VRM pour Chrome, avec ses automatisations sans quota ; l’app sert à ton compte, à l’extension, à tes e-mails et à la piloter depuis ton téléphone. Sur eBay, l’app pour tes annonces, tes ventes et leurs bordereaux, tes messages et tes offres, sans les automatismes eBay. 10 annonces rédigées par l’IA par mois, pour tester. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €." }),
     solo: Object.freeze({ nom: NOMS_OFFRES.solo, phrase: "Une plateforme, tous tes comptes : tout VRM, sans limite, compta comprise." }),
     pro: Object.freeze({ nom: NOMS_OFFRES.pro, phrase: "Vinted ou eBay au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, fiches des acheteurs eBay, lecture de ton bot d’achat et IA." }),
     illimite: Object.freeze({ nom: NOMS_OFFRES.illimite, phrase: "Vinted et eBay ensemble, bientôt : tout VRM, IA comprise, comptes illimités." })
@@ -76763,7 +76780,7 @@ ${[...new Set(reste)].join("\n")}`;
     return aEcrire(r);
   }
   function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false, offreLue = true, numeroEcrit = "", sansNum = null } = {}) {
-    const { choix } = choixEtiquette(brut, support);
+    const choix0 = choixEtiquette(brut, support).choix, choix = vrmPermis && (choix0 === "titre" || choix0 === "rien") ? "vrm" : choix0;
     const net = (t) => String(t == null ? "" : t).replace(/\s+/g, " ").trim();
     const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;
     const description = annonce && typeof annonce.description === "string" ? annonce.description : void 0;
@@ -76779,7 +76796,7 @@ ${[...new Set(reste)].join("\n")}`;
         const q = etiquetteSansNum(titreVente || titre, { avec: typeof sansNum === "function" ? sansNum : null, seul: typeof sansNum === "function" ? sansNum("") : "" });
         return q ? { choix, grand: q, petit: "", repli: "numero-vrm-absent" } : auTitre("numero-vrm-absent");
       }
-      const t = texteDuCartouche({ ...c, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
+      const t = texteDuCartouche({ ...c, num: true, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
       return { choix, grand: `N° ${t.numero}`, petit: t.titre || "", repli: "" };
     }
     if (choix === "numero") {
