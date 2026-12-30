@@ -7169,7 +7169,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    AVANT de confirmer : « Republier 6 paires ce soir à 20:00, espacées de 4 à 8 min ».
   // (27 déc.) La raison du FOND est écrite en français : hors français, sa traduction par CODE, sinon '' (l'appelant met sa phrase). En français,
   //    « vinted.fr » devient le site où il est.
-  const RAISONS_CODES = { 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session', 'photo-sans-reponse': 'rz_photo_sans_reponse', 'photo-refusee': 'rz_photo_refusee', 'photo-illisible': 'rz_photo_illisible' };
+  const RAISONS_CODES = { 'session-vinted': 'rt_c_session_attend', 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session', 'photo-sans-reponse': 'rz_photo_sans_reponse', 'photo-refusee': 'rz_photo_refusee', 'photo-illisible': 'rz_photo_illisible' };
   function raisonIci(r) {
     if (!r || !r.raison) return '';
     if (LANGUE_P() === 'fr') { const h = String(location.hostname || '').replace(/^www\./, ''); return String(r.raison).replace(/\bvinted\.fr\b/g, () => (/^vinted\.[a-z.]+$/.test(h) ? h : 'vinted.fr')); }
@@ -8063,7 +8063,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const fPub = TU('sr_pub_dans', { t: nomC, h: heureRq9(du), d: '{d}' });
       const repN = a.reprise && Date.now() - Number(a.reprise.at) < 15 * 60000 && Number(a.reprise.n) > 0 ? Number(a.reprise.n) : 0;
       const repL = repN ? `<p class="sr18-note sr30-reprise" data-sr30-reprise="${repN}">${esc(repN === 1 ? TU('sr_reprise_1') : TU('sr_reprise', { n: repN }))}</p>` : '';
-      corps = attendPub
+      // <session-attente-regle> la session de SA page Vinted a expiré : l'article nommé, LE geste en une phrase (« Recharge l'onglet
+      //    Vinted : VRM reprend seul »), l'état prouvé, et « Reprendre » (relit la session tout de suite) — jamais « ne touche à rien ».
+      const sessionP = !!(P(id) && P(id).session === true);
+      corps = sessionP
+        ? `<div class="sr30-ligne sr30-garde" data-sr30-session${ligneA(id)}><p class="sr18-issue" data-sr18-issue="session"><i class="sr18-horloge" aria-hidden="true"></i>${esc(nomC)}</p><p class="sr18-raison" data-sr30-session-geste>${esc(TU('rt_c_session_attend'))}</p><small class="sr18-note">${esc(TU('rt_change_supprimee_seul'))}</small></div><div class="sr18-pied"><span></span>${boutonReprendre6(id, true)}</div>`
+        : attendPub
         ? `${repL}<div class="sr30-ligne sr30-garde" data-sr30-garde${ligneA(id)}><p class="sr18-issue" data-sr18-issue="cours"><i class="sr18-pouls" aria-hidden="true"></i>${esc(TU('sr_touche_rien'))}</p><small class="sr18-note"><span data-sr18-t="${du}" data-sr18-f="${esc(fPub)}">${esc(fPub.replace('{d}', sr18Compte(du)))}</span></small></div>${sr18Frise(id, prv, true, '', iCours)}`
         : `<p class="sr18-issue sr30-ligne" data-sr18-issue="cours"${pause ? ' data-atelier-pause-vinted' : ''}${ligneA(id)}><i class="sr18-pouls" aria-hidden="true"></i>${esc(pause || TU('rq9_republication'))}</p>${sr18Frise(id, prv, true, sous, iCours)}`;
     } else if (k === 'verif' || k === 'verif24') {
@@ -8076,8 +8081,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // 30 déc. (<repub-pause-brouillon-regle>) : l'article qui attend la fin d'une pause (ou un nouvel essai) — nommé, SA cause,
       //    « reprend tout seul à HH:MM · dans … » ; son brouillon gardé est dit. Rien à toucher.
       const idP = a.ids.find((id) => etatDe(id) === 'pause') || null, pP = idP ? P(idP) : null;
-      corps = idP && Number(pP.du) > Date.now() ? (() => {
+      corps = idP && (Number(pP.du) > Date.now() || pP.session === true) ? (() => {
         const xN = sr18Nom(a, idP, toutes), nomP = xN.sansNom ? TU('ar_article') : xN.titre;
+        // <session-attente-regle> il attend la session de SA page : le geste en une phrase, aucune heure (elle dépend de son rechargement), « Reprendre »
+        if (pP.session === true) return `<div class="sr30-ligne sr30-garde" data-sr30-session data-sr30-pause="session"${ligneA(idP)}><p class="sr18-issue" data-sr18-issue="entre"><i class="sr18-horloge" aria-hidden="true"></i>${esc(nomP)}</p><p class="sr18-raison" data-sr30-session-geste>${esc(TU('rt_c_session_attend'))}</p>${pP.reprise ? `<small class="sr18-note">${esc(TU('sr_brouillon_garde'))}</small>` : ''}</div><div class="sr18-pied"><span></span>${boutonReprendre6(idP, true)}</div>`;
         const cz = ['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(pP.cause) ? pP.cause : 'pause';   // <compte-relu-regle>
         const fS = TU('sr_reprend_seul', { h: heureRq9(pP.du), d: '{d}' });
         return `<div class="sr30-ligne sr30-garde" data-sr30-pause="${esc(cz)}" data-atelier-pause-vinted${ligneA(idP)}><p class="sr18-issue" data-sr18-issue="entre"><i class="sr18-horloge" aria-hidden="true"></i>${esc(nomP)}</p><small class="sr18-note">${esc(TU('sr_cause_' + cz))}${pP.reprise ? ' ' + esc(TU('sr_brouillon_garde')) : ''}</small><small class="sr18-note sr30-seul" data-sr30-seul><span data-sr18-t="${Number(pP.du)}" data-sr18-f="${esc(fS)}">${esc(fS.replace('{d}', sr18Compte(Number(pP.du))))}</span></small></div>`; })()
