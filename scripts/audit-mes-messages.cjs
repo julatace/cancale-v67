@@ -52,7 +52,9 @@ const BG = fs.readFileSync(argSrc, 'utf8');
       const v = typeof c.fnVersionNaturelle === 'function' ? (await c.fnVersionNaturelle(Object.assign({ uid: UID, version }, x))) || version : version;
       // Le prix posé comme le fait l'envoi (choisirMessageFavori pré-remplit {prix_offre}, personnaliserMessageFavori {prix}).
       const t = String(v.texte).replace(/\{prix_offre\}/g, x.offre ? c.prixTexteFavori(x.prix) : '');
-      return { texte: c.personnaliserMessageFavori(t, 'no3lina', () => 0, { article: TITRE, prix: x.offre ? x.prix : null }), v };
+      // 30 déc. : la langue du prix comme à l'envoi (`fnLangueVersion` : un modèle naturel de VRM seulement).
+      const lgP = typeof c.fnLangueVersion === 'function' ? c.fnLangueVersion(v) : '';
+      return { texte: c.personnaliserMessageFavori(t, 'no3lina', () => 0, { article: TITRE, prix: x.offre ? x.prix : null, langue: lgP }), v, lgP };
     };
     const MOTS = { fr: /\b(coucou|salut|hello|hey|bonjour|merci|je|te|tu|toi|ton|pour)\b/i, it: /\b(ciao|ehi|grazie|ti|per|te)\b/i, es: /\b(hola|buenas|hey|gracias|te|para)\b/i, de: /\b(hallo|hi|hey|danke|dir|du|dich)\b/i,
       en: /\b(hi|hey|thanks|you|your)\b/i, nl: /\b(hoi|hey|bedankt|je|jou)\b/i, pt: /(^|\s)(olá|boas|oi)[ ,!]|\b(te|teu|tiveres|quiseres|gostaste|gostas)\b/i, pl: /(^|\s)(hej|cześć|dzięki)[ ,!]|\b(ci|ciebie|chcesz|znać)\b/i };
@@ -66,7 +68,7 @@ const BG = fs.readFileSync(argSrc, 'utf8');
         const r = await envoye({ texte: offre ? defautOffre : defautSans, modele: offre ? defautOffre : defautSans, cle: 'x' }, { offre, prix: px, titre: TITRE, pays, acc: { domain: 'www.vinted.fr' }, reglage: null });
         const t = r.texte; n++;
         if (/[«»]/.test(t) || t.includes(TITRE) || /Joe Freshgoods|Taille 40/i.test(t)) titre++;
-        const pT = c.prixTexteFavori(px), prixs = t.match(/\d+(?:[.,]\d+)?\s?€|€\s?\d+(?:[.,]\d+)?/g) || [];
+        const pT = c.prixTexteFavori(px, r.lgP), prixs = t.match(/\d+(?:[.,]\d+)?\s?€|€\s?\d+(?:[.,]\d+)?/g) || [];
         if (offre ? !(prixs.length === 1 && t.includes(pT)) : prixs.length !== 0) prix++;
         if (!MOTS[lg].test(t) || (lg === 'fr' && ETR.test(t))) { langue++; (ex.ko = ex.ko || []).push(pays + ': ' + t); }
         if (avant !== null && t === avant) deux++;
@@ -90,10 +92,10 @@ const BG = fs.readFileSync(argSrc, 'utf8');
     const rP = typeof c.fnChoisir === 'function' ? c.fnChoisir({ langue: 'fr', offre: 45, reglage: { ton: 'poli', emoji: 'non', signature: 'Julien' }, pseudo: 'lea', alea: () => 0.4 }) : null;
     dit(!!rP && /\bvous\b/.test(rP.texte) && /\nJulien$/.test(rP.texte) && rP.texte.includes('45 €'), 'N1 « Poli » ⇒ vous, sa signature au bout, le prix exact', rP && rP.texte);
     if (process.argv.includes('--exemples')) {
-      const out = ['# Messages aux favoris — exemples générés (30 déc.)', '', 'Générés par la vraie règle, comme à l’envoi (`fnChoisir` puis `personnaliserMessageFavori` : le prix posé est celui de l’offre faite, écrit « 60,80 € »), titre « ' + TITRE + ' », acheteur « no3lina », offre 60,80 € (une sur deux), réglage par défaut (Décontracté, emoji rares).', 'La langue vient du pays du profil Vinted de l’acheteur (`country_code`) ; pas de pays lu ⇒ la langue du site du compte, sinon le français.', ''];
+      const out = ['# Messages aux favoris — exemples générés (30 déc.)', '', 'Générés par la vraie règle, comme à l’envoi (`fnChoisir` puis `personnaliserMessageFavori` : le prix posé est celui de l’offre faite, écrit comme dans la langue du message : « 60,80 € », en anglais « €60.80 », en néerlandais « € 60,80 »), titre « ' + TITRE + ' », acheteur « no3lina », offre 60,80 € (une sur deux), réglage par défaut (Décontracté, emoji rares).', 'La langue vient du pays du profil Vinted de l’acheteur (`country_code`) ; pas de pays lu ⇒ la langue du site du compte, sinon le français.', ''];
       for (const [lg, nom] of [['fr', 'Français (FR, BE, LU, CH)'], ['es', 'Espagnol (ES)'], ['it', 'Italien (IT)'], ['de', 'Allemand (DE, AT)'], ['en', 'Anglais (IE, GB, et tout autre pays)'], ['nl', 'Néerlandais (NL)'], ['pt', 'Portugais (PT)'], ['pl', 'Polonais (PL)']]) {
         out.push('## ' + nom, ''); let d = null; const rec = [];
-        for (let i = 0; i < 10; i++) { const offre = i % 2 === 0; const r = c.fnChoisir({ gabarit: true, langue: lg, offre, titre: TITRE, dernier: d, recents: rec, reglage: null }); d = r.cle; rec.push(r.cle); const tx = c.personnaliserMessageFavori(r.texte, 'no3lina', () => 0, { article: TITRE, prix: offre ? 60.8 : null }); out.push(`${i + 1}. ${offre ? '(offre 60,80 €) ' : '(sans offre) '}${tx.replace(/\n/g, ' / ')}`); }
+        for (let i = 0; i < 10; i++) { const offre = i % 2 === 0; const r = c.fnChoisir({ gabarit: true, langue: lg, offre, titre: TITRE, dernier: d, recents: rec, reglage: null }); d = r.cle; rec.push(r.cle); const tx = c.personnaliserMessageFavori(r.texte, 'no3lina', () => 0, { article: TITRE, prix: offre ? 60.8 : null, langue: lg }); out.push(`${i + 1}. ${offre ? '(offre 60,80 €) ' : '(sans offre) '}${tx.replace(/\n/g, ' / ')}`); }
         out.push('');
       }
       out.push('## Poli (vous) et Court, en français', ''); { let d = null; for (const ton of ['poli', 'poli', 'court', 'court']) { const r = c.fnChoisir({ langue: 'fr', offre: 60.8, titre: TITRE, pseudo: 'no3lina', dernier: d, reglage: { ton, emoji: 'non' } }); d = r.cle; out.push(`- ${ton} : ${r.texte}`); } }
@@ -101,6 +103,27 @@ const BG = fs.readFileSync(argSrc, 'utf8');
       console.log('  · exemples écrits');
     }
   } catch (e) { dit(false, 'N1 le fond a planté : ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)); }
+
+  // ── N4 (30 déc., revue) : LE PRIX ÉCRIT COMME DANS LE PAYS, et l'aperçu du panneau = l'offre réelle ──
+  try {
+    const Fd = faireFond({ src: argSrc, lignes: { vrm_reglages_auto: { v: 1, cles: { vinted_bleam: { v: 1, comptes: { [UID]: {} } } } } }, connecte: UID });
+    const c = Fd.ctx, OK = { fr: '60,80 €', en: '€60.80', es: '60,80 €', it: '60,80 €', de: '60,80 €', nl: '€ 60,80', pt: '60,80 €', pl: '60,80 €' };
+    const lus = Object.keys(OK).map((lg) => [lg, typeof c.fnPrix === 'function' ? c.fnPrix(60.8, lg) : '', c.prixTexteFavori(60.8, lg), new Intl.NumberFormat({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE', nl: 'nl-NL', pt: 'pt-PT', pl: 'pl-PL' }[lg], { style: 'currency', currency: 'EUR' }).format(60.8).replace(/[\u00a0\u202f]/g, ' ')]);
+    dit(lus.every(([lg, a, b, i]) => a === OK[lg] && b === OK[lg] && i === OK[lg]), 'N4 le prix comme dans le pays (Intl) : en « €60.80 », nl « € 60,80 », fr/de/es/it/pt/pl « 60,80 € » — modèles et envoi', JSON.stringify(lus));
+    dit(c.prixTexteFavori(60.8) === '60,80 €' && c.prixTexteFavori(61) === '61 €' && (typeof c.fnPrix === 'function' && c.fnPrix(61, 'en') === '€61' && c.fnPrix(61, 'fr') === '61 €'), 'N4 sans langue : l’écriture d’avant (« 60,80 € », « 61 € ») ; un montant rond sans centimes', [c.prixTexteFavori(61), c.fnPrix && c.fnPrix(61, 'en')]);
+    // l'envoi réel : un acheteur irlandais reçoit « €60.80 », un allemand « 60,80 € » ; SON modèle garde « 60,80 € »
+    const D = (c.FAVORI_ECRITS && c.FAVORI_ECRITS.vousOffre ? c.FAVORI_ECRITS.vousOffre.find((t) => /\{prix_offre\}/.test(t)) : '') || 'Bonjour {pseudo}, je vous envoie une offre à {prix_offre} pour « {article} ». Je reste disponible.';
+    const env = async (pays, version) => { const v = (await c.fnVersionNaturelle({ uid: UID, version, offre: true, titre: 'Nike Dunk Low Panda 42', pays, acc: { domain: 'www.vinted.fr' }, reglage: null })) || version; const t = String(v.texte).replace(/\{prix_offre\}/g, c.prixTexteFavori(60.8)); return c.personnaliserMessageFavori(t, 'liam', () => 0, { article: 'Nike Dunk Low Panda 42', prix: 60.8, langue: typeof c.fnLangueVersion === 'function' ? c.fnLangueVersion(v) : '' }); };
+    const ie = await env('IE', { texte: D, modele: D, cle: 'x' }), de = await env('DE', { texte: D, modele: D, cle: 'x' }), sien = await env('IE', { texte: 'Hi {pseudo}, {prix} for you', modele: 'Hi {pseudo}, {prix} for you', cle: 'm1' });
+    dit(ie.includes('€60.80') && de.includes('60,80 €') && sien === 'Hi liam, 60,80 € for you', 'N4 à l’envoi : Irlande « €60.80 », Allemagne « 60,80 € » ; SON modèle inchangé (« 60,80 € »)', JSON.stringify({ ie, de, sien }));
+    // l'aperçu du panneau (`mesMessagesCarte · lire`) : le message tel qu'il part sur SON favori (64 €, son offre −5 % ⇒ 60,80 €)
+    const L = await c.mesMessagesCarte({ quoi: 'lire', exemple: { pseudo: 'no3lina', titre: 'New Balance 9060 x Joe Freshgoods Taille 40', itemId: '5550001', prix: 64, reglageOffre: { mode: 'pct', valeur: 5 } } }, { tab: { id: 1, url: 'https://www.vinted.fr/' } });
+    const ap = (L && L.apercus) || [], avec = ap.filter((a) => a.offre), sans = ap.filter((a) => !a.offre);
+    dit(!!L && L.ok && L.offre && L.offre.montant === 60.8 && L.offre.texte === '60,80 €' && ap.length >= 9 && avec.length >= 6 && avec.every((a) => a.rendu && a.rendu.includes('60,80 €')) && sans.every((a) => !/€/.test(a.rendu)) && ap.every((a) => !/[{}]|\[prix/.test(a.rendu) && a.rendu.includes('no3lina')),
+      'N4 l’aperçu du panneau : l’offre réelle (64 € − 5 % = 60,80 €), son pseudo, aucune variable ; 9 exemples ou plus (« Voir d’autres exemples »)', JSON.stringify(L && { offre: L.offre, ap: ap.slice(0, 3) }).slice(0, 600));
+    const L2 = await c.mesMessagesCarte({ quoi: 'lire', exemple: { pseudo: 'no3lina', titre: 'Nike Dunk', prix: null, reglageOffre: { mode: 'pct', valeur: 5 } } }, { tab: { id: 1, url: 'https://www.vinted.fr/' } });
+    dit(!!L2 && L2.ok && L2.offre === null && (L2.apercus || []).every((a) => !a.offre && !/€|\[prix/.test(a.rendu)), 'N4 prix pas lu ⇒ aucun montant inventé (seulement des exemples sans offre)', JSON.stringify(L2 && L2.apercus && L2.apercus.slice(0, 2)));
+  } catch (e) { dit(false, 'N4 le fond a planté : ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)); }
 
   // ── N3 : l'IA, ESSAI et AUTOMATIQUE ──
   const msgA = (t, dt = 60) => ({ entity_type: 'message', created_at_ts: Math.floor(T / 1000) - dt, entity: { user_id: 999, body: t } });

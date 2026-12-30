@@ -513,12 +513,15 @@ function fnNomCourt(titre) {
   return nom;
 }
 // Le prix écrit comme on l'écrit dans CETTE langue (au centime, jamais arrondi : c'est l'offre faite).
+// Le montant comme on l'écrit dans CE pays (Intl.NumberFormat) : en « €60.80 », nl « € 60,80 », fr/de/es/it/pt/pl « 60,80 € » ;
+//   un montant rond sans centimes (« 61 € »). Les mêmes locales que `prixTexteFavori(v, langue)` (audit-mes-messages N4).
+const FN_LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE', nl: 'nl-NL', pt: 'pt-PT', pl: 'pl-PL' };
 function fnPrix(montant, langue) {
-  const n = Math.round(Number(montant) * 100) / 100;
-  if (!(n > 0) || !Number.isFinite(n)) return '';
-  const entier = Math.abs(n - Math.round(n)) < 0.005, s = entier ? String(Math.round(n)) : n.toFixed(2);
-  if (langue === 'en') return '€' + s;
-  return s.replace('.', ',') + ' €';
+  const c = Math.round(Number(montant) * 100);
+  if (!(c > 0) || !Number.isFinite(c)) return '';
+  const rond = c % 100 === 0;
+  try { return new Intl.NumberFormat(FN_LOCALES[langue] || 'fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: rond ? 0 : 2, maximumFractionDigits: rond ? 0 : 2, useGrouping: false }).format(c / 100).replace(/[\u00a0\u202f]/g, ' '); }
+  catch (_) { return (rond ? String(c / 100) : (c / 100).toFixed(2).replace('.', ',')) + ' €'; }
 }
 // Son réglage « Mes messages » (`mesMessages`), borné : ton, emoji, signature, langue de l'acheteur. Absent ⇒ les défauts sûrs.
 const FN_TONS = ['decontracte', 'poli', 'court'], FN_EMOJIS = ['non', 'rare', 'oui'];

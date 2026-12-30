@@ -3123,6 +3123,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* (30 déc.) <mm30> « Mes messages » — l'accent sarcelle seul, bulles de conversation, retour animé. */
   .mm30 { --mm-t: #5BC6CC; --mm-f: color-mix(in srgb, var(--n-encre) 12%, transparent); --mm-c: color-mix(in srgb, var(--n-encre) 5%, transparent); display: grid; gap: 4px; padding: 4px 0 24px; color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); }
   :host([data-theme="clair"]) .mm30 { --mm-t: #0B7A80; }
+  :host([data-theme="clair"]) .mm30 .sb-btn-plein.mm30-plein { color: #fff; }   /* blanc sur la sarcelle foncée (contraste) */
   .mm30-s { display: grid; gap: 10px; margin: 8px 16px; padding: 14px 16px; border: 1px solid var(--mm-f); border-radius: 12px; animation: mm30-in .32s cubic-bezier(.2,.8,.2,1) both; }
   .mm30-s:nth-child(2) { animation-delay: .04s; } .mm30-s:nth-child(3) { animation-delay: .08s; } .mm30-s:nth-child(4) { animation-delay: .12s; }
   .mm30-s > h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font: 600 15px/20px var(--n-police, system-ui); }
@@ -3163,10 +3164,33 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .mm30-lock { color: var(--n-encre-2); font-weight: 500; }
   .mm30-res { display: grid; gap: 6px; padding-top: 6px; } .mm30-non { margin: 0; }
   .mm30-ko { margin: 8px 16px; }
+  /* (30 déc., revue) le fil d'aperçu : sous « Ton » au téléphone ; à droite, collant, dès que la carte est large */
+  .mm30 { container-type: inline-size; }
+  .mm30-g { display: grid; gap: 4px; }
+  .mm30-cote { margin: 8px 16px; animation: mm30-in .32s cubic-bezier(.2,.8,.2,1) both; }
+  .mm30-fil { display: grid; border: 1px solid var(--mm-f); border-radius: 14px; overflow: hidden; background: var(--mm-c); }
+  .mm30-fh { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--mm-f); }
+  .mm30-fh > span:last-child { display: grid; gap: 1px; min-width: 0; } .mm30-fh small { color: var(--n-encre-2); font-size: 12px; }
+  .mm30-fa { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--mm-f); }
+  .mm30-fa > img, .mm30-fa > i { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--mm-f); }
+  .mm30-fa > span { display: grid; gap: 1px; min-width: 0; } .mm30-fa b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; } .mm30-fa small { color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .mm30-ft { display: grid; gap: 8px; padding: 14px; min-height: 120px; align-content: start; }
+  .mm30-fo { justify-self: end; display: grid; gap: 2px; justify-items: end; min-width: 140px; padding: 10px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--mm-t) 45%, transparent); background: color-mix(in srgb, var(--mm-t) 10%, transparent); animation: mm30-bulle .36s cubic-bezier(.2,.8,.2,1) both; }
+  .mm30-fo b { font: 600 20px/24px var(--n-police, system-ui); font-variant-numeric: tabular-nums; } .mm30-fo s { color: var(--n-encre-2); font-size: 12.5px; } .mm30-fo small { color: var(--n-encre-2); font-size: 12px; }
+  .mm30-ft .mm30-b.moi { max-width: 88%; animation-delay: .12s; }
+  .mm30-fq { justify-self: end; color: var(--n-encre-2); font-size: 12px; }
+  .mm30-o { color: var(--mm-t) !important; font-weight: 500; }
+  .mm30-plus { justify-self: start; min-height: 36px; }
+  .mm30-plus small { color: var(--n-encre-2); font-variant-numeric: tabular-nums; margin-left: 4px; }
+  @container (min-width: 820px) {
+    .mm30-g { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); column-gap: 0; align-items: start; }
+    .mm30-g > .mm30-s, .mm30-g > .mm30-ko { grid-column: 1; }
+    .mm30-cote { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 12px; margin-left: 0; }
+  }
   @keyframes mm30-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes mm30-bulle { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes mm30-ok { 0% { opacity: 0; transform: translateY(3px); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .mm30-s, .mm30-b, .mm30-conf, .mm30-ok[data-mm30-ok="oui"] { animation: none; } .mm30-ok[data-mm30-ok="oui"] { opacity: 1; } .mm30-sw > i, .mm30-seg > button { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .mm30-s, .mm30-b, .mm30-conf, .mm30-cote, .mm30-fo, .mm30-ok[data-mm30-ok="oui"] { animation: none; } .mm30-ok[data-mm30-ok="oui"] { opacity: 1; } .mm30-sw > i, .mm30-seg > button { transition: none; } }
   .ir9-l, .ir9-3 li:not(.ir9-lq) { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; } .ir9 span:has(> small) { flex: 1 1 auto; min-width: 0; display: grid; } .ir9 b { font-weight: 600; font-size: 14.5px; } .ir9 small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); } .ir9 .vu-btn { flex: none; width: auto; margin: 0; } .ir9 .sw7-b { flex: none; }
   .carte[data-grand] .ir9 .sw7.sw7-b[aria-checked="true"] { background-color: var(--ir-t) !important; } .carte[data-grand] .ir9 .sw7.sw7-b[aria-checked="true"]::after, .carte[data-grand] .ir9 .sw7.sw7-b[aria-checked="true"]::before { background: #FFFFFF; }
   .ir9-p { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--n-encre-2); } .ir9:is([data-ir9-etat="on"]) .ir9-p, .ir9-3 li[data-on="true"] .ir9-p { background: var(--ir-t); border-color: var(--ir-t); } .ir9[data-ir9-etat="on"] { border-color: color-mix(in srgb, var(--ir-t) 55%, transparent); }
@@ -3858,6 +3882,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
 
   /* Une page de réglage : une colonne lisible, son titre, ses réglages à côté de leur nom. */
   .vx6:not([data-tel10]) [data-par-sous] { max-width: 760px !important; }
+  .vx6:not([data-tel10]) [data-par-sous]:has(> .mm30) { max-width: 1160px !important; }   /* (30 déc.) « Mes messages » prend la largeur : réglages à gauche, le fil à droite */
   .vx6:not([data-tel10]) [data-par-sous] > .au6-haut, .vx6:not([data-tel10]) .au6-haut { padding: 0 !important; }
   .vx6:not([data-tel10]) .par6-retour { padding-inline: 0 !important; border: 0 !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13px/20px var(--n-police) !important; }
   .vx6:not([data-tel10]) .par6-retour:hover { color: var(--ro-t) !important; }
@@ -13185,10 +13210,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    Ne pas répondre, le bilan) ou en AUTOMATIQUE (« C'est bon, réponds tout seul ») ; ce qu'elle dit toujours / jamais, ce qui reste à
   //    lui, la longueur ; « Essayer » (rien n'est envoyé). Toute écriture passe par le fond (comparer-et-échanger, relue).
   let mm30NvT = null;
-  let mm30 = undefined, mm30Vol = false, mm30Ko = '', mm30Ok = 0, mm30At = 0, mm30Edit = '', mm30Nouveau = '', mm30Essai = null, mm30Texte = '', mm30Conf = false;
+  let mm30 = undefined, mm30Vol = false, mm30Ko = '', mm30Ok = 0, mm30At = 0, mm30Edit = '', mm30Nouveau = '', mm30Essai = null, mm30Texte = '', mm30Conf = false, mm30Page = 0;
   const MM30_VARS = [['prénom', 'mm30_v_prenom'], ['article', 'mm30_v_article'], ['prix_offre', 'mm30_v_offre'], ['remise', 'mm30_v_remise']];
   const MM30_RAISON = { salutation: 'mm30_r_salutation', politesse: 'mm30_r_salutation', merci: 'mm30_r_merci', accuse: 'mm30_r_accuse', systeme: 'mm30_r_systeme', pas_de_question_systeme: 'mm30_r_systeme', pas_sur: 'mm30_r_pas_sur', a_toi: 'mm30_r_a_toi', mm_jamais: 'mm30_r_mm_jamais', mm_longueur: 'mm30_r_mm_longueur' };
-  function mm30Exemple() { try { const l = apercuFav && avecListe(apercuFav) ? favTous(apercuFav) : []; const x = l.find((y) => y && y.titre) || null; return x ? { pseudo: String(x.pseudo || ''), titre: String(x.titre || '') } : null; } catch (_) { return null; } }
+  // Un de SES vrais favoris (pseudo, titre, prix affiché, n° d'annonce) et SON réglage d'offre : le fond en tire l'offre de l'envoi.
+  function mm30Exemple() { try { const l = apercuFav && avecListe(apercuFav) ? favTous(apercuFav) : []; const x = l.find((y) => y && y.titre && Number(y.prix) > 0) || l.find((y) => y && y.titre) || null; const ro = (apercuFav && apercuFav.message && apercuFav.message.offre) || null; return x ? { pseudo: String(x.pseudo || ''), titre: String(x.titre || ''), itemId: String(x.itemId || ''), prix: Number(x.prix) > 0 ? Number(x.prix) : null, photo: typeof x.photo === 'string' ? x.photo : '', reglageOffre: ro && typeof ro === 'object' ? { mode: ro.mode, valeur: ro.valeur, arrondi: ro.arrondi === true } : null } : null; } catch (_) { return null; } }
   function mm30Lire(frais) {
     if (mm30Vol || (!frais && mm30 !== undefined && Date.now() - mm30At < 30000)) return; mm30At = Date.now();
     demanderLong({ from: 'vrm-badge', action: 'mesMessages', quoi: 'lire', exemple: mm30Exemple() }, (r) => { mm30 = r && r.ok ? r : (mm30 || null); if (!(r && r.ok)) mm30Ko = raisonIci(r) || TU('ra_ko'); rendre(); });
@@ -13205,18 +13231,30 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   const mm30Seg = (attr, val, l) => `<div class="mm30-seg" role="radiogroup">${l.map(([v, k]) => `<button type="button" role="radio" aria-checked="${v === val}" ${attr}="${v}"${mm30Vol ? ' disabled' : ''}>${esc(TU(k))}</button>`).join('')}</div>`;
   const mm30Sw = (attr, on, label, dis) => `<button type="button" class="mm30-sw" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" ${attr}${dis || mm30Vol ? ' disabled' : ''}><i aria-hidden="true"></i></button>`;
-  function mm30Rendu(t, ex) {
-    // L'aperçu d'un modèle : SES variables posées avec un de SES vrais favoris ; un prix d'offre jamais inventé (« [prix de l'offre] »).
+  function mm30Rendu(t, ex, of) {
+    // L'aperçu d'un modèle À LUI : SES variables posées avec un de SES vrais favoris et l'offre de l'envoi (calculée par le fond, écrite
+    //   comme elle part : « 60,80 € ») ; un prix pas lu reste le nom de la variable (jamais un montant inventé).
     const p = ex && ex.pseudo ? ex.pseudo : '';
+    const rem = of && of.mode === 'pct' && Number(of.valeur) > 0 ? '−' + Number(of.valeur) + ' %' : of && of.prix > of.montant ? '−' + Math.round((1 - of.montant / of.prix) * 100) + ' %' : '[−%]';
     return String(t || '').replace(/\{(prénom|prenom|pseudo|username)\}/g, p).replace(/\{article\}/g, ex && ex.titre ? ex.titre : TU('fl_article'))
-      .replace(/\{(prix_offre|prix)\}/g, TU('mm30_prix_offre')).replace(/\{remise\}/g, '[−%]').replace(/\{marque\}|\{taille\}/g, '').replace(/ +([,.])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+      .replace(/\{(prix_offre|prix)\}/g, of && of.texteSes ? of.texteSes : TU('mm30_prix_offre')).replace(/\{remise\}/g, rem).replace(/\{marque\}|\{taille\}/g, '').replace(/ +([,.])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+  // Le fil à droite (à l'ordinateur), comme une conversation Vinted : l'article, l'offre qui part D'ABORD, puis le message.
+  function mm30Fil(ex, of, texte, source) {
+    const ph = ex && ex.photo && /^https:\/\//.test(ex.photo) ? `<img src="${esc(ex.photo)}" alt="" loading="lazy">` : '<i aria-hidden="true"></i>';
+    return `<aside class="mm30-cote" data-mm30-fil="${esc(source)}" aria-label="${esc(TU('mm30_fil_titre'))}"><div class="mm30-fil">
+      <header class="mm30-fh"><span class="av6" aria-hidden="true">${esc(String((ex && ex.pseudo) || '?').charAt(0).toUpperCase())}</span><span><b>${esc((ex && ex.pseudo) || TU('fl_acheteur'))}</b><small>${esc(TU('mm30_fil_sous'))}</small></span></header>
+      <div class="mm30-fa">${ph}<span><b>${esc((ex && ex.titre) || TU('fl_article'))}</b><small>${of ? esc(of.prixTexte) : ex && ex.prix ? '' : '—'}</small></span></div>
+      <div class="mm30-ft">${of ? `<div class="mm30-fo" data-mm30-fil-offre="${esc(String(of.montant))}"><small>${esc(TU('mm30_fil_offre'))}</small><b data-donnee>${esc(of.texte)}</b><s>${esc(of.prixTexte)}</s></div>` : ''}
+        ${texte ? `<p class="mm30-b moi" data-donnee data-mm30-fil-texte>${esc(texte)}</p>` : `<p class="note5">${esc(TU('mm30_fil_vide'))}</p>`}
+        <small class="mm30-fq">${esc(TU(source === 'nouveau' ? 'mm30_fil_nouveau' : source === 'sien' ? 'mm30_fil_sien' : 'mm30_fil_defaut'))}</small></div></div></aside>`;
   }
   function mesMessagesHtml30(e) {
     if (!e || e.plateforme !== 'vinted') return '';
     mm30Lire(false);
     if (mm30 === undefined) return `<div class="mm30" data-mm30="lecture"><p class="note5" role="status">${esc(TU('ir9_lecture'))}</p></div>`;
     if (!mm30) return `<div class="mm30" data-mm30="pas-lu"><p class="note5" role="status">${esc(mm30Ko || TU('sa_pas_su'))}</p></div>`;
-    const M = mm30.mm || {}, ia = M.ia || {}, ex = mm30.exemple, ok = Date.now() - mm30Ok < 1600;
+    const M = mm30.mm || {}, ia = M.ia || {}, ex = mm30.exemple ? Object.assign({}, mm30Exemple() || {}, mm30.exemple) : null, of = mm30.offre || null, ok = Date.now() - mm30Ok < 1600;
     const okH = `<span class="mm30-ok" data-mm30-ok="${ok ? 'oui' : 'non'}" role="status" aria-live="polite">${ok ? '✓ ' + esc(TU('mm30_enr')) : ''}</span>`;
     // 1. LE TON
     const ton = `<section class="grp5 mm30-s" data-mm30-s="ton"><h3>${esc(TU('mm30_ton'))}${okH}</h3>
@@ -13227,17 +13265,22 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 2. LES FAVORIS : ce que VRM envoie (la vraie règle), puis SES modèles
     const mods = Array.isArray(mm30.modeles) ? mm30.modeles : [], actifs = mods.filter((m) => m.actif).length;
     const bulle = (t, cls, i) => `<p class="mm30-b ${cls || ''}" style="--i:${i || 0}" data-donnee>${esc(t)}</p>`;
-    const defauts = (mm30.apercus || []).map((a, i) => `<li>${bulle(mm30Rendu(a.texte, ex), '', i)}<small>${esc(TU(a.offre ? 'mm30_avec_offre' : 'mm30_sans_offre'))}</small></li>`).join('');
-    const ligneMod = (m) => `<li class="mm30-m" data-mm30-mod="${esc(m.id)}" data-actif="${m.actif ? 'oui' : 'non'}">${bulle(mm30Rendu(m.texte, ex), 'moi')}<span class="mm30-ma">${mm30Sw(`data-mm30-mod-sw="${esc(m.id)}"`, m.actif, TU('mm30_allume'))}<button type="button" class="vu-lien" data-mm30-mod-sup="${esc(m.id)}"${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_supprimer'))}</button></span></li>`;
+    // Les exemples de VRM : rendus par le fond TELS QU'ILS PARTENT (pseudo, offre, langue) ; 3 à la fois, « Voir d'autres exemples ».
+    const apL = (mm30.apercus || []).filter((a) => a && (a.rendu || a.texte)), pages = Math.max(1, Math.ceil(apL.length / 3)), pg = mm30Page % pages;
+    const vus = apL.slice(pg * 3, pg * 3 + 3);
+    const ofL = (a) => (a.offre && of ? `<small class="mm30-o">${esc(TU('mm30_avec_offre_px', { p: of.texte }))}</small>` : `<small>${esc(TU(a.offre ? 'mm30_avec_offre' : 'mm30_sans_offre'))}</small>`);
+    const defauts = vus.map((a, i) => `<li data-mm30-ex-cle="${esc(a.cle || '')}">${bulle(a.rendu || mm30Rendu(a.texte, ex, of), '', i)}${ofL(a)}</li>`).join('');
+    const plus = pages > 1 ? `<button type="button" class="vu-lien mm30-plus" data-mm30-plus data-mm30-page="${pg + 1}/${pages}">${esc(TU('mm30_plus'))} <small>${pg + 1}/${pages}</small></button>` : '';
+    const ligneMod = (m) => `<li class="mm30-m" data-mm30-mod="${esc(m.id)}" data-actif="${m.actif ? 'oui' : 'non'}">${bulle(mm30Rendu(m.texte, ex, of), 'moi')}<span class="mm30-ma">${mm30Sw(`data-mm30-mod-sw="${esc(m.id)}"`, m.actif, TU('mm30_allume'))}<button type="button" class="vu-lien" data-mm30-mod-sup="${esc(m.id)}"${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_supprimer'))}</button></span></li>`;
     const fav = `<section class="grp5 mm30-s" data-mm30-s="favoris"><h3>${esc(TU('mm30_fav'))}</h3>
       <p class="mm30-ex" data-mm30-ex="${ex ? 'oui' : 'non'}">${esc(ex ? TU('mm30_ex', { qui: ex.pseudo || '—', quoi: ex.titre }) : TU('mm30_ex_aucun'))}</p>
       <div class="mm30-l"><span><b>${esc(TU('mm30_par_defaut'))}</b><small>${esc(TU('mm30_par_defaut_sous'))}</small></span></div>
-      <ul class="mm30-bl" data-mm30-defauts="${actifs ? 'inutilises' : 'envoyes'}">${defauts}</ul>
+      <ul class="mm30-bl" data-mm30-defauts="${actifs ? 'inutilises' : 'envoyes'}" data-mm30-vus="${vus.length}">${defauts}</ul>${plus}
       <div class="mm30-l"><span><b>${esc(TU('mm30_modeles'))}</b><small>${esc(TU(mods.length ? 'mm30_modeles_dit' : 'mm30_modeles_aucun'))}</small></span></div>
       ${mods.length ? `<ul class="mm30-bl">${mods.map(ligneMod).join('')}</ul>` : ''}
       <div class="mm30-nv"><textarea class="mm30-in" rows="2" maxlength="600" data-mm30-nouveau placeholder="${esc(TU('mm30_nouveau_ph'))}">${esc(mm30Nouveau)}</textarea>
         <div class="mm30-chips">${MM30_VARS.map(([v, k]) => `<button type="button" class="mm30-chip" data-mm30-var="${v}">${esc(TU(k))}</button>`).join('')}</div>
-        ${mm30Nouveau.trim() ? `<div class="mm30-ap"><small>${esc(TU('mm30_apercu'))}</small>${bulle(mm30Rendu(mm30Nouveau, ex), 'moi')}</div>` : ''}
+        ${mm30Nouveau.trim() ? `<div class="mm30-ap"><small>${esc(TU('mm30_apercu'))}</small>${bulle(mm30Rendu(mm30Nouveau, ex, of), 'moi')}</div>` : ''}
         <button type="button" class="vu-btn" data-mm30-ajouter${mm30Vol || !mm30Nouveau.trim() ? ' disabled' : ''}>${esc(TU('mm30_ajouter'))}</button></div></section>`;
     // 3. L'IA : le mode, les brouillons, ses règles
     const R = iaR9 && iaR9.reglage, on = !!(R && R.actif === true), essai = !!(R && R.essai === true), bil = (iaR9 && iaR9.essaiBilan) || { tel: 0, modifie: 0, non: 0, attente: 0 };
@@ -13272,7 +13315,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <textarea class="mm30-in" rows="2" maxlength="800" data-mm30-test placeholder="${esc(TU('mm30_essayer_ph'))}">${esc(mm30Texte)}</textarea>
       <span class="mm30-ga"><button type="button" class="vu-btn" data-mm30-essayer${mm30Vol || !mm30Texte.trim() ? ' disabled' : ''}>${esc(TU('mm30_essayer'))}</button><small>${esc(TU('mm30_essayer_dit'))}</small></span>
       ${es ? `<div class="mm30-res" data-mm30-res="${es.repond ? 'repond' : 'non'}">${mm30Texte.trim() ? `<p class="mm30-b lui" data-donnee>${esc(mm30Texte.trim())}</p>` : ''}${es.repond ? `<small>${esc(TU('mm30_rep_oui'))}</small><p class="mm30-b moi" data-donnee>${esc(es.texte)}</p>` : `<p class="mm30-non"><b>${esc(TU('mm30_rep_non'))}</b> · ${esc(TU(MM30_RAISON[es.raison] || 'mm30_r_autre'))}</p>`}<small class="gris">${esc(TU('mm30_regle_seule'))}</small></div>` : ''}</section>`;
-    return `<div class="mm30" data-mm30="pret">${mm30Ko ? `<p class="note5 mm30-ko" role="alert">${esc(mm30Ko)}</p>` : ''}${ton}${fav}${iaH}${essH}</div>`;
+    // Le fil d'aperçu : le modèle en cours d'écriture, sinon SON 1er modèle allumé, sinon le 1er exemple de VRM affiché.
+    const m1 = mods.find((m) => m.actif), a1 = vus[0] || apL[0];
+    const filT = mm30Nouveau.trim() ? mm30Rendu(mm30Nouveau, ex, of) : m1 ? mm30Rendu(m1.texte, ex, of) : a1 ? a1.rendu || mm30Rendu(a1.texte, ex, of) : '';
+    const filOf = mm30Nouveau.trim() || m1 ? of && (/\{(prix_offre|prix)\}/.test(mm30Nouveau.trim() ? mm30Nouveau : m1.texte) ? Object.assign({}, of, { texte: of.texteSes }) : of) : a1 && a1.offre ? of : null;
+    const fil = mm30Fil(ex, filOf, filT, mm30Nouveau.trim() ? 'nouveau' : m1 ? 'sien' : 'defaut');
+    return `<div class="mm30" data-mm30="pret"><div class="mm30-g">${mm30Ko ? `<p class="note5 mm30-ko" role="alert">${esc(mm30Ko)}</p>` : ''}${ton}${fil}${fav}${iaH}${essH}</div></div>`;
   }
   const mm30Ecrire = (valeur) => mm30Geste({ action: 'mesMessages', quoi: 'ecrire', valeur });
   carte.addEventListener('click', (ev) => {
@@ -13283,6 +13331,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (b.hasAttribute('data-mm30-alui-prix')) return mm30Ecrire({ ia: { aLui: { prix: a('aria-checked') !== 'true' } } });
     if (b.hasAttribute('data-mm30-long')) return mm30Ecrire({ ia: { longueurMax: Number(a('data-mm30-long')) } });
     if (b.hasAttribute('data-mm30-var')) { const t = carte.querySelector('[data-mm30-nouveau]'), v = '{' + a('data-mm30-var') + '}'; if (t) { const i = t.selectionStart == null ? t.value.length : t.selectionStart; t.value = t.value.slice(0, i) + v + t.value.slice(t.selectionEnd == null ? i : t.selectionEnd); mm30Nouveau = t.value; } else mm30Nouveau += v; rendre(); const t2 = carte.querySelector('[data-mm30-nouveau]'); if (t2) { t2.focus(); t2.selectionStart = t2.selectionEnd = t2.value.length; } return; }
+    if (b.hasAttribute('data-mm30-plus')) { mm30Page++; return rendre(); }
     if (b.hasAttribute('data-mm30-ajouter')) return mm30Geste({ action: 'mesMessages', quoi: 'modele', ajouter: mm30Nouveau }, () => { mm30Nouveau = ''; });
     if (b.hasAttribute('data-mm30-mod-sw')) return mm30Geste({ action: 'mesMessages', quoi: 'modele', id: a('data-mm30-mod-sw'), actif: a('aria-checked') !== 'true' });
     if (b.hasAttribute('data-mm30-mod-sup')) return mm30Geste({ action: 'mesMessages', quoi: 'modele', id: a('data-mm30-mod-sup'), supprimer: true });

@@ -36606,12 +36606,15 @@ function fnNomCourt(titre) {
   return nom;
 }
 // Le prix écrit comme on l'écrit dans CETTE langue (au centime, jamais arrondi : c'est l'offre faite).
+// Le montant comme on l'écrit dans CE pays (Intl.NumberFormat) : en « €60.80 », nl « € 60,80 », fr/de/es/it/pt/pl « 60,80 € » ;
+//   un montant rond sans centimes (« 61 € »). Les mêmes locales que `prixTexteFavori(v, langue)` (audit-mes-messages N4).
+const FN_LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE', nl: 'nl-NL', pt: 'pt-PT', pl: 'pl-PL' };
 function fnPrix(montant, langue) {
-  const n = Math.round(Number(montant) * 100) / 100;
-  if (!(n > 0) || !Number.isFinite(n)) return '';
-  const entier = Math.abs(n - Math.round(n)) < 0.005, s = entier ? String(Math.round(n)) : n.toFixed(2);
-  if (langue === 'en') return '€' + s;
-  return s.replace('.', ',') + ' €';
+  const c = Math.round(Number(montant) * 100);
+  if (!(c > 0) || !Number.isFinite(c)) return '';
+  const rond = c % 100 === 0;
+  try { return new Intl.NumberFormat(FN_LOCALES[langue] || 'fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: rond ? 0 : 2, maximumFractionDigits: rond ? 0 : 2, useGrouping: false }).format(c / 100).replace(/[\u00a0\u202f]/g, ' '); }
+  catch (_) { return (rond ? String(c / 100) : (c / 100).toFixed(2).replace('.', ',')) + ' €'; }
 }
 // Son réglage « Mes messages » (`mesMessages`), borné : ton, emoji, signature, langue de l'acheteur. Absent ⇒ les défauts sûrs.
 const FN_TONS = ['decontracte', 'poli', 'court'], FN_EMOJIS = ['non', 'rare', 'oui'];
@@ -36715,6 +36718,8 @@ function fnLangueEnvoi(pays, acc, reglage) {
   return FN_LANGUES.includes(d) ? d : 'fr';
 }
 // La version naturelle (gabarit : {pseudo} et {prix} posés à l'envoi par personnaliserMessageFavori) ou null (rien remplacé).
+// La langue d'écriture du prix : celle d'un modèle NATUREL de VRM seulement (ses modèles à lui gardent « 60,80 € », comme avant).
+function fnLangueVersion(v) { return v && v.naturel === true && typeof v.langue === 'string' ? v.langue : ''; }
 async function fnVersionNaturelle(x) {
   const o = x && typeof x === 'object' ? x : {};
   if (!fnEstDefautVrm(o.version)) return null;
@@ -36727,7 +36732,7 @@ async function fnVersionNaturelle(x) {
     const l0 = Array.isArray(m[uid]) ? m[uid] : m[uid] ? [m[uid]] : [];
     const r = fnChoisir({ gabarit: true, langue, offre: o.offre === true, titre: o.titre, reglage, dernier: l0[l0.length - 1], recents: l0 });
     if (!r) return null;
-    const rendu = personnaliserMessageFavori(r.texte, 'lea', () => 0, { article: '', prix: o.offre === true ? 10 : null });
+    const rendu = personnaliserMessageFavori(r.texte, 'lea', () => 0, { article: '', prix: o.offre === true ? 10 : null, langue: r.langue });
     m[uid] = l0.concat(r.cle).slice(-8);
     if (!texteSurVinted(rendu).ok || (typeof o.refusee === 'function' && o.refusee(r.texte))) continue;
     try { await chrome.storage.local.set({ [k]: m }); } catch (_) {}
@@ -37398,7 +37403,7 @@ async function envoiParDemande(x) {
   if (!choixP.ok) { noterDiag('favori_perso_' + choixP.raison); const rv = raisonChoixFavori(choixP); return rep('refuse', 0, rv.raison, rv.cause); }
   const version = choixP.version;
   if (!version) return rep('refuse', 400);
-  const infosMsg = { article: titre, prix: op && op.prix ? op.prix : prixAnnonce };
+  const infosMsg = { article: titre, prix: op && op.prix ? op.prix : prixAnnonce, langue: fnLangueVersion(version) };
   if (prixRequisFavori(version.texte) && !prixTexteFavori(infosMsg.prix)) return repRien(0, 'offre_prix_inconnu');
   const texteBrut = personnaliserMessageFavori(version.texte, '', undefined, infosMsg).slice(0, 2000);
   const texteFinal = texteJamaisRepete(texteBrut, '', await textesRecents(uid));
@@ -37559,7 +37564,7 @@ async function sequenceFavoriBleam(x) {
   const id = (v) => typeof v === 'string' && /^[1-9]\d{0,19}$/.test(v);
   const pseudo = String((c && c.opposite_user && c.opposite_user.login) || '');
   // Le message, tel qu'il partira (pseudo, titre, prix de l'annonce) — relu par la règle de Vinted.
-  const infos = { article: String((c && c.transaction && c.transaction.item_title) || ''), prix: prixAnnonce };
+  const infos = { article: String((c && c.transaction && c.transaction.item_title) || ''), prix: prixAnnonce, langue: fnLangueVersion(version) };
   if (prixRequisFavori(version.texte) && !prixTexteFavori(infos.prix)) return { resultat: 'refuse', raison: 'offre_prix_inconnu' };
   const brut = personnaliserMessageFavori(version.texte, pseudo, undefined, infos).slice(0, 2000);
   const texte = texteJamaisRepete(brut, pseudo, await textesRecents(uid));
@@ -38134,7 +38139,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     }
     // 5.459.1 (revue, défaut 3) : un envoi repris dit le prix de l'offre RÉELLEMENT faite (le registre du geste), jamais le prix affiché.
     const pxFait=repriseMoitie?Number(((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).px)||null:null;
-    const infosV={article:titre,prix:op?Number(op.prix):repriseMoitie?pxFait:prixAnnonce};
+    const infosV={article:titre,prix:op?Number(op.prix):repriseMoitie?pxFait:prixAnnonce,langue:fnLangueVersion(versionV)};
     if(prixRequisFavori(versionV.texte)&&!prixTexteFavori(infosV.prix))return rep('refuse',0,'offre_prix_inconnu');
     const texteV=texteJamaisRepete(personnaliserMessageFavori(versionV.texte,login,undefined,infosV).slice(0,2000),login,await textesRecents(uid));
     if(texteV==null||!texteV.trim()){noterDiag('favori_texte_repete');return rep('refuse',0,'texte_interdit');}
@@ -38506,7 +38511,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // {a|b} = une variante tirée au hasard pour ce message.
   // (5.370) {pseudo} = {username} ; {article} = le titre lu dans CE fil ; {prix} = l'offre faite,
   // sinon le prix de l'annonce — inconnu ⇒ rien ne part (jamais « à  € »).
-  const infosMsg={article:String(c?.transaction?.item_title||''),prix:prixOffreFait!=null?prixOffreFait:prixAnnonce};
+  const infosMsg={article:String(c?.transaction?.item_title||''),prix:prixOffreFait!=null?prixOffreFait:prixAnnonce,langue:fnLangueVersion(version)};
   dit=ditFavori(c?.opposite_user?.login,await titreFavoriLu(uid,body.itemId,infosMsg.article),prixOffreFait);
   if(prixRequisFavori(version.texte)&&!prixTexteFavori(infosMsg.prix))return rep('refuse',0,'offre_prix_inconnu');
   const texteBrut=personnaliserMessageFavori(version.texte,String(c?.opposite_user?.login||''),undefined,infosMsg).slice(0,2000);
@@ -43651,7 +43656,7 @@ function fpApercu(reglage, ancien, favori, offre, lot, derniere) {
   const of = offre && Number(offre.prix) > 0 ? { prix: Number(offre.prix) } : null;
   const r = choisirMessageFavori({ reglage, ancien, fav, offre: of, ctx: fpContexteParis(Date.now()), lotPermis: lot === true, sur: (t) => texteSurVinted(t).ok, hasard: () => 0, derniere });
   if (!r.ok) return { ok: false, raison: r.raison, manque: r.manque, source: r.source };
-  const texte = personnaliserMessageFavori(r.version.texte, fav.pseudo, () => 0, { article: fav.article, prix: of ? of.prix : fav.prix }).slice(0, 2000);
+  const texte = personnaliserMessageFavori(r.version.texte, fav.pseudo, () => 0, { article: fav.article, prix: of ? of.prix : fav.prix, langue: fnLangueVersion(r.version) }).slice(0, 2000);
   return { ok: true, source: r.source, cas: r.cas, regle: r.regle, cle: r.version.cle, possibles: r.possibles, texte };
 }
 // 5.472 (« messages aux favoris classés par ventes ») — LE CLASSEMENT DES MESSAGES DU COMPTE DE L'ONGLET : la règle
@@ -45077,10 +45082,17 @@ function erreurVariablesFavori(modele) {
   return '';
 }
 function prixRequisFavori(modele) { return /\{prix\}/.test(String(modele || '')); }
-function prixTexteFavori(v) {
+// 30 déc. : `langue` (celle du message, ex. « en ») ⇒ le montant écrit comme dans CE pays (Intl : en « €60.80 », nl « € 60,80 »,
+//   fr/de/es/it/pt/pl « 60,80 € ») ; sans langue, l'écriture d'avant, inchangée (« 60,80 € », « 61 € »).
+const PRIX_LOCALES_FAVORI = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE', nl: 'nl-NL', pt: 'pt-PT', pl: 'pl-PL' };
+function prixTexteFavori(v, langue) {
   const n = Number(v);
   if (!(isFinite(n) && n > 0)) return '';
   const c = Math.round(n * 100);
+  const loc = langue && PRIX_LOCALES_FAVORI[langue];
+  if (loc && typeof Intl !== 'undefined') {
+    try { return new Intl.NumberFormat(loc, { style: 'currency', currency: 'EUR', minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: c % 100 ? 2 : 0, useGrouping: false }).format(c / 100).replace(/[\u00a0\u202f]/g, ' '); } catch (_) {}
+  }
   return (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €';
 }
 function personnaliserMessageFavori(modele, pseudo, hasard, infos) {
@@ -45088,7 +45100,7 @@ function personnaliserMessageFavori(modele, pseudo, hasard, infos) {
   const nom = typeof pseudo === 'string' ? pseudo.replace(/[{}\s]+/g, ' ').trim().slice(0, 80) : '';
   const x = infos && typeof infos === 'object' ? infos : {};
   const article = typeof x.article === 'string' && x.article.replace(/[{}\s]+/g, ' ').trim() ? x.article.replace(/[{}\s]+/g, ' ').trim().slice(0, 80) : 'cet article';
-  const prix = prixTexteFavori(x.prix);
+  const prix = prixTexteFavori(x.prix, typeof x.langue === 'string' ? x.langue : '');
   return String(modele || '')
     .replace(/\{([^{}]*)\}/g, (tout, dedans) => {
       if (dedans === 'username' || dedans === 'pseudo') return nom;
@@ -65638,12 +65650,27 @@ async function mesMessagesCarte(msg, sender) {
   const modeles = (Array.isArray(fm.un) ? fm.un : []).map((v) => ({ id: v.id, texte: v.texte, actif: true }))
     .concat((Array.isArray(fm.reserve) ? fm.reserve : []).filter((v) => v.g === 'un').map((v) => ({ id: v.id, texte: v.texte, actif: false })));
   // L'aperçu : la vraie règle, sur UN de ses vrais favoris (pseudo et titre lus par le panneau) ; le prix de l'offre n'est pas inventé.
-  const ex = msg && msg.exemple && typeof msg.exemple === 'object' ? { pseudo: String(msg.exemple.pseudo || '').slice(0, 40), titre: String(msg.exemple.titre || '').slice(0, 160) } : null;
+  // 30 déc. (revue) : l'aperçu est le message TEL QU'IL PART sur ce favori — son pseudo, et l'offre de l'envoi (`offreFavoriDetail` sur
+  //    le prix affiché et SON réglage d'offre, lu par le panneau), écrite comme dans la langue du message. Prix pas lu ⇒ aucun montant
+  //    inventé : les exemples « avec offre » ne sont pas montrés (dit par `offre: null`).
+  const e0 = msg && msg.exemple && typeof msg.exemple === 'object' ? msg.exemple : null;
+  const ex = e0 ? { pseudo: String(e0.pseudo || '').slice(0, 40), titre: String(e0.titre || '').slice(0, 160), itemId: /^\d{1,20}$/.test(String(e0.itemId || '')) ? String(e0.itemId) : '', prix: Number(e0.prix) > 0 && Number(e0.prix) < 1e5 ? Math.round(Number(e0.prix) * 100) / 100 : null } : null;
+  const ro = e0 && e0.reglageOffre && typeof e0.reglageOffre === 'object' ? e0.reglageOffre : null;
+  const offreR = ro && ['pct', 'euros', 'prix'].includes(ro.mode) ? { mode: ro.mode, valeur: Number(ro.valeur), arrondi: ro.arrondi === true } : null;
+  const d = ex && ex.prix && offreR ? await offreFavoriDetail(ex.itemId, ex.prix, offreR).catch(() => null) : null;
+  const montant = d && d.prix ? Number(d.prix) : null;
   const accs = await getStoredAccounts({ ouNull: true }).catch(() => null), acc = accs && accs.find((a) => String(a.vinted_user_id) === String(o.uid));
   const lg = fnLangueEnvoi('', acc, mm), rec = [], apercus = [];
-  for (let i = 0; i < 3; i++) { const r = fnChoisir({ gabarit: true, langue: lg, offre: i !== 1, titre: ex ? ex.titre : '', reglage: mm, recents: rec, dernier: rec[rec.length - 1] }); if (!r) break; rec.push(r.cle); apercus.push({ texte: r.texte, offre: i !== 1 }); }
+  for (let i = 0; i < 12; i++) {
+    const avec = i % 3 !== 1 && montant != null;
+    const r = fnChoisir({ gabarit: true, langue: lg, offre: avec, titre: ex ? ex.titre : '', reglage: mm, recents: rec, dernier: rec[rec.length - 1] }); if (!r) break; rec.push(r.cle);
+    const rendu = personnaliserMessageFavori(r.texte, ex ? ex.pseudo : '', () => 0, { article: ex ? ex.titre : '', prix: avec ? montant : null, langue: lg });
+    apercus.push({ texte: r.texte, rendu, offre: avec, cle: r.cle });
+  }
   const actifs = modeles.filter((m) => m.actif).length;
-  return { ok: true, uid: o.uid, mm, modeles, actifs, exemple: ex, apercus, langue: lg };
+  // SES modèles partent avec l'écriture d'avant (« 60,80 € ») : leur aperçu aussi.
+  const offre = montant != null ? { montant, prix: ex.prix, mode: offreR.mode, valeur: offreR.valeur, texte: fnPrix(montant, lg), texteSes: prixTexteFavori(montant), prixTexte: fnPrix(ex.prix, lg) } : null;
+  return { ok: true, uid: o.uid, mm, modeles, actifs, exemple: ex, apercus, langue: lg, offre };
 }
 async function raCarte(msg, sender) {
   const o = await compteVintedDeLOnglet(sender);
