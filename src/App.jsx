@@ -21752,7 +21752,10 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
     __vmrNotifier();
   };
   if (ligne) {
-    const raisonLigne = d.etat === 'grise' ? (raison || raisonPorte || texteRaisonAgir(verdict)) : ko ? (koRaison || String(refus || '')) : '';
+    // (30 déc., revue des captures) Éteinte : la phrase de la porte d'abord (« Extension VRM pas détectée dans ce navigateur »), puis
+    // le geste local s'il en dit plus (« Depuis ton ordinateur ») — un « Depuis ton ordinateur » seul ne disait pas pourquoi.
+    const porteDit = verdict && verdict.ok === false ? texteRaisonAgir(verdict) : '';
+    const raisonLigne = d.etat === 'grise' ? ([...new Set([porteDit, raison, raisonPorte].filter(Boolean))].join(' — ') || texteRaisonAgir(verdict)) : ko ? (koRaison || String(refus || '')) : '';
     return <BoutonGenererLigne d={d} cle={'v:' + tx} tx={String(tx)} titre={titre || ''} raison={raisonLigne} onGenerer={lancer}
       onRefus={() => { if (raisonLigne) toast(raisonLigne); }}/>;
   }
