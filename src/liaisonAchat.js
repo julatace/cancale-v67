@@ -477,16 +477,23 @@ export function affecterPropositions({ cibles, achats, liens = null, refus = nul
 // écran qui juge UN article seul (le numérotage, le récap d'une vente, la feuille « Relier un achat ») la lit :
 // un achat déjà retenu pour un AUTRE article ne lui est jamais proposé, et un article de l'affectation reçoit
 // exactement ce qu'elle dit. Rien n'est écrit en base.
+// (29 déc., revue vinted-achats n° 2 et 19) La publication garde l'IDENTITÉ des liens et des refus qui l'ont produite (`avec`) : un
+// appel qui passe d'autres liens ou d'autres refus (un lien posé ailleurs, un « Ce n'est pas lui » depuis la fiche) ne reçoit
+// JAMAIS la copie figée — il recalcule sur SES liens et refus (un achat déjà relié n'est pas reproposé, un couple refusé ne revient pas).
 let _publiee = null;
-export function publierAffectation(r, cles = null) { _publiee = r && r.parArticle ? { ...r, cles: new Set(cles || Object.keys(r.parArticle)) } : null; }
+export function publierAffectation(r, cles = null, avec = null) {
+  _publiee = r && r.parArticle ? { ...r, cles: new Set(cles || Object.keys(r.parArticle)), avec: avec && typeof avec === 'object' ? { liens: avec.liens, refus: avec.refus } : null } : null;
+}
 export const lireAffectation = () => _publiee;
+// La copie publiée vaut pour CET appel : mêmes liens et mêmes refus (par identité) que ceux qui l'ont produite.
+const publieeFraiche = (pub, o) => !pub.avec || ((o.liens === undefined || o.liens === pub.avec.liens) && (o.refus === undefined || o.refus === pub.avec.refus));
 
 // Un article seul : la MÊME règle. Rend [] ou [la « très probable »] (ce qui se montre en ligne).
 export function propositionsArticle({ cible, ...o } = {}) {
   if (!cible) return [];
   const key = cible.key == null ? '_' : String(cible.key);
   const pub = _publiee;
-  if (pub && pub.cles.has(key)) return pub.parArticle[key] || [];
+  if (pub && pub.cles.has(key) && publieeFraiche(pub, o)) return pub.parArticle[key] || [];
   const r = affecterPropositions({ ...o, cibles: [{ ...cible, key }] });
   const l = r.parArticle[key] || [];
   return pub ? l.filter((p) => !(pub.parAchat[txDe(p.achat)] && pub.parAchat[txDe(p.achat)][0].key !== key)) : l;
@@ -497,7 +504,7 @@ export function pistesArticle({ cible, ...o } = {}) {
   if (!cible) return [];
   const key = cible.key == null ? '_' : String(cible.key);
   const pub = _publiee;
-  if (pub && pub.cles.has(key)) return (pub.pistes && pub.pistes[key]) || [];
+  if (pub && pub.cles.has(key) && publieeFraiche(pub, o)) return (pub.pistes && pub.pistes[key]) || [];
   const r = affecterPropositions({ ...o, cibles: [{ ...cible, key }] });
   const l = r.pistes[key] || [];
   return pub ? l.filter((p) => !(pub.parAchat[txDe(p.achat)] && pub.parAchat[txDe(p.achat)][0].key !== key)) : l;
