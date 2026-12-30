@@ -36,7 +36,7 @@ const FICHIERS = mF ? JSON.parse(mF[1].replace(/'/g, '"')) : [];
 // pdf.js de l'app (App.jsx `PDFJS_V`), servi depuis la copie de l'extension (même version, vérifiée par le recopieur), sinon npm.
 const APPJSX = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
 const PDFJS_V = (/const PDFJS_V = '([^']+)'/.exec(APPJSX) || [])[1] || '';
-const PDFJS_DIR = fs.existsSync(path.join(EXT, 'pdfjs', 'pdf.min.js')) ? path.join(EXT, 'pdfjs') : null;
+const PDFJS_DIR = fs.existsSync(path.join(EXT, 'pdf.min.js')) ? EXT : null;
 
 async function paquetApp() {
   const vide = /^(crypto|fs|path|zlib|stream|util|http|https|url|os|buffer|events|net|tls|child_process|node:.*)$/;

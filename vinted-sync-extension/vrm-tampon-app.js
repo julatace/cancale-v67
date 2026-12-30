@@ -1,7 +1,7 @@
 // ═══ LE TAMPON DE L'APP (vrm.center), RECOPIÉ — NE PAS MODIFIER À LA MAIN ════════════════════════════════════════════════
 // Fabriqué par scripts/recopier-moteur-tampon-extension.cjs depuis src/App.jsx et src/ecrans/Impression.js (119 déclarations,
 // telles quelles) + src/impression/*.js. Empreinte a01fc0bc6af75fcb. Vérifié par `--verifie` et scripts/audit-tampon-extension.cjs.
-// Injecté À LA DEMANDE (impression) après pdf-lib.min.js et pdfjs/ ; rend globalThis.__vrmTamponApp.
+// Injecté À LA DEMANDE (impression) après pdf-lib.min.js et pdf.min.js ; rend globalThis.__vrmTamponApp.
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;

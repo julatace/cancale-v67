@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.821.3';
+const CODE_VERSION = '5.821.4';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -48747,7 +48747,7 @@ async function bordereauCarte(msg, sender, opts = {}) {
 // monde isolé de l'extension de CET onglet — le panneau assemble, ouvre UN fichier pour l'impression. Aucune requête
 // vers Vinted, rien d'acheté, rien d'écrit. Bibliothèque pas chargée (navigateur qui refuse l'injection) ⇒ `assembler:
 // false` : le panneau ouvre les fichiers un par un, comme avant, et le dit.
-const FICHIERS_PDF = ['pdf-lib.min.js', 'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'vrm-tampon-app.js', 'vrm-pdf.js'];   // (30 déc.) + pdf.js 3.11.174 (celui de l'app) et LE moteur du tampon de l'app
+const FICHIERS_PDF = ['pdf-lib.min.js', 'pdf.min.js', 'pdf.worker.min.js', 'vrm-tampon-app.js', 'vrm-pdf.js'];   // (30 déc.) + pdf.js 3.11.174 (celui de l'app) et LE moteur du tampon de l'app
 // ══ 28 déc. (`panneaudemande`, audit du panneau du 27 déc. : 4,2 Mo injectés dans CHAQUE page Vinted) — LE PANNEAU À LA DEMANDE ══
 //  Ces fichiers ne servent qu'au panneau OUVERT : ils ne sont plus dans le manifeste (ni dans les blocs Leboncoin / Vestiaire de
 //  <scripts-sites>). vrm-panneau-charge.js (injecté partout, 3 Ko) les demande au premier besoin (logo survolé ou touché, panneau

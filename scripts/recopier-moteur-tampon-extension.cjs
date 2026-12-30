@@ -13,7 +13,7 @@
 // Les SEULES choses données par l'extension (le module `vrm:ctx` ci-dessous, quelques lignes) sont ce que l'app lit de son
 // navigateur : `load(clé)` ⇒ la valeur de la ligne `main` relue par le fond (les clés SYNCHRONISÉES de l'app, liste `CLES_LUES`),
 // le plan et la réponse de l'offre (lus au serveur par le fond), la langue, pdf.js (3.11.174, la version de l'app, embarquée dans
-// vinted-sync-extension/pdfjs/ — aucun code distant).
+// vinted-sync-extension/ (pdf.min.js, pdf.worker.min.js, pdfjs-LICENSE.txt : la boutique refuse les sous-dossiers) — aucun code distant).
 // `--verifie` : rouge si la copie n'est plus celle de l'app (à relancer après toute modification du tampon dans l'app).
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -31,7 +31,7 @@ const RACINES = ['composerBordereaux', 'poserBordereau', 'tamponnerBordereau', '
 const DONNES = ['load', 'save', 'toast', 'tr', 'chargerPdfjs', 'reglePlanCourante', 'abonnementPublie', 'memoriserPositionTampon', 'demanderPlacementTampon', 'libererOngletPdf', '_placeurTampon'];
 // Les modules que l'app importe et qui lisent son navigateur : remplacés par `vrm:ctx` (les noms qu'ils fournissent y sont).
 const REDIRIGES = ['src/App.jsx', 'src/i18n/index.js', 'src/abonnement/etatAbonnement.js', 'src/abonnement/planVentes.js'].map((f) => path.join(R, f));
-const PDFJS = { v: '3.11.174', dossier: 'pdfjs', fichiers: { 'pdf.min.js': '5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946', 'pdf.worker.min.js': 'feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b' } };
+const PDFJS = { v: '3.11.174', dossier: '', fichiers: { 'pdf.min.js': '5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946', 'pdf.worker.min.js': 'feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b' } };
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // Ce que l'extension appelle aussi, pris dans un module pur de l'app (le N° du vendeur par l'identité de l'annonce, comme composerLot).
 const AUSSI = [['./src/etiquetage/numeroVendeurApp.js', 'numeroVendeurDe']];
@@ -237,7 +237,7 @@ async function paquet(dico) {
   let js = await paquet(dico);
   const empreinte = crypto.createHash('sha256').update(entree).digest('hex').slice(0, 16);
   js = js.replace('__CLES__', JSON.stringify({ main: [...cles].filter((k) => !HORS_MAIN[k]).sort(), lignes: Object.fromEntries([...cles].filter((k) => HORS_MAIN[k]).sort().map((k) => [k, HORS_MAIN[k]])) })).replace('__EMPREINTE__', JSON.stringify(empreinte));
-  const tete = `// ═══ LE TAMPON DE L'APP (vrm.center), RECOPIÉ — NE PAS MODIFIER À LA MAIN ════════════════════════════════════════════════\n// Fabriqué par scripts/recopier-moteur-tampon-extension.cjs depuis src/App.jsx et src/ecrans/Impression.js (${noeuds.size} déclarations,\n// telles quelles) + src/impression/*.js. Empreinte ${empreinte}. Vérifié par \`--verifie\` et scripts/audit-tampon-extension.cjs.\n// Injecté À LA DEMANDE (impression) après pdf-lib.min.js et pdfjs/ ; rend globalThis.__vrmTamponApp.\n`;
+  const tete = `// ═══ LE TAMPON DE L'APP (vrm.center), RECOPIÉ — NE PAS MODIFIER À LA MAIN ════════════════════════════════════════════════\n// Fabriqué par scripts/recopier-moteur-tampon-extension.cjs depuis src/App.jsx et src/ecrans/Impression.js (${noeuds.size} déclarations,\n// telles quelles) + src/impression/*.js. Empreinte ${empreinte}. Vérifié par \`--verifie\` et scripts/audit-tampon-extension.cjs.\n// Injecté À LA DEMANDE (impression) après pdf-lib.min.js et pdf.min.js ; rend globalThis.__vrmTamponApp.\n`;
   const sortie = tete + js;
   if (VERS) { fs.writeFileSync(VERS, sortie); console.log(`✅ moteur écrit : ${VERS}`); return; }
   // Les clés que le fond relit pour l'onglet (background.js, `TAMPON_CLES`) : la MÊME liste que le moteur.

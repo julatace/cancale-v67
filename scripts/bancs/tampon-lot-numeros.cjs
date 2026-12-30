@@ -26,7 +26,7 @@ const EXT = path.join(RACINE, 'vinted-sync-extension');
 const CAPT = process.env.CAPTURES || '';
 const PORT = Number(process.env.BANC_PORT) || (20000 + Math.floor(Math.random() * 20000));
 const CHROME = process.env.VRM_CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
-const PDFJS_DIR = process.env.PDFJS_DIR || path.join(EXT, 'pdfjs');
+const PDFJS_DIR = process.env.PDFJS_DIR || EXT;
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 
