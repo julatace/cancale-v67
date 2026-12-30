@@ -4936,3 +4936,21 @@ Une ligne par chantier.
 - **28 déc. · Dates : 40 lectures/h à part** (Julien : « je te laisse gérer ») : en plus du commun, onglet ouvert, gardes gardées · `audit-dates-budget-a-part`.
 - **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
 - **28 déc. · Chaque clic porte** (« les boutons ne marchent pas forcément ») : un rendu attend le relâché du bouton enfoncé, double clic = un geste ; la croix du robot « n’a pas abouti » ferme pour de bon, « Réessayer » relance une fois · `2026-12-28-chaque-clic.md` · banc `extension-chaque-clic` · geste : aucun.
+
+## 30 déc. · Vente en lot, la même partout (v18-lotapp)
+Julien, sur une vente en lot de 2 articles en production : « c'est marqué deux lots, deux articles », « je vois que le premier article »,
+« l'application, c'est un compte rendu global de toutes les extensions connectées ».
+- Mesuré (lecture seule, scalaires) : la liste des ventes titre la commande « Lot 2 articles » ; la transaction (`harvest_{uid}_txn_{tx}`)
+  porte `order.items` (id, title, price objet, photos, size_title) et `items_count` — 2, 2, 2, 4, 2, 3 sur les six derniers lots.
+- Cause : seule la rangée « À envoyer » (29 déc.) savait déplier un lot ; le titre restait le brut « Lot 2 articles » partout, la fiche
+  (téléphone et volet de l'ordinateur) ne montrait que la photo et le N° du PREMIER article (titre du volet « N° 237 »), « En route »
+  et Aujourd'hui ne connaissaient pas le lot.
+- Règle unique `src/venteLotVue.js` : titre « Lot · N articles » (tr() au pluriel, 5 langues), N = articles lus, sinon le nombre du titre
+  Vinted complet (« Lot 3 articles » ; « Lot 2 paires de … » n'en est pas un) ; chaque article : SON N° par identité (`resumeVenteLot`),
+  titre, taille, « — » inconnu. Le prix reste celui du lot.
+- Branché : rangée (liste visible sans toucher, « Prix et parts du lot » déplie les prix), fiche téléphone + volet (détail ouvert, Relier),
+  titre du volet et des pages, « En route » (`rangeeRoute` porte le lot), Aujourd'hui « À envoyer », scanner, ancienne ligne, recherche
+  par N°/titre/taille d'un article. Un N° s'écrit une fois (sur la ligne de SON article ; la colonne N° de l'ordinateur ne le redit pas).
+- Preuves : `scripts/audit-vente-lot-partout.cjs` (27 verts ; 17 rouges sur origin/main et sur a8260fbb1c ; mutation 4 rouges) ;
+  banc `scripts/bancs/vente-lot-partout.cjs` (390/1512, clair/sombre ; rouge sur a8260fbb1c : 6–7 par config).
+- Reste (extension, nouvelle version) : la ligne de vente du panneau écrit encore « Lot 2 articles » brut (`vrm-badge.js`, ~9046).
