@@ -9244,10 +9244,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // `versements`, par SON n° de transaction) est finalisée, même si la liste, plus ancienne, la dit « retour initié » ou « en
   // cours » (`ventesAuVersement`, App.jsx `<finalisee-versement-regle>`). Une seule entrée pour tout l'écran : Ventes, Colis,
   // Vendu, Reçu, URSSAF, bénéfice, retours → stock, litiges lisent la MÊME vente. Rien de versé ⇒ le même objet (aucun rendu).
+  // (30 déc., banc lbc-vendeur-seul L1, rouge intermittent en CI et ici ~1 fois sur 8) Un vendeur SANS compte Vinted et sans Vinted dans
+  // son profil : sa liste de ventes Vinted est LUE et VIDE (règle du 9 déc., l'effet `vintedHorsProfil` plus bas). Posée par un effet
+  // seulement, elle restait parfois « pas lue » : mesuré, le rendu où le profil arrive (« Leboncoin seul ») est validé, mais l'effet
+  // n'a pas tourné — « À expédier » sans nombre (« En cours » = « ») pour de bon, la vente Leboncoin pourtant montrée. La MÊME
+  // règle est donc aussi tenue au rendu : mêmes conditions (comptes lus, aucun, base joignable, Vinted hors profil, rien de lu).
+  const vintedHorsProfilTot = Array.isArray(profilPlateformes.plateformes) && !profilPlateformes.plateformes.includes('vinted');
+  const ventesVintedAucune = !(salesBrut && Array.isArray(salesBrut.items)) && !(accounts || []).length && !!accountsReady && !baseKO && vintedHorsProfilTot;
   const sales = useMemo(() => {
+    if (ventesVintedAucune) return { loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes };
     const items = ventesAuVersement(salesBrut && salesBrut.items, versements);
     return items === (salesBrut && salesBrut.items) ? salesBrut : { ...salesBrut, items };
-  }, [salesBrut, versements]);
+  }, [salesBrut, versements, ventesVintedAucune, cleComptes]);
   const salesCourant = useRef(salesBrut); salesCourant.current = salesBrut;   // (12 nov.) la liste montrée, pour relire UN compte (`relire`)
   const [buys, setBuys] = useEtatPartage(_magasinCommandes, cleMagasinCommandes('purchased'), () => etatOrdersDuCache('purchased', accounts));
   // (16 nov., lot scan-achat) « Colis inconnu · Relier à un achat » depuis le scanner : la PREMIÈRE instance d'Achats
@@ -15750,7 +15758,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // liste des comptes est lue), pas « pas su » — sinon rien n'était jamais publié (CA, reçu, URSSAF : « pas calculé · ouvre
   // Ventes ») alors que ses ventes eBay sont là. Aucune règle ne change : `ventesDeclarables` reçoit `vinted: []`.
   const vintedHorsProfil = Array.isArray(profilPlateformes.plateformes) && !profilPlateformes.plateformes.includes('vinted');
-  useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(sales.items)) setSales({ loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes }); /* eslint-disable-next-line */ }, [cleComptes, accountsReady, baseKO, vintedHorsProfil, sales.items]);
+  // (30 déc.) Jugé sur la liste PARTAGÉE (`salesBrut`) : `sales` la dit déjà lue et vide au rendu (`ventesVintedAucune`), l'effet la range pour les autres moteurs.
+  useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(salesBrut && salesBrut.items)) setSales({ loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes }); /* eslint-disable-next-line */ }, [cleComptes, accountsReady, baseKO, vintedHorsProfil, salesBrut && salesBrut.items]);
   // (9 déc., ebay-seul) De même pour ses conversations Vinted : aucune (lues) — la case « Messages » d'Aujourd'hui compte alors celles d'eBay, au lieu d'attendre.
   useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(convs.items)) setConvs({ loading: false, items: [] }); /* eslint-disable-next-line */ }, [accountsReady, baseKO, vintedHorsProfil, convs.items, accounts.length]);
   useEffect(() => { buysCharges.current = Array.isArray(buys.items); }, [buys.items]);
