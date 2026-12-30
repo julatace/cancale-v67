@@ -2172,7 +2172,7 @@ async function lignesGesteParServeur(list) {
 // `vrm_reglages_auto` refusée (403) repart clé par clé par `POST /api/compte?mode=automatismes` (api/_lib/automatismes.js,
 // liste fermée recopiée ici : api/_lib/automatismes-cles.js `CLES_LIGNE`). Une clé changée hors de la liste ⇒ rien.
 const CLES_AUTOMATISMES_SERVEUR = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg',
-  'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vinted_cadence', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_prix_mini', 'vrm_tampons', 'vrm_regle_prix'];
+  'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vinted_cadence', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_prix_mini', 'vrm_tampons', 'vrm_regle_prix', 'vrm_filigrane_visible'];
 async function reglagesAutoParServeur(avant, apres) {
   const a = avant && avant.cles && typeof avant.cles === 'object' ? avant.cles : {};
   const b = apres && apres.cles && typeof apres.cles === 'object' ? apres.cles : {};
@@ -7362,7 +7362,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reponsesArticle') { reponsesArticleCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'vacancesVrm') { vacancesVrmCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierVerifier') { atelierVerifier(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierApercuPhoto') { atelierApercuPhoto(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.621 : la photo TELLE QU'ELLE PARTIRA
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'filigraneVisibleLire') { filigraneVisibleLire(sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // (30 déc.) le réglage du compte de l'onglet
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierApercuPhoto') { atelierApercuPhoto(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.621 : la photo TELLE QU'ELLE PARTIRA
     if (msg && msg.from === 'vrm-restriction' && msg.action === 'vu') { restrictionVue(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.553
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingPlus') { dressingPlus(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.410.4
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingAction') { dressingAction(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -26492,16 +26493,285 @@ function zoneRecadrage(w, h, crop) {
 }
 // Le rendu de l'aperçu de l'app (CSS : filtre puis rotation et zoom autour du
 // centre, l'image couvrant son cadre) refait EN PIXELS, à partir de l'ORIGINAL.
-async function photoReglee(blob, r) {
+// <filigrane-visible-regle> — COPIE de src/filigraneVisible.js (node scripts/audit-filigrane-visible.cjs --recopie). Ne pas modifier ici.
+var __fvRegle = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // src/filigraneVisible.js
+  var filigraneVisible_exports = {};
+  __export(filigraneVisible_exports, {
+    FV_BORNES: () => FV_BORNES,
+    FV_CLE: () => FV_CLE,
+    FV_COULEURS: () => FV_COULEURS,
+    FV_DEFAUT: () => FV_DEFAUT,
+    FV_LOGO_COTE: () => FV_LOGO_COTE,
+    FV_LOGO_MAX: () => FV_LOGO_MAX,
+    FV_POLICE: () => FV_POLICE,
+    FV_POSITIONS: () => FV_POSITIONS,
+    FV_SEUIL_DEJA: () => FV_SEUIL_DEJA,
+    FV_TEXTE_MAX: () => FV_TEXTE_MAX,
+    fvCorrelation: () => fvCorrelation,
+    fvDe: () => fvDe,
+    fvDessiner: () => fvDessiner,
+    fvDisposition: () => fvDisposition,
+    fvNormalise: () => fvNormalise,
+    fvPoser: () => fvPoser,
+    fvPoserSurToile: () => fvPoserSurToile,
+    fvPreparer: () => fvPreparer,
+    fvSignature: () => fvSignature,
+    fvVisible: () => fvVisible,
+    fvZone: () => fvZone
+  });
+  var FV_CLE = "vrm_filigrane_visible";
+  var FV_POSITIONS = Object.freeze(["haut-gauche", "haut-droite", "centre", "bas-gauche", "bas-droite"]);
+  var FV_COULEURS = Object.freeze({ blanc: "#FFFFFF", noir: "#111111" });
+  var FV_BORNES = Object.freeze({ opacite: [20, 100], taille: [4, 30] });
+  var FV_TEXTE_MAX = 40;
+  var FV_LOGO_MAX = 6e4;
+  var FV_LOGO_COTE = 256;
+  var FV_DEFAUT = Object.freeze({ actif: false, texte: "", logo: "", position: "bas-droite", opacite: 70, taille: 10, couleur: "blanc" });
+  var FV_POLICE = '700 {px}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  var FV_SEUIL_DEJA = 0.55;
+  var str = (v) => String(v == null ? "" : v);
+  var RE_LOGO = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+  var borne = (v, [a, b], d) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d;
+  };
+  function fvNormalise(brut) {
+    const o = brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {};
+    const texte = str(o.texte).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, FV_TEXTE_MAX);
+    const logo = typeof o.logo === "string" && o.logo.length <= FV_LOGO_MAX && RE_LOGO.test(o.logo) ? o.logo : "";
+    return {
+      actif: o.actif === true,
+      texte,
+      logo,
+      position: FV_POSITIONS.includes(o.position) ? o.position : FV_DEFAUT.position,
+      opacite: borne(o.opacite, FV_BORNES.opacite, FV_DEFAUT.opacite),
+      taille: borne(o.taille, FV_BORNES.taille, FV_DEFAUT.taille),
+      couleur: Object.prototype.hasOwnProperty.call(FV_COULEURS, o.couleur) ? o.couleur : FV_DEFAUT.couleur
+    };
+  }
+  function fvDe(regle, uid) {
+    const c = regle && typeof regle === "object" && regle.comptes && typeof regle.comptes === "object" ? regle.comptes[str(uid)] : null;
+    return fvNormalise(c);
+  }
+  function fvPoser(regle, uid, reglage, at = 0) {
+    const u = str(uid).trim();
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(u)) return null;
+    const comptes = {};
+    const avant = regle && typeof regle === "object" && regle.comptes && typeof regle.comptes === "object" ? regle.comptes : {};
+    for (const k of Object.keys(avant)) if (/^[A-Za-z0-9_-]{1,40}$/.test(k)) comptes[k] = Object.assign(fvNormalise(avant[k]), Number(avant[k] && avant[k].at) > 0 ? { at: Number(avant[k].at) } : {});
+    comptes[u] = Object.assign(fvNormalise(reglage), Number(at) > 0 ? { at: Number(at) } : {});
+    return { v: 1, comptes };
+  }
+  var fvVisible = (r) => !!(r && r.actif === true && (str(r.texte).trim() || str(r.logo)));
+  var fvSignature = (r) => {
+    const n = fvNormalise(r);
+    return fvVisible(n) ? JSON.stringify([n.texte, n.logo.length, n.logo.slice(-48), n.position, n.opacite, n.taille, n.couleur]) : "";
+  };
+  function fvDisposition(W, H, reglage, { logoW = 0, logoH = 0, texteW100 = 0 } = {}) {
+    const r = fvNormalise(reglage);
+    const w0 = Math.max(1, Math.round(Number(W) || 0)), h0 = Math.max(1, Math.round(Number(H) || 0));
+    const court = Math.min(w0, h0);
+    const marge = Math.round(court * 0.035);
+    let haut = Math.max(8, court * r.taille / 100);
+    const avecLogo = !!(r.logo && logoW > 0 && logoH > 0), avecTexte = !!(r.texte && texteW100 > 0);
+    if (!avecLogo && !avecTexte) return null;
+    const mesure = (h) => {
+      const px = h * 0.62, lw = avecLogo ? h * (logoW / logoH) : 0, tw = avecTexte ? texteW100 * px / 100 : 0, gap = avecLogo && avecTexte ? h * 0.28 : 0;
+      return { px, lw, tw, gap, w: lw + gap + tw };
+    };
+    let m = mesure(haut);
+    const place = w0 - 2 * marge;
+    if (m.w > place) {
+      haut = haut * place / m.w;
+      m = mesure(haut);
+    }
+    const bw = m.w, bh = avecLogo ? haut : m.px * 1.25;
+    const gauche = /gauche/.test(r.position), droite = /droite/.test(r.position), enHaut = /^haut/.test(r.position);
+    const x = gauche ? marge : droite ? w0 - marge - bw : (w0 - bw) / 2;
+    const y = r.position === "centre" ? (h0 - bh) / 2 : enHaut ? marge : h0 - marge - bh;
+    const arr = (v) => Math.round(v * 100) / 100;
+    return {
+      x: arr(x),
+      y: arr(y),
+      w: arr(bw),
+      h: arr(bh),
+      marge,
+      logo: avecLogo ? { x: arr(x), y: arr(y + (bh - haut) / 2), w: arr(m.lw), h: arr(haut) } : null,
+      texte: avecTexte ? { x: arr(x + m.lw + m.gap), y: arr(y + bh / 2), px: Math.max(6, Math.round(m.px)), w: arr(m.tw) } : null,
+      ombre: Math.max(1, Math.round(m.px * 0.1))
+    };
+  }
+  function fvZone(d, W, H) {
+    if (!d) return null;
+    const p = d.ombre * 2 + 1;
+    const x0 = Math.max(0, Math.floor(d.x - p)), y0 = Math.max(0, Math.floor(d.y - p));
+    const x1 = Math.min(W, Math.ceil(d.x + d.w + p)), y1 = Math.min(H, Math.ceil(d.y + d.h + p));
+    return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+  }
+  function fvDessiner(ctx, W, H, reglage, { logo = null } = {}) {
+    const r = fvNormalise(reglage);
+    if (!ctx || !fvVisible(r)) return null;
+    const lw = logo && r.logo ? Number(logo.width) || 0 : 0, lh = logo && r.logo ? Number(logo.height) || 0 : 0;
+    let tw100 = 0;
+    ctx.save();
+    if (r.texte) {
+      ctx.font = FV_POLICE.replace("{px}", "100");
+      tw100 = ctx.measureText(r.texte).width || 0;
+    }
+    const d = fvDisposition(W, H, r, { logoW: lw, logoH: lh, texteW100: tw100 });
+    if (!d) {
+      ctx.restore();
+      return null;
+    }
+    ctx.globalAlpha = r.opacite / 100;
+    try {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+    } catch (_) {
+    }
+    const sombre = r.couleur === "noir";
+    ctx.shadowColor = sombre ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)";
+    ctx.shadowBlur = d.ombre * 2;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(0, Math.round(d.ombre / 2));
+    if (d.logo) ctx.drawImage(logo, d.logo.x, d.logo.y, d.logo.w, d.logo.h);
+    if (d.texte) {
+      ctx.font = FV_POLICE.replace("{px}", String(d.texte.px));
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillStyle = FV_COULEURS[r.couleur];
+      ctx.fillText(r.texte, d.texte.x, d.texte.y);
+    }
+    ctx.restore();
+    return d;
+  }
+  function fvCorrelation(obs, motif) {
+    const n = Math.min(obs ? obs.length : 0, motif ? motif.length : 0) >> 2;
+    if (n < 16) return 0;
+    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+    for (let i = 0; i < n; i++) {
+      const k = i << 2;
+      const a = 0.299 * obs[k] + 0.587 * obs[k + 1] + 0.114 * obs[k + 2];
+      const b = 0.299 * motif[k] + 0.587 * motif[k + 1] + 0.114 * motif[k + 2] - 128;
+      sa += a;
+      sb += b;
+      saa += a * a;
+      sbb += b * b;
+      sab += a * b;
+    }
+    const va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+    if (!(va > 1e-6) || !(vb > 1e-6)) return 0;
+    return (sab - sa * sb / n) / Math.sqrt(va * vb);
+  }
+  async function fvPreparer(reglage) {
+    const r = fvNormalise(reglage);
+    if (!fvVisible(r)) return null;
+    let logo = null, logoKo = false;
+    if (r.logo) {
+      try {
+        const b = await (await fetch(r.logo)).blob();
+        logo = await createImageBitmap(b);
+      } catch (_) {
+        logo = null;
+        logoKo = true;
+      }
+    }
+    const eff = logo ? r : Object.assign({}, r, { logo: "" });
+    if (!fvVisible(eff)) return null;
+    return { r: eff, logo, logoKo, signature: fvSignature(eff) };
+  }
+  function fvPoserSurToile(ctx, W, H, prep, { verifier = true } = {}) {
+    if (!ctx || !prep || !fvVisible(prep.r)) return { pose: false };
+    if (verifier && typeof OffscreenCanvas === "function") {
+      try {
+        const m = new OffscreenCanvas(W, H), mx = m.getContext("2d");
+        mx.fillStyle = "rgb(128,128,128)";
+        mx.fillRect(0, 0, W, H);
+        const d2 = fvDessiner(mx, W, H, prep.r, { logo: prep.logo });
+        const z = fvZone(d2, W, H);
+        if (z) {
+          const score = fvCorrelation(ctx.getImageData(z.x, z.y, z.w, z.h).data, mx.getImageData(z.x, z.y, z.w, z.h).data);
+          if (score >= FV_SEUIL_DEJA) return { pose: false, deja: true, score: Math.round(score * 1e3) / 1e3 };
+        }
+      } catch (_) {
+      }
+    }
+    const d = fvDessiner(ctx, W, H, prep.r, { logo: prep.logo });
+    return d ? { pose: true } : { pose: false };
+  }
+  return __toCommonJS(filigraneVisible_exports);
+})();
+const FV = __fvRegle;
+// </filigrane-visible-regle>
+// (30 déc., v18-filigrane) LE FILIGRANE VISIBLE de CE compte vendeur, préparé UNE fois par série (`fvPreparer`) : `null` ⇒ rien n'est
+//    posé (éteint, vide). Posé en DERNIER sur la toile de la photo qui part, juste avant l'encodage : la photo rangée ne change
+//    jamais. Le MÊME sur toutes les photos (aucun hasard, CLAUDE.md §3). Une lecture ratée du réglage ⇒ le dernier réglage lu
+//    dans CE navigateur (`FV_DERNIER`) : jamais une photo sans filigrane en silence quand il l'a allumé, jamais un filigrane deviné.
+const FV_DERNIER = 'vrmFiligraneVisible';
+// Le panneau (vrm-filigrane.js) lit le réglage du compte de L'ONGLET : { ok, uid, nom?, reglage } ; « pas su » ⇒ ok: false (jamais un défaut
+//    montré comme s'il était lu). L'écriture passe par `reglageAuto` (clé `vrm_filigrane_visible`, comparer-et-échanger, relue).
+async function filigraneVisibleLire(sender) {
+  const u = await compteVintedDeLOnglet(sender).catch(() => null);
+  if (!u) return { ok: false, code: 'compte', raison: 'Ouvre le panneau depuis l’onglet vinted.fr du compte.' };
+  const m = await lireMain([FV.FV_CLE]).catch(() => null);
+  if (!m || typeof m !== 'object') return { ok: false, code: 'lecture', uid: u.uid };
+  return { ok: true, uid: u.uid, reglage: FV.fvDe(m[FV.FV_CLE] || null, u.uid) };
+}
+async function filigranePour(uid) {
+  const u = String(uid == null ? '' : uid);
+  if (!u) return null;
+  let regle;
+  const m = await lireMain([FV.FV_CLE]).catch(() => null);
+  if (m && typeof m === 'object') {
+    regle = m[FV.FV_CLE] || null;
+    try { const st = (await chrome.storage.local.get(FV_DERNIER))[FV_DERNIER] || {}; st[u] = FV.fvDe(regle, u); await chrome.storage.local.set({ [FV_DERNIER]: st }); } catch (_) {}
+  } else {
+    noterDiag('filigrane_visible_pas_lu');
+    try { const st = (await chrome.storage.local.get(FV_DERNIER))[FV_DERNIER] || {}; regle = st[u] ? { comptes: { [u]: st[u] } } : null; } catch (_) { regle = null; }
+  }
+  const r = FV.fvDe(regle, u);
+  if (!FV.fvVisible(r)) return null;
+  let prep = null;
+  try { prep = await FV.fvPreparer(r); } catch (_) { prep = null; }
+  if (!prep) { noterDiag('filigrane_visible_illisible'); return null; }
+  if (prep.logoKo) noterDiag('filigrane_visible_logo_illisible');
+  return prep;
+}
+// Le geste sur la toile de la photo qui part : déjà là (republication d'une annonce qui le porte) ⇒ pas reposé.
+function filigraneSurToile(ctx, w, h, fv) {
+  if (!fv) return;
+  const r = FV.fvPoserSurToile(ctx, w, h, fv);
+  noterDiag(r.pose ? 'filigrane_visible_pose' : r.deja ? 'filigrane_visible_deja' : 'filigrane_visible_rien');
+}
+async function photoReglee(blob, r, fv = null) {
   // (28 oct.) Le fichier part sous le nom « photo-N.jpg » : un original en WEBP
   // (la forme /f800/…webp du coffre) était envoyé tel quel, et Vinted le prenait
   // puis refusait la mise en ligne (« Erreur lors du chargement de la photo »).
   // Réglages neutres ⇒ un vrai JPEG part quand même (réencodé si besoin).
   r = reglagesPhotoSurs(r);
   const dejaJpeg = /^image\/jpe?g$/i.test(String(blob && blob.type || ''));
-  if (reglagesNeutres(r) && dejaJpeg) return blob;
+  if (reglagesNeutres(r) && dejaJpeg && !fv) return blob;
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') {
-    if (reglagesNeutres(r)) { noterDiag('photo_non_jpeg_sans_canvas'); return blob; }
+    if (reglagesNeutres(r) && !fv) { noterDiag('photo_non_jpeg_sans_canvas'); return blob; }
     throw new Error('réglages photo impossibles dans ce navigateur');
   }
   if (reglagesNeutres(r)) {
@@ -26509,7 +26779,8 @@ async function photoReglee(blob, r) {
     const c = new OffscreenCanvas(bm.width, bm.height); const cx = c.getContext('2d');
     cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, bm.width, bm.height); cx.drawImage(bm, 0, 0);
     try { bm.close(); } catch (_) {}
-    noterDiag('photo_reencodee_jpeg');
+    filigraneSurToile(cx, c.width, c.height, fv);
+    if (!fv) noterDiag('photo_reencodee_jpeg');
     return await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
   }
   const bmp = await createImageBitmap(blob);
@@ -26531,6 +26802,7 @@ async function photoReglee(blob, r) {
   const net = !r.cadre && !r.flipH && !r.flipV && (r.rot !== 0 || r.zoom !== 1);
   const zc = net ? 1 : Math.max(r.zoom, couvrirRotation(r.rot, w * m, h * m, r.rot ? 1 : 0));
   try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+  ctx.save();   // (30 déc.) le cadre (découpe) et la géométrie sont rendus avant le filigrane visible
   if (r.cadre) { ctx.beginPath(); ctx.rect(w * CADRE_PART, h * CADRE_PART, w * m, h * m); ctx.clip(); }
   ctx.translate(w / 2, h / 2); ctx.rotate((net ? 0 : r.rot) * Math.PI / 180); ctx.scale(zc * m * (r.flipH ? -1 : 1), zc * m * (r.flipV ? -1 : 1));
   // Sans recadrage : le MÊME geste que la toile de l'app (`republierReglages.js`, audit-republier-main A4) ; recadrée : la zone gardée.
@@ -26543,6 +26815,9 @@ async function photoReglee(blob, r) {
     const px = GARDES_APP.reechantillonnerNet(id.data, w, h, { rot: r.rot, zoom: r.zoom });
     if (px) { id.data.set(px); ctx.putImageData(id, 0, 0); }
   }
+  try { ctx.restore(); } catch (_) {}
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none';
+  filigraneSurToile(ctx, w, h, fv);
   return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
 }
 // 5.740 (`repubretouches`, 20 déc. — Julien, son choix : « retoucher moi-même », « avec les paramètres qu'on veut ») : SA retouche
@@ -26550,7 +26825,7 @@ async function photoReglee(blob, r) {
 //    rendu est la règle de l'app, empaquetée telle quelle (`GARDES_APP.rendreRetouche`, src/republier/retouchePhoto.js) : les
 //    pixels envoyés sont ceux de son aperçu. La photo est lue en entier (fond blanc sous une photo transparente), rendue, puis
 //    encodée en JPEG 0,95. Aucune autre transformation.
-async function photoRetouchee(blob, r) {
+async function photoRetouchee(blob, r, fv = null) {
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') throw new Error('retouche impossible dans ce navigateur');
   const bm = await createImageBitmap(blob);
   const W = bm.width, H = bm.height;
@@ -26562,14 +26837,15 @@ async function photoRetouchee(blob, r) {
   const o = GARDES_APP.rendreRetouche(src.data, W, H, r);
   const c2 = new OffscreenCanvas(o.w, o.h), x2 = c2.getContext('2d');
   const id = x2.createImageData(o.w, o.h); id.data.set(o.data); x2.putImageData(id, 0, 0);
+  filigraneSurToile(x2, o.w, o.h, fv);
   return await c2.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
 }
 // La photo i telle qu'elle part : SA retouche s'il en a fait une ; avec un plan (il a vu ses photos), une photo qu'il n'a pas
 //    touchée part INTACTE (réglages neutres : les octets lus, seul un format refusé par Vinted est réencodé en JPEG) ; sans plan,
 //    comme avant (le réglage commun de la série).
-async function photoPourEnvoi(blob, reglages, retouches, i) {
-  if (Array.isArray(retouches)) return retouches[i] ? photoRetouchee(blob, retouches[i]) : photoReglee(blob, reglagesPhotoSurs(null));
-  return photoReglee(blob, reglages);
+async function photoPourEnvoi(blob, reglages, retouches, i, fv = null) {
+  if (Array.isArray(retouches)) return retouches[i] ? photoRetouchee(blob, retouches[i], fv) : photoReglee(blob, reglagesPhotoSurs(null), fv);
+  return photoReglee(blob, reglages, fv);
 }
 // ══════════════════════════════════════════════════════════════════════════
 // REPUBLIER DEPUIS LA PAGE VINTED, COMME LE SITE (29 octobre, sa décision :
@@ -29970,13 +30246,13 @@ function ecartsBrouillonFormulaire(attendu, corps) {
   if (descN(attendu.description) && descN(v.description) !== descN(attendu.description)) e.push('la description');
   return e;
 }
-async function photosPourFormulaire(urls, second, reglages, origine, retouches = null) {
+async function photosPourFormulaire(urls, second, reglages, origine, retouches = null, fv = null) {
   const out = [], empreintes = [];
   for (let i = 0; i < Math.min(urls.length, 20); i++) {
     let blob = null, err = null;
     for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
     if (!blob) return { erreur: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)})` };
-    try { blob = await photoPourEnvoi(blob, reglages, retouches, i); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
+    try { blob = await photoPourEnvoi(blob, reglages, retouches, i, fv); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
     // 5.392 (`photovrm`) / 5.414 : l'empreinte du fichier PRODUIT, comme le faisait l'envoi par requête.
     if (origine) { try { const h = await empreinteDeBlob(blob); if (h) empreintes.push(h); } catch (_) {} }
     let b64 = '';
@@ -30251,6 +30527,7 @@ async function recreerParRequetes(c) {
   // 3. Les photos, une par une, chaque réponse attendue.
   const n = Math.min(urls.length, 20);
   const longues = [], produites = [];
+  const fv = await filigranePour(uid);   // (30 déc., v18-filigrane) SON filigrane visible, le même sur chaque photo (null : éteint)
   await pauseRepubPage('premierePhoto', uid);
   for (let i = 0; i < n; i++) {
     if (i > 0) await pauseRepubPage('photo', uid);
@@ -30267,7 +30544,7 @@ async function recreerParRequetes(c) {
       for (const u of formes) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); const b = await r.blob(); if (!b || !(b.size > 0)) throw new Error('photo vide'); blob = b; break; } catch (e) { err = e; blob = null; } }
     }
     if (!blob) { await intacte('photo-illisible'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)}) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre ».` }); }
-    try { blob = await photoPourEnvoi(blob, reglages, c.retouches, i); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
+    try { blob = await photoPourEnvoi(blob, reglages, c.retouches, i, fv); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
     try { const h = await empreinteDeBlob(blob); if (h) produites.push(h); } catch (_) {}
     const corpsP = await corpsPhotoRepub(blob, `photo-${i + 1}.jpg`, temp);
     let rp = await vintedPageRepub(acc, '/api/v2/photos', corpsP, { timeoutMs: 60000 });
@@ -30403,7 +30680,7 @@ async function recreerParFormulaire(c) {
   if (horsF.length) { noterDiag('formulaire_champ_hors'); return fin({ accepte: false, code: 'champ-hors-formulaire', champs: horsF, raison: `cette annonce a ${horsF.join(', ')} : VRM ne sait pas encore le remplir dans le formulaire de Vinted, et ne le perdra pas. Republie-la à la main sur Vinted. Rien n'a été touché.` }); }
   const cat = await nomCategorieVinted(attendu.categorie);
   // 1. Les photos du coffre, préparées AVANT tout geste visible.
-  const ph = await photosPourFormulaire(urls, second, reglages, { uid, src: id, n: num }, c.retouches || null);
+  const ph = await photosPourFormulaire(urls, second, reglages, { uid, src: id, n: num }, c.retouches || null, await filigranePour(uid));   // (30 déc.) SON filigrane visible
   if (!ph.photos) return fin({ accepte: true, etape: 'echec', raison: `${ph.erreur} — rien n'a été créé ni supprimé, ton annonce est intacte` });
   // 2. L'onglet qui travaille (le compte de l'onglet, nommé dans le panneau).
   const ot = await ongletTravailVinted(acc, uid);
@@ -31503,14 +31780,14 @@ function blobPhotoFiche(u) {
   try { const bin = atob(m[2]); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: m[1] }); } catch (_) { return null; }
 }
 // 5.414 : les photos d'une fiche, préparées pour le champ de fichiers du formulaire (base64, réglages sûrs), AVANT tout geste.
-async function photosFicheFormulaire(photos, suivi) {
+async function photosFicheFormulaire(photos, suivi, fv = null) {
   const out = [];
   for (let i = 0; i < photos.length; i++) {
     if (typeof suivi === 'function') suivi(i, photos.length);
     let blob = blobPhotoFiche(photos[i]);
     if (!blob) { try { const r = await fetch(photos[i], { signal: AbortSignal.timeout(30000) }); if (r.ok) blob = await r.blob(); } catch (_) { blob = null; } }
     if (!blob) return { erreur: `la photo ${i + 1} n’a pas pu être lue` };
-    try { blob = await photoReglee(blob, reglagesPhotoSurs(null)); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
+    try { blob = await photoReglee(blob, reglagesPhotoSurs(null), fv); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
     let b64 = '';
     try { const u8 = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); b64 = btoa(s); } catch (_) { return { erreur: `la photo ${i + 1} n'a pas pu être préparée` }; }
     out.push({ b64, type: blob.type || 'image/jpeg', nom: `photo-${i + 1}.jpg` });
@@ -31639,7 +31916,7 @@ async function creerVintedFiche(msg, suivi) {
     // ⚠️ 5.414 (`toutinterface`, « on ne fait plus les requêtes ») : le brouillon PAR LE FORMULAIRE de Vinted — page
     //    « Vendre » dans l'onglet de travail, photos de la fiche déposées dans SON champ, chaque champ connu choisi / tapé,
     //    « Sauvegarder le brouillon » ; la PAGE envoie, VRM lit sa réponse et relit ce qu'elle a envoyé.
-    const ph = await photosFicheFormulaire(photos, (k, n) => etapeRepub('f' + ficheId, 'photos', { fait: k, total: n }));
+    const ph = await photosFicheFormulaire(photos, (k, n) => etapeRepub('f' + ficheId, 'photos', { fait: k, total: n }), await filigranePour(uid));   // (30 déc.) SON filigrane visible
     if (!ph.photos) return { accepte: true, etape: 'echec', raison: `${ph.erreur} — rien n’a été créé sur Vinted` };
     const ot = await ongletTravailVinted(acc, uid);
     if (ot.refus) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage({ sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' }) };
@@ -39922,16 +40199,18 @@ async function atelierVerifier(msg, sender) {
 //    les photos » éteint ⇒ réglages neutres, comme `atelierPreparer`). Une lecture d'image chez Vinted (images*.vinted.net),
 //    aucune requête au site, rien n'est rangé. Rendue au panneau en octets (le panneau la dessine dans une toile).
 const APERCU_PHOTO_MEMO = new Map();
-async function atelierApercuPhoto(msg) {
+async function atelierApercuPhoto(msg, sender) {
   const url = String((msg && msg.url) || '');
   if (!/^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(url)) return { ok: false, code: 'adresse', raison: 'photo introuvable' };
   const reglages = msg.photos === false ? reglagesPhotoSurs(null) : reglagesPhotoSurs(msg.photo);
-  const cle = url + '|' + JSON.stringify(reglages);
+  // (30 déc.) L'aperçu porte aussi SON filigrane visible (celui du compte de l'onglet) : ce qui part, rien de plus.
+  let fv = null; try { const u = sender ? await compteVintedDeLOnglet(sender) : null; fv = u ? await filigranePour(u.uid) : null; } catch (_) { fv = null; }
+  const cle = url + '|' + JSON.stringify(reglages) + '|' + (fv ? fv.signature : '');
   if (APERCU_PHOTO_MEMO.has(cle)) return APERCU_PHOTO_MEMO.get(cle);
   let blob = null;
   try { const r = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return { ok: false, code: 'lecture', raison: 'photo pas lue (' + r.status + ')' }; blob = await r.blob(); } catch (_) { return { ok: false, code: 'lecture', raison: 'photo pas lue' }; }
   let sortie;
-  try { sortie = await photoReglee(blob, reglages); } catch (e) { return { ok: false, code: 'rendu', raison: String((e && e.message) || e).slice(0, 80) }; }
+  try { sortie = await photoReglee(blob, reglages, fv); } catch (e) { return { ok: false, code: 'rendu', raison: String((e && e.message) || e).slice(0, 80) }; }
   let b64 = '';
   try { const u8 = new Uint8Array(await sortie.arrayBuffer()); let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); b64 = btoa(s); } catch (_) { return { ok: false, code: 'rendu', raison: 'photo illisible' }; }
   const rep = { ok: true, b64, type: sortie.type || 'image/jpeg', neutre: reglagesNeutres(reglages) };
@@ -48754,7 +49033,7 @@ const FICHIERS_PDF = ['pdf-lib.min.js', 'vrm-pdf.js'];
 //  qui s'ouvre) ; ils sont injectés dans CET onglet, CE cadre, dans l'ordre du manifeste d'avant, une fois par page. Fichiers du
 //  paquet seulement (aucun code distant). Orion, Firefox, Safari les gardent déclarés (scripts/zip-extension.cjs).
 //  JSON strict, relu tel quel par scripts/zip-extension.cjs et scripts/audit-panneau-demande.cjs.
-const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js"];   // <fichiers-panneau>
+const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-filigrane.js", "vrm-tuto.js"];   // <fichiers-panneau>
 async function chargerPanneauOnglet(sender) {
   const tabId = sender && sender.tab && sender.tab.id;
   if (!Number.isInteger(tabId)) return { ok: false, code: 'sans-onglet' };
@@ -64901,7 +65180,7 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
 // (26 déc.) `vrm_regle_prix` : LA RÈGLE DES OFFRES (src/regleOffresReglage.js), la même clé dans l'app et l'extension, datée : la plus récente gagne.
 // (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix'];
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix', 'vrm_filigrane_visible'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -65203,6 +65482,17 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   if (cle === 'vrm_regle_prix') {
     // (26 déc.) La règle seule n'agit pas : accepter reste derrière `vinted_offres_auto` (SA confirmation). Un champ absent est gardé.
     return typeof roNormalise === 'function' ? roNormalise(demande, actuelle, maintenant, demande && demande.par) : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+  }
+  if (cle === 'vrm_filigrane_visible') {
+    // (30 déc., v18-filigrane) SON filigrane visible, pour UN compte vendeur ({ uid, reglage }) : normalisé par la règle de l'app
+    //    (<filigrane-visible-regle>). De la présentation seulement (rien n'agit chez un site) : aucune confirmation.
+    const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : {};
+    const uid = String(d.uid == null ? '' : d.uid);
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    const brut = d.reglage && typeof d.reglage === 'object' ? d.reglage : {};
+    if (typeof brut.logo === 'string' && brut.logo && FV.fvNormalise(brut).logo !== brut.logo) return { ok: false, code: 'forme', raison: 'Logo illisible ou trop lourd.' };
+    const v = FV.fvPoser(actuelle, uid, brut, maintenant);
+    return v ? { ok: true, valeur: v } : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
   }
   if (cle === 'vrm_tampons') {
     // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle

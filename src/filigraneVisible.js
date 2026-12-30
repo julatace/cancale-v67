@@ -28,8 +28,10 @@ export const FV_POSITIONS = Object.freeze(['haut-gauche', 'haut-droite', 'centre
 export const FV_COULEURS = Object.freeze({ blanc: '#FFFFFF', noir: '#111111' });
 export const FV_BORNES = Object.freeze({ opacite: [20, 100], taille: [4, 30] });
 export const FV_TEXTE_MAX = 40;
-// Le logo : une image PNG / JPEG / WebP en `data:` (réduite à 512 px au plus par le panneau avant d'être rangée).
-export const FV_LOGO_MAX = 160000;
+// Le logo : une image PNG / JPEG / WebP en `data:`, réduite à FV_LOGO_COTE px au plus par le panneau avant d'être rangée. Il vit
+// dans la ligne `vrm_reglages_auto` que chaque moteur relit : il reste LÉGER (60 000 caractères au plus, ~45 Ko).
+export const FV_LOGO_MAX = 60000;
+export const FV_LOGO_COTE = 256;
 export const FV_DEFAUT = Object.freeze({ actif: false, texte: '', logo: '', position: 'bas-droite', opacite: 70, taille: 10, couleur: 'blanc' });
 // La police : celle du système, en gras (la même dans le panneau et dans le fond : ils tournent dans le même Chrome).
 export const FV_POLICE = '700 {px}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
