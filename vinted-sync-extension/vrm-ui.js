@@ -2561,6 +2561,8 @@
     vj_30j: { fr: '30 derniers jours', en: 'Last 30 days', es: 'Últimos 30 días', it: 'Ultimi 30 giorni', de: 'Letzte 30 Tage' },
     vj_vendu: { fr: 'Vendu', en: 'Sold', es: 'Vendido', it: 'Venduto', de: 'Verkauft' },
     vj_panier: { fr: 'Panier moyen', en: 'Average basket', es: 'Cesta media', it: 'Carrello medio', de: 'Ø Warenkorb' },
+    mz_favoris: { fr: 'Favoris', en: 'Favourites', es: 'Favoritos', it: 'Preferiti', de: 'Favoriten' },
+    mz_vues: { fr: 'Vues', en: 'Views', es: 'Visitas', it: 'Visualizzazioni', de: 'Aufrufe' },
     tu17b_tourne_1: { fr: '{n} automatisme tourne', en: '{n} automation running', es: '{n} automatización en marcha', it: '{n} automazione attiva', de: '{n} Automatisierung läuft' },
     tu17b_tourne_n: { fr: '{n} automatismes tournent', en: '{n} automations running', es: '{n} automatizaciones en marcha', it: '{n} automazioni attive', de: '{n} Automatisierungen laufen' },
     tu17b_sous: { fr: 'Au plus {h} gestes par heure', en: 'At most {h} actions per hour', es: 'Como mucho {h} acciones por hora', it: 'Al massimo {h} azioni all’ora', de: 'Höchstens {h} Aktionen pro Stunde' },
