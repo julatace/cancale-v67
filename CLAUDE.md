@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 déc. · iPhone stable** : la carte des notifications ne couvre plus les feuilles ; feuilles au-dessus du clavier (`--vrm-clavier`) ; verrou de défilement compté (`src/verrouDefilement.js`) ; `storage.persist()` ; 100vh → dvh ; WebKit BLOQUANT (4 instables à part) · banc `iphone-stabilite` · `2026-12-30-iphone-stabilite.md` · geste : aucun.
 - **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.
 - **29 déc. · Statistiques, chaque bouton au premier appui** : ‹ Statistiques réparé, marque choisie, délai depuis la 1ʳᵉ mise en ligne (`src/premiereMiseEnLigne.js`), couvertures · bancs `stats-boutons`, `stats-boutons-app` · geste : aucun.
 - **28 déc. · Chaque clic, une fois** : double clic arrêté, clic perdu au redessin refait par signature (`src/clicsSurs.js`) ; rien ne couvre un bouton · `app-chaque-clic`, `audit-clics-surs` · `2026-12-28-app-chaque-clic.md` · geste : aucun.
@@ -474,8 +475,6 @@ sans la fonction.
 - **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
 - **28 déc. · Chaque clic porte** (« les boutons ne marchent pas forcément ») : un rendu attend le relâché du bouton enfoncé, double clic = un geste ; la croix du robot « n’a pas abouti » ferme pour de bon, « Réessayer » relance une fois · `2026-12-28-chaque-clic.md` · banc `extension-chaque-clic` · geste : aucun.
 - **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
-- **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
-- **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
 - **29 déc. · budget-vitesse (lot)** : −2 à −47 Ko par écran, captures identiques ; reste rouge de 2–5 %, aucun plafond monté ; passer au vert = découper App.jsx/App.css · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
