@@ -130,8 +130,8 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   const blocClair = jet.slice(0, iSombre), blocSombre = jet.slice(iSombre);
   const val = (bloc, nom) => { const m = new RegExp('--n-' + nom + '\\s*:\\s*([^;]+);').exec(bloc); return m ? m[1].trim().toLowerCase() : null; };
   const attendus = [
-    [blocClair, 'clair', { accent: '#000000', fond: '#ffffff', carte: '#f3f3f3', bord: '#d6d6d6' }],   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
-    [blocSombre, 'sombre', { accent: '#c9d6e3', fond: '#22262b', carte: '#2e3339', 'sur-plein': '#16181d' }],   // (5 déc., Julien : « passe en ardoise ») sombre = graphite et ARDOISE   // (26 nov.) graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
+    [blocClair, 'clair', { accent: '#0d6a6b', fond: '#ffffff', carte: '#f3f3f3', bord: '#d6d6d6' }],   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
+    [blocSombre, 'sombre', { accent: '#7cc9ce', fond: '#22262b', carte: '#2e3339', 'sur-plein': '#0e0f11' }],   // (30 déc., planche approuvée par Julien) l'accent est le TEAL #0D6A6B / #7CC9CE   // (5 déc., Julien : « passe en ardoise ») sombre = graphite et ARDOISE   // (26 nov.) graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
   ];
   for (const [bloc, nom, att] of attendus) {
     for (const [k, v] of Object.entries(att)) dit(val(bloc, k) === v, `S2 --n-${k} (${nom}) vaut ${v}`, val(bloc, k));
@@ -148,7 +148,7 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   }
   // S2 bis — themeMineral (les couleurs que lit le code d'avant) suit les jetons.
   const th = lire('src/themeMineral.js');
-  for (const [nomTheme, acc] of [['MINERAL', '#000000'], ['MINERAL_DARK', '#c9d6e3']]) {
+  for (const [nomTheme, acc] of [['MINERAL', '#0d6a6b'], ['MINERAL_DARK', '#7cc9ce']]) {
     const m = new RegExp('export const ' + nomTheme + '\\s*=\\s*Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\);').exec(th);
     if (!dit(!!m, `S2 ${nomTheme} lisible dans themeMineral.js`)) continue;
     const a = (/\baccent\s*:\s*'(#[0-9a-fA-F]{6})'/.exec(m[1]) || [])[1];

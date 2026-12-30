@@ -7,7 +7,7 @@
 .cd {
   --n-fond: #F2F2F4; --n-carte: #FFFFFF; --n-carte-2: #F4F4F6; --n-bord: #E4E4E8; --n-trait: #E6E6EA; --n-bord-controle: #8A8A8A;
   --n-encre: #0B0B0D; --n-texte: #16181D; --n-encre-2: #55565C; --n-encre-3: #8A8A8A;
-  --n-plein: #0B0B0D; --n-sur-plein: #FFFFFF; --n-pilule-actif: #16181D; --n-sur-pilule-actif: #F2F2F5; --n-appui: #EDEDF0;
+  --n-plein: #0D6A6B; --n-sur-plein: #FFFFFF; --n-pilule-actif: #16181D; --n-sur-pilule-actif: #F2F2F5; --n-appui: #EDEDF0;
   --n-gris: #4A4A4A; --n-gris-fond: #EDEDF0; --n-gris-bord: #E2E2E6;
   --n-ombre-carte: 0 1px 2px rgb(11 11 13 / .04), 0 8px 24px -12px rgb(11 11 13 / .12);
   --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(11 11 13 / .045), transparent 60%);
@@ -18,7 +18,7 @@
 :root[data-theme="dark"] .cd {
   --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #6E6E76;
   --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
-  --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
+  --n-plein: #7CC9CE; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
   --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;
   --n-ombre-carte: none;
   --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .05), transparent 60%);
@@ -26,7 +26,7 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .cd {
   --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #6E6E76;
   --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
-  --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
+  --n-plein: #7CC9CE; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
   --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;
   --n-ombre-carte: none;
   --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .05), transparent 60%); } }
