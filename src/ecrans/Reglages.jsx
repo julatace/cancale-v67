@@ -164,7 +164,8 @@ import { prendreDemandeResiliation, EVT_RESILIER_DEMANDE } from '../abonnement/r
 import { lignePermise } from '../abonnement/retractationVue.js';
 import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
 import { offreDessous, ouvertesDe, mentionTva } from '../abonnement/montee.js';   // (24 déc.) l'offre du dessous à la résiliation, la mention TVA
-import { MentionTva } from '../abonnement/MentionTva.jsx';   // (24 déc.) la mention TVA à côté de chaque prix   // (22 déc., audit légal) « Résilier » en 3 touchers
+import { MentionTva, prechargerEditeur } from '../abonnement/MentionTva.jsx';   // (24 déc.) la mention TVA à côté de chaque prix   // (22 déc., audit légal) « Résilier » en 3 touchers
+prechargerEditeur();   // (30 déc.) l'éditeur chargé avec Paramètres, avant ses prix (src/abonnement/MentionTva.jsx)
 
 // (8 nov.) « Vérifier mon installation » : le même contrôle que le guide de démarrage (src/guideDemarrage.js).
 import { VerifierInstallationApp } from '../App.jsx';

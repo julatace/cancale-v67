@@ -23506,7 +23506,10 @@ async function appelEbay(corps, { methode = 'POST' } = {}) {
     const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(avecVersion ? { ...corps, numerotation: versionNumerotation() } : corps),
       // (intégration g1, budget Messages) Lire ses messages eBay n'écrit que le résumé `ebay_messages{suffixe}`
       // (et le jeton `ebay_tokens*`, jamais lu par l'app) : seules ces lectures sont oubliées, pas toutes.
-      ...(corps && corps.action === 'messages' ? { vrmEcritLignes: ['ebay_messages', 'ebay_tokens'] } : {}) });
+      // (30 déc., banc budget-vitesse) La vigilance (Ma journée, src/ebay/VigilanceEbay.jsx) ne fait que LIRE
+      // (`ebay_retirees_ebay`, les évaluations chez eBay) ; seul le jeton (`ebay_tokens*`) peut être réécrit. Sans la
+      // déclaration, son départ et son retour vidaient TOUTES les lectures partagées à l'ouverture : 13 lectures repartaient.
+      ...(corps && corps.action === 'messages' ? { vrmEcritLignes: ['ebay_messages', 'ebay_tokens'] } : corps && corps.action === 'vigilance' ? { vrmEcritLignes: ['ebay_tokens'] } : {}) });
     let j = null; try { j = await r.json(); } catch (_) {}
     // (12 déc., lot ebay) un échec dit dans la langue du vendeur (src/ebay/erreurServeur.js : la raison de la route, le texte ici).
     if (j && typeof j === 'object' && j.ok === false) {
