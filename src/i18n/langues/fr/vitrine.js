@@ -30,6 +30,15 @@ export default {
   "vtr.lg.pied": "VRM est un outil indépendant. Il n’est ni affilié, ni approuvé, ni sponsorisé par Vinted, Leboncoin, eBay ou Vestiaire Collective ; ces noms sont des marques de leurs propriétaires respectifs.",
   "vtr.lg.attente.mediateur": "en cours de désignation",
   "vtr.lg.aCompleter": "à compléter",
+  // ── (30 déc., v18-pret) la page 404 (public/404.html, src/seo/vitrine.js page404) : le français, puis une ligne par langue
+  "vtr.nf.titre": "Page introuvable",
+  "vtr.nf.texte": "Cette adresse ne mène à aucune page de VRM.",
+  "vtr.nf.suite": "Vérifie l’adresse, ou repars d’ici.",
+  "vtr.nf.accueil": "Revenir à l’accueil",
+  "vtr.nf.aide": "Ouvrir l’aide",
+  "vtr.nf.legal": "Documents légaux",
+  "vtr.nf.langues": "Dans ta langue",
+  "vtr.nf.code": "Erreur 404",
   // ── pages publiques communes
   "vtr.vt.langues": "Langues",
   "vtr.vt.retour": "Accueil",

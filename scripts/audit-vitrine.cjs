@@ -9,7 +9,11 @@
 //   V6 cas clients : liste vide ⇒ aucune page ; une entrée sans accord écrit daté est REFUSÉE ;
 //   V7 vérification Google/Bing : vide ⇒ aucune balise ; une valeur ⇒ la balise, échappée ;
 //   V8 compteur : caché par défaut (hidden), rempli seulement par le serveur ;
-//   V9 vercel.json sert chaque adresse ; le plan du site les nomme avec leurs hreflang.
+//   V9 vercel.json sert chaque adresse ; le plan du site les nomme avec leurs hreflang ;
+//   V10 (30 déc., v18-pret) une adresse sans page a SA page 404 en français (public/404.html, ce que la source donne) :
+//      noindex, aucun script en ligne, liens vers l'accueil, l'aide et chaque document légal, une ligne par langue ; et les
+//      documents légaux répondent SANS « .html » (/legal/cgv, /legal/en/cgv) : chaque adresse courte mène à un fichier qui
+//      existe ; aucune règle « tout attraper » ne cache la 404.
 //   `--prouve` : chaque mutation doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -92,6 +96,36 @@ async function juger(mut = {}) {
   const sm = lire('public/sitemap.xml') || '';
   for (const l of V.LANGUES_VITRINE) for (const c of V.PAGES_VITRINE) if (!sm.includes(`<loc>https://vrm.center${V.cheminDe(l, c)}</loc>`)) rouges.push(`V9 plan du site : ${V.cheminDe(l, c)}`);
   if (!/xmlns:xhtml=/.test(sm) || !sm.includes('<xhtml:link rel="alternate" hreflang="de" href="https://vrm.center/legal/de/cgv.html"/>')) rouges.push('V9 plan du site : hreflang');
+  // V10
+  const nf = mut.nf != null ? mut.nf : lire('public/404.html');
+  if (!nf) rouges.push('V10 public/404.html absent : une adresse sans page tombe sur la page anglaise de l’hébergeur');
+  else {
+    if (mut.nf == null && nf !== V.page404()) rouges.push('V10 public/404.html n’est pas ce que la source donne (node scripts/seo-pages-publiques.mjs)');
+    if (!/<html lang="fr">/.test(nf)) rouges.push('V10 404 : lang fr');
+    if (!/<meta name="robots" content="noindex">/.test(nf)) rouges.push('V10 404 : noindex');
+    if (/<script(?![^>]*\ssrc=)[^>]*>/.test(nf)) rouges.push('V10 404 : un script en ligne (refusé par la CSP)');
+    for (const u of ['/', '/aide', ...V.DOCS_404.map((d) => `/legal/${d}.html`), ...V.LANGUES_ETRANGERES.map((l) => `/${l}/`)]) if (!nf.includes(`href="${u}"`)) rouges.push(`V10 404 : pas de lien vers ${u}`);
+    for (const d of V.DOCS_404) if (!S.PAGES_LEGALES.includes(d)) rouges.push(`V10 404 : ${d} n’est pas un document légal`);
+    if (/(src|href)="(?!\/|https:)/.test(nf)) rouges.push('V10 404 : une adresse relative (la page est servie à toute profondeur)');
+  }
+  let regles = [];
+  try { regles = JSON.parse(vj).rewrites || []; } catch (_) { rouges.push('V10 vercel.json illisible'); }
+  const mene = (chemin) => {
+    for (const r of regles) {
+      const re = new RegExp('^' + r.source.replace(/:(\w+)\*/g, '(.*)').replace(/:(\w+)(\([^)]*\))?/g, (m, n, g) => g || '([^/]+)') + '$');
+      const m = re.exec(chemin);
+      if (m) return r.destination.replace(/\$(\d)/g, (x, i) => m[Number(i)] || '');
+    }
+    return null;
+  };
+  for (const r of regles) if (/^\/(\(\.\*\)|:[a-z]+\*)$/i.test(r.source)) rouges.push(`V10 vercel.json : la règle « ${r.source} » attrape tout (la 404 ne serait jamais servie)`);
+  const courts = [...S.PAGES_LEGALES.map((d) => [`/legal/${d}`, `/legal/${d}.html`]), ...S.LEGAUX_TRADUITS.flatMap((d) => V.LANGUES_ETRANGERES.map((l) => [`/legal/${l}/${d}`, `/legal/${l}/${d}.html`]))];
+  for (const [court, fichier] of courts) {
+    const dest = mene(court);
+    if (dest !== fichier) rouges.push(`V10 ${court} ne mène pas à ${fichier} (${dest || 'aucune règle'})`);
+    else if (!fs.existsSync(path.join(R, 'public' + fichier))) rouges.push(`V10 ${fichier} n’existe pas`);
+  }
+  for (const f of ['/legal/legal.css', '/legal/editeur.js']) if (mene(f)) rouges.push(`V10 ${f} est réécrit (il doit rester servi tel quel)`);
   void S;
   return rouges;
 }
@@ -115,6 +149,11 @@ async function juger(mut = {}) {
       ['un cas client sans accord', { cas: [{ slug: 'leo', nom: 'Léo', sites: 'Vinted' }] }, 'V6'],
       ['une balise Google vide', { index: lire('index.html').replace('</head>', '<meta name="google-site-verification" content="" /></head>') }, 'V7'],
       ['le compteur visible sans serveur', avec(en, pages[en].replace(/(data-compteur-public=""[^>]*) hidden>/, '$1>')), 'V8'],
+      ['la page 404 absente', { nf: '' }, 'V10'],
+      ['un script en ligne dans la 404', { nf: lire('public/404.html').replace('</head>', '<script>1</script></head>') }, 'V10'],
+      ['la 404 sans lien vers les CGV', { nf: lire('public/404.html').replace('href="/legal/cgv.html"', 'href="/legal/cgv-x.html"') }, 'V10'],
+      ['/legal/cgv sans règle', { vercel: lire('vercel.json').replace('"source": "/legal/([a-z-]+)"', '"source": "/legal-x/([a-z-]+)"') }, 'V10'],
+      ['une règle qui attrape tout', { vercel: lire('vercel.json').replace('"rewrites": [', '"rewrites": [{"source": "/(.*)", "destination": "/index.html"},') }, 'V10'],
       ['une adresse non servie', { vercel: lire('vercel.json').replace('"source": "/(combien-je-touche|vrm-ou-autre-outil|kit-createur)"', '"source": "/x"') }, 'V9'],
     ];
     let ok = 0;

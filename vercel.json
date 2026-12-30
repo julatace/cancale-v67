@@ -150,6 +150,22 @@
       "destination": "/aide/$1.html"
     },
     {
+      "source": "/legal",
+      "destination": "/legal/mentions-legales.html"
+    },
+    {
+      "source": "/legal/(en|es|it|de)",
+      "destination": "/legal/$1/mentions-legales.html"
+    },
+    {
+      "source": "/legal/(en|es|it|de)/([a-z-]+)",
+      "destination": "/legal/$1/$2.html"
+    },
+    {
+      "source": "/legal/([a-z-]+)",
+      "destination": "/legal/$1.html"
+    },
+    {
       "source": "/statut",
       "destination": "/statut.html"
     },
