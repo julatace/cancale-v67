@@ -299,7 +299,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
     x = await panV({ msg: { source: 'favori', favori: 'n77', portee: 'tous' }, favoris: FAV, liens: null });
     dit(x.r && !x.r.ok && x.r.code === 'lecture' && x.posts.length === 0, 'E12 notifications pas relues : rien n’est écrit', JSON.stringify(x.r));
     const VB = fs.readFileSync(path.join(path.dirname(argSrc), 'vrm-badge.js'), 'utf8');
-    dit(/action: 'exclureMembre', portee, confirme: true \}, m\)/.test(VB) && !/action: 'exclureMembre'(?![^\n]*source: 'membre')[^\n]*(membre|pseudo)\s*:/.test(VB) && /if \(!l\) return \{ ok: false, code: 'lecture'[^\n]*\n\s*membre = l\.some\(\(m\) => m\.id === String\(msg\.membre/.test(fs.readFileSync(argSrc, 'utf8')), 'E12 le panneau n’envoie que la clé de la ligne (offre tx:oid, favori id) et SON choix — un numéro de membre seulement depuis la recherche (29 déc.), revérifié au fond parmi ceux qui ont mis un favori');
+    dit(/action: 'exclureMembre', portee, confirme: true \}, m\)/.test(VB) && !/action: 'exclureMembre'(?![^\n]*source: 'membre')[^\n]*(membre|pseudo)\s*:/.test(VB) && /if \(!l\) return \{ ok: false, code: 'lecture'[^\n]*\n\s*const vu = l\.find\(\(m\) => m\.id === String\(msg\.membre \|\| ''\)\);\n\s*membre = vu \? String\(msg\.membre\) : '';/.test(fs.readFileSync(argSrc, 'utf8')), 'E12 le panneau n’envoie que la clé de la ligne (offre tx:oid, favori id) et SON choix — un numéro de membre seulement depuis la recherche (29 déc.), revérifié au fond parmi ceux qui ont mis un favori');
   }
 
   console.log(`\n${ko ? '❌' : '✅'} audit-exclusion-membre : ${ok} verts, ${ko} rouges`);
