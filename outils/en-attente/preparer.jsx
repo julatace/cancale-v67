@@ -64,6 +64,7 @@ if (new URLSearchParams(location.search).get('ventes') === '1') {
   if (Q.get('valider') === '0') r.validerPrix = false;
   if (Object.keys(r).length) store.vrm_publier_reglages = r; }
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+import MonStyle, { EVT_MON_STYLE } from '../../src/monStyle/MonStyle.jsx';
 const deps = {
   // (27 déc., vers-ebay) la question de confirmation : comptée ; `window.__confirmerOui` = SA réponse.
   askConfirm: async () => { window.__confirmations = (window.__confirmations || 0) + 1; return window.__confirmerOui === true; },
@@ -89,6 +90,8 @@ const deps = {
   lireSitesEA: async () => ({ leboncoin: { ids: new Set(['2950000001', '2950000002']), titres: {} }, vestiaire: { ids: new Set(['42000001']), titres: {} }, ebay: new Set(),
     empreintes: { leboncoin: {}, vestiaire: {} }, marques: { leboncoin: window.__marquesLbc || {}, vestiaire: window.__marquesVc || {} } }),
   vcCarte: (k) => store[k] || {}, vcPoser: (k, v) => { store[k] = v; },
+  // (30 déc., creation-parfaite) « Mon style » : SES annonces lues (inventées : le banc), ou `window.__annoncesStyle === null` (pas su).
+  lireAnnoncesPourStyle: async () => (window.__annoncesStyle !== undefined ? window.__annoncesStyle : []),
 };
 window.__lireStore = (k) => store[k];
 window.__relier = () => relierParMarques(deps);
@@ -100,7 +103,9 @@ function Hote() {
   React.useEffect(() => { const g = () => setNv(true); window.addEventListener(EVT_NOUVEAU, g); return () => window.removeEventListener(EVT_NOUVEAU, g); }, []);
   const actions = [{ cle: 'photos', principal: true, libelle: 'Photos', icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirPreparerPhotos({ appareil: true }) },
     { cle: 'preparer', libelle: 'Préparer une annonce', icone: <Icon name="image" size={24}/>, onChoisir: () => ouvrirPreparerPhotos() }];
-  return <><Nouveau ouverte={nv} onFermer={() => setNv(false)} actions={actions}/><Creer M={deps} ouverte={ouverte} onFermer={() => setOuverte(false)} global onCree={() => {}}/></>;
+  const [ms, setMs] = React.useState(false);
+  React.useEffect(() => { const h = () => setMs(true); window.addEventListener(EVT_MON_STYLE, h); return () => window.removeEventListener(EVT_MON_STYLE, h); }, []);
+  return <><MonStyle M={deps} ouverte={ms} onFermer={() => setMs(false)} marques={['Nike', 'Adidas', 'New Balance', 'Asics', 'Jordan', 'Salomon']}/><Nouveau ouverte={nv} onFermer={() => setNv(false)} actions={actions}/><Creer M={deps} ouverte={ouverte} onFermer={() => setOuverte(false)} global onCree={() => {}}/></>;
 }
 const ONGLETS = [['journee', "Aujourd’hui", 'home'], ['paires', 'Annonces', 'tag'], ['ventes', 'Ventes', 'truck'], ['achats', 'Achats', 'bag'], ['compta', 'Argent', 'euro']]
   .map(([cle, libelle, ic]) => ({ cle, libelle, icone: <Icon name={ic} size={24}/>, attrs: { 'data-nav-entree': cle } }));
