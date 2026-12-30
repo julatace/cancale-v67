@@ -234,8 +234,16 @@
     .antenne{transform-box:fill-box;transform-origin:50% 100%}
     .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
     .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
-    .bulle{position:relative}.fermer{display:none;position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:#8E8E95;font:400 22px/44px -apple-system,Helvetica,Arial,sans-serif;cursor:pointer;padding:0;border-radius:22px}
-    .fermer:hover{color:#F5F5F7}.coin[data-fermable] .fermer{display:block}.coin[data-fermable] .bulle{padding-right:40px}
+    .bulle{position:relative}.fermer{display:none;position:absolute;z-index:5;top:0;right:0;width:44px;height:44px;border:0;background:none;color:#8E8E95;font:400 22px/44px -apple-system,Helvetica,Arial,sans-serif;cursor:pointer;padding:0;border-radius:22px}
+    .fermer:hover{color:#F5F5F7}.fermer:focus-visible{outline:2px solid #F5F5F7;outline-offset:-4px}
+    /* 30 déc. <croix-bulle-regle> (Julien : « quand je clique sur la croix du robot, quand il parle, ça veut pas quitter son message »)
+       — la « × » est sur CHAQUE bulle qui parle, 44 px, et elle ne bouge plus pendant qu'il tape (la phrase entière tient sa place
+       dès la 1re lettre, la coche aussi) ; son toucher fait partir la bulle (fondu + glissé, 200 ms) et la même phrase ne revient pas. */
+    .coin[data-parle] .fermer{display:block}.coin[data-parle] .bulle{padding-right:40px}
+    .dit[data-reste]::after{content:attr(data-reste);color:transparent}
+    .coin:not([data-parle]) .bulle{pointer-events:none}
+    .coin[data-part] .bulle{opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity 180ms ease,transform 200ms ${EASE}}
+    @media (prefers-reduced-motion: reduce){.coin[data-part] .bulle{transform:none}}
     .dit{font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.005em;min-height:20px}
     .fiches{position:relative;margin-top:10px;padding-bottom:0}
     .fiches[data-pile="2"]{padding-bottom:6px}.fiches[data-pile="3"]{padding-bottom:12px}
@@ -359,17 +367,23 @@
   //   suite (la page redevient utilisable dessous) et coupe la suite de CETTE phrase ; la suivante parle normalement.
   let coupe = false;
   async function tenir(ms, e) { const fin = Date.now() + ms; while ((Date.now() < fin || survol || Date.now() - appuiBulle < 450 || (e && e.tenir && e.tenir())) && !coupe) await attendre(120); }
-  function taper(texte) {
+  const COCHE = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // <croix-bulle-regle> la phrase ENTIÈRE est posée dès la 1re lettre (le reste en transparent) : la bulle a sa taille finale, la « × »
+  //   ne glisse plus sous le doigt pendant qu'il tape (avant : elle avançait de ~60 px, le clic tombait à côté).
+  function taper(texte, coche) {
     coin.setAttribute('data-parle', '');
+    const ok0 = () => { if (!coche) return null; const c = document.createElement('span'); c.className = 'ok'; c.innerHTML = COCHE; return c; };
+    const poserTout = () => { const c = ok0(); dit.removeAttribute('data-reste'); dit.replaceChildren(...(c ? [c] : []), document.createTextNode(texte)); };
     if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-    if (reduit()) { dit.textContent = texte; return attendre(10); }
+    if (reduit()) { poserTout(); return attendre(10); }
     return new Promise((ok) => {
       const pas = Math.max(8, Math.min(18, 420 / Math.max(1, texte.length)));
-      let i = 0; dit.textContent = '';
-      const t = setInterval(() => { i += 2; dit.textContent = texte.slice(0, i); if (i >= texte.length) { clearInterval(t); ok(); } }, pas);
+      // le reste de la phrase en attribut (dessiné transparent par ::after) : la place est prise, le texte lu reste ce qui est tapé
+      let i = 0; const c = ok0(); const vu = document.createTextNode(''); dit.replaceChildren(...(c ? [c] : []), vu); dit.setAttribute('data-reste', texte);
+      const t = setInterval(() => { i += 2; if (coupe) i = texte.length; vu.data = texte.slice(0, i); dit.setAttribute('data-reste', texte.slice(i)); if (i >= texte.length) { clearInterval(t); poserTout(); ok(); } }, pas);
     });
   }
-  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); coin.removeAttribute('data-fermable'); coin.removeAttribute('data-liste'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); fiches.onclick = null; fiches.removeAttribute('data-ouvrable'); liste.hidden = true; liste.replaceChildren(); note.hidden = true; note.textContent = ''; }
+  function taire() { dit.removeAttribute('data-reste'); coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); coin.removeAttribute('data-fermable'); coin.removeAttribute('data-liste'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); fiches.onclick = null; fiches.removeAttribute('data-ouvrable'); liste.hidden = true; liste.replaceChildren(); note.hidden = true; note.textContent = ''; }
   try { ombre.querySelector('[data-fermer]').setAttribute('aria-label', T('fermer_b')); } catch (_) {}
   // (28 déc., v18-panneau-ouv) <croix-robot-regle> la croix d'une phrase qui porte une clé (`ferme` : la phrase et SON objet) la ferme POUR
   //   DE BON : la même phrase sur la même annonce n'est plus redite pendant 24 h (`vrmRobotFermes`, chrome.storage : ni un rechargement,
@@ -377,34 +391,50 @@
   const ROBOT_FERMES = 'vrmRobotFermes', ROBOT_FERMES_MS = 24 * 3600000;
   let etapeDite = null;
   const robotFermes = () => new Promise((ok) => { try { chrome.storage.local.get(ROBOT_FERMES, (g) => { void chrome.runtime.lastError; const o = g && g[ROBOT_FERMES]; ok(o && typeof o === 'object' ? o : {}); }); } catch (_) { ok({}); } });
-  const robotFerme = async (cle) => !!cle && Date.now() - Number((await robotFermes())[cle]) < ROBOT_FERMES_MS;
+  const FERMES_ICI = new Set();   // <croix-bulle-regle> tenu aussi en mémoire : une phrase redite AVANT l'écriture du stockage reste fermée
+  const robotFerme = async (cle) => !!cle && (FERMES_ICI.has(cle) || Date.now() - Number((await robotFermes())[cle]) < ROBOT_FERMES_MS);
   async function fermerRobotPourDeBon(cle) {
     if (!cle) return;
+    FERMES_ICI.add(cle);
     try { const o = await robotFermes(), t = Date.now(); o[cle] = t; for (const k of Object.keys(o)) if (!(t - Number(o[k]) < ROBOT_FERMES_MS)) delete o[k]; chrome.storage.local.set({ [ROBOT_FERMES]: o }, () => { void chrome.runtime.lastError; }); } catch (_) {}
   }
-  ombre.querySelector('[data-fermer]').addEventListener('click', (x) => { x.stopPropagation(); const e = etapeDite; coupe = true; survol = false; taire(); if (e && e.ferme) { coin.setAttribute('data-robot-ferme', e.ferme); fermerRobotPourDeBon(e.ferme); } });
+  // <croix-bulle-regle> la clé d'une phrase : la sienne (`ferme`), sinon la phrase elle-même ; une QUESTION (`force` : SON accord)
+  //   n'en a pas — fermée, rien ne part et elle se repose selon sa propre règle (20 min).
+  const cleBulle = (e) => (e && e.ferme) || (e && !e.force && e.texte ? 'dit|' + String(e.texte).slice(0, 160) : '');
+  // Partir : fondu + glissé (200 ms ; mouvement réduit ⇒ fondu), PUIS la bulle se vide — jamais vidée sous les yeux.
+  let partEn = null;
+  function partir() {
+    if (partEn) return partEn;
+    if (!coin.hasAttribute('data-parle')) { taire(); return Promise.resolve(); }
+    coin.setAttribute('data-part', '');
+    partEn = attendre(200).then(() => { taire(); coin.removeAttribute('data-part'); partEn = null; });
+    return partEn;
+  }
+  ombre.querySelector('[data-fermer]').addEventListener('click', (x) => {
+    x.stopPropagation(); const e = etapeDite; coupe = true; survol = false; appuiBulle = 0; partir();
+    const cle = cleBulle(e); if (cle) { coin.setAttribute('data-robot-ferme', cle); fermerRobotPourDeBon(cle); }
+  });
   function dire(etapes) {
     if (reglage === 'non' && !(etapes && etapes.some((e) => e && e.force))) return file;   // 5.656 : SA question (« Je les publie ? ») passe même muet
     file = file.then(async () => {
       coupe = false;
       for (const e of etapes) {
         if (coupe) break;
-        if (e.ferme && await robotFerme(e.ferme)) continue;   // <croix-robot-regle> fermée pour de bon
+        if (await robotFerme(cleBulle(e))) continue;   // <croix-robot-regle> fermée pour de bon (<croix-bulle-regle> : toute phrase)
         etapeDite = e;
         if (e.fermable) coin.setAttribute('data-fermable', ''); else coin.removeAttribute('data-fermable');
         if (e.fiches) { poserFiches(e.fiches, e.site, e.total); if (e.surFiches) { fiches.setAttribute('data-ouvrable', ''); fiches.onclick = e.surFiches; } } else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
         if (e.humeur) coin.setAttribute('data-humeur', e.humeur); else coin.removeAttribute('data-humeur');
         if (e.actes) { acts.replaceChildren(...e.actes); acts.hidden = false; } else { acts.hidden = true; acts.replaceChildren(); }
         await taper(e.texte, e.coche);
-        if (e.coche) { const s = document.createElement('span'); s.className = 'ok'; s.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; dit.prepend(s); }
         if (e.vol) { if (e.avantVol) await tenir(e.avantVol, e); await voler(); }
         // 5.656 : une QUESTION reste tant qu'il n'a pas répondu (au plus `ms`) ; sa réponse la ferme aussitôt.
         if (e.attente) await Promise.race([e.attente, tenir(e.ms || 1600, e)]); else await tenir(e.ms || 1600);
       }
       etapeDite = null;
-      taire();
+      if (partEn) await partEn; else taire();
       await attendre(360);
-    }).catch(() => { etapeDite = null; taire(); });
+    }).catch(() => { etapeDite = null; partEn = null; coin.removeAttribute('data-part'); taire(); });
     return file;
   }
   // La fiche RANGÉE (titre, prix, photo lus dans la base par le fond) : le logo du site, « Vente », puis la pile s'il y en a
@@ -644,7 +674,7 @@
     // (28 déc., v18-boutons) <double-envoi-regle> un double clic sur le robot = UN geste (il ouvrait sa fiche puis la refermait aussitôt).
     if (ev && ev.isTrusted && ev.detail >= 2) return;
     const parPointeur = !!(ev && ev.detail > 0);
-    if (coin.hasAttribute('data-parle')) { coupe = true; survol = false; taire(); return; }   // 29 déc. : comme la ×, la file ne reste jamais bloquée
+    if (coin.hasAttribute('data-parle')) { coupe = true; survol = false; partir(); return; }   // 29 déc. : comme la ×, la file ne reste jamais bloquée
     if (!ficheRj.hidden) { fermerFicheRj(); return; }
     if (!(ici && ici.site)) return;
     const r = await envoyer('capteLien');
@@ -1348,6 +1378,11 @@
     .ligne+.ligne{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
     .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
     .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
+    .article{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;margin-bottom:4px;font-size:12px;font-weight:600;color:#F5F5F7}
+    .article img{flex:none;width:32px;height:32px;border-radius:8px;object-fit:cover;background:#202024}
+    .article span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ligne small.seul{color:#F5F5F7;font-weight:600}
+    .ligne small.serie{color:#9A9AA2;font-size:12px}
     button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     button:active{ filter: brightness(.94) }
     button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
@@ -1391,7 +1426,9 @@
   // </retour-carte-regle>
   const CROIX = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   // Le robot du coin se tait pendant qu'il parle d'un retour (un seul robot à l'écran).
-  const robotDuCoin = (montre) => { try { coin.hidden = !montre; } catch (_) {} };   // [hidden] : display none (sa bulle aussi)
+  // <croix-bulle-regle> (30 déc.) : la phrase qu'il disait SOUS la carte est coupée (avant : la « × » de la carte la faisait
+  //   réapparaître, le message semblait refuser de partir) — une seule bulle à l'écran, et rien ne ressort après la fermeture.
+  const robotDuCoin = (montre) => { try { if (!montre && coin.hasAttribute('data-parle')) { coupe = true; survol = false; taire(); } coin.hidden = !montre; } catch (_) {} };   // [hidden] : display none (sa bulle aussi)
   function finirR(ids) {
     const l = ids || ITEMS.map((y) => y.x.id);
     ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));
@@ -1413,8 +1450,17 @@
     l.setAttribute('data-retour', m.issue); if (m.etat) l.setAttribute('data-retour-etat', m.etat);
     l.setAttribute('data-retour-action', x.action); l.setAttribute('data-retour-phrase', x.phrase);
     if (principale) l.setAttribute('data-principale', '');
+    // 30 déc. : l'article NOMMÉ d'abord (sa photo, « N°269 · son titre ») — « rien n'est parti » ne parle que de LUI.
+    if (m.nom || m.photo) {
+      const a0 = document.createElement('span'); a0.className = 'article'; a0.setAttribute('data-retour-article', '');
+      if (m.photo) { const im = document.createElement('img'); im.src = m.photo; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; a0.appendChild(im); }
+      if (m.nom) { const s0 = document.createElement('span'); s0.textContent = m.nom; a0.appendChild(s0); }
+      l.appendChild(a0);
+    }
     const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); l.appendChild(l1);
     if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); l.appendChild(l2); }
+    if (m.seul) { const l4 = document.createElement('small'); l4.className = 'seul'; l4.textContent = m.seul; l4.setAttribute('data-retour-seul', ''); l.appendChild(l4); }
+    if (m.serie) { const l5 = document.createElement('small'); l5.className = 'serie'; l5.textContent = m.serie; l5.setAttribute('data-retour-serie', ''); l.appendChild(l5); }
     const res = RESULTAT_R.get(x.id);
     if (res) { const l3 = document.createElement('small'); l3.textContent = T(res.parti ? 'rc_encore' : 'rc_pas_relance') + (res.raison ? ' ' + res.raison : ''); l3.setAttribute('data-retour-resultat', res.parti ? 'encore-refuse' : 'pas-relance'); l.appendChild(l3); }
     else if (m.issue === 'echec' && m.geste) {
@@ -1480,8 +1526,10 @@
     return coinR;
   }
   async function lireRetoursPage(liste) {
+    // 30 déc. : un échec RÉSOLU (l'article a abouti depuis) quitte la bulle — jamais « Réessayer » sur un article déjà fait.
+    if (Array.isArray(liste) && ITEMS.length) { const res = new Set(liste.filter((x) => x && x.resolu).map((x) => x.id)); const avant = ITEMS.length; ITEMS = ITEMS.filter((y) => !res.has(y.x.id)); if (ITEMS.length !== avant) { if (ITEMS.length) rendreR(); else finirR(); } }
     if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
-    const neufs = liste.slice(-3).filter((x) => x && x.id && !x.vu && !RETOURS_DITS.has(x.id) && x.origine !== 'auto' && x.issue !== 'cours' && Date.now() - Number(x.at || 0) < 120000);
+    const neufs = liste.slice(-3).filter((x) => x && x.id && !x.vu && !x.resolu && !RETOURS_DITS.has(x.id) && x.origine !== 'auto' && x.issue !== 'cours' && Date.now() - Number(x.at || 0) < 120000);
     if (!neufs.length) return;
     const fermes = await lireFermes();
     for (const x of neufs) {
