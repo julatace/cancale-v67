@@ -19075,7 +19075,11 @@ const NAV_LARGEUR = 236;   // (31 oct., Vitrine) colonne blanche avec les libell
 // `demanderEcran(tab, faire)` : l'onglet s'allume (peint), puis l'écran est demandé en tâche interruptible (`startTransition`) ; un second
 // toucher remplace le premier ; un filet rejoue la demande d'un bloc si elle n'a pas abouti en 1,5 s (la même règle qu'`allerA`, BottomBar).
 // Déjà sur cet écran (Messages ↔ Favoris) : la zone est posée juste après l'image, d'un bloc.
-const NAV_TACHE = { jeton: 0, filet: 0, montre: '' };
+const NAV_TACHE = { jeton: 0, filet: 0, montre: '', demande: '' };
+// (30 déc., banc iphone-reprise B6) Le filet ne rejoue QUE la demande qui n'a jamais abouti : l'écran demandé une fois validé
+// (`montre`), la demande est close (`fermerDemandeEcran`) ; une navigation plus récente (l'onglet de la barre, `allerA`) l'annule.
+// Avant : E-mails ouvert du Menu, puis « Aujourd'hui » touché moins de 2 s après ⇒ Ma journée, puis E-mails rouvert par le filet.
+function fermerDemandeEcran() { ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); NAV_TACHE.demande = ''; }
 function apresLImage(faire) {
   let fait = false; const partir = () => { if (!fait) { fait = true; faire(); } };
   try { requestAnimationFrame(() => setTimeout(partir, 0)); } catch (_) { partir(); return; }
@@ -19083,7 +19087,7 @@ function apresLImage(faire) {
   setTimeout(() => { let cache = false; try { cache = document.hidden; } catch (_) {} if (cache) partir(); else setTimeout(partir, 580); }, 120);
 }
 function demanderEcran(tab, faire) {
-  const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet);
+  const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); NAV_TACHE.demande = tab;
   noterNavigationSimple(tab);
   // (29 déc., barre-achats A9) L'ENTRÉE D'HISTORIQUE EST POSÉE AU TOUCHER, pas au rendu : l'écran arrive après l'image (jusqu'à 700 ms) puis en
   // tâche interruptible ; un « retour » touché entre-temps retombait sur l'écran d'avant SANS entrée à retirer, puis l'écran demandé
@@ -20275,7 +20279,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   // Maintenant le toucher allume l'onglet (mise à jour urgente, peinte), et l'écran est demandé juste APRÈS cette image
   // (rAF puis tâche : la tâche suivante court après la peinture) ; 120 ms au plus si aucune image ne vient (onglet caché).
   // Un second toucher pendant ce délai remplace le premier (le jeton) — rien d'autre ne change : le même `setTab`, le même filet.
-  const allerA=(id)=>{ noterNavigationSimple(id); const jeton=++attenteOngletRef.current; setVise(id); try{ window.__vrmTransitionOnglet={ id, t: Date.now() }; }catch(_){} noterSuspens('transition-partie', id);
+  const allerA=(id)=>{ fermerDemandeEcran(); noterNavigationSimple(id); const jeton=++attenteOngletRef.current; setVise(id); try{ window.__vrmTransitionOnglet={ id, t: Date.now() }; }catch(_){} noterSuspens('transition-partie', id);
     let parti=false;
     const partir=()=>{ if(parti) return; parti=true; if(attenteOngletRef.current!==jeton) return; attenteOngletRef.current=0;
       demarrer(()=>setTab(id));
@@ -33359,7 +33363,7 @@ function AppCoeur() {
   // (`redirigerOnglet`, src/navigationTache.js). Même onglet ⇒ seule la section
   // (ou le filtre) change.
   const tabCourant=React.useRef(tab); tabCourant.current=tab;
-  React.useLayoutEffect(()=>{ NAV_TACHE.montre=tab; },[tab]);   // l'écran VALIDÉ (jamais celui d'un rendu abandonné) : le filet de `demanderEcran`
+  React.useLayoutEffect(()=>{ NAV_TACHE.montre=tab; if(NAV_TACHE.demande && NAV_TACHE.demande===tab){ NAV_TACHE.demande=''; clearTimeout(NAV_TACHE.filet); } },[tab]);   // l'écran VALIDÉ (jamais celui d'un rendu abandonné) : le filet de `demanderEcran`
   // (28 déc., vitesse-reseau — Julien : « beaucoup trop lent ») CHANGER D'ÉCRAN N'EST PAS « ACTUALISER ». Le toucher de la barre vide le partage
   // (`finFond`) ; l'écran qui s'ouvre relisait alors tout ce qu'il venait de lire il y a quelques secondes (banc reseau-onglets). Pendant 8 s après
   // le changement validé, une lecture identique RÉUSSIE de moins de 30 s sert (src/lecturesPartagees.js `fondPendant`) : une écriture, un signal
