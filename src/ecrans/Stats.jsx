@@ -1728,8 +1728,8 @@ const MOIS_LONGS_SP = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'j
 const nomMoisSP = (ym) => { const [y, m] = String(ym).split('-').map(Number); return `${MOIS_LONGS_SP[m - 1]} ${y}`; };
 const dateSP = (ts) => new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' });
 const delaiSP = (r) => (r.heures < 24 ? `${Math.max(1, r.heures)} h` : `${String(r.jours).replace('.', ',')} j`);
-function MesRecords({ vendu, releve, partiel, onGo }) {
-  const R = React.useMemo(() => recordsDe({ vendu, releve, partiel }), [vendu, releve, partiel]);
+function MesRecords({ vendu, titres = null, releve, partiel, onGo }) {
+  const R = React.useMemo(() => recordsDe({ vendu, releve, partiel, titres }), [vendu, releve, partiel, titres]);
   const [ouvert, setOuvert] = React.useState(null);
   // (9 déc., ebay-seul) « Vente la plus rapide » se lit sur la date de mise en ligne VINTED : sans Vinted, la ligne se tait.
   const profilRec = useProfilVendeur();
@@ -1737,7 +1737,8 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
   const ligne = (k, lib, x, val, sous, attrs) => {
     // (28 nov., boutons-donnees) Le relevé absent (vente, rapide) est « pas encore calculé » — la MÊME raison que « Tes 10
     // meilleures ventes », qui lit le même relevé ; « pas pu être lu » reste pour les ventes (mois, semaine).
-    const vide = x === undefined ? 'je lis…' : x === null ? (k === 'vente' || k === 'rapide' ? tr('bd.records.pasCalcule') : 'pas pu être lu') : null;
+    // (30 déc., meilleure-vente) La meilleure vente se lit sur les ventes faites (comme le mois et la semaine).
+    const vide = x === undefined ? 'je lis…' : x === null ? (k === 'rapide' ? tr('bd.records.pasCalcule') : 'pas pu être lu') : null;
     const corps = (
       <>
         <span className="vrm-sp-rec-lib">{lib}</span>
@@ -1776,14 +1777,16 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
       );
     } else {
       const x = ouvert === 'vente' ? V : Q;
-      titre = ouvert === 'vente' ? 'Meilleure vente' : 'Vente la plus rapide';
+      titre = ouvert === 'vente' ? tr('stats.meilleureVente') : tr('stats.ventePlusRapide');
       sous = x.titre || 'Sans titre';
       corps = (
         <dl className="vrm-sp-rec-detail" data-sp-record-detail={ouvert}>
           <div><dt>{tr('stats.vendue')}</dt><dd>{dateSP(x.ts)}</dd></div>
           <div><dt>{tr('stats.texte')}</dt><dd>{x.plateforme === 'Vinted' && x.compte ? `Vinted · ${x.compte}` : x.plateforme}</dd></div>
           <div><dt>{tr('ventes.prixVente')}</dt><dd>{fmt(x.eur)}</dd></div>
-          {ouvert === 'vente' ? <><div><dt>{tr('ventes.prixAchat')}</dt><dd>{fmt(x.achat)}</dd></div><div><dt>{NOM_BENEFICE_BRUT}</dt><dd>{fmt(x.brut)}</dd></div></>
+          {ouvert === 'vente' ? <>{x.brut != null ? <><div><dt>{tr('ventes.prixAchat')}</dt><dd>{fmt(x.achat)}</dd></div><div><dt>{NOM_BENEFICE_BRUT}</dt><dd>{fmt(x.brut)}</dd></div></>
+              : <div><dt>{NOM_BENEFICE_BRUT}</dt><dd>{x.finalisee ? tr('stats.mv.achatInconnu') : tr('stats.mv.pasFinalisee')}</dd></div>}
+              <div><dt>{tr('stats.mv.regleT')}</dt><dd>{tr('stats.mv.regle')}</dd></div></>
             : <><div><dt>{tr('stats.miseLigne')}</dt><dd>{dateSP(x.enLigne)}</dd></div><div><dt>{tr('stats.partie')}</dt><dd>{delaiSP(x)}</dd></div></>}
           {x.id ? <div><dt>{tr('achats.transaction')}</dt><dd>{String(x.id).replace(/^(lbc|ebay):/, '')}</dd></div> : null}
         </dl>
@@ -1803,7 +1806,7 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
       <div className="vrm-sp-records" data-sp-records="">
         {ligne('mois', tr('stats.meilleurMois2'), M, M && !M.pasAssez ? fmt(M.eur) : '', M && !M.pasAssez ? `${nomMoisSP(M.k)} · ${plSP(M.n, 'vente')}${lu}` : M ? `pas assez de données (${plSP(M.nGroupes, 'mois', 'mois')} de ventes)` : '', M && !M.pasAssez ? { 'data-sp-record-k': M.k, 'data-sp-record-v': String(Math.round(M.eur * 100)) } : {})}
         {ligne('semaine', tr('stats.meilleureSemaine'), S, S && !S.pasAssez ? fmt(S.eur) : '', S && !S.pasAssez ? `du ${new Date(S.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' })} · ${plSP(S.n, 'vente')}${lu}` : S ? 'pas assez de données' : '', S && !S.pasAssez ? { 'data-sp-record-v': String(Math.round(S.eur * 100)) } : {})}
-        {ligne('vente', tr('stats.meilleureVente'), V, V && !V.pasAssez ? `+${fmt(V.brut)}` : '', V && !V.pasAssez ? `parmi les ventes au prix d’achat connu (${V.nCout} sur ${V.n}) · ${V.titre || 'Sans titre'}` : V ? `pas assez de données\u00a0· prix d’achat connu ${V.nCout} sur ${V.n}` : '', V && !V.pasAssez ? { 'data-sp-record-v': String(Math.round(V.brut * 100)), 'data-sp-record-couv': `${V.nCout}/${V.n}` } : {})}
+        {ligne('vente', tr('stats.meilleureVente'), V, V && !V.pasAssez ? fmt(V.eur) : '', V && !V.pasAssez ? `${V.titre || tr('annonces.sansTitre')} · ${dateSP(V.ts)}${V.brut != null ? ` · ${V.brut >= 0 ? '+' : '−'}${fmt(Math.abs(V.brut))} ${tr('stats.mv.brut')}` : ''}${lu}` : V ? tr('stats.mv.pasAssez', { n: String(V.n) }) : '', V && !V.pasAssez ? { 'data-sp-record-v': String(Math.round(V.eur * 100)), 'data-sp-record-n': String(V.n), 'data-sp-record-cle': V.cle || '', 'data-sp-record-finalisee': V.finalisee ? '1' : '0' } : {})}
         {sansVintedRec ? null : ligne('rapide', tr('stats.ventePlusRapide'), Q, Q && !Q.pasAssez ? delaiSP(Q) : '', Q && !Q.pasAssez ? `parmi ${plSP(Q.nDelai, 'vente Vinted datée', 'ventes Vinted datées')} · ${Q.titre || 'Sans titre'}` : Q ? 'pas assez de ventes Vinted à la date de mise en ligne connue' : '', Q && !Q.pasAssez ? { 'data-sp-record-h': String(Q.heures) } : {})}
       </div>
       {feuille()}
@@ -1866,7 +1869,7 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
     </div>
   );
 }
-function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock, nomPrec, auMemePoint, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
+function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock, nomPrec, auMemePoint, venduTout, titresTout = null, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
   const R = React.useMemo(() => resumePeriode(V === undefined ? undefined : V, partielVendu), [V, partielVendu]);
   const M = React.useMemo(() => margeConnue(lp === null ? null : lp), [lp]);
   const T = React.useMemo(() => meilleuresVentes(lp === null ? null : lp, 10), [lp]);
@@ -1946,11 +1949,11 @@ function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock
             {evolution ? <div className="vrm-pano vrm-pano-seul" data-pano-seul="">{evolution}</div> : null}
             {carte('sp-age', tr('stats.ageStock'), A && A.total ? `aujourd’hui · ${plSP(A.datesConnues, 'annonce datée', 'annonces datées')}` : 'aujourd’hui', corpsAge, { 'data-sv-carte': 'age-stock' })}
           </div>
-          {carte('sp-records', tr('stats.mesRecords'), 'depuis le début', <MesRecords vendu={venduTout} releve={releveTout} partiel={partielTout} onGo={onGo}/>, { 'data-sv-carte': 'records' })}
+          {carte('sp-records', tr('stats.mesRecords'), 'depuis le début', <MesRecords vendu={venduTout} titres={titresTout} releve={releveTout} partiel={partielTout} onGo={onGo}/>, { 'data-sv-carte': 'records' })}
           {Array.isArray(comptes) && comptes.length >= 2
             ? carte('sp-comptes', tr('stats.comparerDeuxComptes'), null, <ComparerComptes comptes={comptes} brutComptes={brutComptes} enLigneDe={enLigneDe}/>, { 'data-sv-carte': 'comparer-comptes' })
             : carte('sp-comptes', tr('stats.comparerDeuxComptes'), null, vide(comptes === null ? 'Tes ventes n’ont pas pu être lues.' : comptes === undefined ? 'Je lis tes ventes…' : 'Il faut deux comptes avec au moins une vente sur la période.', { 'data-sv-etat': comptes == null ? 'passu' : 'pas-assez' }), { 'data-sv-carte': 'comparer-comptes' })}
-          {carte('sp-top', tr('stats.10MeilleuresVentes'), T && T.nCout ? `bénéfice brut · ${T.nCout} sur ${T.n}` : null, corpsTop, { 'data-sv-carte': 'meilleures' })}
+          {carte('sp-top', tr('stats.10PlusRentables'), T && T.nCout ? tr('stats.10PlusRentablesSous', { nCout: String(T.nCout), n: String(T.n) }) : null, corpsTop, { 'data-sv-carte': 'meilleures' })}
         </div>
       </RepliStats>
     </>
@@ -2405,7 +2408,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
       <StatsPlus natif={sansPanorama} evolution={sansPanorama ? evolutionCarte : null} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus}
         nomPrec={nomPrec} auMemePoint={auMemePoint}
-        venduTout={vendu} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
+        venduTout={vendu} titresTout={liveStats ? liveStats.venduTitres || null : null} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
         partielTout={manque.length > 0 || nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity).length > 0}
         comptes={vendu === undefined ? undefined : comptes} brutComptes={brutComptes} onGo={onGo}
         enLigneDe={(c) => { if (c.parite) return c.multi || !autres ? null : autres.enLigne[c.plat]; if (c.plat !== 'Vinted') return null; const l = Array.isArray(vendu) ? vendu.find((x) => x && x.plateforme === 'Vinted' && String(x.compte || '') === c.k.split('|').slice(1).join('|') && x.uid) : null; const E = liveStats && liveStats.annEnLigne; return l && E && Object.prototype.hasOwnProperty.call(E, l.uid) && Number.isFinite(E[l.uid]) ? E[l.uid] : null; }}/>

@@ -127,8 +127,8 @@ export const venduEtRecu = (barres, recuEntre) => {
 // écartés), recalculés à chaque lecture — rien n'est rangé :
 //   · meilleur mois / meilleure semaine : le VENDU (lignes de `ventesFaites`,
 //     date de vente, mois et semaine LOCAUX, lundi → lundi) ;
-//   · meilleure vente : vente − prix d'achat (la règle du brut), SEULEMENT parmi
-//     les ventes finalisées au prix d'achat connu (dit, « N sur M ») ;
+//   · meilleure vente : (30 déc.) la vente FAITE au plus haut prix (`meilleuresVentesVendues`, les lignes de
+//     `ventesFaites`, finalisée ou non) ; le bénéfice brut à côté quand le relevé le connaît ;
 //   · vente la plus rapide : mise en ligne → vente (Vinted, date connue).
 // Un record a besoin de matière : moins de 2 mois / 2 semaines vendus, ou moins
 // de `MIN_DONNEES` ventes classables ⇒ `pasAssez`, jamais un « record » d'une
@@ -150,7 +150,52 @@ const meilleurGroupe = (vendu, cle) => {
   const m = gs[0];
   return { k: m.k, n: m.n, eur: m.c / 100, nGroupes: gs.length, pasAssez: false };
 };
-export const recordsDe = ({ vendu, releve, partiel = false } = {}) => {
+// ── LA MEILLEURE VENTE (30 déc., meilleure-vente) ──────────────────────────
+// Julien : « Là j'ai vendu un article 150 € » et ce n'était pas sa meilleure vente. L'ancienne règle classait le BÉNÉFICE
+// brut des ventes FINALISÉES au prix d'achat CONNU (le relevé de Ventes) : une vente d'hier, pas encore finalisée par Vinted
+// ou sans prix d'achat, n'y entrait jamais. « Meilleure vente » parle de ce qu'il a VENDU : la vente faite au plus haut prix
+// (les lignes de `ventesFaites`, date de VENTE, tous les sites et comptes choisis, annulées, retours et remboursées déjà
+// hors — la règle de « Vendu », jamais une seconde). Le bénéfice brut est dit À CÔTÉ quand le relevé le connaît, par
+// identité (jamais pour classer). Égalité : la plus récente. UNE règle : le record et toute autre « meilleure vente ».
+// `cleVendu` : l'identité d'une vente faite, la même pour son titre (`titresVendu`) et pour sa ligne du relevé.
+const PREF_SITE = { Leboncoin: 'lbc:', eBay: 'ebay:', Vestiaire: 'vestiaire:' };
+export const cleVendu = (l) => {
+  if (!l || l.tx == null || String(l.tx) === '') return '';
+  const tx = String(l.tx);
+  if (l.plateforme === 'Vinted') return 'Vinted:' + tx;
+  if (PREF_SITE[l.plateforme]) return PREF_SITE[l.plateforme] + tx;
+  return String(l.plateforme || '') + ':' + tx;
+};
+const cleReleve = (l) => (!l || l.id == null || String(l.id) === '' ? '' : l.plateforme === 'Vinted' ? 'Vinted:' + String(l.id) : String(l.id));
+// Les titres des ventes lues, par identité (affichage seulement). Entrées : les listes BRUTES que `ventesFaites` reçoit.
+export const titresVendu = ({ vinted, lbc, ebay, vestiaire } = {}) => {
+  const out = {};
+  const pose = (k, t) => { const x = String(t == null ? '' : t).trim(); if (k && x && !out[k]) out[k] = x.slice(0, 120); };
+  for (const o of (Array.isArray(vinted) ? vinted : [])) if (o) { const tx = o.transaction_id != null ? o.transaction_id : o.id; if (tx != null) pose('Vinted:' + tx, o.title); }
+  for (const v of (Array.isArray(lbc) ? lbc : [])) if (v && v.txId) pose('lbc:' + v.txId, v.title);
+  for (const e of (Array.isArray(ebay) ? ebay : [])) if (e && e.orderId) pose('ebay:' + e.orderId, Array.isArray(e.lineItems) && e.lineItems[0] ? e.lineItems[0].title : '');
+  for (const v of (Array.isArray(vestiaire) ? vestiaire : [])) if (v && v.id) pose('vestiaire:' + v.id, v.titre || v.title || v.name);
+  return out;
+};
+// `vendu` : les lignes de `ventesFaites` (undefined en cours · null pas su · tableau) ; `releve` : les lignes du relevé
+// (facultatif : le bénéfice brut à côté) ; `titres` : `titresVendu(...)`. Rend { lignes, n } — `lignes` triées, `max` au plus.
+export const meilleuresVentesVendues = (vendu, { releve = null, titres = null, max = 1 } = {}) => {
+  if (vendu === undefined) return undefined;
+  if (!Array.isArray(vendu)) return null;
+  const parCle = new Map();
+  for (const r of (Array.isArray(releve) ? releve : [])) { const k = cleReleve(r); if (!k) continue; parCle.set(k, parCle.has(k) ? false : r); }   // un lot (plusieurs lignes) ⇒ false : pas de brut
+  const ok = [];
+  for (const l of vendu) {
+    if (!l || !connu(l.eur) || !isFinite(Number(l.ts)) || !(Number(l.ts) > 0)) continue;
+    const k = cleVendu(l), r = k ? parCle.get(k) : null;
+    const achat = r && connu(r.achat) ? Number(r.achat) : null;
+    const titre = String((k && titres && titres[k]) || (r && r.titre) || l.titre || '').trim();
+    ok.push({ ts: Number(l.ts), eur: Number(l.eur), achat, brut: achat == null ? null : (cents(l.eur) - cents(achat)) / 100, titre, plateforme: l.plateforme || '', compte: l.compte || '', id: l.tx == null ? '' : String(l.tx), cle: k, finalisee: !!r });
+  }
+  ok.sort((a, b) => cents(b.eur) - cents(a.eur) || b.ts - a.ts || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0));
+  return { lignes: ok.slice(0, max), n: ok.length };
+};
+export const recordsDe = ({ vendu, releve, partiel = false, titres = null } = {}) => {
   const out = {};
   if (vendu === undefined) { out.mois = undefined; out.semaine = undefined; }
   else if (!Array.isArray(vendu)) { out.mois = null; out.semaine = null; }
@@ -159,10 +204,11 @@ export const recordsDe = ({ vendu, releve, partiel = false } = {}) => {
     const s = meilleurGroupe(vendu, lundiLocal);
     out.semaine = { ...s, partiel: !!partiel, ...(s.k != null ? { de: s.k, a: lundiLocal(s.k + 8 * J) } : {}) };
   }
-  if (releve === undefined) { out.vente = undefined; out.rapide = undefined; return out; }
-  if (!Array.isArray(releve)) { out.vente = null; out.rapide = null; return out; }
-  const T = meilleuresVentes(releve, 1);
-  out.vente = T.nCout >= MIN_DONNEES ? { ...T.lignes[0], n: T.n, nCout: T.nCout, pasAssez: false } : { n: T.n, nCout: T.nCout, pasAssez: true };
+  // (30 déc., meilleure-vente) La meilleure vente se lit sur le VENDU (`meilleuresVentesVendues`), plus sur le relevé des finalisées.
+  const MV = meilleuresVentesVendues(vendu, { releve: Array.isArray(releve) ? releve : null, titres, max: 1 });
+  out.vente = MV == null ? MV : MV.n >= MIN_DONNEES ? { ...MV.lignes[0], n: MV.n, partiel: !!partiel, pasAssez: false } : { n: MV.n, partiel: !!partiel, pasAssez: true };
+  if (releve === undefined) { out.rapide = undefined; return out; }
+  if (!Array.isArray(releve)) { out.rapide = null; return out; }
   let best = null, nDelai = 0;
   for (const l of releve) {
     if (!l || !isFinite(Number(l.ts))) continue;

@@ -33,7 +33,7 @@ else if (MUT === 'tranches') muter('sp', 'const n = [dort.datesConnues - s30, s3
 else if (MUT === 'six') muter('cc', 'Math.min(r.c.length, maxCases(page))', 'r.c.length');
 else if (MUT === 'stock') muter('cc', "    if (partiel && !(v.centimes > 0)) return vide('achats');\n", '');
 else if (MUT === 'stockpartiel') muter('cc', "const partiel = !!v.partiel || Number(v.nSans) > 0;", 'const partiel = false;');
-else if (MUT === 'record') muter('sp', "out.vente = T.nCout >= MIN_DONNEES ?", "out.vente = T.n >= MIN_DONNEES ?");
+else if (MUT === 'record') muter('sp', "MV.n >= MIN_DONNEES ?", "MV.n > 0 ?");   // (30 déc.) la meilleure vente lit le VENDU (audit-meilleure-vente)
 else if (MUT === 'recordachat') muter('sp', "    if (!connu(l.achat)) continue;\n", '');
 else if (MUT === 'unmois') muter('sp', "if (gs.length < 2) return { pasAssez: true, nGroupes: gs.length };", '');
 else if (MUT === 'tauxlbc') muter('sp', "taux: vinted && Number.isFinite(enLigne) ? tauxVente(c.n, enLigne) : (vinted ? null : undefined),", "taux: tauxVente(c.n, enLigne || 0),");
@@ -137,13 +137,14 @@ const fichiers = (t, dossier) => t.replace(/from '(\.\.?\/[^']+)'/g, (m, f) => `
   const Rec = S.recordsDe({ vendu: VT, releve: RLV });
   dit(Rec.mois && Rec.mois.k === '2026-10' && Rec.mois.eur === 230 && Rec.mois.n === 2, 'meilleur mois : octobre, 230 € (2 ventes)', Rec.mois);
   dit(Rec.semaine && Rec.semaine.eur === 230 && new Date(Rec.semaine.de).getDate() === 5, 'meilleure semaine : celle du lundi 5 octobre, 230 €', Rec.semaine);
-  dit(Rec.vente && Rec.vente.titre === 'C' && Rec.vente.brut === 100 && Rec.vente.nCout === 3 && Rec.vente.n === 4, 'meilleure vente : C (+100 €) parmi 3 au prix connu sur 4 — jamais B (achat inconnu)', Rec.vente);
+  // (30 déc., meilleure-vente, Julien : « j'ai vendu un article 150 € ») La meilleure vente = la vente FAITE au plus haut prix
+  // (les lignes de `ventesFaites`), plus le bénéfice des seules finalisées au prix d'achat connu : 200 € (le 5 oct.).
+  dit(Rec.vente && Rec.vente.eur === 200 && Rec.vente.n === 5 && !Rec.vente.pasAssez, 'meilleure vente : 200 € (le 5 oct.), parmi les 5 ventes faites', Rec.vente);
   dit(Rec.rapide && Rec.rapide.titre === 'A' && Rec.rapide.heures === 23 && Rec.rapide.nDelai === 3, 'vente la plus rapide : A, 23 h, parmi 3 datées (Leboncoin sans date hors)', Rec.rapide);
   dit(S.recordsDe({ vendu: VT.slice(4), releve: RLV.slice(0, 2) }).mois.pasAssez === true, 'un seul mois de ventes : pas de « record »');
-  dit(S.recordsDe({ vendu: VT, releve: RLV.slice(0, 2) }).vente.pasAssez === true, 'une seule vente au prix connu : pas de « meilleure vente »');
-  dit(S.recordsDe({ vendu: VT, releve: [RLV[0], RLV[1], { ...RLV[1], ts: T(9, 10) }] }).vente.pasAssez === true, 'trois ventes dont UNE au prix connu : pas de « meilleure vente » (le compte se fait sur les prix connus)');
+  dit(S.recordsDe({ vendu: VT.slice(0, 2), releve: RLV }).vente.pasAssez === true, 'deux ventes faites : pas de « meilleure vente »');
   const R0 = S.recordsDe({ vendu: undefined, releve: null });
-  dit(R0.mois === undefined && R0.vente === null, 'trois états : en cours = undefined, pas su = null');
+  dit(R0.mois === undefined && R0.vente === undefined && S.recordsDe({ vendu: null, releve: RLV }).vente === null, 'trois états : en cours = undefined, pas su = null');
   dit(S.recordsDe({ vendu: VT.filter((l) => l.compte !== 'l'), releve: RLV }).mois.eur === 200, 'compte exclu (Leboncoin retiré par la coque) : octobre = 200 €');
 
   // ── Comparer deux comptes ──

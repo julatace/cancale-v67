@@ -258,10 +258,12 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           dit(R2.aDater === String(R2.pubADater) && (R2.pubADater === 0 || new RegExp(`${R2.pubADater} ventes? sans date de versement`).test(R2.note)), 'les ventes sans date de versement (publiées par Ventes) sont dites sous le graphique', JSON.stringify({ a: R2.aDater, pub: R2.pubADater, note: R2.note }));
         }
         // Mes records (sur tout l'historique lu) : novembre 297 € > octobre 177 € ; semaine du 26 oct.
-        // = 88 + 72 + 115 = 275 € ; meilleure vente = Air Max 1 (+70 €, 4 sur 5 au prix connu).
+        // = 88 + 72 + 115 = 275 € ; meilleure vente = Air Max 1 (115 €, la vente faite au plus haut prix).
         const Rc = await pg.evaluate(() => { const r = (k) => document.querySelector(`[data-sp-record="${k}"]`); return { mois: r('mois')?.getAttribute('data-sp-record-k'), moisV: r('mois')?.getAttribute('data-sp-record-v'), sem: r('semaine')?.getAttribute('data-sp-record-v'), vente: r('vente')?.getAttribute('data-sp-record-v'), couv: r('vente')?.getAttribute('data-sp-record-couv'), rapide: r('rapide')?.getAttribute('data-sp-record-etat') }; });
         dit(Rc.mois === '2026-11' && Rc.moisV === '29700' && Rc.sem === '27500', 'records : meilleur mois novembre 297 €, meilleure semaine 275 € (celle du 26 oct.)', JSON.stringify(Rc));
-        dit(Rc.vente === '7000' && Rc.couv === '4/5', 'record : meilleure vente +70 €, parmi 4 ventes au prix d’achat connu sur 5', JSON.stringify(Rc));
+        // (30 déc., meilleure-vente) La meilleure vente = la vente FAITE au plus haut prix : l'Air Max 1 à 115 € (livrée, pas
+        // finalisée) — plus le bénéfice des seules finalisées ; la Shox annulée (95 €) n'y est jamais.
+        dit(Rc.vente === '11500', 'record : meilleure vente 115 € (Air Max 1, livrée, pas encore finalisée)', JSON.stringify(Rc));
         dit(Rc.rapide === 'pas-assez', 'vente la plus rapide : aucune date de mise en ligne ⇒ « — · pas assez », jamais un faux record', JSON.stringify(Rc));
         await pg.locator('[data-sp-record="mois"]').click();
         await pg.locator('[data-sp-record-feuille="mois"]').waitFor({ timeout: 8000 });

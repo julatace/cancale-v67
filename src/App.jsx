@@ -550,6 +550,7 @@ const FeuilleCentreNotifs = aLaDemandeFeuille(() => import('./CentreNotifs.jsx')
 const BoutonCentreNotifs = aLaDemandeDiscret(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.BoutonCentreNotifs })));
 import { nombreNonLues, nombreNonLuesCloche, marquerLues, fusionnerLus } from "./journalNotifs.js";
 import { masqueesParCompte } from "./annoncesMasquees.js";
+import { titresVendu } from './statsPlus.js';   // (30 déc., meilleure-vente) le titre d'une vente faite, par SON identité
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, stockQuiDort, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar, plusRapides } from "./statsVentes.js";
 import "./stats-vitrine.css";
 import {appelerFavorisDirect} from './favorisTransport.js';
@@ -36157,6 +36158,9 @@ function AppCoeur() {
         // rythme de Statistiques : la même population que « vendu », jamais une
         // seconde règle (§11).
         venduLignes: v.lignes,
+        // (30 déc., meilleure-vente) Le TITRE de chaque vente faite, par SON identité (`cleVendu`, src/statsPlus.js) — pour
+        // l'affichage seulement (« Meilleure vente ») : jamais pour relier, jamais dans un total. Lu sur la vente elle-même.
+        venduTitres: titresVendu({ vinted: ventesCoqueEmail, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : [], ebay: Array.isArray(ebayCommandes) ? ebayCommandes : [], vestiaire: ventesVcCoque || [] }),
         venduManque, venduEnAttente: lbcCoqueLu === undefined || ebayCommandes === undefined || ventesVcCoque === undefined,
         // (17 déc., lot stats-tous-sites) Les sites dont la base PROUVE qu'ils sont utilisés (ou pas) : un site prouvé
         // absent n'est jamais « manquant » dans les annonces en ligne de tous les sites (src/enLigneSites.js).
