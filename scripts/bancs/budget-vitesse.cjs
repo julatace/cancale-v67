@@ -98,7 +98,7 @@ function mutationDoublon() {
 const silencieux = async (fn) => { if (DETAIL) return fn(); const l = console.log; console.log = () => {}; try { return await fn(); } finally { console.log = l; } };
 const mesurer = (nom, r) => {
   const m = V.bilan(nom, r);
-  return { lectures: m.n, octets: m.octets, doublons: m.enDouble, entieres: m.entieres.length, js: Math.round(m.octJs / 1024), _entieres: m.entieres, _cles: Object.fromEntries(m.doublonsCles) };
+  return { lectures: m.n, octets: m.octets, doublons: m.enDouble, entieres: m.entieres.length, js: Math.round(m.octJs / 1024), _entieres: m.entieres, _cles: Object.fromEntries(m.doublonsCles), _fichiers: (r.fichiers || []).filter((x) => /\.(js|css)$/.test(x.f) && !x.rechauffe).map((x) => [x.f.replace(/^.*\//, ''), Math.round(x.octets / 1024)]) };
 };
 
 // Le plafond tiré des mesures : le plus haut + la marge (au moins +1 lecture, +2 Ko
@@ -198,6 +198,8 @@ const ESSAIS = Number(process.env.BUDGET_ESSAIS) || 3;
         const ms = series[cle]; if (!ms.length) continue;
         const dernier = ms[ms.length - 1];
         console.log(`  ${nom.padEnd(11)} ${OUVERTURES[cle].padEnd(14)} ${String(dernier.lectures).padStart(3)} lectures · ${String(Math.round(dernier.octets / 1024)).padStart(5)} Ko lus · ${dernier.doublons} en double · ${dernier.entieres} entière(s) · ${dernier.js} Ko de JS+CSS${ms.length > 1 ? ' · passages : ' + ms.map((m) => `${m.lectures}/${Math.round(m.octets / 1024)}Ko/${m.doublons}`).join(' ') : ''}`);
+        // (30 déc., vitesse) les morceaux téléchargés, du plus lourd au plus léger : où va le poids (≥ 3 Ko)
+        if (cle === 'neuf') console.log(`     morceaux : ${dernier._fichiers.slice().sort((x, y) => y[1] - x[1]).filter((x) => x[1] >= 3).map((x) => x[0] + ' ' + x[1]).join(' · ')}`);
         if (RELEVER) {
           if (erreurs[cle].length || ms.length < passages) { dit(false, `${nom} (${OUVERTURES[cle]}) : chaque passage du relevé affiché sans erreur`, erreurs[cle].join(' | ').slice(0, 200)); continue; }
           budget.ecrans[tab] = budget.ecrans[tab] || { nom };

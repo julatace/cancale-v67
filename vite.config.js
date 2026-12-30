@@ -310,6 +310,18 @@ if (process.env.VRM_ANNEAUX_PARTOUT !== '1') greffonsCss.push(exiger('./scripts/
 // (10 déc., chargement-rapide) `VRM_CARTES=1` (mesure seulement, jamais en production) : chaque règle porte le fichier source qui l'a
 // écrite (`--vrm-src`), pour savoir de quoi est faite la feuille du démarrage et ce qui en sert (scripts/bancs/_css-par-fichier.cjs).
 if (process.env.VRM_CARTES === '1') greffonsCss.push({ postcssPlugin: 'vrm-source', Rule(r) { const f = r.source && r.source.input && r.source.input.file; if (!f || r.__vrmSrc) return; r.__vrmSrc = true; r.append({ prop: '--vrm-src', value: '"' + String(f).replace(/^.*\/src\//, 'src/') + '"' }); } });
+// (30 déc., v18-vitesse) DIAGNOSTIC TEMPORAIRE : la composition des morceaux App et Comptabilite (rendu, octets) au journal du build.
+const compositionMorceaux = () => ({
+  name: 'vrm-composition-morceaux', apply: 'build',
+  generateBundle(_o, bundle) {
+    for (const c of Object.values(bundle)) {
+      if (c.type !== 'chunk' || !/^assets\/(App|Comptabilite|index)-/.test(c.fileName)) continue;
+      const l = Object.entries(c.modules || {}).map(([m, x]) => [m.replace(/^.*?\/(src|api|node_modules)\//, '$1/'), x.renderedLength || 0]).sort((a, b) => b[1] - a[1]);
+      console.log(`\n[composition] ${c.fileName} ${l.reduce((a, x) => a + x[1], 0)} octets rendus, ${l.length} modules`);
+      console.log(l.slice(0, 150).map((x) => `[composition]   ${x[1]} ${x[0]}`).join('\n'));
+    }
+  },
+});
 const prechargerApp = () => ({
   name: 'vrm-precharger-app',
   apply: 'build',
@@ -370,7 +382,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
+  plugins: [compositionMorceaux(), francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
