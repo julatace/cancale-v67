@@ -815,7 +815,10 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
-        {pilotage && !telSt && detailVu ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 && detailVu ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
+        {/* ⚠️ (30 déc., banc vrai-benefice) Plus de `!telSt` : il datait de la page v4 du téléphone (17 déc.), qui montait le pilotage
+            ELLE-MÊME ; retirée le 21 déc. (« au téléphone aussi, la page s'ouvre sur l'Aperçu… rien n'est perdu », plus bas), le reste
+            cachait au téléphone l'Aperçu, Gains (« Ce que tu gagnes vraiment », Par mois = l'export du comptable, Par compte)… */}
+        {pilotage && detailVu ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 && detailVu ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
         {/* (5 déc., Argent lisible) Plus de sélecteur de mois dans Statistiques natif : la période est « 7 · 30 · 90 j » de l'Aperçu. */}
         {designV2 ? null : <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
           <select value={periodeStats} onChange={(e) => setPeriodeStats(e.target.value)} data-v2-stats-periode={periodeStats}>{Object.entries(PERIODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
