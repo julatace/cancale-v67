@@ -27,6 +27,7 @@
 export const PLAFOND_APP_HEURE = 45;   // 50 actions/h/compte − RESERVE_GESTES (5)
 export const APPUI_LONG_MS = 450;      // au doigt : le temps d'un appui long
 
+import { sansFormule } from './celluleCsv.js';   // (29 déc., revue Ventes n° 26) une cellule d'export n'est jamais une formule
 const S = (x) => String(x == null ? '' : x);
 
 // Coche ou décoche UNE ligne (la sélection est un tableau de clés, ordre gardé).
@@ -144,11 +145,13 @@ export function resumeSerie({ faits = [], pasFaits = [] } = {}, mot = { un: 'fai
   const parts = [`${nf} ${nf > 1 ? mot.plusieurs : mot.un}`];
   if (P.length) {
     const raisons = new Map();
-    for (const p of P) { const r = S(p && p.raison).trim() || 'pas possible'; raisons.set(r, (raisons.get(r) || 0) + 1); }
+    // (29 déc., revue Ventes n° 20) `mot.pasFait` / `mot.pasFaits` / `mot.pasPossible` : les mots dans la langue de l'écran (français sinon)
+    const dits = !!(mot && mot.pasFait && mot.pasFaits);
+    for (const p of P) { const r = S(p && p.raison).trim() || S(mot && mot.pasPossible) || 'pas possible'; raisons.set(r, (raisons.get(r) || 0) + 1); }
     const R = [...raisons.entries()];
     parts.push(R.length === 1
-      ? `${P.length} pas ${P.length > 1 ? 'faits' : 'fait'} : ${R[0][0]}`
-      : `${P.length} pas faits : ` + R.map(([r, n]) => `${n} ${r}`).join(', '));
+      ? `${P.length} ${dits ? (P.length > 1 ? mot.pasFaits : mot.pasFait) : `pas ${P.length > 1 ? 'faits' : 'fait'}`} : ${R[0][0]}`
+      : `${P.length} ${dits ? mot.pasFaits : 'pas faits'} : ` + R.map(([r, n]) => `${n} ${r}`).join(', '));
   }
   return parts.join(' · ');
 }
@@ -161,8 +164,8 @@ export const gestesUnitaires = (n, parLigne = 2) => Math.max(0, n) * parLigne;
 // Une ligne de CSV (point-virgule, Excel français), guillemets doublés.
 export function ligneCsv(valeurs) {
   return (Array.isArray(valeurs) ? valeurs : []).map((v) => {
-    const t = S(v);
-    return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    // (29 déc., revue Ventes n° 26) titre, compte, adresse écrits par d'autres : une cellule n'est jamais une formule (src/celluleCsv.js)
+    const t = sansFormule(S(v)); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   }).join(';');
 }
 export function csvDe(entetes, lignes) {

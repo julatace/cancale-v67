@@ -9659,9 +9659,8 @@ const lirePdfLigne = async (rowId, avec = '', entetes) => {
 };
 // ⟦→ ecrans/Comptabilite.jsx #140⟧
 // Ce qu'on dit quand il n'y a pas d'octets : deux causes, deux phrases.
-const messagePdfManquant = (r) => r === null
-  ? "La base n'a pas répondu — réessaie dans un instant."
-  : "Ce bordereau n'a plus son PDF — retélécharge-le depuis la vente sur Vinted.";
+// (29 déc., revue Ventes n° 19) dans la langue de l'app
+const messagePdfManquant = (r) => r === null ? trOu('rv29.pdf.base', "La base n'a pas répondu — réessaie dans un instant.") : trOu('rv29.pdf.perdu', "Ce bordereau n'a plus son PDF — retélécharge-le depuis la vente sur Vinted.");
 // Suivi colis reçu par EMAIL (Mondial Relay / Chronopost) : lignes email_track_*
 // = { carrier, suivi, status, statusLabel, subject, receivedAt }.
 // Un email de CONFIRMATION de retrait/livraison ⟹ le colis n'est plus « à
@@ -21693,11 +21692,11 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
   const glob = raisonExtGlobale(sansSouris);
   let raison = glob ? glob.texte : null, distingue = null, court = null;
   if (!raison && etat) {
-    const ou = etat.relais ? 'dans le navigateur de ton ordinateur' : NAV.dans;
+    const ou = etat.relais ? trOu('rv29.bord.ouOrdi', "dans le navigateur de ton ordinateur") : NAV.dans;   // (29 déc., revue Ventes n° 39) les textes du bouton par tr()
     // (16 nov., lot ventes-clair) Sous la ligne, une PUCE courte (« Ouvre vendeurx_a sur vinted.fr ») ; la phrase entière
     // (qui est connecté, où basculer) est dite sous « Pourquoi ? » et reste le titre du bouton.
-    if (!etat.vinted) { raison = `Connecte-toi sur vinted.fr avec ${login || 'ce compte'} ${ou}.`; distingue = raison; court = tr('ventes.connecteCourt', { login: login || 'ce compte' }); }
-    else if (String(etat.vinted.uid) !== String(uid)) { raison = `${etat.relais ? 'Le navigateur de ton ordinateur' : NAV.Ce} est connecté sur ${etat.vinted.login || 'un autre compte'} — bascule sur ${login || 'ce compte'} sur vinted.fr${etat.relais ? ', sur l’ordinateur' : ''}.`; distingue = raison; court = tr(etat.relais ? 'ventes.basculeCourtOrdi' : 'ventes.basculeCourt', { login: login || 'ce compte' }); }
+    if (!etat.vinted) { raison = trOu('rv29.bord.connecte', "Connecte-toi sur vinted.fr avec {login} {ou}.", { login: login || trOu('rv29.bord.ceCompte', "ce compte"), ou }); distingue = raison; court = tr('ventes.connecteCourt', { login: login || trOu('rv29.bord.ceCompte', "ce compte") }); }
+    else if (String(etat.vinted.uid) !== String(uid)) { raison = etat.relais ? trOu('rv29.bord.basculeOrdi', "Le navigateur de ton ordinateur est connecté sur {actif} — bascule sur {login} sur vinted.fr, sur l’ordinateur.", { actif: etat.vinted.login || trOu('rv29.bord.autreCompte', "un autre compte"), login: login || trOu('rv29.bord.ceCompte', "ce compte") }) : trOu('rv29.bord.bascule', "{qui} est connecté sur {actif} — bascule sur {login} sur vinted.fr.", { qui: NAV.Ce, actif: etat.vinted.login || trOu('rv29.bord.autreCompte', "un autre compte"), login: login || trOu('rv29.bord.ceCompte', "ce compte") }); distingue = raison; court = tr(etat.relais ? 'ventes.basculeCourtOrdi' : 'ventes.basculeCourt', { login: login || trOu('rv29.bord.ceCompte', "ce compte") }); }
   }
   const enCours = jobEnCours(job);
   const ko = job && (job.etape === 'echec' || job.etape === 'genere_sans_pdf' || job.etape === 'relais-inconnu');
@@ -21712,9 +21711,9 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
     //    CE colis arrive (voir `refusVu`).
     if (!r) { setRefus(tr('ventes.extensionReponduTemps')); __vmrRates = 1; battementExt(); return; }
     if (!r.accepte) {
-      setRefus(r.code === 'vinted-autre' ? `${NAV.Ce} est connecté sur ${r.actifLogin || 'un autre compte'} — bascule sur ${login || 'ce compte'} sur vinted.fr.`
-        : r.code === 'vinted-absent' ? `Connecte-toi sur vinted.fr avec ${login || 'ce compte'} ${NAV.dans}.`
-        : (r.raison || 'Refusé par l\'extension.'));
+      setRefus(r.code === 'vinted-autre' ? trOu('rv29.bord.bascule', "{qui} est connecté sur {actif} — bascule sur {login} sur vinted.fr.", { qui: NAV.Ce, actif: r.actifLogin || trOu('rv29.bord.autreCompte', "un autre compte"), login: login || trOu('rv29.bord.ceCompte', "ce compte") })
+        : r.code === 'vinted-absent' ? trOu('rv29.bord.connecte', "Connecte-toi sur vinted.fr avec {login} {ou}.", { login: login || trOu('rv29.bord.ceCompte', "ce compte"), ou: NAV.dans })
+        : (r.raison || trOu('rv29.bord.refuse', "Refusé par l'extension.")));
       return;
     }
     __vmrJobs[r.jobId] = { etape: r.etape, at: Date.now(), vivant: !!r.vivant };
@@ -21725,13 +21724,13 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
   const refusVu = refus && !(job && Number(job.at || 0) >= refusAt - 1000) ? refus : null;
   const relaisLib = job ? libelleRelais(job.etape) : '';
   const libelle = relaisLib ? relaisLib
-    : envoi ? 'Envoi…'
-    : enCours ? (job.etape === 'pdf' ? 'Récupération du PDF…' : job.etape === 'generation' ? 'Génération chez Vinted…' : 'En file…')
-    : ko ? 'Réessayer'
+    : envoi ? trOu('rv29.bord.envoi', "Envoi…")
+    : enCours ? (job.etape === 'pdf' ? trOu('rv29.bord.pdf', "Récupération du PDF…") : job.etape === 'generation' ? trOu('rv29.bord.generation', "Génération chez Vinted…") : trOu('rv29.bord.file', "En file…"))
+    : ko ? trOu('rv29.bord.reessayer', "Réessayer")
     // Sur téléphone le bouton est forcément grisé (l'extension tourne sur
     // l'ordinateur) : le libellé long écrasait le titre de la paire (vu à la
     // capture, 390 px). La raison est dite au-dessus de la liste.
-    : (sansSouris && !grand) ? 'Bordereau' : 'Générer le bordereau';
+    : (sansSouris && !grand) ? trOu('rv29.bord.court', "Bordereau") : trOu('rv29.bord.generer', "Générer le bordereau");
   const grise = !!raison;
   // Le repli sur Vinted, propre à CETTE vente (son adresse distingue la ligne,
   // §7) : la conversation de la vente porte le bouton « Imprimer le bordereau ».
