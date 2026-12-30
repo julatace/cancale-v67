@@ -9,7 +9,6 @@ export default {
   "agv.recuAnnee": "Ricevuto nel {annee}",
   "agv.plafond": "Tetto micro",
   "agv.tva": "IVA",
-  "agv.pctDe": "{pct} % di {seuil}",
   "agv.majore": "Maggiorata {seuil}",
   "agv.proche": "Vicino",
   "agv.depasse": "Superato",

@@ -21,7 +21,6 @@ export default {
   "ta17.stockDesc": "Cada artículo en su casilla.",
   "ta17.masquesDesc": "Compras retiradas de la contabilidad. Vuelve a mostrarlas aquí.",
   "ta17.auMoins": "al menos ",
-  "ta17.d.enLigne30": "en venta desde hace más de 30 días",
   "ta17.d.ebaySansTexte": "eBay no dio el texto de este intercambio.",
   "ta17.d.actionsJour": "Acciones por día y por cuenta",
   "ta17.d.reponsesHeure": "Respuestas automáticas a ofertas por hora",

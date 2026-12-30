@@ -20,7 +20,6 @@ export default {
   "cqm.meuble.couleur": "Colour",
   "cqm.meuble.cases": "Slots",
   "cqm.meuble.colonnes": "Columns",
-  "cqm.meuble.rangees": "Rows",
   "cqm.meuble.moins": "Fewer {quoi}",
   "cqm.meuble.plus": "More {quoi}",
   "cqm.meuble.total": {"one": "{n} slot", "other": "{n} slots"},

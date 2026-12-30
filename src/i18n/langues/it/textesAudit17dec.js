@@ -21,7 +21,6 @@ export default {
   "ta17.stockDesc": "Ogni articolo nella sua casella.",
   "ta17.masquesDesc": "Acquisti tolti dalla contabilità. Mostrali di nuovo qui.",
   "ta17.auMoins": "almeno ",
-  "ta17.d.enLigne30": "online da più di 30 giorni",
   "ta17.d.ebaySansTexte": "eBay non ha fornito il testo di questo scambio.",
   "ta17.d.actionsJour": "Azioni al giorno e per account",
   "ta17.d.reponsesHeure": "Risposte automatiche alle offerte all’ora",

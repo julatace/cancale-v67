@@ -46,7 +46,6 @@ export default {
   "lbcPhotos.enCours": "Leyendo las fotos en Vinted…",
   "lbcPhotos.vide": "Vinted aún no ha dado las fotos: VRM reintenta solo.",
   "lbcPhotos.attente": "Las fotos se leerán cuando Vinted esté abierto en {compte}.",
-  "lbcPhotos.attenteSans": "Las fotos se leerán cuando Vinted esté abierto en esta cuenta.",
   "lbcPhotos.installer": "Instalar la extensión",
   "modeles.inserer": "Insertar:",
   "photosFond.aucuneOuAjoute": "Aún sin fotos: VRM las lee cuando Vinted esté abierto en esta cuenta. También puedes añadirlas abajo.",

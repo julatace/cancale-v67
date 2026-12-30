@@ -1,15 +1,11 @@
 // es · (19 déc. 2026) les offres 20 / 25 : Solo = une plateforme, Pro = toutes (src/abonnement/PlansSoloPro.jsx)
 export default {
-  "plans20.parMois": "/ mes",
   "plans20.solo.ligne": "Una plataforma, todas tus cuentas",
   "plans20.pro.ligne": "Todas las plataformas, todas tus cuentas",
   "plans20.achats": "Cuentas de compra ilimitadas en cada plan.",
-  "plans20.tonOffre": "Tu plan",
   "plans20.plateformeAria": "Tu plataforma",
-  "plans20.choisis": "Elige tu plataforma",
   "plans20.prochain": "Próximo cambio el {date}",
   "plans20.passerPro": "Cambiar a Pro",
-  "plans20.passerSolo": "Pasar a una plataforma",
   "plans20.ferme": "Aún no abierto al pago",
   "plans20.choisirOffre": "Elegir {nom}",
   "plans20.unInstant": "Un momento…",
@@ -33,7 +29,6 @@ export default {
   "plans20.hors.pro": "Disponible con todas las plataformas · {prix}",
   "plans20.erreur": "No ha cambiado nada. Inténtalo de nuevo en un momento.",
   "plans20.horsLigne": "Sin conexión: no ha cambiado nada.",
-  "plans20.avantPayer": "Elige primero tu plataforma.",
   "plans20.ancienne": "Suscrito antes del 19 de diciembre: todas tus plataformas venden.",
   "plans20.trop": "Las ventas de {nom} no cuentan: tu plataforma es {plateforme}.",
   "offres20.extension.ligne": "La extensión sin límite, 5 cuentas de Vinted · Ventas, compras y paquetes en VRM",

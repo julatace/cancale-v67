@@ -40,7 +40,6 @@ export default {
   "notifFam.court.essouffle": "Höchstens einmal am Tag.",
   "notifFam.court.baisse": "Eine pro Anzeige und Zeitraum.",
   "notifFam.titre.achatsoutil": "Erfasste Käufe",
-  "notifFam.quoi.achatsoutil": "Neue Käufe wurden gerade auf Kops oder V-Tools gelesen: wie viele, einmal pro Durchgang.",
   "notifFam.court.achatsoutil": "Neue Käufe auf Kops oder V-Tools.",
   "notifFam.titre.favoris": "Nachrichten an Favoriten",
   "notifFam.quoi.favoris": "Jede Nachricht an einen Favoriten: Person, Artikel, Angebot. Danach die Übersicht.",

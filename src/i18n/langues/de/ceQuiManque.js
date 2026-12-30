@@ -20,7 +20,6 @@ export default {
   "cqm.meuble.couleur": "Farbe",
   "cqm.meuble.cases": "Fächer",
   "cqm.meuble.colonnes": "Spalten",
-  "cqm.meuble.rangees": "Reihen",
   "cqm.meuble.moins": "Weniger {quoi}",
   "cqm.meuble.plus": "Mehr {quoi}",
   "cqm.meuble.total": {"one": "{n} Fach", "other": "{n} Fächer"},
