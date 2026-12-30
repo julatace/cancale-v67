@@ -430,13 +430,13 @@ export function emailFacture(cfg, contenu, { via = 'vrm', lien = '', photo = '' 
   const nom = contenu.vendeur.nom;
   // (11 nov., lot DJ1) Le texte brut est SON message, tel quel (la réponse de l'acheteur arrive chez lui : Reply-To).
   const texte = corps;
-  // (30 déc., e-mail B2 — Julien : « Trop de texte moche », puis « Bien, applique ce que tu me montres ») LA CARTE NOIRE
-  // (./emailCarte.js, remplace le kit du 18 déc. pour CET e-mail) : logo VRM, boutique, montant en très grand, « Payée le … »,
-  // l'article (SA photo par identité, `photo`, sinon la taille), « FA-… · date », la mention légale minuscule, « Voir ma
-  // facture » seulement si le lien signé existe, SON message en petit gris, « VRM · vrm.center ». La facture est le PDF joint.
-  // Le message par défaut d'une facture traduite est « sa langue — français » (texte brut) ; dans la carte, SA langue seule.
-  // Un message écrit par le vendeur reste le sien, entier.
+  // (30 déc. — Julien : « Fais des cases pour chaque écriture », « Le mail est parfait ») L'E-MAIL EN CASES (./emailCarte.js,
+  // remplace le kit du 18 déc. pour CET e-mail) : montant en très grand sur le noir, « Payée » + date, « Vendu par », l'article
+  // (SA photo par identité, `photo` ; jamais de taille), n° et date, la mention légale, « Voir ma facture » seulement si le
+  // lien signé existe, SON message s'il l'a écrit, « VRM · vrm.center ». La facture est le PDF joint.
+  // (30 déc., e-mail en cases — Julien : « Le mail est parfait ») Le HTML ne porte SON message que s'il l'a écrit (petit,
+  // discret) ; le texte par défaut (« Bonjour … ») reste dans le texte brut seulement.
   const sien = !!String((cfg && cfg.message) || '').trim() && !modeleRefuse;
-  const html = htmlCarte(contenu, { message: sien ? corps : corps.split('\n\n—\n\n')[0], lien, photo });
+  const html = htmlCarte(contenu, { message: sien ? corps : '', lien, photo });
   return { sujet, texte, html, modeleRefuse, nomExpediteur: via === 'vrm' ? `${nom} via VRM`.slice(0, 120) : nom };
 }

@@ -124,7 +124,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   // nommée : le logo hébergé (LOGO_MAIL) et la photo de l'article sur les serveurs d'images de Vinted — rien d'autre.
   const EC = await imp('src/facturePro/emailCarte.js');
   const LIEN_DEMO = 'https://vrm.center/f/' + 'd'.repeat(48), PHOTO_DEMO = 'https://images1.vinted.net/t/demo/f800/photo.jpeg';
-  const contenuDemo = { type: 'facture', numero: 'FA-2026-0001', emiseJour: '30/12/2026', venteJour: '27/12/2026', vendeur: { nom: 'Boutique Démo' }, acheteur: { nom: 'Client Démo' }, lignes: [{ designation: 'Article de démonstration', details: { taille: '42' } }], totaux: { ht: 3200, tva: null, ttc: 3200 }, mentions: ['TVA non applicable, art. 293 B du CGI'] };
+  const contenuDemo = { type: 'facture', numero: 'FA-2026-0001', emiseJour: '30/12/2026', venteJour: '27/12/2026', vendeur: { nom: 'Boutique Démo' }, acheteur: { nom: 'Client Démo' }, lignes: [{ designation: 'Article de démonstration', details: { marque: 'Marque Démo', taille: '42' } }], totaux: { ht: 3200, tva: null, ttc: 3200 }, mentions: ['TVA non applicable, art. 293 B du CGI'] };
   const cartes = {
     'facture Pro': FR.emailFacture({}, contenuDemo, { via: 'vrm', lien: LIEN_DEMO, photo: PHOTO_DEMO }).html,
     'facture Pro sans lien ni photo': FR.emailFacture({}, contenuDemo, { via: 'boite' }).html,
@@ -149,8 +149,11 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     exige(/prefers-color-scheme:dark/.test(html) && /<meta name="color-scheme" content="light dark">/.test(html), 'G7 le sombre (Apple Mail, iOS) non déclaré');
     exige(Buffer.byteLength(html) < 100 * 1024, `G8 poids ${Math.round(Buffer.byteLength(html) / 1024)} Ko`);
     exige(!/#(?:7c3aed|8b5cf6|6d28d9|a855f7|9333ea|5b21b6)/i.test(html) && !/violet|purple/i.test(html), 'G9 violet');
-    exige(/<p class="b-gris" data-carte="pied"[^>]*>VRM · <a href="https:\/\/vrm\.center"[^>]*>vrm\.center<\/a><\/p>\s*<\/td><\/tr><\/table>/.test(html), 'G10 « VRM · vrm.center » n’est pas le dernier bloc');
+    exige(/<p class="k-gris" data-carte="pied"[^>]*>VRM · <a href="https:\/\/vrm\.center"[^>]*>vrm\.center<\/a><\/p>\s*<\/td><\/tr><\/table>/.test(html), 'G10 « VRM · vrm.center » n’est pas le dernier bloc');
     exige(/<html lang="fr"/.test(html), 'G11 lang « fr »');
+    // G12 (30 déc., Julien : « mets pas la taille… des fois c'est des livres… mets rien ») AUCUNE taille rendue, nulle part.
+    const visible = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+    exige(!/\b(Taille|Size|Talla|Taglia|Größe)\b/i.test(visible) && !/\b42\b/.test(visible) && !/data-carte="taille"/.test(html), 'G12 une taille est écrite dans l’e-mail');
     return f;
   }
   const toutesCartes = (K) => [...reglesCarte('facture Pro', K['facture Pro']), ...reglesCarte('facture Pro sans lien ni photo', K['facture Pro sans lien ni photo'], { bouton: false })];
@@ -199,9 +202,10 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       ['G1 photo étirée (hauteur imposée)', (h, k) => (k === 'facture Pro' ? h.replace('<img data-carte="photo" ', '<img data-carte="photo" height="48" ') : h)],
       ['G1 logo VRM retiré', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace(/<img data-carte="logo"[^>]*>/, '') : h)],
       ['G3 lien http dans la facture', (h, k) => (k === 'facture Pro' ? h.replace('href="https://vrm.center"', 'href="http://vrm.center"') : h)],
-      ['G6 bouton sans lien signé', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace('<p class="b-gris" data-carte="pied"', '<table role="presentation" style="margin:0"><tr><td data-carte="bouton" style="padding:0">x</td></tr></table><p class="b-gris" data-carte="pied"') : h)],
+      ['G6 bouton sans lien signé', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace('<p class="k-gris" data-carte="pied"', '<table role="presentation" style="margin:0"><tr><td data-carte="bouton" style="padding:0">x</td></tr></table><p class="k-gris" data-carte="pied"') : h)],
       ['G7 sombre retiré', (h, k) => (k === 'facture Pro' ? h.split('prefers-color-scheme:dark').join('prefers-color-scheme:x') : h)],
-      ['G10 pied retiré', (h, k) => (k === 'facture Pro' ? h.replace(/<p class="b-gris" data-carte="pied"[\s\S]*?<\/p>/, '') : h)],
+      ['G12 taille remise', (h, k) => (k === 'facture Pro' ? h.replace('data-carte="titre"', 'data-carte="titre" title=""><span style="margin:0">Taille 42</span><i style="margin:0"') : h)],
+      ['G10 pied retiré', (h, k) => (k === 'facture Pro' ? h.replace(/<p class="k-gris" data-carte="pied"[\s\S]*?<\/p>/, '') : h)],
       ['F5 trop lourd', (h, k) => (k === 'recovery' ? h.replace('</body>', `<p style="margin:0">${'x'.repeat(110 * 1024)}</p></body>`) : h)],
       ['F6 variante claire remise', (h, k) => (k === 'suppression faite' ? h.replace('</style>', '@media (prefers-color-scheme:light){.vv-px{background-color:#FFFFFF!important} }</style>') : h)],
       ['F6 Outlook clair remis', (h, k) => (k === 'magic_link' ? h.replace('</style>', '[data-ogsc] .vv-titre{color:#16181D!important}</style>') : h)],
