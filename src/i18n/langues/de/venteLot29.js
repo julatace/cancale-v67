@@ -12,5 +12,15 @@ export default {
   "lot29.relier": "Verknüpfen",
   "lot29.nonRelie": "Nr. —",
   "lot29.plus": "+{n}",
-  "lot29.pile": "{n} Artikel"
+  "lot29.pile": "{n} Artikel",
+  // (30 déc., v18-lotapp) le titre d’un lot et la ligne de chaque article, partout où la vente paraît
+  "lot29.titre": { one: "Paket · {n} Artikel", other: "Paket · {n} Artikel" },
+  "lot29.titreSans": "Paket",
+  "lot29.taille": "Größe {t}",
+  "lot29.tailleInconnue": "Größe —",
+  "lot29.titreInconnu": "Titel —",
+  "lot29.voirPrix": "Preise und Anteile des Pakets",
+  "lot29.masquerPrix": "Preise ausblenden",
+  "lot29.enLecture": "Artikel des Pakets werden gelesen…",
+  "lot29.pasLus": "Artikel des Pakets noch nicht gelesen"
 };

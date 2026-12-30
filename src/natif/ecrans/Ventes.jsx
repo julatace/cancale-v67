@@ -30,7 +30,7 @@ const videAller = () => (dansEbay() ? allerOnglet('plat_ebay&section=annonces') 
 const videGeste = () => (dansEbay() ? tr('ebm.ventes.voirAnnoncesEbay') : tr('gpf.vide.annonces'));
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
-import { PileLot, ArticlesLotLigne } from '../ArticlesLot.jsx';   // (29 déc., vente-lot) la rangée d'un lot : photos empilées, dépliée en ses articles
+import { PileLot, ArticlesLotLigne, ListeArticlesLot } from '../ArticlesLot.jsx';   // (29 déc., vente-lot) la rangée d'un lot : photos empilées, dépliée en ses articles
 const PlaqueLot = ({ n }) => <span className="n-v3-n" data-vn-plaque="">{n}</span>;
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
 import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
@@ -93,7 +93,9 @@ const noteAcheteurVu = (r) => {
 export const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
 // Vinted a expiré — sinon le CDN refuse et la vignette restait un carré vide), sinon l'icône dessinée.
-const vignette = (r, Photo, taille = 56) => <Vignette src={r.photo || ''} alt="" taille={taille} image={r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null}/>;
+// (30 déc., v18-lotapp — « je vois que le premier article ») Une vente en LOT : partout où sa vignette paraît (rangée, « En route »,
+// fiche, volet de l'ordinateur), les photos de SES articles empilées — jamais la seule photo du premier.
+const vignette = (r, Photo, taille = 56) => r && r.lot ? <PileLot lot={r.lot} PhotoVinted={Photo} taille={taille}/> : <Vignette src={r.photo || ''} alt="" taille={taille} image={r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null}/>;
 // (21 nov., Julien : « les icônes devant […] beaucoup trop petit, il n'y a même pas le nom de la paire en entier avec la taille »)
 // « Marque · T42 » sous le titre : la marque LUE (ou écrite dans le titre, pour l'affichage seulement — jamais une identité) et la taille.
 // « rien en double » : ce que le titre dit déjà (la marque, la taille) ne se répète pas (src/ventes/marqueTaille.js).
@@ -405,7 +407,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const ditParTransport = !!sel && !sel.rond && sel.raison === 'attente' && !r.bordExiste && !trNom;
   const etatChoix = cleMot && !sel.rond && !ditParTransport ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
-    <LigneListe image={r.lot ? <PileLot lot={r.lot} PhotoVinted={Photo} taille={50}/> : vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
@@ -419,7 +421,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
       className={toucheImpr ? 'n-vt-rang n-vt-rang-il' : 'n-vt-rang'}
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
-          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}{r.lot ? <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Numero={PlaqueLot}/> : null}</LigneListe>
+          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}{r.lot ? <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Numero={PlaqueLot} titre={r.titre}/> : null}</LigneListe>
   );
 }
 
@@ -437,9 +439,9 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
     <Rangee
       vignette={vignette(r, Photo, 56)}
       titre={<><MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>{r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
-      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} taille={tailleSeule(r)} etat={etat} morceaux={[relieMorceau(r)]} transporteur={transporteurDe(r)}/>}
+      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.lot ? '' : r.num} taille={tailleSeule(r)} etat={etat} morceaux={[relieMorceau(r)]} transporteur={transporteurDe(r)}/>}
       ton={r.etat.ambre ? 'ambre' : 'neutre'}
-      pied={piedAchat(r, achat, Icon, true)}
+      pied={r.lot ? <>{<ListeArticlesLot lot={r.lot} titre={r.titre} Numero={PlaqueLot}/>}{piedAchat(r, achat, Icon, true)}</> : piedAchat(r, achat, Icon, true)}
       // (8 déc.) Avec « Relier un achat » : l'icône prend la place du chevron (sa colonne, réservée), la ligne d'état garde toute sa largeur.
       selectionnee={choisie} fin={relierDans(r.achat, achat) ? <span className="n-vr-relier-place" aria-hidden="true"/> : 'chevron'} onClick={() => onOuvrir(r.cle)} actions={actions.length ? actions : null}
       className={'n-vt-rang n-vr' + (relierDans(r.achat, achat) ? ' n-vr-relier-dans n-vr-relier-fin' : '')} attrs={{ 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String(etapes.filter((e) => e.fait).length), 'data-vt-statut': etat.cle,
@@ -462,8 +464,9 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
   return (
     <>
       <Groupe>
-        <Rangee vignette={vignette(r, Photo)} titre={r.titre} lignes={2} plaque={r.num ? <Plaque numero={r.num} doublon={r.numDouble}/> : null}
+        <Rangee vignette={vignette(r, Photo)} titre={r.titre} lignes={2} plaque={r.lot ? <>{(r.lot.nums || []).map((n) => <Plaque key={n} numero={n}/>)}</> : r.num ? <Plaque numero={r.num} doublon={r.numDouble}/> : null}
           sousTitre={joint(r.taille ? tr('vv.taille', { t: r.taille }) : '', r.compte, r.site !== 'vinted' && Logo ? Logo.nom(r.site) : '')} attrs={{ 'data-vn-detail-tete': r.cle }}/>
+        {r.lot ? <div className="n-vn-lot-fiche" data-vn-lot-fiche={r.cle}><ArticlesLotLigne fiche lot={r.lot} tx={r.tx} titre={r.titre} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Icon={Icon} Numero={PlaqueLot}/></div> : null}
         <Faits colonnes={2}>
           {/* (11 déc., revue de la fiche Vestiaire) Le prix de la RANGÉE quand le détail ne le porte pas (Vestiaire : `sellerPrice` lu) ;
               ni vendu ni « pour toi » sus ⇒ UNE case « Montant pas encore lu », jamais deux « — ». Une date limite, une place,
@@ -661,8 +664,11 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
       </div>
       <ListeGroupee className="n-vn-v4-carte" attrs={{ 'data-vn-detail-tete': r.cle }}>
         <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)}
-          sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}{r.compte ? <CompteV4 compte={{ uid: String(r.compteCle || '').split(':')[1] || '', login: r.compte, site: r.site || 'vinted' }} taille={22}/> : <span className="n-v3-sous-texte">{site}</span>}</span>}/>
+          sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.lot ? (r.lot.nums || []).map((n) => <span key={n} className="n-v3-n" data-vn-plaque="" data-vn-lot-num={n}>{n}</span>) : r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}{r.compte ? <CompteV4 compte={{ uid: String(r.compteCle || '').split(':')[1] || '', login: r.compte, site: r.site || 'vinted' }} taille={22}/> : <span className="n-v3-sous-texte">{site}</span>}</span>}/>
       </ListeGroupee>
+      {/* (30 déc., v18-lotapp — Julien : « je veux le détail de mes deux articles ») UNE VENTE EN LOT : chacun de SES articles, ouvert —
+          photo, N° (par identité), titre, taille, prix affiché, part du lot ; « Relier » sur un article sans N° (SON clic). */}
+      {r.lot ? <ListeGroupee className="n-vn-v4-carte n-vn-lot-fiche" titre={tr('lot29.liste')} attrs={{ 'data-vn-lot-fiche': r.cle }}><div className="n-vn-lot-fiche-in" role="listitem"><ArticlesLotLigne fiche lot={r.lot} tx={r.tx} titre={r.titre} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Icon={Icon} Numero={PlaqueLot}/></div></ListeGroupee> : null}
       {/* (11 déc., vestiaire-egalite — revue de la fiche Vestiaire) Montant pas lu : UNE ligne courte (« Vendue le … · Montant pas encore
           lu »), jamais un « — » géant suivi d'une bande vide. Montant lu : le grand chiffre, comme avant. */}
       {prixTxt ? <div className="n-v4-col n-vn-v4-heros">

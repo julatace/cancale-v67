@@ -12,5 +12,15 @@ export default {
   "lot29.relier": "Collega",
   "lot29.nonRelie": "N. —",
   "lot29.plus": "+{n}",
-  "lot29.pile": "{n} articoli"
+  "lot29.pile": "{n} articoli",
+  // (30 déc., v18-lotapp) le titre d’un lot et la ligne de chaque article, partout où la vente paraît
+  "lot29.titre": { one: "Lotto · {n} articolo", other: "Lotto · {n} articoli" },
+  "lot29.titreSans": "Lotto",
+  "lot29.taille": "Taglia {t}",
+  "lot29.tailleInconnue": "Taglia —",
+  "lot29.titreInconnu": "Titolo —",
+  "lot29.voirPrix": "Prezzi e quote del lotto",
+  "lot29.masquerPrix": "Nascondi i prezzi",
+  "lot29.enLecture": "Lettura degli articoli del lotto…",
+  "lot29.pasLus": "Articoli del lotto non ancora letti"
 };

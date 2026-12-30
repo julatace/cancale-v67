@@ -9,6 +9,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { lignesLotAffichees, pileLot } from '../venteLotLignes.js';
+import { vueLot, titreLot, tailleAAfficher } from '../venteLotVue.js';
 import './articlesLot.css';
 
 const eur = (c) => (c == null ? '—' : `${(c / 100).toFixed(2).replace('.', ',')}\u00a0€`);
@@ -30,24 +31,49 @@ export function PileLot({ lot, PhotoVinted, Icon, taille = 46 }) {
   </span>;
 }
 
-export function ArticlesLotLigne({ lot, tx, onRelier, PhotoVinted, Icon, Numero, initialOuvert = false }) {
-  const [ouvert, setOuvert] = React.useState(initialOuvert);
+// (30 déc., v18-lotapp — Julien : « je veux le détail de mes deux articles dans l'application ») Le titre d'une vente en lot
+// (« Lot · 2 articles », src/venteLotVue.js) et la LISTE de ses articles, visible sans toucher : une ligne par article — SON N°
+// (par identité ; sinon « N° — »), son titre, sa taille (« Taille — » inconnue). La photo y est quand `photos` (la fiche) ; dans
+// une rangée, les photos sont déjà dans la pile. Apparition : chaque ligne glisse et se fond (180 ms, 30 ms d'écart) ; mouvement
+// réduit ⇒ un fondu seul.
+export const titreVenteLot = (lot, titre) => { const v = vueLot(lot, titre); return v ? titreLot(v, tr) : null; };
+export function ListeArticlesLot({ lot, titre = '', PhotoVinted, Icon, Numero, photos = false, attrs = null }) {
+  const v = vueLot(lot, titre);
+  if (!v) return null;
+  if (!v.lu) return <p className="vrm-lot-liste vrm-lot-liste-attente" data-lot-liste={v.n || ''} data-lot-liste-lu="0" {...(attrs || {})}>{tr(v.attente ? 'lot29.enLecture' : 'lot29.pasLus')}</p>;
+  return <ul className={'vrm-lot-liste' + (photos ? ' vrm-lot-liste-ph' : '')} data-lot-liste={v.n} data-lot-liste-lu="1" aria-label={tr('lot29.liste')} {...(attrs || {})}>
+    {v.articles.map((a, i) => { const t = tailleAAfficher(a);
+      return <li key={a.item || i} className="vrm-lot-li" style={{ '--i': i }} data-lot-art={a.item || ''} data-lot-art-num={a.num || ''} data-lot-art-taille={a.taille || ''} data-lot-art-photo={a.photo ? '1' : '0'}>
+        {photos ? <span className="vrm-lot-art-ph"><PhotoCase src={a.photo} PhotoVinted={PhotoVinted} Icon={Icon}/></span> : null}
+        {a.num && Numero ? <Numero n={a.num} taille="petit"/> : <span className="vrm-lot-art-sans" data-lot-sans="">{tr('lot29.nonRelie')}</span>}
+        <span className="vrm-lot-li-nom" data-lot-art-titre="">{a.titre || tr('lot29.titreInconnu')}</span>
+        {t || !a.taille ? <span className="vrm-lot-li-taille" data-lot-art-t={a.taille ? '1' : '0'}>{a.taille ? tr('lot29.taille', { t }) : tr('lot29.tailleInconnue')}</span> : null}
+      </li>; })}
+  </ul>;
+}
+
+// `fiche` (30 déc.) : la fiche de la vente — le détail est OUVERT, sans bouton (photos, N°, titre, taille, prix, part, Relier) ;
+// sinon (une rangée) la liste des articles est visible et « Prix et parts du lot » déplie le détail des prix.
+export function ArticlesLotLigne({ lot, tx, onRelier, PhotoVinted, Icon, Numero, initialOuvert = false, fiche = false, titre = '' }) {
+  const [ouvertE, setOuvert] = React.useState(initialOuvert);
+  const ouvert = fiche || ouvertE;
   const [saisie, setSaisie] = React.useState(null);   // { item, val }
   const id = React.useId();
   const L = lignesLotAffichees(lot);
   if (!L) return null;
   const b = L.benefice;
-  return <div className="vrm-lot-deplie" data-lot-deplie={L.n} data-lot-ouvert={ouvert ? '1' : '0'} data-lot-prorata={L.prorata ? '1' : '0'} data-lot-somme-parts={L.sommeParts == null ? '' : L.sommeParts}>
-    <button type="button" className="vrm-lot-voir sb-lien" aria-expanded={ouvert} aria-controls={id} data-lot-voir="" onClick={(e) => { e.stopPropagation(); setOuvert((v) => !v); }}>
-      {ouvert ? tr('lot29.masquer') : tr('lot29.voir', { n: String(L.n) })}
-    </button>
+  return <div className={'vrm-lot-deplie' + (fiche ? ' vrm-lot-deplie-fiche' : '')} data-lot-deplie={L.n} data-lot-ouvert={ouvert ? '1' : '0'} data-lot-fiche={fiche ? '1' : undefined} data-lot-prorata={L.prorata ? '1' : '0'} data-lot-somme-parts={L.sommeParts == null ? '' : L.sommeParts}>
+    {fiche ? null : <ListeArticlesLot lot={lot} titre={titre} Numero={Numero}/>}
+    {fiche ? null : <button type="button" className="vrm-lot-voir sb-lien" aria-expanded={ouvert} aria-controls={id} data-lot-voir="" onClick={(e) => { e.stopPropagation(); setOuvert((v) => !v); }}>
+      {ouvert ? tr('lot29.masquerPrix') : tr('lot29.voirPrix')}
+    </button>}
     {ouvert ? <div id={id} className="vrm-lot-sous" role="group" aria-label={tr('lot29.liste')}>
       <p className="vrm-lot-regle" data-lot-regle={L.prorata ? 'prorata' : 'inconnu'}>{L.prorata ? tr('lot29.regle') : tr('lot29.partInconnue')}</p>
       <ul>
         {L.articles.map((a, i) => <li key={a.item || i} className="vrm-lot-art" style={{ '--i': i }} data-lot-sous={a.item || ''} data-lot-sous-num={a.num || ''} data-lot-sous-par={a.par || ''} data-lot-sous-part={a.part == null ? '' : a.part} data-lot-sous-prix={a.prixAffiche == null ? '' : a.prixAffiche}>
           <span className="vrm-lot-art-ph"><PhotoCase src={a.photo} PhotoVinted={PhotoVinted} Icon={Icon}/></span>
           <span className="vrm-lot-art-txt">
-            <span className="vrm-lot-art-l1">{a.num && Numero ? <Numero n={a.num} taille="petit"/> : <span className="vrm-lot-art-sans" data-lot-sans="">{tr('lot29.nonRelie')}</span>}<span className="vrm-lot-art-nom">{a.titre}{a.taille && !String(a.titre).includes(a.taille) ? ` · ${a.taille}` : ''}</span></span>
+            <span className="vrm-lot-art-l1">{a.num && Numero ? <Numero n={a.num} taille="petit"/> : <span className="vrm-lot-art-sans" data-lot-sans="">{tr('lot29.nonRelie')}</span>}<span className="vrm-lot-art-nom">{a.titre || tr('lot29.titreInconnu')}{(() => { const t = tailleAAfficher(a); return t ? ` · ${tr('lot29.taille', { t })}` : a.taille ? '' : ` · ${tr('lot29.tailleInconnue')}`; })()}</span></span>
             <span className="vrm-lot-art-l2">{tr('lot29.prix', { prix: eur(a.prixAffiche) })} · {tr('lot29.part', { part: eur(a.part) })}{a.benefice != null ? ` · ${tr('lot29.benefice', { montant: eur(a.benefice) })}` : ''}</span>
           </span>
           {!a.num && a.item && onRelier ? (saisie && saisie.item === a.item

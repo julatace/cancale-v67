@@ -12,5 +12,15 @@ export default {
   "lot29.relier": "Relier",
   "lot29.nonRelie": "N° —",
   "lot29.plus": "+{n}",
-  "lot29.pile": "{n} articles"
+  "lot29.pile": "{n} articles",
+  // (30 déc., v18-lotapp) le titre d’un lot et la ligne de chaque article, partout où la vente paraît
+  "lot29.titre": { one: "Lot · {n} article", other: "Lot · {n} articles" },
+  "lot29.titreSans": "Lot",
+  "lot29.taille": "Taille {t}",
+  "lot29.tailleInconnue": "Taille —",
+  "lot29.titreInconnu": "Titre —",
+  "lot29.voirPrix": "Prix et parts du lot",
+  "lot29.masquerPrix": "Masquer les prix",
+  "lot29.enLecture": "Articles du lot en lecture…",
+  "lot29.pasLus": "Articles du lot pas encore lus"
 };
