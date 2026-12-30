@@ -117,7 +117,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
   const grp = /const autresSites = sitesAutres\(([\s\S]*?)const groupeBientot = \[\.\.\.groupeOffre, \.\.\.\(\(\) => \{([\s\S]*?)\}\)\(\)\];/.exec(app);
   const g = grp ? grp[1] + grp[2] : '';
   dit(/^\{ offre: sitesDeLOffreIci\(\), ouverts: plateformesOuvertesIci\(\) \}\);/.test(grp ? grp[1] : '') && /autresSites\.filter\(\(x\) => x\.etat === 'bientot'\)/.test(g), 'B le bouton n’apparaît que pour un site FERMÉ à ce compte (le propriétaire garde ses écrans)');
-  dit(/const cible = 'espace_' \+ id;/.test(g) && /onChoisir: bientot \? \(\) => \{ revenirSurOnglet\(\); setTab\(cible\); \}/.test(g), 'B le toucher ouvre l’écran du site (PlateformeBientot), jamais un bouton mort');
+  dit(/const cible = 'espace_' \+ id;/.test(g) && /onChoisir: bientot \? \(\) => \{ revenirSurOnglet\(\); (?:setTab\(cible\)|ouvrirEcranMenu\(cible, setTab\)); \}/.test(g)   /* (29 déc., revue Menu n° 13) par la demande d'écran commune */, 'B le toucher ouvre l’écran du site (PlateformeBientot), jamais un bouton mort');
   dit(/'aria-label': nom \+ ' · ' \+ tr\(bientot \? 'pf\.bientot' : 'esp\.offre\.sup'\)/.test(g), 'B chaque bouton porte « Arrive bientôt » (nom accessible, bulle de la colonne)');
   dit(/return t\.length \? \[\{ titre: tr\('pf\.bientot'\), cle: 'bientot', tuiles: t \}\] : \[\];/.test(g), 'B le groupe s’intitule « Arrive bientôt »');
   // (27 déc.) `sitesSeuls` = `groupeSites`, `plusN1` = `groupePlus(deja)` sans un site qui y est déjà (« Leboncoin » y était deux fois) : leur source est exigée.

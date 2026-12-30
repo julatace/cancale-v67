@@ -16,7 +16,7 @@ export default {
   "ms.f.extension": "Erweiterung ansehen",
   "ms.p.extPasSu": "Mit der VRM-Erweiterung, verbunden",
   "ms.pp": "Wie es bei jeder Seite steht",
-  "ms.titre": "Meine Seiten",
+  "ms.titre": "Meine Plattformen",
   "ms.g.tes": "Deine Seiten",
   "ms.g.autres": "Andere Seiten",
   "ms.pourquoi": "eBay wird über die offizielle Anmeldung verbunden. Vinted, Leboncoin und Vestiaire über die Erweiterung: Öffne die Seite am Computer, angemeldet, und VRM erkennt sie selbst. Nichts wird von Hand abgehakt.",

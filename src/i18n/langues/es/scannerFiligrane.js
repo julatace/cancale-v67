@@ -1,7 +1,7 @@
 // es · « Scanner une photo » (20 déc., scanner-filigrane) — src/scanner/ScannerFiligrane.jsx
 export default {
   "fgs.titre": "Escanear una foto",
-  "fgs.menu": "Escanear",
+  "fgs.menu": "Escanear foto",
   "fgs.intro": "VRM lee la marca de agua invisible.",
   "fgs.choisir": "Elegir una foto",
   "fgs.autre": "Otra foto",
