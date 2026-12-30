@@ -47,7 +47,9 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 const MUTATIONS = [
   ['essai fini gardé ouvert', 'api/_lib/plan-regle.js', '  return Number.isFinite(d) && Number.isFinite(f) && d <= maintenant && maintenant < f;', '  return Number.isFinite(d) && Number.isFinite(f) && d <= maintenant;'],
   ['impayé « unpaid » gardé ouvert', 'api/_lib/plan-regle.js', "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);", "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due', 'unpaid']);"],
-  ['Extension et Gratuit : Leboncoin permis', 'api/_lib/plan-regle.js', "    if (!plateformeDansOffre(r.plan, p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });", "    if (!p) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });"],   // (22 déc.) la porte s'appelle `plateformeDansOffre` sur cette branche
+  // (22 déc.) la porte s'appelle `plateformeDansOffre` ; (30 déc.) elle lit le compte entier `r` et laisse passer le bordereau à 9,99 €.
+  ['Extension et Gratuit : Leboncoin permis', 'api/_lib/plan-regle.js', "    if (!plateformeDansOffre(r, p) && !(r.plan === PLAN_EXTENSION && sorte === 'bordereau')) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });", "    if (!p) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });"],
+  ['Starter : relier un achat permis', 'api/_lib/plan-regle.js', "    if (r.plan === PLAN_EXTENSION && sorte === 'achat' && droitsDuPlan(PLAN_EXTENSION).achatsRelies !== true) return", "    if (false) return"],
   ['Gratuit : baisse par règle permise', 'api/_lib/plan-regle.js', "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });", "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre', baisse_prix: 'republication' });"],
   ['Gratuit : republications sans quota', 'api/_lib/plan-regle.js', "    return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", "    return q ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });"],
   ['serveur : plan lu de la demande', 'api/_lib/offres-serveur.js', '  const sorte = String((corps && corps.sorte) || \'\');', "  if (corps && corps.plan === 'pro') return repondre(res, 200, { ok: true, plan: 'pro' });\n  const sorte = String((corps && corps.sorte) || '');"],
@@ -205,7 +207,9 @@ const UNE_PF = { ...VINTED_SEUL, lbcBord: 'ok' };
 // « Bientôt » pour un client est jugé à part, sur l'arbre réel.
 const ATTENDU = {
   gratuit: { plan: 'gratuit', gestes: GRATUIT_ATT },
-  extension: { plan: 'extension', gestes: UNE_PF },   // (22 déc. soir) 9,99 € = 19,99 € sans IA
+  // (22 déc. soir) 9,99 € = 19,99 € sans IA ; (23-24 déc., Julien : « les achats reliés à partir de 19,99 », CGV art. 2 : Starter
+  // « sans stock, numérotation VRM, achats reliés… ») relier un achat est refusé à 9,99 € (plan-regle.js `decisionGeste`).
+  extension: { plan: 'extension', gestes: { ...UNE_PF, relierAchat: 'offre' } },
   // (22 déc., grille 10 / 20 / 25 €) 20 € = UNE plateforme (Vinted sans choix posé), tout VRM ; 25 € = toutes.
   pro: { plan: 'pro', gestes: UNE_PF },
   essai: { plan: 'pro', gestes: UNE_PF },
@@ -229,12 +233,17 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
   // (22 déc. soir, train eBay) « VRM se lance avec Vinted seul » (api/_lib/plateformes-ouvertes.js) ferme Leboncoin, Vestiaire
   // et eBay aux clients AVANT l'offre. La grille des offres ci-dessous juge le jour où Julien les ouvre : elle tourne sur une
   // COPIE où l'interrupteur vaut les quatre plateformes (rien d'autre ne change). La porte est jugée à part, sur l'arbre réel.
-  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);";
+  // (30 déc.) L'interrupteur se lit à sa FORME, plus à son texte exact : depuis le 24 déc. (décision de Julien, « Vinted et
+  // eBay ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt ») il vaut ['vinted', 'ebay'] — l'ancien texte
+  // exact ['vinted'] ne se trouvait plus, la copie n'était plus faite et la grille se jugeait sur l'arbre fermé.
+  const VS_RE = /const PLATEFORMES_POUR_TOUS = Object\.freeze\(\[([^\]]*)\]\);/;
   let RACINE_PLANS = RACINE;
   {
     const f = path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js');
     const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
-    if (t.includes(VS_AVANT)) {
+    const m = t.match(VS_RE);
+    const VS_AVANT = m ? m[0] : null;
+    if (VS_AVANT && !['vinted', 'leboncoin', 'vestiaire', 'ebay'].every((p) => m[1].includes(`'${p}'`))) {
       RACINE_PLANS = fs.mkdtempSync(path.join(os.tmpdir(), 'parcours-offres-ouvertes-'));
       for (const d of ['api', 'src']) fs.cpSync(path.join(RACINE, d), path.join(RACINE_PLANS, d), { recursive: true });
       fs.copyFileSync(path.join(RACINE, 'package.json'), path.join(RACINE_PLANS, 'package.json'));
@@ -293,7 +302,10 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
       const s = SITUATIONS.gratuit, qG = PR.QUOTAS_GRATUIT;
       const rep5 = []; for (let i = 1; i <= qG.republication.plafond + 1; i++) rep5.push(await permis(s, { sorte: 'republier', site: 'vinted', cle: 'repub:77' + i }));
       const der = rep5[rep5.length - 1];
-      dit(rep5.slice(0, -1).every((r) => r.code === 200) && der.code === 429 && der.corps.raison === 'quota' && /Essentiel \(9,99 €\)/.test(der.corps.message), `republications : ${qG.republication.plafond} passent, la suivante 429 « quota » qui nomme l’offre Essentiel (9,99 €)`, JSON.stringify(rep5.map((r) => r.code)));
+      // (30 déc.) Le nom de l'offre vient de SA source (api/_lib/plan-offres.js `NOMS_OFFRES`, 26 déc. : « Starter, Pro, Elite »).
+      const nomX = (PO.NOMS_OFFRES && PO.NOMS_OFFRES.extension) || 'Essentiel';
+      const prixX = (PO.PRIX_EXTENSION_CENTIMES / 100).toFixed(2).replace('.', ',') + ' €';
+      dit(rep5.slice(0, -1).every((r) => r.code === 200) && der.code === 429 && der.corps.raison === 'quota' && String(der.corps.message || '').includes(`${nomX} (${prixX})`), `republications : ${qG.republication.plafond} passent, la suivante 429 « quota » qui nomme l’offre ${nomX} (${prixX})`, JSON.stringify(rep5.map((r) => [r.code, r.corps && r.corps.message])));
       const of = []; for (let i = 1; i <= qG.offre.plafond + 1; i++) of.push((await permis(s, { sorte: 'offre', site: 'vinted', cle: 'accepte:55' + i })).code);
       dit(of.slice(0, -1).every((c) => c === 200) && of[of.length - 1] === 429 && qG.offre.periode === 'jour', `offres acceptées seules : ${qG.offre.plafond} par JOUR, la suivante refusée`, of.join(','));
       const fav = []; for (let i = 1; i <= qG.favori.plafond + 1; i++) fav.push((await permis(s, { sorte: 'favori', site: 'vinted', cle: 'fav:' + i })).code);
@@ -438,9 +450,12 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
   console.log(`\n${ok} vert(s), ${ko} rouge(s)${ecarts ? `, ${ecarts} écart(s) à la grille du 21 déc.${GRILLE ? '' : ' (dits, non bloquants : GRILLE=1 pour bloquer)'}` : ''}`);
   if (RACINE_PLANS !== RACINE) {
     const OSr = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
+    const POr = await import('file://' + path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js'));
+    // (30 déc.) Les sites FERMÉS se lisent dans l'interrupteur de l'arbre réel (24 déc. : eBay ouvert) ; il en faut au moins un.
+    const fermes = POr.PLATEFORMES_TOUTES_PO.filter((p) => !POr.PLATEFORMES_POUR_TOUS.includes(p));
     const cli = [];
-    for (const site of ['leboncoin', 'vestiaire', 'ebay']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: true }, 'republier', site, {}));
-    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'Vinted seul (arbre réel) : un client ⇒ « bientot » sur Leboncoin, Vestiaire, eBay, quel que soit son plan', JSON.stringify(cli.map((d) => d && d.raison)));
+    for (const site of fermes) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: true }, 'republier', site, {}));
+    dit(fermes.length > 0 && cli.every((d) => d && d.ok === false && d.raison === 'bientot'), `sites pas encore ouverts (arbre réel) : un client ⇒ « bientot » sur ${fermes.join(', ')}, quel que soit son plan`, JSON.stringify(cli.map((d) => d && d.raison)));
   }
   process.exit(ko ? 1 : 0);
 })();
