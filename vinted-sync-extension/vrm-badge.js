@@ -11634,7 +11634,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function act30Html(e) {
     if (LISTES || !carte.hasAttribute('data-grand')) return '';
-    lireFile6(false); if (e && e.plateforme === 'vinted') lireIaR9(false);
+    lireFile6(false);   // (les réponses de l'IA : lues par Messages et L'IA, ou à l'ouverture de la fenêtre — jamais d'ici, sinon une lecture trop tôt reste en cache 20 s)
     const v = act30Vue(e), lib = v.k === 'pause' ? TU('act30_pause') : v.k === 'cours' ? TU('q7_e_cours') : v.k === 'attente' ? TU('q7_e_attente') : TU('act30_calme');
     const pill = `<button type="button" class="act30" data-act30 data-act30-etat="${v.k}" data-act30-n="${v.n}" aria-haspopup="dialog" aria-expanded="${act30Ouvert}" aria-controls="act30-p" aria-label="${esc(TU('act30_aria', { n: v.n }))}" title="${esc(TU('act30_titre'))}">${ICO30[v.k]}<span class="act30-l">${esc(lib)}</span>${v.n ? `<b class="act30-n" data-n="${v.n}">${v.n > 99 ? '99+' : v.n}</b>` : ''}</button>`;
     return `<span class="act30-z">${pill}${act30Ouvert ? act30Fenetre(e, v) : ''}</span>`;
@@ -13187,7 +13187,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
 
   // (30 déc.) les boutons de CSS30 que la couche `vrm-ordi` (ses « !important ») écraserait : recopiés DANS la couche
   const CSS30L = `
-  @media (max-width: 760px) { .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg { overflow-x: auto !important; scrollbar-width: none; } .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg > button { flex: 1 0 auto !important; border: 0 !important; box-shadow: none !important; outline: 0; padding: 0 10px !important; font-size: 13.5px !important; text-overflow: clip !important; } .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg > button[aria-pressed="true"] { box-shadow: 0 1px 2px rgb(0 0 0 / .18) !important; } }
+  @media (max-width: 760px) { .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg > button { flex: 1 1 auto !important; min-width: 0 !important; border: 0 !important; box-shadow: none !important; outline: 0; padding: 0 4px !important; font-size: 12.5px !important; } .carte[data-grand] .vx6 .msg8 .gauche5 > .tc6-seg.tc6-seg > button[aria-pressed="true"] { box-shadow: 0 1px 2px rgb(0 0 0 / .18) !important; } }
+  @media (min-width: 761px) { .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { gap: 0 8px !important; padding: 0 8px !important; } }
   .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go { flex: none; display: inline-flex !important; align-items: center; gap: 8px; min-height: 40px !important; padding: 0 16px !important; border: 0 !important; border-radius: 10px !important; background: var(--t30) !important; color: var(--t30-tx) !important; font: 600 13.5px/18px var(--n-police, system-ui) !important; box-shadow: none !important; transition: transform 120ms var(--e30), filter 160ms; }
   .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go:active { transform: scale(.97); } @media (hover: hover) { .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go:hover { filter: brightness(1.08); } }
   .carte[data-grand] .vx6 .ir9.ia30 .ia30-go.ia30-go:disabled { opacity: .55; }
