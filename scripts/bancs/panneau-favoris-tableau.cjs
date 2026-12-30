@@ -192,7 +192,8 @@ const lireF = (pg) => pg.evaluate(() => {
     casesVues: Array.from(r.querySelectorAll('.fav6-table input[data-fav-coche]')).filter((c) => { const l = c.closest('label'); return l && l.getBoundingClientRect().height >= 43.5 && getComputedStyle(l).visibility !== 'hidden'; }).length,
     cochesVues: Array.from(r.querySelectorAll('.fav6-table input[data-fav-coche]')).filter((c) => c.checked).length,
     autres: window.__envoyes.filter((m) => m.action === 'favorisCarte' && ['continuer', 'arreter'].includes(m.quoi)).map((m) => m.quoi),
-    petits: ctl.filter((b) => b.getBoundingClientRect().height < 43.5 && !b.closest('.fl-recap .outils')).map((b) => (b.className || b.tagName) + ':' + Math.round(b.getBoundingClientRect().height) + ':' + (b.innerText || b.getAttribute('aria-label') || '').slice(0, 24)),
+    // 30 déc. : la cible se mesure sur sa boîte (offsetHeight), pas pendant l'entrée animée de la bannière (scale .98 ⇒ 43 px sur un runner lent).
+    petits: ctl.filter((b) => b.offsetHeight < 43.5 && !b.closest('.fl-recap .outils')).map((b) => (b.className || b.tagName) + ':' + Math.round(b.offsetHeight) + ':' + (b.innerText || b.getAttribute('aria-label') || '').slice(0, 24)),
     debord: document.documentElement.scrollWidth > window.innerWidth || (carte && carte.scrollWidth > carte.clientWidth + 1) || !!(zone && zone.scrollWidth > zone.clientWidth + 1),
     envoyes: window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'lancer'),
   };
