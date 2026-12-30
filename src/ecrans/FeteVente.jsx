@@ -107,8 +107,13 @@ export function FeteRobot({ n, cles, reduit, onFin }) {
           if (u < 70) { const e = sortie(u / 70); place(el, pose.x, pose.y + 3 * e, penche, 1 + 0.16 * e, 1 - 0.18 * e, 1); }
           else { const q = (u - 70) / (SAUT_MS - 70), h = Math.sin(Math.PI * q) * (tel ? 22 : 28), et = Math.max(0, 1 - q * 1.6); place(el, pose.x, pose.y - h, 0, 1 - 0.08 * et, 1 + 0.12 * et, 1); }
         } else {
-          const u = t - TOUR_MS - SAUT_MS;
-          if (!bris) { eclater(pose.x, pose.y); tBris = now; dernierT = now; const e = etiquette.current; if (e) { e.style.left = `${pose.x}px`; e.style.top = `${pose.y + taille / 2 + 14}px`; e.setAttribute('data-fete-etiquette', 'vue'); } }
+          // (30 déc., fete-vente rouge en CI) L'éclat compte SON temps depuis la première image où il est peint (`tBris`), plus depuis
+          // l'heure prévue : sur un appareil lent (une image toutes les 0,5 à 1 s), la première image de l'éclat tombait au-delà de sa
+          // vie (690 ms) — peint à l'opacité 0, puis effacé dans la même image : le robot faisait le tour et AUCUN confetti ne se voyait.
+          // Sur un appareil fluide, la première image tombe à l'heure prévue (à 16 ms près) : rien ne change.
+          if (!bris) { tBris = now; }
+          const u = now - tBris;
+          if (!bris) { eclater(pose.x, pose.y); dernierT = now; const e = etiquette.current; if (e) { e.style.left = `${pose.x}px`; e.style.top = `${pose.y + taille / 2 + 14}px`; e.setAttribute('data-fete-etiquette', 'vue'); } }
           // Il gonfle (80 ms) puis disparaît en se contractant : il « éclate ».
           { const g = u < 80 ? 1 + 0.3 * sortie(u / 80) : 1.3 - 0.6 * sortie((u - 80) / 120); place(el, pose.x, pose.y, 0, g, g, u < 80 ? 1 : Math.max(0, 1 - (u - 80) / 120)); }
           if (ctx) {
@@ -130,7 +135,7 @@ export function FeteRobot({ n, cles, reduit, onFin }) {
             }
             ctx.globalAlpha = 1;
           }
-          if (t >= FIN_MS) { effacer(); return; }
+          if (u >= FIN_MS - TOUR_MS - SAUT_MS) { effacer(); return; }
         }
         raf = requestAnimationFrame(tic);
       };

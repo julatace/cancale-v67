@@ -31,6 +31,8 @@
 //      viseur du studio (`[data-stu-viseur]`, src/atelier/Studio.jsx) ; à l'ordinateur, « Nouveau » → « Photos ». Rouge sur
 //      le code d'avant : la tuile « Photos » du Menu ouvrait la feuille « Préparer mes photos », et le « + » n'est plus dans
 //      la tête des onglets v4 au téléphone — le studio n'avait aucune entrée à 390.
+//      (30 déc.) Depuis le 23 déc., « Photos » ouvre le STUDIO, et le viseur s'ouvre sur SON geste « Prendre des photos » ;
+//      au téléphone, la grille est celle d'Aujourd'hui (Annonces vit dans l'espace Vinted depuis le 24 déc.).
 //  10. (12 déc.) la TÊTE de la feuille (titre, ✕) reste visible caméra ouverte et après le détourage (rouge avant à 1512) ;
 //      l'explication « sans envoi » du détourage local n'est écrite qu'une fois (l'autre sous « Pourquoi ? »).
 // Le moteur (onnxruntime-web 1.22.0, MIT) est servi au banc depuis une copie
@@ -167,7 +169,13 @@ async function ouvrirStudio(pg) {
   await pg.waitForTimeout(1200);
   // La fiche s'ouvre d'un toucher sur la rangée ; « Photos » est un geste de la fiche (rangée visible, sinon sous « Actions ») ;
   // il ouvre l'atelier de la paire, dont la rangée « studio » (`data-atelier-studio`) ouvre le studio.
-  await rangee.click({ timeout: 6000 }).catch(() => {});
+  // (30 déc.) Au téléphone, la fiche s'ouvre par le bouton qui COUVRE la rangée (`n-ar-ouvrir`, nommé par le titre : la plaque N°
+  // qui se touche vit à côté, 4891f08299) : un doigt posé sur le titre touche CE bouton. Playwright refusait le clic sur le texte
+  // (« <button class="n-ar-ouvrir"> intercepts pointer events ») et la fiche ne s'ouvrait jamais. Le banc touche le bouton que le
+  // titre nomme ; sans lui (ordinateur), le titre.
+  const idTitre = await rangee.getAttribute('id').catch(() => null);
+  const ouvrir = idTitre ? pg.locator(`button[aria-labelledby~="${idTitre}"]`).first() : null;
+  await ((ouvrir && await ouvrir.count()) ? ouvrir : rangee).click({ timeout: 6000 }).catch(() => {});
   for (let essai = 0; essai < 3; essai++) {
     if (await pg.locator('[data-studio]').count()) return true;
     const entree = pg.locator('[data-atelier-studio]').first();
@@ -507,16 +515,26 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
       try {
         const { pg, errs } = await preparer(ctx7, departRows(), ort, []);
         await pg.addInitScript(() => { try { const md = navigator.mediaDevices; if (md && md.getUserMedia) { const vrai = md.getUserMedia.bind(md); md.getUserMedia = (c) => { window.__gum = (window.__gum || 0) + 1; return vrai(c); }; } } catch (_) {} });
-        await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
-        await pg.getByText(/^Salomon XT-6 blanc taille 40( · \S+)?$/).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+        // (30 déc.) Deux décisions depuis le 12 déc. : (a) le 23 déc. (Julien : « Studio n'apparaît que quand je fais Annuler ») « Photos »
+        // ouvre le STUDIO (`data-atv-ecran="photos"`), jamais l'appareil photo tout seul : il s'ouvre sur SON geste « Prendre des
+        // photos » (`data-stu-geste="prendre"`, src/App.jsx `actionsNouveau`, src/atelier/Atelier.jsx) ; (b) le 24 déc., Annonces vit
+        // dans l'espace Vinted au téléphone, sans rond grille (la grille reste sur les onglets hors espace : Aujourd'hui). Le banc
+        // touche donc, au téléphone, la grille d'Aujourd'hui. Toujours DEUX touchers jusqu'au studio, puis le sien jusqu'au viseur.
+        const entree = vp.width < 600 ? '[data-v4-grille-menu]' : '.n-laterale-plus[data-nav-plus]';
+        await pg.goto(`http://localhost:${PORT}/?tab=${vp.width < 600 ? 'journee' : 'annonces'}`, { waitUntil: 'domcontentloaded' });
+        await pg.locator(entree).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(1200);
         const touchers = [];
         const toucher = async (sel, nom) => { const el = pg.locator(sel).first(); if (!(await el.isVisible().catch(() => false))) { touchers.push(nom + ' absent'); return false; } await el.click({ timeout: 6000 }); touchers.push(nom); await pg.waitForTimeout(900); return true; };
-        const entree = vp.width < 600 ? '[data-v4-grille-menu]' : '.n-laterale-plus[data-nav-plus]';
         if (await toucher(entree, vp.width < 600 ? 'grille' : 'Nouveau')) await toucher('[data-preparer-photos]:visible', 'Photos');
-        const viseur = await pg.waitForSelector('[data-stu-viseur]', { timeout: 10000 }).then(() => true).catch(() => false);
+        const studio = await pg.waitForSelector('[data-atv-ecran="photos"]', { timeout: 10000 }).then(() => true).catch(() => false);
+        dit(studio && touchers.length === 2 && !touchers.some((t) => / absent$/.test(t)), `le studio s’ouvre en deux touchers (${vp.width < 600 ? 'Menu → Photos' : 'Nouveau → Photos'})`, touchers.join(' → '));
+        const prendre = pg.locator('[data-stu-geste="prendre"]:visible').first();
+        const geste = studio && await prendre.waitFor({ state: 'visible', timeout: 6000 }).then(() => true).catch(() => false);
+        if (geste) { await prendre.click({ timeout: 6000 }); touchers.push('Prendre des photos'); }
+        const viseur = geste && await pg.waitForSelector('[data-stu-viseur]', { timeout: 10000 }).then(() => true).catch(() => false);
         await capture(pg, `studio-deux-touchers-${vp.width}`);
-        dit(viseur && touchers.length === 2 && !touchers.some((t) => / absent$/.test(t)), `le studio (viseur) s’ouvre en deux touchers (${vp.width < 600 ? 'Menu → Photos' : 'Nouveau → Photos'})`, touchers.join(' → '));
+        dit(viseur && touchers.length === 3 && !touchers.some((t) => / absent$/.test(t)), `puis SON geste « Prendre des photos » ouvre le viseur (${vp.width < 600 ? 'Menu → Photos → Prendre' : 'Nouveau → Photos → Prendre'})`, touchers.join(' → '));
         if (vp.width < 600) {
           // (12 déc. soir — Julien, iPhone : la pastille rouge) au téléphone, le viseur = l'appareil photo DU TÉLÉPHONE, jamais de flux.
           await pg.waitForTimeout(1200);
