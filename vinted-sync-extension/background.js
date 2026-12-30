@@ -11622,6 +11622,70 @@ function renouvelerSessionPage(qui) {
   return _sessionRenouvP;
 }
 // </session-page-regle>
+// <session-attente-regle> ══ 30 déc. (photo de Julien, N°400 « Arrêtée après : suppression · Session Vinted expirée … Reprendre »,
+//    onglet vinted.com) ══ Une session de la PAGE Vinted expirée pendant une republication ne laisse plus l'article hors ligne en
+//    attendant un humain. VRM n'ouvre ni ne recharge JAMAIS un onglet Vinted : il ATTEND que la page de CE compte (le pays de SON
+//    onglet : vinted.fr, vinted.com…, `paysDuCompte`) ait une session neuve, lue comme la page la lit — le jeton de la page
+//    (`access_token_web`) présent, du MÊME compte, pas expiré, CHANGÉ depuis le 401 (sinon le même refus reviendrait), et aucun
+//    arrêt posé (déconnexion, vérification : levés par la lecture normale de SA page rechargée). Relu SANS AUCUNE requête toutes les
+//    30 à 90 s (au hasard) et à chaque signe de l'onglet (chargé, montré, fenêtre au premier plan, jeton changé, arrêt levé) ; prête
+//    ⇒ la MÊME étape repart seule (la mise en ligne du MÊME brouillon, relu chez Vinted avant l'envoi), après un délai tiré au
+//    hasard, dans toutes ses gardes. 24 h sans session ⇒ l'arrêt d'avant, dit. UN message pour l'événement (`attendSession`).
+const SESSION_ATTENTE_MAX_MS = 24 * 3600000;
+const RAISON_SESSION_ATTEND = "Recharge l'onglet Vinted : VRM reprend seul.";
+// L'empreinte d'un jeton (jamais le jeton lui-même dans le stockage) : `empreinteJeton` (FNV-1a + longueur) ; aucun jeton ⇒ ''.
+async function jetonPageDuCompte(uid, domaine) {
+  const range = domaine || 'www.vinted.fr';
+  const dom = await paysDuCompte({ vinted_user_id: String(uid), domain: range }).catch(() => range);
+  return { dom, tok: await getCookie(dom, 'access_token_web').catch(() => null) };
+}
+async function empreinteSessionPage(uid, domaine) { try { const t = (await jetonPageDuCompte(uid, domaine)).tok; return t ? empreinteJeton(t) : ''; } catch (_) { return ''; } }
+// true = prête ; false = pas prête OU pas su (« pas su » ne vaut jamais « oui »). `avant` : l'empreinte du jeton refusé.
+async function sessionPagePrete(uid, domaine, avant = '') {
+  const u = String(uid || ''); if (!/^\d{1,20}$/.test(u)) return false;
+  try { const e = (await lireLocal('vrmCaptcha'))[u]; if (e && Number(e.depuis) > 0) return false; } catch (_) { return false; }
+  try { if (await robotDeLaRequete(u)) return false; } catch (_) { return false; }
+  let x = null; try { x = await jetonPageDuCompte(u, domaine); } catch (_) { x = null; }
+  if (!x || !x.tok) return false;
+  const c = compteDuJeton(x.tok); if (c && c !== u) return false;
+  const f = finDeSession(x.tok); if (f > 0 && f - Date.now() < SESSION_MARGE_MS) return false;
+  if (avant && empreinteJeton(x.tok) === String(avant)) return false;
+  return true;
+}
+// L'article de la série qui attend la session (le sien d'abord), ou null.
+function attenteSessionSerie(a) {
+  if (!a || !a.paires) return null;
+  for (const id of Array.isArray(a.ids) ? a.ids : []) { const p = a.paires[id]; if (p && p.session === true && ['attente', 'planifiee'].includes(p.etape)) return { id: String(id), p }; }
+  return null;
+}
+// UN signe de l'onglet (chargé, montré, fenêtre, jeton, arrêt levé) : ce qui attend la session est relu tout de suite (sans requête).
+let _reveilSessionT = null;
+function reveilSessionRepub() {
+  if (_reveilSessionT) return;
+  try { _reveilSessionT = setTimeout(() => { _reveilSessionT = null; sansRejet(reveilSessionRepubMaintenant(), 'reveil_session'); }, 1500); } catch (_) { _reveilSessionT = null; }
+}
+async function reveilSessionRepubMaintenant() {
+  let n = 0;
+  let cur = {}; try { cur = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {}; } catch (_) { cur = {}; }
+  for (const j of Object.values(cur)) {
+    if (!(j && j.attendSession === true && !j.enCoursLe)) continue;
+    if (!(await sessionPagePrete(j.uid, j.dom, j.sessionAvant))) continue;
+    const du = Date.now() + tirerEntre(5000, 20000);
+    try { await modifierAttente((c) => { const x = c[j.id]; if (x && x.attendSession === true && !x.enCoursLe && Number(x.du) > du) c[j.id] = { ...x, du }; }); n++; } catch (_) {}
+  }
+  if (n) { noterDiag('republier_session_revue'); armerMiseEnLigne(); }
+  const a = await atelierEtat().catch(() => null), w = a && a.etat === 'cours' ? attenteSessionSerie(a) : null;
+  if (w && w.p.etape === 'attente' && await sessionPagePrete(a.uid, w.p.dom, w.p.sessionAvant)) {
+    const du = Date.now() + tirerEntre(5000, 20000);
+    try { await modifierAtelier((c) => { const p = c && c.etat === 'cours' && c.paires && c.paires[w.id]; if (!p || p.session !== true || p.etape !== 'attente') return null; if (Number(c.prochain) > du) c.prochain = du; if (Number(p.du) > du) p.du = du; return c; }); } catch (_) {}
+    try { setTimeout(() => { sansRejet(atelierRepubTick(), 'atelier_session'); }, Math.max(0, du - Date.now()) + 50); } catch (_) {}
+  }
+}
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && info.status === 'complete' && ongletEstVinted(tab)) reveilSessionRepub(); }); } catch (_) {}
+try { chrome.tabs.onActivated.addListener(() => reveilSessionRepub()); } catch (_) {}
+try { if (chrome.windows && chrome.windows.onFocusChanged) chrome.windows.onFocusChanged.addListener(() => reveilSessionRepub()); } catch (_) {}
+try { if (chrome.cookies && chrome.cookies.onChanged) chrome.cookies.onChanged.addListener((ch) => { const c = ch && ch.cookie; if (c && c.name === 'access_token_web' && /vinted\./.test(String(c.domain || '')) && !ch.removed) reveilSessionRepub(); }); } catch (_) {}
+// </session-attente-regle>
 // Les freins d'une réponse de Vinted (pause 429/403, prudence, carnet, captcha, session expirée) — la même règle pour une
 // réponse à l'heure et pour une réponse tardive (17 déc., constat 6).
 async function freinsReponseVinted(r, quoi, qui, req) {
@@ -27739,6 +27803,14 @@ async function publierBrouillon(msg) {
       noterDiag(`brouillon_publier_incertain_${(rc && rc.status) || 0}`);
       return { accepte: true, etape: 'incertain', raison: "Vinted n'a pas répondu clairement : le brouillon est PEUT-ÊTRE en ligne — regarde ton dressing avant de réessayer (VRM bloque une nouvelle tentative pendant 30 min)" };
     }
+    // <session-attente-regle> 401 : la session de SA page a expiré — RIEN n'a été mis en ligne, ce n'est PAS un refus du brouillon
+    //    (avant : « Vinted a refusé la mise en ligne (401) », dit « le site a refusé »). Sa place est rendue ; CE brouillon attend.
+    if (sessionVintedMorte(rc)) {
+      noterDiag('brouillon_publier_401');
+      await leverVerrouRecreer('b' + id);
+      if (recuB.at) await rendreActions(uid, recuB.at, 1);
+      return { accepte: false, refaire: true, code: 'session-vinted', draftId: id, raison: "Session Vinted expirée : le brouillon est rangé mais pas encore en ligne. " + RAISON_SESSION_ATTEND };
+    }
     await leverVerrouRecreer('b' + id);
     if (!dejaComptee) await noterRepubJour(uid);
     // (29 oct., « fait tout comme vintex ») Un refus ARRÊTE : plus de renvoi des
@@ -27840,6 +27912,10 @@ async function suivreNouvelleAnnonce(uid, ancien, nouveau, dupliquee) {
 function majVersBrouillon(uid, id, patch) { return unCoffreALaFois(() => majVersBrouillonMaintenant(uid, id, patch)); }
 async function majVersBrouillonMaintenant(uid, id, patch) {
   await journalRepubLocal(uid, id, patch);   // 5.464 : la copie de CE navigateur d'abord (une base muette ne perd pas la preuve)
+  // <session-attente-regle> · <un-message-regle> (30 déc., Julien : « n'a pas abouti … toujours en ligne. Rien n'a changé » à côté
+  //    de « Arrêtée après : suppression ») : l'ancienne SUPPRIMÉE (Vinted a dit oui) rend faux tout message d'avant sur CET article
+  //    (« toujours en ligne », « rien n'est parti ») : il est retiré tout de suite, avant toute autre écriture.
+  if (patch && patch.supprime === true) { try { await resoudreRetours(String(id)); } catch (_) {} }
   let rows; try { rows = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=data`); } catch (_) { rows = null; }
   if (rows === null) { noterDiag('versbrouillon_etat_lecture_ratee'); return false; }
   const cur = (rows && rows[0] && rows[0].data) || null;
@@ -27987,7 +28063,7 @@ function etatRepub(vb0) {
   const bloque = !!(draftId || supprime || enVol);
   // 30 déc. (<repub-pause-brouillon-regle>) : la suppression REFUSÉE par la pause de Vinted (429/403, sa réponse) PROUVE que l'ancienne
   //    n'a pas été supprimée — la preuve de l'étape elle-même, sans relire Vinted pendant sa pause.
-  const ancienneIntacte = !supprime && !!draftId && /^suppression-pause-/.test(String(vb.cause || ''));
+  const ancienneIntacte = !supprime && !!draftId && /^suppression-(?:pause-|401$)/.test(String(vb.cause || ''));   // <session-attente-regle> un 401 n'a rien supprimé
   return { etat: 'arretee', derniere, enVol, cachee, geste: bloque || vb.suivi === 2 ? 'reprendre' : '', bloque, ...(ancienneIntacte ? { ancienneIntacte: true } : {}) };
 }
 // « Parti » écrit AVANT le geste, dans le coffre ET dans ce navigateur. Rend false si NI l'un NI l'autre n'a pu l'écrire ;
@@ -28483,7 +28559,7 @@ async function lireFicheAnnonce(id) {
 //    l'arrêt accusait la description et demandait un geste à la main (§2.10). Désormais : la lecture rend SON code (`code`, `status`) ;
 //    un 401 est relu une fois après le renouvellement de la session par la page (`vintedPage`, <session-page-regle>) ; la description
 //    de la réponse est gardée même si le reste de la forme est inconnu ; un arrêt dit la VRAIE raison (`arretRelectureAnnonce`).
-const RAISON_SESSION_VINTED = "Session Vinted expirée : VRM n'a pas pu relire l'annonce. Recharge l'onglet vinted.fr (reconnecte-toi si Vinted le demande), puis relance. Rien n'a été touché.";
+const RAISON_SESSION_VINTED = "Session Vinted expirée : VRM n'a pas pu relire l'annonce. Recharge l'onglet Vinted (reconnecte-toi si Vinted le demande), puis relance. Rien n'a été touché.";
 async function apprendreRecetteVinted(acc, uid, id) {
   const stop = await gardeLecture(uid, acc, 'clic');
   if (stop) return { raison: stop.error || 'la lecture n’est pas possible pour l’instant', code: String(stop.code || 'lecture-annonce'), ...(Number(stop.jusqua) > Date.now() ? { jusqua: Number(stop.jusqua) } : {}) };
@@ -30378,7 +30454,7 @@ async function recreerParRequetes(c) {
     if (sessionVintedMorte(rd)) {   // 401 : rien n'a été supprimé ; le brouillon attend (« Reprendre » relit l'ancienne d'abord)
       noterDiag('repub_req_suppression_401');
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-401', envoi: null });
-      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, code: 'session-vinted', raison: "Session Vinted expirée : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend. Recharge l'onglet vinted.fr, puis « Reprendre »." });
+      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, code: 'session-vinted', raison: "Session Vinted expirée : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend. " + RAISON_SESSION_ATTEND });
     }
     // ⚠️ 30 déc. (<repub-pause-brouillon-regle>, Julien : « ça a bien mis en brouillon » et VRM disait « n'a pas abouti » ; « Réessayer »
     //    refaisait un SECOND brouillon — mesuré dans audit-repub-brouillon-garde) : un 429/403 sur la suppression n'est PAS un refus
@@ -32262,6 +32338,10 @@ async function noterDerniereMiseEnLigne(uid) {
 }
 // L'atelier apprend l'issue de SA mise en ligne planifiée (la paire « planifiee » de CE compte) ; écrit hors du tick de
 // l'atelier (`_atelierEnVol` tenu le temps de l'écriture).
+// <session-attente-regle> l'article de la série dont la mise en ligne attend la session de SA page : marqué (la carte le dit, une phrase).
+async function atelierSessionAttente(job, on) {
+  try { await modifierAtelier((cur) => { const p = cur && cur.paires && cur.paires[String(job.id)]; if (!p || String(cur.uid) !== String(job.uid) || p.etape !== 'planifiee') return null; const n = Object.assign({}, p); if (on) { n.session = true; n.cause = 'session'; } else { delete n.session; } cur.paires[String(job.id)] = n; return cur; }); } catch (_) {}
+}
 async function atelierApresMiseEnLigne(job, r) {
   for (let k = 0; _atelierEnVol && k < 600; k++) await wait(500);
   if (_atelierEnVol) { noterDiag('atelier_suivi_mise_en_ligne_occupe'); return; }
@@ -32274,7 +32354,7 @@ async function atelierApresMiseEnLigne(job, r) {
     // (27 déc.) Acceptée et en vérification chez Vinted = publiée : la série continue (`atelierVerifAvantSuite` la relit avant la suivante).
     if (r && (r.etape === 'fait' || (r.etape === 'verification' && r.accepte === true))) {
       const nouvelId = r.nouvelId ? String(r.nouvelId) : '';
-      a.paires[id] = { ...a.paires[id], etape: 'fait', at: t, nouvelId, raison: '', ...(r.etape === 'verification' ? { verif: true } : {}) };
+      { const { session: _s, cause: _c, ...avant } = a.paires[id]; a.paires[id] = { ...avant, etape: 'fait', at: t, nouvelId, raison: '', ...(r.etape === 'verification' ? { verif: true } : {}) }; }   // <session-attente-regle> l'attente est finie
       if (/^\d{4,15}$/.test(nouvelId)) a.dernier = { id, nouvelId, titre: String(r.nouveauTitre || job.titre || '').slice(0, 80), at: t };   // 5.437 : relue avant la suivante
     } else {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40);
@@ -32455,15 +32535,22 @@ function miseEnLigneTick() {
           return null;
         });
         if (!job) break;
-        let r;
+        let r, accts0 = null;
         try {
           // (27 déc.) Un AUTRE compte VRM est connecté dans ce Chrome : cette mise en ligne n'est pas à lui. Elle attend le sien, sans compter d'essai.
           { const s = await loadSession().catch(() => null); if (job.owner && s && s.user_id && String(s.user_id) !== String(job.owner)) { await modifierAttente((cur) => { if (cur[job.id]) cur[job.id] = { ...cur[job.id], enCoursLe: null, phase: null, du: Date.now() + tirerEntre(300000, 600000) }; }); noterDiag('republier_mise_en_ligne_autre_vendeur'); continue; } }
           const accts = await getStoredAccounts({ ouNull: true });
           const acc = (accts || []).find((x) => String(x.vinted_user_id) === String(job.uid));
+          accts0 = acc || null;
           // Liste des comptes pas lue (base muette, session à renouveler) : « pas su », jamais « le compte n'est plus là ». Reportée.
           if (!acc && accts === null) { if (job.tRes) await rendreActions(String(job.uid), job.tRes, 1); noterDiag('republier_mise_en_ligne_comptes_pas_lus'); r = { refaire: true, passager: true, code: 'pas-su', accepte: true, etape: 'brouillon-a-refaire', draftId: job.draftId, raison: "l'ancienne annonce est supprimée et le brouillon est rangé ; VRM n'a pas pu lire tes comptes — il réessaie seul." }; }
           else if (!acc) { if (job.tRes) await rendreActions(String(job.uid), job.tRes, 1); await leverVerrouRecreer(job.id); await majVersBrouillon(job.uid, job.id, { etat: 'a-publier', draftId: job.draftId }); r = { refaire: true, passager: true, code: 'compte-absent', accepte: true, etape: 'brouillon-a-refaire', draftId: job.draftId, raison: "l'ancienne annonce est supprimée et le brouillon est rangé, mais le compte n'est plus dans ce Chrome — « Brouillons → en ligne » le met en ligne." }; }
+          else if (job.attendSession === true && !(await sessionPagePrete(job.uid, acc.domain, job.sessionAvant)) && Date.now() - (Number(job.sessionDepuis) || 0) < SESSION_ATTENTE_MAX_MS) {
+            // <session-attente-regle> la session de SA page n'est pas encore neuve : AUCUNE requête, relue dans 30–90 s (au hasard).
+            await modifierAttente((cur) => { if (cur[job.id]) cur[job.id] = { ...cur[job.id], enCoursLe: null, phase: null, du: Date.now() + tirerEntre(30000, 90000) }; });
+            noterDiag('republier_session_attend');
+            continue;
+          }
           else {
             // 14 déc. : la place réservée il y a longtemps (ou rendue par un report) est reprise MAINTENANT ; l'heure pleine ⇒ la
             //    mise en ligne attend sa place (jamais abandonnée).
@@ -32486,6 +32573,23 @@ function miseEnLigneTick() {
           }
         } catch (e) { r = { accepte: true, etape: 'incertain', draftId: job.draftId, raison: "la mise en ligne planifiée s'est interrompue — regarde ton dressing (sinon : Actions → Brouillons → en ligne)." }; }
         finally { _repubSuivi = ''; }
+        // <session-attente-regle> Vinted a répondu 401 à la mise en ligne (session de la page expirée, RIEN de mis en ligne) : le job
+        //    reste, CE brouillon, et attend que la session de SA page soit neuve — jamais un humain, jamais un autre brouillon. Sa place
+        //    de l'heure a été rendue (reprise au départ). UN message pour l'événement (le premier 401 seulement).
+        if (r && r.code === 'session-vinted' && r.refaire === true && !r.file && Date.now() - (Number(job.sessionDepuis) || Date.now()) < SESSION_ATTENTE_MAX_MS) {
+          const t = Date.now(), premier = job.attendSession !== true, du = t + tirerEntre(30000, 90000);
+          let dom = ''; try { dom = (await jetonPageDuCompte(job.uid, (accts0 && accts0.domain) || '')).dom || ''; } catch (_) { dom = ''; }
+          const avant = await empreinteSessionPage(job.uid, dom || (accts0 && accts0.domain) || '');
+          let garde = false;
+          try { await modifierAttente((cur) => { cur[job.id] = { ...job, enCoursLe: null, phase: null, tRes: null, placeRendue: true, attendSession: true, sessionDepuis: Number(job.sessionDepuis) || t, sessionAvant: avant, ...(dom ? { dom } : {}), du }; }); garde = true; } catch (_) { garde = false; }
+          if (garde) {
+            noterDiag('republier_session_attente');
+            await atelierSessionAttente(job, true);
+            try { notifierApp({ type: 'maj', quoi: 'repub', id: String(job.id), pause: 'session' }); } catch (_) {}
+            if (premier) sansRejet((async () => { const a0 = await atelierEtat().catch(() => null); const c0 = await constatRepublication(job.uid, job.id); await publierRetour(echecRassurant('republier', Object.assign({ code: 'session-vinted' }, c0, { attendSession: true }, a0 && String(a0.uid) === String(job.uid) ? serieCompte(a0) : {})), { origine: 'clic', uid: job.uid, cible: job.id, titre: job.num ? 'N°' + job.num : '', photo: await photoRetourRepub(job.uid, job.id).catch(() => '') }); })(), 'retour');
+            continue;
+          }
+        }
         // 14 déc. : un empêchement PASSAGER (rien n'est parti) garde le job, reporté ; la place a été rendue (`placeRendue`).
         if (r && r.refaire === true && r.passager === true) {
           // (27 déc.) `jusqua` : une fin CONNUE (le frein après un refus) — reprise à cette heure, sans user d'essai.
@@ -32760,7 +32864,7 @@ async function finRepubBrouillon(acc, job) {
     if (sessionVintedMorte(rcV)) {
       noterDiag('republier_mise_en_ligne_401');
       await rendre1(); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: 'session-401' });
-      return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, code: 'session-vinted', raison: "Session Vinted expirée : le brouillon est rangé mais pas encore en ligne. Recharge l'onglet vinted.fr, puis « Reprendre » le met en ligne, sans en créer un autre." };
+      return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, code: 'session-vinted', raison: "Session Vinted expirée : le brouillon est rangé mais pas encore en ligne. " + RAISON_SESSION_ATTEND };
     }
     if (!rcV.ok) {
       noterDiag(`republier_mise_en_ligne_refusee_${rcV.status}`);
@@ -34320,6 +34424,7 @@ function leverDeconnecte(qui) {
     try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {}
     noterDiag('arret_deconnecte_leve');
     Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
+    try { reveilSessionRepub(); } catch (_) {}   // <session-attente-regle> la série qui attendait la session est relue
   });
 }
 // La cause de l'arrêt `depuis` : celle de CE navigateur, sinon celle que l'autre navigateur a publiée avec son heure (v18).
@@ -34495,6 +34600,7 @@ async function leverArretSurLecture(uid, t) {
   logActivity('✅ Vinted répond normalement sur ce compte : c’est reparti (doucement, dans les limites habituelles).');
   Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
   try { relancerFavorisApresReprise(); } catch (_) {}
+  try { reveilSessionRepub(); } catch (_) {}   // <session-attente-regle> la republication qui attendait la session repart seule
   return true;
 }
 async function luNormalDepuis(uid, depuis) {
@@ -40290,6 +40396,17 @@ async function atelierRepubTick(maintenant = Date.now()) {
       return { etat: 'pause' };
     }
     { const pv = await atelierVerifAvantSuite(a, maintenant); if (pv) return pv; }   // 5.437 : une paire en vérification chez Vinted
+    // <session-attente-regle> un article attend que la session de SA page Vinted soit neuve : AUCUNE requête tant qu'elle ne l'est pas
+    //    (relue toutes les 30–90 s, et à chaque signe de l'onglet) ; la suite de la série attend avec lui (elle buterait sur le même 401).
+    { const w = attenteSessionSerie(a);
+      if (w && w.p.etape === 'planifiee') {
+        let j0 = null; try { j0 = ((await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {})[w.id] || null; } catch (_) { j0 = null; }
+        if (j0 && j0.attendSession === true) { a.prochain = maintenant + tirerEntre(30000, 90000); return { etat: (await rangerAtelierEnCours(a)) ? 'attente-session' : 'rien' }; }
+        delete a.paires[w.id].session;   // sa mise en ligne n'attend plus la session (partie, ou finie) : la série reprend son cours
+      } else if (w && w.p.etape === 'attente' && maintenant - (Number(w.p.sessionDepuis) || maintenant) < SESSION_ATTENTE_MAX_MS && !(await sessionPagePrete(a.uid, w.p.dom, w.p.sessionAvant))) {
+        a.prochain = maintenant + tirerEntre(30000, 90000); a.paires[w.id] = Object.assign({}, w.p, { du: a.prochain });
+        return { etat: (await rangerAtelierEnCours(a)) ? 'attente-session' : 'rien' };
+      } }
     const id = a.ids[a.i];
     if (!id) { a.etat = 'finie'; a.finLe = maintenant; await chrome.storage.local.set({ [ATELIER_CLE]: a }); await atelierDireFin(a); return { etat: 'finie' }; }
     // 5.464 (`repubsansrisque`) : la paire était « en cours » quand le service worker est mort (navigateur fermé, Chrome qui
@@ -40340,6 +40457,28 @@ async function atelierRepubTick(maintenant = Date.now()) {
       a2.reports = (Number(a2.reports) || 0) + 1; a2.prochain = Date.now() + msDate + tirerEntre(5000, 30000); a2.attente = { code: String(r.code || '').slice(0, 40), raison: String(r.raison || '').slice(0, 200), jusqua: a2.prochain };
       await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); noterDiag('atelier_reporte');
       return { etat: 'reportee', id };
+    }
+    // <session-attente-regle> Vinted a répondu 401 (la session de SA page a expiré) : rien de plus n'est parti, l'article garde SA place
+    //    et SON brouillon s'il existe ; la série ATTEND que la session soit neuve (aucune requête d'ici là), puis repart seule de là.
+    if (!fait && r && a2.etat === 'cours' && String(r.code || '') === 'session-vinted' && !r.incertain) {
+      const t0 = Date.now();
+      const ev0 = await etatRepubDeBase(a.uid, id).catch(() => null);
+      const depuis = Number(avantTour && avantTour.sessionDepuis) || t0;
+      if (!(ev0 && ev0.enVol) && t0 - depuis < SESSION_ATTENTE_MAX_MS) {
+        const draft = /^\d{4,15}$/.test(String(r.draftId || '')) ? String(r.draftId) : '';
+        const avecBrouillon = !!draft || !!(ev0 && ['brouillon', 'supprimee'].includes(ev0.derniere));
+        let acc0 = null; try { acc0 = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === String(a.uid)) || null; } catch (_) { acc0 = null; }
+        let dom = ''; try { dom = (await jetonPageDuCompte(a.uid, acc0 && acc0.domain)).dom || ''; } catch (_) { dom = ''; }
+        const avant = await empreinteSessionPage(a.uid, dom || (acc0 && acc0.domain) || '');
+        const du = t0 + tirerEntre(30000, 90000), premier = !(avantTour && avantTour.session === true);
+        a2.paires[id] = { etape: 'attente', at: t0, du, session: true, cause: 'session', sessionDepuis: depuis, sessionAvant: avant, ...(dom ? { dom } : {}), ...(avecBrouillon ? { reprise: true, draftId: draft || '' } : {}) };
+        a2.prochain = du;
+        a2.attente = { code: 'session-vinted', raison: RAISON_SESSION_ATTEND, jusqua: du, id: String(id), cause: 'session', statut: 401, seul: true };
+        a2.journal = (Array.isArray(a2.journal) ? a2.journal : []).slice(-19).concat({ at: t0, id: String(id), code: 'session-vinted', statut: 401, etape: ev0 ? String(ev0.derniere || '') : '', suite: avecBrouillon ? 'reprise' : 'relance', jusqua: du });
+        await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); noterDiag('atelier_session_attente');
+        if (premier) sansRejet((async () => { const c0 = await constatRepublication(a.uid, id); await publierRetour(echecRassurant('republier', Object.assign({ code: 'session-vinted' }, c0, { attendSession: true }, serieCompte(a2))), { origine: 'clic', uid: a.uid, cible: id, titre: await titreRetourRepub(a.uid, id, fiche), photo: await photoRetourRepub(a.uid, id) }); })(), 'retour');
+        return { etat: 'reportee', id, cause: 'session' };
+      }
     }
     // 30 déc. (<repub-pause-brouillon-regle> · <cause-ralentir-regle>) : la VRAIE cause est rangée au journal de la série (code, statut,
     //    adresse, étape) ; une pause de Vinted (429/403 posée) ⇒ la série ATTEND sa fin et l'article garde sa place (son brouillon déjà
@@ -40440,11 +40579,31 @@ async function atelierDireFin(a) {
     return true;
   } catch (_) { return false; }
 }
+// <session-attente-regle> « Reprendre » sur un article qui attend la session : relue tout de suite, sans requête. SON toucher n'exige pas
+//    un jeton CHANGÉ (il a pu se reconnecter autrement), mais une session présente, du compte, pas expirée, sans arrêt posé.
+async function repriseSessionAtelier(a, id, p) {
+  let acc = null; try { acc = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === String(a.uid)) || null; } catch (_) { acc = null; }
+  if (!(await sessionPagePrete(a.uid, p.dom || (acc && acc.domain) || '', ''))) return { ok: false, code: 'session-vinted', cause: 'session_attend', atelier: a, raison: RAISON_SESSION_ATTEND };
+  const t = Date.now();
+  if (p.etape === 'planifiee') {
+    try { await modifierAttente((cur) => { const j = cur[id]; if (j && j.attendSession === true && !j.enCoursLe) cur[id] = { ...j, du: t, sessionAvant: '' }; }); } catch (_) {}
+    sansRejet(miseEnLigneTick(), 'miseenligne_session');
+  } else {
+    try { await modifierAtelier((cur) => { const q = cur && cur.paires && cur.paires[id]; if (!q || q.session !== true) return null; cur.paires[id] = Object.assign({}, q, { du: t, sessionAvant: '' }); cur.prochain = t; return cur; }); } catch (_) {}
+    sansRejet(atelierRepubTick(), 'atelier_session');
+  }
+  noterDiag('republier_session_reprise_clic');
+  return { ok: true, atelier: (await atelierEtat()) || a };
+}
 async function atelierReprendre(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
   const a = await atelierEtat();
   const id = String(msg && msg.id || '');
+  // <session-attente-regle> l'article attend la session de SA page : SON « Reprendre » relit la session tout de suite (aucune requête) ;
+  //    neuve ⇒ la MÊME étape part maintenant (le même brouillon) ; pas neuve ⇒ rien ne part, et la phrase du geste revient aussitôt.
+  { const pS = a && a.paires && a.paires[id];
+    if (pS && pS.session === true && ['attente', 'planifiee'].includes(pS.etape)) return repriseSessionAtelier(a, id, pS); }
   if (!a || !a.paires[id] || a.paires[id].etape !== 'arret') return { ok: false, code: 'rien', raison: 'Rien à reprendre pour cette annonce.' };
   // 5.805 : arrêtée AVANT tout geste, et Vinted en pause ⇒ remise dans la série, qui repart seule à la fin de la pause.
   { const ps = await pauseVinted(); const p0 = a.paires[id];
@@ -40480,6 +40639,21 @@ async function atelierReprendre(msg, sender) {
       try { await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); } catch (_) {}
       return { ok: false, attente: du, cause, code: c, atelier: a2, raison: String((r && r.raison) || '') };
     } }
+  // <session-attente-regle> SON « Reprendre » bute sur la session expirée de SA page (401, rien de plus n'est parti) : l'article retourne
+  //    dans la série, qui ATTEND la session neuve et repart seule (jamais « le site a refusé », jamais un humain de plus).
+  if (r && String(r.code || '') === 'session-vinted' && !r.incertain && String(a2.ids[a2.i]) === id && ['arretee', 'cours'].includes(a2.etat)) {
+    const t0 = Date.now(), ev1 = await etatRepubDeBase(a.uid, id).catch(() => null);
+    if (!(ev1 && ev1.enVol)) {
+      let acc0 = null; try { acc0 = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === String(a.uid)) || null; } catch (_) { acc0 = null; }
+      let dom = ''; try { dom = (await jetonPageDuCompte(a.uid, acc0 && acc0.domain)).dom || ''; } catch (_) { dom = ''; }
+      const avant = await empreinteSessionPage(a.uid, dom || (acc0 && acc0.domain) || '');
+      const du = t0 + tirerEntre(30000, 90000), draft = /^\d{4,15}$/.test(String(r.draftId || '')) ? String(r.draftId) : '';
+      a2.paires[id] = { etape: 'attente', at: t0, du, session: true, cause: 'session', sessionDepuis: t0, sessionAvant: avant, ...(dom ? { dom } : {}), ...((draft || (ev1 && ['brouillon', 'supprimee'].includes(ev1.derniere))) ? { reprise: true, draftId: draft } : {}) };
+      a2.etat = 'cours'; a2.prochain = du; delete a2.arret; delete a2.finLe;
+      try { await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); } catch (_) {}
+      return { ok: false, code: 'session-vinted', cause: 'session_attend', atelier: a2, raison: RAISON_SESSION_ATTEND };
+    }
+  }
   const verifA = !!(r && r.accepte && r.etape === 'verification');   // (27 déc.) publiée, Vinted la vérifie : rien à reprendre
   const planifA = !!(r && ((r.accepte && r.etape === 'attente') || r.code === 'planifiee'));   // la mise en ligne est programmée : elle part seule
   const fait = !!(r && r.accepte && r.etape === 'fait') || verifA || planifA;
@@ -50509,7 +50683,7 @@ async function carteListes(msg, sender) {
   const progVerif = await progVerifPour(u).catch(() => null);   // 5.438 : la programmation d'avant en pause « en vérification »
   // 5.464 : les republications PAS FINIES de CE compte (hors celle qui tourne en ce moment), chacune avec SON « Reprendre ».
   let repubAFinir = plateforme === 'vinted' ? await repubsAFinir(u, lireAfficheBase).catch(() => null) : null;
-  if (Array.isArray(repubAFinir)) { const ac = await lireActionEnCours().catch(() => null); const enCours = ac && ac.actif && ac.sorte === 'republier' && ac.item ? String(ac.item.id || '') : ''; const laisses = await repubLaisses(u); repubAFinir = repubAFinir.filter((x) => repubAFinirProuve(x) && !laisses.has(String(x.id)) && x.id !== enCours); }
+  if (Array.isArray(repubAFinir)) { const ac = await lireActionEnCours().catch(() => null); const enCours = ac && ac.actif && ac.sorte === 'republier' && ac.item ? String(ac.item.id || '') : ''; const laisses = await repubLaisses(u); let attend = {}; try { attend = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {}; } catch (_) { attend = {}; } repubAFinir = repubAFinir.filter((x) => repubAFinirProuve(x) && !laisses.has(String(x.id)) && x.id !== enCours && !attend[String(x.id)]); }   // <session-attente-regle> sa mise en ligne est rangée (elle part seule) : pas un « à finir » de plus
   return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, offresParties, atelier, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
 }
 // (28 déc., Julien : « pour tous les messages qu'on envoie en favori, ne mets pas de surbrillance… sur des messages que c'est nous qui avons
@@ -51781,6 +51955,16 @@ function echecRassurant(action, ctx) {
     else if (e === 'coffre' || sansEnvoi) { if (lu && lu.enLigne === true) intact('intact_enligne'); else if (e === 'coffre' || sansEnvoi) intact('intact_rien_article'); }
     // <photo-repub-regle> un arrêt sur une photo (coffre fait, rien de créé) : le geste est celui de la rangée, « Reprendre ».
     if (/^photo-/.test(String(x.code || '')) && etat === 'intact') geste = 'reprendre';
+    // <session-attente-regle> la session de SA page Vinted a expiré et VRM ATTEND qu'elle soit neuve (il reprend seul) : UNE phrase pour
+    //    le geste (« Recharge l'onglet Vinted : VRM reprend seul »), l'état PROUVÉ de l'article, aucun bouton — jamais « toujours en
+    //    ligne » quand l'ancienne est supprimée, jamais « Réessayer » (un second brouillon).
+    if (x.attendSession === true && x.code === 'session-vinted' && !x.enVol) {
+      cause = 'session_attend'; geste = 'aucun'; vars.seul = 1;
+      if (e === 'supprimee') change('change_supprimee_seul');
+      else if (e === 'brouillon') { if ((lu && lu.enLigne === true) || x.ancienneIntacte === true) change('change_brouillon'); else { etat = 'inconnu'; phrase = 'inconnu'; } }
+      else if (e === 'enligne') { change('change_enligne'); }
+      else intact('intact_rien_article');
+    }
   } else if (a === 'prix') {
     const avant = euros(x.prixAvant), lp = lu ? euros(lu.prix) : null;
     if (lp != null && avant != null && lp === avant) { intact('intact_prix'); vars.prix = avant; }
@@ -51896,6 +52080,9 @@ async function publierRetour(r, opts = {}) {
     try {
       const l = await lireRetours();
       if (l === null) return false;                            // lecture ratée : rien d'écrit
+      // <un-message-regle> 30 déc. : UN article n'a jamais deux messages à l'écran — le nouveau retour de CET article (même action)
+      //    remplace ceux d'avant (retirés de la bulle : `resolu`), qui pouvaient dire un état devenu faux.
+      if (ent.cible && ent.issue !== 'cours') for (const y of l) if (y && y.cible === ent.cible && y.action === ent.action && y.issue === 'echec' && !y.resolu) { y.resolu = true; y.vu = true; }
       l.push(ent);
       await chrome.storage.local.set({ [RETOURS_CLE]: l.slice(-RETOURS_MAX) });
       return true;
@@ -52033,6 +52220,7 @@ async function retourDeReponse(nom, msg, r, sender) {
     if (CODES_AVANT_ENVOI.includes(code)) ctx.n = 0;            // refusé au lancement : aucun message n'a pu partir
   }
   if (Number(r.jusqua) > Date.now()) ctx.reprise = Number(r.jusqua);
+  if (d.action === 'republier' && code === 'session-vinted' && r.cause === 'session_attend') ctx.attendSession = true;   // <session-attente-regle> il attend la session : la même phrase que la carte
   return echecRassurant(d.action, ctx);
 }
 // L'ENVELOPPE DE L'ÉCOUTEUR : une action du panneau qui reçoit un retour garde son canal ouvert ; sa réponse part AVEC le retour
