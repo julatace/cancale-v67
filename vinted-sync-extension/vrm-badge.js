@@ -5399,33 +5399,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let favAgent6 = null, agConfirme = false, agEnVol = false;
   // 5.808 : ce que le fond vient de ranger se montre tout de suite (la relecture confirme ensuite).
   function poserAutoFav9(actif) { const f = listes && listes.automatisations && listes.automatisations.favoris; if (f) f.auto = Object.assign({}, f.auto || {}, { actif: actif === true }); }
-  function autoFavLigneHtml() {
-    const r = autoFavResume();
-    if (!r) return '';
-    const on = r.on === true, ag = favAgent6 || {};
-    const texte = (r.textes[0] || '').replace(/\s+/g, ' ').trim();
-    // 5.574 (7 déc., Julien : « pour le téléphone trop de texte ») : l'offre et le rythme d'abord ; le message et le plancher dans
-    // une seconde ligne que le téléphone replie (le message se lit dans « Messages » plus bas, le plancher reste dans « Pourquoi ? »).
-    const desc = [r.taux != null ? TU('afv_offre', { t: r.taux }) : TU('fr_sans_offre'), on && r.parHeure ? TU('e10_par_h', { n: r.parHeure }) : ''].filter(Boolean).join(' · ');
-    const desc2 = [texte ? TU('afv_message', { t: texte.length > 80 ? texte.slice(0, 78) + '…' : texte }) : '', TU('afv_plancher')].filter(Boolean).join(' · ');
-    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''} title="${esc(desc2)}"><span class="ag6-t"><b>${esc(TU(enPro9() && r.ia ? 'ia9_auto_t' : 'afv_titre'))}</b><small>${esc(desc)}</small><small class="ag6-msg">${esc(desc2)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
-    const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
-    let vivant = '';
-    if (on) {
-      const av = ag.avance || null, dans = av && voir17(av) && av.prochain.at > Date.now() ? ` · ${esc(TU('afv_prochain'))} <span data-fav-dans="${av.prochain.at}">${esc(dansFav(av.prochain.at))}</span>` : '';   // 27 déc. : arrêté ⇒ la raison, jamais « prochain »
-      const etat = ag.pause ? TU('afv_en_pause') : av && av.etat === 'arret' ? arret17(av).t : TU('afv_actif');
-      const tete = `<p class="ag6-l" data-ag-ligne="${ag.pause ? 'pause' : 'actif'}" role="status"><b>${esc(TU('afv_ligne', { etat, n: Number(ag.envoyes) || 0 }))}</b>${dans}</p>`;
-      const bout = `<div class="ag6-b">${ag.pause ? `<button type="button" class="vu-btn" data-ag-reprendre>${esc(TU('afv_reprendre'))}</button>` : `<button type="button" class="vu-btn" data-ag-pause>${esc(TU('afv_pause'))}</button>`}<button type="button" class="vu-btn" data-ag-arreter>${esc(TU('afv_arreter'))}</button><button type="button" class="vu-btn" data-fav-auto-modifier>${esc(TU('e10_modifier'))}</button></div>`;
-      const tous = apercuFav ? favTous(apercuFav) : [];
-      const jr = Array.isArray(ag.journal) ? ag.journal : [];
-      const ligneJ = (x) => { const fv = tous.find((y) => y.id === x.n) || null;
-        const quoi = [heure6(x.at), (fv && fv.pseudo) || TU('fl_acheteur'), (fv && fv.titre) || ('#' + x.item), Number(x.px) > 0 ? TU('afv_j_offre', { p: eurosFav(Number(x.px)) }) : '', x.etat === 'envoye' ? (x.ia ? TU('ia9_par') + ' : ' : '') + (x.t ? '« ' + x.t + ' »' : TU('f6_e_envoye')) : TU('afv_j_saute', { r: raison6(x.r || '') })].filter(Boolean).join(' · ');
-        return `<li data-ag-j="${esc(x.etat)}">${esc(quoi)}</li>`; };
-      const journal = `<details class="ag6-j" data-ag-journal="${jr.length}"><summary>${esc(TU('afv_journal', { n: jr.length }))}</summary>${jr.length ? `<ul>${jr.map(ligneJ).join('')}</ul>` : `<p class="note5">${esc(TU('afv_journal_vide'))}</p>`}</details>`;
-      vivant = tete + bout + journal;
-    }
-    return `<div class="rg6 auto10 ag6" data-fav-auto-etat="${on ? 'on' : 'off'}"${r.taux != null ? ` data-taux="${r.taux}"` : ''}>${inter}${conf}${vivant}</div>`;
-  }
   function ouvrirAutoEtapes(a) {
     const r = autoFavResume(); if (!r) return;
     favRefus = null; favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer';
@@ -7234,12 +7207,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const p = prixSaisi6(g.prix[id]);
     return `<ul class="pp6" data-pp="${autres.length}">${autres.map((a) => `<li data-pp-site="${esc(a.site)}" data-pp-id="${esc(a.id)}" data-pp-mode="${esc(a.mode)}"><span>${esc(NOM_SITE6[a.site] || a.site)}</span><span>${a.mode === 'dit' ? esc(TU('pp_dit_vc_court')) : `${esc(Number(a.prix) > 0 ? euroTxt(a.prix) : '—')}${p && ppTous6() ? ' → <b>' + esc(euroTxt(ppPrix6(a.site, p))) + '</b>' : ''}${a.autreCompte ? ' · ' + esc(TU('pp_dit_compte')) : ''}`}</span></li>`).join('')}</ul>`;
   }
-  function lignesAtelier6() {
-    const g = geste6, V = (g.verif && g.verif.paires) || {};
-    return g.ids.filter((id) => !(V[id] && V[id].etat === 'absente')).map((id) => { const x = deAnn6(id), v = V[id] || null; const pl = plancher6(x);
-      const pc = v && Number(v.prixCoffre) > 0 ? Number(v.prixCoffre) : null;
-      return { id, sorte: 'republier', titre: x.titre || '', photo: x.photo || '', num: x.num || '', avant: avantAnn6(x), apres: { prix: pc ? (pl && pc < pl.v ? pl.v : pc) : null, statut: 'en_vente', depuis: 'maintenant' }, champs: v && Array.isArray(v.champs) ? v.champs : null }; });
-  }
   function lignesMasquer6(c) {
     return c.ids.map((id) => { const x = deAnn6(id); return { id, sorte: c.k, titre: x.titre || '', photo: x.photo || '', num: x.num || '', avant: avantAnn6(x), apres: { statut: c.k === 'masquer' ? 'masque' : 'en_vente' } }; });
   }
@@ -7868,7 +7835,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   const domaineVinted6 = () => (/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(location.hostname) ? location.hostname : 'www.vinted.fr');
   // 5.464 : l'étape EN COURS d'une paire = la première pas encore prouvée (coffre → brouillon → suppression → mise en ligne).
-  function etapeEnCours6(preuves) { const p = preuves || {}; return ['coffre', 'brouillon', 'supprimee', 'enligne'].find((k) => !(Number(p[k]) > 0)) || 'enligne'; }
   // 5.464 (`repubsansrisque`) : les republications PAS FINIES de ce compte, hors de l'atelier (un autre Chrome, l'app, une série
   //    finie) — chacune son état et SON « Reprendre » (le fond relit chez Vinted et continue d'où c'est).
   let repubAFinirEtat = null, repubToutEnVol = false;
@@ -12190,11 +12156,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const colisKopsAc9 = (k, nom) => ({ titre: k.titre, transporteur: k.transporteur, photo: k.photo, prix: k.prix, code: k.code, point: k.point ? k.point + (k.ville ? ', ' + k.ville : '') : '', compte: k.compte || nom || '', suivi: suiviAc9(k), lien: '', id: k.cle, lu: k.luAt, kops: true });
   // Pas de photo lue ⇒ une silhouette neutre (jamais un carré vide, jamais une autre photo).
   const vigAc9 = (u) => { const h = vignette(u); return h.startsWith('<img') ? h : '<span class="vig aa9-sil" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg></span>'; };
-  function pointsAc9(colis) {
-    const par = new Map(); for (const c of colis) { const k = c.point || ''; if (!par.has(k)) par.set(k, []); par.get(k).push(c); }
-    const pin = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.4"/></svg>';
-    return [...par.entries()].map(([p, l]) => `<section class="aa9-p" data-achats-point="${esc(p)}"><header>${pin}<b>${esc(p || TU('ac9_point_vide'))}</b><small>${esc(l.length === 1 ? TU('ac9_colis_1') : TU('ac9_colis', { n: l.length }))}</small></header>${l.map((c) => `<div class="aa9-pc" data-achat-retirer="${esc(c.id || '')}" title="${esc(luAc9(c.lu))}">${c.logo && !c.photo && nomTransp9(c.logo) ? `<span class="vig aa9-tr" aria-hidden="true">${transpHtml6({ transporteur: nomTransp9(c.logo) }, 28)}</span>` : vigAc9(c.photo)}<span class="aa9-pt"><b>${esc(c.titre || '—')}</b><small>${[esc(c.compte), c.kops ? esc(TU('ac9_via_kops')) : '', c.prix != null ? esc(eurosL(c.prix)) : ''].filter(Boolean).join(' · ')}</small><small>${c.suivi}</small></span>${c.limite ? limiteAc9(c.limite) : '<em class="aa9-lim"></em>'}<span class="aa9-pk"><small>${esc(TU('ac9_code_t'))}</small>${c.code ? `<b class="ac9-code" data-achat-code="${esc(c.code)}">${esc(c.code)}</b>` : `<i>${esc(TU('ac9_code_vide'))}</i>`}${c.qr ? `<a class="aa9-qr" data-achat-qr href="${esc(c.qr)}" target="_blank" rel="noopener noreferrer">${esc(TU('ac9_qr'))}</a>` : ''}</span>${c.lien ? `<a class="vu-btn" href="${esc(c.lien)}" target="_blank" rel="noopener">${esc(TU('ac9_voir'))}</a>` : '<span class="aa9-pv"></span>'}</div>`).join('')}</section>`).join('');
-  }
   // 5.811 (27 déc., Julien, photo de cette page : « regarde ça comment c'est moche ») — « À RETIRER » EN CARTES, comme dans l'app : le relais, la photo
   //    PROUVÉE (sinon le logo du transporteur), le code et le QR à droite, l'anneau des jours qui restent. Un QR qui ne charge pas redevient un lien.
   const cleTr11 = (v) => { const k = String(v || '').toLowerCase().replace(/[^a-z]/g, ''); return ({ vintedgo: 'vinted', mondialrelay: 'mondialrelay', inpost: 'mondialrelay', pickup: 'chronopost', relaispickup: 'chronopost' })[k] || k; };
@@ -13358,21 +13319,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const c = (Array.isArray(x && x.e) ? x.e : []).filter((y) => y && y[0] === 'messages').map((y) => String(y[1] || ''));
     return c.flatMap((t) => couperApresFin(t)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
   }
-  function regrouperLotsIa(l) {
-    const out = [];
-    for (const x of Array.isArray(l) ? l : []) {
-      if (!estLotFavoriIa(x)) { out.push(x); continue; }
-      const d = out[out.length - 1], m = messagesDuLotIa(x);
-      if (d && d.lot && d.m === (x.m === 'chrome' ? 'chrome' : 'ligne') && Math.abs(d.dernier - quandIa(x)) < LOT_ECART_MS) { d.messages.push(...m.filter((t) => !d.messages.includes(t))); d.dernier = quandIa(x); continue; }
-      out.push({ ...x, lot: true, m: x.m === 'chrome' ? 'chrome' : 'ligne', messages: m.slice(), dernier: quandIa(x) });
-    }
-    return out;
-  }
   // Un message lisible : ses variables en « pastilles » ([{ t }] du texte, { v: 'pseudo' | 'article' | 'prix_offre' }), guillemets autour d'une variable retirés.
-  function morceauxMessageIa(t) {
-    return String(t || '').replace(/["«“]\s*(\{(?:pseudo|article|prix_offre)\})\s*["»”]/g, '$1').split(/(\{(?:pseudo|article|prix_offre)\})/g).filter(Boolean)
-      .map((m) => { const v = /^\{(pseudo|article|prix_offre)\}$/.exec(m); return v ? { v: v[1] } : { t: m }; });
-  }
   // </ia-journal-regle>
   let iaJ9Ko = '', iaJ9, iaJ9At = 0, iaJ9F = 'tout', iaJ9O = '', iaJ9N = 20, iaJ9Eff = false;
   function lireIaJ9(frais) {

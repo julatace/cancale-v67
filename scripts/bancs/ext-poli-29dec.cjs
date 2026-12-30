@@ -2,9 +2,9 @@
 //  BANC « PANNEAU POLI » (29 déc., revue du panneau de l'extension) — le VRAI panneau (vrm-badge.js + vrm-ui.js) lié au VRAI
 //  background.js (`_pont-panneau.cjs`), plus vrm-taches.js et vrm-action.js posés sur la même fausse page vinted.fr.
 //  Données INVENTÉES (le dépôt est public). Ce qu'il juge (présentation seule, aucune règle changée) :
-//   P1 · <etape-repub-une> : pendant une republication, la carte du panneau (frise, `aria-current`), la boîte Tâches
-//        (`data-etape` de la tâche en cours) et l'écran sur Vinted (frise ou chaîne, étape « encours ») disent la MÊME étape —
-//        (a) preuves de Vinted en retard sur l'étape annoncée, (b) aucune preuve ni frise : l'étape annoncée ;
+//   P1 · <etape-repub-une> + <repub-une-voix> (30 déc.) : pendant une republication, la carte du panneau dit l'étape annoncée —
+//        (a) preuves de Vinted en retard sur l'étape annoncée, (b) aucune preuve ni frise ; et c'est la SEULE voix : la boîte Tâches
+//        de la page ne redit pas l'article, l'écran sur Vinted se tait pendant que la carte est vue ;
 //   P2 · Offres : le délai s'appelle « Répondre à une offre après » (jamais « Traiter un favori après ») ;
 //   P3 · L'IA (Messages) : « Quelle IA : pas encore lu » n'est jamais écrit ;
 //   P4 · vrm-depot.js : le prix minimum se demande « pour cet article » (jamais « paire ») ;
@@ -87,8 +87,11 @@ const ombreTxt = () => {
     console.log(`  · ${cas} : panneau=${v.panneau} tâches=${v.taches} écran=${v.ecran} pastille=${v.pastille}`);
     const attendu = 'brouillon';
     dit(v.panneau === attendu, `P1 ${cas} · la carte du panneau dit l'étape « ${attendu} »`, v.panneau);
-    dit(tache === attendu, `P1 ${cas} · la boîte Tâches dit la même étape`, v.taches);
-    dit(v.ecran === attendu, `P1 ${cas} · l'écran sur Vinted dit la même étape`, v.ecran);
+    // 30 déc. (<repub-une-voix>, Julien : « il faut qu'il y en ait qu'un ») : la carte est LA voix de la série — la boîte Tâches de la
+    //    page ne liste plus l'article (ce que le VRAI fond lui donne : `sansLaSerie(vueTaches())`) et l'écran sur Vinted se tait.
+    let pageT = null; try { const vt = await require('vm').runInContext('vueTaches().then(sansLaSerie)', m.f.ctx); pageT = (vt.taches || []).filter((x) => x.itemId === '111002').length; } catch (e) { pageT = 'erreur ' + e.message; }
+    void tache; dit(pageT === 0, `P1 ${cas} · la boîte Tâches de la page ne redit pas l'article de la série (la carte le dit)`, pageT);
+    dit(!v.ecran && !v.pastille, `P1 ${cas} · l'écran sur Vinted se tait pendant que la carte est vue`, JSON.stringify([v.ecran, v.pastille]));
     await t.pg.screenshot({ path: path.join(SORTIE, `p1-${cas}-1512.jpg`), type: 'jpeg', quality: 55 });
     await t.fermer();
   }
