@@ -822,7 +822,7 @@ export async function relectureRetraits(main) {
   const masques = new Set(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden.map(String) : []);
   let nV = colisVintedDepuis(pub, txBuy, pickupDone, masques, today, enRetour);
   // Aucune liste d'achats du tout (aucun résumé à lire) : rien n'a pu arriver côté Vinted — 0, pas « pas su ».
-  if (nV === null && txBuy === null) { const l = await fetchPaginated(scoped('app_data?id=like.harvest_%25_orders_purchased&select=id')).catch(() => null); if (Array.isArray(l) && !l.length) nV = 0; }
+  if (nV === null && txBuy === null) { const l = await fetchPaginated(scoped('app_data?id=like.harvest_%25_orders_purchased&select=id')); if (Array.isArray(l) && !l.length) nV = 0; }
   const nouveauxDouteux = (nE || 0) > 0 && (nV || 0) > 0;
   const nouveaux = nE === null || nV === null ? null : nouveauxDouteux ? Math.max(nE, nV) : (nE || 0) + (nV || 0);
   return { sorti: sortisDepuisPhoto(pub, retires, pickupDone, txBuy, lu), leve: leveDepuisTransp(lu), nouveaux, nouveauxDouteux };
