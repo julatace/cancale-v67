@@ -95,9 +95,9 @@ console.log('\nC3. L’accent du grand panneau : l’ENCRE de l’app (5.473, «
 //    `couleursApp` (vrm-ui.js) ; le détail est jugé par scripts/audit-couleurs-app.cjs.
 const UIsrc = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const lire = (nom, cle) => { const m = new RegExp(`const ${nom} = \\{[^}]*'${cle}': '([^']+)'`).exec(UIsrc); return m ? m[1] : null; };
-dit(!!lire('APP_CLAIR', 'n-accent') && lire('APP_CLAIR', 'n-accent') === lire('APP_CLAIR', 'n-encre'), 'clair : --n-accent = l’encre de l’app', lire('APP_CLAIR', 'n-accent'));
-dit(!!lire('APP_SOMBRE', 'n-accent') && lire('APP_SOMBRE', 'n-accent') === lire('APP_SOMBRE', 'n-encre'), 'nuit : --n-accent = l’encre de l’app', lire('APP_SOMBRE', 'n-accent'));
-dit(lire('APP_CLAIR', 'n-plein') === lire('APP_CLAIR', 'n-encre') && lire('APP_SOMBRE', 'n-plein') === lire('APP_SOMBRE', 'n-encre'), 'bouton plein : l’encre (clair et nuit)');
+dit(lire('APP_CLAIR', 'n-accent') === '#0D6A6B', 'clair : --n-accent = le teal de l’app (planche, 30 déc.)', lire('APP_CLAIR', 'n-accent'));
+dit(lire('APP_SOMBRE', 'n-accent') === '#7CC9CE', 'nuit : --n-accent = le teal de l’app (planche, 30 déc.)', lire('APP_SOMBRE', 'n-accent'));
+dit(lire('APP_CLAIR', 'n-plein') === lire('APP_CLAIR', 'n-accent') && lire('APP_SOMBRE', 'n-plein') === lire('APP_SOMBRE', 'n-accent'), 'bouton plein : le teal de l’accent (clair et nuit, planche du 30 déc.)');
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
 dit(!/#0068D6|#409CFF/i.test(BG), 'background.js : plus de #0068D6 / #409CFF (voile de l’onglet de travail)');
 
