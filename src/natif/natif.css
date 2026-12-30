@@ -399,18 +399,6 @@
   .n-vignette-image { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--n-encre-3); }
   .n-vignette-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-  .n-interrupteur {
-    appearance: none; -webkit-appearance: none; position: relative; flex: 0 0 auto; width: 36px; height: 20px; margin: 0; border: 0;
-    border-radius: var(--n-r-rond); background: var(--n-inactif); cursor: pointer;
-    transition: background-color var(--n-duree) var(--n-courbe); -webkit-tap-highlight-color: transparent;
-  }
-  .n-interrupteur::after {
-    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--n-r-rond);
-    background: var(--n-pouce); box-shadow: var(--n-ombre-pouce); transition: transform var(--n-duree) var(--n-courbe);
-  }
-  .n-interrupteur::before { content: ""; position: absolute; inset: -12px -4px; }
-  .n-interrupteur:checked { background: var(--n-plein); }
-  .n-interrupteur:checked::after { transform: translate3d(16px, 0, 0); }
 
   /* ── ChampRecherche ─────────────────────────────────────────────────────── */
   .n-recherche {
@@ -1096,11 +1084,3 @@
   }
 }
 
-/* ── LA PLANCHE (30 déc., approuvée par Julien) : LE bouton plein au teal, partout ────────────────────────────────────────────
-   Une règle pour toutes les familles (natif, studio, v4, v3 « grand », anciens primaires) : la couleur seulement, jamais la forme
-   (chaque écran garde sa hauteur et son rayon). Couche vrm-ordi, la plus forte. Planche : scratchpad planche/index.html. */
-@layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-v4-plein, .n-v3-pilule.n-v3-grand, .vrm-b.vrm-b-primaire) { background-color: var(--n-plein) !important; background-image: none !important; border-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-v4-plein, .n-v3-pilule.n-v3-grand, .vrm-b.vrm-b-primaire):is(:disabled, [aria-disabled="true"]) { opacity: .4 !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton, .sb-btn-plein, .sb-touche, .sb-rond, .sb-lien, .n-v3-pilule, .n-contour, .n-segmente-choix):focus-visible { outline: 2px solid var(--n-accent) !important; outline-offset: 2px !important; }
-}

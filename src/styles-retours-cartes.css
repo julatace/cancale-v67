@@ -105,7 +105,7 @@
   display: flex; align-items: center; justify-content: center; gap: 7px; font: 600 15px/20px var(--n-police, system-ui, sans-serif); text-decoration: none; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; background: var(--n-carte, #FFFFFF); color: var(--n-encre, #1D1D1F); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre, #1D1D1F) 58%, transparent); cursor: pointer;
   -webkit-tap-highlight-color: transparent; transform: none; filter: none; }
-:root body .vrm-rt .vrm-rt-actions .n-bouton[data-n-variante="plein"] { background: var(--n-plein, #1D1D1F); background-image: none; color: var(--n-sur-plein, #FFFFFF); box-shadow: none; }
+:root body .vrm-rt .vrm-rt-actions .n-bouton[data-n-variante="plein"] { background-image: none; box-shadow: none; }
 :root body .vrm-rt .vrm-rt-actions .vrm-rt-geste.is-lien .n-bouton { width: auto; padding: 0 2px; background: transparent; box-shadow: none; border-radius: 6px; font-weight: 600; color: var(--n-encre, #1D1D1F);
   text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 :root body .vrm-rt .vrm-rt-actions .n-bouton[aria-pressed="true"] { background: var(--n-fond-2, rgb(118 118 128 / .12)); color: var(--n-encre, #1D1D1F); box-shadow: inset 0 0 0 1.5px var(--n-encre, #1D1D1F); }   /* (29 déc.) actif = enfoncé, neutre (jamais vert) */

@@ -331,7 +331,7 @@
   /* (17 déc., finitions — un seul bouton plein) Les écrans « autres » (Connexions, Extension, eBay…) : le MÊME bouton plein, en
      ligne (44), rond plein (999) et à l'encre du jeton (`--n-v3-actif`) — avant : rayon 8 et noir pur (#000) au téléphone. Une forme,
      une encre : 54 pour l'action de la page (au-dessus), 44 en ligne (ici). scripts/audit-bouton-plein.cjs, banc bouton-plein. */
-  :root:root body .vrm-main[data-espace="autres"] .n-bouton[data-n-variante="plein"] { min-height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; box-shadow: none !important; }
+  :root:root body .vrm-main[data-espace="autres"] .n-bouton[data-n-variante="plein"] { min-height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--n-plein) !important; box-shadow: none !important; }
   :root:root body .vrm-main[data-espace="autres"] .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, svg) { color: inherit !important; }
   :root:root body .n-v3-pilule.n-v3-grand .n-v3-pilule-icone svg { width: 19px !important; height: 19px !important; }
 
@@ -572,7 +572,7 @@
    l’ardoise d’avant la v4 (#C9D6E3, « Réserver le N° » de Préparer mes photos, la nuit). Le plein est le même partout : blanc la
    nuit, encre le jour (comme dans les écrans, v4-ordinateur.css §5). */
 @layer vrm-v3 {
-  :root:root body .n-feuille .n-bouton[data-n-variante="plein"]:not(:disabled) { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; border-color: transparent !important; box-shadow: none !important; }
+  :root:root body .n-feuille .n-bouton[data-n-variante="plein"]:not(:disabled) { border-color: transparent !important; box-shadow: none !important; }
 }
 
 /* (10 déc., bugs iPhone) L'ÉTAT VIDE v4 (`VideV4`, src/natif/v4.jsx) : un titre 22/700, une ligne grise 15, le bouton blanc.
