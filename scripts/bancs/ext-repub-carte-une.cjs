@@ -62,6 +62,11 @@ const ETATS = {
     a.paires[ID(2)] = { etape: 'attente', at: T0 - MIN, du: T0 + 9 * MIN + 30000, reprise: true, draftId: '88001', cause: 'pause' }; a.prochain = T0 + 9 * MIN + 30000; a.pauseJusqua = T0 + 8 * MIN;
     a.attente = { code: 'vinted-pause', jusqua: a.prochain, id: ID(2), cause: 'pause', statut: 429, seul: true }; return { a }; },
   'entre-deux': () => { const a = base(); a.etat = 'cours'; a.i = 2; a.prochain = Date.now() + 4 * MIN + 12500; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1])); return { a }; },
+  // 30 déc. (<reprendre-repond-regle>) : « compte introuvable » (lecture des comptes ratée) — la carte dit la cause de la MÊME règle
+  //   que le pop-up ; « Reprendre » répond tout de suite, un seul envoi même à 15 touchers, puis l'issue (nouvel essai à HH:MM:SS).
+  'reprendre': () => { const a = base(); a.etat = 'arretee'; a.finLe = T0 - MIN; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1]));
+    a.paires[ID(2)] = { etape: 'arret', at: T0 - MIN, code: 'compte-pas-lu', cause: 'compte_lu', derniere: 'coffre', preuves: { coffre: T0 - 2 * MIN }, raison: "VRM n'a pas pu relire tes comptes : rien n'est parti" };
+    a.arret = { id: ID(2), code: 'compte-pas-lu' }; return { a }; },
   'arretee': () => { const a = base(); a.etat = 'arretee'; a.finLe = T0 - MIN; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1]));
     a.paires[ID(2)] = { etape: 'arret', at: T0 - MIN, code: 'photo-sans-reponse', derniere: 'coffre', preuves: { coffre: T0 - 2 * MIN }, raison: "Vinted n'a pas répondu à l'envoi de la photo 12 (deux essais) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre »." };
     a.arret = { id: ID(2), code: 'photo-sans-reponse' }; return { a }; },
@@ -97,6 +102,7 @@ async function ouvrir(nav, nomEtat, { scheme = 'dark', largeur = 1440, hauteur =
     window.chrome = {
       runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version }), lastError: null,
         sendMessage: (msg, f) => { window.__envoyes.push(copie(msg)); let rep = { ok: true };
+          if (msg.action === 'atelierReprendre') { window.__tenu = (r) => f && f(r); return; }   // la requête TENUE (règle de preuve 5)
           if (msg.action === 'etat') rep = copie(e); else if (msg.action === 'carteListes') rep = copie(L); else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
           setTimeout(() => f && f(rep), 0); } },
       storage: { local: { get: (k, f) => { const o = Object.assign({ vrmActionEnCours: act || null }, window.__ecrit); if (f) setTimeout(() => f(o), 0); return Promise.resolve(o); }, set: (o, f) => { Object.assign(window.__ecrit, o); if (f) setTimeout(f, 0); return Promise.resolve(); } }, onChanged: { addListener() {} } },
@@ -192,6 +198,27 @@ function loi(X, r, attendus) {
           } else if (nomEtat === 'entre-deux') {
             loi(X, r, { 202: 'fait', 276: 'prochaine', 292: 'attente' });
             dit(/dans 4 min/.test(r.texte), `${X} · U6 le compte à rebours de la prochaine`, r.texte.slice(0, 300));
+          } else if (nomEtat === 'reprendre') {
+            dit(/Je ne reconnais pas encore le compte de l’onglet/.test(r.texte) && !/introuvable/.test(r.texte) && !/a refusé/.test(r.texte), `${X} · R1 la carte dit la cause de la même règle que le pop-up, jamais « compte introuvable »`, r.texte.slice(0, 300));
+            const pos = await t.pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-reprendre]'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const x = b.getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
+            dit(!!pos, `${X} · R2 « Reprendre » est là`);
+            if (pos) {
+              await t.pg.mouse.click(pos[0], pos[1]);
+              const t0 = Date.now(); let vu = null;
+              while (Date.now() - t0 < 100) { vu = await t.pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-reprendre]'); return b ? { dis: b.disabled, vol: b.hasAttribute('data-reprise-vol'), t: b.innerText } : null; }); if (vu && vu.vol) break; await t.pg.waitForTimeout(10); }
+              dit(!!vu && vu.dis && vu.vol && /Reprise…/.test(vu.t), `${X} · R2 dans les 100 ms : enfoncé, éteint, « Reprise… » qui tourne`, JSON.stringify(vu));
+              for (let k = 0; k < 14; k++) { await t.pg.mouse.click(pos[0], pos[1]); await t.pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-reprendre]'); if (b) b.click(); }); }
+              await t.pg.waitForTimeout(900);
+              const nEnv = await t.pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'atelierReprendre').length);
+              dit(nEnv === 1, `${X} · R3 15 touchers pendant l’appel : UN seul envoi`, String(nEnv));
+              const enCours = await t.pg.evaluate(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-sr30-reprise-retour]'); return e ? e.innerText : ''; });
+              dit(/Reprise · N°276 · Asics Gel-1130/.test(enCours), `${X} · R3 pendant l’appel : « Reprise · N°276 … en cours »`, enCours);
+              await t.pg.evaluate(() => window.__tenu && window.__tenu({ ok: false, attente: Date.now() + 75000, cause: 'compte', code: 'compte-pas-lu' }));
+              await t.pg.waitForTimeout(500);
+              const fin = await t.pg.evaluate(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-sr30-reprise-retour]'); return e ? { k: e.getAttribute('data-sr30-reprise-retour'), t: e.innerText } : null; });
+              dit(!!fin && fin.k === 'attente' && /Nouvel essai à \d\d:\d\d:\d\d, tout seul/.test(fin.t), `${X} · R4 l’issue vraie : la cause et « Nouvel essai à HH:MM:SS, tout seul »`, JSON.stringify(fin));
+              await defilerA(t.pg); await t.pg.waitForTimeout(150); await cap(t.pg, `${T}-${nomEtat}-issue`);
+            }
           } else if (nomEtat === 'arretee') {
             loi(X, r, { 202: 'fait', 276: 'arret', 292: 'attente' });
             dit(/n'a pas répondu à l'envoi de la photo 12/.test(r.texte) && /Ton annonce est intacte/.test(r.texte) && r.pleins === 1, `${X} · U6 la raison, « Ton annonce est intacte », « Reprendre »`, r.texte.slice(0, 300));

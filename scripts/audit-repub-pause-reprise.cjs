@@ -20,6 +20,13 @@
 //   B2  la série : une vraie pause pendant un article ⇒ la série ATTEND (jamais « arrêtée »), l'article garde SA place, la cause
 //       réelle est au journal (statut, adresse, étape) ; à la fin de la pause il repart DE SON BROUILLON (aucun second)
 //   B3  une coupure réseau (rien de prouvé parti) ⇒ UN nouvel essai après un délai tiré au hasard ; deux ⇒ arrêtée
+//   K1  (photo du 30 déc. : « compte introuvable » au milieu d'une série) la lecture des comptes VRM ratée deux fois puis réussie :
+//       relue dans le même appel, la série continue seule, rien n'est dit
+//   K2  ratée à chaque fois : RIEN ne part chez Vinted, la série ATTEND (30–90 s, cause « compte »), UNE seule info — « je ne
+//       reconnais pas encore le compte », jamais « le site a refusé » ni « je n'ai pas pu vérifier » ; relue ensuite ⇒ elle repart
+//   K3  un clic : lecture ratée ⇒ « compte-pas-lu » (pas su) ; liste LUE sans ce compte ⇒ « absente », « pas relié à VRM »
+//   K4  (2e photo : un onglet « Extension VRM retirée » ouvert) CETTE extension sans session VRM ⇒ « session » : « reconnecte-toi »,
+//       jamais « compte introuvable » ni « pas su » ; une AUTRE copie de VRM qui agit ⇒ « retrait » ; rien n'est envoyé
 //   R1  service worker tué pendant l'attente du brouillon : rien n'est perdu (chrome.storage.local), rien ne part avant l'heure
 //   R2  navigateur fermé au-delà de l'heure : à la réouverture, mise en ligne dans 20–90 s (au hasard), UNE fois
 //   R3  brouillon supprimé à la main entre-temps : rien n'est envoyé, et c'est dit
@@ -136,6 +143,52 @@ const freinPose = (f) => { const fr = f.store.vrmFreinRepub || {}; return Object
     await f.ctx.atelierRepubTick(Date.now()).catch(() => {});
     const a2 = f.store.vrmAtelierRepub || {}, p2 = (a2.paires || {})['9101'] || {};
     dit(a2.etat === 'arretee' && p2.etape === 'arret', 'B3 une deuxième coupure : la série s’arrête et le dit (jamais d’essais sans fin)', JSON.stringify({ etat: a2.etat, p2: p2.etape })); }
+
+  console.log('\nK — le compte relu, jamais « introuvable » sur une lecture ratée');
+  { const ATL = () => ({ vrmAtelierRepub: { v: 1, uid: '111', ids: ['9101'], i: 0, espacement: { mode: 'fixe', min: 0, max: 0 }, photo: null, options: { photos: true, titre: null, prix: null, cloud: false, publier: true, delai: 0 }, reponses: {}, etat: 'cours', prochain: 0, lanceLe: Date.now() - 60000, paires: {} } });
+    const COMPTES = [{ vinted_user_id: '111', login: 'shop_banc', domain: 'www.vinted.fr', access_token: 'jeton' }];
+    // la vraie forme : `getStoredAccounts()` rend [] sur une lecture ratée, `getStoredAccounts({ ouNull: true })` rend null
+    const comptesRates = (f, nRates) => { let k = 0; f.ctx.getStoredAccounts = async (o) => { k++; if (k <= nRates) return o && o.ouNull ? null : []; return COMPTES.map((a) => Object.assign({}, a, { owner: (f.store.vrmSession || {}).user_id })); }; return () => k; };
+    { const f = monter({ store: ATL() }); f.ctx.atelierVerifAvantSuite = async () => null; comptesRates(f, 2);   // ratée 2 fois de suite (une lecture passagère), puis lue
+      await f.ctx.atelierRepubTick(Date.now()).catch(() => {});
+      await new Promise((o) => setTimeout(o, 100));
+      const a = f.store.vrmAtelierRepub || {}, p = (a.paires || {})['9101'] || {};
+      const echecs = (f.store.vrmRetours || []).filter((x) => x.issue === 'echec');
+      dit(['fait', 'planifiee'].includes(p.etape) && a.etat !== 'arretee' && n(f, DRAFTS) === 1 && !echecs.length, 'K1 comptes pas lus deux fois, puis lus : relus seuls, l’article republié, aucun message d’échec', JSON.stringify({ p: p.etape, etat: a.etat, code: p.code, raison: p.raison, drafts: n(f, DRAFTS), echecs: echecs.map((x) => x.cause) })); }
+    { const f = monter({ store: ATL() }); f.ctx.atelierVerifAvantSuite = async () => null; const nLu = comptesRates(f, 1e9);
+      const t0 = Date.now();
+      await f.ctx.atelierRepubTick(t0).catch(() => {});
+      await new Promise((o) => setTimeout(o, 150));
+      const a = f.store.vrmAtelierRepub || {}, p = (a.paires || {})['9101'] || {}, d = Number(a.prochain) - t0;
+      const ecrit = f.j.vinted.filter((x) => x.methode !== 'GET').length;
+      dit(a.etat === 'cours' && p.etape === 'attente' && p.cause === 'compte' && d >= 28000 && d <= 100000 && ecrit === 0 && nLu() >= 3, 'K2 comptes jamais relus : rien n’est envoyé, la série ATTEND (30–90 s) avec la cause « compte » — pas arrêtée', JSON.stringify({ etat: a.etat, p, d, ecrit, lu: nLu() }));
+      const r1 = (f.store.vrmRetours || []).filter((x) => x.issue === 'echec');
+      dit(r1.length === 1 && r1[0].cause === 'compte_lu' && r1[0].phrase !== 'inconnu' && r1[0].geste === 'aucun' && Number(r1[0].vars && r1[0].vars.heure) > 0, 'K2 UNE info : « je ne reconnais pas encore le compte », son heure, rien à toucher — jamais « le site a refusé » ni « je n’ai pas pu vérifier »', JSON.stringify(r1));
+      a.prochain = 0; f.store.vrmAtelierRepub = a;
+      await f.ctx.atelierRepubTick(Date.now()).catch(() => {}); await new Promise((o) => setTimeout(o, 150));
+      const a2 = f.store.vrmAtelierRepub || {};
+      dit(a2.etat === 'cours' && ((a2.paires || {})['9101'] || {}).etape === 'attente' && (f.store.vrmRetours || []).filter((x) => x.issue === 'echec').length === 1, 'K2 toujours pas relu : elle attend encore, sans redire (une info par événement)');
+      f.ctx.getStoredAccounts = async () => COMPTES.map((x) => Object.assign({}, x, { owner: (f.store.vrmSession || {}).user_id }));
+      a2.prochain = 0; f.store.vrmAtelierRepub = a2;
+      await f.ctx.atelierRepubTick(Date.now()).catch(() => {}); await new Promise((o) => setTimeout(o, 150));
+      const a3 = f.store.vrmAtelierRepub || {}, p3 = (a3.paires || {})['9101'] || {};
+      const res = (f.store.vrmRetours || []).filter((x) => x.issue === 'echec');
+      dit(['fait', 'planifiee'].includes(p3.etape) && n(f, DRAFTS) === 1 && res.every((x) => x.resolu === true), 'K2 relu : la série repart SEULE, l’article republié (1 brouillon), l’info d’avant effacée', JSON.stringify({ p3: p3.etape, drafts: n(f, DRAFTS), res: res.map((x) => x.resolu) })); }
+    { const f = monter(); comptesRates(f, 1e9);
+      const r = await recreer(f);
+      dit(r && r.code === 'compte-pas-lu' && !/introuvable/.test(String(r.raison)) && n(f, DRAFTS) === 0, 'K3 un clic, comptes pas lus : « pas su » (compte-pas-lu), rien d’envoyé — jamais « compte introuvable »', JSON.stringify(r));
+      f.ctx.getStoredAccounts = async () => [{ vinted_user_id: '999', login: 'autre', owner: (f.store.vrmSession || {}).user_id }];
+      const r2 = await recreer(f);
+      const t2 = f.ctx.echecRassurant('republier', { code: r2 && r2.code, etape: 'coffre' });
+      dit(r2 && r2.code === 'absente' && /pas relié à VRM/.test(String(r2.raison)) && t2.cause === 'compte_absent', 'K3 liste LUE sans ce compte : « absente », « Ce compte Vinted n’est pas relié à VRM » (et jamais « le site a refusé »)', JSON.stringify({ r2, cause: t2.cause })); }
+  }
+
+  { const f = monter(); f.ctx.loadSession = async () => null;
+    const r = await recreer(f); const t = f.ctx.echecRassurant('republier', { code: r && r.code, etape: 'coffre' });
+    dit(r && r.code === 'session' && /reconnecte-toi/.test(String(r.raison)) && t.cause === 'session' && f.j.vinted.filter((x) => x.methode !== 'GET').length === 0, 'K4 sans session VRM : « L’extension n’est pas connectée à VRM : reconnecte-toi », rien d’envoyé', JSON.stringify({ r, cause: t.cause }));
+    const g = monter(); g.ctx.copieEnRetrait = async () => ({ origine: 'zip', version: '5.821.3' });
+    const r2 = await recreer(g); const t2 = g.ctx.echecRassurant('republier', { code: r2 && r2.code, etape: 'coffre' });
+    dit(r2 && r2.code === 'retrait' && /Garde une seule VRM/.test(String(r2.raison)) && t2.cause === 'retrait' && n(g, DRAFTS) === 0, 'K4 une autre copie de VRM agit : « garde une seule VRM », rien d’envoyé', JSON.stringify({ r2, cause: t2.cause })); }
 
   console.log('\nR — le brouillon qui attend sa mise en ligne, et la réouverture');
   const JOB = (du, x = {}) => ({ vrmRepubAttente: { '9101': Object.assign({ id: '9101', uid: '111', num: '41', draftId: '88001', titre: 'Basket test 42', prix: 54, nPhotos: 2, urls: PHOTOS, chemin: 'requetes',
