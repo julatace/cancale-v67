@@ -3,7 +3,7 @@
 //  des photos, des animations » ; « la file qui fait que s'afficher en bas, c'est horrible » ; « les 30 messages » doivent se replier).
 //  Le VRAI vrm-badge.js + vrm-ui.js sur une FAUSSE page vinted.fr (faux `chrome`), données INVENTÉES. Un envoi de favoris EN COURS
 //  (la file : 1 en cours, 4 en attente, 1 envoyé, 1 à vérifier) et l'onglet de travail occupé. On juge :
-//   Q1 aucune file en bas : l'île du pied du panneau est vide/cachée sur la page Favoris (son contenu est monté dans la bannière) ;
+//   Q1 aucune file en bas : l'île du pied du panneau est vide/cachée sur la page Favoris ; l'onglet de travail est dit par la pastille d'activité de l'en-tête (30 déc.) ;
 //   B1 la bannière est EN HAUT pendant l'envoi : photo, @pseudo, « offre −N % · X € », et les 3 suivants en petites cartes ;
 //   R1 la ligne de résumé : allumé, par heure, aujourd'hui, l'âge des favoris ;
 //   P1 les replis (messages, réglages, exclusions) fermés d'abord, s'ouvrent au toucher, hauteur animée ;
@@ -133,7 +133,8 @@ const mesurer = (pg) => pg.evaluate((r) => {
   const anims = Array.from(ra.querySelectorAll('.fv29-haut, .fv29-haut *, .fv29-res *, [data-fv29-chip], [data-fv29-chip] *, [data-fv29-pli] *')).filter(vis).map((el) => { const cs = getComputedStyle(el); return { n: cs.animationName, d: parseFloat(cs.animationDuration) || 0, it: cs.animationIterationCount, c: String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).slice(0, 24) }; }).filter((a) => a.n && a.n !== 'none');
   return { ileVisible: vis(ile) && ile.textContent.trim().length > 0, ileTexte: ile ? ile.textContent.trim().slice(0, 60) : '',
     ban: !!ban && vis(ban), banType: ban ? ban.getAttribute('data-fv29-ban') : null, banHaut: ban ? Math.round(ban.getBoundingClientRect().top - pb.top) : null, banAnim: ban ? getComputedStyle(ban).animationName : null,
-    banIle: !!(ban && ban.querySelector('[data-fv29-ile] [data-onglet-travail]')),
+    // 30 déc. : l'onglet de travail n'est plus une bande : la pastille d'activité de l'en-tête le dit (« en cours ») et sa fenêtre le montre
+    pastille: (ra.querySelector('.tete6 [data-act30]') || { getAttribute: () => null }).getAttribute('data-act30-etat'), banIle: !!(ban && ban.querySelector('[data-onglet-travail]')),
     coursPhoto: !!(cours && cours.querySelector('img.vig')), coursTexte: cours ? cours.textContent.replace(/\s+/g, ' ').trim() : '', suivants: ban ? ban.querySelectorAll('[data-fv29-suivant]').length : 0, suivantsPhotos: ban ? ban.querySelectorAll('[data-fv29-suivant] img.vig').length : 0,
     resume: Array.from(ra.querySelectorAll('[data-fv29-r]')).map((x) => x.getAttribute('data-fv29-r') + '=' + x.textContent.replace(/\s+/g, ' ').trim()),
     plis, lignes: lignes.length, puces, cibles, deb, defile, mauvaises: [...new Set(mauvaises)].slice(0, 6), anims };
@@ -155,7 +156,10 @@ const toucherPli = (pg, k) => pg.evaluate(([r, k]) => { const s = eval(r).queryS
       dit(m.ban && m.banType === 'file' && m.banHaut != null && m.banHaut < 240, `${T} B1 — la bannière de l'envoi est EN HAUT de la page`, JSON.stringify({ ban: m.ban, type: m.banType, haut: m.banHaut }));
       dit(m.coursPhoto && /@acheteur_0/.test(m.coursTexte) && /offre −\d+ % · \d+,\d\d/.test(m.coursTexte), `${T} B1 — l'envoi en cours : photo, @pseudo, « offre −N % · X € »`, JSON.stringify(m.coursTexte));
       dit(m.suivants === 3 && m.suivantsPhotos === 3, `${T} B1 — les 3 suivants en petites cartes (photo)`, JSON.stringify({ n: m.suivants, ph: m.suivantsPhotos }));
-      dit(m.banIle, `${T} Q1 — « VRM travaille dans un onglet » monte dans la bannière du haut`, '');
+      await clic(t.pg, '[data-act30]'); await t.pg.waitForTimeout(500);
+      const ot = await t.pg.evaluate((r) => { const ra = eval(r), p = ra.querySelector('[data-act30-p]'), o = p && p.querySelector('[data-onglet-travail]'); return !!(o && o.getBoundingClientRect().height > 0); }, R);
+      await t.pg.keyboard.press('Escape'); await t.pg.waitForTimeout(300);
+      dit(m.pastille === 'cours' && ot && !m.banIle && !m.ileVisible, `${T} Q1 — « VRM travaille dans un onglet » : dit par la pastille de l'en-tête (en cours), montré dans sa fenêtre, aucune bande sur la page`, JSON.stringify({ pastille: m.pastille, fenetre: ot, ban: m.banIle }));
       const res = m.resume.join(' | ');
       dit(/auto=Automatique allumé/.test(res) && /rythme=15 par heure · pas de limite par jour(?: |$)/.test(res) && !/\d+ par jour|par 24 h/.test(res) && /Aujourd’hui : 4 envoyés · dernier il y a \d+ min/.test(res) && /Favoris de moins de 3 semaines · réglable/.test(res), `${T} R1 — la ligne de résumé (allumé · 15 par heure · pas de limite par jour · aujourd'hui · 3 semaines) — aucun chiffre par jour`, res);
       dit(['messages:ferme', 'reglages:ferme', 'exclus:ferme'].every((x) => m.plis.includes(x)), `${T} P1 — messages, réglages, exclusions : repliés d'abord`, JSON.stringify(m.plis));
