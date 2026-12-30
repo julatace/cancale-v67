@@ -50223,7 +50223,7 @@ async function carteListes(msg, sender) {
     const cs = lm.convs.sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0));
     await completerConvs(u, cs);   // 5.807 : le texte et la photo que la nouvelle boîte ne donne pas, depuis le fil rangé
     const ph = (x) => { const v = String((x && Array.isArray(x.item_photos) && x.item_photos[0] && x.item_photos[0].url) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(v) ? v : ''; };
-    messages = { lu: Date.parse(r0.cap || '') || null, suite: lm.suite, n: nMsg, liste: cs.map((x) => ({ conv: String(x.id), ...(RE_UUID_BOITE.test(String(x.uuid || '')) ? { uuid: String(x.uuid).toLowerCase() } : {}), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || '').slice(0, 160), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
+    messages = { lu: Date.parse(r0.cap || '') || null, suite: lm.suite, n: nMsg, liste: cs.map((x) => ({ conv: String(x.id), ...(RE_UUID_BOITE.test(String(x.uuid || '')) ? { uuid: String(x.uuid).toLowerCase() } : {}), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || '').slice(0, 160), ...(rlTexteSysteme(x.description) ? { systeme: true } : {}), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
     const majConv = new Map(cs.map((x) => [String(x.id), x.updated_at]));   // (28 déc.) la date de la boîte, pour `dernierDeMoiFil`
     // 5.430 : la note de chaque acheteur (étiquette), depuis ce qui est DÉJÀ su — le mémo de ce navigateur ou la
     //    conversation RANGÉE (projections scalaires, par lots de 40) ; aucune requête Vinted ici.
@@ -50232,7 +50232,7 @@ async function carteListes(msg, sender) {
       const ids = messages.liste.map((x) => x.conv), brutes = {};
       const lotsN = []; for (let k = 0; k < ids.length; k += 40) lotsN.push(ids.slice(k, k + 40));
       for (const rs of await Promise.all(lotsN.map((lotN) => lireAffiche(sbGet, `app_data?id=in.(${lotN.map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt,ti:data->payload->conversation->transaction->>item_title,cote:data->payload->conversation->transaction->>current_user_side,ph:data->payload->conversation->item_photos->0->>url,dt:data->payload->conversation->messages->-1->>entity_type,der:data->payload->conversation->messages->-1->entity->>user_id,derTs:data->payload->conversation->messages->-1->>created_at_ts,db:data->payload->conversation->messages->-1->entity->>body,dp:data->payload->conversation->messages->-1->entity->price->>amount`)))) {
-        for (const r of Array.isArray(rs) ? rs : []) if (r && r.cid) { brutes[String(r.cid)] = { rep: r.rep, rc: r.rc, cap: r.cap }; { const x = messages.liste.find((y) => y.conv === String(r.cid)); if (x) { if (typeof r.ti === 'string' && r.ti) x.article = r.ti.slice(0, 120); if (/^buyer$/i.test(String(r.cote || ''))) x.achat = true; { const dm = dernierDeMoiFil(r, majConv.get(x.conv), u); if (dm !== undefined) x.dernierDeMoi = dm; } if (!x.photo && /^https:\/\/[\w.-]*vinted\.net\//.test(String(r.ph || ''))) x.photo = String(r.ph); } } if (!opps.get(String(r.cid)) && /^\d{1,20}$/.test(String(r.opp || ''))) opps.set(String(r.cid), String(r.opp)); }
+        for (const r of Array.isArray(rs) ? rs : []) if (r && r.cid) { brutes[String(r.cid)] = { rep: r.rep, rc: r.rc, cap: r.cap }; { const x = messages.liste.find((y) => y.conv === String(r.cid)); if (x) { if (typeof r.ti === 'string' && r.ti) x.article = r.ti.slice(0, 120); if (/^buyer$/i.test(String(r.cote || ''))) x.achat = true; { const dm = dernierDeMoiFil(r, majConv.get(x.conv), u); if (dm !== undefined) x.dernierDeMoi = dm; } { const sy = dernierSystemeFil(r, majConv.get(x.conv)); if (sy !== undefined) x.systeme = sy; } if (!x.photo && /^https:\/\/[\w.-]*vinted\.net\//.test(String(r.ph || ''))) x.photo = String(r.ph); } } if (!opps.get(String(r.cid)) && /^\d{1,20}$/.test(String(r.opp || ''))) opps.set(String(r.cid), String(r.opp)); }
       }
       for (const x of messages.liste) { const o = opps.get(x.conv); if (o) { x.acheteur = o; x.note = await noteEtiquetteSue(u, o, brutes[x.conv] || null, await rnote()).catch(() => null); } }
     } catch (_) {}
@@ -50283,6 +50283,16 @@ async function carteListes(msg, sender) {
 //   true  = notre message (auteur = le compte de l'onglet) ou notre offre, le fil au moins aussi récent que la boîte (à la seconde) ;
 //   false = prouvé pas le nôtre (l'acheteur, ou l'équipe Vinted) ; undefined = pas su (fil pas rangé ou plus ancien, auteur absent) ⇒ rien ne change.
 // L'égalité avec l'app est vérifiée par `audit-panneau-dernier-de-moi.cjs` (mêmes cas, les deux règles).
+// (30 déc.) Le DERNIER message du fil RANGÉ est de Vinted (type d'état, ou message sans auteur) — par les champs machine
+// (`dt` = entity_type, `der` = user_id), le fil au moins aussi récent que la boîte ; sinon undefined (la boîte décide : son aperçu).
+function dernierSystemeFil(r, majBoite) {
+  if (!r || !r.dt) return undefined;
+  const inst = (v) => { if (v == null || v === '') return null; const n = typeof v === 'number' || /^\d{10,13}$/.test(String(v)) ? Number(v) : NaN; const t = Number.isFinite(n) ? (n < 1e12 ? n * 1000 : n) : Date.parse(v); return Number.isFinite(t) && t > 0 ? t : null; };
+  const a = inst(r.derTs), b = inst(majBoite);
+  if (a == null || b == null || Math.floor(a / 1000) < Math.floor(b / 1000)) return undefined;
+  const v = rlEstSysteme({ entity_type: String(r.dt), entity: { user_id: r.der == null ? null : r.der } });
+  return v === null ? undefined : v;
+}
 function dernierDeMoiFil(r, majBoite, uid) {
   if (!r || !r.dt) return undefined;
   const inst = (v) => { if (v == null || v === '') return null; const n = typeof v === 'number' || /^\d{10,13}$/.test(String(v)) ? Number(v) : NaN; const t = Number.isFinite(n) ? (n < 1e12 ? n * 1000 : n) : Date.parse(v); return Number.isFinite(t) && t > 0 && Number.isFinite(new Date(t).getTime()) ? t : null; };
@@ -63023,7 +63033,8 @@ function filDeLignes(conv, r) {
   const brut = Array.isArray(r.msgs) ? r.msgs : [];
   const messages = brut.filter((m) => m && m.entity_type === 'message' && m.entity && typeof m.entity.body === 'string')
     .map((m) => ({ deMoi: opp > 0 && m.entity.user_id != null ? Number(m.entity.user_id) !== opp : null, texte: String(m.entity.body).slice(0, 1000), at: atMessage(m.created_at_ts) }));
-  return { conv: String(conv), alias: aliasConv(conv, r.cid, r.uu), opp: opp > 0 ? String(opp) : '', login: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: /^\d{1,20}$/.test(String(r.it || '')) ? String(r.it) : '', titre: typeof r.ti === 'string' ? r.ti.slice(0, 120) : '', tx: /^\d{1,20}$/.test(String(r.tx || '')) ? String(r.tx) : '', lot: r.lot === true || r.lot === 'true', note: naNote({ rep: r.rep, n: r.rc }), cap: r.cap || null, photo: /^https:\/\/[\w.-]*vinted\.net\//.test(String(r.ph || '')) ? String(r.ph) : '', achat: /^buyer$/i.test(String(r.cote || '')), vend: /^seller$/i.test(String(r.cote || '')), messages, brut, fil: filPanneauDe(brut, opp) };
+  // (30 déc.) le DERNIER élément du fil est de Vinted (colis envoyé, commande à vérifier…) : par ses champs machine (`rlDernierSysteme`).
+  return { dernierSysteme: rlDernierSysteme(brut) === true, conv: String(conv), alias: aliasConv(conv, r.cid, r.uu), opp: opp > 0 ? String(opp) : '', login: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: /^\d{1,20}$/.test(String(r.it || '')) ? String(r.it) : '', titre: typeof r.ti === 'string' ? r.ti.slice(0, 120) : '', tx: /^\d{1,20}$/.test(String(r.tx || '')) ? String(r.tx) : '', lot: r.lot === true || r.lot === 'true', note: naNote({ rep: r.rep, n: r.rc }), cap: r.cap || null, photo: /^https:\/\/[\w.-]*vinted\.net\//.test(String(r.ph || '')) ? String(r.ph) : '', achat: /^buyer$/i.test(String(r.cote || '')), vend: /^seller$/i.test(String(r.cote || '')), messages, brut, fil: filPanneauDe(brut, opp) };
 }
 function filDeConversation(c, conv, cap) {
   if (!c || (String(c.id) !== String(conv) && String(c.uuid || '').toLowerCase() !== String(conv).toLowerCase())) return null;   // 5.812 : son n° OU son uuid
@@ -64737,6 +64748,8 @@ async function raTick(uid) {
       const cx0 = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages });
       ctx.manques = iacManques(rrQuestionEnAttente(f.messages), cx0);
       let plan = raDecider(ctx);
+      // (30 déc., Julien, photo) le DERNIER message du fil est de Vinted (colis envoyé, commande à vérifier…) : jamais de réponse.
+      if (f.dernierSysteme === true && plan.geste !== 'rien') plan = { geste: 'rien', raison: 'pas_de_question_systeme', cle: plan.cle };
       const vieilles = enAttente.filter((e) => noms.has(String(e.conv).toLowerCase()));
       // (30 déc.) <besoin-reponse-regle> : l'acheteur n'a rien DEMANDÉ (bonjour, merci, message de la plateforme) ⇒ rien ne part, et c'est
       //    DIT une fois par message (Activité : « pas envoyée · pas de vraie question », sa question à côté). Jamais une réponse.
@@ -87465,6 +87478,39 @@ function rlEcrits(msgs) {
     .map((m) => ({ de: String(m.entity.user_id), texte: String(m.entity.body || ''), at: rlQuand(m) }))
     .sort((a, b) => (a.at || 0) - (b.at || 0));
 }
+// (30 déc., Julien, photo : « Colis envoyé à l'acheteur. » · « Vérifie ta commande avant le 01 jan… » marqués « À répondre »)
+// LE DERNIER MESSAGE EST DE VINTED ⇒ rien à répondre. D'abord les CHAMPS MACHINE du message : un type qui n'est ni un message
+// écrit ni une offre (status_message, action_message, portal_message de l'équipe…), ou un message sans auteur (`user_id`
+// absent) ; seulement quand rien de tout ça n'est lu (aperçu de la boîte), les tournures FERMÉES de Vinted, 5 langues.
+const RL_SYSTEME_TXT = [
+  'colis envoye a l acheteur', 'colis envoye', 'verifie ta commande', 'verifiez votre commande', 'ta commande a ete', 'votre commande a ete', 'ton colis a ete', 'votre colis a ete', 'commande finalisee', 'paiement recu', 'paiement effectue', 'laisse une evaluation', 'laisse un avis', 'bordereau d envoi', 'l equipe vinted', 'confirme que tout va bien', 'a ete expedie', 'a ete livre', 'a ete depose', 'offre acceptee', 'offre refusee', 'transaction annulee', 'commande annulee',
+  'parcel sent to the buyer', 'parcel sent', 'check your order', 'your order has been', 'your parcel has been', 'order completed', 'payment received', 'leave a review', 'leave feedback', 'shipping label', 'the vinted team', 'has been shipped', 'has been delivered', 'offer accepted', 'offer declined', 'order cancelled', 'order canceled',
+  'paquete enviado al comprador', 'paquete enviado', 'revisa tu pedido', 'comprueba tu pedido', 'tu pedido ha sido', 'tu paquete ha sido', 'pedido completado', 'pago recibido', 'deja una valoracion', 'etiqueta de envio', 'el equipo de vinted', 'ha sido enviado', 'ha sido entregado', 'oferta aceptada', 'pedido cancelado',
+  'pacco spedito all acquirente', 'pacco spedito', 'controlla il tuo ordine', 'il tuo ordine e stato', 'il tuo pacco e stato', 'ordine completato', 'pagamento ricevuto', 'lascia una recensione', 'etichetta di spedizione', 'il team di vinted', 'e stato spedito', 'e stato consegnato', 'offerta accettata', 'ordine annullato',
+  'paket an den kaufer gesendet', 'paket versendet', 'prufe deine bestellung', 'uberprufe deine bestellung', 'deine bestellung wurde', 'dein paket wurde', 'bestellung abgeschlossen', 'zahlung erhalten', 'hinterlasse eine bewertung', 'versandetikett', 'das vinted team', 'wurde versendet', 'wurde zugestellt', 'angebot angenommen', 'bestellung storniert',
+];
+const RL_TYPES_ECRITS = ['message', 'offer_message', 'offer_request_message'];
+// Un message de Vinted, par ses champs : true · false · null (pas su : rien de lisible).
+function rlEstSysteme(m) {
+  if (!m || typeof m !== 'object') return null;
+  const t = String(m.entity_type || '');
+  if (!t) return null;
+  if (!RL_TYPES_ECRITS.includes(t)) return true;
+  if (t === 'message') return !(m.entity && m.entity.user_id != null && String(m.entity.user_id) !== '');
+  return false;
+}
+// L'aperçu (texte seul, aucun champ machine) : il COMMENCE par une tournure FERMÉE de Vinted (un acheteur commence par « Bonjour »…).
+function rlTexteSysteme(texte) {
+  const n = ' ' + String(texte == null ? '' : texte).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`´]/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  return n.trim() !== '' && RL_SYSTEME_TXT.some((p) => n.startsWith(' ' + p + ' '));
+}
+// Le DERNIER élément du fil (par sa date, à égalité l'ordre du fil) est-il de Vinted ? true · false · null (fil vide / pas su).
+function rlDernierSysteme(msgs) {
+  const l = Array.isArray(msgs) ? msgs : [];
+  let d = null, dAt = -Infinity;
+  l.forEach((m) => { if (!m || typeof m !== 'object' || !m.entity_type) return; const at = rlQuand(m); const v = at == null ? -Infinity : at; if (v >= dAt) { d = m; dAt = v; } });
+  return d ? rlEstSysteme(d) : null;
+}
 // LITIGE / RETOUR PROUVÉ (jamais déduit d'une absence) : { oui, raison }.
 function rlLitige({ statut, txStatus, msgs, opp } = {}) {
   if (RL_STATUT_LITIGE.test(String(statut || ''))) return { oui: true, raison: 'statut' };
@@ -87753,7 +87799,8 @@ function rlClasser(c, maintenant) {
     let at = null; for (const m of x.msgs) if (m && m.entity_type === 'offer_request_message' && m.entity && String(m.entity.offer_request_id) === String(x.offre.oid)) at = rlQuand(m);
     return { groupe: 'offre', urgent: true, raison: 'offre', prix: Number(x.offre.prix) || null, at, heures: at != null ? Math.max(0, Math.floor((t - at) / 3600000)) : null };
   }
-  if (der && opp && der.de === opp) return { groupe: 'repondre', urgent: auPoint, raison: auPoint ? 'colis-point' : 'message', at: der.at };
+  // (30 déc.) le dernier message est de Vinted (colis envoyé, commande à vérifier, paiement, avis…) : rien à répondre.
+  if (der && opp && der.de === opp && rlDernierSysteme(x.msgs) !== true) return { groupe: 'repondre', urgent: auPoint, raison: auPoint ? 'colis-point' : 'message', at: der.at };
   if (fini) return { groupe: 'traite', urgent: false, raison: 'finie', at: der ? der.at : null };
   if (der && moi && der.de === moi) return { groupe: 'attente', urgent: auPoint, raison: auPoint ? 'colis-point' : 'ta-reponse', at: der.at };
   if (auPoint) return { groupe: 'attente', urgent: true, raison: 'colis-point', at: null };
@@ -88185,7 +88232,10 @@ async function triConversationsCarte(msg, sender) {
     const conv = String(x.id), f = fils.get(conv), st = ventes.get(conv) || '';
     const maj = Date.parse(x.updated_at || '') || null;
     // Le fil rangé est plus ancien que la dernière activité de la conversation : son dernier message n'y est peut-être pas.
-    if (f && maj && f.cap && maj > f.cap + 60000) return Object.assign({ conv }, x.unread === true ? { groupe: 'repondre', urgent: false, raison: 'non-lu', at: maj } : { groupe: 'passu', urgent: false, raison: 'fil-ancien', at: maj });
+    // (30 déc.) l'aperçu de la boîte (le plus frais) commence par une tournure de Vinted : rien à répondre (`rlTexteSysteme`).
+    const sysB = rlTexteSysteme(x.description);
+    if (f && maj && f.cap && maj > f.cap + 60000) return Object.assign({ conv }, sysB ? { groupe: 'traite', urgent: false, raison: 'systeme', at: maj } : x.unread === true ? { groupe: 'repondre', urgent: false, raison: 'non-lu', at: maj } : { groupe: 'passu', urgent: false, raison: 'fil-ancien', at: maj });
+    if (!f && sysB) return { conv, groupe: 'traite', urgent: false, raison: 'systeme', at: maj };
     if (!f && x.unread === true) return { conv, groupe: 'repondre', urgent: false, raison: 'non-lu', at: maj };
     const c = rlClasser({ conv, msgs: f ? f.msgs : null, opp: f ? f.opp : '', uid: u, txStatus: f ? f.txStatus : null, complete: f ? f.complete : false, offre: f ? derniereOffreEnAttente(f.msgs, f.opp) : null, venteStatut: st, auRelais: AT_RELAY(st) }, t);
     return Object.assign({ conv }, c, { at: c.at || maj });

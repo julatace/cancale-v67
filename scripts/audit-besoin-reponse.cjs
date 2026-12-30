@@ -10,6 +10,7 @@
 //  B3 le dernier message est le sien ⇒ rien ; le mode à la main n'est pas changé (une proposition, jamais un envoi) ;
 //  B4 le fond : « Bonjour ! » et « Vérifie ta commande… » ⇒ AUCUN geste, la décision « sautée » est notée UNE fois avec SA phrase
 //     (Activité : « pas de vraie question ») ; « Toujours dispo ? » ⇒ une réponse, notée avec la question ET la réponse.
+//  B5 le dernier message est de Vinted (champs machine, puis l'aperçu en 5 langues) ⇒ jamais « à répondre » ; B6 ni réponse de l'IA.
 // --src <background.js> : lancer sur un autre arbre (le code d'avant doit rougir). --prouve : la porte affaiblie ⇒ rouge.
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os');
 const R = path.join(__dirname, '..');
@@ -89,6 +90,45 @@ if (process.argv.includes('--prouve')) {
   }
 }
 
+// ── B5 (30 déc., photo de Julien : « Colis envoyé à l'acheteur. » · « Vérifie ta commande avant le 01 jan… » marqués « À répondre ») ──
+//    le DERNIER message est de Vinted ⇒ jamais « à répondre » : les champs machine (entity_type, user_id) d'abord, l'aperçu ensuite.
+function chargerRl(src) {
+  const c = {};
+  vm.runInNewContext(bloc(src, '// <relances-regle>', '// </relances-regle>') + '\n;globalThis.__r = { rlClasser, rlTexteSysteme: typeof rlTexteSysteme === "function" ? rlTexteSysteme : null };', c);
+  return c.__r;
+}
+const SYS_TXT = ['Colis envoyé à l’acheteur.', 'Vérifie ta commande avant le 01 janv. et confirme que tout va bien.', 'Parcel sent to the buyer.', 'Check your order before 1 Jan.', 'Paquete enviado al comprador.', 'Revisa tu pedido antes del 1 de enero.', 'Pacco spedito all’acquirente.', 'Controlla il tuo ordine entro il 1 gennaio.', 'Paket an den Käufer gesendet.', 'Prüfe deine Bestellung bis zum 1. Januar.', 'Commande finalisée', 'Laisse une évaluation à ton acheteur'];
+const ACH_TXT = ['Bonjour, le colis a été envoyé ?', 'Colis bien reçu, merci !', 'Je veux un remboursement', 'Bonjour, vérifie ta commande stp, il manque un lacet', 'Hello, parcel sent yet?', 'Tu peux faire 55 € ?'];
+function jugerRl(R, quiet) {
+  let rouges = 0; const note = (c, m, d) => { if (!quiet) dit(c, m, d); if (!c) rouges++; };
+  const T0 = 1767000000;
+  const ach = (t, s = 0) => ({ entity_type: 'message', created_at_ts: T0 + s, entity: { user_id: 999, body: t } });
+  const etat = (t, s, type = 'status_message') => ({ entity_type: type, created_at_ts: T0 + s, entity: { title: t, subtitle: '' } });
+  const cl = (msgs) => R.rlClasser({ conv: '1', msgs, opp: '999', uid: '111', txStatus: 300, complete: false, offre: null, venteStatut: 'Colis envoyé', auRelais: false }, (T0 + 3600) * 1000);
+  const cas = [
+    ['question puis « Colis envoyé à l’acheteur. » (status_message)', [ach('Tu envoies quand ?'), etat('Colis envoyé à l’acheteur.', 60)]],
+    ['question puis « Vérifie ta commande… » (action_message)', [ach('Bien reçu ?'), etat('Vérifie ta commande avant le 01 janv.', 60, 'action_message')]],
+    ['question puis un message de l’équipe Vinted (portal_message)', [ach('Bonjour ?'), { entity_type: 'portal_message', created_at_ts: T0 + 60, entity: { body: 'Ton colis a été déposé.' } }]],
+    ['question puis un message SANS auteur (user_id absent)', [ach('Alors ?'), { entity_type: 'message', created_at_ts: T0 + 60, entity: { body: 'Paiement reçu.' } }]],
+  ];
+  const faux = cas.filter(([, m]) => cl(m).groupe === 'repondre');
+  note(!faux.length, `B5 le dernier message est de Vinted (${cas.length} formes réelles) : jamais « à répondre »`, faux.map((x) => x[0] + ' ⇒ ' + JSON.stringify(cl(x[1]))).join(' · '));
+  note(cl([etat('Colis envoyé à l’acheteur.', 0), ach('Merci, il arrive quand ?', 60)]).groupe === 'repondre', 'B5 Vinted d’abord, puis l’acheteur écrit : « à répondre » comme avant');
+  if (R.rlTexteSysteme) {
+    const pas = SYS_TXT.filter((t) => !R.rlTexteSysteme(t)), trop = ACH_TXT.filter((t) => R.rlTexteSysteme(t));
+    note(!pas.length, `B5 l’aperçu seul : ${SYS_TXT.length} phrases de Vinted reconnues (5 langues)`, pas.join(' · '));
+    note(!trop.length, `B5 l’aperçu seul : ${ACH_TXT.length} phrases d’acheteur JAMAIS prises pour Vinted (« le colis a été envoyé ? », « remboursement »…)`, trop.join(' · '));
+  } else note(false, 'B5 la règle de l’aperçu existe (rlTexteSysteme)');
+  return rouges;
+}
+let RL = null; try { RL = chargerRl(BG); } catch (e) { dit(false, 'B5 bloc <relances-regle> absent : ' + e.message); }
+if (RL) jugerRl(RL, false);
+if (RL && process.argv.includes('--prouve')) {
+  const re = /rlDernierSysteme\(x\.msgs\) !== true/;
+  if (!re.test(BG)) dit(false, '--prouve « dernier de Vinted ignoré » : motif introuvable');
+  else { let r = 0; try { r = jugerRl(chargerRl(BG.replace(re, 'true')), true); } catch (_) { r = 1; } dit(r > 0, `--prouve « dernier de Vinted ignoré » ⇒ ${r} rouge(s)`); }
+}
+
 // ── B4 : le fond ──
 (async () => {
   const { faireFond } = require('./_fond-vm.cjs');
@@ -127,6 +167,10 @@ if (process.argv.includes('--prouve')) {
     await tick(m2, 4);
     const j2 = await J(m2), e2 = j2.find((e) => String(e.conv) === '88010');
     dit(m2.gestes.filter((x) => x.g === 'message').length === 1 && e2 && e2.etat === 'fait' && e2.question === 'Bonjour, toujours dispo ?' && !!e2.texte, 'B4 « Bonjour, toujours dispo ? » : une réponse partie, notée avec SA question et la réponse', JSON.stringify({ g: m2.gestes, e2 }));
+    // B6 : une vraie question, puis Vinted écrit « Colis envoyé à l'acheteur. » : l'IA ne répond pas (le fil rangé, forme de Vinted).
+    const m3 = monter({ 88020: { login: 'kelineee', tx: 60, msgs: [Object.assign(msgA('Bonjour, toujours dispo ?'), { created_at_ts: Math.floor(T / 1000) - 120 }), { entity_type: 'status_message', created_at_ts: Math.floor(T / 1000) - 60, entity: { title: 'Colis envoyé à l’acheteur.', subtitle: '' } }] } });
+    await tick(m3, 4);
+    dit(m3.gestes.length === 0, 'B6 question puis « Colis envoyé à l’acheteur. » : l’IA n’envoie RIEN (4 passages)', JSON.stringify(m3.gestes));
   } catch (e) { dit(false, 'B4 le fond a planté : ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)); }
   console.log(`\n${ko ? '❌' : '✅'} audit-besoin-reponse : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);

@@ -9200,7 +9200,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // 29 déc. (<msg-fil-regle>) « À répondre » = le dernier message PROUVÉ de l'acheteur (le fil, sinon la boîte), ou un litige du tri ; le tri du fond ne
   //    peut plus dire « rien à faire » d'une conversation où l'acheteur a écrit en dernier. Les conversations à répondre passent devant.
+  // (30 déc.) Le dernier message est de Vinted (colis envoyé, commande à vérifier, paiement…) : jamais « à répondre ».
+  //    Le fil LU d'abord (son dernier élément, `systeme` posé par le fond d'après les champs machine), sinon ce que la boîte
+  //    a prouvé (`x.systeme` : champs du fil rangé, ou l'aperçu qui commence par une tournure de Vinted).
+  function systemeMf(x) {
+    const f = filsV[x.conv], l = f && Array.isArray(f.ms) ? f.ms : [];
+    const d = l[l.length - 1];
+    if (d && (Number(d.at) || 0) >= (Number(x.at) || 0) - 120000) return d.systeme === true;
+    return x.systeme === true;
+  }
   function aRepondreMf(x) {
+    if (systemeMf(x)) return false;
     if (etatMf(x) === 'repondre') return true;
     const c = tcEtat && tcEtat.par ? tcEtat.par.get(String(x.conv)) : null;
     return !!c && (c.groupe === 'litige' || (c.groupe === 'repondre' && dernierMf(x).deMoi !== true)) || (!(tcEtat && tcEtat.par) && vrmALire(x) && dernierMf(x).deMoi !== true);

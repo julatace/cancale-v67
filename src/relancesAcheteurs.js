@@ -156,6 +156,39 @@ function rlEcrits(msgs) {
     .map((m) => ({ de: String(m.entity.user_id), texte: String(m.entity.body || ''), at: rlQuand(m) }))
     .sort((a, b) => (a.at || 0) - (b.at || 0));
 }
+// (30 déc., Julien, photo : « Colis envoyé à l'acheteur. » · « Vérifie ta commande avant le 01 jan… » marqués « À répondre »)
+// LE DERNIER MESSAGE EST DE VINTED ⇒ rien à répondre. D'abord les CHAMPS MACHINE du message : un type qui n'est ni un message
+// écrit ni une offre (status_message, action_message, portal_message de l'équipe…), ou un message sans auteur (`user_id`
+// absent) ; seulement quand rien de tout ça n'est lu (aperçu de la boîte), les tournures FERMÉES de Vinted, 5 langues.
+const RL_SYSTEME_TXT = [
+  'colis envoye a l acheteur', 'colis envoye', 'verifie ta commande', 'verifiez votre commande', 'ta commande a ete', 'votre commande a ete', 'ton colis a ete', 'votre colis a ete', 'commande finalisee', 'paiement recu', 'paiement effectue', 'laisse une evaluation', 'laisse un avis', 'bordereau d envoi', 'l equipe vinted', 'confirme que tout va bien', 'a ete expedie', 'a ete livre', 'a ete depose', 'offre acceptee', 'offre refusee', 'transaction annulee', 'commande annulee',
+  'parcel sent to the buyer', 'parcel sent', 'check your order', 'your order has been', 'your parcel has been', 'order completed', 'payment received', 'leave a review', 'leave feedback', 'shipping label', 'the vinted team', 'has been shipped', 'has been delivered', 'offer accepted', 'offer declined', 'order cancelled', 'order canceled',
+  'paquete enviado al comprador', 'paquete enviado', 'revisa tu pedido', 'comprueba tu pedido', 'tu pedido ha sido', 'tu paquete ha sido', 'pedido completado', 'pago recibido', 'deja una valoracion', 'etiqueta de envio', 'el equipo de vinted', 'ha sido enviado', 'ha sido entregado', 'oferta aceptada', 'pedido cancelado',
+  'pacco spedito all acquirente', 'pacco spedito', 'controlla il tuo ordine', 'il tuo ordine e stato', 'il tuo pacco e stato', 'ordine completato', 'pagamento ricevuto', 'lascia una recensione', 'etichetta di spedizione', 'il team di vinted', 'e stato spedito', 'e stato consegnato', 'offerta accettata', 'ordine annullato',
+  'paket an den kaufer gesendet', 'paket versendet', 'prufe deine bestellung', 'uberprufe deine bestellung', 'deine bestellung wurde', 'dein paket wurde', 'bestellung abgeschlossen', 'zahlung erhalten', 'hinterlasse eine bewertung', 'versandetikett', 'das vinted team', 'wurde versendet', 'wurde zugestellt', 'angebot angenommen', 'bestellung storniert',
+];
+const RL_TYPES_ECRITS = ['message', 'offer_message', 'offer_request_message'];
+// Un message de Vinted, par ses champs : true · false · null (pas su : rien de lisible).
+function rlEstSysteme(m) {
+  if (!m || typeof m !== 'object') return null;
+  const t = String(m.entity_type || '');
+  if (!t) return null;
+  if (!RL_TYPES_ECRITS.includes(t)) return true;
+  if (t === 'message') return !(m.entity && m.entity.user_id != null && String(m.entity.user_id) !== '');
+  return false;
+}
+// L'aperçu (texte seul, aucun champ machine) : il COMMENCE par une tournure FERMÉE de Vinted (un acheteur commence par « Bonjour »…).
+function rlTexteSysteme(texte) {
+  const n = ' ' + String(texte == null ? '' : texte).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`´]/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  return n.trim() !== '' && RL_SYSTEME_TXT.some((p) => n.startsWith(' ' + p + ' '));
+}
+// Le DERNIER élément du fil (par sa date, à égalité l'ordre du fil) est-il de Vinted ? true · false · null (fil vide / pas su).
+function rlDernierSysteme(msgs) {
+  const l = Array.isArray(msgs) ? msgs : [];
+  let d = null, dAt = -Infinity;
+  l.forEach((m) => { if (!m || typeof m !== 'object' || !m.entity_type) return; const at = rlQuand(m); const v = at == null ? -Infinity : at; if (v >= dAt) { d = m; dAt = v; } });
+  return d ? rlEstSysteme(d) : null;
+}
 // LITIGE / RETOUR PROUVÉ (jamais déduit d'une absence) : { oui, raison }.
 function rlLitige({ statut, txStatus, msgs, opp } = {}) {
   if (RL_STATUT_LITIGE.test(String(statut || ''))) return { oui: true, raison: 'statut' };
@@ -444,7 +477,8 @@ function rlClasser(c, maintenant) {
     let at = null; for (const m of x.msgs) if (m && m.entity_type === 'offer_request_message' && m.entity && String(m.entity.offer_request_id) === String(x.offre.oid)) at = rlQuand(m);
     return { groupe: 'offre', urgent: true, raison: 'offre', prix: Number(x.offre.prix) || null, at, heures: at != null ? Math.max(0, Math.floor((t - at) / 3600000)) : null };
   }
-  if (der && opp && der.de === opp) return { groupe: 'repondre', urgent: auPoint, raison: auPoint ? 'colis-point' : 'message', at: der.at };
+  // (30 déc.) le dernier message est de Vinted (colis envoyé, commande à vérifier, paiement, avis…) : rien à répondre.
+  if (der && opp && der.de === opp && rlDernierSysteme(x.msgs) !== true) return { groupe: 'repondre', urgent: auPoint, raison: auPoint ? 'colis-point' : 'message', at: der.at };
   if (fini) return { groupe: 'traite', urgent: false, raison: 'finie', at: der ? der.at : null };
   if (der && moi && der.de === moi) return { groupe: 'attente', urgent: auPoint, raison: auPoint ? 'colis-point' : 'ta-reponse', at: der.at };
   if (auPoint) return { groupe: 'attente', urgent: true, raison: 'colis-point', at: null };
@@ -459,4 +493,4 @@ function rlTrier(lignes) {
 }
 // </relances-regle>
 
-export { RL_UNIQUES, RL_REGLES_DEFAUT, RL_DELAIS, RL_DISPO, rlDelaiMs, rlAutoPermis, rlEtatOffre, rlEtatFin, rlEstDispo, rlEtatDispo, rlComptePro, RL_MOTIFS, RL_LANGUES, RL_GARDE, RL_MAX_ENVOIS, RL_MODELES_DEFAUT, RL_GROUPES, rlTs, rlLitige, rlEtatVente, rlReglage, rlEligible, rlLimite, rlLangue, rlVersions, rlTexte, rlClasser, rlTrier };
+export { RL_UNIQUES, RL_REGLES_DEFAUT, RL_DELAIS, RL_DISPO, rlDelaiMs, rlAutoPermis, rlEtatOffre, rlEtatFin, rlEstDispo, rlEtatDispo, rlComptePro, RL_MOTIFS, RL_LANGUES, RL_GARDE, RL_MAX_ENVOIS, RL_MODELES_DEFAUT, RL_GROUPES, rlTs, rlLitige, rlEtatVente, rlReglage, rlEligible, rlLimite, rlLangue, rlVersions, rlTexte, rlClasser, rlTrier, rlEstSysteme, rlTexteSysteme, rlDernierSysteme, RL_SYSTEME_TXT };
