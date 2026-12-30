@@ -200,6 +200,9 @@
   /* (30 déc., banc onglets-v3 V1 à 1512) Le bénéfice passe par trois états (« — Pas encore calculé ›», le squelette, « — 36 prix manquants ›
      Saisis-les… ») : la ligne du dessous faisait 20, 14 puis 18 px et tout le bloc remontait puis redescendait. Ses lignes ont UNE hauteur. */
   .vrm-main .n-v4a-tete2 > .n-v4-heros > .n-v4-lab { min-height: 18px !important; }
+  /* (30 déc.) Les cases du haut portent déjà Vendu et Reçu (la liste à côté du bénéfice est vide) : le bénéfice prend toute la carte —
+     dans son tiers, « — 36 prix manquants › » était coupé à « 36 prix manc ». */
+  .vrm-main .n-v4a-tete2:not(:has(> [data-arg-recu-liste])) > .n-v4-heros { grid-column: 1 / -1 !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-heros > .n-v4-sous { height: 18px !important; min-height: 18px !important; overflow: visible !important; }
   .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros, .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros * { font-size: clamp(15px, 18cqi, 22px) !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-heros { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 18px !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
