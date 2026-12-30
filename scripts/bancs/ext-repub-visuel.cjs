@@ -10,7 +10,7 @@
 //   V3 · en cours : la frise a 4 étapes, celle en cours est `aria-current`, les faites cochées ; « 3/6 » et 6 segments ;
 //   V4 · entre deux : le compte à rebours « dans 4 min 12 » est là ET avance (relu après 1,2 s) ;
 //   V5 · « Arrêter » est un lien qui DEMANDE ; rien ne part avant « Arrêter » de la confirmation ;
-//   V6 · arrêtée : la raison, « Ton annonce est intacte », UN bouton (Reprendre, plein) ;
+//   V6 · arrêtée : la raison, « Ton annonce est intacte », UN bouton (Reprendre, plein) ; les vignettes = des choix (aria-pressed) ;
 //   V7 · finie : « 6 articles republiés », le total des prix, « Fermer » la retire (une fois, rangée) ;
 //   V8 · « Faites » : « En ligne ✓ », « 60,00 € → 54,00 € », « Prix gardé : plancher » ;
 //   V9 · cibles ≥ 44 px, aucun débordement, au plus UN bouton plein, aucune des couleurs interdites, aucune erreur de page ;
@@ -118,7 +118,7 @@ const lire = (pg) => pg.evaluate(() => {
     photo: !!(carte && carte.querySelector('img.sr18-img, img.sr18-mini')), issues: [...z.querySelectorAll('[data-sr18-issue]')].map((x) => x.innerText.trim()),
     frise: [...z.querySelectorAll('.sr18-frise li')].map((li) => li.getAttribute('data-etape') + ':' + li.getAttribute('data-etat') + (li.hasAttribute('aria-current') ? '*' : '')),
     segs: [...z.querySelectorAll('.sr18-seg i')].map((i) => i.getAttribute('data-k')), sur: (z.querySelector('.rq9-sur') || {}).textContent || '',
-    compte: cpt ? cpt.textContent : null, pleins: z.querySelectorAll('.vu-plein').length, boutons: [...z.querySelectorAll('button')].filter(vis).map((b) => b.innerText.trim()),
+    compte: cpt ? cpt.textContent : null, pleins: z.querySelectorAll('.vu-plein').length, boutons: [...z.querySelectorAll('button:not([data-sr18-file])')].filter(vis).map((b) => b.innerText.trim()), choix: [...z.querySelectorAll('button[data-sr18-file]')].map((b) => b.getAttribute('aria-pressed')),
     faites: [...z.querySelectorAll('.sr18-f')].map((f) => f.innerText.replace(/\s+/g, ' ')), file: [...z.querySelectorAll('.sr18-fi')].map((f) => f.getAttribute('data-k') + ':' + f.innerText.trim()),
     petits, debords, couleurs: [...couleurs],
     anims: { seg: anim('.sr18-seg i[data-k="cours"]', '::after'), frise: anim('.sr18-frise li[data-etat="cours"]', '::after'), pouls: anim('.sr18-pouls, .sr18-coeur'), anneau: anim('.sr18-ring-c'), carte: anim('.sr18-carte') } };
@@ -147,7 +147,7 @@ const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('
           dit(!/\b\d{8,15}\b/.test(r.texte), `${X} · V2 aucun identifiant d’annonce à l’écran`, r.texte.slice(0, 300));
           if (nomEtat === 'en-cours') {
             dit(r.frise.join(',') === 'coffre:faite,brouillon:faite,supprimee:cours*,enligne:attente', `${X} · V3 frise : coffre ✓, brouillon ✓, supprimée en cours (aria-current), en ligne à venir`, r.frise.join(','));
-            dit(/2\/6/.test(r.sur) && r.segs.join(',') === 'fait,fait,cours,attente,attente,attente', `${X} · V3 « 2/6 » et 6 segments (2 faits, 1 en cours)`, r.sur + ' ' + r.segs.join(','));
+            dit(/^2 sur 6$/.test(r.sur) && r.segs.join(',') === 'fait,fait,cours,attente,attente,attente', `${X} · V3 « 2 sur 6 » et 6 segments (2 faits, 1 en cours)`, r.sur + ' ' + r.segs.join(','));
             // 30 déc. (<serie-une-place>) : plus de ligne « Ensuite · … » — la suivante est SA vignette « En attente » (un article, une place).
             dit(/^attente:N° 277/.test(r.file[3] || ''), `${X} · V3 la suivante (N° 277) est sa vignette, en attente`, JSON.stringify(r.file));
             dit(/Envoi de la photo 4\/8/.test(r.texte), `${X} · V3 l’étape en cours dit la photo envoyée (4/8)`, r.texte.slice(0, 300));
@@ -174,6 +174,8 @@ const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('
           if (nomEtat === 'arretee') {
             dit(/n'a pas répondu à l'envoi de la photo 12/.test(r.texte) && /Ton annonce est intacte/.test(r.texte) && /Arrêtée à l’envoi des photos/.test(r.texte), `${X} · V6 la raison, « Ton annonce est intacte », l’étape de l’arrêt`, r.texte.slice(0, 300));
             dit(r.boutons.length === 1 && r.boutons[0] === 'Reprendre' && r.pleins === 1, `${X} · V6 UN bouton : Reprendre (plein)`, JSON.stringify(r.boutons));
+            // 30 déc. (2e jet) : les vignettes sont des CHOIX (aria-pressed : laquelle est dans la rangée héros), pas des gestes — une seule choisie.
+            dit(r.choix.length === 6 && r.choix.filter((v) => v === 'true').length === 1 && r.choix.every((v) => v === 'true' || v === 'false'), `${X} · V6 les vignettes sont des choix (une seule dans la rangée héros), jamais un second geste`, JSON.stringify(r.choix));
           }
           if (nomEtat === 'finie') {
             dit(/6 articles republiés/.test(r.texte) && /Prix : −28,00 € au total/.test(r.texte), `${X} · V7 « 6 articles republiés » et « Prix : −28,00 € au total »`, r.texte.slice(0, 300));
