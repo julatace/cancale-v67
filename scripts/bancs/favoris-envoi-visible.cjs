@@ -11,7 +11,7 @@
 //   V3 « écriture » ⇒ trois points et « VRM écrit à camille.b… » ; aucune bulle de texte tant que rien n'est relu ;
 //   V4 « confirmation » ⇒ la bulle porte LE texte relu (`msg`) et « Envoyé · relu dans la conversation » avec ✓ ;
 //   V5 entre deux favoris : « Prochain envoi dans … », « délai au hasard », la barre qui se vide ;
-//   V6 le favori sauté dit sa raison (« Déjà contacté »), aucun message pour lui ;
+//   V6 le favori sauté dit « Sauté · Déjà contacté » (carte et ligne), aucun message pour lui ;
 //   V7 « Aujourd'hui · N envoyés · M sautés » = les nombres du fond ; V8 rien ne déborde ; aucune erreur de page.
 //  BANC_VIDEO=<dossier> : enregistre la série (webm 1440×900 et 390×844) + images clés (PNG).
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu (rien de tout ça n'existait).
@@ -47,9 +47,9 @@ function etapes(T0) {
     [2200, base({ enCours: true, fait: 0, item: it(0), etapeFav: 'ecriture', lignes: L(ligne(0, 'cours', { px: 57 }), ligne(1, 'attente'), ligne(2, 'attente')), jour: { envoyes: 4, sautes: 1, deja: 0 } })],
     [900, base({ enCours: true, fait: 0, item: it(0), etapeFav: 'envoi', lignes: L(ligne(0, 'cours', { px: 57 }), ligne(1, 'attente'), ligne(2, 'attente')), jour: { envoyes: 4, sautes: 1, deja: 0 } })],
     [2600, base({ enCours: true, fait: 1, item: it(0), etapeFav: 'confirmation', lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1, at: Date.now() }), ligne(1, 'attente'), ligne(2, 'attente')), jour: { envoyes: 5, sautes: 1, deja: 0 } })],
-    [4200, base({ enCours: false, fait: 1, item: it(0), prochain: Date.now() + 9000, lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1, at: Date.now() }), ligne(1, 'attente'), ligne(2, 'attente')), jour: { envoyes: 5, sautes: 1, deja: 0 } }), 'attente'],
+    [4200, base({ enCours: false, fait: 1, item: it(0), prochain: Date.now() + 14000, lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1, at: Date.now() }), ligne(1, 'attente'), ligne(2, 'attente')), jour: { envoyes: 5, sautes: 1, deja: 0 } }), 'attente'],
     [1500, base({ enCours: true, fait: 1, item: it(1), etapeFav: 'verification', lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1, at: Date.now() }), ligne(1, 'cours'), ligne(2, 'attente')), jour: { envoyes: 5, sautes: 1, deja: 0 } })],
-    [2600, base({ enCours: false, fait: 1, item: it(1), prochain: Date.now() + 7000, lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1, at: Date.now() }), ligne(1, 'saute', { r: 'conversation_deja_contactee' }), ligne(2, 'attente')), jour: { envoyes: 5, sautes: 1, deja: 1 } }), 'saute'],
+    [2600, base({ enCours: false, fait: 1, item: it(1), prochain: Date.now() + 12000, lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1, at: Date.now() }), ligne(1, 'saute', { r: 'conversation_deja_contactee' }), ligne(2, 'attente')), jour: { envoyes: 5, sautes: 1, deja: 1 } }), 'saute'],
     [1200, base({ enCours: true, fait: 1, item: it(2), etapeFav: 'offre', lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1 }), ligne(1, 'saute', { r: 'conversation_deja_contactee' }), ligne(2, 'cours')), jour: { envoyes: 5, sautes: 1, deja: 1 } })],
     [2000, base({ enCours: true, fait: 1, item: it(2), etapeFav: 'ecriture', lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1 }), ligne(1, 'saute', { r: 'conversation_deja_contactee' }), ligne(2, 'cours', { px: 45.6 })), jour: { envoyes: 5, sautes: 1, deja: 1 } })],
     [2600, base({ enCours: true, fait: 2, item: it(2), etapeFav: 'confirmation', lignes: L(ligne(0, 'envoye', { px: 57, msg: MSG1 }), ligne(1, 'saute', { r: 'conversation_deja_contactee' }), ligne(2, 'envoye', { px: 45.6, msg: MSG3, at: Date.now() })), jour: { envoyes: 6, sautes: 1, deja: 1 } }), 'fin-presque'],
@@ -87,17 +87,19 @@ const lireW = (pg) => pg.evaluate(() => {
   const boite = q('.boite'); const bb = boite ? boite.getBoundingClientRect() : null;
   const deborde = bb ? [...r.querySelectorAll('.boite *')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > bb.right + 1 || x.left < bb.left - 1); }).map((e) => e.className).slice(0, 5) : [];
   const j = q('[data-fv30-jour-envoyes]');
+  const sa = q('[data-fv30-saute]');
   return { cours: net((q('.fv30') || {}).innerText), qui: (q('[data-fv30-qui]') || { getAttribute: () => null }).getAttribute('data-fv30-qui'), av: net((q('.fv30-av') || {}).textContent),
     offre: (q('[data-fv30-offre]') || { getAttribute: () => null }).getAttribute('data-fv30-offre'), prixTxt: net((q('.fv30-px') || {}).innerText), points: !!q('.fv30-points'), ecrit: net((q('.fv30-ecrit') || {}).textContent),
     bulle: net((q('[data-fv30-bulle]') || {}).textContent), ok: net((q('.fv30-ok') || {}).textContent), prochain: net((q('[data-fv30-prochain]') || {}).innerText), barre: !!q('[data-fv30-a] i'), num: net((q('.fv30 .etq') || {}).textContent),
     jour: j ? { e: j.getAttribute('data-fv30-jour-envoyes'), s: j.getAttribute('data-fv30-jour-sautes'), t: net(j.innerText) } : null,
     lignes: [...r.querySelectorAll('.fav-l')].map((l) => ({ e: l.getAttribute('data-e'), qui: (l.querySelector('[data-fv30-qui-l]') || { getAttribute: () => '' }).getAttribute('data-fv30-qui-l'), msg: net((l.querySelector('[data-fv30-msg-l]') || {}).textContent), lr: net((l.querySelector('.lr') || {}).textContent) })),
-    fin: !!q('[data-action-fav-fin]'), deborde };
+    fin: !!q('[data-action-fav-fin]'), saute: sa ? { k: sa.getAttribute('data-fv30-saute'), t: net(sa.textContent) } : null, deborde, dbg: process_dbg() };
+  function process_dbg() { const a = window.__store.vrmActionEnCours || {}; return { reste: Number(a.prochain) - Date.now(), en: a.enCours, et: net((q('.fv30') || {}).innerText).slice(-120) }; }
 });
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-  for (const o of [{ T: '1440', largeur: 1440, hauteur: 900 }, { T: '390', largeur: 390, hauteur: 844, mobile: true }]) {
+  for (const o of [{ T: '1440', largeur: 1440, hauteur: 900 }, { T: '390', largeur: 390, hauteur: 844, mobile: true }].filter((x) => !process.env.BANC_TAILLES || process.env.BANC_TAILLES.split(',').includes(x.T))) {
     console.log('\n' + o.T);
     const vdir = VIDEO ? path.join(VIDEO, 'video-' + o.T) : '';
     const { ctx, pg, errs } = await fenetre(nav, Object.assign({}, o, { video: vdir }));
@@ -120,9 +122,9 @@ const lireW = (pg) => pg.evaluate(() => {
       dit(!w1.offre && w2.offre === '57' && /60\s?€\s*→\s*57\s?€/.test(w2.prixTxt) && /−5 %/.test(w2.prixTxt), 'V2 l’offre FAITE (lue) : « 60 € → 57 € (−5 %) » ; avant, aucun montant d’offre', JSON.stringify({ w1: w1.prixTxt, w2: w2.prixTxt }));
       dit(w2.points && /VRM écrit à camille\.b/.test(w2.ecrit) && !w2.bulle, 'V3 « écriture » : trois points, « VRM écrit à camille.b… », aucune bulle de texte avant la relecture', JSON.stringify(w2));
       dit(w4.bulle === MSG1 && /Envoyé · relu dans la conversation/.test(w4.ok), 'V4 « confirmation » : la bulle porte LE texte relu, « Envoyé · relu dans la conversation » ✓', JSON.stringify({ b: w4.bulle, ok: w4.ok }));
-      dit(/Prochain envoi dans/.test(w5.prochain) && /délai au hasard/.test(w5.prochain) && w5.barre, 'V5 entre deux favoris : « Prochain envoi dans … », « délai au hasard », la barre', JSON.stringify(w5.prochain));
+      dit(/Prochain envoi dans/.test(w5.prochain) && /délai au hasard/.test(w5.prochain) && w5.barre, 'V5 entre deux favoris : « Prochain envoi dans … », « délai au hasard », la barre', JSON.stringify([w5.prochain, w5.dbg]));
       const l7 = (w7.lignes || [])[1] || {};
-      dit(l7.e === 'deja' && !l7.msg && (w7.lignes || [])[0].msg === MSG1, 'V6 tom_92 « Déjà contacté » : aucun message pour lui ; le message de camille.b sous sa ligne', JSON.stringify(w7.lignes));
+      dit(l7.e === 'deja' && !l7.msg && /Déjà contacté/.test(l7.lr) && w7.saute && w7.saute.k === 'deja' && /Sauté · Déjà contacté/.test(w7.saute.t) && !w7.bulle && (w7.lignes || [])[0].msg === MSG1, 'V6 tom_92 « Sauté · Déjà contacté » sur la carte et sur sa ligne, aucun message pour lui ; le message de camille.b sous sa ligne', JSON.stringify([w7.saute, w7.lignes]));
       dit(w11.fin && w11.jour && w11.jour.e === '6' && w11.jour.s === '1' && /Aujourd’hui/.test(w11.jour.t), 'V7 « Aujourd’hui · 6 envoyés · 1 sauté » = les nombres du fond', JSON.stringify(w11.jour));
       dit(Object.values(vu).every((w) => w && !w.deborde.length), 'V8 rien ne déborde, à chaque pas', JSON.stringify(Object.values(vu).map((w) => w && w.deborde)));
       dit(!errs.length, 'V8 aucune erreur de page', errs.join(' | '));

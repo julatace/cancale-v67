@@ -346,6 +346,10 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   @keyframes fv30-coche { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
   .fv30-ecrit { justify-self: end; font: 500 12px/1.2 var(--vu-police); color: var(--vu-sur-2); }
   .fv30-compte { display: grid; gap: 6px; }
+  .fv30-saute { display: flex; align-items: center; gap: 6px; font: 500 13px/1.3 var(--vu-police); color: var(--vu-sur-2); }
+  .fv30-saute b { color: var(--vu-sur); font-weight: 600; }
+  .fv30-saute[data-entre] { animation: fv30-bulle .32s cubic-bezier(.2,.8,.2,1) both; }
+  .fav-l[data-e="deja"] .lr, .fav-l[data-e="saute"] .lr, .fav-l[data-e="pas"] .lr { display: block; }
   .fv30-compte .fv30-l { display: flex; justify-content: space-between; gap: 10px; font: 500 13px/1.3 var(--vu-police); color: var(--vu-sur); font-variant-numeric: tabular-nums; }
   .fv30-compte .fv30-l small { font: 500 12px/1.3 var(--vu-police); color: var(--vu-sur-2); }
   .fv30-barre { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--vu-sur) 10%, transparent); overflow: hidden; }
@@ -359,7 +363,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .fav-l .fv30-qq { color: var(--vu-sur); } .fav-l .fv30-lm { display: block; font: 400 12px/1.35 var(--vu-police); color: var(--vu-sur-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fav-l .fv30-lm::before { content: '“'; } .fav-l .fv30-lm::after { content: '”'; }
   @media (prefers-reduced-motion: reduce) {
-    .fv30[data-entre], .fv30-bulle[data-entre], .fv30-px[data-entre] .fv30-o, .fv30-ok[data-entre], .fav-chiffres .fc-p b[data-tic] { animation: fv30-fondu 200ms ease both; }
+    .fv30[data-entre], .fv30-bulle[data-entre], .fv30-saute[data-entre], .fv30-px[data-entre] .fv30-o, .fv30-ok[data-entre], .fav-chiffres .fc-p b[data-tic] { animation: fv30-fondu 200ms ease both; }
     .fv30-ok[data-entre] svg path { animation: none; } .fv30-points i { animation: none; opacity: .7; } .fv30-barre i { transition: none; }
   }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
@@ -792,7 +796,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   // 30 déc. <fv30> : et À QUI (initiale + pseudo, par SA notification), l'offre FAITE (lue au registre : prix → offre), le message qui
   //    s'écrit (trois points, étapes « écriture » / « envoi »), puis la bulle du message PARTI ET RELU (« confirmation » : son texte tel
   //    qu'il est parti) avec ✓ ; entre deux favoris, le prochain envoi et sa barre. Une entrée glisse UNE fois par favori (sa notification).
-  const fv30Vus = { cle: '', bulle: '', offre: '', envoye: -1 }, fv30Attente = new Map();
+  const fv30Vus = { cle: '', bulle: '', offre: '', envoye: -1, saute: '' }, fv30Attente = new Map();
   const fv30Euros = (v) => { const n = Number(v); if (!(n > 0)) return ''; try { return n.toLocaleString(U.locale ? U.locale() : undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); } catch (_) { return n + ' €'; } };
   function fv30Ligne(a, it) {
     const n = String(it.n || ''); if (!n) return null;
@@ -828,7 +832,11 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
       compte = `<div class="fv30-compte" data-fv30-prochain="${cours}"><div class="fv30-l"><span data-action-dans="${cours}" data-dans-cle="fv30_prochain">${esc(T('fv30_prochain', { dans: U.duree(cours - Date.now()) }))}</span><small>${esc(T('fv30_hasard'))}</small></div><div class="fv30-barre" data-fv30-a="${cours}" data-fv30-de="${de}" aria-hidden="true"><i style="transform:scaleX(${f.toFixed(4)})"></i></div></div>`;
     }
     const etapeH = cours ? '' : favEtapeHtml(a);
-    return `<div class="fav-cours fv30${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}" data-fv30-cle="${esc(cle)}"${entre ? ' data-entre' : ''}><div class="fv30-a${ph ? '' : ' sans-photo'}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${quiH}${etapeH}</div></div>${fil}${compte}</div>`;
+    // Le favori SAUTÉ dit pourquoi, sur la carte (la raison du fond, jamais devinée) ; aucune bulle pour lui.
+    const eL = lg && lg.etat ? (dejaFav(lg) ? 'deja' : String(lg.etat)) : '';
+    const sauteH = !a.enCours && ['deja', 'saute', 'pas'].includes(eL) ? `<div class="fv30-saute" data-fv30-saute="${esc(eL)}"${cle + ':s' !== fv30Vus.saute ? ' data-entre' : ''} role="status"><span aria-hidden="true">${eL === 'pas' ? '✕' : '↷'}</span><b>${esc(T(eL === 'deja' ? 'fa_l_saute' : 'fa_l_' + eL))}</b>${eL === 'deja' ? ` · ${esc(T('fa_l_deja'))}` : lg.r && RAISONS_FAV.includes(lg.r) ? ` · ${esc(T('fa_r_' + lg.r))}` : ''}</div>` : '';
+    if (sauteH) fv30Vus.saute = cle + ':s';
+    return `<div class="fav-cours fv30${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}" data-fv30-cle="${esc(cle)}"${entre ? ' data-entre' : ''}><div class="fv30-a${ph ? '' : ' sans-photo'}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${quiH}${etapeH}</div></div>${fil}${sauteH}${compte}</div>`;
   }
   let favFerme = ''; try { favFerme = String(sessionStorage.getItem('vrm_fav_ferme') || ''); } catch (_) {}
   function rendreFav(a, fin) {
