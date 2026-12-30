@@ -61,7 +61,9 @@ const accounts=[
   { id:1, vinted_user_id:'111', login:'atelier_sneak', domain:'www.vinted.fr', updated_at:iso(maintenant), created_at:iso(moisPasse(1)), owner:null },
   { id:2, vinted_user_id:'222', login:'paris_kicks', domain:'www.vinted.fr', updated_at:iso(maintenant), created_at:iso(moisPasse(1)), owner:null },
 ];
-const main=[{ id:'main', data:{ vinted_regime:'micro', vinted_urssaf_taux:13.5 } }];
+// (30 déc.) Le rythme est posé, comme chez Julien : depuis le 17 déc. (urssaf-accompagne) le guide de « Déclarer » demande
+// d'abord « Chaque mois ou chaque trimestre ? » tant qu'il n'est pas choisi — la carte d'un MOIS suppose le mensuel.
+const main=[{ id:'main', data:{ vinted_regime:'micro', vinted_urssaf_taux:13.5, vinted_urssaf_freq:'mensuel' } }];
 // [compte, tx, prix, statut, date de vente, date de versement (null = pas de transaction captée)]
 const VENTES=[
   ['111','90001',48.5,'Commande finalisée',moisPasse(27),ceMois(1,9)],   // vendue le mois dernier, versée ce mois-ci
@@ -131,6 +133,9 @@ const eur=(s)=>{ if(s==null) return null; const n=Number(String(s).replace(/\s|�
       return j(rows.filter(r=>re.test(r.id)).map(r=>projette(r,S)));}
     return j([]);});
   await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:'{"pret":true,"devices":1}'}));
+  // (30 déc.) Argent attend l'offre LUE (sinon « VRM n'a pas pu lire ton offre » et aucune carte) : ce banc joue Julien, le
+  // PROPRIÉTAIRE abonné — la réponse d'abonnement que son serveur rend (avec `plan`), après la route générique.
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
 
   // L'écran Ventes publie, le tableau de bord consomme (§11).
   await pg.goto('http://localhost:'+PORT+'/?tab=cat_ventes',{waitUntil:'domcontentloaded'});
@@ -160,33 +165,44 @@ const eur=(s)=>{ if(s==null) return null; const n=Number(String(s).replace(/\s|�
   // du mois (« Prochaine déclaration », le mois en cours et son « à payer ») vit dans « Déclarer » ;
   // le Résumé ne montre que la tuile URSSAF. On y va comme Julien : un toucher sur le segment.
   await allerSegment(pg,'declarer',{attendre:25000});
-  await pg.waitForFunction(()=>{ const v=document.querySelector('[data-argent-vue="declarer"]'); return !!v&&/à payer \(/i.test(v.innerText); },null,{timeout:25000}).catch(()=>{});
-  await pg.waitForTimeout(1500);
+  // (30 déc.) Depuis le 17 déc. (urssaf-accompagne) la carte « Déclarer {période} » est RETIRÉE : ses chiffres sont ceux du guide
+  // de « Déclarer » (src/natif/ecrans/DeclarerGuide.jsx) — la période à déclarer (`data-dg-periode`, au mensuel le mois dont
+  // l'échéance court encore), « Le montant à déclarer » (`data-dg-ca`), le nombre de ventes par site, « Les cotisations estimées »
+  // (`data-dg-cotis`) et le taux. « Net après paiement » est retiré depuis le 2 nov. La RÈGLE jugée ne change pas : les nombres
+  // RENDUS se déduisent les uns des autres et viennent de la ligne publiée par Ventes. On attend le montant LU (pas un délai).
+  await pg.waitForFunction(()=>{ const g=[...document.querySelectorAll('[data-argent-vue="declarer"] [data-dg-ca]')].find(e=>e.getClientRects().length);
+    return !!g && g.getAttribute('data-dg-ca')!==''; },null,{timeout:25000}).catch(()=>{});
   await pg.screenshot({path:SC+'/z-urssaf.png',fullPage:true});
-  const t=await pg.evaluate(()=>{ const v=document.querySelector('[data-argent-vue="declarer"]'); return (v&&!v.hidden?v.innerText:document.body.innerText)||''; });
-
-  // ── LES NOMBRES RENDUS, pas les phrases ─────────────────────────────────
-  // (27 nov.) L'espace avant « % » est insécable (U+00A0 / U+202F) dans la carte d'aujourd'hui.
-  const taux   = eur((/À PAYER \(([\d,.]+)[ \u00a0\u202f]?%\)/i.exec(t)||[])[1]);
-  const aPayer = eur((/À PAYER \([\d,.]+[ \u00a0\u202f]?%\)\s*\n\s*([\d\s.,  ]+€)/i.exec(t)||[])[1]);
-  const net    = eur((/NET APRÈS PAIEMENT\s*\n\s*([\d\s.,  ]+€)/i.exec(t)||[])[1]);
-  // Le CA CITÉ : le montant entre parenthèses de la phrase qui commence par
-  // « CA des ventes finalisées », sur la même ligne. Depuis la 5.131/5.133 la
-  // phrase dit « …finalisées (argent versé) en octobre, toutes plateformes
-  // (157,00 €)… » : l'ancien motif exigeait « de {mois} (X €) » collés et ne
-  // trouvait plus rien. On prend la première parenthèse qui porte un MONTANT
-  // (« (argent versé) » n'en porte pas) ; sans phrase de CA (« ce chiffre se
-  // calcule sur l'écran Ventes »), rien n'est trouvé et le contrôle est rouge.
-  // (2 nov., Comptabilité claire) Le CA et le nombre de ventes sont dans la phrase sous le chiffre :
-  // « … de l'argent reçu en octobre, toutes plateformes (60,00 €, 1 vente) ». « Net après paiement »
-  // est retiré de la carte (il redisait le bénéfice autrement) : plus jugé.
-  const caCite = eur((/(?:CA des ventes finalisées|argent reçu en)[^\n]*?\(([\d\s.,  ]+€)/i.exec(t)||[])[1]);
-  const nFinal = Number(((/VENTES FINALISÉES\s*\n\s*(\d+)/i.exec(t)||/argent reçu en[^\n]*?, (\d+) ventes?\)/i.exec(t)||[])[1]));
-  console.log(`   rendu : taux ${taux} % · CA cité ${caCite} € · à payer ${aPayer} € · net ${net} € · ${nFinal} vente(s) finalisée(s)`);
+  const R=await pg.evaluate(()=>{
+    const vu=(s)=>[...document.querySelectorAll('[data-argent-vue="declarer"] '+s)].find(e=>e.getClientRects().length)||null;
+    const per=vu('[data-dg-periode]'), ca=vu('[data-dg-ca]'), cot=vu('[data-dg-cotis]'), taux=vu('[data-dg-taux]');
+    const val=ca&&ca.querySelector('[data-dg-ca-val]'), moyen=cot&&cot.querySelector('.n-dg-moyen');
+    // Le nombre de ventes RENDU sous chaque site (« 1 vente ») : le nombre, jamais la phrase.
+    const sites=[...document.querySelectorAll('[data-argent-vue="declarer"] [data-dg-site]')].filter(e=>e.closest('[data-dg]')&&e.closest('[data-dg]').getClientRects().length);
+    const ns=sites.map(s=>{ const m=/(\d+)/.exec((s.querySelector('small')||{}).textContent||''); return m?Number(m[1]):NaN; });
+    return { yms:per?(per.getAttribute('data-dg-periode')||'').split(',').filter(Boolean):[], caTexte:val?val.textContent:null, caCts:ca?ca.getAttribute('data-dg-ca'):null,
+      cotisTexte:moyen?moyen.textContent:null, cotisCts:cot?cot.getAttribute('data-dg-cotis'):null, tauxTexte:taux?taux.textContent:null,
+      nVentes:ns.length&&ns.every(Number.isFinite)?ns.reduce((a,b)=>a+b,0):NaN };
+  });
+  const taux   = eur((/([\d,.]+)[ \u00a0\u202f]?%/.exec(R.tauxTexte||'')||[])[1]);
+  const caCite = eur(R.caTexte);
+  const aPayer = eur(R.cotisTexte);
+  const nFinal = R.nVentes;
+  // La ligne publiée par Ventes pour LA période montrée (même notion, un seul propriétaire, §11), et ce que le banc attend de
+  // ses ventes inventées pour cette période (versement dans un de ses mois) — calculé ici, jamais lu dans l'app.
+  const pubPeriode=await pg.evaluate((yms)=>{ try{ const v=JSON.parse(localStorage.getItem('vinted_urssaf_mois')||'null');
+    if(!v||!Array.isArray(v.mois)||!yms.length) return null; let ca=0,n=0; for(const ym of yms){ const m=v.mois.find(x=>x.ym===ym); if(m){ ca+=m.ca||0; n+=m.n||0; } }
+    return { ca:Math.round(ca*100)/100, n }; }catch(_){ return null; } },R.yms);
+  const attenduP=VENTES.filter(v=>v[5]&&R.yms.includes(ymDe(v[5])));
+  const caAttenduP=Math.round(attenduP.reduce((s,v)=>s+v[2],0)*100)/100;
+  console.log(`   rendu : période ${R.yms.join('+')||'?'} · taux ${taux} % · CA cité ${caCite} € · à payer ${aPayer} € · ${nFinal} vente(s) finalisée(s)`);
 
   dit(caCite!=null && aPayer!=null && taux!=null,
     'la carte du mois affiche taux, CA et à payer',
     'un des trois est introuvable dans le rendu');
+  // Le montant écrit est celui que la carte porte (le même nombre, au centime).
+  if(caCite!=null) dit(String(Math.round(caCite*100))===R.caCts && (aPayer==null || String(Math.round(aPayer*100))===R.cotisCts),
+    'les montants écrits sont ceux que la carte porte', `écrit ${caCite} € / ${aPayer} € — porté ${R.caCts} / ${R.cotisCts} centimes`);
 
   if(caCite!=null && aPayer!=null && taux!=null){
     // ⚠️ LE CŒUR DU BANC. « 19,32 € à payer » ne peut pas venir de « 0,00 € ».
@@ -197,28 +213,21 @@ const eur=(s)=>{ if(s==null) return null; const n=Number(String(s).replace(/\s|�
       "le CA cité dans la phrase est bien celui qui produit le montant à payer",
       `${caCite} € × ${taux} % = ${attendu.toFixed(2)} €, affiché ${aPayer} €`);
   }
-  if(caCite!=null && aPayer!=null && net!=null){
-    // ⚠️ AU CENTIME PRÈS, SUR LES NOMBRES AFFICHÉS. Tolérer 0,02 € laissait
-    // passer « 157,00 − 21,20 = 135,81 » (vu le 5 octobre) : un calcul qu'il
-    // refait à la main et qui ne tombe pas juste (§2.7).
-    dit(Math.round(caCite*100) - Math.round(aPayer*100) === Math.round(net*100),
-      "et le net est bien ce CA moins ce montant, au centime près",
-      `${caCite} − ${aPayer} = ${(caCite-aPayer).toFixed(2)} €, affiché ${net} €`);
-  }
-  // Le CA cité doit être CELUI de la ligne publiée : même notion, un seul
-  // propriétaire. Sans ça, deux calculs finissent par se contredire (§11).
-  if(publie && caCite!=null) dit(Math.abs(publie.ca-caCite) < 0.02,
+  // Le CA cité doit être CELUI de la ligne publiée pour cette période : même notion, un seul propriétaire. Sans ça, deux calculs
+  // finissent par se contredire (§11). Et c'est le CA des ventes inventées VERSÉES dans la période (jamais 0 sur ce jeu : un
+  // « 0 × 13,5 % = 0 » serait vert sur n'importe quel défaut).
+  dit(!!pubPeriode && caCite!=null && Math.abs(pubPeriode.ca-caCite) < 0.02 && Math.abs(caAttenduP-caCite) < 0.005 && caAttenduP>0,
     "et il vient de la ligne publiée par l'écran Ventes",
-    `publié ${publie.ca} € / affiché ${caCite} €`);
+    `période ${R.yms.join('+')} : publié ${pubPeriode&&pubPeriode.ca} € · attendu ${caAttenduP} € / affiché ${caCite} €`);
   // Le compte de ventes affiché à côté est celui des FINALISÉES, pas de toutes.
   // ⚠️ UN CONTRÔLE QUI NE TROUVE PAS SON NOMBRE NE DOIT PAS PASSER EN SILENCE.
   //    Sur l'arbre d'avant, la carte titrait « Ventes » : le nombre ressortait
   //    `NaN`, le `if` tombait à faux, et le banc se taisait sur exactement ce
   //    qu'il devait attraper (26 au lieu de 2). Un `if` de garde autour d'un
   //    contrôle est un contrôle qui s'éteint tout seul (§6.5).
-  if(publie) dit(isFinite(nFinal) && publie.n===nFinal,
+  dit(!!pubPeriode && isFinite(nFinal) && pubPeriode.n===nFinal && nFinal===attenduP.length,
     "le nombre de ventes affiché est celui des FINALISÉES, la même base que le CA",
-    isFinite(nFinal) ? `publié ${publie.n} / affiché ${nFinal}`
+    isFinite(nFinal) ? `publié ${pubPeriode&&pubPeriode.n} · attendu ${attenduP.length} / affiché ${nFinal}`
                      : 'introuvable dans le rendu — la carte ne dit pas sur combien de ventes elle porte');
   dit(errs.length===0, "aucune erreur d'app", errs.slice(0,2).join(' | '));
 
