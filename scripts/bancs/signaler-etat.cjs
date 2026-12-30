@@ -237,7 +237,7 @@ async function etat(nav, theme, tel, port) {
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
   // La page /etat : public/ tel que Vercel le sert, plus etat-version.json (posé au build).
   const pub = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-etat-'));
-  for (const f of ['etat.html', 'etat.js', 'logo-vrm-96.png', 'vrm-icon-v4-192.png']) fs.copyFileSync(path.join(RACINE, 'public', f), path.join(pub, f));
+  for (const f of ['etat.html', 'etat.js', 'vrm-logo-v7-96.png', 'vrm-icon-v7-192.png']) fs.copyFileSync(path.join(RACINE, 'public', f), path.join(pub, f));
   fs.writeFileSync(path.join(pub, 'etat-version.json'), JSON.stringify({ extension: VERSION_EXT }));
   const srvEtat = V.servir(pub, PORT + 1);
   try {

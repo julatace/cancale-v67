@@ -191,7 +191,7 @@ const MUTATIONS = [
   ['pied revenu en 11 px', 'api/_lib/mail-verre.js', 'color:${VERRE.gris};font-size:12px;line-height:1.6;padding-top:14px', 'color:${VERRE.gris};font-size:11px;line-height:1.6;padding-top:14px'],
   ['bouton bleu clair (3,6:1)', 'api/_lib/mail-verre.js', "plein: '#ffffff', pleinMot: '#0d0d0f'", "plein: '#0a84ff', pleinMot: '#ffffff'"],
   ['variante claire remise (carte blanche le jour)', 'api/_lib/mail-verre.js', "carte: '#0d0d0f'", "carte: '#ffffff'"],
-  ['logo VRM distant revenu', 'api/_lib/mail-verre.js', "${marqueHtml || 'VRM.center'}</p>`", "${marqueHtml || '<img src=\"https://vrm.center/vrm-logo-v5-192.png\" width=\"32\" height=\"32\" alt=\"VRM\">'}</p>`"],
+  ['logo VRM distant revenu', 'api/_lib/mail-verre.js', "${marqueHtml || 'VRM.center'}</p>`", "${marqueHtml || '<img src=\"https://vrm.center/vrm-logo-v7-192.png\" width=\"32\" height=\"32\" alt=\"VRM\">'}</p>`"],
   ['lien http accepté', 'api/_lib/mail-gabarit.js', "/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
   ['« via VRM » dans le corps de la facture', 'src/facturePro/regle.js', "    apres: en('Une question sur ce document ? Répondez à cet e-mail pour joindre la boutique.'),", "    apres: 'Envoyée via VRM',"],
   ['montant retiré de la facture', 'src/facturePro/regle.js', "    chiffres: total ? [...rangees, [total[0], total[1]]] : rangees,", "    chiffres: rangees,"],

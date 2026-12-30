@@ -268,7 +268,7 @@ const aller = (pg, id) => pg.evaluate((e) => window.dispatchEvent(new CustomEven
         // d'écran sont d'hier (elles ne se montrent que le jour de leur capture) : on les efface avant chaque ouverture.
         if (SCENARIOS.includes('jour')) for (const id of ECRANS) {
           const pg = await ctx.newPage();
-          await pg.goto(`http://localhost:${PORT}/vrm-icon-v5-32.png`).catch(() => {});
+          await pg.goto(`http://localhost:${PORT}/vrm-icon-v7-32.png`).catch(() => {});
           await pg.evaluate(async () => { try { for (const k of Object.keys(localStorage)) if (/^vrm_copie_index:|_instantane:/.test(k)) localStorage.removeItem(k); } catch (_) {} await new Promise((r) => { try { const q = indexedDB.deleteDatabase('vrm-copies-ecrans'); q.onsuccess = q.onerror = q.onblocked = () => r(); } catch (_) { r(); } }); }).catch(() => {});
           await pg.close();
           await ouvrir(ctx, id, `${L}-jour-${cle(id)}`);

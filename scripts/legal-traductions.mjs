@@ -128,12 +128,12 @@ export async function fabriquerPage(l, doc) {
 <link rel="canonical" href="${SITE}/legal/${l}/${doc}.html">
 ${alternates(doc)}
 <meta name="robots" content="index,follow">
-<link rel="icon" type="image/png" href="/vrm-icon-v2-192.png">
+<link rel="icon" type="image/png" href="/vrm-icon-v7-192.png">
 <link rel="stylesheet" href="/legal/legal.css">
 </head>
 <body>
 <div class="page">
-<header><img src="/logo-vrm-192.png" alt=""><a href="/${l}/">VRM</a></header>
+<header><img src="/vrm-logo-v7-192.png" alt=""><a href="/${l}/">VRM</a></header>
 <nav aria-label="${esc(t('vtr.lg.nav'))}">${nav}</nav>
 <main>
 ${corps.slice(0, iH1 + 5)}

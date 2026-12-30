@@ -19,7 +19,7 @@ def page(slug,titre,corps):
 </head>
 <body>
 <div class="page">
-<header><img src="/logo-vrm-192.png" alt=""><a href="/">VRM</a></header>
+<header><img src="/vrm-logo-v7-192.png" alt=""><a href="/">VRM</a></header>
 <nav aria-label="Documents légaux">{nav}</nav>
 <main>
 <h1>{titre}</h1>
