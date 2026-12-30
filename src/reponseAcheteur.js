@@ -29,7 +29,7 @@ import { rrNormaliser, rrContient, rrLangue, rrQuestions, rrQuestionEnAttente, r
 import { agRisque, agEmpreinte } from './agentVrm.js';
 // (22 déc., train ext 12) Les MOTS et les FORMULATIONS en 5 langues (données de langue, comme src/i18n/) : bloc <reponse-acheteur-langues>,
 // recopié lui aussi tel quel dans background.js, juste avant <reponse-acheteur-regle> (node scripts/audit-reponse-acheteur.cjs --recopie).
-import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME, RAC_ACCUSE_L } from './i18n/reponsesAcheteurLangues.js';
+import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME, RAC_ACCUSE_L, RAC_INTERRO_L, RAC_DEMANDE_L, RAC_POLITESSE_L, RAC_SYSTEME_L } from './i18n/reponsesAcheteurLangues.js';
 // (train ext 14) SON RÉGLAGE (constantes, raReglage, raEviter) : bloc <reponse-acheteur-reglage> de src/reponseAcheteurReglage.js, recopié
 // lui aussi avant la règle — léger, pour que l'app le lise au démarrage sans charger toute la règle.
 import { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TOURS_DEFAUT, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_PCT_DEFAUT, RAC_TEXTE_MAX, raEnt, raReglage, raEviter, RAC_EVITER_SEUIL, RAC_EVITER_MIN_AVIS, RAC_EVITER_PARDON_MAX } from './reponseAcheteurReglage.js';
@@ -201,6 +201,30 @@ function raType(question) {
 const RAC_ACCUSE = /*#__PURE__*/ new Set(racMots(RAC_ACCUSE_L));
 // Un accusé de réception : aucune question, aucun chiffre, et TOUS ses mots sont des mots d'accusé (un émoji seul en est un).
 function raAccuse(q) { const s = String(q == null ? '' : q), l = rrNormaliser(s).trim().split(' ').filter(Boolean); return !!s.trim() && !/[?\d]/.test(s) && l.length <= 12 && l.every((w) => RAC_ACCUSE.has(w)); }
+// <besoin-reponse-regle> (30 déc., Julien : « Les messages doivent être vraiment envoyés lorsque les personnes ont des questions ») —
+//    UN MESSAGE ATTEND-IL UNE RÉPONSE ? Une règle FIXE (aucune IA : l'IA ne choisit que les mots de la réponse) sur ce que l'acheteur a
+//    écrit depuis le dernier message du vendeur :
+//      · vide, ou ce que la PLATEFORME écrit (« Vérifie ta commande avant le 31 déc. ») ⇒ non ('vide', 'systeme') ;
+//      · un « ? » / « ¿ », un mot ou une tournure de question (5 langues), une demande ou une proposition (« envoie-moi », « je te propose »)
+//        ⇒ oui — sauf si TOUS ses mots sont des politesses (« Bonjour, ça va ? ») ⇒ non ('salutation') ;
+//      · sinon : seulement des politesses ⇒ 'salutation' ; seulement un accusé (« merci, bien reçu ») ⇒ 'accuse' ; un remerciement ⇒ 'merci' ;
+//      · le reste (« elles sont top ») ⇒ non, 'pas_sur' : rien ne part, la conversation est à lui (« à toi de répondre »).
+//    → { oui: bool, raison: 'point' | 'mot' | 'demande' | 'vide' | 'systeme' | 'salutation' | 'accuse' | 'merci' | 'pas_sur' }
+const RAC_INTERRO = /*#__PURE__*/ racMots(RAC_INTERRO_L), RAC_DEMANDE = /*#__PURE__*/ racMots(RAC_DEMANDE_L), RAC_SYSTEME = /*#__PURE__*/ racMots(RAC_SYSTEME_L);
+const RAC_POLITESSE = /*#__PURE__*/ new Set(racMots(RAC_POLITESSE_L));
+function raAttendReponse(texte) {
+  const s = String(texte == null ? '' : texte).trim(), n = rrNormaliser(s), mots = n.trim().split(' ').filter(Boolean);
+  if (!s || !mots.length) return { oui: false, raison: /\?/.test(s) ? 'salutation' : 'vide' };
+  if (RAC_SYSTEME.some((m) => rrContient(n, m))) return { oui: false, raison: 'systeme' };
+  const politesse = mots.every((w) => RAC_POLITESSE.has(w));
+  const point = /[?¿]/.test(s), mot = RAC_INTERRO.some((m) => rrContient(n, m)), demande = RAC_DEMANDE.some((m) => rrContient(n, m));
+  if (point || mot || demande) return politesse ? { oui: false, raison: 'salutation' } : { oui: true, raison: point ? 'point' : mot ? 'mot' : 'demande' };
+  if (politesse) return { oui: false, raison: 'salutation' };
+  if (mots.every((w) => RAC_POLITESSE.has(w) || RAC_ACCUSE.has(w))) return { oui: false, raison: 'accuse' };
+  if (rrRemerciement(s)) return { oui: false, raison: 'merci' };
+  return { oui: false, raison: 'pas_sur' };
+}
+// </besoin-reponse-regle>
 // (23 déc.) LA COUPE écrite dans la description (« taille normalement », « taille petit, prendre une au-dessus ») : la phrase telle
 // quelle, sinon '' (jamais devinée).
 function raCoupeDe(f) {
@@ -259,10 +283,14 @@ function raDecider(ctx) {
   // « Vous l'avez en 42 ? » sur une annonce en 42 : c'est la taille de l'annonce (« c'est une taille 42 »), pas « je n'ai que… ».
   { const f0 = c.faits || {}; if (T.type === 'pointure' && f0.taille && String(f0.taille).replace(/\s|eu|fr/gi, '').replace('.', ',') === T.pointure) base.type = T.type = 'taille'; }
   const aJulien = (raison) => Object.assign({ geste: 'au_vendeur', raison, sansIA: false }, base);
+  // (30 déc.) ce que la PLATEFORME écrit (« Ton colis a été livré ») n'est ni une question ni un litige de l'acheteur : rien, personne dérangé.
+  if (auto && raAttendReponse(question).raison === 'systeme') return { geste: 'rien', raison: 'pas_de_question_systeme', cle };
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
   // (revue du 22 déc.) Le DRAPEAU « lot » de la transaction (lu dans la conversation), pas seulement les mots : un lot va à lui.
   if (c.lot === true) return aJulien('lot');
+  // (30 déc.) <besoin-reponse-regle> : en AUTOMATIQUE, rien ne part si l'acheteur n'a rien DEMANDÉ ; pas sûr ⇒ à lui (« à toi de répondre »).
+  if (auto) { const B = raAttendReponse(question); base.besoin = B.raison; if (!B.oui) return B.raison === 'pas_sur' ? aJulien('pas_de_question') : { geste: 'rien', raison: B.raison === 'accuse' ? 'accuse' : 'pas_de_question_' + B.raison, cle }; }
   const f = c.faits || raFaits({});
   if (T.type === 'nego') {
     const R = c.reglage || raReglage(null);
@@ -465,4 +493,4 @@ function raResume({ raison = '', manque = '', offresC = [], dernierC = null, lan
   return out.join(' · ').slice(0, 220);
 }
 // </reponse-acheteur-regle>
-export { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TEXTE_MAX, RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raReglage, raEuros, raPlancher, raMarches, raNegocier, raLireMontant, raMontantIA, raMontantRetenu, raHautEcrit, raAccuse, raFaits, raType, raSait, raDecider, raConsigne, raPromptMontant, raConsigneAction, raPrompt, raTexteIA, raFiltre, raTonIa, raVariantes, raModele, raResume, raEviter, eviterDecision };
+export { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TEXTE_MAX, RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raReglage, raEuros, raPlancher, raMarches, raNegocier, raLireMontant, raMontantIA, raMontantRetenu, raHautEcrit, raAccuse, raFaits, raType, raSait, raDecider, raConsigne, raPromptMontant, raConsigneAction, raPrompt, raTexteIA, raFiltre, raTonIa, raVariantes, raModele, raResume, raEviter, eviterDecision, raAttendReponse };

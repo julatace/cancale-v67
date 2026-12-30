@@ -61975,6 +61975,40 @@ const RAC_RESUME = {
   it: { mesures: 'Misure chieste per {t}: dalle una volta, le ricorderò', sujet: 'Argomento: {s}', offres: 'offerte fatte: {l}', dernier: 'ultimo prezzo detto: {m}', manque: 'manca: {m}', raisons: { lot: 'un lotto', litige: 'una controversia', retour: 'un reso', info_absente: 'una domanda senza risposta nell’annuncio', garde: 'la guardia del prezzo ha rifiutato', dernier_refuse: 'il tuo ultimo prezzo rifiutato', agressif: 'un messaggio aggressivo', eviter_litige: 'acquirente da prudenza: controversia passata', eviter_note: 'acquirente da prudenza: voto {n}/5', proposition: 'il suo prezzo proposto, da confermare', ia: 'l’IA non ha risposto', quota: 'l’IA ha raggiunto il limite del mese', refus: 'Vinted ha rifiutato l’invio', securite: 'il limite di azioni è raggiunto' } },
   de: { mesures: 'Maße für {t} gefragt: gib sie einmal an, ich merke sie mir', sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht', eviter_litige: 'vorsichtiger Käufer: früherer Streitfall', eviter_note: 'vorsichtiger Käufer: Bewertung {n}/5', proposition: 'der vorgeschlagene Preis, zu bestätigen', ia: 'die KI hat nicht geantwortet', quota: 'die KI hat ihr Monatslimit erreicht', refus: 'Vinted hat den Versand abgelehnt', securite: 'das Aktionslimit ist erreicht' } },
 };
+// (30 déc., Julien : « Les messages doivent être vraiment envoyés lorsque les personnes ont des questions ») — CE QUI DIT qu'un message
+//    ATTEND une réponse (la règle : `raAttendReponse`, src/reponseAcheteur.js). Mots mis à plat (`rrNormaliser` : sans accent ni ponctuation).
+//    · RAC_INTERRO_L : les mots et tournures d'une QUESTION (même sans « ? ») ;
+//    · RAC_DEMANDE_L : une DEMANDE ou une PROPOSITION (« envoie-moi », « je voudrais », « je te propose ») ;
+//    · RAC_POLITESSE_L : une salutation, une formule (« bonjour, ça va ? ») — un message fait SEULEMENT de ces mots n'attend rien ;
+//    · RAC_SYSTEME_L : ce que la PLATEFORME écrit dans le fil (« Vérifie ta commande avant le 31 déc. ») — jamais une question d'acheteur.
+const RAC_INTERRO_L = {
+  fr: ['est ce que', 'est ce qu', 'combien', 'quel', 'quelle', 'quels', 'quelles', 'lequel', 'laquelle', 'quand', 'ou est', 'ou sont', 'd ou', 'comment', 'pourquoi', 'avez vous', 'as tu', 'pouvez vous', 'peux tu', 'pourriez vous', 'pourrais tu', 'serait il', 'serait ce', 'est elle', 'est il', 'sont elles', 'sont ils', 'faites vous', 'fais tu', 'acceptez vous', 'acceptes tu', 'accepteriez', 'accepterais', 'tu peux', 'vous pouvez', 'tu pourrais', 'vous pourriez', 'toujours dispo', 'encore dispo', 'toujours disponible', 'encore disponible', 'possible de', 'c est possible', 'ca taille'],
+  en: ['what', 'which', 'when', 'where', 'how', 'why', 'is it', 'are they', 'is this', 'are these', 'do you', 'does it', 'did you', 'can you', 'could you', 'would you', 'will you', 'have you', 'any chance', 'still available', 'is there'],
+  es: ['cuanto', 'cuanta', 'cuantos', 'cuantas', 'cual', 'cuales', 'cuando', 'donde', 'por que', 'puedes', 'podrias', 'podria', 'aceptas', 'aceptarias', 'haces', 'sigue disponible', 'esta disponible'],
+  it: ['quanto', 'quanta', 'quanti', 'quante', 'quale', 'quali', 'quando', 'dove', 'come mai', 'perche', 'puoi', 'potresti', 'potrebbe', 'accetti', 'accetteresti', 'faresti', 'ancora disponibile', 'e disponibile'],
+  de: ['was', 'welche', 'welcher', 'welches', 'wann', 'wo', 'wie', 'warum', 'wieviel', 'wie viel', 'kannst du', 'konnen sie', 'konnten sie', 'konntest du', 'hast du', 'haben sie', 'ist sie', 'ist es', 'sind sie', 'gibt es', 'wurdest du', 'nimmst du', 'machst du', 'noch verfugbar', 'noch da'],
+};
+const RAC_DEMANDE_L = {
+  fr: ['svp', 's il vous plait', 's il te plait', 'stp', 'envoie moi', 'envoyez moi', 'envoie m', 'envoyez m', 'j aimerais', 'je voudrais', 'je souhaiterais', 'je souhaite', 'merci de m', 'une photo', 'des photos', 'propose', 'proposerais', 'je peux faire', 'je peux mettre', 'je peux vous proposer', 'je vous offre', 'je t offre', 'je prends a', 'je prends pour', 'dis moi', 'dites moi', 'tenez moi au courant'],
+  en: ['please', 'pls', 'plz', 'send me', 'i would like', 'i d like', 'i want to buy', 'let me know', 'tell me', 'i offer', 'i can offer', 'i can do', 'would take', 'would you accept', 'i ll give', 'more photos', 'a photo', 'a picture'],
+  es: ['por favor', 'porfa', 'mandame', 'enviame', 'me gustaria', 'quisiera', 'quiero comprar', 'te ofrezco', 'ofrezco', 'propongo', 'dime', 'una foto', 'mas fotos'],
+  it: ['per favore', 'per piacere', 'mandami', 'inviami', 'vorrei', 'mi piacerebbe', 'ti offro', 'offro', 'propongo', 'fammi sapere', 'dimmi', 'una foto', 'altre foto'],
+  de: ['bitte', 'schick mir', 'schicken sie mir', 'ich hatte gerne', 'ich mochte', 'ich wurde gerne', 'ich biete', 'biete', 'sag mir', 'lass mich wissen', 'ein foto', 'mehr fotos'],
+};
+const RAC_POLITESSE_L = {
+  fr: ['bonjour', 'bonsoir', 'salut', 'coucou', 'cc', 'slt', 'bjr', 'bsr', 're', 'hello', 'hey', 'ca', 'va', 'vas', 'allez', 'comment', 'tu', 'vous', 'et', 'toi', 'bien', 'oui', 'madame', 'monsieur', 'mme', 'mr', 'merci', 'bonne', 'journee', 'soiree', 'a', 'bientot', 'cordialement', 'bisous', 'bises'],
+  en: ['hi', 'hello', 'hey', 'how', 's', 'are', 'you', 'doing', 'is', 'it', 'going', 'good', 'morning', 'evening', 'afternoon', 'thanks', 'regards', 'cheers'],
+  es: ['hola', 'buenas', 'buenos', 'dias', 'tardes', 'noches', 'que', 'tal', 'como', 'estas', 'esta', 'saludos', 'gracias'],
+  it: ['ciao', 'salve', 'buongiorno', 'buonasera', 'come', 'stai', 'sta', 'va', 'tutto', 'bene', 'saluti', 'grazie'],
+  de: ['hallo', 'hi', 'guten', 'tag', 'morgen', 'abend', 'servus', 'moin', 'wie', 'gehts', 'geht', 's', 'es', 'dir', 'ihnen', 'gruss', 'grusse', 'danke'],
+};
+const RAC_SYSTEME_L = {
+  fr: ['verifie ta commande', 'verifiez votre commande', 'ta commande a', 'votre commande a', 'ton colis a', 'votre colis a', 'a ete expedie', 'a ete livre', 'a ete depose', 'bordereau d envoi', 'l equipe vinted', 'confirme que tout va bien'],
+  en: ['check your order', 'your order has', 'your parcel has', 'has been shipped', 'has been delivered', 'shipping label', 'the vinted team', 'confirm everything is ok'],
+  es: ['revisa tu pedido', 'tu pedido ha', 'tu paquete ha', 'ha sido enviado', 'ha sido entregado', 'etiqueta de envio', 'el equipo de vinted'],
+  it: ['controlla il tuo ordine', 'il tuo ordine e', 'il tuo pacco e', 'e stato spedito', 'e stato consegnato', 'etichetta di spedizione', 'il team di vinted'],
+  de: ['prufe deine bestellung', 'deine bestellung wurde', 'dein paket wurde', 'wurde versendet', 'wurde zugestellt', 'versandetikett', 'das vinted team'],
+};
 // </reponse-acheteur-langues>
 // <reponse-acheteur-reglage>
 const RAC_PROFILS = ['gentil', 'ecoute', 'questions', 'ferme', 'court'];
@@ -62180,6 +62214,30 @@ function raType(question) {
 const RAC_ACCUSE = /*#__PURE__*/ new Set(racMots(RAC_ACCUSE_L));
 // Un accusé de réception : aucune question, aucun chiffre, et TOUS ses mots sont des mots d'accusé (un émoji seul en est un).
 function raAccuse(q) { const s = String(q == null ? '' : q), l = rrNormaliser(s).trim().split(' ').filter(Boolean); return !!s.trim() && !/[?\d]/.test(s) && l.length <= 12 && l.every((w) => RAC_ACCUSE.has(w)); }
+// <besoin-reponse-regle> (30 déc., Julien : « Les messages doivent être vraiment envoyés lorsque les personnes ont des questions ») —
+//    UN MESSAGE ATTEND-IL UNE RÉPONSE ? Une règle FIXE (aucune IA : l'IA ne choisit que les mots de la réponse) sur ce que l'acheteur a
+//    écrit depuis le dernier message du vendeur :
+//      · vide, ou ce que la PLATEFORME écrit (« Vérifie ta commande avant le 31 déc. ») ⇒ non ('vide', 'systeme') ;
+//      · un « ? » / « ¿ », un mot ou une tournure de question (5 langues), une demande ou une proposition (« envoie-moi », « je te propose »)
+//        ⇒ oui — sauf si TOUS ses mots sont des politesses (« Bonjour, ça va ? ») ⇒ non ('salutation') ;
+//      · sinon : seulement des politesses ⇒ 'salutation' ; seulement un accusé (« merci, bien reçu ») ⇒ 'accuse' ; un remerciement ⇒ 'merci' ;
+//      · le reste (« elles sont top ») ⇒ non, 'pas_sur' : rien ne part, la conversation est à lui (« à toi de répondre »).
+//    → { oui: bool, raison: 'point' | 'mot' | 'demande' | 'vide' | 'systeme' | 'salutation' | 'accuse' | 'merci' | 'pas_sur' }
+const RAC_INTERRO = /*#__PURE__*/ racMots(RAC_INTERRO_L), RAC_DEMANDE = /*#__PURE__*/ racMots(RAC_DEMANDE_L), RAC_SYSTEME = /*#__PURE__*/ racMots(RAC_SYSTEME_L);
+const RAC_POLITESSE = /*#__PURE__*/ new Set(racMots(RAC_POLITESSE_L));
+function raAttendReponse(texte) {
+  const s = String(texte == null ? '' : texte).trim(), n = rrNormaliser(s), mots = n.trim().split(' ').filter(Boolean);
+  if (!s || !mots.length) return { oui: false, raison: /\?/.test(s) ? 'salutation' : 'vide' };
+  if (RAC_SYSTEME.some((m) => rrContient(n, m))) return { oui: false, raison: 'systeme' };
+  const politesse = mots.every((w) => RAC_POLITESSE.has(w));
+  const point = /[?¿]/.test(s), mot = RAC_INTERRO.some((m) => rrContient(n, m)), demande = RAC_DEMANDE.some((m) => rrContient(n, m));
+  if (point || mot || demande) return politesse ? { oui: false, raison: 'salutation' } : { oui: true, raison: point ? 'point' : mot ? 'mot' : 'demande' };
+  if (politesse) return { oui: false, raison: 'salutation' };
+  if (mots.every((w) => RAC_POLITESSE.has(w) || RAC_ACCUSE.has(w))) return { oui: false, raison: 'accuse' };
+  if (rrRemerciement(s)) return { oui: false, raison: 'merci' };
+  return { oui: false, raison: 'pas_sur' };
+}
+// </besoin-reponse-regle>
 // (23 déc.) LA COUPE écrite dans la description (« taille normalement », « taille petit, prendre une au-dessus ») : la phrase telle
 // quelle, sinon '' (jamais devinée).
 function raCoupeDe(f) {
@@ -62238,10 +62296,14 @@ function raDecider(ctx) {
   // « Vous l'avez en 42 ? » sur une annonce en 42 : c'est la taille de l'annonce (« c'est une taille 42 »), pas « je n'ai que… ».
   { const f0 = c.faits || {}; if (T.type === 'pointure' && f0.taille && String(f0.taille).replace(/\s|eu|fr/gi, '').replace('.', ',') === T.pointure) base.type = T.type = 'taille'; }
   const aJulien = (raison) => Object.assign({ geste: 'au_vendeur', raison, sansIA: false }, base);
+  // (30 déc.) ce que la PLATEFORME écrit (« Ton colis a été livré ») n'est ni une question ni un litige de l'acheteur : rien, personne dérangé.
+  if (auto && raAttendReponse(question).raison === 'systeme') return { geste: 'rien', raison: 'pas_de_question_systeme', cle };
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
   // (revue du 22 déc.) Le DRAPEAU « lot » de la transaction (lu dans la conversation), pas seulement les mots : un lot va à lui.
   if (c.lot === true) return aJulien('lot');
+  // (30 déc.) <besoin-reponse-regle> : en AUTOMATIQUE, rien ne part si l'acheteur n'a rien DEMANDÉ ; pas sûr ⇒ à lui (« à toi de répondre »).
+  if (auto) { const B = raAttendReponse(question); base.besoin = B.raison; if (!B.oui) return B.raison === 'pas_sur' ? aJulien('pas_de_question') : { geste: 'rien', raison: B.raison === 'accuse' ? 'accuse' : 'pas_de_question_' + B.raison, cle }; }
   const f = c.faits || raFaits({});
   if (T.type === 'nego') {
     const R = c.reglage || raReglage(null);
@@ -64646,6 +64708,12 @@ async function raTick(uid) {
       ctx.manques = iacManques(rrQuestionEnAttente(f.messages), cx0);
       let plan = raDecider(ctx);
       const vieilles = enAttente.filter((e) => noms.has(String(e.conv).toLowerCase()));
+      // (30 déc.) <besoin-reponse-regle> : l'acheteur n'a rien DEMANDÉ (bonjour, merci, message de la plateforme) ⇒ rien ne part, et c'est
+      //    DIT une fois par message (Activité : « pas envoyée · pas de vraie question », sa question à côté). Jamais une réponse.
+      if (plan.geste === 'rien' && plan.cle && tout && (plan.raison === 'accuse' || /^pas_de_question_/.test(String(plan.raison || ''))) && !connus.has('q:' + plan.cle)) {
+        const dm = f.messages[f.messages.length - 1], tq = Number(dm && dm.at) || Date.parse(f.cap || '') || 0;
+        if (maintenant - tq <= RA_AGE_MAX_MS) { connus.add('q:' + plan.cle); roles.push({ id: 'q:' + plan.cle, nouveau: true, at: maintenant, sorte: 'message', conv, item: f.item, tx: f.tx, geste: 'rien', etat: 'saute', raison: plan.raison === 'accuse' ? 'pas_de_question_accuse' : plan.raison, essai, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo, question: String(rrQuestionEnAttente(f.messages) || '').slice(0, 300), langueVendeur: langueV }); }
+      }
       if (plan.geste === 'rien' || !plan.cle) { finies.push(...vieilles); continue; }
       // (27 déc., audit) Trop vieille pour partir seule : la date de SON dernier message, sinon celle de la capture (jamais plus récente).
       { const dm = f.messages[f.messages.length - 1], tq = Number(dm && dm.at) || Date.parse(f.cap || '') || 0; if (maintenant - tq > RA_AGE_MAX_MS) { finies.push(...vieilles); continue; } }
@@ -64665,7 +64733,7 @@ async function raTick(uid) {
       const dNote = qNote && ctx.enLigne && !ctx.vendue ? rartDecision(rartNotesDe(notesLg, f.item) || [], rartSujetsQuestion(qNote, catsN), catsN.filter((c) => !RART_DE_CATEGORIE[c])) : null;
       if (dNote) {
         traitees++;
-        const eN = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: 'note', raison: dNote.texte ? 'reponse_notee' : 'reponse_notee_partielle', essai, langue: plan.langue, langueVendeur: langueV, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo };
+        const eN = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: 'note', raison: dNote.texte ? 'reponse_notee' : 'reponse_notee_partielle', essai, langue: plan.langue, langueVendeur: langueV, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo, question: String(qNote || '').slice(0, 300) };
         if (dNote.aLui) { aJulien.push([Object.assign(eN, { manque: dNote.manque.join(',').slice(0, 60) }), { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: langueV }]); continue; }
         if (MESSAGE_SUR.risquesMessage(dNote.texte, 'vinted').length) { aJulien.push([Object.assign(eN, { raison: 'texte_interdit' }), { offresC: dejaC, dernierC: null, langue: langueV }]); continue; }
         nouvelles.push(Object.assign(eN, { geste: 'message', texte: dNote.texte, source: 'note', offre: null, etat: essai ? 'essai' : 'prevu', du: raEcheance(f, maintenant, delaiOffreMs() * (await facteurPrudence(uid))) }));
@@ -64680,7 +64748,7 @@ async function raTick(uid) {
         const iaC = raMontantIA(lu);
         if (iaC != null) plan = raDecider(Object.assign({}, ctx, { montantIaC: iaC }));
       }
-      const e = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue, langueVendeur: langueV, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo };
+      const e = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue, langueVendeur: langueV, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo, question: String(plan.question || '').slice(0, 300), besoin: plan.besoin || '' };
       const res = { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: langueV };
       if (plan.raison === 'proposition_pas_confirmee' && ditIA.panne && patienter(e, 'ia_injoignable')) continue;
       if (etatA === 'pas_su' && (plan.raison === 'dispo_pas_prouvee' || plan.geste === 'negocier') && patienter(e, 'annonce_pas_lue')) continue;
@@ -64884,7 +64952,7 @@ async function raCarte(msg, sender) {
   // v18 (28 déc.) « Compte précieux » bloque toute réponse seule : allumée, elle ne répondait jamais, sans que rien le dise.
   const precieux = !!(R && R.actif === true && (await precieuxBloque(o.uid, 'reponse').catch(() => null)));
   return { ok: true, uid: o.uid, reglage: R, porte, enLigne, precieux, serie: raSerieEtat(await raSerieLue(o.uid), j), etatIa: _raEnLigne.etat || null, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
-    decisions: recents.map((e) => ({ id: e.id, at: e.at, du: Number(e.du) || null, attend: String(e.attend || ''), envolAt: Number(e.envolAt) || null, finAt: Number(e.finAt) || null, alias: noms.get(String(e.conv || '').toLowerCase()) || '', titre: String(e.titre || '').slice(0, 120), pseudo: String(e.pseudo || '').slice(0, 40), sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), conv: e.conv, manque: e.manque || '' })) };
+    decisions: recents.map((e) => ({ id: e.id, at: e.at, du: Number(e.du) || null, attend: String(e.attend || ''), envolAt: Number(e.envolAt) || null, finAt: Number(e.finAt) || null, alias: noms.get(String(e.conv || '').toLowerCase()) || '', titre: String(e.titre || '').slice(0, 120), pseudo: String(e.pseudo || '').slice(0, 40), sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), question: String(e.question || '').slice(0, 300), conv: e.conv, manque: e.manque || '' })) };
 }
 
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).

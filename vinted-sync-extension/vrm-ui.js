@@ -2176,6 +2176,8 @@
     iac_r_rate_f: { fr: "Rien n’est parti. Réessaie plus tard.", en: "Nothing was sent. Try again later.", es: "No se envió nada. Reintenta más tarde.", it: "Nulla è partito. Riprova più tardi.", de: "Nichts wurde gesendet. Später erneut versuchen." },
     iac_r_role: { fr: "Pas sûr que ce soit ton annonce.", en: "Not sure it’s your listing.", es: "No es seguro que sea tu anuncio.", it: "Non è sicuro che sia il tuo annuncio.", de: "Nicht sicher, ob es deine Anzeige ist." },
     iac_r_role_f: { fr: "Si c’est ta vente, réponds toi-même.", en: "If it’s your sale, reply yourself.", es: "Si es tu venta, responde tú.", it: "Se è una tua vendita, rispondi tu.", de: "Wenn es dein Verkauf ist, antworte selbst." },
+    iac_r_question: { fr: "Pas de vraie question : rien n’est parti.", en: "No real question: nothing was sent.", es: "Sin pregunta real: no se envió nada.", it: "Nessuna vera domanda: non è partito nulla.", de: "Keine echte Frage: nichts wurde gesendet." },
+    iac_r_question_f: { fr: "Lis-le, réponds si besoin.", en: "Read it, reply if needed.", es: "Léelo, responde si hace falta.", it: "Leggilo, rispondi se serve.", de: "Lies sie, antworte bei Bedarf." },
     iac_act_titre: { fr: "Réponses aux acheteurs", en: "Replies to buyers", es: "Respuestas a compradores", it: "Risposte agli acquirenti", de: "Antworten an Käufer" },
     iac_act_g_avenir: { fr: "Va partir", en: "About to go", es: "Va a salir", it: "Sta per partire", de: "Geht gleich raus" },
     iac_act_g_envoyee: { fr: "Envoyées", en: "Sent", es: "Enviadas", it: "Inviate", de: "Gesendet" },
@@ -6964,10 +6966,12 @@
     if (/^risque_/.test(r)) return 'risque'; if (/^filtre_|texte_interdit|ia_forme/.test(r)) return 'passur'; if (/^(sans_plancher|prix_inconnu|plancher_inconnu)$/.test(r)) return 'sansmini';
     if (/^(paliers_epuises|dernier_prix_dit|sous_plancher|deux_refus|tours|sous_bas|proposition_pas_confirmee)$/.test(r)) return 'prix'; if (/^(ia_absente|ia_injoignable)$/.test(r)) return 'iaabsente'; if (r === 'ia_quota') return 'quota';
     if (/^(fil_pas_relu|garde|trop_vieux|plafond|jour|type|rodage)$/.test(r)) return 'troptard'; if (/^eviter_/.test(r)) return 'eviter'; if (r === 'dispo_pas_prouvee' || r === 'annonce_pas_lue') return 'dispo';
+    if (/^pas_de_question/.test(r)) return 'question';   // (30 déc.) <besoin-reponse-regle> : l'acheteur n'a rien demandé ⇒ rien n'est parti
     if (r === 'role_pas_su') return 'role';   // v18 (28 déc.) pas su si la conversation est SA vente (<ra-role-regle>) : aucune réponse
     if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
   }
   // </ia-clair-regle>
+
 
 
 

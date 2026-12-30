@@ -3393,6 +3393,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ij-vs { display: grid; gap: 4px; margin-top: 4px; } .ij-vs > .ij-m { margin-top: 0; padding-left: 10px; border-left: 2px solid var(--ij-f); -webkit-line-clamp: 2; }
   .ij-l > .ij-a { position: relative; animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; } .ij-j > h4 { margin: 4px 0 6px; font: 600 12.5px/18px var(--n-police, system-ui); letter-spacing: .02em; color: var(--n-encre-2); text-transform: capitalize; }
   .ij-a[data-ij-etat="envoye"] .ij-t > time { color: var(--ij-t, #5BC6CC); }
+  /* (30 déc.) l'échange : SA question (filet), puis ce qui est parti */
+  .ia29 li > span.ia30-e { flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 0; } .ia29 .ia30-q { color: var(--n-encre-2); padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--ir-t, #5BC6CC) 45%, transparent); } .ia29 .ia30-r { color: var(--n-encre, inherit); } .ia29 .ia30-r::before { content: '→ '; color: var(--ir-t, #5BC6CC); } .ia29 em[data-ir9-conv="saute"] { color: var(--n-encre-3, var(--n-encre-2)); }
   @media (prefers-reduced-motion: reduce) { .ir9[data-ir9-etat="on"] .ir9-l .ir9-p, .ia29 li, .ij-l > .ij-a { animation: none; } }
   /* ══ 29 déc. (<fv29>) — LA PAGE FAVORIS : résumé en une ligne, bannière en haut (glisse), replis animés, étiquettes d'état, coche qui saute.
      Le teal du panneau (--vrm-vif) ; jamais d'orange ni de violet ; mouvement réduit = un fondu de 200 ms. */
@@ -13112,7 +13114,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const der = r.filter((x) => ['fait', 'au_vendeur', 'refuse', 'incertain', 'saute'].includes(x.etat)).sort((a, b) => (Number(b.finAt || b.at) || 0) - (Number(a.finAt || a.at) || 0)).slice(0, 3);
     if (!pro && !der.length) return '';
     const ligne = (x, prochaine) => { const m = motIa9(x, 0) || { k: 'atoi', t: TU('ir9_c_atoi') };
-      return `<li data-ia29="${prochaine ? 'prochaine' : esc(m.k)}"><span class="av6" aria-hidden="true">${esc(String(x.pseudo || '?').charAt(0).toUpperCase())}</span><span><b>${esc(x.pseudo || '—')}</b><small>${esc(String(x.texte || '').replace(/\s+/g, ' ').slice(0, 90) || '—')}</small></span><em data-ir9-conv="${esc(m.k)}">${esc(m.t)}</em></li>`; };
+      // (30 déc., Julien : « on comprend rien de ce qui est fait ») SA question, puis ce qui est parti (ou rien) : l'échange, lisible d'un coup.
+      const q = String(x.question || '').replace(/\s+/g, ' ').slice(0, 120), t = String(x.texte || '').replace(/\s+/g, ' ').slice(0, 120);
+      return `<li data-ia29="${prochaine ? 'prochaine' : esc(m.k)}"><span class="av6" aria-hidden="true">${esc(String(x.pseudo || '?').charAt(0).toUpperCase())}</span><span${q ? ' class="ia30-e"' : ''}><b>${esc(x.pseudo || '—')}</b>${q ? `<small class="ia30-q" data-ia30-question>${esc(q)}</small>` : ''}${t ? `<small class="ia30-r" data-ia30-reponse>${esc(t)}</small>` : q ? '' : '<small>—</small>'}</span><em data-ir9-conv="${esc(m.k)}">${esc(m.t)}</em></li>`; };
     return `<ul class="ia29" data-ia29-liste>${pro ? ligne(pro, true) : ''}${der.map((x) => ligne(x, false)).join('')}</ul>`;
   }
   function iaMessagesHtml9() {
@@ -13152,6 +13156,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (x.etat === 'incertain') return { k: 'atoi', t: TU('ir9_c_incertain') }; if (vieux) return null;
     // v18 (28 déc.) <ra-role-regle> : pas sûr que la conversation soit SA vente ⇒ rien n'est parti, et c'est dit (les mots partagés de l'IA, `iac_r_role`).
     if (x.etat === 'saute' && x.raison === 'role_pas_su') return { k: 'atoi', t: icT('r.role') || TU('ir9_c_pasenvoye') };
+    // (30 déc.) <besoin-reponse-regle> : l'acheteur n'a rien demandé ⇒ rien n'est parti, et c'est dit (jamais « à toi » pour un merci).
+    if (x.etat === 'saute' && /^pas_de_question/.test(String(x.raison || ''))) return { k: 'saute', t: icT('r.question') || TU('ir9_c_pasenvoye') };
     if (x.etat === 'refuse') return { k: 'atoi', t: TU('ir9_c_pasenvoye') };
     const msg = !x.geste || ['message', 'contre', 'repondre', 'negocier', 'verifier'].includes(x.geste);
     if (x.etat === 'fait') return { k: 'fait', t: msg && Number(x.finAt) > 0 ? TU('ir9_c_envoyee', { h: h17(Number(x.finAt)) }) : TU('ir9_c_fait') }; return x.etat === 'au_vendeur' || x.geste === 'au_vendeur' ? { k: 'atoi', t: TU(x.texte ? 'ir9_c_pasenvoye' : 'ir9_c_atoi') } : null;

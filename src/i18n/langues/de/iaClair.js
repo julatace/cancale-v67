@@ -148,6 +148,8 @@ export default {
   "iaC.r.rate.f": "Nichts wurde gesendet. Später erneut versuchen.",
   "iaC.r.role": "Nicht sicher, ob es deine Anzeige ist.",
   "iaC.r.role.f": "Wenn es dein Verkauf ist, antworte selbst.",
+  "iaC.r.question": "Keine echte Frage: nichts wurde gesendet.",
+  "iaC.r.question.f": "Lies sie, antworte bei Bedarf.",
   "iaC.act.titre": "Antworten an Käufer",
   "iaC.act.g.avenir": "Geht gleich raus",
   "iaC.act.g.envoyee": "Gesendet",
