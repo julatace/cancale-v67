@@ -199,7 +199,7 @@ function juger({ W, sombre, onglet }) {
   const controles = [...main.querySelectorAll('.n-v3-pilule, .n-v3-capsule-choix, .n-v3-lien, button.n-v3-alerte, button.n-v3-tuile, [data-n-pilule], .n-segmente-choix')].filter(vis);
   if (barre) controles.push(...[...barre.querySelectorAll('.n-barre-droite button')].filter(vis));
   controles.push(...[...document.querySelectorAll('.n-onglets .n-onglet')].filter(vis));
-  const vusC = new Set();
+  const vusC = new Set(), pleinsRepos = [];
   for (const p of controles) {
     if (vusC.has(p)) continue; vusC.add(p);
     const r = p.getBoundingClientRect(); const coupee = r.right > innerWidth - 2 || r.left < 2;
@@ -210,6 +210,18 @@ function juger({ W, sombre, onglet }) {
     const actif = p.getAttribute('aria-pressed') === 'true' || p.getAttribute('aria-checked') === 'true' || p.classList.contains('is-actif');
     const cs = getComputedStyle(p); const b = rgba(cs.backgroundColor), c = rgba(cs.color);
     const plein = b && b.a > 0.5;
+    // ⚠️ (30 déc.) À L'ORDINATEUR, la refonte du 26 déc. (maquette validée par Julien) : « Onglets d'une page (segmentés et pilules de
+    // navigation) : un mot souligné » (src/natif/refonte-ordi.css §94, refonte-argent.css, refonte-ventes.css). La case prise est un MOT
+    // SOULIGNÉ (trait de 2 px de la couleur, sans aplat, texte ≥ 4,5:1 sur la page) ; une case au repos n'a ni trait ni aplat. La puce
+    // du site (`.n-fsc-fusion`) ouvre une feuille : ce n'est pas un état (la même exception qu'au téléphone, plus bas).
+    if (!tel && actif && p.matches('.n-fsc-fusion')) continue;
+    if (!tel && p.matches('.n-segmente-choix, [data-arg-pilules] [data-section]')) {
+      const trait = parseFloat(cs.borderBottomWidth) >= 2 && (rgba(cs.borderBottomColor) || { a: 0 }).a > 0.5, aplat = b && b.a > 0.05;
+      const fpS = (() => { for (const x of [main, document.body, document.documentElement]) { const f = x && rgba(getComputedStyle(x).backgroundColor); if (f && f.a > 0.5) return f; } return sombre ? { r: 0, g: 0, b: 0, a: 1 } : { r: 255, g: 255, b: 255, a: 1 }; })();
+      const rS = c ? (Math.max(lum(fpS), lum(c)) + 0.05) / (Math.min(lum(fpS), lum(c)) + 0.05) : 0;
+      if (actif ? (!trait || aplat || rS < 4.5) : (trait || aplat)) out.encre.push({ quoi: nom(p), fond: actif ? `mot souligné attendu : trait ${cs.borderBottomWidth} ${cs.borderBottomColor}, fond ${cs.backgroundColor}, texte ${rS.toFixed(2)}:1` : `case au repos : trait ${trait}, fond ${cs.backgroundColor}` });
+      continue;
+    }
     // ⚠️ (21 déc., décision de Julien : « les boutons arrondis comme ça, j'aime pas trop » ; décision 2 du coordinateur) V7 « plein
     // d'encre » RETIRÉ le 21 déc. pour la SEULE barre d'Argent (`data-arg-pilules`, `data-arg-nav-large`) : elle est devenue une tuile à
     // diode (ordi-sobre.css 5b). À sa place, plus strict que le plein : la page prise est une tuile (rayon ≤ 12, jamais un aplat blanc
@@ -220,7 +232,10 @@ function juger({ W, sombre, onglet }) {
       // le fond est coupé au bord intérieur (background-clip: padding-box), son rayon = rayon − bord.
       const bordT = /rgba?\([^)]*,\s*0\)|transparent/.test(cs.borderTopColor) ? parseFloat(cs.borderTopWidth) || 0 : 0;
       const av = getComputedStyle(p, '::before'); const rad = Math.max(0, (parseFloat(cs.borderTopLeftRadius) || 0) - (cs.backgroundClip === 'padding-box' ? bordT : 0));
-      const diode = av && av.content !== 'none' && parseFloat(av.width) >= 5 && parseFloat(av.width) <= 8 && Number(av.opacity) === 1 && (rgba(av.backgroundColor) || { a: 0 }).a > 0.5;
+      // (30 déc.) Au téléphone, la diode de la page prise est un FOND (radial-gradient, boutons-parfaits.css B21) et le ::before est
+      // retiré exprès (ordi-sobre.css, « 26 déc., capture iPhone de Julien : un seul point ») : l'un OU l'autre est la diode.
+      const diode = (av && av.content !== 'none' && parseFloat(av.width) >= 5 && parseFloat(av.width) <= 8 && Number(av.opacity) === 1 && (rgba(av.backgroundColor) || { a: 0 }).a > 0.5)
+        || (tel && /radial-gradient/.test(cs.backgroundImage));
       let fondPage = null; for (let x = p.parentElement; x && !fondPage; x = x.parentElement) { const f = rgba(getComputedStyle(x).backgroundColor); if (f && f.a > 0.5) fondPage = f; }
       fondPage = fondPage || { r: 255, g: 255, b: 255, a: 1 };
       const ratio = c ? (Math.max(lum(fondPage), lum(c)) + 0.05) / (Math.min(lum(fondPage), lum(c)) + 0.05) : 0;
@@ -256,8 +271,11 @@ function juger({ W, sombre, onglet }) {
         const ratio = ct ? (Math.max(lum(b), lum(ct)) + 0.05) / (Math.min(lum(b), lum(ct)) + 0.05) : 0;
         if (!ct || ratio < 4.5) out.encre.push({ quoi: nom(p) + ' › ' + nom(t), fond: `texte ${getComputedStyle(t).color} sur ${cs.backgroundColor} (${ratio.toFixed(2)}:1)` });
       }
-    } else if (!actif && !p.matches('.n-v3-grand') && plein && (sombre ? lum(b) > 0.5 : lum(b) < 0.1)) out.encre.push({ quoi: nom(p), fond: 'encre au repos' });
+    } else if (!actif && !p.matches('.n-v3-grand') && plein && (sombre ? lum(b) > 0.5 : lum(b) < 0.1)) pleinsRepos.push(p);
   }
+  // (30 déc.) §7 : UN bouton plein par écran au plus (« Relier achats et ventes », l'action d'Achats à l'ordinateur, refonte du 26 déc.,
+  // src/natif/refonte-achats.css) ; deux pilules pleines au repos, c'est l'encre au repos d'avant (chacune est dite).
+  if (pleinsRepos.length > 1) for (const p of pleinsRepos) out.encre.push({ quoi: nom(p), fond: 'encre au repos (' + pleinsRepos.length + ' pleins sur l’écran)' });
   // V6 · transformations laissées
   for (const el of main.querySelectorAll('*')) {
     if (out.transfo.length > 8) break;
@@ -299,7 +317,7 @@ function juger({ W, sombre, onglet }) {
         for (const b of ics) { const q = b.getBoundingClientRect(); ecart('icône : cible', Math.min(q.width, q.height), 44, 0.6); ecart('icône / titre : même ligne', (q.top + q.bottom) / 2 - (tx.top + tx.bottom) / 2, 0, 2.5); }
         const ord = ics.map((b) => b.getBoundingClientRect()).sort((a, b) => a.left - b.left); for (let i = 1; i < ord.length; i++) if (ord[i].left < ord[i - 1].right - 0.6) out.geo.push('deux icônes se chevauchent'); }
     }
-    for (const [sel, ray, quoi] of [['.n-v4a-liste .n-ar-glisse', 10, 'carte d’article'], ['.n-v3-liste > .n-vt-rang', 10, 'carte de vente'], ['.vg-ms-liste', 10, 'cadre de conversations'], ['.n-segmente-choix, .stc-puce', 8, 'case d’état']]) { const e = [...main.querySelectorAll(sel)].find(vis); if (e) ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1); }
+    for (const [sel, ray, quoi] of [['.n-v4a-liste .n-ar-glisse', 10, 'carte d’article'], ['.n-v3-liste > .n-vt-rang', 10, 'carte de vente'], ['.vg-ms-liste', 10, 'cadre de conversations'], ['.n-segmente-choix, .stc-puce', 8, 'case d’état']]) { const e = [...main.querySelectorAll(sel)].find((x) => vis(x) && !x.closest('[data-arg-pilules], [data-arg-nav-large]')); /* (30 déc.) les pages d'Argent ont LEUR règle (V7, 21 déc. : tuile à diode, rayon peint ≤ 12) */ if (e) ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1); }
   } else if (tel) {
     if (!barre) out.geo.push('aucune barre du haut');
     else {
@@ -482,7 +500,40 @@ function avecRetraits(b) {
 // V16 · GRAPHIQUES À TOUCHER (9 déc., validé par Julien) : la souris posée sur la courbe (Aujourd'hui) ou les barres (Argent)
 // choisit un point ; la valeur s'écrit au-dessus, dans un emplacement de hauteur fixe ; RIEN ne bouge (les rectangles des blocs
 // voisins) ; la barre touchée blanche, les autres grises ; la souris partie ⇒ l'état normal ; les flèches au clavier.
+// ⚠️ (30 déc.) Argent au téléphone : les QUATRE CARRÉS (27 déc., décision de Julien) et, dessous, « Vendu et reçu, par jour » en
+// points reliés (28 déc., Julien : « des graphiques en points reliés », src/argent/QuatreCarres.jsx `BarresVenduRecu`, Points de
+// src/graphes/pieces.jsx) — plus les barres de la v4 (`.n-v4a-gr-zone`). Le même geste, jugé sur CE dessin : la souris posée choisit
+// un point (le viseur, la lecture « jour · Vendu … » à la place du titre, `.q4-lu`), glissée à droite un autre ; RIEN ne bouge ; la
+// souris partie ⇒ le titre revient ; au clavier, ← choisit un point.
+async function jouerGrapheQ4(pg) {
+  const pb = [];
+  const n = await pg.evaluate(() => { const z = [...document.querySelectorAll('[data-arg-v4-vue] [data-q4-jours] svg[data-gx-points-serie]')].find((e) => e.getClientRects().length && !e.closest('[inert],[hidden],[aria-hidden="true"]'));
+    if (!z) return 0; z.setAttribute('data-banc-graphe', ''); z.scrollIntoView({ block: 'center' }); return 1; });
+  if (!n) return ['aucun graphique ([data-q4-jours] svg[data-gx-points-serie])'];
+  await pg.waitForTimeout(300);
+  const etat = () => pg.evaluate(() => { const z = document.querySelector('[data-banc-graphe]'); const q = z.closest('[data-q4-jours]'); const l = q.querySelector('.q4-lu');
+    return { lu: l ? l.textContent.trim() : null, viseur: !!z.querySelector('.gx-viseur'), blocs: [...q.parentElement.children].map((c) => { const r = c.getBoundingClientRect(); return Math.round(r.top) + ':' + Math.round(r.height); }).join(' ') }; });
+  const e0 = await etat(); const titre = e0.lu;
+  if (!titre) pb.push('aucune ligne de lecture (.q4-lu)');
+  const r = await pg.evaluate(() => { const e = document.querySelector('[data-banc-graphe]').getBoundingClientRect(); return { x: e.left, y: e.top, w: e.width, h: e.height }; });
+  await pg.mouse.move(r.x + r.w * 0.12, r.y + r.h / 2); await pg.waitForTimeout(200);
+  const e1 = await etat();
+  if (!e1.viseur || !e1.lu || e1.lu === titre) pb.push(`la souris posée ne choisit aucun point (${JSON.stringify({ viseur: e1.viseur, lu: e1.lu })})`);
+  await pg.mouse.move(r.x + r.w * 0.97, r.y + r.h / 2); await pg.waitForTimeout(200);
+  const e2 = await etat();
+  if (!e2.viseur || e2.lu === e1.lu) pb.push('le glissement à droite ne choisit pas un autre point');
+  if (e1.blocs !== e0.blocs || e2.blocs !== e0.blocs) pb.push('un bloc a bougé pendant le toucher');
+  await pg.mouse.move(r.x + r.w / 2, r.y - 200); await pg.waitForTimeout(200);
+  const e3 = await etat();
+  if (e3.viseur || e3.lu !== titre) pb.push('la souris partie, la lecture reste');
+  await pg.focus('[data-banc-graphe]'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+  const e4 = await etat();
+  if (!e4.viseur || e4.lu === titre) pb.push('les flèches au clavier ne choisissent rien');
+  await pg.keyboard.press('Escape');
+  return pb;
+}
 async function jouerGraphe(pg, onglet) {
+  if (onglet === 'argent' && !(await pg.evaluate(() => !!document.querySelector('[data-arg-v4-vue] .n-v4a-gr-zone'))) && (await pg.evaluate(() => !!document.querySelector('[data-arg-v4-vue] [data-q4-jours]')))) return jouerGrapheQ4(pg);
   const pb = [];
   // (10 déc. après-midi) Argent : le graphique de ce qui est vendu (`.n-v4a-gr-zone`, src/natif/ecrans/ArgentGraphe.jsx) — le même geste.
   // Le graphique VIVANT (une copie gardée d'un écran, inerte et cachée, porte le même dessin) : marqué pour le banc.
@@ -554,6 +605,15 @@ async function allerRetirer(pg) {
         if (DEMO) { await o.pg.goto(`${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=ventes`, { waitUntil: 'domcontentloaded' }).catch(() => {});
           await o.pg.waitForFunction(() => { try { return Object.keys(localStorage).some((k) => /vinted_urssaf_mois/.test(k)) && Object.keys(localStorage).some((k) => /vrm_benefice_jours/.test(k)); } catch (_) { return false; } }, null, { timeout: 30000 }).catch(() => {});
           await o.pg.waitForTimeout(1500); }
+        // ⚠️ (30 déc.) Achats au téléphone : la place de la carte des relais n'est tenue pendant la lecture que si CET appareil l'a déjà vue
+        // sous cette case (28 déc., v18-visuel2, src/attente/formesVues.js `carteAchatsAttendue` : la réserver d'office faisait remonter les
+        // cases de 220 px quand elle ne venait pas — banc boutons-stables-partout S1). Le chargement jugé est donc celui d'un appareil où
+        // Achats a déjà été ouvert (comme chez Julien) : une première visite, la forme notée (`vrm_formes_vues`), puis la lecture TENUE.
+        if (tel && onglet === 'achats') {
+          await o.pg.goto(`${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=achats`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+          const note = await o.pg.waitForFunction(() => { try { const t = JSON.parse(localStorage.getItem('vrm_formes_vues') || 'null') || {}; return Object.keys(t).some((k) => /^achats(:|$)/.test(k)); } catch (_) { return false; } }, null, { timeout: 30000 }).then(() => true, () => false);
+          if (!note) console.log(`ℹ️ ${onglet} · ${vue} : la forme d'Achats n'a pas été notée en 30 s (première visite)`);
+        }
         await o.pg.addInitScript(sonde);
         // LA LECTURE TENUE : chaque lecture de app_data attend le feu vert
         let lacher; const feu = new Promise((r) => { lacher = r; }); let tenues = 0;
@@ -623,14 +683,22 @@ async function allerRetirer(pg) {
         // Au téléphone seulement (la v4 n'y est encore que là) ; à l'ordinateur, ses pilules ou ses blocs v4.
         const vuV4 = onglet === 'journee' ? (r.vus.v4 || r0.vus.v4) : onglet === 'achats' || onglet === 'ventes' ? (r.vus.blocs || r0.vus.blocs) : false;   // (10 déc. après-midi) Ventes : les quatre cases (tuiles), plus de pilules
         const vuPil = r.vus.pilules || r0.vus.pilules || onglet === 'retirer';
-        if (tel ? !(onglet === 'journee' || onglet === 'achats' || onglet === 'ventes' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        // (30 déc.) Ventes au téléphone (refonte du 26 déc.) : les cases d'état sont revenues en tête (« Tous · À expédier 30 · En route… »,
+        // `.n-segmente-choix[data-vq-case]`) et les cartes ne sont plus des blocs de la v4 : l'écran est chargé si l'un OU l'autre est vu.
+        if (tel ? !(onglet === 'journee' || onglet === 'achats' ? vuV4 : onglet === 'ventes' ? (vuV4 || vuPil) : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
         // V15 · GLISSER POUR AGIR (9 déc., validé par Julien) : Ventes « À envoyer » → Imprimer, Achats « À retirer » → Retiré.
         // (19 déc. soir, Julien : « les gestes de glissement, j'en veux pas ») Achats n'a PLUS de glisser : « Retiré » est le bouton du
         // comptoir. Le contrôle s'inverse pour Achats (aucune ligne ne porte le geste) ; Ventes garde le sien (son écran, son lot).
+        // ⚠️ (30 déc.) RÈGLE DU 26 DÉC. (Julien : « retiré, c'est si tu glisses vers la gauche », src/natif/ecrans/AchatsTel.jsx
+        // `GlisserRetire`) : le glisser REVIENT, sur les seules cartes « À retirer », jamais l'ancien glisser de la v4 (`data-v4-glisse`) ;
+        // chaque carte qui glisse porte SON bouton « Retiré » (clavier, lecteur d'écran), de la même clé. Le geste lui-même (30 % revient,
+        // bord et vertical ignorés, 50 % retire, « Annuler ») est joué par scripts/bancs/achats-gestes-retrait.cjs G11.
         if (tel && sombre && onglet === 'achats' && process.env.GLISSE !== '0') {
-          const ng = await o.pg.evaluate(() => document.querySelectorAll('[data-v4-glisse], [data-av-glisse]').length);
-          dire(ng === 0, `${onglet} · ${vue} · V15 aucun glisser (sa décision du 19 déc.)${ng ? ' — ' + ng + ' ligne(s)' : ''}`);
-          if (ng) defauts.push({ onglet, vue, quoi: 'V15', n: ng });
+          const g = await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-av-glisse]')];
+            return { v4: document.querySelectorAll('[data-v4-glisse]').length, n: l.length, sansBouton: l.filter((e) => { const k = e.getAttribute('data-av-glisse'); return !k || ![...e.querySelectorAll('button[data-av-retire]')].some((b) => b.getAttribute('data-av-retire') === k); }).length }; });
+          const pb = [g.v4 ? `${g.v4} ligne(s) au glisser de la v4` : '', g.sansBouton ? `${g.sansBouton} carte(s) qui glissent sans leur « Retiré »` : ''].filter(Boolean);
+          dire(!pb.length, `${onglet} · ${vue} · V15 glisser « Retiré » (sa décision du 26 déc.) : ${g.n} carte(s), chacune avec son bouton${pb.length ? ' — ' + pb.join(' ; ') : ''}`);
+          if (pb.length) defauts.push({ onglet, vue, quoi: 'V15', n: pb.length });
         }
         if (tel && sombre && onglet === 'ventes' && process.env.GLISSE !== '0') {
           const g = await jouerGlisse(o.pg, onglet);
