@@ -22,11 +22,11 @@ html body .cst-place { height: 520px; border-radius: 12px; background: var(--gx-
 @keyframes cst-respire { 50% { opacity: .55; } }
 
 html body .cst-haut { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-html body .cst-duo { min-width: 0; padding: 12px 14px 14px; border: 1px solid var(--gx-bord); border-radius: 12px; background: var(--gx-carte); }
-html body .cst-duo-t { margin: 0 0 6px; font: 500 13px/18px var(--n-police); color: var(--gx-second); }
+html body .cst-duo { min-width: 0; padding: 12px 14px 12px; border: 1px solid var(--gx-bord); border-radius: 12px; background: var(--gx-carte); }
+html body .cst-duo-t { margin: 0 0 4px; font: 500 13px/18px var(--n-police); color: var(--gx-second); }
 html body .cst-duo-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-html body .cst-duo-c { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-html body .cst-duo-c b { font: 700 30px/34px var(--n-police); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--gx-encre); }
+html body .cst-duo-c { min-width: 0; display: flex; flex-direction: column; gap: 0; }
+html body .cst-duo-c b { font: 700 30px/32px var(--n-police); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--gx-encre); }
 html body .cst-duo-c i { display: inline-flex; align-items: center; gap: 6px; font: 400 12.5px/16px var(--n-police); font-style: normal; color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body .cst-duo-c i em { flex: none; width: 8px; height: 8px; border-radius: 2px; }
 
@@ -35,26 +35,14 @@ html body .cst-filtres::-webkit-scrollbar { display: none; }
 html body .cst-filtre { position: relative; flex: none; min-width: 0; display: block; }
 html body .cst-filtre-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html body .cst-filtre select.cst-select { box-sizing: border-box; max-width: 260px; height: 40px; padding: 0 32px 0 14px; border: 1px solid var(--gx-bord); border-radius: 20px; background-color: var(--gx-carte);
-  color: var(--gx-encre); font: 500 14px/20px var(--n-police); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; white-space: nowrap;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%238A8D93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 12px center; }
+  color: var(--gx-encre); font: 500 14px/20px var(--n-police); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; }
 html body .cst-filtre.is-on select.cst-select { font-weight: 600; border-color: var(--vrm-vif); background-color: var(--vrm-vif-fond); }
 html body .cst-filtre select.cst-select:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 1px; }
 html body .cst .cst-effacer { flex: none; }
 
-html body .cst-rail { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 2px 0 4px; }
-html body .cst-rail::-webkit-scrollbar { display: none; }
-html body .cst .cst-choix { min-height: 36px; padding: 0 12px; }
 html body .cst .cst-cadre { border-radius: 12px; }
 html body .cst .cst-cadre .gx-val b.is-long { font-size: 20px; }
 html body .cst-vide { margin: 0; padding: 40px 8px; text-align: center; font: 400 14px/20px var(--n-police); color: var(--gx-second); }
-
-/* L'entrée du graphique : les colonnes montent de la ligne de base (mouvement réduit : rien). */
-html body .cst-graphe .gx-groupe path { transform-box: fill-box; transform-origin: 50% 100%; animation: cst-monte 520ms cubic-bezier(.2, .8, .2, 1) both; }
-html body .cst-graphe .gx-groupe:nth-child(3n) path { animation-delay: 40ms; }
-html body .cst-graphe .gx-groupe:nth-child(3n+1) path { animation-delay: 80ms; }
-@keyframes cst-monte { from { transform: scaleY(0); opacity: .2; } to { transform: scaleY(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { html body .cst-graphe .gx-groupe path, html body .cst-place { animation: none; } }
 
 html body .cst-detail { min-width: 0; padding: 10px 16px 6px; border: 1px solid var(--gx-bord); border-radius: 12px; background: var(--gx-carte); }
 html body .cst-table { max-height: none; margin-top: 6px; border-top: 0; }
@@ -85,4 +73,45 @@ html body .cst-table thead th.cst-th-n button.cst-tri { justify-content: flex-en
   html body .cst { padding: 4px 4px 24px; }
   html body .cst-nom-t > span { max-width: 360px; }
   html body .cst-filtres { margin: 0; padding: 2px 0; overflow: visible; flex-wrap: wrap; }
+}
+
+/* ── Chevron des filtres : dessiné à l'encre seconde (lisible la nuit), jamais une image figée ── */
+html body .cst-filtre-ch { position: absolute; right: 13px; top: 50%; margin-top: -6px; color: var(--gx-second); pointer-events: none; }
+html body .cst-filtre.is-on .cst-filtre-ch { color: var(--gx-encre); }
+
+/* ── Contrôle segmenté : une piste, un curseur qui glisse ── */
+html body .cst-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; max-width: 420px; min-height: 44px; margin: 6px 0 2px;
+  padding: 3px; box-sizing: border-box; border-radius: 12px; background: var(--gx-trait); isolation: isolate; }
+html body .cst-seg-th { position: absolute; left: 0; top: 3px; bottom: 3px; z-index: 0; border-radius: 9px; background: var(--gx-carte);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 2px 8px rgb(0 0 0 / .06); transition: transform 260ms cubic-bezier(.2, .8, .2, 1), width 260ms cubic-bezier(.2, .8, .2, 1); }
+html body .cst-seg button.cst-seg-b { all: unset; position: relative; z-index: 1; box-sizing: border-box; min-height: 38px; padding: 0 8px; display: grid; place-items: center; text-align: center;
+  border-radius: 9px; cursor: pointer; font: 500 14px/18px var(--n-police); color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-tap-highlight-color: transparent;
+  transition: color 160ms ease; }
+html body .cst-seg button.cst-seg-b::after { content: ''; position: absolute; inset: -3px 0; }   /* cible de 44 px */
+html body .cst-seg button.cst-seg-b[aria-checked="true"] { color: var(--gx-encre); font-weight: 600; }
+html body .cst-seg button.cst-seg-b:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 1px; }
+html body .cst-seg button.cst-seg-b:active { transform: scale(.97); }
+html[data-theme="dark"] body .cst-seg-th { box-shadow: none; background: var(--gx-bord); }
+
+/* ── Les barres ── */
+html body .cst-barres { position: relative; width: 100%; margin-top: 6px; }
+html body .cst-barres svg { display: block; overflow: visible; touch-action: pan-y; outline: none; }
+html body .cst-barres svg:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 4px; border-radius: 8px; }
+html body .cst-barres .cst-grille { stroke: var(--gx-trait); stroke-width: 1; stroke-dasharray: 2 4; }
+html body .cst-barres .cst-base { stroke: var(--gx-bord); stroke-width: 1; }
+html body .cst-barres .cst-halo { fill: var(--gx-trait); opacity: .7; }
+html body .cst-barres .cst-v { font: 650 12px/1 var(--n-police); fill: var(--gx-encre); font-variant-numeric: tabular-nums; }
+html body .cst-barres .cst-g .cst-b { transition: opacity 160ms ease; }
+html body .cst-barres .cst-g.is-eteint .cst-b { opacity: .32; }
+html body .cst-barres .cst-b { transform-box: fill-box; transform-origin: 50% 100%; animation: cst-monte 560ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 26ms); }
+@keyframes cst-monte { from { transform: scaleY(0); opacity: 0; } 40% { opacity: 1; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes cst-fondu { from { opacity: 0; } to { opacity: 1; } }
+html body .cst-legende { display: flex; gap: 16px; margin: 10px 0 0; padding: 0; list-style: none; font: 400 13px/18px var(--n-police); color: var(--gx-second); }
+html body .cst-legende li { display: inline-flex; align-items: center; gap: 6px; }
+html body .cst-legende em { width: 10px; height: 10px; border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html body .cst-barres .cst-b { animation: cst-fondu 200ms ease both; animation-delay: 0ms; }
+  html body .cst-seg-th { transition: none; }
+  html body .cst-place { animation: none; }
 }

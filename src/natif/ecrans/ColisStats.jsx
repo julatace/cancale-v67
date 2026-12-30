@@ -4,14 +4,14 @@
 //  à barres avec la répartition de la semaine, des mois, des jours. Pouvoir trier par point relais, et par transporteur. »
 //  AUCUNE RÈGLE ICI : chaque nombre vient de src/colis/statsColis.js (`colisDesAchats`, `colisDesEmails`, `unirColis`, `statsColis`).
 //  Haut : Aujourd'hui · Cette semaine (le lundi : les 7 derniers jours — jamais le même nombre deux fois), arrivés et retirés.
-//  Le graphique (les pièces de Statistiques, src/graphes/pieces.jsx : `Cadre`, `Colonnes`) : Jours · Semaines · Mois, deux colonnes par
+//  Le graphique (les pièces de Statistiques, src/graphes/pieces.jsx : `Cadre` ; les barres dessinées ici, `BarresColis`) : Jours · Semaines · Mois, deux colonnes par
 //  case (arrivés teal, retirés bleu nuit : la paire de la palette vérifiée `--gx-3` / `--gx-4`), toucher = la valeur dans l'en-tête,
 //  le tableau des mêmes valeurs derrière sa grille. Filtres : point relais, transporteur, compte. Le détail triable dessous.
 //  Le manque NOMMÉ : « sans date lue », les e-mails sans identité, les comptes pas relus. Chaque nombre porte `data-cst-*`.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre, date as dateLoc } from '../../i18n/index.js';
-import { Cadre, Colonnes } from '../../graphes/pieces.jsx';
+import { Cadre, useLargeur, LectureCtx } from '../../graphes/pieces.jsx';
 import { Pourquoi } from '../Actions.jsx';
 import { LogoTransporteur, LogoInconnu } from '../../PastilleTransporteur.jsx';
 import { nomDuTransporteur } from '../../transporteursVisuels.js';
@@ -28,6 +28,22 @@ const fmt = (j, o) => { const d = jourDe(j); return d ? dateLoc(d, { ...o, timeZ
 const libCase = (k, grain, auj) => (grain === 'mois' ? fmt(k, { month: 'short' }) : grain === 'semaine' ? fmt(k, { day: 'numeric', month: 'short' }) : String(Number(k.slice(8, 10))));
 const nomCase = (k, grain) => (grain === 'mois' ? fmt(k, { month: 'long', year: 'numeric' }) : grain === 'semaine' ? tr('cst.semaineDu', { d: fmt(k, { day: 'numeric', month: 'short' }) }) : fmt(k, { weekday: 'short', day: 'numeric', month: 'short' }));
 
+const moinsDeMouvement = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+
+// Un nombre qui monte jusqu'à SA valeur (≈ 650 ms, sortie douce) ; mouvement réduit : posé tel quel. La valeur vraie est dans
+// `data-cst-n-*` et dans le texte lu par un lecteur d'écran (aria-label), jamais l'intermédiaire.
+function Compte({ v }) {
+  const [vu, setVu] = React.useState(() => (moinsDeMouvement() ? v : 0));
+  const de = React.useRef(vu);
+  React.useEffect(() => {
+    if (moinsDeMouvement()) { setVu(v); de.current = v; return undefined; }
+    const a = de.current, t0 = performance.now(), D = 650; let id = 0;
+    const pas = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3), x = Math.round(a + (v - a) * e); setVu(x); de.current = x; if (k < 1) id = requestAnimationFrame(pas); };
+    id = requestAnimationFrame(pas); return () => cancelAnimationFrame(id);
+  }, [v]);
+  return <b aria-label={nombre(v)}><span aria-hidden="true">{nombre(vu)}</span></b>;
+}
+
 // Une paire de chiffres : arrivés · retirés, la pastille de la série À CÔTÉ du libellé (jamais la couleur seule).
 function Duo({ titre, v, attrs }) {
   const pas = v == null;
@@ -35,20 +51,74 @@ function Duo({ titre, v, attrs }) {
     <div className="cst-duo" {...attrs}>
       <p className="cst-duo-t">{titre}</p>
       <div className="cst-duo-l">
-        <span className="cst-duo-c" data-cst-n-arrives={pas ? '' : String(v.arrives)}><b>{pas ? '—' : nombre(v.arrives)}</b><i><em style={{ background: C_ARR }}/>{tr('cst.arrives')}</i></span>
-        <span className="cst-duo-c" data-cst-n-retires={pas ? '' : String(v.retires)}><b>{pas ? '—' : nombre(v.retires)}</b><i><em style={{ background: C_RET }}/>{tr('cst.retires')}</i></span>
+        <span className="cst-duo-c" data-cst-n-arrives={pas ? '' : String(v.arrives)}>{pas ? <b>—</b> : <Compte v={v.arrives}/>}<i><em style={{ background: C_ARR }}/>{tr('cst.arrives')}</i></span>
+        <span className="cst-duo-c" data-cst-n-retires={pas ? '' : String(v.retires)}>{pas ? <b>—</b> : <Compte v={v.retires}/>}<i><em style={{ background: C_RET }}/>{tr('cst.retires')}</i></span>
       </div>
     </div>
   );
 }
 
+// UN contrôle segmenté : une piste, un curseur qui glisse sous le choix (mouvement réduit : il se pose), cibles de 44 px.
 function Rail({ valeurs, choisi, onChoisir, libelle, nom }) {
-  const refs = React.useRef([]);
+  const refs = React.useRef([]), piste = React.useRef(null);
+  const [th, setTh] = React.useState(null);
+  const k0 = Math.max(0, valeurs.indexOf(choisi));
+  React.useLayoutEffect(() => {
+    const mesure = () => { const b = refs.current[k0]; if (b) setTh((t) => (t && t.x === b.offsetLeft && t.w === b.offsetWidth ? t : { x: b.offsetLeft, w: b.offsetWidth })); };
+    mesure();
+    if (typeof ResizeObserver === 'undefined' || !piste.current) return undefined;
+    const ro = new ResizeObserver(mesure); ro.observe(piste.current); return () => ro.disconnect();
+  }, [k0, valeurs.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   const clavier = (e, k) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const n = (k + d + valeurs.length) % valeurs.length; onChoisir(valeurs[n]); const el = refs.current[n]; if (el) el.focus(); };
   return (
-    <div className="cst-rail" role="radiogroup" aria-label={libelle} data-cst-rail={nom}>
+    <div className="cst-seg" role="radiogroup" aria-label={libelle} data-cst-rail={nom} ref={piste} style={{ '--cst-n': valeurs.length }}>
+      {th ? <span className="cst-seg-th" aria-hidden="true" style={{ transform: `translateX(${th.x}px)`, width: th.w }}/> : null}
       {valeurs.map((v, k) => <button key={v} type="button" role="radio" ref={(el) => { refs.current[k] = el; }} aria-checked={choisi === v ? 'true' : 'false'} tabIndex={choisi === v ? 0 : -1}
-        className="gx-choix cst-choix" onClick={() => onChoisir(v)} onKeyDown={(e) => clavier(e, k)} data-cst-choix={v}>{tr(`cst.${nom === 'grain' ? 'g' : 'par'}.${v}`)}</button>)}
+        className="cst-seg-b" onClick={() => onChoisir(v)} onKeyDown={(e) => clavier(e, k)} data-cst-choix={v}>{tr(`cst.${nom === 'grain' ? 'g' : 'par'}.${v}`)}</button>)}
+    </div>
+  );
+}
+
+// LES BARRES : deux par case (arrivés, retirés), coins hauts arrondis, un jour d'air entre les cases, montée échelonnée à l'entrée
+// (mouvement réduit : un fondu). Survol ou toucher : la case s'allume, ses deux valeurs s'écrivent au-dessus, l'en-tête la lit.
+const pasGradue = (max) => { const brut = Math.max(1, max) / 4, p10 = Math.pow(10, Math.floor(Math.log10(brut))); for (const m of [1, 2, 5, 10]) if (m * p10 >= brut) return Math.max(1, m * p10); return 10 * p10; };
+const barreHaut = (x, y, l, hh) => { if (hh <= 0) return ''; const r = Math.min(4, l / 2, hh); const b = y + hh; return `M${x},${b}V${y + r}Q${x},${y} ${x + r},${y}H${x + l - r}Q${x + l},${y} ${x + l},${y + r}V${b}Z`; };
+function BarresColis({ groupes, aria, lire, h = 220 }) {
+  const [ref, w] = useLargeur();
+  const dire = React.useContext(LectureCtx);
+  const [i, setI] = React.useState(null);
+  const n = groupes.length;
+  React.useEffect(() => { setI(null); }, [n, groupes[0] && groupes[0].k]);
+  React.useEffect(() => { if (dire) dire(i != null && groupes[i] ? lire(groupes[i]) : ''); }, [i]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const m = { g: 26, d: 2, h: 22, b: 26 };
+  const max = Math.max(1, ...groupes.map((g) => Math.max(g.a, g.r))), st = pasGradue(max), top = Math.max(st, Math.ceil(max / st) * st);
+  const ticks = []; for (let v = 0; v <= top + 1e-9; v += st) ticks.push(v);
+  const Y = (v) => m.h + (1 - v / top) * (h - m.h - m.b);
+  const pas = n ? (w - m.g - m.d) / n : 0, ecart = Math.max(2, Math.min(4, pas * 0.08)), lar = Math.max(3, Math.min(20, (pas * 0.66 - ecart) / 2));
+  const pasL = Math.max(1, Math.ceil((Math.max(0, ...groupes.map((g) => String(g.lib).length)) * 7.2 + 10) / Math.max(1, pas)));
+  const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = Math.floor(((e.clientX - r.left - m.g) / Math.max(1, w - m.g - m.d)) * n); const ok = k >= 0 && k < n ? k : null; setI((v) => (e.type === 'pointerdown' && e.pointerType !== 'mouse' && ok === v ? null : ok)); };
+  const clavier = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); };
+  return (
+    <div className="cst-barres" ref={ref} style={{ height: h }}>
+      {w ? <svg width={w} height={h} role="img" aria-label={aria} tabIndex={0} onPointerDown={pose} onPointerMove={(e) => { if (e.pointerType === 'mouse') pose(e); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setI(null); }} onBlur={() => setI(null)} onKeyDown={clavier} data-cst-choisi={i == null ? '' : groupes[i].k}>
+        {ticks.map((v) => <g key={v}><line x1={m.g} x2={w - m.d} y1={Y(v)} y2={Y(v)} className={v === 0 ? 'cst-base' : 'cst-grille'}/><text x={m.g - 8} y={Y(v) + 4} textAnchor="end" className="gx-axe">{nombre(v)}</text></g>)}
+        {groupes.map((g, k) => {
+          const x0 = m.g + pas * k + (pas - (2 * lar + ecart)) / 2, on = i === k, eteint = i != null && !on;
+          const ha = g.a > 0 ? Math.max(3, Y(0) - Y(g.a)) : 0, hr = g.r > 0 ? Math.max(3, Y(0) - Y(g.r)) : 0;
+          return (
+            <g key={g.k} className={cx('cst-g', eteint && 'is-eteint', on && 'is-on')} style={{ '--i': k }}>
+              {on ? <rect x={m.g + pas * k + 1} y={m.h - 6} width={Math.max(0, pas - 2)} height={Y(0) - m.h + 6} rx="6" className="cst-halo"/> : null}
+              <path d={barreHaut(x0, Y(0) - ha, lar, ha)} style={{ fill: C_ARR }} className="cst-b"/>
+              <path d={barreHaut(x0 + lar + ecart, Y(0) - hr, lar, hr)} style={{ fill: C_RET }} className="cst-b"/>
+              {on ? <>
+                <text x={x0 + lar / 2} y={Y(0) - ha - 6} textAnchor="middle" className="cst-v">{nombre(g.a)}</text>
+                <text x={x0 + lar * 1.5 + ecart} y={Y(0) - hr - 6} textAnchor="middle" className="cst-v">{nombre(g.r)}</text>
+              </> : null}
+              {(k % pasL === (n - 1) % pasL) ? <text x={m.g + pas * (k + 0.5)} y={h - 7} textAnchor="middle" className={cx('gx-axe', g.fort && 'is-fort')} aria-hidden="true">{g.lib}</text> : null}
+            </g>);
+        })}
+      </svg> : null}
     </div>
   );
 }
@@ -99,8 +169,7 @@ export default function ColisStats({ lignes, emails = null, lireFrises = null, m
 
   const estLundi = S.auj === S.lundi;
   const semaineV = estLundi ? S.sept : S.semaine;
-  const groupes = S.cases.map((c) => ({ k: c.cle, lib: libCase(c.cle, S.grain, S.auj), fort: c === S.cases[S.cases.length - 1],
-    barres: [{ k: 'a', v: c.arrives, couleur: C_ARR }, { k: 'r', v: c.retires, couleur: C_RET }], c }));
+  const groupes = S.cases.map((c) => ({ k: c.cle, lib: libCase(c.cle, S.grain, S.auj), fort: c === S.cases[S.cases.length - 1], a: c.arrives, r: c.retires, c }));
   const lire = (g) => `${nomCase(g.k, S.grain)} · ${tr('cst.nArrives', { n: g.c.arrives })} · ${tr('cst.nRetires', { n: g.c.retires })}`;
   const filtreActif = !!(filtre.point || filtre.transporteur || filtre.compte);
   const d = {
@@ -110,8 +179,8 @@ export default function ColisStats({ lignes, emails = null, lireFrises = null, m
     choix: <Rail valeurs={GRAINS} choisi={S.grain} onChoisir={choisirGrain} libelle={tr('cst.graphe')} nom="grain"/>,
     corps: (h) => (S.fenetre.arrives + S.fenetre.retires > 0
       ? <div className="cst-graphe" data-cst-graphe={S.grain} data-cst-cases={S.cases.map((c) => `${c.cle}:${c.arrives}/${c.retires}`).join(',')}>
-          <Colonnes groupes={groupes} lire={lire} court={(v) => nombre(v)} axeEntier h={h} aria={tr('cst.aria', { p: tr('cst.p.' + S.grain) })}
-            legende={[{ k: 'a', couleur: C_ARR, nom: tr('cst.arrives') }, { k: 'r', couleur: C_RET, nom: tr('cst.retires') }]}/>
+          <BarresColis key={S.grain + '|' + filtre.point + '|' + filtre.transporteur + '|' + filtre.compte} groupes={groupes} lire={lire} h={h} aria={tr('cst.aria', { p: tr('cst.p.' + S.grain) })}/>
+          <ul className="cst-legende" aria-hidden="true"><li><em style={{ background: C_ARR }}/>{tr('cst.arrives')}</li><li><em style={{ background: C_RET }}/>{tr('cst.retires')}</li></ul>
         </div>
       : <p className="cst-vide" data-cst-vide="">{tr(filtreActif ? 'cst.videFiltre' : 'cst.vide')}</p>),
     table: { tetes: [tr('cst.graphe'), tr('cst.arrives'), tr('cst.retires')], lignes: [...S.cases].reverse().map((c) => ({ k: c.cle, c: [nomCase(c.cle, S.grain), nombre(c.arrives), nombre(c.retires)] })) },
@@ -127,6 +196,7 @@ export default function ColisStats({ lignes, emails = null, lireFrises = null, m
           <option value="">{tr('cst.f.tous.' + dm)}</option>
           {L.map((x) => <option key={x.cle} value={x.cle}>{[nomDim(dm, x), dm === 'point' && x.ville ? x.ville : ''].filter(Boolean).join(' · ')} ({nombre(x.total)})</option>)}
         </select>
+        <svg className="cst-filtre-ch" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </label>
     );
   };

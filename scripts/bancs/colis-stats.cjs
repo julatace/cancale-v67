@@ -83,7 +83,7 @@ const lire = (pg) => pg.evaluate(() => {
   try {
     for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
       const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
-      const { ctx, pg, err, lus } = await ouvrir(nav, { largeur, sombre });
+      const { ctx, pg, err, lus } = await ouvrir(nav, { largeur, sombre }); const tel = largeur < 900;
       const entree = await pg.evaluate(() => { const e = document.querySelector('[data-cst-entree]'); if (!e) return null; const carte = document.querySelector('[data-av4-groupe="retires"], [data-av-rangee]'); return { avant: !carte || !!(e.compareDocumentPosition(carte) & Node.DOCUMENT_POSITION_FOLLOWING), h: e.getBoundingClientRect().height }; });
       dit(!!entree && entree.avant && entree.h >= 44, `${nom} · S1 l’entrée « Arrivés et retirés » en tête de Retirés (≥ 44 px)`, entree);
       if (PHOTOS) await pg.screenshot({ path: path.join(PHOTOS, `colis-stats-entree-${nom}.png`) });
@@ -118,11 +118,34 @@ const lire = (pg) => pg.evaluate(() => {
         const mfin = await lire(pg);
         dit(new Set(mfin.points.map((k) => k.split('|')[0])).size === mfin.points.length, `${nom} · S3 un point = une ligne du détail`, mfin.points);
         dit(!mfin.deborde && !mfin.coupes.length, `${nom} · S4 rien ne déborde, aucun chiffre coupé`, mfin);
-        if (PHOTOS) {
-          const f = await pg.$('[role="dialog"] [data-cst]') || await pg.$('[data-cst]');
-          await pg.screenshot({ path: path.join(PHOTOS, `colis-stats-${nom}.png`) });
-          if (f) await f.screenshot({ path: path.join(PHOTOS, `colis-stats-feuille-${nom}.png`) }).catch(() => {});
-        }
+        // S5 le dessin : contrôles segmentés (UNE piste, le curseur SOUS le choix), nombres arrivés au bout de leur montée, la feuille
+        // défile jusqu'au bout (rien de coupé), son titre et sa croix visibles en haut.
+        await pg.click('[data-cst-rail="grain"] [data-cst-choix="semaine"]'); await pg.waitForTimeout(450);
+        const seg = await pg.evaluate(() => [...document.querySelectorAll('[data-cst-rail]')].map((r) => { const th = r.querySelector('.cst-seg-th'), b = r.querySelector('[aria-checked="true"]'); const a = th && th.getBoundingClientRect(), c = b && b.getBoundingClientRect();
+          return { pistes: r.querySelectorAll('.cst-seg-th').length, ecart: a && c ? Math.abs(a.left - c.left) + Math.abs(a.width - c.width) : 99, h: r.getBoundingClientRect().height, cibles: [...r.querySelectorAll('button')].every((x) => x.getBoundingClientRect().height >= 38) }; }));
+        dit(seg.length === 2 && seg.every((x) => x.pistes === 1 && x.ecart < 2 && x.h >= 44 && x.cibles), `${nom} · S5 deux contrôles segmentés, le curseur glissé sous le choix, 44 px`, seg);
+        await pg.click('[data-cst-rail="grain"] [data-cst-choix="jour"]'); await pg.waitForTimeout(900);
+        const nb = await pg.evaluate(() => [...document.querySelectorAll('[data-cst-duo] [data-cst-n-arrives], [data-cst-duo] [data-cst-n-retires]')].map((e) => [e.getAttribute('data-cst-n-arrives') || e.getAttribute('data-cst-n-retires'), e.querySelector('b').textContent.trim()]));
+        dit(nb.length === 4 && nb.every(([v, t]) => v === t), `${nom} · S5 les nombres du haut montent jusqu’à LEUR valeur`, nb);
+        // Toucher une case : ses deux valeurs s'écrivent, les autres s'éteignent.
+        const bx = await pg.evaluate(() => { const s = document.querySelector('.cst-barres svg'); const r = s.getBoundingClientRect(); return { x: r.right - 12, y: r.top + r.height / 2 }; });
+        if (tel) await pg.touchscreen.tap(bx.x, bx.y); else await pg.mouse.move(bx.x, bx.y);
+        await pg.waitForTimeout(300);
+        const tou = await pg.evaluate(() => ({ choisi: document.querySelector('.cst-barres svg').getAttribute('data-cst-choisi'), v: [...document.querySelectorAll('.cst-barres .cst-v')].map((e) => e.textContent), eteints: document.querySelectorAll('.cst-g.is-eteint').length }));
+        dit(!!tou.choisi && tou.v.length === 2 && tou.eteints === 13, `${nom} · S5 survol / toucher : la case du ${tou.choisi} écrit ses deux valeurs`, tou);
+        if (PHOTOS) await pg.screenshot({ path: path.join(PHOTOS, `colis-stats-touche-${nom}.png`) });
+        if (tel) await pg.touchscreen.tap(bx.x, bx.y); else await pg.mouse.move(2, 2);
+        await pg.waitForTimeout(200);
+        const corps = await pg.evaluate(() => { const c = document.querySelector('[data-cst]').closest('.n-feuille-corps'); if (!c) return null; c.scrollTop = 0; const t = document.querySelector('.n-feuille-titre'), x = document.querySelector('.n-feuille-croix');
+          const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.height > 0; };
+          return { haut: vis(t) && vis(x), defile: c.scrollHeight > c.clientHeight + 4 || c.scrollHeight <= c.clientHeight }; });
+        dit(!!corps && corps.haut && corps.defile, `${nom} · S5 titre et croix de la feuille visibles en haut`, corps);
+        if (PHOTOS) await pg.screenshot({ path: path.join(PHOTOS, `colis-stats-${nom}.png`) });
+        const bas = await pg.evaluate(() => { const c = document.querySelector('[data-cst]').closest('.n-feuille-corps'); c.scrollTop = c.scrollHeight; return new Promise((ok) => setTimeout(() => {
+          const cr = c.getBoundingClientRect(), p = document.querySelector('.cst-pourquoi').getBoundingClientRect(), l = [...document.querySelectorAll('[data-cst-ligne]')].pop().getBoundingClientRect();
+          ok({ pourquoi: p.bottom <= Math.min(cr.bottom, window.innerHeight) + 1 && p.top >= cr.top, derniere: l.bottom <= Math.min(cr.bottom, window.innerHeight) + 1, vide: Math.round(Math.min(cr.bottom, window.innerHeight) - p.bottom) }); }, 250)); });
+        dit(bas.pourquoi && bas.derniere && bas.vide < 120, `${nom} · S5 la feuille défile jusqu’au bout : tout le détail et « Pourquoi ? » visibles, pas de grand vide`, bas);
+        if (PHOTOS) await pg.screenshot({ path: path.join(PHOTOS, `colis-stats-bas-${nom}.png`) });
       }
       dit(!err.length, `${nom} · S4 aucune erreur de page`, err);
       await ctx.close();
