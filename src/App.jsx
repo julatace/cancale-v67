@@ -39,6 +39,7 @@ import {lireBordereauVestiaire} from './bordereauVestiaire.js';
 import {lireParcours,garderParcours,noterChangements,viderParcours,motifRecherche,restaurerVue} from './parcoursQuotidien.js';
 import {stockageParcours,garderReprise,lienRecu} from './repriseEcran.js';
 // (11 nov., reprise-ecrans) La reprise SYNCHRONISÉE, par compte VRM (src/repriseSynchro.js).
+import { demoOuverte as pageDemoOuverte, surFinDemo } from './demos/enCours.js';   // (30 déc.) page démo ouverte ⇒ les publications de l'app attendent
 import { filtreSiteReprise, cleFiltreSite, filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from './repriseSynchro.js';   // (4 déc.) les vues des écrans natifs
 import { CLE_REPRISE_ECRANS, DELAI_ECRITURE as DELAI_REPRISE, DUREE_RECHERCHE as DUREE_RECHERCHE_REPRISE, lireCarte as lireCarteReprise, poserCarte as poserCarteReprise, cumulerPatch as cumulerPatchReprise, vueReprise, compteReprise, siteReprise, repriseLocale, ecranAOuvrir, vueSynchronisee, estRecherche as estRechercheVue, ecransDeVue, retenusAffiches, positionReprise } from './repriseSynchro.js';
 import {RecapSelection,CompteurListe,HistoriqueModifications} from './OutilsParcours.jsx';
@@ -36825,7 +36826,9 @@ function AppCoeur() {
         if(cancelled) return;
         const vus0=lireObjet(VUS_EN_LIGNE);
         const vusN=majVusEnLigne(vus0, nums, lectures);
-        if(vusN) save(VUS_EN_LIGNE, vusN);
+        // (30 déc., banc espace-demo D4) Une page démo ouverte : la publication attend sa fermeture (src/demos/enCours.js, comme
+        // la fête du robot) et se refait alors sur la valeur rangée à ce moment-là — rien ne s'écrit en base pendant la démo.
+        if(vusN){ if(pageDemoOuverte()){ const fin=surFinDemo(()=>{ fin(); try{ const v1=majVusEnLigne(lireObjet(VUS_EN_LIGNE), nums, lectures); if(v1) save(VUS_EN_LIGNE, v1); }catch(_){} }); } else save(VUS_EN_LIGNE, vusN); }
         const perduesC=lireObjet('vinted_pairs_lost');
         const base={ lectures, presentes:indexPresentes(nums, lectures, cleNum), supprimees:await lireSupprimeesTous(), vus:vusN||vus0,
           decisions:lireObjet(CYCLE_DECISIONS), declaree:(id)=>annonceDeclareePartie(id, nums, perduesC),

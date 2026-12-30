@@ -45,7 +45,8 @@ import React from 'react';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, fusionner, marqueur, depuis, vuJusqua } from './arrivee.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
 import { localeCourante } from '../i18n/index.js';
-import { poserJournalCapte } from '../vu/Nouveaute.jsx';   // (23 déc.) le nombre « Nouveau » du menu compte aussi ce que l'extension a rangé
+import { poserJournalCapte } from '../vu/Nouveaute.jsx';
+import { demoOuverte, surFinDemo } from '../demos/enCours.js';   // (30 déc.) page démo ouverte ⇒ le marqueur « vu » attend   // (23 déc.) le nombre « Nouveau » du menu compte aussi ce que l'extension a rangé
 
 const DIRECT_APRES_MS = 3000;   // le toast de l'extension (même navigateur) pose « vu » 2 s après son lot : il passe d'abord
 // L'heure du marqueur, dans la langue de l'app : « 09:12 » le jour même, « 2 déc. » avant.
@@ -102,9 +103,13 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
     if (!(t > 0)) return;
     const avant = vuLu() || 0;
     if (t <= avant) return;
+    // (30 déc., banc espace-demo D4) Une page démo ouverte : le marqueur avance à sa fermeture (src/demos/enCours.js),
+    // jamais pendant — rien ne s'écrit en base ni sur l'appareil tant qu'elle est montée.
+    if (demoOuverte()) { const fin = surFinDemo(() => { fin(); poserVuRef.current(t); }); return; }
     ecrireIci(t);
     try { const sv = ref.current.save; if (sv) sv(CLE_VU_NUAGE, { at: Math.round(t) }); } catch (_) {}
   }, [vuLu]);
+  const poserVuRef = React.useRef(poserVu); poserVuRef.current = poserVu;
 
   // À l'ouverture et au retour : ce qui a été capté pendant l'absence est DÉJÀ dans les écrans ; rien ne s'affiche,
   // le marqueur avance en silence (lecture ratée ⇒ rien, le marqueur ne bouge pas).
