@@ -93,7 +93,7 @@ const lum = (rgb) => { const m = String(rgb).match(/[\d.]+/g); if (!m) return nu
         if (W < 760) {
           // ── La fiche d'un article (Annonces) ──
           await aller(pg, 'annonces', 12000);
-          await cliquer(pg, '.vrm-main button.n-ar-corps', 5000);
+          await cliquer(pg, '.vrm-main .n-ar-corps > button.n-ar-ouvrir', 5000);
           await pg.screenshot({ path: path.join(SHOTS, `${W}-fiche.png`) });
           const f = await pg.evaluate(() => {
             const vis = (e) => !!(e && e.getClientRects().length);
