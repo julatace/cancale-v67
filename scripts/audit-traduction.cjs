@@ -572,7 +572,10 @@ async function principal() {
     const MOTS_FR = /[éèêàçùœ]|\b(?:le|les|des|du|pour|avec|sur|ton|ta|tes|tu|est|une|pas|plus|déjà|aucun|aucune)\b/i;
     const EGAUX_PERMIS = new Set(['fa.ach.exemple', 'compta.plus3', 'compta.texte7', 'annonces.texte8', 'ak.delai.est', 'fc.departement', 'td.francais']);
     const aplat = (v) => (v && typeof v === 'object' ? Object.values(v).join(' ') : String(v));
-    const d13 = LANGUES.slice(1).flatMap((l) => Object.keys(fr).filter((k) => !EGAUX_PERMIS.has(k) && D[l] && D[l][k] != null && aplat(D[l][k]) === aplat(fr[k]) && MOTS_FR.test(aplat(fr[k]).replace(/\{\w+\}/g, ''))).map((k) => `${l}:${k} « ${aplat(fr[k]).slice(0, 50)} »`));
+    // (30 déc., v18-mails) Les mots des écrans redessinés d'Orange, SFR et Free : ces messageries n'existent qu'en français,
+    // l'écran les montre tels qu'ils sont (le chemin traduit les dit entre parenthèses).
+    const EGAUX_PREFIXE = /^guide\.mq\.w\.(?:orange|sfr|free)\./;
+    const d13 = LANGUES.slice(1).flatMap((l) => Object.keys(fr).filter((k) => !EGAUX_PERMIS.has(k) && !EGAUX_PREFIXE.test(k) && D[l] && D[l][k] != null && aplat(D[l][k]) === aplat(fr[k]) && MOTS_FR.test(aplat(fr[k]).replace(/\{\w+\}/g, ''))).map((k) => `${l}:${k} « ${aplat(fr[k]).slice(0, 50)} »`));
     dit(!d13.length, 'D13 aucune valeur restée en français dans une autre langue', d13);
   }
 

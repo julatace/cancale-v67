@@ -20,7 +20,10 @@ import { tr, localeCourante } from './i18n/index.js';
 import { Bouton, Vide, Attente, Glyphe, Groupe, Rangee } from './natif/index.js';
 import { ChoixCompte, Verification } from './RelierCompte.jsx';
 import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, etatFiltre, parFiltre, messagerieDeDomaine } from './adresseReception.js';
-import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue, varianteDe } from './relierMaBoite.js';
+import { ETAPES_MESSAGERIE, messagerieProposee, ecranCourant, compteEtapes, CLE_REPRISE, varianteDe } from './relierMaBoite.js';
+// (30 déc., lot v18-mails) LE GUIDE : les écrans des messageries redessinés, plus de messageries, où il en est (src/guideMessageries.js).
+import { TUILES_GUIDE as TUILES, AUTRES_GUIDE as AUTRES, NOM_GUIDE as NOM_MESSAGERIE, filGuide, messagerieDuGuide, messagerieGuideDe } from './guideMessageries.js';
+import { Maquette, InfoMessagerie, Avancement, BandeauCode } from './GuideMessagerie.jsx';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import { lazySur } from './chargementSur.js';
 // (28 déc., budget-vitesse) Le tuto (une feuille animée, ≈ 28 Ko gz) arrive à SA première ouverture, plus avec l'écran E-mails :
@@ -39,6 +42,11 @@ const ecrireLocal = (k, v) => { try { if (v == null) localStorage.removeItem(k);
 export const lireEssai = (adresse) => { try { const x = JSON.parse(lireLocal(CLE_ESSAI) || 'null'); return x && x.adresse === adresse && /^[A-Z2-9]{4}$/.test(x.code || '') ? x : null; } catch (_) { return null; } };
 export const heure = (ms) => (ms ? new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : '');
 const espaceCode = (c) => String(c || '').replace(/(\d{3})(?=\d)/g, '$1 ');
+// La reprise (src/relierMaBoite.js `repriseLue`), avec les messageries du guide (SFR, La Poste…).
+const repriseGuide = (brut, adresse) => {
+  try { const x = typeof brut === 'string' ? JSON.parse(brut) : brut; if (!x || typeof x !== 'object' || x.adresse !== adresse) return null;
+    return { messagerie: messagerieDuGuide(x.messagerie) || '', ecran: typeof x.ecran === 'string' ? x.ecran : 'messagerie' }; } catch (_) { return null; }
+};
 const adresseSession = () => { try { const s = JSON.parse(lireLocal('vrm_session') || 'null'); return String((s && s.user && s.user.email) || ''); } catch (_) { return ''; } };
 
 // ── La lecture de l'adresse (et sa relecture, page visible) ─────────────────
@@ -227,7 +235,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   const noterRelie = useCallback((u) => { setRelies((s) => (s.has(u) ? s : new Set([...s, u]))); if (onRelie) onRelie(u); }, [onRelie]);
 
   // La messagerie : celle qu'il a choisie, sinon proposée (domaine du compte, puis SES adresses).
-  const proposee = useMemo(() => messagerieProposee({ compteAdresse: c ? c.adresse : '', adresses: [d && d.code && d.code.source, ...boites, adresseSession()] }), [c, d, boites]);
+  const proposee = useMemo(() => messagerieGuideDe(c ? c.adresse : '') || messagerieProposee({ compteAdresse: c ? c.adresse : '', adresses: [d && d.code && d.code.source, ...boites, adresseSession()] }) || [...boites, adresseSession()].map(messagerieGuideDe).find(Boolean) || '', [c, d, boites]);
   const relaisApple = !!(c && messagerieDeDomaine(c.adresse) === 'relais-apple');
   const [messagerie, setMessagerie] = useState('');
   const [voulu, setVoulu] = useState('messagerie');
@@ -239,7 +247,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   const [prepare, setPrepare] = useState(() => nouveauCodeEssai());
   useEffect(() => {
     if (!adresse) return;
-    const x = repriseLue(lireLocal(CLE_REPRISE), adresse);
+    const x = repriseGuide(lireLocal(CLE_REPRISE), adresse);
     if (x) { setMessagerie(x.messagerie); setVoulu(x.ecran); }
     const e = lireEssai(adresse); setEssai(e); if (e) setPrepare(e.code);
   }, [adresse]);
@@ -249,7 +257,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
 
   const eEssai = etatEssai(d, essai, maintenant);
   const recu = eEssai.etat === 'recu' || relie;
-  const fil = useMemo(() => filDuParcours(messagerie), [messagerie]);
+  const fil = useMemo(() => filGuide(messagerie), [messagerie]);
   const i = ecranCourant({ fil, voulu, recu });
   const ecran = fil[i];
   const code = codeAMontrer(d, maintenant) ? d.code : null;
@@ -298,6 +306,8 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   const { n, total } = compteEtapes(fil, i);
   const precedent = i > 0 && ecran.k !== 'recu' ? fil[i - 1] : null;
   const codeEssai = essai ? essai.code : prepare;
+  const premiereEtape = ecran.k === 'messagerie-etape' && fil[i - 1] && fil[i - 1].k === 'adresse';
+  const etapeCode = fil.find((x) => x.geste === 'code');
 
   // ── Ce que montre chaque écran ────────────────────────────────────────────
   let contenu = null, plein = null;
@@ -309,7 +319,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
       {relaisApple && !voirAutres ? <p className="n-relier-note" data-relais-apple="">{tr('relier.relaisApple')}</p> : null}
       <div className="n-relier-tuiles" role="radiogroup" aria-label={tr('relier.messagerie.titre')} data-choix-messagerie={voirAutres ? 'autres' : 'tuiles'}>
         {tuiles.map((id) => {
-          const det = id === proposee || (id === 'autre' && ['orange', 'free', 'yahoo'].includes(proposee));
+          const det = id === proposee || (id === 'autre' && AUTRES.includes(proposee));
           return <button key={id} type="button" role="radio" aria-checked={id === messagerie || (id === 'autre' && AUTRES.includes(messagerie)) ? 'true' : 'false'}
             className="n-relier-tuile" data-fournisseur={id} data-detectee={det ? '1' : undefined}
             onClick={() => (id === 'autre' ? setVoirAutres(true) : choisirMessagerie(id))}>
@@ -342,10 +352,12 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   } else if (pret && ecran.k === 'messagerie-etape') {
     const dernier = fil[i + 1] && fil[i + 1].k === 'essai';
     contenu = <>
-      <LanceurTuto onOuvrir={() => setTuto(Math.max(0, chapitresTuto(messagerie).findIndex((x) => x.id === ecran.id)))}/>
-      <h2 className="n-relier-titre">{tr(ecran.cle + '.titre')}</h2>
-      <p className="n-relier-phrase">{tr(ecran.cle + '.phrase')}</p>
-      <Scene scene={ecran.scene} nom={nomM}/>
+      {ETAPES_MESSAGERIE[messagerie] ? <LanceurTuto onOuvrir={() => setTuto(Math.max(0, chapitresTuto(messagerie).findIndex((x) => x.id === ecran.id)))}/> : null}
+      <h2 className="n-relier-titre" data-gm-titre="">{tr(ecran.cle + '.titre')}</h2>
+      <p className="n-relier-chemin" data-gm-chemin="">{tr(ecran.cle + '.chemin')}</p>
+      {premiereEtape ? <InfoMessagerie messagerie={messagerie} onGmail={messagerie.startsWith('gmail') ? null : () => choisirMessagerie('gmail')}/> : null}
+      {ecran.geste === 'code' ? <CodeEnDirect code={code} maintenant={maintenant} luA={luA}/> : null}
+      <Maquette maquette={ecran.maquette} messagerie={messagerie}/>
       <div className="n-relier-geste" data-geste={ecran.geste || 'aucun'}>
         {ecran.geste === 'ouvrir' && ecran.lien ? <a className="n-relier-ouvrir" href={ecran.lien} target="_blank" rel="noopener noreferrer" data-ouvrir-messagerie={messagerie}>
           <span>{tr('relier.ouvrir', { nom: nomM })}</span><Glyphe nom="link" taille={18}/></a> : null}
@@ -357,8 +369,8 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
         {ecran.geste === 'mots' ? <><Copier texte={adresse} libelle={tr('relier.copierAdresse')} attrs={{ 'data-copier-pas': ecran.id }}/><MotsACopier/></> : null}
         {ecran.variante ? <Bouton variante="texte" onClick={() => { const v = varianteDe(ecran); setMessagerie(v.messagerie); aller(v.ecran, v.messagerie); }} attrs={{ 'data-relier-variante': ecran.variante }}>{tr(ecran.variante === 'gmailtout' ? 'relier.variante.tout' : 'relier.variante.filtre')}</Bouton> : null}
         {ecran.geste === 'vinted' ? <Copier texte="vinted" libelle={tr('relier.copierVinted')} attrs={{ 'data-copier-vinted': '' }}/> : null}
-        {ecran.geste === 'code' ? <CodeEnDirect code={code} maintenant={maintenant} luA={luA}/> : null}
       </div>
+      <Avancement messagerie={messagerie} d={d} essaiRecu={eEssai.etat === 'recu'} ecran={ecran.geste === 'code' ? 'code' : ''}/>
     </>;
     plein = <Bouton variante="plein" onClick={() => aller(fil[i + 1].id)} attrs={{ 'data-suivant': fil[i + 1].id }}>{tr(dernier ? 'relier.cestFait' : 'relier.suivant')}</Bouton>;
   } else if (pret && ecran.k === 'essai') {
@@ -379,6 +391,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
       </div> : null}
       {eEssai.etat === 'trop-long' ? <Bouton variante="texte" onClick={() => recommencer('essai')} attrs={{ 'data-essai-refaire': '' }}>{tr('relier.essai.nouveau')}</Bouton> : null}
       {c ? <div className="vrm-pv"><Verification key={c.uid} compte={c} lireDernier={lireDernier} onRelie={noterRelie}/></div> : null}
+      <Avancement messagerie={messagerie} d={d} essaiRecu={eEssai.etat === 'recu'} ecran="essai"/>
     </>;
     // LE geste : écrire l'e-mail d'essai depuis SA messagerie (mailto) ; VRM guette l'arrivée.
     plein = <a className="n-bouton n-relier-plein-lien" data-n-variante="plein" href={lienEssai(adresse, codeEssai)} data-essai="" onClick={() => lancerEssai(codeEssai)}>
@@ -394,6 +407,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
         <Bouton variante="texte" onClick={() => { setMessagerie(''); recommencer('messagerie'); }} attrs={{ 'data-relier-autre-boite': '' }}>{tr('relier.recu.autre')}</Bouton>
       </div>
       {c ? <div className="vrm-pv"><Verification key={c.uid} compte={c} lireDernier={lireDernier} onRelie={noterRelie}/></div> : null}
+      <Avancement messagerie={messagerie} d={d} essaiRecu={eEssai.etat === 'recu' || recu} ecran="recu"/>
     </div>;
     plein = onBoite ? <Bouton variante="plein" onClick={onBoite} attrs={{ 'data-ouvrir-boite': '' }}>{tr('relier.recu.voir')}</Bouton> : null;
   }
@@ -415,6 +429,8 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
           <span className="n-relier-barre" aria-hidden="true"><i style={{ width: `${Math.round((n / total) * 100)}%` }}/></span>
         </div> : null}
         <section className="n-relier-carte n-relier-ecran" key={ecran.id} data-relier-ecran={ecran.id} aria-label={ecran.k === 'messagerie-etape' ? tr(ecran.cle + '.titre') : undefined}>
+          {code && (etapeCode ? i < fil.indexOf(etapeCode) : ecran.k === 'messagerie-etape') ? <BandeauCode code={code} onAller={etapeCode && ecran.id !== etapeCode.id ? () => aller(etapeCode.id) : null}>
+            {code.code ? <Copier texte={code.code} libelle={tr('relier.code.copier')} attrs={{ 'data-gm-copier-code': '' }}/> : null}</BandeauCode> : null}
           {contenu}
         </section>
         {(plein || precedent) ? <div className="n-relier-pied">

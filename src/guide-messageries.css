@@ -1,0 +1,101 @@
+/* Le guide « Relier ma boîte » (30 déc., lot v18-mails) : src/GuideMessagerie.jsx.
+   Un écran de messagerie REDESSINÉ dans un cadre de navigateur (« Exemple »), l'élément à toucher cerclé de sarcelle
+   avec sa pastille numérotée ; neutre partout ailleurs (ni orange, ni violet, ni rouge). Cibles au doigt : 44 px. */
+.n-gm-bloc { margin: 14px 0 4px; }
+.n-gm { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--n-trait, rgb(0 0 0 / .1)); background: var(--n-carte, #fff);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -12px rgb(0 0 0 / .18); font-size: 13px; line-height: 1.35; color: var(--n-encre, #1d1d1f); text-align: left; }
+.n-gm-nav { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--n-carte-2, #f2f2f4); border-bottom: 1px solid var(--n-trait, rgb(0 0 0 / .08)); }
+.n-gm-points { display: inline-flex; gap: 5px; flex: none; }
+.n-gm-points i { width: 9px; height: 9px; border-radius: 50%; background: var(--n-encre-3, #b6b6bb); opacity: .55; }
+.n-gm-url { flex: 1; min-width: 0; padding: 4px 10px; border-radius: 999px; background: var(--n-carte, #fff); color: var(--n-encre-2, #5c5c63); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-gm-exemple { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; color: var(--n-encre-2, #5c5c63); border: 1px solid var(--n-trait, rgb(0 0 0 / .12)); }
+.n-gm-ecran { position: relative; padding: 12px 12px 14px; display: grid; gap: 10px; }
+.n-gm-marque { display: flex; align-items: center; gap: 8px; }
+.n-gm-marque b { font-size: 15px; letter-spacing: -.01em; }
+.n-gm-ordi { font-size: 11px; color: var(--n-encre-2, #5c5c63); padding: 1px 7px; border-radius: 6px; background: var(--n-carte-2, #f2f2f4); }
+.n-gm-g-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.n-gm-g-titre { font-size: 17px; font-weight: 600; }
+.n-gm-roue { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--n-encre-2, #5c5c63); }
+.n-gm-onglets { display: flex; flex-wrap: wrap; gap: 2px 10px; border-bottom: 1px solid var(--n-trait, rgb(0 0 0 / .1)); padding-bottom: 6px; }
+.n-gm-onglet { position: relative; padding: 4px 2px; color: var(--n-encre-2, #5c5c63); white-space: nowrap; font-size: 12.5px; }
+.n-gm-onglet[data-gm-actif] { color: var(--n-encre, #1d1d1f); font-weight: 600; }
+.n-gm-g-corps, .n-gm-modale { display: grid; gap: 8px; justify-items: start; }
+.n-gm-modale { padding: 12px; border-radius: 10px; background: var(--n-carte, #fff); border: 1px solid var(--n-trait, rgb(0 0 0 / .12)); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .3); }
+.n-gm-modale-titre { margin: 0; font-weight: 600; font-size: 14px; }
+.n-gm-lib { margin: 0; color: var(--n-encre-2, #5c5c63); }
+.n-gm-lib b { color: var(--n-encre, #1d1d1f); }
+.n-gm-pop { display: grid; gap: 6px; justify-items: start; padding: 8px 10px; border-radius: 10px; background: var(--n-carte-2, #f2f2f4); }
+.n-gm-pop-titre { font-weight: 600; font-size: 12.5px; }
+.n-gm-champ { position: relative; display: block; width: 100%; min-height: 30px; box-sizing: border-box; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--n-bord, rgb(0 0 0 / .25)); background: var(--n-carte, #fff); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.n-gm-champ-court { width: auto; min-width: 7em; }
+.n-gm-vide { min-height: 26px; }
+.n-gm-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+.n-gm-ligne .n-gm-champ:not(.n-gm-champ-court) { flex: 1; min-width: 10em; }
+.n-gm-boutons { display: flex; gap: 8px; justify-content: flex-end; width: 100%; }
+.n-gm-pied { width: 100%; padding-top: 6px; border-top: 1px solid var(--n-trait, rgb(0 0 0 / .1)); }
+.n-gm-bouton, .n-gm-bouton-c { position: relative; display: inline-flex; align-items: center; min-height: 28px; padding: 4px 12px; border-radius: 6px; font-weight: 600; font-size: 12.5px; }
+.n-gm-bouton { background: var(--n-encre, #1d1d1f); color: var(--n-carte, #fff); }
+.n-gm-bouton-c { border: 1px solid var(--n-bord, rgb(0 0 0 / .2)); color: var(--n-encre, #1d1d1f); }
+.n-gm-lien { position: relative; color: var(--n-encre, #1d1d1f); text-decoration: underline; font-weight: 600; }
+.n-gm-radio, .n-gm-case, .n-gm-bascule { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.n-gm-radio i, .n-gm-case i { flex: none; width: 14px; height: 14px; border: 1.5px solid var(--n-encre-2, #5c5c63); border-radius: 50%; }
+.n-gm-case i { border-radius: 3px; }
+.n-gm-radio[data-gm-coche="1"] i, .n-gm-case[data-gm-coche="1"] i { background: var(--n-encre, #1d1d1f); box-shadow: inset 0 0 0 2.5px var(--n-carte, #fff); border-color: var(--n-encre, #1d1d1f); }
+.n-gm-bascule i { width: 30px; height: 18px; border-radius: 999px; background: var(--n-encre, #1d1d1f); position: relative; }
+.n-gm-bascule i::after { content: ''; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--n-carte, #fff); }
+.n-gm-select { position: relative; display: inline-flex; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--n-bord, rgb(0 0 0 / .2)); font-size: 12px; overflow-wrap: anywhere; }
+.n-gm-g-recherche { padding: 8px 12px; border-radius: 999px; background: var(--n-carte-2, #f2f2f4); color: var(--n-encre-2, #5c5c63); }
+.n-gm-form { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; width: 100%; }
+.n-gm-form-lib { color: var(--n-encre-2, #5c5c63); }
+.n-gm-o { display: flex; gap: 10px; min-width: 0; }
+.n-gm-o-gauche { display: grid; gap: 2px; align-content: start; flex: none; width: 34%; }
+.n-gm-o-rub { padding: 5px 8px; border-radius: 6px; color: var(--n-encre-2, #5c5c63); }
+.n-gm-o-rub[data-gm-actif] { background: var(--n-carte-2, #f2f2f4); color: var(--n-encre, #1d1d1f); font-weight: 600; }
+.n-gm-o-milieu, .n-gm-o-droite { display: grid; gap: 4px; align-content: start; flex: 1; min-width: 0; justify-items: start; }
+.n-gm-o-droite { gap: 8px; }
+.n-gm-o-item { position: relative; padding: 5px 8px; border-radius: 6px; color: var(--n-encre-2, #5c5c63); }
+.n-gm-o-item[data-gm-actif] { color: var(--n-encre, #1d1d1f); font-weight: 600; background: var(--n-carte-2, #f2f2f4); }
+.n-gm-i { display: flex; gap: 10px; }
+.n-gm-i-gauche { display: grid; gap: 2px; align-content: start; width: 40%; flex: none; }
+.n-gm-i-haut { display: flex; align-items: center; justify-content: space-between; }
+.n-gm-i-titre { font-weight: 600; }
+.n-gm-i-menu { display: grid; gap: 6px; align-content: start; flex: 1; min-width: 0; justify-items: start; padding: 8px; border-radius: 10px; border: 1px solid var(--n-trait, rgb(0 0 0 / .12)); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .3); }
+.n-gm-i-onglets { display: flex; flex-wrap: wrap; gap: 2px 10px; padding-top: 6px; border-top: 1px solid var(--n-trait, rgb(0 0 0 / .1)); }
+.n-gm-legende { margin: 6px 2px 0; font-size: 12px; color: var(--n-encre-2, #5c5c63); }
+
+/* La cible : un anneau sarcelle, et SA pastille numérotée qui bat (immobile en mouvement réduit). */
+[data-gm-cible] { outline: 2.5px solid var(--n-teal, #0D6A6B); outline-offset: 3px; border-radius: 6px; }
+.n-gm-roue[data-gm-cible] { border-radius: 50%; }
+.n-gm-pin { position: absolute; top: -14px; right: -16px; z-index: 2; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--n-teal, #0D6A6B); color: #fff; font: 700 12px/1 system-ui, sans-serif; box-shadow: 0 0 0 2px var(--n-carte, #fff); animation: n-gm-bat 1.6s ease-in-out infinite; }
+html[data-theme="dark"] .n-gm-pin { color: #06292a; }
+@keyframes n-gm-bat { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 2px var(--n-carte, #fff), 0 0 0 0 rgb(13 106 107 / .45); } 50% { transform: scale(1.08); box-shadow: 0 0 0 2px var(--n-carte, #fff), 0 0 0 8px rgb(13 106 107 / 0); } }
+@media (prefers-reduced-motion: reduce) { .n-gm-pin { animation: none; } }
+html[data-vrm-mvt-reduit] .n-gm-pin { animation: none; }
+
+/* Ce que la messagerie permet ; les liens ; où il en est. */
+.n-gm-info { display: grid; gap: 10px; margin: 12px 0 0; }
+.n-gm-info ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.n-gm-info li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--n-encre, #1d1d1f); }
+.n-gm-info li .n-glyphe { flex: none; margin-top: 2px; color: var(--n-teal, #0D6A6B); }
+.n-gm-autre { padding: 10px 12px; border-radius: 12px; background: var(--n-teal-fond, #DAF0F0); border: 1px solid var(--n-teal-bord, #BCE3E3); }
+.n-gm-autre p { margin: 0 0 8px; font-size: 14px; }
+.n-gm-liens { display: flex; flex-wrap: wrap; gap: 8px; }
+.n-gm-lien-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--n-bord, rgb(0 0 0 / .14)); background: var(--n-carte, #fff); color: var(--n-encre, #1d1d1f); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.n-gm-lien-btn:focus-visible { outline: 2.5px solid var(--n-teal, #0D6A6B); outline-offset: 2px; }
+.n-gm-av { margin: 14px 0 0; padding: 12px; border-radius: 14px; background: var(--n-carte-2, #f2f2f4); }
+.n-gm-av-titre { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #5c5c63); }
+.n-gm-av ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.n-gm-av li { display: flex; gap: 10px; align-items: center; min-height: 32px; }
+.n-gm-av-rond { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--n-encre-3, #b6b6bb); }
+.n-gm-av li[data-gm-etat="fait"] .n-gm-av-rond { background: var(--n-teal, #0D6A6B); border-color: var(--n-teal, #0D6A6B); color: #fff; }
+.n-gm-av-txt { display: grid; font-size: 14px; }
+.n-gm-av-txt span { font-size: 12.5px; color: var(--n-encre-2, #5c5c63); }
+.n-gm-av-geste { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--n-trait, rgb(0 0 0 / .1)); font-size: 14px; font-weight: 600; }
+.n-gm-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px; border-radius: 14px; background: var(--n-teal-fond, #DAF0F0); border: 1.5px solid var(--n-teal, #0D6A6B); }
+.n-gm-bandeau-ic { color: var(--n-teal, #0D6A6B); }
+.n-gm-bandeau-txt { display: grid; flex: 1; min-width: 10em; }
+.n-gm-bandeau-code { font: 700 22px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; }
+.n-relier [data-code-etape="recu"] { border: 1.5px solid var(--n-teal, #0D6A6B); background: var(--n-teal-fond, #DAF0F0); }
+.n-relier [data-code-etape="attente"] { border: 1.5px dashed var(--n-teal-bord, #BCE3E3); }
+.n-relier-chemin { margin: 4px 0 0; font-size: 14px; color: var(--n-encre-2, #5c5c63); }

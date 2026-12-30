@@ -472,6 +472,7 @@ import ecran_arret_visible from './fr/arretVisible.js';   // (23 déc., ext. 5.7
 import ecran_train_app7 from './fr/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './fr/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
 import ecran_revue_achats29 from './fr/revueAchats29.js';   // (29 déc.) revue des achats : textes passés par tr()
+import ecran_guide_messageries from './fr/guideMessageries.js';   // (30 déc.) le guide « Relier ma boîte » par messagerie
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3127,4 +3128,5 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM a du mal à répondre",
   ...ecran_revue_achats29,
+  ...ecran_guide_messageries,
 };
