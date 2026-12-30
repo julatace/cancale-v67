@@ -15,6 +15,8 @@
 //   C4  Vinted refuse VRAIMENT le brouillon (couleur exigée pour des chaussures, ISBN refusé) : arrêt, SA phrase citée, le champ
 //       nommé, AUCUNE suppression ; jamais « Vinted refuse une annonce sans couleur » sans réponse de Vinted
 //   C5  la vérification avant (`verifierRepub`) ne dit plus « à corriger » pour une BD sans couleur
+//   C6  une catégorie et un attribut neufs (`attr_9999`) : recopiés tels quels, schéma lu chez Vinted à chaque fois ; devenu
+//       obligatoire plus tard : le brouillon part, Vinted refuse, SA phrase et SON nom de champ cités, rien supprimé
 //  `AUDIT_BG=<chemin>` juge un autre background.js (le code d'avant : rouge).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -89,6 +91,26 @@ const memes = (it, d) => CHAMPS(it).filter((k) => !(k === 'price') && JSON.strin
   { const f = monter(CAS.bd); let r = null; try { r = await f.ctx.verifierRepub({ cmd: 'verifierRepub', uid: '111', ids: [ID] }); } catch (e) { r = { erreur: String(e) }; }
     const p = r && Array.isArray(r.paires) ? r.paires[0] : null;
     dit(p && p.etat !== 'a-corriger' && !(p.manque || []).some((m) => /couleur/.test(m)), 'verifierRepub : BD « ok », aucune couleur demandée', JSON.stringify(r).slice(0, 400)); }
+  console.log('C6 · Vinted ajoute une catégorie et un attribut que VRM n’a jamais vus : recopiés tels quels, en temps réel');
+  { const neuf = base({ title: 'Objet d’une catégorie toute neuve', description: 'Catégorie ajoutée par Vinted ce matin.', catalog_id: 990001,
+      item_attributes: [{ code: 'attr_9999', ids: [424242], value: 'valeur-neuve' }, { code: 'condition', ids: [2] }] });
+    const f = monter(neuf, { attributs: { attributes: [{ code: 'attr_9999', required: false, configuration: { options: [{ id: 424242, title: 'Neuve' }] } }] } });
+    const r = await republier(f); const d = brouillon(f) || {};
+    const at = (d.item_attributes || []).find((x) => x.code === 'attr_9999');
+    dit(r && r.accepte === true && seq(f) === 'LAPPBS', 'catégorie 990001 jamais vue : republiée (LAPPBS)', `${seq(f)} ${JSON.stringify(r).slice(0, 300)}`);
+    dit(d.catalog_id === 990001 && JSON.stringify(at) === JSON.stringify({ code: 'attr_9999', ids: [424242], value: 'valeur-neuve' }), 'attr_9999 repart TEL QUEL (même code, mêmes ids, même valeur), catégorie inchangée', JSON.stringify([d.catalog_id, at]));
+    const lu = f.j.vinted.find((x) => /attributes$/.test(x.chemin)); let cat = null; try { cat = JSON.parse(lu.corps); } catch (_) {}
+    dit(lu && JSON.stringify(cat || '').includes('990001'), 'le schéma des attributs est demandé À Vinted pour CETTE catégorie, à chaque republication (aucune liste gardée)', lu && lu.corps); }
+  { // plus tard, Vinted rend attr_9999 obligatoire ; l'annonce lue a été publiée avant et ne le porte pas
+    const avant = base({ title: 'Objet publié avant le nouvel attribut', description: 'Publié avant le changement de Vinted.', catalog_id: 990001, item_attributes: [{ code: 'condition', ids: [2] }] });
+    const f = monter(avant, { attributs: { attributes: [{ code: 'attr_9999', required: true }] },
+      brouillon: { status: 422, body: { code: 99, message: 'Validation failed', errors: [{ field: 'attr_9999', value: 'Ce champ est obligatoire pour cette catégorie' }] } } });
+    const r = await republier(f);
+    dit(/B/.test(seq(f)) && !/S/.test(seq(f)), 'attr_9999 devenu obligatoire : VRM n’arrête rien AVANT Vinted (le brouillon part), Vinted refuse ⇒ aucune suppression', seq(f));
+    const txt = JSON.stringify(r || {});
+    dit(r && r.etape === 'echec' && /Ce champ est obligatoire pour cette catégorie/.test(String(r.raison)), 'l’arrêt cite LA phrase de Vinted, mot pour mot', String(r && r.raison));
+    dit(/attr_9999/.test(txt), 'le champ refusé est nommé tel que Vinted le nomme (attr_9999)', txt.slice(0, 500));
+    dit(!/choisis une autre catégorie|refuse cette catégorie/.test(txt) && !(r && r.question && r.question.champ && r.question.champ !== 'attr_9999'), 'aucune traduction en devinette de VRM (ni « catégorie refusée », ni autre champ demandé)', txt.slice(0, 500)); }
   console.log(`\n${ko ? '❌' : '✅'} audit-repub-copie-pure : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
 })();

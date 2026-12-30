@@ -24347,26 +24347,10 @@ async function champsManquantsAvant(uid, acc, it, idsPaire, opts = {}) {
   // <copie-pure-regle> 30 déc. (Julien : « une BD… la question ne se pose pas sur la couleur ») : la couleur n'est JAMAIS exigée par
   //    VRM — une BD, un jeu, un objet de maison n'en ont pas. Seul un refus RÉEL de Vinted l'arrête, cité.
   if (!(Number(it.package_size_id) > 0)) { manque.push('la taille du colis'); noter('package_size_id'); }
-  if (Number(it.catalog_id) > 0) {
-    const g = await grilleTailles(uid, acc, it.catalog_id, opts);
-    if (g.codes && g.codes.includes('condition') && !a('condition') && !a('status')) { manque.push("l'état"); noter('condition'); }
-    if (g.options && g.options.length) {
-      const sz = a('size'); const ids = sz ? sz.ids.map(Number) : [];
-      if (!ids.length || !ids.some((x) => g.options.some((o) => o.id === x))) {
-        const libelle = await libelleTaillePaire(uid, idsPaire || []);
-        const t = libelle ? choisirTaille(g.options, libelle) : { raison: `VRM ne connaît pas la taille ${motsExt().deCe}` };
-        if (t.id) { it.item_attributes = [...attrs.filter((x) => x && x.code !== 'size'), { code: 'size', ids: [t.id] }]; noterDiag('avant_taille_corrigee'); }
-        else { manque.push(`la taille (${t.raison})`); noter('size'); }
-      }
-    }
-    for (const code of (g.requis || [])) {
-      if (code === 'size' || code === 'condition' || code === 'status' || code === 'color' || code === 'brand') {
-        if (code === 'brand' && !(Number(it.brand_id) > 0)) { manque.push('la marque'); noter('brand'); }
-        continue;
-      }
-      if (!a(code)) { manque.push(NOM_CHAMP_VINTED[code] || code.replace(/_/g, ' ')); noter(code); }
-    }
-  }
+  // <copie-pure-regle> 30 déc. (Julien : « tout doit s'adapter à tous les changements que vont faire Vinted sur les catégories ») :
+  //    AUCUNE grille gardée (`grilleTailles`, 24 h) ne juge ni ne change une republication — ni taille « corrigée », ni champ « requis »
+  //    d'après une liste de VRM. La taille, l'état et chaque attribut repartent tels que Vinted les a rendus ; Vinted seul refuse.
+  void idsPaire; void opts; void a;
   if (manque.length) noterDiag('avant_manque_' + manque.length);
   return [...new Set(manque)];
 }
@@ -24416,7 +24400,9 @@ function optionsCodeDe(j, codesVoulus) {
 // Le champ Vinted d'une erreur de validation → le code de la question.
 function codeChampRefus(e) {
   const f = String((e && (e.field || e.name)) || '').toLowerCase().split('.')[0];
-  const v = String((e && (e.value || e.message)) || '');
+  // 30 déc. (<copie-pure-regle>) : Vinted NOMME le champ ⇒ SEUL ce nom décide (« attr_9999 … pour cette catégorie » n'est pas la
+  //    catégorie) ; un nom inconnu reste le sien, cité tel quel. Les mots du message ne servent que si aucun champ n'est nommé.
+  const v = f ? '' : String((e && (e.value || e.message)) || '');
   if (f === 'catalog_id' || f === 'category' || f === 'catalog' || /cat[ée]gorie/i.test(v)) return 'catalog_id';   // 29 déc. : les trois noms que la grille reconnaît déjà
   if (f === 'size' || f === 'size_id' || /champ taille/i.test(v)) return 'size';
   if (f === 'status_id' || f === 'status' || f === 'condition' || /[ée]tat/i.test(v)) return 'condition';
@@ -27779,7 +27765,9 @@ async function publierBrouillon(msg) {
   if (b.extra) poserExtras(r.d, b.extra);   // (26 déc.) ce que la catégorie propose et que le formulaire n'a pas tapé
   { const avant2 = signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || []);
     const rg2 = await reglerAvant(uid, acc, r.d, [b.ancienId, id], msg.reponses, { id: b.ancienId, draftId: id, num: msg.num });
-    const manque2 = rg2.manque;
+    // <copie-pure-regle> 30 déc. : la liste de VRM n'arrête plus le brouillon (Vinted seul refuse, cité) — sauf la catégorie que Vinted
+    //    n'a pas rendue (rien à recopier : SA question).
+    const manque2 = rg2.manque.filter((m) => m === 'la catégorie');
     if (!manque2.length && (signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || [])) !== avant2) { try { await rangerBrouillon(id, { corps: JSON.stringify({ ...JSON.parse(b.corps), draft: r.d }) }); } catch (_) {} }
     const q2 = rg2.question ? { ...rg2.question, num: msg.num ? String(msg.num) : '' } : null;
     if (manque2.length) return { accepte: false, code: 'incomplet', question: q2, raison: `Vinted refuserait ce brouillon : il manque ${manque2.join(', ')}. ${q2 && q2.options ? 'Choisis dans VRM : il est mis en ligne sur ta réponse (ou finis-le sur Vinted : Mes brouillons → « Modifier »).' : 'Finis-le sur Vinted (Mes brouillons → « Modifier »), puis réessaie.'} Rien n'a été touché.` };
@@ -28760,14 +28748,13 @@ async function verifierRepub(msg) {
     //    ne touche à AUCUNE page — ni onglet de travail, ni « Vendre » ouvert pour lire la grille des tailles. Ce qui manque au
     //    cache est vérifié au départ, par SON « Lancer » (rien ne part si l'annonce est incomplète).
     const rg = await reglerAvant(uid, acc, it, [id], rep, { id, lirePage: false });
-    const g = Number(it.catalog_id) > 0 ? await grilleTailles(uid, acc, it.catalog_id, { cacheSeul: true }) : null;
     const corrections = [];
     if (tailleDe(it) !== t0 && !(rep && rep.size)) corrections.push({ champ: 'size', nom: 'la taille', raison: "sa taille n'est plus dans la grille de Vinted pour cette catégorie : la même taille (même libellé) de la grille d'aujourd'hui est posée" });
     for (const c of rg.completes) corrections.push({ champ: c, nom: NOM_QUESTION[c] || c, raison: 'repris de cette même annonce' });
     // <copie-pure-regle> 30 déc. : la liste de VRM (« il manque la couleur, la taille… ») n'arrête plus rien ; seuls un refus DÉJÀ rendu
     //    par Vinted (la catégorie) et l'absence de toute photo restent dits.
     const manque = []; let question = null; void rg.manque;
-    const catRefusee = (g && g.categorieRefusee) || await categorieDejaRefusee(it.catalog_id);
+    const catRefusee = await categorieDejaRefusee(it.catalog_id);   // un refus RÉEL de Vinted, déjà rendu (jamais une liste de VRM)
     if (catRefusee && !(rep && rep.catalog_id)) { manque.unshift('la catégorie (Vinted ne la propose plus)'); question = await questionRepub(uid, it, ['catalog_id'], { id }); }
     // 28 déc. (<lu-tel-quel-regle>) : aucune photo dans le coffre ⇒ celles que Vinted vient de rendre pour CETTE annonce (rangées
     //    dans sa fiche par la lecture) suffisent ; Vinted n'en a aucune ⇒ c'est dit tel quel, jamais « passe sur Vinted une fois ».

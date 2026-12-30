@@ -45,15 +45,17 @@ const recette = (id, d) => ({ [id]: { uid: UID, corps: JSON.stringify({ item: d 
     const it = corps(['catalog_id', 'condition']);
     const r = await f.ctx.reglerAvant(UID, null, it, [ID], null, { id: ID });
     dit(r.manque.length === 0 && !r.question, 'la catégorie et l\'état manquants sont repris de la recette de CETTE annonce ⇒ plus rien ne manque', JSON.stringify(r));
-    dit(it.catalog_id === CAT && it.item_attributes.some((a) => a.code === 'condition' && a.ids[0] === 2), '… et posés sur le corps à envoyer', JSON.stringify(it));
+    dit(it.catalog_id === CAT && !it.item_attributes.some((a) => a.code === 'condition'), '… la catégorie posée sur le corps à envoyer ; l’état absent n’est ni exigé ni ajouté (<copie-pure-regle> : Vinted seul juge)', JSON.stringify(it));
     dit(f.j.vinted.length === 0, 'aucune requête chez Vinted pour ça', String(f.j.vinted.length));
     // Une AUTRE annonce porte une catégorie : elle n'est jamais prise.
     const f2 = faireFond({ src: SRC, connecte: UID, store: grilleCache(), lignes: { vrm_vinted_modele: recette(AUTRE, corps()) } });
-    const it2 = corps(['condition']);
+    const it2 = corps(['catalog_id']);
     const r2 = await f2.ctx.reglerAvant(UID, null, it2, [ID], null, { id: ID, num: '12' });
-    dit(r2.manque.length === 1 && !it2.item_attributes.some((a) => a.code === 'condition'), 'la recette d\'une AUTRE annonce n\'est jamais prise (identité, pas ressemblance)', JSON.stringify(r2.manque));
+    dit(r2.manque.length === 1 && !(Number(it2.catalog_id) > 0), 'la recette d\'une AUTRE annonce n\'est jamais prise (identité, pas ressemblance)', JSON.stringify(r2.manque));
     console.log('── 2. Sinon : UNE question, avec les valeurs de Vinted');
-    dit(r2.question && r2.question.champ === 'condition' && Array.isArray(r2.question.options) && r2.question.options.some(([i]) => i === '6'), 'la question nomme l\'état et propose les états de la grille connue', JSON.stringify(r2.question));
+    dit(r2.question && r2.question.champ === 'catalog_id', 'la question nomme la catégorie (rien lu chez Vinted)', JSON.stringify(r2.question));
+    { const f5 = faireFond({ src: SRC, connecte: UID, store: grilleCache() }); const it5 = corps(['condition']); const r5 = await f5.ctx.reglerAvant(UID, null, it5, [ID], null, { id: ID });
+      dit(!r5.manque.length && !r5.question && !it5.item_attributes.some((a) => a.code === 'condition'), 'l’état absent de l’annonce lue : rien demandé, rien deviné d’après une grille gardée (Vinted seul juge)', JSON.stringify(r5)); }
     dit(f2.j.vinted.length === 0, 'la question est posée sans aucune requête chez Vinted', String(f2.j.vinted.length));
     console.log('── 3. Sa réponse : seulement une valeur proposée');
     const it3 = corps(['condition']);
@@ -61,7 +63,7 @@ const recette = (id, d) => ({ [id]: { uid: UID, corps: JSON.stringify({ item: d 
     dit(r3.manque.length === 0 && r3.reponses.includes('condition') && it3.item_attributes.some((a) => a.code === 'condition' && a.ids[0] === 6), 'sa réponse (une valeur de Vinted) est posée, plus rien ne manque', JSON.stringify(r3));
     const it4 = corps(['condition']);
     const r4 = await f2.ctx.reglerAvant(UID, null, it4, [ID], { condition: '999' }, { id: ID });
-    dit(r4.manque.length === 1 && !r4.reponses.length, 'une valeur que Vinted ne propose pas est refusée (rien de posé)', JSON.stringify(r4));
+    dit(!r4.reponses.length && !it4.item_attributes.some((a) => a.code === 'condition'), 'une valeur que Vinted ne propose pas est refusée (rien de posé)', JSON.stringify(r4));
   });
 
   console.log('── 4. Un refus de Vinted n\'est jamais renvoyé tel quel');

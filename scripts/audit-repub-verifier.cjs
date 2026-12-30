@@ -83,11 +83,12 @@ async function auditer() {
   // V2
   { const it = ITEM(9102, { item_attributes: [{ code: 'size', ids: [790] }, { code: 'condition', ids: [2] }] });
     const f = monter({ items: { '9102': it } }); await apprendre(f, 2050, { status: 200, body: GRILLE([[791, '42'], [792, '43']]) }); const r = await verifier(f, ['9102']); const p = paire(r, '9102');
-    dit(p.etat === 'corrige' && (p.corrections || []).some((c) => c.champ === 'size') && !gestes(f).length, 'V2 — la taille n’est plus dans la grille, le même libellé (42) y est : « corrigée seule », dite, rien envoyé', JSON.stringify(p));
+    // <copie-pure-regle> 30 déc. : aucune grille gardée par VRM ne change la taille ; elle repart telle que Vinted l'a rendue.
+    dit(p.etat === 'ok' && !(p.corrections || []).some((c) => c.champ === 'size') && !gestes(f).length, 'V2 — taille absente de la grille gardée : rien « corrigé » par VRM, « ok », rien envoyé', JSON.stringify(p));
     const r2 = await f.ctx.recreerVinted({ cmd: 'recreerVinted', uid: '111', id: '9102', prix: 60, titre: 'Basket test', viaBrouillon: true, differer: true, confirme: true }).catch((e) => ({ erreur: String(e) }));
     const b = f.j.vinted.filter((x) => /drafts\/?$/.test(x.chemin)).map((x) => { try { return JSON.parse(x.corps).draft; } catch (_) { return null; } })[0];
     const sz = b && (b.item_attributes || []).find((a) => a.code === 'size');
-    dit(sz && sz.ids[0] === 791 && f.j.vinted.filter((x) => /drafts\/?$/.test(x.chemin)).length === 1, 'V2b — au départ, le brouillon porte la taille corrigée (791) du premier coup : un seul brouillon, aucun secours', JSON.stringify({ sz, e: r2.etape, r: r2.raison })); }
+    dit(sz && sz.ids[0] === 790 && f.j.vinted.filter((x) => /drafts\/?$/.test(x.chemin)).length === 1, 'V2b — au départ, le brouillon porte la taille LUE (790) telle quelle : un seul brouillon, aucun secours', JSON.stringify({ sz, e: r2.etape, r: r2.raison })); }
   // V3
   { const it = ITEM(9103, { item_attributes: [{ code: 'size', ids: [790] }, { code: 'condition', ids: [2] }] });
     const f = monter({ items: { '9103': it }, grille: () => ({ status: 200, body: GRILLE([[801, '44'], [802, '45']]) }) });
