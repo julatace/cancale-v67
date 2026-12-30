@@ -24,7 +24,8 @@ import { accesVendeur } from './_lib/abonnement.js';
 import { planServeur } from './_lib/offres-serveur.js';
 import { PLANS_LIGNES_GESTE } from './_lib/lignes-geste.js';
 import { hoteSiteVinted } from './_lib/pays-vinted.js';
-import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai } from './_lib/fetch-delai.js';
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (30 déc., revue onboarding) un frein par vendeur   // (11 nov.) chaque appel sortant a un délai
 // ⚠️⚠️ (9 nov., défaut #5, décision de Julien) C'EST ICI, ET SEULEMENT ICI,
 //    QU'UN COMPTE VINTED NEUF SE RELIE. La migration 029 interdit à l'API de la
 //    base (rôle `authenticated`) de créer une ligne `vinted_accounts` ou d'en
@@ -211,6 +212,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST uniquement' }); return; }
   const u = await vendeurExige(req, res);
   if (!u) return;
+  { const d = prendreDebit('vinted-connect', u.id); if (!d.ok) return refuserTropVite(res, d); }
   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
   if (repondreSansCleService(res)) return;
   // La base refuse toute écriture à qui n'a plus accès (027) : la clé de service
@@ -272,16 +274,6 @@ export default async function handler(req, res) {
       return;
     }
 
-    // 3) Déjà relié à un AUTRE compte VRM ? Litige : rien n'est rangé, le
-    //    support tranche (Vinted n'est même pas appelé). Pas su ⇒ rien non plus.
-    const autres = await autresProprietaires(vintedUserId, u.id);
-    if (autres === null) { res.status(503).json({ ok: false, raison: 'base', error: 'La base ne répond pas : rien n\'a été relié. Réessaie dans un instant.' }); return; }
-    if (autres > 0) {
-      await noterLitige(u.id, vintedUserId, depuisExtension ? 'extension' : 'app');
-      res.status(409).json({ ok: false, raison: 'deja_relie', error: MESSAGE_DEJA_RELIE });
-      return;
-    }
-
     // 4) Profil : la PREUVE que ce jeton est bien un jeton Vinted de CE compte.
     // ⚠️ (9 nov., revue sécurité) Le jeton n'est qu'un JWT DÉCODÉ, jamais vérifié
     //    (sa signature appartient à Vinted). Un jeton fabriqué à la main avec un
@@ -304,6 +296,18 @@ export default async function handler(req, res) {
       return;
     }
     const login = typeof profile.login === 'string' && profile.login ? profile.login : null;
+
+    // 3) Déjà relié à un AUTRE compte VRM ? Litige : rien n'est rangé, le support tranche. Pas su ⇒ rien non plus.
+    // ⚠️ (30 déc., revue onboarding) APRÈS la preuve de Vinted (étape 4), jamais avant : demandée sur un jeton seulement DÉCODÉ,
+    //    la question faisait de la route un oracle (« cet `account_id` est-il client de VRM ? » par un 409) et écrivait un
+    //    litige chez qui n'avait rien prouvé. scripts/audit-deja-relie.cjs sert un jeton que Vinted refuse : 401, aucun 409.
+    const autres = await autresProprietaires(vintedUserId, u.id);
+    if (autres === null) { res.status(503).json({ ok: false, raison: 'base', error: 'La base ne répond pas : rien n\'a été relié. Réessaie dans un instant.' }); return; }
+    if (autres > 0) {
+      await noterLitige(u.id, vintedUserId, depuisExtension ? 'extension' : 'app');
+      res.status(409).json({ ok: false, raison: 'deja_relie', error: MESSAGE_DEJA_RELIE });
+      return;
+    }
 
     // 5) Upsert Supabase (clé de service, propriétaire = la session).
     const nowIso = new Date().toISOString();

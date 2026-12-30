@@ -31,9 +31,11 @@ async function jouer(fichier) {
   dit(a('DELETE', new RegExp(`id=in\\.\\(mails_file_${HEX},mails_freq_${HEX}\\)`)).length === 1, 'la file de ses e-mails part');
   for (const t of ['numeros_gardes', 'ia_generations']) dit(a('DELETE', new RegExp(`/${t}\\?owner=eq\\.${A}$`)).length === 1, `${t} : ses lignes partent`);
   dit(a('DELETE', /vrm_usage_jour\?pseudo=eq\.[0-9a-f]{32}$/).length === 1, 'ses mesures d’usage partent');
+  // (30 déc., revue onboarding) ses connexions par QR (`qrc_*` sous le neutre, rangées par `data->>uid`) partent, les siennes seulement.
+  dit(a('DELETE', new RegExp(`app_data\\?owner=eq\\.00000000-0000-0000-0000-000000000000&id=like\\.qrc_\\*&data->>uid=eq\\.${A}$`)).length === 1, 'ses connexions par QR (qrc_*, data->>uid = lui) partent');
   dit(!appels.some((x) => x.m === 'DELETE' && !/owner=eq|owner=|pseudo=eq|\/users\/|\/storage\//.test(x.url)), 'aucune suppression sans propriétaire');
   dit(r.ok === true && a('DELETE', /admin\/users/).length === 1, 'tout effacé ⇒ le compte de connexion part');
-  for (const [nom, re] of [['iban', /affiliation_iban/], ['file', /mails_file_/], ['usage', /vrm_usage_jour/]]) {
+  for (const [nom, re] of [['iban', /affiliation_iban/], ['file', /mails_file_/], ['usage', /vrm_usage_jour/], ['qr', /id=like\.qrc_/]]) {
     appels = []; panne = re;
     const x = await effacerCompte({ url: 'https://base.test', service: 'sb_secret_test', owner: A, proprio: '', inv });
     dit(x.ok === false && a('DELETE', /admin\/users/).length === 0, `${nom} ne s’efface pas ⇒ INCOMPLET, compte de connexion gardé (rejoué demain)`);
@@ -46,7 +48,7 @@ async function jouer(fichier) {
   let ko = r.rouges.length; r.rouges.forEach((x) => console.log('❌ ' + x));
   if (process.argv.includes('--mutation')) {
     const src = fs.readFileSync(F, 'utf8');
-    for (const k of ['iban', 'restes', 'usage']) {
+    for (const k of ['iban', 'restes', 'usage', 'connexionsQr']) {
       const mut = src.replace(new RegExp(`\\n    \\['${k}', .*`), ''), f = path.join(RAC, `api/_lib/.mut-effacer-${k}.mjs`);
       if (mut === src) { ko++; console.log(`❌ mutation ${k} : rien changé`); continue; }
       fs.writeFileSync(f, mut);
