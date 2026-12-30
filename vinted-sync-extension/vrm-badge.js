@@ -5561,7 +5561,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // L'état des deux IA ; pendant une installation, relu toutes les 3 s tant que le bloc est à l'écran.
   function lireIa18(force) {
     if (ia18Vol || (ia18 !== undefined && !force)) return; ia18Vol = true; const c = lot16Cpt, avant = JSON.stringify(ia18 || null);
-    dire16({ quoi: 'etat' }, (r) => { if (lot16Cpt !== c) return; ia18Vol = false; ia18 = r.ok ? r : (ia18 || null); if (JSON.stringify(ia18) !== avant || !force) rendre16();
+    dire16({ quoi: 'etat' }, (r) => { if (lot16Cpt !== c) return; ia18Vol = false; ia18 = r.ok && r.chrome && r.vrm ? r : (ia18 || null);   /* (30 déc.) une réponse sans l'état de Chrome ET de VRM (fond d'une autre version, réponse tronquée) est « pas su », jamais lue à moitié : choixIa18 lit les deux */ if (JSON.stringify(ia18) !== avant || !force) rendre16();
       const e = ia18 && ia18.chrome && ia18.chrome.etat; clearTimeout(ia18T); if (e === 'en-cours' || (e === 'installer' && Date.now() < ia18Attend)) ia18T = setTimeout(() => { if (bloc16() && !document.hidden) lireIa18(true); else if (bloc16()) ia18T = setTimeout(() => lireIa18(true), 6000); }, 3000); });
   }
   // La VRAIE avancée : les messages déjà vérifiés par le fond, à mesure. `repris` : une génération lancée avant que la page soit rouverte.
