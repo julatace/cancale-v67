@@ -186,7 +186,8 @@ function CarteLue({ comptesVinted, onMasquer }) {
   // (22 déc.) Jamais « relie ton compte » pour une plateforme « Bientôt » : la liste ne garde que les plateformes ouvertes.
   const plateformes0 = (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null;
   const plateformes = plateformes0 ? plateformes0.filter((x) => !pf.estBientot(x)) : plateformes0;
-  if (!entreeAMontrer({ etats: s.etats, plateformes })) return null;
+  // (30 déc., banc onglets-v3 V1) Encore en lecture : un repère invisible (rien de dessiné) — Ma journée y tient le robot posé dessous.
+  if (!entreeAMontrer({ etats: s.etats, plateformes })) return SITES_MES_SITES.some((x) => !s.etats[x] || s.etats[x].etat === 'lecture') ? <span hidden data-ms-lecture=""/> : null;
   const manque = sitesARelier(s.etats, plateformes);
   const noms = manque.map(nomMarqueSite);
   return (

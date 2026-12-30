@@ -159,6 +159,11 @@
   /* (5 déc.) La rangée tout en haut de l'écran, collée au défilement (sous la barre de titre). */
   .n-fsc-colle { position: sticky; top: calc(var(--n-h-barre, 0px) + var(--n-haut-sur, 0px)); z-index: 26; background: var(--n-fond); padding: 2px 0 4px; }
   .n-fsc-colle > .n-fsc { margin: 0; }
+  /* (30 déc., banc onglets-v3 V1 à 1512 — Ventes) Les sites pas encore lus (`data-fsc-attente`) : la rangée collée attend aussi, invisible
+     (son fond est celui de la page, mais elle s'élargissait vers la gauche quand « Vinted 30 » arrivait : 1292 → 1211) ; « Comptes » reste
+     montré, à sa place. */
+  .n-fsc-colle:has(> .n-fsc[data-fsc-attente]) { visibility: hidden !important; }
+  .n-fsc-colle:has(> .n-fsc[data-fsc-attente]) .n-fsc-b { visibility: visible !important; }
   /* (6 déc., ligne-plateforme-partout) Le Stock pose la rangée dans un parent flex (`.vrm-s2d-resume`) : sans
      min-width 0 elle y prenait sa largeur naturelle et sortait de l'écran au zoom 200 % (banc accessibilite-clavier Z1).
      Bornée au parent, ses puces défilent dedans, comme dans Ventes. */

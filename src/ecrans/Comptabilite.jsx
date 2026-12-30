@@ -19156,8 +19156,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // les ventes masquées, sans les bordereaux marqués expédiés) et annonçait un
   // autre nombre que Ma journée. ⚠️ On ne publie que COMPLET : ventes ET
   // emails de bordereau lus — sinon un colis déjà parti compterait encore.
+  // ⚠️ (30 déc., banc onglets-v3 V1 — Ventes au téléphone) CET écran lit aussi sa publication (« À envoyer · N », `load('vrm_colis_aposter')`
+  // au rendu) : publiée, elle ne s'y lisait qu'au rendu SUIVANT, quand autre chose changeait — « À envoyer · — · 1 770 € » restait affiché un
+  // moment puis devenait « · 30 · » (la ligne glissait de 4 px). `pubEnvPour` retient les colis que la publication a vus : tant qu'elle n'a pas
+  // vu ceux du rendu (`envEnCours`, plus bas), la ligne garde sa place sans rien écrire ; publier redemande un rendu.
+  const [, poserPubEnvLue] = useState(0);
+  const pubEnvPour = useRef(null), pubEnvAttendue = useRef(false);
   useEffect(() => {
     if (!Array.isArray(sales.items) || !Array.isArray(emailBords)) return;
+    pubEnvPour.current = toShip;
+    if (pubEnvAttendue.current) { pubEnvAttendue.current = false; poserPubEnvLue((x) => x + 1); }
     // (19 oct.) Les ventes eBay à poster comptent aussi (même nombre que Colis
     // et Ma journée). On attend leur lecture ; illisible ⇒ `ebay: null`, et le
     // total Vinted seul est dit « au moins » par qui le lit.
@@ -19224,6 +19232,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!avant || avant.total !== v.total || avant.vinted !== v.vinted || JSON.stringify(avant.vintedManque || []) !== JSON.stringify(v.vintedManque || []) || avant.enRetard !== v.enRetard || avant.ebay !== v.ebay || avant.leboncoin !== v.leboncoin || avant.vestiaire !== v.vestiaire || avant.nePasPoster !== v.nePasPoster || avant.aVerifier !== v.aVerifier || avant.sigListe !== v.sigListe || JSON.stringify(avant.montant || null) !== JSON.stringify(v.montant || null) || JSON.stringify(avant.parCompte || null) !== JSON.stringify(v.parCompte || null) || !(Date.now() - (Number(avant.at) || 0) < 3600000)) {
         save('vrm_colis_aposter', v);
         try { window.dispatchEvent(new CustomEvent('vrm:colis')); } catch (_) {}
+        poserPubEnvLue((x) => x + 1);
       }
     } catch (_) {}
   }, [toShip, sales.items, sales.failedUids, accounts, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi, lbcVentes]);
@@ -33845,6 +33854,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // Ma journée (`vrm_colis_aposter` / `vrm_colis_retirer`, publiés par cet
           // écran, §5 « une seule règle par notion »). Aucune règle ne change.
           const pubEnv = load('vrm_colis_aposter', null);
+          // (30 déc.) La publication n'a pas encore vu les colis de ce rendu (elle les voit juste après, au même effet) : « en cours ».
+          const envEnCours = Array.isArray(sales.items) && Array.isArray(emailBords) && pubEnvPour.current !== toShip;
+          if (envEnCours) pubEnvAttendue.current = true;
           const pubRet = load('vrm_colis_retirer', null);
           // (12 nov., finitions) Un site choisi (Ventes · eBay…) : le nombre de CE site, de la même publication
           // (`vrm_colis_aposter.<site>`) — « À envoyer · 30 » (les colis Vinted) s'affichait sur eBay. Pas lu ⇒ rien.
@@ -34170,7 +34182,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const choixNR = cochesEffectives(Lret, cochesRetours), nNR = selectionImprimable(Lret, choixNR).length, defNR = memeQueDefaut(Lret, cochesRetours == null ? null : choixNR);
                   const rangsNV = rangsEnvoyerNatif();
                   ventesNatifRef.current = {
-                    m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
+                    m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, nEnvEnCours: !achatsSec && nTete == null && envEnCours, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: siteColis === 'ebay' ? Array.isArray(ebayCmd) /* (27 déc.) l'espace eBay disait « Rien à envoyer » avant d'avoir lu eBay */ : !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: siteColis === 'ebay' ? ebayCmd === null : !!(voitSite('vinted') && sales.error && !(sales.items || []).length),
                         rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length, pret: nImpr > 0 && !!sigDefaut && !!pretPour(sigDefaut) }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),

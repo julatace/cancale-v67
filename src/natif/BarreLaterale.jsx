@@ -95,7 +95,7 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
           // avant le h1 de l'écran) : un libellé qui nomme son groupe (role=group + aria-labelledby).
           // (20 déc., train 4 — navigation-tache J « à 900 px, toute la colonne sans défiler ») Le groupe « Sites » (onglets-sites) est
           // UNE rangée de logos (44 px, le nom dans `aria-label` et la bulle) : quatre sites n'ajoutent qu'une ligne à la colonne.
-          <div className="n-laterale-groupe" key={g.cle || g.titre || i} role={g.titre ? 'group' : undefined} aria-labelledby={g.titre ? `n-lat-g-${i}` : undefined} data-n-rangee={g.rangee ? '' : undefined}>
+          <div className="n-laterale-groupe" key={g.cle || g.titre || i} data-lat-cle={g.cle || undefined} role={g.titre ? 'group' : undefined} aria-labelledby={g.titre ? `n-lat-g-${i}` : undefined} data-n-rangee={g.rangee ? '' : undefined}>
             {/* (26 déc., refonte de l'ordinateur) Un groupe de site se replie : son nom est alors le bouton (aria-expanded). */}
             {g.titre && g.pli ? <div className="n-laterale-pli-rang"><button type="button" className="n-laterale-titre n-laterale-pli" id={`n-lat-g-${i}`} aria-expanded={g.pli.ouvert ? 'true' : 'false'} data-lat-pli={g.site || ''} onClick={g.pli.basculer}><span>{g.titre}</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
               {g.fin ? <button type="button" className="n-laterale-fin" aria-label={g.fin.libelle} title={g.fin.libelle} data-lat-reglages={g.site || ''} onClick={g.fin.onChoisir}>{g.fin.icone}</button> : null}</div>

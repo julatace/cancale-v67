@@ -259,7 +259,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // (8 déc. soir, CI « rien ne bouge ») Achats : 20 s au plus (4 avant ; les autres écrans gardent 4 s) : sur une machine lente la lecture arrive vers 15 s, la rangée se
   // montrait à 4 s (« Toutes 0 », le total vaut 0 avant la lecture) puis « Vinted 240 » prenait sa place et « Comptes » glissait
   // de 20 px. Un vendeur sans achat voit sa rangée au bout des 20 s (aucun site ne se lit chez lui).
-  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
+  // (30 déc., banc onglets-v3 V1 à 1512) Ventes aussi : sur une machine chargée « Vinted 30 » arrivait 4,5 s après la rangée (le total des
+  // ventes se lit avec les ventes) et la rangée s'élargissait sous le doigt.
+  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' || ecran === 'ventes' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
   const attente = !attenteFinie && (!Number.isFinite(total) || !sites.length) && !sites.some((o) => !o.pasLu);
   // (11 déc., vestiaire-finitions — coordinateur : « la pilule “Vestiai” coupée ») Quand la rangée des sites déborde, chaque site
   // se dit par son LOGO et son nombre (le nom reste dans `aria-label`), « Tous les sites » se dit court ; si elle déborde encore,

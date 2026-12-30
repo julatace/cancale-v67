@@ -116,6 +116,9 @@
   .n-tt-maj-bloc { display: inline-flex; align-items: center; gap: 8px; min-width: 12em; margin-right: 4px; }
   /* (24 déc., revue design 1 sur capture) « À l’instant » flottait seul, 100 px avant le ⟳ qu'il qualifie : collé à sa droite. */
   .n-tt-maj-bloc > .n-tt-maj { flex: 1 1 auto; text-align: right; }
+  /* (30 déc., banc onglets-v3 V1 à 1512) Collé à droite, « Mise à jour… » puis « À l’instant » faisait glisser le texte de 30 px : pendant la
+     lecture (un instant, la liste se lit déjà sous ses squelettes), la place est tenue sans texte ; l’heure lue arrive à sa place. */
+  .n-tt-maj-bloc > .n-tt-maj[data-tt-maj="lecture"] { visibility: hidden; }
   .n-tt-vues { display: inline-flex; gap: 4px; padding: 2px; border-radius: var(--n-r-bouton); background: var(--n-carte-2); }
   .n-tt-vues .n-tt-bouton { border-color: transparent; background: transparent; }
   .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-carte); color: var(--n-encre); }
