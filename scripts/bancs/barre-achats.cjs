@@ -226,11 +226,14 @@ const allerOnglet = async (pg, id) => {
 // Chaque écran et l'onglet qui DOIT s'allumer (barre ; à l'ordinateur, l'entrée de la colonne).
 const ECRANS = [
   { lien: 'journee', barre: 'journee', rail: 'journee' },
-  { lien: 'annonces', barre: 'paires', rail: 'annonces' },
+  // (30 déc.) Depuis la navigation du 23 déc. (CLAUDE.md §3 « Onglets de site », ATTENDU_VINTED ci-dessus) : Annonces est un onglet de
+  // l'espace Vinted ⇒ `?tab=annonces` allume « annonces » (l'entrée « paires » n'existe plus).
+  { lien: 'annonces', barre: 'annonces', rail: 'annonces' },
   // (21 nov., onglets-menu) Stock a quitté « Paires » : sa tuile vit dans le Menu ⇒ AUCUN onglet de la barre allumé (src/navPaires.js).
   // (10 déc., Stock v4 — maquettes 17a-18 validées par Julien, c4be97ed5) au téléphone, le Stock allume Annonces (App.jsx `allume`).
   // (14 déc., simplifier 2 — coordinateur : « la barre allume Annonces alors qu'on est sur Stock ») AUCUN onglet allumé (le Stock n'est pas dans la barre).
-  { lien: 'garage', barre: '', rail: 'garage' },
+  // (30 déc.) … et depuis le 23 déc., Stock est au niveau 1 (Ma journée · sites · Stock · Argent, ATTENDU_N1) ⇒ il allume « garage ».
+  { lien: 'garage', barre: 'garage', rail: 'garage' },
   { lien: 'achats', barre: 'achats', rail: 'achats' },
   { lien: 'ventes', barre: 'ventes', rail: 'ventes' },
   { lien: 'compta', barre: 'compta', rail: 'compta' },
