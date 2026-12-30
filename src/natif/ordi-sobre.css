@@ -19,7 +19,7 @@
    2 · LA LARGEUR DE LECTURE À L'ORDINATEUR : une liste se lit sur 880 px au plus, le chiffre près de son libellé.
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-v3 {
-  html[data-theme="dark"]:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles){ --os-pastille: color-mix(in srgb, var(--n-v3-encre) 16%, var(--n-v3-surface)) !important; --os-relief: transparent !important; }
+  html[data-theme="dark"]:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles){ --os-pastille: color-mix(in srgb, var(--n-v3-encre) 28%, var(--n-v3-surface)) !important; --os-relief: rgb(255 255 255 / .18) !important; }
   html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles){
     --os-rail: color-mix(in srgb, var(--n-v3-encre) 7%, var(--n-v3-surface));
     --os-pastille: var(--n-v3-surface); --os-relief: var(--n-trait);   /* (30 déc., planche) le choix EN RELIEF : la carte sur le rail, un filet */
