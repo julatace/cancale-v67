@@ -9970,7 +9970,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (13 nov.) La jonction vit dans api/_lib/commande-colis.js : le serveur l'appelle aussi
     // (le nom de la paire dans les rappels de retrait) — une règle, deux lecteurs (§11).
     // (3 nov.) Conversation de la commande, puis n° de suivi, puis code de retrait.
-    const commandeDuColis = (t) => commandeDuColisRegle(t, { achats: buysBase, index: indexColis, txParCode, achatParTx });
+    // (30 déc., revue colis n° 2) UNE recherche par ligne et par calcul : la règle parcourt tous les achats (la conversation d'abord) et
+    // était refaite jusqu'à 6 fois par ligne (5 000 achats × quelques centaines de lignes à chaque recalcul). Même entrée ⇒ même réponse.
+    const commandesVues = new Map();
+    const commandeDuColis = (t) => { if (t && typeof t === 'object') { if (commandesVues.has(t)) return commandesVues.get(t); const o = commandeDuColisRegle(t, { achats: buysBase, index: indexColis, txParCode, achatParTx }); commandesVues.set(t, o); return o; } return commandeDuColisRegle(t, { achats: buysBase, index: indexColis, txParCode, achatParTx }); };
     // ── TROIS LISTES, UNE RÈGLE (api/_lib/retrait-colis.js, §11) ─────────────
     // `emailList` : à retirer (ce qui compte) · `aVerifier` : délai dépassé ou
     // trop long au point relais — visible, jamais compté · `repartis` : un

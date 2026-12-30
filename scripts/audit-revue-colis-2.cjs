@@ -121,6 +121,8 @@ dit(/s\.integrity = TESS_SRI;/.test(DT) && /const TESS_SRI = 'sha384-[A-Za-z0-9+
 dit(/const auj = Date\.parse\(jourParis\(maintenant\) \+ 'T12:00:00'\);/.test(lire('src/retraitsVue.js')) && !/auj\.setHours\(12/.test(lire('src/retraitsVue.js')), 'S3 l’échéance estimée se compte en jours de Paris (comme la limite lue)');
 dit(/etapes\.length > ETAPES_MAX \+ 1 \? tr\('crv2\.trajet\.premiers'/.test(lire('src/natif/ecrans/CarteRetraitsOrdi.jsx')), 'S4 « Trajet » dit qu’il ne prend que les 10 premiers points');
 
+dit(/const commandesVues = new Map\(\);\s*const commandeDuColis = \(t\) => \{ if \(t && typeof t === 'object'\) \{ if \(commandesVues\.has\(t\)\) return commandesVues\.get\(t\);/.test(C), 'S5 la commande d’un colis se cherche une fois par ligne et par calcul');
+
 // ── D. Les données (EXÉCUTÉES) ─────────────────────────────────────────────
 (async () => {
   console.log('\n── D. Les délais de retrait : aucun deviné, une règle, à Paris');
