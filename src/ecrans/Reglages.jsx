@@ -1797,36 +1797,6 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     </div>
   );
 }
-// ⟦← App.jsx #34⟧
-// ── (3 nov.) « EXPORTER MES DONNÉES » (Paramètres, src/exportDonnees.js) ─────
-// Les sources des écrans, telles quelles ; lectures en base PAGINÉES (`lireTout`)
-// et PROJETÉES (jamais `select=data`). Une source ratée ⇒ sa feuille dit « — ».
-// Rien ne part ailleurs : le zip est téléchargé sur l'appareil.
-// (6 nov., vitesse 2) Les achats des comptes LIÉS seulement (`lireAchatsLies`) — les
-// mêmes que le registre des achats et les totaux de Comptabilité (« un compte
-// retiré n'entre dans aucun total ») : la liste des comptes lue d'abord, puis
-// leurs seules lignes. Liste illisible ⇒ tous, comme avant.
-async function sourcesExportDonnees() {
-  const rel = load('vrm_stats_ventes', null), urs = load('vinted_urssaf_mois', null);
-  const fiches = load('vinted_annonce_numeros', null);
-  const comptesLus = fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=vinted_user_id,login`, { headers: sbAuth() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [lignesAchats, comptesV, factures] = await Promise.all([
-    comptesLus.then((c) => lireAchatsLies(Array.isArray(c) ? uidsLies(c) : null)),
-    comptesLus,
-    lireTout('id=like.email_invoice_*&select=id,number:data->>number,status:data->>status,emiseLe:data->>emiseLe,tx:data->>transaction,annuleePar:data->>annuleePar,type:data->>type').catch(() => null),
-  ]);
-  const login = new Map((Array.isArray(comptesV) ? comptesV : []).map((c) => [String(c.vinted_user_id), String(c.login || '')]));
-  const achats = Array.isArray(lignesAchats) ? lignesAchats.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String(r && r.id || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, compte: login.get(uid) || uid })); }) : null;
-  return {
-    releve: rel && Array.isArray(rel.l) ? rel.l : null,
-    urssaf: urs && Array.isArray(urs.mois) ? urs.mois.map((m) => ({ ym: m.ym, n: m.n != null ? m.n : m.count, ca: m.ca })) : null,
-    aPayer: (ca) => aPayerUrssaf(ca, tauxUrssaf()),
-    declarations: lireDeclarations(),
-    fiches: fiches && typeof fiches === 'object' ? fiches : null,
-    achats, compta: lireComptaSynchro(),
-    factures: Array.isArray(factures) ? factures.filter((f) => f && (f.type === 'facture_pro' || f.number)) : null,
-  };
-}
 // ── (30 déc.) « TOUT TÉLÉCHARGER » ET SA RESTAURATION ───────────────────────
 // Le fichier : UN JSON de tout ce qui est à lui (sans les PDF, le fichier le dit) — src/toutTelecharger.js. La restauration
 // n'AJOUTE que ce qui manque ici (jamais un remplacement, jamais un N° redonné à un autre article : `planRestauration`),
@@ -1858,6 +1828,36 @@ async function restaurerToutTelecharger() {
   if (!ok) return;
   for (const [k, v] of plan.ecrire) save(k, v);
   toast([tr('purge.restaurer.fait', { numeros: c.numeros, prix: c.prix, urssaf: c.urssaf }), conflits].filter(Boolean).join(' '));
+}
+// ⟦← App.jsx #34⟧
+// ── (3 nov.) « EXPORTER MES DONNÉES » (Paramètres, src/exportDonnees.js) ─────
+// Les sources des écrans, telles quelles ; lectures en base PAGINÉES (`lireTout`)
+// et PROJETÉES (jamais `select=data`). Une source ratée ⇒ sa feuille dit « — ».
+// Rien ne part ailleurs : le zip est téléchargé sur l'appareil.
+// (6 nov., vitesse 2) Les achats des comptes LIÉS seulement (`lireAchatsLies`) — les
+// mêmes que le registre des achats et les totaux de Comptabilité (« un compte
+// retiré n'entre dans aucun total ») : la liste des comptes lue d'abord, puis
+// leurs seules lignes. Liste illisible ⇒ tous, comme avant.
+async function sourcesExportDonnees() {
+  const rel = load('vrm_stats_ventes', null), urs = load('vinted_urssaf_mois', null);
+  const fiches = load('vinted_annonce_numeros', null);
+  const comptesLus = fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=vinted_user_id,login`, { headers: sbAuth() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [lignesAchats, comptesV, factures] = await Promise.all([
+    comptesLus.then((c) => lireAchatsLies(Array.isArray(c) ? uidsLies(c) : null)),
+    comptesLus,
+    lireTout('id=like.email_invoice_*&select=id,number:data->>number,status:data->>status,emiseLe:data->>emiseLe,tx:data->>transaction,annuleePar:data->>annuleePar,type:data->>type').catch(() => null),
+  ]);
+  const login = new Map((Array.isArray(comptesV) ? comptesV : []).map((c) => [String(c.vinted_user_id), String(c.login || '')]));
+  const achats = Array.isArray(lignesAchats) ? lignesAchats.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String(r && r.id || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, compte: login.get(uid) || uid })); }) : null;
+  return {
+    releve: rel && Array.isArray(rel.l) ? rel.l : null,
+    urssaf: urs && Array.isArray(urs.mois) ? urs.mois.map((m) => ({ ym: m.ym, n: m.n != null ? m.n : m.count, ca: m.ca })) : null,
+    aPayer: (ca) => aPayerUrssaf(ca, tauxUrssaf()),
+    declarations: lireDeclarations(),
+    fiches: fiches && typeof fiches === 'object' ? fiches : null,
+    achats, compta: lireComptaSynchro(),
+    factures: Array.isArray(factures) ? factures.filter((f) => f && (f.type === 'facture_pro' || f.number)) : null,
+  };
 }
 async function exporterMesDonnees() {
   const acc = accompagner('export.donnees');
