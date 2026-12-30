@@ -41,39 +41,39 @@ export default function MonStyle({ M, ouverte, onFermer, marques = [] }) {
   const choisis = [...(Array.isArray(cands) ? cands.filter((c) => coches.has(c.id)) : (range && range.exemples || []).filter((e) => e.source === 'annonce')), ...colles].slice(0, MAX_EXEMPLES);
   const brouillon = React.useMemo(() => rangerStyle(choisis, { marques }), [choisis.map((x) => x.id || x.titre).join('|'), marques]); // eslint-disable-line react-hooks/exhaustive-deps
   const basculer = (id) => setCoches((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else if (choisis.length < MAX_EXEMPLES) n.add(id); return n; });
-  const ajouter = () => { if (!s(t) && !s(d)) return; setColles((o) => [...o, { titre: s(t), description: s(d), source: 'saisi' }].slice(0, MAX_EXEMPLES)); setT(''); setD(''); setDit(tr('ms.ajoute')); };
-  const valider = () => { const x = rangerStyle(choisis, { marques, valide: true }); if (!x.style) return; M.save(CLE_MON_STYLE, x); try { window.dispatchEvent(new Event(EVT_MON_STYLE + '-fini')); } catch (_) {} setDit(tr('ms.valide')); setTimeout(() => onFermer && onFermer(), 450); };
-  const oublier = () => { M.save(CLE_MON_STYLE, { v: 1, exemples: [], style: null, valide: false, at: new Date().toISOString() }); setColles([]); setCoches(new Set()); setVue('choisir'); setDit(tr('ms.oublie')); };
+  const ajouter = () => { if (!s(t) && !s(d)) return; setColles((o) => [...o, { titre: s(t), description: s(d), source: 'saisi' }].slice(0, MAX_EXEMPLES)); setT(''); setD(''); setDit(tr('mst.ajoute')); };
+  const valider = () => { const x = rangerStyle(choisis, { marques, valide: true }); if (!x.style) return; M.save(CLE_MON_STYLE, x); try { window.dispatchEvent(new Event(EVT_MON_STYLE + '-fini')); } catch (_) {} setDit(tr('mst.valide')); setTimeout(() => onFermer && onFermer(), 450); };
+  const oublier = () => { M.save(CLE_MON_STYLE, { v: 1, exemples: [], style: null, valide: false, at: new Date().toISOString() }); setColles([]); setCoches(new Set()); setVue('choisir'); setDit(tr('mst.oublie')); };
   // « Voici ton style » : SES articles réécrits par la règle, avec SES faits (marque, taille, état lus), jamais un autre.
   // Les faits de CET exemple : ceux que Vinted a lus, complétés par ceux que la règle a trouvés dans SON texte (modèle, couleur).
   const essais = choisis.slice(0, 2).map((e) => { const lu = modeleDe(e, { marques }).faits || {}; const f = { ...Object.fromEntries(Object.entries(lu).filter(([k]) => !k.startsWith('min_'))), ...Object.fromEntries(Object.entries(e.faits || {}).filter(([, x]) => x)) };
     return { e, r: f.marque || f.modele ? ecrireDansSonStyle(f, brouillon.style) : null }; }).filter((x) => x.r);
   const nbOk = choisis.length;
   const pied = vue === 'voici'
-    ? <Bouton variante="plein" large indisponible={!brouillon.style} onClick={valider} icone={<Glyphe nom="check" taille={18}/>} attrs={{ 'data-ms-valider': String(nbOk) }}>{tr('ms.cestMonStyle')}</Bouton>
-    : <Bouton variante="plein" large indisponible={!nbOk} raison={tr('ms.choisisUn')} onClick={() => setVue('voici')} attrs={{ 'data-ms-voir': String(nbOk) }}>{tr('ms.voir', { n: nbOk })}</Bouton>;
+    ? <Bouton variante="plein" large indisponible={!brouillon.style} onClick={valider} icone={<Glyphe nom="check" taille={18}/>} attrs={{ 'data-ms-valider': String(nbOk) }}>{tr('mst.cestMonStyle')}</Bouton>
+    : <Bouton variante="plein" large indisponible={!nbOk} raison={tr('mst.choisisUn')} onClick={() => setVue('voici')} attrs={{ 'data-ms-voir': String(nbOk) }}>{tr('mst.voir', { n: nbOk })}</Bouton>;
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ms.titre')} detente="pleine" pied={pied} attrs={{ 'data-ms': vue, 'data-ms-valide': styleValide(range) ? '1' : '0' }}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('mst.titre')} detente="pleine" pied={pied} attrs={{ 'data-ms': vue, 'data-ms-valide': styleValide(range) ? '1' : '0' }}>
       <div className="ms-flux">
-        <p className="ms-phrase" role="status" aria-live="polite">{dit || (vue === 'voici' ? tr('ms.phraseVoici') : tr('ms.phrase'))}</p>
+        <p className="ms-phrase" role="status" aria-live="polite">{dit || (vue === 'voici' ? tr('mst.phraseVoici') : tr('mst.phrase'))}</p>
         {vue === 'voici' ? (<>
-          <Groupe titre={tr('ms.voici')} attrs={{ 'data-ms-voici': brouillon.style ? '1' : '0' }}>
+          <Groupe titre={tr('mst.voici')} attrs={{ 'data-ms-voici': brouillon.style ? '1' : '0' }}>
             {brouillon.style ? <div className="ms-forme">
-              {brouillon.style.titre ? <p className="ms-forme-l"><small>{tr('ms.formeTitre')}</small><code data-ms-forme="titre">{lisible(brouillon.style.titre)}</code></p> : null}
-              {brouillon.style.description ? <p className="ms-forme-l"><small>{tr('ms.formeDesc')}</small><code data-ms-forme="description">{lisible(brouillon.style.description)}</code></p> : null}
-            </div> : <p className="ms-vide">{tr('ms.rienAppris')}</p>}
+              {brouillon.style.titre ? <p className="ms-forme-l"><small>{tr('mst.formeTitre')}</small><code data-ms-forme="titre">{lisible(brouillon.style.titre)}</code></p> : null}
+              {brouillon.style.description ? <p className="ms-forme-l"><small>{tr('mst.formeDesc')}</small><code data-ms-forme="description">{lisible(brouillon.style.description)}</code></p> : null}
+            </div> : <p className="ms-vide">{tr('mst.rienAppris')}</p>}
           </Groupe>
-          {essais.length ? <Groupe titre={tr('ms.essais')} attrs={{ 'data-ms-essais': String(essais.length) }}>
+          {essais.length ? <Groupe titre={tr('mst.essais')} attrs={{ 'data-ms-essais': String(essais.length) }}>
             {essais.map(({ e, r }, i) => <div key={i} className="ms-essai" data-ms-essai={String(i)}><b>{r.titre}</b><span>{r.description}</span></div>)}
           </Groupe> : null}
           <div className="ms-gestes">
-            <button type="button" className="ms-lien" onClick={() => setVue('choisir')} data-ms-modifier=""><Glyphe nom="pencil" taille={16}/><span>{tr('ms.modifier')}</span></button>
-            {range && range.exemples && range.exemples.length ? <button type="button" className="ms-lien" onClick={oublier} data-ms-oublier=""><Glyphe nom="restore" taille={16}/><span>{tr('ms.oublier')}</span></button> : null}
+            <button type="button" className="ms-lien" onClick={() => setVue('choisir')} data-ms-modifier=""><Glyphe nom="pencil" taille={16}/><span>{tr('mst.modifier')}</span></button>
+            {range && range.exemples && range.exemples.length ? <button type="button" className="ms-lien" onClick={oublier} data-ms-oublier=""><Glyphe nom="restore" taille={16}/><span>{tr('mst.oublier')}</span></button> : null}
           </div>
-          <Pourquoi>{tr('ms.pourquoi')}</Pourquoi>
+          <Pourquoi>{tr('mst.pourquoi')}</Pourquoi>
         </>) : (<>
-          <Groupe titre={tr('ms.sesAnnonces')} pied={Array.isArray(cands) && cands.length ? tr('ms.coche', { n: coches.size, max: MAX_EXEMPLES }) : ''} attrs={{ 'data-ms-candidats': Array.isArray(cands) ? String(cands.length) : cands === null ? 'pas-su' : 'lecture' }}>
-            {cands === undefined ? <p className="ms-vide">{tr('ms.lecture')}</p> : cands === null ? <p className="ms-vide">{tr('ms.pasLu')}</p> : !cands.length ? <p className="ms-vide">{tr('ms.aucune')}</p>
+          <Groupe titre={tr('mst.sesAnnonces')} pied={Array.isArray(cands) && cands.length ? tr('mst.coche', { n: coches.size, max: MAX_EXEMPLES }) : ''} attrs={{ 'data-ms-candidats': Array.isArray(cands) ? String(cands.length) : cands === null ? 'pas-su' : 'lecture' }}>
+            {cands === undefined ? <p className="ms-vide">{tr('mst.lecture')}</p> : cands === null ? <p className="ms-vide">{tr('mst.pasLu')}</p> : !cands.length ? <p className="ms-vide">{tr('mst.aucune')}</p>
               : cands.map((c) => { const oui = coches.has(c.id); return (
                 <button key={c.id} type="button" role="checkbox" aria-checked={oui} className={'ms-cand' + (oui ? ' is-oui' : '')} onClick={() => basculer(c.id)} data-ms-cand={c.id}>
                   <span className="ms-case" aria-hidden="true">{oui ? <Glyphe nom="check" taille={14}/> : null}</span>
@@ -81,13 +81,13 @@ export default function MonStyle({ M, ouverte, onFermer, marques = [] }) {
                   <span className="ms-cand-t"><b>{c.titre}</b><small>{c.description.split('\n')[0].slice(0, 90)}</small></span>
                 </button>); })}
           </Groupe>
-          <Groupe titre={tr('ms.coller')} attrs={{ 'data-ms-colles': String(colles.length) }}>
+          <Groupe titre={tr('mst.coller')} attrs={{ 'data-ms-colles': String(colles.length) }}>
             <div className="ms-coller">
-              <input className="ms-saisie" value={t} onChange={(e) => setT(e.target.value)} placeholder={tr('ms.phTitre')} aria-label={tr('ms.phTitre')} data-ms-saisie="titre"/>
-              <textarea className="ms-saisie" rows={4} value={d} onChange={(e) => setD(e.target.value)} placeholder={tr('ms.phDesc')} aria-label={tr('ms.phDesc')} data-ms-saisie="description"/>
-              <button type="button" className="ms-ajouter" onClick={ajouter} disabled={!s(t) && !s(d)} data-ms-ajouter=""><Glyphe nom="plus" taille={16}/><span>{tr('ms.ajouter')}</span></button>
+              <input className="ms-saisie" value={t} onChange={(e) => setT(e.target.value)} placeholder={tr('mst.phTitre')} aria-label={tr('mst.phTitre')} data-ms-saisie="titre"/>
+              <textarea className="ms-saisie" rows={4} value={d} onChange={(e) => setD(e.target.value)} placeholder={tr('mst.phDesc')} aria-label={tr('mst.phDesc')} data-ms-saisie="description"/>
+              <button type="button" className="ms-ajouter" onClick={ajouter} disabled={!s(t) && !s(d)} data-ms-ajouter=""><Glyphe nom="plus" taille={16}/><span>{tr('mst.ajouter')}</span></button>
               {colles.map((c, i) => <p key={i} className="ms-colle" data-ms-colle={String(i)}><span>{c.titre || c.description.slice(0, 60)}</span>
-                <button type="button" className="ms-retirer" onClick={() => setColles((o) => o.filter((_, k) => k !== i))} aria-label={tr('ms.retirer')} data-ms-colle-retirer={String(i)}><Glyphe nom="close" taille={14}/></button></p>)}
+                <button type="button" className="ms-retirer" onClick={() => setColles((o) => o.filter((_, k) => k !== i))} aria-label={tr('mst.retirer')} data-ms-colle-retirer={String(i)}><Glyphe nom="close" taille={14}/></button></p>)}
             </div>
           </Groupe>
         </>)}
@@ -120,22 +120,22 @@ export function EcrireCommeMoi({ M, v, poser, marques = [], ia = null, attendre 
   const dernier = React.useRef('');
   React.useEffect(() => { if (!valide || attendre || !(v.marque || v.modele) || dernier.current === cle) return; dernier.current = cle; generer(variante); }, [valide, cle, attendre]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!valide) return (
-    <button type="button" className="ms-entree" onClick={ouvrirMonStyle} data-ms-entree="apprendre"><Glyphe nom="spark" taille={16}/><span className="ms-entree-t">{tr('ms.entree')}</span><Glyphe nom="chevron" taille={14}/></button>);
-  if (!(v.marque || v.modele)) return <p className="ms-entree is-note" data-ms-entree="attend"><Glyphe nom="spark" taille={16}/><span className="ms-entree-t">{tr('ms.attendMarque')}</span></p>;
+    <button type="button" className="ms-entree" onClick={ouvrirMonStyle} data-ms-entree="apprendre"><Glyphe nom="spark" taille={16}/><span className="ms-entree-t">{tr('mst.entree')}</span><Glyphe nom="chevron" taille={14}/></button>);
+  if (!(v.marque || v.modele)) return <p className="ms-entree is-note" data-ms-entree="attend"><Glyphe nom="spark" taille={16}/><span className="ms-entree-t">{tr('mst.attendMarque')}</span></p>;
   const regenerer = () => { const n = variante + 1; setVariante(n); generer(n); return ''; };
   const garder = () => { if (!prop) return ''; if (prop.titre) poser('titre', prop.titre); if (prop.description) poser('description', prop.description); setGarde(true); return ''; };
   return (
     <div className="na-carte ms-carte" data-ms-carte={enCours ? 'encours' : prop ? prop.par : 'rien'} data-ms-garde={garde ? '1' : '0'}>
-      <p className="ms-carte-tete"><Glyphe nom="spark" taille={14}/><span className="ms-carte-tete-t">{tr('ms.commeToi')}</span>
-        <button type="button" className="ms-lien" onClick={ouvrirMonStyle} data-ms-ouvrir=""><span>{tr('ms.titre')}</span></button></p>
+      <p className="ms-carte-tete"><Glyphe nom="spark" taille={14}/><span className="ms-carte-tete-t">{tr('mst.commeToi')}</span>
+        <button type="button" className="ms-lien" onClick={ouvrirMonStyle} data-ms-ouvrir=""><span>{tr('mst.titre')}</span></button></p>
       {prop ? <>
         <input className="na-saisie" value={prop.titre} onChange={(e) => setProp({ ...prop, titre: e.target.value })} aria-label={tr('na.champ.titre')} data-ms-prop="titre"/>
         <textarea className="na-saisie na-saisie-long" rows={6} value={prop.description} onChange={(e) => setProp({ ...prop, description: e.target.value })} aria-label={tr('na.champ.description')} data-ms-prop="description"/>
-        {prop.manque && prop.manque.length ? <p className="ms-manque" role="status" data-ms-manque={prop.manque.join(',')}><Glyphe nom="info" taille={14}/><span>{tr('ms.manque', { champs: prop.manque.map((c) => tr('na.champ.' + c)).join(', ') })}</span></p> : null}
-      </> : <p className="ms-vide">{enCours ? tr('ms.ecrit') : tr('ms.rien')}</p>}
+        {prop.manque && prop.manque.length ? <p className="ms-manque" role="status" data-ms-manque={prop.manque.join(',')}><Glyphe nom="info" taille={14}/><span>{tr('mst.manque', { champs: prop.manque.map((c) => tr('na.champ.' + c)).join(', ') })}</span></p> : null}
+      </> : <p className="ms-vide">{enCours ? tr('mst.ecrit') : tr('mst.rien')}</p>}
       <div className="ms-carte-gestes">
-        <button type="button" className="ms-geste" onClick={regenerer} disabled={enCours} data-ms-regenerer=""><Glyphe nom="sync" taille={16}/><span>{tr('ms.regenerer')}</span></button>
-        <button type="button" className="ms-geste is-garder" onClick={garder} disabled={enCours || !prop} data-ms-garder=""><Glyphe nom="check" taille={16}/><span>{garde ? tr('ms.garde') : tr('ms.garder')}</span></button>
+        <button type="button" className="ms-geste" onClick={regenerer} disabled={enCours} data-ms-regenerer=""><Glyphe nom="sync" taille={16}/><span>{tr('mst.regenerer')}</span></button>
+        <button type="button" className="ms-geste is-garder" onClick={garder} disabled={enCours || !prop} data-ms-garder=""><Glyphe nom="check" taille={16}/><span>{garde ? tr('mst.garde') : tr('mst.garder')}</span></button>
       </div>
     </div>
   );

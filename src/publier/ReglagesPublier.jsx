@@ -48,7 +48,7 @@ export default function ReglagesPublier({ valeur, onChange, comptes: tousComptes
       <ReglageMarquer/>
       {/* (30 déc., creation-parfaite) « Mon style » : SES exemples de titres et de descriptions (src/monStyle/MonStyle.jsx). */}
       <Groupe attrs={{ 'data-pubr-mon-style': '' }}>
-        <Rangee titre={tr('ms.titre')} sousTitre={tr('ms.reglage')} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:mon-style')); } catch (_) {} }} attrs={{ 'data-ms-reglage': '' }}/>
+        <Rangee titre={tr('mst.titre')} sousTitre={tr('mst.reglage')} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:mon-style')); } catch (_) {} }} attrs={{ 'data-ms-reglage': '' }}/>
       </Groupe>
       <Groupe titre={tr('etatia.titre')} attrs={{ 'data-pubr-etat-groupe': '' }}>
         <ReglageEtatIA/>
