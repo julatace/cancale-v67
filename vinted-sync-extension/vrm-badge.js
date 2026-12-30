@@ -13393,7 +13393,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    jointes par « , » ; une personne ou un article pas lus se disent « — » (jamais le type d'action à la place du nom).
     //    Mesuré le 29 déc. (clés seulement) : 4 messages de favoris rangés avec leurs versions DANS une seule chaîne (« …!, Vous… ») — l'écran les sépare
     //    (présentation seulement : le texte rangé ne change pas) ; une réponse sans pseudo prend celui de SA conversation (identité `conv:`).
-    const coupe = (v) => String(v || '').split(/(?<=[.!?…])\s*,\s+(?=[A-ZÀ-ÖØ-Ý«"“])/).map((w) => texteLisibleIa9(x, w)).filter((w) => w.trim());
+    const coupe = (v) => ((t) => { const out = []; let de = 0; for (const m of t.matchAll(/[.!?…](\s*,\s+)(?=[A-ZÀ-ÖØ-Ý«"“])/g)) { const a = m.index + 1; out.push(t.slice(de, a)); de = a + m[1].length; } out.push(t.slice(de)); return out; })(String(v || '')).map((w) => texteLisibleIa9(x, w)).filter((w) => w.trim());
     const vers = ((c) => (!c ? null : Array.isArray(c[1]) ? c[1].flatMap(coupe) : ((l) => (l.length > 1 ? l : null))(coupe(c[1]))))(!x.p && ['favori', 'reponse'].includes(x.s) && Array.isArray(x.e) ? x.e.find((y) => ['message', 'texte', 'reponse'].includes(y[0])) : null);
     const cv = /^conv:(.+)$/.exec(String(x.a || '')), cx = cv && !x.q ? ((listes && listes.messages && listes.messages.liste) || []).find((y) => String(y.conv).toLowerCase() === cv[1].toLowerCase() || y.uuid === cv[1].toLowerCase()) : null;
     if (cx) x = Object.assign({}, x, { q: cx.qui || undefined, t: x.t || cx.article || undefined });
