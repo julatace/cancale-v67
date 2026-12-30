@@ -22,5 +22,21 @@ export default {
   "lot29.voirPrix": "Preise und Anteile des Pakets",
   "lot29.masquerPrix": "Preise ausblenden",
   "lot29.enLecture": "Artikel des Pakets werden gelesen…",
-  "lot29.pasLus": "Artikel des Pakets noch nicht gelesen"
+  "lot29.pasLus": "Artikel des Pakets noch nicht gelesen",
+  // (30 déc., v18-lotapp2) la fiche d’un lot : l’achat de CHAQUE article
+  "lot30.colis": "Im Paket",
+  "lot30.n": {"one": "{n} Artikel", "other": "{n} Artikel"},
+  "lot30.achete": "Gekauft {prix}",
+  "lot30.aSaisir": "Kauf verknüpft · Preis fehlt",
+  "lot30.relier": "Kauf verknüpfen",
+  "lot30.sansIdentite": "Anzeige nicht gelesen: nichts zu verknüpfen",
+  "lot30.relieLot": "Kauf mit dem Paket verknüpft",
+  "lot30.relieLotPrix": "Kauf mit dem Paket verknüpft · {prix}",
+  "lot30.couverture": "{k}/{n} Käufe verknüpft",
+  "lot30.pourquoi": "Warum diese Preise?",
+  "lot30.prorata": "Die Paketsumme wird nach dem Anzeigenpreis jedes Artikels aufgeteilt. Sie zählt als ein Verkauf.",
+  "lot30.egal": "Ein Anzeigenpreis wurde nicht gelesen: der Anteil jedes Artikels ist unbekannt. Die Summe zählt als ein Verkauf.",
+  "lot30.poserNum": "Nr. eintragen",
+  "lot30.numAria": "Nr. von {titre}",
+  "lot30.valider": "Bestätigen"
 };

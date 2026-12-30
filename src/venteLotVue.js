@@ -52,3 +52,25 @@ export const tailleAAfficher = (a) => {
   const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[\\s·(/])(?:taille\\s*|t\\.?\\s*)?${esc}(?=$|[\\s·)/,])`, 'i').test(ti) ? null : t;
 };
+
+// ── (30 déc., v18-lotapp2 — Julien : « on doit pouvoir relier chaque article à un achat ») L'ACHAT DE CHAQUE ARTICLE ──
+// `lot` = la vue de l'écran (src/ecrans/Comptabilite.jsx `lotPourVue`) : chaque article porte `achatLien` = { cle, relie, achat }
+// lu sur la fiche de SON annonce (identité : l'identifiant d'annonce, sinon la photo exacte — jamais le titre).
+//   · `etat` : 'achete' (coût connu) · 'aSaisir' (relié, prix pas su : un achat en lot n'est jamais divisé) · 'libre' (rien) ·
+//     'sansIdentite' (aucun identifiant d'annonce : rien ne peut être relié à CET article — dit, jamais deviné) ;
+//   · `couverture` : combien d'articles ont leur achat sur combien ; `complet` seulement quand le coût du LOT est connu (posé sur la
+//     vente par lui, ou tous les articles connus : `achatLot`) — un bénéfice partiel n'est jamais présenté comme complet ;
+//   · `lotRelie` : un lien posé AVANT sur la vente elle-même (« Relié au lot »), gardé visible, rattaché à aucun article.
+export const achatsArticlesLot = (lot) => {
+  if (!lot || !lot.lu || !Array.isArray(lot.articles) || lot.articles.length < 2) return null;
+  const articles = lot.articles.map((a) => {
+    const l = (a && a.achatLien) || {};
+    const achat = Number.isSafeInteger(l.achat) && l.achat >= 0 ? l.achat : null;
+    const etat = !(a && a.item) ? 'sansIdentite' : achat != null ? 'achete' : l.relie ? 'aSaisir' : 'libre';
+    return { item: (a && a.item) || null, cle: l.cle || null, etat, achat, relie: !!l.relie };
+  });
+  const relies = articles.filter((a) => a.etat === 'achete' || a.etat === 'aSaisir').length;
+  const coutLot = lot.achat && Number.isSafeInteger(lot.achat.achat) ? lot.achat.achat : null;
+  const lr = lot.lotRelie ? { achat: Number.isSafeInteger(lot.lotRelie.achat) ? lot.lotRelie.achat : null } : null;
+  return { articles, couverture: { relies, n: articles.length, complet: coutLot != null }, coutLot, lotRelie: lr };
+};

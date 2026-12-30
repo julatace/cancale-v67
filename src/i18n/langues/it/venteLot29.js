@@ -22,5 +22,21 @@ export default {
   "lot29.voirPrix": "Prezzi e quote del lotto",
   "lot29.masquerPrix": "Nascondi i prezzi",
   "lot29.enLecture": "Lettura degli articoli del lotto…",
-  "lot29.pasLus": "Articoli del lotto non ancora letti"
+  "lot29.pasLus": "Articoli del lotto non ancora letti",
+  // (30 déc., v18-lotapp2) la fiche d’un lot : l’achat de CHAQUE article
+  "lot30.colis": "Nel pacco",
+  "lot30.n": {"one": "{n} articolo", "other": "{n} articoli"},
+  "lot30.achete": "Acquistato {prix}",
+  "lot30.aSaisir": "Acquisto collegato · prezzo da inserire",
+  "lot30.relier": "Collega un acquisto",
+  "lot30.sansIdentite": "Annuncio non letto: niente da collegare",
+  "lot30.relieLot": "Acquisto collegato al lotto",
+  "lot30.relieLotPrix": "Acquisto collegato al lotto · {prix}",
+  "lot30.couverture": "{k}/{n} acquisti collegati",
+  "lot30.pourquoi": "Perché questi prezzi?",
+  "lot30.prorata": "Il totale del lotto è ripartito secondo il prezzo pubblicato di ogni articolo. Conta come una sola vendita.",
+  "lot30.egal": "Un prezzo pubblicato non è stato letto: la quota di ogni articolo non è nota. Il totale conta come una sola vendita.",
+  "lot30.poserNum": "Inserisci il N.",
+  "lot30.numAria": "N. di {titre}",
+  "lot30.valider": "Conferma"
 };

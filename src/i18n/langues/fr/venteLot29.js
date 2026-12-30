@@ -22,5 +22,21 @@ export default {
   "lot29.voirPrix": "Prix et parts du lot",
   "lot29.masquerPrix": "Masquer les prix",
   "lot29.enLecture": "Articles du lot en lecture…",
-  "lot29.pasLus": "Articles du lot pas encore lus"
+  "lot29.pasLus": "Articles du lot pas encore lus",
+  // (30 déc., v18-lotapp2) la fiche d’un lot : l’achat de CHAQUE article
+  "lot30.colis": "Dans le colis",
+  "lot30.n": {"one": "{n} article", "other": "{n} articles"},
+  "lot30.achete": "Acheté {prix}",
+  "lot30.aSaisir": "Achat relié · prix à saisir",
+  "lot30.relier": "Relier un achat",
+  "lot30.sansIdentite": "Annonce pas lue : rien à relier",
+  "lot30.relieLot": "Achat relié au lot",
+  "lot30.relieLotPrix": "Achat relié au lot · {prix}",
+  "lot30.couverture": "{k}/{n} achats reliés",
+  "lot30.pourquoi": "Pourquoi ces prix ?",
+  "lot30.prorata": "Le total du lot est réparti selon les prix affichés de chaque article. Il compte une seule vente.",
+  "lot30.egal": "Un prix affiché n’est pas lu : la part de chaque article n’est pas sue. Le total compte une seule vente.",
+  "lot30.poserNum": "Poser le N°",
+  "lot30.numAria": "N° de {titre}",
+  "lot30.valider": "Valider"
 };

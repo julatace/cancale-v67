@@ -60,7 +60,8 @@ import { useARegler } from '../../designV2/useARegler.js';
 import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
 import { AchatRangee, LiensVente, relierDans } from './liensVente.jsx';
-import BoutonRelie from '../BoutonRelie.jsx';   // (7 déc.) « Relié » : une information de la rangée   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
+import BoutonRelie from '../BoutonRelie.jsx';
+import { HerosLot, ColisLot, TuilesLot } from '../FicheLot.jsx';   // (30 déc., v18-lotapp2) la fiche d'un lot : héros + une rangée par article, chacune son achat   // (7 déc.) « Relié » : une information de la rangée   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte
 import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 import { demanderOuEst } from '../../ouEstLaPaire.js';
@@ -427,7 +428,9 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
 }
 
 function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
-  const achat = useAchatRange(r.achat, r.titre, Icon);
+  const achat0 = useAchatRange(r.achat, r.titre, Icon);
+  // (30 déc.) un lot : la liste de SES articles passe dans le pied, avant le champ ouvert au balayage.
+  const achat = r.lot ? { ...achat0, pied: <>{<ListeArticlesLot lot={r.lot} titre={r.titre} Numero={PlaqueLot}/>}{achat0.pied}</> } : achat0;
   const etapes = r.etapes || [];
   const ici = etapes.findIndex((e) => e.ici);
   // UN état : le mot de l'étiquette (`statutRangee` : En route · Livrée · Terminée) et sa mini-frise ; « étape n sur m » pour le lecteur.
@@ -442,7 +445,7 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
       titre={<><MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>{r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
       plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.lot ? '' : r.num} taille={tailleSeule(r)} etat={etat} morceaux={[relieMorceau(r)]} transporteur={transporteurDe(r)}/>}
       ton={r.etat.ambre ? 'ambre' : 'neutre'}
-      pied={r.lot ? <>{<ListeArticlesLot lot={r.lot} titre={r.titre} Numero={PlaqueLot}/>}{piedAchat(r, achat, Icon, true)}</> : piedAchat(r, achat, Icon, true)}
+      pied={piedAchat(r, achat, Icon, true)}
       // (8 déc.) Avec « Relier un achat » : l'icône prend la place du chevron (sa colonne, réservée), la ligne d'état garde toute sa largeur.
       selectionnee={choisie} fin={relierDans(r.achat, achat) ? <span className="n-vr-relier-place" aria-hidden="true"/> : 'chevron'} onClick={() => onOuvrir(r.cle)} actions={actions.length ? actions : null}
       className={'n-vt-rang n-vr' + (relierDans(r.achat, achat) ? ' n-vr-relier-dans n-vr-relier-fin' : '')} attrs={{ 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String(etapes.filter((e) => e.fait).length), 'data-vt-statut': etat.cle,
@@ -453,6 +456,7 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
 
 // LE DÉTAIL D'UNE VENTE (la fiche poussée ; à l'ordinateur, le volet de détail) : les faits, les étapes prouvées, les gestes en rangées.
 export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
+  const calculsV = useCalculsEtat();
   if (!r) return null;
   const d = r.detail || {};
   const route = Array.isArray(r.etapes);
@@ -464,10 +468,15 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
       valeur: e.cle === 'vendue' ? d.quand : e.cle === 'bordereau' ? d.bordereau : e.cle === 'adeposer' ? texteEcheance(r.echeance) : e.cle === 'versement' && d.versement === 'vinted' ? tr('vv.fiche.versementVinted') : '' }));
   return (
     <>
+      {/* (30 déc., v18-lotapp2 — maquette 1 validée) UNE VENTE EN LOT, dans le volet de l'ordinateur aussi : le héros puis « Dans le
+          colis », une rangée par article, chacune SON achat (le même composant que le téléphone). */}
+      {r.lot ? <HerosLot r={r} PhotoVinted={Photo} Icon={Icon} prix={r.prix ? String(r.prix).replace(/\s*€\s*/g, '').trim() : ''}
+        meta={joint(d.quand ? String(d.quand).split(' · ')[0] : '', r.compte)} etat={!route && r.echeance ? tr('v4v.envoyerAvant') + ' ' + echeanceV4(r) : route ? motStatut(r) : ''}
+        benefice={r.achat && Number.isFinite(r.achat.marge) && calculsV === true ? <>{tr('v4v.benefice')} <b>{(r.achat.marge > 0 ? '+' : r.achat.marge < 0 ? '−' : '') + montant(Math.abs(r.achat.marge))}</b></> : null}/> : null}
+      {r.lot ? <ColisLot r={r} PhotoVinted={Photo} Icon={Icon} Numero={PlaqueLot} onRelierNum={r.relierLot || null}/> : null}
       <Groupe>
-        <Rangee vignette={vignette(r, Photo)} titre={r.titre} lignes={2} plaque={r.lot ? null : r.num ? <Plaque numero={r.num} doublon={r.numDouble}/> : null}
-          sousTitre={joint(r.taille ? tr('vv.taille', { t: r.taille }) : '', r.compte, r.site !== 'vinted' && Logo ? Logo.nom(r.site) : '')} attrs={{ 'data-vn-detail-tete': r.cle }}/>
-        {r.lot ? <div className="n-vn-lot-fiche" data-vn-lot-fiche={r.cle}><ArticlesLotLigne fiche lot={r.lot} tx={r.tx} titre={r.titre} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Icon={Icon} Numero={PlaqueLot}/></div> : null}
+        {r.lot ? null : <Rangee vignette={vignette(r, Photo)} titre={r.titre} lignes={2} plaque={r.num ? <Plaque numero={r.num} doublon={r.numDouble}/> : null}
+          sousTitre={joint(r.taille ? tr('vv.taille', { t: r.taille }) : '', r.compte, r.site !== 'vinted' && Logo ? Logo.nom(r.site) : '')} attrs={{ 'data-vn-detail-tete': r.cle }}/>}
         <Faits colonnes={2}>
           {/* (11 déc., revue de la fiche Vestiaire) Le prix de la RANGÉE quand le détail ne le porte pas (Vestiaire : `sellerPrice` lu) ;
               ni vendu ni « pour toi » sus ⇒ UNE case « Montant pas encore lu », jamais deux « — ». Une date limite, une place,
@@ -475,7 +484,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           {/* (22 déc., ebay-niveau) « En route » : le détail du site d'abord quand il en porte un (eBay : « Vendu » = prix des articles,
               « Pour toi » = le reçu) — avant, « Vendu » y disait le reçu et « Pour toi » « — ». Sans détail (Vinted) : rien ne change. */}
           {(d.vendu || r.prix) || (d.pourToi || (route && r.pourToi ? r.prix : '')) ? <>
-            <Fait libelle={tr('vv.fiche.vendu')} valeur={(d.vendu || r.prix) || null}/>
+            {r.lot ? null : <Fait libelle={tr('vv.fiche.vendu')} valeur={(d.vendu || r.prix) || null}/>}
             <Fait libelle={tr('vv.fiche.pourToi')} valeur={(d.pourToi || (route && r.pourToi ? r.prix : '')) || null} detail={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : ''}/>
           </> : <Fait libelle={tr('vv.fiche.vendu')} valeur={tr('v4v.montantPasLu')} attrs={{ 'data-vn-montant': 'pas-lu' }}/>}
           {!route && r.echeance ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
@@ -635,6 +644,8 @@ function DetailVentePlusV4({ r, g, Icon, Generer, onFermer = null }) {
 // bordereau » à SA place (éteint s'il n'y a pas de PDF) ; Envoyer avant · Transporteur · Acheteur · Suivi du colis. TOUT le reste du détail
 // d'avant (étapes, liens, N° à poser, notes, gestes, facture, générer…) est derrière « ⋯ », tel quel (DetailVente) : rien ne disparaît.
 const dateCourteV4 = (ms) => { try { return ms ? new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; } catch (_) { return ''; } };
+// La date limite telle que la fiche v4 l'écrit (« 6 janv. », « vers le 6 janv. »).
+const echeanceV4 = (r) => (!r || !r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte);
 function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
   const [plus, setPlus] = React.useState(false);
   const calculs = useCalculsEtat();
@@ -663,16 +674,26 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
           <BoutonIcone libelle={tr('v2v.outils.titre')} icone={<IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlus} attrs={{ 'data-vn-v4-plus-fiche': '' }}/>
         </span>
       </div>
-      <ListeGroupee className="n-vn-v4-carte" attrs={{ 'data-vn-detail-tete': r.cle }}>
+      {/* (30 déc., v18-lotapp2 — maquette 1 validée : « Ok pour le lot ») UNE VENTE EN LOT : le héros (photos en éventail, « Lot · N
+          articles », le total, la date, l'état) puis « Dans le colis », une rangée par article — chacune SON achat. */}
+      {r.lot ? <HerosLot r={r} PhotoVinted={Photo} Icon={Icon} prix={prixTxt || ''} meta={joint(quand ? tr('v4v.vendueLe', { date: quand }) : tr('v4v.vendue'), r.compte || site)}
+        etat={!route && r.echeance ? tr('v4v.envoyerAvant') + ' ' + echeanceV4(r) : route ? motStatut(r) : ''}
+        benefice={margeTxt ? <>{tr('v4v.benefice')} <b data-signe={marge > 0 ? '+' : undefined}>{margeTxt}</b></> : null}/> : null}
+      {r.lot ? <ColisLot r={r} PhotoVinted={Photo} Icon={Icon} Numero={PlaqueLot} onRelierNum={r.relierLot || null}/> : null}
+      {r.lot && !route ? <TuilesLot tuiles={[
+        r.echeance ? { cle: 'echeance', icone: <Icon name="clock" size={20}/>, titre: tr('v4v.envoyerAvant'), valeur: echeanceV4(r), onClick: ouvrirPlus } : null,
+        { cle: 'transporteur', icone: <Icon name="truck" size={20}/>, titre: tr('ac.filtre.transporteur'), valeur: r.transporteur || '—', onClick: ouvrirPlus },
+      ]}/> : null}
+      {r.lot ? null : <ListeGroupee className="n-vn-v4-carte" attrs={{ 'data-vn-detail-tete': r.cle }}>
         <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)}
           sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.lot ? null : r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}{r.compte ? <CompteV4 compte={{ uid: String(r.compteCle || '').split(':')[1] || '', login: r.compte, site: r.site || 'vinted' }} taille={22}/> : <span className="n-v3-sous-texte">{site}</span>}</span>}/>
-      </ListeGroupee>
+      </ListeGroupee>}
       {/* (30 déc., v18-lotapp — Julien : « je veux le détail de mes deux articles ») UNE VENTE EN LOT : chacun de SES articles, ouvert —
           photo, N° (par identité), titre, taille, prix affiché, part du lot ; « Relier » sur un article sans N° (SON clic). */}
-      {r.lot ? <ListeGroupee className="n-vn-v4-carte n-vn-lot-fiche" titre={tr('lot29.liste')} attrs={{ 'data-vn-lot-fiche': r.cle }}><div className="n-vn-lot-fiche-in" role="listitem"><ArticlesLotLigne fiche lot={r.lot} tx={r.tx} titre={r.titre} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Icon={Icon} Numero={PlaqueLot}/></div></ListeGroupee> : null}
+
       {/* (11 déc., vestiaire-egalite — revue de la fiche Vestiaire) Montant pas lu : UNE ligne courte (« Vendue le … · Montant pas encore
           lu »), jamais un « — » géant suivi d'une bande vide. Montant lu : le grand chiffre, comme avant. */}
-      {prixTxt ? <div className="n-v4-col n-vn-v4-heros">
+      {r.lot ? null : prixTxt ? <div className="n-v4-col n-vn-v4-heros">
         <GrandChiffre libelle={quand ? tr('v4v.vendueLe', { date: quand }) : tr('v4v.vendue')} valeur={prixTxt} unite="€"
           sous={margeTxt ? <>{tr('v4v.benefice')} <b className={marge > 0 ? 'n-v4-bon' : undefined} data-signe={marge > 0 ? '+' : undefined}>{margeTxt}</b></> : calculs === false ? <span className="n-vn-cadenas" data-vn-benefice-ferme="">{tr('v4v.benefice')} <ChiffreFerme etiquette={false} taille={15} nomAcces={tr('v4v.benefice')} style={{ minWidth: 44, alignItems: 'center' }}/></span> : ''}
           attrs={{ 'data-vn-v4-prix': r.prix || '', 'data-vn-v4-marge': marge == null ? '' : String(marge) }}/>
@@ -699,11 +720,11 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix && g && g.saisieSerie ? <LigneListe titre={tr('vn.g.saisieSerie')} fin="chevron" onClick={g.saisieSerie} attrs={{ 'data-vn-geste': 'saisie-serie', 'data-saisie-serie-ouvrir': 'fiche' }}/> : null}
         {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
-        {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
+        {!route && r.echeance && !r.lot ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
         {!route && r.delai ? <LigneListe titre={tr('ehd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
         {Array.isArray(r.jumelles) && r.jumelles.length ? <LigneListe titre={tr('envoi.jumelle.titre')} valeur={r.jumelles.slice(0, 3).map((x) => tr('natif.plaque.prefixe') + x).join(', ') + (r.jumelles.length > 3 ? ' +' + (r.jumelles.length - 3) : '')} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-envoi-jumelles': r.jumelles.join(',') }}/> : null}
-        <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
+        {r.lot && !route ? null : <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>}
         {/* (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») Vestiaire : la photo de profil de l'acheteur,
             trouvée par SON identifiant (sinon ses initiales) ; acheteur inconnu ⇒ « — » sans visage, jamais deviné. */}
         {r.acheteur || r.acheteurPhoto ? <LigneListe image={r.site === 'vestiaire' && (r.acheteurPhoto || r.acheteur) ? <AvatarPersonne photo={r.acheteurPhoto} nom={r.acheteur} taille={50} Photo={Photo} deux attrs={{ 'data-vn-acheteur-av': r.acheteurPhoto ? 'photo' : 'initiales' }}/> : null}

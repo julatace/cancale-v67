@@ -12190,9 +12190,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // L'identité d'un article : sa fiche (identifiant d'annonce), sinon sa photo exacte, sinon
   // SON lien — jamais le titre. Le prix d'achat : celui qu'il a posé sur la vente, sinon la
   // somme des articles s'ils sont TOUS connus.
+  // (30 déc., v18-lotapp2 — Julien : « on doit pouvoir relier chaque article à un achat ») LA FICHE d'un article du lot, par SON
+  // identité : l'identifiant de SON annonce (la clé des fiches), sinon la photo exacte (non ambiguë) — jamais le titre. C'est là que
+  // « Relier un achat » de CET article écrit (`updatePair`, le chemin d'une vente simple), et là que son coût se lit.
+  const ficheCleArticle = (a) => {
+    if (!a || !a.item) return null;
+    if (numeros[String(a.item)]) return String(a.item);
+    const k = a.photo ? entryKeyByPhoto({ photo: a.photo }) : null;
+    return k && numeros[k] ? String(k) : String(a.item);
+  };
   const achatArticleLot = (a) => {
-    const f = a.item && numeros[a.item] ? numeros[a.item] : (a.photo ? numeros[entryKeyByPhoto({ photo: a.photo })] : null);
-    const e = fusionEntreeVente(f && a.num && cleNum(f.numero) === cleNum(a.num) ? f : { numero: a.num }, null, buyByNum);
+    const k = ficheCleArticle(a);
+    const f = k ? numeros[k] || null : (a.photo ? numeros[entryKeyByPhoto({ photo: a.photo })] : null);
+    // Une fiche sans N° (l'achat relié depuis la ligne de l'article) compte ; une fiche qui porte un AUTRE N° que celui de l'article, non.
+    const fOk = !!f && (!String(f.numero || '').trim() || (a.num && cleNum(f.numero) === cleNum(a.num)));
+    const e = fusionEntreeVente(fOk ? { ...f, numero: String(f.numero || '').trim() ? f.numero : a.num } : { numero: a.num }, null, buyByNum);
     return e && e.buyPrice != null && String(e.buyPrice).trim() !== '' ? centimes(e.buyPrice) : null;
   };
   // (30 déc., v18-tampon) Les articles d'un lot pour le tampon : « N° 237 · titre » par article (le N° de `resumeVenteLot`, trouvé par
@@ -12214,6 +12226,29 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (30 déc., v18-lotapp) Le titre d'une vente en lot, partout où elle paraît : « Lot · 2 articles » (src/venteLotVue.js), jamais le
   // titre brut de la liste Vinted ; null quand ce n'est pas un lot (la vente garde son titre).
   const titreLotDe = (o) => (o ? titreVenteLot(lotDeVente(o), o.title) : null);
+  // (30 déc., v18-lotapp2) L'ACHAT de CHAQUE article d'un lot : { cle, relie, achat (centimes|null) } — `relie` = SON lien
+  // (`buyFromId` / `buyGros` de la fiche de l'article), `achat` = le coût de l'article (`achatArticleLot`, jamais deviné, un achat en
+  // lot jamais divisé). Un lien posé AVANT sur la vente elle-même (`vinted_sale_overrides`) reste visible : « Relié au lot ».
+  const lienAchatArticle = (a) => {
+    const cle = ficheCleArticle(a); const e = cle ? numeros[cle] || null : null;
+    const relie = !!(e && ((e.buyFromId != null && String(e.buyFromId).trim() !== '') || (e.buyGros && e.buyGros.id)));
+    return { cle, relie, achat: a && a.item ? achatArticleLot(a) : null };
+  };
+  const relierAchatArticleLot = (o, a) => {
+    const cle = ficheCleArticle(a); if (!o || !cle) return;
+    const part = Number.isSafeInteger(a.part) ? a.part / 100 : (Number.isSafeInteger(a.prix) ? a.prix / 100 : null);
+    // `_lot` : la feuille se referme sur CET article (pas d'enchaînement vers une autre vente).
+    openPicker({ id: cle, title: a.titre || '', photo: a.photo || null, price: part, size: a.taille || undefined, _acc: o._acc, _dateRef: o.date, _lot: String(o.transaction_id) });
+  };
+  const lotPourVue = (o) => {
+    const l = o ? lotDeVente(o) : null;
+    if (!(l && l.lu && Array.isArray(l.articles) && l.articles.length > 1)) return null;
+    const ov = saleOv[String(o.transaction_id)] || {};
+    const articles = l.articles.map((a) => ({ ...a, achatLien: lienAchatArticle(a) }));
+    const lotRelie = (ov.buyFromId != null && String(ov.buyFromId).trim() !== '') || (ov.buyGros && ov.buyGros.id) ? { achat: ov.buyPrice != null && String(ov.buyPrice).trim() !== '' ? centimes(ov.buyPrice) : null } : null;
+    return { ...l, articles, lotRelie, achatsRelies: articles.filter((a) => a.achatLien.relie || a.achatLien.achat != null).length,
+      relierAchat: o.transaction_id != null ? (a) => relierAchatArticleLot(o, a) : null };
+  };
   // L'entrée comptable d'une vente EN LOT : le prix d'achat du LOT (jamais celui d'un seul
   // article). Une vente qui n'est pas un lot lu garde son entrée telle quelle.
   const entreeVenteLot = (o, e) => {
@@ -20018,7 +20053,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (21 nov., lot relier-code) En SÉRIE : la vente (ou l'annonce) suivante tout de suite ; le geste reste annulable (sa pilule).
     if (cible._serie && serieRelRef.current) { const S = serieRelRef.current; ouvrirSerieA({ ...S, faits: S.faits + 1, pris: [...(S.pris || []), String(a.transaction_id)] }, S.i + 1); return; }
     // (26 déc., lot ro-relier) « Le suivant proposé aussitôt » : la feuille reste, sur l'article suivant QUI A une proposition ; aucun ⇒ elle se ferme.
-    if (ok && !cible._autre && ouvrirSuite(cible, a)) return;
+    if (ok && !cible._autre && !cible._lot && ouvrirSuite(cible, a)) return;
     setPickerFor(null);
   };
   // La suite d'un lien fait à l'unité : la même file que « Relier en série » (ventes des 12 derniers mois, ou annonces), à partir de
@@ -24873,6 +24908,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const prixEntreeVente = (e) => { const p = e && e.buyPrice != null && String(e.buyPrice).trim() !== '' ? Number(String(e.buyPrice).replace(',', '.')) : null; return Number.isFinite(p) ? p : null; };
   const signalerAchatsVentes = () => { setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ventes')); } catch (_) {} }, 0); };
   const achatNatifDe = (o) => {
+    // (30 déc., v18-lotapp2) Une vente EN LOT lue : l'achat se relie ARTICLE PAR ARTICLE (sa ligne dans « Dans le colis ») — pas de
+    // « Relier un achat » global ; le coût du lot = celui qu'il a posé sur la vente, sinon la somme de ses articles s'ils sont TOUS
+    // connus (`achatLot`), sinon « pas su » + la couverture (« 1/2 achats reliés »), jamais un bénéfice partiel présenté complet.
+    const lotA = o ? lotPourVue(o) : null;
+    if (lotA) {
+      const c = lotA.achat && Number.isSafeInteger(lotA.achat.achat) ? lotA.achat.achat : null;
+      const annuleeL = classifyOrderStatus(o.status) === 'cancelled';
+      const pvL = !annuleeL && c != null ? montantCommandeLu(o) : null;
+      return { lot: true, relie: false, kops: null, prix: c != null ? montant(c / 100) : '', marge: pvL != null && pvL > 0 ? Math.round((pvL - c / 100) * 100) / 100 : null,
+        titre: (o && o.title) || '', saisir: null, remb: null, voir: null, ouvrir: null,
+        couverture: { relies: lotA.achatsRelies, n: lotA.articles.length, complet: c != null } };
+    }
     let e = null; try { e = effEntry(o); } catch (_) { e = null; }
     const relie = !!(e && e.buyFromId != null && String(e.buyFromId).trim());
     const lot = !!(o && titreDitLot(o.title));
@@ -25176,7 +25223,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const accCle = acc && acc.vinted_user_id != null ? acc : (b && b.account ? (accounts || []).find((a) => a && a.vinted_user_id != null && (accNameOf(a) === b.account || a.login === b.account)) : null);
       return rangeeEnvoyer({ cle, site: 'vinted', eur: o ? eurVinted(o) : null, horsTotaux: !!(o && horsTotauxOf(o)), tx: e.txn || '', preuve: o && o.transaction_id != null ? { site: 'vinted', tx: String(o.transaction_id) } : null, compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o), conv: o && o.conversation_id != null ? String(o.conversation_id) : '',
         num, numPasSu: !num && identitesPasLues(), numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre: titreLotDe(o) || titre, photo,
-        lot: (() => { const l = o ? lotDeVente(o) : null; return l && l.lu && l.articles.length > 1 ? l : null; })(), relierLot: o && o.transaction_id != null ? ((item, n) => relierArticleLot(String(o.transaction_id), item, n)) : null,   // (29 déc., vente-lot) le lot déplié en ses articles
+        lot: lotPourVue(o), relierLot: o && o.transaction_id != null ? ((item, n) => relierArticleLot(String(o.transaction_id), item, n)) : null,   // (29 déc., vente-lot) le lot déplié en ses articles
         // (30 déc., v18-lotapp) un lot : ni la taille ni le titre du PREMIER article (chaque article dit la sienne, dans sa ligne).
         taille: titreLotDe(o) ? '' : o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
@@ -25367,7 +25414,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       annonce: x.site === 'vinted' ? (o ? annonceVenteDe(o) : (x.num ? 'reliee' : 'attente')) : '',   // (2 déc.) l'annonce reliée seule, ou en attente
       marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: x.site === 'ebay' ? String((x.ordre && x.ordre.buyer && x.ordre.buyer.username) || '') : x.site === 'vestiaire' ? ((acheteurVenteVc(x.v || {}, vcEtat && vcEtat.personnes) || {}).pseudo || '') : pseudoAcheteur(o), conv: x.site === 'vinted' && o && o.conversation_id != null ? String(o.conversation_id) : '', num: x.num || '', titre: (x.site === 'vinted' && titreLotDe(o)) || x.titre || '',
       // (30 déc., v18-lotapp — « je vois que le premier article ») « En route » aussi : le lot empilé et déplié en SES articles.
-      lot: (() => { const l = x.site === 'vinted' && o ? lotDeVente(o) : null; return l && l.lu && l.articles.length > 1 ? l : null; })(), relierLot: x.site === 'vinted' && o && o.transaction_id != null ? ((item, n) => relierArticleLot(String(o.transaction_id), item, n)) : null,
+      lot: x.site === 'vinted' && o ? lotPourVue(o) : null, relierLot: x.site === 'vinted' && o && o.transaction_id != null ? ((item, n) => relierArticleLot(String(o.transaction_id), item, n)) : null,
       taille: x.site === 'vinted' && titreLotDe(o) ? '' : o && typeof o.size_title === 'string' ? o.size_title : '', photo: (() => { const ph = x.photo || (x.site === 'vinted' && o ? photoVenteNatif(o) : null); return ph && !imgMortes.has(ph) ? ph : null; })(),
       prix, pourToi: x.site === 'vinted' || (x.site === 'ebay' && !!prix), lues: x.lues || {}, etat: so.t, etatAmbre: so.ambre, transporteur: x.tr && x.tr.nom, transporteurCle: x.tr && x.tr.cle,
       vendueLe: (o && o.date) || (x.ordre && x.ordre.creationDate) || (x.v && x.v.date) || (x.lo && (x.lo.dateVente || (x.lo.txId != null && datesLbc ? datesLbc[String(x.lo.txId)] : null))) || null, t: [o && o.date, x.v && x.v.date, x.lo && x.lo.date, x.t], suivi: su,

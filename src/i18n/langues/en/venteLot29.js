@@ -22,5 +22,21 @@ export default {
   "lot29.voirPrix": "Bundle prices and shares",
   "lot29.masquerPrix": "Hide prices",
   "lot29.enLecture": "Reading the bundle items…",
-  "lot29.pasLus": "Bundle items not read yet"
+  "lot29.pasLus": "Bundle items not read yet",
+  // (30 déc., v18-lotapp2) la fiche d’un lot : l’achat de CHAQUE article
+  "lot30.colis": "In the parcel",
+  "lot30.n": {"one": "{n} item", "other": "{n} items"},
+  "lot30.achete": "Bought {prix}",
+  "lot30.aSaisir": "Purchase linked · price to enter",
+  "lot30.relier": "Link a purchase",
+  "lot30.sansIdentite": "Listing not read: nothing to link",
+  "lot30.relieLot": "Purchase linked to the bundle",
+  "lot30.relieLotPrix": "Purchase linked to the bundle · {prix}",
+  "lot30.couverture": "{k}/{n} purchases linked",
+  "lot30.pourquoi": "Why these prices?",
+  "lot30.prorata": "The bundle total is split by each item’s listed price. It counts as one sale.",
+  "lot30.egal": "A listed price was not read: each item’s share is unknown. The total counts as one sale.",
+  "lot30.poserNum": "Set the No.",
+  "lot30.numAria": "No. of {titre}",
+  "lot30.valider": "Confirm"
 };

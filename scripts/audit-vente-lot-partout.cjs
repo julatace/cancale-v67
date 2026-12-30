@@ -111,12 +111,13 @@ const attrs = (h, nom) => [...h.matchAll(new RegExp(`${nom}="([^"]*)"`, 'g'))].m
   const C = sansCom(lire('src/ecrans/Comptabilite.jsx')), V = sansCom(lire('src/natif/ecrans/Ventes.jsx')), A = sansCom(lire('src/natif/ecrans/Aujourdhui.jsx')), B = sansCom(lire('src/natif/ecrans/VentesBureau.jsx'));
   dit(/const titreLotDe = \(o\) => \(o \? titreVenteLot\(lotDeVente\(o\), o\.title\)/.test(C), 'P6 une règle du titre (`titreLotDe`) dans l’écran qui a les sources');
   dit(/titre: titreLotDe\(o\) \|\| titre, photo,/.test(C), 'P6b « À envoyer » : le titre du lot');
-  dit(/titre: \(x\.site === 'vinted' && titreLotDe\(o\)\) \|\| x\.titre/.test(C) && /lot: \(\(\) => \{ const l = x\.site === 'vinted' && o \? lotDeVente\(o\)/.test(C), 'P6c « En route » : le titre et les articles du lot');
+  dit(/titre: \(x\.site === 'vinted' && titreLotDe\(o\)\) \|\| x\.titre/.test(C) && /lot: x\.site === 'vinted' && o \? lotPourVue\(o\) : null/.test(C) && /const lotPourVue = \(o\) => \{\s*const l = o \? lotDeVente\(o\) : null;/.test(C), 'P6c « En route » : le titre et les articles du lot');
   dit(/titre: titreLotDe\(o\) \|\| o\.title \|\| '', photo: orderPhoto\(o\), lot: lotJ/.test(C) && /pied=\{c\.lot \? <ListeArticlesLot/.test(A) && /c\.lot \? <PileLot/.test(A), 'P6d Aujourd’hui « À envoyer » : la pile, les N° et les articles');
   dit(/const vignette = \(r, Photo, taille = 56\) => r && r\.lot \? <PileLot/.test(V), 'P6e Ventes : toute vignette d’une vente en lot est la pile (rangée, En route, fiche)');
   const v4 = (/function DetailVenteV4[\s\S]*?\n}\n/.exec(V) || [''])[0], dv = (/export function DetailVente\([\s\S]*?\n}\n/.exec(V) || [''])[0];
-  dit(/<ArticlesLotLigne fiche lot=\{r\.lot\}/.test(v4) && /<ArticlesLotLigne fiche lot=\{r\.lot\}/.test(dv), 'P6f la fiche de la vente (téléphone et volet) montre chaque article', `${v4.length} ${dv.length}`);
-  dit(/pied=\{r\.lot \? <>\{<ListeArticlesLot/.test(V), 'P6g la rangée « En route » liste les articles du lot');
+  // (30 déc., v18-lotapp2) la fiche d'un lot est la maquette 1 validée : le héros puis une rangée par article (src/natif/FicheLot.jsx).
+  dit(/<HerosLot r=\{r\}/.test(v4) && /<ColisLot r=\{r\}/.test(v4) && /<HerosLot r=\{r\}/.test(dv) && /<ColisLot r=\{r\}/.test(dv), 'P6f la fiche de la vente (téléphone et volet) montre chaque article', `${v4.length} ${dv.length}`);
+  dit(/const achat = r\.lot \? \{ \.\.\.achat0, pied: <>\{<ListeArticlesLot/.test(V), 'P6g la rangée « En route » liste les articles du lot');
   dit(/\.\.\.\(\(r\.lot && r\.lot\.articles\) \|\| \[\]\)\.flatMap/.test(B), 'P6h l’ordinateur trouve un lot par ses articles');
   dit(/titre: titreLotDe\(o\) \|\| o\.title \|\| '', num: numeroVente\(o, b\), photo: orderPhoto/.test(C), 'P6i le scanner de bordereaux : le titre du lot');
 

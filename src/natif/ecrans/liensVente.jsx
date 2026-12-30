@@ -48,7 +48,8 @@ export const relierDans = (a, achat) => !!(a && a.relie !== true && a.ouvrir && 
 export function LiensVente({ r, Icon = null }) {
   if (!r) return null;
   const an = r.annonce || '';
-  const a = r.achat || null;
+  // (30 déc., v18-lotapp2) Une vente EN LOT relie son achat ARTICLE PAR ARTICLE (« Dans le colis ») : pas de rangée « Achat » ici.
+  const a = r.achat && !r.achat.lot ? r.achat : null;
   if (!an && !a) return null;
   const reliee = an === 'reliee';
   const etatAnnonce = an ? <span className={'vrm-vl-etat' + (reliee ? ' is-fait' : '')} data-vl-annonce={an}>{reliee ? <Coche/> : null}{tr(reliee ? 'vl.reliee' : 'vl.attente')}</span> : null;
