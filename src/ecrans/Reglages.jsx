@@ -4053,6 +4053,10 @@ async function choisirResiliation(reprendre) {
 }
 // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : la demander (1, 2 ou 3 mois) ou la retirer (« Reprendre maintenant »,
 // « Annuler la pause »). Le serveur décide tout (api/_lib/pause-abonnement.js) ; ici, la réponse seulement.
+// (29 déc., revue api-sécurité) Un refus de pause se DIT dans la langue de l'écran, par son code (`raison`, sinon `erreur`) —
+// jamais la phrase française du serveur. Code inconnu ou « pas su » ⇒ « Rien n'a changé. Réessaie dans un instant. »
+const REFUS_PAUSE = { essai: 'essai', impaye: 'impaye', annuel: 'annuel', deja: 'deja', 'six-mois': 'sixMois', prevu: 'prevu', statut: 'statut', aucun: 'aucun', 'sans-pause': 'sansPause', 'non-branche': 'nonBranche', 'pas-a-toi': 'pasAToi' };
+const phraseRefusPause = (r) => { const k = REFUS_PAUSE[r && (r.raison || r.erreur)]; return k ? tr('abopause.refus.' + k) : tr('abopause.erreur'); };
 async function demanderPause(mois) {
   try {
     const r = await fetch('/api/compte?mode=pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ mois }) });
@@ -5026,7 +5030,7 @@ function MonAbonnement() {
     setOccupe('pause'); setMsg('');
     const r = await demanderPause(q.mois);
     setOccupe('');
-    if (!r.ok) { setMsg(r.message || tr('abopause.erreur')); return null; }
+    if (!r.ok) { setMsg(phraseRefusPause(r)); return null; }
     const x = await lireAbonnement({ frais: true }).catch(() => null);
     if (x) { setE(x); publierAbonnement(x); }
     toast(tr('abopause.posee', { date: dateLisible(q.prelevement) }));
@@ -5042,7 +5046,7 @@ function MonAbonnement() {
     setOccupe('reprendre-pause'); setMsg('');
     const r = await retirerPause();
     setOccupe('');
-    if (!r.ok) { setMsg(r.message || tr('abopause.erreur')); return; }
+    if (!r.ok) { setMsg(phraseRefusPause(r)); return; }
     const x = await lireAbonnement({ frais: true }).catch(() => null);
     if (x) { setE(x); publierAbonnement(x); }
     toast(tr(r.enCours ? 'abopause.reprise' : 'abopause.annulee'));

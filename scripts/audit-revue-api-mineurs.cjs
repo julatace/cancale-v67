@@ -5,6 +5,7 @@
 //   M1 (n° 20) `attendAuNouveauPoint` juge la limite au jour de PARIS de l'e-mail (EXÉCUTÉ) : un e-mail de 0 h 40 le 5 déc.
 //      à Paris (23 h 40 UTC le 4) avec une limite au 4 ⇒ le colis n'attend plus au point ;
 //   M2 (n° 24) la page « Discord vérifié » (min-height:100vh + padding) mesure en border-box : aucun défilement de 32 px ;
+//   P  (n° 13) un refus de pause d'abonnement se dit dans la langue de l'écran, par son code (jamais la phrase du serveur) ;
 //   M3 (n° 31) api/vinted-refresh.js : au-delà de REFRESH_MAX_COMPTES, un ordre TOTAL (jetons qui expirent le plus tôt, puis
 //      le n° du compte) posé AVANT la coupe — EXÉCUTÉ : 30 comptes, la route renouvelle les 25 dont le jeton expire le plus tôt.
 'use strict';
@@ -45,6 +46,19 @@ let ok = 0, ko = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.l
   } catch (e) { corps = { erreur: e.message }; }
   const saute = corps && Array.isArray(corps.summary) ? corps.summary.filter((x) => x.action === 'skip_trop_de_comptes').map((x) => x.id).sort((a, b) => a - b) : null;
   dit(Array.isArray(saute) && saute.join(',') === '1,2,3,4,5', 'M3 30 comptes : les 5 sautés sont ceux dont le jeton expire le plus TARD (ordre total, jamais celui de la base)', JSON.stringify(saute || corps).slice(0, 160));
+  // P (n° 13, important) : un refus de pause se dit dans la langue de l'écran, par son code — jamais la phrase française du serveur.
+  const reg = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Reglages.jsx'), 'utf8');
+  dit(!/setMsg\(r\.message \|\| tr\('abopause\.erreur'\)\)/.test(reg), 'P l’écran Abonnement n’affiche plus la phrase française du serveur avant la traduction (pause, reprise)');
+  const bloc = (reg.match(/const REFUS_PAUSE = \{[^}]*\};\nconst phraseRefusPause = [^\n]*/) || [''])[0];
+  const pa = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'pause-abonnement.js'), 'utf8');
+  const PA = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'pause-abonnement.js')).href);
+  const codes = new Set([...Object.keys(PA.PHRASES_PAUSE || {}), ...[...pa.matchAll(/(?:erreur|raison): '([a-z-]+)'/g)].map((m) => m[1])].filter((c) => !['pas-su', 'session', 'mois', 'base-injoignable', 'stripe', 'pause'].includes(c)));
+  let phrase = null;
+  if (bloc) { try { phrase = new Function('tr', bloc + '\nreturn phraseRefusPause;')((k) => k); } catch (_) { phrase = null; } }
+  const dicos = {}; for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', l, 'abonnementPause.js'), 'utf8'); dicos[l] = new Set([...t.matchAll(/"([^"]+)":/g)].map((m) => m[1])); }
+  const manque = [];
+  for (const c of codes) { const k = phrase ? phrase({ raison: c }) : null; if (!k || k === 'abopause.erreur' || !Object.values(dicos).every((d) => d.has(k))) manque.push(c + '→' + k); }
+  dit(phrase && codes.size >= 9 && !manque.length && phrase({ erreur: 'stripe' }) === 'abopause.erreur' && phrase({ raison: 'pas-su' }) === 'abopause.erreur', `P chaque refus du serveur (${codes.size} codes) a SA phrase dans les 5 langues ; « pas su » ⇒ « Rien n’a changé, réessaie »`, manque.join(' '));
   console.log(ko ? `\n❌ audit-revue-api-mineurs : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-revue-api-mineurs : ${ok} vert(s), 0 rouge`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
