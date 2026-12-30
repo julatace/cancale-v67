@@ -70,6 +70,8 @@ export const NOUVEAUTES = Object.freeze([
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },
+  // (29 déc., revue vinted-annonces) Annonces : chaque site pas lu est nommé en pied ; un bénéfice sans commission connue le dit.
+  { id: 'annonces-pas-lu-nomme', date: '2026-12-29', titre: 'Annonces : le site pas lu est nommé', phrase: 'Et un bénéfice eBay dit « avant frais ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-stats — Julien : « dans les marques, j'aimerais bien pouvoir choisir ») Statistiques : choisir une marque, chaque carte dit sa période.
   { id: 'stats-dates', date: '2026-12-29', titre: 'Statistiques : choisis tes dates', phrase: 'Raccourcis ou du … au …, chaque carte suit.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'stats-marque-choisie', date: '2026-12-29', titre: 'Statistiques : les chiffres d’une marque', phrase: 'Touche une marque : ventes, prix moyen, bénéfice.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },

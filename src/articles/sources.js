@@ -19,6 +19,13 @@ const texteChamp = (...vs) => { for (const v of vs) { const t = typeof v === 'st
 export const marqueLue = (it) => (it ? texteChamp(it.brand_title, it.brand, it.brand_dto, it.marque) : '');
 export const tailleLue = (it) => (it ? texteChamp(it.size_title, it.size, it.taille) : '');
 export const couleursLues = (it) => { if (!it) return []; const l = Array.isArray(it.colors) ? it.colors.map((c) => texteChamp(c)) : [texteChamp(it.color1), texteChamp(it.color2)]; return [...new Set(l.filter(Boolean))].slice(0, 2); };
+// (29 déc., revue vinted-annonces) §3 « une commande en GBP/USD est écartée et dite, jamais convertie » — comme eBay : un prix Vinted
+// dans une AUTRE devise que l'euro (`currency`, gardée par `mapWardrobeItem`) n'est pas un montant en euros ⇒ `null` (l'article
+// tombe dans « sans prix »), la devise est gardée (`devise`) pour être dite. Devise absente ⇒ l'euro de vinted.fr, comme avant.
+const deviseVinted = (it) => { const d = it && (it.currency != null ? it.currency : it.currency_code != null ? it.currency_code : it.price && typeof it.price === 'object' ? it.price.currency_code : null);
+  return d == null || d === '' ? 'EUR' : String(d).trim().toUpperCase(); };
+export const prixVintedEur = (it) => (deviseVinted(it) === 'EUR' ? it.price : null);
+const deviseEcartee = (it) => { const d = deviseVinted(it); return d === 'EUR' ? '' : d; };
 const photoDe = (p) => (typeof p === 'string' ? p : (p && typeof p === 'object' && typeof p.url === 'string' ? p.url : '')) || null;
 
 // Vinted. `comptes` : [{ uid, pseudo, ok, enLigne, aConfirmer, masquees, vendues?, retirees? }] (la lecture de l'app).
@@ -38,7 +45,7 @@ export function annoncesVinted(comptes) {
       const etat = trace || (c.horsLigne && !['vendue', 'retiree'].includes(etat0)) ? 'bloque' : etat0;
       const bloque = etat === 'bloque' ? (trace || { le: Number.isFinite(c.lu) ? c.lu : null, par: 'lecture' }) : null;
       out.push({ bloque, site: 'vinted', id: String(it.id), compte: str(c.uid), pseudo: str(c.pseudo), titre: str(it.title), photo: photoDe(it.photo),
-      prix: it.price, taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : (it.created_at_ts != null ? it.created_at_ts : null),
+      prix: prixVintedEur(it), devise: deviseEcartee(it), taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : (it.created_at_ts != null ? it.created_at_ts : null),
       favoris: nb(it.favourites), vues: nb(it.views), messages: null, etat, numero: '', vintedId: '', url: str(it.url),
       // (27 nov.) « en vérification par Vinted » (`verifVinted`, LU dans le dressing — src/annoncesActions.js) : rien ne part dessus.
       verif: it.verifVinted ? str(it.verifVinted) : '',
@@ -72,7 +79,7 @@ export function annoncesVintedVendues({ ventes, txnItem, vendus, comptes, dressi
   const pousse = (uid, it, venduLe) => {
     const id = str(it && it.id); if (!id || vus.has(id) || !vendus.has(id) || !(uid in comptes)) return; vus.add(id);
     out.push({ bloque: null, site: 'vinted', id, compte: uid, pseudo: str(comptes[uid]), titre: str(it.title), photo: photoDe(it) || photoDe2(it.photo),
-      prix: it.price, taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : null,
+      prix: prixVintedEur(it), devise: deviseEcartee(it), taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : null,
       favoris: nb(it.favourites), vues: nb(it.views), messages: null, etat: 'vendue', numero: '', vintedId: '', url: str(it.url), lu: null,
       venduLe: Number.isFinite(venduLe) ? venduLe : null });
   };
@@ -82,7 +89,7 @@ export function annoncesVintedVendues({ ventes, txnItem, vendus, comptes, dressi
     const id = str(txnItem[str(o.transaction_id)]); if (!id) continue;
     const t = Date.parse(str(o.date));
     const enDressing = arr(dressing[uid]).find((x) => x && str(x.id) === id) || null;
-    pousse(uid, enDressing ? { ...enDressing, id } : { id, title: o.title, photo: o.photo, price: o.price && typeof o.price === 'object' ? o.price.amount : o.price, size: o.size_title || o.size, url: '' }, t);
+    pousse(uid, enDressing ? { ...enDressing, id } : { id, title: o.title, photo: o.photo, price: o.price && typeof o.price === 'object' ? o.price.amount : o.price, currency: o.price && typeof o.price === 'object' ? o.price.currency_code : o.currency, size: o.size_title || o.size, url: '' }, t);
   }
   for (const [uid, l] of Object.entries(dressing || {})) for (const it of arr(l)) pousse(uid, it, null);
   return out;

@@ -41,7 +41,8 @@ export default function PublierMain({ M, fiche, numero, photos = [], ouverte = t
             {e.cle === 'photos'
               ? <button type="button" className="na-prop-modifier" onClick={sortirPhotos} disabled={!photos.length} data-pm-photos={String(photos.length)}><Glyphe nom="save" taille={16}/><span>{tr('apm.photos', { n: photos.length })}</span></button>
               : <p className={'pm-valeur' + (e.cle === 'description' ? ' pm-long' : '')} data-pm-valeur={e.cle}>{vue(e) || tr('apm.aRemplir')}</p>}
-            <p className="pm-pq">{tr('apm.pq.' + e.cle)}</p>
+            {/* (29 déc., revue) l'aide d'une étape : sous l'étape EN COURS du mode guidé seulement (§7, une phrase par bloc) */}
+            {guide && i === ici ? <p className="pm-pq">{tr('apm.pq.' + e.cle)}</p> : null}
             {e.cle === 'photos' && sortie ? <p className="pm-pq" role="status" data-pm-sortie="">{sortie}</p> : null}
             {e.copie && e.valeur ? <button type="button" className="na-prop-modifier" onClick={() => faireCopie(e.cle, e.valeur)} data-pm-copier={e.cle}><Glyphe nom={copie === e.cle ? 'check' : 'link'} taille={16}/><span>{tr(copie === e.cle ? 'apm.copie' : 'apm.copier')}</span></button> : null}
             {e.cle === 'description' && e.mots ? <button type="button" className="na-prop-modifier" onClick={() => faireCopie('motsCles', e.mots)} data-pm-copier="motsCles"><Glyphe nom={copie === 'motsCles' ? 'check' : 'link'} taille={16}/><span>{tr(copie === 'motsCles' ? 'apm.copie' : 'apm.copierMots')}</span></button> : null}

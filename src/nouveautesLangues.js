@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonces-pas-lu-nomme': {
+    en: ['Listings: the unread site is named', 'And an eBay profit says “before fees”.'],
+    es: ['Anuncios: el sitio sin leer se nombra', 'Y un beneficio de eBay dice «antes de comisiones».'],
+    it: ['Annunci: il sito non letto è nominato', 'E un utile eBay dice «prima delle commissioni».'],
+    de: ['Anzeigen: die ungelesene Seite wird genannt', 'Und ein eBay-Gewinn sagt „vor Gebühren“.'],
+  },
   'reponse-proposee-sure': {
     en: ['Messages: a safer suggested reply', 'Never on your purchases; online AI on your tap.'],
     es: ['Mensajes: una respuesta propuesta más segura', 'Nunca en tus compras; la IA en línea con tu toque.'],

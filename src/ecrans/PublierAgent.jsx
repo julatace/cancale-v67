@@ -151,6 +151,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const [questionsVinted, setQuestionsVinted] = React.useState({});   // cle → { champ, options } : ce que Vinted a demandé
   const listesDemandees = React.useRef(false);
   const arret = React.useRef(false);
+  const lance = React.useRef(false), depart = React.useRef(0);   // (29 déc., revue) garde du double toucher de « Publier N »
   // (28 nov., lot cote-entonnoir-prix) LE PRIX eBAY AJUSTÉ (+x %, SON réglage eBay › Automatismes, compte principal — celui
   // des brouillons) : proposé, allumé d'office quand le réglage existe, pour eBay SEUL ; les autres sites gardent le prix de
   // la fiche. Le plancher ne change pas (le prix ajusté n'est jamais sous la base).
@@ -202,7 +203,10 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const prets = (lignes || []).flatMap((l) => l.plans.filter((p) => estPropose(p.site) && p.etat === 'pret' && !envois[l.f.cle + '|' + p.site]).map((p) => ({ l, p })));
   const marquer = (l, site, etat, texte = '') => setEnvois((x) => ({ ...x, [l.f.cle + '|' + site]: { etat, texte } }));
   const publier = async () => {
-    if (enCours || !prets.length) return;
+    // (29 déc., revue vinted-annonces) Une garde SYNCHRONE (un double toucher arrive avant le rendu d'`enCours`) ; l'heure du
+    // départ, pour qu'« Annuler », posé à la même place, ne prenne pas le 2e toucher du même geste.
+    if (enCours || lance.current || !prets.length) return;
+    lance.current = true; depart.current = Date.now();
     setEnCours(true); arret.current = false;
     // (20 nov., décision de Julien) Vinted, Leboncoin, Vestiaire : le dépôt se fait dans le panneau de l'extension
     // (« Publier dans l'extension », plus bas). Seul eBay (API serveur) part d'ici.
@@ -245,6 +249,10 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
         else marquer(l, 'ebay', 'echec', (r && r.raison) || tr('agent.pasSu'));
       }
     }
+    // (29 déc., revue) Arrêtée en route : les rangées jamais parties (« en attente ») redeviennent prêtes — jamais coincées.
+    const restees = new Set(file.map(({ l, p }) => l.f.cle + '|' + p.site));
+    setEnvois((x) => { const n = { ...x }; for (const k of Object.keys(n)) if (restees.has(k) && n[k] && n[k].etat === 'attente') delete n[k]; return n; });
+    lance.current = false;
     setEnCours(false);
   };
   const enregistrer = (fiche, reponses) => {
@@ -278,7 +286,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const nPret = prets.filter(({ p }) => p.site === 'ebay').length;
   const sitesExt = ['vinted', 'leboncoin', 'vestiaire'].map((site) => ({ site, ids: [...new Set(prets.filter(({ p }) => p.site === site).map(({ l }) => String(l.f.numero || l.f.cle)))] })).filter((x) => x.ids.length);
   const plein = vue === 'articles' && Array.isArray(lignes) && lignes.length
-    ? (enCours ? <Bouton variante="plein" onClick={() => { arret.current = true; }} attrs={{ 'data-pa-arreter': '' }}>{tr('egalite.selection.annuler')}</Bouton>
+    ? (enCours ? <Bouton variante="plein" onClick={() => { if (Date.now() - depart.current < 700) return; arret.current = true; }} attrs={{ 'data-pa-arreter': '' }}>{tr('egalite.selection.annuler')}</Bouton>
       : <>
         {sitesExt.map((x) => <BoutonExtension key={x.site} action="publier" site={x.site} ids={x.ids} libelle={tr('actionsExt.publierSur', { site: NOM[x.site] })}/>)}
         {nPret || !sitesExt.length ? <Bouton variante="plein" indisponible={!nPret} raison={!nPret ? tr('agent.rienAPublier') : ''} onClick={publier} attrs={{ 'data-pa-publier': String(nPret) }}>{tr('agent.publier', { n: nPret })}</Bouton> : null}
