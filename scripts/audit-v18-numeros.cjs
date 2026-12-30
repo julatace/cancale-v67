@@ -146,6 +146,27 @@ async function serveur(chemin) {
     dit(!tout(l)[3001] && r.raison === 'propose' && !b.j.ecritures.length, 'J5 la ligne du panneau gagne sur `main` (« Toujours » éteint là-bas ⇒ proposé)', JSON.stringify(r)); }
   { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: deux(), vrm_reglages_auto: { cles: {} } }, b = base(l, { ko: (q) => q.startsWith('id=eq.vrm_reglages_auto') }), r = await N(b);
     dit(r.status === 503 && !b.j.ecritures.length, 'J6 son accord pas lu ⇒ pas su, rien n’est écrit', JSON.stringify(r)); }
+  // L — (30 déc., Julien : « des articles où il n'y a pas de numéro attribué par l'extension, alors que j'ai l'abonnement ») LA CAUSE
+  // MESURÉE : une annonce du compte a DISPARU récemment sans empreinte lue (empreintes pas relues depuis le 22 déc.) ⇒ « republiée dans
+  // l'app Vinted ? » ATTEND, et la couverture pas lue ⇒ « filigrane pas lu » ATTEND : 24 h après la mise en ligne (72 h pour la marque,
+  // bornées à 24 h par les questions) — toute annonce neuve restait un jour sans N°. Maintenant : 6 h au plus.
+  //   L1 postée avant la connexion de l'extension (en ligne depuis 30 h), L2 postée du téléphone il y a 7 h, L3 « Toujours » ⇒ rien n'attend
+  //   au-delà ; L4 Pro et Elite numérotées, Starter refusé (sa règle des offres) ; L5 aucun N° réutilisé (ni la disparue, ni l'archive).
+  const disparue = (x = {}) => mainBase({ vinted_annonce_numeros: { 2001: fiche(7), 2002: fiche(6, { title: 'Disparue' }) }, vinted_used_numeros: [1, 2, 3, 6, 7], vrm_vus_en_ligne: { 2001: new Date().toISOString(), 2002: new Date(Date.now() - 40 * H).toISOString() }, ...x });
+  { const l = { main: disparue(), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3001, { t: Date.now() - 30 * H })]) }, r = await N(base(l));
+    dit((tout(l)[3001] || {}).numero === '8', 'L1 postée AVANT la connexion (en ligne depuis 30 h), une disparue sans empreinte sur le compte ⇒ N° neuf 8', JSON.stringify([r, tout(l)[3001]])); }
+  { const l = { main: disparue(), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3002, { t: Date.now() - 7 * H })]) }, r = await N(base(l));
+    dit((tout(l)[3002] || {}).numero === '8', 'L2 postée du téléphone il y a 7 h (aucune empreinte, aucune marque lue) ⇒ N° neuf : 6 h d’attente au plus depuis sa mise en ligne', JSON.stringify([r, tout(l)[3002]])); }
+  { const l = { main: disparue(), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3002, { t: Date.now() - 2 * H })]) }, b = base(l), r = await N(b);
+    dit(!tout(l)[3002] && !b.j.ecritures.length, 'L3 postée il y a 2 h, une disparue pas encore comparée ⇒ elle attend encore (une republication du téléphone garde SON N°)', JSON.stringify(r)); }
+  { const ok = []; for (const plan of ['pro', 'illimite', 'extension']) { const l = { main: disparue(), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3001, { t: Date.now() - 30 * H })]) }; let st = 0, c = null;
+      const res = { status(x) { st = x; return this; }, json(x) { c = x; return this; }, setHeader() {} };
+      await S.routeNumeroter({ headers: {} }, res, { uid: UID }, { utilisateurDe: async () => ({ id: MOI + Math.random() }), accesDe: async () => ({ obligatoire: true, acces: true }), planDe: async () => ({ plan }), base: () => base(l) });
+      ok.push([plan, st, (tout(l)[3001] || {}).numero || '']); }
+    dit(ok[0][2] === '8' && ok[1][2] === '8' && ok[2][1] === 403 && !ok[2][2], 'L4 Pro (19,99 €) et Elite (24,99 €) : numérotée ; Starter (9,99 €) : pas de N° de VRM (règle des offres du 23 déc.)', JSON.stringify(ok)); }
+  { const l = { main: disparue({ vinted_used_numeros: [1, 2, 3, 6, 7, 'B8'] }), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3001, { t: Date.now() - 30 * H }), annonce(3003, { t: Date.now() - 29 * H })]) }; await N(base(l));
+    const n = [tout(l)[3001], tout(l)[3003]].map((x) => (x || {}).numero);
+    dit(n.join() === '8,9' && uniques(tout(l)), 'L5 deux annonces ⇒ 8 puis 9 : jamais le N° 6 de la disparue, jamais un N° déjà servi', JSON.stringify(n)); }
   { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3001, { t: Date.now() - 3 * H })]), panel_num_reserves: { rev: 1, items: { 3001: { numero: '5', uid: UID, at: 'x' } } } }, r = await N(base(l));
     dit((tout(l)[3001] || {}).numero === '5' && !Object.keys(r.propositions || {}).length, 'J7 un N° d’IDENTITÉ (réservé à la publication) se pose sans accord : ce n’est pas un N° neuf', JSON.stringify([r, tout(l)])); }
 }
