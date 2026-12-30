@@ -128,6 +128,26 @@ async function serveur(chemin) {
   { const r = await route('extension'); dit(r.st === 403 && !r.donne && r.c.raison === 'offre', 'F3 9,99 € avec accès ⇒ refusé par la règle des offres', JSON.stringify(r)); }
   { const r = await route('pro'); dit(r.st === 200 && r.donne && r.c.numeros[3001] === '8', 'F4 Tout VRM ⇒ numérotée', JSON.stringify(r)); }
   { const r = await route(null), r2 = await route('pro', undefined, { uid: '1 or 1' }); dit(r.st === 503 && !r.donne && r2.st === 400, 'F5 offre pas sue ⇒ 503 ; compte de forme inconnue ⇒ 400', JSON.stringify([r, r2])); }
+
+  // J — (30 déc., décision de Julien, src/numerosAccord.js) VRM PROPOSE le N° neuf ; SON accord le donne.
+  const sansAccord = () => { const m = mainBase(); delete m.vrm_numeros_accord; return m; };
+  const deux = () => dressing([annonce(2001), annonce(3001, { t: Date.now() - 3 * H }), annonce(3002, { t: Date.now() - 2 * H })]);
+  { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: deux() }, b = base(l), r = await N(b);
+    dit(r.raison === 'propose' && r.propositions[3001] === '8' && r.propositions[3002] === '9' && !tout(l)[3001] && !tout(l)[3002] && !b.j.ecritures.length,
+      'J1 par défaut (aucun accord) : VRM PROPOSE 8 et 9, rien n’est écrit (ni main ni réservation)', JSON.stringify([r, b.j.ecritures])); }
+  { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: deux(), vrm_reglages_auto: { cles: { vrm_numeros_accord: { v: 1, toujours: false, acceptes: { 3001: { n: '8', at: 1 } } } } } }, r = await N(base(l));
+    dit(r.raison === 'fait' && (tout(l)[3001] || {}).numero === '8' && !tout(l)[3002] && r.propositions[3002] === '9' && l.main.vinted_used_numeros.includes(8) && !l.main.vinted_used_numeros.includes(9),
+      'J2 SON « Accepter » de N°8 pour 3001 (ligne du panneau) ⇒ 3001 reçoit 8 ; 3002 reste proposé 9, 9 pas brûlé', JSON.stringify([r, tout(l)])); }
+  { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: deux(), vrm_reglages_auto: { cles: { vrm_numeros_accord: { v: 1, toujours: false, acceptes: { 3001: { n: '12', at: 1 } } } } } }, b = base(l), r = await N(b);
+    dit(!tout(l)[3001] && r.propositions[3001] === '8' && !b.j.ecritures.length, 'J3 accepté un AUTRE N° (le prochain libre a changé) ⇒ rien n’est donné, la proposition change', JSON.stringify(r)); }
+  { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: deux(), vrm_reglages_auto: { cles: { vrm_numeros_accord: { v: 1, toujours: true } } } }, r = await N(base(l));
+    dit(r.raison === 'fait' && (tout(l)[3001] || {}).numero === '8' && (tout(l)[3002] || {}).numero === '9' && !Object.keys(r.propositions || {}).length, 'J4 « Toujours accepter » (ligne) ⇒ les deux numérotées seules', JSON.stringify(r)); }
+  { const l = { main: mainBase({ vrm_numeros_accord: { v: 1, toujours: true } }), [`harvest_${UID}_listings`]: deux(), vrm_reglages_auto: { cles: { vrm_numeros_accord: { v: 1, toujours: false } } } }, b = base(l), r = await N(b);
+    dit(!tout(l)[3001] && r.raison === 'propose' && !b.j.ecritures.length, 'J5 la ligne du panneau gagne sur `main` (« Toujours » éteint là-bas ⇒ proposé)', JSON.stringify(r)); }
+  { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: deux(), vrm_reglages_auto: { cles: {} } }, b = base(l, { ko: (q) => q.startsWith('id=eq.vrm_reglages_auto') }), r = await N(b);
+    dit(r.status === 503 && !b.j.ecritures.length, 'J6 son accord pas lu ⇒ pas su, rien n’est écrit', JSON.stringify(r)); }
+  { const l = { main: sansAccord(), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3001, { t: Date.now() - 3 * H })]), panel_num_reserves: { rev: 1, items: { 3001: { numero: '5', uid: UID, at: 'x' } } } }, r = await N(base(l));
+    dit((tout(l)[3001] || {}).numero === '5' && !Object.keys(r.propositions || {}).length, 'J7 un N° d’IDENTITÉ (réservé à la publication) se pose sans accord : ce n’est pas un N° neuf', JSON.stringify([r, tout(l)])); }
 }
 
 async function fusion(chemin) {
@@ -164,6 +184,23 @@ async function extension(src) {
   { const x = monter(() => ({ status: 503, body: { ok: false } })); await ranger(x, [it(3001)]); await attendre(() => posts(x).length && x.store.vrmNumAttente && x.store.vrmNumAttente[UID].prochain > Date.now());
     const a = (x.store.vrmNumAttente || {})[UID] || {}; await x.ctx.numeroterCaptees(); dit(posts(x).length === 1 && a.l && a.l.length === 1 && a.prochain > Date.now() + 4 * 60000, 'H5 base en panne ⇒ l’annonce reste en attente, nouvel essai dans 5 min (jamais en boucle)', JSON.stringify(a));
     x.store.vrmNumAttente[UID].prochain = 0; await x.ctx.numeroterCaptees(); dit(posts(x).length === 2 && x.images === 1 && x.store.vrmNumAttente[UID].prochain > Date.now() + 9 * 60000, 'H6 le second échec double le délai, l’image n’est pas relue'); }
+  // K — (30 déc.) la proposition gardée pour le panneau, SON « Accepter » rangé dans la ligne (jamais `main`), redemandé aussitôt.
+  { let accorde = false; const x = monter((e) => (accorde ? { status: 200, body: { ok: true, raison: 'fait', numeros: { 3001: '8' }, propositions: {} } } : { status: 200, body: { ok: true, raison: 'propose', numeros: {}, propositions: { 3001: '8' } } }), { 2001: fiche(7) });
+    await ranger(x, [it(2001), it(3001)]); await attendre(() => x.store.vrmNumPropose && x.store.vrmNumPropose[UID]);
+    const pr = ((x.store.vrmNumPropose || {})[UID] || {}).l || [];
+    dit(pr.length === 1 && pr[0].id === '3001' && pr[0].n === '8' && pr[0].ti === 'Basket blanche' && x.lignes.main.vinted_annonce_numeros[3001] === undefined && (x.store.vrmNumAttente || {})[UID], 'K1 « propose » ⇒ gardé pour le panneau (N°8, son titre), rien d’écrit, l’annonce attend', JSON.stringify([pr, x.store.vrmNumAttente]));
+    const snd = { tab: { id: 7, url: 'https://www.vinted.fr/member/' + UID } };
+    const lu = await x.ctx.numerosProposes({}, snd);
+    dit(lu && lu.ok && lu.toujours === false && lu.l.length === 1, 'K2 le panneau lit la proposition et « Toujours » éteint (le défaut)', JSON.stringify(lu));
+    accorde = true; const n0 = posts(x).length;
+    const r = await x.ctx.numerosAccepter({ quoi: 'accepter', ids: ['3001'] }, snd);
+    const ligne = x.lignes.vrm_reglages_auto, acc = ligne && ligne.cles && ligne.cles.vrm_numeros_accord;
+    dit(r && r.ok && acc && acc.acceptes && acc.acceptes[3001] && acc.acceptes[3001].n === '8' && acc.toujours === false && !x.lignes.main.vrm_numeros_accord, 'K3 « Accepter » ⇒ SON accord (3001 → N°8) rangé dans la ligne des réglages, jamais dans `main`', JSON.stringify([r, ligne]));
+    dit(posts(x).length === n0 + 1 && r.donnes === 1 && x.store.vrmNumDonnes, 'K4 redemandé tout de suite ⇒ le N° est donné', JSON.stringify([r, posts(x).length - n0]));
+    const r2 = await x.ctx.numerosAccepter({ quoi: 'accepter', ids: ['9999'] }, snd);
+    dit(r2 && r2.ok === false && r2.code === 'rien', 'K5 une annonce qui n’est pas proposée ne s’accepte pas', JSON.stringify(r2));
+    const r3 = await x.ctx.numerosAccepter({ quoi: 'toujours', valeur: true }, snd), a3 = x.lignes.vrm_reglages_auto.cles.vrm_numeros_accord;
+    dit(r3 && r3.ok && a3.toujours === true && a3.acceptes[3001], 'K6 « Toujours accepter » ⇒ allumé, ses acceptations gardées', JSON.stringify([r3, a3])); }
   { const x = monter(() => ({ status: 403, body: { ok: false, raison: 'offre' } })); await ranger(x, [it(3001)]); await attendre(() => x.store.vrmNumPause); await ranger(x, [it(3001), it(3002)]); await new Promise((r) => setTimeout(r, 120)); dit(posts(x).length === 1 && x.store.vrmNumPause > Date.now() + 5 * H, 'H7 pas dans son offre ⇒ une seule demande, puis silence'); }
 }
 
@@ -181,6 +218,8 @@ const MUT = {
     ['autres comptes ignorés', '...dressing.listings.aConfirmer, ...ailleurs]', '...dressing.listings.aConfirmer]'],
     ['éteint ignoré', "if (main.vinted_autonum === false) return 'eteint';", ''],
     ['transaction ignorée', 'txnItem[String(t.tx)] = String(t.item);', ';'],
+    ['accord du panneau ignoré', "const lu = ra[0] && ra[0].a != null ? { ...main, [CLE_ACCORD_NUM]: ra[0].a } : main;", 'const lu = main;'],
+    ['accord pas lu passe', "if (!ra) return pasSu('reglages');", ''],
   ],
   fusion: [
     ['le serveur ne gagne pas', "const Lk = k === 'vinted_annonce_numeros' ? cederAuServeur(B[k], L[k], N[k], cleNum) : L[k];", 'const Lk = L[k];'],
@@ -192,6 +231,9 @@ const MUT = {
     ['redemandé sans fin', 'const reste = l.filter((x) => !sus.has(x.id));', 'const reste = l;'],
     ['aucun recul', 'prochain: Date.now() + Math.min(NUM_DELAI_MAX_MS', 'prochain: 0 * Math.min(NUM_DELAI_MAX_MS'],
     ['offre pas retenue', "[NUM_PAUSE]: Date.now() + (code === 403 ? 6 : 1) * 3600e3", '[NUM_PAUSE]: 0'],
+    ['proposition pas gardée', 'await poserPropositionsNum(uid, j.propositions, att.l).catch(() => {});', ''],
+    ['accepter sans redemander', 'const n = await numeroterCaptees().catch(() => 0);', 'const n = 0;'],
+    ['accepter n’importe quoi', "const acc = Object.fromEntries(l.filter((x) => ids.has(String(x.id))).map((x) => [String(x.id), String(x.n)]));", "const acc = Object.fromEntries([...ids].map((x) => [x, '8']));"],
   ],
 };
 const CH = { serveur: 'api/_lib/numeroter-serveur.js', fusion: 'src/fusionNuage.js', extension: 'vinted-sync-extension/background.js' };

@@ -534,6 +534,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 22px; box-shadow: inset 0 .5px 1px rgb(var(--o) / .26), inset 0 0 0 .5px rgb(var(--o) / .08); overflow: hidden; }
   .plaque i { font-style: normal; font-size: 9.5px; color: var(--doux); }
   .plaque.vide { color: var(--doux); }
+  .np-l { display: flex; align-items: center; gap: 10px; } .np-l .np-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mil { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ti { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .me { font-size: 12px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -10754,6 +10755,49 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       });
     } catch (_) { vacEnVol = false; vacMsg = { code: 'ko', ton: 'ambre', texte: TU('ra_ko') }; rendre(); }
   }
+  // ══ 30 déc. (Julien : « l'extension doit proposer le numéro. Et après, on choisit si on accepte tout le temps ») ══════════
+  //  Les articles en ligne SANS N° (même mis en ligne avant l'extension) : le SERVEUR calcule le prochain N° libre et le PROPOSE
+  //  (rien n'est écrit) ; SON « Accepter » (cet article), « Tout accepter », ou « Toujours accepter les numéros de VRM » (réglage
+  //  `vrm_numeros_accord` de SON compte VRM, le même que l'app — src/numerosAccord.js). Le fond redemande aussitôt ; le N° donné
+  //  se frappe sur la page et dans l'île (VRM_FRAPPE). « Pas su » ⇒ rien n'est affiché comme décidé.
+  let npEtat, npEnVol = false, npLuA = 0, npMsg = null;
+  function npCharger() {
+    if (npEnVol) return; npEnVol = true; npLuA = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'numerosProposes' }, (r) => { void chrome.runtime.lastError; npEnVol = false; npEtat = r && r.ok ? r : null; rendre(); }); } catch (_) { npEnVol = false; npEtat = null; }
+  }
+  function npEnvoyer(demande) {
+    if (npEnVol) return; npEnVol = true; npMsg = { code: 'en-cours', ton: '', texte: TU('np_en_cours') }; rendre();
+    try {
+      chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'numerosAccepter' }, demande), (r) => {
+        void chrome.runtime.lastError; npEnVol = false;
+        if (r && r.ok) npMsg = { code: 'fait', ton: '', texte: demande.quoi === 'toujours' ? TU(demande.valeur ? 'np_toujours_on' : 'np_toujours_off') : Number(r.donnes) > 0 ? TU(Number(r.donnes) === 1 ? 'np_donne_1' : 'np_donnes', { n: Number(r.donnes) }) : TU('np_attente') };
+        else npMsg = { code: (r && r.code) || 'ko', ton: 'ambre', texte: (r && r.raison) || TU('ra_ko') };
+        npEtat = undefined; npCharger();
+      });
+    } catch (_) { npEnVol = false; npMsg = { code: 'ko', ton: 'ambre', texte: TU('ra_ko') }; rendre(); }
+  }
+  function numProposesHtml(e) {
+    if (!e || e.plateforme !== 'vinted') return '';
+    if (npEtat === undefined || Date.now() - npLuA > 30000) npCharger();
+    const p = npEtat, l = p && p.ok && Array.isArray(p.l) ? p.l : [];
+    const msg = npMsg ? `<p class="note5" role="status" data-np-msg="${esc(npMsg.code)}"${npMsg.ton ? ` data-ton="${npMsg.ton}"` : ''}>${esc(npMsg.texte)}</p>` : '';
+    if (!l.length || p.toujours === true) return msg ? `<section class="grp5" data-num-proposes="0">${msg}</section>` : '';
+    const vus = l.slice(0, 6);
+    return `<section class="grp5" data-num-proposes="${l.length}"><h3>${esc(TU(l.length === 1 ? 'np_titre_1' : 'np_titre', { n: l.length }))}</h3>
+      ${vus.map((x) => `<div class="rg6 np-l" data-np-id="${esc(x.id)}">${plaque(x.n)}<span class="np-t">${esc(x.ti || TU('np_sans_titre'))}</span><button type="button" class="vu-btn" data-np-accepter="${esc(x.id)}"${npEnVol ? ' disabled' : ''}>${esc(TU('np_accepter'))}</button></div>`).join('')}
+      ${l.length > vus.length ? `<p class="note5">${esc(TU('np_et_autres', { n: l.length - vus.length }))}</p>` : ''}
+      ${msg}
+      <div class="outils"><button type="button" class="vu-btn vu-plein" data-np-tout${npEnVol ? ' disabled' : ''}>${esc(TU('np_tout'))}</button><button type="button" class="vu-btn" data-np-toujours="on"${npEnVol || p.toujours == null ? ' disabled' : ''}>${esc(TU('np_toujours'))}</button></div>
+    </section>`;
+  }
+  // Paramètres → Ce compte : l'interrupteur seul (le même réglage).
+  function numAccordParamHtml(e) {
+    if (!e || e.plateforme !== 'vinted') return '';
+    if (npEtat === undefined) npCharger();
+    const t = npEtat && npEtat.ok ? npEtat.toujours : null;
+    return `<section class="grp5" data-np-reglage="${t === true ? 'on' : t === false ? 'off' : 'pas-su'}"><h3>${esc(TU('np_reglage_titre'))}</h3>${pq7(`<p>${esc(TU('np_reglage_note'))}</p>`)}
+      ${t == null ? `<p class="note5">—</p>` : lg9(`data-np-toujours="${t ? 'off' : 'on'}" role="switch" aria-checked="${t ? 'true' : 'false'}"${npEnVol ? ' disabled' : ''}`, TU('np_toujours'), '<i class="lg9-i" aria-hidden="true"></i>')}</section>`;
+  }
   // ══ 5.783 (ext-accueil, 23 déc. — Julien : « vas-y fais tout ») ════════════════════════════════════════════════════
   //  · PREMIERS PAS : quatre étapes, chacune cochée par le FOND sur un état réel (`premiersPas`) ; « Passer » ferme pour de bon.
   //  · RÉPONSES DE CHAQUE ARTICLE : dans la conversation, SES réponses de CET article (identité lue par le fond), « Envoyer » en
@@ -11758,7 +11802,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const gs = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some(lectureLue9) ? achatsV.groupes : null;
     const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = gs && achatsV.retraits && Array.isArray(achatsV.retraits.liste) ? achatsV.retraits.liste.filter((c) => !c.peutEtre).map((c) => ({ relais: c.point })) : tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
-    const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}${premiersPasHtml()}${lundiHtml6(e)}`;
+    const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}${numProposesHtml(e)}${premiersPasHtml()}${lundiHtml6(e)}`;   // (30 déc.) « VRM propose un N° »
     const suite = `${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}${refusAccueil9(capte)}${barre9(e)}${pro || (o && o.etat === 'lu' && o.plan === 'extension') ? '' : offreAccueilHtml()}`;
     const PG = globalThis.VRM_ACCUEIL;
     if (!PG || typeof PG.page !== 'function') return `<div class="acc6" data-accueil-page>${avis}<div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>${suite}</div>`;
@@ -13741,6 +13785,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 5.420 : le mode vacances (SA confirmation d'abord).
     { const vp = racine.querySelector('[data-vac-poser]'); if (vp) vp.addEventListener('click', () => { vacConfirme = vp.getAttribute('data-vac-poser') === 'on'; vacMsg = null; rendre(); }); }
     { const vo = racine.querySelector('[data-vac-oui]'); if (vo) vo.addEventListener('click', () => vacEnvoyer()); }
+    // (30 déc.) « VRM propose un N° » : Accepter · Tout accepter · Toujours accepter (le fond range SON accord et redemande).
+    racine.querySelectorAll('[data-np-accepter]').forEach((b) => b.addEventListener('click', () => npEnvoyer({ quoi: 'accepter', ids: [b.getAttribute('data-np-accepter')] })));
+    { const b = racine.querySelector('[data-np-tout]'); if (b) b.addEventListener('click', () => npEnvoyer({ quoi: 'accepter', ids: ((npEtat && npEtat.l) || []).map((x) => x.id) })); }
+    racine.querySelectorAll('[data-np-toujours]').forEach((b) => b.addEventListener('click', () => npEnvoyer({ quoi: 'toujours', valeur: b.getAttribute('data-np-toujours') === 'on' })));
     { const vn = racine.querySelector('[data-vac-non]'); if (vn) vn.addEventListener('click', () => { vacConfirme = null; rendre(); }); }
     const cadO = racine.querySelector('[data-cad-oui]'); if (cadO) cadO.addEventListener('click', () => cadEnvoyer(true));
     const cadN = racine.querySelector('[data-cad-non]'); if (cadN) cadN.addEventListener('click', () => { cadConfirme = false; rendre(); });
@@ -14645,7 +14693,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}</section></div>`;
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? `<button class="lien" data-changer-vrm>${esc(TU('lg_changer_vrm'))}</button>` : '', v && v.connecte ? `<button class="lien" data-rapport>${esc(TU('lg_rapport'))}</button>` : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
-      ['compte', [parSec6('pausetout', pauseToutParamHtml()), parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
+      ['compte', [parSec6('pausetout', pauseToutParamHtml()), parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('numeros', numAccordParamHtml(e), TU('np_reglage_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
       ['extension', [parSec6('voircomme', voirCommeHtml8(e), TU('vc8_titre')), parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
     ], connecte && e.toutArrete ? `<div class="outils"><button class="lien" data-tout-reprendre>${esc(TU('lg_reprendre_gestes'))}</button></div>` : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
