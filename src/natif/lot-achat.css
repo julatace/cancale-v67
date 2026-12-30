@@ -37,6 +37,7 @@
   .n-lot-tuile-photo { position: absolute; inset: 0 0 auto 0; height: calc(100% - 66px); overflow: hidden; }
   .n-lot-tuile-photo img, .n-lot-tuile-photo .n-vignette { width: 100%; height: 100%; object-fit: cover; border-radius: 0; display: block; }
   .n-lot-tuile-bas { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .n-lot-tuile-art { display: block; min-width: 0; padding: 0 2px; font: 600 12.5px/16px var(--n-police); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-lot-tuile-etat { min-width: 0; max-width: 100%; color: var(--n-encre-2); font: var(--n-t-second); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-lot-tuile-titre { font: var(--n-t-second-fort, var(--n-t-second)); color: var(--n-encre); }
   .n-lot-tuile-large { grid-column: 1 / -1; aspect-ratio: auto; min-height: 88px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }

@@ -124,7 +124,8 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(O.total === 6 && O.n.retirer === 2 && O.n.doubles === 1, '4 un colis et l’achat qu’il est peut-être ne comptent qu’une fois : 6 achats, total 6', [O.total, O.n]);
     dit(O.auPoint.some((x) => x.cle === '4') && O.route.length === 1, '4 « à vérifier » reste visible, hors d’« En livraison »'); dit(O.confirmer.some((x) => x.cle === '5'), '4 un retrait prouvé n’est jamais remis « en route »');
     const V = lire('src/natif/ecrans/AchatsV3.jsx'), i = V.indexOf('const contenuTous'), b = V.slice(i, V.indexOf('</>);', i));
-    dit(/\bcontenuRetirer\b/.test(b) && /groupeRet\(probables/.test(b) && /\{listeRetours\}|listeRetours/.test(b) && /groupeRet\(retires/.test(b), '4 « Tous » montre les colis au point, chaque retour et les « sûrement finalisés »');
+    // (30 déc., Julien : « enlève Tout ») plus de vue « Tous » : chaque achat reste joignable dans SON onglet (scripts/audit-achats-six-onglets.cjs S2).
+    dit(i < 0 && /vue === 'retirer' \? contenuRetirer/.test(V) && /\{liste\(probables, 'probables'\)\}/.test(V) && /\{listeRetours\}/.test(V), '4 (30 déc.) plus de « Tous » : les colis au point dans À retirer, les retours dans Retour / litige, les « sûrement finalisés » dans Vente finalisée');
   });
 
   console.log('— 5, 6, 7 · le panneau');

@@ -46,10 +46,10 @@ async function controles(mut = {}) {
   const P = { cours: [{ cle: '7000', cat: 'confirmer', t: NOW, ligne: { statut: 'retirer', etape: { step: 3 }, retrait: { ms: NOW, source: 'clic' } } }], finalises: [...fin, fin[0]], annules: [{ cle: '8000', ligne: { retrait: { ms: NOW } } }], retours: [], retirer: [], verif: [] };
   const o = O.partagerOnglets({ ...P, finalises: fin }, NOW), rs = O.achatsRetires(P);
   ok(rs.length === 41 && new Set(rs.map((t) => t.cle)).size === 41 && !rs.some((t) => t.cle === '8000'), `R5 41 retirés, chacun une fois, aucun annulé : ${rs.length}`);
-  ok(o.n.retires > 0 && o.n.retires === o.retires.length && o.total === 52 && !o.retires.some((t) => o.confirmer.includes(t) || o.termines.includes(t) || o.probables.includes(t)) && o.retires.every((t) => t.ligne.retrait), `R6 « Retirés » est une case : le total reste ${o.total}, attendu 52 (50 finalisés, 1 au point, 1 annulé), aucun achat dans deux cases`);
+  { const tous = [...o.confirmer, ...o.termines, ...o.probables, ...o.annules, ...o.route, ...o.auPoint]; ok(o.retires === undefined && o.total === 52 && fin.every((t) => tous.filter((x) => x.cle === t.cle).length === 1), `R6 (30 déc.) plus de case « Retirés » : chaque retiré est À valider, Vente finalisée ou Sûrement finalisé, une fois ; le total reste ${o.total}, attendu 52`); }
   ok(o.auPoint.length === 0 && o.confirmer.some((t) => t.cle === '7000'), 'R7 retiré par SON toucher, Vinted pas relu : À confirmer, plus « au point »');
   const m = R.retiresParMois(rs); ok(m[0].mois === '2026-12' && m[1].mois === '2026-11' && m[m.length - 1].mois === '' && m.reduce((n, x) => n + x.l.length, 0) === 41, 'R8 par mois, le plus récent d’abord, sans date à la fin');
-  ok(/ONGLETS_TELEPHONE/.test(E) && O.ONGLETS_TELEPHONE.includes('retires') && O.ONGLETS_ACHATS.includes('retires'), 'R9 la case « Retirés » au téléphone ET à l’ordinateur (27 déc.)');
+  ok(/ONGLETS_TELEPHONE/.test(E) && !O.ONGLETS_TELEPHONE.includes('retires') && !O.ONGLETS_ACHATS.includes('retires') && !O.ONGLETS_ACHATS.includes('tous'), 'R9 (30 déc., Julien : « il y a pas de retiré juste ») ni « Retirés » ni « Tous », au téléphone ET à l’ordinateur');
   return ko;
 }
 (async () => {

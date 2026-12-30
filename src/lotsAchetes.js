@@ -114,7 +114,7 @@ export function suiviLot({ prixC = null, nCases = null, articles, ventes } = {})
     else pasSu++;
     const seules = l.filter((v) => v.cles.length === 1);
     const ens = l.find((v) => v.cles.length > 1);
-    lignes.push({ cle: str(a.cle), numero: str(a.numero), titre: str(a.titre), photo: str(a.photo), etat, afficheC: entier(a.afficheC) ? a.afficheC : null,
+    lignes.push({ cle: str(a.cle), numero: str(a.numero), titre: str(a.titre), taille: str(a.taille), photo: str(a.photo), etat, afficheC: entier(a.afficheC) ? a.afficheC : null,
       argent: !l.length ? (etat === 'vendu' ? 'sansMontant' : null) : l.some((v) => v.etat === 'sansMontant') ? 'sansMontant' : l.some((v) => v.etat === 'attente') ? 'attente' : 'recu',
       recuC: seules.some((v) => v.etat === 'recu') ? seules.filter((v) => v.etat === 'recu').reduce((t, v) => t + v.recuC, 0) : null,
       ensemble: ens ? ens.id : '' });

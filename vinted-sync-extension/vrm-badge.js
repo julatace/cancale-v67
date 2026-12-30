@@ -3143,6 +3143,21 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ia9-ex { margin: 0; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--n-encre) 6%, transparent); font: 400 14px/21px var(--n-police, system-ui); color: var(--n-encre); } .ia9-ex small { display: block; color: var(--n-encre-2); font-size: 12.5px; }
   .ia9 .ag6 { padding: 0 !important; border: 0 !important; margin: 0 !important; } .ia9 .ag6-msg { display: none !important; } @media (max-width: 760px) { .ia9-f { grid-template-columns: 1fr; } }
   .ca11 { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin-top: 4px; }
+  /* (30 déc., Julien : « un design pour tout ») LA rangée d'un achat, la même que l'app (src/natif/ecrans/RangeeAchat.jsx) : photo 48 en pleine couleur, titre · taille, logo + point + N°, état + date. */
+  .ra12-l { display: flex; flex-direction: column; margin-top: 4px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 4%, transparent); }
+  .ra12 { position: relative; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px; color: var(--n-encre); text-decoration: none; }
+  .ra12 + .ra12::before { content: ''; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: color-mix(in srgb, var(--n-encre) 10%, transparent); }
+  a.ra12:hover { background: color-mix(in srgb, var(--n-encre) 5%, transparent); }
+  .ra12-ph { flex: none; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; } .ra12-ph .vig, .ra12-ph img { width: 48px !important; height: 48px !important; border-radius: 8px !important; object-fit: cover; filter: none !important; opacity: 1 !important; }
+  .ra12-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ra12-1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ra12-1 b { font: 600 15px/20px var(--n-police, system-ui); } .ra12-1 span { font-size: 14px; color: var(--n-gris, #8E8E95); }
+  .ra12-2 { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12.5px; line-height: 16px; color: var(--n-gris, #8E8E95); white-space: nowrap; } .ra12-2 > span:not(.ra12-lg) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ra12-lg { flex: none; display: inline-flex; }
+  .ra12-d { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; max-width: 46%; }
+  .ra12-e { padding: 2px 8px; border-radius: 6px; font: 600 12px/16px var(--n-police, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; background: color-mix(in srgb, var(--n-encre) 8%, transparent); color: var(--n-encre); }
+  .ra12-e[data-ton="teal"] { background: rgb(45 190 190 / .16); color: #0D6A6B; } .ra12-e[data-ton="vert"] { background: rgb(63 212 154 / .18); color: #17744A; } .ra12-e[data-ton="geste"] { font-weight: 700; }
+  :host([data-theme="sombre"]) .ra12-e[data-ton="teal"] { color: #6ED6D6; } :host([data-theme="sombre"]) .ra12-e[data-ton="vert"] { color: #7BE8BE; }
+  @media (prefers-color-scheme: dark) { :host([data-theme="auto"]) .ra12-e[data-ton="teal"] { color: #6ED6D6; } :host([data-theme="auto"]) .ra12-e[data-ton="vert"] { color: #7BE8BE; } }
+  .ra12-dt { font-size: 12.5px; line-height: 16px; color: var(--n-gris, #8E8E95); white-space: nowrap; } .ra12-g { flex: none; display: flex; } .ra12-g .vu-btn { min-height: 44px; }
   .cc11 { display: grid; grid-template-rows: auto auto 1fr auto; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 3%, transparent); }
   .cc11 > header { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 62px; box-sizing: border-box; } .cc11 > header > .vu-transp { border-radius: 8px; overflow: hidden; flex: none; } .cc11 > header > span:not(.vu-transp) { min-width: 0; display: grid; flex: 1; } .cc11 > header b { font: 600 14.5px/19px var(--n-police, system-ui); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cc11 > header small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rt11 { grid-template-rows: auto 1fr auto; } .rt11 > header > span.rt11-ph:not(.vu-transp) { flex: none; width: 64px; box-sizing: border-box; height: 64px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--n-encre) 6%, transparent); } .rt11-ph > img, .rt11-ph > .vig { width: 64px !important; height: 64px !important; border-radius: 0 !important; object-fit: cover; } .rt11 > header b { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -12321,7 +12336,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //   limite, ce qui lui revient, et SON bordereau. Pas encore créé par Vinted ⇒ le lien vers SA conversation (c'est là qu'il choisit où déposer) ;
   //   pas su ⇒ dit, jamais « pas de bordereau ».
   function cartesRetour11(l) {
-    return `<div class="ca11" data-achats-retours="${l.length}">${l.map(({ a, g }) => { const r = a.retour || {}, conv = a.conv || a.tx ? convAc11(a) : '', outil = !r.pdf && r.via && r.lien;
+    return `<div class="ra12-l" role="list" data-achats-retours="${l.length}">${l.map(({ a, g }) => { const r = a.retour || {}, conv = a.conv || a.tx ? convAc11(a) : '', outil = !r.pdf && r.via && r.lien;
       // 5.818 : le chemin d'un retour, dans les mots de Vinted. « Annuler et garder la commande » n'est jamais proposé : c'est SON choix, chez Vinted.
       const st = String(a.statutVinted || ''), suspendu = !r.pdf && !r.limite && /suspend|on hold/i.test(st), reparti = !r.pdf && /non\s*r[ée]clam|retourn[ée]e?s?\s+[àa]\s+l/i.test(st), litige = !r.pdf && !suspendu && !r.limite && a.etat === 'litige';
       const avant = r.limite ? jourLong11(Date.parse(r.limite + 'T12:00:00')) : '';
@@ -12332,9 +12347,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         : suspendu || litige ? versConv11(a, g, TU('rt11_litige'), false, 'data-litige-repondre') : reparti ? versConv11(a, g, TU('ac9_voir'), false, '')
         : outil ? lienCas11(r.lien, TU('rt11_ouvrir_outil', { via: r.via }), true, 'data-retour-outil') : conv ? versConv11(a, g, TU(r.pasLu ? 'ac9_voir' : 'rt11_obtenir'), !r.pasLu, 'data-retour-obtenir') : '';
       const k = cleTr11(r.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : '';
-      return carteCas11({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''}`, photo: a.photo, titre: a.titre || TU('rt11_article'), sous: [(g && g.nom) || a.compte, a.statutVinted || (r.via ? TU('rt11_lu_sur', { via: r.via }) : '')],
-        faits: [[TU('rt11_t'), etape], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('rt11_attendu'), ou, '', true], [TU('rt11_depot'), r.point || '', '', true], [TU('rt11_suivi'), '', r.suivi || logo ? `${logo}<span>${esc(r.suivi || r.transporteur)}</span>` : '', true]],
-        pied: r.depose || suspendu || reparti || litige ? '' : anneau11(r.limite) || `<span class="rt11-l">${esc(TU('rt11_sans_limite'))}</span>`, geste }); }).join('')}</div>`;
+      void logo; void ou;
+      // (30 déc.) LA rangée (rangeeAc12) : l'étape en étiquette, SA date limite, le point de dépôt et le transporteur, le geste au bout.
+      return rangeeAc12({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''} data-ra12-mode="retours"`,
+        photo: a.photo, titre: a.titre || TU('rt11_article'), taille: a.taille || '', transp: r.transporteur || a.transporteur, point: r.point ? casse11(r.point) : a.relais ? casse11(a.relais) : '', num: a.num || '',
+        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: avant && !r.depose ? TU('ac9_avant', { d: avant }) : '', geste }); }).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
@@ -13055,6 +13072,31 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (raison === 'pas-su') return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="pas-su" role="status">${ICO_VERROU}<p><b>${esc(TU('of_site'))}</b><small>${esc(TU('of_site_pas_su'))}</small></p></section>`;
     return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="plan" role="status">${ICO_VERROU}<p><b>${esc(TU('of_site'))}</b><small>${esc(TU('of_site_quoi'))}</small></p></section>`;   // (26 déc.) aucune offre n'ouvre ces sites aujourd'hui : rien à vendre ici
   }
+  // ══ (30 déc., Julien : « un design pour tout, arrête de le changer », maquette approuvée) LA RANGÉE D'UN ACHAT, comme dans l'app : un achat par
+  //    ligne ; la photo (pleine couleur), le titre et la taille, le logo du transporteur + le point en petit + le N°, l'état et sa date à droite. Le
+  //    geste utile (bordereau, valider chez Vinted) au bout. Ce qui n'est pas lu ne s'écrit pas. « À retirer » garde SES cartes (cartesAc11).
+  function rangeeAc12({ attrs = '', photo = '', titre = '', taille = '', transp = '', point = '', num = '', etat = '', ton = 'gris', date = '', lien = '', geste = '', titreLu = '' }) {
+    const k = cleTr11(transp), logo = U.logoTransp && k ? U.logoTransp(k, 16) : '';
+    const corps = `<span class="ra12-ph">${vigAc9(photo)}</span><span class="ra12-c"><span class="ra12-1"><b>${esc(titre || '—')}</b>${taille ? `<span> · ${esc(taille)}</span>` : ''}</span>`
+      + `<span class="ra12-2">${logo ? `<span class="ra12-lg" data-ra12-transport="${esc(k)}">${logo}</span>` : ''}${point ? `<span data-achat-point>${esc(point)}</span>` : ''}${num ? `<span>·</span><span data-ra12-num>${esc('N° ' + num)}</span>` : ''}</span></span>`
+      + `<span class="ra12-d">${etat ? `<span class="ra12-e" data-ton="${esc(ton)}">${esc(etat)}</span>` : ''}${date ? `<span class="ra12-dt">${esc(date)}</span>` : ''}</span>`;
+    const t = titreLu ? ` title="${esc(titreLu)}"` : '';
+    return lien && !geste ? `<a class="ra12" role="listitem" data-ra12 ${attrs} href="${esc(lien)}" target="_blank" rel="noopener"${t}>${corps}</a>`
+      : `<div class="ra12" role="listitem" data-ra12 ${attrs}${t}>${corps}${geste ? `<span class="ra12-g">${geste}</span>` : ''}</div>`;
+  }
+  const jourC12 = (t) => { try { return t ? new Date(t).toLocaleDateString(LOC6(), { day: 'numeric', month: 'short' }) : ''; } catch (_) { return ''; } };
+  const ETAT12 = { route: ['', 'teal'], confirmer: ['ac9_o_confirmer', 'geste'], termines: ['ac12_finalisee', 'vert'], annules: ['ac9_s_annule', 'gris'] };
+  function rangeesAc12(l, sorte) {
+    if (!l.length) return '';
+    return `<div class="ra12-l" role="list" data-achats-rangees="${sorte}" data-n="${l.length}">${l.map(({ a, g }) => {
+      const [cle, ton] = ETAT12[sorte] || ['', 'gris'];
+      const etat = sorte === 'route' ? TU('ac9_s_' + (a.etat === 'expedie' ? 'expedie' : 'paye')) : cle ? TU(cle) : '';
+      const quand = sorte === 'confirmer' && a.retrait && a.retrait.ms ? a.retrait.ms : a.date || a.luAt || 0;
+      return rangeeAc12({ attrs: `data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${esc(a.etat || '')}" data-ra12-mode="${sorte}"`, photo: a.photo, titre: a.titre, taille: a.taille || '', transp: a.transporteur,
+        point: a.relais ? casse11(a.relais) : a.domicile ? TU('ac9_domicile') : '', num: a.num || '', etat, ton: sorte === 'route' && a.etat !== 'expedie' ? 'gris' : ton, date: jourC12(quand), titreLu: luAc9(a.luAt),
+        lien: lienAc9(a), geste: sorte === 'confirmer' ? versConv11(a, g, TU('rc11_confirmer'), true, 'data-achat-confirmer') : '' });
+    }).join('')}</div>`;
+  }
   function achatsHtml() {
     if (achatsV === undefined) chargerAchats(false);
     const v = achatsV;
@@ -13068,11 +13110,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const de = (k) => gs.flatMap((g) => (g.achats || []).filter((a) => caseAc11(a) === k).map((a) => ({ a, g })));
     // Les retours : le plus pressé d'abord (date limite LUE), puis sans date, puis ceux qu'il a déjà déposés.
     const presse = (x) => ((x.a.retour || {}).depose ? '~' : '') + ((x.a.retour || {}).limite || '9'), nomDe = (c) => gs.find((g) => c && String(g.nom || '').toLowerCase() === String(c).toLowerCase()) || null;
-    const L = { route: de('route'), confirmer: de('confirmer'), retires: de('retires'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), annules: de('annules'), termines: de('termines') };
+    // (30 déc.) Plus de « Retirés » : un achat retiré et fini est une « Vente finalisée » (comme l'app, src/achats/ongletsAchats.js).
+    const L = { route: de('route'), confirmer: de('confirmer'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), annules: de('annules'), termines: [...de('termines'), ...de('retires')] };
     const aRelier = kopsOk && !horsPro9() ? gs.flatMap((g) => g.kopsSeuls || []).filter((k) => k.suggestion || (Array.isArray(k.possibles) && k.possibles.length > 1)) : [];
     // Sans choix de sa part : « À retirer » s'il y a un colis à aller chercher, sinon « Tous ». « Pas su » (aucune lecture) ⇒ « — », jamais 0.
     const su = gs.some(lectureLue9);
-    const on = ac9Onglet === 'litiges' ? 'retours' : ac9Onglet && (ac9Onglet !== 'relier' || aRelier.length) ? ac9Onglet : colis.length ? 'retirer' : 'tous';
+    const choix12 = ac9Onglet === 'litiges' ? 'retours' : ac9Onglet === 'retires' ? 'termines' : ac9Onglet === 'tous' ? '' : ac9Onglet;   // (30 déc.) ni « Tous » ni « Retirés »
+    const on = choix12 && (choix12 !== 'relier' || aRelier.length) ? choix12 : colis.length ? 'retirer' : 'route';
     const total = gs.reduce((n, g) => n + (Number(g.total) || (g.achats || []).length), 0), sansPlus = (n) => (Number(n) || 0).toLocaleString('fr-FR');
     const enPlus = gs.some((g) => Number(g.total) > (g.achats || []).length) ? '+' : '';   // tous ses achats ne sont pas lus ici : « 12+ », jamais un total qui n'en est pas un
     // UN achat, UNE case (`caseDAchat`) : « Tous » est la seule vue qui les montre tous.
@@ -13085,15 +13129,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const rienDuTout = gs.length > 0 && !colis.length && !(v.retoursSeuls || []).length && gs.every((g) => !(g.achats || []).length && !(g.kopsSeuls || []).length) && !(v.kops && (v.kops.seuls || []).length);
     const vide12Achats = !rienDuTout ? '' : !su ? pasLu12('achats', 'sx_ach_non', 'data-achats-pas-su') : gs.length === 1 && gs[0].lecture && gs[0].lecture.etat === 'lu' ? vide12('achats', 'sx_ach_vide', 'sx_ach_vide_d', pageMontree6('emails', etat) ? b12('data-onglet-b="emails"', 'sx_ach_mails') : '', 'data-achats-vide') : '';
     const corps = on === 'retirer' ? (colis.length ? cartesAc11(colis) : rien('ac9_rien_retirer'))
-      : on === 'route' ? liste('route', 'ac9_rien_route')
-      : on === 'confirmer' ? (L.confirmer.length ? `<p class="aa11-dit">${esc(TU('ac11_confirmer_t'))}</p>` + cartesCas11(L.confirmer, 'confirmer') : rien('ac11_rien_confirmer'))
-      : on === 'retires' ? (L.confirmer.some((x) => x.a.retrait) ? `<button type="button" class="vu-lien rc11-va" data-ac9-onglet="confirmer">${esc(TU('rc11_encore', { n: L.confirmer.filter((x) => x.a.retrait).length }))}</button>` : '') + (L.retires.length ? retires11(L.retires) : rien('rc11_rien_retires'))
+      : on === 'route' ? vide12Achats || rangeesAc12(L.route, 'route') || rien('ac9_rien_route')
+      : on === 'confirmer' ? (L.confirmer.length ? rangeesAc12(L.confirmer, 'confirmer') : rien('ac11_rien_confirmer'))
       : on === 'retours' ? (L.retours.length ? cartesRetour11(L.retours) : rien('ac11_rien_retours'))
-      : on === 'annules' ? liste('annules', 'ac11_rien_annules')
-      : on === 'termines' ? liste('termines', 'rc11_rien_termines')
+      : on === 'annules' ? rangeesAc12(L.annules, 'annules') || rien('ac11_rien_annules')
+      : on === 'termines' ? rangeesAc12(L.termines, 'termines') || rien('rc11_rien_termines')
       : on === 'relier' ? `<ul class="aa9-t aa9-rel">${aRelier.map(ligneKopsAc9).join('')}</ul>`
-      : vide12Achats || gs.map((g) => groupeAc9(g, kopsOk)).join('') + kopsAc9(v.kops);
-    return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${horsPro9() ? bandeAchats9(gs, colis) : ''}${vide}<div class="vu-seg seg6 ac9-seg" role="group">${['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines'].map(tab).join('')}${horsPro9() ? `<button type="button" data-verrou-case="achats" data-offres-ouvrir="pro" data-offres-sujet="achats" title="${esc(TU('pg9_verrou', { nom: TU('ac9_o_relier') }))}"><span>${esc(TU('ac9_o_relier'))}</span> ${CAD9}</button>` : aRelier.length ? tab('relier') : ''}</div>${enPro9() ? argentAc11(on, gs, colis) : ''}${corps}</div>`;
+      : vide12Achats || rangeesAc12(L.route, 'route');
+    return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${horsPro9() ? bandeAchats9(gs, colis) : ''}${vide}<div class="vu-seg seg6 ac9-seg" role="group">${['route', 'retirer', 'confirmer', 'termines', 'retours', 'annules'].map(tab).join('')}${horsPro9() ? `<button type="button" data-verrou-case="achats" data-offres-ouvrir="pro" data-offres-sujet="achats" title="${esc(TU('pg9_verrou', { nom: TU('ac9_o_relier') }))}"><span>${esc(TU('ac9_o_relier'))}</span> ${CAD9}</button>` : aRelier.length ? tab('relier') : ''}</div>${enPro9() ? argentAc11(on, gs, colis) : ''}${corps}</div>`;
   }
   // (27 déc., v18) CE QUI ATTEND, sur l'onglet lui-même : bordereaux prêts, messages non lus, colis à retirer. Pas lu ⇒ rien (jamais « 0 »).
   function attend12(k) {

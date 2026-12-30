@@ -21223,7 +21223,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const parIdL = annoncesParIdLot;   // (29 déc., revue achats) construit UNE fois par lecture des annonces, pas une fois par lot
     const articles = lus.map((x) => { const e = (x.cle.startsWith('f:') ? numeros[x.cle.slice(2)] : saleOv[x.cle.slice(2)]) || {}; const it = x.cle.startsWith('f:') ? parIdL.get(x.cle.slice(2)) : null;
       const pa = it && it.price ? Math.round(parseFloat(String(typeof it.price === 'object' ? it.price.amount : it.price).replace(',', '.')) * 100) : NaN;
-      return { cle: x.cle, numero: x.numero, titre: e.title || '', photo: e.photo || (e.buyFrom && e.buyFrom.photo) || '', lotCase: e.buyFrom ? e.buyFrom.lotCase : null,
+      return { cle: x.cle, numero: x.numero, titre: e.title || '', taille: e.size || '', photo: e.photo || (e.buyFrom && e.buyFrom.photo) || '', lotCase: e.buyFrom ? e.buyFrom.lotCase : null,
         afficheC: Number.isSafeInteger(pa) && (!it.price || typeof it.price !== 'object' || String(it.price.currency_code || 'EUR').toUpperCase() === 'EUR') ? pa : null,
         etat: x.vendu ? 'vendu' : x.enLigne === true ? 'enLigne' : x.enLigne === false ? 'pasEnLigne' : null }; });
     // La vente → SON article, par identité (`rattacherVentes`) ; sinon '' (pas su lequel).
@@ -31517,7 +31517,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (17 déc., maquette) La rangée d'un lot : vignettes empilées (ses articles reliés, sinon la photo de l'achat), « Lot de 4 · Nike »,
               // la barre fine, « 160 € récupérés · 3 cases sur 4 ».
               const ll = ligneLot(r); const photos = (r.suivi.lignes || []).map((x) => x.photo).filter(Boolean).slice(0, 3);
-              return { ...l, lotSuivi: ll.texte, lotSuiviEtat: r.suivi.etat, lot: { nom: nomLot(r), texte: ll.texte, etatLigne: ll.etat, pct: ll.pct, rembourse: ll.rembourse, photos: photos.length ? photos : [r.photoAchat].filter(Boolean) } }; }) : lignesBrutes;
+              return { ...l, lotSuivi: ll.texte, lotSuiviEtat: r.suivi.etat, lot: { nom: nomLot(r), texte: ll.texte, etatLigne: ll.etat, pct: ll.pct, rembourse: ll.rembourse, photos: photos.length ? photos : [r.photoAchat].filter(Boolean),
+                // (30 déc., Julien : « le détail de mes articles », jamais « Lot de 2 · Nike ») chaque article RELIÉ : son titre, sa taille (lus sur SA fiche)
+                articles: (r.suivi.lignes || []).filter((x) => x && x.titre).map((x) => ({ titre: x.titre, taille: x.taille || '', num: x.numero || '' })), nCases: Number.isInteger(r.suivi.nCases) ? r.suivi.nCases : null } }; }) : lignesBrutes;
             const choixF = filtresAchatsArt.choix || {};
             const lignesF = Array.isArray(lignesP) ? filtrerArticles(lignesP, choixF) : lignesP;
             const lignesA = Array.isArray(lignesF) ? rangerAchats(lignesF) : lignesF;

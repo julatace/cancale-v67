@@ -7,14 +7,14 @@ import React from 'react';
 import { tr, monnaie, localeCourante } from '../../i18n/index.js';
 import { IconeV3 } from '../v3.jsx';
 import { Feuille } from '../Feuille.jsx';
-import { PhotoCarre } from './AchatsTel.jsx';
 import { quandRelatif } from '../RangeeArticle.jsx';
 import { attendVendeur } from '../../achats/retoursUnis.js';
 import { lazySur } from '../../chargementSur.js';
-import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
+import RangeeAchat, { ListeRangees } from './RangeeAchat.jsx';   // (30 déc.) LA rangée d'Achats
 import { nomDuTransporteur, cleTransporteur } from '../../transporteursVisuels.js';
 const Detail = lazySur(() => import('./RetoursDetail.jsx'));
 
+const jourCourt = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 const jourLong = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export function texteEtape(e) {
   const d = e.limiteIso ? jourLong(e.limiteIso) : '';
@@ -73,39 +73,37 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
   React.useEffect(() => { let vivant = true; setVendeur(null); if (e.etape !== 'suspendue' || !conv || !uid || !lireFil) return undefined;
     Promise.resolve(lireFil(uid, conv)).then((m) => { if (vivant) setVendeur(attendVendeur(m)); }).catch(() => {}); return () => { vivant = false; }; }, [e.etape, conv, uid]);   // eslint-disable-line react-hooks/exhaustive-deps
   const titre = e.titre || tr('av.sansTitre');
-  return (
-    <article className="apt-carte apt-retour" role="listitem" data-ru={e.cle} data-ru-tx={e.tx} data-ru-etape={vendeur ? 'attente-vendeur' : e.etape} data-ru-limite={e.limiteIso ? e.limiteIso.slice(0, 10) : ''}>
-      <div className="apt-tete">
-        <PhotoCarre src={e.photo} Photo={Photo}/>
-        <div className="apt-textes">
-          {ouvrir ? <button type="button" className="apt-ouvrir" onClick={ouvrir}><span className="apt-titre n-v3-ligne-titre">{titre}</span></button> : <span className="apt-titre n-v3-ligne-titre">{titre}</span>}
-          {prix ? <span className="apt-prix"><b>{prix}</b></span> : null}
-          <span className="apt-meta">{plusieursComptes && compte ? <span className="n-tt-article-qui">{avatar && t ? avatar(t) : null}<span className="n-tt-article-qui-nom">{compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</span>
-        </div>
-      </div>
-      <FriseRetour etape={e.etape}/>
-      <p className={'apt-retour-etape' + (PRESSES.has(e.etape) ? ' est-presse' : '')} data-ru-texte="">{[vendeur ? tr('ru.vendeur') : texteEtape(e), e.etape === 'suspendue' ? tr('ru.sansBordereau') : '', e.etape === 'rembourse' || avecFrise ? '' : transp].filter(Boolean).join(' · ')}</p>
-      {suivi || (transp && avecFrise && e.etape !== 'rembourse') || montantDit ? <p className="ru-bas" data-ru-bas="">
-        {transp && avecFrise && e.etape !== 'rembourse' ? <span className="ru-transp" data-ru-transport={transpCle || 'nom'}>{transpCle ? <LogoTransporteur cle={transpCle} taille={16}/> : null}<span>{transpCle ? (nomDuTransporteur(transpCle) || transp) : transp}</span></span> : null}
-        {suivi ? <span className="ru-suivi" data-ru-suivi="">{tr('a3.ch.suivi', { n: suivi })}</span> : null}
-        {montantDit ? <span className="ru-montant" data-ru-montant={montantDit.cle}>{tr('ru.montant.' + montantDit.cle, { m: montantDit.m })}</span> : null}
-      </p> : null}
-      {gestes.length ? <div className="apt-retour-gestes">{gestes}</div> : null}
-      {etat === 'passu' ? <p className="apt-retour-etape" role="status">{tr('lsi.bord.passu')}</p> : null}
-    </article>
-  );
+  // (30 déc., maquette approuvée : « un design pour tout ») LA rangée d'Achats (RangeeAchat) : la photo, le titre, le point en petit avec le
+  // transporteur, l'étape en étiquette et SA date limite ; le geste utile (« Bordereau », « Déposé », « Réglé », Vinted) à droite. La rangée
+  // ouvre le détail (la carte de retour complète, le litige, ou la fiche de l'achat).
+  const l2 = t && t.ligne;
+  const point = (c && c.point) || (l2 && l2.point && l2.point.nom) || '';
+  const court = vendeur ? tr('ru.vendeur') : e.etape === 'rembourse' ? (montantDit && montantDit.cle === 'rembourse' ? tr('ra.etat.remb', { m: montantDit.m }) : tr('ra.etat.rembourse'))
+    : e.etape === 'a-deposer' ? tr('lit2.etape.a-deposer') : ['depose', 'en-route', 'revient', 'relais-vendeur', 'recu-vendeur'].includes(e.etape) ? tr('lit2.etape.' + e.etape)
+    : e.etape === 'suspendue' ? tr('ru.suspendue') : ['litige', 'annulation'].includes(e.etape) ? tr('lsi.cas.achat.' + e.etape) : e.etape === 'reparti' ? tr('ru.reparti') : e.etape === 'perime' ? tr('ru.perime') : tr('ru.initie');
+  const ton = e.etape === 'rembourse' || e.etape === 'perime' ? 'gris' : PRESSES.has(e.etape) || e.depassee ? 'geste' : 'teal';
+  const date = e.limiteIso ? tr('ru.avant', { d: jourCourt(e.limiteIso) }) : quand;
+  const phrase = [vendeur ? tr('ru.vendeur') : texteEtape(e), e.etape === 'suspendue' ? tr('ru.sansBordereau') : ''].filter(Boolean).join(' · ');   // la phrase entière (titre de la date, lecteur d'écran)
+  const geste = gestes.length ? <span className="ru-gestes">{gestes[0]}</span> : null;
+  return (<>
+    <RangeeAchat photos={[e.photo || '']} Photo={Photo} titre={titre} taille={(t && t.taille) || ''} transp={transpCle ? { cle: transpCle, nom: nomDuTransporteur(transpCle) || transp } : null} point={point}
+      num={t && t.num ? String(t.num) : ''} etat={{ cle: e.etape, texte: court, ton }} date={date} dateTitre={phrase} onToucher={ouvrir || null} geste={geste}
+      libelle={[titre, phrase, prix].filter(Boolean).join(' · ')}
+      attrs={{ 'data-ru': e.cle, 'data-ru-tx': e.tx, 'data-ru-etape': vendeur ? 'attente-vendeur' : e.etape, 'data-ru-limite': e.limiteIso ? e.limiteIso.slice(0, 10) : '', 'data-ra-mode': 'retours' }}/>
+    {etat === 'passu' ? <p className="apt-retour-etape" role="status">{tr('lsi.bord.passu')}</p> : null}
+  </>);
 }
 
 // `l` : retoursUnis(...) déjà filtré par la recherche · `gestes` : { imprimer, preparer, depose, regle } de Comptabilité.
-export default function RetoursUnis({ l, Photo, toucher, plusieursComptes = false, avatar = null, gestes = {}, PhotoFiche = null, Icon = null }) {
+export default function RetoursUnis({ l, Photo, toucher, plusieursComptes = false, avatar = null, gestes = {}, PhotoFiche = null, Icon = null, cle: cleListe = 'retours' }) {
   const [cle, setCle] = React.useState('');
   const x = cle ? l.find((e) => e.cle === cle) : null;
   const detail = x && ((x.carte && !x.perime) || x.fiche) ? <React.Suspense fallback={null}><Detail x={x} gestes={gestes} Photo={PhotoFiche} Icon={Icon} onFermer={() => setCle('')}/></React.Suspense> : null;
   const ouvrirDe = (e) => ((e.carte && !e.perime) || e.fiche ? () => setCle(e.cle) : e.tuile && toucher ? toucher(e.tuile) : e.carte && e.carte.vinted ? () => { try { window.open(e.carte.vinted, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null);
   return (<>
-    <div className="apt-liste" role="list" data-av3-liste="retours" data-av-grille={String(l.length)}>
+    <ListeRangees attrs={{ 'data-av3-liste': cleListe, 'data-av-grille': String(l.length) }}>
       {l.map((e) => <CarteRetour key={e.cle} e={e} Photo={Photo} plusieursComptes={plusieursComptes} avatar={avatar} ouvrir={ouvrirDe(e)} onImprimer={gestes.imprimer} onDepose={gestes.depose} onRegle={gestes.regle} lireFil={gestes.lireFil}/>)}
-    </div>
+    </ListeRangees>
     <Feuille ouverte={!!detail} onFermer={() => setCle('')} titre={x ? texteEtape(x) : ''} attrs={{ 'data-ru-feuille': x ? x.cle : '' }}>{detail}{x && x.tuile && toucher && toucher(x.tuile) ? <button type="button" className="sb-touche apt-touche" data-ru-fiche={x.tx} onClick={() => { const f = toucher(x.tuile); setCle(''); if (f) setTimeout(f, 0); }}>{tr('ru.fiche')}</button> : null}</Feuille>
   </>);
 }

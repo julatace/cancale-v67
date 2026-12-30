@@ -355,4 +355,18 @@ export default {
   "ru.pas.rembourse": "Erstattet",
   "ru.montant.rembourse": "{m} erstattet",
   "ru.montant.paye": "{m} bezahlt",
+  // (30 déc.) Achats : six onglets, une rangée pour tout (src/natif/ecrans/RangeeAchat.jsx)
+  "a3.o.finalisee": "Verkauf abgeschlossen",
+  "a3.o.retoursCourt": "Rückgabe / Streitfall",
+  "a3.o.annule": "Storniert",
+  "ra.etat.finalisee": "Abgeschlossen",
+  "ra.etat.relire": "Neu lesen",
+  "ra.etat.annule": "Storniert",
+  "ra.etat.rembourse": "Erstattet",
+  "ra.etat.remb": "Erstattet {m}",
+  "ra.pasDit": "Versanddienst noch nicht angegeben",
+  "ra.aRelier": "+ {n} zu verknüpfen",
+  "ra.lotARelier": "{n} Artikel zu verknüpfen",
+  "ra.domicile": "Hauszustellung",
+  "ra.autresRembourses": "Erstattet · {n}",
 };

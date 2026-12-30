@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Lo spazio eBay, ridisegnato', 'Miniature, stati in colori tenui, tutto allineato.'],
     de: ['Der eBay-Bereich, neu gestaltet', 'Vorschaubilder, sanfte Statusfarben, alles ausgerichtet.'],
   },
+  'achats-une-rangee': {
+    en: ['Purchases: one per line', 'Six tabs; the photo in colour, the pickup point and the carrier.'],
+    es: ['Compras: una por línea', 'Seis pestañas; la foto en color, el punto y el transportista.'],
+    it: ['Acquisti: uno per riga', 'Sei schede; la foto a colori, il punto e il corriere.'],
+    de: ['Käufe: einer pro Zeile', 'Sechs Reiter; das Foto in Farbe, der Abholpunkt und der Versanddienst.'],
+  },
   'achats-retours-frise': {
     en: ['Returns: where each one stands', 'Requested, sent back, received, refunded: at a glance.'],
     es: ['Devoluciones: en qué punto está cada una', 'Pedida, reenviada, recibida, reembolsada: de un vistazo.'],
