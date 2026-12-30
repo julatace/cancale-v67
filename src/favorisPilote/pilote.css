@@ -53,7 +53,7 @@
 .vfp-rangee + .vfp-rangee { border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); }
 .vfp-rangee-in { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px; min-width: 0; }
 label.vfp-rangee-in { cursor: pointer; }
-.vfp-case { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--n-encre, #16181d); cursor: pointer; }
+.vfp-case { flex: none; width: 22px; height: 22px; margin: 0; cursor: pointer; }
 @media (pointer: coarse) { .vfp-case { width: 24px; height: 24px; } label.vfp-rangee-in { min-height: 60px; } }
 .vfp-case-vide { flex: none; width: 22px; }
 .vfp-photo { flex: none; width: 44px; height: 44px; border-radius: var(--n-r-vignette, 10px); overflow: hidden; background: var(--n-carte-2, rgba(127,127,127,.12));

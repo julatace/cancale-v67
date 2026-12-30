@@ -155,7 +155,7 @@ html body .vrm-set .vrm-set-champ:not([type="checkbox"]) { box-shadow: inset 0 0
 .vrm-tampon-puce{display:inline-block;font-size:13px;font-weight:600;line-height:28px;padding:0 12px;border-radius:999px;}
 .vrm-tampon-options{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:6px;}
 .vrm-tampon-case{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer;}
-.vrm-tampon-case input{width:22px;height:22px;margin:0;accent-color:var(--vrm-accent,#16181D);}
+.vrm-tampon-case input{width:22px;height:22px;margin:0;}
 .vrm-tampon-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px;}
 .vrm-tampon-actions>*{flex:0 1 auto;min-width:120px;}
 @media(max-width:767px){.vrm-tampon-voile{padding:0;}.vrm-tampon-feuille{max-width:none;height:100dvh;max-height:none;border-radius:0;padding:max(8px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));}.vrm-tampon-zone{flex:1;align-items:center;padding:22px 6px;}.vrm-tampon-actions>*{flex:1 1 0;}}

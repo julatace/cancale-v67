@@ -40,7 +40,7 @@ p.vrm-rm-muet { margin: 0; }
   font: 400 15px/1.3 var(--vrm-police, inherit);
 }
 .vrm-rm-case { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; color: var(--vrm-ink, #1D1D1F); cursor: pointer; }
-.vrm-rm-case input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--vrm-accent, #16181D); }
+.vrm-rm-case input { width: 20px; height: 20px; flex: none; margin: 0; }
 .vrm-rm-resultat { font-size: 13px; color: var(--vrm-ink, #1D1D1F); font-variant-numeric: tabular-nums; line-height: 1.45; overflow-wrap: anywhere; }
 
 /* Le texte : l'aperçu de l'annonce telle qu'elle partira, puis les champs. */

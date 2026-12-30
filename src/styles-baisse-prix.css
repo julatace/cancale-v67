@@ -10,7 +10,7 @@
 .vrm-bp-bas { display: flex; flex-direction: column; gap: 10px; position: sticky; bottom: 0; padding: 10px 0 0; background: var(--fu-fond, #f2f2f7); }
 
 /* La vue « Qui dorment » : une case par ligne et la barre « Baisser le prix ». */
-.vrm-qd-coche { width: 22px; height: 22px; margin: 0 2px; accent-color: var(--fu-bleu, #16181D); flex: none; }
+.vrm-qd-coche { width: 22px; height: 22px; margin: 0 2px; flex: none; }
 .vrm-qd-coche-zone { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; flex: none; cursor: pointer; }
 .vrm-qd-barre { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
 .vrm-qd-barre .vrm-qd-tout { min-height: 44px; border: 0; background: transparent; color: var(--fu-bleu, #16181D); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 0 4px; }

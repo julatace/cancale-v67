@@ -84,4 +84,6 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton, .sb-btn-plein, .sb-touche, .sb-rond, .sb-lien, .n-v3-pilule, .n-contour, .n-segmente-choix):focus-visible { outline: 2px solid var(--n-accent) !important; outline-offset: 2px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.sb-lien, .n-bouton[data-n-variante="lien"]):not(:disabled):not([aria-disabled="true"]) { color: var(--n-accent) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton:is([data-n-variante="plein"], [data-n-variante="primaire"]), .sb-btn-plein, .n-v4-plein, .n-v4a-plein, .nv-v4-plein, .rpg-plein, .vrm-rtv-plein, :is(.ebc-touche, .ebf-touche).est-plein, .n-v3-pilule.n-v3-grand, .vrm-b.vrm-b-primaire):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { border-color: transparent !important; }
+  /* (30 déc., planche, lot 6) UNE règle pour toutes les cases et boutons radio du navigateur : cochée = le teal. */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body input:is([type="checkbox"], [type="radio"]):not([role="switch"]):not(.n-switch) { accent-color: var(--n-accent) !important; }
 }
