@@ -86,7 +86,7 @@ export default {
   "rac.mem.ajouter": "Aggiungi",
   "rac.mem.regleEx": "Es.: niente scambi",
   "rac.mem.refus": "rifiutata",
-  "rac.mem.autres": "+ {n} altri esempi",
+  "rac.mem.autres": {"one": "+ {nb} altro esempio", "other": "+ {nb} altri esempi"},
   "rac.mem.effacer": "Cancella la memoria dell’IA",
   "rac.mem.effacerOui": "Cancella tutto definitivamente",
   "rac.prop.titre": "Risposta proposta",

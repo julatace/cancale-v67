@@ -262,8 +262,9 @@ const { fauxInbound, A } = require(path.join(__dirname, '_faux-inbound.cjs'));
     await f.ctx.journalCommande({ cmd: 'baisserPrixVinted', uid: '111', id: '5031', auto: true, num: '12' }, { etape: 'fait', ancien: 45, prixVu: 42 });
     await f.ctx.journalCommande({ cmd: 'baisserPrixVinted', uid: '111', id: '5032', num: '13' }, { etape: 'fait', ancien: 45, prixVu: 40 });
     const jb = (((await f.ctx.chrome.storage.local.get('vrmJournal')).vrmJournal || {})['111'] || []).filter((e) => e.s === 'baisse_prix');
-    const auto = jb.filter((e) => e.auto === true);
-    dit(jb.length === 2 && auto.length === 1 && auto[0].a === '5031' && auto[0].vers === 42 && auto[0].r === 'num:12', 'G11 extension : une baisse de la RÈGLE (et elle seule) est un geste « fait seul » au journal, avec le prix RELU et son N°', JSON.stringify(jb));
+    // (29 déc., revue automatisations n° 1) « fait seul » porte désormais SA clé (`prix_baisse`, liste fermée) : la même règle, plus précise.
+    const auto = jb.filter((e) => e.auto === true || typeof e.auto === 'string');
+    dit(jb.length === 2 && auto.length === 1 && auto[0].auto === 'prix_baisse' && auto[0].a === '5031' && auto[0].vers === 42 && auto[0].r === 'num:12', 'G11 extension : une baisse de la RÈGLE (et elle seule) est un geste « fait seul » au journal, avec le prix RELU et son N°', JSON.stringify(jb));
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

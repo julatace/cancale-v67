@@ -22,7 +22,10 @@ export function phraseSuivi(v) {
     case 'incertain': return { etat: 'incertain', cle: 'agir.suivi.incertain', vars: {} };
     case 'perimee': return { etat: 'perimee', cle: 'agir.suivi.perimee', vars: {} };
     case 'annulee': return { etat: 'annulee', cle: 'agir.suivi.annulee', vars: {} };
-    default: return raison ? { etat: 'refuse', cle: 'agir.suivi.refuse', vars: { raison } } : { etat: 'refuse', cle: 'agir.suivi.refuseSans', vars: {} };
+    case 'refuse': case 'erreur': return raison ? { etat: 'refuse', cle: 'agir.suivi.refuse', vars: { raison } } : { etat: 'refuse', cle: 'agir.suivi.refuseSans', vars: {} };
+    // (29 déc., revue automatisations n° 31) Un état INCONNU (absent, ou ajouté par une extension plus récente) est « pas su »,
+    // jamais « refusé » : la commande est peut-être déjà partie, la relancer la doublerait.
+    default: return { etat: 'passu', cle: 'agir.suivi.passu', vars: {} };
   }
 }
 export const suiviTermine = (v) => !!(v && typeof v === 'object' && SUIVI_TERMINES.includes(v.etat));

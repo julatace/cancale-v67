@@ -62,7 +62,7 @@ export function gestesDuJournal(rows) {
       if (!e || !Number.isFinite(Number(e.t))) continue;
       const k = e.s + ':' + e.t + ':' + e.a + ':' + e.b; if (vus.has(k)) continue; vus.add(k);
       if (e.s === 'republiee' && /^\d{3,20}$/.test(String(e.b || '')) && /^\d{3,20}$/.test(String(e.a || ''))) republications.push({ ancien: String(e.a), item: String(e.b), t: Number(e.t) });
-      else if (e.s === 'baisse_prix' && /^\d{3,20}$/.test(String(e.a || ''))) baisses.push({ item: String(e.a), t: Number(e.t), auto: e.auto === true });
+      else if (e.s === 'baisse_prix' && /^\d{3,20}$/.test(String(e.a || ''))) baisses.push({ item: String(e.a), t: Number(e.t), auto: e.auto === true || (typeof e.auto === 'string' && !!e.auto) });
     }
   }
   return { republications, baisses };

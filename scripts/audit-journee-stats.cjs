@@ -44,7 +44,8 @@ const MUTATIONS = {
   panier_partiel: ['modele', (s) => s.replace("const entier = (x) => x.valeur != null && !x.partiel;", "const entier = (x) => x.valeur != null;")],
   heure_iso_seule: ['modele', (s) => s.replace("const n = typeof at === 'number' ? at : /^\\d+$/.test(String(at)) ? Number(at) : Date.parse(String(at));", "const n = Date.parse(String(at));")],
   // (reprise) « N sur 3 automatisations » : la règle de Paramètres (src/automatisationsEtat.js), jamais un nombre posé.
-  auto_devine: ['app', (s) => s.replace("{ n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }", "{ n: 3, sur: 3 }")],
+  // (29 déc., revue automatisations n° 12) la règle UNIQUE (`automatismesAllumes`, celle du Menu et de l'écran Automatismes).
+  auto_devine: ['app', (s) => s.replace("auto = nA == null ? null : { n: nA, sur: GROUPES_AUTOMATISMES.length }", "auto = { n: 3, sur: 3 }")],
   // (21 nov.) Transporteurs : chaque délai sur des dates LUES, « — » sous 3 colis, médiane si écarts forts, inconnu à part.
   transp_date_devinee: ['transp', (s) => s.replace("const depotAt = d ? ms(d.priseAt) : null;", "const depotAt = d ? ms(d.priseAt) : (ms(venteAt) != null ? ms(venteAt) + 86400000 : null);")],
   transp_moins_de_3: ['transp', (s) => s.replace("if (n < MIN_COLIS) return { jours: null, mode: null, n, sur };", "if (n < 1) return { jours: null, mode: null, n, sur };")],
@@ -320,8 +321,10 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   // (12 déc., une-verite) les types sont la liste rendue par `etatAutomatisations` (une entrée `{ cle: … }` par type) ; avant, un `n++` par type.
   const corpsEtat = (autoSrc.match(/export function etatAutomatisations\([^)]*\) \{([\s\S]*?)\n\}/) || [])[1] || '';
   const nTypes = corpsEtat ? (corpsEtat.match(/\{ cle: '/g) || []).length : (autoSrc.match(/\bn\+\+/g) || []).length;
-  dit(/function StatsPilotageApp[\s\S]{0,1200}\{ n: automatisationsActives\(load\), sur: AUTOMATISATIONS_COMPTEES \}/.test(app) && /AUTOMATISATIONS_COMPTEES = (\d+)/.test(autoSrc) && Number(autoSrc.match(/AUTOMATISATIONS_COMPTEES = (\d+)/)[1]) === nTypes,
-    `E4 « N sur M automatisations » : N = \`automatisationsActives\` (la rangée de Paramètres), M = les ${nTypes} types que cette règle compte`);
+  // (29 déc., revue automatisations n° 12) N = `automatismesAllumes` (LA règle du Menu, de Paramètres et de l'écran Automatismes),
+  //    M = les groupes qu'elle compte (`GROUPES_AUTOMATISMES`) ; « pas su » ⇒ la rangée se tait (jamais « 0 »).
+  dit(/function StatsPilotageApp[\s\S]{0,1600}const nA = automatismesAllumes\(load, bleamDeAuto\); auto = nA == null \? null : \{ n: nA, sur: GROUPES_AUTOMATISMES\.length \}/.test(app) && /export function automatismesAllumes\(/.test(autoSrc) && /export const GROUPES_AUTOMATISMES = /.test(autoSrc) && nTypes >= 0,
+    `E4 « N sur M automatisations » : N = \`automatismesAllumes\` (la règle du Menu et de l’écran Automatismes), M = ses groupes`);
   console.log(`\n${ko ? '❌' : '✅'} audit-journee-stats${MUT ? ' [MUTATION=' + MUT + ']' : ''} : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

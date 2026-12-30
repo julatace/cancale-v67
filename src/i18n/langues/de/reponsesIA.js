@@ -86,7 +86,7 @@ export default {
   "rac.mem.ajouter": "Hinzufügen",
   "rac.mem.regleEx": "Z. B.: kein Tausch",
   "rac.mem.refus": "abgelehnt",
-  "rac.mem.autres": "+ {n} weitere Beispiele",
+  "rac.mem.autres": {"one": "+ {nb} weiteres Beispiel", "other": "+ {nb} weitere Beispiele"},
   "rac.mem.effacer": "KI-Gedächtnis löschen",
   "rac.mem.effacerOui": "Alles endgültig löschen",
   "rac.prop.titre": "Vorgeschlagene Antwort",

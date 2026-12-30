@@ -10,7 +10,7 @@
 // Une écriture = UNE section d'UN compte par `reglageAutoNormalise` (la même règle que le panneau). Allumer reste la feuille guidée.
 import React from 'react';
 import { Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/index.js';
-import { tr, langueCourante } from '../i18n/index.js';
+import { tr, langueCourante, nombre } from '../i18n/index.js';
 import { iaHorsOffreIci, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
@@ -25,7 +25,8 @@ const lireMem = (load, owner) => { if (!owner) return null; let v; try { v = loa
 
 const TOURS = [2, 3, 4, 5];
 // L'article des EXEMPLES (nommé « Exemple » à l'écran, jamais pris pour une vraie annonce).
-const EX = { titre: 'Veste en jean', taille: 'M', etat: 'Très bon état', prix: 60 };
+// (29 déc., revue automatisations n° 24) Ses textes dans SA langue (`tr`) : lus à l'appel, jamais figés au chargement du module.
+const EX = { get titre() { return tr('acr.ex.article'); }, taille: 'M', get etat() { return tr('rac.ex.etat'); }, prix: 60 };
 
 // L'IA DE CHROME : son état, le téléchargement sur SON toucher. « Pas su » ≠ « oui » (une exception vaut « absente »).
 export function DiagnosticIA({ api = null }) {
@@ -120,7 +121,7 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
             <RefaireIa enVol={vol} onRefaire={essayer} attrs={{ 'data-rac-essai-refaire': '' }}/>
             <Bouton variante="texte" onClick={() => apprendre(true)} attrs={{ 'data-rac-refuser': '' }}>{tr('rac.essai.pasCa')}</Bouton>
           </div>
-          {appris ? <p className="n-auto-fait" role="status" data-rac-appris={appris}>{tr(appris === 'ok' ? 'rac.essai.appris' : appris === 'refus' ? 'rac.essai.refuse' : 'ac.refus.forme')}</p> : null}
+          {appris ? <p className="n-auto-fait" role="status" data-rac-appris={appris}>{tr(appris === 'ok' ? 'rac.essai.appris' : appris === 'refus' ? 'rac.essai.refuse' : 'rac.essai.pasAppris')}</p> : null}
         </>
       ) : null}
     </Groupe>
@@ -143,8 +144,10 @@ export function MemoireIA({ load, save, owner, uids = [], lireMesMessages = null
     let vif = true;
     Promise.all(uids.slice(0, 8).map((u) => lireMesMessages(u).catch(() => null))).then((ls) => {
       if (!vif) return; const tous = ls.filter(Array.isArray).flat();
-      if (!ls.some(Array.isArray)) return;                                  // rien lu : on ne touche à rien
-      const n = iamTon(lireMem(load, owner), tous, owner, Date.now()); if (n && (n.ton || M.ton)) { save(IAM_CLE, n); setRev((x) => x + 1); }
+      // (29 déc., revue automatisations n° 27) UN compte pas lu ⇒ on ne touche à rien (un ton refait sur une partie des messages
+      //    remplacerait le vrai) ; et un ton qui ne se déduit plus (trop peu de messages) n'EFFACE jamais celui qui était appris.
+      if (!ls.length || !ls.every(Array.isArray)) return;
+      const n = iamTon(lireMem(load, owner), tous, owner, Date.now()); if (n && n.ton) { save(IAM_CLE, n); setRev((x) => x + 1); }
     });
     return () => { vif = false; };
   }, [owner, uids.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -174,7 +177,7 @@ export function MemoireIA({ load, save, owner, uids = [], lireMesMessages = null
         <Rangee key={e.id} titre={'« ' + e.question + ' »'} sousTitre={(e.sorte === 'refus' ? tr('rac.mem.refus') : '→ « ' + e.final + ' »')} lignes={3} attrs={{ 'data-rac-exemple-mem': e.id, 'data-rac-exemple-sorte': e.sorte }}
           pied={<div className="n-acr-ligne"><Bouton variante="texte" taille="compact" onClick={() => ecrire(iamOublier(M, e.id, owner, Date.now()))}>{tr('rac.mem.oublier')}</Bouton></div>}/>
       ))}
-      {M.exemples.length > 5 ? <Rangee titre={tr('rac.mem.autres', { n: M.exemples.length - 5 })}/> : null}
+      {M.exemples.length > 5 ? <Rangee titre={tr('rac.mem.autres', { n: M.exemples.length - 5, nb: nombre(M.exemples.length - 5) })}/> : null}
       {M.exemples.length || M.regles.length ? (
         <div className="n-acr-ligne">
           <Bouton variante="destructif" confirmation={tr('rac.mem.effacerOui')} onClick={() => ecrire(iamEffacer(owner))} attrs={{ 'data-rac-effacer': '' }}>{tr('rac.mem.effacer')}</Bouton>
@@ -193,12 +196,12 @@ function AcheteursAEviter({ uid, R, ecrire, lire }) {
   React.useEffect(() => { let vif = true; setListe(undefined); if (typeof lire !== 'function') { setListe(null); return undefined; } lire(uid).then((l) => { if (vif) setListe(l); }, () => { if (vif) setListe(null); }); return () => { vif = false; }; }, [uid]);   // eslint-disable-line react-hooks/exhaustive-deps
   const E = R.eviter;
   const poser = (opp, oui) => { const pardon = { ...E.pardon }; if (oui) pardon[opp] = Date.now(); else delete pardon[opp]; ecrire({ eviter: { ...E, pardon } }); };
-  const raisonDe = (x) => (x.raison === 'eviter_litige' ? tr('rac.eviter.litige') : tr('rac.eviter.note', { n: x.note != null ? String(x.note).replace('.', ',') : '—' }));
+  const raisonDe = (x) => (x.raison === 'eviter_litige' ? tr('rac.eviter.litige') : tr('rac.eviter.note', { n: x.note != null && Number.isFinite(Number(x.note)) ? nombre(Number(x.note), { maximumFractionDigits: 1 }) : '—' }));
   return (
     <Groupe titre={tr('rac.eviter.titre')} attrs={{ 'data-rac-bloc': 'eviter', 'data-rac-eviter': E.actif ? '1' : '0', 'data-rac-eviter-n': liste == null ? '' : String(liste.length) }}>
       <Rangee titre={tr('rac.eviter.actif')} sousTitre={tr('rac.eviter.pq')} lignes={2}
         interrupteur={{ actif: E.actif, onChange: (v) => ecrire({ eviter: { ...E, actif: !!v } }), libelle: tr('rac.eviter.actif'), attrs: { 'data-rac-eviter-actif': E.actif ? '1' : '0' } }}/>
-      {E.actif ? <div className="n-acr-ligne"><Segmente libelle={tr('rac.eviter.seuil')} valeur={String(E.seuil)} onChange={(v) => ecrire({ eviter: { ...E, seuil: Number(v) } })} options={SEUILS_EVITER.map((n) => ({ cle: String(n), libelle: String(n).replace('.', ',') + ' ★', attrs: { 'data-rac-eviter-seuil': String(n) } }))}/></div> : null}
+      {E.actif ? <div className="n-acr-ligne"><Segmente libelle={tr('rac.eviter.seuil')} valeur={String(E.seuil)} onChange={(v) => ecrire({ eviter: { ...E, seuil: Number(v) } })} options={SEUILS_EVITER.map((n) => ({ cle: String(n), libelle: nombre(n, { maximumFractionDigits: 1 }) + ' ★', attrs: { 'data-rac-eviter-seuil': String(n) } }))}/></div> : null}
       {liste === undefined ? <Rangee titre={tr('rac.prop.lecture')} lignes={1}/> : liste === null ? <Rangee titre="—" sousTitre={tr('rac.eviter.paslu')} lignes={2}/> : !liste.length ? <Rangee titre={tr('rac.eviter.aucun')} lignes={1} attrs={{ 'data-rac-eviter-vide': '' }}/> : liste.map((x) => {
         const pardonne = !!E.pardon[x.opp];
         return (
@@ -217,17 +220,18 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
   let bleam = null; try { bleam = load('vinted_bleam', null); } catch (_) { bleam = undefined; }
   const R = raReglage(bleamDe(bleam, uid).repondreAcheteurs);
   const ecrire = (maj, confirme = false) => {
-    if (bleam === undefined || typeof save !== 'function') { setRefus(tr('ac.refus.forme')); return false; }
+    // (29 déc., revue automatisations n° 25) chaque refus dit SA raison et le geste : pas lu ⇒ « réessaie », bornes ⇒ « une valeur proposée ».
+    if (bleam === undefined || typeof save !== 'function') { setRefus(tr('ac.refus.lecture')); return false; }
     const r = reglageAutoNormalise('vinted_bleam', { uid, section: 'repondreAcheteurs', valeur: { ...R, ...maj } }, bleam, confirme === true, Date.now());
-    if (!r.ok) { setRefus(tr(r.code === 'confirmation' ? 'ac.refus.confirmation' : 'ac.refus.forme')); return false; }
+    if (!r.ok) { setRefus(tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture'].includes(r.code) ? r.code : 'autre'))); return false; }
     save('vinted_bleam', r.valeur); setRefus(''); setRev((n) => n + 1); return true;
   };
   const faits = raFaits(EX);
   const exemples = [
-    { type: 'dispo', question: 'Toujours dispo ?' },
-    { type: 'taille', question: 'Elle taille comment ?' },
-    { type: 'nego', question: 'Vous faites un prix ?', action: { geste: 'contre', prixC: 5400 } },
-  ].map((e) => ({ type: e.type, texte: raModele({ type: e.type, action: e.action, plan: e.action ? { action: e.action } : null, profil: R.profil, langue: langueCourante() === 'fr' ? 'fr' : langueCourante(), faits, pseudo: 'lea', question: e.question, hasard: () => 0.37 }) }));
+    { type: 'dispo', question: tr('rac.ex.q.dispo') },
+    { type: 'taille', question: tr('rac.ex.q.taille') },
+    { type: 'nego', question: tr('rac.ex.q.nego'), action: { geste: 'contre', prixC: 5400 } },
+  ].map((e) => ({ type: e.type, texte: raModele({ type: e.type, action: e.action, plan: e.action ? { action: e.action } : null, profil: R.profil, langue: langueCourante() === 'fr' ? 'fr' : langueCourante(), faits, pseudo: tr('acr.ex.pseudo'), question: e.question, hasard: () => 0.37 }) }));
   const marches = raMarches({ prixC: 6000, plancherC: 4500, style: R.style, tours: R.tours, signaux: {} });
   return (
     <div className="n-acr n-rac" data-rac="" data-rac-compte={uid} data-rac-essai={R.essai ? '1' : '0'} data-rac-profil={R.profil} data-rac-style={R.style} data-rac-tours={String(R.tours)}>
@@ -236,7 +240,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
           <Segmente libelle={tr('acr.compte')} valeur={uid} onChange={(u) => setUid(u)} options={uids.map((u) => ({ cle: u, libelle: nomDe(u), attrs: { 'data-rac-uid': u } }))}/>
         </Groupe>
       ) : null}
-      <Groupe attrs={{ 'data-ia-clair': '' }}><div style={{ padding: '4px 16px' }}><IaClair lieu="reponses" actif={R.actif === true} essai={R.actif === true && R.essai === true}/></div></Groupe>
+      <Groupe attrs={{ 'data-ia-clair': '' }}><div className="n-auto-ia"><IaClair lieu="reponses" actif={R.actif === true} essai={R.actif === true && R.essai === true}/></div></Groupe>
       {/* (22 déc., décision de Julien : « elle doit tout faire toute seule ») Allumé = il agit ; « Essayer sans envoyer » est facultatif. */}
       <Groupe attrs={{ 'data-rac-bloc': 'mode' }}>
         <Rangee titre={tr('rac.essaiSeul')} sousTitre={R.essai ? tr('rac.mode.essaiTexte') : tr('rac.mode.reelTexte')} lignes={2}
