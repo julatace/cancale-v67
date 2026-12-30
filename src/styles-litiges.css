@@ -118,7 +118,7 @@
 :root:root body .vrm-lit button.vrm-lit-dossier-b:disabled { opacity: .6 !important; cursor: default; }
 :root:root body .vrm-lit button.vrm-lit-dossier-b:focus-visible { outline: 3px solid var(--w-accent, #16181D) !important; outline-offset: 2px !important; }
 :root:root body .vrm-lit .vrm-lit-dossier-case { display: flex !important; align-items: center !important; gap: 10px !important; min-height: 44px !important; padding: 0 4px !important; color: var(--lit-encre) !important; font: 600 15px/1.3 var(--vrm-police, system-ui, sans-serif) !important; cursor: pointer; }
-:root:root body .vrm-lit .vrm-lit-dossier-case input { width: 22px !important; height: 22px !important; margin: 0 !important; flex: 0 0 auto; accent-color: var(--w-accent, #16181D); }
+:root:root body .vrm-lit .vrm-lit-dossier-case input { width: 22px !important; height: 22px !important; margin: 0 !important; flex: 0 0 auto; }
 :root:root body .vrm-lit .vrm-lit-dossier-case small { color: var(--lit-gris) !important; font-size: 13px !important; }
 :root:root body .vrm-lit .vrm-lit-dossier-msg { margin: 0 4px !important; color: var(--lit-gris) !important; font: 400 14px/1.3 var(--vrm-police, system-ui, sans-serif) !important; }
 :root:root body .vrm-lit .vrm-lit-dossier-msg.is-passu { color: var(--lit-ambre) !important; }

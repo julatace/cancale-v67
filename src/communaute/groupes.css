@@ -268,7 +268,7 @@
 .gp-choix { border: 0; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; min-width: 0; }
 .gp-choix-carte { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--n-r-carte, 12px); border: 1px solid var(--gp-bord); background: var(--gp-carte); cursor: pointer; transition: border-color .15s ease; }
 .gp-choix-carte.pris { border: 2px solid var(--gp-encre); padding: 13px; }
-.gp-choix-carte input { flex: 0 0 auto; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--gp-encre); }
+.gp-choix-carte input { flex: 0 0 auto; width: 20px; height: 20px; margin: 2px 0 0; }
 .gp-choix-carte input:focus-visible { outline: 2px solid var(--gp-encre); outline-offset: 2px; }
 .gp-choix-texte b { display: block; font-size: 15px; }
 .gp-choix-texte small { display: block; margin-top: 2px; color: var(--gp-encre-2); font-size: 13px; }
@@ -353,7 +353,7 @@
 .gp-bascule { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 56px; padding: 8px 0; }
 .gp-bascule + .gp-bascule { border-top: 1px solid var(--gp-bord); }
 .gp-bascule b { display: block; font-size: 15px; } .gp-bascule small { display: block; color: var(--gp-encre-2); font-size: 13px; }
-.gp-bascule input { flex: 0 0 auto; width: 44px; height: 26px; accent-color: var(--gp-encre); }
+.gp-bascule input { flex: 0 0 auto; width: 44px; height: 26px; }
 .gp-fin { margin-top: 8px; }
 
 /* ── Les membres ── */

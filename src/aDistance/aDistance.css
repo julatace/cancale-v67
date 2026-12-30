@@ -211,8 +211,4 @@
 :root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-rangee + .n-rangee::before { left: 0 !important; border-top-color: var(--n-v3-trait) !important; }
 :root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-rangee-titre { font: 400 16px/21px var(--n-police) !important; color: var(--n-v3-encre) !important; }
 :root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-rangee-sous { font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
-:root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur { width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; }
-:root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur::after { top: 3px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
-:root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur:checked { background: var(--n-v3-actif) !important; }
-:root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur:checked::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-v3-fond) !important; }
 }

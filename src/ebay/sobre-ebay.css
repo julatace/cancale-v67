@@ -45,7 +45,6 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] :is([data-brouillon-publier], [data-brouillons-verifier], [data-brouillons-programmer], [data-brouillons-publier], [data-brouillons-variantes]) {
     border: 1px solid var(--ro-filet-2) !important; background: transparent !important; color: var(--ro-t) !important; min-height: 44px !important; font-weight: 600 !important;
   }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] [data-brouillon-choix] { accent-color: var(--vrm-vif) !important; }
   /* le formulaire : un cadre carré, sans ombre (son plein reste à l'encre, comme le reste de l'app) */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf { border-radius: var(--ebs-r, 4px) !important; box-shadow: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf :is(.ebf-touche:not(.est-plein), .ebf-saisie, input, select, textarea) { border-radius: var(--ebs-r, 4px) !important; }

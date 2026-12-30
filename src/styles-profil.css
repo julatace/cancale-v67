@@ -25,4 +25,4 @@
 .vrm-profil-ligne-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--vrm-hair); color: var(--vrm-ink); flex: 0 0 auto; }
 .vrm-profil-ligne-lib { flex: 1; min-width: 0; }
 .vrm-profil-ligne-fin { color: var(--vrm-faint, var(--vrm-muted)); display: flex; }
-.vrm-profil-bascule input[type=checkbox] { width: 44px; height: 26px; accent-color: var(--vrm-accent); cursor: pointer; margin: 0; }
+.vrm-profil-bascule input[type=checkbox] { width: 44px; height: 26px; cursor: pointer; margin: 0; }

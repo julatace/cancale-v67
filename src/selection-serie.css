@@ -4,7 +4,7 @@
    Les jetons du thème seulement (clair et sombre suivent, portail compris). UNE
    couleur d'accent, réservée à ce qui est coché (§7). Cibles de 44 px au doigt. */
 .vrm-serie-case { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; min-height: 32px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.vrm-serie-case input { width: 20px; height: 20px; margin: 0; accent-color: var(--vrm-accent, #16181D); cursor: pointer; }
+.vrm-serie-case input { width: 20px; height: 20px; margin: 0; cursor: pointer; }
 /* Sur la vignette (11 nov. soir, Julien : « corrige le bug visuel du carré sur la photo ») :
    sélection FERMÉE, rien n'est dessiné sur la photo (ni case, ni fond) ; au survol de la ligne
    (souris) ou sélection ouverte, un ROND façon iOS dans le coin haut-gauche — 22 px, bord blanc,

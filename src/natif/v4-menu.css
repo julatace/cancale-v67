@@ -64,11 +64,6 @@
 :root:root body .n-menu-v4 .n-groupe .n-rangee-icone { flex: 0 0 30px !important; width: 30px !important; height: 30px !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
 :root:root body .n-menu-v4 .n-groupe .n-rangee-icone svg { width: 17px !important; height: 17px !important; }
 :root:root body .n-menu-v4 .n-groupe .n-rangee-titre { font: 400 16px/21px var(--n-police) !important; color: var(--n-v3-encre) !important; }
-:root:root body .n-menu-v4 .n-interrupteur { width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; }
-:root:root body .n-menu-v4 .n-interrupteur::after { top: 3px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
-:root:root body .n-menu-v4 .n-interrupteur:checked { background: var(--n-v3-actif) !important; }
-:root:root body .n-menu-v4 .n-interrupteur:checked::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-v3-fond) !important; }
-:root:root body .n-menu-v4 .n-interrupteur:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
 
 }
 

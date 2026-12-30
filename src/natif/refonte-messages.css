@@ -465,7 +465,7 @@
   .n-feuille .n-feuille-corps { padding: 18px 20px !important; }
   .n-feuille .n-feuille-pied { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; justify-content: flex-end !important; align-items: center !important; gap: 8px !important; padding: 12px 20px !important; border-top: 1px solid var(--ro-filet) !important; background: transparent !important; }
   .n-feuille .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
-  .n-feuille .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; border-radius: 12px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .n-feuille .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; border-radius: 12px !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
   .n-feuille .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone) { color: inherit !important; font: inherit !important; }
   .n-feuille :is(textarea, input[type="text"], input[type="number"], input[type="search"], input[type="email"], input[type="time"], input[type="date"], input:not([type]), select) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
   .n-feuille select option { background: var(--ro-menu); color: var(--ro-t); }

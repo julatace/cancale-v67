@@ -6,8 +6,8 @@
 //  contrôle les compare, valeur par valeur, pour qu'ils ne dérivent plus. On EXÉCUTE vrm-ui.js (vm) et on lit jetons.css :
 //   A1. chaque jeton partagé (fond, cartes, filets, encre et ses gris, appui, inverse, ambre, gris, doublon) a la MÊME
 //       valeur que l'app, en clair (`:root`) et en sombre (`:root[data-theme="dark"]`) ;
-//   A2. exceptions VOULUES, et elles seules : l'accent, le plein, la teinte, le vert et le teal sont l'ENCRE et ses gris
-//       (aucun vert, aucun orange dans le panneau : décision du 1er déc.) ;
+//   A2. exceptions VOULUES, et elles seules : l'accent et le plein sont le TEAL de l'app (`--n-accent` de jetons.css, planche
+//       du 30 déc.) ; le vert et le teal d'état sont l'ENCRE et ses gris (aucun vert, aucun orange : décision du 1er déc.) ;
 //   A3. aucune couleur verte, orange ou ambre dans la feuille « couleurs de l'app » (teinte 20°–170°, saturation ≥ 25 %) ;
 //       le rouge n'y est que le doublon de N° ;
 //   A4. la feuille est posée EN DERNIER dans chaque racine (`monter` → `couleursApp`) : elle gagne sur les feuilles d'avant ;
@@ -46,7 +46,7 @@ function blocV3(sel) {
 }
 const versApp = (v, j) => ({ 'n-fond': v.fond, 'n-carte': v.surface, 'n-carte-2': v['surface-2'], 'n-bord': v.bord, 'n-trait': v.trait, 'n-encre': v.encre, 'n-texte': v.encre,
   'n-encre-2': v.gris, 'n-encre-3': v.faible, 'n-appui': v['surface-2'], 'n-ambre': v.encre, 'n-ambre-fond': v['surface-2'], 'n-ambre-bord': v.trait,
-  'n-gris': v['gris-2'], 'n-gris-fond': v['surface-2'], 'n-gris-bord': v.trait, 'n-inverse': v.actif, 'n-sur-inverse': v['sur-actif'], 'n-doublon': j['n-doublon'] });
+  'n-gris': v['gris-2'], 'n-gris-fond': v['surface-2'], 'n-gris-bord': v.trait, 'n-inverse': v.actif, 'n-sur-inverse': v['sur-actif'], 'n-doublon': j['n-doublon'], 'n-accent': j['n-accent'] });
 const V3_CLAIR = blocV3(':root'), V3_SOMBRE = Object.assign({}, V3_CLAIR, blocV3(':root[data-theme="dark"]'));
 const APP_CLAIR = versApp(V3_CLAIR, J_CLAIR), APP_SOMBRE = versApp(V3_SOMBRE, J_SOMBRE);
 const norme = (v) => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/\/\./g, '/0.');
@@ -68,9 +68,9 @@ for (const [nom, app, ex] of [['clair', APP_CLAIR, EX_CLAIR], ['sombre', APP_SOM
   const ecarts = PARTAGES.filter((k) => !app[k] || !ex || norme(app[k]) !== norme(ex[k])).map((k) => `${k}: app ${app[k]} ≠ ext ${ex && ex[k]}`);
   dit(!ecarts.length, `${nom} : ${PARTAGES.length} jetons identiques à l'app`, ecarts.join(' · '));
 }
-console.log('\nA2. Exceptions voulues : l’accent, le plein et les états sont l’encre (aucun vert)');
-for (const [nom, ex] of [['clair', EX_CLAIR], ['sombre', EX_SOMBRE]]) {
-  dit(!!ex && ex['n-accent'] === ex['n-encre'] && ex['n-plein'] === ex['n-encre'] && ex['n-vert'] === ex['n-encre'], `${nom} : accent = plein = « fait » = l’encre`, ex && JSON.stringify({ a: ex['n-accent'], p: ex['n-plein'], v: ex['n-vert'] }));
+console.log('\nA2. Exceptions voulues : l’accent et le plein = le teal de l’app ; « fait » = l’encre (aucun vert)');
+for (const [nom, ex, app] of [['clair', EX_CLAIR, APP_CLAIR], ['sombre', EX_SOMBRE, APP_SOMBRE]]) {
+  dit(!!ex && !!app['n-accent'] && norme(ex['n-accent']) === norme(app['n-accent']) && ex['n-plein'] === ex['n-accent'] && ex['n-vert'] === ex['n-encre'], `${nom} : accent = plein = le teal de l’app (${app['n-accent']}), « fait » = l’encre`, ex && JSON.stringify({ a: ex['n-accent'], p: ex['n-plein'], v: ex['n-vert'] }));
 }
 console.log('\nA3. Aucune couleur verte, orange ou ambre');
 function hsl(c) {

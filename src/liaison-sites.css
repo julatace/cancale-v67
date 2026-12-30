@@ -97,7 +97,7 @@
 /* ── Le lot : la relecture photo contre photo ── */
 .n-lia-lot-ligne { display: grid; grid-template-columns: minmax(0, 104px) minmax(0, 104px) minmax(0, 1fr) 44px; gap: 12px; align-items: center; margin: 0 var(--n-marge) 8px; padding: 12px; border-radius: var(--n-r-carte); background: var(--n-carte); cursor: pointer; }
 .n-lia-lot-textes { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-.n-lia-coche { width: 24px; height: 24px; margin: 10px; accent-color: var(--n-accent); }
+.n-lia-coche { width: 24px; height: 24px; margin: 10px; }
 /* Au téléphone : les deux photos sur toute la largeur, le N° et le titre dessous, la case à droite (le texte ne se coupe plus lettre à lettre). */
 @media (max-width: 599px) {
   .n-lia-lot-ligne { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; row-gap: 8px; }

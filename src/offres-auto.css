@@ -55,7 +55,7 @@
 .vrm-oa-paire { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "case nom" "seuils seuils"; gap: 4px 6px; align-items: center;
   padding: 8px 0; border-bottom: .5px solid var(--w-filet, var(--vrm-line)); min-width: 0; }
 .vrm-oa-case { grid-area: case; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.vrm-oa-case input { width: 20px; height: 20px; margin: 0; accent-color: var(--w-accent, var(--vrm-accent)); }
+.vrm-oa-case input { width: 20px; height: 20px; margin: 0; }
 .vrm-oa-paire-nom { grid-area: nom; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vrm-oa-seuils { grid-area: seuils; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-left: 50px; min-width: 0; }
 .vrm-oa-seuil { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

@@ -47,7 +47,6 @@
 [data-offres-vtools] .vf-cgv { display: grid; gap: 8px; font-size: 14px; line-height: 20px; color: var(--vf-gris); }
 [data-offres-vtools] .vf-cgv label { color: var(--vf-gris) !important; margin-top: 0 !important; }
 [data-offres-vtools] .vf-cgv a { color: var(--vf-encre) !important; }
-[data-offres-vtools] .vf-cgv input { accent-color: var(--vf-vif); }
 @container (min-width: 760px) {
   [data-offres-vtools] .vf-payer { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 40px; padding: 26px; }
   [data-offres-vtools] .vf-payer-t { grid-column: 1 / -1; }

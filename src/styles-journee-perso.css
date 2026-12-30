@@ -57,7 +57,6 @@
 .vrm-jp-fleche:disabled { opacity: .28; cursor: default; }
 .vrm-jp-fleche:not(:disabled):active { background: var(--p-filet, rgba(60,60,67,.14)) !important; }
 .vrm-jp-fleche:focus-visible { outline: 2px solid #16181D; outline-offset: -2px; }
-.vrm-jp-ligne > .vrm-switch { flex: 0 0 auto; margin-left: 4px; }
 .vrm-jp-pied { display: flex; justify-content: center; }
 
 /* ── 2. Le bas de Ma journée ──────────────────────────────────────────────── */

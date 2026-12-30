@@ -27,7 +27,7 @@ if (args.includes('--prouve')) {
   const FICHIERS = ['vrm-ui.js', 'vrm-action.js', 'popup.html', 'tiers.html', 'tiers-parcours.js', 'vrm-depot-aussi.js', 'vrm-appris.js', 'ebay-etiquette.js', 'content.js', 'vrm-dressing.js', 'vc-depot.js'];
   const MUT = [
     ['la page redevient ardoise', 'vrm-ui.js', (t) => t.replace("'n-fond': '#0B0B0D'", "'n-fond': '#22262B'")],
-    ['le plein redevient noir en sombre', 'vrm-ui.js', (t) => t.replace("'n-accent': '#FFFFFF', 'n-plein': '#FFFFFF'", "'n-accent': '#FFFFFF', 'n-plein': '#16181D'")],
+    ['le plein redevient noir en sombre', 'vrm-ui.js', (t) => t.replace("'n-accent': '#7CC9CE', 'n-plein': '#7CC9CE'", "'n-accent': '#7CC9CE', 'n-plein': '#16181D'")],
     ['le plein redevient une capsule', 'vrm-ui.js', (t) => t.replace("box-shadow: none !important;\n    border-radius: 12px !important;", "box-shadow: none !important;\n    border-radius: 999px !important;")],
     ['le filtre choisi redevient un aplat blanc', 'vrm-ui.js', (t) => t.replace("background-color: color-mix(in srgb, var(--n-encre) 12%, transparent) !important; color: var(--n-encre) !important;\n    background-image: radial-gradient", "background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important;\n    background-image: radial-gradient")],
     ['le plein retombe à 44', 'vrm-ui.js', (t) => t.replace('.vu-plein { min-height: 54px;', '.vu-plein { min-height: 44px;')],
@@ -67,8 +67,8 @@ try {
 } catch (_) { U = null; }
 const V4 = {
   // (17 déc., train #2226) « Noir vivant » (src/natif/v3.css, sombre) : encre #FFFFFF, gris #9A9AA1 — la v4 d'aujourd'hui.
-  sombre: { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-trait': '#26262B', 'n-encre': '#FFFFFF', 'n-encre-2': '#9A9AA1', 'n-plein': '#FFFFFF', 'n-sur-plein': '#000000' },
-  clair: { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-trait': '#E6E6EA', 'n-encre': '#16181D', 'n-encre-2': '#6B6B73', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF' },
+  sombre: { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-trait': '#26262B', 'n-encre': '#FFFFFF', 'n-encre-2': '#9A9AA1', 'n-plein': '#7CC9CE', 'n-sur-plein': '#0E0F11' },   // (30 déc.) le plein = le teal de la planche
+  clair: { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-trait': '#E6E6EA', 'n-encre': '#16181D', 'n-encre-2': '#6B6B73', 'n-plein': '#0D6A6B', 'n-sur-plein': '#FFFFFF' },
 };
 console.log('\nV1. Les jetons de l’extension = ceux de la v4');
 for (const [nom, ex] of [['sombre', U && U.APP_SOMBRE], ['clair', U && U.APP_CLAIR]]) {
