@@ -74,7 +74,7 @@ export default {
   "cnx.ici.titre": "Dieser Browser",
   "cnx.ici.bientot": "Die Erweiterung ist da. Sie erscheint in VRM in wenigen Minuten.",
   "cnx.ici.relier": "Die Erweiterung ist da. Verbinde sie mit deinem VRM-Konto.",
-  "cnx.lecture.pourquoi": "Ein Schloss: VRM liest dieses Konto, ohne dafür zu handeln. Zum Handeln öffne das Konto auf der Seite, in einem Browser mit aktueller, mit VRM verbundener Erweiterung."
+  "cnx.lecture.pourquoi": "Ein Schloss: VRM liest dieses Konto, ohne dafür zu handeln. Zum Handeln öffne das Konto auf der Seite, in einem Browser mit aktueller, mit VRM verbundener Erweiterung.",
   "cxc.delie": "{nom} ist nicht mehr mit deinem VRM-Konto verbunden.",
   "cxc.retraitKo": "Das Entfernen konnte nicht bestätigt werden. Versuche es erneut.",
   "cxc.liaisonKo": "Das Verbinden konnte nicht starten. Versuche es erneut.",

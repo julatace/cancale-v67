@@ -276,7 +276,9 @@ function PorteNouveauOAuth({ fournisseur, email, onContinuer }) {
         <ol data-nouveau-oauth-etapes="" style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', paddingLeft: 22, color: C.muted }}><li>{deja ? tr('oanv.pas1Email', { email: deja.email }) : tr('oanv.pas1')}</li><li>{tr('oanv.pas2', { nom })}</li></ol>
         {err && <p role="alert" style={{ fontSize: 13, color: C.warn || C.text, margin: '0 0 12px' }}>{err}</p>}
         <div style={{ display: 'grid', gap: 10 }}>
-          <Bouton variante="primaire" plein  data-nouveau-oauth="supprimer" disabled={busy} onClick={supprimer}>{busy ? tr('oanv.suppression') : tr('oanv.supprimer')}</Bouton>
+          {/* (30 déc., revue onboarding) Le geste IRRÉVERSIBLE est ici, confirmé, en variante destructive ; le choix d'avant dit
+              seulement « Revenir à mon compte » (court) en plein. */}
+          <Bouton variante="danger" plein  data-nouveau-oauth="supprimer" disabled={busy} onClick={supprimer}>{busy ? tr('oanv.suppression') : tr('oanv.supprimer')}</Bouton>
           <Bouton variante="discret" plein  onClick={() => setEtape('choix')} disabled={busy}>{tr('oanv.annuler')}</Bouton>
         </div>
       </>}
@@ -354,12 +356,15 @@ function PorteMfa({ session }) {
   const contact = contactEmail();
   const field = { width:'100%', boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'13px 14px', fontSize:20, letterSpacing:6, textAlign:'center',
     background:C.card, color:C.text, outline:'none', fontFamily:'inherit', fontVariantNumeric:'tabular-nums' };
-  const lien = { background:'none', border:'none', color:C.muted, fontSize:13, cursor:'pointer', fontFamily:'inherit', padding:'10px 4px', minHeight:44, textDecoration:'underline' };
+  const lien = { background:'none', border:'none', color:C.muted, fontSize:13, cursor:'pointer', fontFamily:'inherit', padding:'10px 4px', minHeight:44, textDecoration:'none' };
   return (
-    <div data-porte-mfa={etat} data-mfa-passu={passu ? '1' : '0'} style={{minHeight:'100vh',background:C.bg,display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 20px'}}>
-      <div style={{width:'100%',maxWidth:380}}>
-        <div style={{textAlign:'center',marginBottom:22}}><VrmLogo size={64} style={{margin:'0 auto',color:C.text}}/></div>
-        <form onSubmit={envoyer} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'20px 18px',boxShadow:C.shadow||'none'}}>
+    // (30 déc., revue onboarding) La direction « Encre » de la page juste avant (connexion-encre.css) : champs posés sur la page, sans
+    // carte, le plein en pilule de 52 px aux jetons `--n-v3-*` — on ne croit plus changer de site au moment de taper le code.
+    <div className="vrm-cx" data-cx-direction="encre" data-cx-mode="mfa" data-porte-mfa={etat} data-mfa-passu={passu ? '1' : '0'}>
+      <div className="vrm-cx-main" style={{paddingTop:'8vh'}}>
+        <div className="vrm-cx-boite">
+        <div style={{textAlign:'center',marginBottom:22}}><VrmLogo size={64} style={{margin:'0 auto',color:'var(--n-v3-encre)'}}/></div>
+        <form className="vrm-cx-form" onSubmit={envoyer}>
           {etat === 'verifier' ? (<>
             <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:6}}>{passu ? tr('cx.mfa.impossible') : tr('cx.mfa.enCours')}</div>
             <div style={{fontSize:13,color:C.muted,lineHeight:1.5}}>
@@ -367,7 +372,7 @@ function PorteMfa({ session }) {
                 ? tr('cx.mfa.muet')
                 : tr('cx.mfa.regarde')}
             </div>
-            {passu && <button type="button" data-mfa-reessayer="" onClick={() => setEssai((n) => n + 1)} style={{marginTop:14,width:'100%',minHeight:46,border:'none',borderRadius:12,background:C.accent,color:C.onAccent||'#fff',fontSize:15,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('commun.reessayer')}</button>}
+            {passu && <button type="button" data-mfa-reessayer="" data-auth-valider="" onClick={() => setEssai((n) => n + 1)} style={{marginTop:14,cursor:'pointer',fontFamily:'inherit'}}>{tr('commun.reessayer')}</button>}
           </>) : (<>
             <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:4}}>{tr('cx.mfa.titre')}</div>
             <div data-mfa-appareils={Array.isArray(session.totp) ? session.totp.length : ''} style={{fontSize:13,color:C.muted,marginBottom:14,lineHeight:1.5}}>
@@ -382,8 +387,8 @@ function PorteMfa({ session }) {
               ? <div data-mfa-erreur="" data-mfa-verrou={verrou.reste} id="vrm-mfa-erreur" role="alert" style={{fontSize:13,color:C.text,fontWeight:600,marginTop:10,lineHeight:1.45}}>{tr('code.verrouMfa', { t: minutesSecondes(verrou.reste) })}</div>
               : err && <div data-mfa-erreur="" id="vrm-mfa-erreur" role="alert" style={{fontSize:13,color:C.danger,marginTop:10,lineHeight:1.45}}>{err}{verrou.restants <= 2 ? <span data-mfa-restants={verrou.restants}> {tr('code.restants', { n: verrou.restants })}</span> : null}</div>}
             {passu && <div data-mfa-injoignable="" style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',marginTop:10,lineHeight:1.45}}>{tr('cx.mfa.pasVerifie')}</div>}
-            <button type="submit" data-mfa-valider="" disabled={busy || code.length !== 6 || verrou.verrouille}
-              style={{marginTop:12,width:'100%',minHeight:46,border:'none',borderRadius:12,background:C.accent,color:C.onAccent||'#fff',fontSize:15,fontWeight:600,cursor:busy||code.length!==6?'default':'pointer',opacity:busy||code.length!==6?0.55:1,fontFamily:'inherit'}}>
+            <button type="submit" data-mfa-valider="" data-auth-valider="" disabled={busy || code.length !== 6 || verrou.verrouille}
+              style={{marginTop:12,cursor:busy||code.length!==6?'default':'pointer',fontFamily:'inherit'}}>
               {busy ? tr('cx.mfa.verification') : passu ? tr('commun.reessayer') : tr('cx.mfa.valider')}
             </button>
             <div data-mfa-perdu={plusieurs ? 'autre-appareil' : 'contact'} style={{fontSize:12,color:C.muted,marginTop:14,lineHeight:1.5,borderTop:`1px solid ${C.border}`,paddingTop:12}}>
@@ -397,6 +402,7 @@ function PorteMfa({ session }) {
         </form>
         <div style={{textAlign:'center',marginTop:8}}>
           <button type="button" data-mfa-deconnexion="" onClick={() => { authSignOut(); }} style={lien}>{tr('cx.mfa.deconnexion')}</button>
+        </div>
         </div>
       </div>
     </div>
@@ -1084,13 +1090,14 @@ function AuthScreen() {
             avant de confier ses jetons Vinted.
             ⇒ On MESURE (`sondeLectureSansCompte`, la règle du panneau), et on
             ne dit rien tant qu'on ne sait pas : « pas su » ne vaut pas « oui ». */}
-        <div style={{fontSize:11,color:C.muted,textAlign:'center',marginTop:16,lineHeight:1.5,minHeight:32}}>
+        {/* (30 déc., revue onboarding) UNE phrase visible (≤ 8 mots, 12 px : l'échelle de NATIF.md), l'explication sous « Pourquoi ? ». */}
+        <div data-cx-isolation={!CLOISONNE ? 'inactive' : ouverte === true ? 'ouverte' : ouverte === false ? 'fermee' : ''} style={{fontSize:12,color:C.muted,textAlign:'center',marginTop:16,lineHeight:1.5,minHeight:32}}>
           {!CLOISONNE
-            ? <><b style={{color:C.warn}}>{tr('auth.isolation.inactive.titre')}</b><br/>{tr('auth.isolation.inactive.texte')}</>
+            ? <><b style={{color:C.warn}}>{tr('auth.isolation.inactive.titre')}</b><Pourquoi attrs={{ 'data-cx-pourquoi': 'isolation' }}>{tr('auth.isolation.inactive.texte')}</Pourquoi></>
             : ouverte === true
-            ? <><b style={{color:C.warn}}>{tr('auth.isolation.ouverte.titre')}</b><br/>{tr('auth.isolation.ouverte.texte')}</>
+            ? <><b style={{color:C.warn}}>{tr('auth.isolation.ouverte.titre')}</b><Pourquoi attrs={{ 'data-cx-pourquoi': 'isolation' }}>{tr('auth.isolation.ouverte.texte')}</Pourquoi></>
             : ouverte === false
-            ? <>{tr('auth.isolation.fermee.1')}<br/>{tr('auth.isolation.fermee.2')}</>
+            ? <>{tr('auth.isolation.fermee.1')}<Pourquoi attrs={{ 'data-cx-pourquoi': 'isolation' }}>{tr('auth.isolation.fermee.2')}</Pourquoi></>
             : null /* en cours, ou pas su : on n'affirme rien */}
         </div>
       </div>

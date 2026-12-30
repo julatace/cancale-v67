@@ -80,7 +80,7 @@ export default {
   "voy.f.achats": "Purchases",
   "voy.f.messages": "Messages",
   "voy.f.avis": "Reviews",
-  "voy.f.notifications": "Notifications"
+  "voy.f.notifications": "Notifications",
   "voy.g.brancherVrm": "Connect VRM",
   "voy.passuGeste": "Reload the page",
   "verif.ext.ordiOk": "It lives in another browser: your accounts are coming in.",

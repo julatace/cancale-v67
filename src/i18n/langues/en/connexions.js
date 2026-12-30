@@ -74,7 +74,7 @@ export default {
   "cnx.ici.titre": "This browser",
   "cnx.ici.bientot": "The extension is here. It will show up in VRM within a few minutes.",
   "cnx.ici.relier": "The extension is here. Link it to your VRM account.",
-  "cnx.lecture.pourquoi": "A padlock: VRM reads this account without acting for it. To act, open this account on the site, in a browser where the extension is up to date and linked to VRM."
+  "cnx.lecture.pourquoi": "A padlock: VRM reads this account without acting for it. To act, open this account on the site, in a browser where the extension is up to date and linked to VRM.",
   "cxc.delie": "{nom} is no longer linked to your VRM account.",
   "cxc.retraitKo": "The removal could not be confirmed. Try again.",
   "cxc.liaisonKo": "Linking could not start. Try again.",

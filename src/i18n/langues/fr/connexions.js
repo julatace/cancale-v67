@@ -74,7 +74,7 @@ export default {
   "cnx.ici.titre": "Ce navigateur",
   "cnx.ici.bientot": "L’extension est là. Elle se montre à VRM d’ici quelques minutes.",
   "cnx.ici.relier": "L’extension est là. Relie-la à ton compte VRM.",
-  "cnx.lecture.pourquoi": "Un cadenas : VRM lit ce compte, sans agir pour lui. Pour agir, ouvre ce compte sur le site, dans un navigateur où l’extension est à jour et reliée à VRM."
+  "cnx.lecture.pourquoi": "Un cadenas : VRM lit ce compte, sans agir pour lui. Pour agir, ouvre ce compte sur le site, dans un navigateur où l’extension est à jour et reliée à VRM.",
   "cxc.delie": "{nom} n’est plus relié à ton compte VRM.",
   "cxc.retraitKo": "Le retrait n’a pas pu être confirmé. Réessaie.",
   "cxc.liaisonKo": "La liaison n’a pas pu démarrer. Réessaie.",

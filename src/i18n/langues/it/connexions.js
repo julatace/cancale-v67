@@ -74,7 +74,7 @@ export default {
   "cnx.ici.titre": "Questo browser",
   "cnx.ici.bientot": "L’estensione c’è. Apparirà in VRM tra qualche minuto.",
   "cnx.ici.relier": "L’estensione c’è. Collegala al tuo account VRM.",
-  "cnx.lecture.pourquoi": "Un lucchetto: VRM legge questo account senza agire per lui. Per agire, apri questo account sul sito, in un browser con l’estensione aggiornata e collegata a VRM."
+  "cnx.lecture.pourquoi": "Un lucchetto: VRM legge questo account senza agire per lui. Per agire, apri questo account sul sito, in un browser con l’estensione aggiornata e collegata a VRM.",
   "cxc.delie": "{nom} non è più collegato al tuo account VRM.",
   "cxc.retraitKo": "La rimozione non è stata confermata. Riprova.",
   "cxc.liaisonKo": "Il collegamento non è partito. Riprova.",
