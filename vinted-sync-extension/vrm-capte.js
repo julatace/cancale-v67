@@ -1525,9 +1525,7 @@
     if (neuf && !reduit()) { const b = coinR.querySelector('.bulle'); if (b && b.animate) b.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
     return coinR;
   }
-  // <repub-une-voix> 30 déc. (Julien : « il faut qu'il y en ait qu'un et qui annonce vraiment les republications ») : tant qu'une série de
-  //    l'atelier existe, un retour de republication (pause, session, refus, fait) n'est jamais une bulle de plus sur la page : la carte de
-  //    la série le dit déjà (SA phrase, SON détail) — il est marqué vu, rien n'est montré.
+  // <repub-une-voix> 30 déc. : un retour de republication d'un article de la série n'est jamais une bulle : sa carte le dit (marqué vu).
   let SERIE = null;
   const serieDe = (a) => { const s = new Set(); if (a && Array.isArray(a.ids)) for (const id of a.ids) { s.add(String(id)); const p = a.paires && a.paires[id]; if (p && p.nouvelId) s.add(String(p.nouvelId)); } return s; };
   const lireSerie = () => new Promise((ok) => { try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; SERIE = serieDe(g && g.vrmAtelierRepub); ok(SERIE); }); } catch (_) { ok(SERIE || new Set()); } });

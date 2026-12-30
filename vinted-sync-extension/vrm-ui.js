@@ -7075,47 +7075,30 @@
       if (e === 'fait') faites++; else if (e === 'arret') echecs++; else if (e === 'cours' || e === 'planifiee' || e === 'attente') reste++; }
     return { n: at.ids.length, faites, reste, echecs, cours: at.etat === 'cours' };
   }
-  // <repub-une-voix> 30 déc. (Julien : « Il faut qu'il y en ait qu'un et qui annonce vraiment les republications ») : L'ÉTAT D'UNE
-  //    SÉRIE DE L'ATELIER, calculé UNE fois pour toutes les surfaces — la carte du panneau (vrm-badge.js) et, panneau fermé, la
-  //    pastille de la page (vrm-action.js) — jamais deux lectures qui divergent. k : cours · verif · verif24 · entre · arret · stop ·
-  //    fin ; f/n (« 2 sur 6 ») ; l'article de la rangée héros (`id`), SA pastille (`mot`), SA phrase (`phrase`, texte seul) ;
-  //    `vivante` : la série parle encore (en cours, en pause, attend la session) — finie ou arrêtée, la carte est le seul bilan.
+  // <repub-une-voix> 30 déc. : l'état d'une série de l'atelier, UNE règle pour la carte (vrm-badge.js) et la pastille (vrm-action.js).
   function serieVoix(a, o) {
     if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
-    const now = Number(o && o.maintenant) || Date.now(), raisonDe = o && typeof o.raison === 'function' ? o.raison : null;
-    const P = (id) => (a.paires && a.paires[id]) || null, et = (id) => (P(id) ? P(id).etape : 'attente');
-    const n = a.ids.length, enCours = a.etat === 'cours', vf = a.verif && enCours ? a.verif : null;
-    const idArret = a.ids.find((id) => et(id) === 'arret' && !(P(id) && P(id).reprise)) || null;
-    const idCours = a.ids.find((id) => et(id) === 'cours' && (enCours || P(id).reprise)) || a.ids.find((id) => et(id) === 'planifiee') || null;   // un brouillon qui attend SA mise en ligne est l'article EN COURS
-    const k = a.ids.every((id) => et(id) === 'fait') && !enCours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : enCours ? 'entre' : idArret ? 'arret' : 'stop';
-    const idVerif = vf ? (a.ids.find((id) => P(id) && String(P(id).nouvelId || '') === String(vf.nouvelId || '')) || a.ids.find((id) => String(id) === String(vf.id || '')) || null) : null;
-    const idSuivant = a.ids.find((id) => et(id) === 'attente' && id !== idCours) || null;
-    const etatDe = (id) => { const e = et(id);
-      if (id === idCours) return 'cours'; if (id === idVerif) return 'verif'; if (e === 'fait') return 'fait'; if (e === 'planifiee') return 'prevue'; if (e === 'arret') return 'arret';
-      if (e === 'attente' && P(id) && Number(P(id).du) > 0) return 'pause'; if (k === 'entre' && id === idSuivant) return 'prochaine'; return 'attente'; };
-    const finies = a.ids.filter((id) => ['fait', 'verif'].includes(etatDe(id))).length;
-    const heure = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE || 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-    const compte = (t) => { const x = Math.max(0, Math.round((Number(t) - now) / 1000)); return x <= 0 ? T('sr_maintenant') : x < 60 ? T('sr_dans_s', { s: x }) : T('sr_dans_ms', { m: Math.floor(x / 60), s: String(x % 60).padStart(2, '0') }); };
-    const pauseV = Number(a.pauseJusqua) > now ? T('rqv_reprend', { h: heure(a.pauseJusqua) }) : '';
-    let id = '', mot = '', phrase = '', du = 0, session = false;
-    if (k === 'cours') {
-      const p = P(idCours) || {}; id = idCours; du = Number(p.du) > now ? Number(p.du) : 0;
-      if (p.session === true) { mot = 'pause'; phrase = T('rt_c_session_attend'); session = true; }
-      else if (et(idCours) === 'planifiee' && du) { mot = 'prevue'; phrase = T('sr_enligne_a', { h: heure(du), d: compte(du) }); }
-      else { mot = 'cours'; phrase = pauseV || T('sr_vrm_republie'); du = 0; }
-    } else if (k === 'verif' || k === 'verif24') { id = idVerif || ''; mot = 'verif'; phrase = vf.aToi ? T('rv_24h', { t: vf.titre || T('ar_article') }) : T('sr_verif_ligne'); }
-    else if (k === 'entre') {
-      const idP = a.ids.find((x) => etatDe(x) === 'pause') || null, pP = idP ? P(idP) : null, t = Number(a.prochain) || 0;
-      if (idP && pP.session === true) { id = idP; mot = 'pause'; phrase = T('rt_c_session_attend'); session = true; }
-      else if (idP && Number(pP.du) > now) { id = idP; mot = 'pause'; phrase = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(pP.cause) ? pP.cause : 'pause')); du = Number(pP.du); }
-      else { id = idSuivant || ''; mot = 'prochaine'; phrase = pauseV || (t > now ? T('sr_prochaine_dans', { d: compte(t) }) : T('sr_entre')); du = !pauseV && t > now ? t : 0; }
-    } else if (k === 'arret') {
-      const p = P(idArret) || {}; id = idArret; mot = 'arret';
-      phrase = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (raisonDe && raisonDe(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0];
-    } else if (k === 'stop') { mot = 'arret'; phrase = T('sr_arretee_toi'); }
-    else { mot = 'fait'; phrase = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
-    return { k, f: k === 'fin' ? n : finies, n, id: id || '', mot, phrase, du, session, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k),
-      idCours, idArret, idVerif, idSuivant, etatDe, cle: String(a.lanceLe || a.finLe || '') + ':' + n };
+    const now = Number(o && o.maintenant) || Date.now(), ids = a.ids, n = ids.length, cours = a.etat === 'cours', vf = a.verif && cours ? a.verif : null;
+    const P = (x) => (a.paires && a.paires[x]) || null, et = (x) => (P(x) ? P(x).etape : 'attente'), f1 = (t) => ids.find(t) || null;
+    const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || f1((x) => et(x) === 'planifiee');
+    const k = ids.every((x) => et(x) === 'fait') && !cours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : cours ? 'entre' : idArret ? 'arret' : 'stop';
+    const idVerif = vf ? f1((x) => P(x) && String(P(x).nouvelId || '') === String(vf.nouvelId || '')) || f1((x) => String(x) === String(vf.id || '')) : null;
+    const idSuivant = f1((x) => et(x) === 'attente' && x !== idCours);
+    const etatDe = (x) => { const e = et(x); return x === idCours ? 'cours' : x === idVerif ? 'verif' : e === 'fait' ? 'fait' : e === 'planifiee' ? 'prevue' : e === 'arret' ? 'arret' : e === 'attente' && P(x) && Number(P(x).du) > 0 ? 'pause' : k === 'entre' && x === idSuivant ? 'prochaine' : 'attente'; };
+    const hm = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE || 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+    const dans = (t) => { const x = Math.max(0, Math.round((Number(t) - now) / 1000)); return x <= 0 ? T('sr_maintenant') : x < 60 ? T('sr_dans_s', { s: x }) : T('sr_dans_ms', { m: Math.floor(x / 60), s: String(x % 60).padStart(2, '0') }); };
+    const pv = Number(a.pauseJusqua) > now ? T('rqv_reprend', { h: hm(a.pauseJusqua) }) : '', SES = T('rt_c_session_attend');
+    let id = '', mot = 'arret', ph = '', du = 0, session = false;
+    if (k === 'cours') { const p = P(idCours) || {}; id = idCours; du = Number(p.du) > now ? Number(p.du) : 0;
+      if (p.session === true) { mot = 'pause'; ph = SES; session = true; } else if (et(id) === 'planifiee' && du) { mot = 'prevue'; ph = T('sr_enligne_a', { h: hm(du), d: dans(du) }); } else { mot = 'cours'; ph = pv || T('sr_vrm_republie'); du = 0; } }
+    else if (vf) { id = idVerif || ''; mot = 'verif'; ph = vf.aToi ? T('rv_24h', { t: vf.titre || T('ar_article') }) : T('sr_verif_ligne'); }
+    else if (k === 'entre') { const x = f1((y) => etatDe(y) === 'pause'), q = x ? P(x) : null, t = Number(a.prochain) || 0; mot = 'pause'; id = x || '';
+      if (q && q.session === true) { ph = SES; session = true; } else if (q && Number(q.du) > now) { ph = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(q.cause) ? q.cause : 'pause')); du = Number(q.du); }
+      else { id = idSuivant || ''; mot = 'prochaine'; ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } }
+    else if (k === 'arret') { const p = P(idArret) || {}; id = idArret; ph = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (o && o.raison && o.raison(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0]; }
+    else if (k === 'stop') ph = T('sr_arretee_toi');
+    else { mot = 'fait'; ph = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
+    return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
   }
   globalThis.VRM_UI = Object.freeze({ etapeRepub: etapeRepubUne, resteSerie, serieVoix, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();

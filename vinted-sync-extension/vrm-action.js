@@ -477,11 +477,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   const lireAtelier7 = () => { try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; atelier7 = (g && g.vrmAtelierRepub) || null; }); } catch (_) {} };
   lireAtelier7();
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) { atelier7 = ch.vrmAtelierRepub.newValue || null; try { rendre(); } catch (_) {} } }); } catch (_) {}
-  // <repub-une-voix> 30 déc. (Julien : « il faut qu'il y en ait qu'un et qui annonce vraiment les republications ») : UNE surface parle
-  //    d'une série de l'atelier. Panneau ouvert sur la carte de la série (vrm-badge.js pose `data-serie-visible` sur son hôte) : la page se
-  //    tait. Panneau fermé, pendant que la série vit (en cours, en pause, attend la session) : UNE pastille, dont la phrase vient de la
-  //    MÊME règle que la carte (`U.serieVoix`) — « Republication · 1 sur 2 · Recharge l’onglet Vinted : VRM reprend seul. ». Finie ou
-  //    arrêtée : la carte est le seul bilan (rien sur la page).
+  // <repub-une-voix> 30 déc. : carte vue (`data-serie-visible`) ⇒ la page se tait ; sinon, série vivante ⇒ UNE pastille (`U.serieVoix`).
   const carteSerieVue = () => { const b = document.getElementById('vrm-badge'); return !!(b && b.hasAttribute('data-serie-visible')); };
   const serieDeA = (a) => !!(atelier7 && Array.isArray(atelier7.ids) && a && a.sorte === 'republier' && !a.formulaire && a.item && atelier7.ids.map(String).includes(String(a.item.id || '')));
   const voixSerie = () => (U.serieVoix && atelier7 ? U.serieVoix(atelier7) : null);
@@ -783,7 +779,6 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   function rendre() {
     accrocher();
     const a = action;
-    // <repub-une-voix> la série de l'atelier : la carte du panneau, sinon UNE pastille (même règle), jamais un bilan ni un écran de plus.
     if ((!a || serieDeA(a)) && !(a && (vintedParle || a.verification || a.robot)) && !agrandiRepub) {
       const v = voixSerie();
       if (v && (a ? serieDeA(a) : v.vivante)) {
