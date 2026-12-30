@@ -177,9 +177,21 @@ export const titresVendu = ({ vinted, lbc, ebay, vestiaire } = {}) => {
   for (const v of (Array.isArray(vestiaire) ? vestiaire : [])) if (v && v.id) pose('vestiaire:' + v.id, v.titre || v.title || v.name);
   return out;
 };
+// (30 déc.) Les photos des ventes lues, par la MÊME identité (affichage seulement) ; `photoDe` = `photoArticle` (src/photosArticles.js),
+// lu sur la vente elle-même (jamais une annonce qui lui ressemble). Une adresse qui n'est pas une image http(s) n'est pas gardée.
+export const photosVendu = ({ vinted, lbc, ebay, vestiaire } = {}, photoDe = null) => {
+  const out = {};
+  if (typeof photoDe !== 'function') return out;
+  const pose = (k, o) => { if (!k || out[k] || !o) return; let u = null; try { u = photoDe(o); } catch (_) { u = null; } if (typeof u === 'string' && /^https?:\/\//i.test(u)) out[k] = u; };
+  for (const o of (Array.isArray(vinted) ? vinted : [])) if (o) { const tx = o.transaction_id != null ? o.transaction_id : o.id; if (tx != null) pose('Vinted:' + tx, o); }
+  for (const v of (Array.isArray(lbc) ? lbc : [])) if (v && v.txId) pose('lbc:' + v.txId, v);
+  for (const e of (Array.isArray(ebay) ? ebay : [])) if (e && e.orderId) pose('ebay:' + e.orderId, e);
+  for (const v of (Array.isArray(vestiaire) ? vestiaire : [])) if (v && v.id) pose('vestiaire:' + v.id, v);
+  return out;
+};
 // `vendu` : les lignes de `ventesFaites` (undefined en cours · null pas su · tableau) ; `releve` : les lignes du relevé
 // (facultatif : le bénéfice brut à côté) ; `titres` : `titresVendu(...)`. Rend { lignes, n } — `lignes` triées, `max` au plus.
-export const meilleuresVentesVendues = (vendu, { releve = null, titres = null, max = 1 } = {}) => {
+export const meilleuresVentesVendues = (vendu, { releve = null, titres = null, photos = null, max = 1 } = {}) => {
   if (vendu === undefined) return undefined;
   if (!Array.isArray(vendu)) return null;
   const parCle = new Map();
@@ -190,12 +202,12 @@ export const meilleuresVentesVendues = (vendu, { releve = null, titres = null, m
     const k = cleVendu(l), r = k ? parCle.get(k) : null;
     const achat = r && connu(r.achat) ? Number(r.achat) : null;
     const titre = String((k && titres && titres[k]) || (r && r.titre) || l.titre || '').trim();
-    ok.push({ ts: Number(l.ts), eur: Number(l.eur), achat, brut: achat == null ? null : (cents(l.eur) - cents(achat)) / 100, titre, plateforme: l.plateforme || '', compte: l.compte || '', id: l.tx == null ? '' : String(l.tx), cle: k, finalisee: !!r });
+    ok.push({ ts: Number(l.ts), eur: Number(l.eur), achat, brut: achat == null ? null : (cents(l.eur) - cents(achat)) / 100, titre, plateforme: l.plateforme || '', compte: l.compte || '', id: l.tx == null ? '' : String(l.tx), cle: k, finalisee: !!r, photo: (k && photos && typeof photos[k] === 'string' && photos[k]) || '' });
   }
   ok.sort((a, b) => cents(b.eur) - cents(a.eur) || b.ts - a.ts || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0));
   return { lignes: ok.slice(0, max), n: ok.length };
 };
-export const recordsDe = ({ vendu, releve, partiel = false, titres = null } = {}) => {
+export const recordsDe = ({ vendu, releve, partiel = false, titres = null, photos = null } = {}) => {
   const out = {};
   if (vendu === undefined) { out.mois = undefined; out.semaine = undefined; }
   else if (!Array.isArray(vendu)) { out.mois = null; out.semaine = null; }
@@ -205,7 +217,7 @@ export const recordsDe = ({ vendu, releve, partiel = false, titres = null } = {}
     out.semaine = { ...s, partiel: !!partiel, ...(s.k != null ? { de: s.k, a: lundiLocal(s.k + 8 * J) } : {}) };
   }
   // (30 déc., meilleure-vente) La meilleure vente se lit sur le VENDU (`meilleuresVentesVendues`), plus sur le relevé des finalisées.
-  const MV = meilleuresVentesVendues(vendu, { releve: Array.isArray(releve) ? releve : null, titres, max: 1 });
+  const MV = meilleuresVentesVendues(vendu, { releve: Array.isArray(releve) ? releve : null, titres, photos, max: 1 });
   out.vente = MV == null ? MV : MV.n >= MIN_DONNEES ? { ...MV.lignes[0], n: MV.n, partiel: !!partiel, pasAssez: false } : { n: MV.n, partiel: !!partiel, pasAssez: true };
   if (releve === undefined) { out.rapide = undefined; return out; }
   if (!Array.isArray(releve)) { out.rapide = null; return out; }

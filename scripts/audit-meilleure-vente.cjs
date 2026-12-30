@@ -68,6 +68,10 @@ const charger = async (texte, nom, dossier) => {
   dit(m && !m.pasAssez && m.eur === 150, 'meilleure vente : 150 € (la vente d\'hier, pas encore finalisée)', m);
   dit(m && m.titre === 'Article D', 'son titre vient de SA vente (transaction 104)', m && m.titre);
   dit(m && m.brut == null && m.finalisee === false, 'pas finalisée : aucun bénéfice inventé (dit « connu une fois la vente finalisée »)', m);
+  const ph = typeof S.photosVendu === 'function' ? S.photosVendu({ vinted: [...vinted, { transaction_id: 104, title: 'Article D', photo: { url: 'https://images1.vinted.net/t/d.jpeg' } }].slice(3) }, (o) => (o.photo && o.photo.url) || null) : {};
+  const mP = S.recordsDe({ vendu: V.lignes, releve, titres, photos: ph }).vente;
+  dit(mP && mP.photo === 'https://images1.vinted.net/t/d.jpeg', 'la photo vient de SA vente (transaction 104), jamais d’une autre', mP && mP.photo);
+  dit(S.recordsDe({ vendu: V.lignes, releve, titres, photos: { 'Vinted:103': 'https://x/c.jpeg' } }).vente.photo === '', 'la photo d’une AUTRE vente n’est jamais prise');
   dit(m && m.eur !== 300 && m.eur !== 250, 'une vente annulée ou remboursée n\'est jamais la meilleure vente', m && m.eur);
 
   console.log('── 2. Le bénéfice à côté, par identité ; trois états ; égalité');
@@ -86,7 +90,9 @@ const charger = async (texte, nom, dossier) => {
   console.log('── 3. L\'écran (lu dans le code, sans commentaires)');
   const ST = sansCommentaires(lire('src/ecrans/Stats.jsx'));
   dit(/<MesRecords vendu=\{venduTout\} titres=\{titresTout\}/.test(ST), 'MesRecords reçoit les ventes faites et leurs titres');
-  dit(/ligne\('vente', tr\('stats\.meilleureVente'\), V, V && !V\.pasAssez \? fmt\(V\.eur\)/.test(ST) && /'data-sp-record-v': String\(Math\.round\(V\.eur \* 100\)\)/.test(ST), 'la valeur montrée est le PRIX de vente, pas le bénéfice');
+  dit(/k: 'vente', lib: tr\('stats\.meilleureVente'\), icone: '[a-z]+', x: V, eur: V && !V\.pasAssez \? V\.eur : null/.test(ST) && /'data-sp-record-v': String\(Math\.round\(V\.eur \* 100\)\)/.test(ST), 'la valeur montrée est le PRIX de vente, pas le bénéfice');
+  dit(/photo: V && !V\.pasAssez \? V\.photo : undefined/.test(ST) && /venduPhotos: photosVendu\(/.test(sansCommentaires(lire('src/App.jsx'))), 'la photo de la meilleure vente vient de SA vente (identité)');
+  dit(/<MesRecords vendu=\{venduTout\} titres=\{titresTout\} photos=\{photosTout\}/.test(ST), 'MesRecords reçoit les photos par identité');
   dit(/carte\('sp-top', tr\('stats\.10PlusRentables'\)/.test(ST), 'la carte classée au bénéfice s\'appelle « les plus rentables »');
   const APP = sansCommentaires(lire('src/App.jsx'));
   dit(/venduTitres: titresVendu\(/.test(APP), 'la coque publie les titres des ventes faites (liveStats.venduTitres)');
