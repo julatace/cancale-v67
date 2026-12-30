@@ -295,9 +295,12 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   React.useEffect(() => {
     const plus = (e) => { if (e && e.detail && e.detail.tab === 'ebay') { e.preventDefault(); setFeuille(true); } };
     const pub = () => { if (onPublier) onPublier(); };
-    window.addEventListener('vrm:v4-plus', plus); window.addEventListener('vrm:ebe-publier', pub);
-    return () => { window.removeEventListener('vrm:v4-plus', plus); window.removeEventListener('vrm:ebe-publier', pub); };
-  }, [onPublier]);
+    // (29 déc., revue) « Voir mes brouillons » de l'import, depuis Annonces · En ligne : la pilule passe sur « Brouillons »
+    // (la liste des brouillons n'est montée que là) — avant, la feuille se fermait sur En ligne, sans un brouillon visible.
+    const brouillons = () => montrerPartie('annonces', 'brouillons');
+    window.addEventListener('vrm:v4-plus', plus); window.addEventListener('vrm:ebe-publier', pub); window.addEventListener('vrm:ebe-brouillons', brouillons);
+    return () => { window.removeEventListener('vrm:v4-plus', plus); window.removeEventListener('vrm:ebe-publier', pub); window.removeEventListener('vrm:ebe-brouillons', brouillons); };
+  }, [onPublier, montrerPartie]);
   // Les politiques de retour et d'expédition, LUES chez eBay (route `parametres`) une fois par session ; « pas su » ⇒ null.
   const [politiques, setPolitiques] = React.useState(() => { try { const v = window.sessionStorage.getItem('vrm_ebe_politiques'); return v ? JSON.parse(v) : undefined; } catch (_) { return undefined; } });
   React.useEffect(() => {

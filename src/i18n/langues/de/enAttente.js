@@ -65,7 +65,7 @@ export default {
   "ea.copiePasPossible": "Kopieren hier nicht möglich: markiere den Text unten",
   "ea.photosPasLues": "Fotos nicht gelesen: nochmal versuchen",
   "ea.aucunePhoto": "Kein Foto für diesen Artikel",
-  "ea.photosSorties": "{n} Fotos bereit",
+  "ea.photosSorties": { one: "{n} Foto bereit", other: "{n} Fotos bereit" },   // (29 déc., revue) « 1 … » au singulier
   "ea.photosTouche": "Fotos bereit: nochmal tippen zum Sichern",
   "ea.photosPasSorties": "Die Fotos konnten hier nicht gespeichert werden",
   "ea.sortie.sansMarque": "Wasserzeichen nicht gesetzt: kein Foto gespeichert.",

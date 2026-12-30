@@ -65,7 +65,7 @@ export default {
   "ea.copiePasPossible": "Copia impossibile qui: seleziona il testo qui sotto",
   "ea.photosPasLues": "Foto non lette: riprova",
   "ea.aucunePhoto": "Nessuna foto per questo articolo",
-  "ea.photosSorties": "{n} foto pronte",
+  "ea.photosSorties": { one: "{n} foto pronta", other: "{n} foto pronte" },   // (29 déc., revue) « 1 … » au singulier
   "ea.photosTouche": "Foto pronte: tocca di nuovo per salvarle",
   "ea.photosPasSorties": "Impossibile salvare le foto qui",
   "ea.sortie.sansMarque": "Filigrana non applicata: nessuna foto salvata.",

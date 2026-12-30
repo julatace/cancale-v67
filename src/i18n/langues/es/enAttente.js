@@ -65,7 +65,7 @@ export default {
   "ea.copiePasPossible": "No se puede copiar aquí: selecciona el texto de abajo",
   "ea.photosPasLues": "Fotos no leídas: inténtalo de nuevo",
   "ea.aucunePhoto": "Ninguna foto para este artículo",
-  "ea.photosSorties": "{n} fotos listas",
+  "ea.photosSorties": { one: "{n} foto lista", other: "{n} fotos listas" },   // (29 déc., revue) « 1 … » au singulier
   "ea.photosTouche": "Fotos listas: toca otra vez para guardarlas",
   "ea.photosPasSorties": "No se pudieron guardar las fotos aquí",
   "ea.sortie.sansMarque": "Marca de agua no aplicada: no se guardó ninguna foto.",

@@ -158,7 +158,8 @@ export function bilanFrais(lignes, mois) {
 // (23 déc., lot ebay-gestion) `sansTotal` : à 9,99 € la ligne de total (une somme) n'est pas écrite — Tout VRM.
 export function csvFrais(bilan, { entetes, raison = (r) => r, total = 'Total', dateTexte = (t) => new Date(t).toISOString().slice(0, 10), sansTotal = false }) {
   const n = (v) => (Number.isFinite(v) ? v.toFixed(2).replace('.', ',') : '');
-  const cel = (s) => { const x = String(s == null ? '' : s); return /[;"\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  // (29 déc., revue) une cellule texte n'est JAMAIS une formule (copie de src/celluleCsv.js : api/ ne lit pas src/).
+  const cel = (s) => { const x0 = String(s == null ? '' : s); const x = /^[=+\-@\t\r]/.test(x0) && !/^(?:[-+]?\d[\d\s\u00a0\u202f.,]*\s?%?|[-+])$/.test(x0) ? "'" + x0 : x0; return /[;"\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const rangs = [entetes];
   for (const l of bilan.comptees) rangs.push([dateTexte(l.date), l.orderId, n(l.paye), n(l.fvf), n(l.fixe), n(l.pub), n(l.autres), n(l.recu), l.devise, '']);
   for (const l of bilan.aPart) rangs.push([l.date == null ? '' : dateTexte(l.date), l.orderId, '', '', '', '', '', '', '', raison(l.ecart)]);

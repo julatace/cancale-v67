@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-brouillons-gardes': {
+    en: ['eBay: a sold item is never sent again', 'Drafts and scheduling check your sales before sending.'],
+    es: ['eBay: un artículo vendido ya no vuelve a salir', 'Borradores y programación comprueban tus ventas antes de enviar.'],
+    it: ['eBay: un articolo venduto non riparte più', 'Bozze e programmazione controllano le vendite prima di inviare.'],
+    de: ['eBay: Verkaufte Artikel gehen nicht mehr raus', 'Entwürfe und Planung prüfen deine Verkäufe vor dem Senden.'],
+  },
   'annonces-pas-lu-nomme': {
     en: ['Listings: the unread site is named', 'And an eBay profit says “before fees”.'],
     es: ['Anuncios: el sitio sin leer se nombra', 'Y un beneficio de eBay dice «antes de comisiones».'],

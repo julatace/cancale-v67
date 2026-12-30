@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_revue_ebay_annonces from './en/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
 import ecran_propositions101 from './en/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './en/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './en/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -3131,6 +3132,7 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM is slow to respond",
   ...ecran_revue_achats29,
+  ...ecran_revue_ebay_annonces,
   ...ecran_revue_vinted_achats29,
   ...ecran_abonnement_revue29,
   ...ecran_revue_parametres29,

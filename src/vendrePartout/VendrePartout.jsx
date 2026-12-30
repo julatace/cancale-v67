@@ -50,7 +50,7 @@ export function phraseSite(e) {
   return phraseEtat({ pret: false, manque: e.manque });
 }
 
-export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = null, onFermer, onUneAUne = null }) {
+export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = false, onFermer, onUneAUne = null }) {   // (29 déc., revue) absent = aucun brouillon ; 'lecture' / null passés par l'hôte = en lecture / pas su
   const faits = useFaitsAgir();
   const FA = useFileAussi(M);
   const cle = (M && M.cleNum) || ((v) => String(v == null ? '' : v).trim().toUpperCase());
@@ -64,7 +64,7 @@ export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = nul
   const [issue, setIssue] = React.useState(null);   // { [site]: { ok, cle (phrase) } }
   const [champsLbc] = useChampsSite('leboncoin', fiche && fiche.sites && fiche.sites.leboncoin && fiche.sites.leboncoin.categorie && fiche.sites.leboncoin.categorie.id, M);
   const [champsEbay] = useChampsSite('ebay', fiche && fiche.sites && fiche.sites.ebay && fiche.sites.ebay.categorie && fiche.sites.ebay.categorie.id, M);
-  const etats = fiche ? etatsVendre({ fiche, sur, champs: { leboncoin: champsLbc, ebay: champsEbay }, taches: FA.taches === undefined ? {} : FA.taches, ebayBrouillon, cle }) : {};
+  const etats = fiche ? etatsVendre({ fiche, sur, champs: { leboncoin: champsLbc, ebay: champsEbay }, taches: FA.taches, ebayBrouillon, cle }) : {};
   // La porte : Leboncoin et Vestiaire passent par la file par site (`publierpartout`) ; eBay par son API (`publier`).
   // Le compte de chaque site : celui que l'extension sert maintenant, sinon celui qu'elle servira à l'allumage (un compte par site).
   const choix = React.useMemo(() => {
