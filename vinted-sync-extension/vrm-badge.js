@@ -4514,7 +4514,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function horlogeFav() { if (horlogeFavId == null) horlogeFavId = setInterval(tourHorlogeFav, 1000); tourHorlogeFav(); }
   horlogeFav();
   const dansFav = (t) => { const s = Math.max(0, Math.round((Number(t) - Date.now()) / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
-  const plurielFav = (n, un, plusieurs) => `${Number(n).toLocaleString(LOC6())} ${Number(n) > 1 ? plusieurs : un}`;
   const fileFavActive = (e) => !!(e && e.site && e.site.favoris && e.site.favoris.file && e.site.favoris.file.actif);
   // La file en cours (ou finie depuis moins de 6 h) : ce qui part, d'ici.
   // 5.406 : la LIGNE PRINCIPALE de la carte pendant l'envoi — « Messages aux favoris · 3 sur 15 ·
@@ -4904,7 +4903,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    `lancer` de toujours, avec le taux et le message VALIDÉS). La feuille unique de la 5.419 est découpée, ses pièces
   //    gardées (taux, plancher en ambre, message pré-rempli, « Modifier pour cet envoi », « Enregistrer comme modèle »).
   const ETAPES_CLE = 'vrmFavEtapes';
-  const ETAPES_ENV = ['e10_selection', 'e10_reduction', 'e10_message', 'e10_lancer'];
   function garderEtape(champs) {
     const uid = String((listes && listes.compte && listes.compte.id) || '');
     if (!/^\d{1,20}$/.test(uid)) return;
@@ -5547,7 +5545,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // (26 déc., à l'ordinateur) La ligne se lit d'une phrase — « X a ajouté ton article Y à ses favoris » — et porte un « ⋯ » (l'annonce,
   //    « Exclure ») ; au téléphone, la rangée d'avant (le titre, l'acheteur, « Exclure » à côté de lui). Une période filtre la liste.
-  const phraseF6 = (qui, titre) => { const m = esc(TU('f6_phrase_aime', { qui: '\u0001', a: '\u0002' })); return m.replace('\u0001', () => `<b>${esc(qui)}</b>`).replace('\u0002', () => `<span>${esc(titre)}</span>`); };
   const plusF6 = (x, qui) => `<details class="mn6" data-ex6-zone data-fav6-plus="${esc(x.id)}"><summary aria-label="${esc(TU('f6_plus', { qui }))}">${icoAnn6('plus')}</summary><div class="mn6-l">${/^\d{3,15}$/.test(String(x.itemId || '')) ? `<a href="${esc((ORIGINE_ICI || 'https://www.vinted.fr') + '/items/' + x.itemId)}" target="_top" data-fav6-voir="${esc(x.id)}">${esc(TU('f6_voir'))}</a>` : ''}${exclureBouton6('favori', x.id, qui)}</div></details>`;
   let favQuota6 = null;
   const quotaF6Html = () => (!favQuota6 ? '' : `<div class="qo6" data-fav6-quota="${favQuota6.n}"><div class="qo6-c" role="alertdialog" aria-modal="true" aria-label="${esc(TU('f6_q_titre'))}"><b>${esc(TU('f6_q_titre'))}</b><p>${esc(TU('f6_q_texte', { n: favQuota6.n, sur: favQuota6.sur }))}</p><div class="qo6-p"><button type="button" class="vu-btn vu-sec" data-fav6-quota-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-fav6-quota-oui>${esc(TU('f6_q_oui', { n: favQuota6.n }))}</button></div></div></div>`);
@@ -6918,7 +6915,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    « Statut » à compteurs LUS (en vente, brouillon, masqué, réservé, vendu, à confirmer), liste / grille,
   //    « Colonnes ▾ » mémorisé (chrome.storage.local), cases + « tout ». Rien ne part d'ici : une action ouvre le
   //    geste gardé (VRM, ou le parcours des favoris de la carte).
-  const COLS5 = ['num', 'prix', 'mini', 'achat', 'date', 'vues', 'favoris', 'place', 'statut'];
   const COLS5_DEFAUT = ['prix', 'mini', 'date', 'vues', 'favoris', 'statut'];
   // 5.410 (comme Vintex) : le N° est la plaque devant le titre, plus une colonne ; les colonnes de Vintex d'abord.
   const COLS6 = ['prix', 'mini', 'date', 'vues', 'favoris', 'statut', 'achat', 'place'];
@@ -7355,7 +7351,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    choisir ; SON toucher « Publier sur N sites », puis SA confirmation ; pendant : chaque étape datée sur sa preuve.
   const SITES_AUSSI6 = ['leboncoin', 'vestiaire'];
   const NOM_AUSSI6 = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
-  const ETAPES_AUSSI6 = ['verifie', 'onglet', 'compte', 'photos', 'champs', 'relu', 'publie', 'retenue'];
   const cleRepAussi = (q) => (q.site ? q.site + '|' : '') + q.champ;
   function ouvrirAussi6(ids) {
     geste6 = { k: 'aussi', ids: ids.slice(0, 10), sites: SITES_AUSSI6.slice(), pct: { leboncoin: 0, vestiaire: 0 }, reponses: {}, ap: null, charge: true, confirme: false, jobId: '', job: null };
@@ -9268,8 +9263,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // ══ 5.425 — LE TRI DES CONVERSATIONS (Messagerie, lecture seule) : À répondre · Offre en attente · Litige / retour ·
   //    En attente de l'acheteur · Traité (· Pas encore lu) ; les urgentes d'abord, la raison en petit ; compte de l'onglet.
   let tcEtat = null, tcEnVol = false, tcGroupe = 'tout', tcPour = 0;
-  const TC_GROUPES = ['repondre', 'offre', 'litige', 'attente', 'traite', 'passu'];
-  const TC_TITRE = { repondre: 'tc_g_repondre', offre: 'tc_g_offre', litige: 'tc_g_litige', attente: 'tc_g_attente', traite: 'tc_g_traite', passu: 'tc_g_passu' };
   const TC_RAISON = { message: 'tc_r_message', 'non-lu': 'tc_r_non_lu', 'colis-point': 'tc_r_colis_point', 'ta-reponse': 'tc_r_ta_reponse', finie: 'tc_r_finie', 'rien-a-faire': 'tc_r_rien', 'pas-lu': 'tc_r_pas_lu', 'fil-ancien': 'tc_r_fil_ancien', 'litige-mots': 'tc_r_litige_mots' };
   function chargerTri() {
     if (tcEnVol) return; tcEnVol = true; tcPour = Number(listesAt) || 0;
@@ -11132,12 +11125,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // 5.577 : le BANDEAU de la carte — l'outil a été ouvert dans ce navigateur, le droit n'est pas donné, le mode n'est pas
   // « éteint » ⇒ « Autoriser VRM à lire… » (son toucher ouvre la page où Chrome demande). Rien d'autre.
-  function tiersBandeauHtml() {
-    lireTiers(false);
-    const v = ttVue;
-    if (!v || v.sait === false || v.permis !== false || v.mode === 'eteint' || !v.vuOutil) return '';
-    return `<div class="vu-bandeau" data-tt-bandeau="autoriser"><span>${esc(TU('tt_bandeau'))}</span><button type="button" class="vu-btn" data-tt-autoriser>${esc(TU('tt_p_autoriser'))}</button></div>`;
-  }
   function brancherBandeauTiers(R) {
     const b = R && R.querySelector('[data-tt-autoriser]');
     if (!b) return;
@@ -12188,7 +12175,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return colis;
   }
   const nomTransp9 = (k) => ({ mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', colissimo: 'Colissimo', relaiscolis: 'Relais Colis', ups: 'UPS', dpd: 'DPD', dhl: 'DHL', gls: 'GLS', autre: '' }[String(k || '').toLowerCase()] ?? String(k || ''));
-  const limiteAc9 = (d) => { const t = Date.parse(d + 'T12:00:00'); if (!Number.isFinite(t)) return ''; const n = Math.round((t - new Date().setHours(12, 0, 0, 0)) / 864e5); return `<em class="aa9-lim" data-achat-limite="${esc(d)}"${n <= 1 ? ' data-presse' : ''}>${esc(TU('ac9_avant', { d: new Date(t).toLocaleDateString(LOC6(), { weekday: 'short', day: 'numeric', month: 'short' }) }))}</em>`; };
   const relaisKopsAc9 = (k) => !!(k && k.code && /relais|disponible|point|retirer/i.test(String(k.statut || '')));
   const colisKopsAc9 = (k, nom) => ({ titre: k.titre, transporteur: k.transporteur, photo: k.photo, prix: k.prix, code: k.code, point: k.point ? k.point + (k.ville ? ', ' + k.ville : '') : '', compte: k.compte || nom || '', suivi: suiviAc9(k), lien: '', id: k.cle, lu: k.luAt, kops: true });
   // Pas de photo lue ⇒ une silhouette neutre (jamais un carré vide, jamais une autre photo).
@@ -12908,7 +12894,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     of8RetourVu = true;
     try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'retour' }, (r) => { void chrome.runtime.lastError; if (r && r.ok && r.retour) { ouvrirOffres8(null); lireOffreApres8(); } }); } catch (_) {}
   }
-  const passerOffre = (cible, plein) => `<a class="vu-btn${plein ? ' vu-plein' : ''} of6-b" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${cible}">${esc(TU('of8_passer', { nom: TU(NOM_OFFRE[cible] || 'of_pro') }))}</a>`;
   // Ce qui reste d'un quota du Gratuit : une ligne ; à zéro, la ligne, le jour où ça repart et le bouton. Hors Gratuit : rien.
   function quotaOffreHtml(action) {
     const o = offreLue();
