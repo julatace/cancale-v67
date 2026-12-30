@@ -365,11 +365,11 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
     {
       // (24 déc., <installation-regle>, docs/passation/2026-12-24-ext-installation.md) Installée pour la première fois,
       //   l'extension ouvre UN onglet vinted.fr sur son panneau de connexion ; une fois reliée, c'est LÀ que le panneau se défloute (5.460).
+      // ⚠️ 29 déc. (Julien : « il faut pas que VRM quand je l'installe, ça ouvre une page Vinted ») : remplace la règle du 24 déc. —
+      //   l'installation N'OUVRE AUCUN onglet Vinted (ni neuf, ni rechargé). On laisse au fond le temps qu'il prenait pour l'ouvrir.
       const surVinted = () => ctx.pages().filter((x) => /^https:\/\/www\.vinted\.fr\//.test(x.url()));
-      const pBienvenue = await attendreQue(async () => surVinted()[0] || null, 15000, 200);
-      if (pBienvenue) await pBienvenue.waitForLoadState('load').catch(() => {});
-      await attendre(1000);
-      dit(surVinted().length === 1, '1 : à l’installation, UN onglet Vinted s’ouvre sur le panneau de connexion', String(surVinted().length));
+      const pBienvenue = await attendreQue(async () => surVinted()[0] || null, 6000, 200);
+      dit(!pBienvenue && surVinted().length === 0, '1 : à l’installation, AUCUN onglet Vinted ne s’ouvre (29 déc.)', String(surVinted().length));
       const pop = await ctx.newPage();
       await pop.goto(`chrome-extension://${ID}/popup.html`); await attendre(1000);
       const b = await pop.$('#lierBtn');
@@ -391,9 +391,8 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       // (`panneau_apres_connexion_*`, écrit après tabs.update/create), et son onglet a fini de charger.
       const ouvert = await attendreQue(async () => { const l = await dansSW(ctx, ID, async () => (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []); const d = (Array.isArray(l) ? l : []).find((x) => /^panneau_apres_connexion_/.test(String(x && x.k))); return d ? d.k : null; }, 15000, 200);
       dit(!!ouvert, '1 : la liaison demandée ouvre le panneau de l’extension sur son accueil (5.453), avant toute visite de Vinted', String(ouvert));
-      dit(ouvert === 'panneau_apres_connexion_ici' && surVinted().length === 1, '1 : dans l’onglet Vinted de l’installation, sur place — aucun second onglet Vinted', JSON.stringify({ ouvert, onglets: surVinted().length }));
-      const pPan = await attendreQue(async () => ctx.pages().find((x) => /^https:\/\/www\.vinted\.fr\//.test(x.url())), 10000, 200);
-      if (pPan) await pPan.waitForLoadState('load').catch(() => {});
+      // 29 déc. : aucun onglet Vinted ouvert ⇒ la liaison n'en ouvre ni n'en recharge aucun ; le panneau l'attendra sur vinted.fr.
+      dit(ouvert === 'panneau_apres_connexion_attend' && surVinted().length === 0, '1 : connecté sans onglet Vinted ouvert — aucun onglet Vinted ouvert par VRM, le panneau attend', JSON.stringify({ ouvert, onglets: surVinted().length }));
       await pop.close().catch(() => {});
     }
 
