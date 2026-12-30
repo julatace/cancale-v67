@@ -234,6 +234,8 @@ async function mode(b, vp, sombre) {
         // (27 déc.) LE MUR DE GRAPHIQUES (src/graphes/Graphes.jsx, `[data-gx-mur]` ; Julien, 26 déc. : « que des statistiques, que des graphiques, que
         // des données » ; docs/passation/2026-12-27-refonte-5806.md : « un grand graphique et sa liste, puis la grille ») : chaque donnée y est PAR
         // CONSTRUCTION une ligne de la liste ET un graphique — écarté comme les Analyses ; le résumé, lui, ne redit toujours rien. Le mur doit être là.
+        // (29 déc.) Depuis les quatre carrés (27 déc., décision de Julien), le mur est derrière « Plus de graphiques » (`[data-arg-plus]`) : on l'ouvre.
+        if (!murVu) { const p = await pg.$('[data-argent-vue="resume"] [data-arg-plus][aria-expanded="false"]'); if (p) { await p.evaluate((e) => e.click()).catch(() => {}); await pg.waitForSelector('[data-argent-vue="resume"] [data-gx-mur]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(600); } }
         if (!murVu) { murVu = true; check(await pg.evaluate(() => { const m = document.querySelector('[data-argent-vue="resume"] [data-gx-mur]'); return !!m && m.checkVisibility() && /\d\s?€/.test(m.innerText.replace(/[\u202f\u00a0]/g, ' ')); }), `${nom} — U Argent → Mois : le mur de graphiques est là, avec ses montants`); }
         const t = await texteSegment(pg, 'resume', '.argan, [data-gx-mur], [data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
         const { n, redits } = montantsRedits(t); nTot += n;
@@ -244,12 +246,20 @@ async function mode(b, vp, sombre) {
       // texte VISIBLE (hors lecteur d'écran) ne porte aucun montant quand le grand chiffre est le sien (Vendu ; hier, le reçu).
       if (qs[0]) await toucherQuestion(pg, 'vendu');
       // (9 déc., v4) la barre du mois en cours de la v4 (`.n-v4-barres > div.on`, sa valeur ne paraît qu'au toucher) ; l'affiche : `data-arg-recu`.
-      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v') || document.querySelector('[data-v2-argent-mois] .n-v4-barres > div.on') || document.querySelector('[data-v2-argent-mois] [data-arg-graphe] .n-v4a-gr-plot .n-v4a-gr-barres > span.on'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
+      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v') || document.querySelector('[data-v2-argent-mois] .n-v4-barres > div.on') || document.querySelector('[data-v2-argent-mois] [data-arg-graphe] .n-v4a-gr-plot .n-v4a-gr-barres > span.on'); if (!li) {
+          // (29 déc.) LES QUATRE CARRÉS (27 déc., Julien : « pas de phrase, hyper clair, dans des carrés, avec des graphiques simples ») :
+          // le grand chiffre est le carré « Vendu » (`[data-q4-cle="vendu"] .q4-n`), le graphique simple dessous (`.q4-g`, par jour) ne
+          // dit un montant qu'au toucher. La règle reste : au repos, le graphique ne redit PAS le grand chiffre.
+          const q = document.querySelector('[data-argent-vue="resume"] .q4-g'), v = document.querySelector('[data-argent-vue="resume"] [data-q4-cle="vendu"] .q4-n');
+          if (!q || !v || !q.getClientRects().length) return null;
+          return { forme: 'q4', t: q.innerText.trim(), affiche: v.innerText.trim() };
+        }
+        const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
         const g = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
         // (14 déc., chiffres-coherents) reçu = vendu : la rangée « Reçu » s'efface, son montant reste sur la marque cachée `data-arg-recu-fondu`.
         const aff = document.querySelector('[data-v2-argent-recu]') || [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-recu]')].find((e) => (e.getClientRects().length || e.hasAttribute('data-arg-recu-fondu')) && e.getAttribute('data-arg-recu'));
         return { t: c.textContent.trim(), affiche: g ? g.getAttribute('data-arg-grand-v') : aff ? aff.getAttribute('data-v2-argent-recu') || aff.getAttribute('data-arg-recu') : '' }; });
-      check(!!b && !!b.affiche && !/€/.test(b.t), `${nom} — U la barre du mois en cours ne redit pas l'affiche (« ${b && b.t} »)`, b);
+      check(!!b && !!b.affiche && (b.forme === 'q4' ? /\d/.test(b.affiche) && !b.t.replace(/[\s\u202f\u00a0]/g, '').includes(b.affiche.replace(/[\s\u202f\u00a0]/g, '')) : !/€/.test(b.t)), `${nom} — U la barre du mois en cours ne redit pas l'affiche (« ${b && b.t} »)`, b);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Mois : aucun orange rendu`, o);
       // L'onglet choisi est gardé pour la session : « D réponse » revient sur Argent et y retrouve « Gagné » (ses dépenses).
       if (qs[0]) await toucherQuestion(pg, 'gagne');
