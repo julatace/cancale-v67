@@ -5864,7 +5864,7 @@
   /* La progression : un trait fin. */
   .vu-barre { height: 4px; border-radius: 999px; background: var(--vu-socle); overflow: hidden; }
   .vu-sur-coque .vu-barre { background: var(--vu-teinte-appui); }
-  .vu-barre > i { display: block; height: 100%; border-radius: 999px; background: var(--vu-barre); transition: width .4s cubic-bezier(.32,.72,0,1); }
+  .vu-barre > i { display: block; height: 100%; border-radius: 999px; background: var(--vu-barre); }
   .vu-sur-coque .vu-barre > i { background: var(--vu-sur); }
   /* Le point d'état : neutre quand tout va bien (§7), ambre pour un geste, creux pour une pause. */
   .vu-point { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: #7FD39A; flex: none; box-shadow: 0 0 0 3px rgb(127 211 154/.22); }
@@ -6112,7 +6112,7 @@
   const selStatuts = (l) => l.map((k) => `:is(.et6, .et5, .st5)[data-statut="${k}"]`).join(', ');
   const CSS_TOUCHES = `
   :host, :host .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${TOUCHES_SOMBRE}
-    --m-sortie: cubic-bezier(.23, 1, .32, 1); --m-tiroir: cubic-bezier(.32, .72, 0, 1); --m-appui: 160ms; --m-entree: 220ms; --m-sortie-d: 160ms;
+    --m-sortie: cubic-bezier(.23, 1, .32, 1); --m-tiroir: cubic-bezier(.32, .72, 0, 1); --m-court: 160ms; --m-moyen: 220ms; --m-long: 280ms; --m-appui: var(--m-court); --m-entree: var(--m-moyen); --m-sortie-d: var(--m-court);
     --vu-e-appui: 160ms cubic-bezier(.23, 1, .32, 1); --vu-e-retour: 200ms cubic-bezier(.23, 1, .32, 1); }
   @media (prefers-color-scheme: light) { :host([data-theme="auto"]), :host([data-theme="auto"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${TOUCHES_CLAIR} } }
   :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${TOUCHES_SOMBRE} }
@@ -6180,10 +6180,18 @@
     .carte[data-grand].carte .au8-l > .au8 { animation: vrm-m-monte 240ms var(--m-sortie) both; }
     .carte[data-grand].carte .au8-l > .au8:nth-child(2) { animation-delay: 18ms; } .carte[data-grand].carte .au8-l > .au8:nth-child(3) { animation-delay: 36ms; }
     .carte[data-grand].carte .au8-l > .au8:nth-child(4) { animation-delay: 54ms; } .carte[data-grand].carte .au8-l > .au8:nth-child(n+5) { animation-delay: 72ms; }
+    /* 30 déc. (Julien : « tout doit être fondu ») : l'écran qui change et l'étape de la série arrivent en fondu (6 px, 220 ms) ;
+       la tuile s'enfonce sous le doigt. transform et opacity seulement. */
+    @keyframes vrm-m-fondu { from { opacity: .35; transform: translate3d(0, 6px, 0); } }
+    .carte [data-m-arrive], .carte .sr18-carte:not(.sr18-neuf) .sr30-hero.sr18-neuf { animation: vrm-m-fondu var(--m-moyen) var(--m-sortie) both; }
+    .carte[data-grand].carte .tu17-t { transition: transform var(--m-court) var(--m-sortie); }
+    .carte .sr30-hero { transition: opacity var(--m-moyen) var(--m-sortie); }
   }
   @media (prefers-reduced-motion: reduce) {
     .vu-btn, .carte[data-grand].carte :is(.rg5, .nav6, .par6-r, .au8-b, .sw7, .filtre5, .pu6, .fl-puce, .vu-seg button, .conf5, .au8) { transition: none !important; animation: none !important; transform: none !important; }
     .carte[data-grand].carte .sw7::after { transition: none !important; }
+    @keyframes vrm-m-voile { from { opacity: .35; } }
+    .carte [data-m-arrive], .carte .sr30-hero.sr18-neuf, .carte.on, .question.on { animation: vrm-m-voile var(--m-court) linear both !important; }
   }
   `;
   function couleursApp(racine) {

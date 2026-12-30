@@ -266,6 +266,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   hote.id = 'vrm-badge';
   hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;';
   const ombre = hote.attachShadow({ mode: 'closed' });
+  // 30 déc. (mouvement fondu) : l'écran qui CHANGE (data-page) ⇒ son contenu porte `data-m-arrive` le temps du fondu (CSS de
+  // vrm-ui.js, couche « touches »). Une relecture du même écran ne refait rien : rien ne clignote. Présentation seule.
+  try { let pg6 = null, mt6 = 0; new MutationObserver(() => { const v = ombre.querySelector('.vx6[data-page]'); const p = v && v.getAttribute('data-page'); if (!p || p === pg6) return; const c = pg6 !== null && v.querySelector('.corps6'); pg6 = p; if (!c) return; c.setAttribute('data-m-arrive', ''); clearTimeout(mt6); mt6 = setTimeout(() => { try { c.removeAttribute('data-m-arrive'); } catch (_) {} }, 320); }).observe(ombre, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-page'] }); } catch (_) {}
   // <repub-une-voix> 30 déc. : la carte de la série vue ⇒ `data-serie-visible` (vrm-action.js se tait).
   setInterval(() => { try { const el = ombre.querySelector('[data-sr18-carte]'); const vu = !!(el && el.getClientRects().length && document.visibilityState === 'visible' && getComputedStyle(hote).display !== 'none'); if (vu !== hote.hasAttribute('data-serie-visible')) hote.toggleAttribute('data-serie-visible', vu); } catch (_) {} }, 300);
   globalThis.VRM_PANNEAU_SOUS = (x, y) => { try { return ombre.elementsFromPoint(x, y); } catch (_) { return []; } };   // 26 déc. : « Tâches » se pose au-dessus de la réponse d'une conversation, jamais dessus
@@ -437,9 +440,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   :host([data-milieu]) .carte:not([data-grand]) { position: fixed !important; top: auto !important; left: auto !important; right: 16px !important; bottom: 16px !important; }
   :host([data-haut][data-mini]) .carte, :host([data-haut][data-mini]) .question { top: 40px; }
   :host([data-gauche]) .carte, :host([data-gauche]) .question { right: auto; left: 0; }
-  .carte.on, .question.on { animation: vrm-entree .18s cubic-bezier(.23,1,.32,1); transform-origin: bottom right; }
+  .carte.on, .question.on { animation: vrm-entree var(--m-moyen, 220ms) var(--m-sortie, cubic-bezier(.23,1,.32,1)); transform-origin: bottom right; }
   :host([data-haut]) .carte.on, :host([data-haut]) .question.on { transform-origin: top right; }
-  @keyframes vrm-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }   /* 5.379 : sans mise à l’échelle (les cibles gardent leurs 44 px pendant l’entrée) */
+  @keyframes vrm-entree { from { opacity: 0; transform: translate3d(0, 6px, 0) scale(.985); } to { opacity: 1; transform: none; } }   /* 5.379 : sans mise à l’échelle (les cibles gardent leurs 44 px pendant l’entrée) */
   @media (prefers-reduced-motion: reduce) { .carte.on, .question.on { animation: none; } .detail > summary::after { transition: none; } .btn.glisse { transform: none; } }
   @media (prefers-reduced-motion: reduce) { .b, .btn { transition: none; } }
   /* 5.371 : la carte en 4 lignes (compte · lu · jauge · état) — neutre, l'ambre seulement pour un geste. */
@@ -1862,7 +1865,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .of6-ml span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12.5px/17px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .of6-ml b { font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); font-variant-numeric: tabular-nums; }
   .of6-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--n-carte-2); overflow: hidden; }
-  .of6-bar > i { display: block; height: 100%; border-radius: 2px; background: var(--n-encre-2); transition: width 240ms ease-out; }
+  .of6-bar > i { display: block; height: 100%; border-radius: 2px; background: var(--n-encre-2); }
   .of6-m small { display: block; margin-top: 4px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-3, var(--n-encre-2)); }
   .of6-pied { padding: 14px 0 0; }
   .of6-pied .of6-b { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 12px; text-decoration: none; }
@@ -2978,7 +2981,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte .vu-btn:active:not(:disabled), .carte .msg8 .rang.msg8-r:active { filter: brightness(.94); }
   .carte .msg8[data-msg8-entree] .gauche5 .rangs > li { animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
   .carte .msg8 .msg8-f[data-msg8-ouvre] { animation: msg8-fil 220ms cubic-bezier(.23, 1, .32, 1) both; }
-  .carte .rs8[data-rs8-sort] { animation: rs8-sort 160ms ease-in both; }
+  .carte .rs8[data-rs8-sort] { animation: rs8-sort var(--m-court, 160ms) var(--m-sortie, ease-out) both; }
   @keyframes msg8-entre { from { opacity: 0; transform: translateY(6px); } }
   @keyframes msg8-fil { from { opacity: 0; transform: translateY(8px); } }
   @keyframes rs8-sort { to { opacity: 0; transform: scale(.98); } }
@@ -3185,7 +3188,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte .fa18-c > [data-fa18-ia] { display: grid; gap: 4px; align-content: start; width: 100%; min-height: 104px; margin: 0; padding: 14px; border: 0; border-radius: 7px; background: transparent; color: var(--n-encre); text-align: left; cursor: pointer; } .carte .fa18-c > [data-fa18-ia]:disabled { cursor: default; opacity: 1; } .fa18-c b { font: 600 14.5px/20px var(--n-police, system-ui); } .fa18-c button small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
   .fa18-s { display: flex; align-items: center; gap: 8px; margin-top: 6px; font: 500 13px/18px var(--n-police, system-ui); font-variant-numeric: tabular-nums; } .fa18-s i { flex: none; width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--n-encre-2); } .fa18-c[data-fa18-etat="prete"] .fa18-s i { background: var(--vrm-vif, #5EC8CF); border-color: var(--vrm-vif, #5EC8CF); } .fa18-c:not([data-fa18-etat="prete"]) .fa18-s { color: var(--n-encre-2); }
   .fa18-c { position: relative; } .carte .fa18-c > .fa18-in { position: absolute; right: 10px; bottom: 10px; width: auto !important; min-height: 44px; margin: 0 !important; } .fa18-pr { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 4px; } .carte .fa18-a .vu-btn, .carte .fa18-k .vu-btn, .carte .fa18-eb .vu-btn { width: auto !important; flex: none; min-height: 44px; margin: 0 !important; }
-  .fa18-b { display: block; flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 12%, transparent); } .fa18-b > i { display: block; height: 100%; background: var(--vrm-vif, #5EC8CF); transition: width 240ms cubic-bezier(.23, 1, .32, 1); }
+  .fa18-b { display: block; flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 12%, transparent); } .fa18-b > i { display: block; height: 100%; background: var(--vrm-vif, #5EC8CF); }
   .fa18-v { display: grid; gap: 12px; outline: none; } .fa18-v p, .fa18-h p { display: grid; gap: 2px; margin: 0; outline: none; } .fa18-v b, .fa18-h b { font: 600 15px/21px var(--n-police, system-ui); color: var(--n-encre); font-variant-numeric: tabular-nums; } .fa18-v small, .fa18-h small, .fa18-a small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
   .fa18-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; } .fa18-a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .fa18-h .fa18-a { flex: none; flex-direction: column; align-items: flex-end; max-width: 46%; } .fa18-h .fa18-a small { text-align: right; } .fa18-a small[data-fa18-non] { color: var(--n-encre); font-weight: 600; }
   .fa18-k { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--n-encre) 26%, transparent); border-radius: 8px; font: 600 13.5px/19px var(--n-police, system-ui); color: var(--n-encre); } .fa18-k > span { flex: 1 1 200px; }
@@ -3211,7 +3214,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .aa9-qr { font: 500 13px/20px var(--n-police, system-ui); color: var(--vrm-vif, #5EC8CF); text-decoration: none; } .aa9-tr { display: grid !important; place-items: center; background: color-mix(in srgb, var(--n-encre) 6%, transparent); }
   /* 5.807 (27 déc., Julien : « il bouge de haut en bas ») « Enregistré » flotte en bas : il ne pousse plus la page sous le doigt. */
   [data-ra-etat], [data-bm-etat] { position: fixed !important; left: 50%; bottom: 28px; z-index: 40; transform: translateX(-50%); margin: 0 !important; padding: 10px 16px !important; border-radius: 8px; background: var(--n-encre); color: var(--n-fond, #0B0B0D) !important; font: 600 13.5px/20px var(--n-police, system-ui) !important; }
-  [data-ra-etat="ok"], [data-bm-etat="ok"] { animation: vrm-etat-part .3s 2.6s ease-in forwards; } @keyframes vrm-etat-part { to { opacity: 0; visibility: hidden; } }
+  [data-ra-etat="ok"], [data-bm-etat="ok"] { animation: vrm-etat-part .3s 2.6s ease-out forwards; } @keyframes vrm-etat-part { to { opacity: 0; visibility: hidden; } }
   .aa9-p { border: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); border-radius: 12px; overflow: hidden; }
   .aa9-p > header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: var(--n-encre); } .aa9-p > header svg { flex: none; color: var(--n-encre-2); } .aa9-p > header b { font: 600 14px/20px var(--n-police, system-ui); min-width: 0; } .aa9-p > header small { margin-left: auto; white-space: nowrap; font: 400 12.5px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
   .aa9-pc { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .aa9-pc > .vig { width: 56px; height: 56px; border-radius: 8px; flex: none; object-fit: cover; }
@@ -3334,7 +3337,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .av17 { --av-t: #5BC6CC; --av-l: color-mix(in srgb, var(--n-encre) 9%, transparent); display: grid; border-top: 1px solid var(--av-l); color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); } :host([data-theme="clair"]) .av17 { --av-t: #0B7A80; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .av17 { --av-t: #0B7A80; } }
   .av17-oui { margin: 0; padding: 14px 16px 0; font: 600 16px/22px var(--n-police, system-ui); overflow-wrap: anywhere; } .av17[data-av17="arret"] .av17-oui, .av17[data-av17="passu"] .av17-oui { color: var(--n-encre-2); }
   .av17-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 16px 12px; } .av17-n > div { display: grid; gap: 2px; align-content: start; } .av17-n b { font: 600 28px/32px var(--n-police, system-ui); letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .av17-n small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
-  .av17-b { height: 8px; margin: 0 16px 16px; border-radius: 4px; background: color-mix(in srgb, var(--n-encre) 10%, transparent); overflow: hidden; } .av17-b i { display: block; height: 100%; border-radius: 4px; background: var(--av-t); transition: width 240ms cubic-bezier(.23,1,.32,1); } .av17[data-av17="arret"] .av17-b i { background: var(--n-encre-2); } @media (prefers-reduced-motion: reduce) { .av17-b i { transition: none; } }
+  .av17-b { height: 8px; margin: 0 16px 16px; border-radius: 4px; background: color-mix(in srgb, var(--n-encre) 10%, transparent); overflow: hidden; } .av17-b i { display: block; height: 100%; border-radius: 4px; background: var(--av-t); } .av17[data-av17="arret"] .av17-b i { background: var(--n-encre-2); } @media (prefers-reduced-motion: reduce) { .av17-b i { transition: none; } }
   .av17-p, .av17-a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 8px 16px; border-top: 1px solid var(--av-l); } .av17-q { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; } .av17-q small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .av17-q b { font-weight: 600; } .av17-q em { font-style: normal; color: var(--n-encre-2); overflow-wrap: anywhere; } .av17-t { flex: none; font-weight: 600; color: var(--av-t); font-variant-numeric: tabular-nums; }
   .av17-a > span { display: grid; min-width: 0; } .av17-a b { font: 600 15px/21px var(--n-police, system-ui); } .av17-a small { font: 400 13.5px/19px var(--n-police, system-ui); color: var(--n-encre-2); } .av17-a .vu-btn { flex: none; width: auto !important; margin: 0 !important; }
   .sm17-u { list-style: none; margin: 0 0 12px; padding: 0; } .c6-n { font-weight: 600; }
@@ -3403,7 +3406,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .fv29-ct em { font: 600 13px/18px var(--n-police, system-ui); font-style: normal; font-variant-numeric: tabular-nums; color: var(--fv-t); }
   .fv29-pv { display: inline-flex; align-items: baseline; gap: 4px; } .fv29-pv s { color: var(--n-encre-2); font-weight: 400; } .fv29-pv i { font-style: normal; color: var(--n-encre-2); }
   .fv29-pr { position: relative; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--fv-t) 16%, transparent); overflow: hidden; }
-  .fv29-pr > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fv-t); transition: width 400ms cubic-bezier(.23, 1, .32, 1); }
+  .fv29-pr > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fv-t); }
   .fv29-pr[data-fv29-pr="auto"] > i { width: 30%; animation: fv29-va 1.8s cubic-bezier(.45, 0, .55, 1) infinite; }
   .fv29-pr[data-fv29-pr="file"] > i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 45%, transparent), transparent); animation: fv29-lueur 1.6s linear infinite; }
   @keyframes fv29-va { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
@@ -8060,7 +8063,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const xH = h.id ? sr18Nom(a, h.id, toutes) : null, nomH = h.nom || (xH ? (xH.sansNom ? TU('ar_article') : xH.titre) : TU('sr_file'));
     const ph = h.fin ? `<span class="sr30-ph sr30-sceau" aria-hidden="true">${SR18_OK}</span>` : xH ? `<span class="sr30-ph">${sr18Vignette(xH, 'sr18-img')}</span>` : '';
     const ico = h.pouls ? '<i class="sr18-pouls" aria-hidden="true"></i>' : h.coeur ? '<i class="sr18-coeur" aria-hidden="true"></i>' : h.horloge ? '<i class="sr18-horloge" aria-hidden="true"></i>' : '';
-    const hero = `<div class="sr30-hero${h.act ? '' : ' sr30-sans'}"${ligneA(h.id)}${h.x || ''}>${ph}<div class="sr30-tx"><p class="sr30-l1"><b class="sr30-nom"${h.fin ? ` data-sr18-issue="fin"` : ''}>${esc(nomH)}</b><span class="sr30-pill" data-k="${h.k}">${h.k === 'fait' ? SR18_OK : ''}${esc(h.mot)}</span></p><p class="sr30-phr"${h.fin ? '' : ` data-sr18-issue="${h.ik}"`}>${ico}${h.issue}</p>${h.fait ? `<p class="sr30-fait">${h.fait}</p>` : ''}</div>${h.act ? `<div class="sr30-act">${h.act}</div>` : ''}</div>`;
+    const hero = `<div class="sr30-hero${h.act ? '' : ' sr30-sans'}${sr18Neuf('h:' + cle + ':' + (h.id || '') + ':' + (h.fin ? 1 : 0))}"${ligneA(h.id)}${h.x || ''}>${ph}<div class="sr30-tx"><p class="sr30-l1"><b class="sr30-nom"${h.fin ? ` data-sr18-issue="fin"` : ''}>${esc(nomH)}</b><span class="sr30-pill" data-k="${h.k}">${h.k === 'fait' ? SR18_OK : ''}${esc(h.mot)}</span></p><p class="sr30-phr"${h.fin ? '' : ` data-sr18-issue="${h.ik}"`}>${ico}${h.issue}</p>${h.fait ? `<p class="sr30-fait">${h.fait}</p>` : ''}</div>${h.act ? `<div class="sr30-act">${h.act}</div>` : ''}</div>`;
     // La file : chaque article UNE fois — sa photo en couleur, SON N°, SON état en un mot, un badge au coin.
     const BG = { ok: SR18_OK, pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7v10M14.5 7v10"/></svg>', prevue: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.2l2.6 1.6"/></svg>', arret: '!' };
     const badge = (s, id) => { const b = s === 'fait' ? 'ok' : s === 'verif' ? 'verif' : s === 'arret' ? 'arret' : s === 'pause' || (P(id) && P(id).session === true) ? 'pause' : s === 'prevue' || (s === 'cours' && et(id) === 'planifiee') ? 'prevue' : s === 'cours' ? 'cours' : 'attente';
