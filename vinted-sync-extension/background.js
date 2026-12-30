@@ -15962,9 +15962,11 @@ async function numeroterUnTour() {
   if (!nums.length) { noterDiag('numeroter_attente'); return 0; }
   noterDiag('numeroter_donnes');
   oublierInfosPage(uid);
-  try { await chrome.storage.local.set({ [NUM_DONNES]: { uid, at: Date.now(), n: nums.length } }); } catch (_) {}
+  // (30 déc. soir) + la liste (annonce, N°, titre) : le panneau en dit une ligne discrète « N° 42 donné à <titre> » (30 min).
+  try { const ti = Object.fromEntries((att.l || []).map((x) => [String(x.id), String(x.ti || '').slice(0, 80)])); await chrome.storage.local.set({ [NUM_DONNES]: { uid, at: Date.now(), n: nums.length, l: nums.slice(0, 12).map(([id, n]) => ({ id, n: String(n).trim().slice(0, 12), ti: ti[id] || '' })) } }); } catch (_) {}
   notifierApp({ type: 'maj', quoi: 'numeros', uid });
-  await annoncerNumerotes({ uid, ids: nums.map(([id, n]) => `${id}:8`) }).catch(() => null);
+  // (30 déc. soir) SON N° — l'île frappait « N° 8 » pour tous (`${id}:8`, écrit en dur) : le vrai N° de chaque annonce.
+  await annoncerNumerotes({ uid, ids: nums.map(([id, n]) => `${id}:${String(n).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9)}`) }).catch(() => null);
   return nums.length;
 }
 // <numeros-accord> (30 déc., décision de Julien — src/numerosAccord.js) « L'extension doit proposer le numéro. Et après, on choisit
@@ -15989,7 +15991,13 @@ async function numerosProposes(msg, sender) {
   const g = await chrome.storage.local.get(NUM_PROPOSE).catch(() => ({}));
   const p = ((g && g[NUM_PROPOSE]) || {})[o.uid];
   const l = p && Array.isArray(p.l) && Date.now() - Number(p.at) < 3 * 86400e3 ? p.l : [];
-  return { ok: true, uid: o.uid, toujours: m === null ? null : !!(m.vrm_numeros_accord && m.vrm_numeros_accord.toujours === true), l };
+  const dn = (g && g[NUM_DONNES]) || (await chrome.storage.local.get(NUM_DONNES).catch(() => ({})))[NUM_DONNES];
+  const donnes = dn && String(dn.uid) === String(o.uid) && Date.now() - Number(dn.at) < 30 * 60000 && Array.isArray(dn.l) ? dn.l.map((x) => Object.assign({}, x, { at: Number(dn.at) })) : [];
+  // (30 déc. soir) défaut : donné tout seul. SON réglage posé depuis le panneau vit dans la ligne `vrm_reglages_auto` : elle gagne.
+  let r; try { r = await sbGet('app_data?id=eq.vrm_reglages_auto&select=a:data->cles->vrm_numeros_accord'); } catch (_) { r = null; }
+  const ligne = Array.isArray(r) && r[0] && r[0].a && typeof r[0].a === 'object' ? r[0].a : null;
+  const acc = ligne || (m && m.vrm_numeros_accord) || null;
+  return { ok: true, uid: o.uid, toujours: m === null && !Array.isArray(r) ? null : !(acc && acc.toujours === false), l, donnes };
 }
 // SON geste : { quoi: 'accepter', ids: [..] } (les N° proposés de CES annonces) · { quoi: 'toujours', valeur: bool }.
 async function numerosAccepter(msg, sender) {
@@ -65287,7 +65295,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     return typeof roNormalise === 'function' ? roNormalise(demande, actuelle, maintenant, demande && demande.par) : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
   }
   if (cle === 'vrm_numeros_accord') {
-    // (30 déc., décision de Julien) VRM PROPOSE le N° neuf ; SON « Accepter » (ce N° pour cette annonce) ou « Toujours accepter les
+    // (30 déc. soir, décision de Julien) défaut : le N° neuf est DONNÉ tout seul (`toujours` absent ⇒ vrai) ; « Me demander » = false. Avant : VRM PROPOSE le N° neuf ; SON « Accepter » (ce N° pour cette annonce) ou « Toujours accepter les
     // numéros de VRM ». La même règle que src/numerosAccord.js `accordAvec` (scripts/audit-numeros-accord.cjs les compare). Rien à
     // confirmer : accepter un N° proposé ne touche à aucun site ; « Toujours » se règle dans les deux sens. Demande : { toujours?, accepter? }.
     const ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -65299,7 +65307,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     for (const [id, x] of Object.entries(ob(a.acceptes) || {})) { const n = ob(x) ? x.n : x; if (/^\d{1,20}$/.test(id) && ck(n) && forme(n)) acc[id] = { n: String(n).trim().slice(0, 12), at: ob(x) && Number.isFinite(Number(x.at)) ? Number(x.at) : 0 }; }
     for (const [id, n] of Object.entries(ob(d.accepter) || {})) { if (!/^\d{1,20}$/.test(id) || !ck(n) || !forme(n)) return { ok: false, code: 'forme', raison: 'Réglage illisible.' }; acc[id] = { n: String(n).trim().slice(0, 12), at: t }; }
     const garde = Object.entries(acc).sort((x, y) => (y[1].at - x[1].at) || x[0].localeCompare(y[0])).slice(0, 200);
-    return { ok: true, valeur: { v: 1, toujours: d.toujours == null ? a.toujours === true : d.toujours, at: t, acceptes: Object.fromEntries(garde) } };
+    return { ok: true, valeur: { v: 1, toujours: d.toujours == null ? a.toujours !== false : d.toujours, at: t, acceptes: Object.fromEntries(garde) } };
   }
   if (cle === 'vrm_tampons') {
     // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle

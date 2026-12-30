@@ -292,7 +292,7 @@ import { VAPID_PUBLIC_KEY } from "../vapid.js";
 import TesDonnees from '../composants/TesDonnees.jsx';
 import NavigateursExtension from '../NavigateursExtension.jsx';   // (23 nov.) les navigateurs de l'extension
 import { deconnecterPartout, deconnecterAutres, cleConfirmationPartout, ligneJournal, filtrerJournal, comptesDuJournal, FILTRES_TYPE } from '../securiteCompte.js';
-import { evenementsFactures, evenementsNumeros, evenementsEmails, fusionnerJournal, filtrerPeriode, PERIODES_JOURNAL, depuisSeptJours, evenementsColisPartis, evenementsRetraitsPartout } from '../journalVrmPlus.js';
+import { evenementsFactures, evenementsNumeros, evenementsNumerosDonnes, evenementsEmails, fusionnerJournal, filtrerPeriode, PERIODES_JOURNAL, depuisSeptJours, evenementsColisPartis, evenementsRetraitsPartout } from '../journalVrmPlus.js';
 import { departsConstates } from '../colisPartis/regle.js';   // (11 déc., decisions-expliquees) les colis vus partir, publiés par Colis
 import { CLE_FETE_REGLAGE, feteActive } from '../feteVente.js';   // (21 déc.) « Fête du robot » à chaque vente prouvée
 import { CLE_REGLAGE_DECISIONS, reglageDecisions } from '../decisions/regle.js';   // (11 déc.) « Me dire ce que VRM décide »   // (11 déc.) factures, N° réattribués, e-mails rangés
@@ -4510,7 +4510,7 @@ export function JournalVrm({ auto = null } = {}) {
     // (11 déc., lot decisions-expliquees) + les colis vus partir (publiés par Colis ; pas encore calculés ⇒ pas lu) et les
     //    annonces Leboncoin mises en pause parce que vendues ailleurs (`vrm_retraits_partout`, projeté).
     const rp = await lireTout('id=eq.vrm_retraits_partout&select=items:data->items', { strict: true }).catch(() => null);
-    setPlus({ factures: evenementsFactures(fact), numeros: evenementsNumeros(nums), emails: evenementsEmails(mails),
+    setPlus({ factures: evenementsFactures(fact), numeros: nums === null ? null : [...evenementsNumeros(nums), ...(evenementsNumerosDonnes(load('vinted_annonce_numeros', {}) || {}) || [])], emails: evenementsEmails(mails),
       colis: evenementsColisPartis(departsConstates()), retraits: Array.isArray(rp) ? evenementsRetraitsPartout((rp[0] && rp[0].items) || {}) : null });
   }, []);
   React.useEffect(() => { lire(); }, [lire]);
@@ -4525,7 +4525,7 @@ export function JournalVrm({ auto = null } = {}) {
   const comptesJ = comptesDuJournal(tousEv);
   const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type, auto }), periodeJ);
   // (13 déc., automatismes-clairs) un geste d'automatisme : SON nom (liste fermée) + ce qu'il a fait ; un sauté ou un arrêt dit SA raison.
-  const titreJ = (e, L) => (e.cleAuto && (e.type === 'ebay_auto' || e.type === 'auto_arret') ? tr('autoCle.' + e.cleAuto) + ' · ' + tr(e.type === 'auto_arret' ? 'autoJ.arret' : 'autoJ.m.' + e.moteur) + (e.raison ? ' · ' + tr('autoRaison.' + e.raison) : '') : e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
+  const titreJ = (e, L) => (e.cleAuto && (e.type === 'ebay_auto' || e.type === 'auto_arret') ? tr('autoCle.' + e.cleAuto) + ' · ' + tr(e.type === 'auto_arret' ? 'autoJ.arret' : 'autoJ.m.' + e.moteur) + (e.raison ? ' · ' + tr('autoRaison.' + e.raison) : '') : e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'numero_donne' ? tr('na.journal.donne', { num: e.num, titre: e.titre || tr('na.sansTitre') }) : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
   const preuveJ = (e, L) => (e.source === 'factures' ? tr('journalPlus.preuve.facture') : e.source === 'numeros' ? tr('journalPlus.preuve.numero') : e.source === 'emails' ? tr('journalPlus.preuve.emails') : e.source === 'depart' ? tr('dec.journal.preuveColis') : e.source === 'retraits' ? tr('dec.journal.preuveRetraits') : L.preuve);
   const pasLuPlus = ['factures', 'numeros', 'emails', 'colis', 'retraits'].filter((k) => plus[k] === null);
   const jours = [];

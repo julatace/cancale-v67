@@ -81,6 +81,7 @@ export const LIBELLES_TYPE = {
   // (11 déc., lot confiance-argent) lus dans leur registre par l'écran (src/journalVrmPlus.js) ; le texte affiché passe par tr()
   facture_envoyee: 'Facture envoyée',
   numero_reattribue: 'N° réattribué (doublon)',
+  numero_donne: 'N° donné',   // (30 déc. soir) un N° neuf donné tout seul (src/journalVrmPlus.js `evenementsNumerosDonnes`)
   ranges_emails: 'E-mails rangés',   // (11 déc.) pas « emails_… » : ce préfixe est celui des lignes e-mail de la base (audit-colis-famille E2)
   // (11 déc., lot decisions-expliquees) colis vus partir (règle du départ), Leboncoin mis en pause (vendue ailleurs)
   colis_parti: 'Colis parti · retiré de À envoyer',
@@ -114,7 +115,7 @@ const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
   : t === 'baisse_prix' || t === 'baisse_prix_attente' || t === 'annonce_modifiee' ? 'prix'
   : t === 'lbc_publication' || t === 'lbc_pause_auto' ? 'leboncoin'
   : t === 'colis_parti' || t === 'colis_a_verifier' ? 'colis'
-  : t === 'facture_envoyee' ? 'factures' : t === 'numero_reattribue' ? 'numeros' : t === 'ranges_emails' ? 'emails'
+  : t === 'facture_envoyee' ? 'factures' : (t === 'numero_reattribue' || t === 'numero_donne') ? 'numeros' : t === 'ranges_emails' ? 'emails'
   : /^moderation_/.test(String(t || '')) ? 'moderation' : t);
 
 // (13 déc., automatismes-clairs) `auto` : la clé d'UN automatisme (src/automatisations/cles.js) — seuls ses gestes, notés

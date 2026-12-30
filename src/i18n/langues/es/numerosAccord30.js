@@ -8,13 +8,14 @@ export default {
   "na.sansTitre": "Artículo sin título",
   "na.accepter": "Aceptar",
   "na.toutAccepter": "Aceptar todo",
-  "na.toujours": "Aceptar siempre los números de VRM",
-  "na.toujours.detail": "Cada artículo nuevo recibe su N.º solo",
+  "na.toujours": "Dar el N.º solo",
+  "na.toujours.detail": "Si no, VRM te pregunta cada vez",
   "na.job.un": "VRM propone el N.º{numero}",
   "na.job.plusieurs": {
     "one": "VRM propone {n} N.º",
     "other": "VRM propone {n} N.º"
   },
   "na.job.detail": "Artículos en línea sin N.º",
-  "na.job.action": "Ver"
+  "na.job.action": "Ver",
+  "na.journal.donne": "N.º {num} asignado a {titre}"
 };

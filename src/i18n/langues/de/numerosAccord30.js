@@ -8,13 +8,14 @@ export default {
   "na.sansTitre": "Artikel ohne Titel",
   "na.accepter": "Annehmen",
   "na.toutAccepter": "Alle annehmen",
-  "na.toujours": "VRM-Nummern immer annehmen",
-  "na.toujours.detail": "Jeder neue Artikel bekommt seine Nr. von selbst",
+  "na.toujours": "Nr. von selbst vergeben",
+  "na.toujours.detail": "Sonst fragt VRM dich jedes Mal",
   "na.job.un": "VRM schlägt Nr.{numero} vor",
   "na.job.plusieurs": {
     "one": "VRM schlägt {n} Nr. vor",
     "other": "VRM schlägt {n} Nr. vor"
   },
   "na.job.detail": "Online-Artikel ohne Nr.",
-  "na.job.action": "Ansehen"
+  "na.job.action": "Ansehen",
+  "na.journal.donne": "Nr. {num} vergeben an {titre}"
 };

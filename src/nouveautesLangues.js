@@ -13,10 +13,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Alle rechtlichen Dokumente in deiner Sprache', 'Impressum, Cookies und Widerruf übersetzt; maßgeblich ist Französisch.'],
   },
   'numeros-proposes': {
-    en: ['VRM suggests the number, you accept', 'Or “Always accept”: each new item is numbered on its own.'],
-    es: ['VRM propone el número, tú aceptas', 'O «Aceptar siempre»: cada artículo nuevo se numera solo.'],
-    it: ['VRM propone il numero, tu accetti', 'Oppure «Accetta sempre»: ogni nuovo articolo è numerato da solo.'],
-    de: ['VRM schlägt die Nummer vor, du nimmst an', 'Oder „Immer annehmen“: jeder neue Artikel wird von selbst nummeriert.'],
+    en: ['Each new item gets its No. on its own', 'Even if posted before the extension. “Ask me each time” in Settings.'],
+    es: ['Cada artículo nuevo recibe su N.º solo', 'Aunque se publicara antes de la extensión. «Preguntarme cada vez» en Ajustes.'],
+    it: ['Ogni nuovo articolo riceve il suo N° da solo', 'Anche se pubblicato prima dell’estensione. «Chiedimi ogni volta» nelle Impostazioni.'],
+    de: ['Jeder neue Artikel bekommt seine Nr. von selbst', 'Auch wenn vor der Erweiterung eingestellt. „Jedes Mal fragen“ in den Einstellungen.'],
   },
   'ventes-panneau-numeros': {
     en: ['Every sale’s number in the extension', 'Single-item sales show their number too.'],

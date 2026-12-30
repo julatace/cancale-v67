@@ -534,7 +534,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 22px; box-shadow: inset 0 .5px 1px rgb(var(--o) / .26), inset 0 0 0 .5px rgb(var(--o) / .08); overflow: hidden; }
   .plaque i { font-style: normal; font-size: 9.5px; color: var(--doux); }
   .plaque.vide { color: var(--doux); }
-  .np-l { display: flex; align-items: center; gap: 10px; } .np-l .np-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .np-d { display: flex; align-items: center; gap: 8px; color: var(--n-encre-2); } .np-d span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .np-l { display: flex; align-items: center; gap: 10px; } .np-l .np-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mil { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ti { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .me { font-size: 12px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -10763,7 +10763,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let npEtat, npEnVol = false, npLuA = 0, npMsg = null;
   function npCharger() {
     if (npEnVol) return; npEnVol = true; npLuA = Date.now();
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'numerosProposes' }, (r) => { void chrome.runtime.lastError; npEnVol = false; npEtat = r && r.ok ? r : null; rendre(); }); } catch (_) { npEnVol = false; npEtat = null; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'numerosProposes' }, (r) => { void chrome.runtime.lastError; npEnVol = false; npEtat = r && r.ok ? r : null; rendre(); npFrapper(); }); } catch (_) { npEnVol = false; npEtat = null; }
+  }
+  // (30 déc. soir) la plaque d'un N° donné tout seul est FRAPPÉE une fois dans le panneau (comme la page et l'app).
+  function npFrapper() {
+    const F = globalThis.VRM_FRAPPE; if (!F) return;
+    try { for (const el of ombre.querySelectorAll('[data-num-donne] .plaque')) if (!el.hasAttribute('data-frappe')) F.frapper(el, el.getAttribute('data-num'), 'panneau'); } catch (_) {}
   }
   function npEnvoyer(demande) {
     if (npEnVol) return; npEnVol = true; npMsg = { code: 'en-cours', ton: '', texte: TU('np_en_cours') }; rendre();
@@ -10781,7 +10786,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (npEtat === undefined || Date.now() - npLuA > 30000) npCharger();
     const p = npEtat, l = p && p.ok && Array.isArray(p.l) ? p.l : [];
     const msg = npMsg ? `<p class="note5" role="status" data-np-msg="${esc(npMsg.code)}"${npMsg.ton ? ` data-ton="${npMsg.ton}"` : ''}>${esc(npMsg.texte)}</p>` : '';
-    if (!l.length || p.toujours === true) return msg ? `<section class="grp5" data-num-proposes="0">${msg}</section>` : '';
+    // (30 déc. soir, Julien : « Donner le N° tout seul », le défaut) aucune carte à trancher : une ligne DISCRÈTE par N° donné
+    //    (30 min), sa plaque FRAPPÉE une fois (VRM_FRAPPE, `vrmNumFrappes` : rouvrir ne rejoue rien).
+    const dn = p && p.ok && p.toujours !== false && Array.isArray(p.donnes) ? p.donnes.slice(0, 4) : [];
+    const discret = dn.length ? `<section class="grp5 np-donnes" data-num-donnes="${dn.length}">${dn.map((x) => `<p class="note5 np-d" data-num-donne="${esc(x.id)}">${plaque(x.n)} <span>${esc(TU('np_donne_a', { n: x.n, titre: x.ti || TU('np_sans_titre') }))}</span></p>`).join('')}</section>` : '';
+    if (!l.length || p.toujours !== false) return (msg ? `<section class="grp5" data-num-proposes="0">${msg}</section>` : '') + discret;
     const vus = l.slice(0, 6);
     return `<section class="grp5" data-num-proposes="${l.length}"><h3>${esc(TU(l.length === 1 ? 'np_titre_1' : 'np_titre', { n: l.length }))}</h3>
       ${vus.map((x) => `<div class="rg6 np-l" data-np-id="${esc(x.id)}">${plaque(x.n)}<span class="np-t">${esc(x.ti || TU('np_sans_titre'))}</span><button type="button" class="vu-btn" data-np-accepter="${esc(x.id)}"${npEnVol ? ' disabled' : ''}>${esc(TU('np_accepter'))}</button></div>`).join('')}

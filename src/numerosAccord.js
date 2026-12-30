@@ -6,9 +6,13 @@
 //  attribué un numéro ou pas. »
 //
 //  CE QUE ÇA CHANGE — seulement le N° NEUF (le prochain libre, `prochainLibre` / son modèle) :
-//    · « Toujours accepter les numéros de VRM » (`toujours: true`) ⇒ le N° neuf est donné tout seul, comme avant ;
-//    · sinon (le DÉFAUT) ⇒ VRM PROPOSE le N° (« VRM propose N° 104 ») ; SON « Accepter » le donne — ce N°-là, et seulement
-//      s'il est encore le prochain libre au moment de le donner (sinon la proposition change, rien n'est écrit).
+//    ⚠️⚠️ (30 déc. soir, décision de Julien : « Donner le N° tout seul ») LE DÉFAUT EST AUTOMATIQUE, pour tous (nouveaux et
+//      existants) : réglage absent, illisible, ou `toujours` absent ⇒ le N° neuf est donné tout seul (la plaque le frappe, une
+//      ligne discrète au journal : « N° 42 donné à <titre> »). Seul un `toujours: false` POSÉ par SON geste (« Me demander à
+//      chaque fois », Réglages ou panneau) fait PROPOSER. Ne pas remettre « proposer » par défaut (audit-numeros-accord §A0).
+//    · « Donner le N° tout seul » (`toujours` ≠ false) ⇒ le N° neuf est donné tout seul ;
+//    · « Me demander à chaque fois » (`toujours: false`) ⇒ VRM PROPOSE le N° (« VRM propose N° 104 ») ; SON « Accepter » le
+//      donne — ce N°-là, et seulement s'il est encore le prochain libre (sinon la proposition change, rien n'est écrit).
 //  Ne change pas : un N° qui vient d'une IDENTITÉ (vente de la même annonce, N° réservé à la publication, annonce republiée,
 //  même photo, filigrane, SA saisie) se pose toujours tout seul — ce n'est pas VRM qui attribue, c'est le N° de l'article.
 //  Ce n'est pas une invitation à écrire un N° sur un carton (décision du 11 déc., `audit-numeros-sans-suggestion`) : la
@@ -31,7 +35,7 @@ const cleDefaut = (v) => {
 };
 const NUM_FORME = /^([A-Z]{1,3})?\d{1,6}$/;
 
-// Le réglage, toujours complet. Absent ou illisible ⇒ proposer (le défaut).
+// Le réglage, toujours complet. Absent ou illisible ⇒ donner tout seul (le défaut, 30 déc. soir) ; `toujours: false` posé ⇒ proposer.
 export function lireAccordNum(brut) {
   const o = objet(brut) || {};
   const acceptes = {};
@@ -42,7 +46,7 @@ export function lireAccordNum(brut) {
     if (!c || !NUM_FORME.test(c)) continue;
     acceptes[id] = { n: String(n).trim().slice(0, 12), at: objet(x) && Number.isFinite(Number(x.at)) ? Number(x.at) : 0 };
   }
-  return { toujours: o.toujours === true, at: Number.isFinite(Number(o.at)) ? Number(o.at) : 0, acceptes };
+  return { toujours: o.toujours !== false, at: Number.isFinite(Number(o.at)) ? Number(o.at) : 0, acceptes };
 }
 
 // Le N° neuf `numero` pour l'annonce `id` : 'donner' (toujours, ou SON acceptation de CE N°) · 'proposer' (rien n'est écrit).

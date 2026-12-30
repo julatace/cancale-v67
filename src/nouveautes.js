@@ -44,7 +44,7 @@ export const NOUVEAUTES = Object.freeze([
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   // (30 déc., Julien : « l'extension doit proposer le numéro … on choisit si on accepte tout le temps ») src/numerosAccord.js.
-  { id: 'numeros-proposes', date: '2026-12-30', titre: 'VRM propose le N°, tu acceptes', phrase: 'Ou « Toujours accepter » : chaque nouvel article est numéroté seul.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'numeros-proposes', date: '2026-12-30', titre: 'Chaque nouvel article reçoit son N° seul', phrase: 'Même posté avant l’extension. « Me demander à chaque fois » dans Réglages.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (30 déc.) Le panneau de l'extension : le N° de chaque vente d'un article (comme les lots).
   { id: 'ventes-panneau-numeros', date: '2026-12-30', titre: 'Le N° de chaque vente dans l’extension', phrase: 'Les ventes d’un seul article portent aussi leur N°.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
