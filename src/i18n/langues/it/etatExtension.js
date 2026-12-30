@@ -81,4 +81,6 @@ export default {
   "voy.f.messages": "Messaggi",
   "voy.f.avis": "Recensioni",
   "voy.f.notifications": "Notifiche"
+  "voy.g.brancherVrm": "Collegare VRM",
+  "voy.passuGeste": "Ricarica la pagina",
 };

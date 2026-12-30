@@ -81,4 +81,6 @@ export default {
   "voy.f.messages": "Messages",
   "voy.f.avis": "Reviews",
   "voy.f.notifications": "Notifications"
+  "voy.g.brancherVrm": "Connect VRM",
+  "voy.passuGeste": "Reload the page",
 };
