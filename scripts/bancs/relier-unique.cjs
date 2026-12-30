@@ -194,12 +194,13 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         await pg.waitForTimeout(1500);
         await pg.locator(RANG('8003')).first().click({ position: { x: 120, y: 18 }, force: true, timeout: 20000 });
         await pg.waitForTimeout(1500);
-        const sel = '[data-vn-v4-achat], [data-vl-ligne="achat"]';
+        // Le détail de CETTE vente (8003, sans achat) : sa ligne « Relier un achat » (téléphone) ou sa cellule « à relier » (v4).
+        const sel = '[data-vn-v4-achat="arelier"], [data-vl-ligne="achat"][data-vl-achat]';
         const vu = await pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
           const b = e.map((x) => x.querySelector('button') || x).find(Boolean); if (b) { b.scrollIntoView({ block: 'center' }); return e.map((x) => x.outerHTML.slice(0, 160)).join(' | '); } return ''; }, sel);
         if (!vu) await capture(pg, `vente-sans-bouton-${nom}`);
         await pg.locator(sel).filter({ visible: true }).first().click({ timeout: 10000 });
-        await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 });
+        await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 }).catch(async (e) => { await capture(pg, `vente-apres-clic-${nom}`); throw new Error(e.message.split('\n')[0] + ' — touché : ' + vu.slice(0, 300)); });
         await pg.waitForTimeout(1500);
         const t = await tableau(pg);
         dit(t.ouvert && t.sur === 'v:8003' && t.focus === 'v:8003' && t.ancienne === 0, 'B5 « Relier un achat » d’une vente ouvre LE tableau posé sur CETTE vente', JSON.stringify({ sur: t.sur, f: t.focus, anc: t.ancienne }));

@@ -336,3 +336,8 @@ li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: inset 0 0 0 2px var(--r
 .vrm-rg-achat-etat.is-relie { color: var(--rg-accent); }
 /* Le choix (achat ou article) se voit aussi dans une liste aux coins arrondis qui coupe l'outline : un filet intérieur. */
 .vrm-rg-carte[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--rg-accent); }
+/* À l'ordinateur, la refonte d'Achats (src/natif/refonte-achats.css) aplatit les cartes (box-shadow: none !important, li sans
+   marge) : l'en-tête de section garde son retrait, l'article posé et le choix gardent leur filet sarcelle. */
+.vrm-rg .vrm-rg-liste > li.vrm-rg-groupe { padding: 12px 16px 6px !important; border-bottom: 1px solid var(--rg-filet, rgba(255,255,255,.08)) !important; }
+.vrm-rg .vrm-rg-liste > li[data-glisser-focus="1"] > .vrm-rg-carte.vrm-rg-cible,
+.vrm-rg .vrm-rg-liste > li > .vrm-rg-carte.vrm-rg-carte[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--rg-accent) !important; }
