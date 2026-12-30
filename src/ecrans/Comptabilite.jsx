@@ -21214,7 +21214,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const parIdL = annoncesParIdLot;   // (29 déc., revue achats) construit UNE fois par lecture des annonces, pas une fois par lot
     const articles = lus.map((x) => { const e = (x.cle.startsWith('f:') ? numeros[x.cle.slice(2)] : saleOv[x.cle.slice(2)]) || {}; const it = x.cle.startsWith('f:') ? parIdL.get(x.cle.slice(2)) : null;
       const pa = it && it.price ? Math.round(parseFloat(String(typeof it.price === 'object' ? it.price.amount : it.price).replace(',', '.')) * 100) : NaN;
-      return { cle: x.cle, numero: x.numero, titre: e.title || '', photo: e.photo || (e.buyFrom && e.buyFrom.photo) || '', lotCase: e.buyFrom ? e.buyFrom.lotCase : null,
+      return { cle: x.cle, numero: x.numero, titre: e.title || '', taille: e.size || '', photo: e.photo || (e.buyFrom && e.buyFrom.photo) || '', lotCase: e.buyFrom ? e.buyFrom.lotCase : null,
         afficheC: Number.isSafeInteger(pa) && (!it.price || typeof it.price !== 'object' || String(it.price.currency_code || 'EUR').toUpperCase() === 'EUR') ? pa : null,
         etat: x.vendu ? 'vendu' : x.enLigne === true ? 'enLigne' : x.enLigne === false ? 'pasEnLigne' : null }; });
     // La vente → SON article, par identité (`rattacherVentes`) ; sinon '' (pas su lequel).

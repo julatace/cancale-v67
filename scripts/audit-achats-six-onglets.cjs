@@ -5,7 +5,7 @@
 //  photos sont grisées ». EXÉCUTE les vraies règles (src/achats/troisEtats.js, ongletsAchats.js, retoursUnis.js) sur des achats INVENTÉS,
 //  un par état, puis lit les écrans (app + extension) : une seule rangée, ni « Tous » ni « Retirés », aucune photo grisée.
 //  `--racine <arbre>` : l'arbre d'avant (rouge). Mutations : `--mutation rembourse` (le remboursé reste un litige) ⇒ rouge ;
-//  `--mutation retires` (l'onglet « Retirés » remis) ⇒ rouge ; `--mutation gris` (le filtre gris remis) ⇒ rouge.
+//  `--mutation retires` (l'onglet « Retirés » remis) ⇒ rouge ; `--mutation gris` (le filtre gris remis) ⇒ rouge ; `--mutation lot` (la taille d’un article du lot perdue) ⇒ rouge.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -89,6 +89,13 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(ext.includes("['route', 'retirer', 'confirmer', 'termines', 'retours', 'annules'].map(tab)"), 'S6 extension : les mêmes six onglets, dans le même ordre');
   dit(['route', 'confirmer', 'annules', 'termines'].every((k) => new RegExp(`on === '${k}' \\? [^\\n]*rangeesAc12\\(L\\.${k}`).test(ext)) && /rangeeAc12\(\{ attrs: `data-achat-retour=/.test(ext), 'S6b extension : En livraison, À valider, Vente finalisée, Annulé et Retour / litige rendent la même rangée (rangeeAc12)');
   dit(/termines: \[\.\.\.de\('termines'\), \.\.\.de\('retires'\)\]/.test(ext), 'S6c extension : un achat que le fond dit « retiré » (fini) est dans Vente finalisée');
+  // S7 — (30 déc., Julien : « je veux le détail de mes deux articles dans l'application ») le suivi d'un lot porte le titre ET la taille de chaque article.
+  let SL = {}; try { SL = await import(pathToFileURL(path.join(RACINE, 'src/lotsAchetes.js')).href); } catch (_) { SL = {}; }
+  const s7 = SL.suiviLot ? SL.suiviLot({ prixC: 6000, nCases: 2, articles: [{ cle: 'f:1', numero: '11', titre: 'Basket du Banc A', taille: MUT === 'lot' ? '' : '42', lotCase: 1, etat: 'enLigne' }, { cle: 'f:2', numero: '12', titre: 'Basket du Banc B', taille: '38', lotCase: 2, etat: 'enLigne' }], ventes: [] }) : null;
+  const lignes7 = s7 && Array.isArray(s7.lignes) ? s7.lignes : [];
+  dit(lignes7.length === 2 && lignes7[0].titre === 'Basket du Banc A' && lignes7[0].taille === '42' && lignes7[1].taille === '38', 'S7 suivi d’un lot de 2 : chaque article garde SON titre et SA taille', JSON.stringify(lignes7.map((l) => [l.titre, l.taille])));
+  const LA = sansCommentaires(lire('src/natif/ecrans/LotAchete.jsx')), CO = lire('src/ecrans/Comptabilite.jsx');
+  dit(/data-lot-article-titre/.test(LA) && /\{l\.titre\}\{tailleEnPlus\(l\)/.test(LA) && /titre: e\.title \|\| '', taille: e\.size \|\| ''/.test(CO), 'S7b la case d’un article du lot montre son titre et sa taille (lus sur SA fiche)');
   console.log(ko ? `\n❌ ${ko} rouge(s).` : `\n✅ audit-achats-six-onglets : ${ok} verts.`);
   process.exit(ko ? 1 : 0);
 })();
