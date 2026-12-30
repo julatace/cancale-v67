@@ -72,6 +72,7 @@
     tout_a_jour: { fr: 'Tout est à jour', en: 'Everything is up to date', es: 'Todo está al día', it: 'Tutto è aggiornato', de: 'Alles ist aktuell' },
     tout_a_jour_sous: { fr: 'Vérifié à {h}', en: 'Checked at {h}', es: 'Comprobado a las {h}', it: 'Verificato alle {h}', de: 'Geprüft um {h}' },
     reste_aucun_site: { fr: 'Ouvre Vinted, Leboncoin ou Vestiaire', en: 'Open Vinted, Leboncoin or Vestiaire', es: 'Abre Vinted, Leboncoin o Vestiaire', it: 'Apri Vinted, Leboncoin o Vestiaire', de: 'Öffne Vinted, Leboncoin oder Vestiaire' },
+    reste_aucun_site_vinted: { fr: 'Ouvre Vinted', en: 'Open Vinted', es: 'Abre Vinted', it: 'Apri Vinted', de: 'Öffne Vinted' },   // (30 déc., lancement) Leboncoin et Vestiaire cachés
     reste_hors: { fr: 'Connecte-toi pour voir', en: 'Sign in to see', es: 'Conéctate para ver', it: 'Accedi per vedere', de: 'Melde dich an' },
     reste_passu: { fr: 'Pas su : VRM ne répond pas', en: 'Not known: VRM not answering', es: 'No se sabe: VRM no responde', it: 'Non noto: VRM non risponde', de: 'Unbekannt: VRM antwortet nicht' },
     // 14 déc. (extension sobre) : l'accord suit la famille — ventes, annonces (f.) ; achats, messages (m.). « Tes achats ·
@@ -199,7 +200,7 @@
     const l = e && e.lien;
     if (!l || l.etat !== 'connecte') return `<section class="ac-sec" data-ac-reste="hors"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_hors'))}</p></section>`;
     if (!Array.isArray(r)) return `<section class="ac-sec" data-ac-reste="pas-su"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_passu'))}</p></section>`;
-    if (!r.length) return `<section class="ac-sec" data-ac-reste="aucun-site"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_aucun_site'))}</p></section>`;
+    if (!r.length) return `<section class="ac-sec" data-ac-reste="aucun-site"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T(globalThis.VRM_UI && typeof VRM_UI.plateformeCachee === 'function' && VRM_UI.plateformeCachee('leboncoin') && VRM_UI.plateformeCachee('vestiaire') ? 'reste_aucun_site_vinted' : 'reste_aucun_site'))}</p></section>`;
     if (r.some((x) => x.etat === null)) return `<section class="ac-sec" data-ac-reste="pas-su"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_passu'))}</p></section>`;
     const manque = r.filter((x) => x.etat !== 'ok');
     if (!manque.length) return `<section class="ac-sec" data-ac-reste="a-jour"><h3>${esc(T('t_reste'))}</h3><div class="ac-groupe"><div class="ac-rg ac-ajour"><i class="ac-ok" aria-hidden="true">${ICO.coche}</i><span class="ac-rg-m"><b>${esc(T('tout_a_jour'))}</b><small>${esc(T('tout_a_jour_sous', { h: heure(e.t || Date.now()) }))}</small></span></div></div></section>`;
