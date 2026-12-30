@@ -83,7 +83,7 @@ async function voir(nav, W, theme, cas, statut) {
       texte: document.body.innerText, deborde: document.documentElement.scrollWidth > window.innerWidth + 1, theme: document.documentElement.getAttribute('data-theme'),
       bleu: getComputedStyle(document.documentElement).getPropertyValue('--bleu').trim() };
   });
-  const autres = requetes.map((u) => new URL(u)).filter((u) => !(u.host === `localhost:${PORT}` && ['/statut', '/statut.js', '/api/sante', '/etat-version.json', '/statut-incidents.json', '/logo-vrm-96.png', '/vrm-icon-v4-192.png', '/favicon.ico'].includes(u.pathname)));
+  const autres = requetes.map((u) => new URL(u)).filter((u) => !(u.host === `localhost:${PORT}` && ['/statut', '/statut.js', '/api/sante', '/etat-version.json', '/statut-incidents.json', '/vrm-logo-v7-96.png', '/vrm-icon-v7-192.png', '/favicon.ico'].includes(u.pathname)));
   dit(!autres.length, `${tag} : aucune autre requête (ni base, ni session, ni autre site)`, autres.map(String));
   dit(!v.deborde && !errs.length && v.theme === (theme === 'sombre' ? 'dark' : 'light'), `${tag} : rien ne déborde, aucune erreur, thème ${theme}`, { deborde: v.deborde, errs });
   dit(v.lignes.length === 6 && v.lignes.every((l) => l.barres.length === 30 && l.barres.every((b) => b.h >= 20 && b.w > 3)), `${tag} : six rangées, 30 barres chacune (30 derniers jours)`, v.lignes.map((l) => [l.c, l.barres.length]));
@@ -113,7 +113,7 @@ async function voir(nav, W, theme, cas, statut) {
   let srv = null;
   try {
     const pub = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-statut-auto-'));
-    for (const f of ['statut.html', 'statut.js', 'logo-vrm-96.png', 'vrm-icon-v4-192.png']) fs.copyFileSync(path.join(RACINE, 'public', f), path.join(pub, f));
+    for (const f of ['statut.html', 'statut.js', 'vrm-logo-v7-96.png', 'vrm-icon-v7-192.png']) fs.copyFileSync(path.join(RACINE, 'public', f), path.join(pub, f));
     fs.writeFileSync(path.join(pub, 'etat-version.json'), JSON.stringify({ extension: '5.329.0' }));
     const h = (x) => new Date(Date.now() - x * 3600e3).toISOString();
     fs.writeFileSync(path.join(pub, 'statut-incidents.json'), JSON.stringify({ incidents: [

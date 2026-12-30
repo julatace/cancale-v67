@@ -104,7 +104,7 @@ ${s.lignes.map((l) => `      <li data-nouveaute="${esc(l.id)}"><b>${esc(l.titre)
 <title>Nouveautés de VRM</title>
 <meta name="description" content="Ce qui change dans VRM, semaine après semaine.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/vrm-icon-v6-192.png">
+<link rel="icon" href="/vrm-icon-v7-192.png">
 <link rel="canonical" href="/nouveautes">
 <link rel="stylesheet" href="/aide/aide.css">
 <link rel="stylesheet" href="/nouveautes.css">
@@ -112,7 +112,7 @@ ${s.lignes.map((l) => `      <li data-nouveaute="${esc(l.id)}"><b>${esc(l.titre)
 </head>
 <body data-nouveautes-publiques="${n}">
 <main>
-  <header class="tete"><a href="/" class="marque"><img src="/logo-vrm-96.png" alt="" width="32" height="32"><span>VRM <em>Nouveautés</em></span></a><a class="ouvrir" href="/">Ouvrir VRM</a></header>
+  <header class="tete"><a href="/" class="marque"><img src="/vrm-logo-v7-96.png" alt="" width="32" height="32"><span>VRM <em>Nouveautés</em></span></a><a class="ouvrir" href="/">Ouvrir VRM</a></header>
   <h1>Nouveautés</h1>
   <p class="chapo">Ce qui change dans VRM, semaine après semaine.</p>
 ${corps}

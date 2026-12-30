@@ -72,7 +72,7 @@ const SORTIE = path.resolve(process.argv[2] || path.join(require('os').tmpdir(),
     for (const largeur of [390, 600]) for (const theme of ['light', 'dark']) {
       const page = await nav.newPage({ viewport: { width: largeur, height: 900 }, colorScheme: theme, deviceScaleFactor: 2 });
       // Le logo est servi depuis le dépôt (aucun réseau).
-      await page.route('https://vrm.center/vrm-logo-v5-192.png', (r) => r.fulfill({ path: path.join(RACINE, 'public', 'vrm-logo-v5-192.png'), contentType: 'image/png' }));
+      await page.route('https://vrm.center/vrm-logo-v7-192.png', (r) => r.fulfill({ path: path.join(RACINE, 'public', 'vrm-logo-v7-192.png'), contentType: 'image/png' }));
       await page.goto(pathToFileURL(path.join(SORTIE, `${nom}.html`)).href);
       await page.screenshot({ path: path.join(SORTIE, `${nom}-${largeur}-${theme === 'light' ? 'clair' : 'sombre'}.png`), fullPage: true });
       await page.close();

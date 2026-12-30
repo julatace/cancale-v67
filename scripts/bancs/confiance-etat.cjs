@@ -222,7 +222,7 @@ async function langues(nav) {
 
 (async () => {
   const pub = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-confiance-'));
-  for (const f of ['confiance.html', 'confiance.js', 'etat.html', 'etat.js', 'logo-vrm-96.png', 'vrm-icon-v4-192.png']) { const p = path.join(RACINE, 'public', f); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(pub, f)); }
+  for (const f of ['confiance.html', 'confiance.js', 'etat.html', 'etat.js', 'vrm-logo-v7-96.png', 'vrm-icon-v7-192.png']) { const p = path.join(RACINE, 'public', f); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(pub, f)); }
   fs.writeFileSync(path.join(pub, 'etat-version.json'), JSON.stringify({ extension: VERSION_EXT }));
   const srv = V.servir(pub, PORT);
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--no-sandbox', '--use-angle=swiftshader'] });

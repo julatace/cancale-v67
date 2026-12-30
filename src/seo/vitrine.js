@@ -93,13 +93,13 @@ ${alternates(chemin, langues)}
 <meta property="og:image" content="${SITE}/og-vrm.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index,follow">
-<link rel="icon" type="image/png" href="/vrm-icon-v2-192.png">
+<link rel="icon" type="image/png" href="/vrm-icon-v7-192.png">
 <link rel="stylesheet" href="/legal/legal.css">
 <link rel="stylesheet" href="/vitrine/vitrine.css">
 </head>
 <body>
 <div class="page">
-<header><img src="/logo-vrm-192.png" alt=""><a href="${l === 'fr' ? '/' : `/${l}/`}">VRM</a></header>
+<header><img src="/vrm-logo-v7-192.png" alt=""><a href="${l === 'fr' ? '/' : `/${l}/`}">VRM</a></header>
 <nav aria-label="${esc(t('vtr.vt.langues'))}">${nav}</nav>
 <main data-vitrine="${esc(chemin)}" data-langue="${l}">
 ${corps}
@@ -198,7 +198,7 @@ ${liens(l, t, '/vrm-ou-autre-outil')}`;
 }
 
 // ── Le kit créateur public ──────────────────────────────────────────────────
-export const FICHIERS_KIT = Object.freeze([['/logo-vrm.png', 'vtr.kc.logo'], ['/vrm-icon-v6-512.png', 'vtr.kc.icone'], ['/og-vrm.jpg', 'vtr.kc.partage']]);
+export const FICHIERS_KIT = Object.freeze([['/vrm-logo-v7-192.png', 'vtr.kc.logo'], ['/vrm-icon-v7-512.png', 'vtr.kc.icone'], ['/og-vrm.jpg', 'vtr.kc.partage']]);
 export function pageKit(l) {
   const t = tDe(l);
   const code = t('vtr.kc.code');
@@ -270,7 +270,7 @@ export function page404() {
 <title>${esc(t('vtr.nf.titre'))} — VRM</title>
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/vrm-icon-v4-192.png">
+<link rel="icon" type="image/png" href="/vrm-icon-v7-192.png">
 <script src="/confiance.js"></script>
 <style>
 :root{--page:#F2F2F4;--carte:#FFFFFF;--encre:#0B0B0D;--gris:#55555C;--filet:#E2E2E6;--puce:#F7F7F9;--accent:#0D6A6B;--sur-accent:#FFFFFF;color-scheme:light}
@@ -305,7 +305,7 @@ h2{font-size:14px;font-weight:600;color:var(--gris);margin:0 0 4px}
 <body>
 <div class="nf">
 <main class="nf-carte" data-page-404="">
-<a class="nf-marque" href="/"><img src="/vrm-icon-v4-192.png" alt="" width="36" height="36">VRM</a>
+<a class="nf-marque" href="/"><img src="/vrm-icon-v7-192.png" alt="" width="36" height="36">VRM</a>
 <p class="nf-code">${esc(t('vtr.nf.code'))}</p>
 <h1>${esc(t('vtr.nf.titre'))}</h1>
 <p class="nf-texte">${esc(t('vtr.nf.texte'))}</p>
