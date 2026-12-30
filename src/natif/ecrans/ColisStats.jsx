@@ -123,7 +123,7 @@ export default function ColisStats({ lignes, emails = null, lireFrises = null, m
     return (
       <label className={cx('cst-filtre', filtre[dm] && 'is-on')} key={dm}>
         <span className="cst-filtre-l">{tr('cst.f.' + dm)}</span>
-        <select value={filtre[dm]} onChange={(e) => setFiltre((f) => ({ ...f, [dm]: e.target.value }))} data-cst-filtre={dm} data-cst-filtre-n={String(L.length)}>
+        <select className="cst-select" value={filtre[dm]} onChange={(e) => setFiltre((f) => ({ ...f, [dm]: e.target.value }))} data-cst-filtre={dm} data-cst-filtre-n={String(L.length)}>
           <option value="">{tr('cst.f.tous.' + dm)}</option>
           {L.map((x) => <option key={x.cle} value={x.cle}>{[nomDim(dm, x), dm === 'point' && x.ville ? x.ville : ''].filter(Boolean).join(' · ')} ({nombre(x.total)})</option>)}
         </select>
@@ -138,7 +138,7 @@ export default function ColisStats({ lignes, emails = null, lireFrises = null, m
   const tete = (col, lib) => {
     const on = tri.col === col;
     return <th scope="col" aria-sort={on ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'} className={col === 'nom' ? 'cst-th-nom' : 'cst-th-n'}>
-      <button type="button" onClick={() => setTri((t) => (t.col === col ? { col, sens: -t.sens } : { col, sens: col === 'nom' ? 1 : -1 }))} aria-label={tr('cst.trier', { c: lib })} data-cst-tri={col}>
+      <button type="button" className="cst-tri" onClick={() => setTri((t) => (t.col === col ? { col, sens: -t.sens } : { col, sens: col === 'nom' ? 1 : -1 }))} aria-label={tr('cst.trier', { c: lib })} data-cst-tri={col}>
         {lib}<span aria-hidden="true" className={cx('cst-fl', on && 'is-on')}>{on && tri.sens > 0 ? '↑' : '↓'}</span></button></th>;
   };
   const cv = S.couverture;

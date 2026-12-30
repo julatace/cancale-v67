@@ -15,7 +15,8 @@ html body .cst-entree-t b { font: 600 15px/20px var(--n-police); }
 html body .cst-entree-t span { font: 400 13px/18px var(--n-police); color: var(--gx-second, #55585E); }
 html body .cst-entree-ch { flex: none; color: var(--gx-second, #55585E); }
 
-/* ── La feuille ── */
+/* ── La feuille ── (chaque contrôle porte SA classe : le pont de src/coque-native.css renvoie un contrôle SANS classe d'une
+   feuille native à ses couches, `all: revert-layer`) */
 html body .cst { gap: 16px; padding: 4px 16px 28px; box-sizing: border-box; }
 html body .cst-place { height: 520px; border-radius: 12px; background: var(--gx-trait); animation: cst-respire 1.6s ease-in-out infinite; }
 @keyframes cst-respire { 50% { opacity: .55; } }
@@ -29,15 +30,16 @@ html body .cst-duo-c b { font: 700 30px/34px var(--n-police); letter-spacing: -.
 html body .cst-duo-c i { display: inline-flex; align-items: center; gap: 6px; font: 400 12.5px/16px var(--n-police); font-style: normal; color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body .cst-duo-c i em { flex: none; width: 8px; height: 8px; border-radius: 2px; }
 
-html body .cst-filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-html body .cst-filtre { position: relative; flex: 1 1 150px; min-width: 0; display: block; }
+html body .cst-filtres { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+html body .cst-filtres::-webkit-scrollbar { display: none; }
+html body .cst-filtre { position: relative; flex: none; min-width: 0; display: block; }
 html body .cst-filtre-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-html body .cst-filtre select { box-sizing: border-box; width: 100%; height: 44px; padding: 0 32px 0 12px; border: 1px solid var(--gx-bord); border-radius: 8px; background-color: var(--gx-carte);
-  color: var(--gx-second); font: 500 14px/20px var(--n-police); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis;
+html body .cst-filtre select.cst-select { box-sizing: border-box; max-width: 260px; height: 40px; padding: 0 32px 0 14px; border: 1px solid var(--gx-bord); border-radius: 20px; background-color: var(--gx-carte);
+  color: var(--gx-encre); font: 500 14px/20px var(--n-police); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; white-space: nowrap;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%238A8D93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 12px center; }
-html body .cst-filtre.is-on select { color: var(--gx-encre); font-weight: 600; border-color: var(--vrm-vif); background-color: var(--vrm-vif-fond); }
-html body .cst-filtre select:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 1px; }
+html body .cst-filtre.is-on select.cst-select { font-weight: 600; border-color: var(--vrm-vif); background-color: var(--vrm-vif-fond); }
+html body .cst-filtre select.cst-select:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 1px; }
 html body .cst .cst-effacer { flex: none; }
 
 html body .cst-rail { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 2px 0 4px; }
@@ -57,9 +59,9 @@ html body .cst-graphe .gx-groupe:nth-child(3n+1) path { animation-delay: 80ms; }
 html body .cst-detail { min-width: 0; padding: 10px 16px 6px; border: 1px solid var(--gx-bord); border-radius: 12px; background: var(--gx-carte); }
 html body .cst-table { max-height: none; margin-top: 6px; border-top: 0; }
 html body .cst-table thead th { padding: 0; }
-html body .cst-table thead th button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px; cursor: pointer; color: var(--gx-second); font: 500 13px/18px var(--n-police); }
-html body .cst-table thead th.cst-th-nom button { padding-left: 0; }
-html body .cst-table thead th button:focus-visible { outline: 2px solid var(--vrm-vif); border-radius: 6px; }
+html body .cst-table thead th button.cst-tri { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px; cursor: pointer; color: var(--gx-second); font: 500 13px/18px var(--n-police); }
+html body .cst-table thead th.cst-th-nom button.cst-tri { padding-left: 0; }
+html body .cst-table thead th button.cst-tri:focus-visible { outline: 2px solid var(--vrm-vif); border-radius: 6px; }
 html body .cst-fl { opacity: 0; font-size: 12px; }
 html body .cst-fl.is-on { opacity: 1; color: var(--gx-encre); }
 html body .cst-table tbody :is(th, td) { padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
@@ -76,8 +78,11 @@ html body .cst-note p { margin: 0; }
 html body .cst-anciens { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; }
 html body .cst-anciens li { font-variant-numeric: tabular-nums; }
 
+html body .cst-table table { table-layout: auto; }
+html body .cst-table :is(th, td):last-child { padding-right: 0; }
+html body .cst-table thead th.cst-th-n button.cst-tri { justify-content: flex-end; padding-right: 0; }
 @media (min-width: 1024px) {
   html body .cst { padding: 4px 4px 24px; }
   html body .cst-nom-t > span { max-width: 360px; }
-  html body .cst-filtre { flex: 1 1 0; }
+  html body .cst-filtres { margin: 0; padding: 2px 0; }
 }
