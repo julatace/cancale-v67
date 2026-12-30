@@ -255,7 +255,7 @@ import { lignesPdfPhoto } from '../bordereauxHorsLigne.js';
 import { lireEnVol } from '../lectureEnVol.js';
 import { ouvrirLiaison } from '../liaisonEtat.js';
 import { texteLiaison, useLiaison } from '../LiaisonEntree.jsx';
-import { CLE_NUMERO_ECRIT, lireNumeroTexte, apercuNumeroEcrit, decisionEcrite, PHRASE_ETAT as PHRASE_NUMERO_ECRIT } from '../numeroEcrit.js';
+import { CLE_NUMERO_ECRIT, lireNumeroTexte, apercuNumeroEcrit, decisionEcrite, etiquettesPartagees, sansEtiquette, PHRASE_ETAT as PHRASE_NUMERO_ECRIT } from '../numeroEcrit.js';
 import SelecteurSites from '../SelecteurSites.jsx';
 import { CLE_FUSIONS, pairesFusionnees } from '../fusionFiches.js';
 import { lireRappels, rappelsDuJour } from '../../api/_lib/rappels-perso.js';
@@ -17424,6 +17424,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (24 déc., src/etiquetage/modeles.js) Le modèle de N° et le départ (définis AVANT ce bloc ; absents ⇒ la règle de toujours).
     const neufModele = (it) => (typeof neufSelonModele === 'function' ? neufSelonModele(it, { taken, takenK, nextUsed, nextNum }) : prochainLibre(taken, takenK, prefNum));
     const retenuDepartIci = (it) => typeof retenuDepartAnnonce === 'function' && retenuDepartAnnonce(it, { taken, nextUsed, nextNum });
+    // (30 déc., <etiquette-partagee-regle>) le même N° écrit sur 3 annonces ou plus d'un compte : une étiquette de boutique, jamais posé.
+    const partageesEcrit = ecritOn ? etiquettesPartagees(sorted.map((x) => ({ id: x.id, compte: x._acc && x._acc.vinted_user_id, lecture: lectureEcriteVinted(x) }))) : null;
     for (const it of sorted) {
       const cur = nextNum[it.id];
       const pk = photoKey(it.photo);
@@ -17492,7 +17494,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let numPar = !num ? '' : numeroReprenable(numVentesParIdentite.parItem[String(it.id)])
         ? ((numVentesParIdentite.parItemPar || {})[String(it.id)] || 'annonce') : ((numVentesParIdentite.parPhotoPar || {})[pk] || 'photo');
       if (ecritOn) {
-        const dec = decisionEcrite({ lecture: lectureEcriteVinted(it), ident: num || numeroReprenable(pk && byPhoto[pk]) || '', reprenable: (k) => !!numeroReprenable(k) });
+        const dec = decisionEcrite({ lecture: sansEtiquette(lectureEcriteVinted(it), it._acc && it._acc.vinted_user_id, partageesEcrit), ident: num || numeroReprenable(pk && byPhoto[pk]) || '', reprenable: (k) => !!numeroReprenable(k) });
         if (!dec) continue;
         const n = dec.numero;
         // (15 nov., <republie-telephone>) Le N° écrit porté par la fiche d'une annonce de CE compte qui vient de DISPARAÎTRE

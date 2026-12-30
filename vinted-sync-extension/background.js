@@ -11934,7 +11934,9 @@ const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
 // La marque devant le numéro. `ref` : « Réf » (plus strict, voir plus haut).
 const MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
 // Après la marque : blancs, « : » éventuel, « VRM- » éventuel, puis le numéro.
-const CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+// (30 déc., Julien : « #Df35_picsou » sur toutes ses annonces Picsou, lu « N° DF35 ») Un numéro COLLÉ à un mot (« _picsou »,
+// « Df35picsou ») est un hashtag ou une étiquette de boutique, jamais un N° : le tiret bas et les lettres accentuées l'arrêtent aussi.
+const CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z_À-ÿ])/i;
 // Ce qui suit un nombre et en fait autre chose qu'un numéro de rangement.
 const SUITE_INTERDITE = /^\s?(?:[-/]\s?\d|[.,]\d|€|eur\b|euros?\b|%|cm\b|mm\b|kg\b|g\b|ans?\b|paires?\b|pi[eè]ces?\b|x\s?\d)/i;
 
@@ -11986,7 +11988,7 @@ function motifValide(m) {
   return null;
 }
 const echapper = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+const CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z_À-ÿ])/i;
 function cleMotif(lettres, chiffres, suite) {
   if (SUITE_INTERDITE.test(suite)) return '';
   if (lettres ? chiffres.length > 4 : chiffres.length > 5) return '';
@@ -68799,7 +68801,7 @@ ${desc}`);
   };
   var NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
   var MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
-  var CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+  var CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z_À-ÿ])/i;
   var SUITE_INTERDITE = /^\s?(?:[-/]\s?\d|[.,]\d|€|eur\b|euros?\b|%|cm\b|mm\b|kg\b|g\b|ans?\b|paires?\b|pi[eè]ces?\b|x\s?\d)/i;
   function numerosMarques(texte3) {
     const t = String(texte3 == null ? "" : texte3);
@@ -68837,7 +68839,7 @@ ${desc}`);
     return null;
   }
   var echapper = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  var CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+  var CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z_À-ÿ])/i;
   function cleMotif(lettres, chiffres, suite) {
     if (SUITE_INTERDITE.test(suite)) return "";
     if (lettres ? chiffres.length > 4 : chiffres.length > 5) return "";
