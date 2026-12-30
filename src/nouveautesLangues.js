@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutti i documenti legali, nella tua lingua', 'Note legali, cookie e recesso tradotti; fa fede il francese.'],
     de: ['Alle rechtlichen Dokumente in deiner Sprache', 'Impressum, Cookies und Widerruf übersetzt; maßgeblich ist Französisch.'],
   },
+  'numeros-proposes': {
+    en: ['VRM suggests the number, you accept', 'Or “Always accept”: each new item is numbered on its own.'],
+    es: ['VRM propone el número, tú aceptas', 'O «Aceptar siempre»: cada artículo nuevo se numera solo.'],
+    it: ['VRM propone il numero, tu accetti', 'Oppure «Accetta sempre»: ogni nuovo articolo è numerato da solo.'],
+    de: ['VRM schlägt die Nummer vor, du nimmst an', 'Oder „Immer annehmen“: jeder neue Artikel wird von selbst nummeriert.'],
+  },
+  'ventes-panneau-numeros': {
+    en: ['Every sale’s number in the extension', 'Single-item sales show their number too.'],
+    es: ['El número de cada venta en la extensión', 'Las ventas de un solo artículo también muestran su número.'],
+    it: ['Il numero di ogni vendita nell’estensione', 'Anche le vendite di un solo articolo mostrano il numero.'],
+    de: ['Die Nummer jedes Verkaufs in der Erweiterung', 'Auch Verkäufe eines einzelnen Artikels zeigen ihre Nummer.'],
+  },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
     es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],

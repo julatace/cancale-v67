@@ -157,7 +157,8 @@ import { CLE_SANS_FILIGRANE, decisionSansFiligrane } from '../sansFiligrane.js';
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from '../republieTelephone.js';
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, listeNumeros, demandesNumero } from '../numerosNouvelles.js';
 import { decisionNeufAccord, CLE_ACCORD_NUM } from '../numerosAccord.js';   // (30 déc.) VRM propose le N° neuf ; SON « Accepter » ou « Toujours »
-import { publierPropositionsNum } from '../numeros/propositionsPub.js';
+import { publierPropositionsNum, usePropositionsNum } from '../numeros/propositionsPub.js';
+import { ouvrirPropositionsNum } from '../numeros/PropositionsNumeros.jsx';
 import { questionEchue, annonceNumerotablePartout, venteNumerotable } from '../numeroPartout.js';   // (14 déc., numeros-partout) aucun article sans N°
 import { ChiffreConseil } from '../Conseils.jsx';
 import { accompagner, publierChiffre, retirerChiffre } from '../accompagnement.js';
@@ -17117,6 +17118,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (27 déc.) LA COUVERTURE DES NOUVELLES ANNONCES, lue par l'app elle-même (src/enAttente/lectureCouverture.js) : une annonce sans N° n'attend plus
   // l'extension quand sa photo dit déjà que ce n'est aucun des articles filigranés « En attente ». { [id]: { etat, code? } }, cette visite.
   const [propositionsRepub, setPropositionsRepub] = useState([]);
+  // (30 déc.) Les N° que VRM PROPOSE (publiés par la numérotation, src/numeros/propositionsPub.js).
+  const propositionsN = usePropositionsNum();
+  // (30 déc.) Un N° donné par le SERVEUR (l'extension l'a demandé à la capture, ou après SON « Accepter » dans le panneau) se grave
+  // aussi une fois ici (src/natif/frappeNumero.js : une fois par N°, rien ne rejoue) — seulement un N° NEUF posé il y a moins d'une heure.
+  useEffect(() => {
+    const t = Date.now(), l = [];
+    for (const f of Object.values(numeros || {})) if (f && f.poseParServeur && f.nouveau && String(f.numero || '').trim() && t - Date.parse(f.poseParServeur) < 3600e3) l.push({ numero: String(f.numero) });
+    if (l.length) annoncerFrappe(l);
+  }, [numeros]);
   const [eaCouv, setEaCouv] = useState({});
   const eaCouvVues = useRef(new Map());
   useEffect(() => {
@@ -27270,6 +27280,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (15 nov., src/republieTelephone.js) « N°42 republiée ? » : une nouvelle annonce a la même photo qu'une
         // annonce numérotée qui vient de disparaître (republiée dans l'app Vinted ?). Rien n'est relié sans SON clic.
         // (17 déc.) « Publiée sans filigrane : un N° ? » n'est plus demandé : le N° est posé tout seul (src/sansFiligrane.js).
+        // (30 déc., décision de Julien — src/numerosAccord.js) « VRM propose N° 104 » : un article en ligne sans N°, VRM attend SON accord
+        // (« Accepter », ou « Toujours accepter les numéros de VRM »). Une ligne, la feuille (src/numeros/PropositionsNumeros.jsx).
+        if (modeNum === 'vrm' && Array.isArray(propositionsN) && propositionsN.length) {
+          const p0 = propositionsN[0];
+          const court = propositionsN.length === 1 ? tr('na.job.un', { numero: String(p0.numero) }) : tr('na.job.plusieurs', { n: propositionsN.length });
+          jobs.push({ id: 'numeros-proposes', n: propositionsN.length, icon: 'tag', color: C.text, court, detail: propositionsN.length === 1 ? enArticles(String(p0.titre || '').slice(0, 80)) : tr('na.job.detail'), title: court, photos: propositionsN.map((p) => p.photo || null), tab: null, prio: 0.3, action: tr('na.job.action'), avant: ouvrirPropositionsNum });
+        }
         if (modeNum === 'vrm' && propositionsRepub.length) {
           const c0 = (propositionsRepub[0].candidats || [])[0] || {};
           const court = propositionsRepub.length === 1 ? tr('rt.job.un', { numero: String(c0.numero || '') }) : tr('rt.job.plusieurs', { n: propositionsRepub.length });

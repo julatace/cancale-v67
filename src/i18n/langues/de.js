@@ -468,6 +468,7 @@ import ecran_train_app7 from './de/trainApp7.js';   // (24 déc.) textes des mod
 import ecran_brancher_claude from './de/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
 import ecran_revue_achats29 from './de/revueAchats29.js';
 import ecran_vente_lot29 from './de/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
+import ecran_numeros_accord30 from './de/numerosAccord30.js';   // (30 déc.) VRM propose le N°
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3124,4 +3125,5 @@ export default {
   "base.lente": "VRM antwortet nur langsam",
   ...ecran_revue_achats29,
   ...ecran_vente_lot29,
+  ...ecran_numeros_accord30,
 };

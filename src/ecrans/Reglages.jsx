@@ -126,6 +126,7 @@ import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 no
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
 import { lireNombreComptes, EVT_COMPTES_TOTAL } from '../aDistance/comptesTotal.js';   // (13 déc., constat 30)
+import { ReglageAccordNumeros } from '../numeros/PropositionsNumeros.jsx';   // (30 déc.) « Toujours accepter les numéros de VRM »
 import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU, motifValide } from '../numeroEcrit.js';
 // (9 nov.) Les sources cochées (« Où est ton numéro ? ») passent à chaque lecture.
 const lireNumeroEcritReglages = (o) => lireNumeroEcritRegle({ ou: lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).ou, ...o });
@@ -6071,6 +6072,8 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
           </button>
         ))}
       </div>
+      {/* (30 déc., décision de Julien — src/numerosAccord.js) VRM numérote : il accepte chaque N° proposé, ou TOUJOURS. */}
+      {!r.actif && <div data-numeros-accord-reglage="" style={{marginTop:8}}><ReglageAccordNumeros load={load} save={save}/></div>}
       {r.actif && <fieldset data-numero-ou={r.ou.join(',')} style={{border:'none',margin:'12px 0 0',padding:0}}>
         <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:4}}>{tr('l13.nu.ouEst')}</legend>
         {OU_NUMERO.map((k) => (
