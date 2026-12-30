@@ -7,6 +7,7 @@
 //  Rouge sur le code d'avant (aucun serveur ne numérote) ; chaque mutation doit être attrapée.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_source-app.cjs').brancher();   // M3 : la lecture d'App.jsx rend le texte recollé (Comptabilite vit dans src/ecrans/)
 const fs = require('fs'), path = require('path');
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
 const RACINE = path.resolve(arg('--racine') || path.join(__dirname, '..'));
@@ -129,6 +130,41 @@ async function serveur(chemin) {
   { const r = await route('pro'); dit(r.st === 200 && r.donne && r.c.numeros[3001] === '8', 'F4 Tout VRM ⇒ numérotée', JSON.stringify(r)); }
   { const r = await route(null), r2 = await route('pro', undefined, { uid: '1 or 1' }); dit(r.st === 503 && !r.donne && r2.st === 400, 'F5 offre pas sue ⇒ 503 ; compte de forme inconnue ⇒ 400', JSON.stringify([r, r2])); }
 
+  // M — (30 déc. soir, Julien : « les numéros doivent être attribués à chaque article, même si on ne les a pas publiés avec
+  //    l'extension et qu'on charge l'extension après ») LE N° DE TOUT ARTICLE, MÊME PUBLIÉ SANS VRM.
+  const COUPE = { version: 2, coupure: '2026-10-09T00:00:00.000Z', appliqueLe: '2026-10-11T00:00:00.000Z', archive: 'B' };
+  { // (a) publiée sur Vinted depuis le téléphone il y a 5 jours, aucune trace de VRM (ni réservation, ni brouillon, ni article en attente), vue pour la 1re fois maintenant
+    const l = { main: mainBase({ vrm_numerotation: COUPE }), [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3101, { t: Date.now() - 120 * H })]) };
+    const r = await N(base(l)); dit(r.raison === 'fait' && (tout(l)[3101] || {}).numero === '8' && tout(l)[3101].auto === true, 'M1a serveur : publiée SANS VRM (téléphone, il y a 5 jours), lue plus tard ⇒ le prochain N° (8), tout seul', JSON.stringify([r, tout(l)[3101]])); }
+  { // (b) cinq d'un coup, un pool à trous et une archive B230 : 8 à 12, consécutifs, aucun doublon, aucun trou repris, jamais 230
+    const ids = [3201, 3202, 3203, 3204, 3205];
+    const l = { main: mainBase({ vrm_numerotation: COUPE, vinted_annonce_numeros: { 2001: fiche(7), 1999: fiche('B230', { numberedAt: '2026-08-01T00:00:00.000Z' }) }, vinted_used_numeros: [1, 2, 3, 7, 'B230'] }),
+      [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(1999), ...ids.map((id, i) => annonce(id, { t: Date.now() - (50 - i) * H }))]) };
+    await N(base(l)); const n = ids.map((id) => (tout(l)[id] || {}).numero);
+    dit(n.join() === '8,9,10,11,12' && uniques(tout(l)) && !n.some((x) => ['4', '5', '6', '230'].includes(x)) && tout(l)[1999].numero === 'B230', 'M1b serveur : cinq publiées sans VRM, une lecture ⇒ 8 à 12 dans l’ordre de mise en ligne, aucun doublon, aucun trou repris, jamais 230', JSON.stringify(n)); }
+  { // (c) une republiée par IDENTITÉ (le brouillon relie l'ancienne 2001) au milieu de deux neuves : elle garde 7, les neuves 8 et 9
+    const l = { main: mainBase({ vrm_numerotation: COUPE }), vinted_brouillon_3302: { ancienId: '2001', itemId: '3302' },
+      [`harvest_${UID}_listings`]: dressing([annonce(3301, { t: Date.now() - 6 * H }), annonce(3302, { t: Date.now() - 5 * H }), annonce(3303, { t: Date.now() - 4 * H })]) };
+    await N(base(l)); const F = tout(l);
+    dit((F[3302] || {}).numero === '7' && F[3302].recreeDe === '2001' && (F[3301] || {}).numero === '8' && (F[3303] || {}).numero === '9' && uniques({ 3301: F[3301], 3302: F[3302], 3303: F[3303] }) && !l.main.vinted_used_numeros.includes(10), 'M1c serveur : la republiée (par identité) garde SON 7, les deux neuves 8 et 9 — aucun N° brûlé pour elle', JSON.stringify(F)); }
+  { // (d) d'avant la coupure : la fiche « B230 » reste B230 ; une annonce d'août jamais numérotée reçoit un N° NEUF (décision du 14 déc.), jamais 230 ni B230
+    const l = { main: mainBase({ vrm_numerotation: COUPE, vinted_annonce_numeros: { 2001: fiche(7), 1999: fiche('B230', { numberedAt: '2026-08-01T00:00:00.000Z' }) }, vinted_used_numeros: [7, 230, 'B230'] }),
+      [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(1999, { t: Date.parse('2026-08-01') }), annonce(3401, { t: Date.parse('2026-09-01') })]) };
+    await N(base(l)); const F = tout(l);
+    dit(F[1999].numero === 'B230' && (F[3401] || {}).numero && !['230', 'B230', '7'].includes(F[3401].numero) && /^\d+$/.test(F[3401].numero) && uniques(F), 'M1d serveur : d’avant le 9 oct. — B230 jamais renuméroté, un ancien N° jamais redonné ; celle d’août sans N° en reçoit un neuf', JSON.stringify(F)); }
+  { // (e) vendue (fermée) ou ABSENTE du dressing : rien n'est numéroté par déduction ; la fiche d'une absente ne bouge pas
+    const l = { main: mainBase({ vrm_numerotation: COUPE }), [`harvest_${UID}_txn_9009`]: { __meta: { id: '9009', item_id: '3509' } },
+      [`harvest_${UID}_listings`]: dressing([annonce(3501), annonce(3502, { is_closed: true, item_closing_action: 'sold' })]) };
+    const avant = copie(tout(l)[2001]); await N(base(l)); const F = tout(l);
+    dit((F[3501] || {}).numero === '8' && !F[3502] && !F[3509] && JSON.stringify(F[2001]) === JSON.stringify(avant) && JSON.stringify(l.main.vinted_used_numeros) === '[1,2,3,7,8]', 'M1e serveur : vendue ou absente ⇒ aucun N° déduit (seule la présente en reçoit un, la fiche absente intacte)', JSON.stringify(F)); }
+
+  { // (a, l'état MESURÉ chez Julien le 30 déc.) publiée depuis le téléphone il y a 8 h et 30 h, extension chargée après ; une autre annonce du
+    //    compte a disparu il y a 2 jours sans empreinte lue ⇒ sur origin/main : « republiée ? » attendait 24 h, et sans fin côté serveur.
+    const l = { main: mainBase({ vrm_numerotation: COUPE, vinted_annonce_numeros: { 2001: fiche(7), 2002: fiche(6) }, vinted_used_numeros: [1, 2, 3, 6, 7], vrm_vus_en_ligne: { 2001: new Date().toISOString(), 2002: new Date(Date.now() - 48 * H).toISOString() } }),
+      [`harvest_${UID}_listings`]: dressing([annonce(2001), annonce(3151, { t: Date.now() - 30 * H }), annonce(3152, { t: Date.now() - 8 * H })]) };
+    await N(base(l)); const n = [3151, 3152].map((id) => (tout(l)[id] || {}).numero);
+    dit(n.join() === '8,9' && uniques({ a: tout(l)[3151], b: tout(l)[3152], c: tout(l)[2001] }), 'M1f serveur : l’état réel (une disparue du compte sans empreinte) — publiées du téléphone il y a 30 h et 8 h ⇒ 8 et 9, jamais le 6 de la disparue', JSON.stringify(n)); }
+
   // J — (30 déc., décision de Julien, src/numerosAccord.js) VRM PROPOSE le N° neuf ; SON accord le donne.
   const sansAccord = () => { const m = mainBase(); delete m.vrm_numeros_accord; return m; };
   const deux = () => dressing([annonce(2001), annonce(3001, { t: Date.now() - 3 * H }), annonce(3002, { t: Date.now() - 2 * H })]);
@@ -209,6 +245,12 @@ async function extension(src) {
     const a = (x.store.vrmNumAttente || {})[UID] || {}; await x.ctx.numeroterCaptees(); dit(posts(x).length === 1 && a.l && a.l.length === 1 && a.prochain > Date.now() + 4 * 60000, 'H5 base en panne ⇒ l’annonce reste en attente, nouvel essai dans 5 min (jamais en boucle)', JSON.stringify(a));
     x.store.vrmNumAttente[UID].prochain = 0; await x.ctx.numeroterCaptees(); dit(posts(x).length === 2 && x.images === 1 && x.store.vrmNumAttente[UID].prochain > Date.now() + 9 * 60000, 'H6 le second échec double le délai, l’image n’est pas relue'); }
   // K — (30 déc.) la proposition gardée pour le panneau, SON « Accepter » rangé dans la ligne (jamais `main`), redemandé aussitôt.
+  // M2 — publiées SANS VRM (téléphone, il y a 10 et 9 jours), l'extension chargée APRÈS : la 1re lecture du dressing les dit TOUTES au serveur, d'un appel.
+  { const x = monter(() => ({ status: 200, body: { ok: true, raison: 'fait', numeros: { 3601: '8', 3602: '9' } } }), { 2001: fiche(7) });
+    const vieille = (id, j) => annonce(id, { photo: { url: `https://images1.vinted.net/t/03_${id}/f800/${id}.jpeg?s=a`, high_resolution: { timestamp: Math.floor((Date.now() - j * 86400e3) / 1000) } } });
+    await ranger(x, [it(2001), vieille(3601, 10), vieille(3602, 9)]); await attendre(() => x.store.vrmNumDonnes);
+    const p = posts(x), dn = (x.store.vrmNumDonnes || {}).l || [];
+    dit(p.length === 1 && p[0].corps.uid === UID && dn.map((d) => d.id + ':' + d.n).join() === '3601:8,3602:9' && !(x.store.vrmNumAttente || {})[UID], 'M2 extension chargée après : les deux publiées sans VRM sont demandées d’UN appel et reçoivent 8 et 9 (rien n’attend)', JSON.stringify([p.map((e) => e.corps), dn])); }
   // H8 — (30 déc. soir) le défaut « tout seul » : le N° donné est celui du SERVEUR (l'île frappait « N° 8 » en dur), le panneau
   //    en garde une ligne discrète (annonce, N°, titre), et ne montre aucune carte à trancher (toujours ≠ false).
   { const x = monter(() => ({ status: 200, body: { ok: true, raison: 'fait', numeros: { 3001: '142' } } }), { 2001: fiche(7) });
@@ -235,6 +277,33 @@ async function extension(src) {
     const r3 = await x.ctx.numerosAccepter({ quoi: 'toujours', valeur: true }, snd), a3 = x.lignes.vrm_reglages_auto.cles.vrm_numeros_accord;
     dit(r3 && r3.ok && a3.toujours === true && a3.acceptes[3001], 'K6 « Toujours accepter » ⇒ allumé, ses acceptations gardées', JSON.stringify([r3, a3])); }
   { const x = monter(() => ({ status: 403, body: { ok: false, raison: 'offre' } })); await ranger(x, [it(3001)]); await attendre(() => x.store.vrmNumPause); await ranger(x, [it(3001), it(3002)]); await new Promise((r) => setTimeout(r, 120)); dit(posts(x).length === 1 && x.store.vrmNumPause > Date.now() + 5 * H, 'H7 pas dans son offre ⇒ une seule demande, puis silence'); }
+}
+
+// M3 — LA MÊME RÈGLE DANS L'APP (le passage de Comptabilite.jsx exécuté tel quel, _numerotation-vm.cjs).
+async function app() {
+  const { charger, passageAvec } = require('./_numerotation-vm.cjs');
+  const L = await charger(RACINE);
+  if (!L.corps) { dit(false, 'M3 le passage de la numérotation de l’app est lisible'); return; }
+  const it = (id, t, x = {}) => ({ id: String(id), title: 'Basket blanche', photo: `https://images1.vinted.net/t/${id}/f800/${id}.jpeg`, t, _acc: { vinted_user_id: UID }, ...x });
+  const T = Date.now();
+  const base = (items, x = {}) => ({ fiches: { 2001: { numero: '7', accountId: UID, photo: 'https://images1.vinted.net/t/2001/f800/2001.jpeg' } }, pool: [1, 2, 3, 7], items, complets: { [UID]: true }, store: { vrm_etiquetage_depart: { choix: 'oui', at: '2026-11-01T00:00:00.000Z' } }, ...x });
+  { const p = passageAvec(L, base([it(2001, T - 900 * H), it(3701, T - 120 * H)]));
+    dit(!p.erreur && (p.fiches[3701] || {}).numero === '8', 'M3a app : publiée SANS VRM il y a 5 jours, lue plus tard ⇒ 8, tout seul', JSON.stringify(p.erreur || p.fiches)); }
+  { const ids = [3801, 3802, 3803, 3804, 3805];
+    const p = passageAvec(L, base([it(2001, T - 900 * H), ...ids.map((id, i) => it(id, T - (50 - i) * H))], { pool: [1, 2, 3, 7, 'B230'] }));
+    const n = ids.map((id) => (p.fiches[id] || {}).numero), tous = Object.values(p.fiches).map((e) => String(e.numero));
+    dit(!p.erreur && n.join() === '8,9,10,11,12' && new Set(tous).size === tous.length, 'M3b app : cinq d’un coup ⇒ 8 à 12, aucun doublon, aucun trou repris, jamais 230', JSON.stringify(p.erreur || n)); }
+  { const p = passageAvec(L, base([it(3901, T - 6 * H), it(3902, T - 5 * H), it(3903, T - 4 * H)], { recrees: { 3902: '2001' } }));
+    dit(!p.erreur && (p.fiches[3902] || {}).numero === '7' && (p.fiches[3901] || {}).numero === '8' && (p.fiches[3903] || {}).numero === '9', 'M3c app : la republiée (par identité) garde SON 7, les neuves 8 et 9', JSON.stringify(p.erreur || p.fiches)); }
+  { const p = passageAvec(L, base([it(4001, T - 3 * H)], { fiches: { 2001: { numero: '7', accountId: UID }, 1999: { numero: 'B230', accountId: UID } }, pool: [7, 230, 'B230'] }));
+    dit(!p.erreur && p.fiches[1999].numero === 'B230' && (p.fiches[4001] || {}).numero && !['230', 'B230', '7'].includes(p.fiches[4001].numero), 'M3d app : B230 (archive, absente) jamais renuméroté ; aucun ancien N° redonné', JSON.stringify(p.erreur || p.fiches)); }
+  { // l'état mesuré : une disparue du compte (vue il y a 2 jours) sans empreinte ; publiées du téléphone il y a 30 h et 8 h, empreintes pas lues
+    const p = passageAvec(L, base([it(2001, T - 900 * H), it(4201, T - 30 * H), it(4202, T - 8 * H)], { fiches: { 2001: { numero: '7', accountId: UID }, 2002: { numero: '6', accountId: UID } }, pool: [1, 2, 3, 6, 7],
+      store: { vrm_etiquetage_depart: { choix: 'oui', at: '2026-11-01T00:00:00.000Z' }, vrm_vus_en_ligne: { 2001: new Date(T).toISOString(), 2002: new Date(T - 48 * H).toISOString() } }, lues: { [UID]: T }, maintenant: T, empreintes: {} }));
+    const n = [4201, 4202].map((id) => (p.fiches[id] || {}).numero);
+    dit(!p.erreur && n.join() === '8,9', 'M3f app : l’état réel (une disparue sans empreinte) — publiées du téléphone il y a 30 h et 8 h ⇒ 8 et 9 (sur origin/main : 24 h sans N°)', JSON.stringify(p.erreur || [n, p.attente])); }
+  { const p = passageAvec(L, base([it(4101, T - 3 * H)], { venduesVinted: ['4102'] }));
+    dit(!p.erreur && (p.fiches[4101] || {}).numero === '8' && !p.fiches[4102] && p.fiches[2001].numero === '7', 'M3e app : une vendue jamais vue, une absente ⇒ aucun N° déduit', JSON.stringify(p.erreur || p.fiches)); }
 }
 
 const MUT = {
@@ -269,10 +338,10 @@ const MUT = {
     ['accepter n’importe quoi', "const acc = Object.fromEntries(l.filter((x) => ids.has(String(x.id))).map((x) => [String(x.id), String(x.n)]));", "const acc = Object.fromEntries([...ids].map((x) => [x, '8']));"],
   ],
 };
-const CH = { serveur: 'api/_lib/numeroter-serveur.js', fusion: 'src/fusionNuage.js', extension: 'vinted-sync-extension/background.js' };
-const JOUE = { serveur, fusion, extension };
+const CH = { serveur: 'api/_lib/numeroter-serveur.js', fusion: 'src/fusionNuage.js', extension: 'vinted-sync-extension/background.js', app: 'src/ecrans/Comptabilite.jsx' };
+const JOUE = { serveur, fusion, extension, app };
 (async () => {
-  for (const k of ['serveur', 'fusion', 'extension']) { console.log('\n' + k); try { await JOUE[k](f(CH[k])); } catch (e) { dit(false, k + ' : ' + (e && e.message)); } }
+  for (const k of ['serveur', 'fusion', 'extension', 'app']) { console.log('\n' + k); try { await JOUE[k](f(CH[k])); } catch (e) { dit(false, k + ' : ' + (e && e.message)); } }
   { let ok = false; try { ok = require(f('scripts/recopie-numerotation-serveur.cjs')).fabriquer() === fs.readFileSync(f('api/_lib/numerotation-passage.js'), 'utf8'); } catch (_) {} dit(ok, 'I1 la règle du serveur est celle de l’app, texte pour texte (copie fabriquée)'); }
   { let s = ''; try { s = fs.readFileSync(f('src/ecrans/Comptabilite.jsx'), 'utf8'); } catch (_) {} dit(/if \(reservesNum !== null\) \{ essaisReserves/.test(s), 'I2 une lecture ratée des N° réservés est réessayée (elle bloquait la numérotation de toute la visite)'); }
   const r0 = rouges.length; console.log(`\n${verts} verts, ${r0} rouge(s)`);
