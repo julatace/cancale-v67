@@ -202,7 +202,7 @@ async function epreuveEcrans(nav) {
         const h = document.elementFromPoint(195, 420);
         let couche = '';
         for (let k = h; k && k !== document.body; k = k.parentElement) { const s = getComputedStyle(k); if (s.position === 'fixed') { const r = k.getBoundingClientRect(); if (r.width * r.height > innerWidth * innerHeight * 0.4 && !k.closest('.vrm-app-shell')) couche = `${k.tagName}.${String(k.className).slice(0, 50)}`; break; } }
-        return { inerte: !!(coque && coque.hasAttribute('inert')), body: document.body.style.overflow, ecran: ecran ? ecran.style.overflow : '', defile, couche };
+        return { inerte: !!(coque && coque.hasAttribute('inert')), body: /hidden/.test(document.body.style.overflow + ' ' + document.body.style.overflowY) ? document.body.style.overflow : '', ecran: ecran && (ecran.style.overflow === 'hidden' || ecran.style.overflowY === 'hidden') ? 'hidden' : '', defile, couche };
       });
       dit(!apres.inerte && !apres.body && !apres.ecran && apres.defile && !apres.couche, `S5 ${e} : feuille fermée, l’écran revit (ni inerte, ni bloqué, ni couche invisible)`, JSON.stringify(apres));
     }
