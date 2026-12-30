@@ -1,5 +1,6 @@
 import { localeCourante } from './i18n/index.js';
 import { normRue } from './relaisColis.js';
+import { jourParis } from './dateParis.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  COLIS À RETIRER, LA VUE (20 nov., Julien : « Colis à retirer beaucoup plus visuel, c'est pas exceptionnel,
 //  tu peux encore faire »). Règles PURES de présentation, aucune lecture, aucune donnée inventée :
@@ -158,8 +159,11 @@ export function echeanceColis(x, maintenant = Date.now()) {
   if (source === 'lue' && Number.isFinite(x.jours)) return { jours: x.jours, source };
   const m = Date.parse(String((lim && lim.jour) || '') + 'T12:00:00');
   if (!Number.isFinite(m) || source === 'inconnue') return { jours: null, source: 'inconnue' };
-  const auj = new Date(maintenant); auj.setHours(12, 0, 0, 0);
-  return { jours: Math.round((m - auj.getTime()) / 86400000), source };
+  // (30 déc., revue colis n° 2) « Aujourd'hui » est le jour de PARIS, comme les limites lues (`jours`) : à l'heure de l'appareil, une
+  // limite estimée au même jour comptait 1 j hors de France (ou entre minuit et 1 h), et se rangeait derrière une lue.
+  const auj = Date.parse(jourParis(maintenant) + 'T12:00:00');
+  if (!Number.isFinite(auj)) return { jours: null, source: 'inconnue' };
+  return { jours: Math.round((m - auj) / 86400000), source };
 }
 // La clé de tri d'un colis : ses jours restants (le dépassé d'abord), une échéance inconnue en dernier.
 export const INCONNUE = 1e6;

@@ -118,5 +118,6 @@ export default {
   "crv2.etq.autres": {
     "one": "and {n} more",
     "other": "and {n} more"
-  }
+  },
+  "crv2.trajet.premiers": "Route · first {n} stops (+{reste})"
 };

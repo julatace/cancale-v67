@@ -16328,11 +16328,15 @@ const choisirTampon = ({ PL, src, numero, titre, apercu = true, deja = {}, therm
 // Version figée (pdfjs-dist 3.11.174, Mozilla, licence Apache 2.0).
 const PDFJS_V = '3.11.174';
 const PDFJS_BASE = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/build/`;
+// (30 déc., revue colis n° 2) + l'EMPREINTE du fichier (SRI), comme le scanner (`ZXING_SRI`) : un CDN qui servirait un autre
+// contenu dans l'origine vrm.center est refusé par le navigateur (aperçu indisponible, rien d'exécuté). Calculée sur le fichier du
+// paquet npm pdfjs-dist@3.11.174 (build/pdf.min.js), que jsDelivr sert tel quel. Le worker, lui, est lancé par pdf.js (pas d'attribut possible).
+const PDFJS_SRI = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';
 let _pdfjs = null;
 const chargerPdfjs = () => _pdfjs || (_pdfjs = new Promise((ok, ko) => {
   try {
     if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; return ok(window.pdfjsLib); }
-    const sc = document.createElement('script'); sc.src = PDFJS_BASE + 'pdf.min.js'; sc.async = true;
+    const sc = document.createElement('script'); sc.src = PDFJS_BASE + 'pdf.min.js'; sc.async = true; sc.integrity = PDFJS_SRI; sc.crossOrigin = 'anonymous';
     sc.onload = () => { const L = window.pdfjsLib; if (!L) { _pdfjs = null; return ko(new Error('pdf.js')); } L.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; ok(L); };
     sc.onerror = () => { _pdfjs = null; ko(new Error('pdf.js')); };
     document.head.appendChild(sc);

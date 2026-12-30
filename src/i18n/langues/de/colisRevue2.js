@@ -118,5 +118,6 @@ export default {
   "crv2.etq.autres": {
     "one": "und {n} weiterer",
     "other": "und {n} weitere"
-  }
+  },
+  "crv2.trajet.premiers": "Route · erste {n} Punkte (+{reste})"
 };

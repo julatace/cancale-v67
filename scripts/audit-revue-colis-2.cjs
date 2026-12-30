@@ -9,6 +9,7 @@
 //      le comptoir reste monté au dernier « Retiré ».
 //   V  Le dessin : rangée longue à 390 px, « 2 codes · voir », « Relier » à 44 px, accolades de src/natif.
 //   B  Les gestes : « Annuler » défait l'arrivée notée ; « Récupéré » du panneau gardé ; Étiquetage borné, réglage relu.
+//   S  « À retirer » partiel quand des achats manquent ; pdf.js et Tesseract avec SRI.
 //   D  Les données : l'anneau ne devine jamais 7 j ; « dépassé » à l'instant (heure lue) dans le tableau des achats ;
 //      la fin du jour limite est celle de Paris, quel que soit le fuseau.
 // ════════════════════════════════════════════════════════════════════════════
@@ -107,6 +108,18 @@ dit(/ecrireRanges\(\{ \[k\]: poses\[k\] \}\); \}/.test(E), 'B3 une photo retiré
 dit(/r\.ok === false/.test(E) && /setAnnonces\(lus === 0 && rates > 0 \? null : out\)/.test(E) && /presente: presentes\.has\(k\) \? true : \(lecturePartielle \? undefined : false\)/.test(E), 'B5 une lecture ratée des annonces est « pas su », jamais « 0 » ; un compte pas lu n’écarte aucun doublon');
 dit(/prets\.liste/.test(E) && !/vrm_colis_aposter/.test(E) && /publicationColisFraiche\(pretsLu\)/.test(E) && /crv2\.etq\.autres/.test(E), 'B6 « Bordereaux à imprimer » liste LE lot (le nombre du bouton), frais de moins de 12 h, « et N autres » au-delà de 30');
 dit(/v\.liste = Lt\.filter\(\(l\) => l && cs\.has\(l\.cle\)\)/.test(C) && /avant\.sigListe !== v\.sigListe\) save\('vrm_colis_prets', v\)/.test(C), 'B6 Ventes publie la liste du lot avec son nombre (une règle, `cochesParDefaut`)');
+
+// ── S. Couverture et sources ───────────────────────────────────────────────
+console.log('\n── S. « À retirer » dit « au moins » quand un compte n’a pas répondu ; bibliothèques vérifiées');
+dit(/const achatsRetirerManquants = \(Array\.isArray\(buys\.failedUids\)/.test(C) && /const v = \{ partiel: achatsRetirerManquants\.length > 0, comptesManquants:/.test(C) && /buys\.items, buys\.failedUids, colisRelaisLu/.test(C), 'S1 la publication « à retirer » porte `partiel` et les comptes pas lus');
+dit(/const retPartiel = tracking === null \|\| achatsRetirerManquants\.length > 0;/.test(C) && /const partiel = tracking===null \|\| achatsRetirerManquants\.length > 0;/.test(C) && (C.match(/achatsRetirerManquants\.length \? pickupUnion\.total \+ '\+'/g) || []).length === 2, 'S1 Achats, Ma journée et l’onglet disent « au moins » / « N+ »');
+dit(/pubRetirer\.partiel === true/.test(lire('api/widget.js')), 'S1 le widget aussi');
+const APP = lire('src/App.jsx'), DT = lire('src/depensesTicket.js');
+dit(/sc\.integrity = PDFJS_SRI; sc\.crossOrigin = 'anonymous';/.test(APP) && /const PDFJS_SRI = 'sha384-[A-Za-z0-9+/]{64}';/.test(APP), 'S2 pdf.js chargé avec son empreinte (SRI)');
+dit(/s\.integrity = TESS_SRI;/.test(DT) && /const TESS_SRI = 'sha384-[A-Za-z0-9+/]{64}';/.test(DT), 'S2 Tesseract chargé avec son empreinte (SRI)');
+
+dit(/const auj = Date\.parse\(jourParis\(maintenant\) \+ 'T12:00:00'\);/.test(lire('src/retraitsVue.js')) && !/auj\.setHours\(12/.test(lire('src/retraitsVue.js')), 'S3 l’échéance estimée se compte en jours de Paris (comme la limite lue)');
+dit(/etapes\.length > ETAPES_MAX \+ 1 \? tr\('crv2\.trajet\.premiers'/.test(lire('src/natif/ecrans/CarteRetraitsOrdi.jsx')), 'S4 « Trajet » dit qu’il ne prend que les 10 premiers points');
 
 // ── D. Les données (EXÉCUTÉES) ─────────────────────────────────────────────
 (async () => {

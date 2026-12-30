@@ -9936,6 +9936,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // suivi seulement (§5). Toute la règle d'en dessous s'applique telle quelle (§11) :
   // un colis par n°, retiré, reparti, à vérifier. `null` reste « e-mails pas lus ».
   // (24 nov., vitesse-ecran-montre) PARESSEUX : calculé au premier accès (src/calculParesseux.js) — Annonces ne le lit pas.
+  // (30 déc., revue colis n° 2) Les comptes Vinted dont les ACHATS n'ont pas répondu (et pas écartés par lui) : leurs colis « au point
+  // relais » sans e-mail manquent au total — il est alors un PLANCHER (« au moins », `partiel`), jamais présenté comme complet.
+  const achatsRetirerManquants = (Array.isArray(buys.failedUids) ? buys.failedUids : []).map(String).filter((u) => !acctOff(u));
   const pickupUnion = useMemoParesseux(() => {
     const maintenant = Date.now();
     // (23 oct.) LA fin d'un colis par son n° de suivi (retiré · reparti), toutes
@@ -11022,9 +11025,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (29 oct.) + `enVerification` : les achats « au point relais » qu'aucune
       // identité ne relie (peut-être le même colis qu'un e-mail) — comptés nulle
       // part, le widget dit alors « au moins ».
-      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, doutes, retours, retires, avec /* (27 déc. soir) À RETIRER aussi, déjà comptés avec ce colis du même point : l'extension les disait « à vérifier » */, at: Date.now() };
+      const v = { partiel: achatsRetirerManquants.length > 0, comptesManquants: achatsRetirerManquants.map((u) => { const a = (accounts || []).find((x) => String(x && x.vinted_user_id) === u); return a ? String(accNameOf(a) || u) : u; }).slice(0, 20), total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, doutes, retours, retires, avec /* (27 déc. soir) À RETIRER aussi, déjà comptés avec ce colis du même point : l'extension les disait « à vérifier » */, at: Date.now() };
       const avant = load('vrm_colis_retirer', null);
-      const memeChose = avant && JSON.stringify([avant.doutes || [], avant.retours || [], avant.retires || [], avant.avec || []]) === JSON.stringify([doutes, retours, retires, avec]) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
+      const memeChose = avant && !!avant.partiel === v.partiel && JSON.stringify(avant.comptesManquants || []) === JSON.stringify(v.comptesManquants) && JSON.stringify([avant.doutes || [], avant.retours || [], avant.retires || [], avant.avec || []]) === JSON.stringify([doutes, retours, retires, avec]) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
         && avant.aVerifier === v.aVerifier && avant.urgents === v.urgents && avant.enVerification === v.enVerification && JSON.stringify(avant.colis || null) === JSON.stringify(colis) && JSON.stringify(avant.verif || null) === JSON.stringify(verif)
         && JSON.stringify(avant.vus || null) === JSON.stringify(vus) && JSON.stringify(avant.vusTx || null) === JSON.stringify(vusTx)
         && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis);
@@ -11082,7 +11085,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         }
       } catch (_) {}
     } catch (_) {}
-  }, [pickupUnion, tracking, buys.items, colisRelaisLu, suivisVinted, suivisManuels, transpMap, litRetraits]);
+  }, [pickupUnion, tracking, buys.items, buys.failedUids, colisRelaisLu, suivisVinted, suivisManuels, transpMap, litRetraits]);
 
   // Même règle que `toShip` : un compte masqué ne fait pas disparaître un colis
   // à poster (seule une vente masquée à la main sort de la liste).
@@ -30247,7 +30250,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const dejaDit = (id) => !!surCarte && surCarte.has(id === 'route' ? 'enroute' : id);
             // (17 nov.) Nouveau design : « Annulés · N » (les annulés n'apparaissent plus ailleurs), seulement s'il y en a. Ancien design : « Annulés · N » toujours là (chasse-bugs, `achatsAnnules.js`).
             const nAnnules = designV2 ? buysBase.filter((o) => achatStage(o, trackForBuy(o)).step === 0).length : 0;
-            return (designV2 ? [...(modeListeAchats?[]:[['attente','À retirer',tracking===null?'—':pickupUnion.total]]),['route','En route',n.route],['recus','Arrivés',n.recu],['all','Tous',null],...(nAnnules > 0 || aFilter === 'annules' ? [['annules',tr('v2.achats.annules'),nAnnules]] : [])] : [...(modeListeAchats?[]:[['attente','À retirer',tracking===null?'—':pickupUnion.total]]),['route','En route',n.route],['recus','Arrivés',n.recu],['all','Tous',null],[FILTRE_ANNULES,tr('achats.filtreAnnules'),nombreAnnules(buysBase)]]).map(([id,label,cnt])=>(
+            return (designV2 ? [...(modeListeAchats?[]:[['attente','À retirer',tracking===null?'—':(achatsRetirerManquants.length ? pickupUnion.total + '+' : pickupUnion.total)]]),['route','En route',n.route],['recus','Arrivés',n.recu],['all','Tous',null],...(nAnnules > 0 || aFilter === 'annules' ? [['annules',tr('v2.achats.annules'),nAnnules]] : [])] : [...(modeListeAchats?[]:[['attente','À retirer',tracking===null?'—':(achatsRetirerManquants.length ? pickupUnion.total + '+' : pickupUnion.total)]]),['route','En route',n.route],['recus','Arrivés',n.recu],['all','Tous',null],[FILTRE_ANNULES,tr('achats.filtreAnnules'),nombreAnnules(buysBase)]]).map(([id,label,cnt])=>(
             <button type="button" key={id} className="vrm-seg-btn" data-achats-onglet={id} data-n={cnt==null?undefined:String(cnt)} onClick={()=>setAFilter(id)} aria-pressed={aFilter===id} aria-label={cnt?`${label} ${cnt}`:undefined} style={{whiteSpace:'nowrap'}}>{label}{cnt&&!dejaDit(id)?<span className="vrm-seg-n" title={String(cnt)}> {cnt>=1000?`${(Math.floor(cnt/100)/10).toLocaleString(localeCourante())} k`:cnt}</span>:null}</button>
           )); })()}
         </div>
@@ -30655,7 +30658,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // (31 oct., soir) Sur « Colis à retirer », plus d'onglet « À retirer N »
                     // au-dessus : ce titre porte le nombre, visible. E-mails de suivi pas lus ⇒
                     // un total PARTIEL, dit « au moins » (§5), et `data-pickup-total` vaut « — ».
-                    const partiel = tracking===null;
+                    const partiel = tracking===null || achatsRetirerManquants.length > 0;
                     // Dans Colis, la colonne « À retirer » porte déjà le nombre : le titre
                     // reste pour un lecteur d'écran quand il n'a rien d'autre à dire (§7).
                     return (<div className={'vrm-pickup-title'+(hd===0&&sc===0&&!partiel?' vrm-sr':'')} style={{color:C.text}} data-pickup-total={partiel?'—':pickupUnion.total} data-pickup-au-moins={partiel?String(pickupUnion.total):undefined} data-pickup-a-verifier={hd}>
@@ -33820,7 +33823,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const aa = indexAchatsAutresSites({ lbcVentes: (lbcVentes && lbcVentes.achats) || [], vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null });
             return tous.filter((x) => siteDuColisSorti(x, { achatsAutres: aa, suiviDe: suiviDeLigne }) === chRet.site); })());
           // E-mails de suivi pas lus : le nombre est un plancher (« au moins », §5).
-          const retPartiel = tracking === null;
+          const retPartiel = tracking === null || achatsRetirerManquants.length > 0;
           const uEnv = urgenceColis();
           const urgentEnv = !!(uEnv && uEnv.total) || !!(colisEb && (colisEb.aPoster || []).some(x => x.jours != null && x.jours <= 1));
           const urgentRet = !!(pubRet && pubRet.urgents) || ((colRet && colRet.cartes) || []).some(x => x.ambre);
