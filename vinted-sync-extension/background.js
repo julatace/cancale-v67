@@ -36116,7 +36116,7 @@ function lotFavoriQuiSert(stocke, choix, offre, style) {
 const FV_JOURS = 14;
 const FV_MIN_CAS = 3;
 const FV_CATEGORIES = ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'];
-function fvEntonnoir() { return { contactes: 0, offres: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
+function fvEntonnoir() { return { contactes: 0, offres: 0, offresRelues: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
 // (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
 // partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.472 quand l'offre est PARTIE), ou 'inconnu' (offre
 // partie avant la 5.472 : le % n'était pas noté — jamais deviné, jamais classé).
@@ -36162,7 +36162,10 @@ function fvAVerifier(v, envois) {
 function fvCategorie(e) { return !e ? 'sans_contact' : e.oa ? 'message_offre' : e.ob ? 'offre_acheteur' : 'message_seul'; }
 function attribuerVentesFavoris({ envois, ventes, de, a }) {
   const E = (Array.isArray(envois) ? envois : []).filter((e) => e && fvNum(e.t) != null);
-  const V = Array.isArray(ventes) ? ventes.filter((v) => v && v.item != null) : null;
+  // 29 déc. (revue favoris) une vente dont l'annonce n'est pas lue (transaction pas relue) n'est plus jetée sans trace :
+  // datée dans la fenêtre, elle est comptée à part (`nonJugees`) et fait passer « Ventes obtenues » en « au moins ».
+  const VT = Array.isArray(ventes) ? ventes.filter(Boolean) : null;
+  const V = VT ? VT.filter((v) => v.item != null && String(v.item) !== '') : null;
   const dans = (t) => t != null && t >= de && t < a;
   const total = fvEntonnoir(), parCompte = {}, parVersion = {}, parOffre = {};
   const ajouter = (o, champ) => { o[champ] += 1; };
@@ -36173,14 +36176,18 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
       ajouter(g, 'contactes');
       if (e.o === 1 || e.o === true) ajouter(g, 'offres');
       if (fvNum(e.r) > 0 || fvNum(e.l) > 0) ajouter(g, 'relues');
+      // 29 déc. (revue favoris) « notre offre acceptée » n'est sue que sur un fil RELU : la couverture des offres acceptées.
+      if ((e.o === 1 || e.o === true) && (fvNum(e.r) > 0 || fvNum(e.l) > 0)) ajouter(g, 'offresRelues');
       if (fvNum(e.r) > 0) ajouter(g, 'reponses');
       if (e.oa) ajouter(g, 'offresAcceptees');
       if (e.au) ajouter(g, 'auto');
     }
   }
-  if (!V) return { total, parCompte, parVersion, parOffre, repartition: null, incertaines: null, aVerifier: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
+  if (!V) return { total, parCompte, parVersion, parOffre, repartition: null, incertaines: null, aVerifier: null, nonJugees: null, anterieures: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
+  let nonJugees = 0;
+  for (const v of VT) { if (v.item != null && String(v.item) !== '') continue; const ts = fvNum(v.ts); if (ts != null && v.dateSure !== false && dans(ts)) nonJugees += 1; }
   const repartition = { message_seul: 0, message_offre: 0, offre_acheteur: 0, sans_contact: 0 };
-  let incertaines = 0, aVerifier = 0;
+  let incertaines = 0, aVerifier = 0, anterieures = 0;
   const att = { n: 0, ca: 0, caN: 0, benefice: 0, beneficeN: 0, delais: [], remises: [], auto: 0 };
   const contactees = new Set(E.map((e) => String(e.i || '')).filter(Boolean));
   for (const v of V) {
@@ -36191,7 +36198,10 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     if (!e && fvAVerifier(v, E)) { aVerifier += 1; continue; }
     repartition[fvCategorie(e)] += 1;
     if (!e) continue;
-    for (const g of groupes(e)) ajouter(g, 'ventes');
+    // 29 déc. (revue favoris) le taux et les entonnoirs ne mêlent jamais deux populations : une vente de la fenêtre venue
+    // d'un message parti AVANT la fenêtre compte dans « Ventes obtenues », PAS dans les ventes des envois de la fenêtre
+    // (`contactes` ne compte que ceux-là) — comptée à part (`anterieures`). Le taux reste ≤ 100 %.
+    if (dans(fvNum(e.t))) { for (const g of groupes(e)) ajouter(g, 'ventes'); } else anterieures += 1;
     att.n += 1; if (e.au) att.auto += 1;
     const m = fvNum(v.montant); if (m != null) { att.ca += Math.round(m * 100); att.caN += 1; }
     const b = fvNum(v.benefice); if (b != null) { att.benefice += Math.round(b * 100); att.beneficeN += 1; }
@@ -36202,11 +36212,11 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
   const dm = fvMediane(att.delais);
   const rm = moyenne(att.remises);
   return {
-    total, parCompte, parVersion, parOffre, repartition, incertaines, aVerifier,
+    total, parCompte, parVersion, parOffre, repartition, incertaines, aVerifier, nonJugees, anterieures,
     tauxReponse: fvTaux(total.reponses, total.relues),
     tauxVente: fvTaux(total.ventes, total.contactes),
     attribuees: {
-      n: att.n, auto: att.auto, auMoins: aVerifier > 0 || incertaines > 0, fenetreJours: FV_JOURS,
+      n: att.n, auto: att.auto, auMoins: aVerifier > 0 || incertaines > 0 || nonJugees > 0, fenetreJours: FV_JOURS,
       ca: att.caN ? att.ca / 100 : null, caPartiel: att.caN < att.n,
       benefice: att.beneficeN ? att.benefice / 100 : null, beneficePartiel: att.beneficeN < att.n, beneficeN: att.beneficeN,
       delaiMedianJours: dm == null ? null : Math.round((dm / 864e5) * 10) / 10, delaiN: att.delais.length,
@@ -67801,6 +67811,8 @@ ${desc}`);
         "robotfav.fini_lot": "Done: {m} messages, including 1 bundle for @{p}.",
         "robotfav.fini_lot_seul": "Done: 1 bundle offered to @{p}.",
         "robotfav.fini_lots": "Done: {m} messages, including {l} bundles.",
+        "robotfav.sautes_1": "1 skipped: already contacted or no longer for sale.",
+        "robotfav.fini_rien_1": "Nothing sent: 1 already contacted or no longer for sale.",
         "robotfav.fini_rien": "Nothing sent: {s} favourites not sent. The reason is on each row, in Favourites.",
         "robotfav.sautes": "{s} not sent: the reason is on each row, in Favourites.",
         "robotfav.arret_vinted": "Safety pause until {h}: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
@@ -67859,6 +67871,8 @@ ${desc}`);
         "robotfav.fini_lot": "Hecho: {m} mensajes, incluido 1 lote para @{p}.",
         "robotfav.fini_lot_seul": "Hecho: 1 lote propuesto a @{p}.",
         "robotfav.fini_lots": "Hecho: {m} mensajes, incluidos {l} lotes.",
+        "robotfav.sautes_1": "1 omitido: ya contactado o ya no en venta.",
+        "robotfav.fini_rien_1": "Nada enviado: 1 ya contactado o ya no en venta.",
         "robotfav.fini_rien": "Nada enviado: {s} favoritos sin enviar. El motivo está en cada línea, en Favoritos.",
         "robotfav.sautes": "{s} sin enviar: el motivo está en cada línea, en Favoritos.",
         "robotfav.arret_vinted": "Pausa de prudencia hasta las {h}: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
@@ -67917,6 +67931,8 @@ ${desc}`);
         "robotfav.fini_lot": "Fatto: {m} messaggi, di cui 1 lotto per @{p}.",
         "robotfav.fini_lot_seul": "Fatto: 1 lotto proposto a @{p}.",
         "robotfav.fini_lots": "Fatto: {m} messaggi, di cui {l} lotti.",
+        "robotfav.sautes_1": "1 saltato: già contattato o non più in vendita.",
+        "robotfav.fini_rien_1": "Niente inviato: 1 già contattato o non più in vendita.",
         "robotfav.fini_rien": "Niente inviato: {s} preferiti non inviati. Il motivo è su ogni riga, in Preferiti.",
         "robotfav.sautes": "{s} non inviati: il motivo è su ogni riga, in Preferiti.",
         "robotfav.arret_vinted": "Pausa di prudenza fino alle {h}: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
@@ -67975,6 +67991,8 @@ ${desc}`);
         "robotfav.fini_lot": "Erledigt: {m} Nachrichten, davon 1 Paket für @{p}.",
         "robotfav.fini_lot_seul": "Erledigt: 1 Paket an @{p} angeboten.",
         "robotfav.fini_lots": "Erledigt: {m} Nachrichten, davon {l} Pakete.",
+        "robotfav.sautes_1": "1 übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
+        "robotfav.fini_rien_1": "Nichts gesendet: 1 schon kontaktiert oder nicht mehr im Verkauf.",
         "robotfav.fini_rien": "Nichts gesendet: {s} Favoriten nicht gesendet. Der Grund steht in jeder Zeile, unter Favoriten.",
         "robotfav.sautes": "{s} nicht gesendet: der Grund steht in jeder Zeile, unter Favoriten.",
         "robotfav.arret_vinted": "Vorsichtspause bis {h}: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
@@ -70000,10 +70018,10 @@ ${lettre[1]}`;
     vendue: "vendu",
     vendue_ailleurs: "vendu",
     vendueailleurs: "vendu",
-    fermee: "vendu",
+    fermee: "hors_ligne",
     reservee: "vendu",
-    en_pause: "vendu",
-    annonce_absente: "vendu",
+    en_pause: "hors_ligne",
+    annonce_absente: "hors_ligne",
     article_vendu: "vendu",
     annonce_indisponible: "vendu",
     expire: "expire",
@@ -71577,11 +71595,13 @@ ${[...new Set(reste)].join("\n")}`;
       return [tete, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
     }
     const l = [];
-    if (!s3.messages) l.push({ cle: "fini_rien", v: { s: s3.sautes || s3.total } });
-    else if (s3.lots === 1 && s3.lotPour) l.push({ cle: s3.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s3.messages, p: s3.lotPour } });
+    if (!s3.messages) {
+      const k = s3.sautes || s3.total;
+      l.push({ cle: k === 1 ? "fini_rien_1" : "fini_rien", v: { s: k } });
+    } else if (s3.lots === 1 && s3.lotPour) l.push({ cle: s3.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s3.messages, p: s3.lotPour } });
     else if (s3.lots > 0) l.push({ cle: "fini_lots", v: { m: s3.messages, l: s3.lots } });
     else l.push({ cle: s3.messages === 1 ? "fini_1" : "fini", v: { m: s3.messages } });
-    if (s3.messages && s3.sautes) l.push({ cle: "sautes", v: { s: s3.sautes } });
+    if (s3.messages && s3.sautes) l.push({ cle: s3.sautes === 1 ? "sautes_1" : "sautes", v: { s: s3.sautes } });
     return l;
   }
   function rfDans(d, maintenant) {
@@ -72956,6 +72976,8 @@ ${[...new Set(reste)].join("\n")}`;
     "robotfav.fini_lot": "Fait : {m} messages, dont 1 lot pour @{p}.",
     "robotfav.fini_lot_seul": "Fait : 1 lot proposé à @{p}.",
     "robotfav.fini_lots": "Fait : {m} messages, dont {l} lots.",
+    "robotfav.sautes_1": "1 laissé : déjà contacté ou plus en vente.",
+    "robotfav.fini_rien_1": "Rien envoyé : 1 déjà contacté ou plus en vente.",
     "robotfav.fini_rien": "Rien envoyé : {s} favoris non envoyés. La raison est sur chaque ligne, dans Favoris.",
     "robotfav.sautes": "{s} non envoyés : la raison est sur chaque ligne, dans Favoris.",
     "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",

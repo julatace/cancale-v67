@@ -13,6 +13,8 @@ export default {
   "robotfav.fini_lot": "Erledigt: {m} Nachrichten, davon 1 Paket für @{p}.",
   "robotfav.fini_lot_seul": "Erledigt: 1 Paket an @{p} angeboten.",
   "robotfav.fini_lots": "Erledigt: {m} Nachrichten, davon {l} Pakete.",
+  "robotfav.sautes_1": "1 übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
+  "robotfav.fini_rien_1": "Nichts gesendet: 1 schon kontaktiert oder nicht mehr im Verkauf.",
   "robotfav.fini_rien": "Nichts gesendet: {s} Favoriten nicht gesendet. Der Grund steht in jeder Zeile, unter Favoriten.",
   "robotfav.sautes": "{s} nicht gesendet: der Grund steht in jeder Zeile, unter Favoriten.",
   "robotfav.arret_vinted": "Vorsichtspause bis {h}: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",

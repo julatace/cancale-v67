@@ -13,6 +13,8 @@ export default {
   "robotfav.fini_lot": "Done: {m} messages, including 1 bundle for @{p}.",
   "robotfav.fini_lot_seul": "Done: 1 bundle offered to @{p}.",
   "robotfav.fini_lots": "Done: {m} messages, including {l} bundles.",
+  "robotfav.sautes_1": "1 skipped: already contacted or no longer for sale.",
+  "robotfav.fini_rien_1": "Nothing sent: 1 already contacted or no longer for sale.",
   "robotfav.fini_rien": "Nothing sent: {s} favourites not sent. The reason is on each row, in Favourites.",
   "robotfav.sautes": "{s} not sent: the reason is on each row, in Favourites.",
   "robotfav.arret_vinted": "Safety pause until {h}: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",

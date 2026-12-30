@@ -25735,7 +25735,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (only !== 'journee' || !Array.isArray(listings.items) || listings.error) return null;
     let seuilR = 3; try { seuilR = Number(localStorage.getItem('vrm_sans_vente_favoris_min')) || 3; } catch (_) {}
     const vendusR = new Set([...(articlesVendusFavoris || [])].map((x) => 'vinted:' + String(x)));
+    // 29 déc. (revue favoris) la cloche n'est lue que pour UN compte (`favorisUid`) : les annonces des autres comptes (ou cloche ratée)
+    //   n'ont pas de carte — jamais « depuis 20 j » calculé sans leurs favoris.
     return cartesRelance({ seuil: seuilR, vendus: vendusR, datesFavoris: nouveauxFav && nouveauxFav.lignes ? datesFavorisParAnnonce(nouveauxFav.lignes) : null,
+      clochesLues: new Set(nouveauxFav && nouveauxFav.lignes && favorisUid ? [String(favorisUid)] : []),
       annonces: annBase.map((it) => { const e = numeros[it.id] || {}; return { plateforme: 'vinted', id: String(it.id), uid: String((it._acc && it._acc.vinted_user_id) || ''), numero: e.numero ? String(e.numero) : '',
         titre: it.title || '', photo: photoArticle(it) || '', favoris: Number.isInteger(it.favourites) ? it.favourites : null, age: listedAgeDays(it), derniereOffre: null, offresLues: false }; }) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -25792,7 +25795,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(only==='bordereaux' && colisDans==='ventes' && DEMANDE_VUE.quoi==='averifier' && Date.now()-DEMANDE_VUE.at<30000 && onOngletColis) onOngletColis('toutes');
       // (12 nov., finitions) Comme « offresauto » : le fil « Tous » (sans section Favoris) ne PREND pas la demande —
       // monté le premier, il la consommait et Messages · Vinted restait sur « Conversations » (banc navigation-fusion L).
-      if(only==='messages' && prendreVue('favoris')) setZoneMessages('favoris');   // (5 déc.) Messages · Tous aussi : Conversations · Favoris
+      if(only==='messages' && prendreVue('favoris')) { setZoneMessages('favoris'); setZoneFav('favoris'); }   // 29 déc. (revue favoris) le segment Favoris, pas celui laissé sur « Offres »   // (5 déc.) Messages · Tous aussi : Conversations · Favoris
       // (11 nov., lot prix-mini) Le fil « Tous » (FilsTous, `filTous`) ne PREND pas la demande : il n'a pas
       // d'Offres auto ; elle est pour Messages · Vinted, monté juste après (`cat_msg`).
       if(only==='messages' && !filTous && prendreVue('offresauto')) { setZoneMessages('favoris'); setZoneFav('offres'); }
@@ -33396,7 +33399,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (20 nov., décision de Julien) Les messages aux favoris (choisir, écrire, envoyer, mode automatique) se font dans le
             panneau de l'extension sur vinted.fr. L'app ne les envoie plus : l'ancien écran (src/FavorisVinted.jsx) est retiré. */}
         <FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
-          comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}/>
+          comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}
+          v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/>{/* 29 déc. (revue favoris) le « ⋯ » de la barre (useVuePousseeV4) ouvre SA feuille ici aussi */}
         </div>
         </div>
         <div className="vrm-message-workspace" hidden={zoneMessages!=='conversations'} style={{display:zoneMessages==='conversations'?undefined:'none'}}><div className="vrm-inbox-column">

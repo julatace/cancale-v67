@@ -12,6 +12,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { Bouton } from '../natif/Bouton.jsx';
 import { Vignette } from '../natif/Rangee.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
+import { Pourquoi } from '../natif/Actions.jsx';
 import { QuandRelatif } from './QuandRelatif.jsx';
 import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc., nouveautes-21dec) un favori capté pas encore vu : teinte + diode
 import { sectionsFavoris, PROGRAMME_MAX } from './favorisMessages.js';
@@ -107,7 +108,7 @@ function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
 }
 
 export default function FavorisMessages({ comptes = [], uid = '', setUid, personnes = [], lecture = false, pasSu = false, porte = '', choix, poserChoix,
-  onEcrire, envoi = null, programme = null, onProgrammer, onAnnulerProgramme, issue = null, onToutVoir, Icon }) {
+  onEcrire, onEcrireSeul = null, envoi = null, programme = null, onProgrammer, onAnnulerProgramme, issue = null, onToutVoir, Icon }) {
   const S = React.useMemo(() => sectionsFavoris(personnes), [personnes]);
   // (23 déc.) Le nombre « Nouveau » du menu (src/vu/Nouveaute.jsx) : les favoris à choisir, et les messages aux favoris ENVOYÉS
   // (relus, `envoye`, avec leur heure) — « 10 messages partis » se voit en surbrillance sur l'autre appareil. Lecture ⇒ pas su.
@@ -160,12 +161,17 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   // (26 déc.) L'ordinateur : recherche, période et statut ; ils cachent des rangées, jamais le choix déjà fait.
   const ordinateur = useOrdinateur();
   const [cherche, setCherche] = React.useState(''), [periode, setPeriode] = React.useState('tout'), [statut, setStatut] = React.useState('tous');
+  // 29 déc. (revue favoris, §5) « Les plus aimés » filtre par IDENTIFIANT d'annonce, jamais par le titre (deux annonces au même titre).
+  const [article, setArticle] = React.useState('');
   const q = cherche.trim().toLowerCase(), jours = (PERIODES.find((p) => p[0] === periode) || [])[1];
-  const garde = (x) => (!q || [x.pseudo, x.titre].some((v) => String(v || '').toLowerCase().includes(q)) || String(x.num || '').toLowerCase() === q) && (!jours || Number(x.recu) >= Date.now() - jours * 864e5);
+  const garde = (x) => (!article || String(x.itemId || '') === article) && (!q || [x.pseudo, x.titre].some((v) => String(v || '').toLowerCase().includes(q)) || String(x.num || '').toLowerCase() === q) && (!jours || Number(x.recu) >= Date.now() - jours * 864e5);
   const nouveauxVus = statut === 'oui' ? [] : S.nouveaux.filter(garde), envoyesVus = statut === 'non' ? [] : S.envoyes.filter(garde);
   const cochablesVus = nouveauxVus.filter((x) => x.cochable && !programmes.has(x.id)).slice(0, PROGRAMME_MAX);
   const toutVuCoche = cochablesVus.length > 0 && cochablesVus.every((x) => choix && choix.has(x.cle));
-  const filtre = !!(q || jours || statut !== 'tous');
+  const filtre = !!(q || jours || statut !== 'tous' || article);
+  const articleTitre = article ? ((S.nouveaux.concat(S.envoyes).find((x) => String(x.itemId || '') === article) || {}).titre || '—') : '';
+  // Les chiffres comptent les personnes MONTRÉES (hors indisponibles) : le nombre d'un « plus aimé » = les rangées qu'il ouvre.
+  const montrees = React.useMemo(() => S.nouveaux.concat(S.envoyes), [S]);
 
   const refComptes = React.useRef(null);
   const deborde = useDebord(refComptes, comptes.map((c) => c.uid).join(',') + '|' + uid);
@@ -190,26 +196,31 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
           <Bouton variante="texte" onClick={onAnnulerProgramme} attrs={{ 'data-vmf-annuler-programme': '' }}>{tr('mf.programme.annuler')}</Bouton>
         </div>) : null}
 
-      {lecture || pasSu ? null : <FavorisChiffres personnes={personnes} aEcrire={S.cochables || 0} ecrits={nRelus} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(String(a.titre || '')); } : null}/>}
+      {lecture || pasSu ? null : <FavorisChiffres nJours={ordinateur ? 14 : 7} personnes={montrees} aEcrire={S.cochables || 0} ecrits={nRelus} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(''); setArticle(String(a.itemId || '')); } : null}/>}
       {ordinateur ? <>
         <div className="vft-outils" data-vft-outils="">
           <input type="search" className="vft-cherche" value={cherche} onChange={(e) => setCherche(e.target.value)} placeholder={tr('fc.chercher')} aria-label={tr('fc.chercher')} data-vft-cherche=""/>
           <label className="vft-choix"><span>{tr('fc.f.depuis')}</span><select value={periode} onChange={(e) => setPeriode(e.target.value)} data-vft-periode="">{PERIODES.map(([k]) => <option key={k} value={k}>{tr(k === 'j3' ? 'mf.j3' : 'fc.f.d.' + k)}</option>)}</select></label>
           <label className="vft-choix"><span>{tr('mf.col.statut')}</span><select value={statut} onChange={(e) => setStatut(e.target.value)} data-vft-statut-choix="">{['tous', 'non', 'oui'].map((k) => <option key={k} value={k}>{tr('fc.f.e.' + k)}</option>)}</select></label>
-          {filtre ? <button type="button" className="vft-lien" onClick={() => { setCherche(''); setPeriode('tout'); setStatut('tous'); }} data-vft-raz="">{tr('fc.f.raz')}</button> : null}
+          {article ? <span className="vft-article" data-vft-article={article}>{articleTitre}</span> : null}
+          {filtre ? <button type="button" className="vft-lien" onClick={() => { setCherche(''); setPeriode('tout'); setStatut('tous'); setArticle(''); }} data-vft-raz="">{tr('fc.f.raz')}</button> : null}
           {onToutVoir ? <button type="button" className="vft-bouton vmf-tout-voir" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
         </div>
         <div className="vft" data-vft="" data-vft-n={nouveauxVus.length + envoyesVus.length}>
           <div className="vft-tete">
             {cochablesVus.length ? <button type="button" role="checkbox" aria-checked={toutVuCoche ? 'true' : cochablesVus.some((x) => choix && choix.has(x.cle)) ? 'mixed' : 'false'} className="vft-tout" aria-label={tr(toutVuCoche ? 'mf.rienCocher' : 'mf.toutCocher')} title={tr(toutVuCoche ? 'mf.rienCocher' : 'mf.toutCocher')} data-vmf-tout-cocher={toutVuCoche ? 'non' : 'oui'}
-              onClick={() => poserChoix(toutVuCoche ? new Set() : new Set(cochablesVus.map((x) => x.cle)))}><span className="vmf-case" aria-hidden="true"/></button> : <span/>}
+              onClick={() => { // 29 déc. (revue favoris) les filtres cachent des rangées, jamais le choix déjà fait : on AJOUTE les visibles
+                // (15 au plus en tout) ou on RETIRE les seules visibles.
+                const s = new Set(choix || []);
+                if (toutVuCoche) for (const x of cochablesVus) s.delete(x.cle); else for (const x of cochablesVus) { if (s.size >= PROGRAMME_MAX) break; s.add(x.cle); }
+                poserChoix(s); }}><span className="vmf-case" aria-hidden="true"/></button> : <span/>}
             <span className="vft-col-quoi">{tr('mf.col.quoi')}</span><span>{tr('mf.col.statut')}</span><span>{tr('mf.col.quand')}</span><span/>
           </div>
           <div data-vmf-section="nouveaux">
             <div className="vft-groupe"><b>{tr('mf.nouveaux')}</b><span>{S.cochables || ''}</span></div>
             {lecture && !S.nouveaux.length ? <p className="vmf-vide" role="status">{tr('fc.site.lecture')}</p>
               : !nouveauxVus.length ? <p className="vmf-vide" data-vmf-passu={pasSu && !S.nouveaux.length ? '' : undefined} data-vmf-vide={pasSu ? undefined : 'nouveaux'}>{tr(S.nouveaux.length ? 'fc.videFiltre' : pasSu ? 'mf.pasSu' : 'mf.vide.nouveaux')}</p>
-              : nouveauxVus.map((x) => <LigneTableau key={x.cle} x={x} coche={!!(choix && choix.has(x.cle))} onBasculer={() => basculer(x)} programme={programmes.has(x.id)} onSeul={porteOk ? () => { poserChoix(new Set([x.cle])); onEcrire(); } : null}/>)}
+              : nouveauxVus.map((x) => <LigneTableau key={x.cle} x={x} coche={!!(choix && choix.has(x.cle))} onBasculer={() => basculer(x)} programme={programmes.has(x.id)} onSeul={porteOk ? () => { if (onEcrireSeul) onEcrireSeul(x.cle); else { poserChoix(new Set([x.cle])); onEcrire(); } } : null}/>)}
           </div>
           <div data-vmf-section="envoyes">
             <div className="vft-groupe"><b>{tr('mf.envoyes')}</b><span><Roule n={nEnvoyes}/></span></div>
@@ -244,13 +255,13 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
 
       {/* La barre du bas, au pouce : UN plein (« Envoyer à N personnes »), « Programmer » à côté. Fermée ⇒ visibles, éteints. */}
       <div className="vmf-barre" data-vmf-barre="" data-vmf-n={String(n)} data-vft-flotte={n || etatBouton !== 'pret' ? 'oui' : 'non'}>
-        <span className="vmf-barre-sel" aria-live="polite" data-vmf-plein={refusee ? 'refusee' : n >= PROGRAMME_MAX ? 'oui' : undefined} style={refusee ? { fontWeight: 700 } : undefined}>{/* (29 déc., revue messages) le nombre choisi est dit UNE fois, dans « Envoyer à N » ; ici, la limite atteinte seulement */}{n && n >= PROGRAMME_MAX ? tr('fc.sel.plein', { n: PROGRAMME_MAX }) : n ? '' : tr('mf.choisir')}</span>
-        {barreEtat ? null : <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{tr('mf.programmer')}</Bouton>}
+        <span className="vmf-barre-sel" aria-live="polite" data-vmf-plein={refusee ? 'refusee' : n >= PROGRAMME_MAX ? 'oui' : undefined} style={refusee ? { fontWeight: 700 } : undefined}>{/* (29 déc., revue messages) le nombre choisi est dit UNE fois, dans « Envoyer à N » ; ici, la limite atteinte seulement */}{n && n >= PROGRAMME_MAX ? tr('fc.sel.plein', { n: PROGRAMME_MAX }) : n || barreEtat ? '' : tr('mf.choisir')}</span>
+        {barreEtat || !n ? null : <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{tr('mf.programmer')}</Bouton>}
         <span ref={refBouton} className={'vmf-envoyer is-' + etatBouton + (barreEtat ? ' is-etat' : '')} data-vmf-etat-bouton={etatBouton} data-vmf-run={run ? run.cle : undefined}>
           {barreEtat ? <span className="vmf-barre-etat" role="status" aria-live="polite" data-vmf-run-etat={run.cle} data-vmf-run-pourquoi={run.pourquoi || undefined}>
             <b>{run.cle === 'cours' || run.cle === 'prepare' ? <span className="vmf-roue" aria-hidden="true"/> : null}{tr('mf.run.' + run.cle, { fait: envoi.fait, n: envoi.total, d: envoi.dans || '' })}</b>
             {runPourquoi ? <small>{runPourquoi}</small> : null}
-          </span> : <Bouton variante="plein" ajuste indisponible={!porteOk || etatBouton === 'depot' || (!n && etatBouton !== 'envoye')} onClick={n ? onEcrire : () => {}} attrs={{ 'data-vmf-envoyer': String(n), 'data-vmf-permis': porteOk && n ? 'oui' : 'non' }}>
+          </span> : <Bouton variante="plein" ajuste indisponible={!porteOk || etatBouton === 'depot' || !n} onClick={n ? onEcrire : () => {}} attrs={{ 'data-vmf-envoyer': String(n), 'data-vmf-permis': porteOk && n ? 'oui' : 'non' }}>
             <span className="vmf-env-lab" key={etatBouton}>
               {etatBouton === 'depot' ? <><span className="vmf-roue" aria-hidden="true"/>{tr('mf.depot')}</>
                 : etatBouton === 'envoye' ? <><svg className="vmf-coche" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/></svg>{tr('mf.envoye')}</>
@@ -264,7 +275,9 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
 
       <Feuille ouverte={progOuvert} onFermer={() => setProgOuvert(false)} titre={tr('mf.prog.titre', { n })} attrs={{ 'data-vmf-feuille-programme': '' }}>
         <div className="vmf-prog">
-          <p className="vmf-prog-regle">{tr('mf.prog.regle')}</p>
+          {/* 29 déc. (revue favoris, §7) une phrase visible courte ; la règle entière sous « Pourquoi ? » */}
+          <p className="vmf-prog-regle" data-vmf-prog-regle="">{tr('mf.prog.regleCourt')}</p>
+          <Pourquoi attrs={{ 'data-vmf-prog-pourquoi': '' }}>{tr('mf.prog.regle')}</Pourquoi>
           <label className="vmf-prog-label" htmlFor="vmf-prog-texte">{tr('mf.prog.texte')}</label>
           <textarea id="vmf-prog-texte" className="vmf-prog-zone" rows={4} maxLength={2000} value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('mf.prog.modeles')} data-vmf-prog-texte=""/>
           <div className="vmf-prog-qui">{choisis.slice(0, 6).map((x) => <span key={x.cle} className="vmf-prog-p vrm-sensible">{x.pseudo || '—'}</span>)}{choisis.length > 6 ? <span className="vmf-prog-p">+{choisis.length - 6}</span> : null}</div>

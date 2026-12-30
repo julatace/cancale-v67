@@ -13,6 +13,8 @@ export default {
   "robotfav.fini_lot": "Fait : {m} messages, dont 1 lot pour @{p}.",
   "robotfav.fini_lot_seul": "Fait : 1 lot proposé à @{p}.",
   "robotfav.fini_lots": "Fait : {m} messages, dont {l} lots.",
+  "robotfav.sautes_1": "1 laissé : déjà contacté ou plus en vente.",
+  "robotfav.fini_rien_1": "Rien envoyé : 1 déjà contacté ou plus en vente.",
   "robotfav.fini_rien": "Rien envoyé : {s} favoris non envoyés. La raison est sur chaque ligne, dans Favoris.",
   "robotfav.sautes": "{s} non envoyés : la raison est sur chaque ligne, dans Favoris.",
   "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
