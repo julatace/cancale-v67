@@ -28,6 +28,9 @@
 //   6. le branchement : vite.config.js pose le greffon, App.jsx importe bien
 //      `./i18n/langues/fr.js` (sinon le greffon ne remplacerait rien, en silence),
 //      fr-reste.js est vide dans le dépôt et appelle `ajouterSourceDifferee`.
+//   7. (30 déc., v18-allege) la part de Comptabilite : le français que SEUL le Comptabilite livré (et ce qu'il est seul à ouvrir)
+//      peut lire quitte le morceau App (E-mails, Stock, Argent ne le téléchargent plus) et part EN TÊTE du morceau de
+//      Comptabilite ; une clé qu'un module chargeable sans lui lit reste au démarrage ; le filet (fr-reste) la porte aussi.
 // `--prouve` : chaque mutation (en mémoire) réaffaiblit la règle ; l'audit doit rougir.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), Module = require('module');
@@ -48,13 +51,16 @@ function charger(src) {
 // Les témoins : des clés et des lectures posées en mémoire, jamais dans le dépôt.
 const TEMOINS = {
   'zzpre.a': 'x', 'zz.b.zzsuffixe': 'x', 'zzpaire.k.zzfin': 'x', 'zzgab.k.zzfin2': 'x', 'zzautre.k.zzfin': 'x', 'zzlit.c': 'x', 'zzapi.d': 'x', 'zzmain.e': 'x', 'zzlazy.f': 'x', 'zzmort.g': 'x', 'zzdico.h': 'x', 'zzext.i': 'x',
+  'zzcompta.jzz': 'x', 'zzcompta.lzz': 'x',
 };
 function textesTemoins() {
   const ajout = (r, l) => [P(r), lireR(r) + '\n' + l + '\n'];
   return Object.fromEntries([
     ajout('src/App.jsx', "const __zz1 = (x) => [tr('zzpre.' + x), tr(x + '.zzsuffixe'), tr('zzlit.c'), tr('zzpaire.' + x + '.zzfin'), tr(`zzgab.${x}.zzfin2`)];"),
     ajout('src/tarifs/Tarifs.jsx', "export const __zz2 = (tr) => tr('zzmain.e');"),
-    ajout('src/ecrans/Stats.jsx', "export const __zz3 = (tr) => tr('zzlazy.f');"),
+    ajout('src/ecrans/Stats.jsx', "export const __zz3 = (tr) => tr('zzlazy.f') + tr('zzcompta.lzz');"),
+    // (30 déc.) la part de Comptabilite : une clé que SEUL Comptabilite lit part avec lui ; lue aussi par un écran qu'on ouvre sans lui, elle reste
+    ajout('src/ecrans/Comptabilite.jsx', "export const __zz4 = (tr) => tr('zzcompta.jzz') + tr('zzcompta.lzz');"),
   ]);
 }
 
@@ -73,9 +79,14 @@ async function juger(src, dire, opts = {}) {
   const dit = (c, m, d) => { if (!c) ko++; if (dire) console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
   const B = a.base, Re = a.reste;
   dit(a.demarrage.size >= 800 && a.entrees.size >= 40, `le graphe se lit (${a.demarrage.size} modules au démarrage, ${a.entrees.size} entrées à la demande)`);
-  const nB = Object.keys(B).length, nR = Object.keys(Re).length, nF = Object.keys(fr).length;
-  const deux = Object.keys(B).filter((k) => k in Re);
-  dit(nB + nR === nF && !deux.length, `chaque clé est rangée une fois (${nB} au démarrage + ${nR} dans le reste = ${nF})`, deux.slice(0, 3).join(', '));
+  const C = a.baseCompta || {};
+  const nB = Object.keys(B).length, nC = Object.keys(C).length, nR = Object.keys(Re).length, nF = Object.keys(fr).length;
+  const deux = Object.keys(B).filter((k) => k in Re || k in C).concat(Object.keys(C).filter((k) => k in Re));
+  dit(nB + nC + nR === nF && !deux.length, `chaque clé est rangée une fois (${nB} au démarrage + ${nC} avec Comptabilite + ${nR} dans le reste = ${nF})`, deux.slice(0, 3).join(', '));
+  // (30 déc., v18-allege) la part de Comptabilite : seul Comptabilite (et ce qu'il est seul à ouvrir) la lit
+  dit('zzcompta.jzz' in C && 'zzcompta.lzz' in B, 'une clé que SEUL Comptabilite lit part avec lui ; lue aussi par un écran ouvert sans lui (Stats), elle reste au démarrage',
+    `zzcompta.jzz ${'zzcompta.jzz' in C ? 'avec Comptabilite' : 'zzcompta.jzz' in B ? 'au démarrage' : 'ailleurs'}, zzcompta.lzz ${'zzcompta.lzz' in B ? 'au démarrage' : 'pas au démarrage'}`);
+  dit(nC >= 200, `la part de Comptabilite n'est pas vide (${nC} clés, ${(gz(C) / 1024).toFixed(1)} Ko compressés)`);
   for (const [k, comment] of [['zzpre.a', 'par un préfixe'], ['zz.b.zzsuffixe', 'par un suffixe'], ['zzlit.c', 'par un littéral'], ['zzapi.d', 'par un fichier de api/'], ['zzmain.e', 'par un module que main.jsx ouvre avant l’app']]) {
     dit(k in B, `une clé lue au démarrage ${comment} reste au démarrage`, k in B ? '' : `${k} est parti dans le reste`);
   }
@@ -114,6 +125,10 @@ async function juger(src, dire, opts = {}) {
   const bs = (/async buildStart\(\)\s*\{([\s\S]*?)\n {4}\},/.exec(vite) || [])[1] || '';
   dit(/\ba = (\w+)\.a;/.test(bs) && /F\.analyserCommeLeBuild\(RACINE, dico,/.test(bs) && !/F\.analyser\(/.test(bs) && /if \(id === BASE\) return 'export default ' \+ JSON\.stringify\(a\.base\)/.test(vite),
     'vite.config.js (buildStart) appelle analyserCommeLeBuild, la fonction que mesure cet audit, et pose sa a.base dans le morceau App');
+  // (30 déc.) la part de Comptabilite est posée EN PREMIER dans son morceau, et le reste (le filet) la porte aussi
+  dit(/if \(id === FR_COMPTA\) return 'import \{ ajouterSourceSection \}[^\n]*JSON\.stringify\(a\.baseCompta/.test(vite) && /code: \(r\.faites\.length && francaisCompta\.n \? 'import ' \+ JSON\.stringify\(FR_COMPTA\) \+ ';\\n' : ''\) \+ r\.code/.test(vite)
+    && /if \(id === RESTE\)[^\n]*\.\.\.a\.reste, \.\.\.\(a\.baseCompta/.test(vite),
+    'vite.config.js pose la part de Comptabilite en tête de son morceau, et le reste la porte aussi (le filet)');
   dit(/\nimport\s+\w+\s+from\s+["']\.\/i18n\/langues\/fr\.js["'];\s*\n\s*ajouterSourceApp\(/.test(app), 'App.jsx importe ./i18n/langues/fr.js (la cible du greffon) et le pose');
   dit(/ajouterSourceDifferee\(\{\}\)/.test(reste) && !/["'][A-Za-z0-9_]+\.[A-Za-z0-9_.]+["']\s*:/.test(reste), 'fr-reste.js est vide dans le dépôt et appelle ajouterSourceDifferee');
   return ko;
@@ -136,6 +151,9 @@ async function juger(src, dire, opts = {}) {
       ['la découpe des sections retirée (Comptabilite d’un seul tenant)', () => SRC_ANALYSE, { sections: { decouperUneFois: () => ({ faites: [], morceaux: {}, code: '' }) } }],
       ['Republier réimporté en statique dans App', () => SRC_ANALYSE, { textes: { [P('src/App.jsx')]: "import './ecrans/Republier.jsx';\nimport './ecrans/Reglages.jsx';\n" + textesTemoins()[P('src/App.jsx')] } }],
       ['buildStart refait sa propre analyse', () => SRC_ANALYSE, { vite: lireR('vite.config.js').replace('F.analyserCommeLeBuild(RACINE, dico,', 'F.analyser(RACINE, dico,') }],
+      ['la part de Comptabilite prend une clé qu’un écran ouvert sans lui lit', () => remplacer('    for (const f of tous) {\n      if (estDico(f) || seul(f)) continue;', '    for (const f of tous) {\n      if (estDico(f) || !gApp.has(f)) continue;'), {}],
+      ['la part de Comptabilite pas posée dans son morceau', () => SRC_ANALYSE, { vite: lireR('vite.config.js').replace("'import ' + JSON.stringify(FR_COMPTA) + ';\\n'", "''") }],
+      ['le filet ne porte pas la part de Comptabilite', () => SRC_ANALYSE, { vite: lireR('vite.config.js').replace('{ ...a.reste, ...(a.baseCompta || {}) }', 'a.reste') }],
       ['App.jsx importe un autre fichier que fr.js', () => SRC_ANALYSE, { app: lireR('src/App.jsx').replace('import frApp from "./i18n/langues/fr.js";', 'import frApp from "./i18n/langues/fr-complet.js";') }],
     ];
     let rouges = 0;

@@ -201,6 +201,7 @@ const francaisDiffere = () => {
   const INDEX = resoudreChemin(RACINE, 'src/i18n/index.js');
   const BASE = '\0vrm-fr-demarrage';
   const PART = '\0vrm-fr-part:';   // (11 déc., budget-stable) la part du reste d'une entrée à la demande
+  // (30 déc., v18-allege) le français que seul Comptabilite lit : posé par son morceau, EN PREMIER (`sectionsDifferees`)
   let a = null;
   return {
     name: 'vrm-francais-differe',
@@ -215,11 +216,12 @@ const francaisDiffere = () => {
       // par scripts/audit-francais-differe.cjs est celle posée ici dans le morceau App, jamais une autre.
       const r = F.analyserCommeLeBuild(RACINE, dico, { sansSections: process.env.VRM_SANS_SECTIONS === '1' });
       a = r.a;
+      francaisCompta.n = Object.keys(a.baseCompta || {}).length;
       francaisSections.clear();
       for (const [f, d] of r.francaisSections) francaisSections.set(f, d);
     },
     async resolveId(source, importer) {
-      if (a && source.startsWith(PART)) return source;
+      if (a && (source.startsWith(PART) || source === FR_COMPTA)) return source;
       if (!a || !importer || resoudreChemin(importer.split('?')[0]) !== APP) return null;
       const r = await this.resolve(source, importer, { skipSelf: true });
       return r && r.id === FR ? BASE : null;
@@ -227,7 +229,9 @@ const francaisDiffere = () => {
     load(id) {
       if (!a) return null;
       if (id === BASE) return 'export default ' + JSON.stringify(a.base) + ';\n';
-      if (id === RESTE) return 'import { ajouterSourceDifferee } from ' + JSON.stringify(INDEX) + ';\najouterSourceDifferee(' + JSON.stringify(a.reste) + ');\nexport default true;\n';
+      // le reste (le filet) porte aussi la part de Comptabilite : une clé demandée avant lui s'y trouve
+      if (id === RESTE) return 'import { ajouterSourceDifferee } from ' + JSON.stringify(INDEX) + ';\najouterSourceDifferee(' + JSON.stringify({ ...a.reste, ...(a.baseCompta || {}) }) + ');\nexport default true;\n';
+      if (id === FR_COMPTA) return 'import { ajouterSourceSection } from ' + JSON.stringify(INDEX) + ';\najouterSourceSection(' + JSON.stringify(a.baseCompta || {}) + ');\nexport default true;\n';
       // (11 déc., budget-stable) la part d'une entrée : posée comme celle d'une section (le filet reste armé)
       if (id.startsWith(PART)) { const d = a.parEntree && a.parEntree.get(id.slice(PART.length)); return 'import { ajouterSourceSection } from ' + JSON.stringify(INDEX) + ';\najouterSourceSection(' + JSON.stringify(d || {}) + ');\nexport default true;\n'; }
       return null;
@@ -245,6 +249,10 @@ const francaisDiffere = () => {
 // par des morceaux à la demande (le même JSX) : Aujourd'hui ne les télécharge plus. Le dépôt ne change pas.
 // Règle, refus et preuves : scripts/_sections-differees.cjs ; garde : scripts/audit-sections-differees.cjs.
 // `VRM_SANS_SECTIONS=1` livre Comptabilite d'un seul tenant (mesure avant/après).
+// (30 déc., v18-allege) la part du français que seul Comptabilite lit (scripts/_francais-differe.cjs `baseCompta`) : le morceau
+// de Comptabilite l'importe EN PREMIER (évaluée avant lui), posée par `francaisDiffere`.
+const FR_COMPTA = '\0vrm-fr-compta';
+const francaisCompta = { n: 0 };
 const sectionsOuverture = new Map();   // morceau d'une section -> l'écran qui la montre à l'ouverture (prechargerApp)
 const sectionsDifferees = () => {
   const COMPTA = resoudreChemin(RACINE, 'src/ecrans/Comptabilite.jsx');
@@ -260,7 +268,7 @@ const sectionsDifferees = () => {
       for (const [f, c] of Object.entries(r.morceaux)) morceaux.set(join(r.dirMorceau, f), c);
       // l'écran d'ouverture de chaque section (Aujourd'hui, Ventes) : index.html la précharge quand il s'ouvre sur lui
       for (const f of r.faites) if (f.ouverture) sectionsOuverture.set(join(r.dirMorceau, f.fichier), f.ouverture);
-      return { code: r.code, map: null };
+      return { code: (r.faites.length && francaisCompta.n ? 'import ' + JSON.stringify(FR_COMPTA) + ';\n' : '') + r.code, map: null };
     },
     resolveId(source, importer) {
       if (!importer || !source.startsWith('.')) return null;
