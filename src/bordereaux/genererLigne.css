@@ -6,7 +6,7 @@
   :root:root:root:root:root body .n-bouton.n-vn-il.n-gb[data-n-variante] { white-space: nowrap !important; }
   :root:root:root:root:root body .n-bouton.n-gb .n-gb-mot { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   /* Au téléphone la touche est étroite (le mot sous l'icône) : le mot le plus long (« Chez Vinted… ») tient en entier. */
-  @media (max-width: 899px) { :root:root:root:root:root body .n-bouton.n-gb .n-gb-mot { font-size: .84em; letter-spacing: -.01em; } }
+  @media (max-width: 899px) { :root:root:root:root:root body .n-bouton.n-gb.is-encours .n-gb-mot { font-size: .84em; letter-spacing: -.01em; } }
   @media (min-width: 900px) { :root:root:root:root:root body .n-bouton.n-vn-il.n-gb[data-n-variante] { width: 128px !important; min-width: 128px !important; justify-content: center !important; } }
   /* Le mot change d'un pas à l'autre : un fondu court (le `key` du mot le remonte). */
   :root:root:root:root:root body .n-bouton.n-gb .n-gb-mot { display: inline-block; animation: n-gb-mot 200ms cubic-bezier(.2, .8, .2, 1) both; }
