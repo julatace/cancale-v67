@@ -36,7 +36,7 @@ async function ouvrir(nav, { largeur = 390, sombre = true } = {}) {
     if (/vinted_accounts/.test(u)) return r.fulfill(J(b.accounts.map((a) => ({ ...a, owner: UID })))); if (!/app_data/.test(u)) return r.fulfill(J([]));
     const x = servir([...b.main, ...b.rows].map((l) => ({ owner: UID, updated_at: new Date().toISOString(), ...l })), decodeURIComponent(metaVersData(u)), q.headers()); return r.fulfill(J(x.body, { 'content-range': x.range || '0-0/0' })); });
   await pg.route('**/api/**', (r) => (/_lib\//.test(r.request().url()) ? r.continue() : r.fulfill(J(/abonnement/.test(r.request().url()) ? { ok: true, proprietaire: true, acces: true } : {}))));
-  await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await pg.goto(`http://localhost:${PORT}/?tab=${process.env.TAB_BANC || "achats"}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await pg.waitForSelector('[data-av3]', { timeout: 120000 }).catch(() => {}); await pg.waitForTimeout(4000);
   return { ctx, pg, err };
 }
