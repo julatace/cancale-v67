@@ -65291,7 +65291,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // numéros de VRM ». La même règle que src/numerosAccord.js `accordAvec` (scripts/audit-numeros-accord.cjs les compare). Rien à
     // confirmer : accepter un N° proposé ne touche à aucun site ; « Toujours » se règle dans les deux sens. Demande : { toujours?, accepter? }.
     const ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-    const ck = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
+    const ck = (v) => { let x = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(x)) x = String(parseInt(x, 10)); else x = x.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return x; };   // = cleNum
     const forme = (n) => /^([A-Z]{1,3})?\d{1,6}$/.test(ck(n));
     const d = ob(demande), a = ob(actuelle) || {}, t = Number(maintenant) || 0;
     if (!d || (d.toujours != null && typeof d.toujours !== 'boolean') || (d.accepter != null && !ob(d.accepter))) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };

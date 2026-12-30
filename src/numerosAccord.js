@@ -23,7 +23,12 @@
 export const CLE_ACCORD_NUM = 'vrm_numeros_accord';
 export const ACCEPTES_MAX = 200;
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-const cleDefaut = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
+// L'identité d'un N° : la même que `cleNum` d'App.jsx (« 007 » = « 7 », « B007 » = « B7 »).
+const cleDefaut = (v) => {
+  let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
+  return s;
+};
 const NUM_FORME = /^([A-Z]{1,3})?\d{1,6}$/;
 
 // Le réglage, toujours complet. Absent ou illisible ⇒ proposer (le défaut).
