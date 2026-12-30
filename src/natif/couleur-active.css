@@ -77,10 +77,9 @@
 }
 
 /* ── LA PLANCHE (30 déc., approuvée par Julien) : LE bouton plein au teal, partout, et l'anneau du clavier au teal ──────────────
-   Une règle pour toutes les familles de plein (natif, studio, v4, v3 « grand », eBay, anciens primaires) : la couleur seulement,
+   Une règle pour toutes les familles de plein (natif, studio, v4, v3 « grand », eBay, anciens primaires) : la couleur seulement (un plein éteint garde le gris de boutons-parfaits B14),
    jamais la forme (chaque écran garde sa hauteur et son rayon, audit-bouton-plein). Ici, dans la couche vrm-ordi : la plus forte. */
 @layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton:is([data-n-variante="plein"], [data-n-variante="primaire"]), .sb-btn-plein, .n-v4-plein, .n-v4a-plein, .nv-v4-plein, .rpg-plein, .vrm-rtv-plein, :is(.ebc-touche, .ebf-touche).est-plein, .n-v3-pilule.n-v3-grand, .vrm-b.vrm-b-primaire) { background-color: var(--n-plein) !important; background-image: none !important; border-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton:is([data-n-variante="plein"], [data-n-variante="primaire"]), .sb-btn-plein, .n-v4-plein, .n-v4a-plein, .nv-v4-plein, .rpg-plein, .vrm-rtv-plein, :is(.ebc-touche, .ebf-touche).est-plein, .n-v3-pilule.n-v3-grand, .vrm-b.vrm-b-primaire):is(:disabled, [aria-disabled="true"]) { opacity: .4 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton:is([data-n-variante="plein"], [data-n-variante="primaire"]), .sb-btn-plein, .n-v4-plein, .n-v4a-plein, .nv-v4-plein, .rpg-plein, .vrm-rtv-plein, :is(.ebc-touche, .ebf-touche).est-plein, .n-v3-pilule.n-v3-grand, .vrm-b.vrm-b-primaire):not(:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])) { background-color: var(--n-plein) !important; background-image: none !important; border-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.n-bouton, .sb-btn-plein, .sb-touche, .sb-rond, .sb-lien, .n-v3-pilule, .n-contour, .n-segmente-choix):focus-visible { outline: 2px solid var(--n-accent) !important; outline-offset: 2px !important; }
 }
