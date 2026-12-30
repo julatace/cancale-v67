@@ -3946,6 +3946,47 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .aa9-t .aa9-q > span small { display: block !important; margin: 0 !important; }
     .aa9-t .aa9-q:has(> em) > .vu-btn { flex: 1 1 0 !important; justify-content: center !important; }
   }
+  /* (30 déc., « tu peux faire 10 fois mieux ») LA RANGÉE D'ACHAT : article · suivi en étapes · transporteur (comme les Ventes) · point · prix. */
+  .aa9-r.aa9-x { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.15fr) 72px; gap: 0 18px; min-height: 72px; padding-block: 10px; position: relative; }
+  .aa9-r.aa9-x.aa9-h { min-height: 40px; padding-block: 0; } .aa9-h .th6 { padding: 0; min-height: 40px; background: none; border: 0; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; } .aa9-h .th6:hover { color: var(--n-encre); } .aa9-h .px { display: flex; justify-content: flex-end; }
+  .aa9-h .th6 i { font-style: normal; opacity: .7; display: inline-flex; } .aa9-h .th6[aria-sort="none"] i { opacity: .35; } .aa9-h .th6:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 4px; }
+  .aa9-x .aa9-a { gap: 14px; } .aa9-x .aa9-a .vig { width: 52px; height: 52px; border-radius: 10px; background: var(--n-carte-2, rgb(127 127 127 / .14)); }
+  .aa9-at { display: grid; gap: 2px; min-width: 0; } .aa9-at .ti { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-lien::after { content: ""; position: absolute; inset: 0; border-radius: 10px; } .aa9-lien:focus-visible { outline: none; } .aa9-lien:focus-visible::after { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+  .aa9-t > li:has(> .aa9-x) { transition: background-color .16s ease; } .aa9-t > li:has(> .aa9-x):hover { background: color-mix(in srgb, var(--n-encre) 3.5%, transparent); }
+  .aa9-x .aa9-sous { display: flex !important; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; } .aa9-sous i { font-style: normal; opacity: .6; } .aa9-sous [data-achat-vendeur] { overflow: hidden; text-overflow: ellipsis; }
+  .aa9-x .aa9-s::before { display: none !important; } .aa9-x .aa9-s { display: grid; gap: 5px; align-content: center; font-weight: 500; }
+  .aa9-sl { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); }
+  .aa9-et { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 112px; height: 4px; } .aa9-et > i { border-radius: 2px; background: color-mix(in srgb, var(--n-encre) 14%, transparent); }
+  .aa9-et > i[data-fait] { background: var(--n-encre-2); } .aa9-et > i[data-cours] { background: var(--n-encre); }
+  [data-achat-etat="expedie"] .aa9-et > i[data-cours] { background: #5EC8CF; } [data-achat-etat="relais"] .aa9-et > i[data-cours] { background: var(--n-encre); animation: aa9-pulse 1.8s ease-in-out infinite; }
+  @keyframes aa9-pulse { 50% { opacity: .45; } }
+  .aa9-x .aa9-s small { margin: 0; } .aa9-x .ac9-code { font: 700 13px/18px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; color: var(--n-encre); }
+  .aa9-tr { display: grid; gap: 3px; min-width: 0; } .aa9-tr .tr-l6 { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); min-width: 0; } .aa9-tr .tr-l6 > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-tr .suivi6 { display: block; margin: 0 0 0 26px; font: 400 12px/16px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: .02em; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-tr .tr-l6:not(:has(.vu-transp)) + .suivi6 { margin-left: 0; }
+  .aa9-tr .suivi6 a { position: relative; z-index: 1; color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; } .aa9-tr .suivi6 a:hover { color: var(--n-encre); text-decoration: underline; text-underline-offset: 2px; } .aa9-tr .suivi6 a svg { opacity: .55; }
+  .aa9-pt2 { display: grid; gap: 2px; min-width: 0; } .aa9-pt2 [data-achat-point] { display: grid; min-width: 0; } .aa9-pt2 [data-achat-point] b { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aa9-pt2 [data-achat-point] small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .aa9-x .aa9-lim2 { color: var(--n-encre) !important; font-weight: 600 !important; }
+  .aa9-x .gris6 { color: var(--n-encre-3, var(--n-encre-2)); }
+  /* Ce qui attend un geste : un trait d'encre à gauche, la rangée un peu plus claire. */
+  .aa9-t > li[data-achat-geste] { background: color-mix(in srgb, var(--n-encre) 3%, transparent); box-shadow: inset 3px 0 0 var(--n-encre); border-radius: 0; }
+  .aa9 .aa9-t > li[data-achat-geste] > .aa9-x { padding-left: 12px !important; }
+  /* L'état vide : une boîte qui flotte doucement (immobile si le système le demande). */
+  .aa9-vide { display: grid; justify-items: center; gap: 8px; padding: 56px 16px 60px; text-align: center; }
+  .aa9-vide svg { color: var(--n-encre-2); animation: aa9-flotte 3.2s ease-in-out infinite; } .aa9-vide b { font: 600 15px/22px var(--n-police, system-ui); color: var(--n-encre); } .aa9-vide small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); max-width: 340px; }
+  @keyframes aa9-flotte { 50% { transform: translateY(-5px); } }
+  @media (prefers-reduced-motion: reduce) { .aa9-vide svg, [data-achat-etat="relais"] .aa9-et > i[data-cours] { animation: none; } }
+  /* Les onglets d'Achats : jamais coupés, défilent s'il le faut. */
+  .ac9-seg > button { white-space: nowrap; } .ac9-seg > button b { font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) {
+    .aa9-r.aa9-x { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding-block: 14px; }
+    .aa9-x .aa9-a { grid-column: 1; grid-row: 1; } .aa9-x .px { grid-column: 2; grid-row: 1; align-self: start; padding-top: 4px; }
+    .aa9-x .aa9-s, .aa9-x .aa9-tc, .aa9-x .aa9-pt2 { grid-column: 1 / -1; padding-left: 66px !important; }
+    .aa9-x .aa9-tc:has(> .aa9-tr > .gris6:only-child), .aa9-x .aa9-pt2:has(> .gris6:only-child) { display: none; }
+    .aa9-r.aa9-x.aa9-h { display: none; }
+    .aa9-t > li:has(> .aa9-x) { grid-template-columns: minmax(0, 1fr) !important; } .aa9-t > li > .aa9-recu:not(:empty) { margin: 0 0 12px 66px; width: auto !important; justify-self: start; } .aa9-t > li > span.aa9-recu:empty { display: none; }
+  }
   /* Une offre : ses gestes sur une grille. */
   @media (max-width: 760px) {
     .offre6 { display: block !important; position: relative !important; }
@@ -11278,7 +11319,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (ongletListe === 'accueil' || !ongletListe) { const lus = [l.annonces && l.annonces.lu, l.ventes && l.ventes.lu, l.messages && l.messages.lu].map(Number).filter((x) => x > 0); return lus.length ? Math.min(...lus) : 0; }
     // (27 déc.) Achats : la plus ancienne lecture de SES comptes ; Favoris : celle de la liste. Une page sans lecture à elle ne dit pas d'heure
     //    (« Mettre à jour ») : le moment où le panneau s'est rempli n'est pas une lecture.
-    if (ongletListe === 'achats') { const g = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) ? achatsV.groupes.map((x) => Number(x.lecture && x.lecture.at) || 0).filter((x) => x > 0) : []; return g.length ? Math.min(...g) : 0; }
+    // ⚠️ (30 déc., Julien, photo : « Mis à jour il y a 95 j » en tête, « Lu il y a 3 min » sur le compte) la plus ancienne lecture de TOUS
+    //    ses comptes d'achat faisait dire 95 jours pour un compte qu'il n'ouvre plus. La règle des Ventes : la lecture (capturedAt) du compte
+    //    de l'ONGLET ; chaque autre compte dit la sienne sur sa ligne. Pas de compte de l'onglet ⇒ aucune heure (« Mettre à jour »).
+    if (ongletListe === 'achats') { const g = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) ? achatsV.groupes.find((x) => x && x.ici) : null; return (g && Number(g.lecture && g.lecture.at)) || 0; }
     if (ongletListe === 'favoris') return Number(apercuFav && apercuFav.lu) || 0;
     const pick = ongletListe === 'annonces' ? l.annonces && l.annonces.lu : ongletListe === 'ventes' ? l.ventes && l.ventes.lu : ongletListe === 'messages' ? l.messages && l.messages.lu : null;
     return Number(pick) || 0;
@@ -12041,13 +12085,52 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     c.append(E('p', TU('ac9_recu_pied'), 'margin:20px 0;color:#555;font-size:12px'));
     const b = E('button', TU('ac9_recu_imprimer'), 'width:100%;height:46px;border:0;border-radius:8px;background:#111;color:#fff;font:600 15px system-ui;cursor:pointer'); b.addEventListener('click', () => { b.style.display = 'none'; try { w.print(); } catch (_) {} b.style.display = ''; }); c.append(b);
   }
+  // ══ (30 déc., Julien, photos de l'onglet de travail : « je veux qu'il y ait le transporteur comme pour les ventes sur les achats »,
+  //  puis « c'est pas ouf […] tu peux faire 10 fois mieux ») UNE RANGÉE D'ACHAT : l'article (photo, titre, le vendeur LU), le suivi en
+  //  ÉTAPES (Payé → Expédié → Au point relais → Retiré : l'étape LUE seulement), le TRANSPORTEUR exactement comme la colonne des Ventes
+  //  (`transpHtml6` : SON logo, le nom normalisé par la règle de l'app `cleTransp`, le n° — qui s'ouvre chez SON transporteur), le point
+  //  relais (nom, ville, la date limite LUE), le prix. Rien d'inventé : pas su ⇒ « — ».
+  const ETAPES_AC9 = ['paye', 'expedie', 'relais', 'retire'];
+  const RANG_AC9 = { paye: 1, expedie: 2, relais: 3, livre: 4, recu: 4 };
+  // Les pages de suivi PUBLIQUES de chaque transporteur (le n° seul) ; un transporteur absent d'ici ⇒ aucun lien, jamais un autre.
+  const LIEN_SUIVI_AC9 = { mondialrelay: (n) => `https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=${n}`, chronopost: (n) => `https://www.chronopost.fr/tracking-no-cms/suivi-page?listeNumerosLT=${n}`,
+    colissimo: (n) => `https://www.laposte.fr/outils/suivre-vos-envois?code=${n}`, dpd: (n) => `https://trace.dpd.fr/fr/trace/${n}`, ups: (n) => `https://www.ups.com/track?tracknum=${n}` };
+  const cleTranspAc9 = (a) => (a && a.transporteur && U.cleTransp ? U.cleTransp(a.transporteur) : '') || (a && a.transporteurCle) || '';
+  const transpAc9 = (a) => {
+    const cle = cleTranspAc9(a), nom = (cle && U.nomTransp && U.nomTransp(cle)) || String((a && a.transporteur) || '').trim();
+    const n = /^[A-Z0-9-]{6,40}$/i.test(String((a && a.suivi) || '')) ? String(a.suivi).toUpperCase() : '';
+    const lien = n && LIEN_SUIVI_AC9[cle] ? LIEN_SUIVI_AC9[cle](encodeURIComponent(n)) : '';
+    const tete = cle && U.logoTransp && U.logoTransp(cle, 18) ? `<span class="tr-l6">${U.logoTransp(cle, 18)}<span>${esc(nom)}</span></span>` : nom ? `<span class="tr-l6"><span>${esc(nom)}</span></span>` : '';
+    const num = n ? `<small class="suivi6" data-suivi="${esc(n)}" data-achat-suivi="${esc(n)}">${lien ? `<a href="${esc(lien)}" target="_blank" rel="noopener" data-achat-suivi-lien="${esc(cle)}" title="${esc(TU('ac9_suivre_chez', { t: nom }))}">${esc(n)}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg></a>` : esc(n)}</small>` : '';
+    return `<span class="aa9-tr" data-achat-transp="${esc(cle)}">${tete || num ? tete + num : '<span class="gris6" data-achat-suivi="">—</span>'}</span>`;
+  };
+  const etapesAc9 = (s) => {
+    const r = RANG_AC9[s.etat]; if (!r) return '';
+    return `<span class="aa9-et" role="img" aria-label="${esc(ETAPES_AC9.slice(0, r).map((k) => TU('ac9_e_' + k)).join(' → '))}">${ETAPES_AC9.map((k, i) => `<i data-achat-etape="${k}"${i < r ? ' data-fait="oui"' : ''}${i === r - 1 ? ' data-cours' : ''}></i>`).join('')}</span>`;
+  };
+  // Le prochain geste d'abord : à retirer, puis à valider ; le reste du plus récent au plus ancien (l'ordre du fond).
+  const PRIO_AC9 = { retirer: 0, confirmer: 1 };
+  let ac9Tri = null;   // { col, sens } — null : l'ordre du geste
+  const valeurAc9 = (a, c) => (c === 'prix' ? Number(a.prix) || 0 : c === 'transporteur' ? String((cleTranspAc9(a) && U.nomTransp && U.nomTransp(cleTranspAc9(a))) || a.transporteur || '~').toLowerCase() : c === 'statut' ? (RANG_AC9[a.etat] || 9) : c === 'point' ? String(a.relais || '~').toLowerCase() : String(a.titre || '').toLowerCase());
+  const trierAc9 = (l) => l.map((a, i) => [a, i]).sort(([x, i], [y, j]) => {
+    if (ac9Tri) { const vx = valeurAc9(x, ac9Tri.col), vy = valeurAc9(y, ac9Tri.col); return (vx > vy ? 1 : vx < vy ? -1 : 0) * ac9Tri.sens || i - j; }
+    return ((PRIO_AC9[caseAc11(x)] ?? 9) - (PRIO_AC9[caseAc11(y)] ?? 9)) || i - j; }).map(([a]) => a);
   function ligneAc9(a, kops) {
-    const s = statutAc9(a), code = codeAc9(a), lien = lienAc9(a);
-    const lieu = a.relais ? `<span data-achat-point>${esc(casse11(a.relais))}</span>` : a.domicile ? `<span data-achat-point>${esc(TU('ac9_domicile'))}</span>` : '';
+    const s = statutAc9(a), code = codeAc9(a), lien = lienAc9(a), cas = caseAc11(a);
+    const lim = a.limiteRetrait && /^\d{4}-\d{2}-\d{2}/.test(a.limiteRetrait) ? a.limiteRetrait : '';
+    const lieu = a.relais ? `<span data-achat-point><b>${esc(casse11(a.relais).split(',')[0])}</b>${casse11(a.relais).includes(',') ? `<small>${esc(casse11(a.relais).split(',').slice(1).join(',').trim())}</small>` : ''}</span>` : a.domicile ? `<span data-achat-point><b>${esc(TU('ac9_domicile'))}</b></span>` : '<span class="gris6" data-achat-point>—</span>';
+    const limite = lim ? `<small class="aa9-lim2" data-achat-limite="${esc(lim)}">${esc(TU('ac9_retirer_avant', { d: jourLong11(Date.parse(lim + 'T12:00:00')) }))}</small>` : '';
     const k = a.kops && kops ? `<small class="ac9-k" data-achat-kops="${esc(a.kopsPar || 'id')}">${esc(TU('ac9_kops_dit', { s: a.kops.statut || '—' }))}${a.kops.point ? ' · ' + esc(a.kops.point) : ''}${a.kops.code && a.kops.code !== a.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code">${esc(a.kops.code)}</b>` : ''}${a.kopsPar === 'clic' ? ' · ' + esc(TU('ac9_relie_toi')) : ''}</small>` : '';
-    const corps = `<span class="aa9-a">${vignette(a.photo)}<span class="ti">${esc(a.titre || '—')}</span></span><span class="aa9-s" data-achat-statut="${s.etat}">${s.t}${code ? `<small>${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(code)}">${esc(code)}</b></small>` : ''}${k}</span><span class="aa9-l">${lieu}<small>${suiviAc9(a)}</small></span><span class="px">${esc(eurosL(a.prix))}</span>`;
+    const sous = [a.vendeur ? `<span data-achat-vendeur>${esc(a.vendeur)}</span>` : '', a.date ? `<span>${esc(depuis(a.date) || '')}</span>` : ''].filter(Boolean).join('<i aria-hidden="true">·</i>');
+    const titre = lien ? `<a class="ti aa9-lien" href="${esc(lien)}" target="_blank" rel="noopener" title="${esc(luAc9(a.luAt))}">${esc(a.titre || '—')}</a>` : `<span class="ti">${esc(a.titre || '—')}</span>`;
+    const fini = ['annule'].includes(s.etat);
+    const corps = `<span class="aa9-a">${vignette(a.photo)}<span class="aa9-at">${titre}${sous ? `<small class="aa9-sous">${sous}</small>` : ''}</span></span>`
+      + `<span class="aa9-s" data-achat-statut="${s.etat}">${etapesAc9(s)}<span class="aa9-sl">${s.t}</span>${code ? `<small>${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(code)}">${esc(code)}</b></small>` : ''}${k}</span>`
+      + `<span class="aa9-l aa9-tc">${fini ? '<span class="gris6" data-achat-suivi="">—</span>' : transpAc9(a)}</span>`
+      + `<span class="aa9-pt2">${fini ? '<span class="gris6" data-achat-point>—</span>' : lieu + limite}</span>`
+      + `<span class="px">${esc(eurosL(a.prix))}</span>`;
     const recu = a.recu ? `<button type="button" class="vu-btn aa9-recu" data-achat-recu="${esc(a.tx)}">${esc(TU('ac9_recu'))}</button>` : '<span class="aa9-recu" aria-hidden="true"></span>';   // 5.807 : le reçu de CET achat (son n° de transaction)
-    return `<li data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${s.etat}"${a.kops && kops ? ' data-achat-relie="kops"' : ''} data-achat-lu="${a.luAt ? Number(a.luAt) : ''}">${lien ? `<a class="aa9-r" href="${esc(lien)}" target="_blank" rel="noopener" title="${esc(luAc9(a.luAt))}">${corps}</a>` : `<div class="aa9-r" title="${esc(luAc9(a.luAt))}">${corps}</div>`}${recu}</li>`;
+    return `<li data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${s.etat}" data-achat-case="${esc(cas)}"${PRIO_AC9[cas] != null ? ' data-achat-geste' : ''}${a.kops && kops ? ' data-achat-relie="kops"' : ''} data-achat-lu="${a.luAt ? Number(a.luAt) : ''}"><div class="aa9-r aa9-x" title="${esc(luAc9(a.luAt))}">${corps}</div>${recu}</li>`;
   }
   function ligneKopsAc9(k) {
     const lieu = k.point ? `<span data-achat-point>${esc(k.point)}${k.ville ? ', ' + esc(k.ville) : ''}</span>` : '';
@@ -12058,7 +12141,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       : Array.isArray(k.possibles) && k.possibles.length > 1 ? `<div data-achat-possibles="${k.possibles.length}"><p class="aa9-qt">${esc(TU('ac9_possibles', { n: k.possibles.length }))}</p>${k.possibles.map((c) => `<div class="aa9-q"><span>${ref(c)}</span>${bouton('relier', c.tx)}</div>`).join('')}</div>` : '';
     return `<li data-achat-kops-seul="${esc(k.cle)}"${k.ambigu ? ' data-ambigu="1"' : ''}><div class="aa9-r" title="${esc(luAc9(k.luAt))}"><span class="aa9-a">${vignette(k.photo)}<span class="ti">${esc(k.titre || '—')}</span></span><span class="aa9-s">${k.statut ? esc(k.statut) : '—'}${k.code ? `<small>${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(k.code)}">${esc(k.code)}</b></small>` : ''}<small>${esc(TU('ac9_via_kops'))}${k.ambigu ? ' · ' + esc(TU('ac9_ambigu')) : ''}</small></span><span class="aa9-l">${lieu}<small>${suiviAc9(k)}</small></span><span class="px">${esc(eurosL(k.prix))}</span></div>${q}</li>`;
   }
-  const teteTableAc9 = () => `<div class="aa9-r aa9-h" aria-hidden="true"><span class="aa9-a">${esc(TU('ac9_c_article'))}</span><span class="aa9-s">${esc(TU('ac9_c_statut'))}</span><span class="aa9-l">${esc(TU('ac9_c_point'))}</span><span class="px">${esc(TU('ac9_c_prix'))}</span></div>`;
+  // L'en-tête se trie comme celui des Ventes (`th6`) : Article, Suivi, Transporteur, Point relais, Prix.
+  const thAc9 = (c, cls, cle) => `<span class="${cls}"><button type="button" class="th6" data-ac9-tri="${c}" aria-sort="${ac9Tri && ac9Tri.col === c ? (ac9Tri.sens > 0 ? 'ascending' : 'descending') : 'none'}">${esc(TU(cle))}<i aria-hidden="true">${ac9Tri && ac9Tri.col === c ? (ac9Tri.sens > 0 ? '↑' : '↓') : '<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5 6 2l2.5 2.5M3.5 7.5 6 10l2.5-2.5"/></svg>'}</i></button></span>`;
+  const teteTableAc9 = () => `<div class="aa9-r aa9-h aa9-x">${thAc9('titre', 'aa9-a', 'ac9_c_article')}${thAc9('statut', 'aa9-s', 'ac9_c_statut')}${thAc9('transporteur', 'aa9-l', 'c6_transporteur')}${thAc9('point', 'aa9-pt2', 'rc11_point')}${thAc9('prix', 'px', 'ac9_c_prix')}</div>`;
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac9-tri]') : null; if (!b) return; ev.stopPropagation(); const c = b.getAttribute('data-ac9-tri');
+    ac9Tri = ac9Tri && ac9Tri.col === c ? (ac9Tri.sens === (c === 'titre' || c === 'point' || c === 'transporteur' ? 1 : -1) ? { col: c, sens: -ac9Tri.sens } : null) : { col: c, sens: c === 'titre' || c === 'point' || c === 'transporteur' ? 1 : -1 }; if (LISTES) rendreListesSeules(); else rendre(); }, true);
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac9-onglet]') : null; if (!b) return; ev.stopPropagation(); ac9Onglet = b.getAttribute('data-ac9-onglet'); if (LISTES) rendreListesSeules(); else rendre(); }, true);
   function groupeAc9(g, kops, filtre) {
     const l = lectureAc9(g.lecture);
@@ -12070,7 +12157,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (g.lecture && g.lecture.etat === 'jamais' && !n) return '';   // dit dans Mon compte
     const geste = false && !g.ici && (g.lecture.etat === 'jamais' || vieux) ? `<p class="ac9-g" data-achats-geste="ouvrir"><span>${esc(TU('ac9_ouvrir'))}</span><a class="vu-btn" href="${esc(VINTED_ICI)}/my_orders/purchased" target="_blank" rel="noopener">${esc(TU('ac9_ouvrir_b'))}</a></p>` : '';
     if (filtre && !vus.length && !geste) return '';
-    const lignes = vus.length ? `${teteTableAc9()}<ul class="aa9-t">${vus.map((a) => ligneAc9(a, kops)).join('')}</ul>` : !filtre && g.lecture && g.lecture.etat === 'lu' ? `<p class="note5 ac9-v" data-achats-vide>${esc(TU('ac9_aucun'))}</p>` : '';
+    const lignes = vus.length ? `${teteTableAc9()}<ul class="aa9-t">${trierAc9(vus).map((a) => ligneAc9(a, kops)).join('')}</ul>` : !filtre && g.lecture && g.lecture.etat === 'lu' ? `<p class="note5 ac9-v" data-achats-vide>${esc(TU('ac9_aucun'))}</p>` : '';
     const seuls = !filtre && kops && Array.isArray(g.kopsSeuls) && g.kopsSeuls.length ? `<p class="ac9-st">${esc(TU('ac9_kops_seuls'))}</p><ul class="aa9-t">${g.kopsSeuls.map(ligneKopsAc9).join('')}</ul>` : '';
     return `<section class="aa9" data-achats-compte="${esc(g.id)}" data-ici="${g.ici ? 'oui' : 'non'}" data-lecture="${l.e}"><header class="aa9-c"><b>${esc(g.nom || '#' + g.id)}</b>${g.ici ? `<small class="ac9-ici">${esc(TU('ac9_ce_compte'))}</small>` : ''}<small data-achats-lecture="${l.e}">${esc(l.t)}</small>${compte ? `<em data-achats-n>${esc(compte)}</em>` : ''}</header>${geste}${lignes}${seuls}</section>`;
   }
@@ -12917,7 +13004,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const nb = { tous: total, retirer: colis.filter((c) => !c.peutEtre).length, relier: aRelier.length, ...Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.length])) };
     const tab = (k) => `<button type="button" data-ac9-onglet="${k}" aria-pressed="${on === k ? 'true' : 'false'}"><span>${esc(TU('ac9_o_' + k))}</span><b>${su || k === 'relier' ? sansPlus(nb[k]) + (['retires', 'annules', 'termines'].includes(k) && nb[k] ? enPlus : k === 'tous' && gs.some((g) => !lectureLue9(g)) ? '+' : '') : '—'}</b></button>`;   // 29 déc. : un compte d'achat pas lu ⇒ « 12+ », jamais un total complet
     // 5.818 : « Rien » seulement si une lecture (ou la liste de l'app) a répondu ; sinon « pas su », avec la raison.
-    const rien = (k) => (su || (k === 'ac9_rien_retirer' && v.retraits && Array.isArray(v.retraits.liste)) ? `<p class="aa9-v">${esc(TU(k))}</p>` : !gs.length ? '' : `<p class="aa9-v" data-achats-pas-su>${esc(lectureAc9(gs.map((g) => g.lecture).find((l) => l && l.etat === 'pas-su') || gs[0].lecture).t)}</p>`);
+    const rien = (k) => (su || (k === 'ac9_rien_retirer' && v.retraits && Array.isArray(v.retraits.liste)) ? `<div class="aa9-v aa9-vide" data-achats-rien="${esc(k)}"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M24 6 40 14v20L24 42 8 34V14Z"/><path d="M8 14l16 8 16-8M24 22v20M16 10l16 8"/></svg><b>${esc(TU(k))}</b></div>` : !gs.length ? '' : `<p class="aa9-v" data-achats-pas-su>${esc(lectureAc9(gs.map((g) => g.lecture).find((l) => l && l.etat === 'pas-su') || gs[0].lecture).t)}</p>`);
     const liste = (k, vide) => gs.map((g) => groupeAc9(g, kopsOk, (a) => caseAc11(a) === k)).join('') || rien(vide);
     // (27 déc., v18) rien du tout : jamais lu ⇒ « Lire maintenant » ; lu et vide ⇒ ce qui viendra ici. Un seul compte, aucun achat, aucun colis.
     const rienDuTout = gs.length > 0 && !colis.length && !(v.retoursSeuls || []).length && gs.every((g) => !(g.achats || []).length && !(g.kopsSeuls || []).length) && !(v.kops && (v.kops.seuls || []).length);

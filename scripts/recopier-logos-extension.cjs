@@ -13,7 +13,14 @@ const UI = path.join(RACINE, 'vinted-sync-extension', 'vrm-ui.js');
   const T = await import(pathToFileURL(path.join(RACINE, 'src', 'transporteursVisuels.js')).href);
   const map = {};
   for (const cle of Object.keys(T.TRANSPORTEURS)) { const m = T.marqueDuTransporteur(cle); if (m && m.fond) map[cle] = { nom: T.nomDuTransporteur(cle), fond: m.fond, svg: String(m.svg || '') }; }
-  const bloc = `  // <logos-transporteurs> — COPIE de src/transporteursVisuels.js (scripts/recopier-logos-extension.cjs). Ne pas modifier ici.\n  const LOGOS_TRANSP = ${JSON.stringify(map)};\n  const LISERE_TRANSP = ${JSON.stringify(T.LISERE_TUILE)};\n  // </logos-transporteurs>\n`;
+  // (30 déc., Julien : « je veux qu'il y ait le transporteur comme pour les ventes sur les achats ») la RÈGLE qui lit le
+  //    transporteur d'un texte (« MONDIAL », « Mondial Relay », « InPost »…) est recopiée elle aussi : l'onglet Achats du panneau
+  //    dit le même transporteur que l'app, jamais une règle refaite à la main.
+  const srcTV = fs.readFileSync(path.join(RACINE, 'src', 'transporteursVisuels.js'), 'utf8');
+  const mSans = /^const sansAccents = (.+);$/m.exec(srcTV);
+  if (!mSans) { console.log('❌ sansAccents introuvable dans src/transporteursVisuels.js'); process.exit(1); }
+  const cle = String(T.cleTransporteur).replace(/\bsansAccents\(/g, 'sansAccentsTransp(');
+  const bloc = `  // <logos-transporteurs> — COPIE de src/transporteursVisuels.js (scripts/recopier-logos-extension.cjs). Ne pas modifier ici.\n  const LOGOS_TRANSP = ${JSON.stringify(map)};\n  const LISERE_TRANSP = ${JSON.stringify(T.LISERE_TUILE)};\n  const sansAccentsTransp = ${mSans[1]};\n  const cleTransp = ${cle};\n  // </logos-transporteurs>\n`;
   const s = fs.readFileSync(UI, 'utf8');
   const re = /  \/\/ <logos-transporteurs>[\s\S]*?\/\/ <\/logos-transporteurs>\n/;
   if (process.argv.includes('--verifie')) {
