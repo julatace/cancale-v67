@@ -202,10 +202,6 @@
   .vrm-main .n-menu .n-tuile-menu { grid-column: auto !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; min-height: 52px !important; height: 52px !important; padding: 0 14px !important; }
   .vrm-main .n-menu .n-tuile-menu-libelle { width: auto !important; margin: 0 !important; font: 500 14px/18px var(--n-police) !important; color: var(--rg-t) !important; text-align: left !important; }
   .vrm-main .n-menu .n-tuile-menu-icone, .vrm-main .n-menu .n-tuile-menu-icone svg:not(.vrm-ms-dessin) { flex: 0 0 20px !important; width: 20px !important; height: 20px !important; }
-  /* (29 déc., revue Menu n° 6) « Automatisations » (es « Automatizaciones », de « Automatisierungen ») tenait en 12,5 px dans la tuile v4 ;
-     les 14 px de la tuile couchée le coupaient en plein mot (« Automatisation / s ») à 375–390 : la taille réduite revient ICI (couche
-     gagnante), et un mot trop long se coupe à la syllabe (langue de la page, `lang`). */
-  .vrm-main .n-menu .n-tuile-menu[data-n-plus-entree="automatisations-ext"] .n-tuile-menu-libelle { font-size: 12.5px !important; letter-spacing: -.01em !important; hyphens: auto !important; -webkit-hyphens: auto !important; }
   /* (29 déc., revue Menu n° 9) La pastille d'une tuile COUCHÉE (52 px) : au bout de la ligne, centrée, jamais sur le libellé (elle était
      en absolu à 10 px du haut, dessinée pour la tuile v4 de 78 px : « Pubblicazioni » passait dessous). Le libellé prend la place qui
      reste et passe à la ligne ; la pastille garde sa taille (17 px), le sélecteur vise la pastille elle-même. */
@@ -231,6 +227,10 @@
     /* (29 déc., revue Menu n° 5) Plus de tuile orpheline au téléphone (revue UX n° 29 du 17 déc., règle de v4-menu.css que la ligne
        `grid-column: auto` d'au-dessus écrasait) : en deux colonnes, une dernière tuile SEULE prend toute la ligne. */
     .vrm-main .n-menu .n-grille-menu-tuiles > .n-tuile-menu:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+    /* (29 déc., revue Menu n° 6) « Automatisations » (es « Automatizaciones », de « Automatisierungen ») tenait en 12,5 px dans la tuile v4 ;
+     les 14 px de la tuile couchée le coupaient en plein mot (« Automatisation / s ») à 375–390 : la taille réduite revient ICI (couche
+     gagnante, au téléphone : à l'ordinateur la tuile est large), et un mot trop long se coupe à la syllabe (langue de la page, `lang`). */
+    .vrm-main .n-menu .n-tuile-menu[data-n-plus-entree="automatisations-ext"] .n-tuile-menu-libelle { font-size: 12.5px !important; letter-spacing: -.01em !important; hyphens: auto !important; -webkit-hyphens: auto !important; }
   }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .vrm-main .n-menu.n-menu-v4 { display: grid !important; grid-template-columns: minmax(0, 1fr) 320px !important; column-gap: 24px !important; align-items: start !important; padding-top: 0 !important; }
