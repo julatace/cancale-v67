@@ -545,10 +545,11 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       const r2 = { panneauPg: await ouvrirLienPanneau(ctx, 91010001) };
       const lp2 = r2.panneauPg ? await lancerDansPanneau(ctx, r2.panneauPg, 91010001, Math.round((M.st.prix[91010001] - 5) * 100) / 100) : {};
       await capture(r2.panneauPg || pg, '4-panneau-plafond');
+      const texte2 = r2.panneauPg ? await panneau(r2.panneauPg, (R) => (R.querySelector('[data-aa-vue], [data-geste-etat], .feuille, [data-prix-ligne]') || R).innerText.replace(/\s+/g, ' ').slice(0, 400)).catch(() => '') : '';
       const cmd2 = await attendreQue(async () => { const c = commandePrix(M, 91010001, t1); return c && (c.data.attend || !['attente', 'pris'].includes(c.data.etat)) ? c : null; }, 30000, 500) || commandePrix(M, 91010001, t1);
       const rien = vinted().slice(d1).filter((e) => /item_upload/.test(e.p));
       dit(n45 === 45 && !!lp2.lance && rien.filter((e) => e.m === 'PUT').length === 0, '4 : plafond plein ⇒ RIEN ne part chez Vinted', `${rien.length} requête(s) · ${rien.map((e) => e.m + ' ' + e.p).join(' | ')} · panneau ${JSON.stringify({ pg: !!r2.panneauPg, avant: lp2.avant, apres: lp2.apres })}`);
-      dit(!!cmd2 && /plafond/.test(String(cmd2.data.attend || '') + String(cmd2.data.code || '')), '4 : VRM dit le plafond (la commande attend, motif « plafond »)', JSON.stringify(cmd2 ? cmd2.data : { t1, apres: lp2.apres, cmds: M.lignes().filter((r) => /^cmd_prix_/.test(r.id)).map((r) => r.data && { d: r.data.demandeLe, e: r.data.etat, a: r.data.attend, c: r.data.code, p: r.data.prix }) }));
+      dit(!!cmd2 && /plafond/.test(String(cmd2.data.attend || '') + String(cmd2.data.code || '')), '4 : VRM dit le plafond (la commande attend, motif « plafond »)', JSON.stringify(cmd2 ? cmd2.data : { t1, aa: !!lp2.aa, apres: lp2.apres, texte: texte2, cmds: M.lignes().filter((r) => /^cmd_prix_/.test(r.id)).map((r) => r.data && { d: r.data.demandeLe, e: r.data.etat, a: r.data.attend, c: r.data.code, p: r.data.prix }) }));
       await fermerPanneauPg(r2.panneauPg);
       await dansSW(ctx, ID, async () => { await chrome.storage.local.set({ vrmActions: {} }); });
 
