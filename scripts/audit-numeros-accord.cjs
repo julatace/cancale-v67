@@ -71,6 +71,9 @@ async function passage(racine) {
   dit(!(p3.fiches[3001] || {}).numero, 'C4 accepté un N° qui n’est plus le prochain libre ⇒ rien', JSON.stringify(p3.fiches));
   const p4 = passageAvec(L, base({}, { reserves: { 3001: '5' } }));
   dit((p4.fiches[3001] || {}).numero === '5', 'C5 un N° d’IDENTITÉ (réservé pour CETTE annonce) se pose sans accord', JSON.stringify(p4.erreur || p4.fiches));
+  const bD = base({ vrm_etiquetage_depart: { choix: 'oui', at: new Date(2600).toISOString(), arrivee: new Date(2500).toISOString() } }); bD.ctx = { ...bD.ctx, CLE_DEPART: 'vrm_etiquetage_depart' };
+  const pD = passageAvec(L, bD);
+  dit((pD.fiches[3001] || {}).numero === '8' && !(pD.fiches[3002] || {}).numero, 'C7 SON « Oui » au départ (« Numéroter mes articles ») vaut accord pour les articles déjà là ; celui publié après est proposé', JSON.stringify(pD.erreur || pD.fiches));
   const p5 = passageAvec(L, base({}, { moi: true }));
   dit(!p5.erreur && !(p5.fiches[3001] || {}).numero, 'C6 « je numérote moi-même » : inchangé (rien n’est donné)');
 }
@@ -91,6 +94,7 @@ const MUT = [
   ['src/numerosAccord.js', 'if (a.toujours) return \'donner\';', "if (true) return 'donner';", 'défaut = donner'],
   ['src/numerosAccord.js', "return x && k && cle(x.n) === k ? 'donner' : 'proposer';", "return x ? 'donner' : 'proposer';", 'acceptation d’un autre N° vaut'],
   ['src/ecrans/Comptabilite.jsx', "!== 'donner') { propositionsNum.push(", "=== 'jamais') { propositionsNum.push(", 'le passage ignore l’accord'],
+  ['src/ecrans/Comptabilite.jsx', "if (!ouiDepart && decisionNeufAccord(", "if (decisionNeufAccord(", 'le « Oui » du départ ignoré'],
   ['src/ecrans/Comptabilite.jsx', "if (!num && !choisiSF && !(eaDec && eaDec.action === 'relier') && typeof decisionNeufAccord === 'function') {", "if (!choisiSF && !(eaDec && eaDec.action === 'relier') && typeof decisionNeufAccord === 'function') {", 'un N° d’identité attend l’accord'],
 ];
 

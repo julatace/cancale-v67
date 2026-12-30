@@ -17598,7 +17598,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // ce passage seulement : deux propositions, deux N°). Les N° d'IDENTITÉ (ci-dessus) et SA saisie ne passent pas ici.
       if (!num && !choisiSF && !(eaDec && eaDec.action === 'relier') && typeof decisionNeufAccord === 'function') {
         const nP = neufModele(it);
-        if (decisionNeufAccord({ accord: load(CLE_ACCORD_NUM, null), id: it.id, numero: nP, cle: cleNum }) !== 'donner') { propositionsNum.push({ id: String(it.id), numero: String(nP), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? '') }); continue; }
+        // SON « Oui » au départ (« Numéroter mes N articles », src/etiquetage/modeles.js) EST son accord pour les articles déjà là ce jour-là.
+        const ouiDepart = (() => { const d = departNum && typeof departNum === 'object' ? departNum : null; if (!d || d.choix !== 'oui') return false; const arr = Date.parse(d.arrivee || d.at || ''), t = Number(dateMiseEnLigneMs(it, listingDates)); return Number.isFinite(arr) && Number.isFinite(t) && t > 0 && t <= arr; })();
+        if (!ouiDepart && decisionNeufAccord({ accord: load(CLE_ACCORD_NUM, null), id: it.id, numero: nP, cle: cleNum }) !== 'donner') { propositionsNum.push({ id: String(it.id), numero: String(nP), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? '') }); continue; }
         num = nP;
       }
       // </numeros-accord>
