@@ -1,4 +1,5 @@
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
+import { plateformeCachee, filtrerVisibles } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { useBaseKO } from '../baseJoignable.js';   // (25 déc., etats-erreur) sous la panne globale, le bloc « N réglages n'ont pas pu être lus » se tait (la carte le dit déjà, §7 une fois)
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
@@ -1129,7 +1130,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
   };
   // (19 nov., banc parcours-erreurs, base en panne) `liste === null` (« pas su » : la lecture a raté) : `GroupeComptes`
   // dit « — Réessayer », mais `enfants` était calculé quand même — `null.length` faisait tomber tout l'écran Comptes.
-  const groupe = (plateforme, liste, carte) => (liste === undefined ? null
+  const groupe = (plateforme, liste, carte) => (liste === undefined || plateformeCachee(plateforme) ? null   // (30 déc., lancement) une plateforme cachée : aucun groupe
     : <GroupeComptes key={plateforme} plateforme={plateforme} n={Array.isArray(liste) && liste.length ? liste.length : null} pasSu={liste === null} onRelire={relire}
         enfants={Array.isArray(liste) && liste.length ? liste.map(carte) : <div className="vrm-cl-vide" data-comptes-vide={plateforme}>{ouvrir(plateforme)}</div>}/>);
   return (<>
@@ -2865,7 +2866,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const ouvrirCategorie = (c) => { aNavigue.current = true; setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
   // Les deux à la fois (comme `vrm:parametres-categorie`) : au premier rendu, la largeur n'est pas encore lue (`etroit` peut changer).
-  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
+  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site) || plateformeCachee(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
   const ouvrirSiteRef = React.useRef(ouvrirReglagesSite); ouvrirSiteRef.current = ouvrirReglagesSite;
   React.useEffect(() => {
     const f = () => { const s = demandeReglagesSite(true); if (s) ouvrirSiteRef.current(s); };
@@ -3096,7 +3097,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       ...['vinted', 'ebay'].map((site) => { const on = suggestionsAllumees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'messages', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
         onClick:() => { const r = poserSuggestions(suggReglage, { site, allume: !on }); setSuggReglage(r); save(SUGG_CLE, r); }, data:{ 'data-reglage-suggestions': site, 'data-reglage-on': on ? 'on' : 'off' } }; }),
       // Le lien du général vers les réglages de chaque site PROUVÉ (« Réglages Vinted ›, Réglages eBay › »).
-      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'reglagesSite', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
+      ...sitesNiveau1(sitesReglages).filter((site) => !plateformeCachee(site)).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'reglagesSite', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
       // (20 nov. soir) Les rangées par plateforme ont quitté la barre de gauche : les recherches et alertes eBay s'ouvrent d'ici.
       // (28 nov., lot ebay-automatismes) eBay › Automatismes : chacun éteint par défaut, réglé par compte eBay.
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
@@ -3501,7 +3502,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const groupes = groupesTous.map((g) => ({ ...g, items: g.items.filter((it) => !estReglageDeSite(it.id)) }));
   const catsSite = (() => {
     const par = new Map(); for (const g of groupesTous) for (const it of g.items) if (it && estReglageDeSite(it.id) && !par.has(it.id)) par.set(it.id, it);
-    return SITES_REGLAGES.map((site) => { const items = idsDuSite(site).map((id) => par.get(id)).filter(Boolean);
+    return SITES_REGLAGES.filter((site) => !plateformeCachee(site)).map((site) => { const items = idsDuSite(site).map((id) => par.get(id)).filter(Boolean);
       return { id: 'site-' + site, ic: 'gear', expert: false, site, groupes: [{ id: 'site-' + site + '-g', titreCle: null, items }], ids: items.map((it) => it.id) }; });
   })();
   const categories = rangerParCategorie(groupes);
