@@ -321,16 +321,18 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   font-size: 13px; font-weight: 700; list-style: none; }
 .vrm-rg-groupe:first-child { margin-top: 0; }
 .vrm-rg-groupe .vrm-rg-n { background: transparent; color: inherit; }
-li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: 0 0 0 2px var(--rg-accent); animation: vrm-rg-focus 1.2s cubic-bezier(.2,.8,.2,1) 1; }
-@keyframes vrm-rg-focus { 0% { box-shadow: 0 0 0 0 var(--rg-accent); } 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--rg-accent) 35%, transparent); } 100% { box-shadow: 0 0 0 2px var(--rg-accent); } }
+li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: inset 0 0 0 2px var(--rg-accent); animation: vrm-rg-focus 1.2s cubic-bezier(.2,.8,.2,1) 1; }
+@keyframes vrm-rg-focus { 0% { box-shadow: inset 0 0 0 0 var(--rg-accent); } 40% { box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--rg-accent) 45%, transparent); } 100% { box-shadow: inset 0 0 0 2px var(--rg-accent); } }
 @media (prefers-reduced-motion: reduce) { li[data-glisser-focus="1"] > .vrm-rg-cible { animation: none; } }
-.vrm-rg-lien-actuel { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; padding: 0 4px 0 10px; min-height: 44px;
+.vrm-rg-lien-actuel { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 4px 0 2px; padding: 0 4px 0 10px; min-height: 44px;
   border-radius: 12px; background: color-mix(in srgb, var(--rg-accent) 12%, var(--rg-carte, #fff)); color: var(--rg-encre, #1d1d1f); font-size: 13px; }
-.vrm-rg-lien-texte { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.vrm-rg-lien-texte { flex: 1 1 160px; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: 6px; overflow: hidden; }
 .vrm-rg-lien-texte > svg { flex: none; color: var(--rg-accent); }
 .vrm-rg-lien-texte > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vrm-rg-lien-texte > b { flex: none; font-variant-numeric: tabular-nums; }
-.vrm-rg-delier { flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+.vrm-rg-delier { flex: none; margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
   color: var(--rg-accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .vrm-rg-delier:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: 2px; }
 .vrm-rg-achat-etat.is-relie { color: var(--rg-accent); }
+/* Le choix (achat ou article) se voit aussi dans une liste aux coins arrondis qui coupe l'outline : un filet intérieur. */
+.vrm-rg-carte[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--rg-accent); }

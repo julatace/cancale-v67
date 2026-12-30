@@ -454,7 +454,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   };
 
   return createPortal(
-    <div className="vrm-rg" data-relier-glisser="" data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
+    <div className="vrm-rg" data-relier-glisser="" data-relier-depuis={achatInitial || undefined} data-glisser-ouvert-sur={cibleInitiale || undefined} data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
       style={{ zIndex, ...(clavier ? { top: clavier.t, height: clavier.h, bottom: 'auto' } : null), '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-rg-poignee" data-glisser-poignee="" aria-hidden="true" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}><span/></div>
