@@ -48,8 +48,8 @@ const imp = (f) => import('file://' + path.join(R, f));
     dit(!/^(Mondial Relay|Chronopost|Colissimo|Vinted Go|DPD|VRM)$/.test(n.title), `le titre dit un fait · ${n.title}`);
   }
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const icone = '../../../public/vrm-icon-v5-192.png';
-  const ic = 'file://' + path.join(R, 'public', 'vrm-icon-v5-192.png');
+  const icone = '../../../public/vrm-icon-v7-192.png';
+  const ic = 'file://' + path.join(R, 'public', 'vrm-icon-v7-192.png');
   const badge = 'file://' + path.join(R, 'public', 'vrm-badge-96.png');
   void icone;
   const ios = (n, i) => `<div class="ios"><img class="ic" src="${ic}"><div class="c"><div class="h"><b>${esc(n.title)}</b><span>${i === 0 ? 'maintenant' : `il y a ${i * 4} min`}</span></div><div class="t">${esc(n.body)}</div></div>${n.photo ? '<div class="ph"></div>' : ''}</div>`;

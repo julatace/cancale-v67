@@ -11,7 +11,8 @@
 //    V1  annonce complète : « ok », AUCUN geste chez Vinted (que des lectures)
 //    V2  taille plus dans la grille, même libellé présent : « corrigée seule », montrée, et le départ
 //        de la paire pose CETTE taille (jamais de secours après un refus)
-//    V3  taille introuvable : « à corriger », UNE question aux valeurs de Vinted ; SA réponse ⇒ ok
+//    V3  (30 déc., <copie-pure-regle>) taille introuvable dans la grille : la vérification NE BLOQUE PLUS (copie pure : seul un refus
+//        réel de Vinted arrête) ; SA réponse, quand il en donne une, est encore posée ; une réponse hors grille n'est jamais posée
 //    V4  catégorie refusée par Vinted (422, champ « category ») — 29 déc., le contrôle avant n'ouvre AUCUNE page :
 //        V4a au départ, le BROUILLON refusé (422 sur la catégorie) arrête l'article avec SA raison et SON geste
 //            (« Vinted refuse cette catégorie… »), dans l'ordre coffre → brouillon, et RIEN n'est supprimé ;
@@ -82,22 +83,23 @@ async function auditer() {
   // V2
   { const it = ITEM(9102, { item_attributes: [{ code: 'size', ids: [790] }, { code: 'condition', ids: [2] }] });
     const f = monter({ items: { '9102': it } }); await apprendre(f, 2050, { status: 200, body: GRILLE([[791, '42'], [792, '43']]) }); const r = await verifier(f, ['9102']); const p = paire(r, '9102');
-    dit(p.etat === 'corrige' && (p.corrections || []).some((c) => c.champ === 'size') && !gestes(f).length, 'V2 — la taille n’est plus dans la grille, le même libellé (42) y est : « corrigée seule », dite, rien envoyé', JSON.stringify(p));
+    // <copie-pure-regle> 30 déc. : aucune grille gardée par VRM ne change la taille ; elle repart telle que Vinted l'a rendue.
+    dit(p.etat === 'ok' && !(p.corrections || []).some((c) => c.champ === 'size') && !gestes(f).length, 'V2 — taille absente de la grille gardée : rien « corrigé » par VRM, « ok », rien envoyé', JSON.stringify(p));
     const r2 = await f.ctx.recreerVinted({ cmd: 'recreerVinted', uid: '111', id: '9102', prix: 60, titre: 'Basket test', viaBrouillon: true, differer: true, confirme: true }).catch((e) => ({ erreur: String(e) }));
     const b = f.j.vinted.filter((x) => /drafts\/?$/.test(x.chemin)).map((x) => { try { return JSON.parse(x.corps).draft; } catch (_) { return null; } })[0];
     const sz = b && (b.item_attributes || []).find((a) => a.code === 'size');
-    dit(sz && sz.ids[0] === 791 && f.j.vinted.filter((x) => /drafts\/?$/.test(x.chemin)).length === 1, 'V2b — au départ, le brouillon porte la taille corrigée (791) du premier coup : un seul brouillon, aucun secours', JSON.stringify({ sz, e: r2.etape, r: r2.raison })); }
+    dit(sz && sz.ids[0] === 790 && f.j.vinted.filter((x) => /drafts\/?$/.test(x.chemin)).length === 1, 'V2b — au départ, le brouillon porte la taille LUE (790) telle quelle : un seul brouillon, aucun secours', JSON.stringify({ sz, e: r2.etape, r: r2.raison })); }
   // V3
   { const it = ITEM(9103, { item_attributes: [{ code: 'size', ids: [790] }, { code: 'condition', ids: [2] }] });
     const f = monter({ items: { '9103': it }, grille: () => ({ status: 200, body: GRILLE([[801, '44'], [802, '45']]) }) });
     await apprendre(f, 2050, { status: 200, body: GRILLE([[801, '44'], [802, '45']]) });
     const r = await verifier(f, ['9103']); const p = paire(r, '9103');
     const opts = p.question && Array.isArray(p.question.options) ? p.question.options.map((o) => String(o[0])) : [];
-    dit(p.etat === 'a-corriger' && p.question && p.question.champ === 'size' && opts.includes('801') && opts.includes('802'), 'V3 — taille introuvable dans la grille : « à corriger », UNE question aux valeurs de Vinted (44, 45)', JSON.stringify(p));
+    void opts; dit(p.etat !== 'a-corriger' && !p.question && !(p.manque || []).length, 'V3 — taille introuvable dans la grille : la vérification ne bloque plus (copie pure), aucune question de VRM', JSON.stringify(p));
     const r2 = await verifier(f, ['9103'], { reponses: { '9103': { size: '802' } } }); const p2 = paire(r2, '9103');
     dit(p2.etat === 'ok' || p2.etat === 'corrige', 'V3b — SA réponse (45) revient avec SA paire : plus rien à corriger', JSON.stringify(p2));
     const r3 = await verifier(f, ['9103'], { reponses: { '9103': { size: '999' } } });
-    dit(paire(r3, '9103').etat === 'a-corriger', 'V3c — une réponse qui n’est pas une valeur de Vinted est refusée (toujours à corriger)', JSON.stringify(paire(r3, '9103'))); }
+    const p3 = paire(r3, '9103'); dit(p3.etat !== 'a-corriger' && !(p3.corrections || []).some((c) => c.champ === 'size') && !(p3.reponses || []).includes('size'), 'V3c — une réponse qui n’est pas une valeur de Vinted n’est jamais posée (et rien ne bloque)', JSON.stringify(p3)); }
   // V4 — 29 déc. : la catégorie refusée n'est plus LUE avant (aucune page) ; elle est prouvée au brouillon, puis retenue.
   for (const chemin of ['requetes', 'formulaire']) { const C = chemin === 'requetes' ? ' [requêtes de la page, défaut]' : ' [formulaire, en réserve]'; const REFUS_CAT = { status: 422, body: { code: 99, message: 'Erreurs trouvées', errors: [{ field: 'category', value: 'refus de test' }] } };
     const f = monter({ items: { '9104': ITEM(9104, { catalog_id: 3333 }), '9106': ITEM(9106, { catalog_id: 3333 }), '9107': ITEM(9107) },

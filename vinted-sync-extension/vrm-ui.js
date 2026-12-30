@@ -2542,6 +2542,40 @@
     ag6_on_1: { fr: '1 allumée', en: '1 on', es: '1 activada', it: '1 attiva', de: '1 an' },
     ag6_on_n: { fr: '{n} allumées', en: '{n} on', es: '{n} activadas', it: '{n} attive', de: '{n} an' },
     ag6_off: { fr: 'Tout est éteint', en: 'All off', es: 'Todo apagado', it: 'Tutto spento', de: 'Alles aus' },
+    // 30 déc. — les tuiles des automatisations et le menu de Paramètres en tuiles (maquette approuvée : « ok applique tout »).
+    tu17_g_vendre: { fr: 'Vendre plus vite', en: 'Sell faster', es: 'Vender más rápido', it: 'Vendere più in fretta', de: 'Schneller verkaufen' },
+    tu17_g_vendre_d: { fr: 'Attirer, baisser, remettre en ligne', en: 'Attract, lower, relist', es: 'Atraer, bajar, volver a publicar', it: 'Attirare, ribassare, ripubblicare', de: 'Anlocken, senken, neu einstellen' },
+    tu17_g_repondre: { fr: 'Répondre et négocier', en: 'Reply and negotiate', es: 'Responder y negociar', it: 'Rispondere e trattare', de: 'Antworten und verhandeln' },
+    tu17_g_repondre_d: { fr: 'Messages, questions et offres reçues', en: 'Messages, questions and offers received', es: 'Mensajes, preguntas y ofertas recibidas', it: 'Messaggi, domande e offerte ricevute', de: 'Nachrichten, Fragen und erhaltene Angebote' },
+    tu17_g_apres: { fr: 'Après la vente', en: 'After the sale', es: 'Tras la venta', it: 'Dopo la vendita', de: 'Nach dem Verkauf' },
+    tu17_g_apres_d: { fr: 'Ce qui se fait seul une fois vendu', en: 'What happens on its own once sold', es: 'Lo que se hace solo una vez vendido', it: 'Ciò che avviene da solo una volta venduto', de: 'Was nach dem Verkauf von selbst passiert' },
+    tu17_g_fond: { fr: 'En fond', en: 'In the background', es: 'En segundo plano', it: 'In sottofondo', de: 'Im Hintergrund' },
+    tu17_g_fond_d: { fr: 'Préparer, garder, montrer', en: 'Prepare, keep, show', es: 'Preparar, guardar, mostrar', it: 'Preparare, conservare, mostrare', de: 'Vorbereiten, sichern, zeigen' },
+    tu17_aucune: { fr: 'Aucune automatisation allumée', en: 'No automation on', es: 'Ninguna automatización activada', it: 'Nessuna automazione attiva', de: 'Keine Automatisierung an' },
+    tu17_aucune_d: { fr: 'Touche un interrupteur : VRM demande confirmation avant d’allumer.', en: 'Tap a switch: VRM asks before turning it on.', es: 'Toca un interruptor: VRM pide confirmación antes de activar.', it: 'Tocca un interruttore: VRM chiede conferma prima di attivare.', de: 'Tippe auf einen Schalter: VRM fragt vor dem Einschalten nach.' },
+    tu17_sur: { fr: 'sur {n} réglables', en: 'of {n} available', es: 'de {n} ajustables', it: 'su {n} regolabili', de: 'von {n} einstellbaren' },
+    tu17_auj: { fr: 'actions aujourd’hui', en: 'actions today', es: 'acciones hoy', it: 'azioni oggi', de: 'Aktionen heute' },
+    tu17_proch: { fr: 'avant la prochaine', en: 'until the next one', es: 'hasta la próxima', it: 'alla prossima', de: 'bis zur nächsten' },
+    tu17_min: { fr: '{n} min', en: '{n} min', es: '{n} min', it: '{n} min', de: '{n} Min.' },
+    tu17_heure: { fr: 'gestes par heure, au plus', en: 'actions per hour, at most', es: 'acciones por hora, como máximo', it: 'azioni all’ora, al massimo', de: 'Aktionen pro Stunde, höchstens' },
+    tu17_l_fav: { fr: 'messages envoyés aujourd’hui', en: 'messages sent today', es: 'mensajes enviados hoy', it: 'messaggi inviati oggi', de: 'Nachrichten heute gesendet' },
+    tu17_l_baisse: { fr: 'prix baissés aujourd’hui', en: 'prices lowered today', es: 'precios bajados hoy', it: 'prezzi ribassati oggi', de: 'Preise heute gesenkt' },
+    tu17_l_jour: { fr: 'fait aujourd’hui', en: 'done today', es: 'hecho hoy', it: 'fatto oggi', de: 'heute erledigt' },
+    tu17_c_pause: { fr: '{a} à {b} s entre deux', en: '{a}–{b} s apart', es: '{a} a {b} s entre dos', it: '{a}–{b} s tra due', de: '{a}–{b} s Abstand' },
+    tu17_c_baisse: { fr: '−{p} % après {j} j', en: '−{p}% after {j} d', es: '−{p} % tras {j} d', it: '−{p} % dopo {j} g', de: '−{p} % nach {j} T.' },
+    tu17_c_minis: { fr: '{n} prix mini', en: '{n} minimum prices', es: '{n} precios mínimos', it: '{n} prezzi minimi', de: '{n} Mindestpreise' },
+    tu17_ecrire: { fr: 'Écrire', en: 'Write', es: 'Escribir', it: 'Scrivi', de: 'Schreiben' },
+    tu17_voir: { fr: 'Voir', en: 'See', es: 'Ver', it: 'Vedi', de: 'Ansehen' },
+    tu17_gardes: { fr: 'Garde-fous — toujours actifs', en: 'Safeguards — always on', es: 'Salvaguardas — siempre activas', it: 'Protezioni — sempre attive', de: 'Schutzregeln — immer aktiv' },
+    tu17_g_onglet: { fr: 'Au nom du compte de l’onglet seulement', en: 'Only for the account in the tab', es: 'Solo en nombre de la cuenta de la pestaña', it: 'Solo a nome dell’account della scheda', de: 'Nur für das Konto im Tab' },
+    tu17_g_plafond: { fr: '{n} gestes par heure au plus, 5 en réserve', en: '{n} actions per hour at most, 5 kept in reserve', es: '{n} acciones por hora como máximo, 5 de reserva', it: '{n} azioni all’ora al massimo, 5 di riserva', de: 'Höchstens {n} Aktionen pro Stunde, 5 in Reserve' },
+    tu17_g_captcha: { fr: 'S’arrête au premier captcha et en mode prudence', en: 'Stops at the first captcha and in careful mode', es: 'Se detiene al primer captcha y en modo prudencia', it: 'Si ferma al primo captcha e in modalità prudenza', de: 'Stoppt beim ersten Captcha und im Vorsichtsmodus' },
+    tu17_g_confirme: { fr: 'Allumer demande toujours « Oui, allumer »', en: 'Turning on always asks “Yes, turn on”', es: 'Activar siempre pide «Sí, activar»', it: 'Attivare chiede sempre «Sì, attiva»', de: 'Einschalten fragt immer „Ja, einschalten“' },
+    tu17_plus: { fr: 'Plus', en: 'More', es: 'Más', it: 'Altro', de: 'Mehr' },
+    tu17_compte_d: { fr: 'Réglé pour {nom} seulement', en: 'Set for {nom} only', es: 'Ajustado solo para {nom}', it: 'Impostato solo per {nom}', de: 'Nur für {nom} eingestellt' },
+    tu17_v_gestes: { fr: 'gestes / h', en: 'actions / h', es: 'acciones / h', it: 'azioni / h', de: 'Aktionen / Std.' },
+    tu17_v_exclus: { fr: 'exclus', en: 'excluded', es: 'excluidos', it: 'esclusi', de: 'ausgeschlossen' },
+    tu17_v_garde: { fr: 'de baisse au plus', en: 'drop at most', es: 'de bajada como máximo', it: 'di ribasso al massimo', de: 'Senkung höchstens' },
     // 23 déc. (ext-design, Julien : « que visuellement on comprenne tout ») — LES CARTES D'AUTOMATISATION : les MÊMES mots que
     //    l'écran Automatisations de l'app (src/i18n/langues/<l>/automatismesClairs.js : ac.a.<cle>.t / .court, ac.g.ailleurs,
     //    acc.regler, acc.faitJour), recopiés tels quels ; un nom, une phrase, un état vivant, « Régler ».
@@ -4016,6 +4050,7 @@
     // ── l'écran « action en cours » ──
     a_favoris: { fr: 'Envoi des messages aux favoris', en: 'Sending messages to favourites', es: 'Enviando mensajes a favoritos', it: 'Invio dei messaggi ai preferiti', de: 'Nachrichten an Favoriten werden gesendet' },
     a_republier: { fr: 'Republication', en: 'Relisting', es: 'Republicación', it: 'Ripubblicazione', de: 'Neu einstellen' },
+    sv_pastille: { fr: 'Republication · {f} sur {n} · {p}', en: 'Relisting · {f} of {n} · {p}', es: 'Republicación · {f} de {n} · {p}', it: 'Ripubblicazione · {f} su {n} · {p}', de: 'Neu einstellen · {f} von {n} · {p}' },
     // ── (5.408) la chaîne d'une paire pendant la republication ──
     r_coffre: { fr: 'Coffre', en: 'Vault', es: 'Copia', it: 'Archivio', de: 'Tresor' },
     r_brouillon: { fr: 'Brouillon', en: 'Draft', es: 'Borrador', it: 'Bozza', de: 'Entwurf' },
@@ -4274,6 +4309,15 @@
     f6_travail_titre: { fr: 'onglet de travail', en: 'work tab', es: 'pestaña de trabajo', it: 'scheda di lavoro', de: 'Arbeitstab' },
     f6_offre_remontee: { fr: 'offre {p} (remontée au prix mini)', en: 'offer {p} (raised to the minimum)', es: 'oferta {p} (subida al mínimo)', it: 'offerta {p} (alzata al minimo)', de: 'Angebot {p} (auf Mindestpreis angehoben)' },
     f6_arrete: { fr: 'Arrêté', en: 'Stopped', es: 'Detenido', it: 'Fermato', de: 'Gestoppt' },
+    // 30 déc. (<arret-total>) : la confirmation du voile dit ce qui est arrêté ; un refus est dit, jamais « Arrêté ».
+    f6_arret_cours: { fr: 'Arrêt…', en: 'Stopping…', es: 'Deteniendo…', it: 'Arresto…', de: 'Wird gestoppt…' },
+    f6_tout_arrete: { fr: 'Tout est arrêté', en: 'Everything is stopped', es: 'Todo está detenido', it: 'Tutto è fermo', de: 'Alles ist gestoppt' },
+    f6_arretes: { fr: 'Arrêté : {liste}.', en: 'Stopped: {liste}.', es: 'Detenido: {liste}.', it: 'Fermato: {liste}.', de: 'Gestoppt: {liste}.' },
+    f6_rien_repart: { fr: 'Plus rien ne part avant « Reprendre ».', en: 'Nothing else leaves until “Resume”.', es: 'Nada más sale hasta «Reanudar».', it: 'Non parte più niente prima di «Riprendi».', de: 'Nichts geht mehr raus bis „Fortsetzen“.' },
+    f6_arret_republication: { fr: 'la republication', en: 'relisting', es: 'la republicación', it: 'la ripubblicazione', de: 'das Neueinstellen' },
+    f6_arret_favoris: { fr: 'les messages aux favoris', en: 'messages to favourites', es: 'los mensajes a favoritos', it: 'i messaggi ai preferiti', de: 'die Nachrichten an Favoriten' },
+    f6_arret_action: { fr: 'l’action en cours', en: 'the current action', es: 'la acción en curso', it: 'l’azione in corso', de: 'die laufende Aktion' },
+    f6_arret_pas: { fr: 'Pas arrêté : l’extension n’a pas répondu. Touche encore.', en: 'Not stopped: the extension did not answer. Tap again.', es: 'No detenido: la extensión no respondió. Toca otra vez.', it: 'Non fermato: l’estensione non ha risposto. Tocca di nuovo.', de: 'Nicht gestoppt: die Erweiterung hat nicht geantwortet. Tippe noch einmal.' },
     f6_seg_tous: { fr: 'Tous', en: 'All', es: 'Todos', it: 'Tutti', de: 'Alle' },
     f6_seg_nouveaux: { fr: 'Pas encore contactés', en: 'Not contacted yet', es: 'Aún sin contactar', it: 'Non ancora contattati', de: 'Noch nicht kontaktiert' },
     f6_seg_envoyes: { fr: 'Envoyés', en: 'Sent', es: 'Enviados', it: 'Inviati', de: 'Gesendet' },
@@ -6833,7 +6877,32 @@
       if (e === 'fait') faites++; else if (e === 'arret') echecs++; else if (e === 'cours' || e === 'planifiee' || e === 'attente') reste++; }
     return { n: at.ids.length, faites, reste, echecs, cours: at.etat === 'cours' };
   }
-  globalThis.VRM_UI = Object.freeze({ etapeRepub: etapeRepubUne, resteSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  // <repub-une-voix> 30 déc. : l'état d'une série de l'atelier, UNE règle pour la carte (vrm-badge.js) et la pastille (vrm-action.js).
+  function serieVoix(a, o) {
+    if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
+    const now = Number(o && o.maintenant) || Date.now(), ids = a.ids, n = ids.length, cours = a.etat === 'cours', vf = a.verif && cours ? a.verif : null;
+    const P = (x) => (a.paires && a.paires[x]) || null, et = (x) => (P(x) ? P(x).etape : 'attente'), f1 = (t) => ids.find(t) || null;
+    const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || f1((x) => et(x) === 'planifiee');
+    const k = ids.every((x) => et(x) === 'fait') && !cours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : cours ? 'entre' : idArret ? 'arret' : 'stop';
+    const idVerif = vf ? f1((x) => P(x) && String(P(x).nouvelId || '') === String(vf.nouvelId || '')) || f1((x) => String(x) === String(vf.id || '')) : null;
+    const idSuivant = f1((x) => et(x) === 'attente' && x !== idCours);
+    const etatDe = (x) => { const e = et(x); return x === idCours ? 'cours' : x === idVerif ? 'verif' : e === 'fait' ? 'fait' : e === 'planifiee' ? 'prevue' : e === 'arret' ? 'arret' : e === 'attente' && P(x) && Number(P(x).du) > 0 ? 'pause' : k === 'entre' && x === idSuivant ? 'prochaine' : 'attente'; };
+    const hm = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE || 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+    const dans = (t) => { const x = Math.max(0, Math.round((Number(t) - now) / 1000)); return x <= 0 ? T('sr_maintenant') : x < 60 ? T('sr_dans_s', { s: x }) : T('sr_dans_ms', { m: Math.floor(x / 60), s: String(x % 60).padStart(2, '0') }); };
+    const pv = Number(a.pauseJusqua) > now ? T('rqv_reprend', { h: hm(a.pauseJusqua) }) : '', SES = T('rt_c_session_attend');
+    let id = '', mot = 'arret', ph = '', du = 0, session = false;
+    if (k === 'cours') { const p = P(idCours) || {}; id = idCours; du = Number(p.du) > now ? Number(p.du) : 0;
+      if (p.session === true) { mot = 'pause'; ph = SES; session = true; } else if (et(id) === 'planifiee' && du) { mot = 'prevue'; ph = T('sr_enligne_a', { h: hm(du), d: dans(du) }); } else { mot = 'cours'; ph = pv || T('sr_vrm_republie'); du = 0; } }
+    else if (vf) { id = idVerif || ''; mot = 'verif'; ph = vf.aToi ? T('rv_24h', { t: vf.titre || T('ar_article') }) : T('sr_verif_ligne'); }
+    else if (k === 'entre') { const x = f1((y) => etatDe(y) === 'pause'), q = x ? P(x) : null, t = Number(a.prochain) || 0; mot = 'pause'; id = x || '';
+      if (q && q.session === true) { ph = SES; session = true; } else if (q && Number(q.du) > now) { ph = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(q.cause) ? q.cause : 'pause')); du = Number(q.du); }
+      else { id = idSuivant || ''; mot = 'prochaine'; ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } }
+    else if (k === 'arret') { const p = P(idArret) || {}; id = idArret; ph = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (o && o.raison && o.raison(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0]; }
+    else if (k === 'stop') ph = T('sr_arretee_toi');
+    else { mot = 'fait'; ph = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
+    return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
+  }
+  globalThis.VRM_UI = Object.freeze({ etapeRepub: etapeRepubUne, resteSerie, serieVoix, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
 // ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
 //  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :

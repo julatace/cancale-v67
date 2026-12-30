@@ -64,14 +64,14 @@ const tete = ({ titre, description, slug }) => `<!doctype html>
 <title>${esc(titre)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/vrm-icon-v4-192.png">
+<link rel="icon" href="/vrm-icon-v7-192.png">
 <link rel="stylesheet" href="/aide/aide.css">
 <!-- Centre d'aide VRM : page générée par scripts/aide-generer.cjs (ne pas modifier à la main). -->
 <script src="/aide/aide.js"></script>
 </head>
 <body data-aide-page="${esc(slug)}">
 <main>
-  <header class="tete"><a href="/aide" class="marque"><img src="/logo-vrm-96.png" alt="" width="32" height="32"><span>VRM <em>Aide</em></span></a><a class="ouvrir" href="/">Ouvrir VRM</a></header>
+  <header class="tete"><a href="/aide" class="marque"><img src="/vrm-logo-v7-96.png" alt="" width="32" height="32"><span>VRM <em>Aide</em></span></a><a class="ouvrir" href="/">Ouvrir VRM</a></header>
 `;
 const pied = `  <footer class="pied">
     <p>Ça ne marche toujours pas&nbsp;? Dans VRM, touche <b>?</b> en haut de l’écran, puis <b>Signaler un problème</b> : tu vois exactement ce qui part avant d’envoyer.</p>

@@ -266,6 +266,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   hote.id = 'vrm-badge';
   hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;';
   const ombre = hote.attachShadow({ mode: 'closed' });
+  // <repub-une-voix> 30 déc. : la carte de la série vue ⇒ `data-serie-visible` (vrm-action.js se tait).
+  setInterval(() => { try { const el = ombre.querySelector('[data-sr18-carte]'); const vu = !!(el && el.getClientRects().length && document.visibilityState === 'visible' && getComputedStyle(hote).display !== 'none'); if (vu !== hote.hasAttribute('data-serie-visible')) hote.toggleAttribute('data-serie-visible', vu); } catch (_) {} }, 300);
   globalThis.VRM_PANNEAU_SOUS = (x, y) => { try { return ombre.elementsFromPoint(x, y); } catch (_) { return []; } };   // 26 déc. : « Tâches » se pose au-dessus de la réponse d'une conversation, jamais dessus
   ombre.innerHTML = `
 <style>
@@ -1636,10 +1638,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte[data-grand] .corps6 .deux5 { min-height: calc(100vh - 120px); }
   .carte[data-grand] .corps6 .gauche5 .rangs .rang { min-height: 64px; }
   .au6-l { list-style: none; margin: 0; padding: 0; }
-  .au6-i { appearance: none; border: 0; background: transparent; width: 100%; display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 10px 16px; text-align: left; color: var(--n-encre); cursor: pointer; border-bottom: .5px solid var(--n-trait); font: inherit; }
-  .au6-i[aria-selected="true"] { background: var(--n-teinte); box-shadow: inset 3px 0 0 var(--n-accent); }
-  .au6-i .ti { display: block; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; }
-  .au6-i .me { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
   .au6-d { padding: 0 !important; display: flex; flex-direction: column; }
   .au6-t { padding: 16px 24px; border-bottom: .5px solid var(--n-trait); }
   .au6-t h2 { margin: 0; font: 600 17px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
@@ -1915,8 +1913,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .par6-r small { font: 400 12px/16px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
   .au6-haut { padding: 4px 12px 0; }
   .par6-retour { min-height: 44px; display: inline-flex; align-items: center; }
-  .au6-li { display: flex; align-items: center; gap: 4px; border-bottom: .5px solid var(--n-trait); padding-right: 8px; }
-  .au6-li .au6-i { border-bottom: 0; flex: 1 1 auto; min-width: 0; }
   .au6-v { color: var(--n-encre-2); padding: 0 12px; }
   .ann6-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px; padding: 10px 12px; border-radius: 16px; background: var(--n-carte-2, var(--n-carte)); }
   .ann6-n { margin-right: 6px; font-weight: 600; }
@@ -1963,7 +1959,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .q7s { margin: 0; }
   .q7s > summary { list-style: none; cursor: pointer; }
   .q7s > summary::-webkit-details-marker { display: none; }
-  .au6-retour { display: none; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--n-encre); font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   .geste6 { margin: 12px 16px; padding: 12px 16px; border-radius: 12px; background: var(--n-carte); }
   /* 5.424 — Publier aussi sur… : la feuille avant / après et la frise */
   .au6-art { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2); }
@@ -2242,12 +2237,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     /* 5.410.1 : au téléphone, le grand panneau occupe l'écran — le rond VRM s'écarte (le × ferme), il ne couvre plus
        la barre du bas ; Automatisations : la LISTE seule, puis le détail en page poussée avec « ‹ Retour ». */
     .carte.on[data-grand] ~ .btn { display: none !important; }
-    .au6[data-auto-vue="liste"] .au6-d { display: none !important; }
-    .au6[data-auto-vue="detail"] .gauche5 { display: none !important; }
-    .au6-retour { display: inline-flex !important; }
     /* (15 déc., revue) Un seul retour : dans le détail poussé, « ‹ Automatisations » ; « ‹ Paramètres » revient sur la liste. */
-    /* (28 déc., bancs v18) Depuis le 26 déc. les groupes (.au6-gr) s'intercalent : la même règle par-dessus eux, sinon deux retours. */
-    .au6-haut:is(:has(+ .au6[data-auto-vue="detail"] .au6-retour), :has(+ .au6-gr + .au6[data-auto-vue="detail"] .au6-retour)) { display: none; }
     .sec6, .au6-t, .pied6 { padding-left: 16px; padding-right: 16px; }
   }
   /* ══ 5.413 — LE PANNEAU AU TÉLÉPHONE (Julien, 21 nov. : « dans ce style-là, surtout sur le téléphone ») ═══════════
@@ -2455,14 +2445,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* Les listes (Messagerie, Notifications, Accueil…) : la même échelle. */
   .carte[data-grand] .rang { min-height: 56px; padding: 8px 16px; gap: 10px; }
   .carte[data-grand] .rang .vig { width: 48px; height: 48px; }
-  .carte[data-grand] .rang .ti, .carte[data-grand] .au6-i .ti { font: 500 14px/18px var(--n-police); color: var(--n-encre); }
+  .carte[data-grand] .rang .ti { font: 500 14px/18px var(--n-police); color: var(--n-encre); }
   .carte[data-grand] .rang.nonlu .ti { font-weight: 600; }
-  .carte[data-grand] .rang .me, .carte[data-grand] .au6-i .me { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .carte[data-grand] .rang .me { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .rang .px { font: 600 14px/18px var(--n-police); }
   .carte[data-grand] .rang .px.quand { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .av6 { width: 36px; height: 36px; font: 600 13px/1 var(--n-police); background: var(--n-gris-fond); color: var(--n-gris); }
-  .carte[data-grand] .au6-i { min-height: 56px; padding: 10px 16px; }
-  .carte[data-grand] .au6-i[aria-selected="true"] { background: var(--n-carte-2); box-shadow: inset 2px 0 0 var(--n-accent); }
   .carte[data-grand] .au6-t h2 { font: 600 18px/24px var(--n-police); letter-spacing: -.2px; }
   .carte[data-grand] .au6-t p, .carte[data-grand] .note5, .carte[data-grand] .fp6 .fp-sous, .carte[data-grand] .et10-n, .carte[data-grand] .fl-note { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .sec6 h3, .carte[data-grand] .grp5 h3, .carte[data-grand] .grp6 { font: 500 12px/16px var(--n-police); letter-spacing: 0; text-transform: none; color: var(--n-encre-2); }
@@ -2890,7 +2878,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte[data-grand] .pq7-c p { margin: 0 0 6px; }
   /* 5.574 (7 déc., Julien : « pour le téléphone trop de texte ») : au téléphone, la description coupée (« … ») d'une automatisation
      dans la liste se tait (elle est entière en tête de sa page), la seconde ligne des messages aux favoris aussi (au survol, dans « Messages »). */
-  @media (max-width: 760px) { .carte[data-grand] .au6-i .me, .carte[data-grand] .ag6-t .ag6-msg, .carte[data-grand] .ag6-t small.ag6-msg, .carte[data-grand] [data-messages-nonlus] .lu-q { display: none !important; } .carte[data-grand] .au6-i .mil { flex: 1 1 auto; } }
+  @media (max-width: 760px) { .carte[data-grand] .ag6-t .ag6-msg, .carte[data-grand] .ag6-t small.ag6-msg, .carte[data-grand] [data-messages-nonlus] .lu-q { display: none !important; } .carte[data-grand] .au6-i .mil { flex: 1 1 auto; } }
   .carte[data-grand] .un7 { margin: 0 0 4px; }
   /* Une fourchette « au hasard » : la phrase en titre, deux curseurs nommés dessous. */
   .carte[data-grand] .cd7-l { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
@@ -3277,7 +3265,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ac9-q .vu-btn { flex: none; min-height: 36px; }
   .ac9-q summary { cursor: pointer; }
   @media (max-width: 760px) { .carte[data-grand] .ac9-p { padding: 10px 12px 20px; } .ac9 .ac9-lu, .ac9-v { padding-left: 16px; } .ac9-q { margin-left: 12px; } }
-  @media (max-width: 760px) { .au6-gr { display: none !important; } }
   /* 26 déc. (Julien) : une offre reçue comme dans l'app — le prix en grand, « Accepter » sur toute la largeur, les deux autres à égalité, « Exclure » sous « ⋯ ». */
   .geste6 > .or9.or9.or9 { display: block !important; position: relative !important; padding: 6px 0 4px !important; }
   .or9.or9 > .or9-i { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 0 44px 0 0 !important; } .or9.or9 > .or9-i > b { font: 600 22px/28px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
@@ -3508,13 +3495,74 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .carte[data-grand] .msg8 > .volet5 > .msg8-f { position: relative; } .carte[data-grand] .msg8 > .volet5 .msg8-t { padding-right: 300px; min-height: 68px; box-sizing: border-box; }
     .carte[data-grand] .msg8 .volet5 .rep5 .rl17.rl17 { position: absolute; top: 12px; right: 20px; display: flex; gap: 8px; }   /* « Ouvrir sur Vinted », « Mes modèles » : en haut à droite, la réponse reste courte */
   }
-  .ar17 { columns: 2; column-gap: 14px; padding: 14px 16px 10px; } .ar17 > section { break-inside: avoid; margin: 0 0 14px; min-width: 0; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 12px; overflow: hidden; }
-  .ar17 header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; } .ar17 h3 { margin: 0 !important; font: 600 15.5px/22px var(--n-police, system-ui) !important; color: var(--n-encre) !important; } .ar17 header small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
-  .ar17 ul { list-style: none; margin: 0; padding: 0; } .ar17 li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px 0 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 8%, transparent); } .ar17 li:hover { background: color-mix(in srgb, var(--n-encre) 4%, transparent); }
-  .ar17-b { appearance: none; flex: 1 1 auto; min-width: 0; min-height: 60px; padding: 8px 0 8px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--n-encre); font: inherit; } .ar17-b > span { display: grid; gap: 1px; } .ar17-b b { font: 500 14.5px/20px var(--n-police, system-ui); } .ar17-b small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
-  .ar17 li > :is(.sw7-b, .au6-v) { position: relative !important; inset: auto !important; flex: none; margin: 0 !important; } .carte[data-grand] .ar17 .sw7.sw7-b[aria-checked="true"] { background-color: var(--vif, #5BC6CC) !important; } .carte[data-grand] .ar17 .sw7.sw7-b[aria-checked="true"]::after, .carte[data-grand] .ar17 .sw7.sw7-b[aria-checked="true"]::before { background: #FFFFFF; } .ar17-f { flex: none; font: 400 18px/1 var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .ar17-g { padding: 8px 16px 0; } .ar17 .ir9 { margin: 0 16px 12px; }
+  /* 30 déc. — les tuiles des automatisations (maquette approuvée) : un accent, le teal ; vert = hausse seule ; 44 px. */
+  .tu17, .pm17 { --t17: var(--vif, #5BC6CC); --t17f: color-mix(in srgb, var(--n-teal) 14%, transparent); --t17b: color-mix(in srgb, var(--n-teal) 34%, transparent); --t17l: color-mix(in srgb, var(--n-encre) 12%, transparent); } .tu17 { padding: 4px 16px 24px; }
+  .tu17-r { display: flex; align-items: stretch; margin: 0 0 24px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); }
+  .tu17-r > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 14px 20px; }
+  .tu17-r > div + div { border-left: 1px solid var(--t17l); }
+  .tu17-r b { display: flex; align-items: center; gap: 8px; font: 700 22px/28px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .tu17-r small, .tu17-s > p, .tu17-d, .tu17-p, .tu17-v span, .tu17-fd { font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); }
+  .tu17-r .tu17-r0 { flex: 2 1 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; } .tu17-r0 b { font-size: 15px; line-height: 20px; letter-spacing: 0; }
+  .tu17-r .tu17-rb { flex: 0 0 auto; align-items: flex-end; } .tu17-rb .vu-btn { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; min-height: 44px; margin: 0 !important; }
+  .tu17-rb .tu17-i { width: auto; height: auto; background: none !important; color: inherit !important; }
+  .tu17-o { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-encre-2); }
+  .tu17 [data-tu17-allumees]:not([data-tu17-allumees="0"]) .tu17-o, .tu17-v .tu17-o { background: var(--t17); box-shadow: 0 0 0 4px var(--t17f); animation: tu17-p 2.4s ease-in-out infinite; }
+  .tu17-v .tu17-o { display: inline-block; width: 6px; height: 6px; margin-right: 6px; vertical-align: 1px; box-shadow: none; }
+  @keyframes tu17-p { 50% { box-shadow: 0 0 0 7px transparent; } }
+  .tu17-s { margin: 0 0 24px; } .tu17-s > h3 { margin: 0 0 2px 2px !important; font: 700 15px/20px var(--n-police) !important; color: var(--n-encre); } .tu17-s > p { margin: 0 0 12px 2px; }
+  .tu17-g { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .tu17-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tu17-t { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 148px; padding: 16px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); transition: border-color 200ms ease-out, transform 90ms ease-out; }
+  .tu17-g4 .tu17-t { min-height: 0; } .tu17-t[data-on] { border-color: var(--t17b); } .tu17-t:has(> .tu17-b:active) { transform: scale(.985); }
+  .tu17-b { position: absolute; inset: 0; z-index: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+  .tu17-b:hover { background: color-mix(in srgb, var(--n-encre) 3%, transparent); } .tu17-b:focus-visible { outline: 2px solid var(--t17); outline-offset: 2px; }
+  .tu17-t > :not(.tu17-b) { position: relative; z-index: 1; pointer-events: none; } .tu17-h { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .tu17-h > :not(.tu17-i), .tu17-fh .sw7 { pointer-events: auto; }
+  .carte[data-grand] .tu17 .sw7.sw7-b { margin: -7px -7px 0 0 !important; } .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"] { background-color: var(--t17) !important; }
+  .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"]::after { background: #FFFFFF; } .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: transform 220ms cubic-bezier(.23, 1, .32, 1); }
+  .tu17-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t17f); color: var(--n-teal); transition: background-color 220ms ease-out, color 220ms ease-out; }
+  .tu17-t[data-on] .tu17-i, .tu17-fh .tu17-i { background: var(--t17); color: var(--n-carte); }
+  .tu17-n { font: 650 15px/20px var(--n-police); color: var(--n-encre); } .tu17-d { display: block; }
+  .tu17-tj { font: 600 12px/16px var(--n-police); font-style: normal; color: var(--n-teal); background: var(--t17f); border-radius: 999px; padding: 4px 10px; }
+  .tu17-p { display: flex; justify-content: space-between; gap: 8px; margin: auto 0 0; padding-top: 12px; color: var(--n-encre-2); }
+  .tu17-v { margin-top: auto; padding-top: 10px; animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); } @keyframes tu17-v { from { opacity: 0; transform: translateY(-4px); } }
+  .tu17-v p { display: flex; align-items: baseline; gap: 6px; margin: 0; } .tu17-v p:first-child { padding-top: 10px; border-top: 1px solid var(--t17l); }
+  .tu17-v b { font: 700 22px/28px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .tu17-v2 { justify-content: space-between; align-items: center !important; margin-top: 6px !important; }
+  .tu17-c { flex: none; font: 600 12px/16px var(--n-police); font-style: normal; color: var(--n-encre); background: color-mix(in srgb, var(--n-encre) 8%, transparent); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+  .tu17-fd { display: contents; }
+  .tu17-fv { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .4); animation: tu17-fd 160ms ease-out; }
+  .tu17-f { position: fixed; z-index: 31; top: 12px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px)); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 20px 8px 24px; border-radius: 0 14px 14px 0; border-left: 1px solid var(--t17l); background: var(--n-carte); color: var(--n-encre); box-shadow: -12px 0 40px rgb(0 0 0 / .18); animation: tu17-fe 300ms cubic-bezier(.32, .72, 0, 1); }
+  @keyframes tu17-fe { from { transform: translateX(24px); opacity: 0; } } @keyframes tu17-fd { from { opacity: 0; } }
+  .tu17-fh { display: flex; align-items: center; gap: 12px; padding: 0 16px; } .tu17-fh h2 { flex: 1; min-width: 0; margin: 0 !important; font: 700 20px/26px var(--n-police) !important; }
+  .tu17-x { flex: none; width: 44px; height: 44px; margin: 0 -8px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--n-encre-2); font: 400 24px/1 var(--n-police); cursor: pointer; }
+  .tu17-fd { margin: 6px 16px 8px; } .tu17-f .au6-t { display: none; } .tu17-fc[data-auto-groupe-page] { margin: 0 !important; border: 0 !important; overflow: visible !important; }
+  .tu17-gf { margin: 14px 16px 0; padding: 0 16px; border: 1px solid var(--t17l); border-radius: 14px; } .tu17-gf h3 { margin: 0 !important; padding: 14px 0 6px !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-encre-2); }
+  .tu17-gf ul { list-style: none; margin: 0; padding: 0; } .tu17-gf li { display: flex; align-items: center; gap: 10px; padding: 10px 0; font: 400 13px/18px var(--n-police); border-top: 1px solid var(--t17l); }
+  .tu17-gf .tu17-i { width: 24px; height: 24px; background: none; } .tu17-gf .tu17-i svg { width: 16px; height: 16px; }
+  @media (max-width: 1100px) { .tu17-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tu17-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .tu17 { padding: 4px 12px 24px; } .tu17-r { flex-wrap: wrap; } .tu17-r > div { flex: 1 1 40%; padding: 12px 14px; } .tu17-r > div + div { border-left: 0; } .tu17-r > div:nth-child(even) { border-left: 1px solid var(--t17l); } .tu17-r > div:nth-child(n+3) { border-top: 1px solid var(--t17l); } .tu17-r .tu17-rb { flex-basis: 100%; align-items: stretch; border-left: 0 !important; } .tu17-rb .vu-btn { justify-content: center; width: 100% !important; }
+    .tu17-g, .tu17-g4 { grid-template-columns: 1fr; gap: 8px; } .tu17-t { min-height: 0; padding: 12px 14px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+    .tu17-h { display: contents; } .tu17-h > .tu17-i { grid-row: 1 / span 2; } .tu17-h > :not(.tu17-i) { grid-column: 3; grid-row: 1 / span 2; } .tu17-n { grid-column: 2; grid-row: 1; } .tu17-d { grid-column: 2; grid-row: 2; } .tu17-p { display: none; } .tu17-v { grid-column: 1 / -1; }
+    .tu17-f { top: 0; right: 0; bottom: 0; width: 100vw; border-radius: 0; border: 0; } }
+  .pm17 { padding: 4px 16px 24px !important; max-width: none !important; } .pm17 .tu17-i { flex: none; display: grid !important; place-items: center; } .pm17 .tu17-i svg { display: block; margin: 0; } .pm17-v small { display: inline !important; white-space: nowrap; } .pm17 > div, .pm17 > section { margin: 0 0 24px; }
+  .pm17-d { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pm17-c { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .pm17-x { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m) { appearance: none; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin: 0; padding: 16px 18px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); text-align: left; font: inherit; cursor: pointer; transition: transform 90ms ease-out, border-color 200ms ease-out; }
+  .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m):active { transform: scale(.985); } .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m):focus-visible { outline: 2px solid var(--t17); outline-offset: 2px; }
+  .pm17 :is(.pm17-g, .pm17-a)[data-on] { border-color: var(--t17b); } .pm17 :is(.pm17-g, .pm17-a)[data-on] .tu17-i, .pm17-a .tu17-i { background: var(--t17); color: var(--n-carte); }
+  .pm17 :is(.pm17-g, .pm17-a) > span:not(.tu17-i) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .pm17 b { font: 650 15px/20px var(--n-police); color: var(--n-encre); } .pm17-g b { font-size: 17px; line-height: 22px; font-weight: 700; }
+  .pm17 small { font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); } .pm17-g { padding: 20px !important; } .pm17-g .tu17-i { width: 52px; height: 52px; }
+  .pm17-e { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font: 600 12px/16px var(--n-police); font-style: normal; color: var(--n-encre-2); } .pm17-g[data-on] .pm17-e .tu17-o { background: var(--t17); }
+  .pm17-sw { flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--n-gris-bord, var(--n-trait)); } .pm17-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+  .pm17-g[data-on] .pm17-sw { background: var(--t17); } .pm17-g[data-on] .pm17-sw::after { transform: translateX(20px); }
+  .pm17 > div > .pm17-a > i, .pm17-t > i { font-style: normal; font-size: 20px; color: var(--n-encre-2); }
+  .pm17 :is(.pm17-t, .pm17-m) { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 116px; padding: 14px 16px; } .pm17-t > i { position: absolute; top: 16px; right: 16px; }
+  .pm17-v { display: flex; align-items: baseline; gap: 4px; font: 700 22px/28px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); } .pm17-v small { letter-spacing: 0; } .pm17-v0 { font-size: 17px; color: var(--n-encre-2); }
+  .pm17-t > small { margin-top: auto; } .pm17-m > small { margin-top: auto; color: var(--n-encre-2); }
+  .pm17-p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; } .pm17-p > span { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); margin-right: 4px; } .pm17-p .vu-btn { width: auto !important; min-height: 44px; margin: 0 !important; } .pm17-p .vu-btn b { font-weight: 500; }
+  @media (max-width: 1100px) { .pm17-c { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pm17-x { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .pm17 { padding: 4px 12px 24px !important; } .pm17-d { grid-template-columns: 1fr; gap: 8px; } .pm17-g { padding: 14px 16px !important; } .pm17-c, .pm17-x { gap: 8px; } .pm17-t > small:last-of-type, .pm17-m > small { display: none; } .pm17 :is(.pm17-t, .pm17-m) { min-height: 104px; } }
+  @media (prefers-reduced-motion: reduce) { :is(.tu17, .pm17) .tu17-o, .tu17-v, .tu17-f, .tu17-fv { animation: none !important; } .tu17-t, .tu17-i, .pm17 > * > *, .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: opacity 150ms linear !important; } }
   .carte .p17-l { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; } .carte .fa14 .p17-l input { width: 84px; } .p17-l i { font-style: normal; color: var(--n-encre-2); } .p17-l .vu-btn { width: auto !important; margin: 0 !important; } .fa11-s .p17-q { color: var(--n-encre-2); }
-  @media (max-width: 1100px) { .ar17 { columns: 1; } }
   .oa9 { display: flex; gap: 22px; margin: 0; padding: 0 16px; border-bottom: 1px solid var(--ro-f, color-mix(in srgb, var(--n-encre) 9%, transparent)); } .oa9 button { appearance: none; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; } .oa9 button[aria-pressed="true"] { color: var(--vif, #5EC8CF); border-bottom-color: var(--vif, #5EC8CF); } .oa9 b { display: inline-block; min-width: 1em; margin-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: left; }
   .carte[data-grand] .ac9-p > .vb9.vb9 { padding: 0 0 4px !important; margin: 0 !important; } .carte[data-grand] .vx6 .panneau:has(> .ac9-p) { padding-top: 14px; }
   .aa9-sil { flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--n-encre) 6%, transparent) !important; color: var(--n-encre-3, var(--n-encre-2)); }
@@ -3744,7 +3792,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6 :is(.vu-seg, .seg6, .rqv-s, .rq9-grp) > button:is([aria-pressed="true"], [aria-selected="true"], [data-actif]) { box-shadow: inset 0 0 0 1px var(--vif) !important; color: var(--vif) !important; }
   .vx6.vx6.vx6.vx6.vx6 :is(.fo9 :is(textarea, select).fo9-c, .rt9 textarea) { border: 1px solid var(--ro-f2) !important; border-radius: 6px !important; background-color: var(--ro-1) !important; } .vx6.vx6.vx6.vx6.vx6 .fo9 :is(textarea, select).fo9-c:focus { border-color: var(--vif) !important; }
   .vx6.vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) button:is([aria-pressed="true"], [aria-selected="true"]) { border-bottom-color: var(--vif) !important; color: var(--vif) !important; box-shadow: none !important; }
-  .vx6 [data-automatisations] { margin-top: 12px; } .vx6 .au6-haut:has(+ .au6-gr) { display: none; }
+  .vx6 [data-automatisations] { margin-top: 12px; }
   .rt9 { display: flex; flex-direction: column; gap: 10px; } .rt9 ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; } .rt9 li { border: 1px solid var(--ro-f2); border-radius: 8px; padding: 12px; } .rt9-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .rt9-2 > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; } .rt9 small { color: var(--ro-t2); font: 500 12px/16px var(--n-police); } .rt9 b { font: 600 13.5px/19px var(--n-police); } .rt9 p { margin: 0; font: 400 13px/19px var(--n-police); color: var(--ro-t2); white-space: pre-line; overflow-wrap: anywhere; } .rt9 :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ro-f2); border-radius: 6px; background: var(--ro-1); color: var(--ro-t); font: 400 13px/19px var(--n-police); resize: vertical; }
   .vx6 { --ro-t: var(--n-encre); --ro-t2: var(--n-encre-2); --ro-t3: var(--n-encre-2); --ro-f: color-mix(in srgb, var(--n-encre) 9%, transparent); --ro-f2: color-mix(in srgb, var(--n-encre) 17%, transparent); --ro-1: color-mix(in srgb, var(--n-encre) 4%, transparent); --ro-2: color-mix(in srgb, var(--n-encre) 7%, transparent); --ro-3: color-mix(in srgb, var(--n-encre) 11%, transparent); }
   .vx6:not([data-tel10]) .nav6 { border-radius: 11px !important; min-height: 44px !important; height: 44px !important; margin: 0 !important; border-block: 4px solid transparent !important; background-clip: padding-box !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; background-color: transparent !important; background-image: none !important; }
@@ -3830,10 +3878,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6:not([data-tel10]) .msg8 .gauche5 .rangs > li { margin: 0 !important; border-bottom: 1px solid var(--ro-f) !important; border-radius: 0 !important; }
 
   /* Paramètres : des groupes à filet. */
-  .vx6:not([data-tel10]) [data-par-menu] .grp5 .rg5 { background: transparent !important; box-shadow: none !important; border: 1px solid var(--ro-f) !important; border-bottom-width: 0 !important; border-radius: 0 !important; margin: 0 !important; }
-  .vx6:not([data-tel10]) [data-par-menu] .grp5 .rg5:hover { background: var(--ro-1) !important; }
-  .vx6:not([data-tel10]) [data-par-menu] .grp5 h3 + .rg5 { border-top-left-radius: 12px !important; border-top-right-radius: 12px !important; }
-  .vx6:not([data-tel10]) [data-par-menu] .grp5 .rg5:last-child { border-bottom-width: 1px !important; border-bottom-left-radius: 12px !important; border-bottom-right-radius: 12px !important; }
 
   /* Une page de réglage : une colonne lisible, son titre, ses réglages à côté de leur nom. */
   .vx6:not([data-tel10]) [data-par-sous] { max-width: 760px !important; }
@@ -3845,22 +3889,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* Une automatisation : la liste à gauche, à filet ; la choisie en clair ; le réglage à droite. */
   .vx6:not([data-tel10]) [data-auto-groupe-page] .gauche5 { border-right: 1px solid var(--ro-f) !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l { display: block !important; padding: 0 !important; background: transparent !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-li { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ro-f) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-li:hover { background: var(--ro-1) !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-li:has(> [aria-selected="true"]) { background: var(--ro-2) !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-i { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-t { border-bottom: 1px solid var(--ro-f) !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-d :is(.sec6, .detail, details) { background: transparent !important; box-shadow: none !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-r { display: none !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-e { min-height: 0 !important; padding: 0 !important; border: 0 !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-e:not(:has(> .au8-et:not([data-simple]))) { display: none !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-i.au8-b { padding: 14px 16px !important; gap: 6px !important; box-shadow: none !important; border-radius: 0 !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au8-l { gap: 0 !important; }
   .vx6:not([data-tel10]) .au6-haut { padding-inline: 8px !important; }
   .vx6:not([data-tel10]) [data-par-sous] .au6-haut { padding-inline: 0 !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] { margin: 0 8px 14px !important; border: 1px solid var(--ro-f) !important; border-radius: 14px !important; overflow: hidden !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] .au8 > :is(.sw7, .au6-v) { top: 0 !important; bottom: 0 !important; margin-block: auto !important; }
-  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-e:has(> [data-etat="pas-su"]) { display: none !important; }
   .vx6:not([data-tel10]) [data-auto-groupe-page] .volet5 .champ6 > :is(textarea, select), .vx6:not([data-tel10]) [data-par-sous] .champ6 > textarea { max-width: none !important; width: 100% !important; }
   .vx6:not([data-tel10]) [data-par-sous] .champ6 .cd6-l, .vx6:not([data-tel10]) [data-par-sous] .champ6 > div:has(input[type="range"]) { max-width: none !important; }
 }
@@ -3945,7 +3979,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vx6 [data-auto-groupe-page] .au6-d [data-bm-detail] > :is(.champ6, .rg6) { margin: 14px 16px !important; padding: 14px 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; }
   .vx6 [data-auto-groupe-page] .au6-d :is([data-rp-detail], [data-rr-detail]) { padding: 0 !important; }
   .vx6 [data-auto-groupe-page] .au6-d :is([data-rp-detail], [data-rr-detail], [data-bm-detail]) > .note5 { margin: 14px 16px !important; padding: 14px 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; }
-  .vx6 [data-auto-groupe-page] .au8-b .mil { min-height: 38px !important; justify-content: center !important; }
   .acc6 .aa9-2 { padding: 0 16px !important; gap: 12px !important; }
   .acc6 .aa9-2 > div { min-width: 0 !important; }
   .acc6 .aa9-2 .sec6 { margin: 0 0 12px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; }
@@ -5583,7 +5616,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   const carteIa18 = (k, etat, detail, pris, off, note) => `<div class="fa18-c" data-fa18-carte="${k}" data-fa18-etat="${esc(etat)}"${pris ? ' data-pris' : ''}><button type="button" data-fa18-ia="${k}" aria-pressed="${pris}"${off ? ' disabled' : ''}><b>${esc(TU(k === 'ecrit' ? 'fa18_e_t' : k === 'chrome' ? 'fa18_c_t' : 'fa18_v_t'))}</b><small>${esc(note || TU(k === 'ecrit' ? 'fa18_e_n' : k === 'chrome' ? 'fa18_c_n' : 'fa18_v_n'))}</small><span class="fa18-s"><i aria-hidden="true"></i>${esc(detail)}</span></button>`;
   function choixIa18() {
-    const x = ia18, c = x && x.chrome, v = x && x.vrm, ia = x && x.ia, off = !!lot16Vol || !!lot16Un || !x;
+    const x = ia18 && (!ia18.chrome || !ia18.vrm) ? null : ia18, c = x && x.chrome, v = x && x.vrm, ia = x && x.ia, off = !!lot16Vol || !!lot16Un || !x;   // 30 déc. : une réponse sans ses deux états = « pas su », jamais une erreur
     const dc = !x ? TU(x === undefined ? 'fa18_e_lecture' : 'fa18_e_passu') : c.etat === 'prete' ? TU('fa18_e_prete') : c.etat === 'installer' ? TU('fa18_e_installer') : c.etat === 'en-cours' ? (c.p != null ? TU('fa18_e_cours_p', { p: Math.floor(c.p * 100) }) : TU('fa18_e_cours')) : TU('fa18_e_indispo');
     const dv = !x ? TU(x === undefined ? 'fa18_e_lecture' : 'fa18_e_passu') : v.etat === 'prete' ? (v.total ? TU('fa18_e_reste', { r: v.reste, t: v.total }) : TU('fa18_e_prete')) : v.etat === 'epuise' ? TU('fa18_e_epuise', { t: v.total }) : TU({ offre: 'fa18_e_offre', fermee: 'fa18_e_fermee' }[v.etat] || 'fa18_e_passu');
     const pq = x && c.etat === 'indisponible' ? TU('fa18_r_' + (c.raison || 'inconnu')) : '';   // la vraie raison, à la place de la promesse
@@ -7943,27 +7976,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const et = (id) => (P(id) ? P(id).etape : 'attente');
     const n = a.ids.length;
     const enCours = a.etat === 'cours';
-    const vf = a.verif && enCours ? a.verif : null;
-    const idArret = a.ids.find((id) => et(id) === 'arret' && !(P(id) && P(id).reprise)) || null;
-    const idCours = a.ids.find((id) => et(id) === 'cours' && (enCours || P(id).reprise)) || a.ids.find((id) => et(id) === 'planifiee') || null;   // 30 déc. : un brouillon qui attend SA mise en ligne est l'article EN COURS (jamais « fini », jamais ✓)
-    const toutFait = n && a.ids.every((id) => et(id) === 'fait');
-    const k = toutFait && !enCours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : enCours ? 'entre' : idArret ? 'arret' : 'stop';
+    // <repub-une-voix> l'état de la série par LA règle commune (vrm-ui.js `serieVoix`) : la pastille de la page lit la même.
+    const V = U.serieVoix(a), vf = a.verif && enCours ? a.verif : null, { k, idArret, idCours, idVerif, idSuivant, etatDe } = V, finies = V.f;
     const cle = String(a.lanceLe || a.finLe || '') + ':' + n;
     if (k === 'fin' && sr18FinVue === cle) return '';
-    const idVerif = vf ? (a.ids.find((id) => P(id) && String(P(id).nouvelId || '') === String(vf.nouvelId || '')) || a.ids.find((id) => String(id) === String(vf.id || '')) || null) : null;
-    const idSuivant = a.ids.find((id) => et(id) === 'attente' && id !== idCours) || null;
-    // L'état UNIQUE de chaque article — la vignette, la rangée héros, le segment et le détail le lisent tous ici.
-    const etatDe = (id) => { const e = et(id);
-      if (id === idCours) return 'cours';
-      if (id === idVerif) return 'verif';
-      if (e === 'fait') return 'fait';
-      if (e === 'planifiee') return 'prevue';
-      if (e === 'arret') return 'arret';
-      if (e === 'attente' && P(id) && Number(P(id).du) > 0) return 'pause';   // 30 déc. : il attend la fin d'une pause, à SA place
-      if (k === 'entre' && id === idSuivant) return 'prochaine';
-      return 'attente'; };
-    // seul « fait » (relu en ligne) porte ✓ et compte ; un brouillon qui attend sa mise en ligne n'est PAS fini.
-    const finies = a.ids.filter((id) => ['fait', 'verif'].includes(etatDe(id))).length;
     const seg = `<div class="sr18-seg" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${finies}" aria-label="${esc(TU('rq_taches', { f: finies, n }))}">${a.ids.map((id) => { const s = etatDe(id); return `<i data-k="${s}"${s === 'fait' ? ` class="${sr18Neuf('s:' + id).trim()}"` : ''}></i>`; }).join('')}</div>`;
     const arreter = enCours && k !== 'verif24' ? (sr18ArretQ
       ? `<div class="sr18-q" role="alertdialog" data-sr18-arret-q><p>${esc(TU('sr_arreter_q'))}</p><span class="sr18-qb"><button type="button" class="vu-btn vu-sec" data-sr18-continuer>${esc(TU('sr_continuer'))}</button><button type="button" class="vu-btn" data-sr18-arret-oui>${esc(TU('g6_arreter'))}</button></span></div>`
@@ -10515,19 +10531,38 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       parSous = '';
     }
     parTitre9 = '';
+    // 30 déc. (maquette approuvée) — Paramètres en TUILES : la pause et les vacances en tête (leur état LU ; toucher ouvre leur page,
+    //    où sont leurs gestes et confirmations d'avant), UNE tuile vers les automatisations, « Ce compte » avec SA valeur, « L'extension »
+    //    en grille d'icônes, le moins utilisé sous « Plus ». Chaque rangée d'avant reste joignable par la même clé (`data-par-sous-b`).
     const au = listes && listes.automatisations;
     const items = au ? autoItems6(au) : [];
-    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'ailleurs'] : AUTO_GROUPES_ORDRE6);
-    const resume = (g) => {
-      const l = items.filter((x) => AUTO_GROUPES6[g].includes(x.id) && x.on != null);
-      if (!l.length) return '—';
-      const n = l.filter((x) => x.on === true).length;
-      return n ? TU(n === 1 ? 'ag6_on_1' : 'ag6_on_n', { n }) : TU('ag6_off');
-    };
-    const rangee = (attr, titre, sous) => `<button type="button" class="rg5 par6-r" ${attr}><span><b>${titre}</b>${sous ? `<small>${esc(sous)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
-    const autoH = `<section class="grp5" data-par-groupe="automatisations"><h3>${esc(TU('c_automatisations'))}</h3>${groupes.map((g) => rangee(`data-auto-groupe="${g}"`, esc(TU('ag6_' + g)), TU('sx_a_' + g) + (resume(g) === '—' ? '' : ' · ' + resume(g)))).join('')}</section>`;
-    const autres = blocs.map(([k, l]) => { const r = l.filter((x) => x.h); return r.length ? `<section class="grp5" data-par-groupe="${k}"><h3>${esc(TU('par6_' + k))}</h3>${r.map((x) => rangee(`data-par-sous-b="${esc(x.k)}"`, titreDe(x), dit12(x.k))).join('')}</section>` : ''; }).join('');
-    return `<div class="par5" data-parametres data-par-menu>${autoH}${autres}${apres || ''}</div>`;
+    const nOn = items.filter((x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses').length
+      + (au && !(listes.plateforme && listes.plateforme !== 'vinted') && etatIaR9().on === true ? 1 : 0);   // L'IA qui répond compte, comme sur la page des automatisations
+    const tous = blocs.flatMap(([, l]) => l.filter((x) => x.h)), de = (k) => tous.find((x) => x.k === k);
+    const etat17 = (v) => `<em class="pm17-e" data-pm17-etat="${v == null ? 'pas-su' : v ? 'on' : 'off'}"><i class="tu17-o" aria-hidden="true"></i>${esc(v == null ? '—' : TU(v ? 'acx_on' : 'acx_off'))}</em>`;
+    const vacOn = (() => { const a = vacEtat && vacEtat.ok && typeof vacEtat.vacances === 'boolean' ? vacEtat.vacances : null, b = vvEtat && vvEtat.ok && Array.isArray(vvEtat.comptes) ? vvEtat.comptes.some((c) => c.pause) : null; return a === true || b === true ? true : a == null && b == null ? null : false; })();
+    const ETAT17 = { pausetout: pauseV ? pauseV.on === true : null, vacances: vacOn };
+    const gros = ['pausetout', 'vacances'].map(de).filter(Boolean).map((x) => { const v = ETAT17[x.k];
+      return `<button type="button" class="pm17-g par6-r" data-par-sous-b="${esc(x.k)}"${v ? ' data-on' : ''}>${ico17(x.k === 'pausetout' ? 'pause' : 'soleil')}<span><b>${titreDe(x)}</b><small>${esc(dit12(x.k))}</small>${etat17(v)}</span>${v == null ? '' : '<i class="pm17-sw" aria-hidden="true"></i>'}</button>`; }).join('');
+    const autoT = au || e ? `<button type="button" class="pm17-a par6-r" data-auto-groupe="tout"${nOn ? ' data-on' : ''}>${ico17('auto')}<span><b>${esc(TU('c_automatisations'))}</b><small>${au ? `${nOn ? '<i class="tu17-o" aria-hidden="true"></i>' : ''}${esc(nOn ? TU(nOn === 1 ? 'ag6_on_1' : 'ag6_on_n', { n: nOn }) : TU('tu17_aucune'))}` : '—'}</small></span><i aria-hidden="true">›</i></button>` : '';
+    const cad = au && au.cadence, g0 = au && au.gardePrix, pr = au && au.bleam ? bmVal('precieux').actif === true : null;
+    if (exclusP6 === undefined && de('exclus')) chargerExclus6(false);
+    const VAL17 = { cadence: cad && Number(cad.actionsHeure) > 0 ? [cad.actionsHeure, 'tu17_v_gestes'] : null, exclus: Array.isArray(exclusP6) ? [exclusP6.length, 'tu17_v_exclus'] : null,
+      precieux: pr == null ? null : [TU(pr ? 'acx_on' : 'acx_off'), '', !pr], gardeprix: g0 && Number(g0.seuil) > 0 ? [g0.seuil + ' %', 'tu17_v_garde'] : null };
+    const NOM17 = { sauvegarde: 'sr_titre', serveur: 'os_titre', appris: 'ap7_titre' }, nom17 = (x) => (NOM17[x.k] ? esc(TU(NOM17[x.k])) : titreDe(x));
+    const ICO17 = { cadence: 'rythme', exclus: 'exclu', precieux: 'bouclier', gardeprix: 'cadenas', aide: 'aide', methode: 'relance', appris: 'appris', sauvegarde: 'sauve', serveur: 'ecran', tiers: 'panier', voircomme: 'oeil' };
+    const compte = blocs.filter(([k]) => k === 'compte').flatMap(([, l]) => l.filter((x) => x.h && !ETAT17.hasOwnProperty(x.k))).map((x) => { const v = VAL17[x.k];
+      return `<button type="button" class="pm17-t par6-r" data-par-sous-b="${esc(x.k)}" data-pm17-v="${v ? esc(String(v[0])) : ''}">${ico17(ICO17[x.k])}<b>${titreDe(x)}</b><span class="pm17-v${v && v[2] ? ' pm17-v0' : ''}">${v ? esc(String(v[0])) : '—'}${v && v[1] ? `<small>${esc(TU(v[1]))}</small>` : ''}</span><small>${esc(dit12(x.k))}</small><i aria-hidden="true">›</i></button>`; }).join('');
+    const PLUS17 = ['voircomme', 'affichage', 'details', 'premierspas'];
+    const ext = blocs.filter(([k]) => k !== 'compte'), exL = ext.flatMap(([, l]) => l.filter((x) => x.h));
+    const ETX17 = { serveur: srvVue && !srvVue.ko ? !!(srvVue.serveur && srvVue.serveur.on) : null, tiers: ttVue && !ttVue.ko ? !!ttVue.on : null };
+    const mini = exL.filter((x) => !PLUS17.includes(x.k)).map((x) => `<button type="button" class="pm17-m par6-r" data-par-sous-b="${esc(x.k)}">${ico17(ICO17[x.k])}<b>${nom17(x)}</b><small>${esc(ETX17.hasOwnProperty(x.k) ? (ETX17[x.k] == null ? '—' : TU(ETX17[x.k] ? 'acx_on' : 'acx_off')) : dit12(x.k))}</small></button>`).join('');
+    const plus = exL.filter((x) => PLUS17.includes(x.k)).map((x) => `<button type="button" class="vu-btn par6-r" data-par-sous-b="${esc(x.k)}"><b>${titreDe(x)}</b></button>`).join('');
+    const nom = listes && listes.compte && listes.compte.nom;
+    return `<div class="par5 pm17" data-parametres data-par-menu>${gros ? `<div class="pm17-d" data-par-groupe="tete">${gros}</div>` : ''}${autoT ? `<div data-par-groupe="automatisations">${autoT}</div>` : ''}`
+      + (compte ? `<section class="tu17-s" data-par-groupe="compte"><h3>${esc(TU('par6_compte'))}</h3><p>${esc(nom ? TU('tu17_compte_d', { nom }) : '')}</p><div class="pm17-c">${compte}</div></section>` : '')
+      + (mini || plus ? `<section class="tu17-s" data-par-groupe="extension"><h3>${esc(TU('par6_extension'))}</h3>${mini ? `<div class="pm17-x">${mini}</div>` : ''}${plus ? `<div class="pm17-p"><span>${esc(TU('tu17_plus'))}</span>${plus}</div>` : ''}</section>` : '')
+      + `${apres || ''}</div>`;
   }
   // ══ 15 déc. (`robotfavoris`, `favorislot`, Julien : « il faut que ça prévienne… tout clair, net, précis ») ═══════════════
   //  Ce que fait l'agent des favoris MAINTENANT : la même série que dit le robot de la page (`rfSerieDe` du fond, règle
@@ -10574,25 +10609,97 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       : `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU('afv_lot'))}" data-rf-lot="${on ? 'on' : 'off'}"${raEnVol ? ' disabled' : ''}></button>`;
     return `<div class="rg6" data-au7-lot="${on == null ? '' : on ? 'on' : 'off'}"><span><b>${esc(TU('afv_lot'))}</b><small>${esc(TU('afv_lot_d'))}</small></span>${sw}</div>`;
   }
-  // 5.817 (27 déc., Julien : « en dessous, tu mets des automatisations, avec toutes les règles, tout doit être bien agencé ») — TOUTES LES RÈGLES,
-  //    groupées : le nom, une phrase, l'état LU, SON interrupteur (les mêmes boutons, les mêmes confirmations), « › » ouvre son réglage. Rien
-  //    n'est réglé deux fois : la page mène au réglage existant.
-  function toutesRegles17(tous, groupes, droite) {
+  // 30 déc. (Julien : « pas visuel, pas pratique, c'est atroce » ; maquette approuvée : « ok applique tout ») — LES TUILES.
+  //    Une tuile par automatisation, rangées par BUT (vendre plus vite · répondre et négocier · après la vente · en fond) : une icône,
+  //    le nom, une phrase, SON interrupteur (le même bouton, la même clé, la même confirmation qu'avant : `autoSwitch6`). Allumée, la
+  //    tuile dit ce qu'elle a fait aujourd'hui, quand elle agit ensuite et son réglage principal — tout LU, « — » quand ce n'est pas su.
+  //    Toucher la tuile ouvre SES réglages (le détail d'avant, inchangé) dans une feuille, avec les garde-fous toujours montrés.
+  let autoFeuille17 = '';
+  const TU17_G = [['vendre', ['favoris', 'lot', 'favfiltres', 'baisse', 'cycle', 'stockauto']], ['repondre', ['ia-messages', 'agent', 'reponses', 'offres', 'paliers', 'relance']],
+    ['apres', ['av-bordereau', 'av-msgVente', 'av-msgEvaluation', 'av-eval5', 'av-msgFinalise', 'av-msgRelais']], ['fond', null]];
+  const TU17_P = { coeur: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', lot: 'M4 8h16v12H4zM8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 13h16', filtre: 'M4 5h16l-6 7v6l-4 2v-8z',
+    bulle: 'M5 18l-1 3 4-2h9a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7a3 3 0 0 0 1 2.2z', etincelle: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6',
+    robot: 'M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01M9.5 16h5', main: 'M7 11V7a2 2 0 0 1 4 0v4M11 10V5a2 2 0 0 1 4 0v6M15 9a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2-4a1.6 1.6 0 0 1 2.7-1.6L7 13',
+    escalier: 'M4 19h5v-5h5V9h6M16 5h4v4', relance: 'M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5', baisse: 'M4 7l6 6 4-4 6 6M20 10v5h-5',
+    cycle: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 7v5l3 2', pile: 'M4 9l8-4 8 4-8 4zM4 13l8 4 8-4M4 17l8 4 8-4', brouillon: 'M5 4h9l5 5v11H5zM14 4v5h5M9 14h6M9 17h4',
+    nuage: 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z', cintre: 'M12 7a2 2 0 1 1 2-2c0 1-2 1.5-2 3v1L3 16a1 1 0 0 0 .6 2h16.8a1 1 0 0 0 .6-2l-9-7',
+    partout: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16', etiquette: 'M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9zM8 7.5h.01',
+    merci: 'M4 6h16v10H8l-4 4zM9 11h6', etoile: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z', relais: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11zM12 8v3',
+    pause: 'M7 5h3v14H7zM14 5h3v14h-3z', soleil: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+    rythme: 'M3 12h4l3-7 4 14 3-7h4', exclu: 'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 20a7 7 0 0 1 12-4.9M16 16l5 5M21 16l-5 5', bouclier: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+    cadenas: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', aide: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.3 2-2.3 3.6M12 17h.01',
+    appris: 'M4 6l8-3 8 3-8 3zM8 8v5c0 1.5 2 3 4 3s4-1.5 4-3V8', sauve: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', ecran: 'M3 4h18v12H3zM8 20h8M12 16v4',
+    panier: 'M4 5h2l2 11h10l2-8H7M9 20h.01M17 20h.01', oeil: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', auto: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' };
+  const TU17_I = { favoris: 'coeur', lot: 'lot', favfiltres: 'filtre', baisse: 'baisse', cycle: 'cycle', stockauto: 'pile', 'ia-messages': 'etincelle', agent: 'robot', reponses: 'bulle', offres: 'main', paliers: 'escalier', relance: 'relance',
+    'av-bordereau': 'etiquette', 'av-msgVente': 'merci', 'av-msgEvaluation': 'etoile', 'av-eval5': 'etoile', 'av-msgFinalise': 'merci', 'av-msgRelais': 'relais', retirer: 'partout', brouillons: 'brouillon', sauvegarde: 'nuage', dressing: 'cintre' };
+  const ico17 = (k) => `<span class="tu17-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${TU17_P[k] || TU17_P.auto}"/></svg></span>`;
+  // Ce qu'une automatisation a fait AUJOURD'HUI, lu : favoris (le bilan du pilote, le même que son détail), baisse (le bilan du jour du fond).
+  //    Rien d'autre n'est compté par jour ⇒ null (« — »). Le pilote pas encore relu ⇒ null, jamais 0.
+  function auj17(id) {
+    if (id === 'favoris') { if (!pfBilan) { bilanAutoFavHtml(); return null; } const uid = listes && listes.compte && listes.compte.id, c = uid ? pfBilan[String(uid)] : null;
+      let j = ''; try { j = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (_) { j = new Date().toISOString().slice(0, 10); }
+      return c && c.j === j ? Number(c.envoyes) || 0 : 0; }
+    const ba = listes && listes.automatisations && listes.automatisations.baisse;
+    if (id === 'baisse') return ba && ba.bilan && Number.isInteger(ba.bilan.jour) ? ba.bilan.jour : null;
+    return null;
+  }
+  const prochain17 = (id) => (id === 'favoris' && favAgent6 && Number(favAgent6.prochain) > Date.now() ? Number(favAgent6.prochain) : null);
+  function puce17(id) {
+    const au = (listes && listes.automatisations) || {};
+    if (id === 'favoris') { const p = plage17(); return p ? TU('tu17_c_pause', { a: p[0], b: p[1] }) : ''; }
+    if (id === 'baisse') return au.baisse && Number(au.baisse.pct) > 0 && Number(au.baisse.jours) > 0 ? TU('tu17_c_baisse', { p: au.baisse.pct, j: au.baisse.jours }) : '';
+    if (id === 'offres') return au.offres && Number(au.offres.minis) > 0 ? TU('tu17_c_minis', { n: au.offres.minis }) : '';
+    return '';
+  }
+  const heure17 = (t) => { try { return new Date(t).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  function tuile17(x, et, sw) {
+    const on = et.k === 'on' && x.on === true && x.id !== 'reponses' && x.id !== 'retirer', n = on ? auj17(x.id) : null, pr = on ? prochain17(x.id) : null, pu = on ? puce17(x.id) : '';
+    const ouvre = x.page ? `data-ar17-page="${x.page}"` : `data-tu17-ouvrir="${x.id}"`;
+    const lib = x.id === 'favoris' ? 'tu17_l_fav' : x.id === 'baisse' ? 'tu17_l_baisse' : 'tu17_l_jour';
+    const vie = on ? `<div class="tu17-v"><p data-tu17-auj="${n == null ? '' : n}"><b>${n == null ? '—' : esc(String(n))}</b><span>${esc(TU(lib))}</span></p><p class="tu17-v2"><span>${pr ? `<i class="tu17-o" aria-hidden="true"></i>${esc(TU('fv8_prochain', { h: heure17(pr) }))}` : ''}</span>${pu ? `<em class="tu17-c" data-tu17-puce>${esc(pu)}</em>` : ''}</p></div>`
+      : `<p class="tu17-p"><span>${esc(x.id === 'retirer' ? '' : et.k === 'pas-su' ? '—' : et.t)}</span><span>${esc(TU(x.id === 'reponses' ? 'tu17_ecrire' : x.id === 'retirer' ? 'tu17_voir' : 'acx_regler'))} ›</span></p>`;
+    const droite = x.id === 'retirer' ? `<em class="tu17-tj">${esc(TU('acx_toujours'))}</em>` : sw;
+    return `<li class="tu17-t" data-tu17="${x.id}" data-auto-rangee="${x.id}" data-auto-etat="${et.k}"${on || x.id === 'retirer' ? ' data-on' : ''}><button type="button" class="tu17-b" ${ouvre} aria-label="${esc(TU(x.titre))} · ${esc(TU('acx_regler'))}"></button>`
+      + `<div class="tu17-h">${ico17(TU17_I[x.id])}${droite}</div><b class="tu17-n">${esc(TU(x.titre))}</b>${x.sous ? `<small class="tu17-d">${esc(TU(x.sous))}</small>` : ''}${vie}</li>`;
+  }
+  // Les garde-fous de toute automatisation, toujours montrés dans sa feuille (les règles du fond, aucune n'est réglable ici).
+  function gardes17(x) {
+    const c = (listes && listes.automatisations && listes.automatisations.cadence) || null, h = c && Number(c.actionsHeure) > 0 ? c.actionsHeure : '—';
+    const l = [['partout', 'tu17_g_onglet'], ['rythme', 'tu17_g_plafond'], ['bouclier', 'tu17_g_captcha'], ...(x.id === 'baisse' || x.id === 'cycle' ? [['cadenas', 'au_baisse_plancher']] : []), ...(x.id === 'reponses' || x.id === 'retirer' ? [] : [['cadenas', 'tu17_g_confirme']])];
+    return `<section class="tu17-gf" data-tu17-gardes><h3>${esc(TU('tu17_gardes'))}</h3><ul>${l.map(([i, k]) => `<li>${ico17(i)}<span>${esc(TU(k, { n: h }))}</span></li>`).join('')}</ul></section>`;
+  }
+  function tuiles17(tous, droite, feuille) {
     lireIaR9(false);
-    const e = etatIaR9(), sw = (x) => (x.id === 'ia-messages' ? (e.k === 'pro' || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_titre'))) : autoSwitch6(x));
-    const rang = (x) => { const et = x.id === 'ia-messages' ? { k: e.on ? 'on' : 'off', t: e.k === 'on' || e.k === 'off' ? '' : e.t } : autoEtat8(x);
-      return `<li data-auto-rangee="${x.id}" data-auto-etat="${et.k}"><button type="button" class="ar17-b" ${x.page ? `data-ar17-page="${x.page}"` : `data-auto-choix="${x.id}"`}><span><b>${esc(TU(x.titre))}</b>${x.sous || (et.t && !et.simple && et.t !== '—') ? `<small>${esc(et.t && !et.simple && et.t !== '—' ? et.t : TU(x.sous))}</small>` : ''}</span></button>${sw(x)}<i class="ar17-f" aria-hidden="true">›</i></li>`; };
-    const dans = (ids) => ids.map((id) => tous.find((x) => x.id === id)).filter(Boolean), pageOffres = pageMontree6('regleoffres', etat), vinted = !(listes && listes.plateforme && listes.plateforme !== 'vinted');
-    const G = [['messages', [...(vinted ? [{ id: 'ia-messages', titre: 'ir9_titre', sous: 'm17_ia_sous', page: 'messages', on: e.on }] : []), ...dans(['agent', 'reponses'])]],
-      ['offres', dans(['offres', 'paliers', 'relance']).map((x) => (pageOffres && x.id === 'offres' ? Object.assign({}, x, { page: 'regleoffres' }) : x))],
-      ...groupes.filter((g) => g !== 'offres').map((g) => [g, dans(AUTO_GROUPES6[g])])].filter((g) => g[1].length);
-    const n = (l) => { const v = l.filter((x) => x.on != null); if (!v.length) return '—'; const k = v.filter((x) => x.on === true).length; return k ? TU(k === 1 ? 'ag6_on_1' : 'ag6_on_n', { n: k }) : TU('ag6_off'); };
-    // La confirmation et l'état d'un geste viennent du réglage lui-même (la même fenêtre au centre) : rien n'est réécrit ici.
-    let geste = ''; try { const t = document.createElement('template'); t.innerHTML = droite; geste = [...t.content.querySelectorAll('.conf5[data-bm-confirme], .conf5[data-ra-confirme], [data-ra-etat], [data-bm-etat]')].map((x) => x.outerHTML).join(''); } catch (_) { geste = ''; }
-    return `${geste ? `<div class="ar17-g" data-ar17-geste>${geste}</div>` : ''}<div class="ar17" data-automatisations data-auto-tout>${G.map(([g, l]) => `<section data-ar17="${g}"><header><h3>${esc(TU(g === 'messages' ? 'v6_messagerie' : g === 'offres' ? 'm17_g_offres' : 'ag6_' + g))}</h3><small>${esc(n(l))}</small></header>${g === 'messages' && iaR9Conf ? `<div class="ir9">${avantAllumer18()}</div>` : ''}<ul>${l.map(rang).join('')}</ul></section>`).join('')}</div>`;
+    const e = etatIaR9(), vinted = !(listes && listes.plateforme && listes.plateforme !== 'vinted'), pageOffres = pageMontree6('regleoffres', etat);
+    const L = [...(vinted ? [{ id: 'ia-messages', titre: 'ir9_titre', sous: 'm17_ia_sous', page: 'messages', on: e.on }] : []), ...tous].map((x) => (pageOffres && x.id === 'offres' ? Object.assign({}, x, { page: 'regleoffres' }) : x));
+    const etat17 = (x) => (x.id === 'ia-messages' ? { k: e.on ? 'on' : e.k === 'pas-su' || e.k === 'lecture' ? 'pas-su' : 'off', t: e.k === 'on' || e.k === 'off' ? TU(e.on ? 'acx_on' : 'acx_off') : e.t } : autoEtat8(x));
+    const sw = (x) => (x.id === 'ia-messages' ? (e.k === 'pro' || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_titre'))) : autoSwitch6(x));
+    const pris = new Set(TU17_G.flatMap((g) => g[1] || []));
+    const G = TU17_G.map(([g, ids]) => [g, ids ? ids.map((id) => L.find((x) => x.id === id)).filter(Boolean) : L.filter((x) => !pris.has(x.id))]).filter((g) => g[1].length);
+    const allumees = L.filter((x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses');
+    const nS = allumees.map((x) => auj17(x.id)), total = allumees.length && nS.every((v) => v != null) ? nS.reduce((a, b) => a + b, 0) : null;
+    const pr = allumees.map((x) => prochain17(x.id)).filter(Boolean).sort((a, b) => a - b)[0] || null, cad = (listes && listes.automatisations && listes.automatisations.cadence) || null;
+    const cel = (v, k, a) => `<div ${a}><b>${v}</b><small>${esc(TU(k))}</small></div>`;
+    const reglables = L.filter((x) => x.id !== 'retirer' && x.id !== 'reponses' && x.on != null).length;
+    const resume = `<div class="tu17-r" data-tu17-resume="${allumees.length}">${allumees.length
+      ? `<div data-tu17-allumees="${allumees.length}"><b><i class="tu17-o" aria-hidden="true"></i>${esc(TU(allumees.length === 1 ? 'ag6_on_1' : 'ag6_on_n', { n: allumees.length }))}</b><small>${esc(TU('tu17_sur', { n: reglables }))}</small></div>`
+        + cel(total == null ? '—' : esc(String(total)), 'tu17_auj', `data-tu17-total="${total == null ? '' : total}"`) + cel(pr ? esc(TU('tu17_min', { n: Math.max(1, Math.round((pr - Date.now()) / 60000)) })) : '—', 'tu17_proch', `data-tu17-proch="${pr || ''}"`)
+      : `<div class="tu17-r0" data-tu17-allumees="0"><i class="tu17-o" aria-hidden="true"></i><span><b>${esc(TU('tu17_aucune'))}</b><small>${esc(TU('tu17_aucune_d'))}</small></span></div>`}`
+      + cel(cad && Number(cad.actionsHeure) > 0 ? esc(String(cad.actionsHeure)) : '—', 'tu17_heure', `data-tu17-heure="${cad ? Number(cad.actionsHeure) || '' : ''}"`)
+      + `<div class="tu17-rb"><button type="button" class="vu-btn" data-par-sous-b="pausetout">${ico17('pause')}${esc(TU('pt_titre'))}</button></div></div>`;
+    // La confirmation et l'état d'un geste viennent du réglage lui-même : posés en tête quand aucune feuille n'est ouverte.
+    let geste = ''; if (!feuille) try { const t = document.createElement('template'); t.innerHTML = droite; geste = [...t.content.querySelectorAll('.conf5[data-bm-confirme], .conf5[data-ra-confirme], [data-ra-etat], [data-bm-etat]')].map((x) => x.outerHTML).join(''); } catch (_) { geste = ''; }
+    const f = feuille ? L.find((x) => x.id === feuille) : null;
+    const sheet = f ? `<div class="tu17-fv" data-tu17-fermer></div><aside class="tu17-f" role="dialog" aria-modal="true" aria-label="${esc(TU(f.titre))}" data-tu17-feuille="${f.id}"><header class="tu17-fh">${ico17(TU17_I[f.id])}<h2>${esc(TU(f.titre))}</h2>${f.id === 'retirer' ? '' : sw(f)}<button type="button" class="tu17-x" data-tu17-fermer aria-label="${esc(TU('c_fermer'))}">×</button></header>${f.sous ? `<p class="tu17-fd">${esc(TU(f.sous))}</p>` : ''}<div class="tu17-fc" data-auto-groupe-page="tout"><div class="au6-d volet5">${droite}</div></div>${gardes17(f)}</aside>` : '';
+    return `${geste ? `<div class="ar17-g" data-ar17-geste>${geste}</div>` : ''}${iaR9Conf ? `<div class="ir9">${avantAllumer18()}</div>` : ''}<div class="tu17" data-automatisations data-auto-tout><div class="tu17-fd"${f ? ' inert aria-hidden="true"' : ''}>${resume}${G.map(([g, l]) => `<section class="tu17-s" data-tu17-groupe="${g}"><h3>${esc(TU('tu17_g_' + g))}</h3><p>${esc(TU('tu17_g_' + g + '_d'))}</p><ul class="tu17-g${g === 'fond' ? ' tu17-g4' : ''}">${l.map((x) => tuile17(x, etat17(x), sw(x))).join('')}</ul></section>`).join('')}</div>${sheet}</div>`;   // feuille ouverte : le fond est inerte (une feuille modale)
   }
   carte.addEventListener('click', (ev) => {
-    const b = ev.target && ev.target.closest ? ev.target.closest('[data-ar17-page], [data-retour17], .ar17 [data-ir9]') : null; if (!b) return; ev.stopPropagation(); ev.preventDefault();
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-tu17-ouvrir], [data-tu17-fermer]') : null; if (!b) return; ev.stopPropagation(); ev.preventDefault();
+    if (b.hasAttribute('data-tu17-fermer')) { autoFeuille17 = ''; rendre(); return; }
+    const id = b.getAttribute('data-tu17-ouvrir'); autoFeuille17 = id; autoChoisie = id; autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; rendre();
+  }, true);
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-ar17-page], [data-retour17], .tu17 [data-ir9]') : null; if (!b) return; ev.stopPropagation(); ev.preventDefault();
     if (b.hasAttribute('data-ir9')) { if (b.getAttribute('aria-checked') === 'true') reglerIaR9(false); else { iaR9Conf = !iaR9Conf; rendre(); } return; }
     aller9(b.hasAttribute('data-retour17') ? 'automatisations' : b.getAttribute('data-ar17-page'));
   }, true);
@@ -10607,17 +10714,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 12 déc. (Julien : « comme Vintex ») — QUATRE GROUPES, ouverts depuis Paramètres : la page montre le groupe choisi.
     const tous = items.slice();
     const groupes = autoGroupesDe6(tous);
-    if (autoGroupe === 'tout' && tel10()) autoGroupe = 'favoris';
-    const tout17 = autoGroupe === 'tout';   // 5.817 : TOUTES les règles sur une page ; une règle touchée ouvre son réglage, dans son groupe
-    if (!tout17 && !groupes.includes(autoGroupe)) autoGroupe = groupes[0] || 'favoris';
-    const gVu = tout17 ? groupes.find((g) => AUTO_GROUPES6[g].includes(autoChoisie)) || groupes[0] : autoGroupe;
+    // 30 déc. : plus de page par groupe ni d'onglets — un lien vers un groupe ou un réglage ouvre les tuiles et SA feuille.
+    if (autoGroupe !== 'tout') { if (autoDetail && autoChoisie) autoFeuille17 = autoChoisie; autoGroupe = 'tout'; }
+    const gVu = groupes.find((g) => AUTO_GROUPES6[g].includes(autoChoisie)) || groupes[0];
     items.splice(0, items.length, ...tous.filter((x) => AUTO_GROUPES6[gVu].includes(x.id)));
     if (!items.some((x) => x.id === autoChoisie)) autoChoisie = items[0] ? items[0].id : 'favoris';
     // Une rangée = un nom + UN interrupteur (enregistré tout de suite ; allumer demande toujours « Oui, allumer »).
     // 23 déc. (ext-design, Julien : « que visuellement on comprenne tout ») — UNE CARTE PAR AUTOMATISATION, comme l'app : le nom, UNE
     //    phrase, l'interrupteur (le même bouton, le même chemin d'écriture, la même confirmation), puis l'état VIVANT (allumé · fait
     //    aujourd'hui, en pause et pourquoi, éteint ; pas lu ⇒ « — ») et « Régler › » (toute la carte ouvre le détail). Rien de deviné.
-    const gauche = `<ul class="au6-l au8-l" role="listbox" aria-label="${esc(TU('ag6_' + gVu))}">${items.map((x) => { const e = autoEtat8(x); return `<li class="au6-li au8" data-auto-rangee="${x.id}" data-auto-etat="${e.k}"><button type="button" class="au6-i au8-b" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}</span><span class="au8-e"><span class="au8-et" data-etat="${e.k}"${e.simple ? ' data-simple' : ''}>${esc(e.t)}</span><span class="au8-r">${esc(TU('acx_regler'))}<i aria-hidden="true">›</i></span></span></button>${autoSwitch6(x)}</li>`; }).join('')}</ul>`;
     const ligne = (k, v, note) => `<div class="rg6"><span><b>${esc(TU(k))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}</span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
     const section = (k, corps) => `<section class="sec6"><h3>${esc(TU(k))}</h3>${corps}</section>`;
     let droite = '';
@@ -10702,13 +10807,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       }
       droite = tete + conf + etat + `<div data-ra-detail="${esc(cleDe)}">${corpsR}</div>`;
     }
-    const vueAuto = items.length <= 1 || autoDetail ? 'detail' : 'liste';
     droite = pourquoiUnique6(droite);
-    droite = (items.length > 1 ? `<button type="button" class="au6-retour" data-auto-retour>‹ ${esc(TU('au6_retour'))}</button>` : '') + droite;
-    // (26 déc.) Les groupes d'un toucher, en tête (ordinateur) : la négociation, les réponses, la sauvegarde ne sont plus à trois touchers.
-    const groupesTete = tel10() ? '' : `<div class="vu-seg seg6 ven6-seg au6-gr" role="group" aria-label="${esc(TU('c_automatisations'))}" data-auto-groupes>${['tout', ...groupes].map((k) => `<button type="button" data-auto-groupe="${k}" aria-pressed="${k === autoGroupe}">${esc(TU('ag6_' + k))}</button>`).join('')}</div>`;
-    if (tout17) return groupesTete + toutesRegles17(tous, groupes, droite);
-    return `<div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div>${groupesTete}<div class="deux5 au6" data-automatisations data-auto-groupe-page="${autoGroupe}" data-auto-choisie="${autoChoisie}" data-auto-vue="${vueAuto}"><div class="gauche5">${gauche}</div><div class="volet5 au6-d">${droite}</div></div>`;
+    return tuiles17(tous, droite, autoFeuille17 && tous.some((x) => x.id === autoFeuille17) ? autoFeuille17 : '');
   }
   // ══ 5.410 — LA CADENCE (Julien, 20 nov. « vas-y fais ») : SON réglage par compte, ici dans Paramètres. Défauts
   //    inchangés ; plus vite que le défaut ⇒ « Oui, aller plus vite ». Le reste (captcha, prudence, 403/429, un compte
@@ -11652,8 +11752,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function fileBandeHtml() {
     fileIle7 = '';
     lireFile6(false);
-    const f = fileV; if (!f || f.pasSu) return '';
-    const n = Array.isArray(f.lignes) ? f.lignes.length : 0;
+    // <repub-une-voix> 30 déc. : les articles d'une série (`atelier:`) ne sont pas redits ici — sa carte les montre.
+    const f = fileV && !fileV.pasSu ? Object.assign({}, fileV, { lignes: (fileV.lignes || []).filter((l) => !/^atelier:/.test(String(l && l.id))) }) : null; if (!f) return '';
+    const n = f.lignes.length;
     // 23 déc. (`pausetout`, `annulergeste`) : la carte de la pause (et de la reprise) et les « Annuler » encore offerts, sur chaque page.
     const haut6 = pauseCarteHtml() + annulablesHtml6();
     if (!n && !f.pause) return haut6;
@@ -13319,21 +13420,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const c = (Array.isArray(x && x.e) ? x.e : []).filter((y) => y && y[0] === 'messages').map((y) => String(y[1] || ''));
     return c.flatMap((t) => couperApresFin(t)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
   }
-  function regrouperLotsIa(l) {
-    const out = [];
-    for (const x of Array.isArray(l) ? l : []) {
-      if (!estLotFavoriIa(x)) { out.push(x); continue; }
-      const d = out[out.length - 1], m = messagesDuLotIa(x);
-      if (d && d.lot && d.m === (x.m === 'chrome' ? 'chrome' : 'ligne') && Math.abs(d.dernier - quandIa(x)) < LOT_ECART_MS) { d.messages.push(...m.filter((t) => !d.messages.includes(t))); d.dernier = quandIa(x); continue; }
-      out.push({ ...x, lot: true, m: x.m === 'chrome' ? 'chrome' : 'ligne', messages: m.slice(), dernier: quandIa(x) });
-    }
-    return out;
-  }
   // Un message lisible : ses variables en « pastilles » ([{ t }] du texte, { v: 'pseudo' | 'article' | 'prix_offre' }), guillemets autour d'une variable retirés.
-  function morceauxMessageIa(t) {
-    return String(t || '').replace(/["«“]\s*(\{(?:pseudo|article|prix_offre)\})\s*["»”]/g, '$1').split(/(\{(?:pseudo|article|prix_offre)\})/g).filter(Boolean)
-      .map((m) => { const v = /^\{(pseudo|article|prix_offre)\}$/.exec(m); return v ? { v: v[1] } : { t: m }; });
-  }
   // </ia-journal-regle>
   let iaJ9Ko = '', iaJ9, iaJ9At = 0, iaJ9F = 'tout', iaJ9O = '', iaJ9N = 20, iaJ9Eff = false;
   function lireIaJ9(frais) {
@@ -13644,7 +13731,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .pg12{position:relative;flex:none;display:inline-flex}.carte .tete6 .pg12-b{width:44px!important;min-width:44px;height:44px!important;margin:0 -6px;padding:0;border:0!important;background:transparent!important;color:var(--n-encre-2);font:600 13px/1 var(--n-police,system-ui)}
   .pg12-b{display:grid;place-items:center;position:relative}.pg12-b::before{content:'';position:absolute;top:50%;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border:1px solid var(--ro-f2,color-mix(in srgb,var(--n-encre) 24%,transparent));border-radius:50%}.pg12-b:hover,.pg12-b[aria-expanded="true"]{color:var(--n-encre)!important}
   .pg12-f{position:absolute;z-index:65;top:46px;left:-12px;display:grid;gap:6px;box-sizing:border-box;width:max-content;max-width:min(340px,calc(100vw - 32px));padding:14px 16px;border:1px solid var(--ro-f2,color-mix(in srgb,var(--n-encre) 17%,transparent));border-radius:10px;background:var(--n-carte,#111113);color:var(--n-encre-2);font:400 13.5px/20px var(--n-police,system-ui);text-align:left;white-space:normal}.pg12-f b{font:600 14px/20px var(--n-police,system-ui);color:var(--n-encre)}.pg12-f p{margin:0}
-  @media (min-width:1180px){.vx6:not([data-tel10]) [data-par-menu]{max-width:none!important;columns:2;column-gap:20px}.vx6:not([data-tel10]) [data-par-menu]>*{break-inside:avoid;max-width:none!important;width:auto!important;margin-top:0!important}}
   @media (max-width:760px){.side6>.ch12-o{display:none}.ch12-m{display:grid;place-items:center;order:6;width:44px;height:44px;margin:-8px 0 0;border:0;background:transparent;color:var(--n-encre-2);cursor:pointer}.tete6 .pg12{order:6;margin:-8px 0 0 auto}.pg12-f{left:auto;right:-44px}.ch12{top:8px;width:calc(100% - 16px);max-height:calc(100% - 16px)}.vi12{padding:48px 20px 40px}
     .vx6[data-page="automatisations"] .tete6 .pc9{max-width:35vw}.carte .side6>.nav6{position:relative}.carte .side6>.nav6 .n9{position:absolute;top:2px;left:calc(50% + 6px);margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:14px;background:var(--n-carte)}
     .carte[data-grand] .tr6.tr6:has(>.case9)>.cels6{padding-right:92px!important}}
@@ -13742,8 +13828,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     racine.querySelectorAll('[data-par-sous-b]').forEach((b) => b.addEventListener('click', () => { parSous = b.getAttribute('data-par-sous-b'); if (ongletListe !== 'parametres') { ongletListe = 'parametres'; nav9 = ''; ranger({ vrmCarteOnglet: ongletListe }); } rendre(); }));
     racine.querySelectorAll('[data-aide6-chercher]').forEach((ch) => ch.addEventListener('input', () => { aide6Q = String(ch.value || '').slice(0, 80); aide6Filtrer(ch.closest('[data-aide6]')); }));   // 5.777 (`aidepanneau`) : sur place, sans rendu
     racine.querySelectorAll('[data-auto-groupe]').forEach((b) => b.addEventListener('click', () => { autoGroupe = b.getAttribute('data-auto-groupe'); autoChoisie = ''; autoDetail = false; bmBrouillon = {}; bmConfirme = null; bmEtat = null; raConfirme = null; raEtat = null; ongletListe = 'automatisations'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
-    racine.querySelectorAll('[data-auto-choix]').forEach((b) => b.addEventListener('click', () => { autoChoisie = b.getAttribute('data-auto-choix'); if (autoGroupe === 'tout') autoGroupe = AUTO_GROUPES_ORDRE6.find((g) => AUTO_GROUPES6[g].includes(autoChoisie)) || autoGroupe; autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; rendre(); }));
-    const auR = racine.querySelector('[data-auto-retour]'); if (auR) auR.addEventListener('click', () => { autoDetail = false; rendre(); });
     // 5.410.3 : la méthode de republication (un toucher l'écrit), la séquence des favoris, le message « lot », le délai de l'offre.
     racine.querySelectorAll('[data-cb-desc]').forEach((b) => b.addEventListener('click', () => poserCommeBleam({ description: b.getAttribute('data-cb-desc') })));   // 5.437
     // 5.756 : le choix du chemin de republication (« par la page » / « formulaire ») est RETIRÉ (décision du 22 déc.).
@@ -13863,7 +13947,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const t = (Array.isArray(b.textes) ? b.textes : []).map((x) => String(x || '').trim()).filter(Boolean);
       rfEnvoyer('reglagesFavoris', { message: t[0] || '', variantes: t.slice(1, 5), ...(b.rythme ? { rythme: b.rythme } : {}) });
     };
-    const rfA = racine.querySelector('[data-rf-auto]'); if (rfA) rfA.addEventListener('click', () => { const on = rfA.getAttribute('aria-pressed') === 'true'; rfEnvoyer('favorisAuto', { actif: !on }); });
+    racine.querySelectorAll('[data-rf-auto]').forEach((rfA) => rfA.addEventListener('click', () => { const on = rfA.getAttribute('aria-pressed') === 'true'; rfEnvoyer('favorisAuto', { actif: !on }); }));   // 30 déc. : la tuile ET sa feuille
     // 15 déc. (`favorislot`) : « Proposer un lot » s'enregistre tout de suite (l'agent garde SON état : allumé ou éteint, rien
     //    n'est allumé ici) ; « Pause » / « Reprendre » de l'agent (`agentFavoris`, compte de l'onglet).
     const rfL = racine.querySelector('[data-rf-lot]'); if (rfL) rfL.addEventListener('click', () => { const fa0 = listes && listes.automatisations && listes.automatisations.favoris && listes.automatisations.favoris.auto; if (!fa0 || typeof fa0.actif !== 'boolean') return; rfEnvoyer('favorisAuto', { actif: fa0.actif === true, reglages: { lot: rfL.getAttribute('data-rf-lot') !== 'on' } }); });
@@ -13956,6 +14040,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (muet || listesMuettes) return muetHtml();
     const bande = (k, t, d) => `<div class="ta6" role="status" data-etat-panneau="${k}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
     const et = etatQuatre(e, r), arret = e.site && e.site.arret;
+    // <repub-une-voix> une série qui attend la session : sa carte le dit, la bande ne le redit pas.
+    { const vS = listes && listes.atelier && U.serieVoix ? U.serieVoix(listes.atelier) : null, stS = String((e.flux && e.flux.koStatut) || '');
+      if (vS && vS.vivante && ((arret && arret.quoi === 'deconnecte') || (r.etat === 'geste' && (stS === '401' || stS === 'sans_session')))) return ''; }
     if (r.etat === 'geste') { const st = String((e.flux && e.flux.koStatut) || ''), b = st === '403' || st === '401' || st === 'sans_session' ? `<span class="ta6-b">${st === '403' ? `<button type="button" class="vu-btn" data-onglet-b="abonnement" data-refus-offre>${esc(TU('rr_offre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-refus-changer>${esc(TU('rr_changer'))}</button></span>` : '';
       return bande('envoi', et.t, raisonRefus(e.flux, e.vrm).replace(/^ — /, '').replace(/^./, (c) => c.toUpperCase())).replace(/<\/div>$/, () => b + '</div>'); }
     if (arret && !e.toutArrete) return bande(arret.quoi, et.t, arret.quoi === 'captcha' ? TU('eb_verif_d') : '');
@@ -15767,7 +15854,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
 
   // 5.409 : Échap ferme le grand panneau (le ✕ aussi) ; jamais quand on tape dans un champ du site.
   try { document.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === 'k' && !LISTES && carte.classList.contains('on') && carte.hasAttribute('data-grand') && !of8Ouverte) { ev.preventDefault(); ev.stopPropagation(); if (ch12) fermer12(); else ouvrir12(); } }, true); } catch (_) {}
-  try { document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && vxPlus && carte.classList.contains('on')) { vxPlus = false; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && favFeuille && carte.classList.contains('on')) { favFeuille = null; vueFav = null; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && carte.classList.contains('on') && carte.hasAttribute('data-grand')) { let dedans = false; try { dedans = ev.composedPath().includes(hote); } catch (_) {} const t = ev.target; let site = false; try { site = !dedans && !!(t && t.closest && t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="dialog"],[aria-modal="true"]')); } catch (_) {} if (!site) fermerCarte(); } }, true); } catch (_) {}
+  try { document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && autoFeuille17 && carte.classList.contains('on') && ombre.querySelector('[data-tu17-feuille]')) { autoFeuille17 = ''; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && vxPlus && carte.classList.contains('on')) { vxPlus = false; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && favFeuille && carte.classList.contains('on')) { favFeuille = null; vueFav = null; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && carte.classList.contains('on') && carte.hasAttribute('data-grand')) { let dedans = false; try { dedans = ev.composedPath().includes(hote); } catch (_) {} const t = ev.target; let site = false; try { site = !dedans && !!(t && t.closest && t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="dialog"],[aria-modal="true"]')); } catch (_) {} if (!site) fermerCarte(); } }, true); } catch (_) {}
   // 5.814 (Julien, 27 déc. : « quand je clique sur Achats ça me ramène sur ce site ») : une PUBLICITÉ de la page, posée par-dessus (invisible, au
   //    même étage que le panneau), prenait le clic et ouvrait son site. Tant que le grand panneau est ouvert, rien de la page ne reçoit un clic ni
   //    ne se pose dessus ; sa vérification anti-robot (la seule chose qu'IL doit pouvoir toucher) reste libre. Fermé ⇒ la page d'avant, intacte.

@@ -142,7 +142,12 @@ function fauxFond(plan) {
       }
       if (plan === 'extension') {
         await onglet('parametres'); await w(250); const P = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-par-sous-b], [data-auto-groupe]')].map((x) => x.getAttribute('data-par-sous-b') || 'auto:' + x.getAttribute('data-auto-groupe')));
-        ok(REGLAGES.every((k) => P.includes(k)) && P.filter((x) => x.startsWith('auto:')).length >= 5, 'tous les réglages d’avant sont encore dans Paramètres', P);
+        // 30 déc. (maquette approuvée) : les cinq groupes d'automatisations deviennent UNE tuile qui mène aux tuiles par but ; chaque
+        //    automatisation d'avant doit y être (le compte des groupes est remplacé par le compte des automatisations, plus exigeant).
+        ok(REGLAGES.every((k) => P.includes(k)) && P.includes('auto:tout'), 'tous les réglages d’avant sont encore dans Paramètres', P);
+        await clic('[data-auto-groupe="tout"]'); await w(300);
+        const A = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-tu17]')].map((x) => x.getAttribute('data-tu17')));
+        ok(['favoris', 'lot', 'favfiltres', 'offres', 'paliers', 'relance', 'agent', 'reponses', 'baisse', 'cycle', 'brouillons', 'sauvegarde', 'dressing', 'retirer', 'stockauto'].every((k) => A.includes(k)) && A.filter((x) => x.startsWith('av-')).length >= 5, '  la tuile Automatisations mène à chacune', A);
         await onglet('moncompte'); await w(250); await R(() => { window.__env = []; }); await clic('[data-pg9-sortir]'); await w(150);
         ok(!(await R(() => window.__env)).some((x) => x.action === 'seDeconnecter') && await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-pg9-sortir-q]')), 'se déconnecter demande d’abord');
         await clic('[data-pg9-sortir-oui]'); await w(150); ok((await R(() => window.__env)).some((x) => x.action === 'seDeconnecter' && x.confirme === true), '  puis part sur SA confirmation');

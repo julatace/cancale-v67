@@ -29,7 +29,7 @@ const USER_MFA = { ...USER, factors: [{ id: 'facteur-banc', factor_type: 'totp',
   fs.mkdirSync(CAPTURES, { recursive: true });
   const srv = http.createServer((req, res) => {
     const p = req.url.split('?')[0];
-    const f = { '/recuperation.html': 'text/html', '/recuperation.js': 'text/javascript', '/recuperation.css': 'text/css', '/vrm-logo-v5-192.png': 'image/png' }[p];
+    const f = { '/recuperation.html': 'text/html', '/recuperation.js': 'text/javascript', '/recuperation.css': 'text/css', '/vrm-logo-v7-192.png': 'image/png' }[p];
     if (!f || !fs.existsSync(path.join(ROOT, p))) { res.writeHead(404); return res.end(); }
     res.setHeader('Content-Type', f); res.end(fs.readFileSync(path.join(ROOT, p)));
   });

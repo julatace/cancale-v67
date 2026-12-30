@@ -476,7 +476,14 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   let atelier7 = null;
   const lireAtelier7 = () => { try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; atelier7 = (g && g.vrmAtelierRepub) || null; }); } catch (_) {} };
   lireAtelier7();
-  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) atelier7 = ch.vrmAtelierRepub.newValue || null; }); } catch (_) {}
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) { atelier7 = ch.vrmAtelierRepub.newValue || null; try { rendre(); } catch (_) {} } }); } catch (_) {}
+  // <repub-une-voix> 30 déc. : carte vue (`data-serie-visible`) ⇒ la page se tait ; sinon, série vivante ⇒ UNE pastille (`U.serieVoix`).
+  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'); return !!(b && b.hasAttribute('data-serie-visible')); };
+  const serieDeA = (a) => !!(atelier7 && Array.isArray(atelier7.ids) && a && a.sorte === 'republier' && !a.formulaire && a.item && atelier7.ids.map(String).includes(String(a.item.id || '')));
+  const voixSerie = () => (U.serieVoix && atelier7 ? U.serieVoix(atelier7) : null);
+  const serieTexte = (v) => T('sv_pastille', { f: v.f, n: v.n, p: v.phrase });
+  try { const ob = new MutationObserver(() => { try { rendre(); } catch (_) {} }); const brancherOb = () => { const b = document.getElementById('vrm-badge'); if (b) { ob.observe(b, { attributes: true, attributeFilter: ['data-serie-visible'] }); return true; } return false; };
+    if (!brancherOb()) { const t = setInterval(() => { if (brancherOb()) clearInterval(t); }, 1000); setTimeout(() => clearInterval(t), 60000); } } catch (_) {}
   const pauseBoutonHtml = () => (filePause ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol ? ' disabled' : ''}>${esc(T('q7_pause_apres'))}</button>`);
   const pauseDitHtml = () => (filePause === 'apres' ? `<div class="dit" role="status" data-pause-dit="apres">${esc(T('q7_pause_attente'))}</div>` : filePause === 'oui' ? `<div class="dit" role="status" data-pause-dit="oui">${esc(T('q7_pause_oui'))}</div>` : '');
   // (une modification d'annonce dit la phrase dans SA frise : jamais deux fois)
@@ -526,7 +533,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     if (k === 'enligne' && du) { const ti = String(it.titre || '').replace(/\s+/g, ' ').trim(); return [n ? 'N° ' + n : '', ti.length > 28 ? ti.slice(0, 27) + '…' : ti, etape, T('a_touche_rien_court')].filter(Boolean).join(' · '); }
     return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
   }
-  setInterval(() => { if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
+  setInterval(() => { if (vue === 'pastille-serie') { const v = voixSerie(), el = racine.querySelector('[data-action-serie] .t'); if (v && el) { const t = serieTexte(v); if (el.textContent !== t) el.textContent = t; } return; } if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
   const chaineHtml = (a) => {
     if (depotDe(a)) return depotHtml(a);
     if (modifDe(a)) return modifHtml(a);
@@ -772,6 +779,19 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   function rendre() {
     accrocher();
     const a = action;
+    if ((!a || serieDeA(a)) && !(a && (vintedParle || a.verification || a.robot)) && !agrandiRepub) {
+      const v = voixSerie();
+      if (v && (a ? serieDeA(a) : v.vivante)) {
+        clearInterval(minuteur); minuteur = null; deverrouiller(); gel(false); hote.removeAttribute('data-cote-bas');
+        if (carteSerieVue() || !v.vivante) { vue = 'serie-tue'; hote.style.display = 'none'; poser(''); return; }
+        hote.style.display = 'block';
+        const t = serieTexte(v);
+        if (vue === 'pastille-serie') { const el = racine.querySelector('[data-action-serie] .t'); if (el && el.textContent !== t) el.textContent = t; if (el) { racine.querySelector('[data-action-serie]').setAttribute('data-k', v.k); return; } }
+        vue = 'pastille-serie';
+        poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-repub-pastille data-action-serie data-k="${esc(v.k)}"><span class="vu-point"${v.mot === 'pause' || v.mot === 'arret' ? ' data-k="geste"' : ''}></span><span class="t">${esc(t)}</span></div>`);
+        return;
+      }
+    }
     // 5.410.5 : une vérification VUE sur la page pendant cet arrêt (sinon c'est un refus d'une requête, rien à faire ici).
     if (vintedParle === 'verification') iframeVue = true; else if (!a || !a.robot) iframeVue = false;
     if (!a) { hote.removeAttribute('data-cote-bas'); clearInterval(minuteur); minuteur = null; vue = ''; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }

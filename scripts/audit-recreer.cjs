@@ -243,7 +243,9 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
   //      Couleur inconnue partout ⇒ rien n'est supprimé ni créé, et c'est dit.
   for (const via of [false, true]) {
     const { f, r } = await run({ modele: false, viaBrouillon: via, lecture: { status: 200, body: { item: { id: 9101, catalog_id: 88, brand_id: 9, item_attributes: [{ code: 'size', ids: [55] }], package_size_id: 2 } } } });
-    dit(suppressions(f.j).length === 0 && creations(f.j).length === 0 && de(f.j, /\/item_upload\/drafts/).length === 0 && photosP(f.j).length === 0 && r.code === 'couleur-absente' && /couleur/.test(r.raison || ''), `couleur inconnue (${via ? 'par brouillon' : 'directe'}) : rien n'est supprimé ni créé, la couleur est nommée`, JSON.stringify({ s: suppressions(f.j).length, c: creations(f.j).length, code: r.code })); }
+    // 30 déc. (<copie-pure-regle>) : la couleur n'est JAMAIS exigée par VRM (une BD n'en a pas) — jamais un arrêt « couleur » ; un arrêt
+    //    (le formulaire de réserve ne sait pas remplir un champ inconnu) ne supprime rien.
+    dit(r.code !== 'couleur-absente' && !/couleur/.test(r.raison || '') && (r.etape === 'fait' || r.etape === 'attente' || suppressions(f.j).length === 0), `couleur inconnue (${via ? 'par brouillon' : 'directe'}) : jamais un arrêt « couleur » de VRM, rien supprimé sans brouillon`, JSON.stringify({ s: suppressions(f.j).length, c: creations(f.j).length, code: r.code })); }
   // C2 — la couleur sous `color1_id` (objet) est lue, et part dans le brouillon ET sa mise en ligne.
   { const { f, r } = await run({ modele: false, viaBrouillon: true, lecture: { status: 200, body: { item: { id: 9101, catalog_id: 88, brand_id: 9, color1_id: { id: 1, title: 'Noir' }, item_attributes: [{ code: 'size', ids: [55] }, { code: 'condition', ids: [2] }], package_size_id: 2 } } } });   // 5.414 : l'état connu (le formulaire l'exige)
     let cb = {}, cc = {}; try { cb = JSON.parse(de(f.j, /\/item_upload\/drafts\/?$/)[0].corps).draft; cc = JSON.parse(de(f.j, /\/completion$/)[0].corps).draft; } catch (_) {}
@@ -405,23 +407,27 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
   { const { f, r } = await pubB({ completion: 422 });
     dit(r.etape === 'echec' && f.lignes.vinted_brouillon_10432342904.etat === 'brouillon', "mise en ligne refusée : le brouillon reste un brouillon, c'est dit", `etape=${r.etape}`); }
   { const { f, r } = await pubB({ corps: CORPS_B({ color_ids: [] }) });
-    dit(zero(f.j) && r.code === 'couleur-absente' && /couleur/.test(r.raison || '') && r.couleurs && r.couleurs[1] === 'Noir', "brouillon sans couleur : refusé AVANT d'envoyer (Vinted le refuserait), et les couleurs que VRM sait poser sont proposées", `n=${f.j.vinted.length} code=${r.code} ${r.raison || ''}`); }
+    let c0 = {}; try { c0 = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
+    dit(r.code !== 'couleur-absente' && completions(f.j).length === 1 && !((c0.draft && c0.draft.color_ids) || []).length, "brouillon sans couleur (30 déc., copie pure) : il part TEL QUEL, aucune couleur inventée ; seul un refus de Vinted l'arrêterait", `n=${f.j.vinted.length} code=${r.code} ${JSON.stringify(r).slice(0, 300)} ${f.j.vinted.map((v) => v.methode + ' ' + v.chemin).join(' | ')}`); }
   // (28 oct., N°72) Il CHOISIT la couleur dans VRM : la mise en ligne part avec elle.
   { const { f, r } = await pubB({ corps: CORPS_B({ color_ids: [] }), couleur: 1 });
     let c = {}; try { c = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
     dit(r.etape === 'fait' && JSON.stringify(c.draft && c.draft.color_ids) === '[1]', "couleur choisie dans VRM (Noir) : la mise en ligne part avec color_ids [1]", JSON.stringify({ e: r.etape, code: r.code, c: c.draft && c.draft.color_ids })); }
   { const { f, r } = await pubB({ corps: CORPS_B({ color_ids: [] }), couleur: 999 });
-    dit(zero(f.j) && r.code === 'couleur-absente', "une couleur que VRM ne connaît pas n'est jamais envoyée", `n=${f.j.vinted.length} code=${r.code}`); }
+    { let c9 = {}; try { c9 = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
+      dit(!JSON.stringify((c9.draft && c9.draft.color_ids) || []).includes('999'), "une couleur que VRM ne connaît pas n'est jamais envoyée", `n=${f.j.vinted.length} code=${r.code} ${JSON.stringify(c9.draft && c9.draft.color_ids)}`); } }
   // 5.266 — la liste des couleurs de VINTED (GET item_upload/colors) : id et nom
   //  de Vinted, proposés au choix ; la couleur choisie part, aucune n'est devinée.
   const COUL = { status: 200, body: { colors: [{ id: 1, title: 'Noir', hex: '000000' }, { id: 3, title: 'Gris' }, { id: 12, title: 'Blanc' }, { id: 27, title: 'Beige' }] } };
   { const { f, r } = await pubB({ corps: CORPS_B({ color_ids: [] }), couleursRep: COUL });
-    dit(zero(f.j) && r.code === 'couleur-absente' && r.couleurs && r.couleurs[12] === 'Blanc' && r.couleurs[27] === 'Beige' && r.couleurs[1] === 'Noir', "liste des couleurs lue chez Vinted : toutes proposées avec LEUR nom, rien n'est envoyé avant le choix", JSON.stringify(r.couleurs)); }
+    let cl = {}; try { cl = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
+    dit(r.code !== 'couleur-absente' && completions(f.j).length === 1 && !((cl.draft && cl.draft.color_ids) || []).length, "liste des couleurs lue chez Vinted, sans SON choix : aucune couleur devinée dans la liste, le brouillon part tel quel", JSON.stringify({ code: r.code, c: cl.draft && cl.draft.color_ids })); }
   { const { f, r } = await pubB({ corps: CORPS_B({ color_ids: [] }), couleursRep: COUL, couleur: 12 });
     let c = {}; try { c = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
     dit(r.etape === 'fait' && JSON.stringify(c.draft && c.draft.color_ids) === '[12]', "couleur choisie dans la liste de Vinted (Blanc) : la mise en ligne part avec color_ids [12]", JSON.stringify({ e: r.etape, code: r.code, c: c.draft && c.draft.color_ids })); }
   { const { f, r } = await pubB({ corps: CORPS_B({ color_ids: [] }), couleursRep: { status: 200, body: { colors: [{ id: 1, title: 'Blanc' }, { id: 2, title: 'Rouge' }, { id: 3, title: 'Vert' }] } }, couleur: 2 });
-    dit(zero(f.j) && r.code === 'couleur-absente' && !r.couleurs[2], "une liste dont le n°1 n'est pas « Noir » n'est pas la liste des couleurs : refusée, rien n'est posé", JSON.stringify(r.couleurs)); }
+    let cn = {}; try { cn = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
+    dit(!JSON.stringify((cn.draft && cn.draft.color_ids) || []).includes('2'), "une liste dont le n°1 n'est pas « Noir » n'est pas la liste des couleurs : rien n'est posé", JSON.stringify({ code: r.code, c: cn.draft && cn.draft.color_ids })); }
   { const f = monter({ src: process.env.BG_SRC || undefined });
     const okR = typeof f.ctx.rangerCouleursVinted === 'function' ? await f.ctx.rangerCouleursVinted('www.vinted.fr', [{ id: 1, title: 'Noir' }, { id: 5, title: 'Marron' }, { id: 9, title: 'Bleu marine' }, { id: 44, title: '<img src=x>' }]) : false;
     const st = okR ? (await f.ctx.chrome.storage.local.get('vrmCouleursVinted')).vrmCouleursVinted : null;
@@ -486,14 +492,15 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     const szG = gard.draft && (gard.draft.item_attributes || []).find((a) => a.code === 'size');
     const cond = c2.draft && (c2.draft.item_attributes || []).find((a) => a.code === 'condition');
     let corpsA = {}; try { corpsA = JSON.parse(att[0].corps); } catch (_) {}
-    dit(r.etape === 'fait' && att.length === 0 && cs.length === 1 && sz && JSON.stringify(sz.ids) === '[1197]' && cond && JSON.stringify(cond.ids) === '[2]' && szG && JSON.stringify(szG.ids) === '[1197]',
-      "code de taille plus dans la grille : vérifié AVANT d'envoyer, taille « 38 » de la paire posée (1197), l'état gardé, UNE mise en ligne qui passe, brouillon enregistré à jour", JSON.stringify({ e: r.etape, att: att.length, sz, szG, raison: r.raison || r.erreur })); }
+    // <copie-pure-regle> 30 déc. : plus aucune grille de VRM ne change la taille — celle du brouillon repart TELLE QUELLE, Vinted seul juge.
+    dit(r.etape === 'fait' && cs.length === 1 && sz && JSON.stringify(sz.ids) === '[2033]' && cond && JSON.stringify(cond.ids) === '[2]',
+      "code de taille absent de la grille : la taille du brouillon repart TELLE QUELLE (2033), l'état gardé, UNE mise en ligne qui passe", JSON.stringify({ e: r.etape, att: att.length, sz, szG, raison: r.raison || r.erreur })); }
   { const { f, r, att } = await pubT({ grille: GRILLE([{ id: 1197, title: '38' }, { id: 1290, title: 'EU 38' }]) });
-    dit(r.code === 'incomplet' && completions(f.j).length === 0 && /plusieurs tailles/.test(r.raison || '') && /Modifier/.test(r.raison || ''), "deux options au même libellé : VRM ne choisit pas, RIEN n'est envoyé, c'est dit avec le geste", JSON.stringify({ e: r.etape, raison: (r.raison || '').slice(0, 200) })); }
+    dit(r.code !== 'incomplet' && completions(f.j).length === 1, "deux options au même libellé : VRM ne choisit rien, la taille lue part telle quelle (Vinted juge)", JSON.stringify({ e: r.etape, raison: (r.raison || '').slice(0, 200) })); }
   { const { f, r, att } = await pubT({ coffreSize: '', grille: GRILLE([{ id: 1197, title: '38' }]) });
-    dit(r.code === 'incomplet' && completions(f.j).length === 0 && /ne connaît pas la taille/.test(r.raison || ''), "taille de la paire inconnue et code plus dans la grille : rien n'est deviné (pas même le titre), RIEN n'est envoyé", JSON.stringify({ e: r.etape, att: att.length, raison: (r.raison || '').slice(0, 160) })); }
+    dit(r.code !== 'incomplet' && completions(f.j).length === 1, "taille de la paire inconnue et code absent de la grille : rien n'est deviné, la taille lue part telle quelle", JSON.stringify({ e: r.etape, att: att.length, raison: (r.raison || '').slice(0, 160) })); }
   { const { f, r } = await pubT({ grille: GRILLE([{ id: 1196, title: '37,5' }]) });
-    dit(r.code === 'incomplet' && completions(f.j).length === 0 && /ne propose pas de taille « 38 »/.test(r.raison || ''), "aucune taille au libellé exact : rien n'est posé ni envoyé, c'est dit", (r.raison || '').slice(0, 160)); }
+    dit(r.code !== 'incomplet' && completions(f.j).length === 1, "aucune taille au libellé exact : rien n'est posé par VRM, la taille lue part telle quelle", (r.raison || '').slice(0, 160)); }
   { const { f, r } = await pubT({ toujoursKO: true, grille: { status: 200, body: { foo: [1, 2] } } });
     dit(r.etape === 'echec' && completions(f.j).length === 1 && /choisis la taille/.test(r.raison || ''), "grille d'une forme inconnue puis taille refusée : un seul essai, le geste de la taille est dit", (r.raison || '').slice(0, 160)); }
   { const { f, r } = await pubT({ toujoursKO: true });
@@ -503,12 +510,12 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
   //  rien n'est envoyé, il est NOMMÉ ; l'état exigé par la grille aussi.
   { const g = { status: 200, body: { attributes: [{ code: 'size', configuration: { options: [{ id: 1197, title: '38' }] } }, { code: 'material', required: true, configuration: { options: [{ id: 44, title: 'Cuir' }] } }, { code: 'condition', configuration: { options: [{ id: 2, title: 'Très bon état' }] } }] } };
     const { f, r } = await pubT({ grille: g });
-    dit(r.code === 'incomplet' && completions(f.j).length === 0 && /la matière/.test(r.raison || ''), "attribut marqué obligatoire par Vinted (matière) et absent : rien n'est envoyé, il est nommé", (r.raison || '').slice(0, 160));
+    dit(r.code !== 'incomplet' && completions(f.j).length === 1, "attribut marqué obligatoire dans la grille (matière) et absent : VRM n'arrête rien avant Vinted (seul SON refus arrête, cité)", (r.raison || '').slice(0, 160));
     const corps = CORPS_B({ item_attributes: [{ code: 'size', ids: [1197] }] });
     const extra = { ...dressing(['10432342904']), vinted_brouillon_10432342904: { id: '10432342904', uid: '111', corps, etat: 'brouillon' } };
     const f2 = monter({ src: process.env.BG_SRC || undefined, extra, attributsRep: { status: 200, body: { attributes: [{ code: 'size', configuration: { options: [{ id: 1197, title: '38' }] } }, { code: 'condition', configuration: { options: [{ id: 2, title: 'Très bon état' }] } }] } } });
     let r2 = {}; try { r2 = await f2.ctx.publierBrouillon({ cmd: 'publierBrouillon', uid: '111', draftId: '10432342904', confirme: true }); } catch (e) { r2 = { erreur: e.message }; }
-    dit(r2.code === 'incomplet' && completions(f2.j).length === 0 && /l'état/.test(r2.raison || ''), "brouillon sans état alors que la catégorie en a un : rien n'est envoyé, « l'état » est nommé", (r2.raison || r2.erreur || '').slice(0, 160)); }
+    dit(r2.code !== 'incomplet' && completions(f2.j).length === 1, "brouillon sans état : VRM n'exige rien d'après la grille, le brouillon part tel quel (Vinted juge)", (r2.raison || r2.erreur || '').slice(0, 160)); }
   // (29 oct., « il ne doit pas y avoir d'erreur possible ») La taille est
   //  vérifiée AVANT de toucher à l'annonce (Republier, par brouillon ou direct).
   const coffreT = (size) => ({ coffre_111_9101: { id: '9101', title: 'Nike Air Max 1', price: 60, desc: 'Nickel, boîte d’origine', photos: PHOTOS, size } });
@@ -517,9 +524,11 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     { const { f, r } = await run({ viaBrouillon: via, extra: coffreT('38'), attributsRep: GRILLE_A([{ id: 1197, title: '38' }, { id: 1198, title: '38,5' }]) });
       const c = via ? brouillonsP(f.j)[0] : creations(f.j)[0]; let o = {}; try { o = JSON.parse(c.corps); } catch (_) {}
       const it = o.item || o.draft || {}; const sz = (it.item_attributes || []).find((a) => a.code === 'size'); const cond = (it.item_attributes || []).find((a) => a.code === 'condition');
-      dit(r.etape === 'fait' && sz && JSON.stringify(sz.ids) === '[1197]' && cond && JSON.stringify(cond.ids) === '[2]', `${via ? 'par brouillon' : 'direct'} : code de taille plus dans la grille ⇒ la taille « 38 » de la grille est posée AVANT d'envoyer, l'état gardé`, JSON.stringify({ e: r.etape, sz, raison: r.raison || r.erreur })); }
+      dit(r.etape === 'fait' && sz && JSON.stringify(sz.ids) === '[56]' && cond && JSON.stringify(cond.ids) === '[2]', `${via ? 'par brouillon' : 'direct'} : code de taille absent de la grille ⇒ la taille LUE (56) repart telle quelle, l'état gardé`, JSON.stringify({ e: r.etape, sz, raison: r.raison || r.erreur })); }
     { const { f, r } = await run({ viaBrouillon: via, extra: coffreT('38'), attributsRep: GRILLE_A([{ id: 1196, title: '37,5' }]) });
-      dit(r.code === 'incomplet' && suppressions(f.j).length === 0 && creations(f.j).length === 0 && brouillonsP(f.j).length === 0 && photosP(f.j).length === 0 && /Rien n'a été touché/.test(r.raison || ''), `${via ? 'par brouillon' : 'direct'} : taille absente de la grille ⇒ arrêt AVANT tout geste (ni photo, ni suppression, ni création)`, JSON.stringify({ code: r.code, s: suppressions(f.j).length, raison: (r.raison || '').slice(0, 140) })); }
+      // 30 déc. (<copie-pure-regle>) : la taille LUE repart telle quelle quand la grille n'a pas son libellé — plus d'arrêt de VRM ; seul un
+      //    refus réel de Vinted arrêterait (le brouillon d'abord : rien n'est supprimé sans brouillon).
+      dit(r.code !== 'incomplet' && (brouillonsP(f.j).length + creations(f.j).length) >= 1, `${via ? 'par brouillon' : 'direct'} : taille absente de la grille ⇒ plus d'arrêt de VRM, la taille lue repart telle quelle`, JSON.stringify({ code: r.code, s: suppressions(f.j).length, raison: (r.raison || '').slice(0, 140) })); }
     { const { f, r } = await run({ viaBrouillon: via, extra: coffreT('38'), attributsRep: GRILLE_A([{ id: 56, title: '38' }]) });
       dit(r.etape === 'fait', `${via ? 'par brouillon' : 'direct'} : code déjà juste ⇒ rien ne change`, r.raison || ''); }
     { const { f, r } = await run({ viaBrouillon: via, extra: coffreT('38'), attributsRep: { status: 500, body: {} } });

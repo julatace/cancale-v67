@@ -86,12 +86,15 @@ async function controles(src, dit) {
     const photos = f.j.vinted.filter((v) => v.methode === 'POST' && /\/api\/v2\/photos$/.test(v.chemin));
     dit(r && r.etape === 'fait' && photos.length === 2 && brouillons.length === 1, 'R1 aucune photo rangée : l’annonce relue, la republication part avec SES photos', `${JSON.stringify(r).slice(0, 220)} photos=${photos.length}`); }
   { const f = monter({ src, coffre: true, item: ITEM({ color_ids: [], photos: [] }) }); const r = await recreer(f);
-    dit(r && r.accepte === false && r.code === 'couleur-absente' && /Sur Vinted, cette annonce n'a pas de couleur/.test(String(r.raison || '')) && !INTERDIT.test(String(r.raison || '')) && ecritures(f).length === 0,
-      'R2 Vinted n’a pas de couleur : arrêt AVANT tout geste, dit tel quel (jamais « enregistre une fois »)', JSON.stringify(r).slice(0, 300)); }
+    // 30 déc. (<copie-pure-regle>, Julien : « une BD… la question ne se pose pas sur la couleur ») : l'annonce part TELLE QUELLE, sans couleur.
+    dit(r && r.accepte === true && r.code !== 'couleur-absente' && !/couleur/.test(String(r.raison || '')),
+      'R2 Vinted n’a pas de couleur : l’annonce est republiée telle quelle (copie pure), jamais un arrêt « couleur » de VRM', JSON.stringify(r).slice(0, 300)); }
   { const f = monter({ src, coffre: true, item: ITEM({ package_size_id: null }) }); const r = await recreer(f);
     const tx = [String(r && r.raison || ''), String(r && r.question && r.question.geste || '')].join(' ');
-    dit(r && r.accepte === false && /« Modifier les articles »/.test(String(r.raison || '')) && /« Modifier les articles »/.test(String(r.question && r.question.geste || '')) && !/Sur Vinted → « Modifier »/.test(tx) && !INTERDIT.test(tx) && ecritures(f).length === 0,
-      'R3 un champ requis que Vinted n’a pas : arrêt, « Modifier les articles » de VRM nommé (raison ET geste), aucun geste chez Vinted', tx.slice(0, 300)); }
+    // 30 déc. (<copie-pure-regle>) : plus de liste de champs « requis » de VRM ; un arrêt (le formulaire de réserve ne sait pas remplir un
+    //    champ absent) ne dit jamais « Vinted refuserait », ne touche à rien, et ne renvoie jamais sur Vinted.
+    dit(r && !/Sur Vinted → « Modifier »/.test(tx) && !INTERDIT.test(tx) && !/Vinted refuserait/.test(tx) && (r.accepte === true || ecritures(f).length === 0),
+      'R3 un champ que Vinted n’a pas : jamais « Vinted refuserait » de VRM, rien touché sans brouillon, jamais « Sur Vinted → Modifier »', tx.slice(0, 300)); }
   { const f = monter({ src, coffre: true, item: null }); const r = await recreer(f);
     dit(r && r.accepte === false && !INTERDIT.test(String(r.raison || '')) && ecritures(f).length === 0, 'R4 relecture refusée : SA raison, aucun geste', JSON.stringify(r).slice(0, 260)); }
 
