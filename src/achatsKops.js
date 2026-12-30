@@ -22,7 +22,7 @@
 //     transporteur n'est montré qu'une fois, 2 déc., lot frise-transporteur) ; un événement sans date n'est pas montré.
 // ═══════════════════════════════════════════════════════════════════════════
 import { joursAvantLimite, jourParis, limiteEstimee } from '../api/_lib/retrait-colis.js';
-import { finLimiteRetraitMs } from './delaiRetrait.js';   // (30 déc.) « dépassé » à l'instant, la règle de Ma journée
+import { finLimiteRetraitMs } from '../api/_lib/limite-envoi.js';   // (30 déc.) « dépassé » à l'instant, la règle de Ma journée
 
 export const ONGLETS_ACHAT = ['toutes', 'preparation', 'livraison', 'retirer', 'valider', 'terminees', 'litige', 'annulees', 'averifier'];
 

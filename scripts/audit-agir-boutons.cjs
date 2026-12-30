@@ -27,8 +27,8 @@ const SRC = process.env.AGIR_SRC || path.join(RACINE, 'src');
 const BOUTONS = [
   // (24 déc., train 7, etiquetage-app) Le N° du vendeur : retirer la photo-étiquette et poser le N° dans le champ choisi passent par
   // `envoyerGeste` seulement si la porte de CE compte dit oui (`agirMaintenant('vinted', a.uid, 'modifier', 'file')`).
-  ['Étiquetage : retirer la photo-étiquette', 'etiquetage/EcranEtiquetage.jsx', "if (dp.action === 'retirer' && modifs < MODIFS_PAR_VISITE && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok && a.prix)", "if (dp.action === 'retirer' && modifs < MODIFS_PAR_VISITE && a.prix)"],
-  ['Étiquetage : poser le N° dans le titre ou la description', 'etiquetage/EcranEtiquetage.jsx', "if (valeur && reglage.ou !== 'vrm' && modifs < MODIFS_PAR_VISITE && a.prix && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok)", "if (valeur && reglage.ou !== 'vrm' && modifs < MODIFS_PAR_VISITE && a.prix)"],
+  ['Étiquetage : retirer la photo-étiquette', 'etiquetage/EcranEtiquetage.jsx', "if (dp.action === 'retirer' && modifsVisite.current < MODIFS_PAR_VISITE && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok && a.prix)", "if (dp.action === 'retirer' && modifsVisite.current < MODIFS_PAR_VISITE && a.prix)"],
+  ['Étiquetage : poser le N° dans le titre ou la description', 'etiquetage/EcranEtiquetage.jsx', "if (valeur && reglage.ou !== 'vrm' && modifsVisite.current < MODIFS_PAR_VISITE && a.prix && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok)", "if (valeur && reglage.ou !== 'vrm' && modifsVisite.current < MODIFS_PAR_VISITE && a.prix)"],
   // (23 déc., intégration IA) « Envoyer avec l'offre de X € » de la réponse proposée : éteint d'avance par la porte de CE compte.
   ['Réponse proposée : « Envoyer avec l’offre »', 'messages/ReponseProposee.jsx', "if (!vOffre.ok) return;\n", ''],
   ['Réponse proposée : bouton éteint', 'messages/ReponseProposee.jsx', "disabled={!vOffre.ok || ['depot'", "disabled={['depot'"],

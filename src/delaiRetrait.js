@@ -14,7 +14,7 @@
 //  dernier · demain · date.
 // ════════════════════════════════════════════════════════════════════════════
 import { jourParis } from './dateParis.js';
-import { finDuJourParis } from '../api/_lib/limite-envoi.js';   // (30 déc.) la fin du jour limite À PARIS (une règle)
+import { finDuJourParis, finLimiteRetraitMs } from '../api/_lib/limite-envoi.js';   // (30 déc.) la fin du jour limite À PARIS (une règle)
 import { localeCourante, trOu } from './i18n/index.js';   // (29 déc., revue colis) 5 langues ; le français reste dit hors de l'app
 const H24 = 24 * 3600e3;
 const jourValide = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').slice(0, 10)) ? String(s).slice(0, 10) : '';
@@ -33,13 +33,9 @@ export function joursRestantsRetrait(jour, maintenant = Date.now()) {
   return Number.isFinite(n) ? n : null;
 }
 
-// (30 déc., revue colis n° 2) LA FIN d'une limite de retrait, UNE règle (cette barre et le tableau des achats, src/achatsKops.js) :
-// l'heure LUE (`limiteAt`) quand elle tombe le jour limite (à Paris), sinon la fin de ce jour à Paris. Illisible ⇒ null.
-export function finLimiteRetraitMs(jour, limiteAt = null) {
-  const j = jourValide(jour); const at = msIso(limiteAt);
-  if (!j) return at;
-  return at != null && jourParis(at) === j ? at : finDuJour(j);
-}
+// (30 déc., revue colis n° 2) LA FIN d'une limite de retrait : UNE règle, dans api/_lib/limite-envoi.js (module pur, que le tableau
+// des achats, src/achatsKops.js, importe aussi sans tirer l'i18n). Rendue ici telle quelle.
+export { finLimiteRetraitMs };
 
 // { arriveeMs, limite: 'AAAA-MM-JJ', limiteAt?: ISO, estimee?: bool } → barre ou null.
 export function delaiRetrait({ arriveeMs = null, limite = null, limiteAt = null, estimee = false } = {}, maintenant = Date.now()) {
