@@ -19564,6 +19564,10 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const [attenteFinie, setAttenteFinie] = React.useState(false);
   React.useEffect(() => { if (!attente) return undefined; const t = setTimeout(() => setAttenteFinie(true), 12000); return () => clearTimeout(t); }, [attente]);
   const latAttente = !!attente && !attenteFinie && !espSite;
+  // ⚠️ (30 déc., banc onglets-v3 V1 à 1512 — Ventes, Achats) Dans l'espace d'un site, la colonne montre aussi TOUS les sites (groupes par site,
+  // refonte du 26 déc.) : le site ouvert y est dès la première image, les autres (eBay) arrivent avec les sites prouvés et poussaient
+  // Gestion et Outils de 33 px. Les groupes posés APRÈS les sites attendent (invisibles, à leur place) ; Général et le site restent montrés.
+  const latAttenteSuite = !!attente && !attenteFinie && !!espSite;
   useProfilVendeur(); useEcransVusTick();
   const abo = useAbonnementLu();
   // (22 nov. soir, maquettes de Julien) Sous le nom : « 3 comptes Vinted · Pro » — le nombre LU de comptes Vinted, l'offre lue ; pas su ⇒ « Paramètres ».
@@ -19687,7 +19691,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // logo VRM) ; le nom du vendeur ne s'écrit qu'UNE fois, dans la carte du compte en pied (banc coque-ordi). Ne pas remettre
   // `NomEntrepriseCoque` dans la tête.
   return (
-    <Natif.BarreLaterale groupes={groupesRefonte || groupesEsp || groupes} actif={groupesRefonte ? actifRefonte : espSite ? 'esp-' + espOnglet : actif} libelle={espSite && !groupesRefonte ? tr('esp.barre', { site: tr('onglets.site.' + espSite) }) : tr('coque.navigationPrincipale')} attrs={{ 'data-lat-refonte': groupesRefonte ? '' : undefined, 'data-rail-natif': '', 'data-lat-attente': latAttente ? '' : undefined, 'data-lat-espace': espSite || undefined, 'data-lat-n1': espSite ? undefined : '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
+    <Natif.BarreLaterale groupes={groupesRefonte || groupesEsp || groupes} actif={groupesRefonte ? actifRefonte : espSite ? 'esp-' + espOnglet : actif} libelle={espSite && !groupesRefonte ? tr('esp.barre', { site: tr('onglets.site.' + espSite) }) : tr('coque.navigationPrincipale')} attrs={{ 'data-lat-refonte': groupesRefonte ? '' : undefined, 'data-rail-natif': '', 'data-lat-attente': latAttente ? '' : undefined, 'data-lat-attente-suite': latAttenteSuite && groupesRefonte ? '' : undefined, 'data-lat-espace': espSite || undefined, 'data-lat-n1': espSite ? undefined : '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
       tete={espSite && !groupesRefonte ? <div className="vrm-esp-lat-tete" data-esp-lat-tete="">{retourEsp}<button type="button" className="n-laterale-plus vrm-esp-lat-plus" data-nav-plus="" data-nv-ouvrir="" data-esp-nouveau={espSite} aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span></button></div> : <><div className="n-coque-marque" data-n-marque="">{/* (1er déc., coque-logo-nom — Julien : « le logo VRM est en carré, j'aime pas du tout ») La marque est le MOT-SYMBOLE
         « VRM. » (le symbole de public/vrm-marque.svg, tracé en currentColor : l'encre du thème) : plus l'icône carrée (elle reste l'icône d'application).
         Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
@@ -33507,8 +33511,8 @@ function AppCoeur() {
   usePlateformesOuvertes();
   const proprioBarre = useEstProprietaire();
   poserProprietaireBarre(proprioBarre === true);
+  const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: sitesDeLOffreIci(aboBarre), ouverts: plateformesOuvertesIci(), proprietaire: proprioBarre === true });
   const offreBarre = sitesDeLOffreIci(aboBarre), ouvertsBarre = plateformesOuvertesIci();
-  const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: offreBarre, ouverts: ouvertsBarre, proprietaire: proprioBarre === true });
   // ⚠️ (30 déc., banc onglets-v3 V1 à 1512) « Propriétaire » se lit au serveur APRÈS les sites prouvés : tant qu'il est en lecture et qu'il
   // peut ajouter eBay (`sitesBarreOffre` : offre pas sue, eBay ouvert, pas prouvé), la colonne garde son attente — le groupe « eBay » y
   // arrivait après la première image et poussait Gestion et Outils de 33 px. 12 s au plus, comme l'attente des sites.
@@ -39202,3 +39206,4 @@ export { prendreVue };   // (22 nov., intégration finale) lu par ecrans/Comptab
 export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, lireDetailsTxn, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
 export { AchatsSiteLazy, BoutonComptesArgent, CARTOUCHES_LISIBLES, CartePremiersPas, MENTION, ONGLET_PARAMETRES, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, _dernieresLecturesPubliques, _lecturesPubliquesKO, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, compteFourni, confirmerRA, couperLignes, ecrireReglage, elargir, finJournalRA, geoPageA4, groupesMenu, journalRA, ligneGrande, listeRA, nomDuMenu, ouvrirCentreNotifs, ouvrirEntree, ouvrirResiliation, poserMontants, raisonSyncTr, relireApresRA, reprendreSyncMaintenant, rotationPage, sansNumTampon, sheetTexte, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, useEcransVusTick, useEtatActionsVu, useMontantsCaches, useNbNotifsNonLues, versPdfAffiche, vmrPhoto, voyantApp };
+

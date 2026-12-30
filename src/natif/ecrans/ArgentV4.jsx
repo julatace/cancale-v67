@@ -157,6 +157,12 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const [coteAvant] = React.useState(() => { try { return localStorage.getItem(CLE_COTE_VU) === '1'; } catch (_) { return false; } });
   const coteSu = V && Array.isArray(V.quatre) && !V.joursAttente ? (V.cote ? '1' : '0') : '';
   React.useEffect(() => { if (!coteSu) return; try { if (localStorage.getItem(CLE_COTE_VU) !== coteSu) localStorage.setItem(CLE_COTE_VU, coteSu); } catch (_) {} }, [coteSu]);
+  // ⚠️ (30 déc., banc onglets-v3 V1 à 1512) La publication du mois (`V.annulees` undefined : pas encore lue) apporte « Par compte », « Ce qui
+  // sort » et « Annulées » APRÈS le reste : le bloc du haut grandissait de 288 px et poussait « Plus d'analyses » et les questions dessous.
+  // Pendant cette lecture (12 s au plus), ce qui est posé après le bloc du haut attend à sa place, invisible (`data-arg-bas-attente`, v4-argent.css).
+  const [basFini, poserBasFini] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => poserBasFini(true), 12000); return () => clearTimeout(t); }, []);
+  const basAttente = !!(V && (V.mode === 'mois' || V.mode === 'annee') && V.annulees === undefined && !baseKO && !basFini);
   const H = V ? (V.heros === undefined && baseKO ? { valeur: null, raison: 'base' } : V.heros) : undefined;
   const lu = H !== undefined;
   const hv = lu && H && H.valeur != null ? Number(H.valeur) : null;
@@ -260,7 +266,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
     {plusieursSites ? null : blocAVenir}
   </>;
   return (
-    <div className={cx('n-v4-col', 'n-v4a-vue')} data-arg-v4-vue={V ? V.mode : ''} data-arg-v4-periode={V && V.cle ? V.cle : ''}>
+    <div className={cx('n-v4-col', 'n-v4a-vue')} data-arg-v4-vue={V ? V.mode : ''} data-arg-v4-periode={V && V.cle ? V.cle : ''} data-arg-bas-attente={basAttente ? '' : undefined}>
       {V && V.choix ? <div className={cx('n-v4a-choix', Array.isArray(V.quatre) && 'is-q4')} data-arg-choix-mois={V.choix.valeur}>
         <PiluleMenu libelle={V.choix.libelle} valeur={V.choix.valeur} options={V.choix.options} onChoisir={V.choix.onChoisir} attrs={{ 'data-arg-choix': 'mois', 'aria-label': tr('v4g.choixMois') }}/>
       </div> : null}
