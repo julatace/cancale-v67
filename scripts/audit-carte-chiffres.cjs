@@ -93,7 +93,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   // (rien ⇒ « — ») — rouge « bénéfice de novembre ». Les règles de l'app tournent ici à l'heure du jeu.
   const MAINT_JEU = new Date(2026, 10, 18, 15).getTime();
   class DateJeu extends Date { constructor(...a) { if (a.length) super(...a); else super(MAINT_JEU); } static now() { return MAINT_JEU; } }
-  const ctx = { Date: DateJeu, Math, Number, String, Object, Array, JSON, Set, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: (r) => r === 'micro', console };
+  const ctx = { localeCourante: () => 'fr-FR', tr: (k, v) => (k === 'rvr.semDu' ? 'sem. du ' + (v && v.d) : k), Date: DateJeu, Math, Number, String, Object, Array, JSON, Set, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: (r) => r === 'micro', console };
   vm.createContext(ctx);
   const absents = [];
   for (const n of NOMS) { const t = extraire(APP, n); if (!t) { absents.push(n); continue; } try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' (' + e.message + ')'); } }

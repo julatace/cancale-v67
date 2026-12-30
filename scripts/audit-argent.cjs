@@ -87,12 +87,12 @@ async function juger(srcArgent, srcApp) {
     process.exit(k ? 1 : 0);
   }
   const M = [
-    ['particulier ⇒ un montant', (a) => a.replace("if (etat === 'particulier') return vide('particulier : pas d’URSSAF', 'particulier', 'Rien');", ''), null],
-    ['statut pas choisi ⇒ calculé', (a) => a.replace("if (etat === 'aChoisir' || etat === 'inconnu') return vide('choisis ton statut', 'statut');", ''), null],
+    ['particulier ⇒ un montant', (a) => a.replace("if (etat === 'particulier') return vide(dit('rvr.d.particulier', 'particulier : pas d’URSSAF'), 'particulier', dit('rvr.d.rien', 'Rien'));", ''), null],
+    ['statut pas choisi ⇒ calculé', (a) => a.replace("if (etat === 'aChoisir' || etat === 'inconnu') return vide(dit('rvr.d.statut', 'choisis ton statut'), 'statut');", ''), null],
     ['au moins 0', (a) => a.replace('if (P.partiel && !(P.ca > 0))', 'if (false)'), null],
-    ['date oubliée', (a) => a.replace("const quand = P.dueDate ? `avant le ${dateCourte(P.dueDate)}` : '';", "const quand = '';"), null],
+    ['date oubliée', (a) => a.replace("const quand = P.dueDate ? dit('rvr.d.avant', 'avant le {d}', { d: dateCourte(P.dueDate) }) : '';", "const quand = '';"), null],
     ['segments dans le désordre', (a) => a.replace("Object.freeze({ id: 'stats', l: 'Statistiques', tab: 'dashboard', sub: 'stats' }),\n  Object.freeze({ id: 'declarer', l: 'Déclarer', tab: 'compta', sub: 'declarer' }),", "Object.freeze({ id: 'declarer', l: 'Déclarer', tab: 'compta', sub: 'declarer' }),\n  Object.freeze({ id: 'stats', l: 'Statistiques', tab: 'dashboard', sub: 'stats' }),"), null],
-    ['manque tu', (a) => a.replace("x.partiel && x.manque && x.manque.length ? `sans ${x.manque[0]}` : ''", "''"), null],
+    ['manque tu', (a) => a.replace("x.partiel && x.manque && x.manque.length ? noteManque(x.manque[0]) : ''", "''"), null],
     ['entrée Statistiques remise', null, (s) => s.replace("{id:'compta',    icon:'euro',  label:'Argent'},", "{id:'dashboard', icon:'chart', label:'Statistiques'},\n    {id:'compta',    icon:'euro',  label:'Argent'},")],
     ['Ma journée vers compta', null, (s) => s.replace("tab:'argent_declarer', jr:true, job:'urssaf'", "tab:'compta', jr:true, job:'urssaf'")],
   ];

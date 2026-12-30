@@ -31,7 +31,7 @@ export default {
   "q4.parJour": "Vendu et reçu, par jour",
   "q4.ouvreVinted": "Ouvre Vinted",
   "q4.parMois": "Vendu et reçu, par mois",
-  "q4.comptesSur": "{n} comptes sur {m}",
+  "q4.comptesSur": { one: "{n} compte sur {m}", other: "{n} comptes sur {m}" },
   "q4.plusGraphes": "Plus de graphiques",
   "q4.moinsGraphes": "Moins de graphiques",
   "q4.plusAnalyses": "Plus d’analyses",

@@ -29202,8 +29202,9 @@ const decalerPeriode = (d, p, k) => {
   return x;
 };
 const MOIS_COMPTA = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
-const libellePeriodeCa = (d, p) => p === 'semaine' ? `sem. du ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
-  : p === 'mois' ? `${MOIS_COMPTA[d.getMonth()]} ${d.getFullYear()}`
+// (29 déc., revue argent-resume n° 16) Dans la langue choisie : « sem. du 02/12 » et le mois par la locale (plus `MOIS_COMPTA`, français).
+const libellePeriodeCa = (d, p) => p === 'semaine' ? tr('rvr.semDu', { d: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}` })
+  : p === 'mois' ? d.toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' })
   : p === 'trimestre' ? `T${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}` : String(d.getFullYear());
 // ⟦→ ecrans/Compta.jsx #27⟧
 
