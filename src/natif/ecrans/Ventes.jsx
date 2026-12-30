@@ -381,7 +381,8 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   </span>;
   // (20 déc.) N° pas encore su (bloc caché, place gardée) : la place d'une PLAQUE, pas celle de « N° à poser » — la sous-ligne
   // passe à la ligne quand elle déborde ; un texte d'attente plus large la faisait passer sur deux lignes puis revenir (onglets-v3 V1).
-  const num = r.lot && r.lot.nums && r.lot.nums.length ? <>{r.lot.nums.map((n) => <span key={n} className="n-v3-n" data-vn-plaque="" data-vn-lot-num={n}>{n}</span>)}</>
+  // (30 déc., v18-lotapp) Une vente en lot : ses N° sont sur la ligne de CHAQUE article, juste dessous (un nombre ne s'écrit qu'une fois).
+  const num = r.lot ? null
     : r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : r.numPasSu ? <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true">00</span>
     : !route && r.numAttendu ? <b className="n-v3-a-poser" data-vn-num-a-poser={r.site || 'vinted'}
@@ -464,7 +465,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
   return (
     <>
       <Groupe>
-        <Rangee vignette={vignette(r, Photo)} titre={r.titre} lignes={2} plaque={r.lot ? <>{(r.lot.nums || []).map((n) => <Plaque key={n} numero={n}/>)}</> : r.num ? <Plaque numero={r.num} doublon={r.numDouble}/> : null}
+        <Rangee vignette={vignette(r, Photo)} titre={r.titre} lignes={2} plaque={r.lot ? null : r.num ? <Plaque numero={r.num} doublon={r.numDouble}/> : null}
           sousTitre={joint(r.taille ? tr('vv.taille', { t: r.taille }) : '', r.compte, r.site !== 'vinted' && Logo ? Logo.nom(r.site) : '')} attrs={{ 'data-vn-detail-tete': r.cle }}/>
         {r.lot ? <div className="n-vn-lot-fiche" data-vn-lot-fiche={r.cle}><ArticlesLotLigne fiche lot={r.lot} tx={r.tx} titre={r.titre} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Icon={Icon} Numero={PlaqueLot}/></div> : null}
         <Faits colonnes={2}>
@@ -664,7 +665,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
       </div>
       <ListeGroupee className="n-vn-v4-carte" attrs={{ 'data-vn-detail-tete': r.cle }}>
         <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)}
-          sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.lot ? (r.lot.nums || []).map((n) => <span key={n} className="n-v3-n" data-vn-plaque="" data-vn-lot-num={n}>{n}</span>) : r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}{r.compte ? <CompteV4 compte={{ uid: String(r.compteCle || '').split(':')[1] || '', login: r.compte, site: r.site || 'vinted' }} taille={22}/> : <span className="n-v3-sous-texte">{site}</span>}</span>}/>
+          sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.lot ? null : r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}{r.compte ? <CompteV4 compte={{ uid: String(r.compteCle || '').split(':')[1] || '', login: r.compte, site: r.site || 'vinted' }} taille={22}/> : <span className="n-v3-sous-texte">{site}</span>}</span>}/>
       </ListeGroupee>
       {/* (30 déc., v18-lotapp — Julien : « je veux le détail de mes deux articles ») UNE VENTE EN LOT : chacun de SES articles, ouvert —
           photo, N° (par identité), titre, taille, prix affiché, part du lot ; « Relier » sur un article sans N° (SON clic). */}
@@ -710,7 +711,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {/* (11 déc., revue de la fiche Vestiaire) Le suivi : son n° (et le lien quand il est connu) ; ni n° ni lien ⇒ pas de rangée vide. */}
         {suivi || r.suivi ? <LigneListe titre={tr('v4v.suivi')} valeur={r.suivi || null} fin={suivi ? 'chevron' : null} onClick={suivi ? () => { try { window.open(suivi, '_blank', 'noopener'); } catch (_) {} } : null} attrs={{ 'data-vn-geste': 'suivre-v4', 'data-vn-v4-suivi': suivi ? '1' : '0' }}/> : null}
       </ListeGroupee>
-      <Feuille ouverte={plus} onFermer={() => setPlus(false)} titre={r.num ? tr('natif.plaque.prefixe') + ' ' + r.num : tr('vn.detail')} detente="pleine" attrs={{ 'data-vn-v4-plus-feuille': '' }}>
+      <Feuille ouverte={plus} onFermer={() => setPlus(false)} titre={r.lot ? r.titre : r.num ? tr('natif.plaque.prefixe') + ' ' + r.num : tr('vn.detail')} detente="pleine" attrs={{ 'data-vn-v4-plus-feuille': '' }}>
         <DetailVentePlusV4 r={r} g={g} Icon={Icon} Generer={Generer} onFermer={() => setPlus(false)}/>
       </Feuille>
     </div>
@@ -1264,7 +1265,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {children}
         </Page>
         {/* (9 déc., maquette v4 07) la vente ouverte : sa tête est DANS la page (rond retour, Messages, « ⋯ »), la barre de la page est cachée */}
-        <PagePoussee ouverte={!!ouverte && cssV4} titre={ouverte && ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : ouverte ? tr('vn.detail') : ''} libelleRetour={tr('vn.titre')} onRetour={() => setChoisie(null)}
+        <PagePoussee ouverte={!!ouverte && cssV4} titre={ouverte && ouverte.lot ? ouverte.titre : ouverte && ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : ouverte ? tr('vn.detail') : ''} libelleRetour={tr('vn.titre')} onRetour={() => setChoisie(null)}
           className="n-vn-v4-poussee" attrs={{ 'data-vn-detail': ouverte ? ouverte.cle : '', 'data-vn-v4-detail': '' }}>
           {ouverte ? <DetailVenteV4 r={ouverte} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} onRetour={() => setChoisie(null)}/> : null}
         </PagePoussee>
@@ -1371,7 +1372,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         {relances}
         {children}
       </Page>
-      <PagePoussee ouverte={!!ouverte || (volet && !surListe)} titre={ouverte && ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : ouverte ? tr('vn.detail') : ''} libelleRetour={tr('vn.titre')} onRetour={() => setChoisie(null)}
+      <PagePoussee ouverte={!!ouverte || (volet && !surListe)} titre={ouverte && ouverte.lot ? ouverte.titre : ouverte && ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : ouverte ? tr('vn.detail') : ''} libelleRetour={tr('vn.titre')} onRetour={() => setChoisie(null)}
         attrs={{ 'data-vn-detail': ouverte ? ouverte.cle : '' }}>
         {ouverte ? <DetailVente r={ouverte} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer}/> : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('vn.detailVide')}/>}
       </PagePoussee>

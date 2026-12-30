@@ -50,3 +50,7 @@
 @media (prefers-reduced-motion: reduce) { .vrm-lot-li { animation: vrm-lot-fondu 160ms ease both; animation-delay: 0ms; } }
 .n-vn-lot-fiche-in { padding: 4px 14px 8px; }
 .n-vn-lot-fiche-in .vrm-lot-deplie { padding: 0; }
+/* La fiche : le titre et la taille de chaque article en entier (deux lignes au plus), jamais « Taill… ». */
+.vrm-lot-deplie-fiche .vrm-lot-art-l1 { align-items: flex-start; }
+.vrm-lot-deplie-fiche .vrm-lot-art-nom { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.n-vn-lot-fiche { padding: 2px 16px 8px; }

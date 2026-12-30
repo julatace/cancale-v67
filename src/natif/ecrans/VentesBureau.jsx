@@ -119,7 +119,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
-    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.r && l.r.lot && l.r.lot.nums && l.r.lot.nums.length > 1 ? <span className="n-tt-nums-lot" data-vn-lot-nums={l.r.lot.nums.join(',')}>{l.r.lot.nums.map((n) => <Plaque key={n} numero={n}/>)}</span> : l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
+    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.r && l.r.lot ? <span className="n-tt-nums-lot n-lu-seul" data-vn-lot-nums={(l.r.lot.nums || []).join(',')}>{(l.r.lot.nums || []).join(' · ')}</span> : l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
     // (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la colonne « Où dans le stock », lue du Stock par le N° (la MÊME
     // source que le volet, `textePlace(r.place)`) ; vide sur toutes les lignes montrées ⇒ repliée.
     ...(surEnvoyer ? [{ cle: 'ou', libelle: tr('vv.col.ou'), titreCourt: tr('vv.col.ouCourt'), replieVide: true, tri: (l) => textePlace(l.r.place) || null,
@@ -204,9 +204,10 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           feuille : avant, le retour quittait Ventes pour l'écran d'avant, volet ouvert. Une entrée pour tout le temps où un détail
           est montré (passer d'une vente à l'autre n'en ajoute pas). */}
       {ouverte ? <FermeAuRetourUi fermer={() => setChoisie(null)}/> : null}
-      {ouverte ? <aside ref={refVolet} className="n-vt-volet" data-vn-detail={ouverte.cle} aria-label={ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}>
+      {ouverte ? <aside ref={refVolet} className="n-vt-volet" data-vn-detail={ouverte.cle} aria-label={ouverte.lot ? ouverte.titre : ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}>
         <div className="n-vt-volet-tete">
-          <span className="n-vt-volet-titre" tabIndex={-1}>{ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}</span>
+          {/* (30 déc., v18-lotapp — « je vois que le premier article ») un lot : « Lot · 2 articles », jamais le N° du premier seul */}
+          <span className="n-vt-volet-titre" tabIndex={-1}>{ouverte.lot ? ouverte.titre : ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}</span>
           <BoutonIcone libelle={tr('vt.fermer')} icone={<Icon name="close" size={20}/>} onClick={fermerVolet} attrs={{ 'data-vt-fermer': '' }}/>
         </div>
         <div className="n-vt-volet-corps"><DetailVente r={ouverte} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer}/></div>
