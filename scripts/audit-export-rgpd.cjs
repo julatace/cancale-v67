@@ -32,6 +32,7 @@ if (process.argv.includes('--prouve')) {
     'filtre owner oublié (résumés)': [['api/_lib/export-rgpd.js', "app_data?owner=eq.${o}&${ou}", "app_data?${ou}"]],
     'secrets laissés': [['api/_lib/export-rgpd.js', "export const SECRETS = ['ebay_tokens*', 'push_subs',", "export const SECRETS = ['zz_rien',"]],
     'champs de jeton laissés': [['api/_lib/export-rgpd.js', 'for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k] = sansSecrets(v[k], prof + 1);', 'for (const k of Object.keys(v)) o[k] = sansSecrets(v[k], prof + 1);']],
+    'jeton des liens publics laissé (29 déc., revue api-sécurité)': [['api/_lib/export-rgpd.js', '|api_key|apiKey|token|jeton)$/i;', '|api_key|apiKey|token)$/i;']],
     'clé du widget laissée dans main (29 déc.)': [['api/_lib/export-rgpd.js', 'if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k]', 'if (!CLE_SECRETE.test(k)) o[k]']],
     'lourds en entier': [['api/_lib/export-rgpd.js', "&and=(${pas(SECRETS)},${pas(LOURDS)})", "&and=(${pas(SECRETS)})"]],
     'PDF sautés (22 déc.)': [['api/_lib/export-rgpd.js', "const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 }", "const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 }"]],
@@ -68,6 +69,12 @@ const lignesDe = (o, m) => [
   { owner: o, id: 'ebay_tokens', data: { refresh: m + '-EBAY-SECRET' } },
   { owner: o, id: 'push_subs', data: [{ endpoint: 'https://push.exemple/' + m, keys: { p256dh: m + '-CLE', auth: m + '-AUTH' } }] },
   { owner: o, id: 'vrm_widget_token', data: { jeton: m + '-WIDGET' } },
+  // (29 déc., revue api-sécurité) Les liens publics VIVANTS : comptable, agenda, aidant (liste), catalogue, facture.
+  { owner: o, id: 'vrm_comptable', data: { jeton: m + '-LIENCOMPTA', exp: 1900000000000, vues: 2 } },
+  { owner: o, id: 'vrm_agenda', data: { jeton: m + '-LIENAGENDA', actif: true } },
+  { owner: o, id: 'vrm_aidant', data: { liens: [{ jeton: m + '-LIENAIDANT', cree: '2026-12-01', heures: 24 }], vue: { n: 1 } } },
+  { owner: o, id: 'vrm_catalogue_c1', data: { jeton: m + '-LIENCATALOGUE', titre: m + ' sélection' } },
+  { owner: o, id: 'vrm_facture_pro_9', data: { numero: 'F9', lien: { jeton: m + '-LIENFACTURE', exp: 1900000000000 } } },
 ];
 const reset = () => {
   const B_ = {
@@ -177,8 +184,8 @@ global.fetch = async (u, o = {}) => {
     const tout = res.fichiers.map((f) => f.nom + '\n' + f.texte).join('\n');
     const fuites = ['BBB', 'bbb_login', 'b-recoit', B, 'BBBBCODE', 'cus_B'].filter((m) => tout.includes(m));
     dit(!fuites.length, 'R2 · RIEN de la vendeuse B (lignes, compte, preuve, signalement, code, client Stripe)', fuites.join(','));
-    const secrets = ['JETON-SECRET', 'EBAY-SECRET', 'AAA-CLE', 'AAA-AUTH', 'AAA-WIDGET', 'VINTED-SECRET', 'PREUVE-SECRET', 'INDEX-SECRET'].filter((m) => tout.includes(m));
-    dit(!secrets.length, 'R3 · aucun jeton ni clé (Vinted, eBay, téléphones, widget, preuve, index)', secrets.join(','));
+    const secrets = ['JETON-SECRET', 'EBAY-SECRET', 'AAA-CLE', 'AAA-AUTH', 'AAA-WIDGET', 'VINTED-SECRET', 'PREUVE-SECRET', 'INDEX-SECRET', 'AAA-LIENCOMPTA', 'AAA-LIENAGENDA', 'AAA-LIENAIDANT', 'AAA-LIENCATALOGUE', 'AAA-LIENFACTURE'].filter((m) => tout.includes(m));
+    dit(!secrets.length, 'R3 · aucun jeton ni clé (Vinted, eBay, téléphones, widget, preuve, index, liens publics comptable/agenda/aidant/catalogue/facture)', secrets.join(','));
     dit(!tout.includes('BRUT-TRANSACTION'), 'R4 · aucune transaction brute');
     const pieces = new Map(res.fichiers.filter((f) => /\/pieces\//.test(f.nom)).map((f) => [f.nom.split('/').pop(), f.texte]));
     const lu = (n) => { try { return JSON.parse(pieces.get(n)); } catch (_) { return null; } };

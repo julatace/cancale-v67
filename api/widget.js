@@ -10,6 +10,7 @@ import { resumeColisSites } from './_lib/colis-sites.js';
 import { numerosVcAvecLiens } from './_lib/vestiaire-regle.js';
 import { SELECT_DEPART_META, departsParSuivi, txVintedParties } from './_lib/depart-colis.js';
 import { ventesPartiesParPreuve, lirePreuvesDepart, douteEnvoi, luVintedDe } from './_lib/depart-vente.js';
+import { txnsAJour, ventesDouteuses, capsDesTxn } from './_lib/txns-a-jour.js';   // (29 déc., revue api-sécurité) le résumé relu : une pose, deux lecteurs
 import { avecRelus, REQ_RELUS } from './_lib/transporteur-anciens.js';
 import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/colis-ventes-email.js';
 // La date limite d'envoi (avec son heure) : UNE règle, celle de l'app, du rappel
@@ -108,16 +109,22 @@ function scoped(path) {
 // le 4 octobre dans push.js et ship-reminders, resté ici.
 // (29 déc., revue api) La réponse SÛRE (oui / non) est gardée pour la vie de l'instance — la sonde partait à CHAQUE
 // rafraîchissement, en série devant tout le reste ; une sonde ratée (`null` ⇒ 503) n'est jamais gardée.
-let _cloisonneeSure = null;
-async function cloisonnee() {
-  if (_cloisonneeSure !== null) return _cloisonneeSure;
+// ⚠️ (29 déc., revue api-sécurité) Seul le OUI est gardé pour la vie de l'instance (une colonne ne disparaît pas). Un NON (400)
+// n'est gardé que `NON_GARDE_MS` : un 400 passager (cache de schéma périmé pendant une migration) ne doit jamais faire partir
+// toutes les lectures SANS filtre de vendeur, avec la clé de service, jusqu'au prochain démarrage à froid.
+export const NON_GARDE_MS = 60000;
+let _cloisonneeSure = null, _nonJusqua = 0;
+export async function cloisonnee(maintenant = Date.now()) {
+  if (_cloisonneeSure === true) return true;
+  if (_cloisonneeSure === false && maintenant < _nonJusqua) return false;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?select=owner&limit=1`, { headers: HEADERS });
     if (r.ok) return (_cloisonneeSure = true);
-    if (r.status === 400) return (_cloisonneeSure = false);
+    if (r.status === 400) { _nonJusqua = maintenant + NON_GARDE_MS; return (_cloisonneeSure = false); }
     return null;
   } catch (_) { return null; }
 }
+export const _oublierSonde = () => { _cloisonneeSure = null; _nonJusqua = 0; };   // bancs seulement
 // Comparaison à durée constante (évite de deviner la clé au temps de réponse).
 function memeToken(a, b) {
   a = String(a || ''); b = String(b || '');
@@ -279,13 +286,22 @@ async function colisAutresSites(fait, m, departs = null) {
 // (10 déc., ventes-email-plateformes) LES COLIS LEBONCOIN / EBAY CONNUS PAR E-MAIL SEULEMENT (la règle de l'app,
 // api/_lib/ventes-email-sites.js) : une lecture projetée. eBay relié par l'API ⇒ l'API fait foi (eBay compté par `colisEbay`),
 // la vente e-mail eBay ne s'ajoute pas ; aucun compte eBay relié ⇒ elle compte. Illisible ⇒ null (rien ajouté, jamais 0 inventé).
+// ⚠️ (29 déc., revue api-sécurité) LA RÈGLE DE L'APP ET DES RAPPELS (api/ship-reminders.js `ventesEmailDuBanc`) : les commandes eBay
+// LUES sont l'identité qui écarte un double (la capture du même n° gagne) ; une vente reçue par e-mail avant la prochaine lecture
+// de l'API compte. Avant : eBay relié ⇒ AUCUNE vente eBay e-mail comptée (le widget disait N, le rappel N+1). Les commandes ne
+// sont lues que s'il y a une vente eBay par e-mail (rare : l'égress reste celui d'avant). Illisibles ⇒ `null` : rien d'eBay
+// ajouté, et le nombre est « au moins » (`pasSuEbay`).
 async function colisEmailDuVendeur(autres) {
   try {
-    // eBay « relié » = au moins une ligne de commandes lue par l'API (`ebay_orders*`, les identifiants seuls).
-    const [lignes, cmd] = await Promise.all([fetchPaginated(scoped('app_data?' + requeteVentesEmailSites())), fetchPaginated(scoped('app_data?id=like.ebay_orders%25&select=id'))]);
-    if (!Array.isArray(lignes) || !Array.isArray(cmd)) return null;
-    const ebayRelie = cmd.length > 0;
-    return colisEmailAEnvoyer(ventesEmailSites({ lignes, vc: autres && autres._vc, lbc: autres && autres._lbc, ebay: ebayRelie ? null : [] }));
+    const lignes = await fetchPaginated(scoped('app_data?' + requeteVentesEmailSites()));
+    if (!Array.isArray(lignes)) return null;
+    let ebay = [];
+    if (lignes.some((l) => l && String(l.site || '') === 'ebay')) {
+      ebay = await lireCommandesEbayServeur({ lireLigne: ligneProjetee, lireToutes: (p) => fetchPaginated(scoped(p)), comptesActifs, normaliserRegistre }).catch(() => null);
+      if (!Array.isArray(ebay)) ebay = null;
+    }
+    const r = colisEmailAEnvoyer(ventesEmailSites({ lignes, vc: autres && autres._vc, lbc: autres && autres._lbc, ebay }));
+    return r && ebay === null ? { ...r, pasSuEbay: true } : r;
   } catch (_) { return null; }
 }
 // (9 nov.) + ce qui a été RELU dans le texte de l'e-mail des anciens bordereaux
@@ -393,11 +409,8 @@ async function txSoldAJour(txSold) {
     const rows = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`));
     const lit = await litigesLus();
     if (!Array.isArray(rows) || !Array.isArray(lit)) return txSold;
-    const m = litigesParTransaction(lit);
-    const relues = new Set(rows.map((r) => String((r && r.tx) || '')));
-    const rc = reglesColis({ etats: m.size ? rows.map((r) => txnAvecLitige(r, m)) : rows });
-    const garde = (t) => !rc.txnBloqueEnvoi(t) && !rc.txnPartiPlusFrais(t, null) && !(!relues.has(t) && litigeFilEtat(m.get(t), null));
-    const out = txSold.filter((t) => garde(String(t)));
+    // (29 déc., revue api-sécurité) LA pose partagée avec les rappels, le bilan et l'outil Claude (api/_lib/txns-a-jour.js).
+    const out = txnsAJour(txSold, rows, lit);
     for (const k of ['ligneDe', 'capDe', 'capParUid', 'lueParUid', 'dateDe']) if (txSold[k] !== undefined) Object.defineProperty(out, k, { value: txSold[k] });
     return out;
   } catch (_) { return txSold; }
@@ -467,23 +480,20 @@ async function ventesAVerifier({ shipTxns, ventesTx, bordsTx, capListe, venteEma
   try {
     const txs = [...shipTxns].map(String).filter((t) => /^\d{6,20}$/.test(t));
     if (!txs.length) return out;
-    const caps = new Map();
+    const lignes = [];
     for (let i = 0; i < txs.length; i += 40) {
       const j = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.slice(i, i + 40).join(',')})&select=tx:meta->>id,cap:meta->>capturedAt`));
       if (!Array.isArray(j)) return out;
-      for (const r of j) { const t = String((r && r.tx) || ''); const c = Date.parse((r && r.cap) || ''); if (t && Number.isFinite(c) && !(caps.get(t) >= c)) caps.set(t, c); }
+      lignes.push(...j);
     }
-    const maintenant = Date.now();
     const parEmail = (venteEmail && venteEmail.ventes) || {};
-    for (const t of txs) {
-      const d = douteEnvoi({ limite: limiteExpedition(ventesTx[t] || null, bordsTx[t] || null, maintenant), vintedLuAt: luVintedDe(parEmail[t] ? null : capListe[t], caps.get(t)), maintenant });
-      if (d) out.add(t);
-    }
+    const liste = {}; for (const t of txs) if (!parEmail[t]) liste[t] = capListe[t];
+    // (29 déc., revue api-sécurité) LA règle partagée avec les rappels et le bilan (api/_lib/txns-a-jour.js).
+    return ventesDouteuses({ txs, ventesTx, bordsTx, capListe: liste, capsTxn: capsDesTxn(lignes), maintenant: Date.now() });
   } catch (_) { return new Set(); }
-  return out;
 }
 async function colisVentesEmailDuWidget({ txSold, sold, vivants, masques, bordsParTx, preuves, departs, shipDone, bordsShipped }) {
-  const vide = { txs: [], ventes: {} };
+  const vide = { txs: [], ventes: {}, pasSu: true };   // (29 déc., revue api-sécurité) une source illisible est NOMMÉE (« au moins »)
   try {
     if (!vivants) return vide;                                  // comptes liés pas sus : (b) pas jugeable
     const [mails, panneau] = await Promise.all([fetchPaginated(scoped(reqVentesEmail(Date.now()))), lignePanneauComptes()]);
@@ -794,15 +804,28 @@ async function txEnRetourDuWidget(purchased = null, vivants = null) {
 // absence », le bilan du mois) : la MÊME que celle du widget ci-dessous (`sortisDepuisPhoto`, `leveDepuisTransp`), au nom du
 // vendeur du contexte. Avant, les e-mails relisaient la photo SANS elle : deux colis retirés depuis la dernière ouverture
 // de l'app restaient « Colis à retirer : 2 », présentés comme sûrs, quand le widget disait 0 (deux chiffres, §5).
-// `main` : projeté (au moins `vrm_colis_retirer`, `vrm_colis_collected`, `vinted_pickup_done`). Rend { sorti, leve }.
+// `main` : projeté (au moins `vrm_colis_retirer`, `vrm_colis_collected`, `vinted_pickup_done`, `vinted_accounts_hidden`).
+// Rend { sorti, leve, nouveaux, nouveauxDouteux }.
 export async function relectureRetraits(main) {
   const m = main && typeof main === 'object' ? main : {};
   const pub = m.vrm_colis_retirer;
   if (!pub || !Array.isArray(pub.colis)) return null;
   const vivants = await comptesVivants();
-  const [txBuy, lu] = await Promise.all([comptesAExpedierOuRetirer('purchased', vivants), lireSuivisEmail()]);
+  const [txBuy, lu, bords, enRetour] = await Promise.all([comptesAExpedierOuRetirer('purchased', vivants), lireSuivisEmail(), bordRows().catch(() => null), txEnRetourDuWidget(null, vivants)]);
   const retires = new Set(Array.isArray(m.vrm_colis_collected) ? m.vrm_colis_collected.map(String) : []);
-  return { sorti: sortisDepuisPhoto(pub, retires, m.vinted_pickup_done || {}, txBuy, lu), leve: leveDepuisTransp(lu) };
+  const pickupDone = m.vinted_pickup_done || {};
+  // ⚠️ (29 déc., revue api-sécurité) + LES COLIS ARRIVÉS DEPUIS LA PHOTO, la composition du widget (e-mail du transporteur, achat
+  // Vinted capté au point relais ; les deux moitiés d'un même colis ⇒ le plus grand, « au moins ») : l'outil Claude « colis » et
+  // les e-mails disaient « 2 à retirer, complet » quand le widget en disait 3. Illisible ⇒ `nouveaux: null` (« au moins »).
+  const today = parisDate(0);
+  const nE = await colisEmailDepuis(pub, retires, today, lu, Array.isArray(bords) ? new Set(bords.map((b) => normSuivi(b && b.suivi)).filter(Boolean)) : null);
+  const masques = new Set(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden.map(String) : []);
+  let nV = colisVintedDepuis(pub, txBuy, pickupDone, masques, today, enRetour);
+  // Aucune liste d'achats du tout (aucun résumé à lire) : rien n'a pu arriver côté Vinted — 0, pas « pas su ».
+  if (nV === null && txBuy === null) { const l = await fetchPaginated(scoped('app_data?id=like.harvest_%25_orders_purchased&select=id')).catch(() => null); if (Array.isArray(l) && !l.length) nV = 0; }
+  const nouveauxDouteux = (nE || 0) > 0 && (nV || 0) > 0;
+  const nouveaux = nE === null || nV === null ? null : nouveauxDouteux ? Math.max(nE, nV) : (nE || 0) + (nV || 0);
+  return { sorti: sortisDepuisPhoto(pub, retires, pickupDone, txBuy, lu), leve: leveDepuisTransp(lu), nouveaux, nouveauxDouteux };
 }
 function colisVintedDepuis(pub, txBuy, pickupDone, masques, today, enRetour = null) {
   const pubAt = pub && Number.isFinite(pub.at) ? pub.at : null;
@@ -1169,7 +1192,9 @@ export default async function handler(req, res) {
         overdue: shipOverdue + (eb ? eb.overdue : 0) + (vcC ? vcC.overdue : 0),
         today: shipToday + (eb ? eb.today : 0) + (vcC ? vcC.today : 0), tomorrow: shipTomorrow + (eb ? eb.tomorrow : 0) + (vcC ? vcC.tomorrow : 0),
         vinted: shipTotal, ebay: eb, leboncoin: lbcC, vestiaire: vcC, parEmail: emailC, aVerifier: aVerifierTx.size,   // (10 déc.) ventes Leboncoin / eBay connues par e-mail
-        auMoins: !eb || !lbcC || !vcC, manque: [!eb && 'eBay', !lbcC && 'Leboncoin', !vcC && 'Vestiaire'].filter(Boolean),
+        // (29 déc., revue api-sécurité) + les ventes connues par e-mail (Leboncoin / eBay, et les ventes Vinted vues par e-mail) :
+        // illisibles ⇒ « au moins », nommées — la même liste que les rappels et le bilan (`colisManque`, api/ship-reminders.js).
+        auMoins: !eb || !lbcC || !vcC || !emailC || !!emailC.pasSuEbay || !!venteEmail.pasSu, manque: [(!eb || (emailC && emailC.pasSuEbay)) && 'eBay', !lbcC && 'Leboncoin', !vcC && 'Vestiaire', (!emailC || venteEmail.pasSu) && 'ventes par e-mail'].filter(Boolean),
         // (22 oct.) L'heure limite la plus proche, par jour (« avant 10 h »), et
         // les ventes Vinted dont la limite n'a pas pu être connue (ni email, ni
         // date de vente lue) — elles comptent dans `total`, dans aucun jour.

@@ -38,7 +38,10 @@ export const PIECES = ['harvest_*_label_*', 'email_bord_*', 'email_qpj_*', 'emai
 // Lignes SECRÈTES : rien ne part (ni contenu, ni résumé).
 export const SECRETS = ['ebay_tokens*', 'push_subs', 'vrm_photoroom_cle', 'photoroom_cle', 'vrm_widget_token', 'vrm_sms_token', 'jeton_*', 'vrm_coffre*'];
 // Un champ de jeton, où qu'il soit dans une ligne, est retiré.
-const CLE_SECRETE = /^(access_token|refresh_token|csrf_token|id_token|client_secret|password|mot_de_passe|motDePasse|p256dh|auth|secret|cle_api|api_key|apiKey|token)$/i;
+// ⚠️ (29 déc., revue api-sécurité) `jeton` aussi : les liens publics VIVANTS du vendeur y sont rangés en clair
+// (`vrm_comptable.data.jeton`, `vrm_agenda.data.jeton`, `vrm_aidant.data.liens[].jeton`, `vrm_catalogue_*.data.jeton`,
+// `lien.jeton` d'une facture) : un fichier exporté ne doit jamais pouvoir ouvrir la compta, les colis ou les codes de retrait.
+const CLE_SECRETE = /^(access_token|refresh_token|csrf_token|id_token|client_secret|password|mot_de_passe|motDePasse|p256dh|auth|secret|cle_api|api_key|apiKey|token|jeton)$/i;
 // Les clés secrètes rangées COMME CHAMP (la ligne `main` porte `vrm_widget_token` et
 // `vrm_sms_token` : api/widget.js les y lit) partent aussi — les mêmes noms que `SECRETS`.
 const CLE_SECRETE_LIGNE = /^(ebay_tokens.*|push_subs|vrm_widget_token|vrm_sms_token|jeton_.*|vrm_coffre.*)$/i;

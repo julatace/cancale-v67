@@ -113,7 +113,7 @@ import { routeDemarrage } from './_lib/demarrage.js';   // (30 nov., S4) les lig
 import { traiterAppareils, lireJournal } from './_lib/securite-compte.js';
 import { verifierNouvelAppareil } from './_lib/appareil-nouveau.js';   // (10 nov., lot H)
 import { traiterAgenda } from './_lib/agenda-ics.js';
-import { traiterCatalogue, langueVisiteur, CSP_CATALOGUE } from './_lib/catalogue-prive.js';   // (14 nov., lot messages-achats-plus) le catalogue privé                 // (10 nov., lot H)
+import { traiterCatalogue, langueVisiteur, CSP_CATALOGUE, pageTropVite } from './_lib/catalogue-prive.js';   // (14 nov., lot messages-achats-plus) le catalogue privé                 // (10 nov., lot H)
 import { traiterAidant } from './_lib/aidant-lien.js';
 // (28 déc., lot v18-mcp) « Brancher Claude » : l'OAuth 2.1 + PKCE du connecteur (api/_lib/claude-acces.js) ; le serveur MCP lui-même
 // est servi par api/ship-reminders.js (`?moment=mcp`), où vivent les lectures du bilan.
@@ -2353,7 +2353,9 @@ async function agenda(req, res) {
 //   GET  + session                  ⇒ ses liens ; POST + session { action: 'creer' | 'revoquer' }.
 async function catalogue(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
-  if (jeton != null) { const d = prendreDebitPublic('catalogue', req, jeton); if (!d.ok) return refuserTropVite(res, d); }   // (16 nov.)
+  // (29 déc., revue api-sécurité) Le débit d'un lien d'ACHETEUR répond par une PAGE dans sa langue (429, Retry-After gardé),
+  // jamais par le JSON adressé au vendeur (« ferme les pages VRM ouvertes en double »).
+  if (jeton != null) { const d = prendreDebitPublic('catalogue', req, jeton); if (!d.ok) { const s = Math.max(1, Math.ceil(Number(d.reessayerS) || 60)); res.statusCode = 429; res.setHeader('Retry-After', String(s)); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Content-Security-Policy', CSP_CATALOGUE); return res.end(pageTropVite(langueVisiteur(req.headers && req.headers['accept-language']), s)); } }   // (16 nov.)
   let user = null, corps = null;
   if (jeton == null) {
     user = await vendeurExige(req, res);

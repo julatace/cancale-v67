@@ -156,6 +156,12 @@ export function voirDemande(demande, cle, maintenant = Date.now()) {
 
 // ── LA LIGNE DU VENDEUR ─────────────────────────────────────────────────────
 // data : { connexions: [{ x, client, hote, cree, renouvele, aH, aExp, rH, rExp }], codesVus: { x: exp }, rev }
+// (29 déc., revue api-sécurité) La fenêtre où le jeton de renouvellement qui vient de servir peut être rejoué sans couper.
+export const GRACE_RENOUV_MS = 60000;
+const FRERES_MAX = 3;
+// Les empreintes d'accès valables d'une connexion : la paire courante, et ses sœurs nées dans le délai de grâce.
+const accesValable = (c, h, maintenant) => (Number(c.aExp) > maintenant && memeEmpreinte(c.aH, h))
+  || (Array.isArray(c.freres) && c.freres.some((f) => f && Number(f.aExp) > maintenant && memeEmpreinte(f.aH, h)));
 const connexionsDe = (d) => (d && Array.isArray(d.connexions) ? d.connexions.filter((c) => c && RE_X.test(String(c.x || ''))) : []);
 const vivantes = (cs, maintenant) => cs.filter((c) => Number(c.rExp) > maintenant);
 async function lireConnexions({ base, entetes, f, owner }) {
@@ -240,9 +246,20 @@ export async function jeton(deps) {
       const cs = vivantes(connexionsDe(d), D.maintenant);
       const i = cs.findIndex((x) => x.x === r.x);
       if (i < 0) { refus = 'invalid_grant'; return undefined; }
+      const ci = cs[i];
+      const freres = Array.isArray(ci.freres) ? ci.freres.filter((f) => f && typeof f.rH === 'string') : [];
+      const courant = memeEmpreinte(ci.rH, h) || freres.some((f) => memeEmpreinte(f.rH, h));
+      // ⚠️ (29 déc., revue api-sécurité) DÉLAI DE GRÂCE : le jeton QUI VIENT d'être échangé (`prec`), rejoué moins de
+      // `GRACE_RENOUV_MS` après — deux outils lancés en parallèle à l'expiration du jeton d'accès, une réponse perdue puis
+      // rejouée par le client — rend une paire neuve, SŒUR de la précédente (les deux restent valables), au lieu de couper
+      // la connexion sans un mot. Au-delà de la fenêtre, un ancien jeton rejoué coupe toujours (OAuth 2.1 §4.3.1).
+      const grace = !courant && ci.prec && memeEmpreinte(ci.prec.h, h) && D.maintenant - Number(ci.prec.le) <= GRACE_RENOUV_MS && D.maintenant >= Number(ci.prec.le);
       // (OAuth 2.1 §4.3.1) Un ANCIEN jeton de renouvellement rejoué : quelqu'un d'autre l'a ⇒ la connexion est coupée.
-      if (!memeEmpreinte(cs[i].rH, h)) { refus = 'invalid_grant'; return { ...(d || {}), connexions: cs.filter((_, j) => j !== i) }; }
-      const maj = { ...cs[i], aH: p.aH, aExp: p.aExp, rH: p.rH, rExp: p.rExp, renouvele: new Date(D.maintenant).toISOString() };
+      if (!courant && !grace) { refus = 'invalid_grant'; return { ...(d || {}), connexions: cs.filter((_, j) => j !== i) }; }
+      const neuf = { aH: p.aH, aExp: p.aExp, rH: p.rH, rExp: p.rExp, renouvele: new Date(D.maintenant).toISOString() };
+      const maj = grace
+        ? { ...ci, ...neuf, freres: [...freres, { rH: ci.rH, aH: ci.aH, aExp: ci.aExp }].slice(-FRERES_MAX) }
+        : { ...ci, ...neuf, prec: { h, le: D.maintenant }, freres: [] };
       return { ...(d || {}), connexions: cs.map((x, j) => (j === i ? maj : x)) };
     });
     if (refus) return err(400, refus, 'connexion coupée');
@@ -262,7 +279,8 @@ export async function revoquer(deps) {
     const h = empreinte(t);
     const ok = await modifier(D, o.o, (d) => {
       const cs = connexionsDe(d);
-      const reste = cs.filter((x) => !(x.x === o.x && (memeEmpreinte(x.rH, h) || memeEmpreinte(x.aH, h))));
+      const sienne = (x) => memeEmpreinte(x.rH, h) || memeEmpreinte(x.aH, h) || (Array.isArray(x.freres) && x.freres.some((f) => f && (memeEmpreinte(f.rH, h) || memeEmpreinte(f.aH, h))));
+      const reste = cs.filter((x) => !(x.x === o.x && sienne(x)));
       return reste.length === cs.length ? undefined : { ...(d || {}), connexions: reste };
     });
     if (ok === null) return { status: 503, body: { error: 'temporarily_unavailable' } };
@@ -282,7 +300,7 @@ export async function verifierAcces(deps) {
   const cs = await lireConnexions({ ...D, owner: String(a.o) });
   if (cs === undefined) return { ok: false, status: 503 };
   const c = connexionsDe({ connexions: cs }).find((x) => x.x === a.x);
-  if (!c || !(Number(c.aExp) > D.maintenant) || !memeEmpreinte(c.aH, empreinte(t))) return { ok: false, status: 401 };
+  if (!c || !accesValable(c, empreinte(t), D.maintenant)) return { ok: false, status: 401 };
   return { ok: true, owner: String(a.o).toLowerCase(), x: a.x };
 }
 
