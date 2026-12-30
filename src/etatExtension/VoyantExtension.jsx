@@ -80,7 +80,9 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
             (son icône et UNE diode — vert si un compte peut agir), les comptes un par un sont dans sa feuille. */}
         {forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond" aria-hidden="true">{Icon ? <Icon name="ordi" size={18}/> : null}</span> : null}
         {forme === 'tete' ? <span className="n-voyant-point" data-voyant-diode={diodeTete} aria-hidden="true"><span className="n-voyant-diode"/></span> : null}
-        {forme === 'tete' ? null : <span className="n-voyant-pile" data-voyant-vide={visibles.length ? undefined : ''} aria-hidden="true">
+        {/* (30 déc., banc onglets-v3 V1 à 1512) La pile ne se resserre (« aucun compte », 28 px) qu'une fois la liste des comptes LUE
+            (`nomsSus`) : pendant la lecture, elle tient la place de trois comptes et « Extension pas reliée » ne glisse plus de 32 px. */}
+        {forme === 'tete' ? null : <span className="n-voyant-pile" data-voyant-vide={visibles.length || !(F && F.nomsSus === true) ? undefined : ''} aria-hidden="true">
           {visibles.length ? visibles.map((c) => (
             <span key={c.site + ':' + c.id} className="n-voyant-av" data-voyant-compte={c.site + ':' + c.id} data-voyant-diode={DIODE[c.etat]}>
               <AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={24} site={false}/>

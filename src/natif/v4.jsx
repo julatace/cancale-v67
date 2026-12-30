@@ -134,7 +134,10 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
   const dDate = dJ ? (new Date(dJ.de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(dJ.de, { weekday: 'long' })) : '';
   // (24 déc., semaine-alignee) la valeur au repos, au-dessus de SON point : partant du point vers la droite sur la première moitié,
   // finissant au point sur la seconde (jamais coupée par un bord).
-  const pctDer = dJ && semaine && L.length > 1 ? (x(iDer) / W) * 100 : null;
+  // (30 déc., banc onglets-v3 V1 au téléphone) Pas encore de valeur au repos (la semaine se lit encore, `valeurDefaut` faux) : la boîte VIDE
+  // est déjà posée au-dessus d'aujourd'hui (`iAuj`, su par le calendrier) — quand la valeur arrive, sa boîte n'a pas à bouger.
+  const iAncre = dJ ? iDer : semaine && iAuj >= 0 ? iAuj : -1;
+  const pctDer = !tj && semaine && L.length > 1 && iAncre >= 0 ? (x(iAncre) / W) * 100 : null;
   const ancre = pctDer == null ? null : pctDer <= 50 ? { '--v4-val-g': pctDer + '%', '--v4-val-d': '0px' } : { '--v4-val-g': '0px', '--v4-val-d': (100 - pctDer) + '%' };
   const libAvant = avecAvant ? ' · ' + tr('v4.courbe.avant') : '';
   return (
@@ -149,7 +152,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
       </svg>
       {/* (26 déc., refonte de l'ordinateur) Deux séries ⇒ la légende dit laquelle est laquelle. À l'ordinateur seulement. */}
       {avecAvant && ordinateurC ? <ul className="n-v4-legende" aria-hidden="true" data-v4-legende=""><li><i/>{tr('v4.courbe.cette')}</li><li><i className="is-avant"/>{tr('v4.courbe.passee')}</li></ul> : null}
-      {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut ancre={ancre}/> : <EmplacementValeur valeur={tVal} date={tDate}/>}
+      {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut ancre={ancre}/> : <EmplacementValeur valeur={tVal} date={tDate} defaut={!tj && !!ancre} ancre={tj ? null : ancre}/>}
       {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
       {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
           aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,

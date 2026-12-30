@@ -23787,7 +23787,10 @@ function SourceAgir({ comptesVinted }) {
     const tout = brut && typeof brut === 'object' && brut.tout && typeof brut.tout === 'object' ? brut.tout : null;
     const restrictions = {};
     for (const [u, e] of Object.entries(restrictionsEnCours(etatsCR))) restrictions[u] = { ...e, date: e.jusqua ? dateLangueCR(e.jusqua + 'T12:00:00', { day: 'numeric', month: 'long' }) : '' };
-    poserFaitsAgir({ ...faitsExtensionApp(sansSouris), presences, appareils, toutArrete: tout && tout.on === true ? { on: true, at: Number(tout.at) || 0 } : null, ebay, noms, restrictions });
+    // (30 déc., banc onglets-v3 V1 à 1512) `nomsSus` : la liste des comptes est-elle LUE (Vinted, Leboncoin, Vestiaire) ? Le voyant de la
+    // colonne ne resserre sa pile (« aucun compte ») qu'une fois la liste lue : pendant la lecture, la place des trois comptes reste tenue.
+    const nomsSus = Array.isArray(comptesVinted) && !!autres && autres.leboncoin !== undefined && autres.vestiaire !== undefined;
+    poserFaitsAgir({ ...faitsExtensionApp(sansSouris), presences, appareils, toutArrete: tout && tout.on === true ? { on: true, at: Number(tout.at) || 0 } : null, ebay, noms, nomsSus, restrictions });
   });
   void tic;
   return null;
@@ -33504,7 +33507,14 @@ function AppCoeur() {
   usePlateformesOuvertes();
   const proprioBarre = useEstProprietaire();
   poserProprietaireBarre(proprioBarre === true);
-  const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: sitesDeLOffreIci(aboBarre), ouverts: plateformesOuvertesIci(), proprietaire: proprioBarre === true });
+  const offreBarre = sitesDeLOffreIci(aboBarre), ouvertsBarre = plateformesOuvertesIci();
+  const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: offreBarre, ouverts: ouvertsBarre, proprietaire: proprioBarre === true });
+  // ⚠️ (30 déc., banc onglets-v3 V1 à 1512) « Propriétaire » se lit au serveur APRÈS les sites prouvés : tant qu'il est en lecture et qu'il
+  // peut ajouter eBay (`sitesBarreOffre` : offre pas sue, eBay ouvert, pas prouvé), la colonne garde son attente — le groupe « eBay » y
+  // arrivait après la première image et poussait Gestion et Outils de 33 px. 12 s au plus, comme l'attente des sites.
+  const proprioEnLecture = useProprietaireLu() === undefined;
+  const ebayPeutVenir = !Array.isArray(offreBarre) && Array.isArray(ouvertsBarre) && ouvertsBarre.includes('ebay') && Array.isArray(sitesN1Prouves) && !sitesN1Prouves.includes('ebay');
+  const attenteColonne = !Array.isArray(sitesN1) || (proprioEnLecture && ebayPeutVenir);
   // (23 déc.) « Admin » proposable dans SA barre : le propriétaire, lu du serveur (posé avant le calcul de la barre). Un autre compte ne l'a jamais.
     // (23 déc.) Au premier chargement sur un appareil (aucun souvenir), tant que tous les sites ne sont pas lus : l'ESPACE d'un écran
   // s'ouvre déjà sur les sites prouvés (« au moins » : Vinted dès ses comptes lus) — l'écran ne saute pas quand la tête arrive.
@@ -38325,10 +38335,10 @@ function AppCoeur() {
       // barre du bas (ou les flèches ← → du clavier sur ordinateur). Ne pas remettre de balayage.
 >
       {/* (24 nov.) La source de la porte « agir seulement si l'extension est connectée » (rien n'est dessiné). */}
-      <SourceAgir comptesVinted={accountsLoaded && !baseKO ? vintedAccounts : []}/>
+      <SourceAgir comptesVinted={accountsLoaded && !baseKO ? vintedAccounts : baseKO ? [] : undefined}/>
       {/* (17 nov., accessibilité WCAG 2.4.1) Le lien d'évitement : invisible tant qu'on ne tabule pas, il mène au contenu. */}
       <a href="#vrm-contenu" className="vrm-aller-contenu" data-aller-contenu="" onClick={(e)=>{ e.preventDefault(); const m=document.getElementById('vrm-contenu'); if(m){ m.setAttribute('tabindex','-1'); try{ m.focus({preventScroll:true}); }catch(_){} } }}>{tr('a11y.allerContenu')}</a>
-      {ordi ? <LateraleNative attente={!Array.isArray(sitesN1)} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} idsBarre={idsBarreCourante.join(',')} idsBase0={idsNiveau1().join(',')} nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
+      {ordi ? <LateraleNative attente={attenteColonne} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} idsBarre={idsBarreCourante.join(',')} idsBase0={idsNiveau1().join(',')} nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
         etat={<>{voyantApp('pied')}<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span></>}
         outils={<>
           {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran.
