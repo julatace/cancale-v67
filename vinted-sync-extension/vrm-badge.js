@@ -3229,7 +3229,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .aa9-pc { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .aa9-pc > .vig { width: 56px; height: 56px; border-radius: 8px; flex: none; object-fit: cover; }
   .aa9-pt { flex: 1 1 0; min-width: 0; display: grid; gap: 1px; } .aa9-pt b { font: 500 14px/20px var(--n-police, system-ui); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .aa9-pt small, .aa9-pk small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
   .aa9-pc > :is(.vu-btn, .aa9-pv) { width: 132px; justify-content: center; } .aa9-q .vu-btn { flex: none !important; width: auto !important; } .aa9-pk { flex: 0 0 170px; display: grid; } .aa9-pk .ac9-code { font: 600 22px/28px var(--n-police, system-ui); letter-spacing: .06em; color: var(--n-encre); font-variant-numeric: tabular-nums; } .aa9-pk i { font: 400 13px/20px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .aa9-pc > .vu-btn { flex: none; text-decoration: none; display: inline-flex; align-items: center; }
-  .aa9-c { display: flex; align-items: baseline; gap: 10px; padding: 8px 0 10px; } .aa9-c b { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .aa9-c small, .aa9-c em { font: 400 12.5px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .aa9-c em { margin-left: auto; }
+  .aa9-c { display: flex; align-items: baseline; gap: 10px; padding: 8px 0 10px; } .aa9-c .ac9-relire { color: var(--n-encre) !important; font-weight: 500 !important; } .aa9-c .ac9-relire::before { content: '· '; color: var(--n-encre-2); font-weight: 400; } .aa9-c b { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .aa9-c small, .aa9-c em { font: 400 12.5px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .aa9-c em { margin-left: auto; }
   .aa9-t { list-style: none; margin: 0; padding: 0; } .aa9-t > li { border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); }
   .aa9-r { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) 76px; gap: 0 16px; align-items: center; min-height: 64px; padding: 6px 4px; color: var(--n-encre); text-decoration: none; font: 400 13.5px/19px var(--n-police, system-ui); } a.aa9-r:hover { background: color-mix(in srgb, var(--n-encre) 4%, transparent); }
   .aa9-h { min-height: 36px; border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); font: 500 12.5px/16px var(--n-police, system-ui); color: var(--n-encre-2); }
@@ -3249,6 +3249,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .aa9-r.aa9-x.aa9-h { min-height: 40px; padding-block: 0; } .aa9-h .th6 { padding: 0; min-height: 40px; background: none; border: 0; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; } .aa9-h .th6:hover { color: var(--n-encre); } .aa9-r.aa9-x.aa9-h > span { display: flex; justify-content: flex-start; text-align: left; padding: 0; } .aa9-r.aa9-x.aa9-h > .px { justify-content: flex-end; }
   .aa9-h .th6 i { font-style: normal; opacity: .7; display: inline-flex; } .aa9-h .th6[aria-sort="none"] i { opacity: .35; } .aa9-h .th6:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 4px; }
   .aa9-x .aa9-a { gap: 14px; } .aa9-x .aa9-a .vig { width: 52px; height: 52px; border-radius: 10px; background: var(--n-carte-2, rgb(127 127 127 / .14)); }
+  .aa9-x .aa9-a .aa9-vig { position: relative; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 6%, var(--n-carte, transparent)); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--n-encre) 12%, transparent); color: color-mix(in srgb, var(--n-encre) 38%, transparent); }
+  .aa9-vig > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
   .aa9-at { display: grid; gap: 2px; min-width: 0; } .aa9-at .ti { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .aa9-lien::after { content: ""; position: absolute; inset: 0; border-radius: 10px; } .aa9-lien:focus-visible { outline: none; } .aa9-lien:focus-visible::after { outline: 2px solid var(--n-accent); outline-offset: -2px; }
   .aa9-t > li:has(> .aa9-x) { transition: background-color .16s ease; } .aa9-t > li:has(> .aa9-x):hover { background: color-mix(in srgb, var(--n-encre) 3.5%, transparent); }
@@ -3256,9 +3258,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .aa9-x .aa9-s::before { display: none !important; } .aa9-x .aa9-s { display: grid; gap: 5px; align-content: center; font-weight: 500; }
   .aa9-sl { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); }
   .aa9-et { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 112px; height: 4px; } .aa9-et > i { border-radius: 2px; background: color-mix(in srgb, var(--n-encre) 14%, transparent); }
-  .aa9-et > i[data-fait] { background: var(--n-encre-2); } .aa9-et > i[data-cours] { background: var(--n-encre); }
-  [data-achat-etat="expedie"] .aa9-et > i[data-cours] { background: #5EC8CF; } [data-achat-etat="relais"] .aa9-et > i[data-cours] { background: var(--n-encre); animation: aa9-pulse 1.8s ease-in-out infinite; }
-  @keyframes aa9-pulse { 50% { opacity: .45; } }
+  /* (30 déc., revue) CUMULÉ : chaque étape atteinte est remplie (teinte calme), l'étape en cours dans l'accent — le même en clair et en sombre. */
+  .aa9-et > i[data-fait] { background: color-mix(in srgb, #5EC8CF 42%, transparent); } .aa9-et > i[data-fait][data-cours] { background: #5EC8CF; }
   .aa9-x .aa9-s small { margin: 0; } .aa9-x .ac9-code { font: 700 13px/18px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; color: var(--n-encre); }
   .aa9-trp { display: grid; gap: 3px; min-width: 0; } .aa9-trp .tr-l6 { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); min-width: 0; } .aa9-trp .tr-l6 > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .aa9-trp .suivi6 { display: block; margin: 0 0 0 26px; font: 400 12px/16px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: .02em; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3274,7 +3275,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .aa9-vide { display: grid; justify-items: center; gap: 8px; padding: 56px 16px 60px; text-align: center; }
   .aa9-vide svg { color: var(--n-encre-2); animation: aa9-flotte 3.2s ease-in-out infinite; } .aa9-vide b { font: 600 15px/22px var(--n-police, system-ui); color: var(--n-encre); } .aa9-vide small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); max-width: 340px; }
   @keyframes aa9-flotte { 50% { transform: translateY(-5px); } }
-  @media (prefers-reduced-motion: reduce) { .aa9-vide svg, [data-achat-etat="relais"] .aa9-et > i[data-cours] { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .aa9-vide svg { animation: none; } }
   /* Les onglets d'Achats : jamais coupés, défilent s'il le faut. */
   .ac9-seg > button { white-space: nowrap; } .ac9-seg > button b { font-variant-numeric: tabular-nums; }
   @media (max-width: 760px) {
@@ -12118,6 +12119,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const trierAc9 = (l) => l.map((a, i) => [a, i]).sort(([x, i], [y, j]) => {
     if (ac9Tri) { const vx = valeurAc9(x, ac9Tri.col), vy = valeurAc9(y, ac9Tri.col); return (vx > vy ? 1 : vx < vy ? -1 : 0) * ac9Tri.sens || i - j; }
     return ((PRIO_AC9[caseAc11(x)] ?? 9) - (PRIO_AC9[caseAc11(y)] ?? 9)) || i - j; }).map(([a]) => a);
+  // La vignette : une tuile discrète et l'icône d'image derrière la photo — sans photo (ou photo qui ne charge pas : alt vide), la tuile reste lisible.
+  const ICO_IMG_AC9 = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17.5 4.8-4.6 3.4 3.1 2.6-2.4 4.2 3.9"/></svg>';
+  const vigRangAc9 = (u) => `<span class="vig aa9-vig" data-achat-photo="${u && /^https:\/\/([\w-]+\.)*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(u) ? 'oui' : 'non'}">${ICO_IMG_AC9}${u && /^https:\/\/([\w-]+\.)*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(u) ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>`;
   function ligneAc9(a, kops) {
     const s = statutAc9(a), code = codeAc9(a), lien = lienAc9(a), cas = caseAc11(a);
     const lim = a.limiteRetrait && /^\d{4}-\d{2}-\d{2}/.test(a.limiteRetrait) ? a.limiteRetrait : '';
@@ -12127,7 +12131,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const sous = [a.vendeur ? `<span data-achat-vendeur>${esc(a.vendeur)}</span>` : '', a.date ? `<span>${esc(depuis(a.date) || '')}</span>` : ''].filter(Boolean).join('<i aria-hidden="true">·</i>');
     const titre = lien ? `<a class="ti aa9-lien" href="${esc(lien)}" target="_blank" rel="noopener" title="${esc(luAc9(a.luAt))}">${esc(a.titre || '—')}</a>` : `<span class="ti">${esc(a.titre || '—')}</span>`;
     const fini = ['annule'].includes(s.etat);
-    const corps = `<span class="aa9-a">${vignette(a.photo)}<span class="aa9-at">${titre}${sous ? `<small class="aa9-sous">${sous}</small>` : ''}</span></span>`
+    const corps = `<span class="aa9-a">${vigRangAc9(a.photo)}<span class="aa9-at">${titre}${sous ? `<small class="aa9-sous">${sous}</small>` : ''}</span></span>`
       + `<span class="aa9-s" data-achat-statut="${s.etat}">${etapesAc9(s)}<span class="aa9-sl">${s.t}</span>${code ? `<small>${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(code)}">${esc(code)}</b></small>` : ''}${k}</span>`
       + `<span class="aa9-l aa9-tc">${fini ? '<span class="gris6" data-achat-suivi="">—</span>' : transpAc9(a)}</span>`
       + `<span class="aa9-pt2">${fini ? '<span class="gris6" data-achat-point>—</span>' : lieu + limite}</span>`
@@ -12162,7 +12166,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (filtre && !vus.length && !geste) return '';
     const lignes = vus.length ? `${teteTableAc9()}<ul class="aa9-t">${trierAc9(vus).map((a) => ligneAc9(a, kops)).join('')}</ul>` : !filtre && g.lecture && g.lecture.etat === 'lu' ? `<p class="note5 ac9-v" data-achats-vide>${esc(TU('ac9_aucun'))}</p>` : '';
     const seuls = !filtre && kops && Array.isArray(g.kopsSeuls) && g.kopsSeuls.length ? `<p class="ac9-st">${esc(TU('ac9_kops_seuls'))}</p><ul class="aa9-t">${g.kopsSeuls.map(ligneKopsAc9).join('')}</ul>` : '';
-    return `<section class="aa9" data-achats-compte="${esc(g.id)}" data-ici="${g.ici ? 'oui' : 'non'}" data-lecture="${l.e}"><header class="aa9-c"><b>${esc(g.nom || '#' + g.id)}</b>${g.ici ? `<small class="ac9-ici">${esc(TU('ac9_ce_compte'))}</small>` : ''}<small data-achats-lecture="${l.e}">${esc(l.t)}</small>${compte ? `<em data-achats-n>${esc(compte)}</em>` : ''}</header>${geste}${lignes}${seuls}</section>`;
+    return `<section class="aa9" data-achats-compte="${esc(g.id)}" data-ici="${g.ici ? 'oui' : 'non'}" data-lecture="${l.e}"><header class="aa9-c"><b>${esc(g.nom || '#' + g.id)}</b>${g.ici ? `<small class="ac9-ici">${esc(TU('ac9_ce_compte'))}</small>` : ''}<small data-achats-lecture="${l.e}">${esc(l.t)}</small>${!g.ici && vieux ? `<small class="ac9-relire" data-achats-relire="${esc(g.id)}">${esc(TU('ac9_relire_compte'))}</small>` : ''}${compte ? `<em data-achats-n>${esc(compte)}</em>` : ''}</header>${geste}${lignes}${seuls}</section>`;
   }
   // « À retirer » : UN point relais = UNE carte ; le code en grand ; ce qui n'est pas lu se dit.
   function retirerAc9(gs, kopsOk, kops) {

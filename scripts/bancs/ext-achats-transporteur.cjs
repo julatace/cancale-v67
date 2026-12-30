@@ -35,7 +35,7 @@ const MIN = 60000, H = 3600000, J = 86400000;
 
 async function fond() {
   const T0 = Date.now(), iso = (ms) => new Date(ms).toISOString();
-  const cmd = (tx, titre, prix, status, ilya, extra = {}) => Object.assign({ transaction_id: tx, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status, date: iso(T0 - ilya), item_id: tx + 9000000, photo: { url: `https://images1.vinted.net/banc/a${tx}.jpg` } }, extra);
+  const cmd = (tx, titre, prix, status, ilya, extra = {}) => Object.assign({ transaction_id: tx, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status, date: iso(T0 - ilya), item_id: tx + 9000000 }, tx === 5001004 ? { photo: { url: `https://images1.vinted.net/banc/a${tx}.jpg` } } : {}, extra);   // une seule photo : les autres montrent la tuile d'attente
   const sv = (tx, o) => Object.assign({ v: 1, tx: String(tx), n: 3, capturedAt: iso(T0 - 20 * MIN) }, o);
   const lignes = {
     // Le compte de l'onglet (111) : lu il y a 3 min (la photo : « Lu il y a 3 min »).
@@ -96,8 +96,13 @@ async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet
           suivi: c ? (c.querySelector('.suivi6') || {}).textContent || '' : '', lien: c ? (c.querySelector('a[data-achat-suivi-lien]') || { href: '' }).href : '',
           point: (li.querySelector('[data-achat-point]') || { textContent: '' }).textContent.trim(),
           etapes: q('[data-achat-etape]', li).map((e) => e.getAttribute('data-achat-etape') + ':' + (e.getAttribute('data-fait') || '')),
+          pleins: q('[data-achat-etape][data-fait]', li).length,
+          couleurs: q('[data-achat-etape]', li).map((e) => getComputedStyle(e).backgroundColor),
+          cours: (() => { const e = li.querySelector('[data-achat-etape][data-cours]'); return e ? getComputedStyle(e).backgroundColor : null; })(),
+          vig: (() => { const v = li.querySelector('.aa9-vig'); return v ? { photo: v.getAttribute('data-achat-photo'), icone: !!v.querySelector('svg'), img: !!v.querySelector('img') } : null; })(),
           vendeur: (li.querySelector('[data-achat-vendeur]') || { textContent: '' }).textContent.trim() }; }),
       tri: q('[data-ac9-tri]').map((e) => e.getAttribute('data-ac9-tri')),
+      relire: q('[data-achats-relire]').map((e) => e.getAttribute('data-achats-relire')),
       onglets: q('[data-ac9-onglet]').map((e) => { const x = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect(); return { k: e.getAttribute('data-ac9-onglet'), coupe: e.scrollWidth > e.clientWidth + 1, dehors: x.right > p.right + 1 && getComputedStyle(e.parentElement).overflowX === 'visible' }; }),
       debord: corps ? corps.scrollWidth - corps.clientWidth : null,
       rien: (r.querySelector('[data-achats-rien]') || { getAttribute: () => null }).getAttribute('data-achats-rien'),
@@ -114,6 +119,7 @@ async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet
   const { rep, T0 } = await fond();
   if (!rep || !rep.ok) { dit(false, 'le fond rend `carteAchats`', rep); process.exit(1); }
   const ici = rep.groupes.find((g) => g.ici);
+  const couleursPar = {};
   const nav = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     const v = await panneau(nav, rep, { scheme: 'dark', largeur: 1440, hauteur: 900, mobile: false, nom: 'ventes-dark-1440', onglet: 'ventes' });
@@ -132,6 +138,21 @@ async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet
       if (!mobile) dit(p.lu.tri.includes('transporteur') && p.lu.tri.includes('prix'), `${nom} T3 : la colonne Transporteur se trie`, p.lu.tri);
       dit(p.lu.maj && Math.abs(p.lu.maj.lu - ici.lecture.at) < 2000 && !/95/.test(p.lu.maj.txt), `${nom} T4 : « Mis à jour » = la lecture du compte de l’onglet (il y a 3 min), pas celle d’un autre compte (95 j)`, p.lu.maj);
       dit(A['5001001'] && A['5001001'].etapes.join(',') === 'paye:oui,expedie:oui,relais:,retire:' && A['5001003'] && A['5001003'].etapes.join(',') === 'paye:oui,expedie:oui,relais:oui,retire:' && A['5001005'] && !A['5001005'].etapes.length, `${nom} T5 : le suivi en étapes, l’étape LUE seulement ; un annulé n’en a pas`, [A['5001001'] && A['5001001'].etapes, A['5001003'] && A['5001003'].etapes, A['5001005'] && A['5001005'].etapes]);
+      // T10 (revue du 30 déc.) le suivi est CUMULÉ : chaque étape atteinte remplie, l'étape en cours dans l'accent, la même en clair et en sombre.
+      const PAR_ETAT = { paye: 1, expedie: 2, relais: 3, livre: 4, recu: 4, annule: 0 };
+      const tous = Object.fromEntries(p.lu.achats.map((a) => [a.tx, a]));
+      const ATT = Object.fromEntries(p.lu.achats.map((a) => [a.tx, PAR_ETAT[a.etat]]));
+      const vus = [...new Set(p.lu.achats.map((a) => a.etat))];
+      dit(['expedie', 'relais', 'livre', 'recu', 'annule'].every((e) => vus.includes(e)) && p.lu.achats.every((a) => a.pleins === PAR_ETAT[a.etat]), `${nom} T10 : segments remplis par statut (expédié 2 · au point 3 · livré/reçu 4 · annulé 0)`, p.lu.achats.map((a) => [a.tx, a.etat, a.pleins]));
+      dit(PAR_ETAT.paye === 1 && /RANG_AC9 = \{ paye: 1, expedie: 2, relais: 3, livre: 4, recu: 4 \}/.test(BADGE), `${nom} T10 : payé = 1 segment (la règle du rang)`);
+      const accent = 'rgb(94, 200, 207)';
+      const vide0 = tous['5001001'] && tous['5001001'].couleurs[3], avant0 = tous['5001003'] && tous['5001003'].couleurs[0];
+      dit(Object.keys(ATT).filter((tx) => ATT[tx]).every((tx) => tous[tx].cours === accent) && avant0 && avant0 !== accent && avant0 !== vide0, `${nom} T10 : l’étape en cours dans l’accent (le même partout), les précédentes remplies d’une teinte calme, distincte du vide`, { cours: Object.keys(ATT).map((tx) => tous[tx] && tous[tx].cours), avant0, vide0 });
+      couleursPar[scheme] = couleursPar[scheme] || tous['5001003'] && tous['5001003'].couleurs.slice(0, 3).join('|');
+      // T11 la vignette : une tuile et l'icône d'image, sans photo comme avec.
+      dit(tous['5001001'] && tous['5001001'].vig && tous['5001001'].vig.photo === 'non' && tous['5001001'].vig.icone && tous['5001004'].vig && tous['5001004'].vig.img, `${nom} T11 : sans photo, la tuile et l’icône d’image ; avec, la photo par-dessus`, [tous['5001001'] && tous['5001001'].vig, tous['5001004'] && tous['5001004'].vig]);
+      // T12 un autre compte lu il y a plus d'un jour dit quoi faire ; le compte de l'onglet, non.
+      dit(p.lu.relire.join(',') === '222', `${nom} T12 : « Ouvre ce compte sur Vinted pour le relire » sur le compte lu il y a 95 j, pas sur celui de l’onglet`, p.lu.relire);
       const ordre = p.lu.achats.filter((a) => a.compte === '111').map((a) => a.tx);
       dit(ordre[0] === '5001003' && ordre[1] === '5001004', `${nom} T6 : à retirer puis à valider d’abord`, ordre);
       dit(A['5001001'] && /Maison de la Presse/i.test(A['5001001'].point) && /Cancale/.test(A['5001001'].point), `${nom} T7 : le point relais (nom, ville) reste`, A['5001001'] && A['5001001'].point);
@@ -139,6 +160,7 @@ async function panneau(nav, rep, { scheme, largeur, hauteur, mobile, nom, onglet
       dit(p.lu.debord === 0 && !p.lu.onglets.some((o) => o.coupe || o.dehors), `${nom} T9 : aucun débord, onglets entiers`, { debord: p.lu.debord, onglets: p.lu.onglets.filter((o) => o.coupe || o.dehors) });
       dit(!p.erreurs.length, `${nom} T9 : aucune erreur de page`, p.erreurs);
     }
+    dit(couleursPar.dark && couleursPar.dark === couleursPar.light, 'T10 : le suivi a les mêmes couleurs en clair et en sombre', couleursPar);
     // L'état vide, honnête : un compte lu, aucun achat à retirer.
     const vide = JSON.parse(JSON.stringify(rep)); for (const g of vide.groupes) g.achats = g.achats.filter((a) => a.case !== 'retirer'); if (vide.retraits) vide.retraits.liste = [];
     for (const [scheme, largeur, mobile] of [['dark', 1440, false], ['light', 1440, false]]) {

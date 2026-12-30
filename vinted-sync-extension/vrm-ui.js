@@ -2431,6 +2431,7 @@
     ac9_e_expedie: { fr: "Expédié", en: "Shipped", es: "Enviado", it: "Spedito", de: "Versendet" },
     ac9_e_relais: { fr: "Au point relais", en: "At the pickup point", es: "En el punto de recogida", it: "Al punto di ritiro", de: "Am Abholpunkt" },
     ac9_e_retire: { fr: "Retiré", en: "Collected", es: "Recogido", it: "Ritirato", de: "Abgeholt" },
+    ac9_relire_compte: { fr: "Ouvre ce compte sur Vinted pour le relire", en: "Open this account on Vinted to read it again", es: "Abre esta cuenta en Vinted para volver a leerla", it: "Apri questo account su Vinted per rileggerlo", de: "Öffne dieses Konto auf Vinted, um es neu zu lesen" },
     ac9_suivre_chez: { fr: "Suivre chez {t}", en: "Track with {t}", es: "Seguir en {t}", it: "Traccia su {t}", de: "Bei {t} verfolgen" },
     ac9_retirer_avant: { fr: "À retirer avant {d}", en: "Pick up before {d}", es: "Recoger antes del {d}", it: "Da ritirare entro {d}", de: "Abholen bis {d}" },
     ac9_s_paye: { fr: "Payé", en: "Paid", es: "Pagado", it: "Pagato", de: "Bezahlt" },
