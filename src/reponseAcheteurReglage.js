@@ -26,6 +26,9 @@ function raReglage(o) {
     style: RAC_STYLES.includes(x.style) ? x.style : 'equilibre',
     tours: raEnt(x.tours, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_TOURS_DEFAUT),
     allumeAt: Number.isFinite(Number(x.allumeAt)) && Number(x.allumeAt) > 0 ? Number(x.allumeAt) : null,
+    // (30 déc., Julien : « au début c'est une phase de test et après on valide et ça répond à tout le monde ») l'heure où IL a dit
+    // « C'est bon, réponds tout seul » (ESSAI ⇒ AUTOMATIQUE). Allumer la première fois = l'ESSAI (rien ne part sans lui).
+    valideAt: Number.isFinite(Number(x.valideAt)) && Number(x.valideAt) > 0 ? Number(x.valideAt) : null,
     eviter: raEviter(x.eviter),
   };
 }

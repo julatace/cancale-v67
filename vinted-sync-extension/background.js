@@ -36111,6 +36111,630 @@ function lotFavoriQuiSert(stocke, choix, offre, style) {
   return stocke && stocke.ia !== 'ecrit' ? stocke : null;
 }
 // </favoris-ia-regle>
+// <favoris-naturels-regle> — RECOPIÉ par scripts/audit-favoris-naturels.cjs --recopie depuis src/favorisNaturels.js (jamais à la main).
+const FN_LANGUES = ['fr', 'es', 'it', 'de', 'en', 'nl', 'pt', 'pl'];
+const FN_PAYS = { FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', CH: 'fr', ES: 'es', AD: 'es', IT: 'it', SM: 'it', VA: 'it', DE: 'de', AT: 'de', LI: 'de', NL: 'nl', PT: 'pt', PL: 'pl', IE: 'en', GB: 'en', UK: 'en', US: 'en', MT: 'en' };
+// Le pays de l'acheteur ⇒ la langue : pas de pays lu ⇒ le français ; un pays connu sans modèles ⇒ l'anglais.
+function fnLangue(pays) {
+  const c = String(pays == null ? '' : pays).trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return 'fr';
+  return FN_PAYS[c] || 'en';
+}
+// Les modèles : par langue, `offre` (avec {prix_offre}) et `sans`, chacun `g` (génériques) et `n` (avec {nom}, article chaussant).
+//   Français : `tu` (Décontracté, défaut) et `vous` (Poli). Les autres langues : le registre familier de Vinted (au « Poli », dit).
+const FN_MODELES = {
+  fr: {
+    tu: {
+      offre: { g: [
+        'Coucou {pseudo}, je t’ai fait une petite offre à {prix_offre}, dis-moi si ça te va.',
+        'Hello {pseudo}, je te fais {prix_offre} si ça te tente.',
+        'Salut {pseudo}, petite offre pour toi à {prix_offre}, dis-moi.',
+        'Coucou {pseudo}, j’ai vu ton favori, je te propose {prix_offre}.',
+        'Hello {pseudo} ! Je peux te faire {prix_offre}, ça te dit ?',
+        'Salut {pseudo}, je t’ai envoyé une offre à {prix_offre}.',
+        'Hey {pseudo}, si ça t’intéresse toujours, je te fais {prix_offre}.',
+        'Coucou {pseudo}, je baisse à {prix_offre} pour toi.',
+        'Hello {pseudo}, offre envoyée à {prix_offre}, n’hésite pas si tu as une question.',
+        'Salut {pseudo} ! J’ai vu que ça te plaisait, je te propose {prix_offre}.',
+        'Coucou {pseudo}, je te fais un petit prix : {prix_offre}.',
+        'Hello {pseudo}, je te laisse ça à {prix_offre} si tu veux.',
+        'Salut {pseudo}, ça te dirait à {prix_offre} ?',
+        'Coucou {pseudo}, pour toi ce sera {prix_offre}, dis-moi.',
+        'Hey {pseudo}, je peux descendre à {prix_offre}, ça te va ?',
+        'Hello {pseudo}, je t’envoie une offre à {prix_offre}, tu me dis.',
+        'Salut {pseudo}, j’ai vu ton like, {prix_offre} ça te tente ?',
+        'Coucou {pseudo} ! Une petite offre à {prix_offre} t’attend.',
+        'Hello {pseudo}, si tu veux, c’est à toi pour {prix_offre}.',
+        'Salut {pseudo}, je te propose {prix_offre}, prends ton temps.',
+        'Coucou {pseudo}, offre faite à {prix_offre}, dis-moi ce que tu en penses.',
+        'Hey {pseudo}, je te fais {prix_offre}, ça te va ?',
+        'Hello {pseudo}, j’ai fait un geste : {prix_offre} pour toi.',
+        'Salut {pseudo}, {prix_offre} pour toi si ça te plaît toujours.',
+        'Coucou {pseudo}, je t’ai mis une offre à {prix_offre}, à toi de voir.',
+        'Hello {pseudo}, ça peut être à toi pour {prix_offre}.',
+        'Salut {pseudo}, j’ai vu que tu aimais bien, je te fais {prix_offre}.',
+        'Coucou {pseudo}, petite baisse pour toi : {prix_offre}.',
+        'Hey {pseudo}, je t’ai proposé {prix_offre}, dis-moi si ça te convient.',
+        'Hello {pseudo}, {prix_offre} pour toi. Une question ? Je réponds vite.',
+      ], n: [
+        'Coucou {pseudo} ! J’ai vu que tu aimais les {nom}, je te fais {prix_offre}.',
+        'Hello {pseudo}, je te laisse les {nom} à {prix_offre} si ça te tente.',
+        'Salut {pseudo}, petite offre pour toi sur les {nom} : {prix_offre}.',
+        'Hey {pseudo}, les {nom} sont à {prix_offre} pour toi, dis-moi.',
+        'Coucou {pseudo}, je te propose les {nom} à {prix_offre}, ça te dit ?',
+        'Hello {pseudo}, je t’ai fait {prix_offre} sur les {nom}.',
+      ] },
+      sans: { g: [
+        'Coucou {pseudo}, merci pour le like, dis-moi si tu as une question.',
+        'Hello {pseudo}, j’ai vu ton favori, si tu veux plus de photos, demande-moi.',
+        'Salut {pseudo}, merci pour le favori. Si tu veux faire une offre, n’hésite pas.',
+        'Coucou {pseudo}, j’ai vu que ça te plaisait, toujours dispo si tu veux.',
+        'Hello {pseudo} ! Merci pour le like, une question ? Je réponds vite.',
+        'Salut {pseudo}, toujours dispo si ça te tente.',
+        'Coucou {pseudo}, merci pour le favori. Besoin d’une mesure ou d’une photo ?',
+        'Hey {pseudo}, merci d’avoir liké, dis-moi si tu veux en savoir plus.',
+        'Hello {pseudo}, ça te plaît ? Je peux te renseigner si besoin.',
+        'Salut {pseudo}, merci pour ton favori, n’hésite pas si tu as une question.',
+        'Coucou {pseudo}, si tu hésites, demande-moi ce que tu veux savoir.',
+        'Hello {pseudo}, merci pour le like. Une offre ? Je regarde volontiers.',
+        'Salut {pseudo}, j’ai vu ton like, je suis là si tu as besoin.',
+        'Coucou {pseudo}, merci pour le favori, tu veux d’autres photos ?',
+        'Hey {pseudo}, toujours dispo, écris-moi si tu veux.',
+        'Hello {pseudo}, merci pour le favori. Dis-moi si je peux t’aider.',
+        'Salut {pseudo}, ça t’a tapé dans l’œil ? Demande-moi si tu veux des détails.',
+        'Coucou {pseudo} ! Merci pour le like, ça me fait plaisir.',
+        'Hello {pseudo}, une question sur l’article ? Je te réponds vite.',
+        'Salut {pseudo}, merci pour le favori, prends ton temps.',
+        'Coucou {pseudo}, j’ai vu ton favori, tu veux une photo en plus ?',
+        'Hey {pseudo}, merci pour le like. Tu peux faire une offre si tu veux.',
+        'Hello {pseudo}, toujours dispo, dis-moi si tu as une question.',
+        'Salut {pseudo}, merci d’avoir liké, je te renseigne volontiers.',
+        'Coucou {pseudo}, besoin d’infos ? Demande-moi.',
+        'Hello {pseudo}, merci pour ton favori, belle journée.',
+        'Salut {pseudo}, j’ai vu que tu aimais bien, je suis là si besoin.',
+        'Coucou {pseudo}, merci pour le like, une mesure peut-être ?',
+        'Hey {pseudo}, merci pour le favori. Une question ? N’hésite pas.',
+        'Hello {pseudo}, toujours dispo, écris-moi quand tu veux.',
+      ], n: [
+        'Coucou {pseudo} ! Merci pour le like sur les {nom}, dis-moi si tu as une question.',
+        'Hello {pseudo}, les {nom} sont toujours dispo si tu veux.',
+        'Salut {pseudo}, j’ai vu que tu aimais les {nom}, besoin d’une photo en plus ?',
+        'Hey {pseudo}, merci pour le favori sur les {nom}. Une question ? Je réponds vite.',
+      ] },
+    },
+    vous: {
+      offre: { g: [
+        'Bonjour {pseudo}, je vous ai fait une offre à {prix_offre}, dites-moi si cela vous convient.',
+        'Bonjour {pseudo}, je peux vous faire {prix_offre} si cela vous intéresse.',
+        'Bonjour {pseudo}, une petite offre pour vous : {prix_offre}.',
+        'Bonjour {pseudo}, j’ai vu votre favori, je vous propose {prix_offre}.',
+        'Bonjour {pseudo}, je peux descendre à {prix_offre} pour vous.',
+        'Bonjour {pseudo}, je vous ai envoyé une offre à {prix_offre}.',
+        'Bonjour {pseudo}, si cela vous intéresse toujours, je vous propose {prix_offre}.',
+        'Bonjour {pseudo}, offre envoyée à {prix_offre}, n’hésitez pas si vous avez une question.',
+        'Bonjour {pseudo}, j’ai vu que cela vous plaisait, je vous propose {prix_offre}.',
+        'Bonjour {pseudo}, je vous fais un prix : {prix_offre}.',
+        'Bonjour {pseudo}, {prix_offre} pour vous si vous le souhaitez.',
+        'Bonjour {pseudo}, je vous propose {prix_offre}, dites-moi.',
+        'Bonjour {pseudo}, cela vous dirait à {prix_offre} ?',
+        'Bonjour {pseudo}, pour vous ce sera {prix_offre}.',
+        'Bonjour {pseudo}, je peux vous laisser l’article à {prix_offre}.',
+        'Bonjour {pseudo}, je vous envoie une offre à {prix_offre}, à vous de voir.',
+        'Bonjour {pseudo}, merci pour votre favori, je vous propose {prix_offre}.',
+        'Bonjour {pseudo}, une offre à {prix_offre} vous attend.',
+        'Bonjour {pseudo}, si vous le souhaitez, l’article est à vous pour {prix_offre}.',
+        'Bonjour {pseudo}, je vous propose {prix_offre}, prenez votre temps.',
+        'Bonjour {pseudo}, offre faite à {prix_offre}, dites-moi ce que vous en pensez.',
+        'Bonjour {pseudo}, je vous fais {prix_offre}, cela vous va ?',
+        'Bonjour {pseudo}, j’ai fait un geste : {prix_offre} pour vous.',
+        'Bonjour {pseudo}, {prix_offre} pour vous si l’article vous plaît toujours.',
+        'Bonjour {pseudo}, je vous ai mis une offre à {prix_offre}.',
+        'Bonjour {pseudo}, l’article peut être à vous pour {prix_offre}.',
+        'Bonjour {pseudo}, j’ai vu que vous aimiez l’article, je vous fais {prix_offre}.',
+        'Bonjour {pseudo}, petite baisse pour vous : {prix_offre}.',
+        'Bonjour {pseudo}, je vous ai proposé {prix_offre}, dites-moi si cela vous convient.',
+        'Bonjour {pseudo}, {prix_offre} pour vous. Une question ? Je réponds rapidement.',
+      ], n: [
+        'Bonjour {pseudo}, j’ai vu que les {nom} vous plaisaient, je vous propose {prix_offre}.',
+        'Bonjour {pseudo}, je peux vous laisser les {nom} à {prix_offre}.',
+        'Bonjour {pseudo}, une offre pour vous sur les {nom} : {prix_offre}.',
+        'Bonjour {pseudo}, les {nom} sont à {prix_offre} pour vous.',
+      ] },
+      sans: { g: [
+        'Bonjour {pseudo}, merci pour votre favori, n’hésitez pas si vous avez une question.',
+        'Bonjour {pseudo}, si vous souhaitez plus de photos, demandez-moi.',
+        'Bonjour {pseudo}, merci pour le favori. Vous pouvez faire une offre si vous le souhaitez.',
+        'Bonjour {pseudo}, l’article est toujours disponible si cela vous intéresse.',
+        'Bonjour {pseudo}, merci pour le favori. Une question ? Je réponds rapidement.',
+        'Bonjour {pseudo}, besoin d’une mesure ou d’une photo ?',
+        'Bonjour {pseudo}, merci de votre intérêt, dites-moi si je peux vous renseigner.',
+        'Bonjour {pseudo}, merci pour votre favori, je réponds volontiers à vos questions.',
+        'Bonjour {pseudo}, cela vous plaît ? Je peux vous en dire plus.',
+        'Bonjour {pseudo}, si vous hésitez, posez-moi vos questions.',
+        'Bonjour {pseudo}, merci pour le favori. Une offre ? Je la regarde volontiers.',
+        'Bonjour {pseudo}, toujours disponible, n’hésitez pas.',
+        'Bonjour {pseudo}, j’ai vu votre favori, souhaitez-vous une photo de plus ?',
+        'Bonjour {pseudo}, merci pour votre intérêt, prenez votre temps.',
+        'Bonjour {pseudo}, une question sur l’article ? Écrivez-moi.',
+        'Bonjour {pseudo}, merci pour le favori, je suis là si besoin.',
+        'Bonjour {pseudo}, l’article vous plaît ? Demandez-moi si vous voulez des détails.',
+        'Bonjour {pseudo}, merci pour votre favori, belle journée.',
+        'Bonjour {pseudo}, toujours disponible, écrivez-moi quand vous voulez.',
+        'Bonjour {pseudo}, merci pour le favori. Dites-moi si je peux vous aider.',
+        'Bonjour {pseudo}, souhaitez-vous une mesure en particulier ?',
+        'Bonjour {pseudo}, merci pour votre favori, vous pouvez me poser vos questions ici.',
+        'Bonjour {pseudo}, j’ai vu que l’article vous plaisait, je vous renseigne volontiers.',
+        'Bonjour {pseudo}, merci pour le favori, une offre est possible si vous le souhaitez.',
+        'Bonjour {pseudo}, besoin d’informations ? Demandez-moi.',
+        'Bonjour {pseudo}, merci pour votre favori, d’autres photos vous aideraient ?',
+        'Bonjour {pseudo}, l’article est disponible, je réponds à vos questions.',
+        'Bonjour {pseudo}, merci pour votre intérêt. Une question ? N’hésitez pas.',
+        'Bonjour {pseudo}, merci pour le favori, je peux vous envoyer d’autres photos.',
+        'Bonjour {pseudo}, toujours disponible, dites-moi si cela vous intéresse.',
+      ], n: [
+        'Bonjour {pseudo}, merci pour votre favori sur les {nom}, n’hésitez pas si vous avez une question.',
+        'Bonjour {pseudo}, les {nom} sont toujours disponibles.',
+        'Bonjour {pseudo}, j’ai vu que les {nom} vous plaisaient, souhaitez-vous une photo de plus ?',
+        'Bonjour {pseudo}, une question sur les {nom} ? Je réponds rapidement.',
+      ] },
+    },
+  },
+  es: { tu: {
+    offre: { g: [
+      '¡Hola {pseudo}! Te he hecho una ofertita de {prix_offre}, dime si te va bien.',
+      'Hola {pseudo}, te lo dejo en {prix_offre} si te interesa.',
+      'Hola {pseudo}, una oferta para ti: {prix_offre}. Dime algo.',
+      'Hola {pseudo}, he visto tu favorito, te propongo {prix_offre}.',
+      '¡Buenas {pseudo}! Te puedo hacer {prix_offre}, ¿te animas?',
+      'Hola {pseudo}, te he enviado una oferta de {prix_offre}.',
+      'Hey {pseudo}, si te sigue interesando, te lo dejo en {prix_offre}.',
+      'Hola {pseudo}, te lo rebajo a {prix_offre}.',
+      'Hola {pseudo}, oferta enviada: {prix_offre}. Cualquier duda, me dices.',
+      '¡Hola {pseudo}! He visto que te gustaba, te propongo {prix_offre}.',
+      'Hola {pseudo}, te hago buen precio: {prix_offre}.',
+      'Buenas {pseudo}, por {prix_offre} es tuyo si quieres.',
+    ], n: [
+      '¡Hola {pseudo}! He visto que te gustan las {nom}, te las dejo en {prix_offre}.',
+      'Hola {pseudo}, te dejo las {nom} en {prix_offre} si te animas.',
+      'Hola {pseudo}, una oferta para ti en las {nom}: {prix_offre}.',
+      'Hey {pseudo}, las {nom} por {prix_offre} para ti, dime.',
+      'Buenas {pseudo}, te propongo las {nom} por {prix_offre}, ¿qué te parece?',
+      'Hola {pseudo}, te he hecho {prix_offre} por las {nom}.',
+    ] },
+    sans: { g: [
+      '¡Hola {pseudo}! Gracias por el like, dime si tienes alguna duda.',
+      'Hola {pseudo}, he visto tu favorito, si quieres más fotos, pídemelas.',
+      'Hola {pseudo}, gracias por el favorito. Si quieres hacer una oferta, adelante.',
+      'Buenas {pseudo}, he visto que te gustaba, sigue disponible.',
+      '¡Hola {pseudo}! Gracias por el like, ¿alguna pregunta? Contesto rápido.',
+      'Hola {pseudo}, sigue disponible si te interesa.',
+      'Hola {pseudo}, gracias por el favorito. ¿Necesitas alguna medida o foto?',
+      'Hey {pseudo}, gracias por el like, dime si quieres saber más.',
+      'Hola {pseudo}, ¿te gusta? Te cuento lo que necesites.',
+      'Buenas {pseudo}, gracias por tu favorito, cualquier duda me dices.',
+      'Hola {pseudo}, si tienes dudas, pregúntame sin problema.',
+      'Hola {pseudo}, gracias por el like. ¿Una oferta? La miro sin problema.',
+    ], n: [
+      '¡Hola {pseudo}! Gracias por el like en las {nom}, dime si tienes dudas.',
+      'Hola {pseudo}, las {nom} siguen disponibles si te interesan.',
+      'Buenas {pseudo}, he visto que te gustan las {nom}, ¿quieres alguna foto más?',
+      'Hey {pseudo}, gracias por el favorito en las {nom}. ¿Alguna pregunta?',
+    ] },
+  } },
+  it: { tu: {
+    offre: { g: [
+      'Ciao {pseudo}! Ti ho fatto una piccola offerta a {prix_offre}, fammi sapere.',
+      'Ciao {pseudo}, te lo lascio a {prix_offre} se ti va.',
+      'Ehi {pseudo}, un’offerta per te: {prix_offre}. Dimmi tu.',
+      'Ciao {pseudo}, ho visto il tuo preferito, ti propongo {prix_offre}.',
+      'Ciao {pseudo}! Posso farti {prix_offre}, ti va?',
+      'Ciao {pseudo}, ti ho mandato un’offerta a {prix_offre}.',
+      'Ehi {pseudo}, se ti interessa ancora, te lo lascio a {prix_offre}.',
+      'Ciao {pseudo}, per te scendo a {prix_offre}.',
+      'Ciao {pseudo}, offerta inviata a {prix_offre}, per qualsiasi domanda scrivimi.',
+      'Ciao {pseudo}! Ho visto che ti piaceva, ti propongo {prix_offre}.',
+      'Ciao {pseudo}, ti faccio un buon prezzo: {prix_offre}.',
+      'Ehi {pseudo}, a {prix_offre} è tuo se vuoi.',
+    ], n: [
+      'Ciao {pseudo}! Ho visto che ti piacciono le {nom}, te le lascio a {prix_offre}.',
+      'Ciao {pseudo}, ti lascio le {nom} a {prix_offre} se ti va.',
+      'Ehi {pseudo}, un’offerta per te sulle {nom}: {prix_offre}.',
+      'Ciao {pseudo}, le {nom} sono a {prix_offre} per te, dimmi.',
+      'Ciao {pseudo}, ti propongo le {nom} a {prix_offre}, che ne dici?',
+      'Ciao {pseudo}, ti ho fatto {prix_offre} per le {nom}.',
+    ] },
+    sans: { g: [
+      'Ciao {pseudo}! Grazie per il like, scrivimi se hai domande.',
+      'Ciao {pseudo}, ho visto il tuo preferito, se vuoi altre foto chiedimi pure.',
+      'Ciao {pseudo}, grazie per il preferito. Se vuoi fare un’offerta, fai pure.',
+      'Ehi {pseudo}, ho visto che ti piaceva, è ancora disponibile.',
+      'Ciao {pseudo}! Grazie per il like, qualche domanda? Rispondo subito.',
+      'Ciao {pseudo}, è ancora disponibile se ti interessa.',
+      'Ciao {pseudo}, grazie per il preferito. Ti serve una misura o una foto?',
+      'Ehi {pseudo}, grazie per il like, dimmi se vuoi sapere di più.',
+      'Ciao {pseudo}, ti piace? Ti dico tutto quello che ti serve.',
+      'Ciao {pseudo}, grazie per il preferito, per qualsiasi dubbio scrivimi.',
+      'Ciao {pseudo}, se hai dubbi chiedimi pure.',
+      'Ciao {pseudo}, grazie per il like. Un’offerta? La guardo volentieri.',
+    ], n: [
+      'Ciao {pseudo}! Grazie per il like alle {nom}, scrivimi se hai domande.',
+      'Ciao {pseudo}, le {nom} sono ancora disponibili se ti interessano.',
+      'Ehi {pseudo}, ho visto che ti piacciono le {nom}, vuoi qualche foto in più?',
+      'Ciao {pseudo}, grazie per il preferito sulle {nom}. Qualche domanda?',
+    ] },
+  } },
+  de: { tu: {
+    offre: { g: [
+      'Hey {pseudo}! Ich hab dir ein kleines Angebot über {prix_offre} gemacht, sag Bescheid.',
+      'Hi {pseudo}, du kannst es für {prix_offre} haben, wenn du magst.',
+      'Hallo {pseudo}, ein Angebot für dich: {prix_offre}. Sag einfach Bescheid.',
+      'Hi {pseudo}, hab deinen Favoriten gesehen, ich biete dir {prix_offre} an.',
+      'Hey {pseudo}! Ich kann dir {prix_offre} machen, hast du Lust?',
+      'Hallo {pseudo}, ich hab dir ein Angebot über {prix_offre} geschickt.',
+      'Hi {pseudo}, falls du noch Interesse hast: {prix_offre} für dich.',
+      'Hey {pseudo}, für dich gehe ich auf {prix_offre} runter.',
+      'Hallo {pseudo}, Angebot über {prix_offre} ist raus, bei Fragen schreib mir.',
+      'Hi {pseudo}! Hab gesehen, dass es dir gefällt, ich biete dir {prix_offre} an.',
+      'Hey {pseudo}, ich mach dir einen guten Preis: {prix_offre}.',
+      'Hallo {pseudo}, für {prix_offre} gehört es dir, wenn du willst.',
+    ], n: [
+      'Hey {pseudo}! Hab gesehen, dass dir die {nom} gefallen, ich mach dir {prix_offre}.',
+      'Hi {pseudo}, du kannst die {nom} für {prix_offre} haben, wenn du magst.',
+      'Hallo {pseudo}, ein Angebot für dich für die {nom}: {prix_offre}.',
+      'Hey {pseudo}, die {nom} für {prix_offre}, sag Bescheid.',
+      'Hi {pseudo}, ich biete dir die {nom} für {prix_offre} an, was meinst du?',
+      'Hallo {pseudo}, ich hab dir {prix_offre} für die {nom} gemacht.',
+    ] },
+    sans: { g: [
+      'Hey {pseudo}! Danke fürs Liken, schreib mir, wenn du Fragen hast.',
+      'Hi {pseudo}, hab deinen Favoriten gesehen, wenn du mehr Fotos willst, sag Bescheid.',
+      'Hallo {pseudo}, danke für den Favoriten. Wenn du ein Angebot machen willst, gern.',
+      'Hi {pseudo}, hab gesehen, dass es dir gefällt, ist noch verfügbar.',
+      'Hey {pseudo}! Danke fürs Liken, eine Frage? Ich antworte schnell.',
+      'Hallo {pseudo}, ist noch verfügbar, falls du Interesse hast.',
+      'Hi {pseudo}, danke für den Favoriten. Brauchst du Maße oder ein Foto?',
+      'Hey {pseudo}, danke fürs Liken, sag Bescheid, wenn du mehr wissen willst.',
+      'Hallo {pseudo}, gefällt es dir? Ich erzähl dir gern mehr.',
+      'Hi {pseudo}, danke für deinen Favoriten, bei Fragen einfach schreiben.',
+      'Hey {pseudo}, wenn du unsicher bist, frag mich einfach.',
+      'Hallo {pseudo}, danke fürs Liken. Ein Angebot? Schau ich mir gern an.',
+    ], n: [
+      'Hey {pseudo}! Danke fürs Liken der {nom}, schreib mir bei Fragen.',
+      'Hi {pseudo}, die {nom} sind noch verfügbar, falls du Interesse hast.',
+      'Hallo {pseudo}, hab gesehen, dass dir die {nom} gefallen, willst du noch ein Foto?',
+      'Hey {pseudo}, danke für den Favoriten bei den {nom}. Eine Frage?',
+    ] },
+  } },
+  en: { tu: {
+    offre: { g: [
+      'Hey {pseudo}! I’ve sent you a little offer at {prix_offre}, let me know.',
+      'Hi {pseudo}, you can have it for {prix_offre} if you like.',
+      'Hi {pseudo}, an offer just for you: {prix_offre}. Let me know.',
+      'Hey {pseudo}, saw your like, I can do {prix_offre} for you.',
+      'Hi {pseudo}! I can do {prix_offre}, fancy it?',
+      'Hey {pseudo}, I’ve sent you an offer at {prix_offre}.',
+      'Hi {pseudo}, if you’re still interested, it’s yours for {prix_offre}.',
+      'Hey {pseudo}, I’ll drop it to {prix_offre} for you.',
+      'Hi {pseudo}, offer sent at {prix_offre}, any questions just ask.',
+      'Hey {pseudo}! Saw you liked it, how about {prix_offre}?',
+      'Hi {pseudo}, I’ll give you a good price: {prix_offre}.',
+      'Hey {pseudo}, {prix_offre} and it’s yours if you want.',
+    ], n: [
+      'Hey {pseudo}! Saw you liked the {nom}, I can do {prix_offre}.',
+      'Hi {pseudo}, you can have the {nom} for {prix_offre} if you like.',
+      'Hey {pseudo}, a little offer for you on the {nom}: {prix_offre}.',
+      'Hi {pseudo}, the {nom} are {prix_offre} for you, let me know.',
+      'Hey {pseudo}, how about the {nom} for {prix_offre}?',
+      'Hi {pseudo}, I’ve offered you {prix_offre} for the {nom}.',
+    ] },
+    sans: { g: [
+      'Hey {pseudo}! Thanks for the like, let me know if you have any questions.',
+      'Hi {pseudo}, saw your like, happy to send more photos if you want.',
+      'Hi {pseudo}, thanks for the like. Feel free to make an offer.',
+      'Hey {pseudo}, saw you liked it, still available.',
+      'Hi {pseudo}! Thanks for the like, any questions? I reply quickly.',
+      'Hey {pseudo}, still available if you’re interested.',
+      'Hi {pseudo}, thanks for the like. Need a measurement or a photo?',
+      'Hey {pseudo}, thanks for the like, let me know if you want to know more.',
+      'Hi {pseudo}, like it? Happy to tell you more.',
+      'Hey {pseudo}, thanks for the like, just ask if anything’s unclear.',
+      'Hi {pseudo}, if you’re unsure about anything, just ask.',
+      'Hey {pseudo}, thanks for the like. An offer? Happy to look at it.',
+    ], n: [
+      'Hey {pseudo}! Thanks for liking the {nom}, any questions just ask.',
+      'Hi {pseudo}, the {nom} are still available if you’re interested.',
+      'Hey {pseudo}, saw you liked the {nom}, want another photo?',
+      'Hi {pseudo}, thanks for the like on the {nom}. Any questions?',
+    ] },
+  } },
+  nl: { tu: {
+    offre: { g: [
+      'Hoi {pseudo}! Ik heb je een klein bod gedaan van {prix_offre}, laat maar weten.',
+      'Hey {pseudo}, je mag het hebben voor {prix_offre} als je wil.',
+      'Hoi {pseudo}, een bod speciaal voor jou: {prix_offre}. Laat het me weten.',
+      'Hey {pseudo}, ik zag je favoriet, ik kan je {prix_offre} doen.',
+      'Hoi {pseudo}! Ik kan {prix_offre} doen, zin in?',
+      'Hey {pseudo}, ik heb je een bod gestuurd van {prix_offre}.',
+      'Hoi {pseudo}, als je nog interesse hebt, is het voor {prix_offre} van jou.',
+      'Hey {pseudo}, voor jou ga ik naar {prix_offre}.',
+      'Hoi {pseudo}, bod verstuurd voor {prix_offre}, vragen? Stuur gerust een bericht.',
+      'Hey {pseudo}! Ik zag dat je het leuk vond, wat dacht je van {prix_offre}?',
+      'Hoi {pseudo}, ik geef je een goede prijs: {prix_offre}.',
+      'Hey {pseudo}, voor {prix_offre} is het van jou als je wil.',
+    ], n: [
+      'Hoi {pseudo}! Ik zag dat je de {nom} leuk vond, ik doe je {prix_offre}.',
+      'Hey {pseudo}, je mag de {nom} hebben voor {prix_offre} als je wil.',
+      'Hoi {pseudo}, een bod voor jou op de {nom}: {prix_offre}.',
+      'Hey {pseudo}, de {nom} voor {prix_offre}, laat maar weten.',
+      'Hoi {pseudo}, wat dacht je van de {nom} voor {prix_offre}?',
+      'Hey {pseudo}, ik heb je {prix_offre} geboden voor de {nom}.',
+    ] },
+    sans: { g: [
+      'Hoi {pseudo}! Bedankt voor de like, laat het weten als je vragen hebt.',
+      'Hey {pseudo}, ik zag je favoriet, wil je meer foto’s? Vraag maar.',
+      'Hoi {pseudo}, bedankt voor de favoriet. Een bod doen mag altijd.',
+      'Hey {pseudo}, ik zag dat je het leuk vond, het is nog beschikbaar.',
+      'Hoi {pseudo}! Bedankt voor de like, vragen? Ik reageer snel.',
+      'Hey {pseudo}, nog beschikbaar als je interesse hebt.',
+      'Hoi {pseudo}, bedankt voor de favoriet. Heb je een maat of foto nodig?',
+      'Hey {pseudo}, bedankt voor de like, laat weten als je meer wil weten.',
+      'Hoi {pseudo}, vind je het leuk? Ik vertel je graag meer.',
+      'Hey {pseudo}, bedankt voor je favoriet, bij vragen stuur gerust een bericht.',
+      'Hoi {pseudo}, twijfel je? Vraag het me gerust.',
+      'Hey {pseudo}, bedankt voor de like. Een bod? Ik kijk er graag naar.',
+    ], n: [
+      'Hoi {pseudo}! Bedankt voor de like op de {nom}, vragen? Laat maar weten.',
+      'Hey {pseudo}, de {nom} zijn nog beschikbaar als je interesse hebt.',
+      'Hoi {pseudo}, ik zag dat je de {nom} leuk vond, wil je nog een foto?',
+      'Hey {pseudo}, bedankt voor de favoriet op de {nom}. Vragen?',
+    ] },
+  } },
+  pt: { tu: {
+    offre: { g: [
+      'Olá {pseudo}! Fiz-te uma pequena oferta de {prix_offre}, diz-me alguma coisa.',
+      'Boas {pseudo}, deixo-to por {prix_offre} se quiseres.',
+      'Olá {pseudo}, uma oferta para ti: {prix_offre}. Diz-me.',
+      'Oi {pseudo}, vi o teu favorito, proponho-te {prix_offre}.',
+      'Olá {pseudo}! Posso fazer-te {prix_offre}, que achas?',
+      'Boas {pseudo}, enviei-te uma oferta de {prix_offre}.',
+      'Olá {pseudo}, se ainda tiveres interesse, é teu por {prix_offre}.',
+      'Oi {pseudo}, para ti baixo para {prix_offre}.',
+      'Olá {pseudo}, oferta enviada de {prix_offre}, qualquer dúvida diz-me.',
+      'Boas {pseudo}! Vi que gostaste, que tal {prix_offre}?',
+      'Olá {pseudo}, faço-te um bom preço: {prix_offre}.',
+      'Oi {pseudo}, por {prix_offre} é teu se quiseres.',
+    ], n: [
+      'Olá {pseudo}! Vi que gostas das {nom}, faço-te {prix_offre}.',
+      'Boas {pseudo}, deixo-te as {nom} por {prix_offre} se quiseres.',
+      'Olá {pseudo}, uma oferta para ti nas {nom}: {prix_offre}.',
+      'Oi {pseudo}, as {nom} por {prix_offre} para ti, diz-me.',
+      'Olá {pseudo}, que tal as {nom} por {prix_offre}?',
+      'Boas {pseudo}, fiz-te {prix_offre} pelas {nom}.',
+    ] },
+    sans: { g: [
+      'Olá {pseudo}! Vi o teu like, diz-me se tiveres alguma dúvida.',
+      'Boas {pseudo}, vi o teu favorito, se quiseres mais fotos é só pedir.',
+      'Olá {pseudo}, vi que guardaste nos favoritos. Se quiseres fazer uma oferta, à vontade.',
+      'Boas {pseudo}, vi que gostaste, ainda está disponível.',
+      'Olá {pseudo}! Alguma dúvida? Respondo rápido.',
+      'Oi {pseudo}, ainda está disponível se tiveres interesse.',
+      'Boas {pseudo}, precisas de alguma medida ou foto?',
+      'Olá {pseudo}, vi o teu like, diz-me se quiseres saber mais.',
+      'Oi {pseudo}, gostas? Conto-te o que precisares.',
+      'Boas {pseudo}, qualquer dúvida é só dizer.',
+      'Olá {pseudo}, se tiveres dúvidas, pergunta à vontade.',
+      'Oi {pseudo}, vi o teu like. Uma oferta? Vejo com todo o gosto.',
+    ], n: [
+      'Olá {pseudo}! Vi que gostaste das {nom}, alguma dúvida?',
+      'Boas {pseudo}, as {nom} ainda estão disponíveis se tiveres interesse.',
+      'Oi {pseudo}, vi que gostas das {nom}, queres mais alguma foto?',
+      'Olá {pseudo}, as {nom} estão nos teus favoritos. Alguma pergunta?',
+    ] },
+  } },
+  pl: { tu: {
+    offre: { g: [
+      'Hej {pseudo}! Mam dla ciebie małą ofertę: {prix_offre}, daj znać.',
+      'Cześć {pseudo}, może być twoje za {prix_offre}, jeśli chcesz.',
+      'Hej {pseudo}, oferta specjalnie dla ciebie: {prix_offre}. Daj znać.',
+      'Cześć {pseudo}, widzę, że ci się podoba, proponuję {prix_offre}.',
+      'Hej {pseudo}! Mogę zejść do {prix_offre}, co ty na to?',
+      'Cześć {pseudo}, oferta na {prix_offre} czeka na ciebie.',
+      'Hej {pseudo}, jeśli nadal ci się podoba, może być twoje za {prix_offre}.',
+      'Cześć {pseudo}, dla ciebie schodzę do {prix_offre}.',
+      'Hej {pseudo}, oferta na {prix_offre}, w razie pytań pisz śmiało.',
+      'Cześć {pseudo}! Widzę, że ci się podoba, co powiesz na {prix_offre}?',
+      'Hej {pseudo}, dam ci dobrą cenę: {prix_offre}.',
+      'Cześć {pseudo}, za {prix_offre} jest twoje, jeśli chcesz.',
+    ], n: [
+      'Hej {pseudo}! Widzę, że podobają ci się {nom}, mogę dać {prix_offre}.',
+      'Cześć {pseudo}, {nom} mogą być twoje za {prix_offre}, jeśli chcesz.',
+      'Hej {pseudo}, mała oferta dla ciebie na {nom}: {prix_offre}.',
+      'Cześć {pseudo}, {nom} za {prix_offre} dla ciebie, daj znać.',
+      'Hej {pseudo}, co powiesz na {nom} za {prix_offre}?',
+      'Cześć {pseudo}, proponuję {prix_offre} za {nom}.',
+    ] },
+    sans: { g: [
+      'Hej {pseudo}! Dzięki za polubienie, daj znać, jeśli masz pytania.',
+      'Cześć {pseudo}, jeśli chcesz więcej zdjęć, daj znać.',
+      'Hej {pseudo}, dzięki za ulubione. Jeśli chcesz złożyć ofertę, śmiało.',
+      'Cześć {pseudo}, widzę, że ci się podoba, nadal dostępne.',
+      'Hej {pseudo}! Dzięki za polubienie, masz pytania? Odpisuję szybko.',
+      'Cześć {pseudo}, nadal dostępne, jeśli ci się podoba.',
+      'Hej {pseudo}, dzięki za ulubione. Potrzebujesz wymiarów albo zdjęcia?',
+      'Cześć {pseudo}, dzięki za polubienie, daj znać, jeśli chcesz wiedzieć więcej.',
+      'Hej {pseudo}, podoba ci się? Chętnie opowiem więcej.',
+      'Cześć {pseudo}, dzięki za ulubione, w razie pytań pisz śmiało.',
+      'Hej {pseudo}, jeśli masz wątpliwości, pytaj śmiało.',
+      'Cześć {pseudo}, dzięki za polubienie. Oferta? Chętnie zerknę.',
+    ], n: [
+      'Hej {pseudo}! Dzięki za polubienie {nom}, pisz, jeśli masz pytania.',
+      'Cześć {pseudo}, {nom} są nadal dostępne, jeśli ci się podobają.',
+      'Hej {pseudo}, widzę, że podobają ci się {nom}, chcesz jeszcze jedno zdjęcie?',
+      'Cześć {pseudo}, dzięki za ulubione {nom}. Masz pytania?',
+    ] },
+  } },
+};
+// ── LE NOM COURT (jamais le titre entier) : un article CHAUSSANT d'une marque connue (ou nommé « baskets », « sneakers »…), sans
+//    mot de vêtement ⇒ les mots du modèle après la marque, deux au plus (trois si le dernier est un numéro de modèle, pas une
+//    pointure), arrêtés à la taille, la couleur, la collaboration (« x »), l'état. Rien de sûr ⇒ null (les modèles génériques).
+const FN_MARQUES = ['new balance', 'air jordan', 'jordan', 'nike', 'adidas', 'asics', 'puma', 'converse', 'vans', 'reebok', 'salomon', 'yeezy', 'hoka', 'veja', 'saucony', 'mizuno', 'onitsuka tiger', 'autry', 'golden goose', 'on running', 'timberland', 'dr martens', 'birkenstock', 'ugg', 'fila', 'diadora', 'karhu', 'le coq sportif', 'kangaroos', 'clarks'];
+const FN_CHAUSSURE = /\b(baskets?|sneakers?|chaussures?|bottes?|bottines?|boots|mocassins?|sandales?|zapatillas?|scarpe|sneaker|schuhe|trainers?|shoes|sapatilhas?|t[eé]nis|buty|sportschuhe)\b/i;
+const FN_VETEMENT = /\b(pull|sweat|sweatshirt|hoodie|veste|jacket|jacke|chaqueta|giacca|t-?shirt|tee|polo|polaire|fleece|jogging|pantalon|pants|hose|short|shorts|robe|jupe|chemise|shirt|manteau|coat|doudoune|parka|casquette|cap|bonnet|beanie|sac|bag|tasche|chaussettes|socks|maillot|jersey|survêtement|survetement|tracksuit|legging|brassi[eè]re|top|gilet|blouson|bermuda|ensemble|montre|lunettes|ceinture)\b/i;
+const FN_STOP = new Set(['x', 'taille', 'size', 'talla', 'taglia', 'grosse', 'groesse', 'größe', 'maat', 'tamanho', 'rozmiar', 'pointure', 't', 'eu', 'us', 'uk', 'fr', 'neuf', 'neuve', 'neufs', 'neuves', 'new', 'nouveau', 'comme', 'tres', 'très', 'bon', 'etat', 'état', 'homme', 'femme', 'enfant', 'mixte', 'men', 'women', 'unisex', 'pour', 'de', 'du', 'des', 'la', 'le', 'les', 'en', 'et', 'avec', 'sans', '-', '/', '|',
+  'blanc', 'blanche', 'blancs', 'blanches', 'noir', 'noire', 'noirs', 'noires', 'gris', 'grise', 'grises', 'bleu', 'bleue', 'bleus', 'bleues', 'rouge', 'rouges', 'vert', 'verte', 'verts', 'vertes', 'rose', 'roses', 'beige', 'beiges', 'creme', 'crème', 'marron', 'argent', 'argentées', 'or', 'doré', 'dorées', 'jaune', 'jaunes', 'violet', 'violette', 'orange', 'kaki', 'bordeaux', 'marine', 'white', 'black', 'grey', 'gray', 'blue', 'red', 'green', 'pink', 'cream', 'silver', 'gold', 'brown', 'yellow', 'purple', 'navy', 'sail', 'bone', 'triple']);
+function fnNomCourt(titre) {
+  const t = String(titre == null ? '' : titre).replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 200) return null;
+  const bas = t.toLowerCase();
+  if (FN_VETEMENT.test(bas)) return null;
+  const m = FN_MARQUES.find((b) => (' ' + bas + ' ').includes(' ' + b + ' '));
+  if (!m && !FN_CHAUSSURE.test(bas)) return null;
+  if (!m) return null;                                   // « baskets » sans marque : pas de nom sûr ⇒ les modèles génériques
+  const i = bas.indexOf(m) + m.length;
+  const mots = t.slice(i).split(' ').map((w) => w.replace(/^[«"“(]+|[»"”),.;:!?]+$/g, '')).filter(Boolean);
+  const pris = [];
+  for (const w of mots) {
+    const b = w.toLowerCase();
+    if (FN_STOP.has(b) || FN_CHAUSSURE.test(b) || /^t?\d{2}(?:[.,]5)?$/.test(b) && Number(b.replace(/^t/, '').replace(',', '.')) >= 16 && Number(b.replace(/^t/, '').replace(',', '.')) <= 50 && pris.length) break;
+    if (/^(?:t|eu|us|uk)\d/.test(b)) break;
+    if (!/^[\p{L}\p{N}][\p{L}\p{N}'’.-]*$/u.test(w)) break;
+    pris.push(w);
+    if (pris.length >= 3 || (pris.length >= 2 && !/^\d{1,4}$/.test(mots[pris.length] || ''))) break;
+  }
+  const nom = pris.join(' ').trim();
+  if (!nom || nom.length > 24 || /^\d{2}$/.test(nom)) return null;
+  return nom;
+}
+// Le prix écrit comme on l'écrit dans CETTE langue (au centime, jamais arrondi : c'est l'offre faite).
+function fnPrix(montant, langue) {
+  const n = Math.round(Number(montant) * 100) / 100;
+  if (!(n > 0) || !Number.isFinite(n)) return '';
+  const entier = Math.abs(n - Math.round(n)) < 0.005, s = entier ? String(Math.round(n)) : n.toFixed(2);
+  if (langue === 'en') return '€' + s;
+  return s.replace('.', ',') + ' €';
+}
+// Son réglage « Mes messages » (`mesMessages`), borné : ton, emoji, signature, langue de l'acheteur. Absent ⇒ les défauts sûrs.
+const FN_TONS = ['decontracte', 'poli', 'court'], FN_EMOJIS = ['non', 'rare', 'oui'];
+function fnReglage(x) {
+  const o = x && typeof x === 'object' ? x : {};
+  const sig = String(o.signature == null ? '' : o.signature).replace(/[\u0000-\u001f\u007f{}<>@]/g, ' ').replace(/https?:\S*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+  return { ton: FN_TONS.includes(o.ton) ? o.ton : 'decontracte', emoji: FN_EMOJIS.includes(o.emoji) ? o.emoji : 'rare', signature: sig, langueAcheteur: o.langueAcheteur !== false };
+}
+// Les modèles de CETTE langue, CE ton, CETTE offre ; avec {nom} seulement si le nom court est sûr.
+function fnModeles(langue, offre, ton, nom) {
+  const L = FN_MODELES[FN_LANGUES.includes(langue) ? langue : 'fr'];
+  const reg = ton === 'poli' && L.vous ? L.vous : L.tu, s = reg[offre ? 'offre' : 'sans'];
+  let l = s.g.map((t, i) => ({ t, k: 'g' + i })).concat(nom ? s.n.map((t, i) => ({ t, k: 'n' + i })) : []);
+  if (ton === 'court') { const c = l.filter((x) => x.t.replace(/\{[a-z_]+\}/g, 'xxxxxx').length <= 64); if (c.length >= 4) l = c; }
+  return l;
+}
+// LE CHOIX : { langue, offre (prix de l'offre FAITE, ou null), titre, pseudo, reglage, dernier (clé du dernier modèle de CE compte),
+//   alea () ⇒ [0,1) } ⇒ { texte, cle, langue } ou null. Jamais le titre ; le prix = l'offre ; jamais deux fois la même clé de suite.
+function fnChoisir(x) {
+  const o = x && typeof x === 'object' ? x : {};
+  const R = fnReglage(o.reglage), alea = typeof o.alea === 'function' ? o.alea : Math.random;
+  const langue = FN_LANGUES.includes(o.langue) ? o.langue : 'fr';
+  // `gabarit` (l'extension) : {pseudo} et {prix} restent des variables, posées à l'envoi par la règle d'avant
+  //   (personnaliserMessageFavori : {prix} = le montant de l'offre RÉELLEMENT faite, au centime) ; `offre: true` = une offre part.
+  const gab = o.gabarit === true;
+  const px = gab ? (o.offre === true || Number(o.offre) > 0 ? 1 : null) : Number(o.offre) > 0 ? Number(o.offre) : null;
+  const prixT = gab ? (px ? '{prix}' : '') : px ? fnPrix(px, langue) : '';
+  if (!gab && o.offre != null && o.offre !== false && !prixT) return null;     // une offre sans montant sûr : rien
+  const nom = fnNomCourt(o.titre);
+  const l = fnModeles(langue, !!px, R.ton, nom).map((y) => Object.assign(y, { cle: 'fn:' + langue + ':' + (R.ton === 'poli' && FN_MODELES[langue].vous ? 'v' : 't') + ':' + (px ? 'o' : 's') + ':' + y.k }));
+  // `dernier` : la clé du dernier message du compte (jamais lui) ; `recents` : les 6 d'avant, évités tant qu'il en reste.
+  const rec = new Set((Array.isArray(o.recents) ? o.recents : []).slice(-6));
+  let pool = l.length > 1 ? l.filter((y) => y.cle !== o.dernier) : l;
+  if (pool.filter((y) => !rec.has(y.cle)).length >= 3) pool = pool.filter((y) => !rec.has(y.cle));
+  if (!pool.length) return null;
+  const pick = pool[Math.min(pool.length - 1, Math.floor(Math.max(0, alea()) * pool.length))];
+  const pseudo = gab ? '{pseudo}' : /^[\p{L}\p{N}._-]{1,40}$/u.test(String(o.pseudo || '')) ? String(o.pseudo) : '';
+  let t = pick.t.replace(/\{prix_offre\}/g, prixT).replace(/\{nom\}/g, nom || '');
+  t = pseudo ? (gab ? t : t.replace(/\{pseudo\}/g, pseudo)) : t.replace(/[ \t]*\{pseudo\}/g, '').replace(/ +([,!?.:])/g, '$1').replace(/([¡¿]) +/g, '$1');
+  if (R.emoji === 'oui' || (R.emoji === 'rare' && alea() < 0.15)) { const e = ['🙂', '😊'][Math.floor(alea() * 2) % 2]; t = /[.]$/.test(t) ? t.replace(/\.$/, ' ' + e) : t + ' ' + e; }
+  if (R.signature) t = t + '\n' + R.signature;
+  return { texte: t, cle: pick.cle, langue, nom: nom || '' };
+}
+// ── L'IA QUI RÉPOND, AVEC SES RÉGLAGES (« Mes messages » → L'IA) : ce qu'elle ne dit JAMAIS (un mot ou une phrase de sa liste dans
+//    la réponse ⇒ la conversation est à lui, rien ne part), ce qu'elle dit TOUJOURS (sa phrase ajoutée si la place le permet), la
+//    longueur (coupée à la fin d'une phrase, jamais au milieu ; trop court ensuite ⇒ à lui), sa signature. Rend { ok, texte } ou
+//    { ok: false, raison } — jamais un texte qu'il n'aurait pas pu écrire.
+const fnNorm = (t) => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
+const fnListe = (t) => String(t == null ? '' : t).split(/[,;\n]+/).map(fnNorm).filter((x) => x.length >= 2).slice(0, 20);
+function fnIaAppliquer(texte, reglage) {
+  const R = reglage && typeof reglage === 'object' ? reglage : {}, ia = R.ia && typeof R.ia === 'object' ? R.ia : {};
+  let t = String(texte == null ? '' : texte).trim();
+  if (!t) return { ok: false, raison: 'vide' };
+  const n = fnNorm(t);
+  if (fnListe(ia.jamais).some((w) => n.includes(w))) return { ok: false, raison: 'mm_jamais' };
+  const max = Number.isInteger(ia.longueurMax) && ia.longueurMax >= 80 && ia.longueurMax <= 500 ? ia.longueurMax : 300;
+  const sig = String(R.signature || '').trim(), place = max - (sig ? sig.length + 1 : 0);
+  if (t.length > place) {
+    const coupe = t.slice(0, place), fin = Math.max(coupe.lastIndexOf('. '), coupe.lastIndexOf('! '), coupe.lastIndexOf('? '), /[.!?]$/.test(coupe) ? coupe.length - 1 : -1);
+    if (fin < 20) return { ok: false, raison: 'mm_longueur' };
+    t = coupe.slice(0, fin + 1).trim();
+  }
+  const tj = String(ia.toujours || '').trim();
+  if (tj && !n.includes(fnNorm(tj))) { const avec = t + (/[.!?]$/.test(t) ? ' ' : '. ') + tj; if (avec.length <= place) t = avec; }
+  if (sig && !t.endsWith(sig)) t = t + '\n' + sig;
+  return { ok: true, texte: t };
+}
+// Le texte d'un message PAR DÉFAUT de VRM (le lot écrit par VRM, d'avant ou de maintenant) : seul celui-là est remplacé, jamais SES modèles.
+function fnEmpreinte(t) { const s = String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z{}_]+/g, ''); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+// </favoris-naturels-regle>
+// (30 déc.) LES MESSAGES AUX FAVORIS COMME UNE PERSONNE — la colle de l'extension autour de <favoris-naturels-regle>.
+//   Seul un texte PAR DÉFAUT de VRM (le lot écrit par VRM `FAVORI_ECRITS`, le défaut sans offre) est remplacé ; SES modèles
+//   (« Mes modèles », favMessages) et ses anciens textes ne sont JAMAIS touchés. La langue : le pays du profil Vinted de
+//   l'acheteur (`country_code`, lu dans la conversation), sinon la langue du site du compte, sinon le français ; son réglage
+//   « dans la langue de l'acheteur » éteint ⇒ le français. Jamais deux fois de suite le même modèle pour un compte (`vrmFnDernier`).
+let _fnEmpreintesVrm = null;
+function fnEmpreintesVrm() {
+  if (_fnEmpreintesVrm) return _fnEmpreintesVrm;
+  const s = new Set();
+  try { for (const k of Object.keys(FAVORI_ECRITS)) for (const t of FAVORI_ECRITS[k]) s.add(fnEmpreinte(t)); } catch (_) {}
+  _fnEmpreintesVrm = s; return s;
+}
+function fnEstDefautVrm(version) {
+  if (!version || typeof version !== 'object') return false;
+  if (version.naturel === true || version.defautSansOffre === true) return true;
+  return fnEmpreintesVrm().has(fnEmpreinte(version.modele || version.texte || ''));
+}
+// Le pays de l'acheteur, lu (jamais deviné) : la conversation relue (`opposite_users` de la messagerie, `opposite_user` de la
+//   conversation rangée — mesuré le 30 déc. : `country_code` « FR », « IT »…), par SON identifiant.
+function fnPaysAcheteur(c, rid) {
+  const r = String(rid == null ? '' : rid), lu = (u) => { if (!u || typeof u !== 'object') return ''; const v = u.country_code || u.country_iso_code || (u.country && typeof u.country === 'object' ? u.country.code || u.country.iso_code : typeof u.country === 'string' ? u.country : ''); return /^[A-Za-z]{2}$/.test(String(v || '')) ? String(v).toUpperCase() : ''; };
+  if (!c || typeof c !== 'object') return '';
+  const l = [].concat(Array.isArray(c.opposite_users) ? c.opposite_users : [], c.opposite_user ? [c.opposite_user] : [], c.conversation && c.conversation.opposite_user ? [c.conversation.opposite_user] : []);
+  const u = l.find((x) => x && String(x.id) === r) || (l.length === 1 && (!r || !l[0].id) ? l[0] : null);
+  return lu(u);
+}
+function fnLangueEnvoi(pays, acc, reglage) {
+  if (!fnReglage(reglage).langueAcheteur) return 'fr';
+  if (/^[A-Z]{2}$/.test(String(pays || ''))) return fnLangue(pays);
+  const d = acc && acc.domain ? LANGUE_DOMAINE(acc.domain) : 'fr';
+  return FN_LANGUES.includes(d) ? d : 'fr';
+}
+// La version naturelle (gabarit : {pseudo} et {prix} posés à l'envoi par personnaliserMessageFavori) ou null (rien remplacé).
+async function fnVersionNaturelle(x) {
+  const o = x && typeof x === 'object' ? x : {};
+  if (!fnEstDefautVrm(o.version)) return null;
+  const uid = String(o.uid || '');
+  let reglage = o.reglage;
+  if (reglage === undefined) { const B = await bleamCompte(uid).catch(() => null); reglage = B && B.mesMessages ? B.mesMessages : null; }
+  const langue = fnLangueEnvoi(o.pays, o.acc, reglage), k = 'vrmFnDernier';
+  let m = {}; try { m = (await chrome.storage.local.get(k))[k] || {}; } catch (_) { m = {}; }
+  for (let essai = 0; essai < 4; essai++) {
+    const l0 = Array.isArray(m[uid]) ? m[uid] : m[uid] ? [m[uid]] : [];
+    const r = fnChoisir({ gabarit: true, langue, offre: o.offre === true, titre: o.titre, reglage, dernier: l0[l0.length - 1], recents: l0 });
+    if (!r) return null;
+    const rendu = personnaliserMessageFavori(r.texte, 'lea', () => 0, { article: '', prix: o.offre === true ? 10 : null });
+    m[uid] = l0.concat(r.cle).slice(-8);
+    if (!texteSurVinted(rendu).ok || (typeof o.refusee === 'function' && o.refusee(r.texte))) continue;
+    try { await chrome.storage.local.set({ [k]: m }); } catch (_) {}
+    return Object.assign({}, o.version, { texte: r.texte, modele: r.texte, naturel: true, cleNaturelle: r.cle, langue: r.langue });
+  }
+  return null;
+}
 // 5.420 (`favorisreponses`) : LA règle des ventes obtenues par les messages aux favoris — copie de src/favorisVentes.js.
 // <favoris-ventes-regle>
 const FV_JOURS = 14;
@@ -36698,6 +37322,12 @@ async function choixMessageFavori(x) {
     const ia = await texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte, sur, refusee }).catch(() => null);
     if (ia) { r.version = Object.assign({}, r.version, { texte: ia.texte, modele: ia.modele, ia: true }); r.ia = true; }
   }
+  // (30 déc., Julien : « ces messages font IA, c'est horrible ») un texte PAR DÉFAUT de VRM ⇒ un message court, naturel, dans la
+  //    langue de l'acheteur (<favoris-naturels-regle>) ; SES modèles ne sont jamais touchés.
+  if (r.ok && r.version) {
+    const nat = await fnVersionNaturelle({ uid, version: r.version, offre: !!offre && x.sansAnnonceOffre !== true, titre: fav.article || fiche.titre || '', pays: x.pays || fnPaysAcheteur(c, body && body.recipientId), acc: x.acc, refusee: (m) => !!(refusees && refusees.has(empreinteMessage(m))) }).catch(() => null);
+    if (nat) { r.version = nat; r.naturel = true; noterDiag('favori_naturel_' + nat.langue); }
+  }
   return Object.assign(r, { op });
 }
 // 27 déc. (audit) — « Envoyer SANS offre » (SON toucher) : aucune version qui annonce une offre ne part ; toutes en annoncent une ⇒ le texte
@@ -36706,7 +37336,8 @@ async function choixMessageSansOffre(x, sansOffre, acc) {
   if (!sansOffre || x.offre) return choixMessageFavori(x);
   const r = await choixMessageFavori(Object.assign({}, x, { sansAnnonceOffre: true }));
   if (r.ok) return r;
-  const d = await defautSansOffreFavori(x.uid, acc, x.refusees);
+  let d = await defautSansOffreFavori(x.uid, acc, x.refusees);
+  if (d) { const nat = await fnVersionNaturelle({ uid: x.uid, version: d, offre: false, titre: (x.c && x.c.transaction && x.c.transaction.item_title) || '', pays: x.pays || fnPaysAcheteur(x.c, x.body && x.body.recipientId), acc, refusee: (m) => !!(x.refusees && x.refusees.has(empreinteMessage(m))) }).catch(() => null); if (nat) d = nat; }
   return d ? { ok: true, source: 'defaut', cas: 'sans_offre', version: d, op: null } : r;
 }
 // 5.534 : une version par défaut SANS offre pour la page de la demande — tirée de la graine de SON compte VRM (jamais la même
@@ -36751,9 +37382,9 @@ async function envoiParDemande(x) {
   //    DEMANDE, le message part forcément AVANT l'offre (Vinted ne crée la conversation qu'au premier message). Une offre réglée
   //    ⇒ seules ses versions qui n'annoncent pas l'offre peuvent partir ; aucune ⇒ RIEN ne part (`offre_annonce_demande`, le geste dit).
   const lotPermisD = !x.texteEnvoi && !!cbF.favoris && Number(body.aimes) >= 2 && !(await lotDejaEnvoye(uid, body.recipientId));
-  let choixP = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci, sansAnnonceOffre: !!op });
+  let choixP = await choixMessageFavori({ uid, body, c: c0, acc, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci, sansAnnonceOffre: !!op });
   if (!choixP.ok && op) {
-    const sansFiltre = await choixMessageFavori({ uid, body, c: c0, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci });
+    const sansFiltre = await choixMessageFavori({ uid, body, c: c0, acc, prixAnnonce, offre: null, tx: '', op, perso: persoF, lotPermis: lotPermisD, lotTexte: cbF.messageLot, refusees: refuseesIci });
     if (sansFiltre.ok) {
       // ⚠️ 5.534 (coordination, 4 déc. : « Julien ne doit rien avoir à régler ») : toutes SES versions (ou les textes par défaut
       //    rangés dans ses réglages) annoncent l'offre ⇒ une version par défaut SANS offre, tirée de SA graine
@@ -37478,7 +38109,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(!titre){const lu=await dressingLu(String(uid)).catch(()=>null);const it=lu&&Array.isArray(lu.items)?lu.items.find((x)=>x&&String(x.id)===body.itemId):null;if(it&&typeof it.title==='string')titre=it.title.slice(0,120);}
     // 5. Le texte, ENTIER, avant toute offre.
     const cP={id:uuid,opposite_user:{id:body.recipientId,...(login?{login}:{})},item_id:body.itemId,transaction:{...(tx?{id:tx}:{}),item_id:body.itemId,item_title:titre},messages:[]};
-    const choixV=await choixMessageSansOffre({uid,body,c:cP,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci},opts&&opts.sansOffre===true,acc);
+    const choixV=await choixMessageSansOffre({uid,body,c:cP,acc,pays:fnPaysAcheteur(cv,body.recipientId),prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci},opts&&opts.sansOffre===true,acc);
     if(!choixV.ok){noterDiag('favori_perso_'+choixV.raison+(choixV.manque&&choixV.manque.length?'_'+choixV.manque.join('_'):''));const rv=raisonChoixFavori(choixV);return rep('refuse',0,rv.raison,rv.cause);}
     const versionV=choixV.version;
     if(!versionV)return rep('refuse',400);
@@ -37813,7 +38444,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    <favoris-perso-regle> (`choixMessageFavori`) : lot · règle conditionnelle la plus précise · « 1 article », variables
   //    sues seulement, jamais la dernière version de cet acheteur ni du compte. La séquence d'envoi ne change pas :
   //    elle reçoit `version` ({ cle, n, lot, modele, texte }) comme avant.
-  const choixP=await choixMessageSansOffre({uid,body,c,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci},opts&&opts.sansOffre===true,acc);
+  const choixP=await choixMessageSansOffre({uid,body,c,acc,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci},opts&&opts.sansOffre===true,acc);
   if(!choixP.ok){noterDiag('favori_perso_'+choixP.raison);const rv=raisonChoixFavori(choixP);return rep('refuse',0,rv.raison,rv.cause);}
   if(cbF.favoris){
     const versionB=choixP.version;
@@ -62072,6 +62703,9 @@ function raReglage(o) {
     style: RAC_STYLES.includes(x.style) ? x.style : 'equilibre',
     tours: raEnt(x.tours, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_TOURS_DEFAUT),
     allumeAt: Number.isFinite(Number(x.allumeAt)) && Number(x.allumeAt) > 0 ? Number(x.allumeAt) : null,
+    // (30 déc., Julien : « au début c'est une phase de test et après on valide et ça répond à tout le monde ») l'heure où IL a dit
+    // « C'est bon, réponds tout seul » (ESSAI ⇒ AUTOMATIQUE). Allumer la première fois = l'ESSAI (rien ne part sans lui).
+    valideAt: Number.isFinite(Number(x.valideAt)) && Number(x.valideAt) > 0 ? Number(x.valideAt) : null,
     eviter: raEviter(x.eviter),
   };
 }
@@ -64683,6 +65317,9 @@ async function raTick(uid) {
     const journal = await raReprendre(uid, ligne.j);
     for (const e of journal) if (e && e.etat === 'envol' && Date.now() - (Number(e.envolAt) || Number(e.at) || 0) > RA_ENVOL_MAX_MS && (await raNoter(uid, { id: e.id, etat: 'incertain', fin: 'interrompu', finAt: Date.now() }, 'envol')) === true) e.etat = 'incertain';
     const essai = R.essai === true, maintenant = Date.now();
+    // (30 déc.) « Mes messages » → L'IA : ce qu'elle ne dit jamais, ce qu'elle dit toujours, la longueur, la signature, la langue de
+    //    l'acheteur, « Court » ; une proposition sous SON minimum laissée à lui s'il l'a choisi (<favoris-naturels-regle>, fnIaAppliquer).
+    const MM = mmReglage(B.mesMessages);
     const enAttente = journal.filter((e) => e && e.etat === 'attente' && e.cle);   // rien décidé encore : un empêchement passager (IA pas jointe…), repris à `du`
     const connus = new Set(journal.filter((e) => e && e.etat !== 'attente').map((e) => e.id));
     const repondues = new Set(journal.filter((e) => e && e.cle && e.etat !== 'attente').map((e) => e.cle));
@@ -64740,8 +65377,9 @@ async function raTick(uid) {
       const gdA = reg ? offreGardeDit(reg.garde, f.item, maintenant) : 'garde-absente';
       const etatA = gdA === 'vendue-ailleurs' ? 'vendue_ailleurs' : etats ? etats.de(f.item) : 'pas_su';   // (27 déc., revue) vendu ailleurs ⇒ jamais « toujours disponible »
       const dejaC = offresDejaC(hist, f.tx, f.brut, f.opp);
-      const qA = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';
-      const ctx = { langueUi: langueV, langueDetectee: qA ? await raDetecterLangue(qA) : null, mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues, lot: f.lot === true, accord: !!nIA,
+      const RM = Object.assign({}, R, { langueAcheteur: R.langueAcheteur === true || MM.langueAcheteur === true, ...(MM.ton === 'court' ? { profil: 'court' } : {}) });
+      const qA = RM.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';
+      const ctx = { langueUi: langueV, langueDetectee: qA ? await raDetecterLangue(qA) : null, mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: RM, signaux, repondues, lot: f.lot === true, accord: !!nIA,
         plancherC: reg ? (() => { const q = planchersRef(refsRa, reg, f.item, faits && faits.prixC ? faits.prixC / 100 : null); return raPlancher(q.mini, null, null); })() : null, dejaC };
       // LE CONTEXTE (src/iaContexte.js) : les faits sûrs avec leur source ; un sujet demandé sans fait ⇒ « je vérifie », au vendeur.
       const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
@@ -64791,6 +65429,7 @@ async function raTick(uid) {
         const iaC = raMontantIA(lu);
         if (iaC != null) plan = raDecider(Object.assign({}, ctx, { montantIaC: iaC }));
       }
+      if (MM.ia.aLui.prix && plan.geste === 'negocier' && plan.montantRetenu != null && Number(ctx.plancherC) > 0 && Number(plan.montantRetenu) < Number(ctx.plancherC)) plan = Object.assign({}, plan, { geste: 'au_vendeur', raison: 'mm_prix_sous_minimum', action: null });
       const e = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue, langueVendeur: langueV, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo, question: String(plan.question || '').slice(0, 300), besoin: plan.besoin || '' };
       const res = { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: langueV };
       if (plan.raison === 'proposition_pas_confirmee' && ditIA.panne && patienter(e, 'ia_injoignable')) continue;
@@ -64827,14 +65466,22 @@ async function raTick(uid) {
     for (const a of finies) await raNoter(uid, { id: a.id, etat: 'saute', fin: 'fil_change' }, 'attente');
     for (const e of roles) { const ok = await raNoter(uid, e); if (ok === null) return 0; }   // v18 : « pas su si c'est ta vente » — dit, rien ne part
     for (const [e, a] of attentes) { const ok = a ? await raNoter(uid, { id: a.id, raison: e.raison, essais: e.essais, du: e.du }, 'attente') : await raNoter(uid, Object.assign({ nouveau: true }, e)); if (ok === null) return 0; }
+    for (let i = 0; i < nouvelles.length; i++) {
+      const e = nouvelles[i]; if (!e || !e.texte || e.source === 'note') continue;
+      const a = fnIaAppliquer(e.texte, MM);
+      if (a.ok && texteSurVinted(a.texte).ok) { e.texte = a.texte; continue; }
+      nouvelles.splice(i--, 1); aJulien.push([Object.assign(e, { raison: a.ok ? 'texte_interdit' : a.raison, texte: '' }), { offresC: [], dernierC: null, langue: langueV }]);
+    }
     for (const e of nouvelles) { const ok = await poser(e); if (ok === null) return 0; }
     for (const [e, res] of aJulien) {
       if (e) { const ok = await poser(e, { geste: 'au_vendeur', etat: 'au_vendeur' }); if (ok === true) await raPrevenir(uid, e, raResume(Object.assign({ raison: e.raison, manque: e.manque || '' }, res)), langueV); }
       else await raPrevenir(uid, { conv: res.conv }, raResume(res), langueV);
     }
-    if (essai && !serie) return 0;                                                          // « Essayer sans envoyer » : rien ne part (sauf SA série)
+    // (30 déc., Julien : « au début c'est une phase de test et après on valide ») ESSAI : rien ne part seul — seulement un brouillon
+    //    qu'IL a validé (« Envoyer », `approuve`), ou SA série. AUTOMATIQUE : chaque vraie question, mêmes gardes.
     const tous = (await raJournal(uid)) || [];
-    const du = tous.find((e) => e && e.etat === 'prevu' && !e.essai && Number(e.du) <= Date.now() && (!essai || (serie && e.serie === serie.at)));
+    if (essai && !serie && !tous.some((e) => e && e.etat === 'prevu' && e.approuve)) return 0;
+    const du = tous.find((e) => e && e.etat === 'prevu' && !e.essai && Number(e.du) <= Date.now() && (!essai || (serie && e.serie === serie.at) || (e.approuve === 'tel' || e.approuve === 'modifie')));
     if (!du) return 0;
     await prolongerVerrouStock(OFFRES_VERROU, verrou, OFFRES_VERROU_MS);
     const plusTard = async (fin) => { const n = Number(du.essais || 0) + 1; if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: fin, etatAvant: 'prevu' }), { langue: du.langueVendeur }); else await raNoter(uid, { id: du.id, etat: 'prevu', attend: '', essais: n, du: Date.now() + 5 * n * n * 60000 }, 'prevu'); return 0; };
@@ -64972,13 +65619,42 @@ async function raCarte(msg, sender) {
     if (s1) for (const e of j) if (e && e.serie === s1.at && e.etat === 'prevu') await raNoter(o.uid, { id: e.id, etat: 'annule', finAt: Date.now() }, 'prevu');
     await raSerieEcrire(o.uid, null); return raCarte({ quoi: 'lire' }, sender);
   }
+  // (30 déc.) LE MODE : « Essai » (brouillons) ⇄ « Automatique » (« C'est bon, réponds tout seul » = SA confirmation, l'heure notée).
+  if (quoi === 'mode') {
+    const B1 = await bleamCompte(o.uid).catch(() => null); if (!B1) return { ok: false, code: 'lecture', raison: 'Les réglages n’ont pas pu être relus.' };
+    const auto = msg.mode === 'auto'; if (auto && msg.confirme !== true) return { ok: false, code: 'confirmation' };
+    const R1 = B1.repondreAcheteurs || {};
+    const e = await reglageAutoCarte({ cle: 'vinted_bleam', valeur: { uid: o.uid, section: 'repondreAcheteurs', valeur: Object.assign({}, R1, { essai: !auto, ...(auto ? { valideAt: Date.now() } : {}) }) }, confirme: true }, sender);
+    if (!e.ok) return e;
+    if (auto) offresTick().catch(() => {});
+    return raCarte({ quoi: 'lire' }, sender);
+  }
+  // (30 déc.) UN BROUILLON de l'essai, SON geste : « Envoyer » (tel quel), « Modifier » (SON texte, relu par la règle de Vinted), « Ne pas
+  //    répondre ». Envoyé = remis au moteur (mêmes gardes : plafonds, fil relu, compte de l'onglet) — jamais envoyé d'ici.
+  if (quoi === 'brouillon') {
+    const id = String((msg && msg.id) || ''), e0 = j.find((e) => e && e.id === id);
+    if (!e0 || e0.etat !== 'essai') return { ok: false, code: 'change', raison: 'Ce brouillon a déjà changé : rien n’est parti.' };
+    const g = String((msg && msg.geste) || '');
+    if (g === 'ecarter') { await raNoter(o.uid, { id, etat: 'annule', approuve: 'non', finAt: Date.now() }, 'essai'); return raCarte({ quoi: 'lire' }, sender); }
+    if (g !== 'envoyer' && g !== 'modifier') return { ok: false, code: 'forme' };
+    let texte = String(e0.texte || '');
+    if (g === 'modifier') { texte = String((msg && msg.texte) || '').replace(/\r/g, '').trim().slice(0, RAC_TEXTE_MAX); if (!texte) return { ok: false, code: 'vide', raison: 'Le message est vide.' }; }
+    if (!texteSurVinted(texte).ok) return { ok: false, code: 'texte', raison: 'Vinted refuserait ce message (lien, téléphone, e-mail…) : rien n’est parti.' };
+    const tel = g === 'envoyer' || texte === String(e0.texte || '');
+    await raNoter(o.uid, { id, etat: 'prevu', essai: false, approuve: tel ? 'tel' : 'modifie', texte, du: Date.now(), valideLe: Date.now() }, 'essai');
+    offresTick().catch(() => {});
+    return raCarte({ quoi: 'lire' }, sender);
+  }
   if (quoi === 'proposer') { const Bp = await bleamCompte(o.uid).catch(() => null); return raProposer(o.uid, String((msg && msg.conv) || ''), Bp ? Bp.repondreAcheteurs : null); }
   // 5.808 (`iaicimessages`, 27 déc., Julien : « il faut qu'on puisse activer ça ») SON interrupteur, ICI (Messages, Activité) : la même écriture que
   //    l'app (`reglageAutoCarte`, comparer-et-échanger, relue) ; allumer = SA confirmation. Arrêtée par un frein de Vinted ⇒ « Reprendre » pose une
   //    nouvelle heure d'allumage (éteindre puis allumer), la seule qui lève l'arrêt.
   if (quoi === 'regler') {
     const B0 = await bleamCompte(o.uid).catch(() => null); if (!B0) return { ok: false, code: 'lecture', raison: 'Les réglages n’ont pas pu être relus.' };
-    const actif = msg.actif === true, ecrire = (a) => reglageAutoCarte({ cle: 'vinted_bleam', valeur: { uid: o.uid, section: 'repondreAcheteurs', valeur: Object.assign({}, B0.repondreAcheteurs || {}, { actif: a, essai: false }) }, confirme: msg.confirme === true }, sender);
+    // (30 déc., Julien : « au début c'est une phase de test et après on valide ») allumer la PREMIÈRE fois = l'ESSAI (des brouillons, rien
+    //    ne part sans son « Envoyer ») ; déjà validé (ou allumé en réel avant ce jour : il garde ce qu'il avait) ⇒ son mode d'avant.
+    const R0 = B0.repondreAcheteurs || {}, dejaValide = !!(R0.valideAt || (R0.allumeAt && R0.essai !== true));
+    const actif = msg.actif === true, ecrire = (a) => reglageAutoCarte({ cle: 'vinted_bleam', valeur: { uid: o.uid, section: 'repondreAcheteurs', valeur: Object.assign({}, R0, { actif: a, essai: a ? (dejaValide ? R0.essai === true : true) : R0.essai === true }) }, confirme: msg.confirme === true }, sender);
     if (actif && msg.confirme !== true) return { ok: false, code: 'confirmation' };
     if (actif && B0.repondreAcheteurs && B0.repondreAcheteurs.actif === true) { const e0 = await ecrire(false); if (!e0.ok) return e0; }
     const e = await ecrire(actif); if (!e.ok) return e;
@@ -64995,7 +65671,9 @@ async function raCarte(msg, sender) {
   // v18 (28 déc.) « Compte précieux » bloque toute réponse seule : allumée, elle ne répondait jamais, sans que rien le dise.
   const precieux = !!(R && R.actif === true && (await precieuxBloque(o.uid, 'reponse').catch(() => null)));
   return { ok: true, uid: o.uid, reglage: R, porte, enLigne, precieux, serie: raSerieEtat(await raSerieLue(o.uid), j), etatIa: _raEnLigne.etat || null, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
-    decisions: recents.map((e) => ({ id: e.id, at: e.at, du: Number(e.du) || null, attend: String(e.attend || ''), envolAt: Number(e.envolAt) || null, finAt: Number(e.finAt) || null, alias: noms.get(String(e.conv || '').toLowerCase()) || '', titre: String(e.titre || '').slice(0, 120), pseudo: String(e.pseudo || '').slice(0, 40), sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), question: String(e.question || '').slice(0, 300), conv: e.conv, manque: e.manque || '' })) };
+    decisions: recents.map((e) => ({ id: e.id, at: e.at, du: Number(e.du) || null, attend: String(e.attend || ''), envolAt: Number(e.envolAt) || null, finAt: Number(e.finAt) || null, alias: noms.get(String(e.conv || '').toLowerCase()) || '', titre: String(e.titre || '').slice(0, 120), pseudo: String(e.pseudo || '').slice(0, 40), sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), question: String(e.question || '').slice(0, 300), conv: e.conv, manque: e.manque || '', approuve: e.approuve || '' })),
+    // (30 déc.) l'ESSAI : combien de brouillons il a validés tels quels, modifiés, écartés (lus dans le journal, jamais comptés ailleurs).
+    essaiBilan: { tel: j.filter((e) => e && e.approuve === 'tel').length, modifie: j.filter((e) => e && e.approuve === 'modifie').length, non: j.filter((e) => e && e.approuve === 'non').length, attente: j.filter((e) => e && e.etat === 'essai').length } };
 }
 
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
@@ -65098,7 +65776,7 @@ function paliersPlus(o) {
 // la règle sante-note de src/santeNote.js). Il PROTÈGE : l'allumer ne demande rien, l'ÉTEINDRE demande SA confirmation.
 // `brouillonsAuto` (choix 11 : les brouillons Vinted préparés SEULS depuis ses fiches prêtes, publiés sur SON toucher ;
 // éteint par défaut, allumer = SA confirmation). `lotFavoris.actif` = « Proposer seul » (choix 6, éteint par défaut).
-const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs', 'offresIA'];
+const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs', 'offresIA', 'mesMessages'];
 // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser ») — SES MESSAGES AUX FAVORIS,
 //    PAR COMPTE (`vinted_bleam.comptes[uid].favMessages`) : versions « 1 article » (`un`), versions « lot » (plusieurs
 //    articles aimés), messages conditionnels (`regles` : plage d'heures de Paris, jours, prix de l'article, marques ;
@@ -65172,6 +65850,20 @@ function fpReglage(o) {
   if (o.lotAvant === true && !R.lot.length) R.lotAvant = true;
   return R;
 }
+// MES MESSAGES (30 déc.) — les bornes : ton (décontracté = tu, poli = vous, court), emoji (non, rare, oui), signature (30 car.,
+//   ni lien, ni @, ni accolade), dans la langue de l'acheteur (oui par défaut) ; IA : `toujours` / `jamais` (200 car. chacun),
+//   `aLui.prix` (une proposition sous SON prix minimum ⇒ à lui ; éteint par défaut : la règle d'avant contre-offre au plancher,
+//   jamais dessous), l'authenticité et les retours TOUJOURS à lui (la règle, jamais réglable), `longueurMax` (80 à 500 car., 300 par défaut).
+const MM_TONS = ['decontracte', 'poli', 'court'], MM_EMOJIS = ['non', 'rare', 'oui'], MM_SUJETS = ['prix', 'authenticite', 'retours'];
+const mmTexte = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f{}<>]/g, ' ').replace(/https?:\S*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+function mmReglage(o) {
+  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, ia = x.ia && typeof x.ia === 'object' && !Array.isArray(x.ia) ? x.ia : {};
+  const al = ia.aLui && typeof ia.aLui === 'object' ? ia.aLui : {}, lg = Number(ia.longueurMax);
+  return { actif: false, v: 1, ton: MM_TONS.includes(x.ton) ? x.ton : 'decontracte', emoji: MM_EMOJIS.includes(x.emoji) ? x.emoji : 'rare',
+    signature: mmTexte(x.signature, 30).replace(/@/g, ' ').trim(), langueAcheteur: x.langueAcheteur !== false,
+    ia: { toujours: mmTexte(ia.toujours, 200), jamais: mmTexte(ia.jamais, 200), aLui: { prix: al.prix === true, authenticite: true, retours: true },
+      longueurMax: Number.isInteger(lg) && lg >= 80 && lg <= 500 ? lg : 300 } };
+}
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
 const BLEAM_TRIS = ['recentes', 'anciennes', 'vues_plus', 'vues_moins', 'favoris', 'prix_bas', 'prix_haut', 'republiees'];
 // Les stratégies prêtes (Bleam) : étapes en jours depuis la mise en ligne de l'annonce, `repeter` (jours après la
@@ -65226,6 +65918,10 @@ function bleamSection(nom, v) {
   // (22 déc., `reponsesia`) répondre aux acheteurs : éteint, en ESSAI par défaut ; profil, style de négociation, tours, plancher.
   if (nom === 'repondreAcheteurs') return typeof raReglage === 'function' ? raReglage(o) : { actif: false, essai: true };
   // (26 déc.) l'IA écrit la réponse aux offres (19,99 € et +) : éteint, en ESSAI d'abord (rien n'est envoyé).
+  // (30 déc., Julien : « on doit pouvoir beaucoup mieux paramétrer les messages ») MES MESSAGES : ce n'est pas une automatisation
+  //    (`actif` reste faux) — le ton, les emoji, la signature, la langue de l'acheteur, et pour l'IA : ce qu'elle dit toujours,
+  //    ce qu'elle ne dit jamais, les sujets laissés à lui, la longueur. Absent ⇒ les défauts sûrs.
+  if (nom === 'mesMessages') return mmReglage(o);
   if (nom === 'offresIA') return typeof roReglageIA === 'function' ? roReglageIA(o) : { actif: false, essai: true };
   if (nom === 'noteAcheteurs') return typeof naReglage === 'function' ? naReglage(o) : { actif: false, seuil: 1.5, neufAccepter: true };
   if (nom === 'relanceOffres') return typeof lrReglageRelance === 'function' ? lrReglageRelance(o) : { actif: actif };
@@ -65378,6 +66074,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
       // (22 déc., décision de Julien : autonomie) ALLUMER exige SA confirmation (l'avertissement, une fois) ; ensuite il agit pour de
       // vrai. « Essayer sans envoyer » (`essai`) est un interrupteur facultatif, libre. L'heure de SON allumage est posée ICI.
       v.allumeAt = allume(avant.actif, v.actif) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
+      if (!v.valideAt && avant.valideAt) v.valideAt = avant.valideAt;   // (30 déc.) SA validation ne se perd pas sur une écriture qui l'ignore
     }
     if (d.section === 'offresIA') {
       // (26 déc.) Passer de l'ESSAI au réel = SA confirmation, comme allumer ; l'heure est posée ici.
