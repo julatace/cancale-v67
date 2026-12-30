@@ -318,7 +318,7 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   --rg-accent: #7CC9CE !important; --rg-sur-accent: #0B0B0D !important; }
 .vrm-rg-groupe { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 6px 0 2px; padding: 8px 4px 6px; background: var(--rg-fond, #f2f2f7); color: var(--rg-gris, #6e6e73);
-  font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; list-style: none; }
+  font-size: 13px; font-weight: 700; list-style: none; }
 .vrm-rg-groupe:first-child { margin-top: 0; }
 .vrm-rg-groupe .vrm-rg-n { background: transparent; color: inherit; }
 li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: 0 0 0 2px var(--rg-accent); animation: vrm-rg-focus 1.2s cubic-bezier(.2,.8,.2,1) 1; }
