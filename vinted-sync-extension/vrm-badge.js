@@ -5613,7 +5613,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   const carteIa18 = (k, etat, detail, pris, off, note) => `<div class="fa18-c" data-fa18-carte="${k}" data-fa18-etat="${esc(etat)}"${pris ? ' data-pris' : ''}><button type="button" data-fa18-ia="${k}" aria-pressed="${pris}"${off ? ' disabled' : ''}><b>${esc(TU(k === 'ecrit' ? 'fa18_e_t' : k === 'chrome' ? 'fa18_c_t' : 'fa18_v_t'))}</b><small>${esc(note || TU(k === 'ecrit' ? 'fa18_e_n' : k === 'chrome' ? 'fa18_c_n' : 'fa18_v_n'))}</small><span class="fa18-s"><i aria-hidden="true"></i>${esc(detail)}</span></button>`;
   function choixIa18() {
-    const x = ia18, c = x && x.chrome, v = x && x.vrm, ia = x && x.ia, off = !!lot16Vol || !!lot16Un || !x;
+    const x = ia18 && (!ia18.chrome || !ia18.vrm) ? null : ia18, c = x && x.chrome, v = x && x.vrm, ia = x && x.ia, off = !!lot16Vol || !!lot16Un || !x;   // 30 déc. : une réponse sans ses deux états = « pas su », jamais une erreur
     const dc = !x ? TU(x === undefined ? 'fa18_e_lecture' : 'fa18_e_passu') : c.etat === 'prete' ? TU('fa18_e_prete') : c.etat === 'installer' ? TU('fa18_e_installer') : c.etat === 'en-cours' ? (c.p != null ? TU('fa18_e_cours_p', { p: Math.floor(c.p * 100) }) : TU('fa18_e_cours')) : TU('fa18_e_indispo');
     const dv = !x ? TU(x === undefined ? 'fa18_e_lecture' : 'fa18_e_passu') : v.etat === 'prete' ? (v.total ? TU('fa18_e_reste', { r: v.reste, t: v.total }) : TU('fa18_e_prete')) : v.etat === 'epuise' ? TU('fa18_e_epuise', { t: v.total }) : TU({ offre: 'fa18_e_offre', fermee: 'fa18_e_fermee' }[v.etat] || 'fa18_e_passu');
     const pq = x && c.etat === 'indisponible' ? TU('fa18_r_' + (c.raison || 'inconnu')) : '';   // la vraie raison, à la place de la promesse
