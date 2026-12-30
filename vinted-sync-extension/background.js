@@ -50139,8 +50139,18 @@ async function carteListes(msg, sender) {
     try {
       const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       const lotsT = []; for (let i = 0; i < txs0.length; i += 100) lotsT.push(txs0.slice(i, i + 100));   // l'adresse d'une requête reste courte
-      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt,ss:meta->>ship_status_title,su:meta->>status_updated_at`)))).flatMap((x) => (Array.isArray(x) ? x : []));
-      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap, ship_status_title: r.ss, status_updated_at: r.su }]));
+      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt,ss:meta->>ship_status_title,su:meta->>status_updated_at,it:meta->>item_id,lot:data->payload->transaction->>is_bundle`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap, ship_status_title: r.ss, status_updated_at: r.su, item: r.it, lot: r.lot }]));
+      // (30 déc., v18-tampon — Julien : « dans l'onglet Bordereaux on n'a pas les numéros », « pas non plus dans Ventes quand ils sont
+      //   individuels ») La liste « Mes commandes » ne porte PAS l'identifiant de l'annonce (`item_id` absent) : une vente d'UN article
+      //   n'avait donc jamais de N°. Son N° vient de SA transaction (`item_id`, identité), la fiche de CETTE annonce, de CE compte ;
+      //   jamais un lot (`is_bundle`, « Lot … » : ses articles sont dépliés plus haut), jamais par titre.
+      for (const x of lignes) {
+        if (x.num || x.lot || /^\s*lot\b/i.test(x.titre)) continue;
+        const t0 = parTx.get(x.tx), it = t0 && t0.lot !== 'true' && /^\d{1,20}$/.test(String(t0.item || '')) ? String(t0.item) : '';
+        const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
+        if (f && f.numero != null && String(f.numero).trim()) x.num = String(f.numero).trim();
+      }
       // 5.818 (28 déc.) : les LITIGES lus dans les conversations (<litige-fil-regle>), par n° de transaction ; pas lus ⇒ aucun ajouté (dit par `litigesPasSus`).
       const litL = await sbGet(`app_data?id=like.harvest_${u}_litige_*&select=${SELECT_LITIGES_EXT}`).catch(() => null);
       const litiges = Array.isArray(litL) ? litigesParTransaction(litL) : new Map();
