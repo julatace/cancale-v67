@@ -24,6 +24,7 @@ morts de la MACHINE, pas de l'app : refaits un par un, ils ne se reproduisent pa
 | 3 | Clavier refermé, iOS 26 laisse parfois la page décalée (barres et feuilles au mauvais endroit) | la page est remise par Safari après le panoramique du clavier | App.jsx (Toaster) : au `focusout`, une page qui ne défile pas elle-même (`overflow: hidden` sur html) est remise à 0 |
 | 4 | Deux fenêtres fermées ensemble (ou dans le désordre) pouvaient laisser `overflow: hidden` posé | chaque fenêtre gardait SA copie du style d'avant ; React nettoie le parent avant l'enfant | `src/verrouDefilement.js`, un verrou COMPTÉ : Guichet, GuichetDepot, Visionneuse, « Où est l'article », galerie, Relier un achat, conversation au téléphone |
 | 5 | Safari peut vider IndexedDB / localStorage (photos du studio pas envoyées, brouillons) | `navigator.storage.persist()` jamais demandé | `src/stockagePersistant.js` : une fois par lancement, 4 s après, sans question (Firefox, qui en pose une, est laissé) ; un refus est retenu 7 jours |
+| 7 | La recherche de Paramètres était en 15 px : au toucher, Safari zoomait toute la page (et ne dézoomait pas) | `v4-parametres.css` posait `font: 15px` avec plus de poids que la règle « 16 px au téléphone » | au téléphone, 16 px (`src/natif/v4-parametres.css`) |
 | 6 | 18 hauteurs en `100vh` dans `src/**/*.css` | — | chacune garde `100vh` et gagne son repli `100dvh` juste après |
 
 Au téléphone, la page ne défile pas : c'est `.vrm-main` qui défile (html et body sont en `overflow: hidden` par la coque).

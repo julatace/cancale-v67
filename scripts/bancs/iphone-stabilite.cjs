@@ -48,7 +48,11 @@ const initIphone = ([deja]) => {
   try { Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true }); } catch (_) {}
   const mm = window.matchMedia.bind(window);
   window.matchMedia = (q) => (/display-mode:\s*standalone/.test(q) ? { matches: true, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } } : mm(q));
-  try { if (typeof Notification !== 'undefined') Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }); } catch (_) {}
+  // WebKit de Linux (CI) n'a ni `Notification` ni `PushManager` : ceux de Safari sur l'écran d'accueil (iOS 16.4+) sont simulés.
+  try { if (typeof Notification === 'undefined') { window.Notification = function Notification() {}; window.Notification.requestPermission = () => Promise.resolve('default'); } } catch (_) {}
+  try { Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }); } catch (_) {}
+  try { if (!('PushManager' in window)) window.PushManager = function PushManager() {}; } catch (_) {}
+  try { if (!('serviceWorker' in navigator)) Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { controller: null, ready: new Promise(() => {}), register: () => Promise.reject(new Error('banc')), getRegistration: () => Promise.resolve(undefined), getRegistrations: () => Promise.resolve([]), addEventListener() {}, removeEventListener() {} } }); } catch (_) {}
   window.__persist = 0;
   try {
     const st = navigator.storage || {};
@@ -177,7 +181,7 @@ async function epreuveEcrans(nav) {
       const debord = Math.max(...els.map((x) => x.scrollWidth - x.clientWidth));
       const champs = [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]), textarea, select')]
         .filter((x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden' && !x.closest('[inert]'))
-        .map((x) => ({ fs: parseFloat(getComputedStyle(x).fontSize), n: x.name || x.type || x.tagName }))
+        .map((x) => ({ fs: parseFloat(getComputedStyle(x).fontSize), n: x.name || x.type || x.tagName, c: String(x.className).slice(0, 40), l: x.getAttribute('aria-label') || x.placeholder || '' }))
         .filter((x) => x.fs < 16);
       return { garde, debord, champs };
     });
