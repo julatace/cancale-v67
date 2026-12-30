@@ -2808,10 +2808,10 @@
     sr_cause_pause: { fr: "Vinted demande de ralentir.", en: "Vinted asks to slow down.", es: "Vinted pide ir más despacio.", it: "Vinted chiede di rallentare.", de: "Vinted bittet, langsamer zu machen." },
     sr_cause_bloque: { fr: "Vinted a bloqué une requête (403).", en: "Vinted blocked a request (403).", es: "Vinted bloqueó una solicitud (403).", it: "Vinted ha bloccato una richiesta (403).", de: "Vinted hat eine Anfrage blockiert (403)." },
     sr_cause_reseau: { fr: "Vinted n’a pas répondu.", en: "Vinted didn’t answer.", es: "Vinted no respondió.", it: "Vinted non ha risposto.", de: "Vinted hat nicht geantwortet." },
-    sr_reprend_seul: { fr: "Reprend tout seul à {h} · dans {d}", en: "Resumes by itself at {h} · in {d}", es: "Se reanuda sola a las {h} · en {d}", it: "Riprende da sola alle {h} · tra {d}", de: "Läuft von selbst weiter um {h} · in {d}" },
+    sr_reprend_seul: { fr: "Reprend tout seul à {h} · {d}", en: "Resumes by itself at {h} · {d}", es: "Se reanuda sola a las {h} · {d}", it: "Riprende da sola alle {h} · {d}", de: "Läuft von selbst weiter um {h} · {d}" },
     sr_brouillon_garde: { fr: "Son brouillon est gardé : rien ne sera refait.", en: "Its draft is kept: nothing will be redone.", es: "Su borrador se guarda: no se rehará nada.", it: "La sua bozza è conservata: non verrà rifatto nulla.", de: "Sein Entwurf bleibt: nichts wird doppelt gemacht." },
     sr_touche_rien: { fr: "Attention, ne touche à rien : VRM s’en occupe.", en: "Careful, don’t touch anything: VRM is on it.", es: "Atención, no toques nada: VRM se encarga.", it: "Attenzione, non toccare nulla: ci pensa VRM.", de: "Achtung, nichts anfassen: VRM kümmert sich darum." },
-    sr_pub_dans: { fr: "{t} passe en ligne à {h} · dans {d}", en: "{t} goes live at {h} · in {d}", es: "{t} se publica a las {h} · en {d}", it: "{t} va online alle {h} · tra {d}", de: "{t} geht um {h} online · in {d}" },
+    sr_pub_dans: { fr: "{t} passe en ligne à {h} · {d}", en: "{t} goes live at {h} · {d}", es: "{t} se publica a las {h} · {d}", it: "{t} va online alle {h} · {d}", de: "{t} geht um {h} online · {d}" },
     sr_reprise: { fr: "Reprise : {n} brouillons à publier", en: "Resuming: {n} drafts to publish", es: "Reanudación: {n} borradores por publicar", it: "Ripresa: {n} bozze da pubblicare", de: "Fortsetzung: {n} Entwürfe zu veröffentlichen" },
     sr_reprise_1: { fr: "Reprise : 1 brouillon à publier", en: "Resuming: 1 draft to publish", es: "Reanudación: 1 borrador por publicar", it: "Ripresa: 1 bozza da pubblicare", de: "Fortsetzung: 1 Entwurf zu veröffentlichen" },
     sr_dans_ms: { fr: "dans {m} min {s}", en: "in {m} min {s}", es: "en {m} min {s}", it: "tra {m} min {s}", de: "in {m} Min. {s}" },
@@ -5027,7 +5027,7 @@
     tch_e_brouillon: { fr: "Création du brouillon…", en: "Creating the draft…", es: "Creando el borrador…", it: "Creazione della bozza…", de: "Entwurf wird erstellt…" },
     tch_e_suppression: { fr: "Suppression de l’ancienne annonce…", en: "Deleting the old listing…", es: "Eliminando el anuncio antiguo…", it: "Eliminazione del vecchio annuncio…", de: "Alte Anzeige wird gelöscht…" },
     tch_e_mel_cours: { fr: "Mise en ligne…", en: "Posting…", es: "Publicando…", it: "Pubblicazione…", de: "Wird veröffentlicht…" },
-    tch_e_mel_a: { fr: "En ligne à {h} · ne touche à rien, VRM s’en occupe", en: "Live at {h} · don’t touch anything, VRM is on it", es: "Publicado a las {h} · no toques nada, VRM se encarga", it: "Online alle {h} · non toccare nulla, ci pensa VRM", de: "Online um {h} · nichts anfassen, VRM kümmert sich" },
+    tch_e_mel_a: { fr: "Mise en ligne à {h} · ne touche à rien, VRM s’en occupe", en: "Goes live at {h} · don’t touch anything, VRM is on it", es: "Se publica a las {h} · no toques nada, VRM se encarga", it: "Online alle {h} · non toccare nulla, ci pensa VRM", de: "Online um {h} · nichts anfassen, VRM kümmert sich" },
     tch_e_reseau_essai: { fr: "Vinted n’a pas répondu, nouvel essai à {h}", en: "Vinted didn’t answer, trying again at {h}", es: "Vinted no respondió, nuevo intento a las {h}", it: "Vinted non ha risposto, nuovo tentativo alle {h}", de: "Vinted hat nicht geantwortet, neuer Versuch um {h}" },
     tch_e_mel_imminente: { fr: "Mise en ligne imminente", en: "About to go live", es: "A punto de publicarse", it: "Pubblicazione imminente", de: "Gleich online" },
     tch_e_mel_sans_heure: { fr: "Mise en ligne prévue, heure pas connue", en: "Posting planned, time not known", es: "Publicación prevista, hora desconocida", it: "Pubblicazione prevista, ora non nota", de: "Veröffentlichung geplant, Uhrzeit unbekannt" },
@@ -5345,6 +5345,7 @@
     // ══ 5.599 (`retourrassurant`, 11 déc.) — LE RETOUR D'UNE ACTION : ce qui n'a pas marché · l'état RÉEL d'après · le geste ;
     //    réussi et en cours. Les codes viennent du fond (<retour-action-regle>) ; recopiés dans l'app (src/retourAction/textes.gen.js).
     rt_a_republier: { fr: "La republication n’a pas abouti.", en: "The relist didn’t go through.", es: "La republicación no se completó.", it: "La ripubblicazione non è riuscita.", de: "Das erneute Einstellen hat nicht geklappt." },
+    rt_a_republier_pause: { fr: "Republication en pause.", en: "Relisting paused.", es: "Republicación en pausa.", it: "Ripubblicazione in pausa.", de: "Neu-Einstellen pausiert." },
     rt_a_prix: { fr: "Le prix n’a pas été changé.", en: "The price wasn’t changed.", es: "El precio no se cambió.", it: "Il prezzo non è stato cambiato.", de: "Der Preis wurde nicht geändert." },
     rt_a_masquer: { fr: "L’annonce n’a pas été masquée.", en: "The listing wasn’t hidden.", es: "El anuncio no se ocultó.", it: "L’annuncio non è stato nascosto.", de: "Die Anzeige wurde nicht ausgeblendet." },
     rt_a_afficher: { fr: "L’annonce n’a pas été remise en vente.", en: "The listing wasn’t put back on sale.", es: "El anuncio no volvió a la venta.", it: "L’annuncio non è tornato in vendita.", de: "Die Anzeige ist nicht wieder im Verkauf." },
@@ -6904,7 +6905,8 @@
       return { issue: 'ok', humeur: 'content', quoi: T(cle, vars), phrase: '', geste: '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
     }
     if (r.issue === 'cours') return { issue: 'cours', humeur: 'regarde', quoi: T('rt_' + r.phrase, vars), phrase: '', geste: '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
-    const quoi = T('rt_a_' + r.action) + (r.cause ? ' ' + T('rt_c_' + r.cause) : '');
+    const enPause = r.action === 'republier' && Number(v.seul) === 1 && vars.heure;   // la série attend seule : « en pause », pas « n'a pas abouti »
+    const quoi = T(enPause ? 'rt_a_republier_pause' : 'rt_a_' + r.action) + (r.cause ? ' ' + T('rt_c_' + r.cause) : '');
     // 30 déc. : l'article NOMMÉ (N°, titre ; la photo est dessinée par l'appelant), la SÉRIE comptée, et « reprend tout seul à … ».
     const serie = vars.total > 1 ? T(Number(v.seul) === 1 && !vars.arretes ? 'rt_serie_pause' : vars.arretes === 1 ? 'rt_serie_arret' : vars.arretes > 1 ? 'rt_serie_arrets' : 'rt_serie', vars) : '';
     const seul = Number(v.seul) === 1 && vars.heure ? T('rt_seul', vars) : '';

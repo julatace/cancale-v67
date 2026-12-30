@@ -49,6 +49,18 @@ const ETATS = {
   'en-cours': () => { const a = base(); a.etat = 'cours'; a.i = 2; a.prochain = T0; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1])); a.paires[ID(2)] = { etape: 'cours', at: T0 - MIN };
     return { a, act: { v: 1, uid: '111', sorte: 'republier', actif: true, enCours: true, fait: 2, total: 6, maj: T0, item: { id: ID(2) }, modif: { id: ID(2), sorte: 'republier', debut: T0 - 2 * MIN, preuves: { coffre: T0 - 2 * MIN, brouillon: T0 - MIN } }, repub: { photos: { fait: 3, total: 8 } } } }; },
   'planifiee': () => { const a = base(); a.etat = 'cours'; a.i = 3; a.prochain = T0 + 2 * MIN; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1])); a.paires[ID(2)] = { etape: 'planifiee', at: T0 - MIN, du: T0 + 2 * MIN, nouvelId: NOUV(2) }; return { a }; },
+  // 30 déc. — LA 2e PHOTO : la série finie, cinq articles relus en ligne, le N°295 « Mise en ligne prévue » (le brouillon attend).
+  'fin-prevue': () => { const a = base(); a.etat = 'finie'; a.i = 6; a.finLe = T0 - MIN; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1]), fait(2, PRIX[2]), fait(3, PRIX[3]), fait(4, PRIX[4]));
+    a.paires[ID(5)] = { etape: 'planifiee', at: T0 - MIN, du: T0 + 12 * MIN + 30000, nouvelId: NOUV(5), preuves: { coffre: T0 - 3 * MIN, brouillon: T0 - 2 * MIN, supprimee: T0 - 2 * MIN } }; return { a }; },
+  // 30 déc. — rouverte après une fermeture : deux brouillons attendaient, VRM les reprend.
+  'reprise': () => { const a = base(); a.etat = 'finie'; a.i = 6; a.finLe = T0 - 30 * MIN; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1]), fait(2, PRIX[2]), fait(3, PRIX[3]));
+    a.paires[ID(4)] = { etape: 'planifiee', at: T0 - 40 * MIN, du: T0 + 50000, nouvelId: NOUV(4), preuves: { coffre: T0 - 42 * MIN, brouillon: T0 - 41 * MIN, supprimee: T0 - 41 * MIN } };
+    a.paires[ID(5)] = { etape: 'planifiee', at: T0 - 35 * MIN, du: T0 + 3 * MIN, nouvelId: NOUV(5), preuves: { coffre: T0 - 37 * MIN, brouillon: T0 - 36 * MIN, supprimee: T0 - 36 * MIN } };
+    a.reprise = { at: T0 - 5000, n: 2 }; return { a }; },
+  // 30 déc. — Vinted demande de ralentir sur la suppression du N°276 : son brouillon est gardé, la série attend et repart seule.
+  'pause-seule': () => { const a = base(); a.etat = 'cours'; a.i = 2; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1]));
+    a.paires[ID(2)] = { etape: 'attente', at: T0 - MIN, du: T0 + 9 * MIN + 30000, reprise: true, draftId: '88001', cause: 'pause' }; a.prochain = T0 + 9 * MIN + 30000; a.pauseJusqua = T0 + 8 * MIN;
+    a.attente = { code: 'vinted-pause', jusqua: a.prochain, id: ID(2), cause: 'pause', statut: 429, seul: true }; return { a }; },
   'entre-deux': () => { const a = base(); a.etat = 'cours'; a.i = 2; a.prochain = Date.now() + 4 * MIN + 12500; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1])); return { a }; },
   'arretee': () => { const a = base(); a.etat = 'arretee'; a.finLe = T0 - MIN; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1]));
     a.paires[ID(2)] = { etape: 'arret', at: T0 - MIN, code: 'photo-sans-reponse', derniere: 'coffre', preuves: { coffre: T0 - 2 * MIN }, raison: "Vinted n'a pas répondu à l'envoi de la photo 12 (deux essais) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre »." };
@@ -113,7 +125,8 @@ const lire = (pg) => pg.evaluate((nums) => {
   const debords = [r.querySelector('.carte'), r.querySelector('.corps6'), z, ...z.querySelectorAll('.sr18-carte, .sr18-faites, details')].filter((x) => x && vis(x) && x.scrollWidth > x.clientWidth + 1).map((x) => x.className);
   return { texte, parNum, reps, petits, debords, enLigne: (texte.match(/En ligne/g) || []).length, verifie: (texte.match(/Vinted vérifie/g) || []).length,
     sur: (z.querySelector('.rq9-sur') || {}).textContent || '', segs: [...z.querySelectorAll('.sr18-seg i')].map((i) => i.getAttribute('data-k')),
-    arreter: !!z.querySelector('[data-atelier-arreter]'), detail: !!z.querySelector('details'), pleins: [...z.querySelectorAll('.vu-plein')].filter(vis).length };
+    arreter: !!z.querySelector('[data-atelier-arreter]'), coches: [...z.querySelectorAll('.sr30-v')].filter((v) => v.querySelector('[data-b="ok"]') || /✓/.test(v.innerText)).length,
+    coche295: (() => { const v = [...z.querySelectorAll('.sr30-v, .sr18-fi')].find((x) => /N°\s?295/.test(x.innerText)); return !!(v && (v.querySelector('[data-b="ok"], .sr18-ok, svg path[d="M6 12.5l4 4L18 8"]'))); })(), detail: !!z.querySelector('details'), pleins: [...z.querySelectorAll('.vu-plein')].filter(vis).length };
 }, ARTICLES.map((x) => x[1]));
 const defilerA = (pg) => pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat]'); if (z) z.scrollIntoView({ block: 'start' }); });
 const ouvrirDetail = (pg) => pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat]'); const d = z && z.querySelector('details'); if (d) d.open = true; return !!d; });
@@ -167,6 +180,15 @@ function loi(X, r, attendus) {
             dit(/Envoi de la photo 4\/8/.test(r.texte) && /2\/6/.test(r.sur), `${X} · U6 l’étape en cours (photo 4/8), « 2/6 »`, r.texte.slice(0, 300));
           } else if (nomEtat === 'planifiee') {
             loi(X, r, { 202: 'fait', 276: 'cours' });
+          } else if (nomEtat === 'fin-prevue') {
+            loi(X, r, { 202: 'fait', 294: 'fait', 295: 'cours' });
+            dit(r.coches === 5 && !r.coche295 && r.segs.filter((s) => s === 'fait').length === 5 && /5\/6/.test(r.sur), `${X} · U7 ✓ = en ligne relu : 5 ✓, le N° 295 (brouillon qui attend) sans ✓, « 5/6 »`, JSON.stringify({ coches: r.coches, c295: r.coche295, segs: r.segs, sur: r.sur }));
+            dit(/ne touche à rien : VRM s’en occupe/.test(r.texte) && /Adidas Gazelle bleu vert 40 passe en ligne à \d\d:\d\d · dans 12 min/.test(r.texte), `${X} · U7 « Attention, ne touche à rien : VRM s’en occupe », l’article nommé, l’heure et le compte à rebours`, r.texte.slice(0, 400));
+          } else if (nomEtat === 'reprise') {
+            dit(/Reprise : 2 brouillons à publier/.test(r.texte) && /ne touche à rien/.test(r.texte) && !r.coche295, `${X} · U8 « Reprise : 2 brouillons à publier », l’avertissement, aucun ✓ avant la mise en ligne`, r.texte.slice(0, 400));
+          } else if (nomEtat === 'pause-seule') {
+            loi(X, r, { 202: 'fait', 276: 'pause', 292: 'attente' });
+            dit(/Asics Gel-1130 crème argent 41/.test(r.texte) && /Vinted demande de ralentir/.test(r.texte) && /brouillon est gardé/.test(r.texte) && /Reprend tout seul à \d\d:\d\d · dans 9 min/.test(r.texte) && r.arreter, `${X} · U9 l’article nommé, la vraie cause, « Reprend tout seul à HH:MM · dans 9 min », « Arrêter » gardé`, r.texte.slice(0, 400));
           } else if (nomEtat === 'entre-deux') {
             loi(X, r, { 202: 'fait', 276: 'prochaine', 292: 'attente' });
             dit(/dans 4 min/.test(r.texte), `${X} · U6 le compte à rebours de la prochaine`, r.texte.slice(0, 300));

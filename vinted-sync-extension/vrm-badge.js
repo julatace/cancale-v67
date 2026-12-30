@@ -3702,6 +3702,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte .sr30-b[data-b="verif"] { background: var(--n-carte); color: var(--sr-tx); box-shadow: 0 0 0 2px var(--n-carte), inset 0 0 0 1.5px var(--sr-t); }
   .carte .sr30-b[data-b="verif"] svg { width: 14px; height: 14px; }
   .carte .sr30-b[data-b="arret"] { background: var(--n-encre); color: var(--n-carte); }
+  .carte .sr30-b[data-b="prevue"] { background: var(--n-carte); color: var(--n-encre); box-shadow: 0 0 0 2px var(--n-carte), inset 0 0 0 1.5px var(--n-encre-2); }
+  .carte .sr30-b[data-b="prevue"] svg { width: 14px; height: 14px; }
+  .carte .sr18-seg i[data-k="prevue"] { background: color-mix(in srgb, var(--n-encre-2) 45%, transparent); }
   .carte .sr30-plus { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 10px; font: 500 14px/20px var(--n-police); color: var(--n-encre-2); }
   .carte .sr30-plus svg { width: 18px; height: 18px; transition: transform 200ms var(--sr-e); }
   .carte .sr30-plus-f { display: none; }
@@ -7999,7 +8002,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const enCours = a.etat === 'cours';
     const vf = a.verif && enCours ? a.verif : null;
     const idArret = a.ids.find((id) => et(id) === 'arret' && !(P(id) && P(id).reprise)) || null;
-    const idCours = a.ids.find((id) => et(id) === 'cours' && (enCours || P(id).reprise)) || a.ids.find((id) => et(id) === 'planifiee' && Number(P(id).du) > Date.now()) || null;
+    const idCours = a.ids.find((id) => et(id) === 'cours' && (enCours || P(id).reprise)) || a.ids.find((id) => et(id) === 'planifiee') || null;   // 30 déc. : un brouillon qui attend SA mise en ligne est l'article EN COURS (jamais « fini », jamais ✓)
     const toutFait = n && a.ids.every((id) => et(id) === 'fait');
     const k = toutFait && !enCours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : enCours ? 'entre' : idArret ? 'arret' : 'stop';
     const cle = String(a.lanceLe || a.finLe || '') + ':' + n;
@@ -8016,8 +8019,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       if (e === 'attente' && P(id) && Number(P(id).du) > 0) return 'pause';   // 30 déc. : il attend la fin d'une pause, à SA place
       if (k === 'entre' && id === idSuivant) return 'prochaine';
       return 'attente'; };
-    const finies = a.ids.filter((id) => ['fait', 'verif', 'prevue'].includes(etatDe(id))).length;
-    const seg = `<div class="sr18-seg" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${finies}" aria-label="${esc(TU('rq_taches', { f: finies, n }))}">${a.ids.map((id) => { const s = etatDe(id); return `<i data-k="${s === 'fait' || s === 'prevue' ? 'fait' : s}"></i>`; }).join('')}</div>`;
+    // 30 déc. (photo de Julien : six ✓ alors que le N°295 était « Mise en ligne prévue ») : seul « fait » (relu en ligne) porte ✓ et
+    //    compte ; un brouillon qui attend sa mise en ligne n'est PAS fini.
+    const finies = a.ids.filter((id) => ['fait', 'verif'].includes(etatDe(id))).length;
+    const seg = `<div class="sr18-seg" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${finies}" aria-label="${esc(TU('rq_taches', { f: finies, n }))}">${a.ids.map((id) => { const s = etatDe(id); return `<i data-k="${s}"></i>`; }).join('')}</div>`;
     const arreter = enCours ? (sr18ArretQ
       ? `<div class="sr18-q" role="alertdialog" data-sr18-arret-q><p>${esc(TU('sr_arreter_q'))}</p><span class="sr18-qb"><button type="button" class="vu-btn vu-sec" data-sr18-continuer>${esc(TU('sr_continuer'))}</button><button type="button" class="vu-btn" data-sr18-arret-oui>${esc(TU('g6_arreter'))}</button></span></div>`
       : `<button type="button" class="rq9-lien sr18-arret" data-atelier-arreter>${esc(TU('g6_arreter'))}</button>`) : '';
@@ -8040,7 +8045,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // 30 déc. (Julien : « quand c'est en brouillon et que ça va bientôt être mis en ligne, il faut bien que VRM dise attention à ne
       //    rien toucher ») : le brouillon qui attend SA mise en ligne — l'article nommé, l'heure, le compte à rebours, calme.
       const attendPub = et(id) === 'planifiee' && du > 0;
-      const xN = sr18Nom(a, id, toutes), nomC = (xN.num ? 'N° ' + xN.num + ' · ' : '') + (xN.sansNom ? TU('ar_article') : xN.titre);
+      const xN = sr18Nom(a, id, toutes), nomC = xN.sansNom ? TU('ar_article') : xN.titre;   // le N° est sur SA vignette (un article, une fois)
       const fPub = TU('sr_pub_dans', { t: nomC, h: heureRq9(du), d: '{d}' });
       const repN = a.reprise && Date.now() - Number(a.reprise.at) < 15 * 60000 && Number(a.reprise.n) > 0 ? Number(a.reprise.n) : 0;
       const repL = repN ? `<p class="sr18-note sr30-reprise" data-sr30-reprise="${repN}">${esc(repN === 1 ? TU('sr_reprise_1') : TU('sr_reprise', { n: repN }))}</p>` : '';
@@ -8058,7 +8063,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       //    « reprend tout seul à HH:MM · dans … » ; son brouillon gardé est dit. Rien à toucher.
       const idP = a.ids.find((id) => etatDe(id) === 'pause') || null, pP = idP ? P(idP) : null;
       corps = idP && Number(pP.du) > Date.now() ? (() => {
-        const xN = sr18Nom(a, idP, toutes), nomP = (xN.num ? 'N° ' + xN.num + ' · ' : '') + (xN.sansNom ? TU('ar_article') : xN.titre);
+        const xN = sr18Nom(a, idP, toutes), nomP = xN.sansNom ? TU('ar_article') : xN.titre;
         const cz = ['pause', 'bloque', 'reseau'].includes(pP.cause) ? pP.cause : 'pause';
         const fS = TU('sr_reprend_seul', { h: heureRq9(pP.du), d: '{d}' });
         return `<div class="sr30-ligne sr30-garde" data-sr30-pause="${esc(cz)}" data-atelier-pause-vinted${ligneA(idP)}><p class="sr18-issue" data-sr18-issue="entre"><i class="sr18-horloge" aria-hidden="true"></i>${esc(nomP)}</p><small class="sr18-note">${esc(TU('sr_cause_' + cz))}${pP.reprise ? ' ' + esc(TU('sr_brouillon_garde')) : ''}</small><small class="sr18-note sr30-seul" data-sr30-seul><span data-sr18-t="${Number(pP.du)}" data-sr18-f="${esc(fS)}">${esc(fS.replace('{d}', sr18Compte(Number(pP.du))))}</span></small></div>`; })()
@@ -8087,9 +8092,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     }
     // La file : chaque article UNE fois — sa vignette, SON N°, SON état en un mot. Touchée, elle s'ouvre en détail (et le
     //    détail la remplace : jamais les deux à l'écran).
-    const badge = (s) => (s === 'fait' ? `<i class="sr30-b" data-b="ok">${SR18_OK}</i>` : s === 'verif' ? `<i class="sr30-b" data-b="verif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.2l2.6 1.6"/></svg></i>` : s === 'arret' ? '<i class="sr30-b" data-b="arret">!</i>' : '');
+    const badge = (s) => (s === 'fait' ? `<i class="sr30-b" data-b="ok">${SR18_OK}</i>` : s === 'verif' ? `<i class="sr30-b" data-b="verif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.2l2.6 1.6"/></svg></i>` : s === 'arret' ? '<i class="sr30-b" data-b="arret">!</i>' : s === 'prevue' || (s === 'cours' && et(idCours) === 'planifiee') ? `<i class="sr30-b" data-b="prevue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.2l2.6 1.6"/></svg></i>` : '');
     const vignettes = a.ids.map((id, i) => { const s = etatDe(id), x = sr18Nom(a, id, toutes);
-      return `<span class="sr18-fi sr30-v" data-sr18-file="${esc(id)}" data-k="${s}" data-sr18-a="${esc(id)}" data-sr18-k="${s}" data-sr18-place="file" title="${esc(x.titre)}"><span class="sr18-fph">${sr18Vignette(x, 'sr18-mini')}${badge(s)}</span><b>${x.num ? 'N° ' + esc(x.num) : String(i + 1)}</b><small>${esc(TU('sr_k_' + s))}</small></span>`; }).join('');
+      return `<span class="sr18-fi sr30-v" data-sr18-file="${esc(id)}" data-k="${s}" data-sr18-a="${esc(id)}" data-sr18-k="${s}" data-sr18-place="file" title="${esc(x.titre)}"><span class="sr18-fph">${sr18Vignette(x, 'sr18-mini')}${badge(s)}</span><b>${x.num ? 'N° ' + esc(x.num) : String(i + 1)}</b><small>${et(id) === 'planifiee' && Number((P(id) || {}).du) > Date.now() ? esc(heureRq9(Number(P(id).du))) : esc(TU('sr_k_' + s))}</small></span>`; }).join('');
     const rangs = a.ids.map((id) => { const p = P(id) || {}, s = etatDe(id), x = sr18Nom(a, id, toutes);
       const voir = (s === 'fait' || s === 'verif') && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rond6 sr18-voir" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}" aria-label="${esc(TU('m3_voir'))}" title="${esc(TU('m3_voir'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>` : '';
       const mot = s === 'fait' ? TU('rs_en_ligne') : s === 'verif' ? TU('sr_d_verif') : s === 'arret' ? etatArret6(p) : TU('sr_k_' + s);

@@ -12,19 +12,22 @@ export const MOTS_RETOUR = {"rt_a_afficher":{"fr":"L’annonce n’a pas été r
   "rt_a_prix":{"fr":"Le prix n’a pas été changé.","en":"The price wasn’t changed.","es":"El precio no se cambió.","it":"Il prezzo non è stato cambiato.","de":"Der Preis wurde nicht geändert."},
   "rt_a_publier":{"fr":"La publication n’a pas abouti.","en":"Publishing didn’t go through.","es":"La publicación no se completó.","it":"La pubblicazione non è riuscita.","de":"Das Veröffentlichen hat nicht geklappt."},
   "rt_a_republier":{"fr":"La republication n’a pas abouti.","en":"The relist didn’t go through.","es":"La republicación no se completó.","it":"La ripubblicazione non è riuscita.","de":"Das erneute Einstellen hat nicht geklappt."},
+  "rt_a_republier_pause":{"fr":"Republication en pause.","en":"Relisting paused.","es":"Republicación en pausa.","it":"Ripubblicazione in pausa.","de":"Neu-Einstellen pausiert."},
   "rt_a_retirer":{"fr":"Le retrait n’a pas abouti.","en":"Removing didn’t go through.","es":"La retirada no se completó.","it":"Il ritiro non è riuscito.","de":"Das Entfernen hat nicht geklappt."},
   "rt_c_appris":{"fr":"Fais ce geste une fois à la main.","en":"Do it once by hand first.","es":"Hazlo una vez a mano.","it":"Fallo una volta a mano.","de":"Mach es einmal von Hand."},
   "rt_c_arret":{"fr":"Tu as tout arrêté.","en":"You stopped everything.","es":"Lo detuviste todo.","it":"Hai fermato tutto.","de":"Du hast alles gestoppt."},
   "rt_c_attend":{"fr":"Une republication d’avant attend encore.","en":"An earlier repost is still waiting.","es":"Una republicación anterior sigue pendiente.","it":"Una ripubblicazione precedente è ancora in attesa.","de":"Eine frühere Neuveröffentlichung wartet noch."},
+  "rt_c_bloque":{"fr":"Vinted a bloqué la requête (403).","en":"Vinted blocked the request (403).","es":"Vinted bloqueó la solicitud (403).","it":"Vinted ha bloccato la richiesta (403).","de":"Vinted hat die Anfrage blockiert (403)."},
   "rt_c_captcha":{"fr":"Le site demande une vérification.","en":"The site asks for a check.","es":"El sitio pide una verificación.","it":"Il sito chiede una verifica.","de":"Die Seite verlangt eine Prüfung."},
   "rt_c_compte":{"fr":"Un autre compte est ouvert.","en":"Another account is open.","es":"Hay otra cuenta abierta.","it":"È aperto un altro account.","de":"Ein anderes Konto ist geöffnet."},
   "rt_c_description":{"fr":"Vinted exige une description (5 caractères au moins).","en":"Vinted requires a description (at least 5 characters).","es":"Vinted exige una descripción (5 caracteres como mínimo).","it":"Vinted richiede una descrizione (almeno 5 caratteri).","de":"Vinted verlangt eine Beschreibung (mindestens 5 Zeichen)."},
   "rt_c_fiche":{"fr":"Il manque une information à l’annonce.","en":"The listing is missing some information.","es":"Al anuncio le falta información.","it":"All’annuncio manca un’informazione.","de":"Der Anzeige fehlt eine Angabe."},
+  "rt_c_frein":{"fr":"VRM attend après un refus de Vinted.","en":"VRM is waiting after a Vinted refusal.","es":"VRM espera tras un rechazo de Vinted.","it":"VRM aspetta dopo un rifiuto di Vinted.","de":"VRM wartet nach einer Ablehnung von Vinted."},
   "rt_c_offre":{"fr":"Pas compris dans ton offre VRM.","en":"Not included in your VRM plan.","es":"No incluido en tu plan de VRM.","it":"Non incluso nel tuo piano VRM.","de":"Nicht in deinem VRM-Tarif enthalten."},
   "rt_c_onglet":{"fr":"L’onglet du site est fermé.","en":"The site’s tab is closed.","es":"La pestaña del sitio está cerrada.","it":"La scheda del sito è chiusa.","de":"Der Tab der Seite ist geschlossen."},
   "rt_c_pause":{"fr":"Le site demande de ralentir.","en":"The site asks to slow down.","es":"El sitio pide ir más despacio.","it":"Il sito chiede di rallentare.","de":"Die Seite bittet, langsamer zu machen."},
   "rt_c_photo":{"fr":"Une photo n’a pas pu être lue.","en":"A photo couldn’t be read.","es":"No se pudo leer una foto.","it":"Non è stato possibile leggere una foto.","de":"Ein Foto konnte nicht gelesen werden."},
-  "rt_c_plafond":{"fr":"Limite de l’heure atteinte.","en":"Hourly limit reached.","es":"Límite de la hora alcanzado.","it":"Limite orario raggiunto.","de":"Stundenlimit erreicht."},
+  "rt_c_plafond":{"fr":"Ta limite VRM de l’heure est atteinte.","en":"Your VRM hourly limit is reached.","es":"Tu límite de VRM por hora se alcanzó.","it":"Il tuo limite orario VRM è raggiunto.","de":"Dein VRM-Stundenlimit ist erreicht."},
   "rt_c_quota":{"fr":"Tes gestes gratuits du mois sont utilisés.","en":"This month’s free actions are used.","es":"Tus gestos gratis del mes están usados.","it":"I gesti gratuiti del mese sono finiti.","de":"Deine Gratis-Aktionen des Monats sind verbraucht."},
   "rt_c_refus":{"fr":"Le site a refusé.","en":"The site refused.","es":"El sitio lo rechazó.","it":"Il sito ha rifiutato.","de":"Die Seite hat abgelehnt."},
   "rt_c_reseau":{"fr":"Le site n’a pas répondu.","en":"The site didn’t answer.","es":"El sitio no respondió.","it":"Il sito non ha risposto.","de":"Die Seite hat nicht geantwortet."},
@@ -55,6 +58,7 @@ export const MOTS_RETOUR = {"rt_a_afficher":{"fr":"L’annonce n’a pas été r
   "rt_g_ouvrir":{"fr":"Ouvrir {site}","en":"Open {site}","es":"Abrir {site}","it":"Apri {site}","de":"{site} öffnen"},
   "rt_g_reessayer":{"fr":"Réessayer","en":"Try again","es":"Reintentar","it":"Riprova","de":"Erneut versuchen"},
   "rt_g_reprendre":{"fr":"Reprendre","en":"Resume","es":"Reanudar","it":"Riprendi","de":"Fortsetzen"},
+  "rt_g_reprendre_a":{"fr":"Reprendre à {heure}","en":"Resume at {heure}","es":"Reanudar a las {heure}","it":"Riprendi alle {heure}","de":"Um {heure} fortsetzen"},
   "rt_inconnu":{"fr":"Je n’ai pas pu vérifier. Ouvre ton dressing pour regarder.","en":"I couldn’t check. Open your wardrobe to look.","es":"No pude comprobarlo. Abre tu armario para mirar.","it":"Non ho potuto controllare. Apri il tuo guardaroba per guardare.","de":"Ich konnte es nicht prüfen. Öffne deinen Kleiderschrank und schau nach."},
   "rt_inconnu_messages":{"fr":"Certains envois ne sont pas sûrs. Ouvre ta messagerie pour regarder.","en":"Some sends aren’t certain. Open your inbox to check.","es":"Algunos envíos no son seguros. Abre tus mensajes para mirar.","it":"Alcuni invii non sono certi. Apri i messaggi per controllare.","de":"Einige Sendungen sind unsicher. Öffne dein Postfach und schau nach."},
   "rt_inconnu_site":{"fr":"Je n’ai pas pu vérifier. Ouvre {site} pour regarder.","en":"I couldn’t check. Open {site} to look.","es":"No pude comprobarlo. Abre {site} para mirar.","it":"Non ho potuto controllare. Apri {site} per guardare.","de":"Ich konnte es nicht prüfen. Öffne {site} und schau nach."},
@@ -70,6 +74,7 @@ export const MOTS_RETOUR = {"rt_a_afficher":{"fr":"L’annonce n’a pas été r
   "rt_intact_publier":{"fr":"Rien n’a été publié.","en":"Nothing was published.","es":"No se publicó nada.","it":"Non è stato pubblicato nulla.","de":"Es wurde nichts veröffentlicht."},
   "rt_intact_reprise":{"fr":"Rien n’est perdu, ça reprend à {heure}.","en":"Nothing is lost, it resumes at {heure}.","es":"No se pierde nada, sigue a las {heure}.","it":"Non si perde nulla, riprende alle {heure}.","de":"Nichts geht verloren, es geht um {heure} weiter."},
   "rt_intact_rien":{"fr":"Rien n’est parti. Rien n’a changé.","en":"Nothing was sent. Nothing changed.","es":"No se envió nada. No ha cambiado nada.","it":"Non è partito nulla. Non è cambiato nulla.","de":"Nichts wurde gesendet. Nichts hat sich geändert."},
+  "rt_intact_rien_article":{"fr":"Rien n’est parti pour cet article. Son annonce n’a pas changé.","en":"Nothing was sent for this item. Its listing hasn’t changed.","es":"No se envió nada para este artículo. Su anuncio no ha cambiado.","it":"Non è partito nulla per questo articolo. Il suo annuncio non è cambiato.","de":"Für diesen Artikel wurde nichts gesendet. Seine Anzeige ist unverändert."},
   "rt_intact_vente":{"fr":"Ta vente n’a pas bougé.","en":"Your sale hasn’t changed.","es":"Tu venta no ha cambiado.","it":"La tua vendita non è cambiata.","de":"Dein Verkauf ist unverändert."},
   "rt_intact_visible":{"fr":"Ton annonce est toujours visible.","en":"Your listing is still visible.","es":"Tu anuncio sigue visible.","it":"Il tuo annuncio è ancora visibile.","de":"Deine Anzeige ist weiter sichtbar."},
   "rt_n_retours":{"fr":"{n} retours","en":"{n} updates","es":"{n} avisos","it":"{n} avvisi","de":"{n} Meldungen"},
@@ -89,20 +94,31 @@ export const MOTS_RETOUR = {"rt_a_afficher":{"fr":"L’annonce n’a pas été r
   "rt_ok_republier_n":{"fr":"{n} annonces republiées · {heure}","en":"{n} listings relisted · {heure}","es":"{n} anuncios republicados · {heure}","it":"{n} annunci ripubblicati · {heure}","de":"{n} Anzeigen neu eingestellt · {heure}"},
   "rt_ok_republier_sans":{"fr":"Republication faite","en":"Relisting done","es":"Republicación hecha","it":"Ripubblicazione fatta","de":"Neu-Einstellen erledigt"},
   "rt_ok_retirer":{"fr":"Retirée","en":"Removed","es":"Retirado","it":"Ritirato","de":"Entfernt"},
-  "rt_robot":{"fr":"Le robot VRM","en":"The VRM robot","es":"El robot de VRM","it":"Il robot VRM","de":"Der VRM-Roboter"}};
+  "rt_robot":{"fr":"Le robot VRM","en":"The VRM robot","es":"El robot de VRM","it":"Il robot VRM","de":"Der VRM-Roboter"},
+  "rt_serie":{"fr":"Série : {faits} republiés sur {total}.","en":"Series: {faits} of {total} relisted.","es":"Serie: {faits} de {total} republicados.","it":"Serie: {faits} su {total} ripubblicati.","de":"Serie: {faits} von {total} neu eingestellt."},
+  "rt_serie_arret":{"fr":"Série : {faits} republiés, {arretes} arrêté.","en":"Series: {faits} relisted, {arretes} stopped.","es":"Serie: {faits} republicados, {arretes} detenido.","it":"Serie: {faits} ripubblicati, {arretes} fermato.","de":"Serie: {faits} neu eingestellt, {arretes} angehalten."},
+  "rt_serie_arrets":{"fr":"Série : {faits} republiés, {arretes} arrêtés.","en":"Series: {faits} relisted, {arretes} stopped.","es":"Serie: {faits} republicados, {arretes} detenidos.","it":"Serie: {faits} ripubblicati, {arretes} fermati.","de":"Serie: {faits} neu eingestellt, {arretes} angehalten."},
+  "rt_serie_pause":{"fr":"Série : {faits} republiés, 1 en pause.","en":"Series: {faits} relisted, 1 paused.","es":"Serie: {faits} republicados, 1 en pausa.","it":"Serie: {faits} ripubblicati, 1 in pausa.","de":"Serie: {faits} neu eingestellt, 1 pausiert."},
+  "rt_seul":{"fr":"Reprend tout seul à {heure}. Rien à toucher.","en":"Resumes by itself at {heure}. Nothing to tap.","es":"Se reanuda sola a las {heure}. No hay nada que tocar.","it":"Riprende da sola alle {heure}. Niente da toccare.","de":"Läuft um {heure} von selbst weiter. Nichts zu tippen."}};
 export function retourTextes(r, T, f) {
   const SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
   if (!r || typeof r !== 'object' || r.v !== 1) return null;
   const v = r.vars && typeof r.vars === 'object' ? r.vars : {};
   const noms = (l) => String(l || '').split(',').filter(Boolean).map((s) => SITES[s] || '').filter(Boolean).join(', ');
   const vars = { site: SITES[v.site] || 'Vinted', ok: noms(v.ok), ko: noms(v.ko), n: Number(v.n) || 0, m: Number(v.m) || 0, s: Number(v.s) || 0, k: Number(v.k) || 0, total: Number(v.total) || 0,
-    prix: Number(v.prix) > 0 ? f.euros(Number(v.prix)) : '', heure: Number(v.heure) > 0 ? f.heure(Number(v.heure)) : '', etape: v.etape ? T('rt_e_' + v.etape) : '' };
+    prix: Number(v.prix) > 0 ? f.euros(Number(v.prix)) : '', heure: Number(v.heure) > 0 ? f.heure(Number(v.heure)) : '', etape: v.etape ? T('rt_e_' + v.etape) : '',
+    faits: Number(v.faits) || 0, arretes: Number(v.arretes) || 0 };
   if (r.issue === 'ok') {
     const cle = r.action === 'republier' && vars.n > 1 && vars.heure ? 'rt_ok_republier_n' : 'rt_' + r.phrase;
     return { issue: 'ok', humeur: 'content', quoi: T(cle, vars), phrase: '', geste: '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
   }
   if (r.issue === 'cours') return { issue: 'cours', humeur: 'regarde', quoi: T('rt_' + r.phrase, vars), phrase: '', geste: '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
-  const quoi = T('rt_a_' + r.action) + (r.cause ? ' ' + T('rt_c_' + r.cause) : '');
-  return { issue: 'echec', etat: r.etat, humeur: r.etat === 'inconnu' ? 'doute' : 'souci', quoi, phrase: T('rt_' + r.phrase, vars),
+  const enPause = r.action === 'republier' && Number(v.seul) === 1 && vars.heure;   // la série attend seule : « en pause », pas « n'a pas abouti »
+  const quoi = T(enPause ? 'rt_a_republier_pause' : 'rt_a_' + r.action) + (r.cause ? ' ' + T('rt_c_' + r.cause) : '');
+  // 30 déc. : l'article NOMMÉ (N°, titre ; la photo est dessinée par l'appelant), la SÉRIE comptée, et « reprend tout seul à … ».
+  const serie = vars.total > 1 ? T(Number(v.seul) === 1 && !vars.arretes ? 'rt_serie_pause' : vars.arretes === 1 ? 'rt_serie_arret' : vars.arretes > 1 ? 'rt_serie_arrets' : 'rt_serie', vars) : '';
+  const seul = Number(v.seul) === 1 && vars.heure ? T('rt_seul', vars) : '';
+  const nomA = typeof r.titre === 'string' ? r.titre.slice(0, 80) : '';
+  return { issue: 'echec', etat: r.etat, humeur: seul ? 'regarde' : r.etat === 'inconnu' ? 'doute' : 'souci', quoi, phrase: T('rt_' + r.phrase, vars), serie, seul, nom: nomA, photo: typeof r.photo === 'string' && /^https:\/\/images\d*\.vinted\.net\//.test(r.photo) ? r.photo : '',
     geste: r.geste && r.geste !== 'aucun' ? T('rt_g_' + r.geste, vars) : '', cleGeste: r.geste && r.geste !== 'aucun' ? r.geste : '', fermer: T('rt_g_fermer'), robot: T('rt_robot') };
 }

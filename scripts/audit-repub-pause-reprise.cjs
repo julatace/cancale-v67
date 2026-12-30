@@ -176,6 +176,18 @@ const freinPose = (f) => { const fr = f.store.vrmFreinRepub || {}; return Object
     const fin = (f.store.vrmRepubFins || {})['9101'] || {};
     dit(n(f, MEL) === 0 && fin.code === 'brouillon-disparu' && /plus sur Vinted/.test(String(fin.raison || '')), 'R3 brouillon supprimé à la main : rien n’est envoyé, et c’est dit', JSON.stringify({ mel: n(f, MEL), fin })); }
 
+  console.log('\nS — un article n’a jamais deux états : l’échec d’avant s’efface quand il aboutit');
+  { const f = monter({ store: { vrmAtelierRepub: { v: 1, uid: '111', ids: ['9101'], i: 0, espacement: { mode: 'fixe', min: 0, max: 0 }, photo: null, options: { photos: true, titre: null, prix: null, cloud: false, publier: true, delai: 0 }, reponses: {}, etat: 'cours', prochain: 0, lanceLe: Date.now() - 60000, paires: {} } } });
+    f.ctx.atelierVerifAvantSuite = async () => null;
+    await f.ctx.publierRetour(f.ctx.echecRassurant('republier', { code: 'vinted-pause', statut: 429, etape: 'coffre' }), { origine: 'clic', uid: '111', cible: '9101', titre: 'N°41' });
+    await f.ctx.atelierRepubTick(Date.now()).catch(() => {});
+    await new Promise((o) => setTimeout(o, 100));
+    const a = f.store.vrmAtelierRepub || {}, p = (a.paires || {})['9101'] || {};
+    const l = (f.store.vrmRetours || []).filter((x) => x.cible === '9101' && x.issue === 'echec');
+    dit(['planifiee', 'fait'].includes(p.etape) && l.length >= 1 && l.every((x) => x.resolu === true && x.vu === true), 'S1 l’article aboutit (mise en ligne programmée) : son pop-up d’échec d’avant est résolu (plus jamais « Réessayer » sur un article fait)', JSON.stringify({ p: p.etape, l }));
+    const capte = fs.readFileSync(path.join(path.dirname(BG), 'vrm-capte.js'), 'utf8');
+    dit(/x\.resolu/.test(capte), 'S1 la bulle du robot retire un échec résolu (vrm-capte.js lit `resolu`)'); }
+
   console.log(`\n${ko ? '❌' : '✅'} audit-repub-pause-reprise : ${ok} ✅, ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();

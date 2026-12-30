@@ -32355,6 +32355,7 @@ function miseEnLigneTick() {
       try { await atelierApresMiseEnLigne(job, r); } catch (_) {}   // 14 déc. : l'atelier suit SA mise en ligne
       // (5.337) La mise en ligne planifiée qui a abouti : la republication est FAITE.
       if (r && r.etape === 'fait') await noterJournal(job.uid, 'republiee', { a: job.id, b: r.nouvelId, vers: r.nouveau });
+      if (r && (r.etape === 'fait' || (r.etape === 'verification' && r.accepte === true))) await resoudreRetours(job.id);
     };
     try {
       // (29 oct., revue) Un job MARQUÉ « en cours » au départ de cette boucle vient d'un
@@ -40350,6 +40351,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     // « Republiée · en ligne » seulement si CHAQUE paire est PROUVÉE en ligne (`fait`) : une mise en ligne planifiée (+1–3 min) n'est
     //   pas encore en ligne — rien n'est dit plutôt qu'un faux (l'atelier et « En direct » la montrent).
     else {
+      sansRejet(resoudreRetours(id), 'retour');
       a2.i += 1;
       // 5.437 : la paire faite sera relue avant de commencer la suivante (en vérification chez Vinted ⇒ la série attend).
       if (r && r.nouvelId) a2.dernier = { id, nouvelId: String(r.nouvelId), titre: String(r.nouveauTitre || r.titre || '').slice(0, 80), at: Date.now() };
@@ -40419,6 +40421,7 @@ async function atelierReprendre(msg, sender) {
   const fait = !!(r && r.accepte && r.etape === 'fait') || verifA || planifA;
   const ev = fait ? null : await etatRepubDeBase(a.uid, id);
   a2.paires[id] = { ...prixRepubPour(id, fait), etape: planifA ? 'planifiee' : fait ? 'fait' : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(verifA ? { verif: true } : {}), ...(fait ? {} : { code: String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}), ...(ev && ev.etat === 'intacte' ? { intacte: true } : {}) }), ...(r && r.etape === 'attente' && Number(r.jusqua) > 0 ? { du: Number(r.jusqua) } : {}), ...(await preuvesDuBilan(id, a2.paires[id])) };
+  if (fait) sansRejet(resoudreRetours(id), 'retour');
   if (fait && a2.etat === 'arretee' && a2.ids[a2.i] === id) { a2.i += 1; a2.etat = a2.i < a2.ids.length ? 'cours' : 'finie'; a2.prochain = Date.now() + a2.espacement.min * 60000; delete a2.arret; }
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); } catch (_) {}
   await atelierDireFin(a2);
@@ -51758,6 +51761,21 @@ async function publierRetour(r, opts = {}) {
   if (!ecrit) return null;
   try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'retour-action', id: ent.id })).catch(() => {}); } catch (_) {}
   return ent;
+}
+// 30 déc. (photo de Julien : « Rien n'est parti · Réessayer » resté à l'écran alors que l'article était republié) : l'article
+//    qui ABOUTIT (relu en ligne, en vérification chez Vinted, ou sa mise en ligne programmée acceptée) efface ses retours d'échec
+//    d'avant — jamais deux états pour un article (le pop-up dit l'échec, la carte dit « fait »). `resolu` : vrm-capte.js retire la bulle.
+async function resoudreRetours(cible, action = 'republier') {
+  const c = String(cible || ''); if (!/^[\w-]{1,40}$/.test(c)) return 0;
+  return avecRetoursEnOrdre(async () => {
+    try {
+      const l = await lireRetours(); if (l === null) return 0;
+      let n = 0;
+      for (const x of l) if (x && x.issue === 'echec' && x.action === action && String(x.cible || '') === c && !x.resolu) { x.resolu = true; x.vu = true; n++; }
+      if (n) await chrome.storage.local.set({ [RETOURS_CLE]: l });
+      return n;
+    } catch (_) { return 0; }
+  });
 }
 async function retourVu(id) {
   return avecRetoursEnOrdre(async () => {

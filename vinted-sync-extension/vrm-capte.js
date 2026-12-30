@@ -1494,8 +1494,10 @@
     return coinR;
   }
   async function lireRetoursPage(liste) {
+    // 30 déc. : un échec RÉSOLU (l'article a abouti depuis) quitte la bulle — jamais « Réessayer » sur un article déjà fait.
+    if (Array.isArray(liste) && ITEMS.length) { const res = new Set(liste.filter((x) => x && x.resolu).map((x) => x.id)); const avant = ITEMS.length; ITEMS = ITEMS.filter((y) => !res.has(y.x.id)); if (ITEMS.length !== avant) { if (ITEMS.length) rendreR(); else finirR(); } }
     if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
-    const neufs = liste.slice(-3).filter((x) => x && x.id && !x.vu && !RETOURS_DITS.has(x.id) && x.origine !== 'auto' && x.issue !== 'cours' && Date.now() - Number(x.at || 0) < 120000);
+    const neufs = liste.slice(-3).filter((x) => x && x.id && !x.vu && !x.resolu && !RETOURS_DITS.has(x.id) && x.origine !== 'auto' && x.issue !== 'cours' && Date.now() - Number(x.at || 0) < 120000);
     if (!neufs.length) return;
     const fermes = await lireFermes();
     for (const x of neufs) {
