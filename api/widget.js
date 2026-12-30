@@ -108,16 +108,22 @@ function scoped(path) {
 // le 4 octobre dans push.js et ship-reminders, resté ici.
 // (29 déc., revue api) La réponse SÛRE (oui / non) est gardée pour la vie de l'instance — la sonde partait à CHAQUE
 // rafraîchissement, en série devant tout le reste ; une sonde ratée (`null` ⇒ 503) n'est jamais gardée.
-let _cloisonneeSure = null;
-async function cloisonnee() {
-  if (_cloisonneeSure !== null) return _cloisonneeSure;
+// ⚠️ (29 déc., revue api-sécurité) Seul le OUI est gardé pour la vie de l'instance (une colonne ne disparaît pas). Un NON (400)
+// n'est gardé que `NON_GARDE_MS` : un 400 passager (cache de schéma périmé pendant une migration) ne doit jamais faire partir
+// toutes les lectures SANS filtre de vendeur, avec la clé de service, jusqu'au prochain démarrage à froid.
+export const NON_GARDE_MS = 60000;
+let _cloisonneeSure = null, _nonJusqua = 0;
+export async function cloisonnee(maintenant = Date.now()) {
+  if (_cloisonneeSure === true) return true;
+  if (_cloisonneeSure === false && maintenant < _nonJusqua) return false;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?select=owner&limit=1`, { headers: HEADERS });
     if (r.ok) return (_cloisonneeSure = true);
-    if (r.status === 400) return (_cloisonneeSure = false);
+    if (r.status === 400) { _nonJusqua = maintenant + NON_GARDE_MS; return (_cloisonneeSure = false); }
     return null;
   } catch (_) { return null; }
 }
+export const _oublierSonde = () => { _cloisonneeSure = null; _nonJusqua = 0; };   // bancs seulement
 // Comparaison à durée constante (évite de deviner la clé au temps de réponse).
 function memeToken(a, b) {
   a = String(a || ''); b = String(b || '');
