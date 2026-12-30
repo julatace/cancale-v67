@@ -305,7 +305,7 @@ function ListeParPoint({ points, n, aides, Photo, Icon, Logo, nouveaux, loc, ouv
         const nom = g.inconnu ? tr('retraits.tri.pointInconnu') : (p.nom || p.adresse || p.rue || tr('retraits.p.pointRelais'));
         const ville = !g.inconnu && p.ville && !normTexte(nom).includes(normTexte(p.ville)) ? p.ville : '';
         return (
-          <section key={g.cle} className="n-rp-tri-point" data-rp-tri-point={g.cle} data-rp-tri-point-nom={nom} data-rp-tri-inconnu={g.inconnu ? '1' : '0'} data-rp-tri-n={String(g.colis.length)}>
+          <section key={g.cle} className="n-rp-tri-point" id={'n-rp-' + g.cle} data-rp-tri-point={g.cle} data-rp-tri-point-nom={nom} data-rp-tri-inconnu={g.inconnu ? '1' : '0'} data-rp-tri-n={String(g.colis.length)}>
             <h3 className="n-rp-tri-point-tete">
               <span className="n-rp-tri-point-nom">{nom}</span>
               {ville ? <span className="n-rp-tri-ville">{ville}</span> : null}
@@ -765,7 +765,9 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
       nomPoint={gp.nom || nomT || tr('retraits.p.pointRelais')} onFermer={() => setGuichet(null)}/>; })() : null;
   // Le dernier colis retiré au comptoir vide la liste : la feuille reste (« Retiré ✓ · Annuler ») jusqu'à ce qu'il la ferme.
   const invite = inviteEmail ? <InviteEmail onConnecter={inviteEmail} Icon={Icon}/> : null;
-  if (!avec.length && !bientot.length && !enRouteSansPoint.length) return invite || feuilleGuichet ? <>{invite}{feuilleGuichet}</> : null;
+  // (30 déc., revue colis n° 2) La feuille garde SA place dans l'arbre (3e enfant d'un `div.n-rp`, comme dans le retour complet) :
+  // un retour d'une autre forme démontait le comptoir sous le doigt au dernier « Retiré » (état « Retiré ✓ · Annuler » perdu).
+  if (!avec.length && !bientot.length && !enRouteSansPoint.length) return feuilleGuichet ? <div className="n-rp n-rp-seul-guichet" data-rp="" data-rp-points="0" data-rp-colis="0">{null}{invite}{feuilleGuichet}</div> : invite ? <>{invite}</> : null;
   const r = resumeRetraits(avec);
   const nRoute = [...avec, ...bientot].reduce((t, p) => t + (p.attendus || []).length, 0);
   // La carte : un repère par point à la position LUE (liste Vinted), son nombre à retirer, sinon en route.
@@ -779,7 +781,11 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
       <div className="n-rp-cartes">{bientot.map((p) => <CartePoint key={p.cle || p.numero} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc}/>)}</div>
     </details>
   );
-  const aller = (cle) => { try { document.getElementById('n-rp-' + cle).scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} };
+  // (30 déc., revue colis n° 2) Un repère mène à SON point dans toutes les présentations (la liste pose l'id sur chaque point) ; un point
+  // « Bientôt » de la liste est dans le repli : il s'ouvre, puis défile.
+  const aller = (cle) => { try { let el = document.getElementById('n-rp-' + cle);
+    if (!el) { const d = document.querySelector('[data-rp-bientot-liste]'); if (d && d.tagName === 'DETAILS') d.open = true; el = d; }
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} };
   return (
     <div className="n-rp" data-rp-variante={variante} data-rp="" data-rp-points={String(avec.length)} data-rp-colis={String(r.colis)} data-rp-bientot={String(bientot.length)} data-rp-en-route={String(nRoute)}>
       <div className={'n-rp-resume' + (titre ? ' avec-titre' : '')} data-rp-resume="" aria-label={tr('retraits.v.resumeAria')}>

@@ -22,6 +22,7 @@
 //     transporteur n'est montré qu'une fois, 2 déc., lot frise-transporteur) ; un événement sans date n'est pas montré.
 // ═══════════════════════════════════════════════════════════════════════════
 import { joursAvantLimite, jourParis, limiteEstimee } from '../api/_lib/retrait-colis.js';
+import { finLimiteRetraitMs } from './delaiRetrait.js';   // (30 déc.) « dépassé » à l'instant, la règle de Ma journée
 
 export const ONGLETS_ACHAT = ['toutes', 'preparation', 'livraison', 'retirer', 'valider', 'terminees', 'litige', 'annulees', 'averifier'];
 
@@ -61,13 +62,17 @@ export function lignesDeLOnglet(lignes, onglet) {
 //   transporteur  la clé LUE (jamais devinée) ; maintenant (ms)
 // Rend null (rien de su) ou { jours, sure: true, depasse } (date lue) ou { jours, estimee: true, jour } (estimation : `depasse`
 // n'existe jamais ; une estimation passée rend { estimee: true, passee: true } — « à vérifier », jamais « Dépassé »).
-export function delaiRetrait({ limite = '', arriveeMs = null, transporteur = '' } = {}, maintenant = Date.now()) {
+// (30 déc., revue colis n° 2) `limiteAt` : l'heure limite LUE (Vinted Go). « Dépassé » se juge sur l'INSTANT, la même règle que
+// src/delaiRetrait.js (Ma journée) : l'heure lue si elle tombe ce jour-là, sinon la fin du jour limite à Paris — plus au jour civil seul
+// (le 20 à 15 h, une limite à 12 h disait « 0 j » ici et « délai dépassé » dans Ma journée).
+export function delaiRetrait({ limite = '', arriveeMs = null, transporteur = '', limiteAt = null } = {}, maintenant = Date.now()) {
   const auj = jourParis(maintenant);
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(limite || ''))) {
     const j = joursAvantLimite(limite, auj);
     if (j == null) return null;
     // (21 déc.) l'arrivée LUE suit la date sûre : l'anneau se remplit de l'arrivée à la limite (src/natif/AnneauDelai.jsx).
-    return { jours: j, sure: true, depasse: j < 0, jour: limite, arriveeMs: Number(arriveeMs) > 0 ? Number(arriveeMs) : null };
+    const fin = finLimiteRetraitMs(limite, limiteAt);
+    return { jours: j, sure: true, depasse: fin != null ? maintenant > fin : j < 0, jour: limite, arriveeMs: Number(arriveeMs) > 0 ? Number(arriveeMs) : null };
   }
   const e = limiteEstimee({ arriveeMs: Number(arriveeMs) || null, transporteur });
   if (!e) return null;
