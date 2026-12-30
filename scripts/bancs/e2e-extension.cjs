@@ -548,7 +548,7 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       const cmd2 = await attendreQue(async () => { const c = commandePrix(M, 91010001, t1); return c && (c.data.attend || !['attente', 'pris'].includes(c.data.etat)) ? c : null; }, 30000, 500) || commandePrix(M, 91010001, t1);
       const rien = vinted().slice(d1).filter((e) => /item_upload/.test(e.p));
       dit(n45 === 45 && !!lp2.lance && rien.filter((e) => e.m === 'PUT').length === 0, '4 : plafond plein ⇒ RIEN ne part chez Vinted', `${rien.length} requête(s) · ${rien.map((e) => e.m + ' ' + e.p).join(' | ')} · panneau ${JSON.stringify({ pg: !!r2.panneauPg, avant: lp2.avant, apres: lp2.apres })}`);
-      dit(!!cmd2 && /plafond/.test(String(cmd2.data.attend || '') + String(cmd2.data.code || '')), '4 : VRM dit le plafond (la commande attend, motif « plafond »)', JSON.stringify(cmd2 && cmd2.data));
+      dit(!!cmd2 && /plafond/.test(String(cmd2.data.attend || '') + String(cmd2.data.code || '')), '4 : VRM dit le plafond (la commande attend, motif « plafond »)', JSON.stringify(cmd2 ? cmd2.data : { t1, apres: lp2.apres, cmds: M.lignes().filter((r) => /^cmd_prix_/.test(r.id)).map((r) => r.data && { d: r.data.demandeLe, e: r.data.etat, a: r.data.attend, c: r.data.code, p: r.data.prix }) }));
       await fermerPanneauPg(r2.panneauPg);
       await dansSW(ctx, ID, async () => { await chrome.storage.local.set({ vrmActions: {} }); });
 
