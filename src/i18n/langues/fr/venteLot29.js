@@ -38,5 +38,7 @@ export default {
   "lot30.egal": "Un prix affiché n’est pas lu : la part de chaque article n’est pas sue. Le total compte une seule vente.",
   "lot30.poserNum": "Poser le N°",
   "lot30.numAria": "N° de {titre}",
-  "lot30.valider": "Valider"
+  "lot30.valider": "Valider",
+  "lot30.envoyerAvant": "À envoyer avant le {date}",
+  "lot30.envoyerVers": "À envoyer vers le {date}"
 };

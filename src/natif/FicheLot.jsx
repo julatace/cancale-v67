@@ -80,10 +80,10 @@ export function ColisLot({ r, PhotoVinted, Icon, Numero, onRelierNum = null }) {
             <span className="vrm-fl-ph"><Photo src={a.photo} PhotoVinted={PhotoVinted} Icon={Icon}/></span>
             <span className="vrm-fl-mil">
               <span className="vrm-fl-nom" data-lot-art-titre="">{a.titre || tr('lot29.titreInconnu')}</span>
-              <span className="vrm-fl-l2">{a.num && Numero ? <Numero n={a.num}/> : <span className="vrm-fl-sans" data-lot-sans="">{tr('lot29.nonRelie')}</span>}<span className="vrm-fl-taille">{tailleTxt}</span></span>
+              <span className="vrm-fl-l2">{a.num && Numero ? <Numero n={a.num}/> : <span className="vrm-fl-sans" data-lot-sans="">{tr('lot29.nonRelie')}</span>}<span className="vrm-fl-taille">{tailleTxt}</span>
+                <span className="vrm-fl-prix" data-fl-prix={prixC == null ? '' : prixC}>{eurLot(prixC)}</span></span>
               {ligneAchat ? <span className={'vrm-fl-achat' + (ach.etat === 'achete' ? ' is-fait' : '')} data-fl-achat={ach.etat}>{ligneAchat}</span> : null}
             </span>
-            <span className="vrm-fl-prix" data-fl-prix={prixC == null ? '' : prixC}>{eurLot(prixC)}</span>
             {peut ? <span className={'vrm-fl-fin' + (ach.etat === 'libre' ? ' is-relier' : '')} aria-hidden="true">{ach.etat === 'libre' ? <LienIcone/> : <Chevron/>}</span> : null}
           </>;
           const attrs = { 'data-lot-art': a.item || '', 'data-lot-art-num': a.num || '', 'data-lot-art-taille': a.taille || '', 'data-fl-art-achat': ach.etat };

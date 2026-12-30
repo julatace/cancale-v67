@@ -120,12 +120,15 @@ const rangee = (pg, tx) => pg.evaluate((sel) => {
     hors: [...(row ? row.querySelectorAll('*') : [])].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).length,
     deb: document.documentElement.scrollWidth - vw };
 }, RANG(tx));
+// (30 déc., v18-lotapp2) la fiche d'un lot est la maquette 1 validée : le héros (`data-fl-heros`, photos en éventail) puis « Dans le
+// colis » (`data-fl-colis`), une rangée par article (`data-lot-art`, SON N° `data-lot-art-num`).
 const fiche = (pg) => pg.evaluate(() => {
-  const f = [...document.querySelectorAll('[data-vn-lot-fiche]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })[0];
-  const tete = [...document.querySelectorAll('[data-vn-detail-tete]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })[0];
-  const titres = [...document.querySelectorAll('.n-vt-volet-titre')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map((e) => e.innerText.trim());
-  return { titres, existe: !!f, cle: f ? f.getAttribute('data-vn-lot-fiche') : null, tete: tete ? tete.innerText.replace(/\s+/g, ' ') : '', pile: !!(tete && tete.querySelector('[data-lot-pile]')),
-    arts: f ? [...f.querySelectorAll('[data-lot-sous]')].map((li) => ({ item: li.getAttribute('data-lot-sous'), num: li.getAttribute('data-lot-sous-num'), photo: !!li.querySelector('.vrm-lot-art-ph'), t: li.innerText.replace(/\s+/g, ' ') })) : [] };
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const f = [...document.querySelectorAll('[data-fl-colis]')].filter(vis)[0];
+  const tete = [...document.querySelectorAll('[data-fl-heros]')].filter(vis)[0];
+  const titres = [...document.querySelectorAll('.n-vt-volet-titre')].filter(vis).map((e) => e.innerText.trim());
+  return { titres, existe: !!f, cle: f ? f.getAttribute('data-fl-colis') : null, tete: tete ? tete.innerText.replace(/\s+/g, ' ') : '', pile: !!(tete && tete.querySelector('[data-fl-eventail]')),
+    arts: f ? [...f.querySelectorAll('[data-lot-art]')].map((li) => ({ item: li.getAttribute('data-lot-art'), num: li.getAttribute('data-lot-art-num'), photo: !!li.querySelector('.vrm-fl-ph'), t: li.innerText.replace(/\s+/g, ' ') })) : [] };
 });
 const capture = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `lotapp-${nom}${SUFFIXE}.png`) }); };
 
@@ -156,7 +159,7 @@ const capture = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path
         const f = await fiche(pg);
         dit(f.existe && f.arts.map((a) => a.item + ':' + a.num).join() === '7001:237,7002:273', 'F1 la fiche ouvre CHAQUE article : N°237 et N°273', JSON.stringify(f));
         dit(f.arts.length === 2 && f.arts.every((a) => a.photo) && /42/.test(f.arts[0].t) && /43/.test(f.arts[1].t), 'F2 chaque article : sa case photo, son titre, sa taille', JSON.stringify(f.arts.map((a) => a.t)));
-        dit(/Lot · 2 articles/.test(f.tete) && f.pile, 'F3 la tête de la fiche : « Lot · 2 articles » et la pile', f.tete.slice(0, 120));
+        dit(/Lot · 2 articles/.test(f.tete) && f.pile, 'F3 la tête de la fiche : « Lot · 2 articles » et les photos des articles', f.tete.slice(0, 120));
         dit(f.titres.every((t) => !/^N° ?\d/.test(t)), 'F4 le titre du volet n’est jamais le N° du premier article seul', JSON.stringify(f.titres));
         await capture(pg, `fiche-${nom}-${ton}`);
       });

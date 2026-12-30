@@ -4954,3 +4954,23 @@ Julien, sur une vente en lot de 2 articles en production : « c'est marqué deux
 - Preuves : `scripts/audit-vente-lot-partout.cjs` (27 verts ; 17 rouges sur origin/main et sur a8260fbb1c ; mutation 4 rouges) ;
   banc `scripts/bancs/vente-lot-partout.cjs` (390/1512, clair/sombre ; rouge sur a8260fbb1c : 6–7 par config).
 - Reste (extension, nouvelle version) : la ligne de vente du panneau écrit encore « Lot 2 articles » brut (`vrm-badge.js`, ~9046).
+
+### 30 déc. (suite) · Vente en lot : la fiche validée et un achat par article (v18-lotapp2)
+Julien a refusé la première fiche d'un lot (« J'aime pas ce design ») ; deux maquettes statiques lui ont été montrées, il a validé la 1
+(« Ok pour le lot ») et ajouté : « on doit pouvoir relier chaque article à un achat ».
+- **La fiche** (`src/natif/FicheLot.jsx`, `ficheLot.css`, téléphone `DetailVenteV4` et volet `DetailVente`) : héros (photos en éventail,
+  « Lot · N articles », total du LOT, « Vendue le … · compte », état « À envoyer avant/vers le … »), puis « Dans le colis » : une rangée
+  par article (photo 56 px, titre sur une ligne, SON N° une fois, taille, part du lot à droite), « Pourquoi ces prix ? », tuiles
+  Envoyer avant / Transporteur. Accent sarcelle #0D6A6B / #7CC9CE. Les faits redits (Vendu, Pour toi égal, Date limite) sont retirés pour un lot.
+- **L'achat d'un article** : la rangée se touche et ouvre LA feuille « Relier un achat » sur la fiche de SON annonce
+  (`ficheCleArticle` : identifiant d'annonce, sinon photo exacte ; `relierAchatArticleLot`, cible `_lot` : pas d'enchaînement). Le stockage
+  existait déjà : la fiche `vinted_annonce_numeros[item]` (`buyFromId`, `buyPrice`), écrite par `updatePair` comme pour une vente simple.
+  `achatArticleLot` compte désormais une fiche SANS N° (achat relié depuis la ligne d'un article non numéroté). Relié ⇒ « Acheté 30 € » ;
+  relié sans prix (achat en lot) ⇒ « prix à saisir », jamais divisé. Plus de « Relier un achat » global sur un lot (`achatNatifDe`,
+  `LiensVente`). Coût du lot = posé sur la vente, sinon la somme si TOUS connus (`achatLot`) ; sinon « 1/2 achats reliés » dans le héros.
+  Un lien posé avant sur la vente elle-même (`vinted_sale_overrides`) reste dit : « Achat relié au lot · 60 € », attribué à aucun article.
+- **Preuves** : `scripts/audit-vente-lot-achats.cjs` (21 verts ; rouge sur la tête d'avant ; `--mutation` par titre : 7 rouges) ;
+  banc `scripts/bancs/vente-lot-achats.cjs` (390/1512, clair/sombre, 9 verts chacun, photos dessinées servies au banc, service worker
+  bloqué sinon les routes ne s'appliquent pas) ; `vente-lot-partout` (48), `vente-lot-deplie` (28), `tampon-lot-numeros` (42) verts sur build.
+- Corrigé en passant : `RangeeRoute` repasse par `piedAchat(r, achat, Icon, true)` (le lot dans `achat.pied`) — `audit-ventes-relier-achat` R4
+  avait viré au rouge avec le premier lot du 30 déc.

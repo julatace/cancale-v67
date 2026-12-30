@@ -38,5 +38,7 @@ export default {
   "lot30.egal": "Un precio publicado no se ha leído: no se sabe la parte de cada artículo. El total cuenta como una sola venta.",
   "lot30.poserNum": "Poner el N.º",
   "lot30.numAria": "N.º de {titre}",
-  "lot30.valider": "Validar"
+  "lot30.valider": "Validar",
+  "lot30.envoyerAvant": "Enviar antes del {date}",
+  "lot30.envoyerVers": "Enviar hacia el {date}"
 };

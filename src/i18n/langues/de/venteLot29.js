@@ -38,5 +38,7 @@ export default {
   "lot30.egal": "Ein Anzeigenpreis wurde nicht gelesen: der Anteil jedes Artikels ist unbekannt. Die Summe zählt als ein Verkauf.",
   "lot30.poserNum": "Nr. eintragen",
   "lot30.numAria": "Nr. von {titre}",
-  "lot30.valider": "Bestätigen"
+  "lot30.valider": "Bestätigen",
+  "lot30.envoyerAvant": "Versenden bis {date}",
+  "lot30.envoyerVers": "Versenden um den {date}"
 };

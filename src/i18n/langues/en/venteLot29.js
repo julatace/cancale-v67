@@ -38,5 +38,7 @@ export default {
   "lot30.egal": "A listed price was not read: each item’s share is unknown. The total counts as one sale.",
   "lot30.poserNum": "Set the No.",
   "lot30.numAria": "No. of {titre}",
-  "lot30.valider": "Confirm"
+  "lot30.valider": "Confirm",
+  "lot30.envoyerAvant": "Ship by {date}",
+  "lot30.envoyerVers": "Ship around {date}"
 };
