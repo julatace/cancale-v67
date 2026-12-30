@@ -22,7 +22,13 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 let src = fs.readFileSync(process.env.SRC ? path.resolve(process.env.SRC) : path.join(__dirname, '..', 'vinted-sync-extension', 'background.js'), 'utf8');
 const MUTATION = process.argv.includes('--mutation');
-if (MUTATION) {
+// 29 déc. (Julien : « il faut pas que VRM […] ouvre une page Vinted ») : `--mutation=onglet` remet l'onglet vinted.fr neuf d'avant
+//    (« la page ne répond pas ⇒ un onglet vinted.fr sur le panneau ») ⇒ les contrôles du 29 déc. doivent être rouges.
+if (process.argv.includes('--mutation=onglet')) {
+  const avant = src;
+  src = src.replace("try { const n = await chrome.tabs.create({ url: PAGE_CONNEXION_VRM, active: true });", "try { const n = await chrome.tabs.create({ url: 'https://www.vinted.fr/?vrm=panneau', active: true });");
+  if (src === avant) { console.log('❌ mutation : rien n’a été remplacé (le code a changé ?)'); process.exit(1); }
+} else if (MUTATION) {
   const avant = src;
   src = src.replace('    await ouvrirPanneauConnexion(tab);\n    return;', "    await lierAvecVRM(tab && tab.url, '', tab && tab.id, fenetre);\n    return;")
     .replace('if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);', "if (!s || s.mort || !s.refresh_token) { try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet' }); } catch (_) {} return null; }");
@@ -140,12 +146,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(20);
     await m.clic({ id: 14, url: 'https://www.vinted.fr/items/new', windowId: 7, status: 'complete', active: true });
     await wait(2700);
-    dit(m.j.majOnglet.length === 0 && m.j.crees.length === 1 && /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(m.j.crees[0]), '5.460 : la page ne répond pas ⇒ un nouvel onglet sur le panneau, l’onglet actif (formulaire en cours) jamais rechargé', JSON.stringify({ c: m.j.crees, u: m.j.majOnglet }));
+    // ⚠️ 29 déc. (Julien : « il faut pas que VRM […] ouvre une page Vinted ») : plus d'onglet vinted.fr neuf ; la connexion se fait sur VRM.
+    dit(m.j.majOnglet.length === 0 && m.j.crees.length === 1 && /^https:\/\/vrm\.center\/$/.test(m.j.crees[0]), '29 déc. : la page ne répond pas ⇒ AUCUN onglet Vinted ouvert ni rechargé (le formulaire en cours intact) : la page de connexion de VRM', JSON.stringify({ c: m.j.crees, u: m.j.majOnglet }));
     const k = faire({ session: null, menus: true });
     await wait(20);
     await k.clic({ id: 13, url: 'https://www.google.com/', windowId: 7, status: 'complete' });
     await wait(30);
-    dit(k.j.crees.length === 1 && /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(k.j.crees[0]) && k.j.openPopup === 0, '5.460 : hors d’un site ⇒ UN onglet vinted.fr sur le panneau, jamais vrm.center', JSON.stringify(k.j.crees));
+    dit(k.j.crees.length === 1 && /^https:\/\/vrm\.center\/$/.test(k.j.crees[0]) && k.j.openPopup === 0, '29 déc. : hors d’un site ⇒ AUCUN onglet Vinted : la page de connexion de VRM, une fois, sans fenêtre', JSON.stringify(k.j.crees));
   });
   await essaie('5.370 : l’onglet VRM de cette fenêtre', async () => {
     const s = { access_token: 'x', expires_at: Date.now() + 3600e3 };
@@ -174,14 +181,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(20);
     e.menu('vrm-etat', { id: 12, url: 'https://www.google.com/', windowId: 7, status: 'complete' });
     await wait(30);
-    dit(e.j.crees.length === 1 && /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(e.j.crees[0]) && !e.j.crees.some((u) => /vrm\.center|popup\.html/.test(u)), '5.460.1 : « État de l’extension », déconnecté ⇒ le panneau (onglet vinted.fr), jamais la fenêtre dans un petit onglet', e.j.crees.join(','));
+    dit(e.j.crees.length === 1 && /^https:\/\/vrm\.center\/$/.test(e.j.crees[0]) && !e.j.crees.some((u) => /vinted\.|popup\.html/.test(u)), '29 déc. : « État de l’extension », déconnecté ⇒ la connexion sur VRM, jamais un onglet Vinted ni la fenêtre dans un petit onglet', e.j.crees.join(','));
     const s = { access_token: 'x', refresh_token: 'r', expires_at: Date.now() + 3600e3 };
     const c = faire({ session: s, menus: true });
     await wait(20);
     c.menu('vrm-etat');
     await wait(30);
     // 12 déc. (panneau simple) : connecté, « État de l’extension » ouvre LE PANNEAU (son Accueil dit l’état) — plus la fenêtre dans un onglet.
-    dit(c.j.crees.some((u) => /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(u)) && !c.j.crees.some((u) => /popup\.html/.test(u)), '12 déc. : connecté, « État de l’extension » ouvre le panneau (une seule surface), jamais popup.html dans un onglet', c.j.crees.join(','));
+    dit(!c.j.crees.some((u) => /popup\.html|vinted\./.test(u)), '12 déc. / 29 déc. : connecté, « État de l’extension » : jamais popup.html dans un onglet, jamais un onglet Vinted ouvert', c.j.crees.join(','));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} icône : ${ok} vert${ok > 1 ? 's' : ''}, ${ko} rouge${ko > 1 ? 's' : ''}`);
