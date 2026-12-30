@@ -135,7 +135,9 @@ function loi(X, r, attendus) {
 }
 
 (async () => {
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  // un navigateur par cas : la machine des bancs est partagée, un navigateur qui sert longtemps finit par tomber (« Target crashed »)
+  const lancer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  let nav = null;
   fs.mkdirSync(SORTIE, { recursive: true });
   const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SORTIE, nom + '.png') }); } catch (_) {} };
   const capNom = async (pg, suffixe) => { if (!NOM) return; try { await pg.screenshot({ path: NOM + suffixe + '.png' }); } catch (_) {} };
@@ -145,6 +147,7 @@ function loi(X, r, attendus) {
       for (const nomEtat of Object.keys(ETATS)) {
         if (T !== '1440' && nomEtat !== 'photo-verif') continue;
         const X = `${T} · ${nomEtat}`;
+        if (nav) await nav.close().catch(() => {}); nav = await lancer();
         await essaie(X, async () => {
           const t = await ouvrir(nav, nomEtat, o);
           await montrer(t.pg, o.mobile);
@@ -190,7 +193,7 @@ function loi(X, r, attendus) {
         });
       }
     }
-  } finally { await nav.close(); }
+  } finally { if (nav) await nav.close().catch(() => {}); }
   console.log(`\nCaptures : ${SORTIE}\n${ko ? '❌' : '✅'} banc ext-repub-carte-une : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();
