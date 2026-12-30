@@ -5196,6 +5196,8 @@ const SYNC_KEYS = [
   'vrm_seuils_vus',
   // (3 nov.) La place du tampon choisie à la main, par FORME de bordereau (« Toujours ici »).
   'vrm_tampon_positions','vrm_tampons','vinted_bords_printed',
+  // (30 déc.) « Toujours accepter les numéros de VRM » et SES acceptations (src/numerosAccord.js) : par compte VRM, sur tous ses appareils.
+  'vrm_numeros_accord',
   // (8 nov.) Les bordereaux imprimés SANS N° (src/bordereauVenteEmail.js) : la carte le redit.
   'vrm_bords_sans_num',
   // (5 nov.) Le PROGRAMME du mode stream (ce qu'il cache quand il filme) : le même sur

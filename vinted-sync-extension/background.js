@@ -7472,6 +7472,15 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.410 : un réglage d'automatisation écrit depuis le panneau (ligne dédiée, jamais `main`).
+    // (30 déc.) Les N° que VRM propose, et SON « Accepter » / « Toujours accepter » (src/numerosAccord.js).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'numerosProposes') {
+      numerosProposes(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'numerosAccepter') {
+      numerosAccepter(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’a changé.' }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reglageAuto') {
       reglageAutoCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -15858,6 +15867,8 @@ async function gardeImageCdn(uid) {
 //    faisait attendre l'annonce jusqu'à 24 h. Pas lue ⇒ le serveur attend (jamais un N° deviné), on repasse.
 //  · La base est ménagée : une annonce déjà vue numérotée n'est plus jamais demandée ; un échec double le délai (5 min → 2 h).
 const NUM_ATTENTE = 'vrmNumAttente', NUM_SUS = 'vrmNumSus', NUM_COUV = 'vrmNumCouvertures', NUM_PAUSE = 'vrmNumPause', NUM_DONNES = 'vrmNumDonnes';
+// (30 déc., décision de Julien) Les N° que VRM PROPOSE (le serveur, `propositions`), par compte : { [uid]: { at, l: [{ id, n, ti, u }] } }.
+const NUM_PROPOSE = 'vrmNumPropose';
 const NUMEROTER_API = 'https://vrm.center/api/compte?mode=numeroter';
 const NUM_COUV_PASSAGE = 8, NUM_DELAI_MS = 5 * 60000, NUM_DELAI_MAX_MS = 2 * 3600e3;
 let _numChaine = Promise.resolve(), _numEnCours = null;
@@ -15865,7 +15876,7 @@ const numStock = (fn) => { const p = _numChaine.then(fn, fn); _numChaine = p.cat
 // Le dressing rangé : ce qui est en ligne, en trois champs (identifiant, couverture, mise en ligne).
 function annoncesANumeroter(items) {
   return (Array.isArray(items) ? items : []).filter((it) => it && /^\d{4,15}$/.test(String(it.id)) && ouverteSurVinted(it))
-    .map((it) => ({ id: String(it.id), u: String((it.photo && (it.photo.url || it.photo.full_size_url)) || ''), t: miseEnLigneMs(it) }));
+    .map((it) => ({ id: String(it.id), u: String((it.photo && (it.photo.url || it.photo.full_size_url)) || ''), t: miseEnLigneMs(it), ti: String(it.title || '').slice(0, 80) }));
 }
 async function prevoirNumeros(uid, items) {
   const u = String(uid || ''); if (!/^\d{1,15}$/.test(u)) return false;
@@ -15943,6 +15954,8 @@ async function numeroterUnTour() {
   if (code === 403 || (j && ['eteint', 'moi', 'compte-retire'].includes(j.raison))) { noterDiag('numeroter_' + (code === 403 ? 'offre' : j.raison)); try { await chrome.storage.local.set({ [NUM_PAUSE]: Date.now() + (code === 403 ? 6 : 1) * 3600e3 }); } catch (_) {} return 0; }
   if (code !== 200 || !j || j.ok !== true) { noterDiag('numeroter_refus_' + code); await fini(deja, recul); return 0; }
   const nums = Object.entries(j.numeros || {}).filter(([id, n]) => /^\d{4,15}$/.test(id) && String(n || '').trim());
+  // (30 déc.) Ce que VRM PROPOSE (rien n'est écrit) : gardé pour le panneau, qui le montre avec « Accepter » / « Toujours accepter ».
+  await poserPropositionsNum(uid, j.propositions, att.l).catch(() => {});
   // Encore des couvertures à lire ⇒ au prochain réveil ; sinon l'attente s'espace.
   const aLire = reste.some((x) => !couv[x.id] && x.t && t - x.t <= MARQUES_NOUVELLES_MS && urlImageVinted(x.u) && !nums.some(([id]) => id === x.id));
   await fini([...deja, ...nums.map(([id]) => id)], aLire && lues ? { n: 0, prochain: 0 } : recul);
@@ -15954,6 +15967,53 @@ async function numeroterUnTour() {
   await annoncerNumerotes({ uid, ids: nums.map(([id, n]) => `${id}:8`) }).catch(() => null);
   return nums.length;
 }
+// <numeros-accord> (30 déc., décision de Julien — src/numerosAccord.js) « L'extension doit proposer le numéro. Et après, on choisit
+// si on accepte tout le temps que VRM a attribué un numéro ou pas. » Le SERVEUR décide (il relit tout) ; l'extension garde ses
+// propositions pour le panneau et range SON geste dans la ligne `vrm_reglages_auto` (`vrm_numeros_accord`, jamais `main`), puis
+// redemande tout de suite : le N° n'est donné que s'il est encore le prochain libre (sinon une nouvelle proposition, rien d'écrit).
+async function poserPropositionsNum(uid, props, liste) {
+  const P = props && typeof props === 'object' && !Array.isArray(props) ? props : {};
+  const de = new Map((Array.isArray(liste) ? liste : []).map((x) => [String(x.id), x]));
+  const l = Object.entries(P).filter(([id, n]) => /^\d{4,15}$/.test(id) && /^([A-Z]{1,3})?\d{1,6}$/i.test(String(n || '').trim())).slice(0, 60)
+    .map(([id, n]) => ({ id, n: String(n).trim(), ti: String((de.get(id) || {}).ti || '').slice(0, 80), u: String((de.get(id) || {}).u || '') }));
+  await numStock(async () => {
+    const g = await chrome.storage.local.get(NUM_PROPOSE), A = Object.assign({}, (g && g[NUM_PROPOSE]) || {});
+    if (l.length) A[String(uid)] = { at: Date.now(), l }; else delete A[String(uid)];
+    await chrome.storage.local.set({ [NUM_PROPOSE]: A });
+  });
+}
+// Le panneau : { ok, toujours, l } pour le compte de l'onglet (« pas su » ⇒ ok:false, rien n'est affiché comme décidé).
+async function numerosProposes(msg, sender) {
+  const o = await compteVintedDeLOnglet(sender); if (!o) return { ok: false, code: 'compte' };
+  const m = await lireMain(['vrm_numeros_accord']);
+  const g = await chrome.storage.local.get(NUM_PROPOSE).catch(() => ({}));
+  const p = ((g && g[NUM_PROPOSE]) || {})[o.uid];
+  const l = p && Array.isArray(p.l) && Date.now() - Number(p.at) < 3 * 86400e3 ? p.l : [];
+  return { ok: true, uid: o.uid, toujours: m === null ? null : !!(m.vrm_numeros_accord && m.vrm_numeros_accord.toujours === true), l };
+}
+// SON geste : { quoi: 'accepter', ids: [..] } (les N° proposés de CES annonces) · { quoi: 'toujours', valeur: bool }.
+async function numerosAccepter(msg, sender) {
+  const o = await compteVintedDeLOnglet(sender); if (!o) return { ok: false, code: 'compte', raison: 'Ouvre le panneau depuis l’onglet Vinted.' };
+  const g = await chrome.storage.local.get(NUM_PROPOSE).catch(() => ({}));
+  const p = ((g && g[NUM_PROPOSE]) || {})[o.uid], l = p && Array.isArray(p.l) ? p.l : [];
+  let demande;
+  if (msg && msg.quoi === 'toujours') { if (typeof msg.valeur !== 'boolean') return { ok: false, code: 'forme' }; demande = { toujours: msg.valeur }; }
+  else {
+    const ids = new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String));
+    const acc = Object.fromEntries(l.filter((x) => ids.has(String(x.id))).map((x) => [String(x.id), String(x.n)]));
+    if (!Object.keys(acc).length) return { ok: false, code: 'rien', raison: 'Plus rien à accepter : la liste a changé.' };
+    demande = { accepter: acc };
+  }
+  const r = await reglageAutoCarte({ cle: 'vrm_numeros_accord', valeur: demande }, sender);
+  if (!r || r.ok !== true) return r || { ok: false, code: 'ecriture' };
+  if (demande.toujours === false) return { ok: true, donnes: 0 };
+  // Tout de suite : l'attente de CE compte repart (le serveur relit, et ne donne que le N° encore libre).
+  await numStock(async () => { const st = await chrome.storage.local.get(NUM_ATTENTE), A = Object.assign({}, st[NUM_ATTENTE] || {}); if (A[o.uid]) { A[o.uid] = Object.assign({}, A[o.uid], { prochain: 0, n: 0 }); await chrome.storage.local.set({ [NUM_ATTENTE]: A }); } });
+  try { await chrome.storage.local.remove(NUM_PAUSE); } catch (_) {}
+  const n = await numeroterCaptees().catch(() => 0);
+  return { ok: true, donnes: Number(n) || 0 };
+}
+// </numeros-accord>
 // </numero-des-la-capture>
 // Une photo du plan qui appartient à une annonce NOUVELLE à lire en priorité (sa 1re, ou la suivante si celles d'avant ne portent rien).
 function photoNouvelle(p, plan, memo, t) {
@@ -64923,7 +64983,7 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
 // (26 déc.) `vrm_regle_prix` : LA RÈGLE DES OFFRES (src/regleOffresReglage.js), la même clé dans l'app et l'extension, datée : la plus récente gagne.
 // (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix'];
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix', 'vrm_numeros_accord'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -65225,6 +65285,21 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   if (cle === 'vrm_regle_prix') {
     // (26 déc.) La règle seule n'agit pas : accepter reste derrière `vinted_offres_auto` (SA confirmation). Un champ absent est gardé.
     return typeof roNormalise === 'function' ? roNormalise(demande, actuelle, maintenant, demande && demande.par) : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+  }
+  if (cle === 'vrm_numeros_accord') {
+    // (30 déc., décision de Julien) VRM PROPOSE le N° neuf ; SON « Accepter » (ce N° pour cette annonce) ou « Toujours accepter les
+    // numéros de VRM ». La même règle que src/numerosAccord.js `accordAvec` (scripts/audit-numeros-accord.cjs les compare). Rien à
+    // confirmer : accepter un N° proposé ne touche à aucun site ; « Toujours » se règle dans les deux sens. Demande : { toujours?, accepter? }.
+    const ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+    const ck = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
+    const forme = (n) => /^([A-Z]{1,3})?\d{1,6}$/.test(ck(n));
+    const d = ob(demande), a = ob(actuelle) || {}, t = Number(maintenant) || 0;
+    if (!d || (d.toujours != null && typeof d.toujours !== 'boolean') || (d.accepter != null && !ob(d.accepter))) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    const acc = {};
+    for (const [id, x] of Object.entries(ob(a.acceptes) || {})) { const n = ob(x) ? x.n : x; if (/^\d{1,20}$/.test(id) && ck(n) && forme(n)) acc[id] = { n: String(n).trim().slice(0, 12), at: ob(x) && Number.isFinite(Number(x.at)) ? Number(x.at) : 0 }; }
+    for (const [id, n] of Object.entries(ob(d.accepter) || {})) { if (!/^\d{1,20}$/.test(id) || !ck(n) || !forme(n)) return { ok: false, code: 'forme', raison: 'Réglage illisible.' }; acc[id] = { n: String(n).trim().slice(0, 12), at: t }; }
+    const garde = Object.entries(acc).sort((x, y) => (y[1].at - x[1].at) || x[0].localeCompare(y[0])).slice(0, 200);
+    return { ok: true, valeur: { v: 1, toujours: d.toujours == null ? a.toujours === true : d.toujours, at: t, acceptes: Object.fromEntries(garde) } };
   }
   if (cle === 'vrm_tampons') {
     // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle

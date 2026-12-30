@@ -20,7 +20,7 @@ const dit = (ok, nom, plus = '') => { if (ok) verts++; else rouges.push(nom); if
 const annonce = (id, x = {}) => ({ id, title: 'Basket blanche', price: { amount: '40.0', currency_code: 'EUR' }, size: '42', brand: 'Marque', photo: { url: `https://images1.vinted.net/t/03_${id}/800/${id}.jpeg?s=a`, high_resolution: { timestamp: Math.floor((x.t || Date.now() - H) / 1000) } }, url: `https://www.vinted.fr/items/${id}`, ...x });
 const dressing = (items, total = items.length) => ({ payload: { items, pagination: { total_entries: total } }, capturedAt: new Date().toISOString() });
 const fiche = (n, x = {}) => ({ numero: String(n), accountId: UID, auto: true, numberedAt: '2026-12-01T00:00:00.000Z', ...x });
-const mainBase = (x = {}) => ({ rev: 5, vinted_accounts: [{ vinted_user_id: UID }], vinted_annonce_numeros: { 2001: fiche(7) }, vinted_used_numeros: [1, 2, 3, 7], vinted_sale_overrides: {}, vrm_etiquetage_depart: { choix: 'oui', at: '2026-11-01T00:00:00.000Z' }, autre_reglage: { garde: true }, ...x });
+const mainBase = (x = {}) => ({ rev: 5, vinted_accounts: [{ vinted_user_id: UID }], vinted_annonce_numeros: { 2001: fiche(7) }, vinted_used_numeros: [1, 2, 3, 7], vinted_sale_overrides: {}, vrm_etiquetage_depart: { choix: 'oui', at: '2026-11-01T00:00:00.000Z' }, vrm_numeros_accord: { v: 1, toujours: true, at: 1 }, autre_reglage: { garde: true }, ...x });
 
 // LA BASE : ce que PostgREST rendrait pour les requêtes du serveur, un tour d'horloge au hasard entre chaque geste.
 function base(lignes, { ko = () => false, hasard = false, surEchange = null } = {}) {

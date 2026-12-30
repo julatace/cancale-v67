@@ -78,7 +78,7 @@ function fabriquer(lire = (f) => fs.readFileSync(path.join(racine, f), 'utf8')) 
     ...MEMOS.map((m) => `    const ${m} = (${memos.get(m)})();`),
     '    const items = annoncesANumeroter(listings.items, masqueesSurEtagere);',
     '    ' + bloc.trimEnd(),
-    '    return { fiches: nextNum, pool: [...nextUsed], nouveaux: nouveauxNum, prisAvant: { nums: takenNums, cles: takenCles }, attente: { republiee: republieAttente, enAttente: eaAttente.map((x) => x.id), filigrane: Object.keys(filigraneEtats), conflits: eaConflits.map((x) => x.id) }, items };',
+    '    return { fiches: nextNum, pool: [...nextUsed], nouveaux: nouveauxNum, propositions: typeof propositionsNum === \'undefined\' ? [] : propositionsNum, prisAvant: { nums: takenNums, cles: takenCles }, attente: { republiee: republieAttente, enAttente: eaAttente.map((x) => x.id), filigrane: Object.keys(filigraneEtats), conflits: eaConflits.map((x) => x.id) }, items };',
     '  }', '}', ''].join('\n');
 }
 module.exports = { fabriquer };

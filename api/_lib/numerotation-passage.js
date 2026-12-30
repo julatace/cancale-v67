@@ -11,6 +11,7 @@ import { CLE_DEPART, CLE_MODELE, lireModele, numeroNeuf, retenuDepart } from '..
 import { CLE_STOCK_IMPORTE } from '../../src/importStockCles.js';
 import { CLE_NUMERO_ECRIT, decisionEcrite, lectureRecue, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, lireReglageNumeroEcrit } from '../../src/numeroEcrit.js';
 import { annonceNumerotablePartout, questionEchue } from '../../src/numeroPartout.js';
+import { CLE_ACCORD_NUM, decisionNeufAccord } from '../../src/numerosAccord.js';
 import { annoncesANumeroter, lectureCompleteAnnonce, marquerNouveau, numeroNeufPermis } from '../../src/numerosNouvelles.js';
 import { carteNumerosVc } from '../../src/numerosVestiaire.js';
 import { photoArticle } from '../../src/photosArticles.js';
@@ -443,6 +444,8 @@ const versionNumerotation = () => { const m = marqueurNumerotation(); const v = 
     // (15 nov., src/numerosNouvelles.js) <numerotation-passage> — `scripts/audit-numeros-nouvelles.cjs`
     // EXÉCUTE ce bloc tel quel (de cette balise à la balise fermante) : ne pas renommer ses variables.
     const nouveauxNum = [];
+    // (30 déc., src/numerosAccord.js) Les N° NEUFS que VRM PROPOSE (rien d'écrit) : SON « Accepter » les donne.
+    const propositionsNum = [];
     // (14 déc., src/numeroPartout.js) UNE QUESTION D'IDENTITÉ GARDE 24 h, PAS PLUS : passé 24 h depuis la mise en ligne (ou
     // sans date), l'annonce qui attendait SA réponse ou une lecture reçoit son N° neuf — aucune annonce n'attend sans N°.
     const echuQ = (it) => typeof questionEchue === 'function' && questionEchue(dateMiseEnLigneMs(it, listingDates));
@@ -731,6 +734,15 @@ const versionNumerotation = () => { const m = marqueurNumerotation(); const v = 
         if (dsf.action === 'poser') { num = dsf.numero; choisiSF = true; }
       }
       // </sans-filigrane>
+      // <numeros-accord> (30 déc., décision de Julien — src/numerosAccord.js) UN N° NEUF n'est donné que s'il a choisi « Toujours accepter
+      // les numéros de VRM », ou s'il a accepté CE N° pour CETTE annonce ; sinon VRM le PROPOSE (rien n'est écrit ; le N° est tenu pour
+      // ce passage seulement : deux propositions, deux N°). Les N° d'IDENTITÉ (ci-dessus) et SA saisie ne passent pas ici.
+      if (!num && !choisiSF && !(eaDec && eaDec.action === 'relier') && typeof decisionNeufAccord === 'function') {
+        const nP = neufModele(it);
+        if (decisionNeufAccord({ accord: load(CLE_ACCORD_NUM, null), id: it.id, numero: nP, cle: cleNum }) !== 'donner') { propositionsNum.push({ id: String(it.id), numero: String(nP), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? '') }); continue; }
+        num = nP;
+      }
+      // </numeros-accord>
       if (!num) num = neufModele(it);
       nextNum[it.id] = { ...(cur || {}), numero: String(num), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: (cur && cur.numberedAt) || new Date().toISOString(), auto: true };
       if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at },
@@ -747,6 +759,6 @@ const versionNumerotation = () => { const m = marqueurNumerotation(); const v = 
       if (pk && !byPhoto[pk] && !byPhotoDup.has(pk)) byPhoto[pk] = String(num);
       changed = true;
     }
-    return { fiches: nextNum, pool: [...nextUsed], nouveaux: nouveauxNum, prisAvant: { nums: takenNums, cles: takenCles }, attente: { republiee: republieAttente, enAttente: eaAttente.map((x) => x.id), filigrane: Object.keys(filigraneEtats), conflits: eaConflits.map((x) => x.id) }, items };
+    return { fiches: nextNum, pool: [...nextUsed], nouveaux: nouveauxNum, propositions: typeof propositionsNum === 'undefined' ? [] : propositionsNum, prisAvant: { nums: takenNums, cles: takenCles }, attente: { republiee: republieAttente, enAttente: eaAttente.map((x) => x.id), filigrane: Object.keys(filigraneEtats), conflits: eaConflits.map((x) => x.id) }, items };
   }
 }

@@ -37,7 +37,7 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
 // (26 déc.) `vrm_regle_prix` : LA RÈGLE DES OFFRES (src/regleOffresReglage.js), la même clé dans l'app et l'extension, datée : la plus récente gagne.
 // (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix'];
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix', 'vrm_numeros_accord'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -339,6 +339,21 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   if (cle === 'vrm_regle_prix') {
     // (26 déc.) La règle seule n'agit pas : accepter reste derrière `vinted_offres_auto` (SA confirmation). Un champ absent est gardé.
     return typeof roNormalise === 'function' ? roNormalise(demande, actuelle, maintenant, demande && demande.par) : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+  }
+  if (cle === 'vrm_numeros_accord') {
+    // (30 déc., décision de Julien) VRM PROPOSE le N° neuf ; SON « Accepter » (ce N° pour cette annonce) ou « Toujours accepter les
+    // numéros de VRM ». La même règle que src/numerosAccord.js `accordAvec` (scripts/audit-numeros-accord.cjs les compare). Rien à
+    // confirmer : accepter un N° proposé ne touche à aucun site ; « Toujours » se règle dans les deux sens. Demande : { toujours?, accepter? }.
+    const ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+    const ck = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
+    const forme = (n) => /^([A-Z]{1,3})?\d{1,6}$/.test(ck(n));
+    const d = ob(demande), a = ob(actuelle) || {}, t = Number(maintenant) || 0;
+    if (!d || (d.toujours != null && typeof d.toujours !== 'boolean') || (d.accepter != null && !ob(d.accepter))) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    const acc = {};
+    for (const [id, x] of Object.entries(ob(a.acceptes) || {})) { const n = ob(x) ? x.n : x; if (/^\d{1,20}$/.test(id) && ck(n) && forme(n)) acc[id] = { n: String(n).trim().slice(0, 12), at: ob(x) && Number.isFinite(Number(x.at)) ? Number(x.at) : 0 }; }
+    for (const [id, n] of Object.entries(ob(d.accepter) || {})) { if (!/^\d{1,20}$/.test(id) || !ck(n) || !forme(n)) return { ok: false, code: 'forme', raison: 'Réglage illisible.' }; acc[id] = { n: String(n).trim().slice(0, 12), at: t }; }
+    const garde = Object.entries(acc).sort((x, y) => (y[1].at - x[1].at) || x[0].localeCompare(y[0])).slice(0, 200);
+    return { ok: true, valeur: { v: 1, toujours: d.toujours == null ? a.toujours === true : d.toujours, at: t, acceptes: Object.fromEntries(garde) } };
   }
   if (cle === 'vrm_tampons') {
     // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle
