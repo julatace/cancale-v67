@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., revue messages) La réponse proposée : jamais quand il achète, le texte d'une offre lu en entier, l'IA en ligne sur SON toucher.
+  { id: 'reponse-proposee-sure', date: '2026-12-29', titre: 'Messages : une réponse proposée plus sûre', phrase: 'Jamais sur tes achats ; l’IA en ligne sur ton toucher.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (29 déc., revue Aujourd'hui) Chaque chiffre touché ouvre le même chiffre ; « — » dit pourquoi.
   { id: 'aujourdhui-revue-chiffres', date: '2026-12-29', titre: 'Aujourd’hui : chaque chiffre dit pourquoi', phrase: 'Un « — » dit sa raison, le compte en retard est nommé.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Chaque toucher d'Aujourd'hui ouvre la liste de SON site.

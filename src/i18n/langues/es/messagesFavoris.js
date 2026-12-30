@@ -52,7 +52,7 @@ export default {
   "mf.issue.ecrit": {"one": "{n} persona te escribió entretanto: nada enviado.", "other": "{n} personas te escribieron entretanto: nada enviado."},
   "mf.issue.pasSu": {"one": "Conversación no releída para {n} persona: nada enviado, se reintenta.", "other": "Conversaciones no releídas para {n} personas: nada enviado, se reintenta."},
   "mf.issue.parti": {"one": "Programación iniciada: {n} mensaje en cola.", "other": "Programación iniciada: {n} mensajes en cola."},
-  "mf.issue.refus": "La extensión no aceptó la programación: nada enviado.",
+  "mf.issue.refus": {"one": "{n} mensaje no aceptado por la extensión: nada enviado. Revísala (actualizada, pestaña de Vinted en esta cuenta) y vuelve a lanzar.", "other": "{n} mensajes no aceptados por la extensión: nada enviado. Revísala (actualizada, pestaña de Vinted en esta cuenta) y vuelve a lanzar."},
   "mf.issue.indispo": {"one": "{n} persona ya no está por escribir: quitada de la programación.", "other": "{n} personas ya no están por escribir: quitadas de la programación."},
   "mf.issue.perime": "Programación de más de 7 días retirada: nada enviado.",
   "mo.taOffre": "Tu oferta",

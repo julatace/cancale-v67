@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reponse-proposee-sure': {
+    en: ['Messages: a safer suggested reply', 'Never on your purchases; online AI on your tap.'],
+    es: ['Mensajes: una respuesta propuesta más segura', 'Nunca en tus compras; la IA en línea con tu toque.'],
+    it: ['Messaggi: una risposta proposta più sicura', 'Mai sui tuoi acquisti; l’IA online al tuo tocco.'],
+    de: ['Nachrichten: ein sichererer Antwortvorschlag', 'Nie bei deinen Käufen; Online-KI auf deinen Tipp.'],
+  },
   'aujourdhui-revue-chiffres': {
     en: ['Today: every figure says why', 'A “—” gives its reason, the late account is named.'],
     es: ['Hoy: cada cifra dice por qué', 'Un «—» da su motivo, la cuenta atrasada se nombra.'],

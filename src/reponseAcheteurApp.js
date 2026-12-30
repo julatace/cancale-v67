@@ -71,9 +71,21 @@ export async function langueDetecteeDe(texte, w = (typeof window !== 'undefined'
     return b && Number(b.confidence) >= 0.8 && ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : null;
   } catch (_) { return null; }
 }
+// (29 déc., revue messages n° 42) L'ÉTAT lu une fois pour plusieurs conversations : gardé 3 min, une seule lecture en vol partagée
+// (30 conversations parcourues = 1 appel, plus 30). Une lecture ratée n'est pas gardée (la suivante relit).
+const ETAT_IA_MS = 3 * 60000;
+let etatIaGarde = null;   // { cle, at, promesse }
 export async function iaEnLigneDe(entetes, fetcher) {
-  const j = await etatEnLigne({ entetes, fetcher }).catch(() => null);
-  return { actif: etatIaEnLigne(j, 'reponse') === 'credit', entetes, fetcher };
+  let cle = ''; try { cle = JSON.stringify(entetes || null); } catch (_) { cle = String(Math.random()); }
+  const g = etatIaGarde;
+  if (!fetcher && g && g.cle === cle && Date.now() - g.at < ETAT_IA_MS) return g.promesse;
+  const garde = { cle, at: Date.now(), promesse: null };
+  garde.promesse = etatEnLigne({ entetes, fetcher }).catch(() => null).then((j) => {
+    if (j == null && etatIaGarde === garde) etatIaGarde = null;
+    return { actif: etatIaEnLigne(j, 'reponse') === 'credit', entetes, fetcher };
+  });
+  if (!fetcher) etatIaGarde = garde;
+  return garde.promesse;
 }
 
 // LA PROPOSITION pour une conversation (rien n'est envoyé).

@@ -70,7 +70,9 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
     if (!msg.trim() || vol) return;
     setVol(true); const avantT = res && res.texte ? res.texte : ''; if (!avantT) setRes(null);
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
-    const plancherC = fiche ? plancherDe(fiche, regleGeneraleApp(), article.prix) : Math.round(Number(article.prix) * 75);
+    // (29 déc., revue messages n° 32) sans fiche : SA règle générale sur le prix tapé, jamais un plancher inventé (75 %) — sans règle,
+    //    aucune négociation, comme dans une vraie conversation (l'essai dit « à toi »).
+    const plancherC = plancherDe(fiche || {}, regleGeneraleApp(), article.prix);
     const iaEnLigne = entetes ? await iaEnLigneDe(entetes) : null;
     const r = await proposerReponse({ iaEnLigne, mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner, ...(avantT ? { deja: [avantT] } : {}) });
     setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);
