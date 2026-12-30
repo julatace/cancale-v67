@@ -26,6 +26,14 @@ export const SUIVI_EN_VOL = Object.freeze(['attente', 'pris']);
 const txOk = (tx) => /^\d{1,20}$/.test(String(tx == null ? '' : tx));
 const uidOk = (u) => /^\d{1,20}$/.test(String(u == null ? '' : u));
 
+// La RANGÉE d'une vente porte-t-elle « Générer » : Vinted seulement (eBay : VRM n'achète jamais d'étiquette, §2.8 ; Leboncoin et
+// Vestiaire gardent leur bordereau sur leur site), le geste posé par l'écran (`gestes.generer` : vente à expédier, pas de PDF), et
+// AUCUN bordereau prêt ou imprimé (la touche « Imprimer » est alors là, à sa place).
+export function ligneGenerable(r) {
+  return !!(r && (r.site || 'vinted') === 'vinted' && r.gestes && r.gestes.generer && typeof r.gestes.generer === 'object'
+    && typeof r.gestes.imprimerLigne !== 'function' && r.bordereau !== 'pret' && r.bordereau !== 'imprime');
+}
+
 // Le PAS d'une génération, pour le libellé et l'animation : file · vinted · pdf · fait.
 export function pasDe(jobEtape, suiviEtat) {
   if (jobEtape === 'generation') return 'vinted';

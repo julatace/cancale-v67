@@ -57,7 +57,8 @@ import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive 
 import '../refonte-tel-fiches.css';
 import { AttenteSuite } from '../../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage
 import { useARegler } from '../../designV2/useARegler.js';
-import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
+import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';
+import { ligneGenerable } from '../../bordereaux/genererRegle.js';   // (30 déc., lot genbord) « Générer » sur la rangée   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
 import { AchatRangee, LiensVente, relierDans } from './liensVente.jsx';
 import BoutonRelie from '../BoutonRelie.jsx';   // (7 déc.) « Relié » : une information de la rangée   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
@@ -322,8 +323,8 @@ function RondChoix({ r, g }) {
 // du lot, `gestes.imprimerLigne`) — le `Bouton` « teinte » du design natif. Le toucher ouvre le PDF lui-même (partage d'iPhone, visionneuse qui imprime seule à l'ordinateur) —
 // jamais la fiche. Imprimé ⇒ la touche se fait discrète, « Imprimé », et réimprime toujours. `data-imprime` : la visionneuse de
 // l'ordinateur s'ouvre AU toucher (« Préparation… »), le geste se voit tout de suite.
-// (30 déc., lot genbord) La vente porte-t-elle « Générer » sur sa rangée : Vinted, sans PDF (pas de touche « Imprimer »), son geste posé.
-export const genererDeLigne = (r) => !!(r && (r.site || 'vinted') === 'vinted' && r.gestes && r.gestes.generer && !(typeof r.gestes.imprimerLigne === 'function') && r.bordereau !== 'pret' && r.bordereau !== 'imprime');
+// (30 déc., lot genbord) La vente porte-t-elle « Générer » sur sa rangée : la règle (src/bordereaux/genererRegle.js `ligneGenerable`).
+export const genererDeLigne = ligneGenerable;
 export function BoutonImprimerLigne({ r }) {
   const f = r && r.gestes && typeof r.gestes.imprimerLigne === 'function' ? r.gestes.imprimerLigne : null;
   if (!f) return null;
