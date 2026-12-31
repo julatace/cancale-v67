@@ -3,6 +3,7 @@
 // AUDIT : LEBONCOIN, VESTIAIRE ET eBAY « BIENTÔT » POUR LES CLIENTS (22 déc. 2026, décision de Julien)
 //   node scripts/audit-plateformes-bientot.cjs           (les contrôles)
 //   node scripts/audit-plateformes-bientot.cjs --prouve  (chaque règle réaffaiblie dans une COPIE ⇒ ROUGE)
+//   node scripts/audit-plateformes-bientot.cjs --recopie (recopie le bloc <plateformes-bientot-regle> dans l'extension)
 // ═══════════════════════════════════════════════════════════════════════════
 // « Sur les pages publiques (accueil, /tarifs, inscription, choix des plateformes) et dans l'app pour les clients,
 // Leboncoin et Vestiaire Collective s'affichent “Bientôt” : vrai logo, mention “Bientôt”, pas de geste. eBay reste fermé
@@ -13,6 +14,11 @@
 //   A  l'APP : une seule règle d'écran (src/plateformesOuvertesApp.js, qui IMPORTE la règle), branchée sur les sites
 //      présents, l'écran d'un site fermé (« Bientôt », rien du site monté), Mes sites, Connexions, le choix des
 //      plateformes — chaque fois la marque, « Bientôt », AUCUN geste ;
+//   V  (30 déc., lancement — Julien : « tu enlèves tout ce qui parle de Leboncoin et Vestiaire Collective […] rien de visuellement
+//      présent […] hormis le fait que ça arrive ») L'INTERRUPTEUR VISUEL `PLATEFORMES_BIENTOT` (src/plateformesVisibles.js), exécuté :
+//      caché pour TOUS (propriétaire compris), une seule ligne « Bientôt » là où une liste de plateformes est montrée, « Quoi de neuf »
+//      et le Menu sans eux, la copie de l'extension identique (`--recopie` la refait), aucun module de calcul ne lit l'interrupteur
+//      (les totaux ne bougent pas) ; le rendu : scripts/bancs/plateformes-bientot.cjs ;
 //   P  les PROMESSES PUBLIQUES (accueil dans les 5 langues, /tarifs, index.html, confiance, la visite de bienvenue) :
 //      aucune phrase ne présente Leboncoin, Vestiaire ou eBay comme déjà disponible.
 // Aucune donnée réelle (dépôt PUBLIC), aucune requête réseau.
@@ -36,6 +42,11 @@ const FICHIERS = [
   'src/plateformesOuvertesApp.js', 'src/App.jsx', 'src/natif/PlateformeBientot.jsx', 'src/ChoixPlateformes.jsx',
   'src/mesSites/MesSites.jsx', 'src/connexions/Connexions.jsx', 'src/Accueil.jsx', 'api/_lib/plan-offres.js',
   'src/Bienvenue.jsx', 'index.html', 'public/confiance.html',
+  // (30 déc.) l'interrupteur visuel et ce qu'il cache
+  'src/plateformesVisibles.js', 'src/natif/BientotLigne.jsx', 'src/navigation/espaces.js', 'src/nouveautes.js', 'src/nouveautesRegles.js', 'src/nouveautesLangues.js', 'src/dateParis.js',
+  'src/nouveautesPubliques.js', 'src/connexions/toutesConnexions.js', 'src/parcoursNouveau/Demarrage.jsx', 'src/PublierPartout.jsx', 'src/publier/PublierDeuxSites.jsx',
+  'src/ecrans/Reglages.jsx', 'src/natif/PlateformeBientot.jsx', 'src/ecrans/Stats.jsx', 'vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js', 'vinted-sync-extension/vrm-visite.js',
+  'vinted-sync-extension/vrm-accueil.js', 'vinted-sync-extension/popup.js', 'src/i18n/index.js',
   ...['fr', 'en', 'es', 'it', 'de'].flatMap((l) => [`src/i18n/langues/${l}-accueil.js`, `src/i18n/langues/${l}/tarifs.js`, `src/i18n/langues/${l}/plateformesBientot.js`]),
 ];
 
@@ -48,22 +59,55 @@ const MUTATIONS = [
   ['app : sites présents non filtrés', 'src/App.jsx', "    const o=filtrerOuvertes(s, proprioPf);", "    const o=s;"],
   ['app : écran d’un site fermé monté', 'src/App.jsx', "        {siteBientot ? <PlateformeBientot site={siteBientot}/> :", "        {false ? <PlateformeBientot site={siteBientot}/> :"],
   ['app : pas su = propriétaire', 'src/App.jsx', "proprietaireMemorise((authState.user && authState.user.id) || '') === true ? true : undefined)", "true)"],
-  ['app : Mes sites sans « Bientôt »', 'src/mesSites/MesSites.jsx', "  const bientot = SITES_MES_SITES.filter((x) => pf.estBientot(x));", "  const bientot = [];"],
+  ['app : Mes sites sans « Bientôt »', 'src/mesSites/MesSites.jsx', "  const bientot = SITES_MES_SITES.filter((x) => pf.estBientot(x) && !plateformeCachee(x));", "  const bientot = [];"],
   ['app : Connexions propose de relier', 'src/connexions/Connexions.jsx', "  if (estBientotIci(id)) return", "  if (false) return"],
-  ['app : choix des plateformes cliquable', 'src/ChoixPlateformes.jsx', "PLATEFORMES.map(p => pf.estBientot(p.id) ?", "PLATEFORMES.map(p => false ?"],
+  ['app : choix des plateformes cliquable', 'src/ChoixPlateformes.jsx', ".map(p => pf.estBientot(p.id) ?", ".map(p => false ?"],
   ['accueil : promesse Leboncoin', 'src/i18n/langues/fr-accueil.js', '"accueil.offres.inclus4": "Vinted (Leboncoin, eBay et Vestiaire : bientôt)",', '"accueil.offres.inclus4": "Vinted, Leboncoin, eBay et Vestiaire",'],
   ['offres : Tout VRM promet les plateformes', 'src/i18n/langues/fr-accueil.js', '"offres.inclus.toutesPlateformes": "Vinted ; Leboncoin, Vestiaire et eBay bientôt",', '"offres.inclus.toutesPlateformes": "Vinted, Leboncoin, Vestiaire et eBay",'],
   ['accueil (anglais) : eBay disponible', 'src/i18n/langues/en-accueil.js', '"accueil.faq.ebay.r1": "Not yet: eBay is coming soon to VRM.",', '"accueil.faq.ebay.r1": "Yes. eBay links through its own sign-in page.",'],
-  ['tarifs : plateformes toutes disponibles', 'src/i18n/langues/fr/tarifs.js', '"tarifs.cmp.sites.valeur": "Vinted · Leboncoin, eBay, Vestiaire : bientôt",', '"tarifs.cmp.sites.valeur": "Vinted, Leboncoin, eBay, Vestiaire",'],
+  // (30 déc.) la clé « tarifs.cmp.sites.valeur » n'existe plus : la phrase de tête de /tarifs à la place
+  ['tarifs : plateformes toutes disponibles', 'src/i18n/langues/fr/tarifs.js', '{i} tout VRM sur 2 plateformes (eBay bientôt).",', '{i} tout VRM sur Vinted, Leboncoin et Vestiaire.",'],
   ['index.html : titre multi-plateformes', 'index.html', '<title>VRM — tes ventes Vinted, colis et compta au même endroit</title>', '<title>VRM — tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit</title>'],
+  ['visuel : interrupteur vide', 'src/plateformesVisibles.js', "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);", "const PLATEFORMES_BIENTOT = Object.freeze([]);"],
+  ['visuel : le propriétaire revoit tout', 'src/plateformesOuvertesApp.js', ".filter((p) => !plateformeCachee(p));", ";"],
+  ['visuel : tuile « Arrive bientôt » au Menu', 'src/navigation/espaces.js', "    if (plateformeCachee(s)) continue;", ""],
+  ['visuel : Mes sites sans filtre', 'src/mesSites/MesSites.jsx', "pf.estBientot(x) && !plateformeCachee(x));", "pf.estBientot(x));"],
+  ['visuel : Mes sites sans ligne « Bientôt »', 'src/mesSites/MesSites.jsx', "      <BientotLigne/>\n", ""],
+  ['visuel : Connexions nomme Leboncoin', 'src/connexions/Connexions.jsx', " && !plateformeCachee(id));   // (30 déc., lancement)", ");   // (30 déc., lancement)"],
+  ['visuel : choix des plateformes sans filtre', 'src/ChoixPlateformes.jsx', "PLATEFORMES.filter(p => !plateformeCachee(p.id)).map(", "PLATEFORMES.map("],
+  ['visuel : Quoi de neuf sans filtre', 'src/nouveautesRegles.js', "  return visibleALancement(liste).filter(", "  return liste.filter("],
+  ['visuel : Quoi de neuf public sans filtre', 'src/nouveautesPubliques.js', "  if (nommeCachee(titre) || nommeCachee(phrase)) return null;", ""],
+  ['visuel : Publier partout garde un site caché', 'src/plateformesOuvertesApp.js', "export const parmiProposes = (sites, garde) => parmiProposesRegle(sites, garde).filter((s) => !plateformeCachee(s));", "export const parmiProposes = parmiProposesRegle;"],
+  ['visuel : démarrage sans ligne « Bientôt »', 'src/parcoursNouveau/Demarrage.jsx', "      <BientotLigne/>\n", ""],
+  ['visuel : réglages Leboncoin dans Paramètres', 'src/ecrans/Reglages.jsx', "SITES_REGLAGES.filter((site) => !plateformeCachee(site)).map(", "SITES_REGLAGES.map("],
+  ['visuel : Statistiques nomment Leboncoin', 'src/ecrans/Stats.jsx', "{regrouperCachees(plateformes, tr('stats.autresSites')).map(", "{plateformes.map("],
+  ['visuel : la fonte perd un euro', 'src/plateformesVisibles.js', "  return [...vues, ligne ? ligne(lues[0], total, auMoins) : { [cle]: nom, [montant]: total, auMoins, groupe: true }];", "  return vues;"],
+  ['visuel : ligne « Bientôt » cliquable', 'src/natif/BientotLigne.jsx', " aria-disabled=\"true\"", ""],
+  ['extension : copie dérivée', 'vinted-sync-extension/vrm-ui.js', "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);", "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin']);"],
+  ['extension : ligne Leboncoin dans l’Accueil', 'vinted-sync-extension/background.js', "  for (let i = sites.length - 1; i >= 0; i--) if (plateformeCachee(sites[i].site)) sites.splice(i, 1);", ""],
+  ['extension : scripts Leboncoin enregistrés', 'vinted-sync-extension/background.js', "acc[b.site] === true && eteinte[b.site] === false).map(enregistrementDe)", "acc[b.site] === true).map(enregistrementDe)"],
+  ['extension : le propriétaire perd sa capture', 'vinted-sync-extension/background.js', "  return p === true ? false : p === false ? true : null;\n}", "  return true;\n}"],
+  ['extension : le client garde la capture', 'vinted-sync-extension/background.js', "  return p === true ? false : p === false ? true : null;\n}", "  return false;\n}"],
+  ['extension : messages des pages cachées traités', 'vinted-sync-extension/background.js', "(sp && plateformeCachee(sp) ? eteinteIci(sp) : Promise.resolve(false))", "Promise.resolve(false)"],
   ['accueil : « Bientôt » retiré des marques', 'src/Accueil.jsx', "<span className=\"av-marques-bientot-mot\">{tr('accueil.marques.bientot')}</span>", ''],
 ];
+
+// ── (30 déc.) LA COPIE DE L'INTERRUPTEUR DANS L'EXTENSION ──
+const RE_BLOC = /\/\/ <plateformes-bientot-regle>\n[\s\S]*?\/\/ <\/plateformes-bientot-regle>\n/;
+const COPIES = ['vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js'];
+if (process.argv.includes('--recopie')) {
+  const m = RE_BLOC.exec(fs.readFileSync(path.join(RACINE_DEPOT, 'src/plateformesVisibles.js'), 'utf8'));
+  if (!m) { console.log('❌ bloc <plateformes-bientot-regle> introuvable dans src/plateformesVisibles.js'); process.exit(1); }
+  for (const f of COPIES) { const p = path.join(RACINE_DEPOT, f); const t = fs.readFileSync(p, 'utf8'); if (!RE_BLOC.test(t)) { console.log('❌ pas de bloc dans ' + f); process.exit(1); } fs.writeFileSync(p, t.replace(RE_BLOC, () => m[0])); console.log('✅ recopié dans ' + f); }
+  process.exit(0);
+}
 
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
   for (const [nom, fichier, avant, apres] of MUTATIONS) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-bientot-'));
     for (const f of FICHIERS) { const d = path.join(t, f); fs.mkdirSync(path.dirname(d), { recursive: true }); try { fs.copyFileSync(path.join(RACINE_DEPOT, f), d); } catch (_) { /* absent : l'audit le dira */ } }
+    try { fs.symlinkSync(path.join(RACINE_DEPOT, 'node_modules'), path.join(t, 'node_modules')); } catch (_) { /* rien */ }
     const f = path.join(t, fichier);
     const src = fs.readFileSync(f, 'utf8');
     if (!src.includes(avant)) { console.log(`❌ mutation « ${nom} » : le texte visé n'existe plus dans ${fichier}`); ko++; fs.rmSync(t, { recursive: true, force: true }); continue; }
@@ -141,7 +185,7 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   const pb = sansCommentaires(lire('src/natif/PlateformeBientot.jsx'));
   dit(/<MarqueSite/.test(pb) && /tr\('pf\.bientot'\)/.test(pb) && !/onClick|<button|<Bouton|href=/.test(pb), 'A l’écran « Bientôt » : la marque, le mot, aucun geste');
   const ms = sansCommentaires(lire('src/mesSites/MesSites.jsx'));
-  dit(/const bientot = SITES_MES_SITES\.filter\(\(x\) => pf\.estBientot\(x\)\);/.test(ms) && /const ouverts = SITES_MES_SITES\.filter\(\(x\) => !pf\.estBientot\(x\)\);/.test(ms), 'A Mes sites : les fermées à part, « Bientôt »');
+  dit(/const bientot = SITES_MES_SITES\.filter\(\(x\) => pf\.estBientot\(x\)(?: && !plateformeCachee\(x\))?\);/.test(ms) && /const ouverts = SITES_MES_SITES\.filter\(\(x\) => !pf\.estBientot\(x\)\);/.test(ms), 'A Mes sites : les fermées à part, « Bientôt »');
   const rb = /bientot\.map\(\(k\) => <Rangee[\s\S]*?\/>\)/.exec(ms);
   dit(rb && /tr\('pf\.bientot'\)/.test(rb[0]) && !/onClick|fin="chevron"/.test(rb[0]), 'A Mes sites : la rangée « Bientôt » n’a aucun geste');
   dit(/plateformes0 \? plateformes0\.filter\(\(x\) => !pf\.estBientot\(x\)\)/.test(ms), 'A la carte « relie tes sites » ne propose jamais une plateforme fermée');
@@ -149,11 +193,115 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   const rc = /if \(estBientotIci\(id\)\) return <Rangee[^\n]*\/>;/.exec(cx);
   dit(rc && /tr\('pf\.bientot'\)/.test(rc[0]) && !/onClick/.test(rc[0]), 'A Connexions : une plateforme fermée dit « Bientôt », sans geste');
   const ch = sansCommentaires(lire('src/ChoixPlateformes.jsx'));
-  dit(/PLATEFORMES\.map\(p => pf\.estBientot\(p\.id\) \? <div[^>]*data-plateforme-bientot=""/.test(ch) && /<MarqueSite site=\{p\.id\}[^>]*\/><span><b>\{p\.nom\}<\/b><small>\{tr\('pf\.bientot'\)\}<\/small>/.test(ch), 'A le choix des plateformes : marque, « Bientôt », pas un bouton');
+  dit(/PLATEFORMES(?:\.filter\(p => !plateformeCachee\(p\.id\)\))?\.map\(p => pf\.estBientot\(p\.id\) \? <div[^>]*data-plateforme-bientot=""/.test(ch) && /<MarqueSite site=\{p\.id\}[^>]*\/><span><b>\{p\.nom\}<\/b><small>\{tr\('pf\.bientot'\)\}<\/small>/.test(ch), 'A le choix des plateformes : marque, « Bientôt », pas un bouton');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const k = cles(`src/i18n/langues/${l}/plateformesBientot.js`);
     dit(['pf.bientot', 'pf.bientot.titre', 'pf.bientot.phrase', 'pf.bientot.groupe'].every((x) => k[x]), `A les textes « Bientôt » en ${l}`);
   }
+
+
+  // ── V. l'interrupteur visuel (30 déc., lancement) ─────────────────────────────
+  console.log('\n── V. Leboncoin et Vestiaire cachés à l’écran (src/plateformesVisibles.js)');
+  const MOT = /leboncoin|le bon coin|vestiaire|\blbc\b/i;
+  let PV = null;
+  try { PV = await imp('src/plateformesVisibles.js'); } catch (e) { dit(false, 'V l’interrupteur se charge (src/plateformesVisibles.js)', e.message); }
+  if (PV) {
+    dit(JSON.stringify(PV.PLATEFORMES_BIENTOT) === '["leboncoin","vestiaire"]', 'V l’interrupteur : Leboncoin et Vestiaire', JSON.stringify(PV.PLATEFORMES_BIENTOT));
+    dit(['leboncoin', 'lbc', 'plat_leboncoin', 'espace_vestiaire', 'vc', 'Vestiaire'].every((x) => PV.plateformeCachee(x)) && !['vinted', 'ebay', 'kops', 'plat_ebay', ''].some((x) => PV.plateformeCachee(x)), 'V toute écriture du site (lbc, vc, plat_…, espace_…) ; Vinted, eBay, Kops jamais cachés');
+    {
+      const L = [{ nom: 'Vinted', ca: 100 }, { nom: 'Leboncoin', ca: 20.1 }, { nom: 'eBay', ca: null }, { nom: 'Vestiaire Collective', ca: 30.2, auMoins: true }];
+      const g = PV.regrouperCachees(L, 'Autres sites');
+      const somme = (l) => Math.round(l.reduce((t, x) => t + (x.ca == null ? 0 : x.ca * 100), 0));
+      dit(somme(g) === somme(L) && g.length === 3 && !g.some((x) => MOT.test(x.nom)) && g[2].nom === 'Autres sites' && g[2].auMoins === true && g[1].ca === null,
+        'V Statistiques : Leboncoin et Vestiaire fondus en « Autres sites », le total au centime près, « au moins » gardé', JSON.stringify(g));
+      dit(PV.regrouperCachees([{ nom: 'Vinted', ca: 5 }, { nom: 'Leboncoin', ca: null }, { nom: 'Vestiaire Collective', ca: null }], 'Autres sites').length === 1, 'V Statistiques : rien de lu chez eux ⇒ aucune ligne « Autres sites »');
+    }
+    dit(PV.nomsBientot().join(', ') === 'Leboncoin, Vestiaire Collective', 'V la ligne « Bientôt » nomme les deux, de l’interrupteur', PV.nomsBientot().join(', '));
+    // La copie de l'extension : le MÊME bloc, mot pour mot.
+    const bloc = (t) => { const m = RE_BLOC.exec(t); return m ? m[0] : ''; };
+    const ref = bloc(lire('src/plateformesVisibles.js'));
+    for (const f of COPIES) dit(ref && bloc(lire(f)) === ref, `V la copie de l’extension est identique (${f}) — sinon : --recopie`);
+  }
+  try {
+    const PA = await imp('src/plateformesOuvertesApp.js');
+    for (const pr of [true, false, undefined]) dit(!PA.ouvertesPour(pr).some((x) => PV && PV.plateformeCachee(x)) && PA.ouvertesPour(pr).includes('vinted'), `V à l’écran, aucune plateforme cachée n’est ouverte (propriétaire = ${pr})`, PA.ouvertesPour(pr).join(','));
+    dit(PA.parmiProposes(['vinted', 'leboncoin', 'vestiaire', 'ebay'], () => true).join(',') === 'vinted,ebay', 'V Publier partout et les choix : un site caché n’est jamais montré, même « déjà là »', PA.parmiProposes(['vinted', 'leboncoin', 'vestiaire', 'ebay'], () => true).join(','));
+    dit(['leboncoin', 'vestiaire'].every((x) => PA.PLATEFORMES_BIENTOT_PUBLIC.includes(x)), 'V les pages publiques les disent « Bientôt » seulement');
+  } catch (e) { dit(false, 'V src/plateformesOuvertesApp.js se charge', e.message); }
+  try {
+    const ES = await imp('src/navigation/espaces.js');
+    const autres = ES.sitesAutres({ offre: ['vinted'], ouverts: ['vinted'] }).map((x) => x.site);
+    dit(!autres.some((x) => PV && PV.plateformeCachee(x)) && autres.includes('ebay'), 'V le Menu : aucune tuile « Arrive bientôt » pour un site caché (eBay hors offre reste)', autres.join(','));
+  } catch (e) { dit(false, 'V src/navigation/espaces.js se charge', e.message); }
+  try {
+    const TC = await imp('src/connexions/toutesConnexions.js');
+    const etats = Object.fromEntries(TC.CONNEXIONS.map((id) => [id, { etat: 'pasrelie' }]));
+    const b = TC.bilanConnexions(etats);
+    dit(b.sur === TC.CONNEXIONS.filter((id) => !(PV && PV.plateformeCachee(id))).length, 'V Connexions : « N sur M » ne compte pas les sites cachés', JSON.stringify(b));
+  } catch (e) { dit(false, 'V src/connexions/toutesConnexions.js se charge', e.message); }
+  // « Quoi de neuf » : aucune ligne montrée (dans aucune langue, à aucun profil) ne nomme un site caché ; la liste brute en a (le filtre sert).
+  try {
+    const NV = await imp('src/nouveautes.js');
+    const brut = NV.NOUVEAUTES.filter((n) => MOT.test(n.titre + ' ' + n.phrase));
+    const fautes = [];
+    for (const langue of ['fr', 'en', 'es', 'it', 'de']) for (const vend of ['sneakers', 'autre']) for (const pour of [true, false]) {
+      const l = NV.nouveautesDuCompte({ inscritLe: '2026-01-01T00:00:00Z', langue, vend, plateformes: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], plan: 'pro', pro: pour, mode: 'complet', proprietaire: pour });
+      for (const n of l) if (MOT.test(`${n.titre} ${n.phrase} ${n.titreArt || ''} ${n.phraseArt || ''}`)) fautes.push(`${langue}:${n.id}`);
+    }
+    dit(brut.length > 5 && fautes.length === 0, `V « Quoi de neuf » : aucune des ${brut.length} lignes qui nomment Leboncoin ou Vestiaire n’est montrée`, fautes.slice(0, 8).join(', '));
+    const PUB = await imp('src/nouveautesPubliques.js');
+    const pubF = NV.NOUVEAUTES.map((n) => PUB.lignePublique(n)).filter((x) => x && MOT.test(x.titre + ' ' + x.phrase)).map((x) => x.id);
+    dit(pubF.length === 0, 'V « Quoi de neuf » public : aucune ligne qui les nomme', pubF.slice(0, 6).join(', '));
+  } catch (e) { dit(false, 'V « Quoi de neuf » se charge', e.message); }
+  // La ligne « Bientôt » : grisée, sans geste, une phrase, posée aux listes de plateformes (et seulement là).
+  const bl = sansCommentaires(lire('src/natif/BientotLigne.jsx'));
+  dit(/data-pf-bientot-ligne=""/.test(bl) && /aria-disabled="true"/.test(bl) && /pointerEvents: 'none'/.test(bl) && !/onClick|<button|href=/.test(bl) && /tr\('pf\.bientot\.ligne'/.test(bl), 'V la ligne « Bientôt » : grisée, aucun geste, un seul texte');
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) { const k = cles(`src/i18n/langues/${l}/plateformesBientot.js`); dit(/\{sites\}/.test(k['pf.bientot.ligne'] || '') && BIENTOT[l].test(k['pf.bientot.ligne'] || '') || (l === 'it' && /In arrivo/.test(k['pf.bientot.ligne'] || '')), `V la ligne « Bientôt » en ${l}`, k['pf.bientot.ligne']); }
+  const POSEES = ['src/mesSites/MesSites.jsx', 'src/connexions/Connexions.jsx', 'src/ChoixPlateformes.jsx', 'src/parcoursNouveau/Demarrage.jsx', 'src/PublierPartout.jsx', 'src/publier/PublierDeuxSites.jsx'];
+  for (const f of POSEES) dit((sansCommentaires(lire(f)).match(/<BientotLigne\b/g) || []).length === 1, `V une ligne « Bientôt » (et une seule) dans ${f}`);
+  const posees = [];
+  for (const f of execFileSync('git', ['-C', RACINE, 'ls-files', 'src'], { encoding: 'utf8' }).split('\n').filter((x) => /\.jsx?$/.test(x))) { if (/<BientotLigne\b/.test(lire(f))) posees.push(f); }
+  dit(posees.length && posees.every((f) => POSEES.includes(f)), 'V la ligne « Bientôt » n’est posée nulle part ailleurs', posees.filter((f) => !POSEES.includes(f)).join(', '));
+  dit(/if \(plateformeCachee\(site\)\) return null;/.test(sansCommentaires(lire('src/natif/PlateformeBientot.jsx'))) && /if \(siteBientot && plateformeCachee\(siteBientot\)\) \{ subVoulue\.current = null; setTab\('journee'\); \}/.test(app), 'V un ancien lien vers leur écran ramène à Ma journée (aucun écran « Bientôt » nommé)');
+  dit(/const connus = \([\s\S]{0,200}\)\.filter\(\(id\) => !plateformeCachee\(id\)\);/.test(app), 'V le Menu : le groupe « Sites » sans site caché');
+  const rgl = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
+  dit(/liste === undefined \|\| plateformeCachee\(plateforme\) \? null/.test(rgl) && /SITES_REGLAGES\.filter\(\(site\) => !plateformeCachee\(site\)\)\.map/.test(rgl) && /sitesNiveau1\(sitesReglages\)\.filter\(\(site\) => !plateformeCachee\(site\)\)/.test(rgl), 'V Paramètres : ni comptes, ni « Réglages Leboncoin / Vestiaire »');
+  // Les TOTAUX : aucun module de calcul ne lit l'interrupteur (cacher est VISUEL, aucun euro ne sort d'un total).
+  const lecteurs = execFileSync('git', ['-C', RACINE, 'ls-files', 'src', 'api'], { encoding: 'utf8' }).split('\n').filter((x) => /\.(jsx?|mjs)$/.test(x) && /plateformesVisibles/.test(lire(x)));
+  const CALCUL = /(^|\/)(argent|compta|urssaf|benefice|ventes?(Faites|Declarables|Regle)|bilan|totaux?|dac7|stats?|declar|recettes|chiffres)[^/]*\.(m?js|jsx)$|^api\//i;
+  // Statistiques : le seul écran de chiffres qui l'importe, pour FONDRE les lignes cachées à l'affichage (`regrouperCachees`), rien d'autre.
+  const affichageSeul = (f) => /^src\/ecrans\/Stats\.jsx$/.test(f) && /import \{ regrouperCachees \} from '\.\.\/plateformesVisibles\.js';/.test(lire(f)) && !/plateformeCachee|filtrerVisibles/.test(sansCommentaires(lire(f)));
+  dit(lecteurs.length >= 8 && !lecteurs.some((f) => CALCUL.test(f) && !/plateformesVisibles\.js$/.test(f) && !affichageSeul(f)), 'V les totaux : aucun module de calcul (argent, compta, URSSAF, bénéfice, ventes, bilan, stats, serveur) ne lit l’interrupteur', lecteurs.filter((f) => CALCUL.test(f)).join(', '));
+  // L'extension : rien ne tourne en silence sur leurs pages, rien n'est nommé dans le panneau.
+  const bg = lire('vinted-sync-extension/background.js').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');   // (les adresses « https://*.site/* » trompent sansCommentaires : on retire les lignes de commentaire seulement)
+  dit(/acc\[b\.site\] === true && eteinte\[b\.site\] === false\)\.map\(enregistrementDe\)/.test(bg) && /eteinte\[b\.site\] === null\)\) return false;/.test(bg), 'V extension : aucun script enregistré sur leurs pages hors propriétaire (et ceux d’avant retirés ; pas su ⇒ rien touché)');
+  dit(/\(sp && plateformeCachee\(sp\) \? eteinteIci\(sp\) : Promise\.resolve\(false\)\)/.test(bg) && /if \(\(await eteinteIci\(site\)\) !== false\) return \{ saute: 'bientot', site \};/.test(bg) && /if \(site && \(await eteinteIci\(site\)\) !== false\) return \{ accepte: false/.test(bg), 'V extension : leurs pages, leurs tâches de fond et leurs commandes ne font rien');
+  dit(/if \(plateformeCachee\(sites\[i\]\.site\)\) sites\.splice\(i, 1\);/.test(bg) && /plateformeCachee\('leboncoin'\) \? \[\] : rl/.test(bg), 'V extension : l’Accueil du panneau n’a ni leur ligne ni « ce qui reste » chez eux');
+  dit(/if \(\(await Promise\.all\(Object\.keys\(SITES_FACULTATIFS\)\.map\(eteinteIci\)\)\)\.every\(\(x\) => x !== false\)\) return \{ saute: 'bientot' \};/.test(bg), 'V extension : la carte « Autoriser Leboncoin et Vestiaire » ne s’ouvre plus après une mise à jour');
+  dit(/\.filter\(visibleIci\)/.test(lire('vinted-sync-extension/vrm-visite.js')) && /reste_aucun_site_vinted/.test(lire('vinted-sync-extension/vrm-accueil.js')) && /VRM_UI\.plateformeCachee\(s\)/.test(lire('vinted-sync-extension/popup.js')), 'V extension : la visite, l’Accueil et la fenêtre de l’icône sans eux');
+  // (30 déc., coordinateur : « cacher est VISUEL ») EXÉCUTÉ sur le vrai background.js : chez le PROPRIÉTAIRE, la capture
+  // Leboncoin / Vestiaire tourne comme avant (ses 9 scripts de page, ses commandes) ; chez un CLIENT, rien ne tourne.
+  try {
+    const { faireFond } = require('./_fond-vm.cjs');
+    const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cas = async (proprio) => {
+      const f = faireFond({ src: path.join(RACINE, 'vinted-sync-extension/background.js'), connecte: '111', scriptsDynamiques: true, permis: true,
+        store: { vrm_proprio_ext: { owner: 'owner-banc', v: proprio, at: Date.now() } } });
+      await attendre(40);
+      await f.ctx.sitesAccorder('banc');
+      const cmd = await f.ctx.executerCommande({ cmd: 'lbcRelire' }).catch((e) => ({ erreur: String(e && e.message || e) }));
+      const tache = await f.ctx.tacheDeSite('lbc', async () => ({ fait: true }))();
+      return { scripts: Object.keys(f.j.scriptsDyn || {}).length, cmd: cmd && cmd.code, tache: tache && (tache.saute || (tache.fait ? 'fait' : '')) };
+    };
+    const P = await cas(true), C = await cas(false);
+    dit(P.scripts === 9 && P.cmd !== 'bientot' && P.tache === 'fait', 'V EXÉCUTÉ propriétaire : ses 9 scripts Leboncoin / Vestiaire, ses commandes et ses tâches de fond tournent comme avant', JSON.stringify(P));
+    dit(C.scripts === 0 && C.cmd === 'bientot' && C.tache === 'bientot', 'V EXÉCUTÉ client : aucun script, commande refusée (« bientot »), tâche de fond sautée', JSON.stringify(C));
+  } catch (e) { dit(false, 'V le fond de l’extension s’exécute (propriétaire / client)', e.message); }
+  try {
+    const vm = require('vm'); const ctx = {}; vm.createContext(ctx);
+    vm.runInContext(RE_BLOC.exec(lire('vinted-sync-extension/background.js'))[0] + '\nthis.r = [plateformeCachee("leboncoin"), plateformeCachee("vc"), plateformeCachee("vinted")];', ctx);
+    dit(JSON.stringify(ctx.r) === '[true,true,false]', 'V la copie de l’extension, EXÉCUTÉE : Leboncoin et Vestiaire cachés, Vinted non', JSON.stringify(ctx.r));
+  } catch (e) { dit(false, 'V la copie de l’extension s’exécute', e.message); }
 
   // ── P. les promesses publiques ──────────────────────────────────────────────
   console.log('\n── P. aucune promesse publique de Leboncoin, Vestiaire ou eBay disponible');

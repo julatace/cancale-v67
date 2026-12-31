@@ -2787,5 +2787,8 @@ export const NOUVEAUTES = Object.freeze([
 ]);
 
 export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) { return R.dansSaLangue(n, langue, traductions); }
+// (30 déc., lancement) le filtre des plateformes cachées vit dans src/nouveautesRegles.js (`visibleALancement`) : la liste complète
+// ET la liste récente des îles (src/nouveautesRecentes*.js) passent par lui.
+export const visibleALancement = R.visibleALancement;
 export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) { return R.nouveautesDuCompte(ctx, liste, TRADUCTIONS_NOUVEAUTES); }
 export function nouveautesAVoir(ctx = {}, vuesBrut = null, liste = NOUVEAUTES) { return R.nouveautesAVoir(ctx, vuesBrut, liste, TRADUCTIONS_NOUVEAUTES); }

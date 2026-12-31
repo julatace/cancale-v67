@@ -25,6 +25,8 @@ import { carteAMontrer } from '../premiersPas/regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import { SITES_MES_SITES, LIENS_MES_SITES, CLE_MES_SITES, etatSite, etatExtension, gesteSite, sousTitreSite, entreeAMontrer, sitesARelier } from './regle.js';
 import './mes-sites.css';
+import { plateformeCachee } from '../plateformesVisibles.js';
+import BientotLigne from '../natif/BientotLigne.jsx';
 import { usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
@@ -160,7 +162,7 @@ export function EcranMesSites({ comptesVinted, ecarte }) {
   // Ses sites d'abord (« Où vends-tu ? »), dans l'ordre fixe ; les autres dessous. Chaque site a SA place : rien ne bouge.
   // (22 déc.) Une plateforme fermée à ce compte : en dernier, « Bientôt », sa marque, AUCUN geste.
   const ouverts = SITES_MES_SITES.filter((x) => !pf.estBientot(x));
-  const bientot = SITES_MES_SITES.filter((x) => pf.estBientot(x));
+  const bientot = SITES_MES_SITES.filter((x) => pf.estBientot(x) && !plateformeCachee(x));   // (30 déc., lancement) une plateforme cachée : la seule ligne « Bientôt » (BientotLigne)
   const siens = ouverts.filter((x) => !plateformes || plateformes.includes(x));
   const autres = ouverts.filter((x) => !siens.includes(x));
   const relies = SITES_MES_SITES.filter((x) => s.etats[x].etat === 'relie' || s.etats[x].etat === 'arouvrir').length;
@@ -173,6 +175,7 @@ export function EcranMesSites({ comptesVinted, ecarte }) {
       {bientot.length ? <Groupe titre={tr('pf.bientot.groupe')} attrs={{ 'data-ms-groupe': 'bientot' }}>{bientot.map((k) => <Rangee key={k}
         icone={<span className="ms-logo" data-ms-logo={k} aria-hidden="true"><MarqueSite site={k} taille={20} forme="serree" ton="encre"/></span>}
         titre={nomMarqueSite(k)} sousTitre={siteAvecAttente(k) ? tr('pf.bientot') : ''} fin={siteAvecAttente(k) ? <PreviensCourt site={k}/> : <Pastille>{tr('pf.bientot')}</Pastille>} attrs={{ 'data-ms-site': k, 'data-plateforme-bientot': k }}/>)}</Groupe> : null}
+      <BientotLigne/>
       <Pourquoi>{tr('ms.pourquoi')}</Pourquoi>
     </Page>
   );
@@ -188,7 +191,7 @@ function CarteLue({ comptesVinted, onMasquer }) {
   const plateformes = plateformes0 ? plateformes0.filter((x) => !pf.estBientot(x)) : plateformes0;
   // (30 déc., banc onglets-v3 V1) Encore en lecture : un repère invisible (rien de dessiné) — Ma journée y tient le robot posé dessous.
   if (!entreeAMontrer({ etats: s.etats, plateformes })) return SITES_MES_SITES.some((x) => !s.etats[x] || s.etats[x].etat === 'lecture') ? <span hidden data-ms-lecture=""/> : null;
-  const manque = sitesARelier(s.etats, plateformes);
+  const manque = sitesARelier(s.etats, plateformes).filter((x) => !plateformeCachee(x));
   const noms = manque.map(nomMarqueSite);
   return (
     <Groupe className="ms-carte" attrs={{ 'data-ms-carte': manque.join(',') }}>

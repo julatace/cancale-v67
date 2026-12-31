@@ -6922,6 +6922,34 @@ function canalPageDouteux(msg) {
 }
 
 // 5.599 (`retourrassurant`) : l'écouteur est enveloppé par `avecRetours` (un retour clair après chaque action du panneau).
+// ══ (30 déc., lancement — Julien : « rien de visuellement présent […] hormis le fait que ça arrive ») LEBONCOIN ET VESTIAIRE
+//    CACHÉS. Le bloc ci-dessous est la COPIE de src/plateformesVisibles.js (scripts/audit-plateformes-bientot.cjs --recopie) :
+//    une plateforme cachée n'a ni scripts enregistrés sur ses pages, ni tâche de fond, ni ligne dans l'Accueil du panneau,
+//    ni carte « Autoriser » ; un message de ses pages (Orion, Firefox : scripts déclarés au manifeste) n'est pas traité.
+// <plateformes-bientot-regle>
+const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);
+const NOMS_BIENTOT = Object.freeze({ leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' });
+// Le nom d'une plateforme quelle que soit l'écriture (« lbc », « vc », « plat_leboncoin », « espace_vestiaire »).
+function plateformeBientotDe(site) {
+  const s = String(site == null ? '' : site).trim().toLowerCase().replace(/\s+/g, '').replace(/^(plat_|espace_)/, '');
+  if (s === 'leboncoin' || s === 'lbc') return 'leboncoin';
+  if (s === 'vestiaire' || s === 'vc' || s === 'vestiairecollective') return 'vestiaire';
+  return '';
+}
+function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!p && PLATEFORMES_BIENTOT.includes(p); }
+// </plateformes-bientot-regle>
+// (30 déc., coordinateur) Cacher est VISUEL. Chez le PROPRIÉTAIRE de l'installation (`proprietaireExt` : la même réponse de
+// /api/compte que l'app), la capture Leboncoin / Vestiaire (scripts de page, tâches de fond, commandes) continue comme avant —
+// ses ventes doivent arriver dans sa compta (§5 : jamais un total partiel qui se dit complet). Chez tous les autres : éteinte.
+// Rend false (elle tourne) · true (éteinte) · null (pas su : rien n'est retiré ni ajouté sur un doute).
+async function eteinteIci(site) {
+  if (!plateformeCachee(site)) return false;
+  const owner = await proprietaireConnu();
+  if (!owner) return true;
+  const p = await proprietaireExt(owner);
+  return p === true ? false : p === false ? true : null;
+}
+const SITE_DE_PAGE_CACHEE = (u) => { try { const h = new URL(String(u || '')).hostname; return /(^|\.)leboncoin\.fr$/.test(h) ? 'leboncoin' : /(^|\.)vestiairecollective\.com$/.test(h) ? 'vestiaire' : ''; } catch (_) { return ''; } };
 const ecouteurMessages = (msg, sender, sendResponse) => {
   if (msg && msg.from === 'cancale-popup') { try { reveilRelecture('panneau').catch(() => {}); } catch (_) {} }   // (24 déc., <recul-relecture-regle>)
   // 5.775 (23 déc., l'extension pratique) : « Prête ✓ », ce qu'il reste pour l'heure, le diagnostic, la copie seule.
@@ -51327,6 +51355,7 @@ async function accueilEtat() {
   { const acc = await autorisationsSites(); for (const x of sites) if (x.site in acc) x.autorise = acc[x.site]; }
   // (24 déc., `arrivebientot`) un site fermé à ce compte : « J'arrive bientôt » ; la connexion reste possible, aucun geste promis.
   { let o = null; try { o = await offrePanneau(); } catch (_) { o = null; } for (const x of sites) if (siteBientot(o, x.site)) x.bientot = true; }
+  for (let i = sites.length - 1; i >= 0; i--) if (plateformeCachee(sites[i].site)) sites.splice(i, 1);   // (30 déc., lancement) une plateforme cachée : aucune ligne
   // Ce qui reste à capter (seulement avec une session : sans elle, rien ne part de toute façon).
   let reste = null;
   if (cx && cx.etat === 'connecte') {
@@ -51336,7 +51365,7 @@ async function accueilEtat() {
     const v = l.vrmVcCapte || {};
     const rc = vc ? accueilResteLocal('vestiaire', local === null ? null : { ventes: v.ventes && v.ventes.at, annonces: v.annonces && v.annonces.at, messages: v.messages && v.messages.at },
       { ventes: 'https://fr.vestiairecollective.com/account/sales/', annonces: 'https://fr.vestiairecollective.com/account/items-for-sale/', messages: 'https://fr.vestiairecollective.com/messages/' }) : [];
-    reste = [...rv, ...rl, ...rc];
+    reste = [...rv, ...(plateformeCachee('leboncoin') ? [] : rl), ...(plateformeCachee('vestiaire') ? [] : rc)];
   }
   const retenues = Array.isArray(l[DIST_RETENUES]) ? l[DIST_RETENUES].length : 0;
   return { ok: true, v: 1, t, code: CODE_VERSION, appareil: appareilExt(), lien, sites, depuis, reste, vrm: { enCours: !!_distEnCours, retenues } };
@@ -52507,6 +52536,10 @@ function avecRetours(ecouteur) {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);
     // (23 déc.) SES offres et SON paiement (`offresCompte`) : de n'importe quel onglet — c'est justement hors offre qu'on paie.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'offresCompte') return brut(msg, sender, sendResponse);
+    // (30 déc., lancement — <plateformes-bientot-regle>) Leboncoin et Vestiaire cachés : rien de leurs pages n'est capté ni fait, même dans l'offre.
+    const sp = SITE_DE_PAGE_CACHEE(sender && (sender.url || (sender.tab && sender.tab.url)));
+    (sp && plateformeCachee(sp) ? eteinteIci(sp) : Promise.resolve(false)).then((eteinte) => {
+    if (eteinte !== false) { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'bientot', site: sp, calme: true, rienParti: true }); } catch (_) {} return; }
     plateformeDansOffre(site).then((d) => {
       if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
       // 5.761 (train ext 11) : PAS ENCORE CONNECTÉ à VRM (aucune session, donc aucune offre lisible) ⇒ rien n'est capté ni écrit,
@@ -52516,6 +52549,7 @@ function avecRetours(ecouteur) {
       const sansSession = !!(d && d.sansSession === true);
       if (sansSession && site === 'leboncoin') _lbcRejeuAttendu = true;
       try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true, ...(sansSession ? { sansSession: true } : {}) }); } catch (_) {}
+    }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
     }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
     return true;
   };
@@ -52984,7 +53018,7 @@ async function publierDepuisAppSuite(msg, cmd, id, lbc, interne = null) {
 }
 async function executerCommande(msg) {
   // 5.793 (`lbcvcoptionnel`) : un geste sur Leboncoin ou Vestiaire sans SON accès ⇒ rien ne part, la raison est dite.
-  { const site = siteDeCommande(msg); if (site && (await siteAutorise(site)) !== true) return refusSite(site); }
+  { const site = siteDeCommande(msg); if (site && (await eteinteIci(site)) !== false) return { accepte: false, ok: false, rienParti: true, code: 'bientot', site }; if (site && (await siteAutorise(site)) !== true) return refusSite(site); }
   // « Relis mes ventes » : l'app vient d'ouvrir Ventes / Colis / Ma journée.
   // UNE lecture (my_orders) du compte connecté dans Chrome — jamais d'un autre —
   // bornée par le même délai que la visite (90 s) : ouvrir l'app dix fois ne
@@ -93912,7 +93946,7 @@ const SITE_DE_TACHE = { lbc: 'leboncoin', notelbc: 'leboncoin', vacanceslbc: 'le
 function tacheDeSite(nom, fn) {
   const site = SITE_DE_TACHE[nom];
   if (!site) return fn;
-  return async () => { if ((await siteAutorise(site)) !== true) { noterDiag('sans_autorisation_' + site); return { saute: 'autorisation', site }; } return fn(); };
+  return async () => { if ((await eteinteIci(site)) !== false) return { saute: 'bientot', site }; if ((await siteAutorise(site)) !== true) { noterDiag('sans_autorisation_' + site); return { saute: 'autorisation', site }; } return fn(); };
 }
 // La forme attendue par `registerContentScripts` (et relue par `getRegisteredContentScripts`).
 function enregistrementDe(b) {
@@ -93932,13 +93966,14 @@ async function sitesAccorderUn(source) {
   if (sitesDeclares() || !sitesSaitEnregistrer()) return { declares: true };
   const acc = await autorisationsSites();
   // « pas su » ne retire rien et n'ajoute rien (jamais un retrait sur un doute).
-  const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true).map(enregistrementDe);
+  const eteinte = {}; for (const x of Object.keys(SITES_FACULTATIFS)) eteinte[x] = await eteinteIci(x);   // (30 déc.) cachée : aucun script, sauf chez le propriétaire
+  const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true && eteinte[b.site] === false).map(enregistrementDe);
   const pasSu = Object.keys(acc).filter((s) => acc[s] === null);
   const ids = SCRIPTS_SITES.map((b) => b.id);
   let ici = [];
   try { ici = (await chrome.scripting.getRegisteredContentScripts({ ids })) || []; } catch (_) { return null; }
   const voulu = new Map(voulus.map((s) => [s.id, signatureScript(s)]));
-  const aRetirer = ici.filter((s) => { const b = SCRIPTS_SITES.find((x) => x.id === s.id); if (b && pasSu.includes(b.site)) return false; return voulu.get(s.id) !== signatureScript(s); }).map((s) => s.id);
+  const aRetirer = ici.filter((s) => { const b = SCRIPTS_SITES.find((x) => x.id === s.id); if (b && ((pasSu.includes(b.site) && eteinte[b.site] !== true) || eteinte[b.site] === null)) return false; return voulu.get(s.id) !== signatureScript(s); }).map((s) => s.id);
   const presents = new Set(ici.filter((s) => !aRetirer.includes(s.id)).map((s) => s.id));
   const aPoser = voulus.filter((s) => !presents.has(s.id));
   if (aRetirer.length) { try { await chrome.scripting.unregisterContentScripts({ ids: aRetirer }); } catch (_) { return null; } }
@@ -93950,6 +93985,7 @@ async function sitesAccorderUn(source) {
 // après une mise à jour qui aurait perdu l'accès d'un site dont il se servait.
 async function ouvrirAutorisationSites(site) {
   const lequel = site === 'leboncoin' || site === 'vestiaire' ? site : 'sites';
+  { const e = lequel === 'sites' ? (await Promise.all(Object.keys(SITES_FACULTATIFS).map(eteinteIci))).every((x) => x !== false) : (await eteinteIci(lequel)) !== false; if (e) return { accepte: false, ok: false, rienParti: true, code: 'bientot' }; }
   const acc = await autorisationsSites();
   if (lequel === 'sites' ? (acc.leboncoin === true && acc.vestiaire === true) : acc[lequel] === true) { sitesAccorder('deja').catch(() => {}); return { accepte: true, ok: true, etape: 'deja' }; }
   const url = chrome.runtime.getURL('autoriser.html?site=' + lequel);
@@ -93964,6 +94000,7 @@ async function sitesUtilisesIci() {
   return { leboncoin: !!(l.vrmLbcCompte && l.vrmLbcCompte.id) || plein(l.vrmLbcTransport), vestiaire: plein(l.vrmVcCapte) || plein(l.vrmVcConnu) || plein(l[VC_ONGLETS]) };
 }
 async function carteSitesApresMaj() {
+  if ((await Promise.all(Object.keys(SITES_FACULTATIFS).map(eteinteIci))).every((x) => x !== false)) return { saute: 'bientot' };
   if (sitesDeclares() || !sitesSaitEnregistrer()) return { saute: 'declares' };
   let deja = null; try { deja = (await chrome.storage.local.get(SITES_CARTE_MAJ))[SITES_CARTE_MAJ]; } catch (_) { return { saute: 'stockage' }; }
   if (deja) return { saute: 'deja' };

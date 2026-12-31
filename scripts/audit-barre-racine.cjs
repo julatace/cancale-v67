@@ -126,10 +126,15 @@ async function jugerOffre(fEsp, fOffre) {
   dit(eq(B(['vinted'], ['ebay'], tous), ['ebay']), 'R6 offre eBay seul : la barre = eBay');
   dit(eq(B(null, tous, ['vinted', 'ebay']), ['vinted', 'ebay']), 'R6 24,99 € : Vinted et eBay (les sites fermés n’y entrent pas)');
   dit(eq(B(['vinted', 'ebay'], null, tous), ['vinted', 'ebay']) && B(null, null, tous) === null, 'R6 offre pas sue / propriétaire : la règle d’avant (les sites prouvés)');
+  // (30 déc., lancement) l'interrupteur `PLATEFORMES_BIENTOT` (src/plateformesVisibles.js, à côté de espaces.js) cache Leboncoin
+  // et Vestiaire à tous : leur tuile « bientôt » ne s'attend que s'ils ne sont pas cachés (la règle reste juste dans les deux sens).
+  let cache = () => false;
+  try { const PV = await charger(path.join(path.dirname(path.dirname(fEsp)), 'plateformesVisibles.js')); cache = PV.plateformeCachee; } catch (_) { /* avant le 30 déc. : rien de caché */ }
+  const vu = (t) => t.split(',').filter((x) => x && !cache(x.split(':')[0])).join(',');
   const A = (offre, ouverts) => E.sitesAutres({ offre, ouverts }).map((x) => x.site + ':' + x.etat).join(',');
-  dit(A(['vinted'], ['vinted', 'ebay']) === 'ebay:offre,leboncoin:bientot,vestiaire:bientot', 'R6 offre Vinted, eBay ouvert : eBay ⇒ offre supérieure ; Leboncoin, Vestiaire ⇒ bientôt', A(['vinted'], ['vinted', 'ebay']));
-  dit(A(['ebay'], ['vinted', 'ebay']) === 'vinted:offre,leboncoin:bientot,vestiaire:bientot', 'R6 offre eBay seul : Vinted ⇒ offre supérieure (même feuille)', A(['ebay'], ['vinted', 'ebay']));
-  dit(A(['vinted'], ['vinted']) === 'ebay:bientot,leboncoin:bientot,vestiaire:bientot', 'R6 eBay encore fermé aux clients : eBay ⇒ bientôt (aucune montée vers une offre fermée)', A(['vinted'], ['vinted']));
+  dit(A(['vinted'], ['vinted', 'ebay']) === vu('ebay:offre,leboncoin:bientot,vestiaire:bientot'), 'R6 offre Vinted, eBay ouvert : eBay ⇒ offre supérieure ; Leboncoin, Vestiaire ⇒ bientôt', A(['vinted'], ['vinted', 'ebay']));
+  dit(A(['ebay'], ['vinted', 'ebay']) === vu('vinted:offre,leboncoin:bientot,vestiaire:bientot'), 'R6 offre eBay seul : Vinted ⇒ offre supérieure (même feuille)', A(['ebay'], ['vinted', 'ebay']));
+  dit(A(['vinted'], ['vinted']) === vu('ebay:bientot,leboncoin:bientot,vestiaire:bientot'), 'R6 eBay encore fermé aux clients : eBay ⇒ bientôt (aucune montée vers une offre fermée)', A(['vinted'], ['vinted']));
   dit(A(null, tous) === '' && A(tous, tous) === '', 'R6 propriétaire / 24,99 € tout ouvert : aucun site flouté', A(null, tous));
   return r;
 }

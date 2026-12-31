@@ -23,6 +23,8 @@
 // « Pas su » ne vaut pas « oui » (§5) : un site n'entre au niveau 1 que PROUVÉ (src/sitesUtilises.js) et ouvert à ce compte
 // (src/plateformesOuvertesApp.js : eBay « Bientôt » pour un client).
 
+import { plateformeCachee } from '../plateformesVisibles.js';
+
 export const SITES_ESPACE = Object.freeze(['vinted', 'ebay', 'leboncoin', 'vestiaire']);
 // La couleur d'un site : un REPÈRE (pastille, filet de 2 px), jamais un aplat. eBay : bleu-gris doux (ni ambre = geste, ni bleu vif
 // interdit) — recommandation n° 5 de la passation, présentée à Julien.
@@ -76,6 +78,7 @@ export function sitesAutres({ offre = null, ouverts = null } = {}) {
   const o = Array.isArray(ouverts) ? ouverts : ['vinted'];
   const l = [];
   for (const s of SITES_ESPACE) {
+    if (plateformeCachee(s)) continue;   // (30 déc., lancement) une plateforme cachée n'a pas de tuile (src/plateformesVisibles.js)
     if (!o.includes(s)) l.push(Object.freeze({ site: s, etat: 'bientot' }));
     else if (Array.isArray(offre) && !offre.includes(s)) l.push(Object.freeze({ site: s, etat: 'offre' }));
   }

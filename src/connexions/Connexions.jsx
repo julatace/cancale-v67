@@ -24,6 +24,8 @@ import { etatSuiviOutil, OUTILS } from '../outilSuivi.js';
 import { reglePlanCourante, suivrePlan } from '../abonnement/planVentes.js';
 import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
 import './connexions-tout.css';
+import { plateformeCachee } from '../plateformesVisibles.js';
+import BientotLigne from '../natif/BientotLigne.jsx';
 import { estBientotIci, usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
@@ -180,7 +182,7 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
       <Groupe className="cxt-compact" attrs={{ 'data-connexions': 'compact', 'data-cxt-relies': String(bilan.relies), 'data-cxt-sur': String(bilan.sur), ...(attrs || {}) }}>
         <Rangee titre={tr('cxt.titre')}
           sousTitre={bilan.sur ? tr('cxt.bilan', { n: bilan.relies, sur: bilan.sur }) : tr('cxt.s.lecture')}
-          pied={<span className="cxt-marques" aria-hidden="true">{CONNEXIONS.map((id) => <span key={id} className={'cxt-marque' + (BRILLE.includes(etats[id].etat) ? ' is-brille' : ' is-estompe')} data-cxt-marque={id} data-cxt-etat={etats[id].etat}><Tuile id={id} taille={16}/></span>)}</span>}
+          pied={<span className="cxt-marques" aria-hidden="true">{CONNEXIONS.filter((id) => !plateformeCachee(id)).map((id) => <span key={id} className={'cxt-marque' + (BRILLE.includes(etats[id].etat) ? ' is-brille' : ' is-estompe')} data-cxt-marque={id} data-cxt-etat={etats[id].etat}><Tuile id={id} taille={16}/></span>)}</span>}
           fin="chevron" onClick={onOuvrir || ouvrirConnexions} className="cxt-compact-rangee" attrs={{ 'data-cxt-ouvrir': '' }}/>
       </Groupe>
     );
@@ -191,11 +193,12 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
     <div className="cxt" data-connexions="complet" data-cxt-relies={String(bilan.relies)} data-cxt-sur={String(bilan.sur)} {...(attrs || {})}>
       {emailInvite ? <InvitationEmail x={etats.email} s={s}/> : null}
       {GROUPES_CONNEXIONS.map(([g, ids]) => {
-        const liste = ids.filter((id) => !(id === 'email' && emailInvite));
+        const liste = ids.filter((id) => !(id === 'email' && emailInvite) && !plateformeCachee(id));   // (30 déc., lancement) une plateforme cachée : la ligne « Bientôt » seule
         if (!liste.length) return null;
         return (
           <Groupe key={g} titre={g === 'email' ? '' : tr(`cxt.g.${g}`)} attrs={{ 'data-cxt-groupe': g }}>
             {liste.map((id) => <RangeeConnexion key={id} id={id} x={etats[id]} verrou={verrous[id]} s={s} renduVerrou={renduVerrou}/>)}
+            {g === 'sites' && ids.some((id) => plateformeCachee(id)) ? <BientotLigne/> : null}
           </Groupe>
         );
       })}

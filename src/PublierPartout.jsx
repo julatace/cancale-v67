@@ -13,7 +13,9 @@ import { createPortal } from 'react-dom';
 import { tr } from './i18n/index.js';
 import { AccAvant, AccApres, AccEchec } from './ui/Accompagne.jsx';   // (14 nov.) les quatre moments du geste
 import { useLangue } from './i18n/react.js';
-import { estPropose, parmiProposes } from './plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
+import { estPropose, parmiProposes } from './plateformesOuvertesApp.js';
+import { plateformeCachee } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire : la seule ligne « Bientôt »
+import BientotLigne from './natif/BientotLigne.jsx';   // (27 déc., Julien) seuls les sites proposés
 import { LogoSite } from './SelecteurSites.jsx';
 import { SITES_PARTOUT, NOM_PARTOUT, TITRE_MAX_PARTOUT, PRIX_REGLABLE, MODES_PRIX, texteReglage, cleCase, etatAffiche, resumePartout, CHAMPS_PARTOUT, sousCategoriesLbc, AU_DEPOT, PROFIL } from './publierPartout.js';
 import './styles-annonces-outils.css';
@@ -246,7 +248,7 @@ function CaseSite({ l, x, coche, onCoche, resultat, vu, enCours, seul, saisie, o
 export default function PublierPartout({ lignes: toutes, lecture = false, exclues = 0, reglage, onReglage, params = {}, onParam, onParamAnnonce, ebayReglages = [], saisies = {}, onSaisie, etatsLbc = [], vus = {}, onLancer, onFermer, onRelire, Photo, Retour, onRepondre, onChercherEbay }) {
   useLangue();
   // Une case par site PROPOSÉ ; un site fermé n'a la sienne que si l'article y est déjà (« Déjà en ligne », rien à cocher).
-  const lignes = React.useMemo(() => (Array.isArray(toutes) ? toutes.map((l) => ({ ...l, sites: l.sites.filter((x) => estPropose(x.site) || x.deja === true) })) : toutes), [toutes]);
+  const lignes = React.useMemo(() => (Array.isArray(toutes) ? toutes.map((l) => ({ ...l, sites: l.sites.filter((x) => estPropose(x.site) || x.deja === true).filter((x) => !plateformeCachee(x.site)) })) : toutes), [toutes]);
   const [coches, setCoches] = React.useState(() => new Set());
   const [res, setRes] = React.useState({});
   const [enCours, setEnCours] = React.useState(false);
@@ -351,6 +353,7 @@ export default function PublierPartout({ lignes: toutes, lecture = false, exclue
                   : <AccEchec geste="publier.partout" erreur={(Object.values(res).find((r) => r && r.raison) || {}).raison || tr('partout.bilan', { publies: resume.publie, aFinir: resume['a-finir'], refuses: resume.refuse + resume['pas-envoye'] })}/>}
               </div>
             ) : null}
+            <BientotLigne/>
             <p className="vrm-pp-garde" data-pp-garde="">{tr('partout.garde')}</p>
             {n && !enCours && !fini ? <AccAvant geste="publier.partout" vars={{ n, sites: nSites }}/> : null}
             <button type="button" className="vrm-ao-principal" data-pp-lancer={n} disabled={!n || enCours} onClick={lancer}>

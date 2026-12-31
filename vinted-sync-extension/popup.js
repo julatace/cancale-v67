@@ -297,7 +297,7 @@ function nomVinted(v) {
 // Les trois sites que l'extension lit (les logos de l'app, vrm-accueil.js) ; eBay n'y est pas : il se relie dans VRM.
 function logosSites() {
   const A = globalThis.VRM_ACCUEIL; if (!A || !A.LOGOS) return '';
-  return `<div class="cx-sites" aria-hidden="true">${['vinted', 'leboncoin', 'vestiaire'].map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
+  return `<div class="cx-sites" aria-hidden="true">${['vinted', 'leboncoin', 'vestiaire'].filter((s) => !(globalThis.VRM_UI && typeof VRM_UI.plateformeCachee === 'function' && VRM_UI.plateformeCachee(s))).map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
 }
 let etatAvant = '';
 function rendre(e) {

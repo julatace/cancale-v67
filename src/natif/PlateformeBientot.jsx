@@ -7,11 +7,13 @@ import React from 'react';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { sitesProposes } from '../sitesProposes.js';
-import { PreviensMoi } from '../attente/Previens.jsx';   // (24 déc., arrivee-client — 78) « Préviens-moi quand … ouvre »
+import { PreviensMoi } from '../attente/Previens.jsx';
+import { plateformeCachee } from '../plateformesVisibles.js';   // (30 déc., lancement) une plateforme cachée : rien (la coque ramène à Ma journée)   // (24 déc., arrivee-client — 78) « Préviens-moi quand … ouvre »
 
 const ouverts = () => { const l = sitesProposes().map((s) => nomMarqueSite(s) || s); try { return new Intl.ListFormat(localeCourante(), { type: 'conjunction' }).format(l); } catch (_) { return l.join(', '); } };   // (27 déc.) eBay est ouvert : la phrase le dit
 
 export default function PlateformeBientot({ site }) {
+  if (plateformeCachee(site)) return null;
   const nom = nomMarqueSite(site) || site;
   return (
     <section className="n-plateforme-bientot" data-plateforme-bientot={site} aria-labelledby="n-pf-bientot-titre">

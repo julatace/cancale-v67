@@ -14,6 +14,7 @@
 // « Pas su » n'est JAMAIS « connecté » ; « on lit » n'est jamais « pas connecté ».
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { plateformeCachee } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 export const CONNEXIONS = Object.freeze(['email', 'vinted', 'leboncoin', 'vestiaire', 'ebay', 'extension', 'orion', 'kops', 'vtools', 'souk']);
 export const GROUPES_CONNEXIONS = Object.freeze([
   ['email', ['email']],
@@ -99,7 +100,7 @@ export function gesteConnexion(x, verrou) {
 
 // Le bilan compact : combien sont connectées, sur combien qu'on SAIT dire (« pas su » et « on lit » ne comptent ni pour ni contre).
 export function bilanConnexions(etats) {
-  const liste = CONNEXIONS.map((id) => etats && etats[id]).filter(Boolean);
+  const liste = CONNEXIONS.filter((id) => !plateformeCachee(id)).map((id) => etats && etats[id]).filter(Boolean);   // (30 déc.) une plateforme cachée ne compte pas
   const sus = liste.filter((x) => x.etat !== 'lecture' && x.etat !== 'passu' && x.etat !== 'bientot');
   return { relies: sus.filter((x) => BRILLE.includes(x.etat)).length, sur: sus.length, passu: liste.filter((x) => x.etat === 'passu').length, lecture: liste.some((x) => x.etat === 'lecture') };
 }
