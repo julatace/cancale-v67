@@ -205,6 +205,8 @@ const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-
       dit(L.vues.join() === 'toutes,arepondre,nonlues', `P5 ${nom} : les vues sont Toutes · À répondre · Non lues`, L.vues.join());
       const l = L.lignes, P = [l[C4], l[C5], l[UU], l[C6]];
       dit(!Object.values(l).some((x) => /pas encore lu/i.test(x.t)) && P[0] && P[0].e === 'lu' && /38/.test(P[0].t) && P[1] && P[1].t === 'Commande expédiée' && P[2] && P[2].e === 'lu' && /22/.test(P[2].t) && P[3] && P[3].e === 'rien', `P5 ${nom} : chaque rangée dit son dernier message, une offre ou une étape comprise ; rien de su ⇒ rien d’écrit`, JSON.stringify(P));
+      const haut = await pg.evaluate(() => [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].slice(0, 12).map((b) => { const n = b.querySelector('.vrm-kr-nom'); return n ? Math.round(n.getBoundingClientRect().height) : 0; }));
+      dit(haut.length > 5 && haut.every((h) => h > 0 && h <= 26), `P5 ${nom} : chaque pseudo tient sur une ligne, offre comprise`, haut.join(' '));
       await photo(pg, `messages-${nom}`);
       // P6 · les notifications. (a) app fermée : l'adresse elle-même.
       const lien = (conv, compte) => `/?tab=messages&site=vinted&cible=conv&conv=${conv}${compte ? '&compte=' + compte : ''}`;
