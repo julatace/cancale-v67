@@ -183,10 +183,10 @@ function regles() {
   }
   // D1 : demanderEcran / ouvrirEntree exécutés.
   const bout = (re) => { const x = app.match(re); return x ? x[0] : ''; };
-  const code = bout(/const NAV_TACHE = [^\n]*\n/) + bout(/function demanderEcran\(tab, faire\) \{[\s\S]*?\n\}\n/) + bout(/function ouvrirEntree\(t, setTab\) \{[\s\S]*?\n\}\n/) + (bout(/function annulerDemandeEcran\(\) \{[^\n]*\n/) || '');
+  const code = bout(/const NAV_TACHE = [^\n]*\n/) + bout(/function fermerDemandeEcran\(\) \{[^\n]*\n/) + bout(/function demanderEcran\(tab, faire[^)]*\) \{[\s\S]*?\n\}\n/) + bout(/function ouvrirEntree\(t, setTab\) \{[\s\S]*?\n\}\n/) + (bout(/function annulerDemandeEcran\(\) \{[^\n]*\n/) || '');
   const file = [], transitions = [];
   let tab = 'menu';
-  const ctx = { React: { startTransition: (f) => transitions.push(f) }, apresLImage: (f) => file.push(f), noterNavigationSimple() {}, noterSuspens() {}, flushSync: (f) => f(), demanderVue() {}, setTimeout: () => 0, clearTimeout() {}, window: { dispatchEvent() {} }, CustomEvent: function () {} };
+  const ctx = { React: { startTransition: (f) => transitions.push(f) }, apresLImage: (f) => file.push(f), noterNavigationSimple() {}, poserApercuEcran() {}, retirerApercuEcran() {}, noterSuspens() {}, flushSync: (f) => f(), demanderVue() {}, setTimeout: () => 0, clearTimeout() {}, window: { dispatchEvent() {} }, CustomEvent: function () {} };
   try {
     vm.runInNewContext(code + '; this.oe = ouvrirEntree; this.N = NAV_TACHE;', ctx);
     const setTab = (x) => { tab = x; ctx.N.montre = x; };

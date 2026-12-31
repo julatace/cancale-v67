@@ -142,7 +142,7 @@ const tranche = (src, debut, fin) => { const i = src.indexOf(debut); if (i < 0) 
   }
   // ── K13 : une demande d'écran annulée retire l'entrée posée à son toucher ──
   {
-    const d = tranche(app, 'function demanderEcran(tab, faire) {', 'apresLImage(');
+    const d = tranche(app, 'function demanderEcran(tab, faire, site = \'\') {', 'apresLImage(');
     dit(/NAV_TACHE\.annulerTot\(tab\)/.test(d) && /NAV_TACHE\.annulerTot=\(v\)=>/.test(app), 'K13 une demande annulée par une autre retire son entrée d’historique (`annulerTot`)');
   }
   console.log(`\n${rouges ? '❌' : '✅'} audit-coque-revue-29dec : ${verts} verts, ${rouges} rouge(s)`);

@@ -19287,7 +19287,8 @@ function ouvrirEntree(t, setTab) {
 // (29 déc., revue Menu n° 13) Un écran ouvert TOUT DE SUITE (une entrée à vue ou à demande) annule la demande d'écran encore en vol :
 // avant, « Stock » touché puis « Mes sites » moins d'une seconde après ramenait sur Stock (la transition, ou le filet de 1,5 s, passait
 // APRÈS le dernier toucher). Le dernier toucher gagne toujours. (Pas dans `setTab` lui-même : la demande l'appelle pour s'accomplir.)
-function annulerDemandeEcran() { ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); }
+// (31 déc.) la même fermeture que l'écran validé : l'aperçu posé au toucher (v18-fluide) part aussi, sinon il restait devant l'écran ouvert.
+function annulerDemandeEcran() { fermerDemandeEcran(); }
 // Les tuiles du Menu qui ouvrent un écran sans entrée de navigation passent par le MÊME chemin que les autres (`demanderEcran`).
 const ouvrirEcranMenu = (id, setTab) => { if (setTab) demanderEcran(id, () => setTab(id)); };
 // L'entrée est-elle « l'écran où l'on est » ? Une entrée qui ouvre une VUE d'un
