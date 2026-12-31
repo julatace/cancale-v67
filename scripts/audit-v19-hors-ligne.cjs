@@ -67,6 +67,12 @@ const REGLES = {
     if (differences('vrm_vc_liens', { 1: { a: 1 } }, { 1: { a: 1, title: 't' } }).length !== 1) vu.push('la règle déborde sur une autre clé');
     return vu;
   },
+  // 2 ter. Un geste vers un site est éteint hors ligne, avec SA raison, avant toute autre ; en ligne, la raison d'avant revient.
+  async agir(M) {
+    const { peutAgir } = M.m4; const vu = []; const q = { site: 'ebay', compte: 'x', geste: 'x' };
+    const h = peutAgir({ horsLigne: true, ebay: { x: true } }, q); if (h.ok || h.raison !== 'hors-ligne') vu.push('hors ligne : ' + JSON.stringify(h).slice(0, 80));
+    if (peutAgir({ horsLigne: false, ebay: { x: true } }, q).raison === 'hors-ligne') vu.push('éteint en ligne'); return vu;
+  },
   // 6. Une réponse encore en route à la déconnexion n'est plus rangée.
   async epoque(M) {
     const { garderReponse, effacerLectures } = M.m3; const vu = []; let finir; const corps = new Promise((r) => { finir = r; });
@@ -87,6 +93,7 @@ const MUTATIONS = [
   ['garde', 'porteHorsLigne.js', "finie(); if (r) return r;", "if (r) return r;", 'la lecture servie reste en vol'],
   ['gestes', 'gestesHorsLigne.js', "'photo', 'photoK', 'title'", "'photo', 'title'", 'photoK redevient un geste'],
   ['gestes', 'gestesHorsLigne.js', "k === 'vinted_annonce_numeros' && CHAMPS", "CHAMPS", 'la règle déborde'],
+  ['agir', 'peutAgir.js', "if (F.horsLigne === true) return non('hors-ligne', base);", '', 'le bouton reste allumé hors ligne'],
   ['epoque', 'memoireLectures.js', "if (epoque !== _epoque) return false;", "", 'rien n’arrête une réponse en route'],
 ];
 // Ce qui se lit dans la source : un seul endroit par notion.
@@ -100,7 +107,7 @@ function source() {
   for (const f of ['effacerLectures', 'effacerCopies', 'effacerCopiesEcrans', 'effacerCoffre']) dit(new RegExp(f + '\\(').test(app.slice(app.indexOf('const wipeLocalData'), app.indexOf('const OWNER_MARK'))), `S6 la déconnexion appelle ${f}`);
 }
 (async () => {
-  const E = ['horsLigneRegle.js', 'porteHorsLigne.js', 'gestesHorsLigne.js', 'memoireLectures.js'];
+  const E = ['horsLigneRegle.js', 'porteHorsLigne.js', 'gestesHorsLigne.js', 'memoireLectures.js', 'agir/peutAgir.js'];
   const bon = await charger(E);
   for (const [n, f] of Object.entries(REGLES)) { const v = await f(bon); dit(!v.length, `R ${n}`, v.join(' ; ')); }
   for (const [n, fic, a, b, quoi] of MUTATIONS) { let v; try { v = await REGLES[n](await charger(E, [fic, a, b])); } catch (e) { dit(false, `mutation « ${quoi} »`, String(e.message).slice(0, 120)); continue; } dit(v.length > 0, `mutation « ${quoi} » : ${n} tombe`, v[0] || 'le contrôle ne la voit pas'); }
