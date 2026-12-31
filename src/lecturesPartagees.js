@@ -242,6 +242,7 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     if (e && e.fin == null) { const r = { p: e.p, debut: e.debut }; retirees.set(k, r); const fin = () => { if (retirees.get(k) === r) retirees.delete(k); }; e.p.then(fin, fin); }
     cache.delete(k);
   };
+  let enVol = 0;
   const stats = { partagees: 0, parties: 0, get retenues() { return cache.size; } };
   // (20 nov., lectures-legeres) Ceux qui gardent une réponse plus longtemps (src/memoCourt.js) sont
   // PRÉVENUS de chaque vidage — écriture vers la base ou une route, signal de l'extension. `abonner(chemin, f)` :
@@ -356,6 +357,7 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     while (cache.size >= maxEntrees) cache.delete(cache.keys().next().value);
     cache.set(cle, ent);
     stats.parties++;
+    enVol++; const revenue = () => { enVol = Math.max(0, enVol - 1); }; p.then(revenue, revenue);   // (31 déc.) combien de lectures attendent leur réponse (la vague d'un écran caché, Comptabilite.jsx `viderVague`)
     p.then((r) => {
       if (cache.get(cle) !== ent) return;
       // Un échec n'est JAMAIS gardé : la lecture suivante réessaie.
@@ -365,7 +367,7 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     }, () => { if (cache.get(cle) === ent) cache.delete(cle); });
     return p.then((r) => r.clone());
   };
-  return { fetch: f, invalider, neuf, geste, stats, abonner, fondPendant, finFond, ouverturePendant };
+  return { fetch: f, invalider, neuf, geste, stats, abonner, fondPendant, finFond, ouverturePendant, enVol: () => enVol };
 }
 
 // Installe la règle sur `window.fetch`, une fois.

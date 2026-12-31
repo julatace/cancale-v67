@@ -82,9 +82,12 @@ export function noterEcranPret(ecran) {
 }
 
 // Une promesse qui se tient quand le lot peut partir. Un lot que l'écran montré montre (ou un lot inconnu) : tout de suite.
-export function apresEcran(lot, opts = {}) {   // opts.plafondMs : borne propre à l'appelant
+// opts.plafondMs : borne propre à l'appelant. opts.ecran (31 déc.) : « prêt » veut dire CET écran prêt — l'effet d'un enfant passe AVANT celui
+// de la coque qui annonce le nouvel onglet : « prêt » y était encore celui de l'onglet quitté, et le 3e moteur d'Achats (ses outils) se montait
+// PENDANT l'ouverture, en même temps que les deux autres, au lieu d'après (15 rendus de plus, mesuré).
+export function apresEcran(lot, opts = {}) {
   // Coque pas encore montée (le préchargement du démarrage part avant elle) : on attend qu'elle dise son onglet (ou le plafond).
-  if (mutation() || !LECTURES_ECRAN[lot] || (etat.courant && (ecranMontre(lot) || etat.pret))) { noter('direct', lot); return Promise.resolve(); }
+  if (mutation() || !LECTURES_ECRAN[lot] || (etat.courant && (ecranMontre(lot) || (etat.pret && (!opts.ecran || String(opts.ecran) === etat.courant))))) { noter('direct', lot); return Promise.resolve(); }
   noter('retenu', lot);
   return new Promise((ok) => {
     const a = { lot, ok: () => { clearTimeout(a.t); ok(); } };

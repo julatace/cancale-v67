@@ -7107,7 +7107,8 @@ let _coutRendu = 0;
 const noterCoutRendu = (ms) => { const B = globalThis.__vrmRendusMoteur; if (B) B.push(ms); if (Number.isFinite(ms) && ms >= 0) _coutRendu = _coutRendu ? _coutRendu * 0.5 + ms * 0.5 : ms; };
 const attenteVague = () => Math.min(VAGUE_MAX_MS, Math.max(VAGUE_MS, Math.round(_coutRendu * 2)));
 const _vague = []; let _vagueMinuterie = null, _vagueDepuis = 0;   // [le poseur, la pose]
-const DOIGT_REPOS_MS = 300, VAGUE_RETENUE_MS = 2500;
+const DOIGT_REPOS_MS = 300, VAGUE_RETENUE_MS = 2500, VAGUE_CACHEE_MS = 900;
+const lecturesEnVol = () => { try { return window.__vrmLecturesPartagees.enVol() || 0; } catch (_) { return 0; } };
 // (30 nov., vitesse-5) CACHÉ, LE MOTEUR N'EST PAS RENDU EN TRANSITION. Un écran monté caché (src/AttenteEcran.jsx : sa
 // copie inerte ou son squelette est montré à sa place) n'a rien à garder fluide — personne ne le voit ni ne le touche.
 // En transition, la vague passait APRÈS toute autre mise à jour et son rendu RECOMMENÇAIT à chaque arrivée (la coque, la
@@ -7124,6 +7125,9 @@ const viderVague = () => {
   const t = instantMono();   // (29 déc.) l'horloge du doigt (monotone, src/App.jsx `instantMono`)
   if (!_vagueDepuis) _vagueDepuis = t;
   if (_moteursCaches <= 0 && t - dernierDoigt() < DOIGT_REPOS_MS && t - _vagueDepuis < VAGUE_RETENUE_MS) { _vagueMinuterie = setTimeout(viderVague, DOIGT_REPOS_MS); return; }
+  // (31 déc., v19-vitesse) ÉCRAN ENCORE CACHÉ DERRIÈRE SA COPIE : la vague attend que les lectures parties soient revenues (un rendu avec tout,
+  // pas un par réponse), au plus `VAGUE_CACHEE_MS` ; un doigt posé depuis (il touche la copie) ⇒ tout de suite. Rien n'est perdu ni réordonné.
+  if (_moteursCaches > 0 && t - _vagueDepuis < VAGUE_CACHEE_MS && dernierDoigt() <= _vagueDepuis && lecturesEnVol() > 0) { _vagueMinuterie = setTimeout(viderVague, 40); return; }
   _vagueDepuis = 0;
   const l = _vague.splice(0);
   if (_moteursCaches > 0) { for (const [, f] of l) f(); return; }
