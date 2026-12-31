@@ -87,10 +87,10 @@
   html:root:root:root body .ens-vieux { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 16px 8px !important; padding: 8px 6px 8px 14px !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
   html:root:root:root body .ens-vieux-x { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; }
   html:root:root:root body .ens-vieux-x > b { display: block !important; color: var(--n-v3-encre) !important; font: 600 14px/19px var(--n-police) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.ens-vieux > .n-bouton, .ens-vieux > .n-bouton *) { white-space: nowrap !important; color: var(--vrm-vif) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root body .ens-vieux > .n-bouton { flex: none !important; width: auto !important; margin: 0 !important; padding: 0 10px !important; color: var(--vrm-vif) !important; font-weight: 600 !important; white-space: nowrap !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.ens-vieux .n-bouton, .ens-vieux .n-bouton *) { white-space: nowrap !important; color: var(--vrm-vif) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root body .ens-vieux .n-bouton { flex: none !important; width: auto !important; margin: 0 !important; padding: 0 10px !important; color: var(--vrm-vif) !important; font-weight: 600 !important; white-space: nowrap !important; }
 
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-ar-meta { min-width: 0 !important; max-width: 100% !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-ar-meta { min-width: 0 !important; max-width: 100% !important; overflow: visible !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-ar-corps[data-ar-brouillon] .n-ar-titre { -webkit-line-clamp: 1 !important; max-height: 20px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-ar-corps[data-ar-brouillon] .n-ar-meta { flex-wrap: wrap !important; height: 38px !important; row-gap: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-ar-corps[data-ar-brouillon] .ens-br { flex: 1 0 100% !important; }
@@ -112,5 +112,7 @@
 /* La première annonce un peu plus haut (31 déc.) : « Créer une nouvelle annonce » en 44, la rangée des commandes serrée. */
 @layer vrm-ordi { @media (max-width: 1023px) {
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-af-creer .n-bouton[data-n-variante="plein"] { height: 44px !important; min-height: 44px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-af-barre.a-ranger { margin: -6px 0 -2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-af-barre.a-ranger { margin: -2px 0 -2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root body [data-eg-etat="apublier"] .n-af-barre.a-ranger { margin: 6px 0 2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root body .ens-vieux > .n-bouton-bloc { flex: none !important; width: auto !important; min-width: max-content !important; margin: 0 !important; }
 } }
