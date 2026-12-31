@@ -1,0 +1,60 @@
+# (31 déc., v19-vitesse) Validation de « vitesse 1 » contre la version en ligne. Branche de mesure, jamais fusionnée.
+name: Mesures vitesse 1 (branche)
+on:
+  push:
+    branches: [claude/v19-mesures-v1]
+permissions:
+  contents: read
+concurrency:
+  group: mesures-v1
+  cancel-in-progress: true
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        include:
+          - { sortie: dist, ref: '' }
+          - { sortie: dist-avant, ref: 883e3e95e57ad4da1236fe86e2f5968c0cddca27 }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.ref || github.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.sortie }}', path: dist, retention-days: 1 }
+  valider:
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: copies, cmd: 'SHOTS=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-par-site.cjs; A=$?; BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs && exit $A' }
+          - { nom: allumage 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: égalité 390 et 1512, cmd: 'SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist; A=$?; SUITE=1 LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist && exit $A' }
+    name: ${{ matrix.nom }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: dist-avant, path: dist-avant }
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - name: Mesurer
+        run: |
+          mkdir -p captures
+          ${{ matrix.cmd }}
