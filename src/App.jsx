@@ -6311,7 +6311,7 @@ const isCloudReady = () => _cloudReady;
 // (21 nov., lot rentabilite) LE FORFAIT D'EMBALLAGE (src/beneficePaire.js `poserForfaitEmballage`) : relu au démarrage,
 // à l'arrivée du nuage et à chaque écriture — la règle du bénéfice le compte pour chaque vente sans emballage saisi.
 const CLE_FORFAIT_EMBALLAGE = 'vrm_forfait_emballage';
-const reposerForfaitEmballage = () => { try { const v = localStorage.getItem(CLE_FORFAIT_EMBALLAGE); poserForfaitEmballage(v ? JSON.parse(v) : null); } catch (_) { poserForfaitEmballage(null); } };
+const reposerForfaitEmballage = () => { try { const v = localStorage.getItem(CLE_FORFAIT_EMBALLAGE); poserForfaitEmballage(v ? JSON.parse(v) : null); } catch (_) { poserForfaitEmballage(null); } toucherMemoire(); };   // (31 déc.) lu par des calculs gardés : ils se refont
 reposerForfaitEmballage();
 onCloudReady(reposerForfaitEmballage);
 // (7 déc., fix-premiere-connexion) LE PRÉNOM TAPÉ À L'INSCRIPTION, rangé sur le compte (`user_metadata.prenom`,

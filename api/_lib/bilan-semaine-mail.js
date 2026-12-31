@@ -199,7 +199,7 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   const s = calculerSemaine({ d, pub: pub || null, main, colis: co, sem, maintenant, relecture });
   // (7 déc.) LE GARDE-FOU : des ventes « — » à côté de colis à envoyer ou d'e-mails de vente ⇒ rien ne part, la semaine
   // n'est PAS réservée (elle repart au passage suivant), l'écart est noté pour le contrôle de nuit.
-  const inc = incoherenceVentes({ vendu: s.vendu, colis: s.aEnvoyer && s.aEnvoyer.etat !== 'pas-su' ? s.aEnvoyer.n : null });
+  const inc = incoherenceVentes({ vendu: s.vendu, colis: s.aEnvoyer && s.aEnvoyer.etat !== 'pas-su' ? s.aEnvoyer.n + ((co && co.aVerifier) || 0) : null });   // (31 déc.) + les colis « à vérifier » : ils prouvent des ventes
   if (inc) {
     const base0 = { ...((envois && envois.semaines) || {}) };
     await ecrireEnvois({ semaines: { ...base0, [sem.lundi]: { at: new Date(maintenant).toISOString(), issue: 'retenu', raison: inc.raison } } });

@@ -25,11 +25,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { toutesMesDonnees } from './exportRgpd.js';
 import { cleNumNote } from './notePaire.js';
+import { jourParis } from './dateParis.js';
 
 export const FORMAT_TOUT = 'vrm-tout-telecharger';
 export const VERSION_TOUT = 1;
-export const SANS_PDF = 'Les PDF (bordereaux, factures, pièces jointes des e-mails) ne sont PAS dans ce fichier : seul leur résumé y est (« resumes » : identifiant, date, résumé). Ils se retéléchargent depuis la plateforme ou ton e-mail ; Paramètres → « Exporter mes données » les donne en entier.';
-export const A_LIRE = 'Garde ce fichier. Dans un compte VRM neuf : Paramètres → « Restaurer “Tout télécharger” ». Il rend tes numéros de rangement, tes prix d’achat, ton registre URSSAF, tes notes et tes réglages, sans jamais remplacer ce qui est déjà là. Ventes, achats et annonces se relisent depuis les plateformes.';
+export const SANS_PDF = 'Les PDF (bordereaux, factures, pièces jointes des e-mails) ne sont PAS dans ce fichier : seul leur résumé y est (« resumes » : identifiant, date, résumé). Ils se retéléchargent depuis la plateforme ou ton e-mail ; « Paramètres → Données et sécurité → Exporter mes données » les donne en entier.';
+export const A_LIRE = 'Garde ce fichier. Dans un compte VRM neuf : « Paramètres → Données et sécurité → Restaurer « Tout télécharger » ». Il rend tes numéros de rangement, tes prix d’achat, ton registre URSSAF, tes notes et tes réglages, sans jamais remplacer ce qui est déjà là. Ventes, achats et annonces se relisent depuis les plateformes.';
 // Ce qui ne se relit nulle part : la restauration le compte à part.
 export const CLE_FICHES = 'vinted_annonce_numeros';
 export const CLE_POOL = 'vinted_used_numeros';
@@ -73,7 +74,7 @@ export function assemblerTout({ fichiers, maintenant = Date.now() }) {
   if (!compte) return { ok: false, raison: 'incomplet' };   // la page « compte » est la DERNIÈRE : sans elle, l'export n'est pas fini
   return { ok: true, fichier: { format: FORMAT_TOUT, version: VERSION_TOUT, exporte_le: new Date(maintenant).toISOString(), a_lire: A_LIRE, sans_pdf: SANS_PDF, lisezmoi, compte, lignes, resumes } };
 }
-export const nomTout = (maintenant = Date.now()) => `VRM-tout-${new Date(maintenant).toISOString().slice(0, 10)}.json`;
+export const nomTout = (maintenant = Date.now()) => `VRM-tout-${jourParis(maintenant)}.json`;
 
 // Le geste du bouton : lit les pages (sans PDF), assemble, télécharge. `telecharger(blob, nom, type)` : l'outil de l'app.
 export async function telechargerTout({ entetes, fetcher, telecharger, maintenant = Date.now(), surPage = null }) {

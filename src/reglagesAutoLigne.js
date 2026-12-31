@@ -209,6 +209,7 @@ function mmReglage(o) {
   const al = ia.aLui && typeof ia.aLui === 'object' ? ia.aLui : {}, lg = Number(ia.longueurMax);
   return { actif: false, v: 1, ton: MM_TONS.includes(x.ton) ? x.ton : 'decontracte', emoji: MM_EMOJIS.includes(x.emoji) ? x.emoji : 'rare',
     signature: mmTexte(x.signature, 30).replace(/@/g, ' ').trim(), langueAcheteur: x.langueAcheteur !== false,
+    languePosee: x.languePosee === true || (x.languePosee === undefined && x.langueAcheteur === true),   // SON choix enregistré : le défaut seul ne change pas la langue des RÉPONSES (décision du 22 déc. : celle du vendeur)
     ia: { toujours: mmTexte(ia.toujours, 200), jamais: mmTexte(ia.jamais, 200), aLui: { prix: al.prix === true, authenticite: true, retours: true },
       longueurMax: Number.isInteger(lg) && lg >= 80 && lg <= 500 ? lg : 300 } };
 }

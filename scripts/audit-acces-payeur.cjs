@@ -106,7 +106,7 @@ const MODES = {
   appareils: ['libre', null, 'ses appareils connectés (sécurité)'], aide: ['libre', null, 'demander de l’aide'], signalement: ['libre', null, 'signaler un problème'],
   avis: ['libre', null, 'donner son avis'], 'rapport-extension': ['libre', null, 'rapport d’erreur de l’extension'], 'mail-essai': ['libre', null, 'un e-mail d’essai à soi-même'],
   relances: ['libre', null, 'se désinscrire / s’inscrire aux conseils'], entreprise: ['libre', null, 'chercher au registre public (lecture)'],
-  photo: ['libre', null, 'afficher une photo (lecture)'], sante: ['libre', null, 'santé du service'], 'vinted-pris': ['libre', null, 'lecture'],
+  photo: ['libre', null, 'afficher une photo (lecture)'], sante: ['libre', null, 'santé du service'], drapeaux: ['libre', null, 'drapeaux de déploiement (29 déc.) : lecture d’un réglage du serveur, rien du vendeur'], 'vinted-pris': ['libre', null, 'lecture'],
   'commandes-lire': ['libre', null, 'lecture (027 : la base laisse lire)'], demarrage: ['libre', null, 'lecture au démarrage'], journal: ['libre', null, 'lecture'],
   'config-extension': ['libre', null, 'public, données signées'], 'asset-absent': ['libre', null, 'public'], 'facture-lien': ['libre', null, 'lien de facture déjà émise (client)'],
   annonce: ['libre', null, 'annonce publique (propriétaire écrit)'], formateur: ['libre', null, 'page publique'], pilotage: ['libre', null, 'propriétaire seulement'],

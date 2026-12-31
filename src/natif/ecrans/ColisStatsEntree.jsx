@@ -7,9 +7,10 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
+import { lazySur } from '../../chargementSur.js';
 import '../colis-stats.css';
 
-const ColisStats = React.lazy(() => import('./ColisStats.jsx'));
+const ColisStats = lazySur(() => import('./ColisStats.jsx'));
 
 export const ICONE_BARRES = <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8M3 20.5h18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>;
 

@@ -534,6 +534,9 @@ function colisAExpedier(d, maintenant = Date.now()) {
 }
 // Un site illisible parmi ceux qui portent des colis : le nombre est « au moins ».
 // (29 déc., revue api-sécurité) + les ventes connues par e-mail (illisibles ⇒ nommées) : la même liste que le widget.
+// (31 déc.) LE TÉMOIN du garde-fou (bilan-coherence.js) : un colis « à vérifier » (limite passée, Vinted pas relu) n'est plus « à envoyer »,
+// mais il PROUVE toujours des ventes — un bilan « Vendu : — » à côté de lui reste retenu, au lieu de passer pour « rien à dire ».
+const colisAVerifier = (d, maintenant = Date.now()) => { const t = txsAExpedier(d, maintenant); return t && t.aVerifier ? t.aVerifier.size : 0; };
 const colisManque = (t) => (t ? [!t.ebay && 'eBay', !t.leboncoin && 'Leboncoin', !t.vestiaire && 'Vestiaire', (!t.email || t.emailPasSu) && 'ventes par e-mail'].filter(Boolean) : []);
 // Les transactions Vinted à expédier (un Set) et le résumé eBay (`null` =
 // illisible) — la composition du widget, partagée par le bilan du lundi et le
@@ -666,7 +669,7 @@ async function bilanDeLaSemaine(maintenant = Date.now(), soir = false) {
   b.gestes = gestesDuBilan(b);
   // (7 déc.) LE GARDE-FOU : « Vendu : — » à côté de colis à expédier ou d'e-mails de vente ⇒ rien ne part, le mémo
   // n'est pas pris (le passage suivant réessaie, jusqu'au mercredi), l'écart est noté pour le contrôle de nuit.
-  const inc = incoherenceVentes({ vendu: b.vendu, colis: Number.isFinite(b.colis && b.colis.n) ? b.colis.n : null });
+  const inc = incoherenceVentes({ vendu: b.vendu, colis: Number.isFinite(b.colis && b.colis.n) ? b.colis.n + colisAVerifier(d, maintenant) : null });
   if (inc) { await noterRetenu({ lire: getRow, ecrire: ecrireDedup, quoi: 'semaine-notif', periode: sem.lundi, inc, maintenant }); return raisonRetenue(inc); }
   // Le mémo AVANT l'envoi, et CONFIRMÉ : un bilan par semaine, jamais deux.
   // (7 déc., fix-mails-bilan-masse) RÉSERVÉ par comparer-et-échanger (`reserverDedup`, la règle des mémos d'envoi du 11 nov.).
@@ -1146,7 +1149,7 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lireProfilsVinted: () => lireProfilsVinted(),   // (22 déc.) et de chaque compte Vinted
     relireRetraits: (m) => relectureRetraits(m),   // (7 déc.) la photo « à retirer » relue comme le widget
     // (7 déc.) Les colis à envoyer (la règle du widget et de Colis) : une preuve d'activité pour le garde-fou.
-    colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n } : null; },
+    colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d, maintenant); return Number.isInteger(n) ? { n, aVerifier: colisAVerifier(d, maintenant) } : null; },
     ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
     envoyer: (m) => bilanEnFile(owner, 'bilan-mois', ID_CHOIX_BILAN_MOIS, m, maintenant),
@@ -1219,7 +1222,7 @@ async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
     relireRetraits: (m) => relectureRetraits(m),   // (7 déc.) la photo « à retirer » relue comme le widget
     // Les colis à envoyer : la règle du widget et de Colis (la même que la notification du bilan).
-    colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null; },
+    colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d, maintenant); return Number.isInteger(n) ? { n, aVerifier: colisAVerifier(d, maintenant), auMoins: colisManque(txsAExpedier(d, maintenant)).length > 0 } : null; },
     ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
     envoyer: (m) => bilanEnFile(owner, 'bilan-semaine', ID_CHOIX_SEMAINE_MAIL, m, maintenant),

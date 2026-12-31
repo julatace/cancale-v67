@@ -172,7 +172,7 @@ const RAC_INTERRO_L = {
 };
 const RAC_DEMANDE_L = {
   fr: ['svp', 's il vous plait', 's il te plait', 'stp', 'envoie moi', 'envoyez moi', 'envoie m', 'envoyez m', 'j aimerais', 'je voudrais', 'je souhaiterais', 'je souhaite', 'merci de m', 'une photo', 'des photos', 'propose', 'proposerais', 'je peux faire', 'je peux mettre', 'je peux vous proposer', 'je vous offre', 'je t offre', 'je prends a', 'je prends pour', 'dis moi', 'dites moi', 'tenez moi au courant'],
-  en: ['please', 'pls', 'plz', 'send me', 'i would like', 'i d like', 'i want to buy', 'let me know', 'tell me', 'i offer', 'i can offer', 'i can do', 'would take', 'would you accept', 'i ll give', 'more photos', 'a photo', 'a picture'],
+  en: ['please', 'pls', 'plz', 'send me', 'i would like', 'i d like', 'i want to buy', 'let me know', 'tell me', 'i offer', 'i can offer', 'i can do', 'i can give', 'i could give', 'i could do', 'i can pay', 'would take', 'would you accept', 'i ll give', 'more photos', 'a photo', 'a picture'],
   es: ['por favor', 'porfa', 'mandame', 'enviame', 'me gustaria', 'quisiera', 'quiero comprar', 'te ofrezco', 'ofrezco', 'propongo', 'dime', 'una foto', 'mas fotos'],
   it: ['per favore', 'per piacere', 'mandami', 'inviami', 'vorrei', 'mi piacerebbe', 'ti offro', 'offro', 'propongo', 'fammi sapere', 'dimmi', 'una foto', 'altre foto'],
   de: ['bitte', 'schick mir', 'schicken sie mir', 'ich hatte gerne', 'ich mochte', 'ich wurde gerne', 'ich biete', 'biete', 'sag mir', 'lass mich wissen', 'ein foto', 'mehr fotos'],

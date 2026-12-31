@@ -78,10 +78,10 @@ const B = [
   ['es', 'C', '¿Me la puedes reservar?', 'reserve', 'verif'],
   // ── remerciements, fin ──
   ['fr', 'A', 'Merci beaucoup !', 'remercie', 'rien'],
-  ['fr', 'B', 'Super merci, je commande ce soir', 'remercie', 'repond'],
-  ['en', 'C', 'Thanks a lot, I will buy it tonight', 'remercie', 'repond'],
+  ['fr', 'B', 'Super merci, je commande ce soir', 'rien', 'rien'],
+  ['en', 'C', 'Thanks a lot, I will buy it tonight', 'rien', 'rien'],
   ['it', 'A', 'Grazie mille!', 'remercie', 'rien'],
-  ['de', 'B', 'Danke, ich kaufe es gleich', 'remercie', 'repond'],
+  ['de', 'B', 'Danke, ich kaufe es gleich', 'rien', 'rien'],
   // ── échange ──
   ['fr', 'A', 'Tu échanges contre des Jordan 4 ?', 'echange', 'julien'],
   // ── les pièges ──

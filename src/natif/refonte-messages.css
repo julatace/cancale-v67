@@ -791,8 +791,10 @@
 }
 /* (29 déc., revue automatisations n° 18) À l'ordinateur AU DOIGT (iPad dès 744 px) : les choix des segmentés du volet et des feuilles,
    et la rangée « Régler » de chaque carte, gardent leur dessin compact mais une cible de 44 px (CLAUDE.md §7). */
-@media (min-width: 744px) and (pointer: coarse) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+@media (pointer: coarse) {
   .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-auto-volet-corps, .vrm-ebay-panneau, .eauto) .n-segmente-choix,
   .n-feuille.n-feuille.n-feuille.n-feuille .n-segmente-choix { height: 44px !important; min-height: 44px !important; }
   .vrm-main.vrm-main .n-auto-vivant .n-rangee-corps { min-height: 44px !important; }
+}
 }

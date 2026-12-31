@@ -120,7 +120,9 @@ const SMTP = { RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465
     const nApi = fs.readdirSync(path.join(R, 'api')).filter((f) => /\.js$/.test(f)).length;
     dit(nApi <= 12, `aucune fonction serverless de plus (${nApi}/12)`);
     const migr = cp.execSync(`git -C "${path.join(__dirname, '..')}" diff --name-only origin/main -- supabase/migrations`, { encoding: 'utf8' }).trim();
-    dit(!migr, 'aucune migration ajoutée (rien à appliquer)', migr);
+    // (31 déc.) d'autres lots ajoutent des migrations en fichier : aucune ne doit parler de CETTE purge.
+    const migrPurge = migr.split('\n').filter((f) => f && /inactif|telecharger_tout|effacement_prevu|clients_partis/i.test(f + fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
+    dit(!migrPurge.length, 'aucune migration ajoutée par la purge (rien à appliquer)', migrPurge.join(' '));
     dit(typeof mod.JOURS_GARDE === 'number' && mod.JOURS_GARDE === 183 && mod.JOURS_PREVENANCE === 30 && mod.DELAI_APRES_AVIS_JOURS === 30, '183 jours de garde, avis 30 jours avant, effacement au moins 30 jours après l’avis', [mod.JOURS_GARDE, mod.JOURS_PREVENANCE, mod.DELAI_APRES_AVIS_JOURS]);
   });
 
@@ -390,7 +392,7 @@ const SMTP = { RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465
     dit(Array.isArray(f.lignes) && f.lignes.some((l) => l.id === 'main') && f.lignes.some((l) => l.id === 'vinted_sales') && f.compte && Array.isArray(f.compte.comptes_de_revente) && f.compte.comptes_de_revente.length === 1, '… tout ce qui est à lui : ses lignes, ses comptes, son abonnement');
     dit(!/JVBERi0/.test(texte) && f.resumes.some((r) => r.id === 'harvest_111_label_555') && f.resumes.some((r) => r.id === 'email_bord_9') && /PDF/.test(f.sans_pdf || '') && /ne sont PAS dans ce fichier/.test(f.sans_pdf || ''), '… SANS les octets des PDF : leur résumé seulement, et le fichier le DIT', String(f.sans_pdf).slice(0, 120));
     dit(!/BBB/.test(texte) && !/AAA-CLEWIDGET/.test(texte), '… rien de B, aucune clé (widget)');
-    dit(requetes.length > 0 && requetes.every((u) => /owner=eq\.|parrain=eq\.|filleul=eq\.|beneficiaire=eq\.|vrm_reglages/.test(decodeURIComponent(u))) && !requetes.some((u) => /[?&]select=data(&|$)/.test(u) && /label|bord|or=/.test(decodeURIComponent(u))), 'lu par projections, toujours filtré sur SON identifiant, jamais `select=data` sur les lignes lourdes', requetes.filter((u) => !/owner=eq\./.test(decodeURIComponent(u))).slice(0, 3));
+    dit(requetes.length > 0 && requetes.every((u) => /owner=eq\.|parrain=eq\.|filleul=eq\.|beneficiaire=eq\.|[?&]de=eq\.|vrm_reglages/.test(decodeURIComponent(u))) && !requetes.some((u) => /[?&]select=data(&|$)/.test(u) && /label|bord|or=/.test(decodeURIComponent(u))), 'lu par projections, toujours filtré sur SON identifiant, jamais `select=data` sur les lignes lourdes', requetes.filter((u) => !/owner=eq\.|parrain=eq\.|filleul=eq\.|beneficiaire=eq\.|[?&]de=eq\.|vrm_reglages/.test(decodeURIComponent(u)) || (/[?&]select=data(&|$)/.test(u) && /label|bord|or=/.test(decodeURIComponent(u)))).slice(0, 3));
   });
   // SYNC_KEYS de l'app, lues dans sa source (les clés écrites en clair).
   const app = require('./_source-app.cjs').lireBrut(path.join(R, 'src', 'App.jsx'), 'utf8');

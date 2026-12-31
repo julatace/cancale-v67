@@ -3157,7 +3157,7 @@ export async function traiterEmail(req, res) {
   // Aucune écriture métier ni notification avant résolution de son vendeur.
   if (proprio.owner && mail.messageId) {
     const suivi = contexteVendeur.getStore();
-    suivi.reception = { adresses:unique?[unique.adresse]:adresses.filter(a=>resoudreProprietaire([a],registre,'',(lu&&lu.conflits)||[]).owner===proprio.owner).slice(0,20), messageId:mail.messageId, subject:String(mail.subject || '').slice(0,300), from:String(mail.from || '').slice(0,200), receivedAt: new Date().toISOString(), sourceDate: /^\d{4}-/.test(String(corpsBrut?.sourceDate||'')) && Number.isFinite(Date.parse(corpsBrut.sourceDate)) ? new Date(corpsBrut.sourceDate).toISOString() : null,
+    suivi.reception = { adresses:unique?[unique.adresse]:adresses.filter(a=>resoudreProprietaire([a],registre,'',(lu&&lu.conflits)||[]).owner===proprio.owner).slice(0,20), messageId:mail.messageId, subject:String(mail.subject || '').slice(0,300), from:String(mail.from || '').slice(0,200), receivedAt: new Date().toISOString(), sourceDate: contexteVendeur.getStore()?.emailAt || null,
       // (5 nov., boîte de réception) La LISTE des pièces jointes (nom, type, poids),
       // jamais leur contenu : api/_lib/boite-email.js.
       pieces: listePieces(mail.attachments) };

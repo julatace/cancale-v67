@@ -87,7 +87,7 @@ export const CATEGORIES = [
   // elles-mêmes. (Le rythme et la discrétion des comptes sont passés dans « Extension et automatismes ».)
   { id: 'donnees', ic: 'donnees', expert: true, groupes: [
     { id: 'securite', items: ['securite'] },
-    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'], pied: 'sauvegarde' },
+    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'tout-telecharger', 'restaurer', 'restaurer-tout', 'revenir', 'corbeille'], pied: 'sauvegarde' },
     { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'sheets', 'copieannonces', 'importer'] },
     { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ] },

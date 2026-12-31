@@ -187,7 +187,7 @@ export async function verifierNouvelAppareil(deps) {
   if (calc.init) return { status: 200, body: { ok: true, init: true, nouveaux: 0 } };
   let envoyes = 0;
   for (const n of calc.nouveaux) {
-    await consignerSecurite({ base, cle, user, fetch: f, sel: deps.sel || process.env.VRM_JOURNAL_SEL || '' }, { type: 'appareil_nouveau', appareil: n.signature, ip: deps.ip });
+    await consignerSecurite({ base, cle, user, fetcher: f, sel: deps.sel || process.env.VRM_JOURNAL_SEL || '' }, { type: 'appareil_nouveau', appareil: n.signature, ip: deps.ip });
     const t = texteAlerte(n.signature, user.langue);
     try {
       const res = deps.pousser ? await deps.pousser({ ...t, cat: 'securite', tag: `appareil-${n.id}`,

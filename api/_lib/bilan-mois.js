@@ -407,7 +407,7 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   // (7 déc.) LE GARDE-FOU : ventes « — » à côté de colis à envoyer ou d'e-mails de vente du mois ⇒ rien ne part, le mois
   // n'est PAS réservé (il repart au passage suivant), l'écart est noté pour le contrôle de nuit.
   let co = null; try { co = await colis(); } catch (_) { co = null; }
-  const inc = incoherenceVentes({ vendu: b.vendu, colis: co && Number.isInteger(co.n) ? co.n : null });
+  const inc = incoherenceVentes({ vendu: b.vendu, colis: co && Number.isInteger(co.n) ? co.n + (co.aVerifier || 0) : null });
   if (inc) {
     const base0 = { ...((envois && envois.mois) || {}) };
     await ecrireEnvois({ mois: { ...base0, [mois.ym]: { at: new Date(maintenant).toISOString(), issue: 'retenu', raison: inc.raison } } });

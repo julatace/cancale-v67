@@ -65011,7 +65011,7 @@ const RAC_INTERRO_L = {
 };
 const RAC_DEMANDE_L = {
   fr: ['svp', 's il vous plait', 's il te plait', 'stp', 'envoie moi', 'envoyez moi', 'envoie m', 'envoyez m', 'j aimerais', 'je voudrais', 'je souhaiterais', 'je souhaite', 'merci de m', 'une photo', 'des photos', 'propose', 'proposerais', 'je peux faire', 'je peux mettre', 'je peux vous proposer', 'je vous offre', 'je t offre', 'je prends a', 'je prends pour', 'dis moi', 'dites moi', 'tenez moi au courant'],
-  en: ['please', 'pls', 'plz', 'send me', 'i would like', 'i d like', 'i want to buy', 'let me know', 'tell me', 'i offer', 'i can offer', 'i can do', 'would take', 'would you accept', 'i ll give', 'more photos', 'a photo', 'a picture'],
+  en: ['please', 'pls', 'plz', 'send me', 'i would like', 'i d like', 'i want to buy', 'let me know', 'tell me', 'i offer', 'i can offer', 'i can do', 'i can give', 'i could give', 'i could do', 'i can pay', 'would take', 'would you accept', 'i ll give', 'more photos', 'a photo', 'a picture'],
   es: ['por favor', 'porfa', 'mandame', 'enviame', 'me gustaria', 'quisiera', 'quiero comprar', 'te ofrezco', 'ofrezco', 'propongo', 'dime', 'una foto', 'mas fotos'],
   it: ['per favore', 'per piacere', 'mandami', 'inviami', 'vorrei', 'mi piacerebbe', 'ti offro', 'offro', 'propongo', 'fammi sapere', 'dimmi', 'una foto', 'altre foto'],
   de: ['bitte', 'schick mir', 'schicken sie mir', 'ich hatte gerne', 'ich mochte', 'ich wurde gerne', 'ich biete', 'biete', 'sag mir', 'lass mich wissen', 'ein foto', 'mehr fotos'],
@@ -67812,7 +67812,7 @@ async function raTick(uid) {
       const gdA = reg ? offreGardeDit(reg.garde, f.item, maintenant) : 'garde-absente';
       const etatA = gdA === 'vendue-ailleurs' ? 'vendue_ailleurs' : etats ? etats.de(f.item) : 'pas_su';   // (27 déc., revue) vendu ailleurs ⇒ jamais « toujours disponible »
       const dejaC = offresDejaC(hist, f.tx, f.brut, f.opp);
-      const RM = Object.assign({}, R, { langueAcheteur: R.langueAcheteur === true || MM.langueAcheteur === true, ...(MM.ton === 'court' ? { profil: 'court' } : {}) });
+      const RM = Object.assign({}, R, { langueAcheteur: R.langueAcheteur === true || MM.languePosee === true && MM.langueAcheteur === true, ...(MM.ton === 'court' ? { profil: 'court' } : {}) });
       const qA = RM.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';
       const ctx = { langueUi: langueV, langueDetectee: qA ? await raDetecterLangue(qA) : null, mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: RM, signaux, repondues, lot: f.lot === true, accord: !!nIA,
         plancherC: reg ? (() => { const q = planchersRef(refsRa, reg, f.item, faits && faits.prixC ? faits.prixC / 100 : null); return raPlancher(q.mini, null, null); })() : null, dejaC };
@@ -68037,7 +68037,7 @@ async function mesMessagesCarte(msg, sender) {
   const ecrire = (section, valeur) => reglageAutoCarte({ cle: 'vinted_bleam', valeur: { uid: o.uid, section, valeur }, confirme: true }, sender);
   if (quoi === 'ecrire') {
     const v0 = msg && msg.valeur && typeof msg.valeur === 'object' ? msg.valeur : {}, avant = mmReglage(B.mesMessages);
-    const v = mmReglage(Object.assign({}, avant, v0, { ia: Object.assign({}, avant.ia, v0.ia && typeof v0.ia === 'object' ? v0.ia : {}) }));
+    const v = mmReglage(Object.assign({}, avant, v0, 'langueAcheteur' in v0 ? { languePosee: v0.langueAcheteur === true } : {}, { ia: Object.assign({}, avant.ia, v0.ia && typeof v0.ia === 'object' ? v0.ia : {}) }));
     const e = await ecrire('mesMessages', v); if (!e.ok) return e;
     return mesMessagesCarte({ quoi: 'lire', exemple: msg.exemple }, sender);
   }
@@ -68065,7 +68065,7 @@ async function mesMessagesCarte(msg, sender) {
     //    l'IA du navigateur n'est pas appelée ici (le vrai envoi, lui, peut la demander). Rien n'est envoyé, rien n'est noté.
     const t = String((msg && msg.texte) || '').replace(/\r/g, '').trim().slice(0, 800);
     if (!t) return { ok: false, code: 'vide', raison: 'Colle un message d’acheteur.' };
-    const R = raReglage(B.repondreAcheteurs), RM = Object.assign({}, R, { langueAcheteur: R.langueAcheteur === true || mm.langueAcheteur === true, ...(mm.ton === 'court' ? { profil: 'court' } : {}) });
+    const R = raReglage(B.repondreAcheteurs), RM = Object.assign({}, R, { langueAcheteur: R.langueAcheteur === true || mm.languePosee === true && mm.langueAcheteur === true, ...(mm.ton === 'court' ? { profil: 'court' } : {}) });
     const B0 = raAttendReponse(t);
     if (!B0.oui) return { ok: true, essai: { repond: false, raison: B0.raison === 'pas_sur' ? 'pas_sur' : B0.raison } };
     const plan = raDecider({ langueUi: 'fr', mode: 'auto', conv: 'essai', messages: [{ texte: t, deMoi: false, at: Date.now() }], faits: raFaits({}), enLigne: true, vendue: false, reglage: RM, repondues: [], plancherC: null, dejaC: [] });
@@ -68383,6 +68383,7 @@ function mmReglage(o) {
   const al = ia.aLui && typeof ia.aLui === 'object' ? ia.aLui : {}, lg = Number(ia.longueurMax);
   return { actif: false, v: 1, ton: MM_TONS.includes(x.ton) ? x.ton : 'decontracte', emoji: MM_EMOJIS.includes(x.emoji) ? x.emoji : 'rare',
     signature: mmTexte(x.signature, 30).replace(/@/g, ' ').trim(), langueAcheteur: x.langueAcheteur !== false,
+    languePosee: x.languePosee === true || (x.languePosee === undefined && x.langueAcheteur === true),   // SON choix enregistré : le défaut seul ne change pas la langue des RÉPONSES (décision du 22 déc. : celle du vendeur)
     ia: { toujours: mmTexte(ia.toujours, 200), jamais: mmTexte(ia.jamais, 200), aLui: { prix: al.prix === true, authenticite: true, retours: true },
       longueurMax: Number.isInteger(lg) && lg >= 80 && lg <= 500 ? lg : 300 } };
 }

@@ -25,6 +25,9 @@ const VERIFIEES = new Set([
   // (14 déc., intégration fix-reglages) vérifiée à la main : « {n} sur {total} activée(s) » (src/ecrans/Reglages.jsx, { n, total }) — le
   // participe s'accorde aux {n} activées (« 1 sur 5 activée », « 2 sur 5 activées »), pas au {total}.
   'l13.np.nSur',
+  // (31 déc., réunion) vérifiées à la main : « {n} sur {total} faite(s) » s'accorde aux {n} faites (src/ebay/AutomatismesEbay.jsx) ;
+  // « {n} {site} sale(s) » : {site} est un NOM (« eBay »), pas un nombre (src/ecrans/Comptabilite.jsx).
+  'eauto.masse.fait', 'crv2.recap.ventesSite',
   // (16 déc., stats-achats) vérifiée à la main : { n: r.n, x: nombre(r.n, { maximumFractionDigits: 1 }) } (src/natif/ecrans/StatsAchats.jsx,
   // le rythme) — `x` est le MÊME nombre, écrit avec sa décimale (« 0,4 achat », « 2,8 achats »).
   'sa.nAchatsDec',

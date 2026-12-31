@@ -192,7 +192,9 @@ function pixelsPng(buf) {
   const COH = await importer('api/_lib/bilan-coherence.js').catch(() => null);
   const enContexte = (f) => contexteVendeur.run({ owner: A, compteurBilan: { reste: 9 } }, f);
   const lireDonnees = () => enContexte(() => SR._banc.lireDonneesBilan());
-  const colisDe = (d) => { const t = SR._banc.txsAExpedier(d); return t ? t.vinted.size + (t.ebay ? t.ebay.total : 0) + (t.leboncoin ? t.leboncoin.total : 0) + (t.vestiaire ? t.vestiaire.total : 0) : null; };
+  // (31 déc.) à l'heure du bilan ; les colis « à vérifier » (limite passée, Vinted pas relu) sont le TÉMOIN du garde-fou, à côté de « à envoyer ».
+  const verifierDe = (d, m) => { const t = SR._banc.txsAExpedier(d, m); return t && t.aVerifier ? t.aVerifier.size : 0; };
+  const colisDe = (d, m = LUNDI) => { const t = SR._banc.txsAExpedier(d, m); return t ? t.vinted.size + (t.ebay ? t.ebay.total : 0) + (t.leboncoin ? t.leboncoin.total : 0) + (t.vestiaire ? t.vestiaire.total : 0) : null; };
   const s0 = BS.semainePassee(T0);
   LUNDI = s0.fin + 5 * H;                       // lundi de cette semaine, 6 h ou 7 h à Paris
   SEM = BS.semainePassee(LUNDI);
@@ -203,7 +205,7 @@ function pixelsPng(buf) {
     lireChoix: async () => ({ actif: true }), lireEnvois: () => enContexte(() => (async () => base.get(`${A}|${M.ID_ENVOIS}`) || null)()),
     ecrireEnvois: async (data) => { base.set(`${A}|${M.ID_ENVOIS}`, data); return true; },
     lireDonnees: d ? async () => d : lireDonnees, lirePub: async () => null, lireMain: async () => ({ vrm_colis_retirer: { n: 1, at: maintenant - H, liste: [] } }),
-    colis: async () => { const dd = d || await lireDonnees(); const n = colisDe(dd); return Number.isInteger(n) ? { n, auMoins: false } : null; },
+    colis: async () => { const dd = d || await lireDonnees(); const n = colisDe(dd, maintenant); return Number.isInteger(n) ? { n, aVerifier: verifierDe(dd, maintenant), auMoins: false } : null; },
     retenir: async (quoi, periode, inc) => (COH ? COH.noterRetenu({ lire: async (id) => base.get(`${A}|${id}`) || null, ecrire: async (id, data) => { base.set(`${A}|${id}`, data); return true; }, quoi, periode, inc, maintenant }) : false),
     lever: async (quoi) => (COH ? COH.leverRetenu({ lire: async (id) => base.get(`${A}|${id}`) || null, ecrire: async (id, data) => { base.set(`${A}|${id}`, data); return true; }, quoi }) : false),
     adresse: async () => ({ etat: 'ok', email: 'banc@example.invalid', langue: 'fr' }),
@@ -245,7 +247,7 @@ function pixelsPng(buf) {
     const d = await lireDonnees();
     const n = colisDe(d);
     const s = M.calculerSemaine({ d, pub: null, main: null, colis: { n, auMoins: false }, sem: SEM, maintenant: LUNDI });
-    dit(n === 4 && s.vendu.etat === 'partiel' && s.vendu.n === 0, 'B0 la forme du défaut : 4 colis à envoyer (résumé de l’extension), ventes « — » (partiel, 0 lue)', `colis=${n} vendu=${s.vendu.etat}/${s.vendu.n}`);
+    dit(n + verifierDe(d, LUNDI) === 4 && s.vendu.etat === 'partiel' && s.vendu.n === 0, 'B0 la forme du défaut : 4 colis à envoyer ou à vérifier (résumé de l’extension), ventes « — » (partiel, 0 lue)', `colis=${n} vendu=${s.vendu.etat}/${s.vendu.n}`);
     envoyes.length = 0;
     const r = await appel(LUNDI);
     dit(envoyes.length === 0, 'B1 l’e-mail « Ta semaine » NE PART PAS (« — » à côté de 4 colis)', `envoyés=${envoyes.length} retour=${JSON.stringify(r)}`);
@@ -296,7 +298,7 @@ function pixelsPng(buf) {
       lireChoix: async () => ({ actif: true }), lireEnvois: async () => base.get(`${A}|${MO.ID_ENVOIS}`) || null,
       ecrireEnvois: async (data) => { base.set(`${A}|${MO.ID_ENVOIS}`, data); return true; },
       lireDonnees, lirePub: async () => null, lireMain: async () => null,
-      colis: async () => { const n = colisDe(await lireDonnees()); return Number.isInteger(n) ? { n } : null; },
+      colis: async () => { const dd = await lireDonnees(); const n = colisDe(dd, maintenant); return Number.isInteger(n) ? { n, aVerifier: verifierDe(dd, maintenant) } : null; },
       retenir: async () => true, lever: async () => true,
       adresse: async () => ({ etat: 'ok', email: 'banc@example.invalid', langue: 'fr' }),
       envoyer: async (m) => { ecrits.push(m); return { issue: 'envoye' }; },

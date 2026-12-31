@@ -79,7 +79,7 @@ export const PAGES_V4 = {
   ],
   'securite-donnees': [
     { items: ['securite'] },
-    { titre: 'v4.pm.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'] },
+    { titre: 'v4.pm.g.sauvegarde', items: ['export', 'tout-telecharger', 'restaurer', 'restaurer-tout', 'revenir', 'corbeille'] },
     { titre: 'v4.pm.g.fichiers', items: ['donnees', 'sheets', 'copieannonces', 'importer', 'tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ],
   aide: [
