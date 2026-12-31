@@ -25,6 +25,7 @@ import { appelerEbay } from '../../ebayRequetes.js';
 import { RangeePilules, Pilule, PiluleMenu } from '../../natif/v3.jsx';
 import { Pourquoi } from '../../natif/Actions.jsx';
 import { debutsEbay } from '../chiffres.js';
+import SansVente, { PeriodeLue } from './SansVente.jsx';
 import { PorteGraphes } from '../../graphes/Porte.jsx';   // (31 déc.) le mur de Statistiques, réduit à eBay
 import {
   ventesDeclarables, useExcluAutre, lireEbayParCompte, lireEbayTous, lireExtrasRepartition,
@@ -280,6 +281,8 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
   let corps;
   if (tout === undefined) corps = <Attente/>;
   else if (tout === null) corps = <Bloc><PasSu d={{ reason: 'pas-su' }}/><p className="ebst-vide">{tr('ebst.commandesPasLues')}</p></Bloc>;
+  // (31 déc.) Aucune vente eBay lue : ni graphique plat ni statistiques vides. Trafic, Stock, Service et Offres gardent leurs chiffres.
+  else if (!tout.length && !(decl && (decl.ecartees || []).length) && ['ensemble', 'ventes', 'argent', 'acheteurs'].includes(vue)) corps = <><SansVente annonces={annonces}/>{ferme ? <BlocOffre onVoir={() => voirAbonnement()}/> : null}</>;
   else if (ferme && vue === 'argent') corps = <><ArgentDeLaPeriode R={R} Rp={Rp} aller={aller}/><BlocOffre onVoir={() => voirAbonnement()}/></>;
   else if (ferme && vue !== 'ensemble') corps = <BlocOffre onVoir={() => voirAbonnement()}/>;
   else if (vue === 'ensemble') corps = <VueEnsemble R={R} vendu={vendu} partiel={venduPartiel} owner={owner} ferme={ferme} aller={aller}/>;
@@ -331,6 +334,7 @@ function VueEnsemble({ R, vendu, partiel, owner, ferme, aller }) {
       <div className="ebst-mur" data-ebst-mur={V === undefined ? 'lecture' : V === null ? 'pas-su' : String(V.length)}>
         <PorteGraphes place={900} V={V} partiel={partiel} owner={owner} seulSite="eBay" blocs={BLOCS_EBAY} groupes={GROUPES_EBAY} onPrix={aller('ventes')}/>
       </div>
+      <PeriodeLue/>
       {R && R.ecartees ? <Conseil cle="ecartees" texte={tr('ebst.c.ecartees', { n: R.ecartees, r: R.raisons.join(', ') })}/> : null}
       {ferme ? <BlocOffre onVoir={() => voirAbonnement()}/> : null}
     </>

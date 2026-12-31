@@ -27,9 +27,13 @@ function donnees({ ebayKO = false } = {}) {
   for (const k of ['vrm_barres', 'vrm_onglets_barre']) delete m[k];
   b.rows.push({ id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'boutique_essai', type: 'particulier', site: 'FR' }] } },
     { id: 'ebay_listings', data: { capturedAt: at, complet: true, items: [
-      { itemId: '330000000001', title: 'Veste en jean brut M', price: '90.0', sku: '', currency: 'EUR', qty: 1, photo: 'https://i.ebayimg.com/images/g/p1/s-l500.jpg', depuis: iso(T0 - 5 * J) },
-      { itemId: '330000000002', title: 'Sac en cuir camel', price: '70.0', sku: '', currency: 'EUR', qty: 1, photo: 'https://i.ebayimg.com/images/g/p2/s-l500.jpg', depuis: iso(T0 - 9 * J), observateurs: 2 }] } },
-    { id: 'ebay_messages', data: { nonLus: 0, ids: [], complet: true, capturedAt: T0 } }, { id: 'ebay_offres', data: { items: {}, capturedAt: T0 } });
+      { itemId: '330000000001', title: 'Veste en jean brut M', price: '80.0', sku: 'VRM-990001', currency: 'EUR', qty: 1, photo: 'https://i.ebayimg.com/images/g/p1/s-l500.jpg', depuis: iso(T0 - 5 * J) },
+      { itemId: '330000000002', title: 'Sac en cuir camel', price: '62.0', sku: '', currency: 'EUR', qty: 1, photo: 'https://i.ebayimg.com/images/g/p2/s-l500.jpg', depuis: iso(T0 - 9 * J), observateurs: 2 }] } },
+    { id: 'ebay_messages', data: { nonLus: 0, ids: [], complet: true, capturedAt: T0 } }, { id: 'ebay_offres', data: { items: { 330000000001: { lu: true, lueA: T0 - 8 * J, etat: 'aucune' }, 330000000002: { lu: true, lueA: T0 - 8 * J, etat: 'aucune' } }, capturedAt: T0 - 8 * J } },
+    // Sa boutique le 31 déc. (agrégats lus par le coordinateur, objets inventés) : 0 commande, 2 annonces pour 142 €, 3 inactives, rien de
+    // programmé, la connexion bonne, AUCUNE ligne de versements ; les deux lignes `ebay_offres` sont des RÈGLES d'offre, pas des offres reçues.
+    { id: 'ebay_inactives', data: { capturedAt: at, complet: true, items: [1, 2, 3].map((n) => ({ itemId: '33000000009' + n, title: 'Ancienne annonce ' + n, price: '0', fin: iso(T0 - (20 + n) * J) })) } },
+    { id: 'ebay_programmees', data: { capturedAt: T0, complet: true, items: [], enLigne: [] } }, { id: 'ebay_connexion', data: { okA: T0, essaiA: T0, raison: null, echecs: 0 } });
   if (!ebayKO) b.rows.push({ id: 'ebay_orders', data: { capturedAt: at, complet: true, orders: [] } });
   // Un article réservé par un acheteur sur Vinted, en ligne.
   for (const r of b.rows) if (!RESERVE && /^harvest_\d+_listings$/.test(r.id)) { const it = (((r.data || {}).payload || {}).items || []).find((x) => x && !x.is_closed && !x.is_hidden && !x.is_draft && m.vinted_annonce_numeros[x.id]); if (it) { it.is_reserved = true; RESERVE = String(m.vinted_annonce_numeros[it.id].numero); } }
@@ -39,7 +43,7 @@ function donnees({ ebayKO = false } = {}) {
 const api = (u, req) => {
   if (!/\/api\/ebay/.test(u)) return null;
   let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
-  if (body.action === 'status') return { ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'boutique_essai', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', id: 'EBAY_FR' } }] };
+  if (body.action === 'status') return { ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'boutique_essai', principal: true, relie: true, lecture: { okA: T0, essaiA: T0, raison: null, echecs: 0, depuis: null }, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', id: 'EBAY_FR' } }] };
   if (body.action === 'offresrecues') return { ok: true, offres: [], page: 1, totalPages: 1 };
   if (body.action === 'messages') return { ok: true, conversations: [], messages: [], complet: true };
   if (body.action === 'retours') return { ok: true, retours: [], annulations: [] };
@@ -55,7 +59,7 @@ const montants = (pg) => pg.evaluate(() => {
   const l = [...z.matchAll(/(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)[ \u202f\u00a0]*(k)?[ \u202f\u00a0]*€/gi)].map((m) => Number(m[1].replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')) * (m[2] ? 1000 : 1));
   return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), vinted: /ventes Vinted/i.test(z), objectif: !!document.querySelector('.vrm-main [data-objectif]'), q: location.search };
 });
-const PERMIS = new Set([0, 90, 70, 160, 80, 9.99, 19.99, 24.99]);   // rien · ses deux prix, leur somme, leur moyenne · les offres de VRM
+const PERMIS = new Set([0, 80, 62, 142, 71, 9.99, 19.99, 24.99]);   // rien · ses deux prix, leur somme, leur moyenne · les offres de VRM
 const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
 async function juger(pg, t, nom) {
   const v = await montants(pg); const autres = [...new Set(v.l.filter((x) => !PERMIS.has(Math.round(x * 100) / 100)))];
@@ -72,6 +76,7 @@ async function largeur(nav, W, erreurs) {
   dit(!barre.includes('retours') && barre.includes('commandes'), `B ${t} la barre d'eBay n'a plus d'onglet « Retours et litiges »`, barre);
   const cases = await pg.evaluate(() => [...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-vq-case')));
   for (const c of cases) { if (!(await clic(pg, `[data-vq-case="${c}"]`))) continue; await pg.waitForTimeout(1500); await juger(pg, t, 'commandes-' + c); }
+  await sansVente(pg, t, 'commandes');
   dit(['terminees', 'litiges', 'retours', 'annulees'].every((x) => cases.includes(x)), `B ${t} Commandes a les onglets de Ventes · Vinted`, cases);
   dit(!(await pg.evaluate(() => !!document.querySelector('.vrm-main [data-ventes-kpi]:not([hidden])') && document.querySelector('.vrm-main [data-ventes-kpi]').getClientRects().length > 0)), `B ${t} plus l'ancienne carte « Depuis le début · eBay » sous ces onglets`);
   await aller('/?tab=plat_ebay&section=agent');
@@ -82,12 +87,12 @@ async function largeur(nav, W, erreurs) {
   await pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:ebe-ouvrir', { detail: 'stats' })); } catch (_) {} });
   if (!(await pg.$('[data-ebst]'))) { await clic(pg, '[data-ebe-reglages]'); await pg.waitForTimeout(1200); await clic(pg, '[data-ebe-rubrique="stats"]'); await pg.waitForTimeout(6000); }
   const st = await pg.evaluate(() => ({ la: !!document.querySelector('[data-ebst]'), mur: (document.querySelector('[data-ebst-mur]') || { getAttribute: () => '' }).getAttribute('data-ebst-mur'), site: (document.querySelector('[data-gx-mur]') || { getAttribute: () => '' }).getAttribute('data-gx-site'), n: (document.querySelector('[data-gx-mur]') || { getAttribute: () => '' }).getAttribute('data-gx-n'), vues: [...document.querySelectorAll('[data-ebst-vue]')].map((x) => x.getAttribute('data-ebst-vue')) }));
-  dit(st.la && st.mur === '0' && st.site === 'eBay' && st.n === '0' && !st.vues.includes('sites'), `A ${t} Statistiques eBay : le mur commun, sur eBay seul, 0 vente`, st); await juger(pg, t, 'statistiques');
+  dit(st.la && !st.mur && !st.n && !st.vues.includes('sites'), `A ${t} Statistiques eBay sans vente : aucun graphique plat, plus de vue « Vinted et eBay »`, st); await sansVente(pg, t, 'statistiques'); await juger(pg, t, 'statistiques');
   // C — Argent, côté eBay.
   await aller('/?tab=compta'); await pg.waitForTimeout(3000);
   const aCote = await clic(pg, '[data-arg-cote-choix="ebay"]'); await pg.waitForTimeout(1500);
   const cote = await pg.evaluate(() => ({ c: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), cases: [...document.querySelectorAll('.q4-c, [data-q4]')].map((x) => (x.innerText || '').replace(/\s+/g, ' ')).slice(0, 4) }));
-  dit(aCote && cote.c === 'ebay', `C ${t} Argent offre le côté eBay (relié, sans vente)`, cote); await juger(pg, t, 'argent-cote-ebay');
+  dit(aCote && cote.c === 'ebay', `C ${t} Argent offre le côté eBay (relié, sans vente)`, cote); await sansVente(pg, t, 'argent-cote-ebay'); dit(await pg.evaluate(() => [...document.querySelectorAll('[data-q4-cle="attente"], [data-q4-cle="dispo"]')].every((x) => /—/.test(x.innerText) && !/0,00/.test(x.innerText))), `C ${t} versements et porte-monnaie eBay : « — », jamais 0 €`); await juger(pg, t, 'argent-cote-ebay');
   await clic(pg, '[data-arg-cote-choix="tous"]'); await pg.waitForTimeout(400);
   // D — eBay · Commandes · Litiges ⇒ Vinted.
   await aller('/?tab=plat_ebay&section=ventes'); await clic(pg, '[data-vq-case="litiges"]'); await pg.waitForTimeout(1200);
@@ -104,6 +109,13 @@ async function largeur(nav, W, erreurs) {
   erreurs.push(...o.erreurs.map((e) => `${t} ${e}`)); await o.ctx.close();
   // C bis — eBay relié, ses ventes PAS lues : « — », jamais 0 ni Vinted.
   const o2 = await ouvrir(nav, { W, sombre: true, b: donnees({ ebayKO: true }), url: '/?tab=plat_ebay&section=ventes', api }); await pret(o2.pg); await juger(o2.pg, t, 'commandes-pas-lues'); erreurs.push(...o2.erreurs.map((e) => `${t} ${e}`)); await o2.ctx.close();
+}
+// F — la boutique sans vente : 0 €, la PÉRIODE lue (90 jours, jamais « depuis le début »), 2 en ligne pour 142 €, 1 observée, un geste.
+async function sansVente(pg, t, nom) {
+  await pg.waitForSelector('[data-ebsv-etat="lu"]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(600);
+  const v = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-ebsv]')].find((y) => y.getClientRects().length), q = (k) => { const y = x && x.querySelector(`[data-ebsv-tuile="${k}"]`); return y ? y.getAttribute('data-n') : null; }, m = (document.querySelector('.vrm-main') || { innerText: '' }).innerText;
+    return { la: !!x, n: q('enligne'), v: q('valeur'), o: q('observes'), p: x && (x.querySelector('[data-ebst-periode-lue]') || { getAttribute: () => '' }).getAttribute('data-ebst-periode-lue'), g: !!(x && x.querySelector('[data-ebsv-geste]')), debut: /depuis le début/i.test(m), coupe: /ne se lit plus/i.test(m), plat: [...document.querySelectorAll('.vrm-main [data-q4-jours], .vrm-main [data-gx-mur]')].some((y) => y.getClientRects().length) }; });
+  dit(v.la && v.n === '2' && v.v === '142' && v.o === '1' && v.p === '90j' && v.g && !v.debut && !v.coupe && !v.plat, `F ${t} ${nom} : 0 vente ⇒ période lue, 2 en ligne, 142 €, 1 observée, un geste ; ni courbe plate ni « Depuis le début »`, v);
 }
 const vuSite = (pg) => pg.evaluate(() => { const vis = (x) => x && x.getClientRects().length > 0, m = document.querySelector('.vrm-main'), tx = m ? m.innerText : ''; const h = [...document.querySelectorAll('[data-colis-hote="ventes"]')].find(vis) || document.querySelector('[data-tache]');
   const esp = [...document.querySelectorAll('[data-n-onglets] [data-n-onglet]')].map((x) => x.getAttribute('data-n-onglet')); const lat = document.querySelector('nav.n-laterale [aria-current="page"]');

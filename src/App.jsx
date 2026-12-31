@@ -1319,6 +1319,7 @@ const SanteEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => (
 const ChiffresEbay = aLaDemande(() => import('./ebay/ChiffresEbay.jsx'));
 // (22 déc., lot ebay-stats) eBay › Statistiques : vue d'ensemble, trafic, ventes, argent, stock, acheteurs, service, offres, Vinted/eBay.
 const StatsEbay = aLaDemande(() => import('./ebay/stats/StatsEbay.jsx'));
+const SansVenteEbay = aLaDemande(() => import('./ebay/stats/SansVente.jsx'));   // (31 déc.) aucune vente eBay : la période lue, ce qui est en ligne
 const GererEbay = aLaDemande(() => import('./ebay/gerer/GererEbay.jsx'));   // (23 déc., lot ebay-gestion) eBay → Gérer
 // (28 nov., lot ebay-automatismes) eBay › Automatismes : baisse, offres, paliers, remise en vente, prix ajusté, masse, similaire.
 const AutomatismesEbay = aLaDemande(() => import('./ebay/AutomatismesEbay.jsx'));
@@ -37770,6 +37771,7 @@ function AppCoeur() {
                de sa fiche) ou en entier par la ligne sous le tableau. Rien n'est retiré. */
             <>{/* (31 déc.) jeton eBay expiré : dit ici aussi, avec son geste (il n'était que sur l'ancien écran) */}<EbayLectureSeule compte={ebayVueEff && ebayVueEff !== '*' ? ebayVueEff : 'principal'} onReconnecter={allerComptesEbay}/><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' || ongletColis==='litiges' ? ongletColis : ''}
               onOuvrir={()=>{}} onGererEbay={(l)=>{ setEbayVue(l.compteRef||'principal'); setEbayCible({ compte: l.compteRef||'principal', section: 'ventes', id: String(l.id), itemId: null }); }}/>
+              {ebayCmdTous && Array.isArray(ebayCmdTous.items) && !ebayCmdTous.items.length && !(ebayCmdTous.illisibles||[]).length ? <div style={{padding:'0 16px'}}><SansVenteEbay/></div> : null}
               {ongletColis==='retours'||ongletColis==='litiges' ? <CommandesEbayDetail apresVente>{()=>rendreEbay('agent')}</CommandesEbayDetail> : null}
               <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
           : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste

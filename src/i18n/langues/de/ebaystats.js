@@ -35,7 +35,7 @@ export default {
   "ebst.csv.rembourse": "erstattet",
   "ebst.vsAvant": "ggü. vorher",
   "ebst.auMoins": "mindestens",
-  "ebst.ca": "Verkauft",
+  "ebst.ca": "Verkaufspreis",
   "ebst.recu": "Erhalten",
   "ebst.recuSous": "nach eBay-Gebühren",
   "ebst.benefice": "Echter Gewinn",
