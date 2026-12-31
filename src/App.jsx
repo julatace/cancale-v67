@@ -34076,8 +34076,8 @@ function AppCoeur() {
     // (24 déc., nouveau-client D3) L'offre choisie sur /tarifs (`?offre=<cle>`) est captée AVANT de nettoyer l'adresse : posée et
     // l'écran des offres ouvert dessus (après l'inscription, le client revient sur SON offre). Jamais un paiement : SON toucher reste.
     let offreCaptee=null; try{ offreCaptee=capterOffreDeLAdresse(); }catch(_){ offreCaptee=null; }
-    const adresse0=window.location.search;
-    goto(adresse0);
+    const adresse0=window.location.search;   // avant `goto`, qui la nettoie
+    goto(window.location.search);
     if(offreCaptee){ setTimeout(()=>{ try{ ouvrirOffres(offreCaptee); }catch(_){} }, 0); }
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ if(!notifRecue(e.data.jeton)) return; try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
     // (31 déc., v19) La notification touchée pendant que l'app s'ouvrait ou se rechargeait : son adresse, rangée par le service worker,
