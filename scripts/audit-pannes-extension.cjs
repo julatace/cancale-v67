@@ -103,6 +103,7 @@ const MUTATIONS = {
   'modif-sans-marque': [["  if (!(await noterModifEnVol(id, { uid: String((acc && acc.vinted_user_id) || ''), apres: b.apres }))) return rien('stockage', RAISON_STOCKAGE);\n", '']],
   'modif-marque-ignoree': [['    if (envol && m && m.rienParti && (', '    if (false && (']],
   'modif-pas-dite': [["  lance('modifenvol', () => direModifsEnVol());", '  0;']],
+  '404-seul-suffit': [["return vueSans ? { retirer: false, pourquoi: 'introuvable' } : { retirer: null, pourquoi: 'introuvable-pas-su' };", "return { retirer: false, pourquoi: 'introuvable' };"]],
   'supprime-sur-flou': [["  if (!rb || rb.status === 0 || rb.status >= 500) {\n    noterDiag(`repub_req_brouillon_flou_", "  if (false) {\n    noterDiag(`repub_req_brouillon_flou_"]],
 };
 const argMut = (() => { const i = process.argv.indexOf('--mutation'); return i > 0 ? process.argv[i + 1] : ''; })();

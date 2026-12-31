@@ -76,6 +76,8 @@ const PAGE_HTML = '<!doctype html><html><head><script src="https://js.datadome.c
 function monter(o = {}) {
   const lignes = { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {} }, vinted_item_details: {} };
   for (const id of IDS) lignes[`coffre_${UID}_${id}`] = { id, title: 'BD inventée ' + id, price: 12, desc: 'Album en très bon état.', photos: PHOTOS };
+  // <fermee-revenue-regle> (31 déc., release) : les transactions de CE compte (forme de la base : `data.payload.transaction`).
+  for (const [tx, t] of Object.entries(o.txs || {})) lignes[`harvest_${UID}_txn_${tx}`] = { capturedAt: new Date().toISOString(), payload: { transaction: { id: Number(tx), item_id: Number(t.item), status: t.status || 0, status_title: t.titre } } };
   let n = 500, d = 88000;
   const etat = { supprimee: false };
   const f = faireFond({ src: BG, lignes, store: { __repubRequetes: true, ...(o.store || {}) }, cdn: () => ({ status: 200 }),
@@ -169,7 +171,10 @@ const calme = async () => { for (let i = 0; i < 8; i++) await new Promise((r) =>
     dit(!arretVerif(f), 'l’arrêt « vérification » resté posé tombe', JSON.stringify(f.store.vrmCaptcha));
     dit(!robotSecu(f), 'le robot de la couche de sécurité tombe aussi', JSON.stringify(f.store.vrmSecu && f.store.vrmSecu.comptes)); }
   console.log('V6 · 403 sur la suppression d’une annonce plus en ligne : aucun frein global');
-  { const f = monter({ suppression: { status: 403, headers: PROTEGE, body: { code: 106, message: 'Forbidden' } }, item: (id) => ({ status: 200, body: { item: { id: Number(id), is_draft: false, is_closed: true } } }) });
+  // (31 déc., release — <fermee-revenue-regle>) fermée = un RETOUR prouvé par SA transaction (le cas de Julien : vendue puis en retour) ;
+  //    fermée sans retour lu = vendue entre la lecture et la suppression : V6b.
+  const RETOURS = Object.fromEntries(IDS.map((id, i) => [String(7200 + i), { item: Number(id), titre: 'Retour confirmé, remboursement effectué', status: 440 }]));
+  { const f = monter({ txs: RETOURS, suppression: { status: 403, headers: PROTEGE, body: { code: 106, message: 'Forbidden' } }, item: (id) => ({ status: 200, body: { item: { id: Number(id), is_draft: false, is_closed: true } } }) });
     await lancer(f); await calme(); const a = lireA(f), p = a && a.paires && a.paires[IDS[0]];
     dit(!f.store.vrmPauseVinted, 'aucune pause « Vinted freine »', JSON.stringify(f.store.vrmPauseVinted));
     dit(!robotSecu(f) && !arretVerif(f), 'aucune vérification', JSON.stringify(f.store.vrmCaptcha));
@@ -177,6 +182,13 @@ const calme = async () => { for (let i = 0; i < 8; i++) await new Promise((r) =>
     //    rien à retirer ⇒ la série CONTINUE vers la mise en ligne (jamais un échec, jamais « le site n'a pas répondu »).
     dit(p && /^(planifiee|faite|fait|enligne|publiee)$/.test(String(p.etape)) && p.cause !== 'reseau' && p.cause !== 'absente_ligne', 'la série continue : le brouillon part en ligne (rien n’arrête tout)', JSON.stringify(p));
     }
+  console.log('V6b · 403 sur la suppression, relue FERMÉE sans retour lu (vendue entre-temps) : le brouillon n’est jamais mis en ligne');
+  { const f = monter({ suppression: { status: 403, headers: PROTEGE, body: { code: 106, message: 'Forbidden' } }, item: (id) => ({ status: 200, body: { item: { id: Number(id), is_draft: false, is_closed: true } } }) });
+    await lancer(f); await calme(); const a = lireA(f), p = a && a.paires && a.paires[IDS[0]];
+    const mel = f.j.vinted.filter((v) => v.methode === 'POST' && /completion$/.test(v.chemin)).length;
+    dit(mel === 0 && p && p.code === 'indispo-vendue' && p.ecartee === true && /vendue/.test(String(p.raison || '')), 'V6b aucune mise en ligne, mise de côté, « vendue entre-temps » dit', JSON.stringify({ mel, p }));
+    dit(!f.store.vrmPauseVinted && !robotSecu(f), 'V6b aucune pause, aucune vérification (le 403 était la vente)', JSON.stringify(f.store.vrmPauseVinted));
+    dit(a && a.etat !== 'arretee', 'V6b la série continue (cet article seul est mis de côté)', a && a.etat); }
   { const f = monter({ suppression: { status: 403, headers: PROTEGE, body: { code: 106, message: 'Forbidden' } } });
     await lancer(f); await calme(); const a = lireA(f), p = a && a.paires && a.paires[IDS[0]];
     dit(!!f.store.vrmPauseVinted && Number(f.store.vrmPauseVinted.statut || f.store.vrmPauseVinted.status) === 403, 'annonce TOUJOURS en ligne : la pause 403 tient (la garde reste)', JSON.stringify(f.store.vrmPauseVinted));

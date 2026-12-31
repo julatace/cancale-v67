@@ -52,6 +52,8 @@ const IDS = ['9101', '9102', '9103', '9104', '9105', '9106'];
 function monter(o = {}) {
   const lignes = { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {} }, vinted_item_details: {} };
   for (const id of IDS) lignes[`coffre_${UID}_${id}`] = { id, title: 'BD inventée ' + id, price: 12, desc: 'Album en très bon état.', photos: PHOTOS };
+  // <fermee-revenue-regle> (31 déc., release) : les transactions de CE compte (forme de la base : `data.payload.transaction`).
+  for (const [tx, t] of Object.entries(o.txs || {})) lignes[`harvest_${UID}_txn_${tx}`] = { capturedAt: new Date().toISOString(), payload: { transaction: { id: Number(tx), item_id: Number(t.item), status: t.status || 0, status_title: t.titre } } };
   if (o.partage) lignes.discretion_partagee = o.partage;
   let n = 500, d = 88000;
   const f = faireFond({ src: BG, lignes, connecte: UID, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr' }], store: { __repubRequetes: true, ...(o.store || {}) }, cdn: () => ({ status: 200 }),
@@ -93,7 +95,10 @@ const FLAGS = { 9102: { is_reserved: true }, 9103: { is_closed: true, item_closi
 const ECARTEES = ['9102', '9104'];
 (async () => {
   console.log('E · le fond relit juste avant');
-  { const f = monter({ flags: FLAGS }); await lancer(f, { mode: 'fixe', min: 3, max: 3 }); await finir(f);
+  // (31 déc., release — <fermee-revenue-regle>) « un retour revenu se republie » : la vendue 9103 est REVENUE, prouvé par SA transaction.
+  //    Vendue pour de vrai (aucun retour lu) : E3 ci-dessous.
+  const RETOUR_9103 = { 7103: { item: 9103, titre: 'Retour confirmé, remboursement effectué', status: 440 } };
+  { const f = monter({ flags: FLAGS, txs: RETOUR_9103 }); await lancer(f, { mode: 'fixe', min: 3, max: 3 }); await finir(f);
     const a = lireA(f), P = (id) => (a.paires || {})[id] || {};
     const sup = supprs(f);
     dit(!sup.includes('9102') && !sup.includes('9103') && !sup.includes('9104'), 'E1 réservée, vendue, brouillon : aucune suppression', JSON.stringify(sup));
@@ -101,6 +106,12 @@ const ECARTEES = ['9102', '9104'];
     dit(ECARTEES.every((id) => P(id).ecartee === true && /^indispo-/.test(P(id).code || '') && /Rien n'a été touché/.test(P(id).raison || '')), 'E1 la réservée et le brouillon écartés, avec SA raison', JSON.stringify(ECARTEES.map(P)));
     dit(/réservée/.test(P('9102').raison || '') && /brouillon/.test(P('9104').raison || ''), 'E1 la raison dit pourquoi (réservée · brouillon)', JSON.stringify([P('9102').raison, P('9104').raison]));
     dit(['9101', '9103', '9105', '9106'].every((id) => ['fait', 'planifiee'].includes(P(id).etape)) && a.etat !== 'arretee', 'E1 la série continue : les en ligne et la copie de la vendue faites, la série n’est pas arrêtée', JSON.stringify({ etat: a.etat, p: IDS.map((id) => P(id).etape) })); }
+  console.log('E3 · relue vendue POUR DE VRAI (aucun retour lu) : écartée, « vendue entre-temps », la série continue');
+  { const f = monter({ flags: FLAGS }); await lancer(f, { mode: 'fixe', min: 3, max: 3 }); await finir(f);
+    const a = lireA(f), P = (id) => (a.paires || {})[id] || {};
+    dit(ecritsPour(f, '9103').length === 0 && brouillons(f) === 3, 'E3 la vendue : aucune écriture (ni brouillon, ni suppression, ni mise en ligne) ; 3 brouillons pour les 3 en ligne', JSON.stringify({ w: ecritsPour(f, '9103'), b: brouillons(f) }));
+    dit(P('9103').ecartee === true && P('9103').code === 'indispo-vendue' && /[Vv]endue entre-temps/.test(P('9103').raison || ''), 'E3 écartée (mise de côté) avec « vendue entre-temps »', JSON.stringify(P('9103')));
+    dit(['9101', '9105', '9106'].every((id) => ['fait', 'planifiee'].includes(P(id).etape)) && a.etat !== 'arretee', 'E3 la série continue', JSON.stringify({ etat: a.etat, p: IDS.map((id) => P(id).etape) })); }
   { const f = monter({ flags: FLAGS });
     const r = await f.ctx.verifierRepub({ uid: UID, ids: IDS.slice() });
     const m = new Map(((r && r.paires) || []).map((p) => [p.id, p]));

@@ -39,6 +39,7 @@ const main = (sombre) => sc.ligneMain({ vinted_dark: sombre, vinted_annonce_nume
 const rows = [sc.ligneListings(U, [listing, autre]), sc.lignePurch(U, achats), sc.ligneSold(U, [vente])].map((r) => (r.id.endsWith('_listings') ? { ...r, data: { ...r.data, capturedAt: new Date(sc.NOW - 60e3).toISOString() } } : r));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html'; const p = path.join(DIST, f); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p)); });
+const BANC_URL = process.env.BANC_URL || '';   // (31 déc.) un serveur de développement, quand la compilation ne tient pas en mémoire
 const PORT = Number(process.env.BANC_PORT) || 4392;   // (27 nov.) le port de la CI parallèle (scripts/lancer-bancs.cjs)
 srv.listen(PORT);
 let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d ? ' — ' + d : '')); };
@@ -77,6 +78,9 @@ async function passe(b, nom, ctxOpts, sombre, { rgpdKO = false } = {}) {
   const lus = [];
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
+    // (31 déc.) Servi par un serveur de développement (`BANC_URL`) : les MODULES `api/_lib/*.js` que l'app importe passent par la même
+    //    adresse — ce ne sont ni des lectures ni des écritures du vendeur.
+    if (BANC_URL && /\/api\/_lib\/[^?]+\.js(\?|$)/.test(u)) return r.continue();
     if (r.request().method() === 'GET' && /\/api\/compte\?mode=mes-donnees/.test(u)) {
       lus.push(u);
       if (rgpdKO && /suite=p2/.test(u)) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
@@ -91,7 +95,7 @@ async function passe(b, nom, ctxOpts, sombre, { rgpdKO = false } = {}) {
     if (r.request().method() !== 'GET' && !/\/api\/compte\?mode=mesures(&|$)/.test(u)) ecrits.push(r.request().method() + ' ' + u);
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`${BANC_URL || `http://localhost:${PORT}`}/?tab=settings`, { waitUntil: 'domcontentloaded' });
   const g = pg.locator('[data-exporter-donnees]').first();
   // (27 nov.) Paramètres en catégories (15 nov.) : au téléphone la rangée vit dans « Sécurité des données »,
   // derrière « Réglages avancés » — deux touchers, comme le vendeur (sans effet si elle est déjà là).
@@ -114,6 +118,20 @@ async function passe(b, nom, ctxOpts, sombre, { rgpdKO = false } = {}) {
   // en nombre par textes-visibles) ; jamais un paragraphe.
   dit(h >= 44 && nomGeste === 'Exporter mes données' && txt.split('\n').filter((l) => l.trim()).length <= 2, `${nom} · 44 px, le nom du geste, au plus une ligne dessous`, `${h} px · « ${txt} »`);
   await pg.screenshot({ path: path.join(SC, `z-export-${nom}.png`) });
+  // (31 déc., release) LES ÉCRITURES D'OUVERTURE D'ABORD. Mesuré (serveur de développement, écritures journalisées) : à
+  //    l'ouverture l'app publie ses lignes à elle — `vrm_comptes_relies`, `lbc_a_retirer` (POST ?on_conflict=id) avec
+  //    `vrm_veille_chiffres` (POST) dans la même seconde, `vrm_liens_figes`, puis `vrm_fiabilite`, `restore_0` — chacune gardée
+  //    (une lecture ratée n'écrit rien, src/veilleLigne.js `modifierVeille`). La CI a vu EXACTEMENT la paire
+  //    « POST …?on_conflict=id | POST … » dans la 3e passe, la plus rapide (6 s en tout) : le clic tombait PENDANT ces publications.
+  //    L'export, lui, n'envoie rien (exporterMesDonnees : lectures seules). Le vendeur touche « Exporter » sur un écran posé :
+  //    on attend que l'ouverture ait fini d'écrire (3 s sans écriture, 40 s au plus), puis TOUTE écriture pendant l'export compte.
+  {
+    let vu = ecrits.length, calme = Date.now(); const t0 = Date.now();
+    while (Date.now() - t0 < (BANC_URL ? 120000 : 40000)) {
+      await pg.waitForTimeout(250);
+      if (ecrits.length !== vu) { vu = ecrits.length; calme = Date.now(); } else if (Date.now() - calme >= 3000) break;
+    }
+  }
   const n0 = ecrits.length;
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }).catch(() => null), g.click()]);
   dit(!!dl && /^VRM-donnees-\d{4}-\d{2}-\d{2}\.zip$/.test(dl.suggestedFilename()), `${nom} · un zip est téléchargé`, dl ? dl.suggestedFilename() : 'aucun');

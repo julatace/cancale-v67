@@ -13,6 +13,7 @@
 // Pour chaque choix, il lit le TEXTE AJOUTÉ au PDF produit (pdf.js : ce que l'étiquette porte, « Créé par vrm.center » mis à
 // part) et exige EXACTEMENT le texte attendu ; il juge aussi ce que `poserBordereau` rend (`etiquetage`, `cartouche`) : « pas
 // trouvée » (et sa raison) quand la case est cochée et que la règle ne lit rien — rien d'écrit à sa place.
+// (31 déc.) E2–E6 ré-ancrés : le N° de VRM toujours écrit avec une offre qui le donne (Julien, 30 déc.) ; E8 : offre sans N° de VRM.
 // E0 son réglage d'aujourd'hui (rien rangé, ou rangé sans « étiquetage ») écrit EXACTEMENT ce qu'il écrivait : « N° 12 » + le titre.
 // `BANC_MUTATION=nombreLache` (des chiffres pris dans un mot : « AF1 » ⇒ 1, « PM-208 » ⇒ 208) ou `prefixeLache` (un code sans
 // chiffre : « #mode ») ou `skuCommeNum` (la référence écrite à la place du N°) ou `grandVide` (case N° éteinte : la référence pas en grand) : le banc DOIT rougir (§6.1).
@@ -95,22 +96,32 @@ const CAS = [
   { quoi: 'E0 rien de rangé (son réglage d’aujourd’hui)', reg: null, ann: A, t: 'N° 12 Veste en jean bleue 1047', sku: null },
   { quoi: 'E0 rangé avant ce lot, sans « étiquetage » ni « sku »', reg: { v: 1, a4: { num: true, titre: true, taille: false, mention: true }, th: { num: true, titre: false, taille: false, mention: true }, texte: 'M', place: 'auto', types: {}, formes: {} }, ann: A, t: 'N° 12 Veste en jean bleue 1047', sku: null },
   { quoi: 'E1 N° VRM seul', reg: reglage({ num: true }), ann: A, t: 'N° 12', grande: 'N° 12', sku: null },
-  { quoi: 'E2 référence « fin du titre »', reg: reglage({ sku: true }, { regle: 'titre' }), ann: A, t: '1047', grande: '1047', sku: 'lu' },
-  { quoi: 'E2 référence « fin du titre » — B', reg: reglage({ sku: true }, { regle: 'titre' }), ann: B, t: '', sku: 'rien', raison: 'pasTrouve' },
-  { quoi: 'E2 référence « fin du titre » — C (« AF1 » n’est pas un nombre seul)', reg: reglage({ sku: true }, { regle: 'titre' }), ann: Cc, t: '', sku: 'rien', raison: 'pasTrouve' },
-  { quoi: 'E3 référence « après Réf »', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'PM-208', grande: 'PM-208', sku: 'lu' },
-  { quoi: 'E3 référence « après Réf » — A', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: A, t: '', sku: 'rien', raison: 'pasTrouve' },
-  { quoi: 'E3 référence « après Réf » — B, description pas lue', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: { ...B, description: undefined }, t: '', sku: 'rien', raison: 'descriptionPasLue' },
-  { quoi: 'E3 référence « après # » — C (« #mode » n’a pas de chiffre)', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: '#' }), ann: Cc, t: '', sku: 'rien', raison: 'pasTrouve' },
-  { quoi: 'E4 référence « fin de la description » — B (« PM-208 » n’est pas un nombre seul)', reg: reglage({ sku: true }, { regle: 'description' }), ann: B, t: '', sku: 'rien', raison: 'pasTrouve' },
-  { quoi: 'E4 référence « fin de la description » — description pas lue', reg: reglage({ sku: true }, { regle: 'description' }), ann: { ...A, description: undefined }, t: '', sku: 'rien', raison: 'descriptionPasLue' },
+  { quoi: 'E2 référence « fin du titre »', reg: reglage({ sku: true }, { regle: 'titre' }), ann: A, t: 'N° 12 1047', grande: 'N° 12', sku: 'lu' },
+  { quoi: 'E2 référence « fin du titre » — B', reg: reglage({ sku: true }, { regle: 'titre' }), ann: B, t: 'N° 13', sku: 'rien', raison: 'pasTrouve' },
+  { quoi: 'E2 référence « fin du titre » — C (« AF1 » n’est pas un nombre seul)', reg: reglage({ sku: true }, { regle: 'titre' }), ann: Cc, t: 'N° 14', sku: 'rien', raison: 'pasTrouve' },
+  { quoi: 'E3 référence « après Réf »', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'N° 13 PM-208', grande: 'N° 13', sku: 'lu' },
+  { quoi: 'E3 référence « après Réf » — A', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: A, t: 'N° 12', sku: 'rien', raison: 'pasTrouve' },
+  { quoi: 'E3 référence « après Réf » — B, description pas lue', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: { ...B, description: undefined }, t: 'N° 13', sku: 'rien', raison: 'descriptionPasLue' },
+  { quoi: 'E3 référence « après # » — C (« #mode » n’a pas de chiffre)', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: '#' }), ann: Cc, t: 'N° 14', sku: 'rien', raison: 'pasTrouve' },
+  { quoi: 'E4 référence « fin de la description » — B (« PM-208 » n’est pas un nombre seul)', reg: reglage({ sku: true }, { regle: 'description' }), ann: B, t: 'N° 13', sku: 'rien', raison: 'pasTrouve' },
+  { quoi: 'E4 référence « fin de la description » — description pas lue', reg: reglage({ sku: true }, { regle: 'description' }), ann: { ...A, description: undefined }, t: 'N° 12', sku: 'rien', raison: 'descriptionPasLue' },
   // (20 déc.) Case N° éteinte : SA référence prend la GRANDE ligne (telle quelle, jamais « N° … »), le titre dessous.
-  { quoi: 'E5 référence + titre (N° éteint : la référence en grand)', reg: reglage({ sku: true, titre: true }, { regle: 'titre' }), ann: A, t: '1047 Veste en jean bleue 1047', grande: '1047', sku: 'lu' },
+  { quoi: 'E5 référence + titre (case N° éteinte : le N° de VRM quand même, la référence dessous)', reg: reglage({ sku: true, titre: true }, { regle: 'titre' }), ann: A, t: 'N° 12 1047 · Veste en jean bleue 1047', grande: 'N° 12', sku: 'lu' },
   { quoi: 'E5 N° VRM + référence + titre', reg: reglage({ num: true, sku: true, titre: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'N° 13 PM-208 · Pull marin rayé', grande: 'N° 13', sku: 'lu' },
   { quoi: 'E5 N° VRM + référence pas trouvée : le N° seul, rien deviné', reg: reglage({ num: true, sku: true }, { regle: 'titre' }), ann: Cc, t: 'N° 14', sku: 'rien', raison: 'pasTrouve' },
-  { quoi: 'E6 titre seul', reg: reglage({ titre: true }), ann: A, t: 'Veste en jean bleue 1047', sku: null },
+  { quoi: 'E6 titre (case N° éteinte : le N° de VRM quand même)', reg: reglage({ titre: true }), ann: A, t: 'N° 12 Veste en jean bleue 1047', grande: 'N° 12', sku: null },
   { quoi: 'E7 rien (seulement « Créé par vrm.center »)', reg: reglage({}), ann: A, t: '', sku: null },
+  // Une offre SANS les N° de VRM (« Extension », 9,99 €) : la case N° éteinte laisse SA référence en GRANDE ligne (jamais « N° … »),
+  //    le titre avec elle (sans N° à lui, le titre est toujours écrit : src/abonnement/numerosOffre.js), sur UNE ligne : « 1047 · titre ».
+//    ⚠️ La mutation `grandVide` (« case N° éteinte : la référence pas en grand ») n'a plus de cas où s'appliquer : avec les N° de VRM le
+//    N° prend toujours la grande ligne (Julien, 30 déc.), sans eux la référence et le titre partagent la même ligne — elle reste vert.
+  { quoi: 'E8 offre sans N° de VRM : SA référence en grand', plan: 'extension', reg: reglage({ sku: true }, { regle: 'titre' }), ann: A, t: '1047 · Veste en jean bleue 1047', sku: 'lu' },
+  { quoi: 'E8 offre sans N° de VRM : référence « après Réf »', plan: 'extension', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'PM-208 · Pull marin rayé', sku: 'lu' },
 ];
+// ⚠️ (31 déc., release) E2–E6 RÉ-ANCRÉS sur la décision de Julien du 30 déc. (Elite, sur ses bordereaux imprimés : « je n'ai plus les
+//    numéros sur mes bordereaux, j'ai encore les noms ») : une offre qui donne les N° de VRM écrit TOUJOURS le N° de l'article, la case
+//    N° ne l'enlève plus (src/ecrans/Impression.js `poserBordereau`) ; SA référence (lue par SA règle, jamais un N°) va dessous. Le plan
+//    du banc est « pas su » (null) ⇒ N° de VRM permis (_code-impression.cjs). La référence en GRANDE ligne : E8 (offre sans N° de VRM).
 
 (async () => {
   console.log('Banc etiquetage-sku' + (MUT ? ` (mutation ${MUT})` : ''));
@@ -133,6 +144,8 @@ const CAS = [
       let r = null;
       try {
         await pg.evaluate((reg) => window.__vrm.poser('vrm_tampons', reg), c.reg);
+        // L'offre de CE cas (`plan`, sinon « pas su ») ; la grille des droits : la même que tampon-sites (la vraie : audit-offres-finales).
+        await pg.evaluate((pl) => { window.droitsDuPlan = (p) => ({ numerosVrm: ['pro', 'solo', 'illimite'].includes(p) }); window.reglePlanCourante = () => (pl ? { plan: pl } : null); }, c.plan || null);
         r = await pg.evaluate(([b, n, t, d]) => window.__etiquette(b, n, t, d === '__absente__' ? undefined : d), [b64, c.ann.numero, c.ann.titre, c.ann.description === undefined ? '__absente__' : c.ann.description]);
       } catch (e) { dit(false, `${c.quoi} : le vrai code s'exécute`, String(e.message).slice(0, 200)); continue; }
       const ecrit = r.ajoute.join(' ').replace(/\s+/g, ' ').trim();

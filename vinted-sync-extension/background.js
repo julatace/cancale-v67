@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.822.3';
+const CODE_VERSION = '5.822.4';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11809,7 +11809,8 @@ async function freinsReponseVinted(r, quoi, qui, req) {
   //    (`noterLuNormal` : seulement une réponse venue plus de 15 s après l'arrêt), la couche de sécurité aussi (`secuLectureNormale`).
   if (r && r.viaPage && r.ok && r.json != null && Number(r.status) >= 200 && Number(r.status) < 300) {
     const u = await uidDeQui(qui).catch(() => null);
-    if (u && /^\d{1,20}$/.test(String(u))) { await noterLuNormal(String(u)).catch(() => {}); await secuLectureNormale('vinted', String(u)).catch(() => false); }
+    //    ⚠️ (31 déc., release) seulement un arrêt dont la cause n'était PAS prouvée (`requete`) : un vrai défi attend SA preuve.
+    if (u && /^\d{1,20}$/.test(String(u))) { await noterLuNormal(String(u), { requete: true }).catch(() => {}); await secuLectureNormale('vinted', String(u), { requete: true }).catch(() => false); }
   }
 }
 
@@ -28278,7 +28279,14 @@ const RAISON_SUPP_ABSENTE = "L'annonce n'est plus en ligne sur Vinted (vendue, f
 async function suppression403(acc, uid, id, rd) {
   if (!(rd && Number(rd.status) === 403 && rd.freinDiffere === true)) return null;
   let l = null; try { l = await lireAnnonceRepub(acc, id); } catch (_) { l = null; }
-  if (l && (l.etat === 'partie' || (l.etat === 'la' && l.fermee === true))) { noterDiag('repub_suppression_403_absente'); return { absente: true }; }
+  if (l && l.etat === 'partie') { noterDiag('repub_suppression_403_absente'); return { absente: true }; }
+  // <fermee-revenue-regle> : fermée ENTRE la lecture et la suppression = vendue à l'instant, sauf retour PROUVÉ ⇒ le brouillon n'est
+  //    jamais mis en ligne (`vendue`) ; pas su ⇒ comme une annonce encore là (la pause tient, rien n'est publié).
+  if (l && l.etat === 'la' && l.fermee === true) {
+    const fr = await fermeeRevenueDe(uid, id);
+    if (fr === 'revenue') { noterDiag('repub_suppression_403_absente'); return { absente: true }; }
+    if (fr === 'vendue') { noterDiag('repub_suppression_403_vendue'); return { absente: false, vendue: true }; }
+  }
   noterDiag('repub_suppression_403_vrai');
   try { await secuObserver('vinted', uid, rd.vu || { status: 403 }); } catch (_) {}
   await freinsReponseVinted(Object.assign({}, rd, { freinDiffere: false }), 'repub', acc, null);
@@ -28571,6 +28579,7 @@ async function reprendreRepub(msg) {
       { const s4 = parPage ? await suppression403(acc, uid, id, rd) : null;
         // <absente-publie-regle> : relue absente ou fermée ⇒ rien à retirer, la mise en ligne du brouillon suit (étape 3).
         if (s4 && s4.absente) { absenteR = true; noterDiag('repub_reprise_suppression_absente_continue'); }
+        if (s4 && s4.vendue) { if (recu.at) await rendreActions(uid, recu.at, 1); await majVersBrouillon(uid, id, { cause: 'vendue-entre-temps', envoi: null }); return { accepte: false, code: 'ancienne-vendue', draftId, raison: PHRASE_ANCIENNE_VENDUE }; }
         if (!absenteR && parPage && Number(rd.status) === 403) { if (recu.at) await rendreActions(uid, recu.at, 1); await majVersBrouillon(uid, id, { cause: 'suppression-pause-403', envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'vinted-pause', statut: 403, raison: "Vinted a bloqué la suppression (403) : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend." }; } }
       if (!absenteR && !rd.ok) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserFreinRepub(uid, rd, 'suppression'); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}`, envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
       // (29 déc., revue) la 2ᵉ place RESTE prise et passe à `refaireBrouillon` (un jeton que seul ce fond connaît) : entre la
@@ -29020,7 +29029,11 @@ function ancienneARetirer({ id, dressing = null, lecture = null, appris = null }
   }
   if (lecture && Number(lecture.lu) > 0 && Date.now() - Number(lecture.lu) <= ENLIGNE_FRAIS_MS && lecture.ids && typeof lecture.ids.has === 'function' && !lecture.ids.has(k)) return { retirer: false, pourquoi: 'absente' };
   const a = appris && typeof appris === 'object' ? appris : null;
-  if (a && (Number(a.status) === 404 || Number(a.status) === 410)) return { retirer: false, pourquoi: 'introuvable' };
+  // (31 déc., release — audit-pannes-extension V1) Un 404 SEUL ne prouve pas une copie du cloud : c'est aussi l'annonce supprimée
+  //    ou vendue ENTRE la lecture et le geste. « Rien à retirer » seulement si la dernière vue de VRM (le dressing rangé, ou une
+  //    lecture complète, à n'importe quel âge) ne la montrait déjà PAS — par son identifiant ; VRM ne l'a jamais vue ⇒ « pas su ».
+  const vueSans = (dressing && typeof dressing === 'object' && Object.keys(dressing).length > 0) || (lecture && Number(lecture.lu) > 0 && lecture.ids && typeof lecture.ids.has === 'function' && !lecture.ids.has(k));
+  if (a && (Number(a.status) === 404 || Number(a.status) === 410)) return vueSans ? { retirer: false, pourquoi: 'introuvable' } : { retirer: null, pourquoi: 'introuvable-pas-su' };
   if (a && a.fermee === true) return { retirer: false, pourquoi: 'fermee' };
   if (a && (Number(a.status) === 200 || a.vu || a.codes)) return { retirer: true, pourquoi: 'relue' };
   return { retirer: null, pourquoi: 'pas-su' };
@@ -29030,6 +29043,29 @@ async function ancienneARetirerDe(uid, id, appris) {
   let lecture = null; try { lecture = await lectureCompleteDuCompte(String(uid)); } catch (_) { lecture = null; }
   return ancienneARetirer({ id, dressing: d && d.parId ? d.parId : null, lecture, appris });
 }
+// <fermee-revenue-regle> (31 déc., release — « vendue entre-temps ») Une annonce FERMÉE/VENDUE chez Vinted n'a rien à retirer, mais
+//    elle ne se republie (copie sans suppression) que si VRM PROUVE qu'elle est revenue : une transaction de CETTE annonce (son
+//    identifiant) qui la fait revenir (`PAS_UNE_VENTE` : retour, annulation, remboursement — <revenues-annonces-regle>) ET aucune
+//    vente prouvée d'elle (`lireVentesProuvees`, l'état le plus frais). Vendue pour de vrai, ou fermée sans retour lu (vendue à
+//    l'instant, sa vente pas encore lue) ⇒ 'vendue' : ni brouillon, ni mise en ligne. Lecture ratée ⇒ null (« pas su » ≠ « oui »).
+//    Jamais par un titre.
+function fermeeRevenue({ id, txs, vendus }) {
+  const k = String(id == null ? '' : id);
+  if (!Array.isArray(txs) || !vendus || typeof vendus.has !== 'function') return null;
+  if (vendus.has(k)) return 'vendue';
+  const revenue = txs.some((r) => r && String(r.it == null ? '' : r.it) === k && /_txn_\d{1,20}$/.test(String(r.id || '')) && PAS_UNE_VENTE.test(String(r.ti || '').trim()));
+  return revenue ? 'revenue' : 'vendue';
+}
+async function fermeeRevenueDe(uid, id) {
+  if (!/^\d{1,20}$/.test(String(uid)) || !/^\d{4,15}$/.test(String(id))) return null;
+  let txs = null; try { txs = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&meta->>item_id=eq.${id}&select=id,it:meta->>item_id,ti:meta->>status_title`); } catch (_) { txs = null; }
+  let vp = null; try { vp = await lireVentesProuvees({ uid: String(uid), items: [String(id)] }); } catch (_) { vp = null; }
+  if (!vp || vp.echec) return null;
+  return fermeeRevenue({ id, txs, vendus: vp.vendus });
+}
+const RAISON_VENDUE_ENTRE_TEMPS = "Vendue entre-temps : Vinted la montre vendue et VRM n'a lu ni retour ni annulation de sa vente. Rien n'est parti (ni brouillon, ni mise en ligne) : elle est mise de côté.";
+const RAISON_VENTES_PAS_SUES = "VRM n'a pas pu relire les ventes de cette annonce : il ne sait pas si elle est vendue. Rien n'est parti, réessaie dans un moment.";
+// </fermee-revenue-regle>
 // </ancienne-a-retirer-regle>
 async function recreerVinted(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
@@ -29153,6 +29189,17 @@ async function recreerVinted(msg) {
   // <ancienne-a-retirer-regle> : y a-t-il une annonce vivante à retirer ? Non ⇒ aucune suppression (et une annonce introuvable se refait
   //    depuis ce que VRM a rangé d'ELLE : coffre, fiche, modèle — par son identifiant ; ce qui manque est dit plus bas).
   const ancienne = msg.dupliquer === true ? { retirer: false, pourquoi: 'dupliquer' } : await ancienneARetirerDe(uid, id, appris);
+  // (31 déc., release — audit-republication-parfaite C3) DÉJÀ REPUBLIÉE : le coffre de CETTE annonce prouve sa republication (la
+  //    nouvelle, `nouvelId`, en ligne) et l'ancienne n'est plus là ⇒ rien ne part (sinon une seconde copie de la même paire).
+  if (msg.dupliquer !== true && ancienne.retirer !== true) {
+    const ev1 = etatRepub(vbAvecJournal(vb, await lireJournalRepub(uid, id)));
+    if (ev1.etat === 'en-ligne') { noterDiag('repub_deja_republiee'); return { accepte: false, code: 'indispo-republiee', indispo: 'republiee', deja: true, nouvelId: String(vb.nouvelId || ''), raison: `Déjà republiée : sa nouvelle annonce (n° ${String(vb.nouvelId || '')}) est en ligne. Rien n'est parti.` }; }
+  }
+  // <fermee-revenue-regle> : fermée/vendue ⇒ republiée seulement revenue (prouvé par SA transaction) ; sinon rien ne part.
+  if (msg.dupliquer !== true && ancienne.retirer === false && ancienne.pourquoi === 'fermee') {
+    const fr = await fermeeRevenueDe(uid, id);
+    if (fr !== 'revenue') { noterDiag(fr === 'vendue' ? 'repub_vendue_entre_temps' : 'repub_ventes_pas_sues'); return fr === 'vendue' ? { accepte: false, code: 'indispo-vendue', indispo: 'vendue', raison: RAISON_VENDUE_ENTRE_TEMPS } : { accepte: false, code: 'ventes-pas-sues', raison: RAISON_VENTES_PAS_SUES }; }
+  }
   const sansAncienne = ancienne.retirer === false;
   if (sansAncienne) { noterDiag('repub_sans_ancienne_' + ancienne.pourquoi); etapeRepub(id, 'lecture', { sansAncienne: ancienne.pourquoi }); }
   // Introuvable chez Vinted et rien à retirer : la copie se fait depuis ce que VRM a rangé d'ELLE (la relecture n'a rien rendu, elle
@@ -30719,7 +30766,9 @@ async function recreerParRequetes(c) {
     //    retirer, donc aucun risque de doublon — la série CONTINUE (mise en ligne du brouillon), comme sans suppression. Encore en
     //    ligne ⇒ la pause de Vinted tient (plus bas), rien n'est publié.
     { const s4 = await suppression403(acc, uid, id, rd);
-      if (s4 && s4.absente) { absenteVue = true; noterDiag('repub_req_suppression_absente_continue'); } }
+      if (s4 && s4.absente) { absenteVue = true; noterDiag('repub_req_suppression_absente_continue'); }
+      // <fermee-revenue-regle> vendue entre la lecture et la suppression : le brouillon n'est JAMAIS mis en ligne, aucune pause posée.
+      if (s4 && s4.vendue) { await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: 'vendue-entre-temps', envoi: null }); return fin({ accepte: true, etape: 'echec', draftId, code: 'indispo-vendue', indispo: 'vendue', raison: PHRASE_ANCIENNE_VENDUE }); } }
     if (!absenteVue && !rd.ok && freinVinted(Number(rd.status))) {
       noterDiag(`repub_req_suppression_pause_${rd.status}`);
       const pz = await pauseVinted().catch(() => null);
@@ -34159,6 +34208,7 @@ async function secuObserver(pf, compte, rep) {
     if (defi === 'robot') {
       if (!c.robot) {
         c.robot = { depuis: t };
+        if (c.robot) c.robot.prouve = true;   // <verif-prouvee-regle> : `secuDefi` ne dit « robot » que sur un défi PROUVÉ (sa page, x-dd-b…)
         logActivity(`⛔ ${secuTexte(SECU_PHRASES, 'robot', secuMots(pf))} — tout s'arrête pour ce compte jusqu'à une lecture normale`);
       }
     } else if (pf === 'vinted') {
@@ -34180,7 +34230,7 @@ async function secuObserver(pf, compte, rep) {
 }
 // Une lecture NORMALE réussie (la page du site a rendu ses données, à lui) : la
 // vérification est passée. L'arrêt tombe, une prudence de 6 h le remplace.
-async function secuLectureNormale(pf, compte) {
+async function secuLectureNormale(pf, compte, o = {}) {
   const cle = secuCle(pf, compte);
   if (!cle) return false;
   let leve = false;
@@ -34188,6 +34238,9 @@ async function secuLectureNormale(pf, compte) {
     const s = await secuLire(); if (s === null) return;
     const c = s.comptes && s.comptes[cle];
     if (!c || !c.robot) return;
+    // (31 déc., release) <verif-prouvee-regle> : une réponse normale à une requête de VRM (`requete`) ne lève QUE l'arrêt d'un signe
+    //    pas prouvé (posé par une version d'avant) ; un défi PROUVÉ attend SA preuve : sa page qui rend ses données, ou SA reprise.
+    if (o.requete === true && c.robot.prouve === true) return;
     const t = Date.now();
     delete c.robot;
     // (12 nov., intégration 5.372) Vinted : la prudence unique du compte (`poserPrudence`), posée juste après.
@@ -34711,7 +34764,7 @@ function estCaptchaVinted(r) {
 //                    ou par SA reprise.
 // Les deux autres ne sont levés QUE par SA reprise (« Reprendre » dans l'app).
 const ARRETS = ['captcha', 'moderation', 'deconnecte'];
-function poserArret(qui, quoi, statut) {
+function poserArret(qui, quoi, statut, o = {}) {
   return surDiscretion(async () => {
     const uid = await uidDeQui(qui);
     if (!ARRETS.includes(quoi)) return;
@@ -34719,7 +34772,7 @@ function poserArret(qui, quoi, statut) {
     if (!uid || !/^\d{1,20}$/.test(String(uid))) { noterDiag('arret_compte_pas_su'); return; }
     const m = await lireLocal('vrmCaptcha');
     if (m[uid] && Number(m[uid].depuis) > 0) return;          // déjà arrêté : la première cause fait foi
-    m[uid] = { depuis: Date.now(), statut: Number(statut) || 0, quoi };
+    m[uid] = { depuis: Date.now(), statut: Number(statut) || 0, quoi, ...(o.prouve === true ? { prouve: true } : {}) };
     try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {}
     noterDiag('arret_' + quoi);
     sansRejet(noterRobot(quoi === 'captcha' ? 'verification' : quoi, {}, 'vinted', String(uid)), 'robot_journal');   // 5.670
@@ -34733,7 +34786,8 @@ function poserArret(qui, quoi, statut) {
     Promise.resolve().then(() => noterCarnet(String(uid), quoi)).catch(() => {});
   });
 }
-function poserCaptcha(qui, statut) { return poserArret(qui, 'captcha', statut); }
+// (31 déc., release) chaque appel suit un défi PROUVÉ (`estCaptchaVinted`, le cadre du défi vu par le formulaire) : l'arrêt le porte.
+function poserCaptcha(qui, statut) { return poserArret(qui, 'captcha', statut, { prouve: true }); }
 // (5.398) Le compte de cette requête est-il sous vérification anti-robot ? La phrase, ou ''.
 //    Deux sources, la même décision : la couche de sécurité (`secuRobotDit`, levée par une
 //    lecture normale) et l'arrêt « captcha » (`vrmCaptcha`, levé par SA reprise). Compte pas
@@ -34925,9 +34979,17 @@ async function signalerVerification(uid) {
 // Rien n'est levé sur une réponse arrivée juste après (une requête déjà en vol) ; la modération et la déconnexion gardent
 // leurs règles. L'arrêt AU captcha, l'alerte et la prudence ne changent pas.
 const LU_NORMAL = 'vrmLuNormal';
+const LU_NORMAL_REQ = 'vrmLuNormalReq';   // (31 déc., release) l'heure de la dernière réponse NORMALE à une requête de VRM (2xx, JSON), par compte
 const LU_NORMAL_MARGE_MS = 15000;
-async function noterLuNormal(uid) {
+async function noterLuNormal(uid, o = {}) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return;
+  // (31 déc., release) <verif-prouvee-regle> : la réponse à une requête de VRM (`requete`) ne lève que l'arrêt d'un signe PAS prouvé ; elle
+  //    n'est pas notée comme « la page a rendu ses données » (`LU_NORMAL`, lu par `luNormalDepuis` : la preuve d'une vérification faite).
+  if (o.requete === true) {
+    try { const m = await lireLocal(LU_NORMAL_REQ), t = Date.now(); if (!(Number(m[uid]) > t - 5000)) { m[uid] = t; await chrome.storage.local.set({ [LU_NORMAL_REQ]: bornerRegistre(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Number(v) || 0])), 7 * 864e5, 100) }); }
+      await leverArretSurLecture(String(uid), t, { requete: true }); } catch (_) {}
+    return;
+  }
   try {
     const m = await lireLocal(LU_NORMAL), t = Date.now();
     if (Number(m[uid]) > t - 5000) { await leverArretSurLecture(String(uid), t); return; }          // au plus une écriture toutes les 5 s
@@ -34948,10 +35010,13 @@ async function noterLuNormal(uid) {
 // l'arrêt `captcha` ou `deconnecte` tombe, le robot dit « c'est reparti », la file des favoris est relancée (dans ses limites
 // habituelles : prudence de 24 h, 15/h, 50 actions/h). La modération garde sa règle (SA reprise). Rien n'est deviné.
 const ARRETS_LEVES_SUR_LECTURE = ['captcha', 'deconnecte'];
-async function leverArretSurLecture(uid, t) {
+async function leverArretSurLecture(uid, t, o = {}) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return false;
   let e = null; try { e = (await lireLocal('vrmCaptcha'))[uid] || null; } catch (_) { return false; }
   if (!e || !(Number(e.depuis) > 0) || !ARRETS_LEVES_SUR_LECTURE.includes(e.quoi || 'captcha')) return false;
+  // (31 déc., release) <verif-prouvee-regle> : un défi PROUVÉ (`prouve`, posé par `poserCaptcha`) ne tombe pas sur une requête de VRM —
+  //    seulement sur la page de CE compte qui rend ses données (il a fait la vérification) ou SA reprise.
+  if (o.requete === true && (e.quoi || 'captcha') === 'captcha' && e.prouve === true) return false;
   if (!(Number(t) > Number(e.depuis) + LU_NORMAL_MARGE_MS)) return false;           // une réponse déjà en vol au moment de l'arrêt ne prouve rien
   let leve = false;
   await surDiscretion(async () => {
@@ -34969,8 +35034,8 @@ async function leverArretSurLecture(uid, t) {
   try { reveilSessionRepub(); } catch (_) {}   // <session-attente-regle> la republication qui attendait la session repart seule
   return true;
 }
-async function luNormalDepuis(uid, depuis) {
-  const t = Number((await lireLocal(LU_NORMAL))[String(uid)]) || 0;
+async function luNormalDepuis(uid, depuis, cle = LU_NORMAL) {
+  const t = Number((await lireLocal(cle))[String(uid)]) || 0;
   return t > Number(depuis || 0) + LU_NORMAL_MARGE_MS && t <= Date.now() + 60000;
 }
 // La vérification EN COURS de ce compte (ce Chrome ou un autre), levée par SA reprise plus récente, ou (5.520) par une
@@ -39362,6 +39427,8 @@ async function repriseVerifSeule(st, autres) {
   // 5.817 : arrêté « déconnecté » ⇒ VRM renouvelle la session lui-même (un essai toutes les 10 min) ; réussie = la preuve.
   if ((st.robot.quoi === 'deconnecte' || (cap && cap.quoi === 'deconnecte')) && !(cap && cap.quoi === 'captcha')) await renouvelerSessionPage({ vinted_user_id: uid, domain: st.dom || 'www.vinted.fr' });
   let prouve = await luNormalDepuis(uid, depuis);
+  // (31 déc., release) <verif-prouvee-regle> : la réponse normale d'une requête de VRM vaut preuve, SAUF devant un défi PROUVÉ (`prouve`).
+  if (!prouve && !(cap && cap.prouve === true)) prouve = await luNormalDepuis(uid, depuis, LU_NORMAL_REQ);
   if (!prouve && (await lireLocal(SESSION_RENOUV_OK))[uid] > depuis) prouve = true;
   if (!prouve) {
     const flux = (await lireLocal('vrmFlux')).vinted || {};
