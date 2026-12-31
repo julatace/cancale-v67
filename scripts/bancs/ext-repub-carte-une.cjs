@@ -63,6 +63,10 @@ const ETATS = {
   'pause-seule': () => { const a = base(); a.etat = 'cours'; a.i = 2; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1]));
     a.paires[ID(2)] = { etape: 'attente', at: T0 - MIN, du: T0 + 9 * MIN + 30000, reprise: true, draftId: '88001', cause: 'pause' }; a.prochain = T0 + 9 * MIN + 30000; a.pauseJusqua = T0 + 8 * MIN;
     a.attente = { code: 'vinted-pause', jusqua: a.prochain, id: ID(2), cause: 'pause', statut: 429, seul: true }; return { a }; },
+  // 31 déc. (<garde-dite-regle>, Julien : « 8 minutes de délai … ça m'a mis 40 minutes ») : 0 sur 6, l'article suivant attend une
+  //   GARDE (la même série vient de passer sur un autre compte, ~40 min) — la carte dit la garde et son heure, jamais « Prochaine · dans 39 min » muet.
+  'garde-serie': () => { const a = base(); a.etat = 'cours'; a.i = 0; a.lanceLe = T0 - MIN; a.prochain = Date.now() + 39 * MIN + 39000; a.reports = 1;
+    a.attente = { code: 'discretion', quoi: 'serie', raison: 'La même série vient de passer sur un autre compte : VRM attend 40 min.', jusqua: a.prochain }; return { a }; },
   'entre-deux': () => { const a = base(); a.etat = 'cours'; a.i = 2; a.prochain = Date.now() + 4 * MIN + 12500; Object.assign(a.paires, fait(0, PRIX[0]), fait(1, PRIX[1])); return { a }; },
   // 30 déc. (<reprendre-repond-regle>) : « compte introuvable » (lecture des comptes ratée) — la carte dit la cause de la MÊME règle
   //   que le pop-up ; « Reprendre » répond tout de suite, un seul envoi même à 15 touchers, puis l'issue (nouvel essai à HH:MM:SS).
@@ -218,6 +222,10 @@ function loi(X, r, attendus) {
           } else if (nomEtat === 'pause-seule') {
             loi(X, r, { 202: 'fait', 276: 'pause', 292: 'attente' });
             dit(/Asics Gel-1130 crème argent 41/.test(r.texte) && /Vinted demande de ralentir/.test(r.texte) && /Brouillon gardé/.test(r.texte) && /Reprend tout seul à \d\d:\d\d · dans 9 min/.test(r.texte) && r.arreter, `${X} · U9 l’article nommé, la vraie cause, « Reprend tout seul à HH:MM · dans 9 min », « Arrêter » gardé`, r.texte.slice(0, 400));
+          } else if (nomEtat === 'garde-serie') {
+            loi(X, r, { 202: 'prochaine', 269: 'attente' });
+            const g = await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat]'); const e = z && z.querySelector('[data-sr30-garde-attente]'); return e ? e.getAttribute('data-sr30-garde-attente') : null; });
+            dit(g === 'serie' && /Un autre compte vient de republier/.test(r.texte) && /Reprend tout seul à \d\d:\d\d · dans 39 min/.test(r.texte) && !/Prochaine · dans 39 min/.test(r.texte) && /^0 sur 6$/.test(r.sur), `${X} · G1 la garde DITE (sa raison, son heure), jamais « Prochaine · dans 39 min » muet`, JSON.stringify([g, r.sur, r.texte.slice(0, 300)]));
           } else if (nomEtat === 'entre-deux') {
             loi(X, r, { 202: 'fait', 276: 'prochaine', 292: 'attente' });
             dit(/dans 4 min/.test(r.texte), `${X} · U6 le compte à rebours de la prochaine`, r.texte.slice(0, 300));

@@ -7927,6 +7927,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       else if (idP && Number(pP.du) > Date.now()) {
         const cz = ['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(pP.cause) ? pP.cause : 'pause';   // <compte-relu-regle>
         h = { id: idP, k: 'pause', mot: TU('sr_k_pause'), issue: esc(TU('sr_cause_' + cz)), ik: 'entre', fait: (pP.reprise ? esc(TU('sr_brouillon_court')) + ' · ' : '') + `<b data-sr30-seul>${tps(Number(pP.du), TU('sr_reprend_seul', { h: heureRq9(pP.du), d: '{d}' }))}</b>`, x: ` data-sr30-pause="${esc(cz)}" data-atelier-pause-vinted` };
+      } else if (!pause && U.gardeSerie && U.gardeSerie(a)) {
+        // 31 déc. (<garde-dite-regle>) : l'article suivant attend une GARDE (autre compte, limite, frein…) : SA raison en une ligne et SON heure.
+        const g = U.gardeSerie(a);
+        h = { id: idSuivant, k: 'prochaine', mot: TU('sr_k_prochaine'), issue: `<span data-sr30-garde-attente="${esc(g.cle)}">${esc(TU('sr_garde_' + g.cle))}</span>`, ik: 'entre', fait: `<b data-sr30-seul>${tps(g.du, TU('sr_reprend_seul', { h: heureRq9(g.du), d: '{d}' }))}</b>`, x: ` data-sr30-garde-serie="${esc(g.cle)}"` };
       } else h = { id: idSuivant, k: 'prochaine', mot: TU('sr_k_prochaine'), issue: pause ? esc(pause) : t > Date.now() ? tps(t, TU('sr_prochaine_dans', { d: '{d}' })) : esc(TU('sr_entre')), ik: 'entre', horloge: !pause && t > Date.now(), x: pause ? ' data-atelier-pause-vinted' : t > Date.now() ? ' data-sr18-prochaine' : '' };
     } else if (k === 'arret') {
       const id = idArret, p = P(id) || {};

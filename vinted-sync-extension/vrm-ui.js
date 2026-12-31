@@ -2782,6 +2782,17 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     sr_cause_occupe: { fr: "Une autre action de VRM était en cours.", en: "Another VRM action was running.", es: "Otra acción de VRM estaba en curso.", it: "Era in corso un’altra azione di VRM.", de: "Eine andere VRM-Aktion lief gerade." },
     sr_cause_vrm: { fr: "VRM n’a pas répondu à temps.", en: "VRM didn’t answer in time.", es: "VRM no respondió a tiempo.", it: "VRM non ha risposto in tempo.", de: "VRM hat nicht rechtzeitig geantwortet." },
     sr_cause_reseau: { fr: "Vinted n’a pas répondu.", en: "Vinted didn’t answer.", es: "Vinted no respondió.", it: "Vinted non ha risposto.", de: "Vinted hat nicht geantwortet." },
+    // 31 déc. (<garde-dite-regle>) : la GARDE qui fait attendre l'article suivant d'une série (jamais « Prochaine · dans 40 min » muet).
+    sr_garde_serie: { fr: "Un autre compte vient de republier : VRM espace les deux.", en: "Another account just relisted: VRM spaces them out.", es: "Otra cuenta acaba de republicar: VRM las espacia.", it: "Un altro account ha appena ripubblicato: VRM le distanzia.", de: "Ein anderes Konto hat gerade neu eingestellt: VRM verteilt das." },
+    sr_garde_compte: { fr: "Un autre compte vient d’agir : VRM attend son tour.", en: "Another account just acted: VRM waits its turn.", es: "Otra cuenta acaba de actuar: VRM espera su turno.", it: "Un altro account ha appena agito: VRM aspetta il suo turno.", de: "Ein anderes Konto war gerade aktiv: VRM wartet, bis es dran ist." },
+    sr_garde_ouverture: { fr: "Vinted vient d’être ouvert : VRM attend un peu.", en: "Vinted was just opened: VRM waits a little.", es: "Vinted se acaba de abrir: VRM espera un poco.", it: "Vinted è appena stato aperto: VRM aspetta un po’.", de: "Vinted wurde gerade geöffnet: VRM wartet kurz." },
+    sr_garde_heure: { fr: "Limite d’actions de l’heure atteinte sur ce compte.", en: "This account reached its hourly action limit.", es: "Esta cuenta llegó a su límite de acciones por hora.", it: "Questo account ha raggiunto il limite di azioni orarie.", de: "Dieses Konto hat sein stündliches Aktionslimit erreicht." },
+    sr_garde_jour: { fr: "Limite d’actions du jour atteinte sur ce compte.", en: "This account reached its daily action limit.", es: "Esta cuenta llegó a su límite de acciones del día.", it: "Questo account ha raggiunto il limite di azioni del giorno.", de: "Dieses Konto hat sein Tageslimit an Aktionen erreicht." },
+    sr_garde_frein: { fr: "Vinted a refusé une republication : VRM freine un moment.", en: "Vinted refused a relist: VRM slows down for a while.", es: "Vinted rechazó una republicación: VRM frena un rato.", it: "Vinted ha rifiutato una ripubblicazione: VRM rallenta per un po’.", de: "Vinted hat ein Neueinstellen abgelehnt: VRM bremst eine Weile." },
+    sr_garde_lecture: { fr: "Lectures de l’heure épuisées : VRM attend.", en: "This hour’s reads are used up: VRM waits.", es: "Lecturas de esta hora agotadas: VRM espera.", it: "Letture di quest’ora esaurite: VRM aspetta.", de: "Lesevorgänge dieser Stunde aufgebraucht: VRM wartet." },
+    sr_garde_prudence: { fr: "Mode prudence : VRM ralentit ce compte.", en: "Careful mode: VRM slows this account down.", es: "Modo prudente: VRM frena esta cuenta.", it: "Modalità prudente: VRM rallenta questo account.", de: "Vorsichtsmodus: VRM bremst dieses Konto." },
+    sr_garde_calme: { fr: "Moment calme : VRM reprend ensuite.", en: "Quiet moment: VRM resumes afterwards.", es: "Momento tranquilo: VRM sigue después.", it: "Momento tranquillo: VRM riprende dopo.", de: "Ruhige Phase: VRM macht danach weiter." },
+    sr_garde_autre: { fr: "Une garde de sécurité de VRM fait attendre.", en: "A VRM safety guard is making it wait.", es: "Una protección de VRM hace esperar.", it: "Una protezione di VRM fa attendere.", de: "Eine VRM-Schutzregel lässt warten." },
     sr_reprend_seul: { fr: "Reprend tout seul à {h} · {d}", en: "Resumes by itself at {h} · {d}", es: "Se reanuda sola a las {h} · {d}", it: "Riprende da sola alle {h} · {d}", de: "Läuft von selbst weiter um {h} · {d}" },
     sr_brouillon_garde: { fr: "Son brouillon est gardé : rien ne sera refait.", en: "Its draft is kept: nothing will be redone.", es: "Su borrador se guarda: no se rehará nada.", it: "La sua bozza è conservata: non verrà rifatto nulla.", de: "Sein Entwurf bleibt: nichts wird doppelt gemacht." },
     sr_touche_rien: { fr: "Attention, ne touche à rien : VRM s’en occupe.", en: "Careful, don’t touch anything: VRM is on it.", es: "Atención, no toques nada: VRM se encarga.", it: "Attenzione, non toccare nulla: ci pensa VRM.", de: "Achtung, nichts anfassen: VRM kümmert sich darum." },
@@ -6916,6 +6927,17 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
       if (e === 'fait') faites++; else if (e === 'arret') echecs++; else if (e === 'cours' || e === 'planifiee' || e === 'attente') reste++; }
     return { n: at.ids.length, faites, reste, echecs, cours: at.etat === 'cours' };
   }
+  // 31 déc. (<garde-dite-regle>, Julien : « j'avais mis huit minutes … ça m'a mis 40 minutes ») : l'article suivant attend une GARDE
+  //    (fond, `atelierRepubTick` : un empêchement daté, l'attente rangée SANS article, `prochain` = sa fin) ⇒ { cle, du } ; sinon null.
+  //    La garde n'est ni raccourcie ni levée ici : elle est DITE (une ligne, sa raison, son heure), jamais « Prochaine · dans 40 min » muet.
+  const GARDES_SERIE = { 'frein-refus': 'frein', plafond: 'heure', 'plafond-jour': 'jour', 'trop-de-lectures': 'lecture', 'lectures-reservees': 'lecture', budget: 'lecture', tour: 'compte', prudence: 'prudence' };
+  const GARDES_DISCRETION = { serie: 'serie', 'autre-compte': 'compte', ouverture: 'ouverture', calme: 'calme' };
+  function gardeSerie(a, maintenant) {
+    const now = Number(maintenant) || Date.now(), at = a && a.attente;
+    if (!a || a.etat !== 'cours' || !at || typeof at !== 'object' || at.id || !(Number(at.jusqua) > now) || Number(at.jusqua) !== Number(a.prochain)) return null;
+    const c = String(at.code || ''), cle = c === 'discretion' ? GARDES_DISCRETION[String(at.quoi || '')] || 'autre' : GARDES_SERIE[c] || 'autre';
+    return { cle, du: Number(at.jusqua) };
+  }
   // <repub-une-voix> 30 déc. : l'état d'une série de l'atelier, UNE règle pour la carte (vrm-badge.js) et la pastille (vrm-action.js).
   function serieVoix(a, o) {
     if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
@@ -6929,19 +6951,21 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     const hm = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE || 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
     const dans = (t) => { const x = Math.max(0, Math.round((Number(t) - now) / 1000)); return x <= 0 ? T('sr_maintenant') : x < 60 ? T('sr_dans_s', { s: x }) : T('sr_dans_ms', { m: Math.floor(x / 60), s: String(x % 60).padStart(2, '0') }); };
     const pv = Number(a.pauseJusqua) > now ? T('rqv_reprend', { h: hm(a.pauseJusqua) }) : '', SES = T('rt_c_session_attend');
-    let id = '', mot = 'arret', ph = '', du = 0, session = false;
+    let id = '', mot = 'arret', ph = '', du = 0, session = false, garde = '';
     if (k === 'cours') { const p = P(idCours) || {}; id = idCours; du = Number(p.du) > now ? Number(p.du) : 0;
       if (p.session === true) { mot = 'pause'; ph = SES; session = true; } else if (et(id) === 'planifiee' && du) { mot = 'prevue'; ph = T('sr_enligne_a', { h: hm(du), d: dans(du) }); } else { mot = 'cours'; ph = pv || T('sr_vrm_republie'); du = 0; } }
     else if (vf) { id = idVerif || ''; mot = 'verif'; ph = vf.aToi ? T('rv_24h', { t: vf.titre || T('ar_article') }) : T('sr_verif_ligne'); }
     else if (k === 'entre') { const x = f1((y) => etatDe(y) === 'pause'), q = x ? P(x) : null, t = Number(a.prochain) || 0; mot = 'pause'; id = x || '';
       if (q && q.session === true) { ph = SES; session = true; } else if (q && Number(q.du) > now) { ph = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(q.cause) ? q.cause : 'pause')); du = Number(q.du); }
-      else { id = idSuivant || ''; mot = 'prochaine'; ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } }
+      else { const g = pv ? null : gardeSerie(a, now); id = idSuivant || ''; mot = 'prochaine';
+        if (g) { ph = T('sr_garde_' + g.cle) + ' ' + T('sr_reprend_seul', { h: hm(g.du), d: dans(g.du) }); du = g.du; garde = g.cle; }
+        else { ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } } }
     else if (k === 'arret') { const p = P(idArret) || {}; id = idArret; ph = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (o && o.raison && o.raison(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0]; }
     else if (k === 'stop') ph = T('sr_arretee_toi');
     else { mot = 'fait'; ph = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
-    return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
+    return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, garde, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
   }
-  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
 // ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
 //  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :
