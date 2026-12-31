@@ -117,3 +117,52 @@ interrupteurs qu'il explique. « Mes demandes » et « Boîte à idées » sont 
    Colis et bordereaux · Stock et numéros · Argent et factures · Notifications · Apparence et langue ·
    Données et sécurité · Aide.
 6. E-mails : un seul jeu de noms (téléphone = ordinateur), « Non lus » visible partout.
+
+---
+
+## Ce qui a été fait (30 déc., branche `claude/v18-lancement-30dec`, non fusionnée)
+
+### Paramètres, la structure livrée (11 catégories, aucune rangée supprimée)
+Mon compte · Comptes et sites · **E-mails** · Automatisations · Colis et bordereaux · Stock et numéros · **Argent et factures** ·
+Notifications · Apparence et langue · Données et sécurité · Aide.
+
+| rangée | avant | après |
+|---|---|---|
+| Ma boîte e-mail, Mon adresse VRM, ventes par e-mail, SMS, import | Comptes et sites › « Ce que VRM lit » | **E-mails** (sa catégorie) |
+| Comment protéger tes prix ?, Offres acceptées seules | catégorie « Prix et offres » (2 rangées) | Automatisations › groupe titré « Prix et offres » |
+| Mes factures (nouvelle rangée, ouvre Argent → Factures) | rien (Factures joignable seulement par Argent) | Argent et factures |
+| Vinted Pro (nouvelle rangée, ouvre le parcours) | rien | Argent et factures |
+| Pays | filet sans titre | Argent et factures, en tête |
+| Mes sites, eBay compte, étiquettes eBay, choix des notifs, statut d'abonnement, ordre des sites, Sheets, usage de l'aide, robot, demandes, boîte à idées, premiers pas, démos, 4 rangées du propriétaire | filet sans titre en bas de leur catégorie | chacune dans sa page (`PAGES_V4` / sous-pages) |
+
+Chemins « Paramètres → … » réécrits (aide, centre d'aide, textes d'audit, protection des prix, support, route serveur
+`api/email-rattacher.js`). ⚠️ `src/relierBoite.js` garde « Comptes et sites → Ma boîte e-mail » : il est recopié dans
+l'extension (`vrm-mails-regles.js`) ; à changer avec la prochaine version de l'extension, puis
+`node scripts/recopier-mails-extension.cjs --recopie` (l'exception est dite par `audit-liens-ecrans`).
+
+### E-mails
+- Tuto : les fenêtres DESSINÉES sont retirées (Julien : « nul »). Chaque étape montre le libellé EXACT à toucher (pastilles) et
+  garde l'emplacement de sa vraie capture (`src/tutoCaptures.js`, clé = la clé de l'étape sans « relier. », fichier dans
+  `public/tuto/captures/`). Le tuto animé ne paraît que quand le vrai film de la messagerie existe (`src/tutoVideo.js`).
+- ⚠️ Libellés Gmail non revérifiés aujourd'hui : support.google.com n'est pas joignable depuis la session (réseau). Les libellés
+  viennent du relevé du 6 nov. (`2026-11-06-onglets-c.md`). À vérifier en priorité : « Ne pas afficher dans la boîte de réception »
+  (`relier.sc.boiteEviter`), que Gmail en français nomme peut-être « Ignorer la boîte de réception (Archiver) ».
+- « Tester » : l'étape d'essai existante (e-mail d'essai, VRM guette son arrivée côté serveur) ; l'écran « Reçu » dit aussi si
+  le transfert depuis la messagerie est vérifié (`etatFiltre`).
+- Écran E-mails au téléphone : « Tout · Non lus · Colis · À traiter », les mêmes mots qu'à l'ordinateur (avant : « À vérifier »
+  d'un côté, « À traiter » de l'autre, et « Non lus » caché dans « ⋯ »). Aucun e-mail caché ni retiré.
+
+### Vinted Pro
+Feuille « Vinted Pro » (Paramètres → Argent et factures) : 1. Ton pays · 2. Ton statut · 3. Ton compte Pro · 4. Tes factures.
+Pays et statut sont vérifiés par VRM (pays POSÉ, `regimeFiscal()` ≠ null — jamais deviné) ; compte et factures n'ont pas de
+coche (VRM ne peut pas les vérifier d'ici) : un chevron vers l'écran. Rien de juridique ajouté. Règle : `src/vintedProParcours/regle.js`.
+
+### Bien démarrer
+Quatre étapes : extension · compte · **boîte e-mail** · premiers chiffres. La boîte est prouvée par le SERVEUR (un e-mail reçu à
+l'adresse VRM, `dernier` de `/api/email-rattacher?mode=adresse-unique`), lue seulement pour un compte neuf ; muette ⇒ pas su.
+
+### Preuves
+`node scripts/audit-lancement-structure.cjs` (11 règles, toutes rouges sur `ed44975869`, `--prouve` : 10 mutations) ;
+`scripts/bancs/lancement.cjs` (P1–P6, 390/1512, clair/sombre). Audits suivis : parametres, liens-ecrans, ux-reglages,
+demarrage-guide (`--prouve` 14/14), offres-un-ecran, ia-cinq-idees ; bancs mis à jour : parametres-coherence,
+reglages-inventaire, premier-contact, ux-reglages, emails-mail, tuto-boite, ticket-prix-achat, saisie-serie-prix.
