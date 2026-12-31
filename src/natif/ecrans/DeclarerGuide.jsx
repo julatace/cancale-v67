@@ -172,7 +172,9 @@ export default function DeclarerGuide({ D, montant }) {
   );
   return (
     <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined} {...(D.racine || {})}>
-      <div className="n-dg-tableau gx"><div className="n-dg-cadre is-declarer">
+      {/* (31 déc., dessin validé par Julien) UN écran d'abord : la question, l'anneau ou « Tout est en règle ». Les cinq étapes s'ouvrent par « Déclarer ». */}
+      {D.heros || null}
+      <div className="n-dg-tableau gx" data-dg-heros={D.heros ? '' : undefined}>{D.heros ? null : <div className="n-dg-cadre is-declarer">
       {/* La période et sa date limite, une ligne. */}
       <header className="n-dg-periode" data-dg-periode={D.yms ? D.yms.join(',') : ''}>
         <p className="n-dg-periode-nom">{D.periodeTitre}</p>
@@ -249,8 +251,7 @@ export default function DeclarerGuide({ D, montant }) {
           attrs={{ 'data-dg-declare': D.declarer.ym, 'data-urssaf-cest-declare': D.declarer.ym, 'data-fu-geste': '' }}>{D.declarer.libelle}</BoutonBlanc></div> : null}
       </Etape>
 
-      </div>
-      {D.preleve || null}
+      </div>}
       <CadreT titre={tr('dg.t.declarations')} classe="is-declarations" droite={T && declares > 0 ? <span className="gx-couv">{tr('dg.t.declares', { m: montant(declares / 100), a: String(T.an) })}</span> : null}>
         {Array.isArray(D.historique) && D.historique.length ? <ul className="n-dg-hist" data-dg-historique={String(D.historique.length)}>
           {D.historique.map((h) => <li key={h.ym} data-dg-hist={h.ym}><span>{h.libelle}</span><span className="n-dg-hist-val">{h.ca == null ? '—' : montant(h.ca)}</span><span className="n-dg-hist-coche" aria-hidden="true"><IconeV3 nom="coche" taille={14}/></span></li>)}
@@ -260,7 +261,7 @@ export default function DeclarerGuide({ D, montant }) {
       {T ? <Reste T={T} montant={montant}/> : null}
       {T ? <Seuils T={T} montant={montant}/> : null}
       {/* 2 · CE QUI MANQUE, à l'ordinateur : sous le tableau, sur toute la largeur. */}
-      {ordi ? blocManque() : null}
+      {ordi && !D.heros ? blocManque() : null}
 
       <div className="n-dg-docs"><Plus D={D}/></div>
       </div>

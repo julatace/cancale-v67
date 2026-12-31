@@ -112,7 +112,8 @@ import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentARevenir.jsx';   // (1er déc., achats-suivi-complet)
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
-import { CartePrecompte, usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
+import { usePrecompte } from '../UrssafPrecompte.jsx';
+import { EcranCotisations, TeteCotisations } from '../declare/EcranCotisations.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
 import { precomptePour, partageMois, entreeDuMois, montantHorsPrecompte, montantAComparer } from '../urssafPrecompte.js';
 import { montantAPayerUrssaf, ctxPrecompte } from '../App.jsx';
 import { preleveDit } from '../exportComptable.js';
@@ -4924,7 +4925,7 @@ const texteAcre = (A) => (!A ? '' : A.etat === 'passu' ? tr('compta.acreLigneSan
 // Jamais « encaissé », jamais « ≥ » : un total partiel dit sa couverture dessous, le manque nommé à l'étape 2.
 const DeclarerGuideMorceau = lazySur(() => import('../natif/ecrans/DeclarerGuide.jsx'), { raison: 'fond' });   // jamais React.lazy nu (audit-ouverture)
 const LIEN_URSSAF = 'https://www.autoentrepreneur.urssaf.fr';
-function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
+function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retour = null }) {
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const regime = useRegimeFiscal();
   const pf = useProfilFiscal();
@@ -4945,8 +4946,10 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const mesure = P.etat === 'lu' || P.etat === 'passu';
   const ouverte = mesure && !P.enCours;
   const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
-  // (31 déc., cotisations 2027) Les déclarations de 2026 encore dues (les deux dernières) : jamais cachées par « Rien à faire ».
-  const dues2026 = React.useMemo(() => { const S = regPret && ligne && P.rythme ? suiviUrssaf({ freq: P.rythme, declare: regLu, ligne }) : null; return !S ? [] : S.lignes.filter((l) => (l.etat === 'a_declarer' || l.etat === 'en_retard') && l.yms[0] < '2027' && (l.caCalc == null || l.caCalc > 0)).slice(0, 2).sort((a, b) => a.dueDate - b.dueDate).map((l) => ({ label: maj(l.label), etat: l.etat, date: jourLong(l.dueDate), onClick: () => demanderDeclaration(l.aNoter[0], onNav) })); }, [regPret, regLu, ligne, P.rythme]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (31 déc., cotisations 2027) L'ÉCRAN « COTISATIONS » (src/declare/EcranCotisations.jsx) : les périodes de `suiviUrssaf` (la même règle que
+  // le suivi), celle de la prévision d'abord. `choix` : la période touchée ; `pas` : le pas-à-pas ouvert par « Déclarer ».
+  const PC = usePrecompte(), [choix, setChoix] = React.useState(null), [pas, setPas] = React.useState(false);
+  const suiviC = React.useMemo(() => (regPret && ligne && P.rythme ? suiviUrssaf({ freq: P.rythme, declare: regLu, ligne, precompte: precomptePour({ ligne, ...PC.ctx }) }) : null), [regPret, regLu, ligne, P.rythme, PC.ctx]);
   const allerVentes = () => onNav && onNav('cat_ventes');
   // (26 déc., Julien : « applique exactement ça » devant la Comptabilité de l'extension) L'ANNÉE REÇUE mois par mois (la ligne publiée, datée
   // au versement), CE QU'IL TE RESTE (la règle du bénéfice, `beneficePeriode`) et LES SEUILS (`jaugeSeuils`). Aucune règle ici.
@@ -5060,7 +5063,6 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       // (24 déc., report dans le train) Le précompte eBay (22 déc., `precomptePour`) : le montant ci-dessus est ce qui RESTE à déclarer ;
       // ce que la plateforme a déjà déclaré est dit À CÔTÉ, sous le montant (la rangée de l'ancienne carte « Déclarer {période} »).
       precompte: P.precompte && ca != null ? { couvertC: P.precompte.couvertC, aVerifierC: P.precompte.aVerifierC } : null,
-      preleve: <CartePrecompte ligne={ligne} yms={mois} quand={P.dueDate ? tr('upc.avantLe', { date: jourLong(P.dueDate) }) : ''} dues={dues2026}/>,   // (31 déc., cotisations 2027) rien avant le 1er janvier 2027, rien sans compte pro
       // (31 déc.) Une réponse « ton site prélève-t-il ? » manque : le montant est un minimum, il ne se recopie pas.
       auMoins: !!(ca != null && P.precompte && P.precompte.aVerifierC > 0),
       copier: ca != null && !(P.precompte && P.precompte.aVerifierC > 0) ? { texte: montantARecopier(ca), faire: () => copierPresse(montantARecopier(ca)).then((ok) => { if (!ok) toast(tr('compta.copieImpossibleIci')); return ok; }) } : null,
@@ -5078,13 +5080,37 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     };
   }
   if (D.etat !== 'lecture' && !D.question) D.tableau = tableau;
+  // Les périodes de l'écran « Cotisations » : le suivi, et celle de la prévision si le suivi la tait.
+  const anC = String(new Date().getFullYear()), nomPer = (yms) => (yms.length > 1 ? `T${Math.floor((Number(yms[0].slice(5, 7)) - 1) / 3) + 1}` + (yms[0].slice(0, 4) === anC ? '' : ` ${yms[0].slice(0, 4)}`) : maj(yms[0].slice(0, 4) === anC ? nomMois(yms[0]) : new Date(Number(yms[0].slice(0, 4)), Number(yms[0].slice(5, 7)) - 1, 1).toLocaleDateString(loc, { month: 'short', year: 'numeric' })));
+  let periodes = [], per = null, suivante = null;
+  if (D.etat !== 'lecture' && !D.question && mois.length) {
+    const cleP = mois.join(',');
+    periodes = (suiviC ? suiviC.lignes : []).map((l) => ({ cle: l.yms.join(','), yms: l.yms, nom: nomPer(l.yms), etat: l.etat, ca: l.caCalc, apayer: l.aPayerCalc, avant: jourLong(l.dueDate), ouvreLe: jourLong(new Date(l.periodEnd).getTime() + 86400000),
+      faitLe: l.at ? jourLong(l.at) : '', payeC: l.paye != null ? Math.round(l.paye * 100) : l.aPayerDecl != null ? Math.round(l.aPayerDecl * 100) : null, ecart: l.ecart, apayerEcart: l.aPayerEcart, manque: 0,
+      declarer: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav), corriger: () => demanderDeclaration(l.yms[0], onNav, { rapport: true }), detail: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav, { rapport: true }) }));
+    const nManqueC = (D.manque || []).reduce((t, m) => t + Number((m.attrs && (m.attrs['data-dg-adater'] || m.attrs['data-dg-nc-n'])) || 1), D.estime ? Number(D.estime.n) || 0 : 0);
+    const ouvrirPas = () => { setPas(true); try { window.scrollTo(0, 0); } catch (_) {} };
+    // La période de la prévision porte SES nombres, et « Déclarer » ouvre le pas-à-pas (copier, où, « J'ai déclaré »).
+    const vueP = { cle: cleP, yms: mois, nom: nomPer(mois), etat: P.enCours ? 'en_cours' : P.daysLeft != null && P.daysLeft < 0 ? 'en_retard' : 'a_declarer', ca: D.ca, apayer: D.cotis, avant: P.dueDate ? jourLong(P.dueDate) : '', ouvreLe: D.ouvreLe, faitLe: '', payeC: null, ecart: null, manque: nManqueC, declarer: ouvrirPas, corriger: ouvrirPas, detail: ouvrirPas };
+    const iP = periodes.findIndex((x) => x.cle === cleP);
+    if (iP < 0) periodes = [vueP, ...periodes].sort((a, b) => (a.cle < b.cle ? 1 : -1)); else if (periodes[iP].etat !== 'declaree') periodes[iP] = vueP;
+    // Rien de choisi : la déclaration à faire ; déjà notée (62 jours au plus) ⇒ elle, « Tout est en règle », et la suivante dessous.
+    const faite = P.enCours && D.confirme ? periodes.find((x) => x.etat === 'declaree' && x.yms.includes(D.confirme.ym)) : null;
+    per = periodes.find((x) => x.cle === choix) || faite || periodes.find((x) => x.cle === cleP) || null;
+    suivante = per && per.etat === 'declaree' ? periodes.find((x) => x.cle === cleP && x.etat !== 'declaree' && x.cle > per.cle) || null : null;
+    if (per && !pas) D.heros = <EcranCotisations p={per} suivante={suivante} onChoix={setChoix} ligne={ligne} PC={PC}/>;
+  }
+  const aideC = D.question || D.etat === 'lecture' ? null : [D.precompte || mois.some((ym) => ym >= '2027-01') ? tr('upc.pourquoi') : '', D.pqMontant, D.pqCotis];
   // La prévision publiée, telle quelle, sur la racine du guide (les bancs lisent ces nombres ; aucun n'est recalculé ici).
   if (D.etat !== 'lecture') D.racine = { 'data-prevision-carte': P.etat, 'data-prevision-label': P.label || '', 'data-prevision-ca': P.ca == null ? '' : String(P.ca),
     'data-prevision-apayer': P.apayer == null ? '' : String(P.apayer), 'data-prevision-adater': P.aDater || '', 'data-prevision-partiel': P.partiel ? '1' : '',
     'data-prevision-encours': P.enCours ? '1' : '', 'data-urssaf-parcours': '5' };
-  return <React.Suspense fallback={<div className="n-dg n-dg-attente" data-dg="lecture" aria-busy="true"><span className="n-v4-os n-dg-os-bloc" aria-hidden="true"/></div>}>
-    <DeclarerGuideMorceau D={D} montant={montant}/>
-  </React.Suspense>;
+  return <>
+    <TeteCotisations retour={pas ? () => setPas(false) : retour} periodes={pas ? [] : periodes} choix={per ? per.cle : null} onChoix={setChoix} aide={aideC}/>
+    <React.Suspense fallback={<div className="n-dg n-dg-attente" data-dg="lecture" aria-busy="true"><span className="n-v4-os n-dg-os-bloc" aria-hidden="true"/></div>}>
+      <DeclarerGuideMorceau D={D} montant={montant}/>
+    </React.Suspense>
+  </>;
 }
 const NOM_SITE_DG = { Vinted: 'Vinted', eBay: 'eBay', Leboncoin: 'Leboncoin', Vestiaire: 'Vestiaire Collective' };
 // (24 déc., lot tresorerie-cas-24dec) Le pont vers src/TresorerieCas.jsx : la prévision URSSAF (la MÊME que la carte
@@ -5616,6 +5642,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
     : ventesEbayHorsEuro(ebayCommandes, { deviseDe: (o) => (marcheEbayDeRef(o && o._compte) || {}).devise, engagee: commandeEbayEngagee, exclu: (o) => !!(excluAutreDecl && excluAutreDecl('ebay', o)) })),
   [etranger, ebayCommandes, excluAutreDecl]);
   const designV2Dec = useDesignV2();   // (17 déc.) au téléphone, la tête d'Argent se tait avec lui : les pilules de Déclarer la remplacent
+  const retourArgentC = (k) => { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); };
   const [detailDecl, setDetailDecl] = React.useState(false);
   const [detailFac, setDetailFac] = React.useState(false);
   // (17 déc., urssaf-accompagne) Les deux portes du guide : « Mon statut et mon taux » et « Documents, suivi, DAC7 ». Au téléphone
@@ -6246,9 +6273,10 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         {/* (17 déc., urssaf-accompagne) UNE rangée de navigation : avec le design de Julien (designV2), la tête d'Argent se tait au
             téléphone et les pilules « Mois · Année · Déclarer » sont la seule ; sans lui, la tête (Résumé · Statistiques · Déclarer ·
             Factures) est déjà là et les pilules la doubleraient. */}
-        {designV2Dec ? <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/> : null}
+        {/* (31 déc., dessin de Julien) « ‹ Cotisations » remplace les pilules au téléphone : le retour mène à Argent. */}
+        {designV2Dec && etranger ? <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') retourArgentC(k); }}/> : null}
         {/* (24 déc., report dans le train) Hors de France, « Déclarer » montre SON pays (22 déc., international) : jamais le guide URSSAF. */}
-        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)} ouvrirStatut={versStatutDecl}/>}
+        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta retour={designV2Dec ? () => retourArgentC('mois') : null} onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)} ouvrirStatut={versStatutDecl}/>}
       </section> : null}
       {/* (17 déc., urssaf-accompagne) À l'ordinateur, le même guide en tête ; dessous, les documents et réglages (le détail). */}
       {!telV4 ? <section className="n-dg-ordi" data-dg-ordi="">
