@@ -198,7 +198,6 @@ const francaisDiffere = () => {
   const FR = resoudreChemin(RACINE, 'src/i18n/langues/fr.js');
   const RESTE = resoudreChemin(RACINE, 'src/i18n/langues/fr-reste.js');
   const APP = resoudreChemin(RACINE, 'src/App.jsx');
-  const estApp = (f) => f === APP || (f.startsWith(APP.replace(/\.jsx$/, '.piece')) && /\.piece\d+\.jsx$/.test(f));
   const INDEX = resoudreChemin(RACINE, 'src/i18n/index.js');
   const BASE = '\0vrm-fr-demarrage';
   const PART = '\0vrm-fr-part:';   // (11 déc., budget-stable) la part du reste d'une entrée à la demande
@@ -223,8 +222,7 @@ const francaisDiffere = () => {
     },
     async resolveId(source, importer) {
       if (a && (source.startsWith(PART) || source === FR_COMPTA)) return source;
-      // (30 déc.) App.jsx est éclaté au build (piecesEclatees) : le français de démarrage est lu par la pièce qui l'importe
-      if (!a || !importer || !estApp(resoudreChemin(importer.split('?')[0]))) return null;
+      if (!a || !importer || resoudreChemin(importer.split('?')[0]) !== APP) return null;
       const r = await this.resolve(source, importer, { skipSelf: true });
       return r && r.id === FR ? BASE : null;
     },

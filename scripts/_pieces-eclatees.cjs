@@ -27,17 +27,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const SUFFIXE = '.piece';
-// (30 déc.) Le seul fichier éclaté bien qu'en boucle d'imports : src/App.jsx (des modules qu'il importe l'importent en retour).
-// Pourquoi c'est sûr : un module B de la boucle s'évalue AVANT le corps d'App (App l'importe) ; il ne peut donc rien lire
-// d'App en s'évaluant, sauf ses fonctions (créées à la liaison de tout le graphe, avant toute évaluation) — sinon l'app
-// d'avant plantait déjà. Éclaté, B garde sa place : importé par le relais s'il a un effet (avant toute pièce), sinon
-// par la première pièce qui le lit, et une pièce qui lit B s'évalue après lui. Rien n'est évalué PLUS TARD qu'avant
-// pour qui le lit ; une pièce évaluée plus tôt n'est vue que mieux initialisée.
-const BOUCLE_ADMISE = ['src/App.jsx'];
 // Les fichiers éclatés (chemins depuis la racine).
 // (30 déc.) PiecesEcrans, puis les modules du morceau App dont App.jsx (ou ce qu'il importe au démarrage) ne lit qu'une partie —
 // mesuré sur la composition du build (au moins ≈ 1,5 Ko que le morceau App ne lit pas) : le reste part avec les écrans qui le lisent.
-const FICHIERS = ['src/ecrans/PiecesEcrans.jsx', 'src/App.jsx',
+const FICHIERS = ['src/ecrans/PiecesEcrans.jsx',
   'src/CascadeVente.jsx', 'src/VerrouCode.jsx', 'src/aDistance.js', 'src/abonnement/PlansSoloPro.jsx', 'src/abonnement/numerosOffre.js',
   'src/abonnement/offresApp.js', 'src/abonnement/plateformeOffre.js', 'src/accueilReste/aides.js', 'src/accueilReste/essaiBilan.js',
   'src/accueilSites.js', 'src/achats/filtresAchats.js', 'src/achats/nombresAchatsSites.js', 'src/achats/statsAchatsLigne.js',
@@ -181,9 +174,8 @@ function eclater(R, fichier, src, opts = {}) {
   const rien = (raison) => { refus.push(raison); return { code: src, modules: new Map(), refus, groupes: [], gardes: [], aEffet: [] }; };
   let ast;
   try { ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'] }); } catch (e) { return rien('illisible : ' + e.message); }
-  // `import.meta.env` est remplacé par Vite à l'identique dans tout module ; tout autre `import.meta` (url, glob, hot) dépend du module
-  if (/\bimport\.meta\b(?!\.env\b)/.test(src)) return rien('import.meta');
-  if (!BOUCLE_ADMISE.includes(path.relative(R, fichier).split(path.sep).join('/')) && enBoucle(R, fichier, opts.memo || (opts.memo = new Map()), parser)) return rien('dans une boucle d’imports statiques');
+  if (/\bimport\.meta\b/.test(src)) return rien('import.meta');
+  if (enBoucle(R, fichier, opts.memo || (opts.memo = new Map()), parser)) return rien('dans une boucle d’imports statiques');
   const body = ast.program.body;
   const decl = [];          // { s, noms: [..], instr: bool (une instruction sans nom : `for`, appel…), mutable: bool }
   const imports = [];       // les ImportDeclaration, dans l'ordre
@@ -328,4 +320,4 @@ function eclater(R, fichier, src, opts = {}) {
   return { code: relaisSeul.join('\n') + '\n', modules, refus, groupes: comps.map((c) => c.flatMap((i) => decl[i].noms.length ? decl[i].noms : ['#' + i])), gardes, aEffet: [...aEffet].map(nomModule) };
 }
 
-module.exports = { eclater, effetsDe, FICHIERS, SUFFIXE, composantes, BOUCLE_ADMISE };
+module.exports = { eclater, effetsDe, FICHIERS, SUFFIXE, composantes };
