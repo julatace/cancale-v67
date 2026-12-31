@@ -464,6 +464,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **31 déc. · N° de VRM au tampon par offre (v18-tampon)** : 5.818.4 écrivait le titre seul (« Le titre » rangé) même Elite ; corrigé en 5.822.x, + « derniers mots » ⇒ N° + ses mots · `historique-colis-retraits.md` (fin) · geste : installer 5.822+
+
+- **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
 - **31 déc. · Relier aussi dans le panneau (compte de l'onglet seul)** : ligne `vrm_liens_ext` reprise par l'app, jamais `main`, aucun prix · `historique-divers.md` (fin) · geste : installer 5.823.0.
 - **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).
 - **30 déc. · Ouverture plus légère (v18-allege)** : modules éclatés AU BUILD (`scripts/_pieces-eclatees.cjs`, 237 fichiers, dépôt inchangé), français de Comptabilite avec son morceau ; budget-vitesse : Ventes, Stock, E-mails verts, Journée +12, Annonces +40, Achats +50, Messages +35 Ko (reste = corps d'App et de Comptabilite) · `docs/passation/2026-12-30-modules-eclates.md` · geste : aucun.
@@ -472,8 +474,6 @@ sans la fonction.
 
 - **30 déc. · V-Tools retiré, Kops lu en entier à l'ouverture (Julien : « on enlève tout ce qui parle de vtools »)** : plus d'outil t2 nulle part (lignes t2 gardées, plus lues) ; toute page Kops ⇒ commandes, comptes, conversations jusqu'au bout + détail APPRIS de la page · `docs/passation/2026-12-30-kops-tout-ouvrir.md` · geste : aucun.
 - **30 déc. · Facture PDF au logo VRM (remplace 11 nov. et 14 déc., décision de Julien)** : bandeau noir, logo vectoriel (`src/marque/traceVrm.js` = `vrm-marque-icone.svg`), vendeur émetteur en haut, mentions mot pour mot, « Facture générée avec VRM · vrm.center » ; e-mail EN CASES (`src/facturePro/emailCarte.js` : montant, payée, vendu par, photo de CETTE vente, n° · date, mention, « Voir ma facture » ; AUCUNE taille ; images : logo + photo Vinted seules) · `audit-factures-simples` P/L/M, `audit-emails-verre` G · geste : aucun.
-- **30 déc. · Achats : six onglets, une rangée** : ni Tous ni Retirés ; remboursé ⇒ Annulé ; À retirer inchangé ; photos en couleur · `docs/passation/2026-12-30-achats-une-rangee.md` · geste : aucun.
-- **30 déc. · Lot + relier unique** : « Lot · N articles », un achat par article (fiche de SON annonce) ; TOUT « Relier » ouvre LE tableau (achats | Ventes · En ligne · Préparées, délier dessus) · `historique-divers.md` (fin) · geste : aucun.
 
 
 

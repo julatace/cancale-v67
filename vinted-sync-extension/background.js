@@ -7111,6 +7111,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   // 5.294 : un onglet Vinted redevient VISIBLE (content.js) — le rattrapage
   // « quand je reviens sur Vinted » (voir `retourSurVinted`).
   if (msg && msg.from === 'vrm-retour' && msg.action === 'vintedVisible') {
+    sansRejet(relireRepubsDepuisOnglet(sender), 'repub_relu');   // <repub-relu-regle>
     retourSurVinted(sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
@@ -7415,6 +7416,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'pauseToutVu') { pauseToutVu().then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'annulerGeste') { annulerGeste(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’a changé.' })); return true; }   // 23 déc. (`annulergeste`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgRelancer') { atelierProgRelancer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierEstimer') { atelierEstimer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // <repub-eta-regle>
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierIntervalle') { atelierIntervalle(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // <repub-intervalle-regle>
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierArreter') { atelierArreter().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierReprendre') { atelierReprendre(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'filVintedCarte') { filVintedCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 21 déc.
@@ -28673,6 +28676,7 @@ async function apprendreRecetteVinted(acc, uid, id) {
     // Rien de lisible (réponse vide, ou une AUTRE annonce que celle demandée) : ce n'est pas « Vinted n'a pas », c'est « pas lu ».
     if (!fOk) return { raison: f && f.contredit ? "Vinted a rendu une autre annonce que celle demandée : VRM n'en garde rien" : 'sa réponse ne contient pas ces informations sous une forme que VRM connaît (c’est noté pour la prochaine version)', code: 'forme-annonce', vu: true, status: 200, ...(dLue && !(f && f.contredit) ? { description: dLue } : {}) };
     return { raison: 'sa réponse ne contient pas ces informations sous une forme que VRM connaît (c’est noté pour la prochaine version)', vu: true, status: 200, incomplet: true,
+      ...(indispoRepub(it) ? { indispo: indispoRepub(it) } : {}),
       ...(dLue ? { description: dLue } : {}), ...(fOk && fOk.codes ? { codes: fOk.codes } : {}), ...(rf0 ? { recette: rf0 } : {}), ...(photosLues.length ? { photos: photosLues } : {}) };   // l'annonce a répondu (200) : elle existe
   }
   if (!(c.color_ids && c.color_ids.length)) {
@@ -28688,8 +28692,20 @@ async function apprendreRecetteVinted(acc, uid, id) {
   if (rf && rf.ecartes.length) noterDiag('recette_champs_inconnus');
   const ph = photosLues.length ? { photos: photosLues } : {};
   const fe = it && (it.is_closed === true || it.item_closing_action === 'sold') ? { fermee: true } : {};   // <ancienne-a-retirer-regle>
+  const ix = indispoRepub(it); if (ix) fe.indispo = ix;   // <repub-en-ligne-regle>
   return rf ? { ...f, ...ph, ...fe, recette: rf, status: 200 } : { ...f, ...ph, ...fe, status: 200 };
 }
+// <repub-en-ligne-regle> ce qui interdit de republier une annonce LUE (les champs mesurés de Vinted).
+function indispoRepub(it) {
+  if (!it || typeof it !== 'object') return '';
+  if (it.is_reserved === true) return 'reservee';
+  if (it.is_draft === true) return 'brouillon';
+  return '';   // vendue / fermée : <ancienne-a-retirer-regle> (rien à retirer, la copie se fait — un retour revenu se republie ainsi)
+}
+const RAISON_INDISPO_REPUB = {
+  reservee: "Cette annonce est réservée sur Vinted : VRM ne la republie pas (l'acheteur perdrait sa réservation). Rien n'a été touché.",
+  brouillon: "C'est un brouillon sur Vinted, pas une annonce en ligne : VRM ne le republie pas. Rien n'a été touché.",
+};
 // Ce que Vinted lui-même n'a pas pour CETTE annonce (la relecture a abouti) : dit tel quel, avec SON geste dans VRM.
 function raisonVintedSansChamp(manque) {
   const l = (Array.isArray(manque) ? manque : [manque]).map((x) => String(x || '').trim()).filter(Boolean);
@@ -28797,6 +28813,7 @@ async function verifierRepub(msg) {
     const appris = await avecVinted(() => apprendreRecetteVinted(acc, uid, id));
     if (appris && appris.sansPage) return { accepte: false, code: 'onglet-vinted', raison: appris.raison };
     if (appris && (appris.status === 404 || appris.status === 410)) { paires.push({ id, etat: 'absente', raison: "Vinted dit que cette annonce n'existe plus (vendue ou supprimée) : elle ne sera pas republiée" }); continue; }
+    if (appris && appris.indispo) { noterDiag('repub_verif_indispo_' + appris.indispo); paires.push({ id, etat: 'absente', indispo: appris.indispo, raison: RAISON_INDISPO_REPUB[appris.indispo] }); continue; }   // <repub-en-ligne-regle>
     if (!appris || !appris.recette) {
       const r0 = (appris && appris.raison) || "Vinted n'a pas répondu";
       paires.push({ id, etat: 'pas-verifie', raison: `pas vérifiée : ${r0}` });
@@ -29063,6 +29080,11 @@ async function recreerVinted(msg) {
   // aujourd'hui (catégorie, taille, état, couleur, colis, marque) fait foi.
   if (!appris) appris = await apprendreRecetteVinted(acc, uid, id);
   if (appris && appris.sansPage) return { accepte: false, code: 'onglet-vinted', raison: appris.raison };
+  // <repub-en-ligne-regle> 31 déc. (audit #3) : relue JUSTE AVANT tout geste — réservée (l'acheteur perdrait sa réservation), vendue,
+  //    ou un brouillon ⇒ rien ne part, rien n'est supprimé. Vendue ou fermée : <ancienne-a-retirer-regle> (aucune suppression, la copie
+  //    se fait — c'est ainsi qu'un article revenu, <revenues-annonces-regle>, se republie ; le panneau n'envoie une vendue que revenue).
+  { const x = appris && appris.indispo;
+    if (x && msg.dupliquer !== true) { noterDiag('repub_indispo_' + x); return { accepte: false, code: 'indispo-' + x, indispo: x, raison: RAISON_INDISPO_REPUB[x] }; } }
   // <ancienne-a-retirer-regle> : y a-t-il une annonce vivante à retirer ? Non ⇒ aucune suppression (et une annonce introuvable se refait
   //    depuis ce que VRM a rangé d'ELLE : coffre, fiche, modèle — par son identifiant ; ce qui manque est dit plus bas).
   const ancienne = msg.dupliquer === true ? { retirer: false, pourquoi: 'dupliquer' } : await ancienneARetirerDe(uid, id, appris);
@@ -30301,7 +30323,9 @@ async function poserCheminRepub(v) {
 }
 // Les délais MESURÉS chez Vintex (7 déc.), chacun tiré au hasard dans sa plage (ms) — aucune attente en plus.
 const PAUSES_REPUB_PAGE = { attributs: [150, 260], premierePhoto: [400, 650], photo: [900, 1400], brouillon: [650, 950], suppression: [200, 340], completion: [150, 260], verifier: [8500, 11500], entreBrouillons: [3000, 8000] };   // entreBrouillons : pas mesuré chez Vintex (une série de brouillons), au hasard
-const DELAI_PUBLICATION_DEFAUT = 15;   // minutes — le délai affiché par Vintex chez lui (« Publier automatiquement »)
+// ⚠️ 31 déc. (Julien : « en ligne dans 13 minutes c'est énorme ») : 2 min par défaut (15 avant, le délai de Vintex), tiré entre 80 et
+//    120 % (`delaiPublicationMs`) — l'article hors ligne le moins longtemps possible. SA valeur choisie à la main reste la sienne.
+const DELAI_PUBLICATION_DEFAUT = 2;   // minutes
 async function pauseRepubPage(quoi, uid) {
   const p = PAUSES_REPUB_PAGE[quoi] || [300, 600];
   const ms = Math.round(p[0] + Math.random() * (p[1] - p[0])) * (await facteurPrudence(uid));
@@ -40554,7 +40578,7 @@ async function atelierPreparer(msg, uid) {
   const vl = await atelierVerifLue();
   const verif = vl && vl.uid === String(uid) ? vl.paires : {};
   const perm = GARDES_APP.lancerPermis(ids, verif, false);
-  if (!perm.ok) return { ok: false, code: perm.raison, raison: perm.raison === 'a-corriger' ? `${perm.n} annonce(s) à corriger avant de lancer : rien n’est parti.` : 'Toutes ces annonces sont absentes chez Vinted : rien ne part.' };
+  if (!perm.ok) return { ok: false, code: perm.raison, raison: perm.raison === 'a-corriger' ? `${perm.n === 1 ? '1 article' : perm.n + ' articles'} à corriger avant de lancer : rien n’est parti.` : 'Toutes ces annonces sont absentes chez Vinted : rien ne part.' };
   ids = ids.filter((id) => !GARDES_APP.partiraPas(verif, id));
   const reponses = Object.fromEntries(ids.map((id) => [id, GARDES_APP.reponsesDe(verif, id)]).filter(([, r]) => r));
   const e = msg.espacement && typeof msg.espacement === 'object' ? msg.espacement : {};
@@ -40671,7 +40695,12 @@ function modifierAtelier(fn) {
 // Range `a` si la MÊME série est encore en cours ; sinon rend faux et rien ne change (la suite ne doit pas partir).
 const rangerAtelierEnCours = (a) => modifierAtelier((cur) => (cur && cur.etat === 'cours' && Number(cur.lanceLe) === Number(a.lanceLe) ? a : null)).then((r) => !!r);
 // Range le résultat d'une annonce FAITE : une série arrêtée entre-temps le reste ; une autre série n'est jamais écrasée.
-const rangerAtelierResultat = (a) => modifierAtelier((cur) => (!cur || Number(cur.lanceLe) !== Number(a.lanceLe) ? null : cur.etat === 'arretee' && a.etat === 'cours' ? Object.assign(a, { etat: 'arretee', finLe: cur.finLe }) : a));
+const rangerAtelierResultat = (a) => modifierAtelier((cur) => {
+  if (!cur || Number(cur.lanceLe) !== Number(a.lanceLe)) return null;
+  // <repub-intervalle-regle> SON écart changé PENDANT l'article : gardé, et l'heure du suivant refaite avec lui
+  if (Number(cur.espacementLe) > (Number(a.espacementLe) || 0)) { a.espacement = cur.espacement; a.espacementLe = cur.espacementLe; const p = prochainApresEcart(a, Date.now()); if (p) a.prochain = p; }
+  return cur.etat === 'arretee' && a.etat === 'cours' ? Object.assign(a, { etat: 'arretee', finLe: cur.finLe }) : a;
+});
 async function atelierArreter() {
   let a = null;
   try { a = await modifierAtelier((cur) => (cur ? Object.assign(cur, { etat: 'arretee', finLe: Date.now() }) : null)); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
@@ -40836,6 +40865,15 @@ async function atelierRepubTick(maintenant = Date.now()) {
     // 30 déc. (<serie-reprend-seule-regle>, Julien : « on ne sait pas quand est-ce que ça repart … quand j'appuie sur reprendre, ça marche
     //    parfaitement ») : un empêchement DATÉ (le frein de VRM après un refus, une limite qui rend son heure) sans `attendreMs` attend
     //    aussi son heure — avant, « frein-refus » arrêtait la série et seul « Reprendre » la relançait.
+    // <repub-en-ligne-regle> relue réservée, vendue ou en brouillon juste avant : CET article est écarté (dit, sa raison), rien n'est
+    //    parti, et la série passe au suivant dans 20 à 60 s (jamais arrêtée pour un article qui ne devait pas en être).
+    if (!fait && r && /^indispo-/.test(String(r.code || '')) && a2.etat === 'cours') {
+      a2.paires[id] = { etape: 'arret', at: Date.now(), code: String(r.code).slice(0, 40), cause: 'indispo', ecartee: true, raison: String(r.raison || '').slice(0, 200) };
+      a2.i += 1;
+      if (a2.i >= a2.ids.length) { a2.etat = 'finie'; a2.finLe = Date.now(); } else a2.prochain = Date.now() + tirerEntre(20000, 60000);
+      await rangerAtelierResultat(a2); await atelierDireFin(a2);
+      return { etat: a2.etat, id, fait: false, ecartee: true };
+    }
     const ATTENTE_DATEE = ['frein-refus', 'plafond', 'plafond-jour', 'discretion', 'trop-de-lectures', 'lectures-reservees', 'tour', 'budget', 'prudence'];
     const msDate = Number(r.attendreMs) > 0 ? Number(r.attendreMs) : (r.accepte === false && ATTENTE_DATEE.includes(String(r.code || '')) && Number(r.jusqua) > Date.now() ? Number(r.jusqua) - Date.now() : 0);
     if (!fait && r && r.accepte === false && msDate > 0 && a2.etat === 'cours' && (Number(a2.reports) || 0) < 48) {
@@ -41054,6 +41092,270 @@ async function atelierReprendre(msg, sender) {
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); } catch (_) {}
   await atelierDireFin(a2);
   return { ok: fait, atelier: a2, raison: fait ? '' : a2.paires[id].raison };
+}
+// ══ 31 déc. <repub-relu-regle> (Julien, 5.822 : « quand je réouvre l'extension, il faudrait que ça relise Vinted automatiquement.
+//    Là, ça met encore mon manteau en brouillon alors que je l'ai publié à la main ») — CE QUI ATTEND EST RELU, PAR SON IDENTIFIANT ══
+//  À l'ouverture du panneau et au retour sur l'onglet vinted.fr : chaque republication PAS FINIE du compte de l'onglet dont VRM connaît
+//  le brouillon (la série de l'atelier : arrêtée, programmée, en attente hors d'une série qui tourne ; le coffre : brouillon rangé, à
+//  publier, à refaire, mise en ligne ou suppression incertaine, brouillon gardé ; une mise en ligne programmée) est RELUE chez Vinted
+//  (`item_upload/items/{brouillon}`, une GET, la file Vinted, une à la fois, espacées au hasard, le budget de LECTURE 'enligne', la
+//  garde du compte de l'onglet, l'arrêt au captcha, la pause 403/429). 4 au plus par passage, un passage par 2 min par compte, une
+//  même paire relue au plus toutes les 10 min. Le verdict, par IDENTITÉ seulement (l'identifiant du brouillon) :
+//   · une annonce EN LIGNE (ni brouillon, ni fermée) ⇒ « Publiée sur Vinted, à la main » : la paire est faite, sa mise en ligne
+//     programmée retirée de la file — RIEN n'est envoyé (ni mise en ligne, ni suppression) ; le coffre reçoit le nouvel identifiant
+//     (le N° suit, src/repriseNumero.js ; Annonces la montre en ligne) ; le brouillon rangé est « publié » ;
+//   · plus là (404/410) ⇒ « Brouillon supprimé sur Vinted », le geste « Relancer » (SON toucher ; rien ne repart seul) ;
+//   · toujours un brouillon ⇒ rien ne change ; lecture ratée ⇒ rien ne change, « pas su » (jamais deviné) ;
+//   · « l'ancienne est peut-être encore en ligne » (suppression incertaine) ⇒ l'ancienne est relue aussi (partie · en ligne).
+//  Budget épuisé ⇒ rien ne part : « Relu plus tard » et l'heure. Jamais `main`. audit-repub-relu.
+const REPUB_RELU = 'vrmRepubRelu';   // { [uid]: { essai, enVol, at, code, jusqua, paires: { [id]: { at, etat, draftId, ancienne? } } } }
+const REPUB_RELU_PASSE_MS = 2 * 60000, REPUB_RELU_PAIRE_MS = 10 * 60000, REPUB_RELU_MAX = 4;
+const REPUB_RELU_COFFRE = ['enregistre', 'brouillon-range', 'a-publier', 'a-refaire', 'mise-en-ligne-incertaine', 'suppression-incertaine', 'fait'];
+const REPUB_RELU_ETAPES = ['arret', 'planifiee', 'attente'];
+const RAISON_BROUILLON_PARTI = 'Brouillon supprimé sur Vinted : rien n’est reparti. « Relancer » le refait depuis la sauvegarde.';
+let _repubReluEnVol = false;
+async function repubReluLu() { try { const o = (await chrome.storage.local.get(REPUB_RELU))[REPUB_RELU]; return o && typeof o === 'object' ? o : {}; } catch (_) { return null; } }
+async function repubReluPoser(uid, fn) {
+  try { const o = (await repubReluLu()) || {}; const c = o[uid] && typeof o[uid] === 'object' ? o[uid] : {}; c.paires = c.paires && typeof c.paires === 'object' ? c.paires : {}; fn(c);
+    const ks = Object.keys(c.paires); if (ks.length > 60) ks.sort((x, y) => Number(c.paires[x].at) - Number(c.paires[y].at)).slice(0, ks.length - 60).forEach((k) => delete c.paires[k]);
+    o[uid] = c; await chrome.storage.local.set({ [REPUB_RELU]: o }); return c; } catch (_) { return null; }
+}
+// Le verdict d'UNE lecture : 'en-ligne' · 'brouillon' · 'ferme' · 'parti' (404/410) · null (pas su). Par identité : un autre id, un autre compte ⇒ pas su.
+function verdictRelu(r, attendu, uid) {
+  if (!r || r.sansPage) return null;
+  if (Number(r.status) === 404 || Number(r.status) === 410) return 'parti';
+  const it = r.ok && r.json && typeof r.json === 'object' ? (r.json.item || r.json.draft || null) : null;
+  if (!it || typeof it !== 'object' || typeof it.is_draft !== 'boolean') return null;
+  if (it.id != null && String(it.id) !== String(attendu)) return null;
+  if (it.user_id != null && uid && String(it.user_id) !== String(uid)) return null;
+  return it.is_draft === true ? 'brouillon' : it.is_closed === true ? 'ferme' : 'en-ligne';
+}
+// Ce qui attend, pour CE compte : { id (l'ancienne), draftId, atelier?, coffre?, attente?, supprime, incertaine } ; null = pas su.
+async function repubsARelire(uid) {
+  const out = new Map();
+  const add = (id, o) => { const k = String(id || ''); if (!/^\d{4,15}$/.test(k)) return; const x = out.get(k) || { id: k, draftId: '' }; for (const [c, v] of Object.entries(o)) if (v !== undefined && v !== '') x[c] = v; out.set(k, x); };
+  let g; try { g = await chrome.storage.local.get([ATELIER_CLE, REPUB_ATTENTE]); } catch (_) { return null; }
+  const a = g[ATELIER_CLE] && g[ATELIER_CLE].v === 1 && String(g[ATELIER_CLE].uid) === uid ? g[ATELIER_CLE] : null;
+  if (a) for (const id of Array.isArray(a.ids) ? a.ids : []) { const p = (a.paires || {})[id];
+    if (p && REPUB_RELU_ETAPES.includes(p.etape) && !(p.etape === 'attente' && a.etat === 'cours')) add(id, { atelier: p.etape, draftId: /^\d{4,15}$/.test(String(p.draftId || '')) ? String(p.draftId) : undefined }); }
+  for (const [k, j] of Object.entries(g[REPUB_ATTENTE] || {})) if (j && String(j.uid) === uid && !j.enCoursLe && /^\d{4,15}$/.test(String(j.draftId || ''))) add(j.id || k, { attente: true, draftId: String(j.draftId) });
+  const sel = 'id,e:data->versBrouillon->>etat,d:data->versBrouillon->>draftId,s:data->versBrouillon->>supprime,n:data->versBrouillon->>nouvelId,v:data->versBrouillon->>envoi,c:data->versBrouillon->>cause';
+  let rows; try { rows = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>draftId=not.is.null&data->versBrouillon->>nouvelId=is.null&select=${sel}&order=data->versBrouillon->>majAt.desc.nullslast&limit=60`); } catch (_) { rows = null; }
+  const re = new RegExp(`^coffre_${uid}_(\\d{4,15})$`);
+  for (const x of Array.isArray(rows) ? rows : []) {
+    const m = re.exec(String((x && x.id) || '')), d = String((x && x.d) || '');
+    if (!m || !/^\d{4,15}$/.test(d) || x.n || x.v || !REPUB_RELU_COFFRE.includes(String(x.e || ''))) continue;
+    add(m[1], { coffre: String(x.e), draftId: d, supprime: String(x.s) === 'true', incertaine: String(x.s) !== 'true' && (x.e === 'suppression-incertaine' || x.c === 'suppression-incertaine') });
+  }
+  return { liste: [...out.values()], coffreLu: rows !== null };
+}
+// L'atelier, écrit hors de son tour (comme `atelierApresMiseEnLigne`) : jamais pendant qu'il tourne.
+async function atelierRelu(uid, fn) {
+  if (_atelierEnVol) { noterDiag('repub_relu_atelier_occupe'); return false; }
+  _atelierEnVol = true;
+  try { return !!(await modifierAtelier((cur) => (cur && cur.v === 1 && String(cur.uid) === String(uid) ? fn(cur) : null))); } catch (_) { return false; } finally { _atelierEnVol = false; }
+}
+async function reluPubliee(uid, x) {
+  // 1. sa mise en ligne programmée sort de la file : aucune completion ne partira. Partie entre-temps (`enCoursLe`) ⇒ rien ici.
+  let enVol = false;
+  try { await modifierAttente((cur) => { for (const [k, j] of Object.entries(cur)) if (j && String(j.uid) === uid && (String(j.id || k) === x.id || String(j.draftId) === x.draftId)) { if (j.enCoursLe) enVol = true; else delete cur[k]; } }); } catch (_) {}
+  if (enVol) { noterDiag('repub_relu_mise_en_ligne_en_vol'); return false; }
+  try { const b = await sbGet(`app_data?id=eq.vinted_brouillon_${x.draftId}&select=u:data->>uid`); if (Array.isArray(b) && b[0] && (!b[0].u || String(b[0].u) === uid)) await rangerBrouillon(x.draftId, { uid, etat: 'publie', publieLe: new Date().toISOString(), itemId: x.draftId, parLui: true }); } catch (_) {}
+  if (x.coffre) { try { await majVersBrouillon(uid, x.id, { etat: 'fait', draftId: x.draftId, nouvelId: x.draftId, parLui: true, envoi: null }); } catch (_) {} }
+  if (x.atelier) await atelierRelu(uid, (cur) => {
+    const p = cur.paires && cur.paires[x.id]; if (!p || !REPUB_RELU_ETAPES.includes(p.etape)) return null;
+    const n = Object.assign({}, p, { etape: 'fait', at: Date.now(), nouvelId: x.draftId, parLui: true, raison: '' });
+    for (const k of ['code', 'cause', 'du', 'session', 'reprise', 'derniere', 'cachee', 'brouillonParti', 'essaisReseau']) delete n[k];
+    cur.paires[x.id] = n;
+    if (String(cur.ids[cur.i]) === x.id) cur.i += 1;
+    if (cur.arret && String(cur.arret.id) === x.id) delete cur.arret;
+    if (cur.ids.every((id) => cur.paires[id] && cur.paires[id].etape === 'fait') && cur.etat !== 'finie') { cur.etat = 'finie'; cur.finLe = Date.now(); }
+    return cur;
+  });
+  try { sansRejet(resoudreRetours(x.id), 'retour'); } catch (_) {}
+  noterDiag('repub_relu_publiee_main');
+  return true;
+}
+async function reluBrouillonParti(uid, x) {
+  try { await modifierAttente((cur) => { for (const [k, j] of Object.entries(cur)) if (j && String(j.uid) === uid && !j.enCoursLe && (String(j.id || k) === x.id || String(j.draftId) === x.draftId)) delete cur[k]; }); } catch (_) {}
+  if (x.atelier) await atelierRelu(uid, (cur) => {
+    const p = cur.paires && cur.paires[x.id]; if (!p || !REPUB_RELU_ETAPES.includes(p.etape)) return null;
+    const n = Object.assign({}, p, { etape: 'arret', at: Date.now(), code: 'brouillon-supprime', cause: 'brouillon-supprime', brouillonParti: true, raison: RAISON_BROUILLON_PARTI });
+    for (const k of ['du', 'session', 'reprise', 'essaisReseau']) delete n[k];
+    cur.paires[x.id] = n;
+    if (cur.etat === 'cours') { cur.etat = 'arretee'; cur.finLe = Date.now(); cur.arret = { id: x.id, code: 'brouillon-supprime', raison: RAISON_BROUILLON_PARTI }; }
+    return cur;
+  });
+  noterDiag('repub_relu_brouillon_parti');
+}
+async function relireRepubsAttente(uid0) {
+  const uid = String(uid0 || '');
+  if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'compte' };
+  if (_repubReluEnVol) return { ok: true, code: 'en-cours' };
+  const st = await repubReluLu(); if (st === null) return { ok: false, code: 'stockage' };
+  const c0 = st[uid] || {}, t = Date.now(), vus = c0.paires || {};
+  if (t - (Number(c0.essai) || 0) < REPUB_RELU_PASSE_MS && t >= (Number(c0.essai) || 0)) return { ok: true, code: 'trop-tot' };
+  if (_atelierEnVol) return { ok: true, code: 'occupe' };
+  { const ac = await lireActionEnCours().catch(() => null); if (ac && ac.actif && ac.sorte === 'republier') return { ok: true, code: 'occupe' }; }
+  const cands = await repubsARelire(uid); if (!cands) return { ok: false, code: 'stockage' };
+  const age = (x) => Number((vus[x.id] || {}).at) || 0;
+  const liste = cands.liste.filter((x) => x.draftId && !(t - age(x) < REPUB_RELU_PAIRE_MS)).sort((x, y) => age(x) - age(y)).slice(0, REPUB_RELU_MAX);
+  if (!liste.length) return { ok: true, code: 'rien' };
+  let acc = null; try { acc = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === uid) || null; } catch (_) { acc = null; }
+  if (!acc) return { ok: false, code: 'compte' };
+  _repubReluEnVol = true;
+  const verdicts = {}; let code = '', jusqua = 0, n = 0;
+  try {
+    await repubReluPoser(uid, (c) => { c.essai = t; c.enVol = t; });
+    await atelierRelu(uid, (cur) => { cur.relu = Object.assign({}, cur.relu || {}, { enVol: t }); return cur; });
+    const lire = async (cible) => {
+      const g = await gardeLecture(uid, acc, 'enligne').catch(() => ({ ok: false, code: 'garde' }));
+      if (g) { code = String(g.code || 'garde'); jusqua = Number(g.jusqua) || 0; return undefined; }
+      if (n > 0) await wait(tirerEntre(PAUSES_REPUB.lecture[0], PAUSES_REPUB.lecture[1]));   // jamais en rafale
+      n++;
+      let r = null; try { r = await avecVinted(() => vintedPage(acc, 'GET', `/api/v2/item_upload/items/${cible}`, null, { timeoutMs: 30000 })); } catch (_) { r = null; }
+      if (r && r.sansPage) { code = 'onglet'; return undefined; }
+      if (r && (Number(r.status) === 403 || Number(r.status) === 429)) { code = 'vinted-pause'; return null; }
+      return verdictRelu(r, cible, uid);
+    };
+    for (const x of liste) {
+      const v = await lire(x.draftId);
+      if (v === undefined) break;
+      const o = { at: Date.now(), etat: v, draftId: x.draftId };
+      if (v !== null && x.incertaine && !x.supprime) { const va = await lire(x.id); if (va === 'parti' || va === 'ferme') o.ancienne = 'partie'; else if (va === 'en-ligne') o.ancienne = 'en-ligne'; }
+      verdicts[x.id] = o;
+      if (v === 'en-ligne') await reluPubliee(uid, x);
+      else if (v === 'parti') await reluBrouillonParti(uid, x);
+      if (code) break;
+    }
+  } finally {
+    const fin = Date.now();
+    await repubReluPoser(uid, (c) => { delete c.enVol; c.at = fin; c.code = code; c.jusqua = jusqua; Object.assign(c.paires, verdicts); });
+    await atelierRelu(uid, (cur) => { cur.relu = { at: fin, ...(code ? { code } : {}), ...(jusqua ? { jusqua } : {}), paires: Object.assign({}, (cur.relu && cur.relu.paires) || {}, verdicts) }; return cur; });
+    try { const a = await atelierEtat(); if (a && String(a.uid) === uid) await atelierDireFin(a); } catch (_) {}
+    _repubReluEnVol = false;
+  }
+  return { ok: true, n, code, jusqua, verdicts };
+}
+// Le panneau ouvert / l'onglet revenu : le compte de L'ONGLET (jamais un autre).
+// Une republication de CE compte attend-elle (série arrêtée ou programmée, mise en ligne rangée) ? Stockage local seulement.
+async function repubAttendIci(uid) {
+  try { const g = await chrome.storage.local.get([ATELIER_CLE, REPUB_ATTENTE]); const a = g[ATELIER_CLE];
+    if (a && a.v === 1 && String(a.uid) === String(uid) && Object.values(a.paires || {}).some((p) => p && REPUB_RELU_ETAPES.includes(p.etape))) return true;
+    return Object.values(g[REPUB_ATTENTE] || {}).some((j) => j && String(j.uid) === String(uid)); } catch (_) { return false; }
+}
+async function relireRepubsDepuisOnglet(sender) {
+  const url = String((sender && sender.tab && sender.tab.url) || '');
+  if (!RE_ONGLET_VINTED.test(url) || (sender && sender.frameId > 0)) return { ok: false, code: 'pas-vinted' };
+  let uid = ''; try { uid = String((await compteConnecte(new URL(url).host)) || ''); } catch (_) { uid = ''; }
+  return uid ? relireRepubsAttente(uid) : { ok: false, code: 'compte' };
+}
+// </repub-relu-regle>
+// ════ 31 déc. <repub-eta-regle> (Julien : « montrer le temps que tout va prendre … si j'ai mis 10 republications, le temps que ça va
+//    prendre environ ») ET <repub-intervalle-regle> (« dire je veux tel intervalle pour les prochaines, modifier en temps réel »).
+//  L'ESTIMATION d'une série, une seule règle (`etaRepub`, pure) : le panneau la demande avant « Lancer » (`atelierEstimer`) et la lit
+//  dans `carteListes.atelier.eta` pendant la série. Ce qui s'additionne, tel que la série le fait (atelierRepubTick) :
+//   · le départ du 1er article qui reste : maintenant, ou `a.prochain` (SON écart, une garde, une pause de Vinted : l'heure rangée) ;
+//   · chaque article : ses étapes (`ETAPES_REPUB_MS` : les pauses mesurées chez Vintex, milieu de chaque plage, + le réseau), puis
+//     SON écart (fixe, ou le milieu de SA plage + les 0–59 s tirées) — jamais moins que ce que permet le plafond de l'heure
+//     (SES actions/h moins `RESERVE_GESTES`, 3 gestes par republication) ;
+//   · la mise en ligne (SON délai, 2 min par défaut) court EN PARALLÈLE : elle ne s'ajoute qu'au DERNIER article ;
+//   · le plafond du jour (`plafondRepubJour`, moins celles des dernières 24 h) coupe la série : « 8 aujourd'hui, 2 demain » — la fin
+//     dite est celle d'aujourd'hui.
+//  Le panneau arrondit (5 min sous 1 h, 10 min au-delà) et écrit « environ » : jamais une fausse précision.
+const ETAPES_REPUB_MS = Math.round(['attributs', 'premierePhoto', 'photo', 'photo', 'photo', 'brouillon', 'suppression', 'verifier']
+  .reduce((s, k) => s + (PAUSES_REPUB_PAGE[k][0] + PAUSES_REPUB_PAGE[k][1]) / 2, 0)) + 30000;   // + 30 s de réseau (8 requêtes environ)
+const REPUB_GESTES_PAR = 3;   // une republication réserve ses 3 gestes (brouillon, suppression, mise en ligne)
+function ecartMoyenMs(e) {
+  const mn = Number(e && e.min) || 1, mx = Math.max(mn, Number(e && (e.max != null ? e.max : e.min)) || mn);
+  return e && e.mode === 'aleatoire' && mx > mn ? ((mn + mx) / 2) * 60000 + 29500 : mn * 60000;
+}
+function delaiMoyenMs(options) {
+  const o = options || {};
+  if (o.publier === false) return 0;
+  const m = Number(o.delai != null ? o.delai : DELAI_PUBLICATION_DEFAUT);
+  return Number.isFinite(m) && m > 0 ? m * 60000 : 60000;   // « tout de suite » : 45–75 s ⇒ 1 min
+}
+// x : { n, ecartMs, etapesMs, delaiMs, depart, maintenant, enCours (le 1er est déjà parti), parHeure, dispoJour }
+function etaRepub(x) {
+  const n = Math.max(0, Math.floor(Number(x && x.n) || 0)), t = Number(x && x.maintenant) || Date.now();
+  if (!n) return { n: 0, aujourdhui: 0, demain: 0, resteMs: 0, finLe: t };
+  const etapes = Math.max(0, Number(x.etapesMs) || ETAPES_REPUB_MS), ecart = Math.max(0, Number(x.ecartMs) || 0);
+  const parH = Math.max(1, Math.floor(Number(x.parHeure) || 1)), pas = Math.max(etapes + ecart, Math.ceil(3600000 / parH));
+  const dispo = x.dispoJour == null ? n : Math.max(0, Math.floor(Number(x.dispoJour) || 0));
+  const auj = Math.min(n, dispo), dem = n - auj;
+  if (!auj) return { n, aujourdhui: 0, demain: dem, resteMs: null, finLe: null, pasMs: pas };
+  const depart = x.enCours ? t - Math.min(etapes, Math.max(0, t - (Number(x.depart) || t))) : Math.max(t, Number(x.depart) || t);
+  const fin = depart + (auj - 1) * pas + etapes + Math.max(0, Number(x.delaiMs) || 0);
+  return { n, aujourdhui: auj, demain: dem, resteMs: Math.max(0, fin - t), finLe: Math.max(t, fin), pasMs: pas };
+}
+async function cadreRepub(uid) {
+  const u = String(uid || '');
+  let ah = ACTIONS_MAX_HEURE; try { const c = await cadenceCompte(u); if (Number(c && c.actionsHeure) >= 1) ah = Number(c.actionsHeure); } catch (_) {}
+  const plafond = await plafondRepubJour(u).catch(() => REPUB_PAR_JOUR);
+  const deja = (await repubAujourdhui(u).catch(() => [])).length;
+  return { parHeure: Math.max(1, Math.floor((ah - RESERVE_GESTES) / REPUB_GESTES_PAR)), plafond, deja, dispoJour: Math.max(0, plafond - deja) };
+}
+// La série EN COURS : ce qui reste, depuis le vrai avancement et l'heure du prochain départ rangée.
+async function etaAtelier(a, maintenant = Date.now()) {
+  if (!a || a.etat !== 'cours' || !Array.isArray(a.ids)) return null;
+  const P = (id) => (a.paires || {})[id] || null;
+  const reste = a.ids.slice(Math.max(0, Number(a.i) || 0)).filter((id) => !['fait', 'planifiee'].includes(P(id) && P(id).etape));
+  const c = await cadreRepub(a.uid);
+  const cours = reste.length && P(reste[0]) && P(reste[0]).etape === 'cours';
+  const r = etaRepub({ n: reste.length, ecartMs: ecartMoyenMs(a.espacement), delaiMs: delaiMoyenMs(a.options), depart: cours ? Number(P(reste[0]).at) : Number(a.prochain) || maintenant, enCours: !!cours, maintenant, parHeure: c.parHeure, dispoJour: c.dispoJour + (cours ? 1 : 0) });
+  // une mise en ligne déjà planifiée plus tard que la fin calculée (le dernier article est parti) : la fin, c'est elle
+  const plan = a.ids.map((id) => P(id)).filter((p) => p && p.etape === 'planifiee' && Number(p.du) > 0).map((p) => Number(p.du));
+  if (r.finLe != null && plan.length) { const m = Math.max(...plan); if (m > r.finLe) { r.finLe = m; r.resteMs = Math.max(0, m - maintenant); } }
+  if (!reste.length && !plan.length) return null;
+  if (!reste.length) { const m = Math.max(...plan); return { n: 0, aujourdhui: 0, demain: 0, resteMs: Math.max(0, m - maintenant), finLe: Math.max(maintenant, m), calculeLe: maintenant }; }
+  return Object.assign(r, { calculeLe: maintenant, plafond: c.plafond, deja: c.deja });
+}
+// Avant « Lancer » : SES articles, SON écart, SON délai, le cadre de SON compte.
+async function atelierEstimer(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o) return { ok: false, code: 'onglet' };
+  const uid = await compteConnecte(o.url).catch(() => '');
+  const n = Math.max(0, Math.min(REPUB_PAR_JOUR_MAX, Math.floor(Number(msg && msg.n) || 0)));
+  const e = msg && msg.espacement && typeof msg.espacement === 'object' ? msg.espacement : { mode: 'fixe', min: 1, max: 1 };
+  const c = await cadreRepub(uid);
+  const t = Date.now(), at = Number(msg && msg.at) > t ? Number(msg.at) : t;
+  const opt = { publier: !(msg && msg.publier === false), delai: msg && msg.delai != null ? Number(msg.delai) : DELAI_PUBLICATION_DEFAUT };
+  return { ok: true, eta: Object.assign(etaRepub({ n, ecartMs: ecartMoyenMs(e), delaiMs: delaiMoyenMs(opt), depart: at, maintenant: t, parHeure: c.parHeure, dispoJour: c.dispoJour }), { calculeLe: t, plafond: c.plafond, deja: c.deja }) };
+}
+// <repub-intervalle-regle> SON nouvel écart, PENDANT la série : il vaut pour les articles SUIVANTS (celui en cours n'est jamais
+//    interrompu). L'heure du suivant = la fin du dernier article fini + le nouvel écart ; déjà passée ⇒ 20 à 60 s au hasard (jamais
+//    une rafale). Une garde ou une pause de Vinted en cours garde SON heure (jamais avancée). Mêmes bornes que l'atelier (1–120 min) ;
+//    plus vite que l'écart le plus court proposé (2 min) ⇒ SA confirmation. Les gardes ne changent pas : 50/h, plafond du jour,
+//    captcha, 403/429, un compte à la fois — chaque départ passe toujours par elles (`executerCommande`).
+const INTERVALLE_SANS_CONFIRMER = 2;   // minutes : l'écart le plus court que l'atelier propose (2–6 min au hasard par défaut)
+function prochainApresEcart(a, maintenant, hasard = Math.random) {
+  const P = (id) => (a.paires || {})[id] || null;
+  if (a.etat !== 'cours' || a.attente || Number(a.pauseJusqua) > maintenant) return null;
+  if (a.ids.some((id) => P(id) && P(id).etape === 'cours')) return null;   // celui en cours n'est pas touché : l'écart part de SA fin
+  const finis = a.ids.map((id) => P(id)).filter((p) => p && ['fait', 'planifiee'].includes(p.etape)).map((p) => Number(p.at) || 0);
+  const der = Math.max(Number(a.dernier && a.dernier.at) || 0, ...finis, 0);
+  if (!der) return null;
+  const e = a.espacement, mn = e.mode === 'aleatoire' ? e.min + hasard() * (e.max - e.min) : e.min;
+  const p = der + Math.round(mn * 60000);
+  return p > maintenant ? p : maintenant + Math.round(20000 + hasard() * 40000);
+}
+async function atelierIntervalle(msg) {
+  const e = msg && msg.espacement && typeof msg.espacement === 'object' ? msg.espacement : {};
+  const mn = Math.round(Number(e.min)), mx = Math.round(Number(e.max != null ? e.max : e.min));
+  if (!(mn >= ATELIER_ESPACE_MIN[0] && mn <= ATELIER_ESPACE_MIN[1] && mx >= mn && mx <= ATELIER_ESPACE_MIN[1])) return { ok: false, code: 'espacement', raison: 'Espacement : de 1 à 120 min.' };
+  if (mn < INTERVALLE_SANS_CONFIRMER && msg.confirme !== true) return { ok: false, code: 'confirmer', min: mn };
+  const esp = e.mode === 'aleatoire' && mx > mn ? { mode: 'aleatoire', min: mn, max: mx } : { mode: 'fixe', min: mn, max: mn };
+  const t = Date.now();
+  const a = await modifierAtelier((cur) => {
+    if (!cur || cur.etat !== 'cours' || (msg.lanceLe != null && Number(cur.lanceLe) !== Number(msg.lanceLe))) return null;
+    cur.espacement = esp; cur.espacementLe = t;
+    const p = prochainApresEcart(cur, t); if (p) cur.prochain = p;
+    return cur;
+  });
+  if (!a) return { ok: false, code: 'pas-de-serie' };
+  noterDiag('atelier_intervalle');
+  return { ok: true, atelier: Object.assign({}, a, { eta: await etaAtelier(a).catch(() => null) }) };
 }
 // 5.464 (`repubsansrisque`) : « Reprendre » une republication PAS FINIE du panneau (« À finir »), hors de l'atelier : SON toucher,
 //    le compte de l'onglet, une annonce que la liste de CE compte nomme (jamais un identifiant quelconque).
@@ -49557,7 +49859,7 @@ const FICHIERS_PDF = ['pdf-lib.min.js', 'pdf.min.js', 'pdf.worker.min.js', 'vrm-
 //  qui s'ouvre) ; ils sont injectés dans CET onglet, CE cadre, dans l'ordre du manifeste d'avant, une fois par page. Fichiers du
 //  paquet seulement (aucun code distant). Orion, Firefox, Safari les gardent déclarés (scripts/zip-extension.cjs).
 //  JSON strict, relu tel quel par scripts/zip-extension.cjs et scripts/audit-panneau-demande.cjs.
-const FICHIERS_PANNEAU = ["vrm-badge-css.js", "vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-relier.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js", "vrm-fav-auto.js"];   // <fichiers-panneau>
+const FICHIERS_PANNEAU = ["vrm-badge-css.js", "vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-relier.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js", "vrm-fav-auto.js", "vrm-pilule.js"];   // <fichiers-panneau>
 async function chargerPanneauOnglet(sender) {
   const tabId = sender && sender.tab && sender.tab.id;
   if (!Number.isInteger(tabId)) return { ok: false, code: 'sans-onglet' };
@@ -51067,6 +51369,10 @@ async function carteListes(msg, sender) {
     // (26 déc.) Le PRIX PLANCHER de chaque annonce et d'où il vient (`plDe` : 'mini' posé par lui · 'regle' SA règle · null aucun), la règle du moteur.
     const plR = await planchersAnnonces(items, infos).catch(() => null);
     const toutes = items.map((it) => Object.assign(ligne(it), { statut: statutDe(it) }, plR ? plR[String(it.id)] : {})).sort((a, b) => (Number(b.depuis) || 0) - (Number(a.depuis) || 0));
+    // <repub-relu-regle> le brouillon d'une republication RELU par son identifiant APRÈS cette lecture du dressing, et lu en ligne
+    //    (publié à la main) : il n'est plus montré « brouillon » (la lecture la plus récente gagne ; rien d'autre ne change).
+    { const rl = ((await repubReluLu()) || {})[u]; const vus = rl && rl.paires ? Object.values(rl.paires) : [];
+      for (const v of vus) if (v && v.etat === 'en-ligne' && Number(v.at) > (isFinite(capL) ? capL : 0)) { const x = toutes.find((y) => String(y.id) === String(v.draftId)); if (x && x.statut === 'brouillon') { x.statut = 'en_vente'; x.reluLe = Number(v.at); } } }
     const statuts = { en_vente: 0, brouillon: 0, verification: 0, masque: 0, reserve: 0, vendu: 0, ferme: 0, a_confirmer: 0 };
     for (const x of toutes) statuts[x.statut]++;
     annonces.toutes = toutes.slice(0, CARTE_TOUTES_MAX); annonces.statuts = statuts; annonces.nTous = toutes.length;
@@ -51137,7 +51443,7 @@ async function carteListes(msg, sender) {
     // 29 déc. (<relu-a-l-ouverture>) : le panneau s'ouvre sur une lecture plus vieille que la cadence de la relecture de fond
     //    (10–15 min, `RELECTURE_VINTED_MS`) ⇒ UNE relecture du dressing du compte de l'onglet part tout de suite (mêmes gardes,
     //    même budget de lecture, jamais deux à la suite : 2 min). La liste d'avant reste affichée ; « relecture en cours » le dit.
-    else if (!o.fenetre && isFinite(capL) && maintenant - capL > RELECTURE_VINTED_MS[1]) { if (await relireDepuisPanneau(sender, u)) annonces.relecture = true; }
+    else if (!o.fenetre && isFinite(capL) && (maintenant - capL > RELECTURE_VINTED_MS[1] || (maintenant - capL > RETOUR_VINTED_MS && await repubAttendIci(u)))) { if (await relireDepuisPanneau(sender, u)) annonces.relecture = true; }   // <repub-relu-regle> une republication attend : relu dès 3 min
   }
   // ── ventes
   let ventes = null;
@@ -51355,13 +51661,15 @@ async function carteListes(msg, sender) {
   const offres = toutesOffres && toutesOffres.filter((x) => !x.indispo), offresParties = toutesOffres ? toutesOffres.filter((x) => x.indispo) : [];   // 5.817 (<offre-article-regle>) : à trancher · sans suite (dites dans LEUR conversation)
   // ── 5.410 : l'atelier Republier en cours (état local).
   const atelier = await atelierEtat().catch(() => null);
+  if (plateforme === 'vinted' && !o.fenetre) sansRejet(relireRepubsAttente(u), 'repub_relu');   // <repub-relu-regle> ce qui attend, relu chez Vinted
   const atelierProg = await atelierProgPour(u).catch(() => null);   // 5.422 : la republication programmée de CE compte
   const retraits = await retraitsPourPanneau(lireAfficheBase).catch(() => null);   // 5.426 : « Vendue → retirée sur »   // (28 déc.) une lecture par minute
   const progVerif = await progVerifPour(u).catch(() => null);   // 5.438 : la programmation d'avant en pause « en vérification »
   // 5.464 : les republications PAS FINIES de CE compte (hors celle qui tourne en ce moment), chacune avec SON « Reprendre ».
   let repubAFinir = plateforme === 'vinted' ? await repubsAFinir(u, lireAfficheBase).catch(() => null) : null;
   if (Array.isArray(repubAFinir)) { const ac = await lireActionEnCours().catch(() => null); const enCours = ac && ac.actif && ac.sorte === 'republier' && ac.item ? String(ac.item.id || '') : ''; const laisses = await repubLaisses(u); let attend = {}; try { attend = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {}; } catch (_) { attend = {}; } repubAFinir = repubAFinir.filter((x) => repubAFinirProuve(x) && !laisses.has(String(x.id)) && x.id !== enCours && !attend[String(x.id)]); }   // <session-attente-regle> sa mise en ligne est rangée (elle part seule) : pas un « à finir » de plus
-  return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, offresParties, atelier, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
+  const atelierE = atelier && atelier.etat === 'cours' && String(atelier.uid) === String(u) ? Object.assign({}, atelier, { eta: await etaAtelier(atelier).catch(() => null) }) : atelier;   // <repub-eta-regle>
+  return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, offresParties, atelier: atelierE, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
 }
 // (28 déc., Julien : « pour tous les messages qu'on envoie en favori, ne mets pas de surbrillance… sur des messages que c'est nous qui avons
 // envoyés ») <dernier-de-moi-regle> LA RÈGLE DE L'APP — `dernierDeMoiProuve(extraitConversation(c, r))` (src/messagesNonLus.js,

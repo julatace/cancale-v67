@@ -123,7 +123,7 @@ const mots = (t) => String(t || '').replace(/\{[^}]*\}/g, 'X').split(/\s+/).filt
   { const f = monter(); const { cmd, r, t0 } = await lancer(f, '');
     const a = attente(f); const dt = a.length === 1 ? Number(a[0].du) - t0 : NaN;
     dit(cmd && cmd.delaiPublication == null && !cmd.versBrouillon && !cmd.attendreValidation, 'L2 sans mode : la séquence entière, rien de changé', JSON.stringify(cmd));
-    dit(seq(f) === 'LAPPBS' && r && r.etape === 'attente' && dt >= 11.5 * 60000, 'L2 coffre → brouillon → suppression, mise en ligne après SON délai (≈ 15 min)', seq(f) + ' ' + Math.round(dt / 1000) + ' s'); }
+    dit(seq(f) === 'LAPPBS' && r && r.etape === 'attente' && dt >= 0.8 * 2 * 60000 - 5000 && dt <= 1.2 * 2 * 60000 + 5000, 'L2 coffre → brouillon → suppression, mise en ligne après SON délai (≈ 2 min depuis le 31 déc., 15 avant)', seq(f) + ' ' + Math.round(dt / 1000) + ' s'); }
 
   console.log('L3 · « Laisser en brouillon » : en ligne → brouillon, rien en ligne');
   { const f = monter(); const { cmd, r } = await lancer(f, 'horsligne');
