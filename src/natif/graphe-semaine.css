@@ -1,0 +1,29 @@
+/* Le graphique d'Aujourd'hui (src/natif/GrapheSemaine.jsx). Bloc : 10 + 18 + 8 + 80 + 15 = 131 px. Couleurs : la couleur active, et l'encre pour la semaine passée. */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 10px 0 0 !important; height: 121px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val { position: static !important; top: auto !important; height: 18px !important; display: inline-flex !important; align-items: baseline !important; gap: 7px !important; overflow: visible !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val b { font: 650 14px/18px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-zone > svg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { margin-top: 0 !important; height: 15px !important; top: 6px !important; font: 500 12px/15px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-choisi { color: var(--n-v3-encre, var(--n-encre)) !important; font-weight: 650 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-avenir { opacity: .62 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-trait { height: 100% !important; width: 1px !important; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 34%, transparent) !important; }
+}
+.gs-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; height: 18px; margin-bottom: 8px; white-space: nowrap; }
+.gs-legende { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
+.gs-marque { flex: none; width: 14px; height: 2px; border-radius: 1px; background: currentColor; }
+.gs-marque.is-courbe { height: 9px; border-radius: 2px; opacity: .38; }
+.gs-zone { position: relative; }
+.gs-base { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 11%, transparent); }
+.gs-barre { position: absolute; bottom: 0; width: 22px; margin-left: -11px; border-radius: 6px 6px 2px 2px; background: linear-gradient(to top, color-mix(in srgb, var(--vrm-vif) 26%, transparent), color-mix(in srgb, var(--vrm-vif) 52%, transparent)); transition: height 260ms cubic-bezier(.2, 0, 0, 1), opacity 140ms; }
+.gs-barre.is-auj { background: linear-gradient(to top, color-mix(in srgb, var(--vrm-vif) 62%, transparent), var(--vrm-vif)); }
+.gs-barre.is-zero { border-radius: 2px; }
+.gs-barre.is-pale { opacity: .5; }
+/* La semaine passée : un trait un peu plus large que la barre ; il se lit devant elle comme au-dessus. */
+.gs-avant { position: absolute; width: 30px; margin-left: -15px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 72%, transparent); }
+.gs-avant.is-avenir { background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 28%, transparent); }
+.gs-ombre { fill: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 13%, transparent); }
+.gs-ligne { fill: none; stroke: var(--vrm-vif); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.gs-pastille { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--vrm-vif); box-shadow: 0 0 0 3px var(--n-v3-fond, #0B0B0D); }
+.gs-pastille.is-auj { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 3px var(--n-v3-fond, #0B0B0D), 0 0 0 7px var(--vrm-vif-fond); }
+@media (prefers-reduced-motion: reduce) { .gs-barre { transition: none; } }

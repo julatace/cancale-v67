@@ -245,9 +245,8 @@ export default {
   "v4.pm.zeroIlYa": {"one": "Saldo leído hace {n} día", "other": "Saldo leído hace {n} días"},
   "v4.courbe.auj": "hoy",
   "v4.courbe.semaine": "Vendido por día, esta semana, de lunes a domingo",
-  "v4.courbe.cette": "Esta semana",
-  "v4.courbe.passee": "Semana pasada",
-  "v4.courbe.avant": "línea punteada: la semana pasada",
+  "v4.courbe.avant": "línea: la semana pasada",
+  "v4.courbe.semPassee": "sem. pasada",
   // (26 déc.) Achats au téléphone : cartes En route, Retirés, « Prêts, d’après Vinted »
   "atel.h.ouvert": "Abierto · cierra a las {h}",
   "atel.h.ouvertSeul": "Abierto",

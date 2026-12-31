@@ -3,7 +3,7 @@
 require('./_porte-banc.cjs'); require('../_horloge-notif.cjs');
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require('playwright'); const { fabriquer } = require('./_base-volume.cjs'), { servir } = require('./_minipgrest.cjs'), { metaVersData } = require('./_meta.cjs');
-const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), EXT = Number(process.env.BANC_PORT) || 0;
+const DIST = path.resolve(process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist')), EXT = Number(process.env.BANC_PORT) || 0;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000e7', J = (o, h = {}) => ({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...h }, body: JSON.stringify(o) });
 const vignette = (u) => { let h = 0; for (const c of u) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="hsl(${h % 360},22%,58%)"/><path d="M130 90h140l50 70-40 30v130H120V190l-40-30z" fill="#eef1f4"/></svg>`; };

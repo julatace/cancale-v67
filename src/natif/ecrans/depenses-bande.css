@@ -1,0 +1,32 @@
+/* « Combien j'ai dépensé » (src/natif/ecrans/DepensesBande.jsx) : trois cases dans UN cadre, séparées d'un filet. Hauteurs fixes : rien ne bouge au chargement. */
+.dpb { margin: 0 16px 10px; }
+.dpb-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--apt-filet, var(--n-bord)); border-radius: 10px; background: var(--apt-carte, var(--n-carte)); overflow: hidden; }
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case { all: unset !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; height: 70px !important; padding: 8px 6px 8px 12px !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; transition: background-color 120ms !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case + .dpb-case { border-left: 1px solid var(--apt-filet, var(--n-bord)) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case:active { background-color: color-mix(in srgb, var(--n-encre) 7%, transparent) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .dpb-f .dpb-stats { width: 100% !important; min-height: 44px !important; margin-top: 20px !important; justify-content: center !important; }
+}
+.dpb-lib { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); white-space: nowrap; }
+.dpb-v { font: 700 19px/24px var(--n-police); letter-spacing: -.01em; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dpb-e { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dpb-note { margin: 4px 0 0; font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
+.av3-ordi .dpb { margin: 0 0 12px; max-width: 560px; }
+.dpb-f { padding: 0 16px 24px; }
+.dpb-f-tete { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; margin: 18px 0 0; }
+.dpb-f-v { font: 700 34px/40px var(--n-police); letter-spacing: -.02em; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+.dpb-f-n { font: 400 14px/20px var(--n-police); color: var(--n-encre-2); }
+.dpb-f-e { grid-column: 1 / -1; margin: 4px 0 0; font: 400 15px/21px var(--n-police); color: var(--n-encre); text-wrap: pretty; }
+.dpb-f-t { margin: 22px 0 4px; font: 650 15px/20px var(--n-police); color: var(--n-encre); }
+.dpb-l { list-style: none; margin: 0; padding: 0; }
+.dpb-l > li { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; grid-template-areas: "nom barre v" "n barre v"; column-gap: 12px; align-items: center; min-height: 52px; border-bottom: 1px solid var(--n-bord); }
+.dpb-l > li:last-child { border-bottom: 0; }
+.dpb-l-nom { grid-area: nom; align-self: end; display: flex; align-items: center; gap: 7px; min-width: 0; font: 500 15px/20px var(--n-police); color: var(--n-encre); }
+.dpb-l-nom::first-letter { text-transform: uppercase; }
+.dpb-l-nom > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dpb-l-n { grid-area: n; align-self: start; font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
+.dpb-l b { grid-area: v; min-width: 74px; text-align: right; font: 600 15px/20px var(--n-police); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+.dpb-l > .est-vide :is(b, .dpb-l-nom) { color: var(--n-encre-2); font-weight: 400; }
+.dpb-barre { grid-area: barre; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--n-encre) 10%, transparent); overflow: hidden; }
+.dpb-barre > i { display: block; height: 100%; border-radius: 3px; background: var(--vrm-vif); }

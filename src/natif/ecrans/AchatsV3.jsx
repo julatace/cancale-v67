@@ -39,6 +39,7 @@ import { nFiltresActifs } from '../../achats/filtresAchats.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import { IcItineraire, CarteAchat, CarteColisRetire, GlisserRetire, CarteColis, LogoColis, CaseLogo, BoutonRetire, EntetePoint, CarteEnRoute, PlusDuPoint, GroupePoint, GroupesPrets, cartePret, AussiAuPoint, Couverture, AttenteCartes, moisEnMots } from './AchatsTel.jsx';
 import { lazySur } from '../../chargementSur.js';
+import { DepensesBande } from './DepensesBande.jsx';   // (31 déc.) dépensé aujourd'hui, cette semaine, ce mois
 import { PilePoint } from './PilePoint.jsx';   // (26 déc.) les cartes du téléphone
 import { memeNom, rueDuLieu } from '../../colis/pretsVinted.js';
 import { repereDepuisPointsVinted } from '../../relaisColis.js';
@@ -880,6 +881,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     ) : null;
     return (
       <section className="av3 av3-ordi" {...attrsSection} data-av-rangees="liste">
+        <DepensesBande lecture={lecture}/>
         <div className="av3-outils av3-outils-ordi" data-av3-outils="" data-achats-tete="" data-achats-tete-n={casesN.retirer == null ? '' : String(casesN.retirer)}>
           <Compteurs libelle={tr('av3.etapes')} valeur={vue} onChange={choisir} ligne className="av3-compteurs"
             options={ONGLETS.map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } }))}/>
@@ -902,7 +904,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     );
   }
   const triRetrait = vue === 'retirer' ? { tri: triR, setTri: setTriR, optionsTri: TRIS_RETRAIT.map((cle) => ({ cle, libelle: tr('gt.' + cle) })) } : { tri, setTri, optionsTri };
-  return <AchatsV3Tel {...{ carteGeo, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, ...triRetrait, rembourses, g, origineTouche }}/>;
+  return <AchatsV3Tel {...{ lecture, carteGeo, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, ...triRetrait, rembourses, g, origineTouche }}/>;
 }
 
 // (19 déc., audit design §7) Plus de groupe « Point relais inconnu » : un point pas encore nommé dit SON transporteur
@@ -992,7 +994,7 @@ function sousPoint(g, nomTransp) {
 // « ⋯ » du haut (la feuille d'Achats).
 // (27 déc., Julien : « je veux en livraison, à retirer, tout, annulé, à confirmer ») TOUTES les cases sur UNE ligne qui défile, toujours là même à 0.
 const CASES_DEVANT = ONGLETS_TELEPHONE;
-function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g, origineTouche = null }) {
+function AchatsV3Tel({ lecture = null, carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g, origineTouche = null }) {
   const [filtre, setFiltre] = React.useState(false);
   const [filtresT] = useFiltresAchats();   // (22 déc.) le nombre de filtres en tuiles CHOISIS sur « Filtres » (les défauts ne comptent pas)
   const nAfa = nFiltresActifs(filtresT);
@@ -1010,6 +1012,7 @@ function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attr
   React.useEffect(() => { try { window.__vrmAv4 = { tri, libTri: (optionsTri.find((o) => o.cle === tri) || {}).libelle || '', liste: g.onListe || null, cases: ONGLETS.filter((cle) => !CASES_DEVANT.includes(cle)).map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle] })) }; } catch (_) {} });
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
+      <DepensesBande lecture={lecture}/>
       {carteGeo}
       {/* (19 déc. soir) UNE rangée de puces identiques (StatutsChoix, celles de Mes chiffres), plus jamais les tuiles. */}
       {/* (26 déc., Julien : « trop de cadres ») UNE ligne basse : À retirer · En route · Retirés, et « Filtres » (qui porte À confirmer, Terminés,

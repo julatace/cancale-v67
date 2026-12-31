@@ -1,0 +1,20 @@
+// en · « Combien j'ai dépensé » en tête d'Achats (31 déc.) — src/natif/ecrans/DepensesBande.jsx
+export default {
+  "dpb.titre": "Spent on purchases",
+  "dpb.p.jour": "Today",
+  "dpb.p.semaine": "This week",
+  "dpb.p.mois": "This month",
+  "dpb.note": "Difference with the same span, just before.",
+  "dpb.enLecture": "Still reading: not everything is in yet.",
+  "dpb.q.jour": "Yesterday at {h}",
+  "dpb.q.semaine": "Last week, up to {j}",
+  "dpb.q.mois": "Last month, up to {j}",
+  "dpb.plus": "{m} more. {quand}: {a}.",
+  "dpb.moins": "{m} less. {quand}: {a}.",
+  "dpb.egal": "The same. {quand}: {a}.",
+  "dpb.pasComparable": "Prices are missing: no comparison.",
+  "dpb.avantPasLu": "Earlier period not read: no comparison.",
+  "dpb.parJour": "Day by day",
+  "dpb.rien": "no purchase",
+  "dpb.stats": "All my purchase statistics",
+};

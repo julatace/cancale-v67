@@ -245,9 +245,8 @@ export default {
   "v4.pm.zeroIlYa": {"one": "Solde lu il y a {n} j", "other": "Solde lu il y a {n} j"},
   "v4.courbe.auj": "aujourd’hui",
   "v4.courbe.semaine": "Vendu par jour, cette semaine, du lundi au dimanche",
-  "v4.courbe.cette": "Cette semaine",
-  "v4.courbe.passee": "Semaine passée",
-  "v4.courbe.avant": "trait pointillé : la semaine passée",
+  "v4.courbe.avant": "trait : la semaine passée",
+  "v4.courbe.semPassee": "sem. passée",
   // (26 déc.) Achats au téléphone : cartes En route, Retirés, « Prêts, d’après Vinted »
   "atel.h.ouvert": "Ouvert · ferme à {h}",
   "atel.h.ouvertSeul": "Ouvert",
