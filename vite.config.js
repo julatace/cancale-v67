@@ -283,6 +283,39 @@ const sectionsDifferees = () => {
     },
   };
 };
+// (30 déc., v18-allege) LES PIÈCES D'ÉCRANS, ÉCLATÉES AU BUILD. src/ecrans/PiecesEcrans.jsx (28 pièces) partait EN ENTIER avec
+// Ma journée, Ventes, Annonces, Achats, Messages et E-mails pour une ou deux pièces chacun : le fichier livré ré-exporte chaque
+// pièce de son module (même texte), un écran ne télécharge que celles qu'il importe. Le dépôt ne change pas.
+// Règle, refus et preuves : scripts/_pieces-eclatees.cjs ; garde : scripts/audit-pieces-eclatees.cjs.
+// `VRM_SANS_ECLATER=1` livre le fichier d'un seul tenant (mesure avant/après).
+const piecesEclatees = () => {
+  const cibles = new Set();
+  const modules = new Map();
+  const etat = { cache: new Map(), deja: null };
+  return {
+    name: 'vrm-pieces-eclatees',
+    apply: 'build',
+    enforce: 'pre',
+    // le graphe du démarrage (ce qui est déjà évalué) et les modules lus : une fois par build
+    buildStart() { for (const f of exiger('./scripts/_pieces-eclatees.cjs').FICHIERS) cibles.add(resoudreChemin(RACINE, f)); etat.cache = new Map(); etat.deja = null; },
+    transform(code, id) {
+      const f = resoudreChemin(id.split('?')[0]);
+      if (process.env.VRM_SANS_ECLATER === '1' || !cibles.has(f)) return null;
+      if (!etat.deja) etat.deja = exiger('./scripts/_sections-differees.cjs').grapheDemarrage(RACINE, etat.cache);
+      const r = exiger('./scripts/_pieces-eclatees.cjs').eclater(RACINE, f, code, { dejaEvalues: etat.deja, cache: etat.cache });
+      for (const x of r.refus) this.warn(`${f} gardé d'un seul tenant : ${x}`);
+      if (!r.modules.size) return null;
+      for (const [m, c] of r.modules) modules.set(m, c);
+      return { code: r.code, map: null };
+    },
+    resolveId(source, importer) {
+      if (!importer || !source.startsWith('.')) return null;
+      const abs = resoudreChemin(importer.split('?')[0], '..', source);
+      return modules.has(abs) ? abs : null;
+    },
+    load(id) { return modules.has(id) ? modules.get(id) : null; },
+  };
+};
 // (17 nov., lot vitesse-poids) LES NOMS COURTS, DONNÉS PAR FRÉQUENCE. esbuild minifie bien
 // mais nomme les variables locales sans regarder leur usage ; terser (`mangle` SEUL : aucune
 // réécriture du code, seulement les noms locaux) les nomme par fréquence, ce que gzip compresse
@@ -378,7 +411,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
+  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
