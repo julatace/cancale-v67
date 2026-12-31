@@ -37,6 +37,7 @@ function donnees(etat) {
     { itemId: '330000000001', title: 'Veste en jean brut M', price: '90.0', sku: '', currency: 'EUR', qty: 1, photo: '', depuis: iso(T0 - 5 * J) },
     { itemId: '330000000002', title: 'Sac en cuir camel', price: '70.0', sku: '', currency: 'EUR', qty: 1, photo: '', depuis: iso(T0 - 9 * J), observateurs: 2 }] } },
   { id: 'ebay_messages', data: { nonLus: 0, ids: [], complet: true, capturedAt: T0 } }, { id: 'ebay_offres', data: { items: {}, capturedAt: T0 } },
+  { id: 'import_ebay', data: { ventes: { fini: true, lus: 2 }, borne: iso(T0 - 700 * J), raisonFin: 'ebay' } }, { id: 'import_ebay_annonces', data: { fini: true, complet: true, lues: 2, total: 2 } },
   { id: 'ebay_orders', data: { capturedAt: at, complet: true, orders: [cmd('07-10000-00011', 45, 'NOT_STARTED', 1), cmd('07-10000-00012', 60, 'FULFILLED', 12)] } });
   return b;
 }
@@ -51,6 +52,7 @@ const apiDe = (etat) => (u, req) => {
   if (q.action === 'offresrecues') return { ok: true, offres: [], page: 1, totalPages: 1 };
   if (q.action === 'messages') return { ok: true, conversations: [], messages: [], complet: true };
   if (q.action === 'retours') return { ok: true, retours: [], annulations: [] };
+  if (q.action === 'importannonces' || q.action === 'historique') return { ok: true, deja: true, etat: { fini: true } };
   if (q.action === 'litiges') return { ok: true, paiement: [], reclamations: [], cas: [] };
   return { ok: true };
 };
@@ -59,14 +61,14 @@ const vu = (pg) => pg.evaluate(() => {
   const vis = (x) => { const r = x.getBoundingClientRect(); const s = getComputedStyle(x); return r.width > 4 && r.height > 4 && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; };
   const m = document.querySelector('.vrm-main'), dl = [...document.querySelectorAll('[role="dialog"]')].filter(vis), z = [m, ...dl].filter(Boolean).map((x) => x.innerText || '').join('\n');
   const attend = m ? [...m.querySelectorAll('.n-os, .vrm-squelette, [aria-busy="true"], [data-n-attente]')].filter((x) => vis(x) && !x.closest('[hidden]')).length : 0;
-  return { monte: !!m && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, attend, mots: (z.match(/(Lecture|Chargement|Je lis[^.\n…]*)(…|\.\.\.)/g) || []).slice(0, 4), boutons: m ? [...m.querySelectorAll('button, a[href]')].filter(vis).length : 0,
+  return { monte: !!m && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, attend, ou: m ? [...m.querySelectorAll('.n-os, .vrm-squelette, [aria-busy="true"], [data-n-attente]')].filter((x) => vis(x) && !x.closest('[hidden]')).slice(0, 2).map((x) => x.outerHTML.slice(0, 160)) : [], mots: (z.match(/(Lecture|Chargement|Je lis[^.\n…]*)(…|\.\.\.)/g) || []).slice(0, 4), boutons: m ? [...m.querySelectorAll('button, a[href]')].filter(vis).length : 0,
     techniq: (z.match(/\bundefined\b|\bnull\b|\bNaN\b|\[object|\bHTTP\b|Invalid Date|store-unreachable|not-connected/gi) || []).slice(0, 4), dit: /relie|reconnecte|refus|impossible|n’ont pas pu|n'ont pas pu|réessay|réessaie|n’a pas répondu|n'a pas répondu|hors ligne|ne se lit plus/i.test(z), jour: /tout est à jour/i.test(z), t: z.replace(/\s+/g, ' ').slice(0, 420) };
 });
 const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
 // S4 — chaque bouton visible de la colonne principale, une fois.
 async function clics(pg, url, nom, erreurs) {
   const morts = [], casse = []; let n = 0; const vus = new Set();
-  const signe = () => pg.evaluate(() => { const e = document.activeElement; return [location.href, document.querySelectorAll('*').length, (document.body.innerText || '').length, window.__req || 0, e ? e.tagName + (e.getAttribute('aria-label') || '') : '', [...document.querySelectorAll('[aria-pressed="true"],[aria-expanded="true"],[aria-checked="true"],[aria-selected="true"]')].length, Math.round(scrollY)].join('|'); });
+  const signe = () => pg.evaluate(() => { const e = document.activeElement; return [location.href, document.querySelectorAll('*').length, (document.body.innerText || '').length, window.__req || 0, e ? e.tagName + (e.getAttribute('aria-label') || '') : '', [...document.querySelectorAll('[aria-pressed="true"],[aria-expanded="true"],[aria-checked="true"],[aria-selected="true"]')].map((x) => (x.innerText || x.getAttribute('aria-label') || '').slice(0, 30)).join('/'), Math.round(scrollY)].join('|'); });
   for (let tour = 0; tour < 45; tour++) {
     const cle = await pg.evaluate((dejas) => {
       const vis = (x) => { const r = x.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(x).visibility !== 'hidden'; };
@@ -94,7 +96,7 @@ async function clics(pg, url, nom, erreurs) {
       await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await pret(pg);
       if (etat === 'hors-ligne') { await o.ctx.setOffline(true); await pg.evaluate(() => { window.dispatchEvent(new Event('offline')); window.dispatchEvent(new Event('focus')); window.dispatchEvent(new Event('vrm:ebay-maj')); }).catch(() => {}); }
       await pg.waitForTimeout(12000); const v = await vu(pg); await cap(pg, `${W}-${etat}-${ec}`);
-      dit(v.monte && !v.attend && !v.mots.length, `S1 ${nom} : monté, aucune attente sans fin`, { monte: v.monte, attend: v.attend, mots: v.mots, t: v.t });
+      dit(v.monte && !v.attend && !v.mots.length, `S1 ${nom} : monté, aucune attente sans fin`, { monte: v.monte, attend: v.attend, ou: m ? [...m.querySelectorAll('.n-os, .vrm-squelette, [aria-busy="true"], [data-n-attente]')].filter((x) => vis(x) && !x.closest('[hidden]')).slice(0, 2).map((x) => x.outerHTML.slice(0, 160)) : [], mots: v.mots, t: v.t });
       if (/pas-relie|expire|serveur/.test(etat)) dit(v.dit && v.boutons > 0, `S2 ${nom} : l'état est dit, un geste à côté`, { t: v.t, boutons: v.boutons });
       dit(!v.techniq.length && !(etat !== 'normal' && v.jour), `S3 ${nom} : aucun texte technique, jamais « tout est à jour »`, { techniq: v.techniq, jour: v.jour });
       if (etat === 'hors-ligne') { await o.ctx.setOffline(false); continue; }
