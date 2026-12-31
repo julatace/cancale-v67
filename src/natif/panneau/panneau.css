@@ -47,6 +47,7 @@
   .vrm-main > .vrm-barre-haut { position: fixed !important; top: 0 !important; right: 24px !important; left: auto !important; z-index: 9 !important; width: auto !important; display: flex !important; gap: 8px !important; }
   .vrm-main :is(.vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-ms-stock .sm-tete, .v2-tete-argent > .v2-titre-ligne) { padding-right: calc(var(--px-droite, 290px) + 12px) !important; }
   .vrm-main.vrm-main .vrm-ms > .vrm-ms-nav { right: calc(var(--px-droite, 290px) + 12px) !important; }
+  .vrm-main.vrm-main :is(.vrm-tache-tete, .v2-tete-tache) > .vrm-tache-retrouver { right: calc(var(--px-droite, 290px) + 12px) !important; }   /* « Retrouver », « Arrivée », « ⋯ » d'Achats : à gauche de la barre, jamais dessous */
   .vrm-main .n-fsc-colle { position: fixed !important; top: 0 !important; right: auto !important; left: calc(var(--n-l-laterale, 240px) + var(--px-titre-fin, 120px) + 12px) !important; z-index: 8 !important; }
   .vrm-main .vrm-barre-haut-ronds { display: flex !important; align-items: center !important; gap: 4px !important; }
   .vrm-main :is(.vrm-barre-haut, .n-tb-droite) [data-tete-chercher] { display: none !important; }   /* « Chercher » est en tête de la colonne, dépliée ou réduite */
