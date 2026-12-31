@@ -59,6 +59,11 @@
     pl_x_brouillon: ['brouillon', 'draft', 'borrador', 'bozza', 'Entwurf'],
     pl_x_masque: ['masquée', 'hidden', 'oculto', 'nascosto', 'verborgen'],
     pl_x_verification: ['en vérification', 'under review', 'en revisión', 'in verifica', 'in Prüfung'],
+    pl_lancer_n: ['Republier {n} · {k} à corriger', 'Relist {n} · {k} to fix', 'Republicar {n} · {k} por corregir', 'Ripubblica {n} · {k} da correggere', '{n} neu einstellen · {k} zu korrigieren'],
+    pl_bloque1: ['1 article à corriger : {t}', '1 item to fix: {t}', '1 artículo por corregir: {t}', '1 articolo da correggere: {t}', '1 Artikel zu korrigieren: {t}'],
+    pl_bloquen: ['{n} articles à corriger : {t}', '{n} items to fix: {t}', '{n} artículos por corregir: {t}', '{n} articoli da correggere: {t}', '{n} Artikel zu korrigieren: {t}'],
+    pl_sans_lui: ['les autres partent sans attendre', 'the others go without waiting', 'los demás salen sin esperar', 'gli altri partono senza aspettare', 'die anderen starten ohne zu warten'],
+    pl_corriger: ['Corriger', 'Fix', 'Corregir', 'Correggi', 'Korrigieren'],
   };
   if (U.MOTS) for (const [k, v] of Object.entries(MP)) if (!U.MOTS[k]) U.MOTS[k] = Object.fromEntries(L.map((l, i) => [l, v[i]]));
   const T = (k, p) => U.T(k, p), esc = U.esc;
@@ -81,7 +86,7 @@
     return [d, T('pl_fin_vers', { h: hm(finArrondie(e.finLe)) }), e.demain ? T('pl_jour', { a: e.aujourdhui, b: e.demain }) : ''].filter(Boolean).join(' · ');
   }
   const photoOk = (u) => /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(String(u || ''));
-  let ouvert = false, action = null, ivVol = null, ivQ = null, ivKo = false, etaAvantCle = '', etaAvant = null, dernierA = null;
+  let dernierL = null, ouvert = false, action = null, ivVol = null, ivQ = null, ivKo = false, etaAvantCle = '', etaAvant = null, dernierA = null;
   try { chrome.storage.local.get('vrmActionEnCours', (r) => { void chrome.runtime.lastError; action = (r && r.vrmActionEnCours) || null; }); chrome.storage.onChanged.addListener((c) => { if (c && c.vrmActionEnCours) action = c.vrmActionEnCours.newValue || null; }); } catch (_) {}
   // CE qui tourne, de la source qui le sait. Rend null si rien.
   function etatDe(listes, e) {
@@ -129,7 +134,7 @@
     if (typeof rendre === 'function') rendreP = rendre;
     lier();
     const s = etatDe(listes, e);
-    dernierA = listes && listes.atelier;
+    dernierA = listes && listes.atelier; dernierL = listes || dernierL;
     if (!s) { ouvert = false; return ''; }
     const carte = s.sorte === 'repub' && typeof serie === 'function' ? serie() : '';
     if (s.k === 'fin' && !carte) { ouvert = false; return ''; }
@@ -189,6 +194,8 @@
         clearTimeout(ivMinuterie); ivMinuterie = setTimeout(() => envoyerIv(esp, false), 500);   // tapé plusieurs fois : UNE demande
         return;
       }
+      const cg = t.closest('[data-pl-corriger]');
+      if (cg) { const id = cg.getAttribute('data-pl-corriger'); const ligne = r.querySelector(`[data-atelier-paire="${String(id).replace(/[^\d]/g, '')}"]`); if (ligne) { ligne.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); const c = ligne.querySelector('select, button, input'); if (c) c.focus(); } return; }
       if (t.closest('[data-pl-iv-oui]')) { const q = ivQ; ivQ = null; if (q) envoyerIv(q, true); return; }
       if (t.closest('[data-pl-iv-non]')) { ivQ = null; redessiner(); return; }
       if (ouvert && !t.closest('.pl')) basculer(false);
@@ -201,10 +208,10 @@
     if (!g || !Array.isArray(g.ids) || !g.ids.length) return '';
     const o = g.opt || {}, esp = { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min };
     const at = g.quand === 'programmer' ? Number(g.at) || 0 : 0;
-    const cle = JSON.stringify([g.ids.length, esp, o.publier !== false, o.delai, at]);
+    const cle = JSON.stringify([partants(g).length, esp, o.publier !== false, o.delai, at]);
     if (cle !== etaAvantCle) {
       etaAvantCle = cle; etaAvant = null;
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierEstimer', n: g.ids.length, espacement: esp, publier: o.publier !== false, delai: o.delai, at }, (r) => { void chrome.runtime.lastError; if (cle !== etaAvantCle) return; etaAvant = r && r.ok ? r.eta : false; const R = racine(); const el = R && R.querySelector('[data-pl-eta-avant]'); if (el) { el.textContent = etaTexte(etaAvant) || ''; el.hidden = !el.textContent; } }); } catch (_) {}
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierEstimer', n: partants(g).length, espacement: esp, publier: o.publier !== false, delai: o.delai, at }, (r) => { void chrome.runtime.lastError; if (cle !== etaAvantCle) return; etaAvant = r && r.ok ? r.eta : false; const R = racine(); const el = R && R.querySelector('[data-pl-eta-avant]'); if (el) { el.textContent = etaTexte(etaAvant) || ''; el.hidden = !el.textContent; } }); } catch (_) {}
     }
     const txt = etaAvant ? etaTexte(etaAvant) : '';
     return (ecartesTexte && g.ids.join(',') === ecartesCle ? `<p class="pl-avant pl-ecartes" role="status" data-pl-ecartes>${esc(ecartesTexte)}</p>` : '') + `<p class="pl-avant" role="status" data-pl-eta-avant title="${esc(T('pl_env'))}"${txt ? '' : ' hidden'}>${esc(txt)}</p>`;
@@ -224,6 +231,25 @@
     ecartesCle = garde.slice(0, 50).join(',');
     if (n && !garde.length && typeof direTout === 'function') direTout(T('pl_tous_ecartes', { l }));
     return garde;
+  }
+  // <atelier-bloque-regle> 31 déc. (audit #4) : l'atelier ne cache plus ce qui le bloque. Les articles « à corriger » (la vérification
+  //    avant « Lancer ») sont DITS au-dessus du bouton, avec un toucher qui mène à l'article ; le bouton dit « Republier 9 · 1 à corriger »
+  //    et part SANS eux (ils restent sélectionnables, rien n'est perdu) — le fond revérifie les partants (`lancerPermis`).
+  const aCorriger = (g) => (g && Array.isArray(g.ids) && g.verif && g.verif.paires ? g.ids.filter((id) => g.verif.paires[id] && g.verif.paires[id].etat === 'a-corriger') : []);
+  function partants(g) { const b = new Set(aCorriger(g)); return g.ids.filter((id) => !b.has(id)); }
+  function libelle(g, L) {
+    const b = aCorriger(g), n = (Array.isArray(L) ? L.length : g.ids.length) - b.length;
+    return b.length && n > 0 ? T('pl_lancer_n', { n, k: b.length }) : T('rq8_titre_n', { n: (Array.isArray(L) && L.length) || g.ids.length });
+  }
+  // En haut de l'atelier : ce qui bloque, puis (à 390) l'ordre liste → problèmes → réglages → bas de feuille — la liste et la
+  //    question ne tombent plus sous 1 000 px de réglages photo.
+  const CSS_ATELIER = '<style>.rq9-carte>.rq9-etat{padding-right:44px}.pl-bloque button{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#5EC8CF;color:#0B0B0D;font:600 15px/1 -apple-system,Inter,system-ui,sans-serif;cursor:pointer}.pl-bloque{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--n-carte,#17171A);border:1px solid #5EC8CF}.pl-bloque p{flex:1;margin:0;font:600 14px/20px -apple-system,Inter,system-ui,sans-serif}.pl-bloque small{display:block;font-weight:400;color:var(--n-encre-2,#A1A1AA)}@media (max-width:560px){.rq9-carte{display:flex;flex-direction:column}.rq9-carte>*{order:5}.rq9-carte>.rqv-x,.rq9-carte>.rq9-sur,.rq9-carte>.rq9-etat{order:1}.rq9-carte>.pl-bloque{order:2}.rq9-carte>.rq9-liste{order:3}.rq9-carte>.rqv{order:6}.rq9-carte>.rq9-pq{order:7}.rq9-carte>.pl-avant,.rq9-carte>[data-pl-ecartes],.rq9-carte>.rq9-pied{order:9}}</style>';
+  function haut(g) { return CSS_ATELIER + bloqueHtml(g); }
+  function bloqueHtml(g) {
+    const b = aCorriger(g); if (!b.length) return '';
+    const P = g.verif.paires, nom = (id) => { const an = (dernierL && dernierL.annonces) || {}; const x = ((an.toutes || an.liste) || []).find((y) => String(y.id) === String(id)) || {}; return x.num ? 'N° ' + x.num : String(x.titre || '').slice(0, 30); };
+    const quoi = b.slice(0, 3).map((id) => [nom(id), (P[id].manque || [])[0] || ((P[id].corrections || [])[0] || {}).nom || ''].filter(Boolean).join(' — ')).filter(Boolean).join(' · ');
+    return `<div class="pl-bloque" role="alert" data-pl-bloque="${b.length}"><p>${esc(T(b.length === 1 ? 'pl_bloque1' : 'pl_bloquen', { n: b.length, t: quoi || T('g6_v_a_corriger') }))}<small>${esc(T('pl_sans_lui'))}</small></p><button type="button" class="pl-l pl-oui" data-pl-corriger="${esc(b[0])}">${esc(T('pl_corriger'))}</button></div>`;
   }
   const CSS = '.pl{position:relative;display:inline-flex;align-items:center;margin-left:6px;min-width:0}'
     + '.pl-b{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:min(360px,46vw);padding:0 14px 0 8px;border-radius:22px;border:1px solid var(--n-trait,#2A2A2F);background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:600 13px/1.2 -apple-system,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}'
@@ -247,5 +273,5 @@
     + '.pl-avant{margin:8px 0 0;font:600 14px/20px -apple-system,Inter,system-ui,sans-serif;color:var(--n-encre-2,#A1A1AA);text-align:right}'
     + '@media (max-width:560px){.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c{display:none}.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
     + '@media (prefers-reduced-motion:reduce){.pl-o{animation:none;border-color:#5EC8CF}.pl-pop{animation:none}.pl-b,.pl-t{transition:none}}';
-  globalThis.VRM_PILULE = Object.freeze({ html, avant, trier, etaTexte, duree, ouvert: () => ouvert, basculer });
+  globalThis.VRM_PILULE = Object.freeze({ html, avant, trier, libelle, partants, haut, etaTexte, duree, ouvert: () => ouvert, basculer });
 })();

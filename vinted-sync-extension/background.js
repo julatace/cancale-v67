@@ -40578,7 +40578,7 @@ async function atelierPreparer(msg, uid) {
   const vl = await atelierVerifLue();
   const verif = vl && vl.uid === String(uid) ? vl.paires : {};
   const perm = GARDES_APP.lancerPermis(ids, verif, false);
-  if (!perm.ok) return { ok: false, code: perm.raison, raison: perm.raison === 'a-corriger' ? `${perm.n} annonce(s) à corriger avant de lancer : rien n’est parti.` : 'Toutes ces annonces sont absentes chez Vinted : rien ne part.' };
+  if (!perm.ok) return { ok: false, code: perm.raison, raison: perm.raison === 'a-corriger' ? `${perm.n === 1 ? '1 article' : perm.n + ' articles'} à corriger avant de lancer : rien n’est parti.` : 'Toutes ces annonces sont absentes chez Vinted : rien ne part.' };
   ids = ids.filter((id) => !GARDES_APP.partiraPas(verif, id));
   const reponses = Object.fromEntries(ids.map((id) => [id, GARDES_APP.reponsesDe(verif, id)]).filter(([, r]) => r));
   const e = msg.espacement && typeof msg.espacement === 'object' ? msg.espacement : {};
