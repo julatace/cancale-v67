@@ -1776,7 +1776,7 @@ async function handleOffre(b, ctx) {
   // (31 déc.) Une panne d'eBay (5xx) n'est pas un refus : l'offre est peut-être partie. Même règle que les automatismes : notée « incertaine ».
   if (r.status >= 500) {
     const nP = await noter('incertaine', null);
-    return { status: 504, body: { ok: false, reason: 'incertain', note: nP === true, error: 'eBay est en panne — je ne sais pas si l\'offre est partie. Regarde sur eBay avant de la renvoyer.' } };
+    return { status: 504, body: { ok: false, reason: 'incertain', note: nP === true, error: 'eBay n\'a pas répondu — je ne sais pas si l\'offre est partie. Regarde sur eBay avant de la renvoyer.' } };
   }
   if (!r.ok) {
     const e0 = j && Array.isArray(j.errors) && j.errors[0];
