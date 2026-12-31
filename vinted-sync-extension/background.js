@@ -77142,7 +77142,7 @@ ${[...new Set(reste)].join("\n")}`;
     // (11 déc., ebay-vendue-ailleurs-serveur) Un article vendu ailleurs, encore achetable sur eBay : `fait` 'pause' | 'fin' (VRM l'a
     // retiré, eBay l'a confirmé) ou '' (rien fait : son geste). Le N° et l'article ; jamais un identifiant d'annonce.
     ebayEncore: (d, T3) => {
-      const f = ["pause", "fin"].includes(str13(d.fait)) ? str13(d.fait) : "";
+      const f = ["pause", "fin", "pasSur", "pasLu"].includes(str13(d.fait)) ? str13(d.fait) : "";
       const site = PLATEFORME_COURTE[str13(d.venduSur).toLowerCase()] || "", n = num2(d.numero), a = nomCourt(d.titre);
       return { title: T3.ebayEncore(f), body: joindre(n, a, T3.ebayEncoreCorps(site, f)), ligne: joindre(n, a) };
     },

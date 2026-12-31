@@ -28,7 +28,7 @@ import { debutsEbay } from '../chiffres.js';
 import SansVente, { PeriodeLue } from './SansVente.jsx';
 import { PorteGraphes } from '../../graphes/Porte.jsx';   // (31 déc.) le mur de Statistiques, réduit à eBay
 import {
-  ventesDeclarables, useExcluAutre, lireEbayParCompte, lireEbayTous, lireExtrasRepartition,
+  ventesDeclarables, ventesFaites, useExcluAutre, lireEbayParCompte, lireEbayTous, lireExtrasRepartition,
   telechargerFichier, load, nomCompteEbay, voirAbonnement, SEL_EBAY_ANNONCES,
 } from '../../App.jsx';
 import {
@@ -185,7 +185,7 @@ function Chaleur({ g }) {
 }
 
 // ── L'ÉCRAN ──────────────────────────────────────────────────────────────────
-export default function StatsEbay({ cmdTous, comptes = null, headers = null, achatDe = null, onAller = null, onReconnecter = null, vendu = undefined, venduPartiel = false, owner = '', maintenant: maintenantDonne = null, donnees = null }) {
+export default function StatsEbay({ cmdTous, comptes = null, headers = null, achatDe = null, onAller = null, onReconnecter = null, owner = '', maintenant: maintenantDonne = null, donnees = null }) {
   useLangue();
   const excluAutre = useExcluAutre();
   const [vue, setVue] = React.useState('ensemble');
@@ -225,6 +225,9 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
 
   const commandes = cmdTous === undefined ? undefined : cmdTous && Array.isArray(cmdTous.items) && !(cmdTous.illisibles || []).length ? cmdTous.items : null;
   const decl = React.useMemo(() => (commandes === undefined ? undefined : commandes === null ? null : ventesDeclarables({ ebay: commandes, excluAutre })), [commandes, excluAutre]);
+  // (31 déc., v19-ebay) LE VENDU D'eBAY, par la règle commune (`ventesFaites`) sur SES commandes seules : avant, le mur attendait les ventes de
+  // tous les sites et affichait « 0 vente » tant que Vinted n'était pas lu, alors que six commandes étaient sous les yeux.
+  const vendu = React.useMemo(() => (commandes === undefined || commandes === null ? commandes : ventesFaites({ ebay: commandes, excluAutre })), [commandes, excluAutre]);
   const categories = React.useMemo(() => {
     const m = new Map();
     for (const a of (Array.isArray(annonces) ? annonces : [])) { const id = a && /^\d{1,10}$/.test(String(a.categorie || '')) ? String(a.categorie) : ''; if (id) m.set(String(a.itemId), { id, nom: String(a.categorieNom || '') }); }
@@ -285,7 +288,7 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
   else if (!tout.length && !(decl && (decl.ecartees || []).length) && ['ensemble', 'ventes', 'argent', 'acheteurs'].includes(vue)) corps = <><SansVente annonces={annonces}/>{ferme ? <BlocOffre onVoir={() => voirAbonnement()}/> : null}</>;
   else if (ferme && vue === 'argent') corps = <><ArgentDeLaPeriode R={R} Rp={Rp} aller={aller}/><BlocOffre onVoir={() => voirAbonnement()}/></>;
   else if (ferme && vue !== 'ensemble') corps = <BlocOffre onVoir={() => voirAbonnement()}/>;
-  else if (vue === 'ensemble') corps = <VueEnsemble R={R} vendu={vendu} partiel={venduPartiel} owner={owner} ferme={ferme} aller={aller}/>;
+  else if (vue === 'ensemble') corps = <VueEnsemble R={R} vendu={vendu ? vendu.lignes : vendu} partiel={!!(vendu && (vendu.nonComptees || []).length)} owner={owner} ferme={ferme} aller={aller}/>;
   else if (vue === 'trafic') corps = <VueTrafic stats={stats} S={S} onReconnecter={onReconnecter} aller={aller}/>;
   else if (vue === 'ventes') corps = <VueVentes L={L} B={B} pas={pas} setPas={setPas} annonces={annonces} stats={stats} categories={categories} aller={aller}/>;
   else if (vue === 'argent') corps = <VueArgent R={R} Rp={Rp} L={L} B={B} pub={srv('pub', P)} relirePub={P.relire} hors={fin === undefined ? undefined : fin ? fin.hors : null} onReconnecter={onReconnecter} aller={aller}/>;

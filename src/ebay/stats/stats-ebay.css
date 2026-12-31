@@ -83,3 +83,5 @@
 .ebst-sansvente .ebst-tuile { padding: 10px 12px; }
 .ebst-sansvente .ebst-tuile-v { font-size: 17px; white-space: nowrap; overflow-wrap: normal; }
 .ebst-sansvente-g { display: flex; flex-wrap: wrap; gap: 8px; }
+/* (31 déc.) Au téléphone, les tuiles et les cartes touchaient les deux bords de l'écran : la marge de toute l'app (16). */
+@media (max-width: 743px) { .ebst > :not(.ebst-filtres) { margin-inline: 16px; } }

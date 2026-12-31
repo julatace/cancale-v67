@@ -37962,7 +37962,7 @@ function AppCoeur() {
           }}</EbayActionCompte>)}
           {/* (22 déc., lot ebay-stats) Tous les comptes ; le filtre de compte, de site et de catégorie est dans l'écran. */}
           {sec==='stats'&&calculsCoque===false&&<EcranCalculsFerme ecran="ebay-stats"/>}
-          {sec==='stats'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay vendu={liveStatsVus ? (liveStatsVus.venduPasSu ? null : ebayCommandes === undefined ? undefined : (liveStatsVus.venduManque || []).includes('eBay') && !(liveStatsVus.venduLignes || []).some((l) => l && l.plateforme === 'eBay') ? null : liveStatsVus.venduLignes) : undefined} venduPartiel={!!(liveStatsVus && (liveStatsVus.venduManque || []).includes('eBay'))} owner={(AUTH.user && AUTH.user.id) || ''} cmdTous={ebayCmdEspace} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
+          {sec==='stats'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay owner={(AUTH.user && AUTH.user.id) || ''} cmdTous={ebayCmdEspace} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
           {/* (23 déc., lot ebay-gestion) eBay → GÉRER, par compte : prix et offres, ventes et envois, messages, compte et boutique ;
               les analyses du bas restent fermées sans l'offre Tout VRM (`calculsCoque`, le serveur le refuse aussi). */}
           {sec==='gerer'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{

@@ -52,7 +52,7 @@ const RELEVE = { l: [0, 1, 2, 3, 4, 5].map((i) => ['Vinted', 'compte_test', 9100
 
 let SC = {};
 const rows = () => [
-  { id: 'main', data: {} },
+  { id: 'main', data: { vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at: '2026-11-01T10:00:00.000Z' } } },
   { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', type: 'particulier', site: 'FR' }] } },
   { id: 'ebay_orders', data: { orders: ORDERS, capturedAt: MAINTENANT } },
   { id: 'ebay_listings', data: { items: LISTINGS, capturedAt: MAINTENANT } },
@@ -112,7 +112,8 @@ async function ouvrir(b, vp, sombre) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(R.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url())
+    ? JSON.stringify({ ok: true, acces: true, statut: 'active', plan: 'illimite', configure: true, proprietaire: true, ouvertes: ['vinted', 'ebay', 'leboncoin', 'vestiaire'] }) : '{"pret":true}' }));   // (31 déc.) sans l'offre lue, eBay reste fermé : le banc ne voyait plus aucun écran
   await pg.route('**/api/ebay**', (route) => {
     const q = route.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
     appels.push(b.action || '');

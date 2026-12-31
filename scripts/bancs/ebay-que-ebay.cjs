@@ -97,7 +97,7 @@ async function largeur(nav, W, erreurs) {
   // D — eBay · Commandes · Litiges ⇒ Vinted.
   await aller('/?tab=plat_ebay&section=ventes'); await clic(pg, '[data-vq-case="litiges"]'); await pg.waitForTimeout(1200);
   if (tel) { await clic(pg, '[data-esp-retour]'); await pg.waitForTimeout(1200); await clic(pg, '[data-n-onglets] [data-n-onglet="vinted"]'); await pg.waitForTimeout(1800); await clic(pg, '[data-n-onglets] [data-n-onglet="ventes"]'); }
-  else { await clic(pg, 'nav.n-laterale [data-lat-pli="vinted"]'); await pg.waitForTimeout(800); await clic(pg, 'nav.n-laterale [data-espace-site="vinted"][data-espace-onglet="ventes"]'); }
+  else if (!(await clic(pg, 'nav.n-laterale [data-n-entree="ventes"]'))) { await clic(pg, 'nav.n-laterale [data-lat-pli="vinted"]'); await pg.waitForTimeout(800); await clic(pg, 'nav.n-laterale [data-n-entree="ventes"]'); }
   await pg.waitForTimeout(400); const tot = await vuSite(pg); await cap(pg, `${t}-vinted-apres-ebay-0`);
   await pg.waitForTimeout(5000); const fin = await vuSite(pg); await cap(pg, `${t}-vinted-apres-ebay`);
   dit(!tot.ebay && !fin.ebay && fin.hote === 'vinted' , `D ${t} eBay ⇒ Vinted : plus rien d'eBay, tout de suite et une fois chargé`, { tot, fin });

@@ -47,6 +47,7 @@ const api = (u, req) => {
     await pret();
     // Commandes : les nombres des onglets, l'argent de chaque ligne.
     await aller('/?tab=plat_ebay&section=ventes');
+    await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="annulees"]'), y = document.querySelector('[data-vq-case="envoyer"]'); return x && y && x.getAttribute('data-colis-onglet-n') && y.getAttribute('data-colis-onglet-n'); }, null, { timeout: 60000 }).catch(() => {});
     const cases = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-vq-case'), x.getAttribute('data-colis-onglet-n')])));
     ligne(`${W} Commandes · À expédier`, cases.envoyer === '' ? null : cases.envoyer, B.NOMBRES.envoyer); ligne(`${W} Commandes · Annulées`, cases.annulees === '' ? null : cases.annulees, B.NOMBRES.annulees); await cap('commandes');
     await aller('/?tab=plat_ebay&section=annonces');
