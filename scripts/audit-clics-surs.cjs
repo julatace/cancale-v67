@@ -67,8 +67,11 @@ function el(tag, { attrs = {}, texte = '', parent = null } = {}) {
     click() { this.clics++; } };
   return e;
 }
+// (31 déc., rouge en CI) Un module NEUF par monde : `?Date.now()` rendait le même module à deux mondes créés dans la même milliseconde, et sa garde,
+// déjà posée (`pose`), ne s'accrochait pas au second — aucun toucher arrêté. Un compteur ne se répète jamais.
+let nMonde = 0;
 async function monde(dossier) {
-  const { poserClicsSurs, secondClic } = await import(path.join(dossier, 'clicsSurs.js') + '?' + Date.now());
+  const { poserClicsSurs, secondClic } = await import(path.join(dossier, 'clicsSurs.js') + '?m=' + (++nMonde));
   const ec = {};
   let sous = null;
   const win = { addEventListener: (t, f) => { (ec[t] ||= []).push(f); }, dispatchEvent() {}, document: { elementFromPoint: () => sous } };
@@ -125,9 +128,10 @@ async function monde(dossier) {
   { const M = await monde(dossier); const b = el('button', { texte: 'Fermer le menu' }); const fond = el('div');
     const base = 5000;
     const t1 = M.ev('click', { target: b, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50, timeStamp: base });
-    await new Promise((ok) => setTimeout(ok, 420));   // la page occupée : traité 420 ms plus tard…
+    const vraie = performance.now.bind(performance), t0 = vraie(); performance.now = () => t0 + 420;   // la page occupée : traité 420 ms plus tard (l'horloge POSÉE, jamais un délai)
     const p2 = M.ev('pointerdown', { target: fond, pointerType: 'touch', clientX: 52, clientY: 50, timeStamp: base + 90 });
     const t2 = M.ev('click', { target: b, pointerType: 'touch', detail: 1, clientX: 52, clientY: 50, timeStamp: base + 95 });
+    performance.now = vraie;
     dit(!t1.arrete && p2.arrete && t2.arrete, 'D5 doigt : le second toucher, fait 90 ms après mais traité 420 ms après, est arrêté (appui et clic)');
     const M2 = await monde(dossier); const b2 = el('button', { texte: 'Ouvrir' });
     M2.ev('click', { target: b2, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50, timeStamp: base });

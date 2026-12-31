@@ -203,7 +203,12 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   await essaie('widget après publication', async () => {
     // L'app a publié AVANT la capture (sans ces deux achats) : le widget ajoute ceux vus « au point » depuis.
     const pub = { at: NOW - 5 * 3600e3, total: 0, prets: 0, sansCode: 0, aVerifier: 0, urgents: 0, enVerification: 0, colis: [], verif: [], vus: [], vusTx: [], finis: [] };
+    // (31 déc., v19-vrai) Décision du 21 déc. : à retirer = un n° de suivi. SA ligne de suivi porte son n° et son arrivée ; sans elle, l'achat
+    // n'est pas compté, le widget dit « au moins » (api/_lib/retrait-vinted-depuis.js).
     baseW({ pub });
+    const r0 = await appeler();
+    dit(r0.corps && r0.corps.pickup === 0 && r0.corps.pickupAuMoins === true, 'après la publication, sans n° de suivi lu : rien de compté, « au moins » dit', JSON.stringify(r0.corps && { pickup: r0.corps.pickup, auMoins: r0.corps.pickupAuMoins }));
+    for (const t of [TX, TX_AUTRE]) V.lignes.push({ id: `harvest_${UID}_suivi_${t}`, data: { suivi: 'XX' + t + 'FR', transporteur: 'mondial_relay', etapes: [{ code: 'available_for_pickup', at: iso(NOW - 2 * 3600e3) }] } });
     const r = await appeler();
     dit(r.corps && r.corps.pickup === 1, 'après la publication : l’achat vu « au point » depuis compte (1), pas celui en retour', JSON.stringify(r.corps && { pickup: r.corps.pickup }));
   });

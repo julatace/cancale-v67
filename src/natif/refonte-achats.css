@@ -431,7 +431,10 @@
 
 /* (28 déc., visuel3) À l'ordinateur, Achats pas encore lu : la forme d'attente seule (src/ecrans/Comptabilite.jsx `attenteOrdiAchats`) ;
    le reste est monté mais pas dessiné, pour arriver en une fois à sa place. */
-html body .vrm-main .vrm-achats[data-achats-attente-ordi][data-achats-attente-ordi] > :not(.vrm-squelette) { display: none !important; }
+/* (31 déc., banc onglets-v3 V1) DANS la couche `vrm-ordi`, la première déclarée : pour un `!important`, la couche la plus ancienne gagne, et une
+   règle hors couche perd toujours. Hors couche, la carte du mois et la barre des gestes (`display … !important` de cette feuille) restaient
+   peintes sous l'attente, puis descendaient de 63 px quand la liste arrivait. */
+@layer vrm-ordi { html body .vrm-main .vrm-achats[data-achats-attente-ordi][data-achats-attente-ordi][data-achats-attente-ordi] > :not(.vrm-squelette) { display: none !important; } }
 /* Les achats des autres sites, sous ceux de Vinted, attendent eux aussi : visibles sous la forme d'attente, ils sautaient de 570 px
    quand la vitrine se posait. */
 [data-achats-morceau="vinted"][data-vrm-d136]:not(._) ~ [data-achats-morceau] { display: none !important; }

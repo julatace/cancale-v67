@@ -189,6 +189,9 @@ async function scenario(nav, o = {}) {
   const lignes = base(o);
   const store = { vrmLbcTransport: { 8: { source: 'prive', compte: 'lbc-account:' + MOI } }, vrmVcOnglets: { 9: { compte: VC_MOI } } };
   const onglets = [{ id: 7, url: 'https://www.vinted.fr/items/' + IDS[0], status: 'complete' }, { id: 8, url: 'https://www.leboncoin.fr/', status: 'complete' }, { id: 9, url: 'https://fr.vestiairecollective.com/', status: 'complete' }];
+  // (31 déc.) Leboncoin et Vestiaire sont cachés (« Bientôt », 30 déc.) : leurs pages ne font plus rien chez un client. Ce faux monde joue
+  // le PROPRIÉTAIRE, chez qui tout continue (background.js `eteinteIci`) ; `client: true` joue un client.
+  store.vrm_proprio_ext = { owner: 'owner-banc', v: o.client !== true, at: Date.now() };
   const F = faireFond({ src: F_SRC, lignes, connecte: UID, store, onglets });
   // Le vrai temps dans le fond (le banc commun écrase les attentes à 2 ms : ici, un onglet réel répond en vrai temps).
   F.ctx.setTimeout = (fn, ms) => setTimeout(fn, Math.min(Number(ms) || 0, 120000));

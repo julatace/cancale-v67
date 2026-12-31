@@ -1718,6 +1718,7 @@ import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achat
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
 import { brancherLectureOuverture } from "./abonnement/lecturePonctuelle.js";
+import { brancherCaptures, captureNotee } from './heureDonnees.js';
 import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
@@ -2564,7 +2565,8 @@ import PucesAchats from "./achats/PucesAchats.jsx";   // (8 déc., Achats v3) «
 import "./design/accessibilite.css";   // (17 nov.) audit WCAG 2.1 AA : focus double, encre claire sur le bleu, 44 px — `@layer vrm-a11y`, nommée AVANT vrm-verre (index.html)
 // (11 nov., lot visuels-reseaux) src/visuelsReseaux.js — (11 déc., demarrage-30ko) chargé au geste « Visuel réseaux » (`vrm:visuels`), plus au démarrage.
 import { enregistrerGaleries, ouvrirVisionneuse, galerieDe, origineVignette } from "./visionneuse.js";
-import { noterPhotos, photoPour, largeurPhoto, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
+import { noterPhotos, photoPour, photoAssez, largeurPhoto, largeurReelle, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
+import { poserPhotosNettes } from "./photoNetteGlobale.js";   // (29 déc., photos-nettes-29dec)
 import { noterSuspens } from "./journalSuspens.js";
 import { EcransGardes, noterNavigationSimple, useVivant, estCache, ecouteRattrapee, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
 import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 nov., lot vitesse-cache) l'histoire des N° gardée entre deux fiches
@@ -2671,7 +2673,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.823.2';
+const EXT_ATTENDUE = '5.823.3';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -8427,7 +8429,8 @@ const _harvestSeen = {};
 // (8 déc., fix-ventes-glisser) Table remplie en place, lue par `txnPartiPlusFrais` dans « commandes à vérifier » (Ma journée) :
 // TOUTE écriture passe par `poserHarvestSeen`, qui fait monter `versionMemoire()` (dans la clé, src/versionDonnees.js) — sinon
 // une liste relue plus tard laisserait la vente « à envoyer » figée (audit-cle-verifier).
-const poserHarvestSeen = (k, t) => { if (_harvestSeen[k] !== t) { _harvestSeen[k] = t; toucherMemoire(); } };
+const poserHarvestSeen = (k, t) => { if (_harvestSeen[k] !== t) { _harvestSeen[k] = t; toucherMemoire(); captureNotee(); } };
+brancherCaptures(() => _harvestSeen);   // (31 déc., v19-vrai) l'heure écrite à côté d'une donnée est celle de SA capture (src/heureDonnees.js)
 const harvestAgeMs = (uid, type) => { const t = _harvestSeen[`${uid}_${type}`]; return t ? (Date.now() - t) : null; };
 // ══════════════════════════════════════════════════════════════════════════════
 // UNE ANNONCE SUPPRIMÉE SUR VINTED SORT DE VRM TOUT DE SUITE (10 octobre, 5.165)
@@ -12456,7 +12459,13 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   const s = o.status || ''; const tus = tusDe(o);
   // (6 nov.) Vue par e-mail, pas encore dans la liste lue chez Vinted (src/venteEmailFraiche.js) :
   // aucun état deviné — elle le dit.
-  if (o._venteEmail) return { label: 'Vue par e-mail', color: C.warn, step: 1, aide: STATUT_VENTE_EMAIL + '.' };
+  // (31 déc., v19-vrai) …sauf ce qui est PROUVÉ : son colis pris en charge (le n° de SON bordereau chez le transporteur, la règle de Colis).
+  // Mesuré : « À expédier 5 » dans Ventes pour 2 colis à envoyer, les trois autres déposés la veille et l'avant-veille.
+  if (o._venteEmail) {
+    const rdE = raisonDepartPubliee(o.transaction_id);
+    if (rdE) return { label: rdE.type === 'colis-fait' ? 'Posté' : 'Envoyée', color: C.blue || C.accent, step: 2, depart: rdE.type, aide: `${rdE.phrase}. ${STATUT_VENTE_EMAIL}.` };
+    return { label: 'Vue par e-mail', color: C.warn, step: 1, aide: STATUT_VENTE_EMAIL + '.' };
+  }
   // « Commande non réclamée - Retournée à l'expéditeur » n'est PAS un
   // remboursement établi (le mot « expéditeur » faisait conclure « expédiée
   // puis remboursée ») : la paire revient, Vinted rembourse souvent tout seul.
@@ -13998,6 +14007,8 @@ const secoursPhotos = () => {
   if (__vmrExtReady) return __vmrEtat === null ? 'non' : 'oui';
   return Date.now() - __photosDebut < PHOTOS_GRACE_EXT_MS ? 'attente' : 'non';
 };
+// (29 déc., lot photos-nettes-29dec) Toute photo Vinted d'un <img> ordinaire prend la taille de SA case (src/photoNetteGlobale.js).
+if (typeof window !== 'undefined') { try { poserPhotosNettes(document); } catch (_) {} }
 photosVinted.configurer({
   // Le plafond DUR (30 s) : la place reste prise jusqu'à la vraie réponse, et
   // un délai se dit « délai », jamais « refus » (revue du 11 octobre).
@@ -14096,22 +14107,48 @@ function PhotoVinted({ mieux, ...props }) {
   const hStyle = props.style && typeof props.style.height === 'number' ? props.style.height : 0;
   if (photosVinted.estPhotoVinted(src0)) noterPhotos(src0);
   const besoinStyle = wStyle > 0 ? Math.ceil(facteurEcran() * Math.max(wStyle, hStyle * 0.72)) : 0;
-  const depart = besoinStyle > 0 ? photoPour(src0, besoinStyle) : src0;
-  const [monte, setMonte] = React.useState(() => ({ de: src0, url: MIEUX_CHARGEE.get(src0) || null }));
+  // (29 déc., photos-nettes-29dec) Une petite case connue d'avance (≤ 96 pt, une liste) : la plus petite taille connue qui suffit,
+  // même plus petite que celle reçue (mesuré : la pleine taille de 1 200 px dans une vignette de 68 pt). La mesure au chargement
+  // reprend une plus grande si la case l'est (jamais floue).
+  const depart = besoinStyle > 0 ? (wStyle <= 96 && hStyle <= 96 ? photoAssez(photoPour(src0, besoinStyle), besoinStyle) : photoPour(src0, besoinStyle)) : src0;
+  const [monte, setMonte] = React.useState(() => ({ de: src0, url: (!(besoinStyle > 0 && wStyle <= 96 && hStyle <= 96) && MIEUX_CHARGEE.get(src0)) || null }));
   const essai = React.useRef({ de: null, vus: new Set() });
   if (essai.current.de !== src0) essai.current = { de: src0, vus: new Set() };
-  const plus = monte.de === src0 && monte.url ? monte.url : (MIEUX_CHARGEE.get(src0) || null);
+  const petiteCase = besoinStyle > 0 && wStyle <= 96 && hStyle <= 96;   // (29 déc.) elle ne reprend pas une grande déjà chargée ailleurs
+  const plus = monte.de === src0 && monte.url ? monte.url : (!petiteCase && MIEUX_CHARGEE.get(src0)) || null;
   const courant = plus || depart;
   const precharger = React.useCallback((url) => {
     if (!url || url === courant || essai.current.vus.has(url) || typeof Image === 'undefined') return;
     const de = src0; essai.current.vus.add(url);
+    // (29 déc., photos-nettes-29dec — Julien, sur SON iPhone : « les photos des articles que j'ai sont toutes floues ») Quand la page
+    // ne peut PAS charger Vinted en direct (le « mur » de l'iPhone, `photosVinted.murNatif()`), ou que la photo affichée est déjà
+    // passée par le secours (`etat === 'ok'`), un préchargement `new Image()` vers Vinted échoue en silence : la vignette restait
+    // la petite pour toujours. La plus grande passe alors par le MÊME secours (route photo de VRM, sinon l'extension), demandée
+    // comme une photo visible ; elle ne remplace la petite qu'une fois ses octets là (jamais un trou). Libérée ensuite.
+    if (photosVinted.estPhotoVinted(url) && (photosVinted.murNatif() || photosVinted.etat(courant) === 'ok')) {
+      const qui = {}; let fini = false, off = null;
+      const lacher = () => { try { photosVinted.voir(url, qui, false); } catch (_) {} try { if (off) off(); } catch (_) {} off = null; };
+      const verifier = () => {
+        if (fini || photosVinted.etat(url) !== 'ok') return;
+        fini = true;
+        if (MIEUX_CHARGEE.size > 2000) MIEUX_CHARGEE.delete(MIEUX_CHARGEE.keys().next().value);
+        MIEUX_CHARGEE.set(de, url);
+        if (essai.current.de === de) setMonte({ de, url });
+        setTimeout(lacher, 3000);   // la photo montée a pris SA place dans le registre entre-temps
+      };
+      off = photosVinted.monter(url, verifier);
+      photosVinted.voir(url, qui, true);
+      verifier();
+      setTimeout(() => { if (!fini) { fini = true; lacher(); } }, photosVinted.DELAI_SECOURS_MS * 2);
+      return;
+    }
     const im = new Image();
     try { im.referrerPolicy = 'no-referrer'; } catch (_) {}
     im.decoding = 'async';
     im.onload = () => { if (im.naturalWidth > 0) { if (MIEUX_CHARGEE.size > 2000) MIEUX_CHARGEE.delete(MIEUX_CHARGEE.keys().next().value); MIEUX_CHARGEE.set(de, url); } if (essai.current.de === de && im.naturalWidth > 0) setMonte({ de, url }); };
     im.src = url;
   }, [src0, courant]);
-  React.useEffect(() => { if (mieux && mieux !== courant && largeurPhoto(mieux) > (largeurPhoto(courant) || 0)) precharger(mieux); }, [mieux, courant, precharger]);
+  React.useEffect(() => { if (mieux && mieux !== courant && largeurReelle(mieux) > (largeurReelle(courant) || 0)) precharger(mieux); }, [mieux, courant, precharger]);
   // (19 déc., lot photos-nettes-ventes) Le besoin MESURÉ (px réels) est gardé : quand le registre apprend plus tard une
   // plus grande taille du MÊME fichier (transaction, coffre lus après le montage), la photo la précharge — avant, elle
   // gardait la vignette 150x210 de « Mes ventes » pour toujours. Toujours une adresse LUE, jamais fabriquée.
@@ -14120,7 +14157,7 @@ function PhotoVinted({ mieux, ...props }) {
   const suivre = React.useRef(null);
   suivre.current = () => {
     const besoin = Math.max(besoinMesure.current.px, besoinStyle);
-    if (!(besoin > 0) || !(besoin > (largeurPhoto(courant) || 0))) return;
+    if (!(besoin > 0) || !(besoin > (largeurReelle(courant) || 0))) return;   // (29 déc.) la VRAIE largeur (f800 = 600)
     const cand = photoPour(courant, besoin);
     if (cand && cand !== courant) precharger(cand);
   };
@@ -14139,7 +14176,7 @@ function PhotoVinted({ mieux, ...props }) {
     } catch (_) {}
     if (onLoad0) onLoad0(e);
   }, [courant, precharger, onLoad0]);
-  return <PhotoVintedBase {...props} src={courant} onLoad={surCharge} data-photo-taille={largeurPhoto(courant) || undefined}/>;
+  return <PhotoVintedBase {...props} src={courant} onLoad={surCharge} data-photo-taille={largeurPhoto(courant) || undefined} data-photo-geree=""/>;
 }
 function PhotoVintedBase({ src, repli, onError, onLoad, style, loading, ...reste }) {
   const vinted = photosVinted.estPhotoVinted(src);
@@ -24425,6 +24462,9 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
       if (Number.isFinite(p) && p > 0) prix[id] = p;
       if (uid) compte[id] = uid;
       if (it.photo && it.photo.url) couv[id] = it.photo.url;
+      // (29 déc., photos-nettes-29dec) Les tailles de la COUVERTURE (f800 de 600 px, pleine taille, vignettes — mesuré) entrent au
+      // registre (src/photoTaille.js) : le Stock et les listes, qui montrent la photo de la fiche, savent prendre la bonne.
+      if (typeof noterPhotos === 'function') noterPhotos(it.photo && typeof it.photo === 'object' ? it.photo : (Array.isArray(it.photos) ? it.photos[0] : null));
       // Titre de l'annonce Vinted : repli quand la fiche N° n'en porte pas (le
       // choix de paire écrivait « — »). Même identifiant, aucune ressemblance.
       if (typeof it.title === 'string' && it.title.trim()) titre[id] = it.title.trim();
@@ -35145,6 +35185,9 @@ function AppCoeur() {
   // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
   const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
   const lbcUtiliseCoque = lbcCoqueLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
+  // (31 déc., banc navigation-tache E) Ses ventes Leboncoin PAS LUES (panne) alors que VRM en a une trace rangée : le site reste dans « Toutes »,
+  // qui le dit « pas lu » (VentesToutes) — sinon ses ventes manquaient sans un mot, un total partiel qui se dit complet (§5).
+  const lbcPasLuCoque = lbcCoqueLu === null && !!(sitesLus && sitesLus.leboncoin);
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
@@ -35169,10 +35212,10 @@ function AppCoeur() {
     const o=filtrerOuvertes(s, proprioPf);
     // (29 déc.) … SAUF Leboncoin quand il l'UTILISE (au moins une vente Leboncoin LUE par l'extension) : « Bientôt » ferme les gestes,
     // jamais ses vraies ventes (§5) — « Toutes » les montre, comme « À expédier » (Comptabilite `voitCapte`).
-    if(lbcUtiliseCoque) o.add('leboncoin');
+    if(lbcUtiliseCoque || lbcPasLuCoque) o.add('leboncoin');
     if(!o.size) o.add('vinted');
     return o;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque,lbcPasLuCoque]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.

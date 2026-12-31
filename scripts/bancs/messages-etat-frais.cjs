@@ -67,13 +67,10 @@ function semer() {
     { entity_type: 'message', created_at_ts: ts(2 * J + 10), entity: { id: 5, body: '30 € ?', user_id: 5003 } },
     { entity_type: 'offer_request_message', created_at_ts: ts(2 * J), entity: { offer_request_id: 9900003, transaction_id: 8800003, status: 20, current: true, price: { amount: '30.0', currency_code: 'EUR' }, user_id: 5003, status_title: 'Offre acceptée' } },
   ], '8800003', 91010003);
-  // Un fil Leboncoin (le même que messages-accepter-offre) : la rangée des sites a deux sites.
-  app.push({ id: 'lbc_fil_lbc-conv-1', owner: U.id, updated_at: iso(t), data: { n: 2, dernierAt: iso(t - 90 * 60000), apercu: 'Bonjour, encore disponible ?', dernierDeMoi: false, compte: 'lbc-account:7771', messages: [{ t: 'Bonjour, encore disponible ?', at: iso(t - 90 * 60000), deMoi: false }] } });
-  // (27 déc.) Leboncoin PROUVÉ (compte et annonce lus) : depuis la navigation par site (Julien, 23 déc.), un vendeur d'UN seul site prouvé est dans
-  // l'espace de ce site — sa rangée de sites n'a plus lieu d'être (`espaceCourant`) ; la rangée se juge là où elle existe, à deux sites.
-  app.push({ id: 'lbc_accounts', owner: U.id, updated_at: iso(t), data: { accounts: { 'lbc-account:7771': { id: 'lbc-account:7771', name: 'Julie (Leboncoin)', seenAt: iso(t - 60000), sessionAt: iso(t - 60000) } } } });
-  app.push({ id: 'lbc_listings', owner: U.id, updated_at: iso(t), data: { updatedAt: iso(t - 5 * 60000), lectures: { 7771: { at: iso(t - 5 * 60000) } }, items: { '2900000001': { id: '2900000001', ref: '', price: 45, status: 'active', subject: 'Veste en jean', images: [], account: 'lbc-account:7771', seenAt: iso(t - 5 * 60000) } } } });
-  app.push({ id: 'lbc_messages', owner: U.id, updated_at: iso(t), data: { comptes: { 7771: { name: 'Julie (Leboncoin)' } } } });
+  // (31 déc.) Le second site est eBay (ouvert le 24 déc.) : Leboncoin, qui tenait ce rôle, est caché à l'écran depuis le 30 déc. eBay PROUVÉ
+  // (compte au registre, une lecture rangée) et un échange rendu par sa route (`contexte`) : la rangée des sites a ses deux sites.
+  app.push({ id: 'ebay_comptes', owner: U.id, updated_at: iso(t), data: { comptes: [{ principal: true, cle: 'fedcba9876543210', pseudo: 'boutique_ebay' }] } });
+  app.push({ id: 'ebay_orders', owner: U.id, updated_at: iso(t), data: { capturedAt: iso(t - 2 * 60000), orders: [] } });
 }
 // La fausse extension : `ping` ⇒ ready, `etat` ⇒ son état (compte de l'onglet), `exec GET` d'une conversation ⇒ la conversation
 // (600 ms : l'aller-retour à vinted.fr), toute écriture refusée (l'app n'en envoie aucune : elle dépose des commandes).
@@ -120,6 +117,8 @@ async function contexte(nav, { mobile, sombre, ext }) {
   // Les photos de profil : deux images de couleur (la photo de Léa, celle d'Hugo) ; le reste, le gris du monde.
   await ctx.route(/images1\.vinted\.net\/t\/av-/, (r) => { const lea = /av-lea/.test(r.request().url());
     r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="${lea ? '#7FA7C9' : '#9DBF8E'}"/><circle cx="48" cy="38" r="18" fill="#fff" opacity=".85"/><rect x="18" y="62" width="60" height="34" rx="17" fill="#fff" opacity=".85"/></svg>` }); });
+  await ctx.route('https://vrm.center/api/ebay**', (r) => { let a = ''; try { a = JSON.parse(r.request().postData() || '{}').action || ''; } catch (_) {}
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(a === 'messages' ? { ok: true, page: 1, totalPages: 1, messages: [{ id: '5550001', itemId: '110000000044', titre: 'Veste en jean', sender: 'acheteur_x', subject: 'Question', body: 'Elle taille grand ?', responses: [], status: 'Unanswered', date: new Date(Date.now() - 90 * 60000).toISOString(), type: 'AskSellerQuestion' }] } : { ok: true }) }); });
   const s = M.ouvrir(M.USERS.get(U.email));
   const convs = {};
   for (const r of M.st.tables.app_data) { const m = /^harvest_(\d+)_conv_(\d+)$/.exec(r.id); if (m) convs[m[2]] = r.data.payload.conversation; }

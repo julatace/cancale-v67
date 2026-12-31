@@ -2784,6 +2784,9 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     sr_brouillon_court: { fr: "Brouillon gardé", en: "Draft kept", es: "Borrador guardado", it: "Bozza conservata", de: "Entwurf behalten" },
     sr_attend_tour: { fr: "Attend son tour.", en: "Waiting for its turn.", es: "Espera su turno.", it: "Aspetta il suo turno.", de: "Wartet, bis es dran ist." },
     sr_fin_relu: { fr: "Chaque article est relu en ligne.", en: "Each item was checked online.", es: "Cada artículo se comprobó en línea.", it: "Ogni articolo è stato verificato online.", de: "Jeder Artikel wurde online geprüft." },
+    sr_cause_interrompue: { fr: "Coupée en route : VRM reprend où il en était.", en: "Cut off midway: VRM picks up where it was.", es: "Cortado a medias: VRM sigue donde estaba.", it: "Interrotto a metà: VRM riprende da dov’era.", de: "Unterbrochen: VRM macht dort weiter, wo es war." },
+    sr_cause_reprise: { fr: "La série repart de cet article.", en: "The series restarts from this item.", es: "La serie sigue desde este artículo.", it: "La serie riparte da questo articolo.", de: "Die Serie geht ab diesem Artikel weiter." },
+    sr_tout_arrete_toi: { fr: "Arrêtée par toi. Rien ne part avant « Reprendre ».", en: "Stopped by you. Nothing leaves until “Resume”.", es: "Detenida por ti. Nada sale hasta «Reanudar».", it: "Fermata da te. Nulla parte prima di «Riprendi».", de: "Von dir gestoppt. Nichts geht raus bis „Fortsetzen“." },
     sr_cause_pause: { fr: "Vinted demande de ralentir.", en: "Vinted asks to slow down.", es: "Vinted pide ir más despacio.", it: "Vinted chiede di rallentare.", de: "Vinted bittet, langsamer zu machen." },
     sr_cause_bloque: { fr: "Vinted a bloqué une requête (403).", en: "Vinted blocked a request (403).", es: "Vinted bloqueó una solicitud (403).", it: "Vinted ha bloccato una richiesta (403).", de: "Vinted hat eine Anfrage blockiert (403)." },
     // 30 déc. (<compte-relu-regle> · <serie-reprend-seule-regle>) : chaque attente de la série dit SA cause.
@@ -3699,7 +3702,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     c_fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     c_tout_arreter: { fr: 'Tout arrêter', en: 'Stop everything', es: 'Detener todo', it: 'Ferma tutto', de: 'Alles stoppen' },
     c_reprendre: { fr: 'Reprendre', en: 'Resume', es: 'Reanudar', it: 'Riprendi', de: 'Fortsetzen' },
-    c_arret_en_cours: { fr: 'Arrêt…', en: 'Stopping…', es: 'Deteniendo…', it: 'Arresto…', de: 'Wird gestoppt…' },
+    c_arret_en_cours: { fr: 'Arrêt en cours…', en: 'Stopping…', es: 'Deteniendo…', it: 'Arresto in corso…', de: 'Wird gestoppt…' },
     // ── les messages aux favoris ──
     f_titre: { fr: 'Messages aux favoris', en: 'Messages to favourites', es: 'Mensajes a favoritos', it: 'Messaggi ai preferiti', de: 'Nachrichten an Favoriten' },
     f_sur: { fr: '{n} sur {total}', en: '{n} of {total}', es: '{n} de {total}', it: '{n} su {total}', de: '{n} von {total}' },
@@ -4367,7 +4370,14 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     f6_travail_titre: { fr: 'onglet de travail', en: 'work tab', es: 'pestaña de trabajo', it: 'scheda di lavoro', de: 'Arbeitstab' },
     f6_offre_remontee: { fr: 'offre {p} (remontée au prix mini)', en: 'offer {p} (raised to the minimum)', es: 'oferta {p} (subida al mínimo)', it: 'offerta {p} (alzata al minimo)', de: 'Angebot {p} (auf Mindestpreis angehoben)' },
     // 30 déc. (<arret-total>) : la confirmation du voile dit ce qui est arrêté ; un refus est dit, jamais « Arrêté ».
-    f6_arret_cours: { fr: 'Arrêt…', en: 'Stopping…', es: 'Deteniendo…', it: 'Arresto…', de: 'Wird gestoppt…' },
+    f6_arret_cours: { fr: 'Arrêt en cours…', en: 'Stopping…', es: 'Deteniendo…', it: 'Arresto in corso…', de: 'Wird gestoppt…' },
+    f6_hors_ligne: { fr: 'L’ancienne annonce est retirée, la nouvelle n’est pas encore en ligne : {x}', en: 'The old listing is removed, the new one is not online yet: {x}', es: 'El anuncio antiguo está retirado, el nuevo aún no está en línea: {x}', it: 'Il vecchio annuncio è rimosso, il nuovo non è ancora online: {x}', de: 'Die alte Anzeige ist entfernt, die neue ist noch nicht online: {x}' },
+    f6_remettre: { fr: 'Remettre en ligne', en: 'Put back online', es: 'Volver a publicar', it: 'Rimetti online', de: 'Wieder online stellen' },
+    f6_ouvrir_vinted: { fr: 'Ouvrir Vinted', en: 'Open Vinted', es: 'Abrir Vinted', it: 'Apri Vinted', de: 'Vinted öffnen' },
+    f6_serie_reste: { fr: '{f} sur {n} en ligne · {r} à finir', en: '{f} of {n} online · {r} to go', es: '{f} de {n} publicados · quedan {r}', it: '{f} di {n} online · {r} da finire', de: '{f} von {n} online · noch {r}' },
+    f6_serie_fin: { fr: 'fini vers {h}', en: 'done around {h}', es: 'listo hacia las {h}', it: 'finito verso le {h}', de: 'fertig gegen {h}' },
+    f6_plus_tard: { fr: 'Plus tard', en: 'Later', es: 'Más tarde', it: 'Più tardi', de: 'Später' },
+    f6_maj_page: { fr: 'VRM vient d’être mis à jour : recharge cette page.', en: 'VRM was just updated: reload this page.', es: 'VRM se acaba de actualizar: recarga esta página.', it: 'VRM è appena stato aggiornato: ricarica questa pagina.', de: 'VRM wurde gerade aktualisiert: Lade diese Seite neu.' },
     f6_tout_arrete: { fr: 'Tout est arrêté', en: 'Everything is stopped', es: 'Todo está detenido', it: 'Tutto è fermo', de: 'Alles ist gestoppt' },
     f6_arretes: { fr: 'Arrêté : {liste}.', en: 'Stopped: {liste}.', es: 'Detenido: {liste}.', it: 'Fermato: {liste}.', de: 'Gestoppt: {liste}.' },
     f6_rien_repart: { fr: 'Plus rien ne part avant « Reprendre ».', en: 'Nothing else leaves until “Resume”.', es: 'Nada más sale hasta «Reanudar».', it: 'Non parte più niente prima di «Riprendi».', de: 'Nichts geht mehr raus bis „Fortsetzen“.' },
@@ -5282,7 +5292,8 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     rt_c_refus: { fr: "Le site a refusé.", en: "The site refused.", es: "El sitio lo rechazó.", it: "Il sito ha rifiutato.", de: "Die Seite hat abgelehnt." },
     rt_c_session_vinted: { fr: "Session Vinted expirée : recharge l’onglet Vinted, puis relance.", en: "Vinted session expired: reload the Vinted tab, then try again.", es: "La sesión de Vinted caducó: recarga la pestaña de Vinted y vuelve a intentarlo.", it: "Sessione Vinted scaduta: ricarica la scheda di Vinted, poi riprova.", de: "Vinted-Sitzung abgelaufen: Lade den Vinted-Tab neu und versuch es dann erneut." },
     // <session-attente-regle> 30 déc. : la session de SA page a expiré et VRM attend qu’elle soit neuve — UNE phrase, le seul geste.
-    rt_c_session_attend: { fr: "Recharge l’onglet Vinted : VRM reprend seul.", en: "Reload the Vinted tab: VRM resumes by itself.", es: "Recarga la pestaña de Vinted: VRM sigue solo.", it: "Ricarica la scheda di Vinted: VRM riprende da solo.", de: "Lade den Vinted-Tab neu: VRM macht allein weiter." },
+    rt_c_session_toi: { fr: "Connecte-toi à Vinted : VRM reprend seul.", en: "Sign in to Vinted: VRM resumes by itself.", es: "Conéctate a Vinted: VRM sigue solo.", it: "Accedi a Vinted: VRM riprende da solo.", de: "Melde dich bei Vinted an: VRM macht allein weiter." },
+    rt_c_session_attend: { fr: "VRM renouvelle la session Vinted et reprend seul.", en: "VRM renews the Vinted session and resumes by itself.", es: "VRM renueva la sesión de Vinted y sigue solo.", it: "VRM rinnova la sessione Vinted e riprende da solo.", de: "VRM erneuert die Vinted-Sitzung und macht allein weiter." },
     rt_c_fiche: { fr: "Il manque une information à l’annonce.", en: "The listing is missing some information.", es: "Al anuncio le falta información.", it: "All’annuncio manca un’informazione.", de: "Der Anzeige fehlt eine Angabe." },
     rt_c_attend: { fr: "Une republication d’avant attend encore.", en: "An earlier repost is still waiting.", es: "Una republicación anterior sigue pendiente.", it: "Una ripubblicazione precedente è ancora in attesa.", de: "Eine frühere Neuveröffentlichung wartet noch." },
     rt_c_absente_ligne: { fr: "L’annonce n’est plus en ligne (vendue ou retirée).", en: "The listing is no longer live (sold or removed).", es: "El anuncio ya no está publicado (vendido o retirado).", it: "L’annuncio non è più online (venduto o ritirato).", de: "Die Anzeige ist nicht mehr online (verkauft oder entfernt)." },
@@ -6676,29 +6687,77 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   //  temps (moins de 1 s de retard : jamais d'une page gelée), appuyé ET relâché sur CE bouton, resté visible au moins
   //  `DELIBERE_VU_MS` avant l'appui ; au clavier : seulement si c'est LUI qui y est allé (Tab), jamais un focus posé par VRM.
   //  « Reprendre » n'est pas gardé ainsi (lever un arrêt ne fait rien partir de risqué).
-  const DELIBERE_VU_MS = 400, DELIBERE_RETARD_MS = 1000;
-  const _delVu = new WeakMap(), _delBas = new WeakMap(); let _delTab = -1e9;
+  //  ⚠️ 31 déc. au soir (Julien : « souvent, quand tu cliques, ça ne marche pas, ça ne veut pas forcément arrêter ») <arret-net-regle> :
+  //  trois clics VOULUS étaient jetés sans un mot — (1) la page occupée livrait le clic plus de 1 s après (exactement pendant une série) ;
+  //  (2) le bouton redessiné (le panneau l'est à chaque pouls) repartait de zéro et refusait 400 ms ; (3) redessiné ENTRE l'appui et le
+  //  relâcher, le navigateur n'envoie aucun clic. La règle juge désormais l'HEURE DE L'APPUI (`timeStamp`), pas celle de la livraison : le
+  //  bouton était-il visible QUAND il a appuyé ? Un bouton redessiné hérite de l'âge du précédent. Un appui voulu dont le bouton a été
+  //  remplacé est rejoué sur le nouveau. Un clic gardé par une page gelée AVANT que le bouton n'existe reste refusé.
+  const DELIBERE_VU_MS = 250;
+  const _delVu = new WeakMap(), _delBas = new WeakMap(), _delFn = new WeakMap(); let _delTab = -1e9, _delDernier = null, _delAppui = null;
   const _delMaint = () => { try { return performance.now(); } catch (_) { return Date.now(); } };
+  const _delHeure = (ev) => { const m = _delMaint(), t = Number(ev && ev.timeStamp); return t > 0 && t <= m + 50 ? t : m; };
+  const _delChemin = (ev) => { let ch = []; try { ch = ev.composedPath ? ev.composedPath() : []; } catch (_) {} return ch.find((n) => n && _delVu.has(n)) || null; };
   try { window.addEventListener('keydown', (ev) => { if (ev && ev.isTrusted && ev.key === 'Tab') _delTab = _delMaint(); }, true); } catch (_) {}
   // 29 déc. (banc ext-cocher-pendant-repub E2 : « Tout arrêter » du panneau mort) : un parent du panneau arrête le `pointerdown` avant
   //    le bouton ; l'appui est donc noté au tout premier passage (fenêtre, capture), sur chaque bouton armé de son chemin.
-  try { window.addEventListener('pointerdown', (ev) => { if (!ev || !ev.isTrusted) return; let ch = []; try { ch = ev.composedPath ? ev.composedPath() : []; } catch (_) {} for (const n of ch) if (n && _delVu.has(n)) _delBas.set(n, { t: _delMaint() }); }, true); } catch (_) {}
-  function armerDelibere(el) {
-    if (!el || typeof el.addEventListener !== 'function' || _delVu.has(el)) return el;
-    _delVu.set(el, _delMaint());
-    el.addEventListener('pointerdown', (ev) => { if (ev && ev.isTrusted) _delBas.set(el, { t: _delMaint() }); }, true);
+  try {
+    window.addEventListener('pointerdown', (ev) => { _delAppui = null; if (!ev || !ev.isTrusted) return; const n = _delChemin(ev); if (n) { const t = _delHeure(ev); _delBas.set(n, { t }); _delAppui = { el: n, t, x: ev.clientX, y: ev.clientY }; } }, true);
+    window.addEventListener('pointerup', (ev) => {
+      const a = _delAppui; _delAppui = null;
+      if (!a || !ev || !ev.isTrusted || a.el.isConnected) return;   // le bouton est toujours là : son `click` suit
+      const n = _delChemin(ev) || (_delDernier && _delDernier.el.isConnected && _delDernier.el) || null, fn = n && _delFn.get(n);
+      if (!fn || !(a.t - _delVu.get(a.el) >= DELIBERE_VU_MS) || Math.hypot(ev.clientX - a.x, ev.clientY - a.y) > 60) return;
+      let r = null; try { r = n.getBoundingClientRect(); } catch (_) {}
+      if (r && ev.clientX >= r.left - 12 && ev.clientX <= r.right + 12 && ev.clientY >= r.top - 12 && ev.clientY <= r.bottom + 12) fn(n);
+    }, true);
+  } catch (_) {}
+  // `fn(el)` : le geste d'arrêt, appelé au clic voulu ou quand le bouton a été redessiné sous l'appui.
+  function armerDelibere(el, fn) {
+    if (!el || typeof el.addEventListener !== 'function') return el;
+    if (typeof fn === 'function') _delFn.set(el, fn);
+    if (_delVu.has(el)) return el;
+    const m = _delMaint(), d = _delDernier;
+    _delVu.set(el, d && d.el !== el && m - d.vuLe < 1500 ? d.vu : m);   // redessiné : il était déjà sous ses yeux
+    const moi = _delDernier = { el, vu: _delVu.get(el), vuLe: m };
+    const pouls = () => { if (!el.isConnected) return; moi.vuLe = _delMaint(); setTimeout(pouls, 500); };
+    setTimeout(pouls, 0);
     el.addEventListener('focus', () => { if (_delMaint() - _delTab < 1500) _delBas.set(el, { t: _delMaint(), clavier: true }); }, true);
     return el;
   }
   function gesteDelibere(el, ev) {
     if (!el || !ev || ev.isTrusted !== true) return false;
-    const m = _delMaint();
-    if (typeof ev.timeStamp === 'number' && ev.timeStamp > 0 && m - ev.timeStamp > DELIBERE_RETARD_MS) return false;
     const vu = _delVu.get(el), b = _delBas.get(el);
     if (!(vu >= 0) || !b) return false;
     if (b.clavier) return Number(ev.detail) === 0;
     if (Number(ev.detail) === 0) return false;
-    return b.t - vu >= DELIBERE_VU_MS && m - b.t < 5000;
+    return b.t - vu >= DELIBERE_VU_MS && _delHeure(ev) - b.t < 5000;
+  }
+  // UN bouton « Tout arrêter », le même partout (voile, écran plein, panneau) : SON appui voulu ⇒ « Arrêt en cours » dans l'image même,
+  //   l'arrêt RANGÉ tout de suite par la page (`vrmToutArrete` : il tient même si le fond dort, meurt ou recharge), puis le fond l'applique
+  //   partout ; réessayé seul s'il ne répond pas. `o` : { cours(el), fini(r), rate(r) } ; `fini` seulement quand l'arrêt est RANGÉ.
+  let _arretVol = false;
+  function toutArreterDepuisPage(o) {
+    if (_arretVol) return; _arretVol = true;
+    const at = Date.now(); let fini = false, range = false;
+    const finir = (r) => { if (fini) return; fini = true; _arretVol = false; try { o.fini(r || { ok: true, arretes: [] }); } catch (_) {} };
+    const rater = (r) => { if (fini) return; if (range) { finir(null); return; } fini = true; _arretVol = false; try { o.rate(r); } catch (_) {} };
+    try { chrome.storage.local.set({ vrmToutArrete: { on: true, at } }, () => { let err = null; try { err = chrome.runtime.lastError; } catch (_) {} range = !err; }); } catch (_) {}
+    const demander = (n) => {
+      if (fini) return;
+      let rep = false; const suite = (r) => { if (rep || fini) return; rep = true; if (r && r.ok) finir(r); else if (n < 3) setTimeout(() => demander(n + 1), 400 * n); else rater(r); };
+      try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, (r) => { try { void chrome.runtime.lastError; } catch (_) {} suite(r); }); } catch (_) { suite(null); }
+      setTimeout(() => suite(null), 2500);
+    };
+    demander(1);
+    setTimeout(() => { if (!fini && range) finir(null); }, 900);   // rangé : arrêté, quoi que fasse le fond (il le relit avant chaque requête)
+  }
+  function boutonArret(el, o) {
+    if (!el) return el;
+    const agir = (x) => { if (_arretVol) return; try { o.cours(x || el); } catch (_) {} toutArreterDepuisPage(o); };
+    armerDelibere(el, agir);
+    el.addEventListener('click', (ev) => { if (!gesteDelibere(el, ev)) return; ev.stopPropagation(); agir(el); });
+    return el;
   }
   // </geste-delibere>
   function ileMesurer(el) {
@@ -6954,29 +7013,29 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
     const now = Number(o && o.maintenant) || Date.now(), ids = a.ids, n = ids.length, cours = a.etat === 'cours', vf = a.verif && cours ? a.verif : null;
     const P = (x) => (a.paires && a.paires[x]) || null, et = (x) => (P(x) ? P(x).etape : 'attente'), f1 = (t) => ids.find(t) || null;
-    const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || f1((x) => et(x) === 'planifiee');
+    const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || (a.arretPar === 'tout' && !cours ? null : f1((x) => et(x) === 'planifiee'));   // <arret-net-regle> tout arrêté : sa mise en ligne est tenue, elle n'est pas « en cours »
     const k = ids.every((x) => et(x) === 'fait') && !cours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : cours ? 'entre' : idArret ? 'arret' : 'stop';
     const idVerif = vf ? f1((x) => P(x) && String(P(x).nouvelId || '') === String(vf.nouvelId || '')) || f1((x) => String(x) === String(vf.id || '')) : null;
     const idSuivant = f1((x) => et(x) === 'attente' && x !== idCours);
     const etatDe = (x) => { const e = et(x); return x === idCours ? 'cours' : x === idVerif ? 'verif' : e === 'fait' ? 'fait' : e === 'planifiee' ? 'prevue' : e === 'arret' ? 'arret' : e === 'attente' && P(x) && Number(P(x).du) > 0 ? 'pause' : k === 'entre' && x === idSuivant ? 'prochaine' : 'attente'; };
     const hm = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE || 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
     const dans = (t) => { const x = Math.max(0, Math.round((Number(t) - now) / 1000)); return x <= 0 ? T('sr_maintenant') : x < 60 ? T('sr_dans_s', { s: x }) : T('sr_dans_ms', { m: Math.floor(x / 60), s: String(x % 60).padStart(2, '0') }); };
-    const pv = Number(a.pauseJusqua) > now ? T('rqv_reprend', { h: hm(a.pauseJusqua) }) : '', SES = T('rt_c_session_attend');
+    const pv = Number(a.pauseJusqua) > now ? T('rqv_reprend', { h: hm(a.pauseJusqua) }) : '', SES = (q) => T(q && q.sessionToi === true ? 'rt_c_session_toi' : 'rt_c_session_attend');   // <session-recharge-regle> VRM la renouvelle ; « Connecte-toi » seulement si Vinted le veut
     let id = '', mot = 'arret', ph = '', du = 0, session = false, garde = '';
     if (k === 'cours') { const p = P(idCours) || {}; id = idCours; du = Number(p.du) > now ? Number(p.du) : 0;
-      if (p.session === true) { mot = 'pause'; ph = SES; session = true; } else if (et(id) === 'planifiee' && du) { mot = 'prevue'; ph = T('sr_enligne_a', { h: hm(du), d: dans(du) }); } else { mot = 'cours'; ph = pv || T('sr_vrm_republie'); du = 0; } }
+      if (p.session === true) { mot = 'pause'; ph = SES(p); session = true; } else if (et(id) === 'planifiee' && du) { mot = 'prevue'; ph = T('sr_enligne_a', { h: hm(du), d: dans(du) }); } else { mot = 'cours'; ph = pv || T('sr_vrm_republie'); du = 0; } }
     else if (vf) { id = idVerif || ''; mot = 'verif'; ph = vf.aToi ? T('rv_24h', { t: vf.titre || T('ar_article') }) : T('sr_verif_ligne'); }
     else if (k === 'entre') { const x = f1((y) => etatDe(y) === 'pause'), q = x ? P(x) : null, t = Number(a.prochain) || 0; mot = 'pause'; id = x || '';
-      if (q && q.session === true) { ph = SES; session = true; } else if (q && Number(q.du) > now) { ph = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(q.cause) ? q.cause : 'pause')); du = Number(q.du); }
+      if (q && q.session === true) { ph = SES(q); session = true; } else if (q && Number(q.du) > now) { ph = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm', 'interrompue', 'reprise'].includes(q.cause) ? q.cause : 'pause')); du = Number(q.du); }
       else { const g = pv ? null : gardeSerie(a, now); id = idSuivant || ''; mot = 'prochaine';
         if (g) { ph = ((g.limite && limiteDite(g.limite)) || T('sr_garde_' + g.cle)) + ' ' + T('sr_reprend_seul', { h: hm(g.du), d: dans(g.du) }); du = g.du; garde = g.cle; }
         else { ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } } }
     else if (k === 'arret') { const p = P(idArret) || {}; id = idArret; ph = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (o && o.raison && o.raison(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0]; }
-    else if (k === 'stop') ph = T('sr_arretee_toi');
+    else if (k === 'stop') ph = T(a.arretPar === 'tout' ? 'sr_tout_arrete_toi' : 'sr_arretee_toi');
     else { mot = 'fait'; ph = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
     return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, garde, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
   }
-  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, limiteDite, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, limiteDite, armerDelibere, gesteDelibere, boutonArret, arretEnVol: () => _arretVol, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
 // ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
 //  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :
