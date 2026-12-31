@@ -794,14 +794,16 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
   b.appels = 0; b.plafonnes = 0;
   for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
-    if ((await acces(owner)) === false) continue;
+    let ouvert; try { ouvert = await acces(owner); } catch (_) { b.echecs++; continue; }   // pas su ⇒ rien pour lui, les autres passent
+    if (ouvert === false) continue;
     // (22 déc., bilan-vacances) Mode vacances / « Tout arrêter » (src/pauseVacances.js) : en pause ⇒ rien ; pas su ⇒ rien non
     // plus ce passage-ci (« pas su » ne vaut pas « en marche »). « Lancer maintenant » (SON clic) ne passe pas par là.
     let pause = null; try { pause = pauseServeur(await lireReglageVendeur(CLE_PAUSE, owner)); } catch (_) { pause = null; }
     if (pause !== false) { if (pause === true) b.enPause++; else b.echecs++; continue; }
     // (22 déc., ebay-poli) Le passage de CE vendeur a SON compteur d'appels eBay (api/_lib/ebay-appels.js) : au-delà, ses
     // appels ne partent plus (429 rédigé par VRM) — les autres vendeurs gardent le quota commun.
-    const fin = await avecAppelsEbay(owner, async () => { await passerVendeurAuto(owner); return bilanAppels(); });
+    // (31 déc.) Un vendeur en erreur est compté, les suivants passent quand même (comme `passagePrevuesEbay`).
+    const fin = await avecAppelsEbay(owner, async () => { try { await passerVendeurAuto(owner); } catch (_) { b.echecs++; } return bilanAppels(); });
     if (fin) { b.appels += fin.appels; if (fin.refus) b.plafonnes++; }
   }
   return b;
