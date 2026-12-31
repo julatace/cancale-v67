@@ -39,7 +39,7 @@ export const ID_SEUILS = 'seuils_alertes_dedup';
 export const JOUR_MAX_PUSH = 7;
 export const SEUILS_PAR_PASSAGE = 3;
 // Les seules clés de `main` lues (§4.4 : `main` est lourde).
-export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options', CLE_PAYS_MAIN, 'vrm_debut_activite', CLE_RELEVE_PRECOMPTE, CLE_RETENUES];   // (24 déc.) + la date de début (taux daté, src/acre.js)   // (22 déc.) + le pays
+export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options', CLE_PAYS_MAIN, CLE_RELEVE_PRECOMPTE, CLE_RETENUES, 'vrm_debut_activite'];   // (24 déc.) + la date de début (taux daté, src/acre.js)   // (22 déc.) + le pays
 const REGIMES = ['particulier', 'micro', 'societe', 'marge'];
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // `main` : objet · null (aucune ligne) · undefined (pas su). Le régime : choisi, null, ou pas su.
