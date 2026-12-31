@@ -148,6 +148,7 @@ function sonde() {
             // Premier rendu = la plus tardive de : l'image où l'écran montré change (rAF), la peinture qui suit le toucher.
             const ms = await o.pg.evaluate(() => window.__pa && window.__pa.ms != null ? Math.max(window.__pa.ms, window.__pa.ev || 0) : null);
             temps.push(ms == null ? null : Math.round(ms));
+            if (process.env.DETAIL_F2) console.log('     ', id, JSON.stringify(await o.pg.evaluate(() => window.__pa && { image: Math.round(window.__pa.ms), peinture: window.__pa.ev, sig: window.__pa.avant.slice(0, 60) })));
           }
           await o.s.send('Emulation.setCPUThrottlingRate', { rate: 1 });
           const vals = temps.filter((x) => x != null).sort((a, b) => a - b);
