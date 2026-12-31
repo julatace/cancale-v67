@@ -20,9 +20,6 @@
   .n-arg-recu-ligne > .n-arg-recu-chiffre { flex: 1 1 auto; min-width: min(100%, max-content); max-width: 100%; }
   .n-arg-recu-ligne > .n-agv-obj { max-width: 100%; }
   .n-arg-recu-ligne:has(> .n-agv-obj) + .n-arg-recu-note { margin-top: 10px; }
-  .n-arg-echeance { order: -4; margin: 0 16px; }
-  .n-arg-echeance .n-groupe { margin: 0; }
-  .n-arg-echeance :is(.n-rangee-titre, .n-rangee-sous) { white-space: normal; overflow: visible; text-overflow: clip; }
   .n-agv-obj { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
   .n-agv-obj .n-anneau-centre { font: 700 15px/1 var(--n-police); font-variant-numeric: tabular-nums; }
   .n-agv-obj-pct small { font-size: 10px; font-weight: 600; margin-left: 1px; color: var(--n-encre-2); }
@@ -94,4 +91,11 @@
   .n-agv-av-v { font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--n-encre); }
   .n-agv-av-n { font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
   @media (max-width: 420px) { .n-agv-avenir-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } .n-agv-av-carte { gap: 10px; padding: 10px; } }
+}
+
+/* (31 déc.) L'échéance URSSAF du jour, en tête d'Argent : dans la colonne des cartes, son texte entier (jamais « … » sur un montant à déclarer). */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance { order: -4 !important; margin: 4px 0 12px !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance :is(.n-groupe, .n-groupe-corps, .n-groupe-carte) { margin: 0 !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance :is(.n-rangee-titre, .n-rangee-sous) { display: block !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: none !important; }
 }

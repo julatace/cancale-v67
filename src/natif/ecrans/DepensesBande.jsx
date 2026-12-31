@@ -31,13 +31,15 @@ export function useDepenses() {
   return React.useMemo(() => depensesPeriodes(pub, Date.now()), [pub, minute]);
 }
 
-export function DepensesBande({ lecture = null }) {
+// `cases` : à l'ordinateur, la bande de chiffres du dessous dit déjà « Dépensé · décembre » : la bande n'y porte que le jour et la semaine (jamais deux fois le
+// même nombre) ; « Ce mois » reste dans la feuille, à un toucher.
+export function DepensesBande({ lecture = null, cases = PERIODES_JOURNEE }) {
   const D = useDepenses(), [ouverte, setOuverte] = React.useState('');
   const partielle = !!(lecture && !lecture.complet);
   return (
     <section className="dpb" data-dpb={D ? 'lu' : 'passu'} aria-label={tr('dpb.titre')}>
-      <div className="dpb-cases">
-        {PERIODES_JOURNEE.map((p) => { const x = D && D[p], sous = !x ? '' : partielle ? tr('dpb.pasTout') : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? texteEcart(x.ecart) : '';
+      <div className="dpb-cases" style={{ '--dpb-n': cases.length }}>
+        {cases.map((p) => { const x = D && D[p], sous = !x ? '' : partielle ? tr('dpb.pasTout') : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? texteEcart(x.ecart) : '';
           return (
             <button key={p} type="button" className="sb-touche dpb-case" disabled={!D} onClick={() => setOuverte(p)} data-dpb-case={p} data-dpb-total={x ? cents(x.total) : ''} data-dpb-ecart={x && x.ecart != null ? cents(x.ecart) : ''} data-dpb-sans-prix={x ? String(x.sansPrix) : ''}
               aria-label={tr('dpb.p.' + p) + ' : ' + (x ? eur(x.total) : '—') + (sous ? ' · ' + (partielle || x.sansPrix ? sous : phraseEcart(p, x)) : '')}>
