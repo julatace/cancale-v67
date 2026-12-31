@@ -69,6 +69,8 @@ const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
 const TIENT = require('./_journee-tient.cjs');
 const fs = require('fs'), http = require('http');
+const ESPACE_R1 = (() => { const t = fs.readFileSync(path.join(process.env.BANC_SRC || path.join(process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), '..', 'src'), 'plateformesVisibles.js'), 'utf8');
+  const m = /const PLATEFORMES_BIENTOT = Object\.freeze\(\[([^\]]*)\]\)/.exec(t); if (!m) throw new Error('PLATEFORMES_BIENTOT introuvable'); return /'leboncoin'/.test(m[1]) ? 'ebay' : 'leboncoin'; })();
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 7951;
 const CAPTURES = process.env.CAPTURES || '';
@@ -482,19 +484,25 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // R5 · rien de rangé
         let { pg } = await ouvrirPage(ctx);
         dit((await ecran(pg)).ecran === 'journee', `R5 ${qui} : rien de rangé ⇒ Ma journée`);
-        // R1 · Ventes dans l'espace Leboncoin, rechargement
+        // R1 · Ventes dans l'espace d'un site, rechargement
         // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») Le filtre PAR SITE d'un écran commun a laissé la place aux ESPACES de site :
-        // les ventes Leboncoin se voient dans l'ESPACE Leboncoin (son onglet Ventes), plus dans un filtre de la liste Vinted. La reprise
-        // garde donc l'espace ET l'écran (src/repriseEcran.js) : on entre dans l'espace Leboncoin · Ventes, on recharge, on doit y revenir.
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_leboncoin' })));
-        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && !!b && b.getAttribute('data-esp-bandeau') === 'leboncoin'; }, null, { timeout: 15000 }).catch(() => {});
+        // les ventes d'un site se voient dans SON ESPACE (son onglet Ventes). La reprise garde donc l'espace ET l'écran
+        // (src/repriseEcran.js) : on entre dans l'espace · Ventes, on recharge, on doit y revenir.
+        // (31 déc., lancement) Leboncoin CACHÉ (src/plateformesVisibles.js) n'a plus d'espace : la même reprise se juge sur l'espace
+        // eBay (prouvé par sa commande). L'interrupteur ouvert, le banc revient à l'espace Leboncoin.
+        const ESP = ESPACE_R1, NOM_ESP = ESP === 'leboncoin' ? 'Leboncoin' : 'eBay';
+        await pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_' + e })), ESP);
+        // Leboncoin a un ESPACE (bandeau) ; eBay est un site de la barre : sa reprise garde le SITE et l'écran (même règle, src/repriseEcran.js).
+        const surEsp = (e) => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && (e === 'ebay' ? !b : !!b && b.getAttribute('data-esp-bandeau') === e); };
+        const memeLieu = (r) => (ESP === 'ebay' ? r.site === 'ebay' : r.espace === ESP);
+        await pg.waitForFunction(surEsp, ESP, { timeout: 15000 }).catch(() => {});
         const r1avant = await ecran(pg);
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
-        // La reprise rouvre l'espace et l'écran une fois les sites LUS (l'espace Leboncoin ne s'ouvre qu'une fois Leboncoin prouvé) : on
-        // attend l'espace Leboncoin ET Ventes montrés (15 s au plus, §6.5) — une reprise perdue retomberait sur Ma journée (rouge).
-        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && !!b && b.getAttribute('data-esp-bandeau') === 'leboncoin'; }, null, { timeout: 15000 }).catch(() => {});
+        // La reprise rouvre l'espace et l'écran une fois les sites LUS (l'espace ne s'ouvre qu'une fois le site prouvé) : on
+        // attend l'espace ET Ventes montrés (15 s au plus, §6.5) — une reprise perdue retomberait sur Ma journée (rouge).
+        await pg.waitForFunction(surEsp, ESP, { timeout: 15000 }).catch(() => {});
         const r1 = await ecran(pg);
-        dit(r1avant.espace === 'leboncoin' && r1avant.ecran === 'ventes' && r1.ecran === 'ventes' && r1.espace === 'leboncoin', `R1 ${qui} : rechargé, même espace (Leboncoin) et même écran (Ventes)`, JSON.stringify({ avant: r1avant, apres: r1 }));
+        dit(memeLieu(r1avant) && r1avant.ecran === 'ventes' && r1.ecran === 'ventes' && memeLieu(r1), `R1 ${qui} : rechargé, même ${ESP === 'ebay' ? 'site' : 'espace'} (${NOM_ESP}) et même écran (Ventes)`, JSON.stringify({ avant: r1avant, apres: r1 }));
         // R1 · compte choisi (Achats, compte 222)
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
