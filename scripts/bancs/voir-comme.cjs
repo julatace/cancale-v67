@@ -72,11 +72,12 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     // R
     let o = await ouvrirEcran('journee');
     await attendre(o.pg, () => { const e = document.querySelector('[data-v4-vendu]'); return e && Number(e.getAttribute('data-v4-vendu')) > 0 && document.querySelector('[data-v4-ind-valeurs]'); });
-    await o.pg.waitForTimeout(3000);
-    const sommes = [...new Set(await o.pg.evaluate(SOMMES_J))];
-    const ref = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-vendu]'); return e ? e.getAttribute('data-v4-vendu') : null; });
     // Une somme qui vaut AUSSI le prix d'une seule vente de la base inventée est du détail (permis) : elle ne prouverait rien.
     const seuls = new Set((JSON.stringify(laBase()).match(/"amount":"?[\d.]+/g) || []).map((x) => String(Math.round(Number(x.replace(/[^\d.]/g, '')) * 100))));
+    // Le bénéfice arrive après le vendu : on attend la VALEUR (45 s au plus), jamais un délai fixe.
+    let sommes = [];
+    for (let i = 0; i < 45; i++) { await o.pg.waitForTimeout(1000); sommes = [...new Set(await o.pg.evaluate(SOMMES_J))]; if (i >= 2 && sommes.filter((x) => !seuls.has(x)).length >= 2) break; }
+    const ref = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-vendu]'); return e ? e.getAttribute('data-v4-vendu') : null; });
     const retenues = sommes.filter((x) => !seuls.has(x));
     dit(retenues.length >= 2, 'R au moins deux sommes qui ne sont le prix d’aucune vente', { sommes, retenues });
     const interdits = [...new Set(retenues.flatMap(formes))].filter((x) => x.replace(/\D/g, '').length >= 3);   // « 46 € » seul ne prouverait rien

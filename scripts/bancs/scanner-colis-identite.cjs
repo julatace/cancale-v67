@@ -222,14 +222,14 @@ const communs = async (pg, nom, numero = null) => {
   if (numero) dit(f && f.fois === 1, `${nom} : le numéro rapproché ${numero} écrit une seule fois`, JSON.stringify({ fois: f && f.fois }));
 };
 // L'entrée « Scanner » : présente, 44 px au doigt, et elle ouvre LE scanner.
-const toucherEntree = async (pg, q, nom) => {
+const toucherEntree = async (pg, q, nom, ouvre = '[data-scan-r]') => {
   const vu = await attendre(pg, (s) => { const e = document.querySelector(s); return !!(e && e.getBoundingClientRect().height > 0); }, 30000, q);
   const h = vu ? await pg.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().height), q) : 0;
   dit(vu && h >= 44, `${nom} : l’entrée ${q} est là (≥ 44 px)`, JSON.stringify({ vu, h }));
   if (!vu) throw new Error('entrée absente : ' + q);
   await pg.waitForTimeout(800);
   await pg.click(q);
-  dit(await attendre(pg, () => !!document.querySelector('[data-scan-r]'), 10000), `${nom} : elle ouvre le scanner de colis`);
+  dit(await attendre(pg, (s) => !!document.querySelector(s), 10000, ouvre), `${nom} : elle ouvre ${ouvre === '[data-scan-r]' ? 'le scanner de colis' : 'le choix du scanner'}`);
 };
 
 async function scene(b, lettre, nom, vp, sombre, cam, tab, fn, etatBase) {
@@ -282,7 +282,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
     // B — Menu → « Scanner colis » ⇒ un n° à UN chiffre de la vente 23 ⇒ « aucun », le n° lu, « Copier ».
     await scene(b, 'B', '390-sombre', TEL, true, await images(ETIQUETTES.mondialrelay(VOISIN)), 'menu', async ({ pg }, shot) => {
       // (31 déc., menu rangé) Les deux scanners sont derrière UNE tuile « Scanner » du Menu : la feuille les propose ensemble.
-      await toucherEntree(pg, '[data-menu-choix="scanner"]', 'B');
+      await toucherEntree(pg, '[data-menu-choix="scanner"]', 'B', '[data-scc-menu]');
       const voisins = await attendre(pg, () => !!document.querySelector('[data-scc-menu]') && !!document.querySelector('[data-fgs-menu]'), 30000);
       const ordre = voisins ? await pg.evaluate(() => { const a = document.querySelector('[data-scc-menu]'), f = document.querySelector('[data-fgs-menu]'); return a.parentElement === f.parentElement || a.closest('ul, [role="list"], section') === f.closest('ul, [role="list"], section'); }) : false;
       dit(voisins && ordre, 'B : « Scanner colis » est à côté de « Scanner photo » dans le Menu', JSON.stringify({ voisins, ordre }));
@@ -314,7 +314,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
 
     // D — caméra refusée ⇒ la ligne qui dit quoi faire, la saisie ; le bon n° tapé ⇒ SA fiche ; le voisin ⇒ « aucun ».
     await scene(b, 'D', '390-sombre', TEL, true, { images: {}, cw: 8, ch: 8, refus: true }, 'menu', async ({ pg }, shot) => {
-      await toucherEntree(pg, '[data-menu-choix="scanner"]', 'D');
+      await toucherEntree(pg, '[data-menu-choix="scanner"]', 'D', '[data-scc-menu]');
       await toucherEntree(pg, '[data-scc-menu]', 'D');
       const sans = await attendre(pg, () => document.querySelector('[data-scan-r]') && document.querySelector('[data-scan-r]').getAttribute('data-scan-r-camera') === 'sans', 10000);
       const p = await pg.evaluate(() => { const x = document.querySelector('[data-scan-r-sans-camera]'); const s = x && x.querySelector('.vrm-rtv-sanscam-sous'); const i = document.querySelector('[data-scan-r-saisie]');

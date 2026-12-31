@@ -18,7 +18,7 @@ export function HoteChoixMenu() {
   return (
     <Feuille ouverte onFermer={fermer} titre={tr('menu.choix.' + d.sorte)} detente="auto" attrs={{ 'data-choix-menu': d.sorte }}>
       <Groupe>
-        {d.lignes.map((l) => <Rangee key={l.cle} icone={l.site ? <LogoSite site={l.site} taille={28}/> : l.icone} titre={l.titre} sousTitre={l.sous} valeur={valeur(l.valeur)} fin="chevron"
+        {d.lignes.map((l) => <Rangee key={l.cle} icone={l.site ? <LogoSite site={l.site} taille={l.site === 'ebay' ? 20 : 28}/> : l.icone} titre={l.titre} sousTitre={l.sous} valeur={valeur(l.valeur)} fin="chevron"
           onClick={() => { fermer(); l.faire(); }} attrs={{ 'data-choix': l.cle, ...(l.attrs || {}) }}/>)}
       </Groupe>
     </Feuille>
