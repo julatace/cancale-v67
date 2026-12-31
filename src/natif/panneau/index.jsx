@@ -23,13 +23,13 @@ const ONGLET_DU_PANNEAU = Object.freeze({
 });
 export const iconePanneau = (cle, sinon = null) => { const n = ONGLET_DU_PANNEAU[cle]; return n ? <IconePanneau nom={n}/> : sinon; };
 
-const MAC = (() => { try { return /Mac/.test(String(navigator.platform || '')); } catch (_) { return false; } })();
+const RACCOURCI = (() => { try { return /Mac/.test(String(navigator.platform || '')) ? '⌘ K' : 'Ctrl K'; } catch (_) { return 'Ctrl K'; } })();
 // Le champ « Chercher » du panneau : un bouton, il ouvre LA recherche de la coque (⌘K et « / » inchangés).
 export function ChercherColonne() {
   return (
     <button type="button" className="px-chercher" data-px-chercher="" data-recherche-zone="" data-bulle={tr('menu.chercher')} aria-label={tr('menu.chercher')} aria-haspopup="dialog"
       onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) { /* rien */ } }}>
-      <IconePanneau nom="chercher"/><span>{tr('menu.chercher')}</span><kbd aria-hidden="true">{MAC ? '⌘ K' : 'Ctrl K'}</kbd>
+      <IconePanneau nom="chercher"/><span>{tr('menu.chercher')}</span><kbd aria-hidden="true">{RACCOURCI}</kbd>
     </button>
   );
 }
