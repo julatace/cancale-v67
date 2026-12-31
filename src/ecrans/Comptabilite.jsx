@@ -7260,7 +7260,7 @@ const SheetShellSurSaisie = (props) => <SheetShell {...props} z={Z_SAISIE_SERIE 
 // (27 déc., chiffres) La bande de chiffres d'Achats : « En livraison » et « Arrivés » sont LES nombres des onglets dessous (une règle, un nombre).
 function PartageDesOnglets({ children }) {
   const p = usePartageAchats();
-  return children((k, l) => (p && l.valeur != null ? { ...l, valeur: p[k], attrs: { ...l.attrs, 'data-n': String(p[k]) } } : l));
+  return children((k, l) => (p && l.valeur != null ? { ...l, valeur: p[k], attrs: { ...l.attrs, 'data-n': String(p[k]) } } : l), p);
 }
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null, siteImpose = '' }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
@@ -19722,7 +19722,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (31 déc., stats-simples) L'ÉTAPE de chaque achat Vinted, celle de la liste d'Achats (`categorieAchat` sur `etapeAchatListe`,
         // la même règle que ses onglets) ; une étape pas calculable ⇒ '' (pas su, jamais devinée). Le nombre d'articles : `nombreLot`.
         const ETAT_L = { route: 'r', retirer: 'p', arrive: 'a', paye: 'y' };
-        const etatDe = (o) => { try { return ETAT_L[categorieAchat(etapeAchatListe(o).st)] || ''; } catch (_) { return ''; } };
+        const etatDe = (o) => { try { const { st, retraitA } = etapeAchatListe(o); return st && st.aVerifier && !retraitA ? '' : ETAT_L[categorieAchat(st)] || ''; } catch (_) { return ''; } };   // « à vérifier » n'est pas « En livraison » dans la liste : ici non plus
         const articlesDe = (o) => { try { return nombreLot(o, { nArticlesTx, declares: lotsDeclares }) || 1; } catch (_) { return 1; } };
         for (const o of buysBase) {
           if (!o) continue;
@@ -30374,12 +30374,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (4 déc., audit-site-2, robot chaque-bouton) Rien à retirer ⇒ la section est cachée : le toucher le DIT (« Rien à retirer »),
           // il ne reste plus muet (bouton mort au téléphone).
           const allerRetirer = () => { const oR = vitrineAchats ? document.querySelector('[data-av3-tuile="retirer"]') : null; if (oR) { oR.click(); return; } try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} setTimeout(() => { try { const el = [...document.querySelectorAll('.vrm-achats-retirer-repli')].find((x) => x.getClientRects().length); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.setAttribute('data-vrm-signale', '1'); setTimeout(() => { try { el.removeAttribute('data-vrm-signale'); } catch (_) {} }, 1400); } else toast(tr('retraits.v.rien')); } catch (_) {} }, 60); };
-          return <PartageDesOnglets>{(partage) => <CarteStatsApp page="achats" aide liveStats={liveStats} className="vrm-fu-ecran vrm-achats-hero" ici="achats" onNav={onNav} clics={{ retirer: allerRetirer }} sel={{ site: 'toutes', compte: null, periode: null }}
+          return <PartageDesOnglets>{(partage, pOnglets) => <CarteStatsApp page="achats" aide liveStats={liveStats} className="vrm-fu-ecran vrm-achats-hero" ici="achats" onNav={onNav} clics={{ retirer: allerRetirer }} sel={{ site: 'toutes', compte: null, periode: null }}
             attrs={{ 'data-achats-hero': '' }}
             locaux={{
               depense: { nom: 'Dépensé du mois', court: tr('achats.depense'), type: 'eur', aide: tr('achats.achatsMoisHors') + (attente && attente.n ? ' ' + tr('rr.rembAttente', { n: String(attente.n) }) : ''), valeur: depense, partiel: depPartiel, manque: depPartiel ? [...(depS.partiel ? [`${depS.manque} prix pas lu${depS.manque > 1 ? 's' : ''}`] : []), ...(comptesKO ? [`${comptesKO} compte${comptesKO > 1 ? 's' : ''} pas relu${comptesKO > 1 ? 's' : ''}`] : [])] : [], couverture: depS && depS.partiel ? `${depS.connus} sur ${depS.n}` : '', ...enLecture, quand: (() => { const m = m0.toLocaleDateString(localeCourante(), { month: 'long' }); return m.charAt(0).toUpperCase() + m.slice(1); })(), attrs: { 'data-n': lu ? String(mois.length) : '', 'data-remb-attente': attente ? String(attente.n) : '' } },
               enroute: partage('route', { nom: 'En route', court: tr('a3.o.route'), type: 'n', aide: tr('achats.achatsPayesExpedies'), valeur: lu && !rienLu ? n.route : null, ...enLecture, attrs: { 'data-n': lu && !rienLu ? String(n.route) : '' } }),
               recus: partage('arrives', { nom: 'Arrivés', court: tr('achats.arrives'), type: 'n', aide: tr('achats.achatsLivresFinalises'), valeur: lu && !rienLu ? n.recu : null, ...enLecture, attrs: { 'data-n': lu && !rienLu ? String(n.recu) : '' } }),
+              // (31 déc., v19-vrai) « À retirer » aussi est LE nombre de l'onglet : la dernière publication (la veille) disait « 4 » au-dessus de « À retirer 6 ».
+              ...(pOnglets && pOnglets.retirer != null ? { retirer: { nom: 'À retirer', court: 'à retirer', type: 'n', valeur: pOnglets.retirer, attrs: { 'data-n': String(pOnglets.retirer) } } } : {}),
             }}/>}</PartageDesOnglets>;
         })()}
         {/* (5 nov.) Pourquoi des codes manquent (l'extension les lit dans les conversations, sur le
