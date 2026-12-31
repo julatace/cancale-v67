@@ -196,7 +196,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.status = (c) => {
   const vente = (tx, extra = {}) => { const { semer: sem = true, preuve = {}, ...reste } = extra; if (sem && !base.has(cle(A, 'email_sale_m' + tx))) semer(A, tx, preuve); return { action: 'emettre', confirme: true, tx, compte: 'boutique_banc', acheteur: { nom: 'Marie Banc', adresse: '12 rue Inventée\n75011 Paris', email: 'marie.banc@exemple.test' }, designation: 'Asics Metaspeed banc - Taille 43,5', centimes: 3000, venteLe: '2026-10-30T22:30:00Z', ...reste }; };
   const venteB = (tx) => { if (!base.has(cle(B, 'email_sale_m' + tx))) semer(B, tx); return { action: 'emettre', confirme: true, tx, compte: 'autre', designation: 'Banc B' }; };
   const raz = () => { base = new Map(); pannes.clear(); requetes.length = 0; smtp.recus = []; smtp.mode = 'ok'; };
-  const annee = new Date().getFullYear();
+  const annee = Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric' }).format(new Date())); // l'année de PARIS : à 0 h 30 le 1er janvier, UTC est encore l'année d'avant
 
   // ══ N : LA NUMÉROTATION ═══════════════════════════════════════════════════
   raz(); base.set(cle(A, 'vrm_pro_facture'), CFG); base.set(cle(A, 'vrm_invoice_counter'), 5);

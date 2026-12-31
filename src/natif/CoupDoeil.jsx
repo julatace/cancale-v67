@@ -56,6 +56,7 @@ export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = 
     const achats = lire(CLE_STATS_ACHATS), retirer = lire('vrm_colis_retirer'), stock = lire('vrm_stats_stock');
     return coupDoeil({ achats, retirer, aVenir, stock: stock && stock.dort ? stock : null, de: b.de, a: b.a, garde, comptes });
   }, [b.de, b.a, garde, aVenir, comptes, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (1er janv. 2027) Une tuile pas encore lue mène DIRECTEMENT à la liste qui la lit (« Ouvre Achats » se touche).
   const T = C.tuiles, choisie = T.find((t) => t.cle === ouvert) || null;
   const nomPart = (p) => (p.cle === '_sans' ? tr('cg.sansAchat') : [p.compte || NOMS_SITE[p.site] || '—', p.site && p.site !== 'vinted' && p.compte ? NOMS_SITE[p.site] : ''].filter(Boolean).join(' · '));
   const versListe = (k) => { const l = LISTE[k]; if (!l) return null; if (l === 'aVenir') return () => { try { window.dispatchEvent(new CustomEvent('vrm:argent-a-venir')); } catch (_) {} }; return onGo ? () => onGo(l) : null; };
@@ -77,7 +78,7 @@ export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = 
           return (
             <button key={t.cle} type="button" role="listitem" className="n-cg-tuile" data-cg-tuile={t.cle} data-cg-etat={t.etat} data-cg-c={v ? String(v.c) : ''} data-cg-n={t.n == null ? '' : String(t.n)}
               data-cg-au-moins={v && v.auMoins ? '1' : '0'} data-cg-k={t.k == null ? '' : String(t.k)} data-cg-m={t.m == null ? '' : String(t.m)}
-              aria-expanded={ouvert === t.cle} onClick={() => setOuvert((o) => (o === t.cle ? '' : t.cle))}>
+              aria-expanded={ouvert === t.cle} onClick={() => { const f = t.etat !== 'lu' && t.raison !== 'enCours' ? versListe(t.cle) : null; if (f) f(); else setOuvert((o) => (o === t.cle ? '' : t.cle)); }}>
               <span className="n-cg-mot">{tr('cg.t.' + t.cle)}</span>
               <span className="n-cg-chiffre">{v && v.auMoins ? <small>{tr('cg.auMoins')}</small> : null}<b>{v ? eur(v.c) : '—'}</b></span>
               <span className="n-cg-sous">{sousLigne(t)}</span>

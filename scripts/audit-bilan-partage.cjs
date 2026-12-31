@@ -36,7 +36,7 @@ if (process.argv.includes('--prouve')) {
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + d : '')); };
 const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
-const FICHIERS = ['src/bilanMoisPartage.js', 'src/statsVendeur.js', 'src/favorisVentes.js', 'src/statsVentes.js', 'src/statsOffres.js', 'src/accueil/tempsGagne.js', 'src/i18n/langues/fr/bilanPartage.js'];
+const FICHIERS = ['src/bilanMoisPartage.js', 'src/statsVendeur.js', 'src/statsMinCas.js', 'src/favorisVentes.js', 'src/statsVentes.js', 'src/statsOffres.js', 'src/accueil/tempsGagne.js', 'src/i18n/langues/fr/bilanPartage.js'];
 const src = Object.fromEntries(FICHIERS.map((f) => [f, lire(f)]));
 const muter = (f, avant, apres) => { if (!src[f].includes(avant)) { console.log('❌ mutation impossible : ' + avant.slice(0, 80)); process.exit(2); } src[f] = src[f].replace(avant, apres); };
 if (MUT === 'titre') muter('src/favorisVentes.js', "if (!e || String(e.i || '') !== item) continue;", 'if (!e) continue;');

@@ -57,7 +57,7 @@ html:root:root body .gx .gx-ligne-choix { margin: 0 !important; }
 html body .gx .gx-ligne-choix { all: unset; box-sizing: border-box; position: relative; width: 100%; height: 52px; padding: 0 14px; display: grid; grid-template-columns: minmax(0, 1fr) 68px 104px; align-items: center; gap: 6px; cursor: pointer; font: 400 15px/20px var(--n-police); color: var(--gx-encre); }
 html body .gx .gx-ligne-choix + .gx-ligne-choix { border-top: 1px solid var(--gx-trait); }
 .gx-ligne-choix > * { min-width: 0; }
-.gx-ligne-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-ligne-nom { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 18px; }
 .gx-ligne-sous { display: block; font-size: 12px; line-height: 15px; color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .gx-ligne-nom:has(.gx-ligne-sous) { line-height: 17px; }
 @media (max-width: 380px) { .gx-ligne-nom { font-size: 14px; letter-spacing: -.01em; } }
@@ -354,3 +354,5 @@ html body .gx .gx-tuile:focus-visible { outline: 2px solid var(--vrm-vif); outli
 .gx-tuile-nom small::before { content: "· "; }
 .gx-tuile-val { font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .gx-tuile-couv { font-size: 12px; line-height: 16px; color: var(--gx-second); font-variant-numeric: tabular-nums; }
+.gx-ligne-vides { color: var(--gx-second) !important; } .gx-ligne-vides > b i { display: inline-block; width: 22px; margin-left: 4px; font-style: normal; color: var(--gx-second); }
+.gx-liste [data-gx-vides-liste][hidden] { display: none; } .gx-liste [data-gx-vides-liste] > .gx-ligne-choix { border-top: 1px solid var(--gx-trait) !important; }
