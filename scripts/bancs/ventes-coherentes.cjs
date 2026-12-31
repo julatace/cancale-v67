@@ -35,8 +35,8 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
     try {
       await offreComplete(pg);
       if (mut) await pg.route((u) => mut[0].test(u.pathname), async (r) => { const x = await r.fetch(); const t = await x.text(); if (t.includes(mut[1])) nMut++; r.fulfill({ response: x, body: t.replace(mut[1], mut[2]) }); });
-      await pg.goto(`${ICI}/?tab=ventes`, { waitUntil: 'domcontentloaded', timeout: 300000 });
-      const vu = await pg.waitForSelector('[data-vq-case]', { timeout: 300000 }).then(() => true, () => false);
+      await pg.goto(`${ICI}/?tab=ventes`, { waitUntil: 'domcontentloaded', timeout: Number(process.env.BANC_ATTENTE) || 300000 });
+      const vu = await pg.waitForSelector('[data-vq-case]', { timeout: Number(process.env.BANC_ATTENTE) || 300000 }).then(() => true, () => false);
       J.dit(vue, 'l’écran Ventes est là', vu); if (!vu) continue;
       await pg.waitForFunction(() => window.__vrmVq && window.__vrmVq.toutes != null && window.__vrmVq.coursMontre != null, null, { timeout: 180000 }).catch(() => {});
       await pg.waitForTimeout(3000);
@@ -66,7 +66,7 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       await choisir('terminees'); await photo('terminees');
       const term = () => pg.evaluate(() => { const v = (e) => e.getClientRects().length > 0; const b = document.querySelector('[data-vco-bande]'); const l = [...document.querySelectorAll('[data-ventes-liste="terminees"] [data-toutes-vente]')].filter(v);
         return { n: b ? Number(b.getAttribute('data-vco-n')) : null, vendu: b ? Number(b.getAttribute('data-vco-vendu')) : null, couv: b ? b.getAttribute('data-vco-couverture') : '', pied: b ? (b.querySelector('.vco-dit') || {}).textContent : '',
-          rangs: l.map((r) => ({ prix: (r.innerText.match(/\d[\d   ]*,\d\d\s€/) || [''])[0], tr: (r.querySelector('[data-vr-transport], .n-tt-transporteur') || {}).textContent || '', compte: r.getAttribute('data-toutes-compte'), ecrit: r.textContent.includes(r.getAttribute('data-toutes-compte')) })) }; });
+          rangs: l.map((r) => ({ prix: (((r.querySelector('[data-tt-col="prix"]') || r).innerText).match(/\d[\d   ]*,\d\d\s€/) || [''])[0], tr: (r.querySelector('[data-vr-transport], .n-tt-transporteur') || {}).textContent || '', compte: r.getAttribute('data-toutes-compte'), ecrit: r.textContent.includes(r.getAttribute('data-toutes-compte')) })) }; });
       const t0 = await term();
       J.dit(vue, 'T1 la bande compte les ventes de l’onglet', t0.n === await nCase('terminees'), JSON.stringify({ bande: t0.n }));
       const [nk, nt] = String(t0.couv).split('/').map(Number);
@@ -74,6 +74,10 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       J.dit(vue, 'T4 chaque rangée dit son compte', t0.rangs.length > 5 && t0.rangs.every((r) => r.ecrit), JSON.stringify(t0.rangs.slice(0, 2)));
       if (tel) J.dit(vue, 'T4 chaque rangée dit son transporteur, ou « non lu »', t0.rangs.every((r) => /[a-z]{2}|—/i.test(r.tr)) && t0.rangs.some((r) => /Mondial Relay|Chronopost|UPS|DPD/.test(r.tr)));
       else J.dit(vue, 'T4 la colonne Transporteur est remplie quand il est lu', t0.rangs.filter((r) => /Mondial Relay|Chronopost|UPS|DPD/.test(r.tr)).length >= 5);
+      await pg.locator('[data-vco-porte]').first().click(); await pg.waitForTimeout(1500);
+      const saisie = () => pg.evaluate(() => [...document.querySelectorAll('[data-saisie-serie], [data-serie-prix], [role="dialog"], [aria-modal="true"]')].some((e) => e.getClientRects().length && e.getBoundingClientRect().height > 100 && /prix d.achat/i.test(e.innerText)));
+      J.dit(vue, 'T5 toucher la couverture du bénéfice ouvre la saisie des prix d’achat', await saisie()); await photo('saisie-prix');
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(800); if (await saisie()) await pg.evaluate(() => { const f = [...document.querySelectorAll('[role="dialog"] button')].find((x) => x.getClientRects().length && /fermer|terminé/i.test((x.getAttribute('aria-label') || '') + x.innerText)); if (f) f.click(); }); await pg.waitForTimeout(800);
       await pg.locator('[data-vco-periode="j7"]').first().click(); await pg.waitForTimeout(1500); await photo('terminees-7j');
       const t7 = await term(); const s7 = t7.rangs.reduce((a, r) => a + (cents(r.prix) || 0), 0);
       J.dit(vue, 'T2 sur 7 jours : la liste suit, et Vendu = la somme de ses prix', t7.n > 0 && t7.n < t0.n && t7.rangs.length === t7.n && t7.vendu === s7, JSON.stringify({ n: t7.n, rangs: t7.rangs.length, vendu: t7.vendu, somme: s7 }));

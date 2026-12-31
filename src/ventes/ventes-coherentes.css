@@ -32,7 +32,9 @@
 .vco-bande { container: vco / inline-size; }
 
 @media (min-width: 900px) {
-  .vco-route, .vco-bande { margin-inline: 0; }
+  .vco-route, .vco-bande { margin-inline: 16px; }   /* sur le bord du tableau */
+  .vco-bande { margin-top: 12px; }
+  .vco-bande-tete { max-width: 760px; }
   .vco-bande-tete { justify-content: flex-start; }
   .vco-bande-pied { max-width: 760px; }
   .vco-cellules { max-width: 760px; }
