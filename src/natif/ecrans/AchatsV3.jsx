@@ -311,6 +311,17 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     <button type="button" className="sb-touche av3-relier-colis" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} aria-label={tr('r23.relier') + ' · ' + titre}
       onClick={(e) => { e.stopPropagation(); if (!demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats }) && onOuvrir) onOuvrir(); }}>
       <IconeV3 nom="lien" taille={15}/><span>{tr('r23.relier')}</span></button></div>) : null;
+  // (31 déc., capture iPhone de Julien : « je n'ai pas eu le QR code », « je ne savais pas où aller ») Pas de QR FOURNI (l'e-mail du
+  // transporteur n'est pas encore arrivé, ou il n'en porte pas) : jamais un QR fabriqué (le QR Vinted Go est signé, il ne se déduit pas
+  // du code — api/_lib/qr-retrait.js) ; « Ouvrir dans Vinted » mène à LA conversation de CETTE commande (celle de l'e-mail de Vinted, ou
+  // celle de l'achat relié), où Vinted montre son propre QR (« Code de retrait »). Sans conversation connue : rien (aucun lien générique).
+  const tSrc = (c.x && c.x.src && c.x.src.t) || null, oSrc = (c.x && c.x.src && c.x.src.o) || null;
+  const convV = String((tSrc && tSrc.conv) || (oSrc && oSrc.conversation_id) || '').trim();
+  const lienVinted = !(c.qr && !qrKo) && /^[0-9a-z-]{3,64}$/i.test(convV) && (!transp || transp === 'vinted' || (tSrc && tSrc.source === 'vinted-commande') || !!oSrc) ? `https://www.vinted.fr/inbox/${convV}` : '';
+  const ouvrirVinted = lienVinted ? <a className="sb-touche apt-touche av3-ouvrir-vinted" href={lienVinted} target="_blank" rel="noopener noreferrer" data-av-ouvrir-vinted={lienVinted}
+    aria-label={tr('r31.ouvrirVinted') + ' · ' + titre} onClick={(e) => e.stopPropagation()}><IconeV3 nom="externe" taille={15}/><span>{tr('r31.ouvrirVinted')}</span></a> : null;
+  // Transporteur : celui que prouve le n° de CE colis (ou le nom écrit par son transporteur) ; sinon il est DIT pas su — jamais deviné.
+  const pasSuT = !transp ? <b className="av3-transp-pas-su" data-av-transp-pas-su="">{tr('r31.transpPasSu')}</b> : null;
   const neuf = <MarqueNouveau genre="retraits" id={(c.x && (c.x.cle || c.x.id)) || c.cle} t={c.x ? dateRangeColis(c.x).ms : null}/>;
   // (20 déc., Julien : « ça ne met pas le bon endroit ») RÉACHEMINÉ : la carte est au point le plus frais et DIT l'ancien, en peu de
   // mots (le NOM du point, jamais la rue) ; un code de l'ancien point n'est pas montré — « code du nouveau point pas reçu ».
@@ -359,7 +370,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       {code ? <CodeCote code={String(c.code)} texte={code}/> : qrVu ? null : <span className="apt-cote-code"><span className="apt-pas-recu">{mailLu ? tr('atel.codeMail') : qrOu || tr('atel.codePasRecu')}</span></span>}
       {qrVu ? <button type="button" className="apt-montrer est-qr n-v3-ligne-corps" data-av-qr="" data-av-qr-afficher={code ? undefined : ''} aria-label={tr('r23.afficherQr') + ' · ' + titre} onClick={onOuvrir || undefined}><img src={c.qr} alt="" decoding="async" onError={() => setQrKo(true)}/></button>
         : mailLu ? <VoirEmailColis id={String(mail)} headers={entetes}/>
-        : nomT || lieuC ? <button type="button" className="apt-cote-lieu n-v3-ligne-corps" data-av-cote-lieu="" onClick={onOuvrir || undefined}>{nomT ? <b>{nomT}</b> : null}{lieuC ? <span>{lieuC}</span> : null}</button> : null}</div>;
+        : nomT || lieuC || pasSuT ? <button type="button" className="apt-cote-lieu n-v3-ligne-corps" data-av-cote-lieu="" onClick={onOuvrir || undefined}>{nomT ? <b>{nomT}</b> : pasSuT}{lieuC ? <span>{lieuC}</span> : null}</button> : null}</div>;
     const part = dateLue ? partEcoulee({ debutMs: arr && arr.source === 'arrivee' ? arr.ms : null, finMs: finLue, jours: ech.jours }) : null;
     const quandA = l ? quandRelatif(l.t) : '';
     return <GlisserRetire note={mode.note} actif={!!(retirer && c.compte && !mode.bouton && !mode.dessous)} onRetire={() => retirer(c)} libelle={tr('retraits.g.retire') + ' · ' + titre} cle={c.cle}><CarteColis classe="apt-retrait av3-carte-retrait" photo={gauche} logo={photo && transp && nomT ? <LogoColis cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/> : null} pastille={marque} droite={droite}
@@ -368,7 +379,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       titre={<>{neuf}<span data-av-titre="">{l || c.contenuLu ? titreT : nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis')}</span></>} onToucher={onFiche || onOuvrir || null} vendeur={l && l.vendeur}
       prix={prix || num ? <span className="apt-prix">{prix ? <b>{prix}</b> : null}{num ? <span>N°{num}</span> : null}</span> : null}
       meta={l && (l.compte || quandA) ? <>{l.compte ? <span className="n-tt-article-qui"><AvatarRangee t={l}/><span className="n-tt-article-qui-nom">{l.compte}</span></span> : null}{quandA ? <time className="n-tt-quand">{quandA}</time> : null}</> : null}
-      plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneReach}{sansArticle && suiviC && candidats && (c.txLie || (c.x && Array.isArray(c.x.relier) && c.x.relier.length > 1)) ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} aria-label={tr('r23.relier') + ' · ' + titre} onClick={() => demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats })}><IconeV3 nom="lien" taille={15}/><span>{tr('r23.relier')}</span></button> : null}</>}
+      plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneReach}{ouvrirVinted}{sansArticle && suiviC && candidats && (c.txLie || (c.x && Array.isArray(c.x.relier) && c.x.relier.length > 1)) ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} aria-label={tr('r23.relier') + ' · ' + titre} onClick={() => demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats })}><IconeV3 nom="lien" taille={15}/><span>{tr('r23.relier')}</span></button> : null}</>}
       pied={mode.dessous ? null : aussi}
       bas={dateLue || dateEst || (mode.bouton && retirer && c.compte) ? <>{dateLue || dateEst ? <span className={'apt-delai' + (dateLue && ech.jours === 0 ? ' est-dernier' : '')} data-av-date-bloc={etatDate}>
         {part != null ? anneau : dateEst ? <span className="apt-anneau-vide" aria-hidden="true" data-anneau-estimee="">≈</span> : null}<span data-av-limite-texte={etatDate}>{dateLue ? tr('atel.jour.le', { date: jourSemaine(jourLim).replace(/ /g, '\u00a0') }) : texteDate}</span></span> : null}
@@ -395,6 +406,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       {!c.compte ? <span className="av3-limite">{[tr(MENTION_VERIF[raison] || MENTION_VERIF.autre), tr(GESTE_VERIF[raison] || GESTE_VERIF.autre)].join(' · ')}</span> : null}
       <div className="av3-cr-code">{code ? <CodeACopier code={String(c.code)} texte={code}/>
         : qrBouton ? null : qrOu || <><span className="av3-code-lib">{tr('retraits.b.code')}</span><span className="av3-cr-sans">{tr('retraits.mc.sansCode')}</span></>}</div>
+      {!transp ? <span className="av3-cr-transp">{pasSuT}</span> : null}{ouvrirVinted}
       {blocDate}{pourquoiDate}{boutonRelier}
       {fin}
     </div>
