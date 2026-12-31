@@ -1803,7 +1803,7 @@ const fetchLabelFrais = async (uid) => {
 // `label_{tx}` existe toujours à côté (l'extension écrit les deux ensemble).
 const labelsParTransaction = (metas) => (Array.isArray(metas) ? metas : [])
   .filter((m) => m && m.tx && !/_label_latest$/.test(String(m.id || '')));
-const fetchCapturedLabelMetas = async (uid) => {
+const fetchCapturedLabelMetas = async (uid, opts = {}) => {
   if (!uid) return [];
   try {
     // ⚠️ `item` = l'identifiant d'annonce que l'extension attache au bordereau au
@@ -1812,7 +1812,9 @@ const fetchCapturedLabelMetas = async (uid) => {
     //    Scalaires uniquement : les octets du PDF ne partent qu'à l'impression (§34).
     // (1er nov.) Toutes les pages ; une page ratée = pas su ≠ aucun bordereau capté.
     // (5 déc., vitesse) La lecture COMMUNE (`lireBordereauxCaptes`), SES lignes par identité (le préfixe de SON compte).
-    const tous = await lireBordereauxCaptes();
+    // (30 déc., lot genbord) Relue après un bordereau tout juste rangé (un compte nommé : l'évènement de l'extension, « Générer » fini) :
+    //    sans la mémoire de 60 s du montage — sinon « Prêt » attendait jusqu'à une minute avant « Imprimer ».
+    const tous = await lireBordereauxCaptes({ force: !!opts.force });
     if (!Array.isArray(tous)) return null;
     const pre = `harvest_${uid}_label_`;
     return tous.filter((r) => r && String(r.id || '').startsWith(pre)).map((r) => ({ id: r.id, tx: r.tx, item: r.it, capturedAt: r.capturedAt }));
@@ -7904,7 +7906,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const rechargerLabels = React.useCallback(async (seulUid) => {
     const cibles = seulUid ? accounts.filter((a) => String(a.vinted_user_id) === String(seulUid)) : accounts;
     if (!cibles.length) return;
-    const metas = await Promise.all(cibles.map((a) => fetchCapturedLabelMetas(a.vinted_user_id)));
+    const metas = await Promise.all(cibles.map((a) => fetchCapturedLabelMetas(a.vinted_user_id, { force: !!seulUid })));
     setLabelsCaptes((prev) => {
       const idx = seulUid ? { ...prev } : {};
       cibles.forEach((a, i) => {

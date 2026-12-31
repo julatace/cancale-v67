@@ -22,7 +22,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
-import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
+import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
 
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
@@ -150,8 +150,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           : deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
     // (19 déc., Julien : « je voudrais le bouton imprimer à côté de l'article ») « Imprimer » sur la ligne : le PDF de CE bordereau
     // s'ouvre au clic (visionneuse, impression lancée seule), la ligne ne s'ouvre pas. Sans bordereau prêt : la case reste vide.
-    ...(surEnvoyer && rangsVus.some(toucheImpr) ? [{ cle: 'imprimer', apresStatut: true, libelle: tr('vn.il.col'), tri: (l) => (toucheImpr(l.r) ? (l.r.bordereau === 'imprime' ? 1 : 0) : null),
-      rendu: (l) => (toucheImpr(l.r) ? <span onClick={(ev) => ev.stopPropagation()}><BoutonImprimerLigne r={l.r}/></span> : null) }] : []),
+    // (30 déc., lot genbord) Sans PDF encore, la MÊME colonne porte « Générer » (une commande pour CETTE vente) : « Imprimer » la remplace au PDF.
+    ...(surEnvoyer && rangsVus.some((r) => toucheImpr(r) || (Generer && genererDeLigne(r))) ? [{ cle: 'imprimer', apresStatut: true, libelle: tr('vn.il.col'), tri: (l) => (toucheImpr(l.r) ? (l.r.bordereau === 'imprime' ? 1 : 0) : Generer && genererDeLigne(l.r) ? -1 : null),
+      rendu: (l) => (toucheImpr(l.r) ? <span onClick={(ev) => ev.stopPropagation()}><BoutonImprimerLigne r={l.r}/></span> : Generer && genererDeLigne(l.r) ? <span onClick={(ev) => ev.stopPropagation()}><Generer {...l.r.gestes.generer} ligne titre={l.r.titre || l.r.num || ''}/></span> : null) }] : []),
   ];
   const statuts = surEnvoyer
     ? STATUTS_ENVOYER.map((c) => ({ cle: c, libelle: tr('vt.st.' + c), ton: 'ambre' }))

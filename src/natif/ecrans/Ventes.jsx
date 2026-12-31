@@ -57,7 +57,8 @@ import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive 
 import '../refonte-tel-fiches.css';
 import { AttenteSuite } from '../../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage
 import { useARegler } from '../../designV2/useARegler.js';
-import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
+import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';
+import { ligneGenerable } from '../../bordereaux/genererRegle.js';   // (30 déc., lot genbord) « Générer » sur la rangée   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
 import { AchatRangee, LiensVente, relierDans } from './liensVente.jsx';
 import BoutonRelie from '../BoutonRelie.jsx';
@@ -325,6 +326,8 @@ function RondChoix({ r, g }) {
 // du lot, `gestes.imprimerLigne`) — le `Bouton` « teinte » du design natif. Le toucher ouvre le PDF lui-même (partage d'iPhone, visionneuse qui imprime seule à l'ordinateur) —
 // jamais la fiche. Imprimé ⇒ la touche se fait discrète, « Imprimé », et réimprime toujours. `data-imprime` : la visionneuse de
 // l'ordinateur s'ouvre AU toucher (« Préparation… »), le geste se voit tout de suite.
+// (30 déc., lot genbord) La vente porte-t-elle « Générer » sur sa rangée : la règle (src/bordereaux/genererRegle.js `ligneGenerable`).
+export const genererDeLigne = ligneGenerable;
 export function BoutonImprimerLigne({ r }) {
   const f = r && r.gestes && typeof r.gestes.imprimerLigne === 'function' ? r.gestes.imprimerLigne : null;
   if (!f) return null;
@@ -353,7 +356,7 @@ export function texteAlerteEnvoi(r, brut = false, carte = false) {
   if (brut) return t;
   return <span className="n-lan-indice" data-envoi-alerte={[j.length ? 'jumelle' : '', n ? 'meme-acheteur' : ''].filter(Boolean).join(' ')} data-envoi-jumelles={j.join(',')} data-envoi-meme-acheteur={n ? String(n) : undefined}>{t}</span>;
 }
-function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false }) {
+function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
   // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
   // Un autre état (Livré, Terminée, un retour) garde son mot.
@@ -368,11 +371,13 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // (19 déc., transporteur-juste — Julien : « on ne peut pas avoir transporteur inconnu […] on a les bordereaux ») sans bordereau
   // encore : « Bordereau pas encore généré » ; un bordereau existe mais son transporteur n'est pas lu : « Transporteur à identifier ».
   // Jamais « Transporteur inconnu » sur une vente.
+  // (30 déc., lot genbord) « Générer » à droite : la ligne du transport dit « Sans bordereau », court (la phrase entière passait sous la touche).
+  const genIci = !route && !(r.gestes && typeof r.gestes.imprimerLigne === 'function') && !!Generer && genererDeLigne(r);
   const trCle = r.transporteurCle || '';
   const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
   const placeRangee = !route ? textePlace(r.place) : '';
   const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
-    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" data-vn-pas-encore-bord="">{tr('v2.pt.sansBordereau')}</span>}</span>}
+    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" data-vn-pas-encore-bord="">{tr(genIci ? 'vt.st.attente' : 'v2.pt.sansBordereau')}</span>}</span>}
       {/* (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la place du Stock, lue par son N° (la MÊME source que la fiche,
           `textePlace(r.place)`), discrète, après le transporteur ; pas de place connue ⇒ rien. */}
       {placeRangee ? <span className="n-v4-place" data-vn-ou={`${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}`}>{placeRangee}</span> : null}</span>
@@ -399,6 +404,9 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // « imprimé » : une petite imprimante après la plaque (le mot pour le lecteur d'écran) — la date limite garde sa place sur la ligne.
   // (19 déc.) La touche « Imprimer / Imprimé » de la rangée dit déjà l'état : la petite imprimante ne se répète pas (§7).
   const toucheImpr = !route && r.gestes && typeof r.gestes.imprimerLigne === 'function';
+  // (30 déc., lot genbord — Julien : « à côté des ventes où les bordereaux ne sont pas encore générés, je voudrais un bouton ») Sans PDF
+  // encore, la MÊME place porte « Générer » (src/bordereaux/GenererLigne.jsx) : une commande pour CETTE vente, au nom de SON compte.
+  const toucheGen = genIci;
     const imprimeMarque = cleMot && sel.rond && !toucheImpr ? <span className="n-v4-choix-imprime" data-vn-choix-mot="imprime" title={tr(cleMot)}><IconeV3 nom="imprimer" taille={14}/><span className="n-lu-seul">{tr(cleMot)}</span></span> : null;
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
   // (24 déc., propositions 102 et 103) UNE ligne discrète sous la vente : une jumelle présente (« Identique à N°87 ») ou le même
@@ -411,7 +419,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
-      fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : null}
+      fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : toucheGen ? <Generer {...r.gestes.generer} ligne titre={r.titre || r.num || ''}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
       // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
@@ -420,7 +428,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
       // (17 déc., lot-annule) Un e-mail d'annulation NON RELIÉ pourrait être celui de cette vente : UNE ligne discrète (une suggestion,
       // rien retiré) ; le geste « Vente annulée sur Vinted ? » est dans sa fiche.
       sous2={!route && (r.annulEmail || alerteEnvoi) ? <>{transport}{r.annulEmail ? <span className="n-lan-indice" data-lan-indice={r.cle}>{tr('lan.indice')}</span> : null}{alerteEnvoi}</> : transport}
-      className={toucheImpr ? 'n-vt-rang n-vt-rang-il' : 'n-vt-rang'}
+      className={toucheImpr || toucheGen ? 'n-vt-rang n-vt-rang-il' : 'n-vt-rang'}
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
           'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}{r.lot ? <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Numero={PlaqueLot} titre={r.titre}/> : null}</LigneListe>
@@ -1194,7 +1202,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     const nAVerifierTel = liste.filter(estAVerifier).length;
     const aVerifierEnTete = nAVerifierTel >= 2;
     const plusieursComptes = new Set([...liste, ...((m.envoyer && m.envoyer.rangs) || []), ...((m.route && m.route.rangs) || [])].map((r) => r && r.compte).filter(Boolean)).size > 1;   // (18 déc.) le compte sur la rangée : plusieurs comptes seulement
-    const rendreV = (r) => <RangeeV3Vente key={r.cle} r={r} g={g} Photo={Photo} onOuvrir={setChoisie} aVerifierEnTete={aVerifierEnTete} plusieursComptes={plusieursComptes}/>;
+    const rendreV = (r) => <RangeeV3Vente key={r.cle} r={r} g={g} Photo={Photo} Generer={Generer} onOuvrir={setChoisie} aVerifierEnTete={aVerifierEnTete} plusieursComptes={plusieursComptes}/>;
     return (
       <><ArriveeBordereau nouveaux={arrivees}/>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}

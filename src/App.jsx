@@ -51,7 +51,9 @@ import './achats/achats-boutons.css'; // (21 déc.) la tuile d'Achats, aussi pou
 import './designV2/argent-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from './actionsExtension.js';   // (20 nov., décision de Julien) aucun geste de plateforme dans l'app
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
-import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir, agirMaintenant } from './agir/porte.js';
+import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir, agirMaintenant, usePeutAgir, envoyerGeste, useSuiviCommande } from './agir/porte.js';
+import { decisionGenerer, commandeGenerer } from './bordereaux/genererRegle.js';   // (30 déc., lot genbord) « Générer » sur la rangée d'une vente
+import { BoutonGenererLigne } from './bordereaux/GenererLigne.jsx';
 import { poserSourcesSneakers } from './sneakers/sources.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande (main-vert : le registre seul au démarrage)
 import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
 // (25 nov.) `requeteConnexions` chargé À LA DEMANDE (src/connexions/connexions.js n'est plus dans le premier JS de chaque écran).
@@ -22020,26 +22022,37 @@ const jobEnCours = (job) => !!(job && CMD_ACTIVE.includes(job.etape) && (job.viv
 // ⟦→ ecrans/Comptabilite.jsx #215⟧
 // `sansRepli` : la ligne qui l'accueille porte DÉJÀ le lien vers la vente sur
 // Vinted — le bouton ne le répète pas (§7, une chose une fois).
-function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFait, grand, sansRepli }) {
+// (30 déc., lot genbord — Julien : « à côté des ventes où les bordereaux ne sont pas encore générés, je voudrais un bouton où on peut
+// générer le bordereau directement depuis l'extension ou depuis VRM si jamais l'extension est connectée ») `ligne` : la touche compacte
+// de la RANGÉE (src/bordereaux/GenererLigne.jsx), à la place de « Imprimer » tant qu'il n'y a pas de PDF. Ce que montrent les deux
+// formes vient d'UNE règle (src/bordereaux/genererRegle.js) : la porte de l'app (`peutAgir`, geste `bordereau`) d'abord, jamais une
+// seconde demande pour une transaction en vol ; le pont de CE navigateur (ou le relais du téléphone) quand il a CE compte, sinon la
+// file « À distance » de l'ordinateur allumé qui l'a. L'extension garde le dernier mot (compte de l'onglet, plafonds, pause, §3).
+const __bordDist = new Map();   // tx ⇒ { id, at } : la commande « À distance » déposée pour CETTE vente (jamais deux)
+function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFait, grand, sansRepli, ligne, titre }) {
   const { etat, jobs } = useExtVivante();
   const sansSouris = useSansSouris();
   const [refus, setRefus] = React.useState(null);
   const [refusAt, setRefusAt] = React.useState(0);
   const [envoi, setEnvoi] = React.useState(false);
+  const [, forcerDist] = React.useReducer((n) => n + 1, 0);
   const jobId = `bord:${uid}:${tx}`;
   const job = jobs[jobId] || null;
+  const verdict = usePeutAgir('vinted', uid != null ? String(uid) : '', 'bordereau', '');
+  const dist = tx != null ? (__bordDist.get(String(tx)) || null) : null;
+  const suivi = useSuiviCommande(dist ? dist.id : '');
   // Le PDF est rangé : l'écran doit relire ses bordereaux (une seule fois).
   const signale = React.useRef(false);
   React.useEffect(() => {
-    if (job && job.etape === 'fait' && !pdf && !signale.current) { signale.current = true; onFait && onFait(uid, tx); }
-  }, [job && job.etape, pdf]);
+    if (((job && job.etape === 'fait') || (dist && suivi && suivi.etat === 'fait')) && !pdf && !signale.current) { signale.current = true; onFait && onFait(uid, tx); }
+  }, [job && job.etape, pdf, suivi && suivi.etat]);
   const base = { display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 12, fontFamily: 'inherit', fontWeight: 700,
     fontSize: grand ? 15 : 13, padding: grand ? '11px 14px' : '7px 11px', cursor: 'pointer', whiteSpace: 'nowrap' };
-  if (pdf) {
+  if (pdf && !ligne) {
     return <button type="button" data-bouton-bord="pdf" data-imprime="1" data-tx={tx} onClick={(ev) => occuperPendant(ev.currentTarget, () => onImprimer && onImprimer())} title={tr('ventes.bordereauTamponneTitre')}
       style={{ ...base, border: 'none', background: C.accent, color: C.onAccent || '#fff' }}><Icon name="printer" size={grand ? 16 : 14}/>{grand ? <><span className="vrm-lib-long">{tr('ventes.imprimerBordereau')}</span><span className="vrm-lib-court">{tr('ventes.imprimer')}</span></> : tr('journee.bordereau')}</button>;
   }
-  if (!aGenerer || !uid || !tx) return null;
+  if (pdf || !aGenerer || !uid || !tx) return null;
   const glob = raisonExtGlobale(sansSouris);
   let raison = glob ? glob.texte : null, distingue = null, court = null;
   if (!raison && etat) {
@@ -22049,40 +22062,67 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
     if (!etat.vinted) { raison = trOu('rv29.bord.connecte', "Connecte-toi sur vinted.fr avec {login} {ou}.", { login: login || trOu('rv29.bord.ceCompte', "ce compte"), ou }); distingue = raison; court = tr('ventes.connecteCourt', { login: login || trOu('rv29.bord.ceCompte', "ce compte") }); }
     else if (String(etat.vinted.uid) !== String(uid)) { raison = etat.relais ? trOu('rv29.bord.basculeOrdi', "Le navigateur de ton ordinateur est connecté sur {actif} — bascule sur {login} sur vinted.fr, sur l’ordinateur.", { actif: etat.vinted.login || trOu('rv29.bord.autreCompte', "un autre compte"), login: login || trOu('rv29.bord.ceCompte', "ce compte") }) : trOu('rv29.bord.bascule', "{qui} est connecté sur {actif} — bascule sur {login} sur vinted.fr.", { qui: NAV.Ce, actif: etat.vinted.login || trOu('rv29.bord.autreCompte', "un autre compte"), login: login || trOu('rv29.bord.ceCompte', "ce compte") }); distingue = raison; court = tr(etat.relais ? 'ventes.basculeCourtOrdi' : 'ventes.basculeCourt', { login: login || trOu('rv29.bord.ceCompte', "ce compte") }); }
   }
-  const enCours = jobEnCours(job);
-  const ko = job && (job.etape === 'echec' || job.etape === 'genere_sans_pdf' || job.etape === 'relais-inconnu');
+  // Sans état du pont ici, la commande ne part pas par lui (la file « À distance » peut, si la porte la donne).
+  const d = decisionGenerer({ pdf, aGenerer, uid, tx, verdict, raisonLocale: raison || (!etat ? 'pas-de-pont' : ''), job, jobVivant: jobEnCours(job), suivi, suiviId: dist ? dist.id : '', envoi });
+  // Ce que la porte dit quand ELLE refuse (la raison ET le geste) ; le pont d'ici garde sa phrase quand elle est la cause.
+  const raisonPorte = d.etat === 'grise' && d.raison === 'porte' && !raison ? texteRaisonAgir(verdict) : '';
+  if (raisonPorte && !distingue) distingue = raisonPorte;
+  const enCours = d.etat === 'encours';
+  const ko = d.etat === 'echec';
+  const koRaison = ko ? String((job && job.raison) || (suivi && suivi.raison) || '') : '';
+  const sansPdf = ko && !!job && job.etape === 'genere_sans_pdf';
   const lancer = async () => {
-    if (raison || enCours || envoi) return;
+    const c = commandeGenerer(d, { uid, tx });
+    if (!c || envoi) return;
     setRefus(null); setEnvoi(true);
-    const r = await vmrCmd({ cmd: 'bordereau', uid: String(uid), tx: String(tx) });
+    if (c.voie === 'distance') {
+      // La file « À distance » : l'ordinateur allumé qui a CE compte dans son onglet (mêmes gardes que le pont, src/aDistance.js).
+      const r = await envoyerGeste(c.geste);
+      setEnvoi(false); setRefusAt(Date.now());
+      if (r && (r.ok || r.raison === 'deja') && r.id) { __bordDist.set(String(tx), { id: r.id, at: Date.now() }); forcerDist(); return; }
+      const t = r && r.verdict ? texteRaisonAgir(r.verdict) : tr('genbord.refusBase');
+      setRefus(t); if (ligne) toast(t);
+      return;
+    }
+    const r = await vmrCmd(c.cmd);
     setEnvoi(false); setRefusAt(Date.now());
     // ⚠️ PAS DE RÉPONSE N'EST PAS UN REFUS (revue du 9 octobre) : l'extension a
     //    pu accepter après nos 9 s et générer le bordereau chez Vinted. On dit
     //    qu'on ne sait pas, et la ligne reprend la main dès qu'un évènement de
     //    CE colis arrive (voir `refusVu`).
-    if (!r) { setRefus(tr('ventes.extensionReponduTemps')); __vmrRates = 1; battementExt(); return; }
+    if (!r) { setRefus(tr('ventes.extensionReponduTemps')); if (ligne) toast(tr('ventes.extensionReponduTemps')); __vmrRates = 1; battementExt(); return; }
     if (!r.accepte) {
-      setRefus(r.code === 'vinted-autre' ? trOu('rv29.bord.bascule', "{qui} est connecté sur {actif} — bascule sur {login} sur vinted.fr.", { qui: NAV.Ce, actif: r.actifLogin || trOu('rv29.bord.autreCompte', "un autre compte"), login: login || trOu('rv29.bord.ceCompte', "ce compte") })
+      const t = r.code === 'vinted-autre' ? trOu('rv29.bord.bascule', "{qui} est connecté sur {actif} — bascule sur {login} sur vinted.fr.", { qui: NAV.Ce, actif: r.actifLogin || trOu('rv29.bord.autreCompte', "un autre compte"), login: login || trOu('rv29.bord.ceCompte', "ce compte") })
         : r.code === 'vinted-absent' ? trOu('rv29.bord.connecte', "Connecte-toi sur vinted.fr avec {login} {ou}.", { login: login || trOu('rv29.bord.ceCompte', "ce compte"), ou: NAV.dans })
-        : (r.raison || trOu('rv29.bord.refuse', "Refusé par l'extension.")));
+        : (r.raison || trOu('rv29.bord.refuse', "Refusé par l'extension."));
+      setRefus(t); if (ligne) toast(t);
       return;
     }
     __vmrJobs[r.jobId] = { etape: r.etape, at: Date.now(), vivant: !!r.vivant };
     __vmrNotifier();
   };
+  if (ligne) {
+    // (30 déc., revue des captures) Éteinte : la phrase de la porte d'abord (« Extension VRM pas détectée dans ce navigateur »), puis
+    // le geste local s'il en dit plus (« Depuis ton ordinateur ») — un « Depuis ton ordinateur » seul ne disait pas pourquoi.
+    const porteDit = verdict && verdict.ok === false ? texteRaisonAgir(verdict) : '';
+    const raisonLigne = d.etat === 'grise' ? ([...new Set([porteDit, raison, raisonPorte].filter(Boolean))].join(' — ') || texteRaisonAgir(verdict)) : ko ? (koRaison || String(refus || '')) : '';
+    return <BoutonGenererLigne d={d} cle={'v:' + tx} tx={String(tx)} titre={titre || ''} raison={raisonLigne} onGenerer={lancer}
+      onRefus={() => { if (raisonLigne) toast(raisonLigne); }}/>;
+  }
   // Un évènement de ce colis arrivé APRÈS le refus affiché le rend caduc : la
   // ligne dit ce que l'extension fait vraiment.
   const refusVu = refus && !(job && Number(job.at || 0) >= refusAt - 1000) ? refus : null;
   const relaisLib = job ? libelleRelais(job.etape) : '';
   const libelle = relaisLib ? relaisLib
     : envoi ? trOu('rv29.bord.envoi', "Envoi…")
-    : enCours ? (job.etape === 'pdf' ? trOu('rv29.bord.pdf', "Récupération du PDF…") : job.etape === 'generation' ? trOu('rv29.bord.generation', "Génération chez Vinted…") : trOu('rv29.bord.file', "En file…"))
+    : enCours ? (d.pas === 'pdf' ? trOu('rv29.bord.pdf', "Récupération du PDF…") : d.pas === 'vinted' ? trOu('rv29.bord.generation', "Génération chez Vinted…") : trOu('rv29.bord.file', "En file…"))
+    : d.etat === 'fait' ? tr('genbord.pret')
     : ko ? trOu('rv29.bord.reessayer', "Réessayer")
     // Sur téléphone le bouton est forcément grisé (l'extension tourne sur
     // l'ordinateur) : le libellé long écrasait le titre de la paire (vu à la
     // capture, 390 px). La raison est dite au-dessus de la liste.
     : (sansSouris && !grand) ? trOu('rv29.bord.court', "Bordereau") : trOu('rv29.bord.generer', "Générer le bordereau");
-  const grise = !!raison;
+  const grise = d.etat === 'grise';
   // Le repli sur Vinted, propre à CETTE vente (son adresse distingue la ligne,
   // §7) : la conversation de la vente porte le bouton « Imprimer le bordereau ».
   const surVinted = conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(conv)}` : `https://www.vinted.fr/member/transactions/${encodeURIComponent(tx)}`;
@@ -22090,7 +22130,7 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
   return (
     <span data-bouton-bord={grise ? 'grise' : enCours ? 'encours' : ko ? 'echec' : 'pret'} data-relais={etat && etat.relais ? (job && /^relais-/.test(job.etape) ? job.etape : 'oui') : undefined} data-tx={tx} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, maxWidth: '100%' }}>
       <button type="button" onClick={lancer} aria-disabled={grise || enCours ? 'true' : undefined} aria-label={libelle}
-        title={raison || (enCours ? tr('ventes.extensionTravailleVinted') : etat && etat.relais ? tr('ventes.genererBordereau', { viaOrdinateur: String(viaOrdinateur(etat.vinted)) }) : tr('ventes.extensionGenereBordereau'))}
+        title={grise ? (raison || raisonPorte) : (enCours ? tr('ventes.extensionTravailleVinted') : etat && etat.relais ? tr('ventes.genererBordereau', { viaOrdinateur: String(viaOrdinateur(etat.vinted)) }) : tr('ventes.extensionGenereBordereau'))}
         style={{ ...base, border: `1px solid ${grise ? C.border : C.accent}`, background: grise ? 'transparent' : `${C.accent}14`,
           color: grise ? C.muted : C.accent, opacity: grise ? 0.55 : 1, cursor: grise || enCours ? 'not-allowed' : 'pointer', filter: grise ? 'grayscale(1)' : 'none' }}>
         {/* (12 nov., finitions) Le libellé dans `vrm-lib-long` ET `vrm-lib-court` (la règle d'« Imprimer » : le long par
@@ -22099,20 +22139,20 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
             (« rer le b »). Son nom reste lu (`aria-label`). */}
         <Icon name="doc" size={grand ? 16 : 14}/><span className="vrm-lib-long">{libelle}</span><span className="vrm-lib-court">{libelle}</span>
       </button>
-      {(distingue || refusVu || (ko && job.raison)) && (
+      {((grise && distingue) || refusVu || koRaison) && (
         <span style={{ fontSize: 11, color: refusVu || ko ? C.warn : C.muted, lineHeight: 1.35, whiteSpace: 'normal' }}>
-          {refusVu || (ko ? (job.etape === 'genere_sans_pdf' ? tr('ventes.genereChezVinted', { raison: String(job.raison) }) : job.raison) : (court ? <span className="vrm-bord-puce" data-bord-puce="">{court}<Pourquoi label={tr('ventes.pourquoiBord')}>{distingue}</Pourquoi></span> : distingue))}
+          {refusVu || (ko ? (sansPdf ? tr('ventes.genereChezVinted', { raison: koRaison }) : koRaison) : (court ? <span className="vrm-bord-puce" data-bord-puce="">{court}<Pourquoi label={tr('ventes.pourquoiBord')}>{distingue}</Pourquoi></span> : distingue))}
         </span>
       )}
       {/* Le repli à la main : l'extension a posé un rendez-vous de 15 min, le PDF
           téléchargé depuis la vente sera relié à ELLE (une identité, §5). */}
-      {ko && job.etape === 'genere_sans_pdf' && (
+      {sansPdf && (
         <a href={surVinted} target="_blank" rel="noreferrer"
           style={{ fontSize: 12, color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>
           {tr('ventes.ouvrirVenteVinted')}
         </a>
       )}
-      {repliVinted && !(ko && job.etape === 'genere_sans_pdf') && (
+      {repliVinted && !sansPdf && (
         <a data-bord-vinted={tx} href={surVinted} target="_blank" rel="noreferrer"
           style={{ fontSize: 12, color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>{tr('ventes.vinted')}</a>
       )}

@@ -23,6 +23,7 @@ import { raReglage } from './reponseAcheteurReglage.js';   // (22 déc., `repons
 import { roNormalise, roReglageIA } from './regleOffresReglage.js';
 import { naReglage } from './noteAcheteur.js';
 import { rpReglageDe } from './retirerPartout.js';   // (9 déc.) Leboncoin allumé par défaut : la même règle que l'extension
+import * as FV from './filigraneVisible.js';   // (31 déc.) SON filigrane visible, par compte : la même règle que l'envoi de l'extension (FV du fond)
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
 const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // (20 nov., « pratique pas chiant ») `vrm_agent_publier` : SES réponses aux questions de « Publier sur… » (la mémoire de
@@ -37,7 +38,7 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
 // (26 déc.) `vrm_regle_prix` : LA RÈGLE DES OFFRES (src/regleOffresReglage.js), la même clé dans l'app et l'extension, datée : la plus récente gagne.
 // (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix', 'vrm_numeros_accord'];
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix', 'vrm_filigrane_visible', 'vrm_numeros_accord'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -339,6 +340,17 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   if (cle === 'vrm_regle_prix') {
     // (26 déc.) La règle seule n'agit pas : accepter reste derrière `vinted_offres_auto` (SA confirmation). Un champ absent est gardé.
     return typeof roNormalise === 'function' ? roNormalise(demande, actuelle, maintenant, demande && demande.par) : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+  }
+  if (cle === 'vrm_filigrane_visible') {
+    // (30 déc., v18-filigrane) SON filigrane visible, pour UN compte vendeur ({ uid, reglage }) : normalisé par la règle de l'app
+    //    (<filigrane-visible-regle>). De la présentation seulement (rien n'agit chez un site) : aucune confirmation.
+    const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : {};
+    const uid = String(d.uid == null ? '' : d.uid);
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    const brut = d.reglage && typeof d.reglage === 'object' ? d.reglage : {};
+    if (typeof brut.logo === 'string' && brut.logo && FV.fvNormalise(brut).logo !== brut.logo) return { ok: false, code: 'forme', raison: 'Logo illisible ou trop lourd.' };
+    const v = FV.fvPoser(actuelle, uid, brut, maintenant);
+    return v ? { ok: true, valeur: v } : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
   }
   if (cle === 'vrm_numeros_accord') {
     // (30 déc. soir, décision de Julien) défaut : le N° neuf est DONNÉ tout seul (`toujours` absent ⇒ vrai) ; « Me demander » = false. Avant : VRM PROPOSE le N° neuf ; SON « Accepter » (ce N° pour cette annonce) ou « Toujours accepter les

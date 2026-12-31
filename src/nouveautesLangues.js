@@ -162,6 +162,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il numero di ogni vendita nell’estensione', 'Anche le vendite di un solo articolo mostrano il numero.'],
     de: ['Die Nummer jedes Verkaufs in der Erweiterung', 'Auch Verkäufe eines einzelnen Artikels zeigen ihre Nummer.'],
   },
+  'generer-bordereau-ligne': {
+    en: ['Create the label from the sale', 'One tap on the row; “Print” comes with the PDF.'],
+    es: ['Generar la etiqueta desde la venta', 'Un toque en la fila; «Imprimir» llega con el PDF.'],
+    it: ['Genera l’etichetta dalla vendita', 'Un tocco sulla riga; «Stampa» arriva con il PDF.'],
+    de: ['Etikett direkt beim Verkauf erstellen', 'Ein Tippen in der Zeile; „Drucken“ kommt mit dem PDF.'],
+  },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
     es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],

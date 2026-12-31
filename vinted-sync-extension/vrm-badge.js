@@ -1251,6 +1251,24 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .acc6 .imp-etat6 { padding: 4px 0; }
   .env6 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--n-encre-2); } .env6 .suivi6 { margin: 0; }
   @media (prefers-reduced-motion: reduce) { .imp6 { transition: none; } }
+  /* (30 déc., lot genbord — Julien : « à côté des ventes où les bordereaux ne sont pas encore générés, je voudrais un bouton ») « Générer » dans la
+     colonne Bordereau : la forme de « Imprimer » (.imp6) ; en cours, la roue et une barre fine qui avance d'un PAS lu (file, Vinted, PDF) ; prêt, la coche se dessine. */
+  /* Une largeur fixe pour tous ses états (Générer, En file, Chez Vinted…, PDF…, Prêt, Réessayer) : rien ne bouge dans la colonne. */
+  .imp6.gen6 { position: relative; overflow: hidden; width: 122px; max-width: 100%; padding: 0 8px; white-space: nowrap; }
+  .imp6.gen6 .gen6-mot { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .imp6.gen6[aria-disabled="true"] { cursor: progress; }
+  .imp6.gen6 .gen6-mot { display: inline-block; animation: gen6-mot .2s cubic-bezier(.2,.8,.2,1) both; }
+  .imp6.gen6 .gen6-roue { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gen6-tour .8s linear infinite; flex: none; }
+  .imp6.gen6 .gen6-barre { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 2px; border-radius: 2px; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; pointer-events: none; }
+  .imp6.gen6 .gen6-barre > i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--gen6-part, .28)); background: currentColor; opacity: .55; transition: transform .42s cubic-bezier(.2,.8,.2,1); }
+  .imp6.gen6[data-gen6="pret"] { border-color: var(--n-trait); } .imp6.gen6[data-gen6="fait"] { animation: gen6-pose .26s cubic-bezier(.2,.9,.3,1.25) both; }
+  .imp6.gen6[data-gen6="fait"] .gen6-coche { stroke-dasharray: 24; stroke-dashoffset: 24; animation: gen6-trace .32s .08s cubic-bezier(.2,.8,.2,1) forwards; }
+  .imp6.gen6[data-gen6="echec"] svg { color: var(--n-ambre, #8A4B00); }
+  @keyframes gen6-mot { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  @keyframes gen6-tour { to { transform: rotate(360deg); } }
+  @keyframes gen6-pose { from { transform: scale(.92); } to { transform: none; } }
+  @keyframes gen6-trace { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .imp6.gen6 .gen6-mot, .imp6.gen6[data-gen6="fait"] { animation: none; } .imp6.gen6 .gen6-roue { animation-duration: 2.4s; } .imp6.gen6[data-gen6="fait"] .gen6-coche { animation: none; stroke-dashoffset: 0; } .imp6.gen6 .gen6-barre > i { transition: none; } }
   .vu-transp { display: inline-flex; border-radius: 5px; overflow: hidden; flex: none; }
   .et6 { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; white-space: nowrap; }
   .et6[data-ton="ambre"] { background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
@@ -7483,8 +7501,73 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const limiteCourte6 = (t) => { const m = /^(\d{1,2})\/(\d{1,2})\/\d{4}\s*(.*)$/.exec(String(t || '').trim()); if (!m && /^\d{4}-\d{2}-\d{2}T/.test(String(t || '')) && Number.isFinite(Date.parse(t))) { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(t)).replace(' ', ' · '); } catch (_) {} }   // 5.583 : une date machine ⇒ l'heure de Paris
     return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}${m[3] ? ' · ' + m[3] : ''}` : String(t || ''); };
   const limiteHtml6 = (x, long) => (x.limite ? `<span class="lim6" data-limite title="${esc(x.limite)}">${esc(long ? TU('v_avant', { d: x.limite }) : limiteCourte6(x.limite))}</span>` : '<span class="gris6">—</span>');
+  // ══ (30 déc., lot genbord) « GÉNÉRER » SUR LA LIGNE D'UNE VENTE sans bordereau — Julien : « à côté des ventes où les bordereaux ne sont
+  //    pas encore générés, je voudrais un bouton où on peut générer le bordereau directement depuis l'extension ». UN toucher = UNE commande
+  //    pour CETTE vente (son n° de transaction), par le chemin de « Commander le bordereau » (`bordereauxCommanderCarte` : onglet vinted.fr,
+  //    compte de l'onglet, vente à expédier de CE compte relue, PDF pas déjà rangé, puis `executerCommande` · `bordereau` avec gardeStricte,
+  //    50/h + réserve, 6 par 5 min, pause 403/429). Jamais deux : une vente en vol (envoi en cours, ou SA commande `bord:{uid}:{tx}` dans la
+  //    file du fond, `vrmCmds`) n'a plus de bouton actif. Que « Bordereau tout seul » soit allumé ou non : le bouton reste.
+  //    Une vente arrêtée par la garde des mots (`x.garde`) garde SON « Générer quand même » (ce qui l'a arrêtée est dit) : pas de doublon.
+  const genEnVol9 = new Set();
+  let genJobs9 = {};   // tx ⇒ { etape, raison, at } : la file du fond (`vrmCmds`, clés « bord:{uid}:{tx} »)
+  const GEN9_EN_COURS = ['file', 'generation', 'pdf'], GEN9_KO = ['echec', 'genere_sans_pdf'];
+  const lireGenJobs9 = (cmds) => { const o = {}; for (const [k, v] of Object.entries(cmds || {})) { const m = /^bord:\d+:(\d{1,20})$/.exec(k); if (m && v && typeof v === 'object') o[m[1]] = { etape: String(v.etape || ''), raison: String(v.raison || ''), at: Number(v.at) || 0 }; } return o; };
+  try {
+    chrome.storage.local.get('vrmCmds', (g) => { void chrome.runtime.lastError; genJobs9 = lireGenJobs9(g && g.vrmCmds); });
+    chrome.storage.onChanged.addListener((ch, z) => {
+      if (z !== 'local' || !ch.vrmCmds) return;
+      const avant = genJobs9; genJobs9 = lireGenJobs9(ch.vrmCmds.newValue);
+      // Une commande de la ligne vient de finir : la liste est relue (le PDF rangé ⇒ « Imprimer » prend la place).
+      const fini = Object.keys(genJobs9).some((t) => genJobs9[t].etape === 'fait' && (!avant[t] || avant[t].etape !== 'fait'));
+      const bouge = Object.keys(genJobs9).some((t) => !avant[t] || avant[t].etape !== genJobs9[t].etape);
+      if (fini) { try { chargerListes(true); } catch (_) {} }
+      if (bouge && listes && listes.ventes) { try { rendre(); } catch (_) {} }
+    });
+  } catch (_) {}
+  const genLigne9 = (x) => !!(commandable(x) && x.actions && x.actions.commander === true && !x.garde);
+  // L'état de la ligne : pret · encours (le PAS) · fait · echec. Un job vieux de plus de 3 min encore « en cours » n'est plus cru.
+  function genEtat9(x) {
+    const t = String(x.tx), j = genJobs9[t];
+    if (genEnVol9.has(t)) return { k: 'encours', pas: 'file' };
+    if (j && GEN9_EN_COURS.includes(j.etape) && Date.now() - j.at < 180000) return { k: 'encours', pas: j.etape === 'generation' ? 'vinted' : j.etape === 'pdf' ? 'pdf' : 'file' };
+    if (j && j.etape === 'fait') return { k: 'fait', pas: 'fait' };
+    if (j && GEN9_KO.includes(j.etape)) return { k: 'echec', raison: j.raison };
+    return { k: 'pret' };
+  }
+  const GEN9_PART = { file: .28, vinted: .62, pdf: .86, fait: 1 };
+  const GEN9_SVG = {
+    pret: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
+    fait: '<path class="gen6-coche" d="M20 6 9 17l-5-5"/>',
+    echec: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  };
+  function genBouton9(x) {
+    const e = genEtat9(x), t = String(x.tx);
+    const mot = e.k === 'encours' ? TU(e.pas === 'vinted' ? 'gen9_vinted' : e.pas === 'pdf' ? 'gen9_pdf' : 'gen9_file') : e.k === 'fait' ? TU('gen9_pret') : e.k === 'echec' ? TU('gen9_reessayer') : TU('gen9_generer');
+    const occupe = e.k === 'encours' || e.k === 'fait';
+    const titre = e.k === 'echec' ? (e.raison || TU('gen9_titre')) : e.k === 'encours' ? TU('gen9_titre_cours') : TU('gen9_titre');
+    const ic = e.k === 'encours' ? '<span class="gen6-roue" aria-hidden="true"></span>' : `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GEN9_SVG[e.k] || GEN9_SVG.pret}</svg>`;
+    return `<button type="button" class="imp6 gen6" data-ven-generer="${esc(t)}" data-gen6="${e.k}"${e.pas ? ` data-gen6-pas="${e.pas}" style="--gen6-part:${GEN9_PART[e.pas] || .28}"` : ''}${occupe ? ' aria-disabled="true"' : ''} aria-live="polite" title="${esc(titre)}" aria-label="${esc(TU('gen9_aria', { t: x.titre || t, e: mot }))}">${ic}<span class="gen6-mot">${esc(mot)}</span>${e.k === 'encours' ? '<span class="gen6-barre" aria-hidden="true"><i></i></span>' : ''}</button>`;
+  }
+  function genererLigne9(tx) {
+    const t = String(tx || '');
+    const x = ((listes && listes.ventes && listes.ventes.liste) || []).find((y) => String(y.tx) === t);
+    if (!/^\d{1,20}$/.test(t) || !x || !genLigne9(x)) return;
+    const e = genEtat9(x); if (e.k === 'encours' || e.k === 'fait') return;   // jamais deux demandes pour la même vente
+    genEnVol9.add(t); rendre();
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bordereauxCommander', txs: [t], confirme: true }, (r) => {
+        try { void chrome.runtime.lastError; } catch (_) {}
+        genEnVol9.delete(t);
+        const ok = r && r.ok && (r.acceptes || []).some((a) => String(a.tx) === t);
+        if (ok) { const a = r.acceptes.find((y) => String(y.tx) === t); if (!genJobs9[t] || !GEN9_EN_COURS.includes(genJobs9[t].etape)) genJobs9[t] = { etape: (a && a.etape) || 'file', raison: '', at: Date.now() }; if (a && a.etape === 'fait') chargerListes(true); }
+        else impEtat = { ton: 'ambre', texte: TU('gen9_ko', { r: String((r && r.refus && r.refus[0] && r.refus[0].raison) || raisonIci(r) || TU('ra_ko')) }) };
+        rendre();
+      });
+    } catch (_) { genEnVol9.delete(t); impEtat = { ton: 'ambre', texte: TU('ra_ko') }; rendre(); }
+  }
   function boutonImp6(x, court) {
     if (imprimable(x)) return `<button type="button" class="imp6" data-imprimer="${esc(x.tx)}"${impEnVol ? ' disabled' : ''}${court ? ` aria-label="${esc(TU('imp_un'))}" title="${esc(TU('imp_un'))}"` : ''}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 8V3.5h10V8M7 17H4.5V9.5a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5V17H17"/><path d="M7 13.5h10v7H7z"/></svg><span>${esc(TU(court ? 'imp_court' : 'imp_un'))}</span></button>`;
+    if (genLigne9(x)) return genBouton9(x);   // (30 déc., lot genbord) sans bordereau : « Générer », ici
     if (x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && x.bordereau === false) return `<span class="pas6" data-bordereau-manque="${esc(x.tx)}" title="${esc(TU('imp_pas_note'))}">${esc(TU('imp_pas'))}</span>`;
     // 5.583 : le geste refusé par l'état (règle partagée) DIT pourquoi, en 1–3 mots, sur un bouton éteint.
     // 12 déc. (panneau simple) : un ÉTAT s'écrit en texte, jamais en faux bouton éteint.
@@ -7632,6 +7715,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       let ouverts = 0; for (const x of l) { try { if (window.open(ici + '/inbox/' + encodeURIComponent(x.conv), '_blank', 'noopener')) ouverts++; } catch (_) {} }
       impEtat = { ton: ouverts < l.length ? 'ambre' : '', texte: TU('v9_ouverts', { n: ouverts }) + (ouverts < l.length ? ' · ' + TU('v9_bloques', { n: l.length - ouverts }) : '') }; rendre();
     });
+    racine.querySelectorAll('[data-ven-generer]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); genererLigne9(b.getAttribute('data-ven-generer')); }));   // (30 déc., lot genbord)
     const vk = racine.querySelector('[data-ven-commander]'); if (vk) vk.addEventListener('click', () => { venConfirme = { k: 'commander', txs: String(vk.getAttribute('data-ven-commander')).split(',').filter(Boolean) }; rendre(); });
     const vn = racine.querySelector('[data-ven-confirme-non]'); if (vn) vn.addEventListener('click', () => { venConfirme = null; rendre(); });
     const vy = racine.querySelector('[data-ven-confirme-ok]'); if (vy) vy.addEventListener('click', () => { if (venConfirme && venConfirme.k === 'commander') commanderBordereaux(venConfirme.txs); });
