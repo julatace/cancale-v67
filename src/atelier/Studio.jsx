@@ -28,6 +28,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
+import './atelier-vente.css';   // (31 déc.) ses styles avec lui, même ouvert hors de l'atelier
 import { Miniature } from './miniature.jsx';   // (31 déc.) les cases : une copie de 240 px, jamais la photo entière
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
 import { suivreImageStable } from '../imageStable.js';
@@ -115,6 +116,7 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
     const l = [...refPrises.current, ...neuves];
     refPrises.current = l; setPrises(l);
     if (onPrise) onPrise(rendre(l));
+    if (reste === 1) onTerminer(rendre(l));   // UNE photo demandée : elle est rendue tout de suite, sans « Utiliser la photo »
   };
   const supprimer = (i) => {
     const l = refPrises.current.slice(); const [p] = l.splice(i, 1); if (!p) return;

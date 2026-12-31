@@ -201,6 +201,8 @@ function PorteInstallation({ children }) {
 }
 import { suivrePage } from './pageMorte.js';   // (31 déc., écran blanc) une page tuée par iOS se compte au démarrage suivant
 try { suivrePage({ installee: installeeIci(), ecran: ecranCourant, noter: (e, c) => plantages.noter(e, { ...c, version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }) }); } catch (_) {}
+import { poserAppareilPartout } from './atelier/appareilPartout.js';   // (31 déc.) au téléphone, toute photo passe par la caméra de VRM
+poserAppareilPartout();
 import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE, doitPrechauffer } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,

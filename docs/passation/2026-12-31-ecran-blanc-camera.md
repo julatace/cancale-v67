@@ -22,6 +22,8 @@ amené sur un écran blanc ». Puis, le scanner : « ça fait un petit carré, a
    absente ⇒ dit, et « Choisir dans mes photos » (plusieurs). Plus aucun champ `capture` pour les photos d'un article.
    ⚠️ **Remplace la règle du 12 déc.** (« jamais de flux au téléphone », pastille rouge). iOS affiche son témoin pendant la prise : aucune page ne
    peut l'ôter. Il s'éteint en quittant.
+   Les photos UNIQUES (ticket, dépense, carton, message, recherche par photo, rangement) passent aussi par ce viseur : une règle posée une fois
+   (`src/atelier/appareilPartout.js`), une prise, rendue au même champ.
 2. **Qualité** : la photo du capteur (`takePhoto`) quand le navigateur la donne, sinon l'image de l'aperçu (1440 × 1920 au moins demandés). VRM
    envoie une copie de 1200 px : rien n'est agrandi. (Vinted ne publie pas de taille minimale ; rien trouvé.)
 3. **Rien de perdu** : chaque prise est rangée tout de suite sur l'appareil, une ligne par photo (`reprise.js` réécrivait toute la série à chaque
@@ -36,6 +38,4 @@ amené sur un écran blanc ». Puis, le scanner : « ça fait un petit carré, a
 
 ## Reste
 
-- Les photos UNIQUES (ticket d'achat, dépense, carton, recherche par photo, assistant de rangement, photo dans un message) ouvrent encore l'appareil
-  d'iOS : même risque, pas touché ici.
 - À essayer sur l'iPhone de Julien : c'est la seule preuve qui manque.

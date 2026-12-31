@@ -10,6 +10,7 @@
 //   E  caméra refusée ⇒ la photothèque, plusieurs d'un coup, dit ; aucun `capture` ;
 //   F  mémoire : quinze photos de 4032 × 3024 ⇒ la bande décode ≤ 6 Mo (avant : 48,8 Mo par photo, 731 Mo) ;
 //   G  « Reprendre » remplace LA photo, à sa place.
+//   U  une photo UNIQUE (ticket, carton, message : un champ `capture`) ⇒ le viseur de VRM, une prise, remise au même champ ;
 //  `--prouve` : mutations ⇒ le banc DOIT rougir. SHOTS : captures.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -24,13 +25,14 @@ const DOSSIER = path.join(os.tmpdir(), 'banc-appareil-suite-' + process.pid); fs
 let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 500) : '')); } };
 const MUTATIONS = {
-  'une-prise-perdue': ['src/atelier/Studio.jsx', 'refPrises.current = l; setPrises(l);\n    if (onPrise) onPrise(rendre(l));\n  };\n  const supprimer', 'refPrises.current = l.length > 6 ? l.slice(0, 6) : l; setPrises(refPrises.current);\n    if (onPrise) onPrise(rendre(l));\n  };\n  const supprimer'],
+  'une-prise-perdue': ['src/atelier/Studio.jsx', 'refPrises.current = l; setPrises(l);\n    if (onPrise) onPrise(rendre(l));\n    if (reste === 1)', 'refPrises.current = l.length > 6 ? l.slice(0, 6) : l; setPrises(refPrises.current);\n    if (onPrise) onPrise(rendre(l));\n    if (reste === 1)'],
   'image-montree-trop-tot': ['src/imageStable.js', 'if (n >= images && t - depuis >= duree && (t - premiere >= ATTENTE_VRAIE_MS || !provisoire(video, w, h))) dire(true);', 'dire(true);'],
   'terminer-sans-attendre': ['src/atelier/Studio.jsx', "const terminer = () => { refFile.current.then(() => {", "const terminer = () => { Promise.resolve().then(() => {"],
   'prises-pas-gardees': ['src/atelier/reprise.js', 'if (!deja.has(p.cle)) s.put(p.blob', 'if (false) s.put(p.blob'],
   'bande-pleine-taille': ['src/atelier/miniature.jsx', 'export const COTE_MINI = 240;', 'export const COTE_MINI = 4000;'],
   'appareil-du-telephone': ['src/atelier/Studio.jsx', 'multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-choisir-input=""', 'capture="environment" className="atv-fichier" onChange={galerie} data-stu-choisir-input=""'],
   'piste-vivante': ['src/atelier/camera.js', 'try { t.stop(); n++; } catch (_) {}', 'void t;'],
+  'photo-unique-native': ['src/atelier/appareilPartout.js', 'e.preventDefault(); ouvrir(e.target);', ''],
   'telephone-sans-camera': ['src/atelier/camera.js', 'export const cameraDirectPossible = () => { try', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try'],
 };
 function construire(mutation) {
@@ -113,6 +115,14 @@ async function jouer(nav) {
     const ap = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
     dit(ap.length === 13 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » remplace la photo à sa place, les autres ne bougent pas', { av, ap });
     dit(!p.erreurs.length, 'A aucune erreur de page', p.erreurs); await ctx.close();
+  }
+  { // U
+    const ctx = await neuf(); const p = await page(ctx); let selecteurs = 0; p.on('filechooser', () => { selecteurs++; });
+    await p.evaluate(() => { window.__recues = []; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'ticket'; i.hidden = true; i.addEventListener('change', () => { for (const f of i.files) window.__recues.push({ type: f.type, taille: f.size }); }); document.body.appendChild(i); i.click(); });
+    const la = await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
+    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await attendre(p, () => window.__recues.length > 0, null, 20000); await p.waitForTimeout(300);
+    const u = await p.evaluate(() => ({ r: window.__recues, reste: !!document.querySelector('[data-stu-viseur],[data-appareil-partout]') })); const viv = await p.evaluate(VIVANTES);
+    dit(la && selecteurs === 0 && u.r.length === 1 && /image/.test(u.r[0].type) && u.r[0].taille > 10000 && !u.reste && viv === 0, 'U une photo unique : le viseur de VRM, une prise, remise au champ, caméra rendue', { la, selecteurs, ...u, viv }); await ctx.close();
   }
   { // B
     const ctx = await neuf(); const p = await page(ctx, { saute: true });
