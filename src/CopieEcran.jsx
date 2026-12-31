@@ -16,6 +16,8 @@ import { tr } from './i18n/index.js';
 import { ageCopieMin, remettreDefilements, masquerVersionsAutreBuild, heureCopie } from './copieEcran.js';
 export { heureCopie };
 import './copie-ecran.css';
+import { horsLigneMaintenant } from './horsLigneEtat.js';
+import { LigneReseau } from './LigneReseau.jsx';
 
 // (1er déc., chargement sans écran vide — Julien : « Vu à hh:mm » discret) L'HEURE de la copie, pas son âge : une copie ne se
 // montre que le jour de sa capture (src/copieEcran.js), l'heure suffit. `data-copie-heure` la porte (banc chargement-sans-vide).
@@ -174,11 +176,12 @@ export function CoqueCopie({ copie, maintenant = null }) {
   useMentionLibre(hote, () => enveloppe.current, place, setPlace, true);
   if (!copie || !copie.coque || !copie.coque.html) return null;
   const age = ageCopieMin(copie, maintenant || Date.now());
+  const hl = horsLigneMaintenant();   // (31 déc., v19) hors ligne, la copie se tait : la ligne du réseau, déjà à SA place (src/horsLigneRegle.js §4)
   return (
     <div ref={enveloppe} className="vrm-ji vrm-ce vrm-ce-coque" data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)} data-copie-age={String(age)} data-copie-etat="mise-a-jour" aria-busy="true" style={{ position: 'absolute', inset: 0 }}>
       <span className="vrm-sr-seul" role="status">{tr('natif.copie.nom')}</span>
       <div ref={hote} className="vrm-ce-contenu" dangerouslySetInnerHTML={{ __html: copie.coque.html }}/>
-      <Mention place={place} pasAJour={false} age={age} t={copie.t}/>
+      {hl ? <LigneReseau dansLaCopie uid={copie.owner} action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} } }}/> : <Mention place={place} pasAJour={false} age={age} t={copie.t}/>}
     </div>
   );
 }

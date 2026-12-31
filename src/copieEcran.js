@@ -47,7 +47,8 @@ export const heureCopie = (t) => { const d = new Date(Number(t) || 0); return Nu
 // une version où l'écran avait D'AUTRES blocs (Aujourd'hui d'avant : « À envoyer », « N° à écrire », Ce matin, le graphique) se
 // peignait, puis l'écran vrai la remplaçait — tout l'écran sautait. Toute version qui change les blocs d'un écran MONTE ce
 // numéro : une copie d'une autre disposition n'est jamais montrée (l'écran vrai, seul, à sa place). 2 = la v3 du téléphone. 3 = Achats en trois cases (10 déc.).
-export const SCHEMA_COPIE = 4;   // 4 (26 déc.) : `data-tot-double` — une copie d'avant ne sait pas taire sa rangée fixe
+export const SCHEMA_COPIE = 5;   // 5 (31 déc., v19) : la barre de l'espace (« ‹ Achats ») est dans la copie
+                                 // 4 (26 déc.) : `data-tot-double` — une copie d'avant ne sait pas taire sa rangée fixe
 // La MUTATION des bancs (scripts/bancs/copie-ecran.cjs, scripts/tests/copie-ecran.test.mjs) : `compte` affaiblit la règle
 // « une copie par compte » (clé sans owner, owner non vérifié, rien d'effacé) ; `panne` ne garde plus la copie sur une
 // lecture ratée. Vide en production (vite.config.js `define`) ; jamais lue ailleurs que dans ces deux règles.
@@ -61,7 +62,7 @@ const NOM_BASE = 'vrm-copies-ecrans';
 const MAGASIN = 'copies';
 export const PREFIXE_INDEX = 'vrm_copie_index:';
 // Les écrans qui ont une copie. `fiche:<id>` pour une fiche (même règle).
-export const ECRANS_COPIE = Object.freeze(['journee', 'annonces', 'ventes', 'achats', 'compta', 'messages']);
+export const ECRANS_COPIE = Object.freeze(['journee', 'annonces', 'ventes', 'achats', 'compta', 'messages', 'garage']);   // garage (Stock) : 31 déc., v19 — il s'ouvrait seul sur des blocs gris
 export const ecranCopiable = (e) => ECRANS_COPIE.includes(e) || /^fiche:[\w.:-]{1,80}$/.test(String(e || ''));
 
 const propreOwner = (o) => String(o || '').replace(/[^\w-]/g, '').slice(0, 64);
@@ -383,7 +384,9 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
     try {
       // Dans la zone des écrans, seuls la barre du haut, le grand titre et l'écran lui-même : les bandeaux PASSAGERS
       // posés entre eux (fraîcheur, photos, statut, nouveautés) ne sont pas copiés — ils décaleraient la copie.
-      const passager = (el) => { const p = el.parentElement; return !!p && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
+      // ⚠️ (31 déc., v19) `vrm-esp-bandeau` n'est PAS un bandeau passager : c'est la barre du site (« ‹ Achats »). Écartée par le mot
+      // « bandeau », elle manquait à la copie peinte avant l'app : le titre 60 px plus bas, puis tout remontait.
+      const passager = (el) => { const p = el.parentElement; return !!p && !el.classList.contains('vrm-esp-bandeau') && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
       // (30 nov., copie fraîche) La pastille de la bulle Messages (en haut) n'est pas copiée : la coque montée la relit plus tard
       // que la copie ne part — elle montrait « 21 », disparaissait à l'arrivée de l'app, puis revenait (un nombre qui clignote).
       // Sans elle, elle apparaît UNE fois, avec sa valeur relue.

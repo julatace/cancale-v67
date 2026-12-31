@@ -36,6 +36,8 @@ const SEL_TOT = '.n-fsc-colle, [data-attente-tot]';
 import { rafraichirDrapeaux } from './drapeauxRacine.js';
 import { MUTATION_COPIE } from './copieEcran.js';
 import { noterEcranPret } from './lecturesEcran.js';
+import { useHorsLigneEtat } from './horsLigneEtat.js';
+import { quandCalme, PLAFOND_CALME_MS } from './horsLigneRegle.js';
 import { useBaseKO } from './baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : on n'attend plus ce qui ne viendra pas
 
 export const PLAFOND_ATTENTE_MS = 2500;
@@ -264,7 +266,18 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
       if (!vieille && !t) t = setTimeout(() => setTouchee(2), PLAFOND_TOUCHEE_MS);
     };
     window.addEventListener('vrm:copie-touchee', f); return () => { window.removeEventListener('vrm:copie-touchee', f); clearTimeout(t); }; }, [ouvert, !!instantane]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const visible = !garde && enfants && (ouvert || (touchee > 0 && hotePlein && (tout || touchee > 1)) || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
+  // ⚠️ (31 déc., v19 — src/horsLigneRegle.js §3) HORS LIGNE : ce qui est peint (la copie, sinon la forme) reste jusqu'à ce que l'écran vrai
+  // soit POSÉ (ses lectures servies par l'appareil, plus rien qui change dedans). Avant : ouvert au bout de 2,5 s quoi qu'il en soit —
+  // pastilles vides puis pleines, tuiles qui se décalent (« il bouge dans tous les sens »). Un toucher sur la copie l'ouvre toujours.
+  const horsLigne = useHorsLigneEtat();
+  const [calme, setCalme] = React.useState(false);
+  React.useEffect(() => {
+    if (!horsLigne || ouvert || calme || !enfants) return undefined;
+    const el = hoteVrai.current; if (!el) { setCalme(true); return undefined; }
+    return quandCalme(el, () => setCalme(true), { plafondMs: PLAFOND_CALME_MS, pret: (x) => hoteMontrable(x) && !attenteDansPremierEcran(x) });
+  }, [horsLigne, ouvert, calme, enfants]);
+  const pose = horsLigne ? calme : null;
+  const visible = !garde && enfants && (ouvert || (pose !== null ? pose || (touchee > 0 && hotePlein) : false) || (pose === null && ((touchee > 0 && hotePlein && (tout || touchee > 1)) || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein))));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
   // (17 déc., squelette-entete — coordination : « les parties fixes doivent être TOUCHABLES, pas seulement dessinées ») Pendant

@@ -69,11 +69,15 @@ export const cleLecture = (uid, url, entetes) => `${uid}|${normaliserAdresse(url
 // Seules les lectures de la base : `/rest/v1/…`, méthode GET.
 export const estLectureBase = (url, methode, base) => String(methode || 'GET').toUpperCase() === 'GET' && !!base && String(url || '').indexOf(String(base).replace(/\/+$/, '') + '/rest/v1/') === 0;
 
+// (31 déc., v19) L'ÉPOQUE : une déconnexion efface tout ; une réponse encore en route à ce moment-là (corps lu après) n'est plus rangée.
+let _epoque = 0;
 export async function garderReponse({ uid, url, entetes, reponse }) {
+  const epoque = _epoque;
   try {
     if (!uid || !reponse || !reponse.ok || reponse.status === 204) return false;
     const corps = await reponse.text();
     if (corps.length > TAILLE_MAX || /"pdfB64"/.test(corps)) return false;
+    if (epoque !== _epoque) return false;
     const v = { uid, at: Date.now(), status: reponse.status, cr: reponse.headers.get('content-range') || '', ct: reponse.headers.get('content-type') || 'application/json', corps };
     await tx('readwrite', (st) => st.put(v, cleLecture(uid, url, entetes)));
     _ecrits++;
@@ -107,5 +111,6 @@ export async function reponseGardee({ uid, url, entetes }) {
 }
 
 export async function effacerLectures() {
+  _epoque++;
   try { await tx('readwrite', (st) => st.clear()); } catch (_) {}
 }

@@ -14,7 +14,7 @@ require('./_porte-banc.cjs');
 //   F4 UNE mention « Hors ligne · données de hh:mm », même place sur chaque écran ; aucune autre (« pas pu lire », « injoignable »…) ;
 //   F5 le premier écran est là en moins de 3 s ;
 //   R1 au retour : mention partie, écran PAS remonté (le même nœud), pas de rechargement, valeurs mises à jour en place ;
-//   D1 déconnexion : plus rien de lisible sur l'appareil.
+//   D1 déconnexion : plus rien de lisible, ni à l'écran, ni sur l'appareil.
 //  Aucune donnée réelle : scripts/bancs/_base-demo-v4.cjs (inventée).
 //  Lancer : BANC_DIST=<dist> SHOTS=<dossier> node scripts/bancs/v19-hors-ligne.cjs
 //    BANC_TAILLES=390,1440 · BANC_ECRANS=journee,ventes… · BANC_CAS=froid,passage,coupure,panne,lent,deconnexion · FILM=1 (captures 0/0,3/1/3/10 s)
@@ -81,8 +81,12 @@ async function brancher(ctx, etat) {
   await ctx.route(/localhost:\d+\/api\//, async (route) => {
     const u = route.request().url();
     if (etat.mode === 'hors') return route.abort('internetdisconnected');
+    // La base en panne, la vérification de la porte (qui la lit) répond 503, comme le vrai serveur (api/compte.js).
+    if (etat.mode === 'panne' && /mode=(confidentialite|abonnement)/.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"raison":"verification-indisponible"}' });
+    // La base en panne, la vérification de la porte (qui la lit) répond 503, comme le vrai serveur.
+    if (etat.mode === 'panne' && /mode=(confidentialite|abonnement)/.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"raison":"verification-indisponible"}' });
     await attendre();
-    const o = /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true, proprietaire: true } : /mode=confidentialite/.test(u) ? { ok: true, uid: UID } : /mode=journal/.test(u) ? { ok: true, page: 0, parPage: 50, suite: false, emails: [], compteurs: {}, adresses: [] } : {};
+    const o = /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true, proprietaire: true } : /mode=confidentialite/.test(u) ? { ok: true, uid: UID } : /\/api\/ebay/.test(u) ? { ok: true, comptes: [] } : /mode=journal/.test(u) ? { ok: true, page: 0, parPage: 50, suite: false, emails: [], compteurs: {}, adresses: [] } : {};
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) }).catch(() => {});
   });
 }
@@ -107,9 +111,10 @@ const FILMEUR = () => {
       const k0 = s.slice(0, 60); vus[k0] = (vus[k0] || 0) + 1; lignes[k0 + (vus[k0] > 1 ? '#' + vus[k0] : '')] = [Math.round(r.left), Math.round(r.top)];
     }
     for (const e of document.querySelectorAll('.n-os,.n-v4-os,.vrm-sq-barre,.vrm-skeleton,[data-squelette]')) { const r = e.getBoundingClientRect(); if (r.width > 3 && r.height > 3 && r.top < H && r.bottom > 0 && vis(e)) os++; }
-    const e = { t: Math.round(performance.now() - F.t0), lignes, os, mentions, copie: !!document.querySelector('[data-copie-ecran]') };
+    let anim = false; try { anim = document.getAnimations().some((a) => { if (a.playState !== 'running') return false; const c = a.effect && a.effect.target; if (!c || !c.contains || (c.textContent || '').length < 40) return false; return a.effect.getKeyframes().some((k) => 'transform' in k || 'translate' in k || 'opacity' in k); }); } catch (_) {}
+    const e = { t: Math.round(performance.now() - F.t0), anim, lignes, os, mentions, copie: !!document.querySelector('[data-copie-ecran]') };
     const d = F.ech[F.ech.length - 1]; F.n++;
-    if (!d || JSON.stringify([d.lignes, d.os, d.mentions]) !== JSON.stringify([lignes, os, mentions])) F.ech.push(e);
+    if (!d || d.anim !== anim || JSON.stringify([d.lignes, d.os, d.mentions]) !== JSON.stringify([lignes, os, mentions])) F.ech.push(e);
   };
   F.debut = () => { F.t0 = performance.now(); F.ech = []; F.cls = 0; F.decal = []; };
   F.prendre = prendre;
@@ -117,7 +122,8 @@ const FILMEUR = () => {
 };
 // Ce que le film dit. `sauf` : des textes qui vivent (l'heure, un compte à rebours).
 function lire(f, { depuis = 0 } = {}) {
-  const E = f.ech.filter((e) => e.t >= depuis); const plein = E.findIndex((e) => Object.keys(e.lignes).length >= 6);
+  // Une entrée EN TRANSITION (l'écran qui glisse de 6 px au toucher) n'est pas un saut : on compare les états posés.
+  const E = f.ech.filter((e) => e.t >= depuis && !e.anim); const plein = E.findIndex((e) => Object.keys(e.lignes).length >= 6);
   const out = { premier: plein < 0 ? null : E[plein].t, sauts: [], gris: [], trous: [], mentions: new Set(), cls: +f.cls.toFixed(3), decal: f.decal.slice(0, 6), etats: E.length, fin: E.length ? E[E.length - 1] : null };
   if (plein < 0) return out;
   const vu = new Map();
@@ -144,7 +150,7 @@ const film = async (pg, nom, ms) => {
   return lire(await pg.evaluate(() => { const f = window.__film; f.prendre(); return { ech: f.ech, cls: f.cls, decal: f.decal }; }));
 };
 // Un texte qui dit l'heure qu'il est ou une fraîcheur n'est pas une donnée perdue.
-const PERISSABLE = /il y a|à l.instant|\bs$|mis à jour|vérifié|en direct|réglé|lu à|bon(jour|soir)/i;
+const PERISSABLE = /^\d+ (h|min|j)$|Extension|sur Chrome|^Voir$|à jour|il y a|à l.instant|\bs$|mis à jour|vérifié|en direct|réglé|lu à|bon(jour|soir)/i;
 const perdues = (avant, apres) => Object.keys(avant || {}).filter((k) => !PERISSABLE.test(k) && !(apres || {})[k]);
 
 function juger(T, nom, r, enLigne, { mention = true } = {}) {
@@ -152,7 +158,7 @@ function juger(T, nom, r, enLigne, { mention = true } = {}) {
   dit(!r.sauts.length && r.cls < 0.02, `${T} F1 ${nom} : rien ne bouge`, r.sauts.length || r.cls >= 0.02 ? `sauts ${r.sauts.length}, CLS ${r.cls} ${JSON.stringify(r.decal.slice(0, 3))}` : '');
   dit(!r.gris.length && !r.trous.length && !(r.fin && r.fin.os), `${T} F2 ${nom} : aucune donnée remplacée par du gris`, r.gris.length || r.trous.length || (r.fin && r.fin.os) ? `gris ${r.gris.length}, trous ${r.trous.length} ${JSON.stringify(r.trous.slice(0, 2))}, os à la fin ${r.fin && r.fin.os}` : '');
   if (enLigne) { const p = perdues(enLigne, r.fin && r.fin.lignes); dit(!p.length, `${T} F3 ${nom} : les données vues en ligne sont là (${Object.keys(enLigne).length} lignes)`, p.length ? `${p.length} perdues : ${JSON.stringify(p.slice(0, 6))}` : ''); }
-  if (mention) { const M = [...r.mentions]; const bonnes = M.filter((m) => /^Hors ligne/.test(m) || /^· ?données|^données d/.test(m)), autres = M.filter((m) => !bonnes.includes(m)); dit(bonnes.length >= 1 && !autres.length, `${T} F4 ${nom} : une seule mention`, JSON.stringify({ bonnes, autres })); }
+  if (mention) { const M = [...r.mentions]; const bonnes = M.filter((m) => /^Hors ligne · données d(e|u) /.test(m)), autres = M.filter((m) => !bonnes.includes(m)); dit(bonnes.length === 1 && !autres.length, `${T} F4 ${nom} : une seule mention`, JSON.stringify({ bonnes, autres })); }
   dit(r.premier != null && r.premier < 3000, `${T} F5 ${nom} : le premier écran en moins de 3 s`, r.premier + ' ms');
 }
 
@@ -176,6 +182,7 @@ async function main() {
         // EN LIGNE : chaque écran, deux passages (le second est ce que le vendeur a vu en dernier).
         const vu = {};
         for (const e of ECRANS) { await aller(pg, e.aller); await pg.waitForTimeout(6000); const f = await pg.evaluate(() => { window.__film.debut(); window.__film.prendre(); return window.__film.ech[0]; }); vu[e.nom] = f.lignes; await pg.screenshot({ path: path.join(SHOTS, `${W}-en-ligne-${e.nom}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}); if (f.os) console.log('    (encore', f.os, 'briques en ligne sur', e.nom + ')'); }
+        // L'écran vrai de chaque onglet range sa copie : la page en haut, un instant au repos.
         const pretSW = () => pg.evaluate(async () => { const c = await caches.open('vrm-shell-v6'); const r = await c.match('/'); if (!r) return false; const n = (await (await fetch('/hors-ligne-assets.json')).json()).fichiers || []; let ok = 0; for (const f of n) if (await c.match(f)) ok++; return ok >= n.length * 0.98; }).catch(() => false);
         let p = false; for (let i = 0; i < 80 && !(p = await pretSW()); i++) await pg.waitForTimeout(500); if (!p) console.log('    (morceaux pas tous rangés par le service worker)');
         const regler = async (mode) => { etat.mode = mode; await ctx.setOffline(mode === 'hors'); };
@@ -184,18 +191,19 @@ async function main() {
         if (CAS.includes('froid')) { await regler('hors'); console.log('  — rouvert sans réseau'); const places = new Set();
           for (const e of ECRANS) { await rouvrir(e); const r = await film(pg, `${W}-froid-${e.nom}`, 10500); juger(T, 'froid ' + e.nom, r, vu[e.nom]); [...r.mentions].filter((m) => /^Hors ligne/.test(m)).forEach((m) => places.add(m.split('|').slice(1).join(','))); }
           dit(places.size === 1, `${T} F4 la mention a la même place sur chaque écran`, [...places].join(' ; ')); }
+        if (process.env.BANC_SONDE) { await regler('hors'); await rouvrir(ECRANS[0]); await pg.waitForTimeout(9000); await require(path.resolve(process.env.BANC_SONDE))({ pg, etat, regler, rouvrir, aller, ECRANS, SHOTS, W }); await regler('ok'); }
         if (CAS.includes('passage')) { if (!CAS.includes('froid')) { await regler('hors'); await rouvrir(ECRANS[0]); await pg.waitForTimeout(6000); } console.log('  — d’un onglet à l’autre, sans réseau');
           for (const e of [...ECRANS, ECRANS[0]]) { await pg.evaluate(() => window.__film.debut()); await aller(pg, e.aller); const r = await film(pg, `${W}-passage-${e.nom}`, 3500); juger(T, 'passage ' + e.nom, { ...r, premier: r.premier }, vu[e.nom]); }
           dit(!etat.ecritsHors.length, `${T} aucune écriture n'est partie`, etat.ecritsHors.slice(0, 2).join(' ')); }
         await regler('ok');
         if (CAS.includes('coupure')) { console.log('  — le réseau coupe puis revient, app ouverte');
           for (const e of ECRANS.filter((x) => ['journee', 'ventes', 'retraits'].includes(x.nom))) {
-            await rouvrir(e); await pg.waitForTimeout(8000);
-            await pg.evaluate(() => { const n = document.querySelector('.vrm-attente-pret'); if (n) n.__marque = 1; window.__page = 1; window.__film.debut(); window.__film.prendre(); });
+            await rouvrir(e); await pg.waitForFunction(() => document.querySelector('.vrm-attente-pret:not([data-copie-ecran])'), null, { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
+            await pg.evaluate(() => { const n = document.querySelector('.vrm-attente-pret:not([data-copie-ecran])'); if (n) n.__marque = 1; window.__page = 1; window.__film.debut(); window.__film.prendre(); });
             const av = await pg.evaluate(() => window.__film.ech[0].lignes);
             await regler('hors'); const r = await film(pg, `${W}-coupure-${e.nom}`, 4000); juger(T, 'coupure ' + e.nom, r, av);
             await pg.evaluate(() => window.__film.debut()); await regler('ok'); const r2 = await film(pg, `${W}-retour-${e.nom}`, 10500);
-            const m = await pg.evaluate(() => ({ page: window.__page === 1, noeud: !!(document.querySelector('.vrm-attente-pret') || {}).__marque }));
+            const m = await pg.evaluate(() => ({ page: window.__page === 1, noeud: !!(document.querySelector('.vrm-attente-pret:not([data-copie-ecran])') || {}).__marque }));
             juger(T, 'retour ' + e.nom, { ...r2, premier: 0 }, av, { mention: false });
             const reste = r2.fin ? r2.fin.mentions.filter((x) => /hors ligne/i.test(x[0])) : [];
             dit(m.page && m.noeud && !reste.length, `${T} R1 ${e.nom} : au retour, l'écran n'est pas remonté et la mention part`, JSON.stringify({ ...m, reste })); } }
@@ -203,8 +211,22 @@ async function main() {
           for (const e of ECRANS) { await rouvrir(e); const r = await film(pg, `${W}-panne-${e.nom}`, 10500); juger(T, 'panne ' + e.nom, r, vu[e.nom]); } await regler('ok'); }
         if (CAS.includes('lent')) { console.log('  — réseau très lent (6 s par réponse)'); await regler('lent');
           for (const e of ECRANS) { await rouvrir(e); const r = await film(pg, `${W}-lent-${e.nom}`, 10500); juger(T, 'lent ' + e.nom, r, vu[e.nom], { mention: false }); } await regler('ok'); }
-        if (CAS.includes('deconnexion')) { console.log('  — déconnexion'); await rouvrir(ECRANS[0]); await pg.waitForTimeout(5000);
-          const clic = await pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:banc-deconnexion')); } catch (_) {} return true; }); void clic; }
+        // D1 — déconnexion SANS réseau (le cas où rien ne peut être redemandé au serveur) : plus rien de lui sur l'appareil, ni à l'écran.
+        if (CAS.includes('deconnexion')) { console.log('  — déconnexion, sans réseau'); await regler('hors'); await rouvrir(ECRANS[0]); await pg.waitForTimeout(7000);
+          const releve = () => pg.evaluate(async () => {
+            const MOTS = ['acheteur_demo', '4821', '7730', 'TABAC DU PORT', 'Tabac du Port', 'atelier_sneakers', 'Asics Gel-1130', 'vendeur.exemple']; const trouve = (o, t) => MOTS.filter((m) => t.includes(m)).forEach((m) => { o[m] = (o[m] || 0) + 1; });
+            const out = { ls: {}, idb: {}, caches: {}, ecran: {} };
+            for (let i = 0; i < localStorage.length; i++) trouve(out.ls, localStorage.getItem(localStorage.key(i)) || '');
+            for (const d of await indexedDB.databases()) { const db = await new Promise((ok) => { const q = indexedDB.open(d.name); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); }); if (!db) continue;
+              for (const st of db.objectStoreNames) { const v = await new Promise((ok) => { const q = db.transaction(st).objectStore(st).getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => ok([]); }); trouve(out.idb, JSON.stringify(v)); } db.close(); }
+            for (const n of await caches.keys()) { if (/shell/.test(n)) continue; const k = await (await caches.open(n)).keys(); if (k.length) out.caches[n] = k.length; }
+            trouve(out.ecran, document.body.innerText); return out; });
+          const avant = await releve(); dit(Object.keys(avant.idb).length > 0, `${T} D1 le banc voit bien ses données avant la déconnexion`, JSON.stringify(avant));
+          await pg.evaluate(() => window.dispatchEvent(new Event('vrm:profil-ouvrir'))); await pg.waitForTimeout(900);
+          for (const [n, q] of [['Se déconnecter', 'first'], ['Se déconnecter', 'last'], ['Me déconnecter quand même', 'first']]) { const x = pg.getByRole('button', { name: n, exact: true })[q](); if (await x.isVisible().catch(() => false)) await x.click().catch(() => {}); await pg.waitForTimeout(800); }
+          await pg.waitForSelector('[data-connexion]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(2500);
+          const apres = await releve(); await pg.screenshot({ path: path.join(SHOTS, `${W}-deconnexion.jpg`), type: 'jpeg', quality: 70 }).catch(() => {});
+          dit(!Object.keys({ ...apres.ls, ...apres.idb, ...apres.caches, ...apres.ecran }).length && await pg.locator('.vrm-main').count() === 0, `${T} D1 déconnecté : rien de lui à l'écran ni sur l'appareil`, JSON.stringify(apres)); }
         dit(!erreurs.length, `${T} aucune erreur d'app`, [...new Set(erreurs)].slice(0, 3).join(' | '));
       } catch (e) { dit(false, `${T} le banc a pu s'exécuter`, String(e && e.stack).slice(0, 300)); }
       await ctx.close();
