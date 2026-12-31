@@ -63,6 +63,5 @@ export default {
   "upc.estimeA": "estimé à {t} %",
   "upc.resteMoins": "À déclarer toi‑même, au moins",
   "upc.rien2027": "Rien à faire pour 2027",
-  "upc.due": "{p} à déclarer avant le {date}",
-  "upc.dueRetard": "{p} : pas notée déclarée",
+  "upc.dueRetard": "échéance passée",
 };

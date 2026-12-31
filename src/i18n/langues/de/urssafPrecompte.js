@@ -63,6 +63,5 @@ export default {
   "upc.estimeA": "geschätzt mit {t} %",
   "upc.resteMoins": "Selbst zu melden, mindestens",
   "upc.rien2027": "Für 2027 nichts zu tun",
-  "upc.due": "{p} vor dem {date} zu melden",
-  "upc.dueRetard": "{p}: nicht als gemeldet notiert",
+  "upc.dueRetard": "Frist abgelaufen",
 };

@@ -63,6 +63,5 @@ export default {
   "upc.estimeA": "estimado al {t} %",
   "upc.resteMoins": "Por declarar tú, al menos",
   "upc.rien2027": "Nada que hacer para 2027",
-  "upc.due": "{p} por declarar antes del {date}",
-  "upc.dueRetard": "{p}: sin marcar como declarado",
+  "upc.dueRetard": "plazo vencido",
 };

@@ -63,6 +63,5 @@ export default {
   "upc.estimeA": "estimated at {t}%",
   "upc.resteMoins": "To declare yourself, at least",
   "upc.rien2027": "Nothing to do for 2027",
-  "upc.due": "{p} to declare before {date}",
-  "upc.dueRetard": "{p}: not marked as declared",
+  "upc.dueRetard": "deadline passed",
 };

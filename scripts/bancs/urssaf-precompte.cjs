@@ -227,6 +227,7 @@ const capture = async (pg, nom) => {
         dit(g.ca === '50000', `C ${nom} ${T} : décembre se déclare en entier (500 €), réponse posée ou non`, JSON.stringify(g));
         dit(attendu ? g.ym === attendu && g.rien && !('Vinted:111' in g.comptes) : g.ym == null, `C ${nom} ${T} : ${attendu ? '« Rien à faire aujourd’hui », aucune question' : 'aucune carte avant le 1er janvier 2027'}`, JSON.stringify(g));
         if (attendu) dit(g.rien === 'due' && g.dues.join() === 'en_retard,a_declarer', `C ${nom} ${T} : novembre pas noté et décembre dû passent avant « rien à faire pour 2027 »`, JSON.stringify(g));
+        if (attendu) { const h = await pg.evaluate(() => [...document.querySelectorAll('[data-precompte-due]')].map((x) => x.getBoundingClientRect().height)); dit(h.length === 2 && h.every((x) => x >= 44 && x <= 60), `C ${nom} ${T} : une ligne par mois dû, qui se touche`, JSON.stringify(h)); }
         await sain(pg, `C ${nom} ${T}`, errs); await capture(pg, `c-${attendu ? '01-janv' : '31-dec'}-${vp.width}`); await ctx.close();
       });
       await essaie(`C 1er février ${T}`, async () => {

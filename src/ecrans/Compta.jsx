@@ -4946,7 +4946,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const ouverte = mesure && !P.enCours;
   const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
   // (31 déc., cotisations 2027) Les déclarations de 2026 encore dues (les deux dernières) : jamais cachées par « Rien à faire ».
-  const dues2026 = React.useMemo(() => { const S = regPret && ligne && P.rythme ? suiviUrssaf({ freq: P.rythme, declare: regLu, ligne }) : null; return !S ? [] : S.lignes.filter((l) => (l.etat === 'a_declarer' || l.etat === 'en_retard') && l.yms[0] < '2027' && (l.caCalc == null || l.caCalc > 0)).slice(0, 2).sort((a, b) => a.dueDate - b.dueDate).map((l) => ({ label: maj(l.label), etat: l.etat, date: jourLong(l.dueDate) })); }, [regPret, regLu, ligne, P.rythme]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const dues2026 = React.useMemo(() => { const S = regPret && ligne && P.rythme ? suiviUrssaf({ freq: P.rythme, declare: regLu, ligne }) : null; return !S ? [] : S.lignes.filter((l) => (l.etat === 'a_declarer' || l.etat === 'en_retard') && l.yms[0] < '2027' && (l.caCalc == null || l.caCalc > 0)).slice(0, 2).sort((a, b) => a.dueDate - b.dueDate).map((l) => ({ label: maj(l.label), etat: l.etat, date: jourLong(l.dueDate), onClick: () => demanderDeclaration(l.aNoter[0], onNav) })); }, [regPret, regLu, ligne, P.rythme]);   // eslint-disable-line react-hooks/exhaustive-deps
   const allerVentes = () => onNav && onNav('cat_ventes');
   // (26 déc., Julien : « applique exactement ça » devant la Comptabilité de l'extension) L'ANNÉE REÇUE mois par mois (la ligne publiée, datée
   // au versement), CE QU'IL TE RESTE (la règle du bénéfice, `beneficePeriode`) et LES SEUILS (`jaugeSeuils`). Aucune règle ici.

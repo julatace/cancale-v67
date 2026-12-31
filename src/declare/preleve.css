@@ -4,7 +4,11 @@
 .upc-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--gx-bord); }
 .upc-deux > div { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 2px; align-content: start; min-width: 0; }
 .upc-deux .upc-val { align-self: end; } .upc-moins { display: block; font: 600 13px/18px var(--n-police); letter-spacing: 0; }
-.upc-rien .is-suite { font: 500 15px/20px var(--n-police); }
+.upc-quand { display: block; white-space: nowrap; }
+.upc-dues { list-style: none; margin: 0 0 8px; padding: 0; }
+html body .upc .upc-due { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; border-bottom: 1px solid var(--gx-bord); cursor: pointer; }
+html body .upc .upc-due b { flex: 1 1 auto; min-width: 0; font: 600 16px/22px var(--n-police); color: var(--gx-encre); } html body .upc .upc-due span { white-space: nowrap; font: 400 13px/18px var(--n-police); color: var(--n-v3-gris-2, var(--n-v3-gris)); }
+html body .upc .upc-due i { font-style: normal; color: var(--n-v3-gris); } html body .upc .upc-due:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
 .upc-rien { display: flex; flex-direction: column; gap: 2px; } .upc-rien b { font: 600 17px/24px var(--n-police); color: var(--gx-encre); }
 .upc-dit { font: 500 13px/18px var(--n-police); color: var(--n-v3-gris-2, var(--n-v3-gris)); }
 .upc-val { font: 700 clamp(21px, 6.4vw, 28px)/34px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--gx-encre); white-space: nowrap; }
